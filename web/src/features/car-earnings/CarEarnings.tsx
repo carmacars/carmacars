@@ -22,10 +22,10 @@ export async function CarEarnings({ userId, aal, va, sp, base, bookingBase }: {
   const bar = (cars: Array<{ vehicle_id: string; name: string; plate: string | null }> | null) => (
     <form className="row" method="get" action={path} data-testid="ce-pick">
       {Object.entries(keep).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      <Link prefetch={false} className="btn btn--ghost btn--sm" href={href({ month: shiftMonth(month, -1) })} aria-label="Month before">‹</Link>
+      <Link prefetch={false} className="btn btn--ghost btn--sm" href={href({ month: shiftMonth(month, -1) })} aria-label="Earlier month">Earlier</Link>
       <div className="field"><label className="label" htmlFor="ce-month">Month</label><select className="input" id="ce-month" name="month" defaultValue={month}>
         {[...Array(24).keys()].map((n) => shiftMonth(monthOf(undefined, torontoToday()), -n)).concat(month).filter((m, i, a) => a.indexOf(m) === i).map((m) => <option key={m} value={m}>{monthName(m)}</option>)}</select></div>
-      <Link prefetch={false} className="btn btn--ghost btn--sm" href={href({ month: shiftMonth(month, 1) })} aria-label="Month after">›</Link>
+      <Link prefetch={false} className="btn btn--ghost btn--sm" href={href({ month: shiftMonth(month, 1) })} aria-label="Later month">Later</Link>
       {cars && <div className="field"><label className="label" htmlFor="ce-car">Car</label>
         <select className="input" id="ce-car" name="car" defaultValue={car ?? ''}><option value="">All cars</option>
           {cars.map((c) => <option key={c.vehicle_id} value={c.vehicle_id}>{c.name}{c.plate ? ` (${c.plate})` : ''}</option>)}</select></div>}
@@ -43,7 +43,7 @@ export async function CarEarnings({ userId, aal, va, sp, base, bookingBase }: {
         <PageHead title={`Car earnings, ${monthName(month)}`} purpose={RULE_SHORT} />
         {bar(x.cars.map((c) => ({ vehicle_id: c.vehicle_id, name: c.name, plate: c.plate })).sort((a, b) => a.name.localeCompare(b.name)))}
         <Card title="Every car this month, most kept first" testId="ce-all">
-          <Table<R> sort={false} rows={x.cars as unknown as R[]} rowKey={(r) => String(r.vehicle_id)} empty="No car had money in or out this month." cols={[
+          <Table<R> order="most kept first" rows={x.cars as unknown as R[]} rowKey={(r) => String(r.vehicle_id)} empty="No car had money in or out this month." cols={[
             { key: 'name', label: 'Car', render: (r) => <Link prefetch={false} className="link" href={href({ car: String(r.vehicle_id) })}>{String(r.name)}{r.plate ? ` (${String(r.plate)})` : ''}</Link> },
             { key: 'owner_name', label: 'Owner', render: (r) => String(r.owner_name ?? (r.supply_type === 'company' ? 'Company fleet' : '')) },
             { key: 'bookings', label: 'Bookings', num: true }, { key: 'in_cents', label: 'Money in', num: true, render: (r) => $(r.in_cents) },
@@ -90,7 +90,7 @@ export async function CarEarnings({ userId, aal, va, sp, base, bookingBase }: {
           </tbody></table></div>
       </Card>
       <Card title={`Bookings that ended in ${monthName(month)}`} testId="ce-bookings">
-        <Table<R> sort={false} rows={byBooking as unknown as R[]} rowKey={(r) => String(r.booking_id)} empty="No booking ended this month." cols={[
+        <Table<R> carOf={false} order="one month's bookings of one car, as on its statement" rows={byBooking as unknown as R[]} rowKey={(r) => String(r.booking_id)} empty="No booking ended this month." cols={[
           { key: 'booking_number', label: 'Booking', render: (r) => <><Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(String(r.booking_number))}`}>{String(r.booking_number)}</Link>
             {r.in_progress ? <span className="muted"> (not ended yet)</span> : null}{r.insurer ? <span className="muted"> (insurer)</span> : null}</> },
           { key: 'return_at', label: 'Dates', render: (r) => `${d(r.pickup_at)} to ${d(r.return_at)}` },
@@ -101,7 +101,7 @@ export async function CarEarnings({ userId, aal, va, sp, base, bookingBase }: {
           { key: 'stmt', label: 'Statement', render: (r) => String((r.lines as Line[]).find((l) => l.line === 'owner_share')?.note ?? '') }]} />
       </Card>
       <Card title="Other money in and out this month" testId="ce-others">
-        <Table<R> sort={false} rows={others as unknown as R[]} rowKey={(r) => `${String(r.source)}:${String(r.source_id)}:${String(r.line)}`} empty="No other money this month." cols={[
+        <Table<R> carOf={false} order="one car's money lines, as in the file" rows={others as unknown as R[]} rowKey={(r) => `${String(r.source)}:${String(r.source_id)}:${String(r.line)}`} empty="No other money this month." cols={[
           { key: 'on_date', label: 'Date', render: (r) => d(r.on_date) }, { key: 'line', label: 'Line', render: (r) => `${r.kind === 'out' ? 'Less ' : ''}${lineLabel(String(r.line))}` },
           { key: 'ref', label: 'Tied to', render: (r) => <>{tie(r as unknown as Line)}{r.booking_number ? <>, booking <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(String(r.booking_number))}`}>{String(r.booking_number)}</Link></> : null}</> },
           { key: 'note', label: 'Note', className: 'wrap' }, { key: 'cents', label: 'Amount', num: true, render: (r) => $(r.cents) }]} />

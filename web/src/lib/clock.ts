@@ -4,6 +4,8 @@
 // numbers are used here (hour, minute, day, month as digits); the words are ours. No imports: unit tested in Node.
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 let fmt: Intl.DateTimeFormat | null = null;
 
 export interface TorontoParts { year: number; month: number; day: number; hour: number; minute: number; second: number; weekday: number }
@@ -36,6 +38,12 @@ export function whenTo(t: string | number | Date | null | undefined, withTime = 
 }
 /** "Nov 8, 3:05 p.m." */
 export function dayClockTo(t: string | number | Date): string { const p = torontoAt(t); return p ? `${MON[p.month - 1]} ${p.day}, ${hm(p)}` : ''; }
+/** "Nov 8, 2026, 3:05 p.m." */
+export function dateClockTo(t: string | number | Date): string { const p = torontoAt(t); return p ? `${MON[p.month - 1]} ${p.day}, ${p.year}, ${hm(p)}` : ''; }
+/** "Sat, Nov 8, 3:05 p.m." */
+export function weekdayDateClockTo(t: string | number | Date): string { const p = torontoAt(t); return p ? `${DAY[p.weekday]}, ${MON[p.month - 1]} ${p.day}, ${hm(p)}` : ''; }
+/** "Saturday, November 8 at 3:05 p.m." */
+export function longClockTo(t: string | number | Date): string { const p = torontoAt(t); return p ? `${DAYS[p.weekday]}, ${MONTHS[p.month - 1]} ${p.day} at ${hm(p)}` : ''; }
 /** "Sat 3:05 p.m." */
 export function weekdayClockTo(t: string | number | Date): string { const p = torontoAt(t); return p ? `${DAY[p.weekday]} ${hm(p)}` : ''; }
 /** "Sat Nov 8" */

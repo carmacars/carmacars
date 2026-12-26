@@ -34,10 +34,14 @@ ok(!blocked.some((p) => p.endsWith('RECORD_AUDIO')) && (cfg.android?.permissions
 ok(/call/i.test(plist.NSMicrophoneUsageDescription ?? ''), 'NSMicrophoneUsageDescription says it is for calls');
 ok(!(cfg.android?.permissions ?? []).some((p) => /READ_CONTACTS|READ_SMS/.test(p)), 'no permission the app does not use');
 // r48 (3350) the live map: background location (staff on shift or on a job) says why, runs as a location foreground service, never off duty
+ok(plist.UIViewControllerBasedStatusBarAppearance === true, 'the status bar takes the app\'s colour (iOS 27 SDK): the clock is white on the black header');
 ok((plist.UIBackgroundModes ?? []).includes('location'), 'iOS background mode: location (the live map)');
 ok(/never taken off duty/i.test(plist.NSLocationAlwaysAndWhenInUseUsageDescription ?? ''), 'the Always location text says it is never taken off duty');
 for (const p of ['ACCESS_BACKGROUND_LOCATION', 'FOREGROUND_SERVICE_LOCATION']) ok((cfg.android?.permissions ?? []).some((x) => x.endsWith(p)), `Android ${p} (the live map)`);
 ok(!blocked.some((p) => p.endsWith('ACCESS_BACKGROUND_LOCATION')), 'ACCESS_BACKGROUND_LOCATION is not blocked (the live map needs it)');
+// REQ-1364: without both, no alert or Dynamic Island card reaches a phone, and nothing else says so (every build until Dec 25)
+ok(cfg.ios?.entitlements?.['aps-environment'] === 'production', "alerts come from Apple's live service (aps-environment production)");
+ok(/\['expo-widgets', \{[^\n]*enablePushNotifications: true/.test(readFileSync(path.join(APP, 'app.config.ts'), 'utf8')), 'expo-widgets has enablePushNotifications (Dynamic Island cards by push)');
 ok((cfg.extra?.apiUrl ?? '').startsWith('https://'), 'the API address is https');
 
 // Apple guideline 5.1.1(v): an app with accounts deletes them from inside the app
@@ -75,6 +79,13 @@ const tokensTs = readFileSync(path.resolve(APP, '../../web/src/features/design/t
 const cssVar = (name) => (new RegExp(`--${name}:\\s*([^;]+);`).exec(css)?.[1] ?? '').trim();
 for (const m of tokensTs.matchAll(/'?([a-z0-9-]+)'?: '(#[0-9A-Fa-f]{6})'/g)) ok(cssVar(m[1]).toUpperCase() === m[2].toUpperCase(), `design token ${m[1]} is ${cssVar(m[1]) || 'missing'} in tokens.css, ${m[2]} in tokens.ts`);
 for (const m of tokensTs.matchAll(/'((?:ui-)?r-[a-z0-9-]+)': (\d+)/g)) ok(parseInt(cssVar(m[1]), 10) === Number(m[2]), `corner ${m[1]} is ${cssVar(m[1])} in tokens.css, ${m[2]} in tokens.ts`);
+
+// REQ-1427: Metro remembers what 'react-native' is for a folder, not for a file. The app's Pressable (src/touch) alone gets
+// React Native's own; with a second file beside it it could get itself, and the app stops at its first button.
+{
+  const beside = readdirSync(path.join(APP, 'src/touch')).filter((f) => f !== 'index.tsx');
+  ok(!beside.length, `src/touch holds index.tsx alone (metro.config.js OWN), not also ${beside.join(', ')}`);
+}
 
 // REQ-1039: the app's Button is the site's .btn (tokens.ts BUTTON against core.css, motion.css and motion-kit.css)
 {
@@ -161,7 +172,7 @@ for (const m of tokensTs.matchAll(/'((?:ui-)?r-[a-z0-9-]+)': (\d+)/g)) ok(parseI
   has(La, `turnMs: ${turn?.[1]}, delayMs: ${turn?.[2]}, fromDeg: ${tk?.[1]}, fromScale: 0${tk?.[2]}`, 'launch turn');
   const ls = W('src/features/app-shell/LaunchScreen.tsx'), t = /setPhase\('out'\), (\d+)\), b = window\.setTimeout\(\(\) => setPhase\('off'\), (\d+)\)/.exec(ls);
   has(La, `outAtMs: ${t?.[1]}, endMs: ${t?.[2]}`, 'launch timing');
-  const pe = /main\.page-enter \{ animation: page-enter (\d+)ms/.exec(mo), pk2 = /@keyframes page-enter \{ from \{ opacity: 0; transform: translateY\((\d+)px\)/.exec(mo);
+  const pe = /main\.page-enter \{ animation: page-enter (\d+)ms/.exec(mo), pk2 = /@keyframes page-enter \{ from \{ (?:opacity: 0; )?transform: translateY\((\d+)px\)/.exec(mo);
   has(P, `ms: ${pe?.[1]}, rise: ${pk2?.[1]}`, 'page arrival');
   ok(W('public/favicon.svg').trim() === /MARK_SVG = `([^`]*)`/.exec(W('src/features/design/mark.ts'))?.[1], 'design/mark.ts MARK_SVG differs from public/favicon.svg');
 }
@@ -175,7 +186,13 @@ const seen = new Set();
 const shared = (file, from) => {
   if (seen.has(file)) return; seen.add(file);
   if (!existsSync(file)) { ok(false, `${from} imports ${path.relative(WEB, file)}, which does not exist`); return; }
-  for (const m of readFileSync(file, 'utf8').matchAll(/^(?:import|export)(?!\s+type\b)[^;'"]*?from\s+'([^']+)'/gm)) {
+  const text = readFileSync(file, 'utf8');
+  // a file loaded later (await import) is in the app's bundle too, so the same rule holds for it
+  for (const [, spec] of text.matchAll(/\bawait import\('([^']+)'\)/g)) {
+    if (spec.startsWith('.')) shared(path.resolve(path.dirname(file), spec), path.relative(WEB, file));
+    else ok(APP_PACKAGES.has(spec), `web/src/${path.relative(WEB, file)} is shared with the app but loads '${spec}'`);
+  }
+  for (const m of text.matchAll(/^(?:import|export)(?!\s+type\b)[^;'"]*?from\s+'([^']+)'/gm)) {
     const spec = m[1];
     if (spec.startsWith('.')) shared(path.resolve(path.dirname(file), spec), path.relative(WEB, file));
     else ok(spec === 'react' || APP_PACKAGES.has(spec), `web/src/${path.relative(WEB, file)} is shared with the app but imports '${spec}'`);
@@ -184,6 +201,34 @@ const shared = (file, from) => {
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []));
 for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]) {
   for (const m of readFileSync(f, 'utf8').matchAll(/^(?:import|export)(?!\s+type\b)[^;'"]*?from\s+'(\.[^']*web\/src\/[^']+)'/gm)) shared(path.resolve(path.dirname(f), m[1]), path.relative(APP, f));
+}
+
+// REQ-1323: a sheet or dialog comes from ui/modal.tsx: it holds the page behind it still (a drag in it refreshed that page and
+// closed it) and keeps out of the iPhone Duo's side strip. The page's width comes from ui/layout.tsx useWindow, less that strip.
+for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]) {
+  const rel = path.relative(APP, f); const src = readFileSync(f, 'utf8');
+  const rn = [...src.matchAll(/^import \{([^}]*)\} from 'react-native';/gm)].map((m) => m[1]).join(',');
+  ok(rel === 'src/ui/modal.tsx' || !/(^|[\s,])Modal\b/.test(rn), `${rel} takes Modal from react-native: use @/ui/modal`);
+  if (rel === 'src/ui/modal.tsx') ok(/supportedOrientations=\{TURNS\}/.test(src) && /TURNS[^\n]*'landscape'/.test(src), 'src/ui/modal.tsx: every dialog turns with the phone (upright only is what React Native does by itself, and it froze a booking page)');
+  ok(!/flexBasis: [^,}\n]*%'/.test(src), `${rel}: flexBasis in % stays as it was when the row gets another width (an opened iPhone Duo): use width in %`);
+  ok(!/width: `\$\{ ?100 \/ \w+ ?\}%/.test(src), `${rel}: a column of 100 / n % can be a hair wider than its row and wrap (a calendar's Saturday did): use WEEKDAY or 99.9 / n`);
+  ok(!/<PullActions[^>]*\bdark=\{[\s\S]*?list=\{\(pl\) => \(\s*<ScrollView/.test(src), `${rel}: a page with a dark top puts its own list in <PageScroll>: else the iPhone lays a grey veil over the dark (iOS 27)`);
+  ok(!/renderScrollComponent[:=][^\n]*=> ?<\w+[^>]*[^/]>/.test(src), `${rel}: renderScrollComponent must return one self-closing component that takes the rows and the ref (GlideScroll in screen/pull-actions.tsx): a list hands them to that element, and with a wrapper there it does not scroll`);
+  ok(rel === 'src/ui/keyboard.tsx' || !/(^|[\s,])KeyboardAvoidingView\b/.test(rn), `${rel} takes KeyboardAvoidingView from react-native: use @/ui/keyboard (its own keeps the place of a keyboard that is gone)`);
+  ok(!/^import (?!type)[^;]*from '@azzapp\/react-native-skia-video'/m.test(src), `${rel}: the video recorder starts itself as it is read and stopped ten pages on Android: ask for it when a video is made (marketing/ShortVideo.tsx)`);
+  ok(!/SafeAreaView[^']*from 'react-native-safe-area-context'/.test(src), `${rel} takes SafeAreaView from the library: use @/ui/safe`);
+  ok(['src/ui/layout.tsx', 'src/ui/loader.tsx'].includes(rel) || !/\{[^}]*\bwidth\b[^}]*\} = useWindowDimensions\(|useWindowDimensions\(\)\.width|Dimensions\.get\('window'\)\.width/.test(src), `${rel} reads the window's width from react-native: use useWindow of @/ui/layout`);
+}
+
+// REQ-1323: on an iPhone './x' in x.ios.tsx is that file itself, so what it takes from there is undefined and every screen
+// fails, which neither the types nor the web preview show (Dec 25). What both need stands in a third file.
+for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]) {
+  const own = /^(.*)\.(ios|android|native|web)\.tsx?$/.exec(f);
+  if (!own) continue;
+  for (const m of readFileSync(f, 'utf8').matchAll(/from\s+'((?:\.|@\/)[^']*)'/g)) {
+    const at = m[1].startsWith('@/') ? path.join(APP, 'src', m[1].slice(2)) : path.resolve(path.dirname(f), m[1]);
+    ok(at !== own[1], `${path.relative(APP, f)} imports itself: '${m[1]}' is this file on that phone`);
+  }
 }
 
 // REQ-844: the app's portal pages wear the site's CSS (scripts/css-native.mjs); a changed style sheet needs the table made again

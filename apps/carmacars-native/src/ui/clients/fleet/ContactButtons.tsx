@@ -1,7 +1,8 @@
 // Mirrors web/src/features/phone/QuoButtons.tsx (ContactButtons, the Call button): the call rings the staff member's own
 // mobile first and then the customer (the website's Twilio way, the same phone_call step), else Quo, else the phone's dialer.
 import { useState } from 'react';
-import { Linking, Modal, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { color, radius, space, type } from '@/theme';
 import { Button, Field } from '@/ui/kit';
 import { useAct } from '../act';
@@ -56,7 +57,7 @@ export function ContactButtons({ phone, name, booking, testId = 'contact' }: { p
     <>
       <Button label="Call" variant="outline" onPress={() => void onCall()} testID={`${testId}-call`} />
       <Modal visible={sheet} transparent animationType="fade" onRequestClose={() => setSheet(false)}>
-        <View style={{ flex: 1, justifyContent: 'center', padding: space.lg, backgroundColor: 'rgba(0,0,0,0.4)' }}>
+        <View style={{ flex: 1, justifyContent: 'center', padding: space.lg, backgroundColor: color.scrim }}>
           <View testID={`${testId}-call-sheet`} style={{ backgroundColor: color.white, borderRadius: radius.md, padding: space.lg, gap: space.sm }}>
             <Text style={type.label}>{`Call ${who}`}</Text>
             {busy || !view ? <Small>Starting the call...</Small>

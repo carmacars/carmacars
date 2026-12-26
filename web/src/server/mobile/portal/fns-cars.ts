@@ -15,6 +15,8 @@ const refresh = (p: Record<string, unknown>) => (p.refresh as string[] | undefin
 export const FNS: Record<string, PortalFn> = {
   // REQ-1131: a car's tire size and season (TiresForm)
   'cars.setTires': async (p) => (await import('@/server/actions/self-handover')).setVehicleTires(p as never),
+  // REQ-1180: a tracker a customer claimed by mistake goes back to stock (ReleaseButton)
+  'cars.trackerRelease': async (p) => (await import('@/server/actions/tracker-customer-admin')).releaseCustomerTracker(String(p.id ?? '')),
   // listings
   'cars.listingProgress': async (p) => (await import('@/server/actions/listing')).listingProgress(p.intakes as never),
   'cars.listingSteps': async (p) => (await import('@/server/actions/listing')).listingSteps(p.intake as never),

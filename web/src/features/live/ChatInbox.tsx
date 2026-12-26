@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { SentBy } from '@/features/sent-by/SentBy';
 import { SkeletonLines } from '@/components/Skeleton';
 import './live.css';
@@ -6,6 +7,7 @@ import Link from '@/components/Link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { agoWords, aiPausedText, clock, closedWords, EVENT_WORDS, liveDo, liveRead, newWaitingMessages, seenFrom, STATUS_WORDS, type ChatMsg, type ChatRow, type Inbox, type Thread } from './staff';
 import { poller } from '@/lib/poll/poll';
+import { wantsWords } from '@/features/chat/ui';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // Admin > Bookings > Live chat and the assistants' Live chat (migration 0060): every conversation, the assistant's or a
@@ -61,7 +63,7 @@ export function ChatInbox({ initial, portal, openId }: { initial: Inbox; portal:
             <button type="button" className={`btn btn--sm ${showClosed ? 'btn--primary' : 'btn--quiet'}`} aria-pressed={showClosed} onClick={() => setShowClosed(true)}>Closed</button>
           </div>
           {!list.length ? <p className="small muted">{showClosed ? 'No chat closed in the last 7 days.' : 'No open chat. New chats appear here as visitors start them.'}</p> : (
-            <ul>{list.map((c) => (
+            <ul>{/* order: the chat waiting for a person first */ list.map((c) => (
               <li key={c.id}>
                 <button type="button" className={`lc-item${sel === c.id ? ' is-on' : ''}`} aria-current={sel === c.id ? 'true' : undefined} onClick={() => setSel(c.id)} data-testid="chat-item">
                   <span className="lc-item__top"><b>{c.who}</b>{c.unread > 0 && <span className="lc-unread" aria-label={`${c.unread} unread`}>{c.unread}</span>}</span>
@@ -150,7 +152,7 @@ function ChatThread({ id, portal, onChange }: { id: string; portal: 'admin' | 'v
           </div>
         </header>
         <div className="lc-log" ref={log} role="log" aria-live="polite" aria-label="Messages" tabIndex={0}>
-          {msgs.map((m) => m.sender === 'system' ? <p key={m.id} className={`ccw-sys lc-sys${m.meta?.staff_only ? ' lc-sys--staff' : ''}`} data-staff-note={m.meta?.staff_only ? 'true' : undefined}>{m.meta?.staff_only ? <b>Staff note: </b> : null}{m.body}</p> : (
+          {/* order: a chat reads oldest first */ msgs.map((m) => m.sender === 'system' ? <p key={m.id} className={`ccw-sys lc-sys${m.meta?.staff_only ? ' lc-sys--staff' : ''}`} data-staff-note={m.meta?.staff_only ? 'true' : undefined}>{m.meta?.staff_only ? <b>Staff note: </b> : null}{m.body}</p> : (
             <div key={m.id} className={`lc-msg lc-msg--${m.sender}`} data-sender={m.sender}>
               <span className="lc-msg__who">{m.sender === 'visitor' ? c.who : m.sender === 'ai' ? 'Assistant' : m.staff_name ? <SentBy kind="message" by={m.staff_name} /> : m.name}{' '}<span className="muted">{clock(m.at)}</span></span>
               <p>{m.body}</p>
@@ -179,10 +181,17 @@ function ChatThread({ id, portal, onChange }: { id: string; portal: 'admin' | 'v
           {s && typeof s.score === 'number' && <div><dt>Likely to book</dt><dd data-testid="chat-score">{s.score} of 100{(s.reasons?.length ?? 0) > 0 ? `: ${s.reasons!.map((r) => r.why || r.label).join(', ')}` : ''}</dd></div>}
         </dl>
         {s && s.signals.length > 0 && <p className="lv-badges">{s.signals.map((g, i) => <span key={i} className={`lv-badge lv-badge--${g.kind}`}>{g.label}</span>)}</p>}
+        {/* REQ-1429: what they tapped on the chat's car cards, and what they asked for */}
+        {t.picks && (t.picks.liked_names.length > 0 || t.picks.passed_names.length > 0 || Object.keys(t.picks.wants).length > 0) && (
+          <dl className="pt-dl adm-kv" data-testid="chat-picks">
+            {Object.keys(t.picks.wants).length > 0 && <div><dt>Looking for</dt><dd>{wantsWords(t.picks.wants)}</dd></div>}
+            {t.picks.liked_names.length > 0 && <div><dt>Liked</dt><dd>{t.picks.liked_names.join(', ')}</dd></div>}
+            {t.picks.passed_names.length > 0 && <div><dt>Not for them</dt><dd>{t.picks.passed_names.join(', ')}</dd></div>}
+          </dl>)}
         {t.renter && (
           <div className="small"><p><b>{t.renter.name}</b>{portal === 'admin' && <> · <Link prefetch={false} className="link" href={`/admin/renters/${t.renter.id}`}>Renter page</Link></>}</p>
             {t.renter.bookings.length > 0 && <ul className="lc-bk">{t.renter.bookings.map((b) => <li key={b.number}><Link prefetch={false} className="link" href={`/${portal}/bookings/${encodeURIComponent(b.number)}`}>{b.number}</Link> <span className="muted">{b.status.replace(/_/g, ' ')}</span></li>)}</ul>}</div>)}
-        {s && s.events.length > 0 && (<><h4 className="small">Pages</h4><ol className="lv-events">{s.events.filter((e) => e.kind !== 'page_leave').slice(0, 15).map((e, i) => (
+        {s && s.events.length > 0 && (<><h4 className="small">Pages</h4><ol className="lv-events">{/* cars: one visitor's steps */ newestFirst(s.events.filter((e) => e.kind !== 'page_leave'), 'at').slice(0, 15).map((e, i) => (
           <li key={i}><span className="muted">{clock(e.at)}</span> {EVENT_WORDS[e.kind] ?? e.kind}{e.kind === 'page_view' ? ` ${e.page ?? ''}` : ''}{e.car ? `: ${e.car}` : ''}{e.booking_number ? ` (${e.booking_number})` : ''}</li>))}</ol></>)}
         <p className="small"><Link prefetch={false} className="link" href={quote}>{portal === 'va' ? 'New quote' : 'Add a rental'}</Link> <span className="muted">for this visitor. If you handled this chat, choose &quot;I sourced this client&quot;; nothing is credited by itself.</span></p>
       </aside>

@@ -3,17 +3,20 @@ import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { forgetLoaded, useApp, useLoad } from '@/app-state';
+import { AI_NO, mayUseAi } from '@/ai-permission';
 import { API_URL, fileBlob, photoProblem, takePhoto, type Shot } from '@/native';
 import { ID_TARGET_BYTES, putWithProgress } from '@/shared';
 import { loadTrip, type TripData } from '@/trip-data';
 import { color, radius, space, type } from '@/theme';
 import { Appear, Badge, Busy, Button, Card, Failed, Field, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
-import { whenTo } from '@/logic/renter/shared';
+import { BOOK_NOW, bookNowWords, whenTo } from '@/logic/renter/shared';
 import { StepHead } from '@/ui/renter/parts';
 import { RenterTop } from '@/ui/account/top';
 import { WhenField } from '@/ui/inputs';
 import { Coverage, LicenceConfirm, Readiness } from '@/ui/renter/verify';
-import { useView } from '@/ui/renter/load';
+import { forgetTrip, useView } from '@/ui/renter/load';
+import { BookNowButton, BookNowSteps } from '@/ui/renter/book-now';
+import { ContactForm } from '@/ui/account/contact-form';
 
 // The driver's licence (front and back) and a selfie, taken with the camera. Each photo goes straight to the site's
 // private storage with a one-time upload link and a progress bar, is saved, then read in the background; a photo the
@@ -41,19 +44,23 @@ export default function Verify() {
   const v = useView('renter.verify', number);
   const [filled, setFilled] = useState(false);
   if (v.data?.licence && !filled) { setFilled(true); setLic({ licence_number: v.data.licence.number, licence_class: v.data.licence.class, licence_issuer: v.data.licence.issuer, licence_expiry: v.data.licence.expiry }); }
-  if (trip.loading) return <Busy />;
+  if (trip.loading) return <Screen grouped><Busy /></Screen>;
   if (!trip.data) return <Failed message={trip.error ?? 'Not loaded.'} onRetry={trip.reload} />;
   const b = trip.data.booking;
   // before the offer is accepted only the renter's licence is asked for; after, every driver's (the site's verify page)
   const early = ['requested', 'offered'].includes(b.status);
+  // REQ-1420: an open request that can become an offer by itself: this page is its final step
+  const path = v.data?.book_now ?? null;
+  const now = bookNowWords(path);
   const drivers = b.drivers.filter((d) => !early || d.role === 'renter');
   const stateOf = (k: Kind, id: string) => b.uploads.filter((u) => u.kind === k && u.status !== 'replaced' && u.driver_id === id).at(-1) ?? null;
 
-  // REQ-1047 (Mahad doc 2 edit 3, "Make the driver's licence upload faster"): the photo is made about 900 KB on the phone,
+  // REQ-1047 (the co-owner doc 2 edit 3, "Make the driver's licence upload faster"): the photo is made about 900 KB on the phone,
   // shown at once, sent with a progress bar, saved, and only then read in the background; a photo the read cannot use
   // comes back as "take it again" while the renter carries on (the website's UploadCard does the same)
   const capture = async (k: Kind, driverId: string, o: { front?: boolean; library?: boolean }) => {
     setError(null);
+    if (!(await mayUseAi('licence'))) { setError(AI_NO.licence); return; }
     const key = `${driverId}:${k}`;
     const shot = await takePhoto({ ...o, target: ID_TARGET_BYTES });
     if (!shot.ok) { setError(photoProblem(shot)); return; }
@@ -86,13 +93,16 @@ export default function Verify() {
   };
 
   return (
-    <Screen testID="verify" onRefresh={trip.reload} refreshing={trip.refreshing}>
+    <Screen grouped testID="verify" onRefresh={trip.reload} refreshing={trip.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <RenterTop />
-      <StepHead title={early ? 'Your driver\'s licence' : 'Licence, selfie and coverage'} meta={v.data?.head.meta} photo={v.data?.head.photo} />
-      <P>{early ? 'Needed before you accept the offer: the front and back of your licence and a selfie holding it. A licence already on file from an earlier rental is used again while it is valid.'
+      <StepHead title={now ? (now.cta ? BOOK_NOW.full : now.title) : early ? 'Your driver\'s licence' : 'Licence, selfie and coverage'} meta={v.data?.head.meta} photo={v.data?.head.photo} />
+      {b.status === 'offered' && v.data?.licence?.complete ? <View testID="verify-offer-ready"><Notice tone="ok" title={BOOK_NOW.readyTitle}>{BOOK_NOW.readyText}</Notice><Button label={BOOK_NOW.see} onPress={() => router.push(`/trip/${number}/offer` as never)} /></View> : null}
+      <P>{now ? now.text : early ? 'Needed before you accept the offer: the front and back of your licence and a selfie holding it. A licence already on file from an earlier rental is used again while it is valid.'
         : `Needed by ${whenTo(new Date(new Date(b.pickup_at).getTime() - 24 * 3600e3).toISOString())}, 24 hours before pickup.`}</P>
-      <Notice>You agreed to identity verification when you signed. Our staff who verify drivers, and our insurer where required, see these images. We delete licence and face photos 90 days after your rental ends.</Notice>
+      {path && now ? <Card testID="verify-book-now"><BookNowSteps path={path} />{path.state === 'ready' ? <BookNowButton number={number} path={path} /> : null}</Card> : null}
+      {v.data?.contact ? <Card testID="verify-contact"><H2>Your contact details</H2><ContactForm initial={v.data.contact} onSaved={() => { forgetTrip(); v.reload(); trip.reload(); }} /></Card> : null}
+      <Notice>{v.data?.consent ?? 'Signing the rental agreement includes your consent to identity verification.'} Our staff who verify drivers, and our insurer where required, see these images. We delete licence and face photos 90 days after your rental ends.</Notice>
       {error ? <Notice tone="bad">{error}</Notice> : null}
       {v.data?.asks?.map((x) => <View key={x.text} testID="licence-ask"><Notice tone="warn" title={x.title}>{x.text}</Notice></View>)}
       {v.data?.confirm.map((d) => <LicenceConfirm key={d.driver_id} number={number} d={d} onChange={d.mine ? () => setChange(true) : undefined} onDone={() => { v.reload(); trip.reload(); }} />)}
@@ -109,7 +119,7 @@ export default function Verify() {
           <WhenField label="Expiry date" mode="date" value={lic.licence_expiry} onChange={(x) => setLic({ ...lic, licence_expiry: x })} />
           <Button label="Save the details" variant="outline" onPress={() => void saveLicence()} busy={busy === 'licence'} disabled={lic.licence_number.trim().length < 3 || !lic.licence_expiry} />
         </View>) : null}
-      {v.data?.licence?.complete && early ? <View testID="licence-complete"><Notice tone="ok" title="Licence received">Nothing more is needed before you accept the offer.</Notice></View> : null}
+      {v.data?.licence?.complete && early && !now && b.status !== 'offered' ? <View testID="licence-complete"><Notice tone="ok" title="Licence received">Nothing more is needed before you accept the offer.</Notice></View> : null}
       {!early && v.data?.ready ? <Readiness r={v.data.ready} /> : null}
       {drivers.map((d) => (
         <View key={d.driver_id}>
@@ -145,7 +155,7 @@ export default function Verify() {
         <Card testID="coverage">{v.data.coverage ? <Coverage number={number} v={v.data} onDone={() => { v.reload(); trip.reload(); }} onChange={() => router.push(`/trip/${number}` as never)} />
           : <P>Tell us how you will cover damage to the car: call or message us.</P>}</Card>
       </>) : null}
-      <Button label="Done" onPress={() => router.back()} testID="done" />
+      <Button label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/trip/${number}` as never))} testID="done" />
     </Screen>
   );
 }

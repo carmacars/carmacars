@@ -22,12 +22,12 @@ export async function giftIntent(o: GiftOrder, userId: string): Promise<Intent> 
 
 export type GiftSettle = { ok: true; id: string; view_token?: string; already?: boolean } | { ok: false; reason: string; message: string };
 
-export async function settleGiftIntent(intentId: string): Promise<GiftSettle> {
-  const s = await settleCardIntent({ intentId, purpose: 'gift_card', idKey: 'gift_card_id', notMine: { ok: false, reason: 'not_gift', message: 'This payment is not for a gift card.' },
+export async function settleGiftIntent(intentId: string, only?: string): Promise<GiftSettle> {
+  const s = await settleCardIntent({ intentId, purpose: 'gift_card', idKey: 'gift_card_id', only, notMine: { ok: false, reason: 'not_gift', message: 'This payment is not for a gift card.' },
     record: async (i, id, card) => (await rpc('server_gift_order_paid', { p_id: id, p: { id: i.id, amount_cents: i.amountCents, currency: i.currency, status: i.status, card_text: card } }, SR)) as unknown as
       { ok: boolean; reason?: string; message?: string; view_token?: string; already?: boolean },
     // paid but refused (the amount changed, another order): the money goes back at once
-    refundOn: ['amount_mismatch', 'other_payment', 'not_pending'], refundPurpose: 'gift_card_refused' });
+    refundOn: ['amount_mismatch', 'not_pending'], refundPurpose: 'gift_card_refused' });
   if (!s.ok) return s;
   if (s.pending) return { ok: false, reason: 'not_paid', message: s.message };
   return { ok: true, id: s.id, view_token: s.r.view_token, already: s.r.already };

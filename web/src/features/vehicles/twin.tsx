@@ -1,3 +1,4 @@
+import { withArticle } from '@/lib/article';
 import 'server-only';
 import { SERVICE_WORDS as SW } from './service-words';
 import Link from '@/components/Link';
@@ -23,7 +24,8 @@ import { ServicePromo } from '@/features/services/ServicePromo';
 import { termTreeRedirect } from '@/features/places/synonyms';
 import { vehicleDepth } from '@/features/seo/depth-data';
 import { SiteReviews } from '@/features/seo/SiteReviews';
-import { DepthSections } from '@/features/seo/Depth';
+import { DepthSections, GlanceBand } from '@/features/seo/Depth';
+import { carStats, complaintsByPart, complaintsByYear, headStats, indexStats, makesChart, makeStats, modelsChart, modelStats, SectionChart, yearsChart, type MakeRow } from './figures';
 import '@/styles/vehicles.css';
 
 // The twins of the vehicle pages (migration 0097): every page of the /cars tree again under /buy (for sale) and under
@@ -171,6 +173,7 @@ function Safety({ x, name }: { x: BuyExtras; name: string }) {
     return (
       <section className="vp-sec" aria-labelledby="h-safety" data-testid="buy-safety">
         <h2 className="d3" id="h-safety">Recalls and complaints by year</h2>
+        <SectionChart c={complaintsByYear(x.by_year)} />
         <div className="table-scroll" tabIndex={0} role="region" aria-label={`${name} recalls and complaints by year`}>
           <table className="data"><caption className="vh">{name} NHTSA recalls and complaints by model year</caption>
             <thead><tr><th scope="col">Year</th><th scope="col" className="r">Recall campaigns</th><th scope="col" className="r">Complaints</th></tr></thead>
@@ -184,6 +187,7 @@ function Safety({ x, name }: { x: BuyExtras; name: string }) {
   return (
     <section className="vp-sec" aria-labelledby="h-safety" data-testid="buy-safety">
       <h2 className="d3" id="h-safety">{SW.checkH(name)}</h2>
+      {c && <SectionChart c={complaintsByPart(c.components)} />}
       <ul className="featlist">
         <li>{SW.recalls(r.length)}</li>
         {c && c.total > 0 && <li>{SW.complaints(c.total, complaintTop(c))}</li>}
@@ -192,7 +196,7 @@ function Safety({ x, name }: { x: BuyExtras; name: string }) {
       {r.length > 0 && <div className="table-scroll" tabIndex={0} role="region" aria-label={`${name} recalls`}>
         <table className="data" data-testid="buy-recalls"><caption className="vh">{name} recall campaigns</caption>
           <thead><tr><th scope="col">Campaign</th><th scope="col">Date</th><th scope="col">Component</th><th scope="col">Summary</th></tr></thead>
-          <tbody>{r.slice(0, 20).map((k) => <tr key={k.campaign}><th scope="row">{k.campaign}</th><td data-label="Date">{k.date ?? ''}</td><td data-label="Component">{k.component?.toLowerCase() ?? ''}</td><td className="wrap" data-label="Summary">{k.summary ?? ''}</td></tr>)}</tbody></table></div>}
+          <tbody>{/* order: as the recall source lists them */ r.slice(0, 20).map((k) => <tr key={k.campaign}><th scope="row">{k.campaign}</th><td data-label="Date">{k.date ?? ''}</td><td data-label="Component">{k.component?.toLowerCase() ?? ''}</td><td className="wrap" data-label="Summary">{k.summary ?? ''}</td></tr>)}</tbody></table></div>}
       <p className="xs muted">{SW.recallSource}</p>
     </section>
   );
@@ -210,7 +214,7 @@ export function RentFirst({ rentPath, name, title, text, request, testId, linkTe
 
 function buyFaq(name: string, x: BuyExtras, sp: Spec[]): Array<{ question: string; answer: string }> {
   const q = [{ question: `Does {{brand}} sell the ${name}?`, answer: x.for_sale.length ? `Yes: ${x.for_sale.length === 1 ? 'one is' : `${x.for_sale.length} are`} for sale by us now, listed at the top of this page with the asking price.` : `{{brand}} rents cars and sells one now and then. Tell us what you want and we look for one, or rent one for a week first.` },
-    { question: `Can I rent a ${name} before I buy one?`, answer: 'Yes. Request it for a week (or longer, up to {{maxDays}} days) and drive it as your own; nothing is charged until we confirm and you approve.' }];
+    { question: `Can I rent ${withArticle(name)} before I buy one?`, answer: 'Yes. Request it for a week (or longer, up to {{maxDays}} days) and drive it as your own; nothing is charged until we confirm and you approve.' }];
   if (x.recalls) q.push({ question: `Does the ${name} have recalls?`, answer: x.recalls.length ? `NHTSA lists ${x.recalls.length} recall campaign${x.recalls.length === 1 ? '' : 's'} for it, in the table on this page. Ask for proof each was fixed.` : 'NHTSA lists no recall campaign for this model year.' });
   const fc = sp.find((s) => s.fuel_cost_usd);
   if (fc) q.push({ question: `What does the ${name} cost in fuel a year?`, answer: `EPA puts it at US$${fc.fuel_cost_usd!.toLocaleString('en-US')} a year for 15,000 miles at its fuel prices${fc.cost100 !== null ? `; at our price setting, 20,000 km cost about ${dollars(fc.cost100 * 200)}` : ''}.` });
@@ -231,14 +235,16 @@ function serviceFaq(tw: Twin, name: string, dims: ReturnType<typeof dimsFor>): A
 
 /** The term tree's start: /t/<term> lists every make. */
 export async function TermIndex({ tree }: { tree: Tree }) {
-  const makes = ((await rpc('vehicle_makes', {})) as unknown as Array<{ slug: string; name: string }> | null) ?? [];
+  const makes = ((await rpc('vehicle_makes', {})) as unknown as MakeRow[] | null) ?? [];
   const label = tree.term!.name;
   const trail: Trail = [['Home', '/'], [label]];
   return (
     <div className="p-vehicle" data-page="term-index">
       <JsonLd graph={[breadcrumbLd(trail, tree.base)]} />
       <VehicleHead trail={trail} h1={`${label}: every make, model and year`} lead={`${label} for every car: its own figures from the EPA and NHTSA, by place and colour.`} img="/sample-photos/studio/sedan/grey/lead/CARMACARS.svg" alt="A car in the studio, a representative image" facts={[]} cta={['#h-makes', 'Choose a make']} also={tree.term?.also} />
+      <GlanceBand stats={indexStats(makes)} />
       <div className="wrap vp-body"><section className="vp-sec" aria-labelledby="h-makes"><h2 className="d3" id="h-makes">Makes</h2>
+        <SectionChart c={makesChart(makes)} />
         <ul className="chips">{makes.map((m) => <li key={m.slug}><Link prefetch={false} className="chip" href={`${tree.base}/${m.slug}`}>{m.name}</Link></li>)}</ul></section></div>
       {/* r50 hotfix 2: the tracker, owner, chauffeur and rental offers on every search page */}
       <ServicePromo pageKey={tree.base} />
@@ -312,10 +318,13 @@ export async function TwinView(tw: Twin) {
     <div className="p-vehicle" data-page={`${tree.term ? `term-${mode}` : 'buy'}-${p.level.replace('_', '-')}`}>
       <JsonLd graph={[breadcrumbLd(trail, path), ...(ld ? [ld] : []), ...(faq.length ? [faqLd(faq)] : [])]} />
       <VehicleHead trail={trail} h1={h1} lead={lead} img={img} alt={`${full} in the studio, a representative image`} photo={photo} also={tree.term?.also}
-        cta={mode === 'sale' ? (x.for_sale.length ? ['#h-sale', 'See the cars for sale'] : ['#find', finance ? 'Ask about it' : 'Find me this car']) : svc ? ['#find', 'Request it'] : ['#inventory', 'See cars to rent']}
-        facts={[...(mode === 'sale' ? [['For sale by us', String(x.for_sale.length)] as [string, string]] : []), ['Combined', sp.length ? ratingRange(sp).split(', or')[0]! : ''],
-          ...(svc && bodyOf(p) ? [['Body', String(bodyOf(p))] as [string, string]] : []), ...(svc && lengthOf(p) ? [['Length', String(lengthOf(p))] as [string, string]] : []),
-          ...(mode === 'sale' ? [['Recalls', x.recalls ? String(x.recalls.length) : ''] as [string, string]] : [])].filter(([, v]) => v) as Array<[string, string]>} />
+        cta={mode === 'sale' ? (x.for_sale.length ? ['#h-sale', 'See the cars for sale'] : ['#find', finance ? 'Ask about it' : 'Find me this car']) : svc ? ['#find', 'Request it'] : ['#inventory', 'See cars to rent']} facts={[]} />
+      <GlanceBand d={depth} stats={[
+        ...(p.level === 'make' ? makeStats((p as MakePage).models) : []), ...(p.level === 'model' ? modelStats((p as ModelPage).years) : []),
+        ...headStats([['Combined', sp.length ? ratingRange(sp).split(', or')[0]! : ''], ...(svc ? [['Body', String(bodyOf(p) ?? '')], ['Length', lengthOf(p) ?? '']] as Array<[string, string]> : []),
+          ...(mode === 'sale' ? [['Recalls', x.recalls ? String(x.recalls.length) : '']] as Array<[string, string]> : [])]),
+        ...carStats({ dims, sp: depth ? [] : sp, svc, complaints: x.complaints ? x.complaints.total : null }),
+        ...(mode === 'sale' ? headStats([['For sale by us', String(x.for_sale.length)]]) : [])]} />
       <div className="wrap vp-body">
         {auto && <RentFirst rentPath={rentShop} name={name} testId="svc-rent-first" linkText={SW.seeCars} title={SW.shop.title}
           text={SW.shop.text} request={SW.shop.request(name)} />}
@@ -327,9 +336,11 @@ export async function TwinView(tw: Twin) {
         {finance && <p className="alert" data-testid="finance-disclaimer"><span>{disclaimer}</span></p>}
         {isTier(p) && p.city && <CityBlock c={p.city} name={name} linkBase={at(tree, p.trim_path)} colour={p.colour?.slug} />}
         {p.level === 'make' && <section className="vp-sec" aria-labelledby="h-models"><h2 className="d3" id="h-models">{o.make} models</h2>
-          <ul className="hub-grid" data-testid="vp-models">{(p as MakePage).models.map((m) => <li key={m.slug}><Link prefetch={false} className="hub-card" href={at(tree, m.path)}><h3>{o.make} {m.name}</h3>
+          <SectionChart c={modelsChart((p as MakePage).models)} />
+          <ul className="hub-grid" data-testid="vp-models">{/* order: the models by name */ (p as MakePage).models.map((m) => <li key={m.slug}><Link prefetch={false} className="hub-card" href={at(tree, m.path)}><h3>{o.make} {m.name}</h3>
             <p>{m.first_year === m.last_year ? m.first_year : `${m.first_year} to ${m.last_year}`}</p></Link></li>)}</ul></section>}
         {p.level === 'model' && <section className="vp-sec" aria-labelledby="h-years"><h2 className="d3" id="h-years">Every {name} year</h2>
+          <SectionChart c={yearsChart((p as ModelPage).years)} />
           <YearsTable years={(p as ModelPage).years.map((y) => ({ ...y, path: at(tree, y.path) }))} caption={`${name} model years`} /></section>}
         {svc && (drows.length > 0 || bodyOf(p)) && <section className="vp-sec" aria-labelledby="h-svcfacts" data-testid="svc-facts">
           <h2 className="d3" id="h-svcfacts">The {full} for {tree.term!.name.toLowerCase()}</h2>
@@ -340,11 +351,11 @@ export async function TwinView(tw: Twin) {
         {'variants' in p && <StatsBlock sp={sp} dims={'dims' in p ? p.dims : undefined} model={o.model ?? ''} trim={o.trim} name={full} s={p.settings} />}
         {mode === 'rental' && <CostBlock sp={sp} s={p.settings} name={name} />}
         {(mode === 'sale' || mode === 'bodyshop') && <Safety x={x} name={name} />}
-        {depth && <DepthSections d={depth} look="vehicle" />}
+        {depth && <DepthSections d={depth} look="vehicle" glance={false} />}
         <KitText sections={text.sections} source={text.source} look="vehicle" />
         <SiteReviews look="vehicle" />
         {p.level === 'year' && (p as YearPage).trims.length > 0 && <section className="vp-sec" aria-labelledby="h-trims"><h2 className="d3" id="h-trims">The {name} trims in Canada</h2>
-          <ul className="chips">{(p as YearPage).trims.map((tr) => <li key={tr.slug}><Link prefetch={false} className="chip" href={at(tree, tr.path)}>{tr.name}</Link></li>)}</ul></section>}
+          <ul className="chips">{/* order: the trims by name */ (p as YearPage).trims.map((tr) => <li key={tr.slug}><Link prefetch={false} className="chip" href={at(tree, tr.path)}>{tr.name}</Link></li>)}</ul></section>}
         {(p.level === 'trim' || isTier(p)) && <TwinLinks tree={tree} base={at(tree, trimPath)} tiers={tiers} city={isTier(p) ? p.city?.slug : null} colour={isTier(p) ? p.colour?.slug : null} siblings={(p as TrimPage).siblings} trim={(p as TrimPage).trim.slug} trimPath={trimPath} />}
         {mode === 'sale' && <RentFirst rentPath={rentPath} name={full} testId="buy-rent-first" title={SW.buyFirst.title}
           text={SW.buyFirst.text(full)} request={SW.buyFirst.request(full)} />}
@@ -367,7 +378,7 @@ function TwinLinks({ tree, base, tiers, city, colour, siblings, trim, trimPath }
   return (
     <section className="vp-sec" aria-labelledby="h-btiers" data-testid="buy-tiers">
       <h2 className="d3" id="h-btiers">Other trims, places, colours and searches</h2>
-      <ul className="chips">{siblings.filter((s) => s.slug !== trim).map((s) => <li key={s.slug}><Link prefetch={false} className="chip" href={`${at(tree, s.path)}${tail}`}>{s.name}</Link></li>)}</ul>
+      <ul className="chips">{/* order: the trims by name */ siblings.filter((s) => s.slug !== trim).map((s) => <li key={s.slug}><Link prefetch={false} className="chip" href={`${at(tree, s.path)}${tail}`}>{s.name}</Link></li>)}</ul>
       <ul className="chips">{tiers.places.filter((c) => c.slug !== city).map((c) => <li key={c.slug}><Link prefetch={false} className="chip" href={`${base}/${c.slug}${colour ? `/${colour}` : ''}`}>{c.name}</Link></li>)}</ul>
       <ul className="chips">{tiers.colours.filter((c) => c.slug !== colour).map((c) => <li key={c.slug}><Link prefetch={false} className="chip" href={city ? `${base}/${city}/${c.slug}` : `${base}/colour/${c.slug}`}>{c.name}</Link></li>)}</ul>
       <ul className="chips"><li><Link prefetch={false} className="chip" href={`/cars${rest}`}>Rent</Link></li><li><Link prefetch={false} className="chip" href={`/buy${rest}`}>For sale</Link></li>

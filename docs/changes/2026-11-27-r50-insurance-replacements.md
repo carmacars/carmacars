@@ -4,7 +4,7 @@ The owner, November 27: one list of insurer rentals with progress at a glance; a
 in, Paste text filled by AI after a check); off the calendar and owner notices on a switch (CC-10067); every field of the
 invoice editable, sent as an estimate or an invoice as many times as needed, each a version with its history and its
 differences; getting paid (approved, paid, partial, written off, aging); the CarmaCars_Admin connector able to do all of it.
-Two bugs: "Nothing is left to invoice to the insurer on booking X" after one invoice, and an unfinished rental (Marlene's)
+Two bugs: "Nothing is left to invoice to the insurer on booking X" after one invoice, and an unfinished rental ([person 31]'s)
 that vanished with "already added or discarded".
 
 Migrations `5120_r50i_insurance_replacements.sql` (tables, functions, door, connector), `5121_r50i_insurance_notices.sql`
@@ -40,7 +40,7 @@ preview_id. The key's person must be an Admin, Finance or customer service.
 The cause found in the code: **Discard** sat next to **Save draft**, worked in one press with no question and could not
 be undone; and **Restore what you were typing on this device** adopted the device copy's draft id, which could be a draft
 already discarded or added (saves then failed) or someone else's (Discard then closed it). Unfinished rentals also hid any
-draft not saved for 30 days. The production data was not read (no tool reads drafts), so which of these lost Marlene's
+draft not saved for 30 days. The production data was not read (no tool reads drafts), so which of these lost [person 31]'s
 rental is not proven. Now Discard asks first, a discarded draft opened from its link says who discarded it and when and
 **Restore it** brings it back, an added one names its booking, the device copy saves as a new draft, and every open draft
 is listed whatever its age.

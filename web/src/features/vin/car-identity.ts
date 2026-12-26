@@ -61,9 +61,26 @@ export function carTrimClean(make: string, family: string | null, trim: string |
 
 const familiesOf = (make: string) => (MODEL_FAMILIES[make] ?? []).map((f) => (typeof f === 'string' ? { family: f, aliases: [] as string[] } : { family: f[0], aliases: f[1] }));
 
+/** REQ-1377: a model typed as the make ("Elantra" "N") is that model of its one make (Hyundai, Elantra N); any other car as it is.
+ *  The same rule as app.car_make_model in the database (7729), which applies it on every save. */
+export function carMakeModel(make: string | null | undefined, model: string | null | undefined): { make: string; model: string } {
+  const mk = carMake(make), mo = clean(model), asIs = { make: mk, model: mo };
+  if (!carKey(mk) || !mo || Object.values(MAKE_NAMES).includes(mk)) return asIs;
+  const full = carKey(mo).startsWith(carKey(mk)) ? mo : `${mk} ${mo}`;
+  const w = full.split(' ');
+  for (let k = w.length; k >= 1; k--) {
+    const head = carKey(w.slice(0, k).join(' '));
+    // the family must take in the whole "make"; three characters or fewer are too short to be sure
+    if (head.length < Math.max(carKey(mk).length, 4)) break;
+    const owners = Object.keys(MODEL_FAMILIES).filter((m) => familiesOf(m).some((f) => [f.family, ...f.aliases].some((a) => carKey(a) === head)));
+    if (owners.length) return owners.length === 1 ? { make: owners[0]!, model: full } : asIs;
+  }
+  return asIs;
+}
+
 /** The make, model family, trim and whether the family is one we know (null: a make we keep no families for). */
 export function carIdentity(make: string | null | undefined, model: string | null | undefined, trim: string | null | undefined): CarIdentity {
-  const mk = carMake(make), mo = clean(model), tr = clean(trim) || null;
+  const { make: mk, model: mo } = carMakeModel(make, model), tr = clean(trim) || null;
   if (!mo) return { make: mk, model: model ?? '', trim: trim ?? null, known: null };
   if (mk === 'Mercedes-Benz' || mk === 'BMW') {
     let f = modelFamily(mk, mo, tr);
@@ -89,6 +106,20 @@ export function carIdentity(make: string | null | undefined, model: string | nul
   return { make: mk, model: mo, trim: carTrimClean(mk, mo, tr), known: fams.length ? false : null };
 }
 
+/** REQ-1377: a model cut in two ("Santa" with the trim "Fe") in one piece; any other car as it is. The same rule as
+ *  app.car_model_whole in the database (7741), which applies it on every save. */
+export function carModelWhole(make: string, model: string, trim: string | null | undefined): { model: string; trim: string | null } {
+  const mk = carMake(make), mo = clean(model), w = clean(trim).split(' '), asIs = { model, trim: trim ?? null };
+  const names = familiesOf(mk).flatMap((f) => [f.family, ...f.aliases]).map(carKey);
+  if (!mo || !w[0] || !names.length || carIdentity(mk, mo, null).known) return asIs;
+  for (let k = w.length; k >= 1; k--) {
+    const head = `${mo} ${w.slice(0, k).join(' ')}`;
+    // as we write it: "F" "150" is F-150
+    if (names.includes(carKey(head))) return { model: familiesOf(mk).find((f) => carKey(f.family) === carKey(head))?.family ?? head, trim: w.slice(k).join(' ') || null };
+  }
+  return asIs;
+}
+
 /** One body name: Sedan, Coupe, Convertible, SUV, Hatchback, Wagon, Minivan, Pickup truck, Van (or the value as typed). */
 export function carBody(body: string | null | undefined): string | null {
   const b = clean(body);
@@ -106,6 +137,20 @@ export function carBody(body: string | null | undefined): string | null {
   return b;
 }
 
+/** One car per name ("Mercedes-Benz C-Class" once, not once for each of our seven), the first of each. */
+export function onePerModel<T extends { make: string; model: string }>(cars: T[]): T[] {
+  const seen = new Set<string>();
+  return cars.filter((c) => { const k = `${c.make} ${c.model}`.toLowerCase(); return !seen.has(k) && !!seen.add(k); });
+}
+
+/** The name a make and model slug of an address stands for ("honda", "cr-v" is Honda CR-V); a model we do not list is title case. */
+export function nameOfSlugs(make: string, model: string): string {
+  const words = (s: string) => s.split('-').filter(Boolean).map((w) => (/\d/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+  const mk = carMake(words(make));
+  const names = (MODEL_FAMILIES[mk] ?? []).flatMap((f) => (typeof f === 'string' ? [f] : [f[0], ...f[1]]));
+  return `${mk} ${names.find((n) => carKey(n) === carKey(model)) ?? words(model).replace(/ (Class|E)$/, '-$1')}`;
+}
+
 /** The cars grouped by make and model family (the filters' options: families only, the trim is a detail). */
 export function familyGroups<T extends { make: string; model: string; trim?: string | null; model_family?: string | null }>(cars: T[]): Array<{ make: string; families: Array<{ model: string; count: number }> }> {
   const makes = new Map<string, Map<string, number>>();
@@ -121,4 +166,32 @@ export function familyGroups<T extends { make: string; model: string; trim?: str
   const by = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
   return [...makes.entries()].sort(([a], [b]) => by(a, b))
     .map(([make, fams]) => ({ make, families: [...fams.entries()].sort(([a], [b]) => by(a, b)).map(([model, count]) => ({ model, count })) }));
+}
+
+/** Models sold only as electric cars: a listing entered as gasoline is shown as electric (a Taycan has no tank). */
+const ELECTRIC_ONLY = /^(taycan|model [3sxy]|cybertruck|id\.4|ioniq [56]|ev6|q4 e-tron|e-tron( gt)?|i4|i7|ix|eq[abcesv]( suv)?|lyriq|spectre|mustang mach-e|bolt|leaf|ariya)$/i;
+
+/** A misspelt model of a make we keep no list for. */
+const MODEL_SPELLING: Record<string, string> = { HURACON: 'Huracan', HURRICAN: 'Huracan', AVENTADORE: 'Aventador', CULINAN: 'Cullinan', CULLINEN: 'Cullinan' };
+
+/** REQ-1317: the car as a visitor reads it, whatever was typed on the listing: a model written as the make ("Elantra" "N"), a
+ *  model cut in two ("Santa" with the trim "Fe"), one wrong letter ("Huracon"), a make's typo, an electric car entered as
+ *  gasoline. Only what is shown changes: the listing, its address and its code stay as they are. */
+export function carShown<T extends { make: string; model: string; trim?: string | null; model_family?: string | null; fuel?: string | null }>(c: T): T {
+  let make = carMake(c.make), model = clean(c.model), trim = clean(c.trim) || null, fixed = false;
+  const spelt = MODEL_SPELLING[carKey(model)];
+  if (spelt) { model = spelt; fixed = true; }
+  const all = (m: string) => familiesOf(m).flatMap((f) => [f.family, ...f.aliases]);
+  // the "make" is a model of one make we know
+  if (carMakeModel(make, model).make !== make) { const id = carIdentity(make, model, trim); make = id.make; model = id.model; trim = id.trim; fixed = true; }
+  const names = all(make), known = (m: string) => names.find((n) => carKey(n) === carKey(m));
+  if (names.length && !known(model)) {
+    const whole = carModelWhole(make, model, trim);
+    const near = carKey(model).length >= 6 && !carIdentity(make, model, trim).known ? names.filter((n) => carKey(n).length >= 6 && oneLetterApart(carKey(n), carKey(model))) : [];
+    if (whole.model !== model) { model = known(whole.model) ?? whole.model; trim = whole.trim; fixed = true; }
+    else if (near.length === 1) { model = near[0]!; fixed = true; }
+  }
+  const fuel = c.fuel === 'gasoline' && ELECTRIC_ONLY.test(model) ? 'electric' : c.fuel;
+  if (!fixed && make === c.make && fuel === c.fuel) return c;
+  return { ...c, make, model, ...(c.trim !== undefined || trim ? { trim } : {}), ...(fixed && c.model_family ? { model_family: carIdentity(make, model, trim).model } : {}), ...(c.fuel !== undefined ? { fuel } : {}) };
 }

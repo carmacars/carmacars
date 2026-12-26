@@ -1,6 +1,6 @@
 # REQ-1069: guide chapters edited in the repo are published, and CI now refuses an unpublished one (Dec 12)
 
-Migration 6647 (guides). Abbas, Dec 12: "make sure that every single thing is updated in the guides and academy."
+Migration 6647 (guides). The owner, Dec 12: "make sure that every single thing is updated in the guides and academy."
 
 ## What changed
 - Two chapters had been edited in docs/guides/content and never published by a migration, so production showed older text: renter `during-your-trip` and admin `owners-and-onboarding`. 6647 publishes them. The REQ-851 Search lines wait until its screens are on a train (the guides accuracy test needs the labels in code).

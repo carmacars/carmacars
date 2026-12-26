@@ -2,6 +2,7 @@
 -- and batch limits, one title and heading per partner car, the gearbox capitals, colours in proper case, sample cars
 -- never featured, the address of a car waiting for its trim, the budget alarm, stale duplicate flags, and the import
 -- caps of the database plan. Fixtures start with "a3".
+-- needs: 60_usage_guard_assistant.sql
 select test.suite('72 audit 3 fixes');
 
 -- ---------------------------------------------------------------- 1. site health

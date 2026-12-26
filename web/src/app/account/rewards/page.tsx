@@ -1,3 +1,4 @@
+import { SortBar, SortedItems } from '@/components/portal-ui/SortedList';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { ChromePageHeader } from '@/features/portal/Chrome';
@@ -86,7 +87,7 @@ export default async function Rewards({ searchParams }: { searchParams: Promise<
           <section className="pt-card" aria-labelledby="rw-use">
             <h2 className="d4" id="rw-use">Use your points</h2>
             <Redeem balance={r.balance} min={r.min_redeem} centsPerPoint={r.point_value_cents} validDays={r.code_valid_days} />
-            {r.codes.length > 0 && <ul className="linklist" data-testid="rewards-codes" data-guide="rewards-codes">{r.codes.map((c) => (
+            {r.codes.length > 0 && <ul className="linklist" data-testid="rewards-codes" data-guide="rewards-codes">{/* order: the codes left to use */ r.codes.map((c) => (
               <li key={c.id} className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'center' }}>
                 <span><b>{c.code}</b>: {money(c.amount_cents, { cents: true })} off, {c.used ? 'used' : c.in_use ? 'on a booking' : `until ${fmtDate(c.valid_until)}`}</span>
                 {!c.in_use && <CancelCode code={c.code} />}
@@ -112,7 +113,7 @@ export default async function Rewards({ searchParams }: { searchParams: Promise<
           <RewardsGame userId={user.id} portal="renter" />
           <section className="pt-card" aria-labelledby="rw-earn" data-testid="rewards-earn">
             <h2 className="d4" id="rw-earn">Ways to earn</h2>
-            <ul className="linklist">{r.actions.map((a) => (
+            <ul className="linklist">{r.actions.filter((a) => a.points > 0).map((a) => (
               <li key={a.code}><b>{a.label}</b>: {a.code === 'rental' ? `${a.points} point${a.points === 1 ? '' : 's'} a dollar` : `${a.points} points`} <span className="small muted">({a.limit})</span>{a.detail && <span className="small muted"> {a.detail}</span>}</li>))}</ul>
             <h3 className="d4">Refer a friend</h3>
             <p className="small">Share your link. When a friend books with it and completes their first rental, you both get points.</p>
@@ -144,7 +145,7 @@ export default async function Rewards({ searchParams }: { searchParams: Promise<
               ? <p className="small">As {lv?.current?.name ?? 'a member'}: {[r.occasions.birthday_pct && `${r.occasions.birthday_pct} off a rental that starts within ${r.occasions.window_days} days of your birthday`,
                   r.occasions.holiday_pct && `${r.occasions.holiday_pct} off a rental that starts on a holiday weekend`].filter(Boolean).join(', and ')}. Sign in before you book and the price shows it. The bigger one applies, never both.</p>
               : <p className="small">{r.occasions.tiers.filter((t) => t.birthday_pct || t.holiday_pct).map((t) => `${t.name}: ${t.birthday_pct ?? t.holiday_pct} off`).join(', ') || 'Higher tiers get a discount'} on a rental that starts near your birthday or on a holiday weekend.</p>}
-            {r.occasions.holidays.length > 0 && <ul className="linklist small" data-testid="rewards-holidays">{r.occasions.holidays.map((h) => <li key={h.name + h.from}>{h.name}: pickups {fmtDate(h.from)} to {fmtDate(h.to)}</li>)}</ul>}
+            {r.occasions.holidays.length > 0 && <ul className="linklist small" data-testid="rewards-holidays">{/* order: the holidays by date */ r.occasions.holidays.map((h) => <li key={h.name + h.from}>{h.name}: pickups {fmtDate(h.from)} to {fmtDate(h.to)}</li>)}</ul>}
             <h3 className="d4">Your birthday</h3>
             <BirthdayForm b={r.birthday} idp="rewards-birthday" />
           </section>}
@@ -153,8 +154,8 @@ export default async function Rewards({ searchParams }: { searchParams: Promise<
       {tab === 'history' && <div className="stack">
           <section className="pt-card" aria-labelledby="rw-hist" data-testid="rewards-history">
             <h2 className="d4" id="rw-hist">History</h2>
-            {r.ledger.length ? <ul className="linklist">{r.ledger.map((l, i) => (
-              <li key={i}><span className="num"><b>{l.points > 0 ? '+' : ''}{l.points.toLocaleString('en-CA')}</b></span> {l.reason}{l.reversed ? ' (reversed)' : ''} <span className="xs muted">{fmtAt(l.at)}</span></li>))}</ul>
+            {r.ledger.length ? <><SortBar list="renter-points" rows={r.ledger} /><ul className="linklist"><SortedItems list="renter-points" rows={r.ledger}>{(l, i) => (
+              <li key={i}><span className="num"><b>{l.points > 0 ? '+' : ''}{l.points.toLocaleString('en-CA')}</b></span> {l.reason}{l.reversed ? ' (reversed)' : ''} <span className="xs muted">{fmtAt(l.at)}</span></li>)}</SortedItems></ul></>
               : <p className="small muted">Nothing yet. Your first rental earns points when it closes.</p>}
           </section>
       </div>}

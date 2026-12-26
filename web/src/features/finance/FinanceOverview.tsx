@@ -1,6 +1,7 @@
 import { More } from '@/features/portal/Chrome';
 import Link from '@/components/Link';
 import { LineChart } from '@/components/portal-ui/charts';
+import { plural } from '@/lib/format';
 import { $, Card, Table, Tiles, d, t } from '@/features/admin/ui';
 import { freeCash, monthName, monthStep, type Dashboard } from './model';
 
@@ -34,11 +35,11 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
 
       <Card title="Cash position" testId="finance-cash" aside={<span className="small muted">as at {t(x.as_of)}</span>}>
         <Tiles items={[
-          { k: 'In the bank', v: x.bank.accounts.length ? $(x.bank.total_cad_cents) : 'None', sub: x.bank.accounts.length ? `${x.bank.accounts.length} account(s), from the latest import` : 'Import the RBC download below', href: `${page}?tab=bank`, warn: stale.length > 0 },
+          { k: 'In the bank', v: x.bank.accounts.length ? $(x.bank.total_cad_cents) : 'None', sub: x.bank.accounts.length ? `${plural(x.bank.accounts.length, 'account')}, from the latest import` : 'Import the RBC download below', href: `${page}?tab=bank`, warn: stale.length > 0 },
           { k: 'Free cash', v: $(free), sub: 'after deposits held, payouts due, refunds owed and HST owed', warn: free < 0 }
         ]} />
         {stale.length ? <p className="small adm-late" data-testid="finance-stale">{stale.map((a) => `${a.nickname} (ending ${a.last4})`).join(', ')}: the balance is {stale.some((a) => a.days_old === null) ? 'missing' : 'more than a week old'}. Import this week&apos;s download.</p> : null}
-        {x.bank.accounts.length ? <Table testId="finance-accounts" rows={x.bank.accounts} sort={false} cols={[
+        {x.bank.accounts.length ? <Table order="one row a bank account" testId="finance-accounts" rows={x.bank.accounts} cols={[
           { key: 'nickname', label: 'Account', render: (a) => `${a.nickname} · ${a.last4}` }, { key: 'currency', label: 'Currency' },
           { key: 'balance_cents', label: 'Balance', num: true, render: (a) => $(a.balance_cents) }, { key: 'as_of', label: 'As at', render: (a) => d(a.as_of) },
           { key: 'last_import_at', label: 'Last import', render: (a) => t(a.last_import_at) }]} /> : null}
@@ -49,18 +50,19 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
           { k: 'Rentals and charges', v: $(m.month_rentals_cents), sub: 'card and other payments taken (deposits are not income)', href: `${base}/money?tab=day` },
           { k: 'Owner fees', v: $(m.month_owner_fees_cents), sub: 'invoices and debits paid' },
           { k: 'From insurers', v: $(m.month_insurers_cents), sub: 'invoices paid in full this month', href: links.insurers },
-          { k: 'Tips', v: $(m.month_tips_cents), sub: 'for the staff, not revenue' }
+          { k: 'Other invoices', v: $(m.month_invoices_cents ?? 0), sub: 'to anyone and to partners', href: `${page}?tab=invoices` }
         ]} />
+        <p className="small muted">Tips {$(m.month_tips_cents)}: for the staff, not in these figures.</p>
       </Card>
 
       <Card title="Held for others" testId="finance-held">
         <Tiles items={[
-          { k: 'Deposits held as cash', v: $(x.deposits.cash_cents), sub: `${x.deposits.count} deposit(s); owed back unless applied`, href: links.deposits, warn: x.deposits.release_late > 0 },
+          { k: 'Deposits held as cash', v: $(x.deposits.cash_cents), sub: `${x.deposits.count} deposit${x.deposits.count === 1 ? '' : 's'}; owed back unless applied`, href: links.deposits, warn: x.deposits.release_late > 0 },
           { k: 'Deposit holds on cards', v: $(x.deposits.holds_cents), sub: 'not money in the bank' },
           { k: 'Kept back for claims and tolls', v: $(x.deposits.held_back_cents) },
           { k: 'Refunds owed', v: $(o.refunds.owed_cents), sub: `${o.refunds.owed_count} waiting or not sent`, href: links.refunds, warn: o.refunds.owed_count > 0 }
         ]} />
-        {x.deposits.release_late ? <p className="small adm-late">{x.deposits.release_late} deposit(s) are past their release date.</p> : null}
+        {x.deposits.release_late ? <p className="small adm-late">{x.deposits.release_late === 1 ? '1 deposit is past its release date.' : `${x.deposits.release_late} deposits are past their release date.`}</p> : null}
       </Card>
 
       <Card title={`Money out, ${monthName(x.month)}`} testId="finance-out">
@@ -78,7 +80,7 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
 
       <Card title={`HST, ${d(x.hst.from)} to ${d(x.hst.to)}`} testId="finance-hst">
         <Tiles items={[
-          { k: 'Collected', v: $(x.hst.collected_cents), sub: `renters ${$(x.hst.collected.renters)}, owners ${$(x.hst.collected.owners)}, insurers ${$(x.hst.collected.insurers)}` },
+          { k: 'Collected', v: $(x.hst.collected_cents), sub: `renters ${$(x.hst.collected.renters)}, owners ${$(x.hst.collected.owners)}, insurers ${$(x.hst.collected.insurers)}, other invoices ${$(x.hst.collected.invoices ?? 0)}` },
           { k: 'Paid (input tax credits)', v: $(x.hst.paid_cents), sub: `expenses ${$(x.hst.paid.expenses)}, payouts to registered owners ${$(x.hst.paid.payouts)}` },
           { k: x.hst.owed_cents >= 0 ? 'Owed to the CRA' : 'Refund from the CRA', v: $(Math.abs(x.hst.owed_cents)), sub: 'for the quarter so far', warn: x.hst.owed_cents > 0 }
         ]} />
@@ -87,7 +89,7 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
       </Card>
 
       <Card title="Renter balances overdue" testId="finance-renters" aside={<span className="small">{$(x.renters_overdue.total_cents)} · {x.renters_overdue.count}</span>}>
-        <Table testId="finance-renters-table" rows={x.renters_overdue.rows} empty="No renter owes money past the statement's 7 days." cols={[
+        <Table order="money owed, the longest overdue first" testId="finance-renters-table" rows={x.renters_overdue.rows} empty="No renter owes money past the statement's 7 days." cols={[
           { key: 'booking_number', label: 'Booking', render: (r) => <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(r.booking_number)}?tab=money`}>{r.booking_number}</Link> },
           { key: 'renter', label: 'Renter', className: 'wrap' }, { key: 'open_cents', label: 'Owed', num: true, render: (r) => $(r.open_cents) },
           { key: 'since', label: 'Overdue since', render: (r) => d(r.since) }, { key: 'days', label: 'Days', num: true }]} />
@@ -98,7 +100,7 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
           { k: '0 to 30 days', v: $(x.insurers.buckets.d0_30) }, { k: '31 to 60 days', v: $(x.insurers.buckets.d31_60), warn: x.insurers.buckets.d31_60 > 0 },
           { k: '61 to 90 days', v: $(x.insurers.buckets.d61_90), warn: x.insurers.buckets.d61_90 > 0 }, { k: 'Over 90 days', v: $(x.insurers.buckets.d90), warn: x.insurers.buckets.d90 > 0 }
         ]} />
-        <Table testId="finance-insurers-table" rows={x.insurers.rows} empty="No insurer invoice is waiting for payment." cols={[
+        <Table order="money owed, the longest overdue first" testId="finance-insurers-table" rows={x.insurers.rows} empty="No insurer invoice is waiting for payment." cols={[
           { key: 'invoice_number', label: 'Invoice' }, { key: 'insurer', label: 'Insurer', className: 'wrap' },
           { key: 'booking_number', label: 'Booking', render: (r) => <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(r.booking_number)}?tab=money`}>{r.booking_number}</Link> },
           { key: 'claim_number', label: 'Claim' }, { key: 'balance_cents', label: 'Balance', num: true, render: (r) => $(r.balance_cents) },
@@ -110,7 +112,7 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
           series={[{ key: 'in', label: 'Money in', values: pnl.map((p) => p.in_cents), tone: 'ink' },
             { key: 'out', label: 'Money out', values: pnl.map((p) => p.refunds_cents + p.payouts_cents + p.commissions_cents + p.expenses_cents), tone: 'dash' },
             { key: 'net', label: 'Net', values: pnl.map((p) => p.net_cents), tone: 'accent' }]} />
-        <Table testId="finance-pnl-table" rows={[...pnl].reverse()} sort={false} cols={[
+        <Table list="profit-months" testId="finance-pnl-table" rows={[...pnl].reverse()} cols={[
           { key: 'month', label: 'Month', render: (p) => monthName(p.month) }, { key: 'in_cents', label: 'In', num: true, render: (p) => $(p.in_cents) },
           { key: 'refunds_cents', label: 'Refunds', num: true, render: (p) => $(p.refunds_cents) }, { key: 'payouts_cents', label: 'Payouts', num: true, render: (p) => $(p.payouts_cents) },
           { key: 'commissions_cents', label: 'Commissions', num: true, render: (p) => $(p.commissions_cents) }, { key: 'expenses_cents', label: 'Expenses', num: true, render: (p) => $(p.expenses_cents) },

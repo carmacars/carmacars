@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { color, font, space, TOUCH, type } from '@/theme';
@@ -8,6 +9,8 @@ import type { ClientComp, ClientCtx } from '../types';
 import { Line, Msg, Section, Select, Sheet, pickPhotos, torontoInstant, torontoNow, useCall, useRun, wire, type Picked, type Res } from './parts';
 import { CarPick } from '../common/car-pick';
 import { VinScan } from '../fleet/VinScan';
+import { CAR_FIELD_LABEL } from '../../../../../../web/src/features/seo/copy.ts';
+import { billingWords } from '../../../../../../web/src/features/maintenance/model.ts';
 
 // A vehicle's page (REQ-842): the native counterparts of the website's client components on Admin > Vehicles > a car.
 
@@ -48,10 +51,6 @@ export interface CarCopyData {
 }
 const CAR_FIELDS = ['seo_title', 'meta_description', 'h1', 'intro', 'highlights', 'good_for', 'included', 'pickup_delivery', 'requirements', 'faq', 'alt_texts'] as const;
 type CarField = (typeof CAR_FIELDS)[number];
-const CAR_FIELD_LABEL: Record<CarField, string> = {
-  seo_title: 'Search title', meta_description: 'Search description', h1: 'Heading', intro: 'Introduction', highlights: 'Highlights',
-  good_for: 'Good for', included: "What's included", pickup_delivery: 'Pickup and delivery', requirements: 'Requirements', faq: 'Questions', alt_texts: 'Photo descriptions'
-};
 type Faq = { question: string; answer: string };
 const LIST: CarField[] = ['highlights', 'good_for', 'included', 'requirements'];
 const whenLong = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : '');
@@ -131,7 +130,7 @@ export const CarCopyPanel: ClientComp<{ d: CarCopyData | null; slug?: string | n
 // ---------------------------------------------------------------- vehicles/Registration.tsx
 type RegistrationData = { vehicle_id: string; vin: string | null; year: number | null; body_type: string | null; trim: string | null; permit_number: string | null; sticker_expires_on: string | null;
   ssc?: { number: string | null; issued_on: string | null; expires_on: string | null }; documents: Array<{ id: string; kind: string; title: string; created_at: string; by: string | null }> };
-const KINDS: Array<[string, string]> = [['ownership_permit', 'Ownership permit'], ['safety_certificate', 'Safety Standards Certificate'], ['owner_insurance_proof', 'Owner’s insurance'], ['other', 'Other document']];
+const KINDS: Array<[string, string]> = [['ownership_permit', 'Registration (ownership permit)'], ['safety_certificate', 'Safety Standards Certificate'], ['owner_insurance_proof', 'Owner’s insurance'], ['other', 'Other document']];
 
 /** Upload one document of a car (vehicle-registration.ts uploadVehicleDocument), as the website's form sends it. */
 export async function uploadDoc(fn: ReturnType<typeof useCall>['fn'], vehicle: string, kind: string, file: Picked, ssc?: { number: string; issued_on: string; expires_on: string }) {
@@ -165,9 +164,9 @@ export const Registration: ClientComp<{ d: RegistrationData }> = ({ p: { d }, ct
       })} />
       <Msg r={msg} />
       <Text accessibilityRole="header" style={[type.h3, { marginVertical: space.sm }]}>Documents</Text>
-      {d.documents.length ? <View testID="reg-docs">{d.documents.map((x) => (
+      {d.documents.length ? <View testID="reg-docs">{newestFirst(d.documents, 'created_at').map((x) => (
         <Pressable key={x.id} accessibilityRole="link" onPress={() => ctx.open(`/admin/documents/${x.id}`)} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
-          <Text style={type.small}><Text style={{ color: color.red, fontFamily: font.semi }}>{x.title}</Text> ({new Date(x.created_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })}{x.by ? `, ${x.by}` : ''})</Text>
+          <Text style={type.small}><Text style={{ color: color.red, fontFamily: font.semi }}>{x.title}</Text> ({new Date(x.created_at).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' })}{x.by ? `, ${x.by}` : ''})</Text>
         </Pressable>))}</View> : <Line muted>No document on the car yet.</Line>}
       <Select label="Document" value={kind} options={KINDS} onChange={setKind} testID="reg-doc-kind" />
       <PhotoPick label="Photo or PDF" file={file} onPick={setFile} testID="reg-doc-file" />
@@ -185,6 +184,7 @@ export const Registration: ClientComp<{ d: RegistrationData }> = ({ p: { d }, ct
         if (r.ok) { setFile(null); ctx.reload(); }
       })} />
       <Msg r={up} />
+      <Button label="Upload registrations for many cars" variant="ghost" onPress={() => ctx.open('/admin/ownership-documents')} testID="reg-many-link" />
     </Section>
   );
 };
@@ -274,7 +274,7 @@ export const MakeAgain: ClientComp<{ vehicleId: string; name: string; refresh: s
             ctx.reload();
           } else setMsg({ ok: false, text: r.message });
         })} />
-      <Check label="Discard the values changed by hand" on={discard} onChange={setDiscard} testID="government-forms-discard" />
+      <Check sw label="Discard the values changed by hand" on={discard} onChange={setDiscard} testID="government-forms-discard" />
       <Msg r={msg} />
     </View>
   );
@@ -446,14 +446,6 @@ const SEASONS = (Object.keys(SEASON_LABEL) as Season[]).map((k) => [k, SEASON_LA
 const hstOf = (costCents: number, bps = 1300) => Math.round((costCents * bps) / 10000);
 const kmText = (n: number | null | undefined) => (n === null || n === undefined ? '' : `${Math.round(n).toLocaleString('en-CA')} km`);
 const preselect = (items: Array<Pick<Item, 'code' | 'status'>>, only?: string[]) => (only?.length ? items.filter((i) => only.includes(i.code)).map((i) => i.code) : items.filter((i) => i.status === 'overdue' || i.status === 'due_soon').map((i) => i.code));
-function billingWords(payer: Payer, billed: boolean, totalCents: number, limitCents: number | null, supply: string): string {
-  if (payer === 'none' || totalCents === 0) return 'No bill: the service is recorded and the timers reset.';
-  if (payer === 'owner' && supply === 'partner') return 'The partner pays the shop directly: nothing is billed here.';
-  if (!billed) return 'Recorded now, billed later: press Bill now on the record when the bill comes in.';
-  if (limitCents !== null && totalCents > limitCents) return 'Above your single limit: the service is recorded and an Admin bills it.';
-  return { company: 'Entered as a company expense under the matching service category.', owner: 'Deducted from the owner\'s next statement as an owner cost (owner agreement 11.1).',
-    claim: 'Added to the claim as a repair cost.', renter: 'Charged to the renter at cost on the booking, as a post-rental charge.', none: '' }[payer];
-}
 const dollars = (c: number) => (c / 100).toFixed(2);
 const centsOf = (v: string) => { const n = Number(v.replace(/[$,\s]/g, '')); return Number.isFinite(n) && v.trim() !== '' ? Math.round(n * 100) : null; };
 
@@ -536,7 +528,7 @@ export const RecordService: ClientComp<{ vehicleId: string; car?: CarMaintenance
               <Row><View style={{ flex: 1 }}><Check label={i.label} on={picked.includes(i.code)} onChange={(v) => toggle(i.code, v)} /></View><Badge tone={STATUS_TONE[i.status]} label={STATUS_LABEL[i.status]} /></Row>
               {picked.includes(i.code) && i.kind === 'expiry' ? <View style={s.sub}><DateOpt label="New expiry date" value={ex(i.code).expires_on ?? ''} onChange={(v) => setEx(i.code, { expires_on: v })} hint={`Empty: ${i.interval_months ?? 12} months from the service date.`} /></View> : null}
               {picked.includes(i.code) && i.kind === 'tires' ? <View style={s.sub}>
-                <Check label="New tires put on (the old set is retired)" on={Boolean(ex(i.code).new_tires)} onChange={(v) => setEx(i.code, { new_tires: v })} />
+                <Check sw label="New tires put on (the old set is retired)" on={Boolean(ex(i.code).new_tires)} onChange={(v) => setEx(i.code, { new_tires: v })} />
                 {ex(i.code).new_tires ? <>
                   <Select label="Kind" value={ex(i.code).season ?? 'all_season'} options={SEASONS} onChange={(v) => setEx(i.code, { season: v as Season })} />
                   <Field label="Size" value={ex(i.code).size ?? ''} placeholder="225/45R17" onChangeText={(v) => setEx(i.code, { size: v })} />
@@ -560,7 +552,7 @@ export const RecordService: ClientComp<{ vehicleId: string; car?: CarMaintenance
           <Select label="Who pays" value={payer} options={car.payers} onChange={(v) => setF({ ...f, payer: v as Payer })} testID={`${testId}-payer`} />
           {payer === 'claim' ? <Select label="Claim" value={f.claim_id} none={car.claims.length ? 'Choose the claim' : 'No open claim on this car'} options={car.claims.map((c) => [c.id, `${c.claim_number} (${c.status.replace(/_/g, ' ')})`] as const)} onChange={(v) => setF({ ...f, claim_id: v })} /> : null}
           {payer === 'renter' ? <Select label="Rental" value={f.booking_id} none={car.bookings.length ? 'Choose the rental' : 'No rental of this car yet'} options={car.bookings.map((b) => [b.id, `${b.booking_number}, ${b.pickup_at.slice(0, 10)} to ${b.return_at.slice(0, 10)}`] as const)} onChange={(v) => setF({ ...f, booking_id: v })} /> : null}
-          <Check label="The bill is in: bill it now" on={f.billed} onChange={(v) => setF({ ...f, billed: v })} testID={`${testId}-billed`} />
+          <Check sw label="The bill is in: bill it now" on={f.billed} onChange={(v) => setF({ ...f, billed: v })} testID={`${testId}-billed`} />
           <PhotoPick label="Receipt (PDF or photo)" file={receipt} onPick={setReceipt} />
           <Field label="Notes" multiline value={f.notes} onChangeText={(v) => setF({ ...f, notes: v })} />
           <Text style={[type.small, { marginBottom: space.md }]} testID={`${testId}-summary`}>{billingWords(payer, f.billed, total, car.limit_cents, car.supply_type)}

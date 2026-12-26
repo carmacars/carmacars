@@ -14,13 +14,13 @@ export interface AgentRole {
 export interface AgentContact { id: string; name: string; phone: string; active: boolean; last_sent: string | null }
 export interface AgentOverview { admin: boolean; admins: Array<{ id: string; name: string }>; roles: AgentRole[]; items: AgentItem[]; contacts?: AgentContact[] }
 
-export const AGENT_ROLES = ['cs', 'sales', 'fleet', 'finance', 'growth', 'admin'] as const;
+export const AGENT_ROLES = ['cs', 'sales', 'fleet', 'finance', 'growth', 'admin', 'field'] as const;
 export const STATUS_LABEL: Record<AgentStatus, string> = { queued: 'Waiting', running: 'Working', done: 'Done', handed_back: 'Needs a person', failed: 'Failed', cancelled: 'Cancelled' };
 export const SOURCE_LABEL: Record<AgentItem['source'], string> = { chat: 'Live chat', auto_reply: 'Auto reply', staff: 'Asked by staff', undo: 'Undo', inbox: 'Waiting message', todo: 'Open To do', routine: 'Daily round', whatsapp: 'WhatsApp' };
 /** The Badge key (features/admin/ui.tsx) that gives each status its colour. */
 export const STATUS_TONE: Record<AgentStatus, string> = { queued: 'open', running: 'sent', done: 'approved', handed_back: 'needs_review', failed: 'failed', cancelled: 'cancelled' };
 
-/** The academy before switching on (Abbas, Dec 5): every section of the role's path passed with the agent's own account. */
+/** The academy before switching on (owner, Dec 5): every section of the role's path passed with the agent's own account. */
 export const academyDone = (r: AgentRole): boolean => !!r.user_id && r.academy.passed >= r.academy.sections;
 
 /** An agent that has not called the site for 15 minutes while its queue has work is probably off: the office PC is down or logged out. */

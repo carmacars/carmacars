@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, Modal, Platform, StyleSheet, Text, View } from 'react-native';
-import { CameraView, scanFromURLAsync, useCameraPermissions, type BarcodeType } from 'expo-camera';
+import { useState } from 'react';
+import { ActionSheetIOS, Alert, Platform, View } from 'react-native';
+import { scanFromURLAsync, useCameraPermissions, type BarcodeType } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '@/app-state';
-import { color, radius, space, type } from '@/theme';
+import { color, space } from '@/theme';
+import { BarcodeCamera } from '@/ui/barcode-camera';
 import { Button, Row, Small } from '@/ui/kit';
 import { bestVin, readMessage, type VinRead } from '../../../../web/src/features/vin/vin-read.ts';
 
@@ -47,7 +47,6 @@ export function VinScan({ onVin, prefix = 'vin' }: {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [camErr, setCamErr] = useState<string | null>(null);
-  const got = useRef(false);
 
   const done = (r: VinRead, how: 'barcode' | 'photo') => {
     const note = readMessage(r, how);
@@ -57,18 +56,16 @@ export function VinScan({ onVin, prefix = 'vin' }: {
 
   const startScan = async () => {
     setMsg(null); setCamErr(null);
-    got.current = false;
     const p = perm?.granted ? perm : await askPerm();
     if (!p.granted) setCamErr('The camera was not allowed. Allow it in the phone\'s Settings, or take a photo instead.');
     setScanning(true);
   };
-  const onCode = ({ data }: { data: string }) => {
-    if (got.current) return;
+  const onCode = (data: string) => {
     const r = bestVin(data);
-    if (!r) return;
-    got.current = true;
+    if (!r) return false;
     setScanning(false);
     done(r, 'barcode');
+    return true;
   };
 
   const fromPhoto = async () => {
@@ -107,28 +104,10 @@ export function VinScan({ onVin, prefix = 'vin' }: {
         <Button label={busy ? 'Reading the photo' : 'Photo of the VIN'} variant="outline" busy={busy} onPress={() => void fromPhoto()} testID={`${prefix}-scan-photo`} style={{ minHeight: 40 }} />
       </Row>
       {msg ? <Small testID={`${prefix}-scan-msg`} accessibilityLiveRegion="polite" style={{ marginTop: space.xs, color: msg.ok ? color.body : color.warn }}>{msg.text}</Small> : null}
-      <Modal visible={scanning} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setScanning(false)}>
-        <SafeAreaView style={s.dlg}>
-          <Text accessibilityRole="header" style={[type.h3, { color: color.white, marginBottom: space.md }]}>Scan the VIN barcode</Text>
-          <View style={s.view}>
-            {perm?.granted ? <CameraView style={StyleSheet.absoluteFill} facing="back" barcodeScannerSettings={{ barcodeTypes: TYPES }} onBarcodeScanned={scanning ? onCode : undefined} accessibilityLabel="Camera view" /> : null}
-            <View pointerEvents="none" style={s.frame} />
-          </View>
-          <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.white, marginVertical: space.md }]}>
-            {camErr ?? 'Point the camera at the barcode in the driver\'s door frame or at the bottom of the windshield. It reads by itself.'}
-          </Text>
-          <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
-            <Button label="Take or choose a photo instead" onPress={() => void fromPhoto()} />
-            <Button label="Close" variant="dark" onPress={() => setScanning(false)} testID={`${prefix}-scan-close`} />
-          </Row>
-        </SafeAreaView>
-      </Modal>
+      <BarcodeCamera open={scanning} on={!!perm?.granted} title="Scan the VIN barcode" types={TYPES} prefix={prefix} problem={camErr} onCode={onCode} onClose={() => setScanning(false)}
+        help="Point the camera at the barcode in the driver's door frame or at the bottom of the windshield. It reads by itself.">
+        <Button label="Take or choose a photo instead" onPress={() => void fromPhoto()} />
+      </BarcodeCamera>
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  dlg: { flex: 1, backgroundColor: color.black, padding: space.lg },
-  view: { flex: 1, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: color.ink, justifyContent: 'center', alignItems: 'center' },
-  frame: { width: '86%', height: 110, borderWidth: 2, borderColor: color.white, borderRadius: radius.md }
-});

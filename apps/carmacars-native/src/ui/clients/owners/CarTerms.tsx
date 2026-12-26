@@ -1,11 +1,14 @@
 // Mirrors web/src/features/owner-billing/CarTerms.tsx (CarTermsTable) with the words of owner-billing/terms-shared.ts.
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Appear, Button, Card, Check, Field, H2, H3, Notice, Row, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
+import { CarList } from '../common/car-filter';
 import { dollars, dollarsText, fmtDay, Pick, Problem, Sheet, pctOf, toCents, useAct } from './lib';
+import { type CarPay } from '../../../../../../web/src/features/owner-billing/terms-shared.ts';
 
 // Owner terms per car: one card per car with its Insurance Fee and Tracker Fee a month, management fee (Revenue Share),
 // Install Fee and Management Mode, and since when they apply. Edit turns the card into fields; Review asks the database what
@@ -17,9 +20,6 @@ interface Period extends Money { from: string | null; to: string | null; source:
 interface Change { id: string; kind: string; status: string; created_at: string; notice_on: string; effective_from: string; before: Money; after: Money; reason: string | null; cancelled_reason: string | null;
   signed_method: string | null; owner_signed_at: string | null; notice: boolean; label: string; can_cancel?: boolean; mode_before?: string | null; mode_after?: string | null; method_after?: string | null }
 type Opts = Record<string, Array<{ method: string; label: string; recommended: boolean }>>;
-interface CarPay { arrangement: 'revenue_share' | 'flat_monthly'; monthly_cents: number | null; since: string | null; until: string | null;
-  next: { arrangement: 'revenue_share' | 'flat_monthly'; monthly_cents?: number; from: string; until?: string | null } | null;
-  periods: Array<{ id: string; monthly_cents: number; from: string; to: string | null; current: boolean; future: boolean; reason?: string | null; ended_reason?: string | null; by?: string | null; at: string }>; may_set: boolean; earliest?: string | null }
 interface CarTermsRow { vehicle_id: string; name: string; plate: string | null; shareholder: boolean; state: 'not_set' | 'pending' | 'signed' | 'fixed'; enrolled: boolean; schedule_number: string | null; signed_at: string | null; mode: string; method: string | null;
   current: Required<Money>; since: string | null; scheduled: Period[]; periods: Period[]; changes: Change[]; awaiting: { change_id: string; effective_from: string; created_at: string } | null;
   mode_next?: { mode: string; from: string; status: string } | null; mode_change?: { may: boolean; options: Opts | null; notice_days: number } | null; pay?: CarPay | null;
@@ -55,7 +55,7 @@ const valsOf = (c: CarTermsRow): Vals => ({ ins: dollars(c.current.insurance_fee
 const Line = ({ children, bold }: { children: string; bold?: boolean }) => <Text style={[type.small, bold && { fontWeight: '700' }]}>{children}</Text>;
 const Err = ({ id, text }: { id: string; text: string }) => <View testID={id}><Notice tone="bad">{text}</Notice></View>;
 
-function History({ c, paths, reload }: { c: CarTermsRow; paths: string[]; reload: () => void }) {
+function History({ c, paths, reload, open }: { c: CarTermsRow; paths: string[]; reload: () => void; open: (href: string) => void }) {
   const a = useAct<Record<string, unknown>>();
   const [cancel, setCancel] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -69,7 +69,7 @@ function History({ c, paths, reload }: { c: CarTermsRow; paths: string[]; reload
           <Small>{p.label}</Small>
         </View>)) : <Small>No terms agreed for this car yet: the owner's terms or the standard grid apply.</Small>}
       <H3>Changes and notices</H3>
-      {c.changes.length ? c.changes.map((x) => (
+      {c.changes.length ? newestFirst(c.changes, 'created_at').map((x) => (
         <View key={x.id} testID="car-terms-change" style={{ gap: space.xs }}>
           <Line bold>{`${x.label} · ${STATUS_TEXT[x.status] ?? x.status}`}</Line>
           <Line>{`Notice ${fmtDay(x.notice_on)}, from ${fmtDay(x.effective_from)}: ${x.kind === 'mode_change' ? `Management Mode ${MODE_LABEL[x.mode_before ?? ''] ?? x.mode_before} to ${MODE_LABEL[x.mode_after ?? ''] ?? x.mode_after}${x.method_after && x.method_after !== 'none' ? ` (${x.method_after.replace(/_/g, ' ')})` : ''}; ` : ''}${[
@@ -77,6 +77,7 @@ function History({ c, paths, reload }: { c: CarTermsRow; paths: string[]; reload
             x.before.tracker_fee_cents !== x.after.tracker_fee_cents && `tracker ${m(x.before.tracker_fee_cents)} to ${m(x.after.tracker_fee_cents)}`,
             x.before.revenue_share_bps !== x.after.revenue_share_bps && `management fee ${pc(x.before.revenue_share_bps)} to ${pc(x.after.revenue_share_bps)}`].filter(Boolean).join(', ') || 'same amounts'}.${x.reason ? ` Why: ${x.reason}.` : ''}${x.cancelled_reason ? ` Cancelled: ${x.cancelled_reason}.` : ''}${x.owner_signed_at ? ` Signed ${x.signed_method === 'paper' ? 'on paper' : 'in the portal'} ${fmtDay(x.owner_signed_at)}.` : ''}`}</Line>
           <Row style={{ flexWrap: 'wrap' }}>
+            {x.notice ? <Button variant="outline" label="Notice (PDF)" onPress={() => open(`/files/terms_notice/${x.id}`)} testID="car-terms-notice" /> : null}
             {x.status === 'awaiting_signature' ? <View testID="car-terms-portal"><Small>The owner signs it in the owner portal (a signature on paper is not recorded).</Small></View> : null}
             {x.can_cancel && cancel !== x.id ? <Button variant="ghost" label={x.status === 'awaiting_signature' ? 'Withdraw it' : 'Cancel'} onPress={() => { setCancel(x.id); setReason(''); }} testID="car-terms-cancel" /> : null}
           </Row>
@@ -118,7 +119,7 @@ function ModeChange({ c, data, paths, onClose, reload }: { c: CarTermsRow; data:
       {list.length > 0 ? <Pick label="Onboarding Method" value={chosen} onChange={(v) => { setMethod(v); setPlan(null); }} options={list.map((o) => [o.method, `${o.label}${o.recommended ? ' (recommended)' : ''}`] as [string, string])} testID="car-mode-method" /> : null}
       {mode === 'managed' ? <Field label="Management fee (Revenue Share, %)" value={share} placeholder="the standard share" keyboardType="decimal-pad" onChangeText={(v) => { setShare(v); setPlan(null); }} testID="car-mode-share" /> : null}
       <WhenField label="From" mode="date" value={from} min={data.today} onChange={(v) => { setFrom(v); setPlan(null); }} testID="car-mode-from" />
-      <Check label="The owner asked for this" on={asked} onChange={(v) => { setAsked(v); setPlan(null); }} testID="car-mode-asked" />
+      <Check sw label="The owner asked for this" on={asked} onChange={(v) => { setAsked(v); setPlan(null); }} testID="car-mode-asked" />
       <Field label="Reason (the owner reads it)" value={reason} onChangeText={setReason} testID="car-mode-reason" />
       {plan ? <View testID="car-mode-plan" accessibilityLiveRegion="polite" style={{ gap: space.xs }}>
         {plan.lines.map((l) => <Line key={l.label}>{`${l.label}: ${l.before} to ${l.after}`}</Line>)}
@@ -176,7 +177,7 @@ function PayPanel({ c, data, paths, onClose, reload }: { c: CarTermsRow; data: C
   );
 }
 
-function CarCard({ c, data, paths, reload }: { c: CarTermsRow; data: CarTermsData; paths: string[]; reload: () => void }) {
+function CarCard({ c, data, paths, reload, open }: { c: CarTermsRow; data: CarTermsData; paths: string[]; reload: () => void; open: (href: string) => void }) {
   const a = useAct<TermsPlan>();
   const [edit, setEdit] = useState(false);
   const [hist, setHist] = useState(false);
@@ -270,7 +271,7 @@ function CarCard({ c, data, paths, reload }: { c: CarTermsRow; data: CarTermsDat
         </Sheet> : null}
         {payOpen ? <PayPanel c={c} data={data} paths={paths} onClose={() => setPayOpen(false)} reload={reload} /> : null}
         {modeOpen ? <ModeChange c={c} data={data} paths={paths} onClose={() => setModeOpen(false)} reload={reload} /> : null}
-        {hist ? <History c={c} paths={paths} reload={reload} /> : null}
+        {hist ? <History c={c} paths={paths} reload={reload} open={open} /> : null}
       </View>
     </Card></Appear>
   );
@@ -282,7 +283,7 @@ export const CarTermsTable: ClientComp<{ data: CarTermsData; paths: string[]; ti
     <View testID={p.testId ?? 'car-terms'} style={{ gap: space.sm }}>
       <H2>{title}</H2>
       <Small>Each car's own terms. Press Edit to change a car; Review shows what happens before anything is saved. History has every period and notice.</Small>
-      {p.data.cars.length ? p.data.cars.map((c) => <CarCard key={c.vehicle_id} c={c} data={p.data} paths={p.paths} reload={ctx.reload} />) : <Small>No cars yet.</Small>}
+      {p.data.cars.length ? <CarList rows={p.data.cars}>{(c) => <CarCard key={c.vehicle_id} c={c} data={p.data} paths={p.paths} reload={ctx.reload} open={ctx.open} />}</CarList> : <Small>No cars yet.</Small>}
     </View>
   );
 };

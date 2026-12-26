@@ -16,6 +16,7 @@ import { OWNER_DOCS } from './routes/owner-docs.ts';
 import { PARTNER } from './routes/partner.ts';
 import { OWNER_ACCOUNT } from './routes/owner-account.ts';
 import { INVESTOR } from './routes/investor.ts';
+import { KIOSK, type KioskResponses } from './routes/kiosk.ts';
 import { PREVIEW, type PreviewResponses } from './routes/preview.ts';
 export { PREVIEW_KEYS, VIEW_AS_HEADER, type PreviewStart } from './routes/preview.ts';
 import { MESSAGES } from './routes/messages.ts';
@@ -42,7 +43,7 @@ export const UPLOAD_KINDS = ['licence_front', 'licence_back', 'selfie', 'coverag
 /** The field steps the app takes (the website's own list, src/server/actions/field.ts, checks the name again). */
 export const FIELD_ACTIONS = ['acknowledge', 'start', 'save_report', 'complete_handover', 'complete_return', 'block_handover', 'move_start', 'move_end', 'late_damage',
   'checklist_save', 'complete_job', 'identity_in_person', 'deposit_offline', 'shift_take', 'shift_drop', 'shift_cancel', 'offer_claim', 'job_take', 'addon_tick'] as const;
-export const LEAD_ACTIONS = ['lead_claim', 'lead_unclaim', 'lead_contact', 'lead_outcome', 'lead_handled', 'lead_next', 'lead_phone_ask'] as const;
+export const LEAD_ACTIONS = ['lead_claim', 'lead_unclaim', 'lead_contact', 'lead_log_call', 'lead_outcome', 'lead_handled', 'lead_next', 'lead_phone_ask'] as const;
 export const OFFER_READS = ['offer_form', 'offer_preview', 'find_customers'] as const;
 export const OFFER_ACTIONS = ['offer_create', 'offer_revise'] as const;
 /** REQ-842: which website action a portal button runs: opsAct, adminAct, adminSaveRow, adminPreview, opsRead, or a named one. */
@@ -108,7 +109,7 @@ export const ROUTES = {
   'me.passkeyRemove': bare('DELETE', '/me/passkeys/:id'),
   'me.deletionAsk': send('POST', '/me/deletion', obj({ reason: opt(str({ max: 500 })) })),
   'me.deletionWithdraw': bare('DELETE', '/me/deletion'),
-  'me.pushOn': send('POST', '/me/push', obj({ token: str({ min: 20, max: 4096, trim: false }), platform: oneOf('ios', 'android'), portal: opt(oneOf(...PORTALS)), device: opt(str({ max: 60 })) })),
+  'me.pushOn': send('POST', '/me/push', obj({ token: str({ min: 20, max: 4096, trim: false }), platform: oneOf('ios', 'android'), portal: opt(oneOf(...PORTALS)), device: opt(str({ max: 60 })), auto: opt(bool) })),
   'me.pushOff': send('POST', '/me/push/off', obj({ token: str({ min: 20, max: 4096, trim: false }), signout: opt(bool) })),
   'me.pushTest': bare('POST', '/me/push/test'),
   'me.pushTopics': send('PUT', '/me/push/topics', obj({ topics: arr(oneOf(...TOPICS), { max: 20 }) })),
@@ -143,7 +144,7 @@ export const ROUTES = {
   'trip.payStart': bare('POST', '/trips/:number/payment'),
   'trip.payFinish': send('POST', '/trips/:number/payment/finish', obj({ intentId: str({ min: 3, max: 200 }) })),
   // REQ-1107: How you pay (credit card, debit card, e-Transfer)
-  'trip.payChoose': send('POST', '/trips/:number/payment/method', obj({ method: oneOf('credit', 'debit', 'e_transfer') })),
+  'trip.payChoose': send('POST', '/trips/:number/payment/method', obj({ method: oneOf('credit', 'debit', 'e_transfer'), to_plan: opt(bool), shown_total_cents: opt(num({ min: 0, max: 1_000_000_000 })) })),
   'trip.upload': send('POST', '/trips/:number/uploads', obj({ kind: oneOf(...UPLOAD_KINDS), driverId: opt(uuid('the driver')), contentType: oneOf('image/jpeg', 'image/png', 'application/pdf'), size: num({ int: true, min: 1, max: 20_000_000 }) })),
   // REQ-1047: `later` saves the upload without the licence read; the app then asks upload.check without waiting on it
   'upload.confirm': send('POST', '/uploads/confirm', obj({ ticket: str({ min: 10, max: 4000, trim: false }), details: opt(bag({ maxBytes: 4000 })), later: opt(bool) })),
@@ -151,7 +152,9 @@ export const ROUTES = {
   'trip.licence': send('POST', '/trips/:number/licence', obj({ licence_number: str({ min: 3, max: 40, what: 'The licence number' }), licence_class: str({ min: 1, max: 20 }), licence_issuer: str({ min: 2, max: 100 }), licence_expiry: str({ re: DAY, what: 'The expiry date' }) })),
   'trip.checkinPhoto': photo('/trips/:number/checkin/photos'),
   'trip.checkin': send('POST', '/trips/:number/checkin', obj({ at: opt(str({ max: 40 })), odometer_km: opt(str({ max: 12 })), fuel_pct: opt(str({ max: 6 })), note: opt(str({ max: 2000 })),
-    photos: arr(photoRef, { max: 40 }), reading: opt(bag({ maxBytes: 8000 })) })),
+    photos: arr(photoRef, { max: 40 }), reading: opt(bag({ maxBytes: 8000 })), reused: opt(bool) })),
+  // REQ-1433: the car's last check-out, to accept as the check-in (preview first, then the copy)
+  'trip.checkinPrevious': send('POST', '/trips/:number/checkin-previous', obj({ preview: opt(bool) })),
   'trip.returnPhoto': photo('/trips/:number/return/photos'),
   'trip.return': send('POST', '/trips/:number/return', obj({ returned_at: opt(str({ max: 40 })), odometer_km: opt(str({ max: 12 })), fuel_pct: opt(str({ max: 6 })), note: opt(str({ max: 1000 })),
     photos: arr(photoRef, { max: 30 }), reading: opt(bag({ maxBytes: 8000 })) })),
@@ -218,7 +221,8 @@ export const ROUTES = {
   ...MESSAGES,
   ...OWNER_ACCOUNT,
   ...INVESTOR,
-  ...PREVIEW
+  ...PREVIEW,
+  ...KIOSK
 } as const satisfies Record<string, RouteDef<never> | RouteDef<unknown>>;
 
 export type RouteId = keyof typeof ROUTES;
@@ -413,7 +417,7 @@ export type PageBlock =
 export interface PageDoc { page: string; title: string; /** the home hero's logo, drawn in (the site's LineDraw) */ logo?: boolean; eyebrow?: string; h1: string; lead?: string; hero?: Photo | null; /** the site hero's buttons (KitCta): the first is the red one */ actions?: Array<PageLink & { primary?: boolean }>; dark?: boolean; blocks: PageBlock[]; updated?: string | null }
 
 /** What each route answers with; a route not listed answers with whatever its server action returns. */
-export interface Responses extends PagesResponses, BookResponses, RenterResponses, AccountResponses, AuthResponses, ScreenResponses, PreviewResponses {
+export interface Responses extends PagesResponses, BookResponses, RenterResponses, AccountResponses, AuthResponses, ScreenResponses, PreviewResponses, KioskResponses {
   config: AppConfig; cars: Fleet; glance: import('../glance/model.ts').GlanceView; 'cars.available': Available[]; car: CarPage; content: PageDoc; 'content.deal': PageDoc; 'contact.send': { leadId: string };
   'auth.signIn': MobileSession; 'auth.refresh': MobileSession; 'auth.phoneStart': { phone: string; display: string }; 'auth.phoneVerify': MobileSession & { needs_name?: boolean };
   'auth.passkeyOptions': PasskeyOptions; 'auth.passkeyVerify': MobileSession; 'auth.twoStep': MobileSession;
@@ -421,7 +425,7 @@ export interface Responses extends PagesResponses, BookResponses, RenterResponse
   'me.location': MyLocation; 'me.locationAct': MyLocation & { stored?: boolean };
   'me.deletionAsk': Deletion; 'me.deletionWithdraw': Deletion; 'me.pushOn': PushState; 'me.pushOff': PushState; 'me.pushTopics': PushState; 'me.pushTest': { queued: number };
   'trip.wallet': { url: string }; 'trip.googleWallet': { url: string }; 'me.rewardsWallet': { url: string }; 'owner.wallet': { url: string }; 'me.pass': { url: string }; 'tracker.view': TrackerCustomerView; 'tracker.join': { device_id: string }; 'live.token': { ok: true }; 'live.start': { ok: true }; 'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
-  'trip.checkinPhoto': { bucket: string; path: string }; 'trip.returnPhoto': { bucket: string; path: string }; 'trip.checkin': { status: string; reason?: string }; 'trip.return': { status: string }; 'field.photo': { key: string; problems?: string[] };
+  'trip.checkinPhoto': { bucket: string; path: string }; 'trip.returnPhoto': { bucket: string; path: string }; 'trip.checkin': { status: string; reason?: string }; 'trip.checkinPrevious': { completed_at?: string; odometer_km?: number | null; fuel_pct?: number | null; items?: Array<{ i: number; ok: boolean; url?: string | null }>; photos?: Array<{ bucket: string; path: string; angle: string | null }> }; 'trip.return': { status: string }; 'field.photo': { key: string; problems?: string[] };
 }
 export type ResponseOf<I extends RouteId> = I extends keyof Responses ? Responses[I] : unknown;
 

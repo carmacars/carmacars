@@ -30,6 +30,7 @@ const has = (k) => process.argv.includes(k)
 const LIVE_SHA = process.env.LIVE_SHA || null
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 CarmaCarsLiveAudit/1.0'
 
+const FOLDED = new Set(fs.readFileSync(path.join(root, 'supabase/migrations-folded.txt'), 'utf8').split('\n').filter(Boolean))
 const all = JSON.parse(fs.readFileSync(path.join(root, 'docs/owner/requirements.json'), 'utf8'))
 let items = all
 if (arg('--ids')) { const ids = new Set(arg('--ids').split(',')); items = all.filter((r) => ids.has(r.id)) }
@@ -126,6 +127,8 @@ async function runCheck(line) {
   }
   if ((m = line.match(/^code (\S+) has "(.+)"$/))) {
     if (!LIVE_SHA) return { ok: false, detail: 'skipped (LIVE_SHA unknown: scripts/live-sha.sh)' }
+    // a migration folded into the baseline (REQ-1378): every live server ran it, and the deploy refuses a history without it
+    if (FOLDED.has(path.basename(m[1]))) return { ok: true, detail: null }
     let src
     try { src = execFileSync('git', ['show', `${LIVE_SHA}:${m[1]}`], { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] }) } catch { return { ok: false, detail: `not in the live build ${LIVE_SHA.slice(0, 9)}` } }
     return src.includes(m[2]) ? { ok: true, detail: null } : { ok: false, detail: `text not in the live build ${LIVE_SHA.slice(0, 9)}` }

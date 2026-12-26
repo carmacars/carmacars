@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { Appear, Button, Field, H3, Notice, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { color, space, type } from '@/theme';
+import { permitMissing } from '@/logic/owner-docs';
 import type { ClientComp } from '../types';
 import { dollars, dollarsText, FileField, moneyText, Pick, pctOf, Problem, Sheet, toCents, useAct, type PickedFile } from './lib';
 import { AddressLookup } from './AddressInput';
@@ -92,6 +93,8 @@ export const AddOwnerCar: ClientComp<{ initial: Facts; base: '/admin' | '/staff'
     // the odometer and the next oil change are required (a draft with only the year, make and model may wait)
     if (car.mode !== 'none' && !(km(v.odometer_km) >= 1)) { setProblem('Enter the kilometres on the odometer.'); return; }
     if (car.mode !== 'none' && !(km(v.next_oil_change_km) >= 1 && km(v.next_oil_change_km) <= 2_000_000)) { setProblem('Enter the km at which the next oil change is due.'); return; }
+    const permitProblem = permitMissing(car.mode, !!files.ownership_permit);
+    if (permitProblem) { setProblem(permitProblem); return; }
     if (tireSizeProblem(v.tire_size)) { setProblem(tireSizeProblem(v.tire_size)!); return; }
     if (car.mode === 'vin' && car.facts?.taken) { setProblem(`This VIN is already in the fleet: ${car.facts.taken.name}.`); return; }
     const n = { ins: toCents(terms.ins!), trk: toCents(terms.trk!), inst: toCents(terms.inst!), fl: toCents(terms.fl!), share: Math.round(Number(terms.share) * 100) };
@@ -191,9 +194,10 @@ export const AddOwnerCar: ClientComp<{ initial: Facts; base: '/admin' | '/staff'
         </> : null}
         <Field label="Notes (optional)" value={v.notes ?? ''} onChangeText={(t) => setV({ ...v, notes: t })} multiline maxLength={4000} testID="addcar-notes" help="For staff: what the owner said, what is still to come. Shown on the car page." />
         <Small>Photos are optional: the listing shows sample photos until real ones are added on the car's listing.</Small>
-        <Text style={type.label}>Documents (optional)</Text>
+        <Text style={type.label}>Documents</Text>
         {DOCS.filter(([k]) => (k !== 'finance_party_permission' || v.title_status !== 'owned_outright') && (!isFleet || k === 'ownership_permit')).map(([k, l, h]) => (
-          <FileField key={k} label={l} hint={h} pdf="both" value={files[k] ?? null} onChange={(f) => setFiles({ ...files, [k]: f })} error={a.err(`doc_${k}`)} testID={`addcar-doc-${k}`} />))}
+          <FileField key={k} label={k === 'ownership_permit' ? l : `${l} (optional)`} hint={k === 'ownership_permit' && permitPhoto ? 'The permit photo you read is attached. Choose a file to replace it.' : h} pdf="both" value={files[k] ?? null}
+            onChange={(f) => { setFiles({ ...files, [k]: f }); if (k === 'ownership_permit') setPermitPhoto(false); }} error={a.err(`doc_${k}`)} testID={`addcar-doc-${k}`} />))}
       </Sheet>
 
       {!sales && !isFleet ? <Sheet>

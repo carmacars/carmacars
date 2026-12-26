@@ -1,4 +1,6 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 import { Fragment, useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAct } from '@/features/portal/useAct';
@@ -41,7 +43,7 @@ function History({ c, paths }: { c: CarTermsRow; today: string; paths: string[] 
       ) : <p className="small muted">No terms agreed for this car yet: the owner&apos;s terms or the standard grid apply.</p>}
       <h3 className="d5">Changes and notices</h3>
       {c.changes.length ? (
-        <ul className="ct-changes">{c.changes.map((x) => (
+        <ul className="ct-changes">{newestFirst(c.changes, 'created_at').map((x) => (
           <li key={x.id} data-testid="car-terms-change">
             <span><b>{x.label}</b> · {STATUS_TEXT[x.status] ?? x.status}</span>
             <span className="small">Notice {fmtDay(x.notice_on)}, from {fmtDay(x.effective_from)}: {x.kind === 'mode_change' ? `Management Mode ${MODE_LABEL[x.mode_before ?? ''] ?? x.mode_before} to ${MODE_LABEL[x.mode_after ?? ''] ?? x.mode_after}${x.method_after && x.method_after !== 'none' ? ` (${x.method_after.replace(/_/g, ' ')})` : ''}; ` : ''}{[
@@ -311,12 +313,13 @@ export function CarTermsTable({ data, paths, title = 'Cars and terms', testId = 
     <section className="pt-card stack ct" aria-labelledby={`${testId}-h`} data-testid={testId}>
       <div className="pt-card__head"><h2 className="d4" id={`${testId}-h`}>{title}</h2></div>
       <p className="small muted">Each car&apos;s own terms. Press Edit to change a car; Review shows what happens before anything is saved. History has every period and notice.</p>
+      <CarBar rows={cars} />
       {cars.length ? (
         <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label={title}>
           <table className="adm-table adm-table--dense adm-table--cards ct-table">
             <thead><tr><th scope="col">Car</th><th scope="col" className="num">Insurance a month</th><th scope="col" className="num">Tracker a month</th><th scope="col" className="num">Management fee</th>
               <th scope="col" className="num">Install Fee</th><th scope="col">Mode</th><th scope="col">Since</th><th scope="col"><span className="vh">Actions</span></th></tr></thead>
-            <tbody>{cars.map((c) => <Fragment key={c.vehicle_id}><CarTermsRow c={c} data={data} paths={paths} /></Fragment>)}</tbody>
+            <tbody><CarItems rows={cars}>{(c) => <Fragment key={c.vehicle_id}><CarTermsRow c={c} data={data} paths={paths} /></Fragment>}</CarItems></tbody>
           </table>
         </div>
       ) : <p className="pt-empty muted">No cars yet.</p>}

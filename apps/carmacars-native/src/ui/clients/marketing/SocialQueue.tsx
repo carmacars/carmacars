@@ -1,9 +1,11 @@
 // Mirrors web/src/features/social/SocialQueue.tsx
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
-import { Appear, Badge, Button, Field, H2, Notice, Row, Small, Wrap } from '@/ui/kit';
+import { CarList } from '../common/car-filter';
+import { Appear, Badge, Button, Field, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { CopyText } from './CopyText';
 import { Disclosure, MsgNotice, Pick, useStaff, useStaffRead, usePhotoUrl, when as whenAt, type Msg } from './_ui';
@@ -70,28 +72,27 @@ export const SocialQueue: ClientComp<{ admin?: boolean }> = ({ p, ctx }) => {
         {['queued', 'due', 'failed'].includes(x.status) ? <Button label="Posted by hand" variant="outline" disabled={pending} onPress={() => setPosting({ id: x.id, url: '' })} testID="sq-posted" /> : null}
         {x.status === 'failed' ? <Button label="Try again" variant="outline" disabled={pending} onPress={() => void act(x.id, 'retry')} /> : null}
         {['queued', 'due', 'failed'].includes(x.status) ? <Button label="Cancel" variant="outline" disabled={pending} onPress={() => void act(x.id, 'cancel')} /> : null}
-        {x.post_url ? <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(x.post_url!)} hitSlop={8}><Text style={[type.small, { color: color.red, textDecorationLine: 'underline' }]}>Open the post</Text></Pressable> : null}
+        {x.post_url ? <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(x.post_url!)} hitSlop={8}><Text style={[type.small, { color: color.red }]}>Open the post</Text></Pressable> : null}
       </Wrap>
       {posting?.id === x.id ? (
         <View>
           <Field label="The post's address (https://...), or leave empty" value={posting.url} onChangeText={(u) => setPosting({ id: x.id, url: u })} autoCapitalize="none" keyboardType="url" />
           <Row><Button label="Save" disabled={pending} onPress={() => void act(x.id, 'posted', posting.url.trim() || undefined)} /><Button label="Close" variant="outline" onPress={() => setPosting(null)} /></Row>
         </View>) : null}
-      <Disclosure title="Log">{x.log.map((l, i) => <Small key={i}>{when(l.at)}: {l.event}{l.detail ? ` (${l.detail})` : ''}</Small>)}</Disclosure>
+      <Disclosure title="Log">{newestFirst(x.log, 'at').map((l, i) => <Small key={i}>{when(l.at)}: {l.event}{l.detail ? ` (${l.detail})` : ''}</Small>)}</Disclosure>
     </View></Appear>);
   return (
     <View testID="social-queue" style={{ gap: space.sm }}>
-      <H2>Scheduled posts</H2>
       {d.meta.connected
         ? <View testID="sq-meta-on"><Small>Meta is connected: Facebook{d.meta.instagram ? ' and Instagram' : ''} posts go out by themselves at their time. TikTok is always posted by hand (its posting API needs TikTok&apos;s app review).</Small></View>
         : <View testID="sq-connect-meta"><Notice tone="info">
-          <Text style={type.small}><Text style={type.label}>Connect Meta</Text> to post Facebook and Instagram by themselves: {p.admin ? <Text style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => ctx.open('/admin/settings/meta-publishing')}>Settings &gt; Meta publishing</Text> : 'ask an Admin (Settings > Meta publishing)'} Until then each post is due at its time to post by hand.</Text>
+          <Text style={type.small}><Text style={type.label}>Connect Meta</Text> to post Facebook and Instagram by themselves: {p.admin ? <Text style={{ color: color.red }} onPress={() => ctx.open('/admin/settings/meta-publishing')}>Settings &gt; Meta publishing</Text> : 'ask an Admin (Settings > Meta publishing)'}. Until then each post is due at its time to post by hand.</Text>
         </Notice></View>}
       {d.meta.last_error && d.meta.connected ? <Small>Meta&apos;s last refusal: {d.meta.last_error}</Small> : null}
       <View testID="sq-form" style={{ gap: space.xs, marginTop: space.sm }}>
         <Text style={type.label}>Schedule a post</Text>
         <Pick label="Where" value={form.channel} options={(Object.keys(CH) as Channel[]).map((c) => [c, CH[c]] as [Channel, string])} onChange={(c) => setForm({ ...form, channel: c })} testID="sq-channel" />
-        <Row><WhenField label="When" mode="date" value={form.day} onChange={(x) => setForm({ ...form, day: x })} testID="sq-when" /><WhenField label="Time" mode="time" value={form.time} onChange={(x) => setForm({ ...form, time: x })} /></Row>
+        <Row style={{ alignItems: 'flex-start' }}><WhenField label="When" mode="date" value={form.day} onChange={(x) => setForm({ ...form, day: x })} testID="sq-when" /><WhenField label="Time" mode="time" value={form.time} onChange={(x) => setForm({ ...form, time: x })} /></Row>
         <Pick label="Caption from a draft" value={form.draft} testID="sq-draft" onChange={(x) => setForm({ ...form, draft: x })}
           options={[['', 'None (write it below)'], ...d.drafts.map((x) => [x.id, `${x.day} · ${x.kind.replace(/_/g, ' ')}${x.car ? ` · ${x.car}` : ''}`] as [string, string])]} />
         <Pick label="Video" value={form.video} testID="sq-video" onChange={(x) => setForm({ ...form, video: x })}
@@ -102,8 +103,8 @@ export const SocialQueue: ClientComp<{ admin?: boolean }> = ({ p, ctx }) => {
         <View style={{ alignItems: 'flex-start' }}><Button label="Schedule" busy={pending} onPress={() => void add()} testID="sq-add" /></View>
       </View>
       <MsgNotice m={msg} />
-      {open.length === 0 ? <Small>Nothing scheduled.</Small> : <View testID="sq-open">{open.map(row)}</View>}
-      {done.length > 0 ? <Disclosure title={`Posted and cancelled, last two weeks (${done.length})`}>{done.map(row)}</Disclosure> : null}
+      {open.length === 0 ? <Small>Nothing scheduled.</Small> : <View testID="sq-open"><CarList rows={open}>{row}</CarList></View>}
+      {done.length > 0 ? <Disclosure title={`Posted and cancelled, last two weeks (${done.length})`}><CarList rows={done}>{row}</CarList></Disclosure> : null}
     </View>
   );
 };

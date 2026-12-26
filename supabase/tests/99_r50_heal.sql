@@ -72,7 +72,7 @@ select test.eq('2 one escalation only: one To do, one bug report with the eviden
                  (select count(*) from app_events e where e.entity_id = i.id and e.payload ->> 'rule' = 'self_heal_escalated'))
      from heal_incidents i where i.fingerprint = 'site_error:/heal-b'), '1|1|1');
 select test.eq('2 the To do and the bug report point at the incident',
-  (select (t.queue = 'admin' and t.priority = 'high' and t.id = i.todo_id) and b.id = i.bug_report_id and b.happened like 'Self-healing incident #%'
+  (select (t.queue = 'tech' and t.priority = 'high' and t.id = i.todo_id) and b.id = i.bug_report_id and b.happened like 'Self-healing incident #%'
      from heal_incidents i join tasks t on t.id = i.todo_id join bug_reports b on b.id = i.bug_report_id where i.fingerprint = 'site_error:/heal-b'), true);
 select test.eq('2 the failing fix counts its failure', (select format('%s/%s', failures, consecutive_failures) from heal_playbooks where key = 'test.heal-b1'), '1/1');
 
@@ -198,6 +198,56 @@ select test.ok('REQ-795 a new section: staff who had finished do not need it, a 
   and not app.academy_passed(test.id('gf_part'), (select id from academy_sections where slug = 'test-gf-new')));
 delete from academy_sections where slug = 'test-gf-new';
 
+-- 7447 (REQ-1303): an Academy update never makes staff take it again: two sections in one insert, two practice runs, a run
+-- given to one more path, a new text, a changed and a new question, a higher pass mark. A person part way takes the new parts.
+insert into academy_attempts (user_id, section_id, correct, total, score_bps, passed)
+select test.id('gf_done'), section_id, 9, 10, 9000, true from academy_path_sections where path_code = 'field';
+insert into academy_practice_done (user_id, run_code, mode, mistakes, seconds) select test.id('gf_done'), code, 'own', 0, 60 from academy_practice_runs where 'field' = any (paths);
+create function test.gf_state() returns text language sql as $$
+  select app.academy_done(test.id('gf_done')) || '/' || (app.academy_counts(test.id('gf_done')) ->> 'passed' = app.academy_counts(test.id('gf_done')) ->> 'total') || '/' || app.academy_done(test.id('gf_part'))
+$$;
+select test.eq('REQ-1303 before the update: one finished, one part way', test.gf_state(), 'true/true/false');
+update staff_profiles set onboarding_approved_at = null where user_id = test.id('gf_done');
+insert into academy_sections (slug, title) values ('test-gf-a', 'New a'), ('test-gf-b', 'New b');
+insert into academy_path_sections (path_code, section_id, sort) select 'field', id, 9000 + row_number() over (order by slug) from academy_sections where slug like 'test-gf-_';
+insert into academy_practice_runs (code, title, paths, sort) values ('test_gf_a', 'A', array['field'], 900), ('test_gf_b', 'B', array['field'], 901), ('test_gf_c', 'C', array['cs'], 902);
+update academy_practice_runs set paths = array['cs', 'field'] where code = 'test_gf_c';
+select test.eq('REQ-1303 two new sections, two new runs and a run given to the path: still finished', test.gf_state(), 'true/true/false');
+select test.eq('REQ-1303 the page shows them as new and optional to the one, required to the other',
+  (select string_agg((s ->> 'new_optional') || ':' || (s ->> 'passed'), ' ' order by u, s ->> 'slug') from unnest(array['gf_done', 'gf_part']) u, jsonb_array_elements(app.academy_path_progress(test.id(u), 'field') -> 'sections') s
+    where s ->> 'slug' like 'test-gf-_'), 'true:true true:true false:false false:false');
+select test.eq('REQ-1303 the runs too', (select string_agg(r ->> 'required', ' ' order by r ->> 'code') from jsonb_array_elements(app.academy_practice(test.id('gf_done')) -> 'runs') r where r ->> 'code' like 'test_gf_%'), 'false false false');
+begin;
+update academy_sections set title = title || ' (new)', blurb = 'Changed', updated_at = now();
+update academy_lessons set title = left('New: ' || title, 100), updated_at = now();
+update academy_questions set prompt = left('Changed: ' || prompt, 400), answer = case when options ->> 0 is distinct from joke then 0 else 1 end, updated_at = now() where section_id in (select section_id from academy_path_sections where path_code = 'field');
+insert into academy_questions (section_id, sort, prompt, options, answer) select section_id, 990, 'A new question', '["a", "b"]', 1 from academy_path_sections where path_code = 'field';
+update program_settings set academy_pass_bps = 10000;
+select test.gf_state() as gf_after \gset
+rollback;
+select test.eq('REQ-1303 new texts, lessons, questions and a higher pass mark: still finished', :'gf_after', 'true/true/false');
+delete from academy_practice_runs where code like 'test_gf_%';
+-- a new path's first sections: a person who had no section before has finished nothing, so nothing is skipped for them
+begin;
+create temp table gf_old as select * from academy_path_sections where path_code = 'field';
+delete from academy_grandfathered where user_id = test.id('gf_part');
+delete from academy_path_sections where path_code = 'field';
+insert into academy_path_sections select * from gf_old;
+select (select count(*) from academy_grandfathered where user_id = test.id('gf_part')) as gf_skipped \gset
+rollback;
+select test.eq('REQ-1303 a path filled at once: a person who never passed is not finished', :gf_skipped, 0);
+delete from academy_sections where slug like 'test-gf-_';
+-- Sales opens on the basics: a new basic section does not close it again
+select test.mk_user('gf_sales', 'va', 'sales');
+insert into academy_attempts (user_id, section_id, correct, total, score_bps, passed)
+select test.id('gf_sales'), ps.section_id, 9, 10, 9000, true from academy_path_sections ps where ps.path_code = any (app.academy_paths_of(test.id('gf_sales'))) and app.academy_is_core(ps.path_code, ps.section_id);
+select test.eq('REQ-1303 Sales past the basics', app.academy_done_pre6030(test.id('gf_sales')), true);
+insert into academy_sections (slug, title) values ('test-gf-a', 'New a'), ('test-gf-b', 'New b');
+insert into academy_path_sections (path_code, section_id, sort) select p, s.id, case s.slug when 'test-gf-a' then 0 else 9001 end from unnest(app.academy_paths_of(test.id('gf_sales'))) p, academy_sections s where s.slug like 'test-gf-_';
+select test.eq('REQ-1303 a new basic section does not close the Sales portal; a later one is still theirs to take',
+  app.academy_done_pre6030(test.id('gf_sales')) || '/' || (select string_agg(app.academy_passed(test.id('gf_sales'), id)::text, ' ' order by slug) from academy_sections where slug like 'test-gf-_'), 'true/true false');
+delete from academy_sections where slug like 'test-gf-_';
+
 -- 99_req829_busy_errors: the promo job and the "busy" errors of Dec 6 (6210).
 
 -- ================================================================ 1. a promo's post sits beside the daily seasonal post
@@ -210,6 +260,22 @@ select test.eq('1 a promo goes live although the daily seasonal post already hol
 select test.eq('1 its post is a custom draft by staff, beside the daily post',
   (select count(*)::int from social_drafts where slot_date = app.local_date(now()) and kind = 'custom' and source = 'staff' and caption like 'Test 829 sale at CarmaCars%'), 1);
 select test.eq('1 the daily post is untouched', (select count(*)::int from social_drafts where slot_date = app.local_date(now()) and kind = 'seasonal' and source = 'auto'), 1);
+
+-- 7599 (REQ-669): the email's words, and the To do for an event whose dates nobody entered
+select test.eq('7599 a sale is written in small letters in the email', (select c.payload ->> 'lead_text' from marketing_campaigns c join promo_calendar p on p.id = c.promo_id where p.slug = 'test-829-sale'),
+  'our test 829 sale offer is on. Use the code below on any car.');
+select test.eq('7599 the next usual month: this month counts, a past month is next year, no month is null',
+  app.event_month_next('July and August', date '2026-07-20') || '/' || app.event_month_next('May to October', date '2026-07-20') || '/' || coalesce(app.event_month_next('through the year', date '2026-07-20')::text, 'null'),
+  '2026-07-01/2027-05-01/null');
+create temp table t7599 as select slug, starts_on, ends_on, usual_months from seo_events where slug in ('tiff', 'cne');
+update seo_events set starts_on = null, ends_on = null, usual_months = to_char(app.local_date(now()) + 60, 'FMMonth') where slug = 'tiff';
+update seo_events set starts_on = null, ends_on = null, usual_months = to_char(app.local_date(now()) + 200, 'FMMonth') where slug = 'cne';
+delete from tasks where dedupe_key = 'promo_calendar_settings';
+select app.job_promo_calendar(now());
+select test.eq('7599 the To do names the event held in two months, not the one far off',
+  (select (detail like '%(TIFF)%') || '/' || (detail like '%(CNE)%') from tasks where dedupe_key = 'promo_calendar_settings' and status = 'open'), 'true/false');
+update seo_events e set starts_on = x.starts_on, ends_on = x.ends_on, usual_months = x.usual_months from t7599 x where x.slug = e.slug;
+drop table t7599;
 
 -- a promo whose email day passed weeks ago is not sent late
 insert into promo_calendar (slug, name, kind, starts_on, ends_on, discount_bps, reward_cents)
@@ -269,3 +335,40 @@ select test.ok('the model names are read',
   and app.car_model_family('BMW', 'X5M', null) ->> 'model' = 'X5 M' and app.car_model_family('BMW', 'X4M40', null) ->> 'trim' = 'M40'
   and app.car_model_family('Mercedes-Benz', 'GTS', null) ->> 'trim' = 'GT S' and app.car_model_family('Mercedes-Benz', 'Maybach', 'Sedan') ->> 'model' = 'S-Class'
   and app.car_model_family('BMW', 'M440i', 'Gran Coupe') ->> 'model' = '4 Series');
+
+-- ================================================================ REQ-1405 (7766): a rollback's incident closes once a newer build has run for an hour
+insert into heal_incidents (fingerprint, source, key, title, state, status, keep_open, escalated_at, evidence, first_seen, last_seen)
+select 'server:deploy_errors:h1405' || x, 'server', 'deploy_errors', 'Errors after the deploy of ' || x, 'spike', 'escalated', true, now() - interval '2 days',
+       jsonb_build_object('tag', x, 'previous', 'h1405old'), now() - interval '2 days', now() - interval '2 days' from unnest(array['h1405bad', 'h1405now']) x;
+create temp table h1405 as select web_tag, deployed_at from heal_server_state;
+insert into heal_server_state (web_tag) select 'h1405now' where not exists (select 1 from heal_server_state);
+update heal_server_state set web_tag = 'h1405now', deployed_at = now() - interval '10 minutes';
+select app.job_heal(now());
+select test.eq('REQ-1405 a newer build that just started closes nothing',
+  (select string_agg(status, ',' order by fingerprint) from heal_incidents where fingerprint like 'server:deploy_errors:h1405%'), 'escalated,escalated');
+update heal_server_state set deployed_at = now() - interval '61 minutes';
+select app.job_heal(now());
+select test.eq('REQ-1405 the bad build is gone: healed; the bad build still runs: kept',
+  (select string_agg(status, ',' order by fingerprint) from heal_incidents where fingerprint like 'server:deploy_errors:h1405%'), 'healed,escalated');
+update heal_incidents set status = 'healed', healed_at = now(), healed_by = 'staff', keep_open = false where fingerprint like 'server:deploy_errors:h1405%' and status <> 'healed';
+update heal_server_state set web_tag = (select web_tag from h1405), deployed_at = (select deployed_at from h1405);
+
+-- ================================================================ REQ-1373: a page error that only paused keeps its report open
+select test.heal_errors('/heal-quiet', 15);
+select app.job_heal(now());
+delete from client_errors where path = '/heal-quiet';
+select app.job_heal(now() + interval '20 minutes');
+select app.heal_close_reports(now() + interval '3 hours');
+select test.eq('REQ-1373 an escalated page error that went quiet by itself leaves its report open',
+  (select format('%s|%s|%s', i.status, i.healed_by, b.status) from heal_incidents i join bug_reports b on b.id = i.bug_report_id where i.fingerprint = 'site_error:/heal-quiet'),
+  'healed|itself|new');
+update bug_reports set status = 'fixed', fixed_in = 'self-healing', status_changed_at = now() - interval '1 day'
+ where id = (test.heal_inc('site_error:/heal-quiet')).bug_report_id;
+select app.heal_close_reports(now() + interval '3 hours');
+select test.eq('REQ-1373 a report closed by itself opens again when the problem was seen after the close',
+  (select status from bug_reports where id = (test.heal_inc('site_error:/heal-quiet')).bug_report_id), 'triaged');
+update heal_incidents set healed_by = 'playbook' where fingerprint = 'site_error:/heal-quiet';
+update bug_reports set context = context || '{"kept_open": true}' where id = (test.heal_inc('site_error:/heal-quiet')).bug_report_id;
+select app.heal_close_reports(now() + interval '5 hours');
+select test.eq('REQ-1373 a report a person or a migration kept open is never closed by the sweep',
+  (select status from bug_reports where id = (test.heal_inc('site_error:/heal-quiet')).bug_report_id), 'triaged');

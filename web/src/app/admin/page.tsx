@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
@@ -6,7 +7,10 @@ import { BookedBoard } from '@/features/handover/BookedBoard';
 import { door } from '@/server/door';
 import { adminCounts } from '@/server/admin-counts';
 import { BookingLink, Card, t } from '@/features/admin/ui';
-import { TodayBoard, boardTiles, type Dash } from '@/features/admin/today/TodayBoard';
+import { TodayBoard, boardTiles, dayWords as longDay, type Dash } from '@/features/admin/today/TodayBoard';
+import { phoneFigures } from '@/features/admin/today/board';
+import { PhoneOrder, PhoneSlot, PhoneTop, PhoneWork, type WorkRow } from '@/features/phone/Work';
+import { bookingPics, carPics } from '@/server/car-pics';
 import { Prompts } from '@/features/admin/todo/Prompts';
 import type { Todo } from '@/features/admin/todo/types';
 import { Teams } from '@/features/admin/todo/Teams';
@@ -21,6 +25,7 @@ import type { ApprovalRow } from '@/features/staff-onboarding/model';
 import { InterviewsToday } from '@/features/careers/admin/InterviewsToday';
 import { UnfinishedRentals } from '@/features/supply/UnfinishedRentals';
 import type { DraftRow } from '@/server/actions/supply';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'To do', path: '/admin', noindex: true, description: 'What needs an Admin now, in order.' });
@@ -62,19 +67,34 @@ export default async function AdminToDo() {
   const time = (iso: string) => t(iso).split(', ').pop();
   const need = needCount(d);
   const siteProblems = h ? h.checks.filter((c) => c.status === 'failing').length : 0;
+  const tiles = boardTiles(dash, d, siteProblems);
+  // the cars the app's rows show (features/phone/Work.tsx)
+  const [byCar, byBooking] = await Promise.all([carPics(prompts), bookingPics([...prompts.map((p) => p.booking_number), ...d.pickups.map((r) => r.booking_number), ...d.returns.map((r) => r.booking_number)])]);
+  const bookingAt = (n: string) => `/admin/bookings/${encodeURIComponent(n)}`;
+  const handRow = (r: { booking_number: string; at: string; vehicle: string; renter: string }, pill: { label: string; tone: 'ok' | 'red' | 'grey' }): WorkRow =>
+    ({ id: r.booking_number, href: bookingAt(r.booking_number), title: r.vehicle, sub: `${r.renter} · ${r.booking_number}`, right: time(r.at), pic: byBooking[r.booking_number] ?? null, pills: [pill] });
   return (
     <>
       <UsageBanner userId={user.id} />
       {d.crawler_guard && <p className="small muted ug-note" data-testid="crawler-guard-note">AI training crawlers are limited to core pages until {new Date(`${d.crawler_guard.until}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone: 'UTC' })}: projected Worker CPU cost is US${Number(d.crawler_guard.projected_usd ?? 0).toFixed(2)}, past the US${Number(d.crawler_guard.line_usd).toFixed(2)} limit.</p>}
-      <TodayBoard name={greetName(gate)} tiles={boardTiles(dash, d, siteProblems)}
+      <PhoneOrder>
+      <PhoneSlot at={1}>
+      <PhoneTop testId="today-board" day={longDay()} lead={need ? `${need} thing${need > 1 ? 's' : ''} need${need > 1 ? '' : 's'} you` : 'Nothing needs you right now'}
+        figures={phoneFigures(tiles)} menu={[{ label: 'Add a rental', href: '/admin/bookings/new', icon: 'plus', testId: 'today-add-rental' }, { label: 'Cars out now', href: '/admin/bookings', icon: 'car', testId: 'today-cars-now' }, { label: 'Overview', href: '/admin/overview', icon: 'chart' }]}>
+      <TodayBoard name={greetName(gate)} tiles={tiles}
         lead={needSentence(need)}
         actions={<><Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/bookings" data-testid="today-cars-now">Cars out now</Link><Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/overview">Overview</Link><Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/bookings/new">Add a rental</Link></>} />
+      </PhoneTop>
+      </PhoneSlot>
+      <PhoneSlot at={2}>
       {approvals.length > 0 && <Card title="Waiting for your approval" id="today-onboarding" testId="today-onboarding-approvals" tone="next"><OnboardingApprovals admin refresh={['/admin']} rows={approvals} /></Card>}
+      </PhoneSlot>
       <div className="adm-home">
         <div className="adm-home__main">
+          <PhoneSlot at={3}>
           <section className="pt-card adm-card adm-needs" aria-labelledby="todo-h" data-testid="todo-list">
             <div className="pt-card__head"><h2 className="d4" id="todo-h">Needs you</h2>{need > 0 && <span className="adm-needs__count" aria-hidden="true">{need}</span>}</div>
-            <Prompts prompts={prompts} />
+            <Prompts prompts={prompts} pics={{ ...byCar, ...byBooking }} />
             {open.length ? (
               <ol className="todo">{open.map((i) => (
                 <li key={i.key} className="todo__item" data-testid={`todo-${i.key}`}>
@@ -91,48 +111,56 @@ export default async function AdminToDo() {
             {clear.length > 0 && <details className="todo__clear"><summary className="small muted">{clear.length} more with nothing waiting</summary>
               <ul className="small muted">{clear.map((i) => <li key={i.key}><Link prefetch={false} className="link" href={i.href}>{i.label}</Link>: none</li>)}</ul></details>}
           </section>
-          <UnfinishedRentals rows={drafts} base="/admin" />
-          {d.teams && d.teams.length > 0 && <Teams teams={d.teams} />}
-          <HandoversToday userId={user.id} base="/admin" />
-          <BookedBoard userId={user.id} base="/admin" />
+          </PhoneSlot>
+          <PhoneSlot at={8}><UnfinishedRentals rows={drafts} base="/admin" /></PhoneSlot>
+          <PhoneSlot at={9} side>{d.teams && d.teams.length > 0 && <Teams teams={d.teams} />}</PhoneSlot>
+          <PhoneSlot at={4}><HandoversToday userId={user.id} base="/admin" /></PhoneSlot>
+          <PhoneSlot at={7}><BookedBoard userId={user.id} base="/admin" /></PhoneSlot>
           {/* REQ-817: usage, data checks and site health are one folded section (open when a site check fails), so
               the page is the work first and the checks one tap away */}
-          <More summary={siteProblems ? `Usage, data checks and site health: ${siteProblems} site problem${siteProblems > 1 ? 's' : ''}` : 'Usage, data checks and site health'} open={siteProblems > 0} testId="today-health">
+          <PhoneSlot at={12}><More summary={siteProblems ? `Usage, data checks and site health: ${siteProblems} site problem${siteProblems > 1 ? 's' : ''}` : 'Usage, data checks and site health'} open={siteProblems > 0} testId="today-health">
             <div className="stack">
               <UsageCards userId={user.id} />
               <DataHealthCard userId={user.id} />
               {h && <SiteHealth h={h} />}
             </div>
-          </More>
+          </More></PhoneSlot>
         </div>
         <div className="adm-home__side">
           {/* 2590: the weekly townhall from the day before, and the day's interview calls */}
-          <TownhallCard userId={user.id} admin />
-          <InterviewsToday userId={user.id} />
+          <PhoneSlot at={10} side><TownhallCard userId={user.id} admin />
+          <InterviewsToday userId={user.id} /></PhoneSlot>
+          <PhoneSlot at={5} side><PhoneWork fold title="Pickups today" icon="key" count={d.pickups.length} testId="todo-pickups" urgent={d.pickups.some((r) => !r.ready)} hint={d.pickups.length ? (d.pickups.some((r) => !r.ready) ? `${d.pickups.filter((r) => !r.ready).length} not ready` : 'All ready') : 'No pickups today'}
+            action={{ label: 'Calendar', href: '/admin/calendar' }} rows={d.pickups.map((r) => handRow(r, r.ready ? { label: 'Ready', tone: 'ok' } : { label: 'Not ready', tone: 'red' }))}>
           <Card title={`Pickups today (${d.pickups.length})`} testId="todo-pickups" aside={<Link prefetch={false} className="link small" href="/admin/calendar">Calendar</Link>}>
-            {d.pickups.length ? <ul className="adm-sched">{d.pickups.map((r) => (
+            {d.pickups.length ? <><CarBar rows={d.pickups} /><ul className="adm-sched">{/* order: the day's pickups by time */ <CarItems rows={d.pickups}>{(r) => (
               <li key={r.booking_number}><time className="adm-sched__time">{time(r.at)}</time>
                 <span className="adm-sched__body"><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="adm-sub">{r.vehicle}</span></span>
-                <span className={r.ready ? 'adm-pill adm-pill--ok' : 'adm-pill adm-pill--red'}>{r.ready ? 'ready' : 'not ready'}</span></li>))}</ul>
+                <span className={r.ready ? 'adm-pill adm-pill--ok' : 'adm-pill adm-pill--red'}>{r.ready ? 'ready' : 'not ready'}</span></li>)}</CarItems>}</ul></>
               : <p className="adm-none">No pickups today.</p>}
-          </Card>
+          </Card></PhoneWork></PhoneSlot>
+          <PhoneSlot at={5} side><PhoneWork fold title="Returns today" icon="swap" count={d.returns.length} testId="todo-returns" urgent={d.late > 0} hint={d.late ? `${d.late} late now` : d.returns.length ? 'None late' : 'No returns today'}
+            action={d.late ? { label: 'Late cars', href: '/admin/bookings?status=on_rent' } : null} rows={d.returns.map((r) => handRow(r, r.late ? { label: 'Late', tone: 'red' } : { label: 'Due', tone: 'grey' }))}>
           <Card title={`Returns today (${d.returns.length})`} testId="todo-returns" tone={d.late ? 'warn' : undefined}>
-            {d.returns.length ? <ul className="adm-sched">{d.returns.map((r) => (
+            {d.returns.length ? <><CarBar rows={d.returns} /><ul className="adm-sched">{/* order: the day's returns by time */ <CarItems rows={d.returns}>{(r) => (
               <li key={r.booking_number}><time className="adm-sched__time">{time(r.at)}</time>
                 <span className="adm-sched__body"><span><BookingLink n={r.booking_number} /> {r.renter}</span><span className="adm-sub">{r.vehicle}</span></span>
-                <span className={r.late ? 'adm-pill adm-pill--red' : 'adm-pill'}>{r.late ? 'late' : 'due'}</span></li>))}</ul>
+                <span className={r.late ? 'adm-pill adm-pill--red' : 'adm-pill'}>{r.late ? 'late' : 'due'}</span></li>)}</CarItems>}</ul></>
               : <p className="adm-none">No returns today.</p>}
             {d.late > 0 && <p className="small"><Link prefetch={false} className="link" href="/admin/bookings?status=on_rent">{d.late} car{d.late > 1 ? 's' : ''} late now</Link></p>}
-          </Card>
+          </Card></PhoneWork></PhoneSlot>
           {/* 0093: the chauffeur bookings confirmed for today */}
+          <PhoneSlot at={6} side><PhoneWork fold title="Chauffeur today" icon="user" count={d.chauffeur_today?.length ?? 0} testId="todo-chauffeur" hint={d.chauffeur_today?.length ? null : 'No chauffeur bookings today'} action={{ label: 'Chauffeur', href: '/admin/requests?tab=chauffeur' }}
+            rows={(d.chauffeur_today ?? []).map((r) => ({ id: r.reference, title: r.vehicle, sub: `${r.name} · ${r.reference}`, right: r.start_time, rightSub: `${r.hours} hours`, icon: 'user' }))}>
           <Card title={`Chauffeur today (${d.chauffeur_today?.length ?? 0})`} testId="todo-chauffeur" aside={<Link prefetch={false} className="link small" href="/admin/requests?tab=chauffeur">Chauffeur</Link>}>
-            {d.chauffeur_today?.length ? <ul className="adm-sched">{d.chauffeur_today.map((r) => (
+            {d.chauffeur_today?.length ? <><CarBar rows={d.chauffeur_today} /><ul className="adm-sched">{/* order: the day's chauffeur rides by time */ <CarItems rows={d.chauffeur_today}>{(r) => (
               <li key={r.reference}><time className="adm-sched__time">{r.start_time}</time>
-                <span className="adm-sched__body"><span>{r.reference} {r.name}</span><span className="adm-sub">{r.vehicle}</span></span><span className="adm-pill">{r.hours} hours</span></li>))}</ul>
+                <span className="adm-sched__body"><span>{r.reference} {r.name}</span><span className="adm-sub">{r.vehicle}</span></span><span className="adm-pill">{r.hours} hours</span></li>)}</CarItems>}</ul></>
               : <p className="adm-none">No chauffeur bookings today.</p>}
-          </Card>
+          </Card></PhoneWork></PhoneSlot>
         </div>
       </div>
+      </PhoneOrder>
     </>
   );
 }
@@ -152,12 +180,12 @@ function SiteHealth({ h }: { h: Health }) {
       {/* portal cleanup (October 23, 2026): every check in one line while nothing is wrong; the details one tap away */}
       {!failing && !h.open.length && <p className="small" data-testid="site-health-summary">{h.checks.every((c) => c.status === 'ok') ? `All ${h.checks.length} checks working.` : h.checks.some((c) => c.status === 'ok') ? `${h.checks.filter((c) => c.status === 'ok').length} of ${h.checks.length} checks working; the others are not checked yet.` : 'Not checked yet.'}</p>}
       {h.open.length > 0 && (
-        <ul className="adm-list" data-testid="site-alerts">{h.open.map((a) => (
+        <ul className="adm-list" data-testid="site-alerts">{newestFirst(h.open, 'opened_at').map((a) => (
           <li key={a.id}><span><b>{a.label}</b>: {a.detail} <span className="small muted">since {t(a.opened_at)}{a.emailed ? ', emailed' : a.held ? `, not emailed: ${a.held}` : a.real ? '' : ', short problem: not emailed'}</span></span>
             <span className="adm-sub">{a.advice}</span></li>))}</ul>
       )}
       <More summary={failing || h.open.length ? 'Every check' : 'Every check, the alert rules and texts'} open={!!failing} testId="site-health-more">
-      <ul className="sh-list">{h.checks.map((c) => (
+      <ul className="sh-list">{/* order: the checks, a fixed order */ h.checks.map((c) => (
         <li key={c.key} data-testid={`check-${c.key}`} data-status={c.status}>
           <span className={`sh-dot is-${c.status}`} aria-hidden="true" />
           <span>{c.label}</span>
@@ -167,7 +195,7 @@ function SiteHealth({ h }: { h: Health }) {
       {r && <p className="small muted" data-testid="site-health-rules">Outage emails: page down {r.page_minutes} min, emails {r.email_minutes} min, or backup failing. Max {r.max_emails} a day ({r.emailed_today} today), none {hourWords(r.quiet_from)} to {hourWords(r.quiet_until)}.</p>}
       {h.sms && <SmsVolume s={h.sms} />}
       {h.recent.length > 0 && <details className="todo__clear"><summary className="small muted">{h.recent.length} resolved in the last 7 days</summary>
-        <ul className="small muted">{h.recent.map((r, i) => <li key={i}>{r.label}: {r.detail} ({t(r.opened_at)} to {t(r.resolved_at)})</li>)}</ul></details>}
+        <ul className="small muted">{newestFirst(h.recent, 'opened_at').map((r, i) => <li key={i}>{r.label}: {r.detail} ({t(r.opened_at)} to {t(r.resolved_at)})</li>)}</ul></details>}
       </More>
     </Card>
   );
@@ -183,7 +211,7 @@ function SmsVolume({ s }: { s: NonNullable<Health['sms']> }) {
       <summary className="small">Texts today: {today ? `${today.sent} sent${today.failed ? `, ${today.failed} failed` : ''}, ${today.codes} sign-in codes` : 'none'}{s.waiting_quiet ? `; ${s.waiting_quiet} waiting for ${hourWords(s.quiet_until)}` : ''}</summary>
       <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Texts a day">
         <table className="adm-table adm-table--dense"><thead><tr><th scope="col">Day</th><th scope="col" className="num">Sent</th><th scope="col" className="num">Alerts</th><th scope="col" className="num">Failed</th><th scope="col" className="num">Not sent</th><th scope="col" className="num">Sign-in codes</th></tr></thead>
-          <tbody>{s.days.map((d) => <tr key={d.day}><td>{dayWords(d.day)}</td><td className="num">{d.sent}</td><td className="num">{d.alerts}</td><td className="num">{d.failed}</td><td className="num">{d.skipped}</td><td className="num">{d.codes}</td></tr>)}</tbody></table>
+          <tbody>{newestFirst(s.days, 'day').map((d) => <tr key={d.day}><td>{dayWords(d.day)}</td><td className="num">{d.sent}</td><td className="num">{d.alerts}</td><td className="num">{d.failed}</td><td className="num">{d.skipped}</td><td className="num">{d.codes}</td></tr>)}</tbody></table>
       </div>
       <p className="small muted">Not sent: the number replied STOP ({s.opted_out} numbers now), a US number before A2P 10DLC, or the person chose email meanwhile; their email went instead. Quiet hours {hourWords(s.quiet_from)} to {hourWords(s.quiet_until)}.</p>
     </details>

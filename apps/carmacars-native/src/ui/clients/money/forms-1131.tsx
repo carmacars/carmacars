@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { space, type } from '@/theme';
-import { Button, Check, Field, Notice, Row } from '@/ui/kit';
+import { Button, Check, Field, Notice, Pair, Row } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
+import { INVOICE_VOICE, VoiceFillAs } from '@/ui/speak';
+import { putLines } from '@/shared';
 import type { ClientComp } from '../types';
 import { Select, useCall, useRun } from '../booking/parts';
 import { FilePick, wire, type Picked } from '../common/pick';
-import { linePayload, totals, type DraftLine } from '../../../../../../web/src/features/partner-invoices/model.ts';
+import { billTo, linePayload, totals, type DraftLine } from '../../../../../../web/src/features/partner-invoices/model.ts';
+import { newHoldCents, type PlacedHold } from '../../../../../../web/src/features/money/deposit-words.ts';
 import { cents as centsOf } from '../../../../../../web/src/features/offers/model.ts';
 
-// REQ-1131 (Abbas Dec 13: "Every single feature of the website needs to be on the app"): the native counterparts of four
+// REQ-1131 (the owner Dec 13: "Every single feature of the website needs to be on the app"): the native counterparts of four
 // website forms that drew nothing in the app: the invoice builder (REQ-978), a company claim and its lines (REQ-978), the
 // deposit change (REQ-946) and a car's tires (6415). Same actions, same door, same words as the site.
 type Msg = { ok: boolean; text: string } | null;
@@ -19,25 +22,28 @@ const dollars = (v: string) => { const n = Math.round(Number(v.replace(/[$,\s]/g
 
 // ---------------------------------------------------------------- InvoiceBuilder (web features/finance/InvoiceBuilder.tsx)
 interface GeneralInvoiceIn { id?: string; to_name?: string | null; to_email?: string | null; to_phone?: string | null; to_address?: string | null; booking_number?: string | null;
-  company_claim_number?: string | null; vehicle_id?: string | null; due_on?: string | null; notes?: string | null; lines?: Array<{ description: string; quantity: number; unit_cents: number; hst: boolean }> }
+  company_claim_number?: string | null; owner_id?: string | null; vehicle_id?: string | null; due_on?: string | null; notes?: string | null; lines?: Array<{ description: string; quantity: number; unit_cents: number; hst: boolean }> }
 const blank = (): DraftLine => ({ description: '', quantity: '1', unit: '', percent: '', base: '', hst: true });
 const d2 = (c: number | null | undefined) => (c ? (c / 100).toFixed(2) : '');
 
-export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; cars?: Array<{ id: string; name: string }>; preset?: { booking?: string; claim?: string; vehicle_id?: string } }> = ({ p, ctx }) => {
+export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; cars?: Array<{ id: string; name: string }>; preset?: Pick<GeneralInvoiceIn, 'to_name' | 'to_email' | 'to_phone' | 'to_address'> & { booking?: string; claim?: string; vehicle_id?: string; owner_id?: string } }> = ({ p, ctx }) => {
   const { act } = useCall();
   const [pending, run] = useRun();
   const inv = p.inv, preset = p.preset ?? {}, cars = p.cars ?? [];
-  const [f, setF] = useState({ to_name: inv?.to_name ?? '', to_email: inv?.to_email ?? '', to_phone: inv?.to_phone ?? '', to_address: inv?.to_address ?? '',
+  const [f, setF] = useState({ to_name: inv?.to_name ?? preset.to_name ?? '', to_email: inv?.to_email ?? preset.to_email ?? '', to_phone: inv?.to_phone ?? preset.to_phone ?? '', to_address: inv?.to_address ?? preset.to_address ?? '',
     booking: inv?.booking_number ?? preset.booking ?? '', claim: inv?.company_claim_number ?? preset.claim ?? '', vehicle_id: inv?.vehicle_id ?? preset.vehicle_id ?? '', due_on: inv?.due_on ?? '', notes: inv?.notes ?? '' });
   const [lines, setLines] = useState<DraftLine[]>(() => (inv?.lines?.length ? inv.lines.map((l) => ({ description: l.description, quantity: String(l.quantity), unit: d2(l.unit_cents), percent: '', base: '', hst: l.hst })) : [blank()]));
+  // the draft of the first press: pressing again after a refusal to send changes it, never makes another invoice
+  const [id, setId] = useState(inv?.id);
   const [msg, setMsg] = useState<Msg>(null);
-  const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
+  const set = (k: keyof typeof f) => (v: string) => setF((s) => (k === 'to_name' ? billTo(s, preset, v) : { ...s, [k]: v }));
   const setLine = (i: number, x: Partial<DraftLine>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...x } : l)));
   const t = totals(lines);
   const save = (send: '' | 'email' | 'link') => run(async () => {
     setMsg(null);
-    const r = await act<{ id: string }>('ops', 'invoice_save', { id: inv?.id, ...f, lines: lines.map((l) => { const x = linePayload(l); return { description: x.description, quantity: x.quantity, unit_cents: x.unit_cents, hst: x.hst }; }) });
+    const r = await act<{ id: string }>('ops', 'invoice_save', { id, ...f, owner_id: inv?.owner_id ?? preset.owner_id ?? '', lines: lines.map((l) => { const x = linePayload(l); return { description: x.description, quantity: x.quantity, unit_cents: x.unit_cents, hst: x.hst }; }) });
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
+    setId(r.data.id);
     if (send) {
       const s = await act<{ invoice_number: string }>('ops', 'invoice_send', { id: r.data.id, email: send === 'email' });
       if (!s.ok) { setMsg({ ok: false, text: `Saved as a draft, not sent: ${s.message}` }); return; }
@@ -46,6 +52,10 @@ export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; 
   });
   return (
     <View style={{ gap: space.sm }} testID="gi-builder">
+      <VoiceFillAs testID="gi-voice" as={INVOICE_VOICE} onApply={(v) => {
+        setF((s) => ({ ...s, to_name: v.name ?? s.to_name, to_email: v.email ?? s.to_email, to_phone: v.phone ?? s.to_phone, booking: v.booking ?? s.booking, claim: v.claim ?? s.claim, due_on: v.due_on ?? s.due_on }));
+        setLines((ls) => putLines(ls, v.lines, (l) => ({ ...blank(), ...l })));
+      }} />
       <Field label="Who it is for (name or company)" value={f.to_name} onChangeText={set('to_name')} testID="gi-to_name" />
       <Field label="Email (to send it)" value={f.to_email} onChangeText={set('to_email')} keyboardType="email-address" autoCapitalize="none" testID="gi-to_email" />
       <Field label="Phone (optional)" value={f.to_phone} onChangeText={set('to_phone')} keyboardType="phone-pad" />
@@ -58,14 +68,14 @@ export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; 
       {lines.map((l, i) => (
         <View key={i} style={{ gap: space.xs }} testID={`gi-line-${i}`}>
           <Field label="Description" value={l.description} onChangeText={(v) => setLine(i, { description: v })} testID={`gi-l${i}-desc`} />
-          <Row><View style={{ flex: 1 }}><Field label="Quantity" value={l.quantity} keyboardType="decimal-pad" onChangeText={(v) => setLine(i, { quantity: v })} /></View>
+          <Row style={{ alignItems: 'flex-start' }}><View style={{ flex: 1 }}><Field label="Quantity" value={l.quantity} keyboardType="decimal-pad" onChangeText={(v) => setLine(i, { quantity: v })} /></View>
             <View style={{ flex: 1 }}><Field label="Price ($)" value={l.unit} keyboardType="decimal-pad" onChangeText={(v) => setLine(i, { unit: v })} testID={`gi-l${i}-price`} /></View></Row>
-          <Check label="HST 13%" on={l.hst} onChange={(v) => setLine(i, { hst: v })} />
+          <Check sw label="HST 13%" on={l.hst} onChange={(v) => setLine(i, { hst: v })} />
           {lines.length > 1 ? <Button label="Remove" variant="ghost" size="sm" onPress={() => setLines((ls) => ls.filter((_, j) => j !== i))} /> : null}
         </View>))}
       <Button label="Add a line" variant="outline" size="sm" onPress={() => setLines((ls) => [...ls, blank()])} />
       <Field label="Note on the invoice" value={f.notes} onChangeText={set('notes')} multiline />
-      <Text style={type.body} testID="gi-totals">Before HST {$(t.subtotal)} · HST {$(t.hst)} · <Text style={type.label}>Total {$(t.total)}</Text></Text>
+      <View testID="gi-totals"><Pair k="Before HST" v={$(t.subtotal)} /><Pair k="HST" v={$(t.hst)} /><Pair k="Total" v={$(t.total)} strong /></View>
       <Said m={msg} />
       <Button label={pending ? 'Saving' : 'Save the draft'} variant="outline" disabled={pending || !f.to_name.trim()} onPress={() => save('')} />
       <Button label="Save and get the link" variant="outline" disabled={pending || !f.to_name.trim()} onPress={() => save('link')} testID="gi-link" />
@@ -146,25 +156,35 @@ export const ClaimItemForm: ClientComp<{ claim: string }> = ({ p, ctx }) => {
 };
 
 // ---------------------------------------------------------------- DepositChange (web features/money/DepositChange.tsx)
-export const DepositChange: ClientComp<{ number: string; nowCents: number; held: boolean; refresh?: boolean }> = ({ p, ctx }) => {
+export const DepositChange: ClientComp<{ number: string; nowCents: number; held: boolean; hold: PlacedHold | null; refresh?: boolean }> = ({ p, ctx }) => {
   const { fn } = useCall();
   const [pending, run] = useRun();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
-  const [sure, setSure] = useState(false);
+  const [sure, setSure] = useState<number | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const next = centsOf(amount);
+  const hold = p.hold;
+  const newHold = hold && next ? newHoldCents(next, hold) : 0;
   const save = () => run(async () => {
     setMsg(null);
     if (next === null || next < 0) { setMsg({ ok: false, text: 'Enter the new deposit in dollars (0 or more).' }); return; }
-    if (next === p.nowCents) { setMsg({ ok: false, text: 'That is the deposit now.' }); return; }
+    if (next === p.nowCents && (!hold || newHold === hold.cents)) { setMsg({ ok: false, text: 'That is the deposit now.' }); return; }
     if (reason.trim().length < 3) { setMsg({ ok: false, text: 'Type why it changes.' }); return; }
-    if (p.held && !sure) { setMsg({ ok: false, text: 'Tick the box: a card hold is in place and is not released by this change.' }); return; }
-    const r = (await fn('money.offersDo', { action: 'booking_staff_edit', p: { booking: p.number, changes: { deposit_cents: next }, lines: {}, reason: reason.trim(), tell_renter: false } })) as { ok: boolean; message?: string };
-    if (!r.ok) { setMsg({ ok: false, text: r.message ?? 'Not saved.' }); return; }
-    setMsg({ ok: true, text: `Deposit is now ${$(next)}.` });
-    setOpen(false); setAmount(''); setReason(''); setSure(false);
+    let text = `Deposit is now ${$(next)}.`;
+    if (hold) {
+      if (next > 0 && sure !== newHold) { setMsg({ ok: false, text: 'Tick the box to confirm the new hold.' }); return; }
+      const h = (await fn('money.reauthorizeHold', { booking: p.number, deposit_cents: next, hold_cents: newHold, reason: reason.trim() })) as { ok: boolean; message?: string; data?: { ok: boolean; message?: string; unclear?: boolean; release_waiting?: boolean } };
+      if (!h.ok || !h.data) { setMsg({ ok: false, text: h.message ?? 'Not saved.' }); return; }
+      if (!h.data.ok) { setMsg({ ok: false, text: h.data.unclear ? h.data.message ?? '' : `${h.data.message ?? 'The card was declined.'} The old hold and the old deposit stay.` }); return; }
+      text += h.data.release_waiting ? ' The new hold is in place. The bank has not confirmed the release of the old one yet: it is asked again automatically.' : ' The new hold is in place and the old one is released.';
+    } else {
+      const r = (await fn('money.offersDo', { action: 'booking_staff_edit', p: { booking: p.number, changes: { deposit_cents: next }, lines: {}, reason: reason.trim(), tell_renter: false } })) as { ok: boolean; message?: string };
+      if (!r.ok) { setMsg({ ok: false, text: r.message ?? 'Not saved.' }); return; }
+    }
+    setMsg({ ok: true, text });
+    setOpen(false); setAmount(''); setReason(''); setSure(null);
     ctx.reload();
   });
   if (!open) return <View style={{ gap: space.sm }}><Said m={msg} /><Button label="Change the deposit amount" variant="outline" size="sm" onPress={() => setOpen(true)} testID="deposit-change-open" /></View>;
@@ -172,9 +192,10 @@ export const DepositChange: ClientComp<{ number: string; nowCents: number; held:
     <View style={{ gap: space.sm }} testID="deposit-change">
       <Field label={`New deposit ($, now ${$(p.nowCents)})`} value={amount} keyboardType="decimal-pad" onChangeText={setAmount} testID="dc-amount" />
       <Field label="Why" value={reason} onChangeText={setReason} testID="dc-reason" />
-      {p.held ? <Check label="A card hold is in place. It stays until you release it: place a new hold for the new amount first, then release the old one." on={sure} onChange={setSure} testID="dc-sure" /> : null}
+      {hold?.card && newHold > 0 ? <Check label={`Place a new hold of ${$(newHold)} on ${hold.card}, then release the old hold of ${$(hold.cents)}. If the card refuses, nothing changes.`} on={sure === newHold} onChange={(v) => setSure(v ? newHold : null)} testID="dc-sure" /> : null}
+      {hold && !hold.card ? <Notice tone="bad">No saved card for a new hold. Release this hold, change the amount, then send a deposit link.</Notice> : null}
       <Said m={msg} />
-      <Row><Button label={pending ? 'Saving' : 'Save the change'} size="sm" disabled={pending} onPress={save} testID="dc-save" /><Button label="Cancel" variant="ghost" size="sm" onPress={() => setOpen(false)} /></Row>
+      <Row>{!hold || hold.card ? <Button label={pending ? (hold ? 'Asking the bank' : 'Saving') : hold ? 'Change the deposit and the hold' : 'Save the change'} size="sm" disabled={pending} onPress={save} testID="dc-save" /> : null}<Button label="Cancel" variant="ghost" size="sm" onPress={() => setOpen(false)} /></Row>
     </View>
   );
 };

@@ -1,11 +1,16 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
+import { moverUrl } from '@/lib/movers';
+import { bookingPics } from './car-pics';
+import { photoUrl } from '@/lib/photo';
+import { publicEnv } from '@/lib/public-env';
 import type { Json } from '@/lib/db/types';
 import { currentUser } from '@/server/portal/data';
 import { door, rolesOf, sessionAal } from '@/server/door';
 import { staffDoor, staffReply } from '@/server/phone';
 import { viewAs } from '@/server/view-as';
 import type { Side } from '@/features/messenger/model';
+import { ownerReply } from '@/features/owner-help/help';
 
 // Messages (REQ-982, REQ-983; migration 6490): every read and action of the Messages screen, for the website's
 // /api/messages and the app's mobile actions (server/mobile). The database checks who may open a conversation
@@ -33,15 +38,40 @@ export async function msgWho(side: Side): Promise<Who | null> {
 
 const call = (w: Who, name: string, p: Record<string, unknown>) => rpc(FN[w.side] as never, { p_user: w.id, p_call: name, p: p as unknown as Json } as never, SR) as unknown as Promise<Record<string, unknown>>;
 
+/** The booking numbers a person's conversations are about: from what this person may read, never from the asker. */
+async function bookingsSeen(w: Who, p: Record<string, unknown>): Promise<string[]> {
+  return (w.side === 'renter' ? ((await call(w, 'list', {})).rows as Array<{ booking: string }> | undefined)?.map((r) => r.booking)
+    : w.side === 'staff' ? ((await call(w, 'thread', { key: p.key })).context as { bookings?: Array<{ number: string }> } | null)?.bookings?.map((b) => b.number) : []) ?? [];
+}
+/** REQ-1323: the cars beside those bookings, by booking number, for an app before 1.0.40: it draws a side cutout only. */
+async function carPictures(w: Who, p: Record<string, unknown>): Promise<Record<string, string>> {
+  const seen = await bookingsSeen(w, p);
+  if (!seen.length) return {};
+  const got = (await rpc('server_widget_cars', { p_bookings: seen, p_vehicles: [] }, SR)) as unknown as { cars: Record<string, { path: string }> };
+  return Object.fromEntries(Object.entries(got.cars ?? {}).map(([k, c]) => [k, moverUrl(c.path, publicEnv.appUrl, photoUrl)]));
+}
+
 export async function msgRead(w: Who, what: string, p: Record<string, unknown>): Promise<unknown> {
+  if (what === 'cars') return carPictures(w, p);
+  if (what === 'pics') return bookingPics(await bookingsSeen(w, p)); // REQ-1425: the photo of each car's card on the website
   if (!(w.side === 'staff' ? STAFF_READS : CUSTOMER_READS).has(what)) throw new Error('Unknown read');
   return call(w, what, p);
 }
+
+/** The message has gone: marking the conversation answered must not make it read as not sent. */
+const sentMark = (w: Who, key: string) => call(w, 'replied', { key }).catch((e: unknown) => console.error('replied mark', e instanceof Error ? e.message.slice(0, 200) : 'failed'));
 
 /** An action. Viewing as someone is read only (the Admin's own Messages is theirs). */
 export async function msgDo(w: Who, action: string, p: Record<string, unknown>): Promise<unknown> {
   if (!(w.side === 'staff' ? STAFF_ACTS : CUSTOMER_ACTS).has(action)) throw new Error('Unknown action');
   if (w.viewing && action !== 'typing') throw new Error('Viewing as someone else: nothing is sent or changed from this view.');
+  if (w.side === 'owner' && action === 'send') {
+    const r = await call(w, action, p);
+    // REQ-1374: a question the list answers, or "what is next", is answered at once; the rest waits for a person as before
+    const a = p.file_id ? null : ownerReply(String(p.body ?? ''));
+    if (a) await call(w, 'auto_answer', a.kind === 'next' ? { next: true } : { answer: a.text }).catch((e: unknown) => console.error('owner auto answer', e instanceof Error ? e.message.slice(0, 200) : 'failed'));
+    return r;
+  }
   if (w.side !== 'staff' || action !== 'reply') return call(w, action, p);
   // a reply: the way the screen chose (the person's last channel, replyBy in features/messenger/model)
   const key = String(p.key ?? '');
@@ -53,7 +83,7 @@ export async function msgDo(w: Who, action: string, p: Record<string, unknown>):
     // the live chat's own reply (take over, typing, the visitor's view): checked by the database for this person
     await call(w, 'read', { key });
     const r = await door(w.id, w.admin ? 'admin_do' : 'va_do', 'chat_reply', { id: key.slice(2), body }, w.aal);
-    await call(w, 'replied', { key });
+    await sentMark(w, key);
     return r;
   }
   if (by === 'sms') {
@@ -64,7 +94,7 @@ export async function msgDo(w: Who, action: string, p: Record<string, unknown>):
     if (!t.thread) throw new Error('No texts with this person yet: reply in the portal.');
     const r = await staffReply(staffDoor(w.id, w.admin, w.aal), t.thread, body);
     if (!r.ok) throw new Error(r.error ?? 'The text was not sent');
-    await call(w, 'replied', { key });
+    await sentMark(w, key);
     return { ok: true };
   }
   throw new Error('Choose how to reply');

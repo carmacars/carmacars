@@ -15,11 +15,11 @@
 // the summary and the focus. The summary lists field LABELS (the message is under the field), so no message appears twice.
 // A button outside any form (a wizard's Next) is covered too: the scope is the nearest block around it that holds fields.
 // A form opts out with data-form-guard="off". The words and the matching are in guard.ts (unit tested).
-import { cleanLabel, enterKeyFor, fieldsNamedIn, humanName, problemSig, summaryTitle, validityMessage, type ControlFacts, type FieldRef, type Problem } from './guard';
+import { cleanLabel, enterKeyFor, fieldsNamedIn, humanName, problemSig, problemToFocus, summaryTitle, validityMessage, type ControlFacts, type FieldRef, type Problem } from './guard';
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 interface State {
-  native: boolean; button: Element | null; until: number; focusPending: boolean; seen: Set<string>; stale: Set<string>; forced: Set<Element>;
+  native: boolean; button: Element | null; until: number; focusPending: boolean; editing: boolean; seen: Set<string>; stale: Set<string>; forced: Set<Element>;
   dismissed: WeakMap<Element, string>; obs: MutationObserver; timer: number | undefined; beganAt: number;
 }
 
@@ -169,12 +169,14 @@ function renderSummary(form: Scope, problems: Problem[], hint: Element | null) {
   if (fresh) { const s = submitSpot(form, hint); s.parent.insertBefore(box, s.before); }
 }
 
+let moving = false; // the guard itself is moving the focus
 /** Scroll to the field and put the focus in it. */
 export function goTo(id: string) {
   const el = document.getElementById(id) as HTMLElement | null;
   if (!el) return;
   (el.closest('.field, label, fieldset') ?? el).scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' });
-  try { el.focus({ preventScroll: true }); } catch { /* a field that cannot take the focus */ }
+  moving = true;
+  try { el.focus({ preventScroll: true }); } catch { /* a field that cannot take the focus */ } finally { moving = false; }
 }
 
 const OBS: MutationObserverInit = { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-invalid'] };
@@ -203,6 +205,8 @@ function evaluate(form: Scope) {
     for (const a of alerts) {
       for (const id of fieldsNamedIn(a.text, refs)) {
         const c = document.getElementById(id) as Control | null;
+        // the choices of one question carry its name: it is one thing to fix, not five
+        if (c?.type === 'radio' && [...desired.keys()].some((x) => x.type === 'radio' && x.name === c.name)) continue;
         if (c && st.dismissed.get(c) !== a.text && !desired.has(c)) desired.set(c, { message: a.text, stale: st.stale.has(a.text), src: 'server' });
       }
     }
@@ -224,11 +228,12 @@ function evaluate(form: Scope) {
     count = problems.length;
     renderSummary(form, problems, st.button);
 
-    // focus: once for an attempt (the first problem), and again for a problem that appears later (a server answer)
+    // focus: once for an attempt (the first problem), and again for a problem that appears later (a server answer), but never
+    // once the person is typing again: the rest of what they type would land in the other field
     const keys = problems.map((p) => `${p.id}|${p.message}`);
     const fresh = problems.filter((p, i) => !st.seen.has(keys[i]!) && !p.stale);
     keys.forEach((k) => st.seen.add(k));
-    const pick = st.focusPending ? problems.find((p) => !p.stale) : fresh[0];
+    const pick = problemToFocus(problems, fresh, st);
     // r50: the field also gets the motion kit's nudge (a short shake; colour and focus only under reduced motion)
     if (pick) { st.focusPending = false; goTo(pick.id); document.getElementById(pick.id)?.dispatchEvent(new Event('mo:nudge', { bubbles: true })); }
     else if (!problems.length) {
@@ -254,10 +259,10 @@ function begin(form: Scope, native: boolean, button: Element | null = null): Sta
   let st = states.get(form);
   if (!st) {
     const obs = new MutationObserver(() => schedule(form));
-    st = { native: false, button: null, until: 0, focusPending: false, seen: new Set(), stale: new Set(), forced: new Set(), dismissed: new WeakMap(), obs, timer: undefined, beganAt: 0 };
+    st = { native: false, button: null, until: 0, focusPending: false, editing: false, seen: new Set(), stale: new Set(), forced: new Set(), dismissed: new WeakMap(), obs, timer: undefined, beganAt: 0 };
     states.set(form, st);
   }
-  st.button = button; st.beganAt = Date.now(); st.until = Date.now() + WINDOW_MS; st.focusPending = true; st.dismissed = new WeakMap(); st.seen = new Set();
+  st.button = button; st.beganAt = Date.now(); st.until = Date.now() + WINDOW_MS; st.focusPending = true; st.editing = false; st.dismissed = new WeakMap(); st.seen = new Set();
   if (native) st.native = true;
   st.stale = new Set(alertsOf(form).map((a) => a.text));
   schedule(form, 0);
@@ -300,6 +305,7 @@ export function installFormGuard(): () => void {
     const form = stateOwner(c);
     const st = form && states.get(form);
     if (!form || !st) return;
+    st.editing = true;
     // a server message that named this field is answered by the edit: it stays off the field until the next attempt
     if (c.hasAttribute('data-fg-own') && (c as HTMLElement).dataset.fgSrc === 'server') st.dismissed.set(c, (c as HTMLElement).dataset.fgMsg ?? '');
     schedule(form);
@@ -331,6 +337,10 @@ export function installFormGuard(): () => void {
   const typedIn = (form: Element) => [...form.querySelectorAll('input')].filter((i) => enterKeyFor(i.type, 0, 1) && !i.disabled && !i.readOnly && i.offsetParent !== null);
   const onFocusIn = (e: Event) => {
     const c = e.target;
+    // the person went to a field after the attempt (the browser's own move comes at once): the focus is theirs from here, or
+    // the password they start typing lands in the email field
+    const st = !moving && c instanceof Element && isControl(c) ? states.get(stateOwner(c)!) : undefined;
+    if (st && Date.now() - st.beganAt > 200) st.editing = true;
     if (!(c instanceof HTMLInputElement) || (c.hasAttribute('enterkeyhint') && !c.hasAttribute('data-fg-key')) || !matchMedia('(pointer: coarse)').matches) return;
     const form = c.form;
     if (!form || off(form)) return;

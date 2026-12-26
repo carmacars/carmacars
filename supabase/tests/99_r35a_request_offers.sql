@@ -2,6 +2,7 @@
 -- the offer history with "Revert to this offer", the coverage card, Book it now waiting for an Admin, the owner's own trip
 -- badge and alert, the renter's secondary contact, and the rideshare documents. Uses the helpers of 06 (test.rq_new, test.b,
 -- test.st) and 82 (test.ho_local). Fixtures start with "ra" and "RA".
+-- needs: 82_handover_signing_licence.sql
 select test.suite('99 r35a request and offers');
 
 select test.mk_user('ra_admin', 'admin');
@@ -304,3 +305,10 @@ select test.eq('REQ-100: a fee added to a confirmed booking raises the balance a
 select test.flush();
 select test.eq('REQ-100: the charge added email is built with every variable',
   (select count(*) filter (where o.missing_variables = '{}') || '/' || count(*) from notification_outbox o where o.code = 'renter_charge_added'), '1/1');
+-- the Pay button of the renter's booking page (server/actions/balance.ts): payable at once by the renter, by nobody else
+select test.throws('REQ-100: another person cannot open the payment of the balance',
+  format($$select public.renter_balance_payreq(%L, %L, %L)$$, test.b('raS'), test.id('ra_admin'), md5(random()::text) || md5(random()::text)), '%for the renter of the booking%');
+create temp table ra_pay as select public.renter_balance_payreq(test.b('raS'), (select user_id from renters where id = test.id('renter:ra_q')), md5(random()::text) || md5(random()::text)) v;
+select test.eq('REQ-100: the renter opens a payment for exactly the balance with the new fee in it',
+  (select (v ->> 'amount_cents') || ':' || (select count(*) from payment_requests q where q.id = (v ->> 'id')::uuid and q.status = 'open' and q.covers = 'balance') from ra_pay),
+  app.booking_part_open(test.b('raS'), 'balance') || ':1');

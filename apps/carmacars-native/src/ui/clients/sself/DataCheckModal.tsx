@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Modal, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
+import { SafeAreaView } from '@/ui/safe';
 import type { ClientComp } from '../types';
 import { color, space, type } from '@/theme';
 import { Appear, Button, Card, Check, Field, Notice, Wrap } from '@/ui/kit';
@@ -90,7 +91,7 @@ function IssueForm({ i, ctx, done }: { i: DataIssue; ctx: Ctx; done: (open: Data
         {mode === 'confirm'
           ? <Field label="Why it is correct" value={why} onChangeText={setWhy} testID={`data-check-why-${i.key}`} />
           : inputs.map((x) => x.type === 'check'
-            ? <Check key={x.name} label={x.label} on={Boolean(v[x.name])} onChange={(on) => setV({ ...v, [x.name]: on })} />
+            ? <Check sw key={x.name} label={x.label} on={Boolean(v[x.name])} onChange={(on) => setV({ ...v, [x.name]: on })} />
             : x.type === 'address'
               ? <AddressField key={x.name} label={x.label} value={String(v[x.name] ?? '')} onChange={(a) => setV((o) => ({ ...o, [x.name]: a }))} testID={`data-check-${i.key}-${x.name}`} />
               : x.type === 'date'

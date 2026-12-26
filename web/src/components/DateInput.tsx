@@ -45,7 +45,7 @@ export function DateInput({ type, value: valueProp, defaultValue, min: minProp, 
   };
 
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 43.99rem)');
+    const mq = window.matchMedia('(max-width: 43.99rem), (max-height: 30rem)');
     const set = () => setPhone(mq.matches);
     set(); mq.addEventListener('change', set); return () => mq.removeEventListener('change', set);
   }, []);
@@ -135,7 +135,7 @@ export function DateInput({ type, value: valueProp, defaultValue, min: minProp, 
   return (
     <div className={`dp${extra ? ` ${extra}` : ''}`} style={style} ref={wrap}>
       <input {...rest} ref={field} id={id} type="text" data-value={value} inputMode="numeric" autoComplete="off" className="input dp__text" value={shown} required={p.required} disabled={p.disabled}
-        placeholder={p.placeholder ?? (kind === 'date' ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:MM')}
+        placeholder={p.placeholder ?? (kind === 'date' ? 'Choose a date' : 'Choose a date and time')}
         autoFocus={p.autoFocus}
         onFocus={(e) => {
           if (!value || text !== null) return;
@@ -147,7 +147,11 @@ export function DateInput({ type, value: valueProp, defaultValue, min: minProp, 
           setText(raw);
         }}
         onChange={(e) => typed(e.target.value)}
-        onBlur={(e) => { const v = normalize(kind, text ?? ''); if (v || !(text ?? '').trim()) setText(null); onBlur?.(e); }} />
+        onBlur={(e) => {
+          // a day typed without a time takes the time the picker shows, as a day picked from the calendar does; it was left empty
+          const d = kind === 'datetime-local' && !normalize(kind, text ?? '') ? normalize('date', (text ?? '').trim()) : '';
+          if (d && clampDay(d, p.min, p.max) === d) { pickDay(d); onBlur?.(e); return; }
+          const v = normalize(kind, text ?? ''); if (v || !(text ?? '').trim()) setText(null); onBlur?.(e); }} />
       {p.name && <input type="hidden" name={p.name} value={value} disabled={p.disabled} />}
       <button type="button" ref={opener} className="dp__btn" aria-label="Open calendar" aria-haspopup="dialog" aria-expanded={open} disabled={p.disabled}
         onClick={() => { setToday(torontoToday()); setOpen((o) => !o); }} title={p.disabled ? 'Not available now' : undefined}>{ICON}</button>

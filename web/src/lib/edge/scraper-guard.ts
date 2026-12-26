@@ -59,12 +59,12 @@ export function scraperGuard(method: string, pathname: string, cf: CfLike | unde
   return 'check';
 }
 
-/** The check page: sets the cookie for a day and reloads; without JavaScript a link does the same after the cookie. */
+/** The check page: sets the cookie for a day and reloads, once (REQ-1343: a browser whose cookie does not reach us looped); without JavaScript a link does the same after the cookie. */
 export function checkPage(headers: Record<string, string> = {}): Response {
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     + '<title>CarmaCars</title><style>body{margin:0;font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;background:#f7f7f5;color:#1b1b1b}</style></head>'
     + '<body><main><p>One moment, loading the page.</p><noscript><p>Turn on JavaScript, or <a href="">open the page</a>.</p></noscript></main>'
-    + `<script>document.cookie="${CHECK_COOKIE}=1; Path=/; Max-Age=86400; SameSite=Lax; Secure";if(document.cookie.indexOf("${CHECK_COOKIE}=")>-1)location.reload();else document.querySelector("main p").textContent="Allow cookies for carmacars.ca to open this page."</script></body></html>`;
+    + `<script>document.cookie="${CHECK_COOKIE}=1; Path=/; Max-Age=86400; SameSite=Lax; Secure";var k="cc-check",seen=1;try{seen=Date.now()-(Number(sessionStorage.getItem(k))||0)<600000;sessionStorage.setItem(k,String(Date.now()))}catch(e){}if(document.cookie.indexOf("${CHECK_COOKIE}=")>-1&&!seen)location.reload();else document.querySelector("main p").innerHTML='Allow cookies for carmacars.ca, then <a href="">open the page</a>.'</script></body></html>`;
   return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...headers } });
 }
 
@@ -211,7 +211,7 @@ export function oldYearGone(headers: Record<string, string> = {}): Response {
     'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400', 'x-robots-tag': 'noindex', ...headers } });
 }
 // ------------------------------------------------------------------ removed pages redirect (REQ-858)
-// Abbas Dec 11: a removed, merged or cut page never just answers 410 or 404: it moves (one hop, permanent) to its closest
+// owner Dec 11: a removed, merged or cut page never just answers 410 or 404: it moves (one hop, permanent) to its closest
 // live page, so its links and history count for that page. A deleted place's term page goes to the same term at its
 // country or province ("coming soon" page); a vehicle page of a deleted place or an older model year goes to the model's
 // renting page. With no live target (the region of the root is off, the term list not read yet) it stays 410.
@@ -254,23 +254,17 @@ export function removedPageTarget(pathname: string, liveTerms: Set<string> | nul
 export function movedTo(location: string, headers: Record<string, string> = {}): Response {
   return new Response(null, { status: 301, headers: { location, 'cache-control': 'public, max-age=86400', ...headers } });
 }
-// ------------------------------------------------------------------ sitemap focus (REQ-851)
-// The sitemaps list the renting tree's level files only (src/features/seo/sitemap.ts). A vehicle sitemap file the focused
-// index no longer lists (a place and colour file, the for-sale or a search term tree) answers 404 before any database
-// read or a turn at the sitemap gate, so Google drops it; so does a place sitemap file the stored list does not name
-// (a merged term, a range past the last place: BR-488, crawlers got 503 "Busy" on those while the gate was full).
-export const SITEMAP_FOCUS = true;
-export const unlistedVehicleFile = (file: string) => SITEMAP_FOCUS && /^(buy-|t-|tiers-)/.test(file);
+// ------------------------------------------------------------------ unlisted place sitemap files (BR-488)
+// A place sitemap file the stored list does not name (a merged term, a range past the last place) answers 404 before any
+// database read or a turn at the sitemap gate, so Google drops it: crawlers got 503 "Busy" on those while the gate was full.
 /** The names of the listed place sitemap files ("bodyshop.car-inspection.1") from the stored list, or null. */
 export function listedPlaceNames(files: unknown): Set<string> | null {
   if (!Array.isArray(files) || !files.length) return null;
   const out = new Set((files as Array<{ file?: unknown }>).map((f) => f?.file).filter((f): f is string => typeof f === 'string'));
   return out.size ? out : null;
 }
-/** True when a sitemap file address is one the index no longer lists (answer 404 at once). */
+/** True when a place sitemap file address is one the index does not list (answer 404 at once). */
 export function unlistedSitemap(pathname: string, placeNames: Set<string> | null): boolean {
-  const v = /^\/sitemap-vehicles-([a-z0-9-]{1,120})\.xml$/.exec(pathname);
-  if (v) return unlistedVehicleFile(v[1]!);
   const p = /^\/sitemap-places-([a-z0-9.-]{1,160})\.xml$/.exec(pathname);
   return !!p && !!placeNames && !placeNames.has(p[1]!);
 }

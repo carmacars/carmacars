@@ -1,7 +1,9 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { Card, PageHead, t, d } from '@/features/admin/ui';
+import { plain, stop } from '@/features/admin/words';
 import { Act } from '@/features/admin/Act';
 import { UsageAllow } from '@/features/usage/UsageAllow';
 import { paidCost, share, shortLabel, usd, type ServiceState } from '@/features/usage/model';
@@ -14,10 +16,12 @@ export const metadata = pageMeta({ title: 'Usage', path: '/admin/settings/usage'
 type Row = ServiceState & { history: Array<{ day: string; used: number }>; decisions: Array<{ decision: string; until: string; starts_on: string; ends_on: string; cap_usd: number | null; at: string; by: string | null }> };
 interface Data { services: Row[]; alerts: Array<{ service: string; level: number; period_start: string; at: string; emailed_at: string | null; email_note: string | null }>; alert_email: string; cloudflare_at: string | null;
   /** REQ-235 (7150): Google address lookups, today against the daily cap and this month against the free 10,000 */
+  /** REQ-1407: what the paid AI cost this month, by job */
+  ai_month?: { usd: number; jobs: Array<{ purpose: string; label: string; calls: number; failed: number; usd: number }> };
   maps?: Array<{ sku: string; label: string; today: number; daily_cap: number; month: number; free_month: number }>;
   cached_only?: { on: boolean; since: string | null; line_pct: number; service: string | null; label: string | null; share_bps: number; used_text: string | null; included_text: string | null; resets_at: string } }
 
-// Services the site no longer meters here (migration 5940 turned their rows off). Workers AI is paid again (REQ-836); its spend shows in the Cloudflare dashboard.
+// Services the site no longer meters here (migration 5940 turned their rows off). Workers AI is paid again (REQ-836); its spend is the AI card (ai_month).
 const RETIRED_SERVICES = new Set(['workers_ai', 'claude', 'workers_cpu', 'cf_email', 'supabase_egress']);
 type Shrink = { max_px: number; old_days: number; old_px: number | null; waiting: number; shrunk: number; old_waiting: number; old_blocked: string | null };
 const STATE: Record<string, string> = { ok: 'Within the allowance', warn: 'Near the allowance', paused: 'Used up: paused', paid: 'Used up: paid usage allowed', held: 'Used up: held', over: 'Used up: never paused, small cost', free: 'Free', used_up: 'Used up' };
@@ -45,6 +49,11 @@ export default async function UsagePage() {
           <div key={m.sku}><dt>{m.label}</dt><dd data-testid={`usage-maps-${m.sku}`}>Today <span className="tnum">{m.today.toLocaleString('en-CA')}</span> of {m.daily_cap.toLocaleString('en-CA')} (the cap). This month <span className="tnum">{m.month.toLocaleString('en-CA')}</span> of {m.free_month.toLocaleString('en-CA')} free.</dd></div>))}
         </dl>
       </Card>}
+      {u.ai_month && <Card title="AI this month" testId="usage-ai-month" aside={<span className="small tnum" data-testid="usage-ai-month-total">{usd(u.ai_month.usd)}</span>}>
+        <dl className="pt-dl adm-kv">{u.ai_month.jobs.slice(0, 8).map((j) => (
+          <div key={j.purpose}><dt>{j.label}</dt><dd><span className="tnum">{usd(j.usd)}</span>, {j.calls.toLocaleString('en-CA')} calls{j.failed ? `, ${j.failed.toLocaleString('en-CA')} failed` : ''}</dd></div>))}
+        </dl>
+      </Card>}
       {/* 1860 (owner, 2026-10-31): from the Program setting's share of the month's Worker requests or CPU time, vehicle and SEO pages come from the edge copy only */}
       {u.cached_only && (
         <Card title="Cached pages" testId="usage-cached-only" tone={u.cached_only.on ? 'warn' : undefined}
@@ -56,7 +65,7 @@ export default async function UsagePage() {
           </dl>
         </Card>)}
       {/* r35 part C (owner, 2026-11-11): the emails' day is the capacity line above (Cloudflare + Resend), never Resend's part as a cap */}
-      {u.services.filter((s) => s.service !== 'resend_day' && !RETIRED_SERVICES.has(s.service)).map((s) => {
+      {/* order: the services, a fixed order */ u.services.filter((s) => s.service !== 'resend_day' && !RETIRED_SERVICES.has(s.service)).map((s) => {
         const cost = paidCost(s);
         return (
           <Card key={s.service} id={`usage-${s.service}`} title={shortLabel(s.label)} testId={`usage-${s.service}`} tone={s.state === 'paused' || s.state === 'held' ? 'warn' : undefined}
@@ -71,9 +80,9 @@ export default async function UsagePage() {
               <div><dt>Paid usage</dt><dd data-testid={`usage-${s.service}-paid`}>{s.pause_mode === 'pause'
                 ? (s.decision?.decision === 'allow' ? `Allowed until ${d(s.decision.ends_on)}, up to ${usd(s.decision.cap_usd)} (${usd(s.decision.spent_usd)} used)` : s.decision?.decision === 'keep_paused' ? 'Kept paused' : 'Not allowed: paused when used up (you are asked first)')
                 : s.pause_mode === 'hold' ? 'Not possible on the free plan' : !s.usd_per_unit ? 'Never paused: not billed by use (see below for what to do when it gets close)' : 'Never paused (would stop bookings): billed at the rate below'}</dd></div>
-              <div><dt>Rate</dt><dd>{s.upgrade_text && s.pause_mode !== 'pause' ? `${s.price_text} ${s.upgrade_text}` : s.price_text}{s.overage_usd > 0 ? ` Above the allowance so far: ${usd(s.overage_usd)}.` : ''}</dd></div>
-              <div><dt>When used up</dt><dd>{s.when_used_up}</dd></div>
-              <div><dt>Measured by</dt><dd>{s.measured_by}{s.measured_at ? ` Last figure ${t(s.measured_at)}.` : ' No figure yet.'}</dd></div>
+              <div><dt>Rate</dt><dd>{s.upgrade_text && s.pause_mode !== 'pause' ? plain(`${s.price_text} ${s.upgrade_text}`) : plain(s.price_text)}{s.overage_usd > 0 ? ` Above the allowance so far: ${usd(s.overage_usd)}.` : ''}</dd></div>
+              <div><dt>When used up</dt><dd>{plain(s.when_used_up)}</dd></div>
+              <div><dt>Measured by</dt><dd>{plain(s.measured_by)}{s.measured_at ? ` ${stop(`Last figure ${t(s.measured_at)}`)}` : ' No figure yet.'}</dd></div>
             </dl>
             {!s.unlimited && <UsageChart s={s} history={s.history} />}
             <div className="row">
@@ -91,13 +100,13 @@ export default async function UsagePage() {
                                     : { name: 'used', label: 'Used that day', type: 'number', min: 0, required: true }]} />)}
             </div>
             {s.decisions.length > 0 && <details className="todo__clear"><summary className="small muted">Paid usage answers ({s.decisions.length})</summary>
-              <ul className="small muted">{s.decisions.map((x, i) => <li key={i}>{t(x.at)}: {x.decision === 'allow' ? `allowed until ${d(x.ends_on)}, up to ${usd(x.cap_usd)}` : 'kept paused'}{x.by ? `, by ${x.by}` : ''}</li>)}</ul></details>}
+              <ul className="small muted">{newestFirst(s.decisions, 'at').map((x, i) => <li key={i}>{t(x.at)}: {x.decision === 'allow' ? `allowed until ${d(x.ends_on)}, up to ${usd(x.cap_usd)}` : 'kept paused'}{x.by ? `, by ${x.by}` : ''}</li>)}</ul></details>}
           </Card>
         );
       })}
       {u.alerts.length > 0 && (
         <Card title="Recent alerts" testId="usage-alerts">
-          <ul className="small">{u.alerts.map((a, i) => <li key={i}>{t(a.at)}: {shortLabel(u.services.find((s) => s.service === a.service)?.label ?? a.service)} at {a.level}%{a.emailed_at ? (a.email_note ? ` (${a.email_note})` : ', emailed') : ', email waiting for the morning'}</li>)}</ul>
+          <ul className="small">{newestFirst(u.alerts, 'at').map((a, i) => <li key={i}>{t(a.at)}: {shortLabel(u.services.find((s) => s.service === a.service)?.label ?? a.service)} at {a.level}%{a.emailed_at ? (a.email_note ? ` (${a.email_note})` : ', emailed') : ', email waiting for the morning'}</li>)}</ul>
         </Card>)}
     </>
   );

@@ -180,3 +180,50 @@ insert into deposits (id, booking_id, amount_cents, method, status, release_due_
 values (test.id('dep:PQ-6'), test.id('booking:PQ-6'), 30000, 'charged', 'captured', app.today() - 1, now());
 select test.ok('Admin > To do: deposits due back today or overdue',
   coalesce((select (x ->> 'count')::integer >= 1 and x ->> 'href' = '/admin/tasks?queue=finance' from jsonb_array_elements(app.admin_todo(test.id('pq_admin')) -> 'items') x where x ->> 'key' = 'deposits_overdue'), false));
+
+-- REQ-1314 (7612): the renter's page reads the deposit, the later charges, the refund and the plan of their own booking only
+select test.mk_booking('PQ-7', 'PQ1', 'pq_r1', '2033-06-01 10:00', '2033-08-20 10:00', 'on_rent');
+update bookings set pay_every = 'monthly' where id = test.id('booking:PQ-7');
+update payments set amount_cents = 100 where booking_id = test.id('booking:PQ-7') and purpose = 'booking_total';
+select test.eq('REQ-1314: the deposit given back, as it stands',
+  (select (v -> 'deposit' -> 'taken' ->> 'released_cents') || '/' || (v -> 'deposit' -> 'taken' ->> 'status') from public.server_renter_after_trip(test.id('booking:PQ-3'), test.id('pq_r1')) v), '100000/settled');
+select test.eq('REQ-1314: a deposit not given back carries the day it is due, the same as the Finance reminder',
+  (select v -> 'deposit' -> 'taken' ->> 'due_on' from public.server_renter_after_trip(test.id('booking:PQ-4'), test.id('pq_r2')) v), '2033-04-29');
+select test.throws('REQ-1314: another renter''s booking is refused', $$select public.server_renter_after_trip(test.id('booking:PQ-4'), test.id('pq_r1'))$$);
+select test.ok('REQ-1314: only the server reads it', not has_function_privilege('authenticated', 'public.server_renter_after_trip(uuid, uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.renter_balance_payreq(uuid, uuid, text, boolean)', 'execute'));
+select test.ok('REQ-1314 (7612): on a monthly plan the part due is the payments whose day has come, less what is paid, not the whole rental',
+  (select app.renter_plan_due(b.id, test.at('2033-07-02 10:00')) = least(app.booking_part_open(b.id, 'balance'),
+            (s -> 'schedule' -> 0 ->> 'cents')::bigint + (s -> 'schedule' -> 1 ->> 'cents')::bigint - 100)
+          and jsonb_array_length(s -> 'schedule') = 3
+     from bookings b, app.booking_pay_schedule(b.id, test.at('2033-07-02 10:00')) s where b.id = test.id('booking:PQ-7')));
+-- money paid for something else never pays an instalment, and never makes the page ask for more
+create function test.pq7(p_what text, p_at timestamptz) returns bigint language sql as $$
+  select case p_what when 'due' then app.renter_plan_due(b.id, p_at) when 'open' then app.booking_part_open(b.id, 'balance')
+           when 'one' then (s -> 'schedule' -> 0 ->> 'through_cents')::bigint when 'two' then (s -> 'schedule' -> 1 ->> 'through_cents')::bigint
+           when 'owed' then (s ->> 'owed_cents')::bigint
+           when 'rows_paid' then (select count(*) from jsonb_array_elements(public.server_renter_after_trip(b.id, test.id('pq_r1')) -> 'plan' -> 'rows') x where (x ->> 'paid')::boolean)
+           when 'paid' then (public.server_renter_after_trip(b.id, test.id('pq_r1')) -> 'plan' ->> 'paid_cents')::bigint end
+    from bookings b, app.booking_pay_schedule(b.id, p_at) s where b.id = test.id('booking:PQ-7') $$;
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status)
+select b.id, b.renter_id, x.purpose, 'charge', 'card', x.cents, 'succeeded' from bookings b,
+  (values ('extension', 300000::bigint), ('addon', 5000), ('toll_ticket', 2500), ('post_rental', 4000)) x(purpose, cents) where b.id = test.id('booking:PQ-7');
+select test.eq('REQ-1314: an extension, add-on, toll and later charge paid: the first payment due is unchanged', test.pq7('due', test.at('2033-06-15 10:00')), test.pq7('one', test.at('2033-06-15 10:00')) - 100);
+select test.eq('REQ-1314: the same after the second due date', test.pq7('due', test.at('2033-07-02 10:00')), test.pq7('two', test.at('2033-07-02 10:00')) - 100);
+select test.eq('REQ-1314: and they mark no payment of the plan as paid', test.pq7('rows_paid', now()) || '/' || test.pq7('paid', now()), '0/100');
+create temp table pq7_link as select (public.renter_balance_payreq(test.id('booking:PQ-7'), test.id('pq_r1'), md5('pq7a') || md5('pq7b'), true) ->> 'id')::uuid id;
+select test.eq('REQ-1314: the link for the payment due can be charged', (select public.server_payreq_still_owed(id) ->> 'ok' from pq7_link), 'true');
+update payments set amount_cents = test.pq7('one', now()) where booking_id = test.id('booking:PQ-7') and purpose = 'booking_total';
+select test.eq('REQ-1314: the same payment recorded by staff meanwhile: the open link never takes the next one early',
+  (select (public.server_payreq_still_owed(id) ->> 'ok') || '/' || (test.pq7('open', now()) > 0) from pq7_link), 'false/true');
+drop table pq7_link;
+select test.eq('REQ-1314: the first payment made: nothing due before the second date', test.pq7('due', test.at('2033-06-30 10:00')) || '/' || test.pq7('rows_paid', now()), '0/1');
+select test.eq('REQ-1314: the second payment due on its day', test.pq7('due', test.at('2033-07-02 10:00')), test.pq7('two', now()) - test.pq7('one', now()));
+update payments set amount_cents = amount_cents + 5000 where booking_id = test.id('booking:PQ-7') and purpose = 'booking_total';
+select test.eq('REQ-1314: a partial payment comes off the one due', test.pq7('due', test.at('2033-07-02 10:00')), test.pq7('two', now()) - test.pq7('one', now()) - 5000);
+update payments set amount_cents = test.pq7('owed', now()) where booking_id = test.id('booking:PQ-7') and purpose = 'booking_total';
+select test.eq('REQ-1314: everything paid: nothing due, every payment paid', test.pq7('due', test.at('2033-08-30 10:00')) || '/' || test.pq7('open', now()) || '/' || test.pq7('rows_paid', now()), '0/0/3');
+select test.throws('REQ-1314: just paid, the pay link says nothing is owing (the page goes back to the booking)', format($$select public.renter_balance_payreq(%L, %L, %L, true)$$,
+  test.id('booking:PQ-7'), test.id('pq_r1'), repeat('a', 64)), 'Nothing is owing');
+drop function test.pq7(text, timestamptz);
+select test.ok('REQ-1314: no plan, no part due', app.renter_plan_due(test.id('booking:PQ-4')) is null);

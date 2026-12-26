@@ -443,6 +443,9 @@ select test.ok('6433: row-level security and the audit trigger on the four new t
 -- The partner is not paid a share or by statement: staff write down what we pay it on each booking, that is a company expense,
 -- and the profit is the renter's charge less it.
 update partners set payout_basis = 'purchase' where id = test.zzpp_v('pid')::uuid;
+select test.eq('7455 the partner''s own home says how it is paid', app.owner_portal_home(test.id('zzpp_partner')) #>> '{partner,payout_basis}', 'purchase');
+select test.ok('7455 a partner''s payout still waits for the invoice option (REQ-1061): nothing releases it without an Admin',
+  (select 'invoice_choice' = any (b) and 'bank' = any (b) from app.owner_payout_blockers((select owner_id from partners where id = test.zzpp_v('pid')::uuid)) b));
 insert into bookings (id, booking_number, booking_type, status, vehicle_id, renter_id, pickup_at, return_at, original_return_at, billable_days, rental_charge_cents,
                       daily_rate_cents, weekend_rate_cents, weekly_rate_cents, monthly_rate_cents, rate_applied, km_allowance_per_day, km_allowance_total, overage_cents_per_km, deposit_cents,
                       subtotal_at_booking_cents)
@@ -482,6 +485,7 @@ create temp table r1076 as select v.id as vid from vehicles v order by v.id limi
 insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, processed_path, status, sort_order, is_cover, alt_text, byte_size, mime_type, variants, background_status, is_public, approved_at)
 select vid, 'other', 'other', 'partners/r1076/' || n || '.jpg', 'partners/r1076/' || n || '.jpg', 'approved', 900 + n, false, 'r1076', b, 'image/jpeg', '[]'::jsonb, 'done', true, now()
   from r1076, (values (1, 4887000), (2, 1000000), (3, 200000)) as t(n, b);
+update vehicle_photos set plate_auto = null where alt_text = 'r1076';   -- their plates are checked: a photo still waiting for that is left alone (7722, REQ-1393)
 
 select test.eq('lists the big photo with its width unknown and not the 200 KB one, biggest first',
   (select string_agg(x ->> 'path', ',' order by (x ->> 'bytes')::bigint desc) from jsonb_array_elements(public.server_partner_photos_oversized(10)) x where x ->> 'path' like 'partners/r1076/%'),

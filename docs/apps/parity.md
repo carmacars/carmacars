@@ -3,7 +3,7 @@
 Every page of the website (web/src/app, page.tsx) and its native screen in apps/carmacars-native. A row is done when the native screen has the page's words, images, buttons, animations and workflow, checked side by side at 375 px. Generated Dec 7 2026 from the web routes; slice threads tick their rows.
 
 Status: native = a native screen exists (check it against the web page); native (screen route) = the app draws the website page from the screen route (web/src/server/mobile/screen-pages.ts) with native parts, and every client part on it has a native counterpart (REQ-1131, Dec 13: no todo rows left; a client part with no counterpart draws nothing, so the counterpart list is checked when a page gains one).
-Count: 512 web pages, 259 with their own native screen, the rest drawn through the screen route.
+Count: 513 web pages, 259 with their own native screen, the rest drawn through the screen route.
 
 ## Slice 1 Renter and public (134 pages)
 
@@ -93,7 +93,7 @@ Count: 512 web pages, 259 with their own native screen, the rest drawn through t
 | /guides | /info/guides | native, checked at 375 px |
 | /guides/[slug] | /p/guides/[slug] | native |
 | /how-it-works | /info/how-it-works | native |
-| /kiosk | /cars | native |
+| /kiosk | /kiosk (REQ-1306: customer tablet mode, started by staff) | native |
 | /link-expired | /auth/link-expired | native |
 | /partner-invite/[token] | partner-invite/[token] (REQ-989) | native |
 | /list-your-car | /info/list-your-car | native, checked at 375 px |
@@ -128,6 +128,7 @@ Count: 512 web pages, 259 with their own native screen, the rest drawn through t
 | /services | /p/services | native |
 | /sign-in | /sign-in | native |
 | /sign/agreement/[token] | /link/sign/agreement/[token] | native |
+| /sign/document/[token] | /link/sign/document/[token] | native |
 | /sign/driver/[token] | /link/sign/driver/[token] | native |
 | /sign/owner/[token] | /link/sign/owner/[token] | native |
 | /t/[...seg] | /p/t/toyota | native |
@@ -316,6 +317,8 @@ Count: 512 web pages, 259 with their own native screen, the rest drawn through t
 | /staff/sales-start | s (portal page, screen route) | native |
 | /staff/schedule | s (portal page, screen route) | native |
 | /staff/scorecard | s (portal page, screen route) | native |
+| /staff/send-to-sign | s (portal page, screen route) | native |
+| /staff/send-to-sign/[id] | s (portal page, screen route) | native |
 | /staff/sign | s (portal page, screen route) | native |
 | /staff/sign/[id] | s (portal page, screen route) | native |
 | /staff/similar-cars | s (portal page, screen route) | native |
@@ -380,6 +383,8 @@ Count: 512 web pages, 259 with their own native screen, the rest drawn through t
 | /owner/referral-agreement/[id] | owner/referral-agreement/[id] | native |
 | /owner/review | owner/review | native |
 | /owner/rewards | owner/rewards | native |
+| /owner/send-to-sign | /s?path=/owner/send-to-sign | native (screen route) |
+| /owner/send-to-sign/[id] | /s?path=/owner/send-to-sign/[id] | native (screen route) |
 | /owner/sign | owner/sign/index | native |
 | /owner/sign/forms/[vehicle] | owner/sign/forms/[vehicle] | native |
 | /owner/sign/schedule/[id] | owner/sign/schedule/[id] | native |
@@ -389,7 +394,7 @@ Count: 512 web pages, 259 with their own native screen, the rest drawn through t
 | /owner/vehicles/[id] | owner/vehicles/[id] | native |
 | /owner/vehicles/add | owner/vehicles/add | native |
 
-## Slice 5 Admin rest (151 pages)
+## Slice 5 Admin rest (152 pages)
 
 | Web page | Native screen | Status |
 | --- | --- | --- |
@@ -508,6 +513,8 @@ Count: 512 web pages, 259 with their own native screen, the rest drawn through t
 | /admin/schedules | /s?path=/admin/schedules | native (screen route) |
 | /admin/search | /s?path=/admin/search | native (screen route) |
 | /admin/self-healing | /s?path=/admin/self-healing | native (screen route) |
+| /admin/send-to-sign | /s?path=/admin/send-to-sign | native (screen route) |
+| /admin/send-to-sign/[id] | /s?path=/admin/send-to-sign/[id] | native (screen route) |
 | /admin/settings | /s?path=/admin/settings | native (screen route) |
 | /admin/settings/[section] | /s?path=/admin/settings/[section] | native (screen route) |
 | /admin/settings/call-helper | /s?path=/admin/settings/call-helper | native (screen route) |
@@ -526,12 +533,14 @@ Count: 512 web pages, 259 with their own native screen, the rest drawn through t
 | /admin/shift-claims | /s?path=/admin/shift-claims | native (screen route) |
 | /admin/similar-cars | /s?path=/admin/similar-cars | native (screen route) |
 | /admin/staff | /s?path=/admin/staff | native (screen route) |
+| /admin/staff/[id] | /s?path=/admin/staff/[id] | native (screen route) |
 | /admin/staff/[id]/sales | /s?path=/admin/staff/[id]/sales | native (screen route) |
 | /admin/staff/[id]/scorecard | /s?path=/admin/staff/[id]/scorecard | native (screen route) |
 | /admin/staff/rewards | /s?path=/admin/staff/rewards | native (screen route) |
 | /admin/statements | /s?path=/admin/statements | native (screen route) |
 | /admin/statements/[id] | /s?path=/admin/statements/[id] | native (screen route) |
 | /admin/style-guide | /s?path=/admin/style-guide | native (screen route) |
+| /admin/supplier-quotes | /s?path=/admin/supplier-quotes | native (screen route) |
 | /admin/timesheet | /s?path=/admin/timesheet | native (screen route) |
 | /admin/tolls | /s?path=/admin/tolls | native (screen route) |
 | /admin/tolls/[id] | /s?path=/admin/tolls/[id] | native (screen route) |

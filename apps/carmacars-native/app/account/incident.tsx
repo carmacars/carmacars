@@ -5,6 +5,7 @@ import { useApp, useLoad } from '@/app-state';
 import { accidentSteps, coverageBlock, digitalView, proofWords, type DigitalCard, type IncidentDigital } from '@/logic/account/shared';
 import type { AccidentDraft } from '../../../../web/src/features/accident-card/report.ts';
 import { when } from '@/logic/format';
+import { torontoInputOf, torontoInstant } from '../../../../web/src/lib/dates.ts';
 import { getFlag, locate, openSite, setFlag } from '@/native';
 import { color, font, space, type } from '@/theme';
 import { Badge, Busy, Button, Failed, Field, Line, Screen, Small, Wrap } from '@/ui/kit';
@@ -17,6 +18,8 @@ import { pickMedia } from '@/ui/account/media';
 // and videos. The draft is kept on this phone as it is typed, like the site keeps it in the browser.
 const tel = (p: string) => `tel:${p.replace(/[^\d+]/g, '')}`;
 const call = (p: string) => void Linking.openURL(tel(p));
+/** A number that never breaks at its hyphens (U+2011), for the eye only. */
+const whole = (p: string) => p.replace(/-/g, '\u2011');
 const BOOKING = /^[A-Z]{1,4}-[0-9A-Z]{1,12}$/;
 
 export default function Incident() {
@@ -24,21 +27,20 @@ export default function Incident() {
   const { b: raw } = useLocalSearchParams<{ b?: string }>();
   const b = raw && BOOKING.test(raw) ? raw : '';
   const r = useLoad<{ digital: unknown; site: string }>(`account:incident:${b}`, () => api.call('account.incident', { query: b ? { b } : {} }));
-  if (r.loading) return <Screen><Busy label="Loading your incident card" /></Screen>;
-  if (!r.data) return <Screen><Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /></Screen>;
+  if (r.loading) return <Screen grouped><Busy label="Loading your incident card" /></Screen>;
+  if (!r.data) return <Screen grouped><Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /></Screen>;
   const d = r.data.digital as IncidentDigital;
   const v = digitalView(d);
   const phone = d.company.support_phone;
   const road = d.company.roadside_phone;
   const pick = (n: string) => open(`/account/incident?b=${encodeURIComponent(n)}`);
   return (
-    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="incident-digital">
+    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="incident-digital" grouped>
       <Stack.Screen options={{ title: 'Incident card' }} />
-      <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.md }]}>Incident card</Text>
       <Section title="Call us" testID="incident-numbers">
         <Button label="Someone is hurt: 911" onPress={() => call('911')} />
-        {phone ? <Button variant="outline" label={`Support: ${phone}`} onPress={() => call(phone)} testID="incident-support" /> : null}
-        {road && road !== phone ? <Button variant="outline" label={`Roadside: ${road}`} onPress={() => call(road)} testID="incident-roadside" /> : null}
+        {phone ? <Button variant="outline" label={`Support: ${whole(phone)}`} say={`Support: ${phone}`} onPress={() => call(phone)} testID="incident-support" /> : null}
+        {road && road !== phone ? <Button variant="outline" label={`Roadside: ${whole(road)}`} say={`Roadside: ${road}`} onPress={() => call(road)} testID="incident-roadside" /> : null}
       </Section>
 
       {v.mode === 'pick' ? (
@@ -74,7 +76,7 @@ function CardParts({ c, others, phone, site, onPick }: { c: DigitalCard; others:
       aside={c.role === 'renter' ? <Button variant="outline" label="Open the booking" style={{ marginBottom: 0, minHeight: 40 }} onPress={() => open(`/account/bookings/${encodeURIComponent(c.booking_number)}`)} /> : undefined}>
       <Dl rows={[['Car', car], ['Plate', c.car.plate ?? 'n/a'], ['Booking', c.booking_number], ['Pickup', when(c.pickup_at)], ['Return', when(c.return_at)],
         ['Drivers', c.drivers.map((x) => `${x.name}${x.role === 'renter' ? ' (renter)' : ''}`).join(', ') || 'n/a']]} />
-      {others.length > 0 ? <Small>Another booking in progress: {others.map((n, i) => <Text key={n} accessibilityRole="link" style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => onPick(n)}>{i ? ', ' : ''}{n}</Text>)}</Small> : null}
+      {others.length > 0 ? <Small>Another booking in progress: {others.map((n, i) => <Text key={n} accessibilityRole="link" style={{ color: color.red }} onPress={() => onPick(n)}>{i ? ', ' : ''}{n}</Text>)}</Small> : null}
     </Section>
     <Section title="Your coverage and what to show" testID="incident-coverage" delay={120}>
       <Text style={[type.body, { marginBottom: space.sm }]} testID="incident-show">{proofWords(c)}</Text>
@@ -114,7 +116,6 @@ type Sent = { incident_id: string; incident_number: string; media: number; phone
 const empty = (): AccidentDraft => ({ description: '', occurred_at: '', place: '', latitude: null, longitude: null, other_name: '', other_phone: '',
   other_plate: '', other_coverage: '', police: '', anyone_hurt: '', drivable: '', media: [] });
 const KEY = (b: string) => `accident-draft.${b}`;
-const pad = (n: number) => String(n).padStart(2, '0');
 
 function YesNo({ id, label, value, set }: { id: string; label: string; value: '' | 'yes' | 'no'; set: (v: 'yes' | 'no') => void }) {
   return (
@@ -139,15 +140,15 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
 
   // the draft on this phone only, read once and written as it changes
   const begin = async () => {
-    try { const x = await getFlag(KEY(booking)); if (x) { const got = { ...empty(), ...(JSON.parse(x) as Partial<AccidentDraft>) }; setD(got); if (got.occurred_at) { const t = new Date(got.occurred_at); setDay(`${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`); setTime(`${pad(t.getHours())}:${pad(t.getMinutes())}`); } } } catch { /* nothing kept */ }
+    try { const x = await getFlag(KEY(booking)); if (x) { const got = { ...empty(), ...(JSON.parse(x) as Partial<AccidentDraft>) }; setD(got); if (got.occurred_at) { const t = torontoInputOf(got.occurred_at); setDay(t.slice(0, 10)); setTime(t.slice(11)); } } } catch { /* nothing kept */ }
     setOpen(true);
   };
   useEffect(() => { if (open && !sent) void setFlag(KEY(booking), JSON.stringify(d)); }, [d, open, sent, booking]);
-  // the time as a full ISO moment, so the server reads it as the phone meant it (the site sends the browser's own)
+  // the time as a full ISO moment, read as Toronto time as on the site (features/accident-card/report.ts)
   useEffect(() => {
     if (!day) { set({ occurred_at: '' }); return; }
-    const [y, m, dd] = day.split('-').map(Number); const [hh, mm] = (time || '12:00').split(':').map(Number);
-    set({ occurred_at: new Date(y!, m! - 1, dd!, hh, mm).toISOString() });
+    const at = new Date(torontoInstant(day, time || '12:00'));
+    if (!Number.isNaN(at.getTime())) set({ occurred_at: at.toISOString() });
   }, [day, time]);
 
   const addFiles = async () => {

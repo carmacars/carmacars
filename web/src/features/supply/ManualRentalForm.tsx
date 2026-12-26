@@ -1,4 +1,5 @@
 'use client';
+import { clockTo } from '@/lib/clock';
 import { RenterOnFile } from '@/features/booking/RenterOnFile';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { AddressInput } from '@/features/forms/AddressInput';
@@ -27,6 +28,8 @@ import { CONTACT_OPTIONAL_NOTE, DOB_OPTIONAL_HINT, contactOptional, dobOptional,
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { addDays, instantOfTorontoInput, torontoInputOf, torontoInstant, torontoToday } from '@/lib/dates';
+import { VoiceFill } from '@/features/dictation/VoiceFill';
 // Add a rental by hand (migration 0046): Admin > Bookings > Add a rental, the same screen for every assistant function
 // and for field staff (0058). The database decides what each may do (staff: the rate sheet or a price typed with its
 // reason, the promo codes and ways of payment the settings allow, never over a clash, never a past rental; field staff:
@@ -60,17 +63,17 @@ const LIVE_MODE: Record<string, string> = {
   unpaid: 'Recorded on trip now; the balance is collected later.'
 };
 const SOURCES: Array<[string, string]> = [['phone', 'Phone'], ['walk_in', 'Walk-in'], ['turo', 'Turo'], ['partner', 'Partner'], ['insurer', 'Insurer'], ['email', 'Email'], ['other', 'Other']];
-const pad = (n: number) => String(n).padStart(2, '0');
-const local = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const iso = (s: string | undefined) => (s ? new Date(s).toISOString() : '');
+// REQ-1297: the date and time boxes are Toronto time, never the browser's own zone
+const local = torontoInputOf;
+const iso = (s: string | undefined) => instantOfTorontoInput(s) ?? '';
 const fmt = (c: number | null | undefined) => money(Number(c ?? 0), { cents: true });
 const cents = (s: string) => (s.trim() ? Math.round(Number(s.replace(/[$,\s]/g, '')) * 100) : undefined);
 
 export type Phase = 'upcoming' | 'in_progress' | 'past';
 /** The case the dates make, as the database decides it (app.manual_rental_phase, 0074). */
 export function phaseOf(pickup: string | undefined, ret: string | undefined, now = Date.now()): Phase | null {
-  const a = pickup ? new Date(pickup).getTime() : NaN;
-  const b = ret ? new Date(ret).getTime() : NaN;
+  const a = new Date(iso(pickup) || NaN).getTime();
+  const b = new Date(iso(ret) || NaN).getTime();
   if (Number.isNaN(a) || Number.isNaN(b) || b <= a) return null;
   return b <= now ? 'past' : a <= now ? 'in_progress' : 'upcoming';
 }
@@ -90,17 +93,17 @@ export interface MrDraft { f?: Record<string, string>; flags?: { do_not_email: b
   insurer_fees?: Record<string, string> }
 const FUEL: Array<[string, string]> = [['100', 'Full'], ['88', '7/8'], ['75', '3/4'], ['63', '5/8'], ['50', '1/2'], ['38', '3/8'], ['25', '1/4'], ['13', '1/8'], ['0', 'Empty']];
 
-export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = null, adjusters = [] }: { cars: Car[]; base: '/admin' | '/staff' | '/staff/field'; isAdmin: boolean; owner?: OwnerDefaults | null; draft?: { id: string; data: MrDraft; held: boolean; quick?: boolean } | null;
+export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = null, adjusters = [], noCredit = false }: { /** REQ-1299: only Sales earns credit */ noCredit?: boolean; cars: Car[]; base: '/admin' | '/staff' | '/staff/field'; isAdmin: boolean; owner?: OwnerDefaults | null; draft?: { id: string; data: MrDraft; held: boolean; quick?: boolean } | null;
   /** 0234: the insurers' saved adjusters: picking one fills the adjuster's fields (a new one typed is saved with the insurer) */
   adjusters?: Array<{ id: string; insurer_id: string; name: string | null; email: string | null; phone: string | null }> }) {
   const field = base === '/staff/field';
   // 0156: what the car's owner sees of this rental, and its documented owner deductions
   const [ownerChoice, setOwnerChoice] = useState(() => ownerChoiceInitial(owner));
-  const [choice, setChoice] = useState<Choice>(isAdmin ? 'for_carmacars' : '');
-  const start0 = useMemo(() => { const d = new Date(Date.now() + 86_400_000); d.setMinutes(0, 0, 0); d.setHours(10); return d; }, []);
+  const [choice, setChoice] = useState<Choice>(isAdmin || noCredit ? 'for_carmacars' : '');
+  const start0 = useMemo(() => new Date(torontoInstant(addDays(torontoToday(), 1), '10:00')), []);
   const [f, setF] = useState<Record<string, string>>({ vehicle_id: '', pickup_at: local(start0), return_at: local(new Date(start0.getTime() + 3 * 86_400_000)),
     pickup_method: 'collected', return_method: 'returned', booking_type: 'standard', coverage_option: '1', price_tax: 'plus', source: 'phone', mode: base === '/staff/field' ? 'link' : 'other_way', method: 'e_transfer',
-    received_on: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) });
+    received_on: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' }) });
   const [flags, setFlags] = useState({ do_not_email: false, new_renter: field, policy: false });
   // 0129: the rental and the deposit each paid its own way, paper or online signing, the calendar switch
   const [paidBy, setPaidBy] = useState<RentalPaidBy>(field ? 'link' : 'e_transfer');
@@ -498,11 +501,19 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
   return (
     <form className="adm-form stack" noValidate data-testid="manual-rental" onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <div className="row" style={{ flexWrap: 'wrap' }} data-testid="mr-draft-bar" role="status" aria-live="polite">
-        <span className="small muted">{saveErr ? `Not saved: ${saveErr}. Kept on this device.` : savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}. Finish it any time from Unfinished rentals.` : 'Saved as a draft as you type: nothing is required to save.'}</span>
+        <span className="small muted">{saveErr ? `Not saved: ${saveErr}. Kept on this device.` : savedAt ? `Saved as a draft at ${clockTo(savedAt)}. Finish it any time from Unfinished rentals.` : 'Saved as a draft as you type: nothing is required to save.'}</span>
         <button className="btn btn--ghost btn--sm" type="button" disabled={pending} onClick={() => start(async () => { await saveDraft(); })} data-testid="mr-save-draft">Save draft</button>
         {draftId && <button className="btn btn--quiet btn--sm" type="button" onClick={() => start(async () => { if (!window.confirm('Discard this unfinished rental? You can restore it from its link afterwards.')) return; await draftClose(draftId, 'discarded'); try { localStorage.removeItem(localKey); } catch { /* none */ } window.location.href = base === '/staff/field' ? '/staff/field/rentals/new' : `${base}/bookings/new`; })} data-testid="mr-discard-draft">Discard</button>}
         {localDraft && !draftId && <button className="btn btn--quiet btn--sm" type="button" onClick={() => { const d = localDraft.data; if (d.f) setF((x) => ({ ...x, ...d.f })); if (d.renter) setRenter(d.renter); if (d.fees) setFees(d.fees); if (d.parts) setParts(d.parts); if (d.paid_by) setPaidBy(d.paid_by); if (d.deposit_by) setDepositBy(d.deposit_by); if (d.customs) setCustoms(d.customs); setTaxMode(d.tax_mode ?? (d.f?.price_tax === 'included' ? 'after' : 'before')); if (d.total) setTotalTyped(d.total); setLocalDraft(null); /* 5120: never adopts the device copy's draft id: that draft may be finished, discarded or open elsewhere; this saves as a new draft */ }} data-testid="mr-restore-local">Restore what you were typing on this device</button>}
       </div>
+      {/* REQ-1190: say the rental; each find is reviewed before it goes into the form (as the offer) */}
+      <VoiceFill testId="mr-voice" onApply={(v) => {
+        if (v.name && !renter && !flags.new_renter) setQ(v.phone ?? v.name);
+        setF((x) => ({ ...x, ...(renter ? {} : { full_name: v.name ?? x.full_name ?? '', email: v.email ?? x.email ?? '', mobile: v.phone ?? x.mobile ?? '' }),
+          pickup_at: v.pickup ?? x.pickup_at ?? '', return_at: v.ret ?? x.return_at ?? '', note: [x.note, v.text].filter(Boolean).join('\n').slice(0, 2000) }));
+        if (v.pickup || v.ret) setQuote(null);
+        if (v.amount !== null) setTotalTyped(v.amount.toFixed(2));
+      }} />
       <section className={`pt-card adm-card stack${quick ? ' pt-card--next' : ''}`} aria-labelledby="mr-quick-h" data-testid="mr-quick">
         <div className="pt-card__head"><h2 className="d4" id="mr-quick-h">Quick start at pickup</h2>
           {!quick && <button className="btn btn--ghost btn--sm" type="button" onClick={() => { setQuick(true); setFlags((x) => ({ ...x, new_renter: true })); const n = new Date(); n.setSeconds(0, 0); setF((x) => ({ ...x, pickup_at: local(n), return_at: local(new Date(n.getTime() + 86_400_000)), source: 'walk_in' })); setQuote(null); }} data-testid="mr-quick-open">Start at pickup</button>}</div>
@@ -555,7 +566,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
             : <label className="check" htmlFor={id('new')}><input id={id('new')} type="checkbox" role="switch" className="switch" checked={flags.new_renter} onChange={flag('new_renter')} data-testid="mr-new-renter" /> <span>A new renter (not on file)</span></label>}
           {!flags.new_renter ? (
             <div className="stack">
-              <div className="row"><label className="sr-only" htmlFor={id('q')}>Find a renter</label>
+              <div className="row"><label className="vh" htmlFor={id('q')}>Find a renter</label>
                 <input className="input" id={id('q')} placeholder="Name, email or phone" value={q} onChange={(e) => setQ(e.target.value)} data-testid="mr-renter-q" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } }} />
                 <><button className="btn btn--ghost btn--sm" type="button" onClick={search} disabled={pending || q.trim().length < 3} data-testid="mr-renter-search" aria-describedby="why-manualrentalform-565">Find</button><WhyDisabled id="why-manualrentalform-565" why={((q.trim().length < 3)) ? 'Type what to look for first (3 characters or more)' : null} /></></div>
               {found.length === 0 && q.trim().length >= 3 && <p className="small">No renter found. <button className="btn btn--quiet btn--sm" type="button" data-testid="mr-new-from-search" onClick={() => { const t = q.trim();
@@ -639,7 +650,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
               const box = (k: string, label: string, ph: number) => <input className="input input--sm" inputMode="decimal" aria-label={`${label}: amount for the trip, ${taxMode === 'after' && hstFor(k) ? 'HST included' : 'before tax'} ($)`} placeholder={(ph / 100).toFixed(2)}
                 value={fees[k] ?? ''} onChange={(e) => setFees((x) => ({ ...x, [k]: e.target.value }))} data-testid={`mr-fee-${k}`} />;
               const remove = (k: string) => <button className="btn btn--quiet btn--sm" type="button" onClick={() => setFees((x) => ({ ...x, [k]: '0' }))} data-testid={`mr-remove-${k}`} aria-label="Remove this line">Remove</button>;
-              return <table className="adm-table" data-testid="mr-price"><caption className="sr-only">Price</caption>
+              return <table className="adm-table" data-testid="mr-price"><caption className="vh">Price</caption>
               <thead><tr><th scope="col">Line</th><th scope="col" className="num">{taxMode === 'after' ? 'Amount (HST included)' : 'Amount (before tax)'}</th>{edit && <th scope="col">Change it ($, {taxMode === 'after' ? 'after tax' : 'before tax'})</th>}</tr></thead><tbody>
               {quote.quote.lines.map((l, i) => { const k = lineKey(l); const rent = l.charge_type === 'rental_charge'; const editable = edit && !RENTAL_LINE.has(l.charge_type) && !isInsurerFee(l.charge_type);
                 return <tr key={i} data-testid={`mr-line-${k}`}><td>{rent ? `Rental charge (${days} day${days === 1 ? '' : 's'})` : l.description}<Info text={lineHelp(l.charge_type)} />
@@ -672,8 +683,8 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
             {(Object.keys(feeOverrides(fees)).length > 0 || customs.length > 0 || priceChanged) && <div className="adm-fields">{text('price_reason', 'Reason for the changes (optional)', { wide: true, hint: 'Kept on the booking. A price far under the rate sheet is flagged for an Admin, never refused.' })}</div>}
             {(quote.periods?.length ?? 0) > 1 && (() => { const ps = quote.periods!; const shares = periodShares(quote.quote.total_due_at_booking_cents, ps.map((x) => x.days));
               return <div className="stack" data-testid="mr-periods"><p className="small"><b>{ps.length} monthly periods</b> of 30 days (the last one shorter), each priced at the monthly rate. The amounts are each period&apos;s share of the total.</p>
-                <table className="adm-table"><caption className="sr-only">Monthly periods</caption><thead><tr><th scope="col">Period</th><th scope="col">From</th><th scope="col">To</th><th scope="col" className="num">Days</th><th scope="col" className="num">About</th></tr></thead>
-                  <tbody>{ps.map((x, i) => <tr key={x.seq}><td>{x.seq}</td><td>{new Date(x.starts_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' })}</td><td>{new Date(x.ends_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' })}</td><td className="num">{x.days}</td><td className="num">{fmt(shares[i])}</td></tr>)}</tbody></table></div>; })()}
+                <table className="adm-table"><caption className="vh">Monthly periods</caption><thead><tr><th scope="col">Period</th><th scope="col">From</th><th scope="col">To</th><th scope="col" className="num">Days</th><th scope="col" className="num">About</th></tr></thead>
+                  <tbody>{/* order: the periods of one rental in turn */ ps.map((x, i) => <tr key={x.seq}><td>{x.seq}</td><td>{new Date(x.starts_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' })}</td><td>{new Date(x.ends_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' })}</td><td className="num">{x.days}</td><td className="num">{fmt(shares[i])}</td></tr>)}</tbody></table></div>; })()}
             <p className="small muted">Rental charge: {quote.quote.rate_rule}; {quote.quote.km_allowance_total} km included. Type a new amount in any line to change it ({taxMode === 'after' ? 'amounts with HST, as the renter pays them' : 'amounts before HST'}).{quote.quote.problems.length ? ` ${quote.quote.problems.map((p) => p.message).join(' ')}` : ''}{quote.quote.promo?.problem ? ` Promo code: ${quote.quote.promo.problem}` : ''}</p>
             {(waive || quote.quote.lines.some((l) => l.charge_type === 'lead_time' && l.amount_cents > 0)) && <ShortNoticeWaiver idPrefix="mr" on={waive} reason={waiveReason}
               onChange={(on, r) => { setWaive(on); setWaiveReason(r); }} amount={quote.quote.lines.find((l) => l.charge_type === 'lead_time')} fmt={fmt} />}

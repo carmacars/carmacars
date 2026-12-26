@@ -1,8 +1,9 @@
 'use client';
 import './guide-me.css';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
+import { useLayerDrag } from '@/components/useLayerDrag';
 import { FLOWS, flowById } from './flows';
 import { back as goBack, baseOf, canNext, currentStep, flowsFor, next as goNext, onPage, place, progress, routeMatches, selectorOf, skip as goSkip, startFor, startRun, sync, pageFirst, GUIDE_START_EVENT,
   type Box, type Flow, type Place, type Portal, type Probe, type Run } from './engine';
@@ -16,7 +17,9 @@ const LOCAL = 'cc-guide-me-run';
 const OFFERED = 'cc-guide-me-offered';
 const GUIDE_HREF: Record<string, string> = { admin: '/admin/guide', va: '/staff/guide', field: '/staff/field/guide', owner: '/owner/guide', renter: '/account/guide', investor: '/investor/guide' };
 // never over Report a bug, the field tabs, or a primary button other than the one it points at
-const AVOID = '[data-testid="bug-report-open"], [data-bug-report-ui], .fp-tabs, .btn--primary';
+const AVOID = '[data-testid="bug-report-open"], [data-bug-report-ui], .btn--primary';
+// REQ-1178: the call panel, its chips and the phone lie over the card: the card goes beside them
+const CALL = '.cpop-panel, .cpop-chip, .vc, .vc-bar';
 const NONE: string[] = [];
 
 const store = {
@@ -57,6 +60,13 @@ const localRun = (portal: Portal): View => {
   return local && f && local.portal === portal && Array.isArray(local.steps) ? { flow: f, run: local } : null;
 };
 const sameUi = (a: Ui | null, b: Ui) => !!a && a.key === b.key && a.here === b.here && a.nextOk === b.nextOk && JSON.stringify([a.ring, a.card]) === JSON.stringify([b.ring, b.card]);
+
+/** The card of one step (keyed by it): dragged aside by any part that is not a button; the next step is at its own place. */
+function GuideCard({ boxRef, at, style, ...p }: ComponentProps<'div'> & { boxRef: RefObject<HTMLDivElement | null>; at: string }) {
+  const { ref, style: moved, handle } = useLayerDrag<HTMLDivElement>(null, at);
+  const both = useCallback((n: HTMLDivElement | null) => { boxRef.current = n; const off = ref(n); return () => { off?.(); boxRef.current = null; }; }, [boxRef, ref]);
+  return <div {...p} {...handle} ref={both} style={{ ...handle.style, ...style, ...moved }} />;
+}
 
 export function GuideMe({ portal, admin = false, functions = NONE }: { portal: Portal; admin?: boolean; functions?: string[] }) {
   const pathname = usePathname();
@@ -170,9 +180,9 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
     const vw = document.documentElement.clientWidth; const vh = window.innerHeight;
     const rb = el?.getBoundingClientRect();
     const ring = rb ? { x: rb.left - 4, y: rb.top - 4, w: rb.width + 8, h: rb.height + 8 } : null;
-    const avoid = [...document.querySelectorAll(AVOID)].filter((e) => visible(e) && !(el && (e === el || e.contains(el) || el.contains(e))) && e.getBoundingClientRect().bottom > 0 && e.getBoundingClientRect().top < vh).slice(0, 24).map((e) => { const r = e.getBoundingClientRect(); return { x: r.left - 6, y: r.top - 6, w: r.width + 12, h: r.height + 12 }; });
+    const boxes = (sel: string) => [...document.querySelectorAll(sel)].filter((e) => visible(e) && !(el && (e === el || e.contains(el) || el.contains(e))) && e.getBoundingClientRect().bottom > 0 && e.getBoundingClientRect().top < vh).slice(0, 24).map((e) => { const r = e.getBoundingClientRect(); return { x: r.left - 6, y: r.top - 6, w: r.width + 12, h: r.height + 12 }; });
     const ch = card.current?.getBoundingClientRect().height || 170;
-    const next: Ui = { key: `${v.flow.id}:${o.run.index}`, here, nextOk: canNext(s, pr, o.run.base), ring, card: card.current ? place(ring, { w: Math.min(352, vw - 32), h: ch }, { w: vw, h: vh }, avoid) : null };
+    const next: Ui = { key: `${v.flow.id}:${o.run.index}`, here, nextOk: canNext(s, pr, o.run.base), ring, card: card.current ? place(ring, { w: Math.min(352, vw - 32), h: ch }, { w: vw, h: vh }, boxes(AVOID), boxes(CALL)) : null };
     setUi((old) => (sameUi(old, next) ? old : next));
   }, [finish, save]);
 
@@ -201,7 +211,6 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
   const step = view ? currentStep(view.flow, view.run) : null;
   const stepKey = view ? `${view.flow.id}:${view.run.index}` : '';
   const shown = ui && ui.key === stepKey ? ui : null;
-  const here = shown ? shown.here : true;
 
   // a new step: its element into view
   useEffect(() => {
@@ -246,7 +255,11 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
   const pg = view ? progress(view.run) : null;
   const nextOk = !!shown?.nextOk;
   const pos = shown && shown.card ? { ring: shown.ring, card: shown.card } : null;
-  const href = step?.href && view ? step.href.replace('{base}', view.run.base) : null;
+  // away: nothing of this step is on the page, and the page is not the one the last step with a page was on
+  const past = view ? view.run.steps.slice(0, view.run.index + 1).map((x) => view.flow.steps.find((y) => y.id === x)).reverse() : [];
+  const on1 = past.find((x) => x?.on)?.on;
+  const away = !!view && !!shown && !shown.ring && !!on1 && !routeMatches(on1, pathname ?? '', window.location.search, view.run.base);
+  const href = view ? (past.find((x) => x?.href)?.href ?? startFor(view.flow, portal, view.run.base)).replace('{base}', view.run.base) : null;
   const guide = view?.flow.guide && GUIDE_HREF[view.flow.guide.portal] && view.flow.guide.portal === portal ? `${GUIDE_HREF[portal]}#${view.flow.guide.slug}` : null;
   return (<>
     <span className="gm-anchor">
@@ -271,16 +284,16 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
     {mounted && createPortal(<>
       {view && step && pos?.ring && <div className="gm-ring" aria-hidden="true" style={{ transform: `translate(${pos.ring.x}px, ${pos.ring.y}px)`, width: pos.ring.w, height: pos.ring.h }} data-guide-me-ui />}
       {view && step && pg && (
-        <div ref={card} key={stepKey} className={`gm-card gm-card--${pos?.card.side ?? 'float'}`} role="dialog" aria-modal="false" aria-labelledby="gm-text" data-guide-me-ui data-testid="guide-me-card"
+        <GuideCard boxRef={card} at={pos ? `${pos.card.x} ${pos.card.y}` : ''} key={stepKey} className={`gm-card gm-card--${pos?.card.side ?? 'float'}${away ? ' gm-card--away' : ''}`} role="dialog" aria-modal="false" aria-labelledby="gm-text" data-guide-me-ui data-testid="guide-me-card"
           data-step={step.id} style={pos ? { transform: `translate(${pos.card.x}px, ${pos.card.y}px)` } : { visibility: 'hidden' }}>
           {pos?.card.arrowX != null && <span className="gm-card__arrow" style={{ left: pos.card.arrowX }} aria-hidden="true" />}
-          <p className="gm-card__top"><span className="gm-card__flow">{view.flow.title}</span><span className="gm-card__n" data-testid="guide-me-progress">Step {pg.at} of {pg.of}</span></p>
+          <p className="gm-card__top" data-testid="guide-me-drag"><span className="gm-card__flow">{view.flow.title}</span><span className="gm-card__n" data-testid="guide-me-progress">Step {pg.at} of {pg.of}</span></p>
           <div className="gm-card__bar" aria-hidden="true"><span style={{ width: `${Math.round((pg.at / pg.of) * 100)}%` }} /></div>
           <p className="gm-card__text" id="gm-text" aria-live="polite" data-testid="guide-me-text">{step.text}</p>
-          {!here && href && <p className="small"><a className="link" href={href} onClick={(e) => { e.preventDefault(); router.push(href); }} data-testid="guide-me-go">Go to the page</a></p>}
+          {away && href && <p className="small"><a className="link" href={href} onClick={(e) => { e.preventDefault(); router.push(href); }} data-testid="guide-me-go">Continue: {view.flow.title}</a></p>}
           {nextOk && step.done && !step.read && <p className="gm-card__ok small" role="status"><span aria-hidden="true">✓</span> Done</p>}
           <div className="gm-card__acts">
-            <button type="button" className="btn btn--quiet btn--sm" onClick={() => act('back')} disabled={view.run.index === 0} title={view.run.index === 0 ? 'This is the first step' : undefined} data-testid="guide-me-back">Back</button>
+            {view.run.index > 0 && <button type="button" className="btn btn--quiet btn--sm" onClick={() => act('back')} data-testid="guide-me-back">Back</button>}
             <button type="button" className="btn btn--quiet btn--sm" onClick={() => act('skip')} data-testid="guide-me-skip">Skip</button>
             <button type="button" className="btn btn--primary btn--sm" onClick={() => act('next')} disabled={!nextOk} data-testid="guide-me-next"
               title={nextOk ? undefined : 'Do this step on the page: it moves on by itself'}>{view.run.index + 1 >= view.run.steps.length ? 'Finish' : 'Next'}</button>
@@ -288,10 +301,10 @@ export function GuideMe({ portal, admin = false, functions = NONE }: { portal: P
               <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
           </div>
           {guide && <p className="gm-card__more small"><a className="link" href={guide} target="_blank" rel="noopener">Read the guide chapter</a></p>}
-        </div>)}
+        </GuideCard>)}
       {!view && offer && (
         <div className="gm-card gm-card--offer" role="dialog" aria-modal="false" aria-label="Guide me" data-guide-me-ui data-testid="guide-me-offer">
-          <p className="gm-card__text"><b>Guide me through {offer.title.charAt(0).toLowerCase() + offer.title.slice(1)}?</b></p>
+          <p className="gm-card__text"><b>Guide me: {offer.title.charAt(0).toLowerCase() + offer.title.slice(1)}?</b></p>
           <div className="gm-card__acts"><button type="button" className="btn btn--primary btn--sm" onClick={() => start(offer.id)} data-testid="guide-me-offer-start">Start</button>
             <button type="button" className="btn btn--quiet btn--sm" onClick={() => dismissOffer(offer)} data-testid="guide-me-offer-no">Not now</button></div>
         </div>)}

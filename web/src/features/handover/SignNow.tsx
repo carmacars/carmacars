@@ -6,6 +6,7 @@ import type { Consent } from '@/features/agreement/model';
 import type { Clause } from '@/features/agreement/extra';
 import { EsignFlow, showMissing } from '@/features/signing/EsignFlow';
 import type { EsignMissing, EsignReady } from '@/features/signing/types';
+import { useWhenSaved } from '@/features/signing/when-saved';
 import { ID_PHOTO, shrinkImage } from '@/lib/image-shrink';
 import { toStandardImage } from '@/features/uploads/standard-image';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
@@ -19,7 +20,8 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 // device back", and the staff view again. The record says it was signed in person, collected by this staff member.
 const KINDS: Array<[string, string]> = [['licence_front', 'Licence, front'], ['licence_back', 'Licence, back'], ['selfie', 'Selfie with the licence']];
 
-export function SignNow({ s, base, agreement, consents, staffName, terms, pickupPrinted }: { s: SigningState; base: string; agreement: ReactNode; consents: Consent[]; staffName: string; terms: Clause[]; pickupPrinted?: boolean }) {
+export function SignNow({ s, base, agreement, consents, staffName, terms, pickupPrinted, notice }: { s: SigningState; base: string; agreement: ReactNode; consents: Consent[]; staffName: string; terms: Clause[]; pickupPrinted?: boolean;
+  /** what only the staff member should see: gone once the device is handed over */ notice?: ReactNode }) {
   const router = useRouter();
   const [who, setWho] = useState<Signer | null>(null);
   const [mode, setMode] = useState<'staff' | 'signer' | 'done'>('staff');
@@ -44,9 +46,10 @@ export function SignNow({ s, base, agreement, consents, staffName, terms, pickup
   );
   return (
     <div className="stack-lg" data-testid="sign-now-staff">
+      {notice}
       {waiting.length > 0 && <p className="small" data-testid="sign-now-pickup">{pickupPrinted ? 'The agreement shows the check-in readings (time, kilometres and fuel out): signing now makes them part of the signed copy.' : 'Signing at pickup? Record the odometer and fuel on the check-in first: the agreement then shows them and the signed copy holds them.'}</p>}
       {waiting.length === 0 && <p className="alert alert--ok" role="status" data-testid="sign-now-all-signed"><span className="alert__title">Everyone has signed</span><span><Link prefetch={false} className="link" href={base}>Back to the booking</Link></span></p>}
-      {s.signers.map((g) => (
+      {/* order: the renter first, then the other drivers */ s.signers.map((g) => (
         <section key={g.id} className={`pt-card${g.signed_at ? '' : ' pt-card--next'}`} aria-labelledby={`sn-${g.id}`} data-testid={`sign-now-signer-${g.role}`}>
           <div className="pt-card__head"><h2 className="d4" id={`sn-${g.id}`}>{g.name}</h2><span className="badge badge--outline">{g.role === 'renter' ? 'Renter' : 'Additional driver'}</span></div>
           {g.signed_at ? <p className="fd-line is-ok"><span aria-hidden="true">✓</span> Signed{g.in_person ? ' in person' : ''}</p> : (
@@ -91,6 +94,7 @@ function Licence({ s, g }: { s: SigningState; g: Signer }) {
   return (
     <div className="stack" style={{ gap: 'var(--s-2)' }} data-testid="sn-licence-state">
       <p className="small">{l.complete ? <>Licence on file{l.verified ? ', verified' : ', in review'}{l.expiry ? `, expires ${l.expiry}` : ''}.</> : <>Licence still needed: {l.missing.join(', ')}.</>}</p>
+      {g.outside_ontario && <p className="small" data-testid="sn-outside-ontario">Licence from {g.outside_ontario}: add a main driver with an Ontario licence, or an Admin can let it go on the booking.</p>}
       {!l.complete && g.driver_id && <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
         {KINDS.filter(([k]) => !(l as unknown as Record<string, string | null>)[k] || (l as unknown as Record<string, string | null>)[k] === 'rejected').map(([k, t]) => (
           <label key={k} className="btn btn--ghost btn--sm">{pending ? 'Uploading' : k === 'selfie' ? `Photograph: ${t}` : `Add: ${t} (camera or photos)`}
@@ -123,6 +127,8 @@ function SignerView({ s, who, agreement, consents, terms, identity, onCancel, on
       onSigned(r.data.declined);
     });
   };
+  const saved = useWhenSaved(sig, missing, submit);
+  const press = () => { if (all && saved.hold()) setErr(null); else submit(); };
   return (
     <div className="stack-lg hr-sign" data-testid="sign-now-signer">
       <header className="stack"><p className="pt-kicker">Booking {s.booking_number}</p><h1 className="d2">{who.name.split(' ')[0]}, please read and sign</h1>
@@ -141,7 +147,7 @@ function SignerView({ s, who, agreement, consents, terms, identity, onCancel, on
       <EsignFlow key={`${who.id}:${s.agreement?.document_sha256 ?? ''}`} ctx={{ kind: 'in_person', booking: s.booking_id, signer: who.id }} terms={terms} onReady={(v, m) => { setSig(v); setMissing(m ?? null); }} docsLabel={who.role === 'renter' && (s.companion || (s.partners ?? []).some((p) => p.status === 'open')) ? 'all the agreements' : 'the agreement'} />
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
       <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
-        <button className="btn btn--primary btn--lg" type="button" disabled={pending} onClick={submit} data-testid="sn-sign">{pending ? 'Signing' : who.role === 'renter' ? 'Sign the agreement' : 'Accept and sign'}</button>
+        <button className="btn btn--primary btn--lg" type="button" disabled={pending || saved.waiting} onClick={press} data-testid="sn-sign">{pending || saved.waiting ? 'Signing' : who.role === 'renter' ? 'Sign the agreement' : 'Accept and sign'}</button>
         <button className="btn btn--ghost" type="button" disabled={pending} onClick={onCancel}>Give the device back without signing</button>
       </div>
       <p className="xs muted">We record the time, the device and that you signed in person with CarmaCars staff.</p>

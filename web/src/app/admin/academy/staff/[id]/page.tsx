@@ -1,3 +1,5 @@
+import { dayClockTo } from '@/lib/clock';
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
@@ -29,19 +31,19 @@ export default async function AcademyPerson({ params }: { params: Promise<{ id: 
   // R51 (5199, REQ-130): attempts voided or flagged for AI, automation or cheating signals, with what the quiz page saw
   const detail = await adminRead<{ paths: DetailPath[] }>(user.id, 'academy_detail', { user_id: id }).catch(() => ({ paths: [] as DetailPath[] }));
   const byId = new Map(detail.paths.flatMap((x) => x.sections).map((x) => [x.id, x]));
-  const when = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const when = (iso: string) => dayClockTo(iso);
   const voided = await adminRead<Array<{ id: string; section: string; at: string; voided: boolean; words: string; seconds: number | null }>>(user.id, 'academy_voided', { user_id: id }).catch(() => []);
   return (
     <>
-      <PageHead title={p.user.name} kicker="Academy" purpose={p.user.email}><Link prefetch={false} className="btn btn--sm btn--quiet" href="/admin/academy">All staff</Link></PageHead>
+      <PageHead record title={p.user.name} kicker="Academy" purpose={p.user.email}><Link prefetch={false} className="btn btn--sm btn--quiet" href="/admin/academy">All staff</Link></PageHead>
       {gate && gate.sections > 0 && <AcademyGateCard g={gate} refresh={[here]} />}
       {!p.paths.length && <p className="muted">No path: give this person a staff function in Settings &gt; Staff.</p>}
-      {p.paths.map((path) => (
+      {/* order: the learning paths in course order */ p.paths.map((path) => (
         <Card key={path.code} title={`${path.title}${path.passed ? ' (passed)' : ''}`}>
           {/* 1154: the chosen sections start over for this person (passes, lessons watched, reading clock); the attempts stay on record; logged */}
           <div><Act action="academy_reset" payload={{ user_id: id }} label="Reset sections" title={`Reset sections for ${p.user!.name}`} submitLabel="Reset" refresh={[here]} done="Reset."
             fields={path.sections.map((r) => ({ name: `s_${r.id}`, label: `${r.title}${r.passed ? ' (passed)' : ''}`, type: 'bool' as const, value: false }))} testId={`reset-${path.code}`} /></div>
-          <ul className="ac-sections" data-testid={`ap-${path.code}`}>{path.sections.map((r) => {
+          <ul className="ac-sections" data-testid={`ap-${path.code}`}>{/* order: the lessons in course order */ path.sections.map((r) => {
             const x = byId.get(r.id);
             const line = x ? sectionLine(x) : `lessons ${r.viewed} of ${r.lessons} · ${r.passed ? `passed, best ${pct(r.best_bps)}` : 'no quiz yet'}`;
             const state = r.passed ? null : !r.open ? 'Closed' : r.unlocked_early ? 'Opened early' : null;
@@ -51,7 +53,7 @@ export default async function AcademyPerson({ params }: { params: Promise<{ id: 
                   <summary><b>{r.title}</b>{state ? <span className="small muted"> · {state}</span> : null}<br /><span className="small" data-testid={`ap-line-${r.slug}`}>{line}</span></summary>
                   <div className="stack-s small ac-tries">
                     {!x?.attempts.length && <p className="muted">No quiz yet.</p>}
-                    {x?.attempts.map((a) => (
+                    {newestFirst(x?.attempts ?? [], 'at').map((a) => (
                       <div key={a.at} data-testid={`ap-try-${r.slug}`}>
                         <p><b>{when(a.at)}</b>: {a.voided ? 'voided' : `${a.correct} of ${a.total} (${pct(a.score_bps)}), ${a.passed ? 'passed' : 'not passed'}`}</p>
                         {a.wrong.length > 0 && <ol className="ac-wrong">{a.wrong.map((w) => (
@@ -67,7 +69,7 @@ export default async function AcademyPerson({ params }: { params: Promise<{ id: 
         </Card>
       ))}
       {voided.length > 0 && <Card title="Voided or flagged attempts" testId="ap-voided" tone="warn">
-        <Table rows={voided as unknown as Array<Record<string, unknown>>} testId="ap-voided-list" cols={[{ key: 'section', label: 'Section' },
+        <Table list="academy-voided" rows={voided as unknown as Array<Record<string, unknown>>} testId="ap-voided-list" cols={[{ key: 'section', label: 'Section' },
           { key: 'voided', label: 'Result', render: (r) => (r.voided ? 'Voided' : 'Flagged (graded)') }, { key: 'words', label: 'What the quiz page saw' },
           { key: 'at', label: 'When', render: (r) => new Date(String(r.at)).toLocaleString('en-CA', { timeZone: 'America/Toronto' }) }]} />
         <p className="small muted">A web page cannot stop an AI agent that controls the browser; these signals make it detectable. Talk to the person before you reset a section.</p>

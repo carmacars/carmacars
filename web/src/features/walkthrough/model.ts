@@ -2,6 +2,8 @@
 // database says is done (app.rental_walkthrough) and the booking's own facts. No rule and no amount is made here: every
 // figure is one the booking already stores. Pure, so model.test.ts covers it.
 
+import { stop } from '../admin/words.ts';
+
 export type Stage = 'before' | 'pickup' | 'road' | 'return';
 export type StepKey = 'licence' | 'sign' | 'pay' | 'deposit' | 'bring' | 'meet' | 'inspect' | 'own_photos' | 'rules' | 'help' | 'return_prep' | 'checkin' | 'deposit_back';
 export interface DbStep { key: StepKey; stage: Stage; kind: 'task' | 'read'; done: boolean; at?: string | null; needed?: boolean }
@@ -18,6 +20,8 @@ export interface Facts {
   number: string; status: string; pickupWhen: string; returnWhen: string; pickupPlace: string | null; returnPlace: string | null;
   delivery: boolean; depositText: string | null; cardLast4: string | null; kmTotal: number | null; overageText: string | null;
   prepaidFuel: boolean; phone: string | null; roadside: string | null; mapsPickup: string | null; mapsReturn: string | null; handedOver: boolean; checkedIn: boolean;
+  /** the photos are sent and our team is checking them */ licenceInReview?: boolean;
+  /** REQ-1421: the licence passed; the face is matched at the car */ licenceCleared?: boolean;
 }
 export interface View {
   key: StepKey; stage: Stage; title: string; body: string; points: string[]; state: 'done' | 'now' | 'todo';
@@ -30,7 +34,9 @@ const path = (n: string, sub = '') => `/account/bookings/${encodeURIComponent(n)
 function copy(k: StepKey, f: Facts, s: DbStep): Omit<View, 'key' | 'stage' | 'state' | 'read'> {
   const pending = ['requested', 'offered'].includes(f.status);
   switch (k) {
-    case 'licence': return { icon: 'id', title: 'Upload your licence', body: 'A photo of the front and back of each driver\'s licence, and a selfie. We check it before pickup: the car is released only to a verified driver.',
+    case 'licence': if (!s.done && f.licenceCleared) return { icon: 'id', title: 'Your licence is approved', body: 'Nothing more to send. We check it is you when we hand over the car.', points: [] };
+      if (!s.done && f.licenceInReview) return { icon: 'id', title: 'We have your licence', body: 'Nothing more to send. We check it is you when we hand over the car.', points: [] };
+      return { icon: 'id', title: 'Upload your licence', body: 'A photo of the front and back of each driver\'s licence, and a selfie. We check it before pickup: the car is released only to a verified driver.',
       points: [], cta: s.done ? undefined : { href: path(f.number, 'verify'), label: 'Add your licence' } };
     case 'sign': return { icon: 'doc', title: 'Sign the rental agreement', body: 'Read it on your phone and sign with your finger. Every driver signs their own part.',
       points: [], cta: s.done || pending ? undefined : { href: path(f.number, 'sign'), label: 'Sign the agreement' } };
@@ -42,7 +48,7 @@ function copy(k: StepKey, f: Facts, s: DbStep): Omit<View, 'key' | 'stage' | 'st
       points: [] };
     case 'bring': return { icon: 'key', title: 'What to bring', body: 'The person collecting the car brings:',
       points: ['Your original driver\'s licence (a photo is not enough)', f.cardLast4 ? `The card ending ${f.cardLast4}` : 'The credit card in your name', 'Your phone, to sign the condition report'] };
-    case 'meet': return { icon: 'pin', title: f.delivery ? 'We bring the car to you' : 'Where we meet', body: `${f.pickupWhen}${f.pickupPlace ? `, ${f.pickupPlace}` : ''}. A person from our team meets you with the car: there is no counter and no line. Please be on time; call us if you are running late.`,
+    case 'meet': return { icon: 'pin', title: f.delivery ? 'We bring the car to you' : 'Where we meet', body: `${stop(`${f.pickupWhen}${f.pickupPlace ? `, ${f.pickupPlace}` : ''}`)} A person from our team meets you with the car: there is no counter and no line. Please be on time; call us if you are running late.`,
       points: [], cta: f.mapsPickup ? { href: f.mapsPickup, label: 'Open in maps' } : undefined };
     case 'inspect': return { icon: 'camera', title: 'Walk around the car with us', body: 'Before you drive off we go around the car together. We photograph every side, the wheels, the inside, the kilometres and the fuel, and mark any scratch or dent on the diagram. You check it and sign the condition report on your phone.',
       points: ['Point out anything we missed: it goes on the report, so it is never charged to you', 'You get the photo report by email right after'], cta: s.done ? { href: path(f.number, 'condition-report'), label: 'See the photo report' } : undefined };
@@ -55,7 +61,7 @@ function copy(k: StepKey, f: Facts, s: DbStep): Omit<View, 'key' | 'stage' | 'st
     case 'help': return { icon: 'alert', title: 'If something goes wrong', body: 'Stay safe first. Then tell us right away, before any repair or tow.',
       points: [f.roadside ? `Roadside help, 24 hours: ${f.roadside}` : 'Roadside help: call us, day and night', 'An accident: call the police if anyone is hurt, take photos, and get the other driver\'s details', f.phone ? `Our team: ${f.phone}, or message us on your booking` : 'Our team: message us on your booking'],
       cta: f.status === 'on_rent' ? { href: `${path(f.number)}?ask=problem#messages`, label: 'Report a problem' } : undefined };
-    case 'return_prep': return { icon: 'clock', title: 'Before you bring it back', body: `Return by ${f.returnWhen}${f.returnPlace ? `, ${f.returnPlace}` : ''}. Need more time? Ask to extend before then.`,
+    case 'return_prep': return { icon: 'clock', title: 'Before you bring it back', body: `${stop(`Return by ${f.returnWhen}${f.returnPlace ? `, ${f.returnPlace}` : ''}`)} Need more time? Ask to extend before then.`,
       points: [f.prepaidFuel ? 'Fuel is prepaid: no need to fill up' : 'Fill the tank to the level it had at pickup', 'Take your things out: check the glovebox, the trunk and under the seats', 'Remove any garbage, so no cleaning is charged'],
       cta: f.status === 'on_rent' ? { href: path(f.number, 'extend'), label: 'Ask for more time' } : undefined };
     case 'checkin': return { icon: 'camera', title: 'The check-out', body: 'We go around the car with you again: the same photos, the kilometres and the fuel. You see the difference from the pickup on your phone.',
@@ -73,8 +79,10 @@ export function walkView(w: Walk, f: Facts): { views: View[]; now: View | null; 
   let nowSet = false;
   const views: View[] = steps.map((s) => {
     const due = STAGES.findIndex((x) => x.key === s.stage) <= upTo;
-    let state: View['state'] = s.done ? 'done' : 'todo';
-    if (!s.done && due && !nowSet) { state = 'now'; nowSet = true; }
+    const done = s.done || (s.key === 'licence' && !!f.licenceCleared);
+    let state: View['state'] = done ? 'done' : 'todo';
+    // a licence we are checking is not the renter's next step
+    if (!done && due && !nowSet && !(s.key === 'licence' && f.licenceInReview)) { state = 'now'; nowSet = true; }
     return { key: s.key, stage: s.stage, state, read: s.kind === 'read', ...copy(s.key, f, s) };
   });
   // nothing due is open: the next step still to come is the one to read now

@@ -1,6 +1,7 @@
 // Mirrors web/src/features/deck/DeckFrame.tsx
 import { Children, isValidElement, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Animated, Modal, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import * as Print from 'expo-print';
 import { ImageFormat, makeImageFromView } from '@shopify/react-native-skia';
 import { color, motion, radius, space, type } from '@/theme';
@@ -81,7 +82,7 @@ export const DeckFrame: ClientComp<{ titles: string[] }> = ({ p, kids }) => {
           <View ref={shot} collapsable={false} style={{ width: PAGE.w, height: PAGE.h, backgroundColor: color.white, padding: space.xl, justifyContent: 'center' }}>{slides[printing] ?? null}</View>
         </View>) : null}
       <Modal visible={jump} transparent animationType="fade" onRequestClose={() => setJump(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={() => setJump(false)} accessibilityLabel="Close" />
+        <Pressable style={{ flex: 1, backgroundColor: color.scrim }} onPress={() => setJump(false)} accessibilityLabel="Close" />
         <View style={{ maxHeight: '60%', backgroundColor: color.white, padding: space.lg, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }}>
           <ScrollView>{titles.map((t, i) => (
             <Pressable key={i} accessibilityRole="button" accessibilityState={{ selected: i === cur }} onPress={() => { setJump(false); go(i); }} style={{ paddingVertical: space.md }}>

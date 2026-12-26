@@ -61,7 +61,7 @@ test('recomposePlain: the switch off gives back the plain file unchanged', () =>
   assert.equal(recomposePlain(img, { enhance: false }).values, null);
 });
 
-// REQ-446 (and Abbas, Dec 6): the first photo (the cover, the side view) carries the model's name behind the car; other views do not.
+// REQ-446 (and the owner, Dec 6): the first photo (the cover, the side view) carries the model's name behind the car; other views do not.
 test('the cover studio view carries the model name in its room; a plain view and the cover shot order do not regress', async () => {
   const { COVER_SHOT } = await import('./r48.ts');
   assert.equal(COVER_SHOT, 'left', 'the first photo is the side view');

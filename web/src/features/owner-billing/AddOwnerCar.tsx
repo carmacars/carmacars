@@ -52,7 +52,7 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
   const isFleet = (!!fleet && !isNew && owner?.id === initial.owner?.id) || isFleetRoute;
   const t0 = initial.terms ?? (initial.standard ? { ...initial.standard, first_last_cents: initial.standard.insurance_fee_cents * 2, sources: {} } : null);
   const [terms, setTerms] = useState<Record<string, string>>({ ins: dollars(t0?.insurance_fee_cents), trk: dollars(t0?.tracker_fee_cents), share: pctOf(t0?.revenue_share_bps), inst: dollars(t0?.install_fee_cents), fl: dollars(t0?.first_last_cents) });
-  const [fl, setFl] = useState<Inv>(inv(initial.today, true, dollars(t0?.first_last_cents), 'draft'));
+  const [fl, setFl] = useState<Inv>(inv(initial.today, true, dollars(t0?.first_last_cents), initial.admin ? 'draft' : 'send'));
   const [reg, setReg] = useState<Inv>({ ...inv(initial.today, false, ''), title: 'Registration fee' });
   const [files, setFiles] = useState<Record<string, File | null>>({});
   const [problem, setProblem] = useState<string | null>(null);
@@ -219,7 +219,7 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
       </section>
 
       {!sales && !isFleet && <section className="pt-card stack" aria-labelledby={`${uid}-t`}><h2 className="d4" id={`${uid}-t`}>3. Terms and first invoice</h2>
-        {!facts.admin && <p className="small muted">An Admin checks these and approves; they are your proposal.</p>}
+        {!facts.admin && <p className="small muted">On the standard terms the website approves the car and sends the invoice once the owner signs. Anything else goes to an Admin.</p>}
         {v.management_mode !== 'turo_only' && (<>
           <div className="adm-fields ob-terms">
             {([['ins', 'Insurance Fee a month ($)'], ['trk', 'Tracker Fee a month ($)'], ['share', 'Management fee (Revenue Share, %)'], ['inst', 'Install Fee ($)'], ['fl', 'First and last month amount ($)']] as Array<[string, string]>).map(([k, l]) => (
@@ -264,7 +264,7 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
       </section>
       {problem && <p className="alert alert--error" role="alert"><span>{problem}</span></p>}
       {a.res && !a.res.ok && <p className="alert alert--error" role="alert" data-testid="addcar-error"><span>{a.res.message}</span></p>}
-      <div className="row"><button className="btn btn--primary" type="submit" disabled={a.pending} data-testid="addcar-submit">{a.pending ? 'Saving' : facts.admin ? 'Add the car and set it up' : 'Add the car and send to an Admin'}</button></div>
+      <div className="row"><button className="btn btn--primary" type="submit" disabled={a.pending} data-testid="addcar-submit">{a.pending ? 'Saving' : facts.admin ? 'Add the car and set it up' : 'Add the car'}</button></div>
     </form>
   );
 }

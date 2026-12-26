@@ -9,13 +9,21 @@ export const ANGLES: ReadonlyArray<readonly [string, string]> = [
 export const ANGLE_KEYS = new Set(ANGLES.map(([k]) => k));
 // 0910: the dashboard photo of the reading and the selfie at the car have their own tags (not in the checklist)
 const EXTRA: Record<string, string> = { dashboard: 'Dashboard (odometer and fuel)', selfie: 'Selfie at the car' };
+
 export const angleLabel = (k: string | null | undefined) => ANGLES.find(([x]) => x === k)?.[1] ?? (k ? EXTRA[k] : undefined) ?? 'Other';
 
 export interface PickedPhoto { bucket: string; path: string; angle: string | null; name: string }
 
 /** Where an uploaded photo is kept, by what it is for (the database accepts only these shapes). */
 /** r50 (4000): 'checkin', a monthly check-in visit's photos, kept under the booking */
-export type PhotoScope = 'return-claim' | 'self-pickup' | 'one-screen' | 'owner-handoff' | 'checkin';
+/** 7591 (REQ-953): 'field-tray', a photo with no booking yet: under no booking and no person; `id` is the shot's own key */
+export type PhotoScope = 'return-claim' | 'self-pickup' | 'one-screen' | 'owner-handoff' | 'checkin' | 'field-tray';
 export function photoKey(scope: PhotoScope, id: string, uuid: string, png: boolean): string {
+  if (scope === 'field-tray') return `field-tray/${uuid}.${png ? 'png' : 'jpg'}`;
   return `${scope === 'owner-handoff' ? 'vehicles' : 'bookings'}/${id}/${scope}/${uuid}.${png ? 'png' : 'jpg'}`;
+}
+
+/** REQ-1359: a field photo's file has a name of its own (uuid), so an upload the database refuses never replaces a kept one. */
+export function reportPhotoKey(owner: string, leg: string, shot: string, seq: number | null, uuid: string, png: boolean): string {
+  return `${owner}/${leg}/${seq === null ? '' : `${seq}-`}${shot}-${uuid.slice(0, 8)}.${png ? 'png' : 'jpg'}`;
 }

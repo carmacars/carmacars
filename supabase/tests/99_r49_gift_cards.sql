@@ -33,11 +33,14 @@ insert into test.gx select 'g1', app.gift_order_create(test.id('gcx_buyer'), '{"
 select test.eq('a second press is the same order', (app.gift_order_create(test.id('gcx_buyer'), '{"amount_cents":15000,"recipient_name":"Jo Gift","recipient_email":"jo.gx@example.test","message":"Happy birthday","buyer_name":"Sam Buyer"}') ->> 'id')::uuid, test.gxid('g1'));
 select test.eq('an order waits for payment with no balance', (test.gxg('g1')).status || '/' || (test.gxg('g1')).balance_cents, 'pending_payment/0');
 select test.ok('the code is in the stored form', (test.gxg('g1')).code ~ '^CCGC-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$');
+-- REQ-1309: the form timed out and the payment was renewed: the order takes the new one
 select app.gift_order_intent(test.gxid('g1'), 'pi_g1');
-select test.eq('another payment is refused', app.gift_order_paid(test.gxid('g1'), '{"id":"pi_other","amount_cents":15000,"currency":"cad","status":"succeeded"}') ->> 'reason', 'other_payment');
+select app.gift_order_intent(test.gxid('g1'), 'pi_other');
 select test.eq('a different amount is refused', app.gift_order_paid(test.gxid('g1'), '{"id":"pi_g1","amount_cents":14999,"currency":"cad","status":"succeeded"}') ->> 'reason', 'amount_mismatch');
 select test.eq('a payment not succeeded is refused', app.gift_order_paid(test.gxid('g1'), '{"id":"pi_g1","amount_cents":15000,"currency":"cad","status":"processing"}') ->> 'reason', 'not_paid');
-insert into test.gx select 'g1paid', test.gx_pay('g1');
+-- the first of its payments to succeed makes the card active; a later one is refused with the reason that gives it back
+insert into test.gx select 'g1paid', app.gift_order_paid(test.gxid('g1'), '{"id":"pi_g1","amount_cents":15000,"currency":"cad","status":"succeeded"}');
+select test.eq('a second payment is given back', app.gift_order_paid(test.gxid('g1'), '{"id":"pi_other","amount_cents":15000,"currency":"cad","status":"succeeded"}') ->> 'reason', 'not_pending');
 select test.eq('paid: active with its balance', (test.gxv('g1paid') ->> 'ok') || '/' || (test.gxg('g1')).status || '/' || (test.gxg('g1')).balance_cents, 'true/active/15000');
 select test.eq('paid twice is one payment', test.gx_pay('g1') ->> 'already', 'true');
 select test.eq('one issue in the ledger', (select string_agg(kind || ':' || amount_cents || ':' || balance_after_cents, ',') from gift_card_ledger where gift_card_id = test.gxid('g1')), 'issue:15000:15000');
@@ -152,9 +155,9 @@ select test.ok('never the deposit: what was applied is at most what is due at bo
 select test.ok('the holder is told what was used', test.gx_events('g1') like '%renter_gift_card_used%');
 
 -- ================================================================ 5. a refund goes back to the gift card first
-insert into refunds (booking_id, payment_id, reason, refund_bps, amount_cents, status, requested_by, note)
-select b.id, (select p.id from payments p where p.booking_id = b.id and p.method = 'card' and p.kind = 'charge'), 'goodwill', null, 20000, 'pending_approval', test.id('gcx_admin'), 'gx goodwill'
-  from bookings b where b.id = (test.gxb('b1')).id;
+-- asked as on the screen; 7799 (REQ-1428): its two parts are one refund, and the same again is refused
+select public.door(test.id('gcx_admin'), 'aal2', 'admin_do', 'request_refund', jsonb_build_object('booking', (test.gxb('b1')).id, 'amount_cents', 20000, 'reason', 'goodwill', 'note', 'gx goodwill'));
+select test.throws('7799: a refund in two parts asked again is refused', format($$select public.door(%L, 'aal2', 'admin_do', 'request_refund', %L)$$, test.id('gcx_admin'), jsonb_build_object('booking', (test.gxb('b1')).id, 'amount_cents', 20000, 'reason', 'goodwill')), 'A refund of $200.00 on this booking is already asked for');
 select test.eq('split: the gift card part and the card part',
   (select string_agg(p.method || ':' || r.amount_cents || ':' || r.status, ',' order by p.method) from refunds r join payments p on p.id = r.payment_id where r.booking_id = (test.gxb('b1')).id),
   'card:5000:pending_approval,gift_card:15000:pending_approval');
@@ -216,6 +219,7 @@ insert into test.gx select 'void', app.door(test.id('gcx_admin'), 'aal2', 'admin
 select test.eq('voided: the balance taken off, with who and why',
   (test.gxv('void') ->> 'voided_cents') || '/' || (test.gxg('g2')).status || '/' || (test.gxg('g2')).balance_cents || '/' || (test.gxg('g2')).void_reason,
   '5000/voided/0/Paid with a stolen card');
+select test.eq('its payment read again after the void is not given back by itself', test.gx_pay('g2') ->> 'reason', 'closed');
 select test.ok('Admins and Finance are told at once', test.gx_events('g2') like '%staff_gift_card_voided%');
 select test.ok('the void is audited', exists (select 1 from audit_log where entity_table = 'gift_cards' and entity_id = test.gxid('g2')::text and actor_user_id = test.id('gcx_admin')));
 select test.throws('a voided card is not added', $$select app.gift_card_claim(test.id('gcx_other'), (test.gxg('g2')).code)$$, 'cancelled');

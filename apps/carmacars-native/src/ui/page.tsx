@@ -1,17 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { LogoDraw } from '@/ui/logo-draw';
-import { SlotScene } from '@/ui/slot-scene';
+import { SceneBand } from '@/ui/slot-scene';
+import { EDGE, FoldCard, GAP, IconTile, RAISED, SectionHead } from '@/ui/look';
+import type { IconName } from '@/ui/icons';
+import { useBarTop } from '@/ui/bar-top';
+import { PageScroll } from '@/ui/system-bar';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Linking, Platform, Pressable, Settings, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from '@/ui/safe';
 import { Image } from 'expo-image';
 import { reloadAllLoaded, useApp } from '@/app-state';
 import type { PageBlock, PageDoc, PageLink, Rich } from '@/shared';
-import { color, font, radius, shadow, space, type } from '@/theme';
-import { Appear, useViewport, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
+import { color, font, radius, shadow, space, textSize, type } from '@/theme';
+import { Appear, GROUPED_BG, useViewport, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
 import { PagesB } from '@/ui/pagesb/blocks';
 import { NOT_FOUND } from '../../../../web/src/features/site-pages/copy.ts';
-import { Columns, useLayout } from '@/ui/layout';
+import { Columns, useInTabs, useLayout, useWindow } from '@/ui/layout';
 
 // A public page of the site, drawn natively from its blocks (REQ-844; the blocks come from the mobile API's content
 // route, web/src/server/mobile/content.ts, with the website's own words). One renderer for every page: a new page is new
@@ -38,13 +42,32 @@ function HeroAction({ a }: { a: PageLink & { primary?: boolean } }) {
   return <Button label={a.label} variant={a.primary ? 'primary' : 'outline'} style={a.primary ? undefined : { backgroundColor: 'transparent', borderColor: color.white }} textStyle={a.primary ? undefined : { color: color.white }} onPress={() => go(a.to)} />;
 }
 
+/** REQ-1323 (the owner, Dec 24: "Almost every screen is bothering me"): the Home of an app, not the top of a web page: its two
+ *  lines, the fleet's cars in turn on the website's street, and the date search standing over the stage's edge (HOME_LAP). */
+const HOME_LAP = 36;
+function HomeHead({ doc }: { doc: PageDoc }) {
+  return (
+    <View style={[s.head, { backgroundColor: color.black, paddingTop: 12, paddingBottom: HOME_LAP + 14 }]}>
+      <Appear>
+        {doc.eyebrow ? <Text style={type.eyebrow}>{doc.eyebrow}</Text> : null}
+        <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs, color: color.white, fontSize: textSize.big, lineHeight: 36 }]}>{doc.h1.replace(', ', ',\n')}</Text>
+      </Appear>
+      <View style={{ marginTop: 6, marginHorizontal: -EDGE }}>
+        {doc.hero?.scene ? <SceneBand sc={doc.hero.scene} alt={doc.hero.alt} />
+          : doc.hero ? <Image source={{ uri: doc.hero.url }} accessibilityLabel={doc.hero.alt ?? undefined} contentFit="cover" contentPosition="bottom" transition={200} accessibilityIgnoresInvertColors style={{ width: '100%', aspectRatio: 2 }} /> : <View style={{ height: 24 }} />}
+      </View>
+    </View>
+  );
+}
+
+const darkTop = (doc: PageDoc) => doc.page === 'home' || !!doc.dark || !!doc.hero || doc.blocks[0]?.t === 'crumbs';
 export function PageHead({ doc }: { doc: PageDoc }) {
+  if (doc.page === 'home') return <HomeHead doc={doc} />;
   // REQ-1144: every site page opens on the black hero (the website's PageHero); a page with breadcrumbs is a site page
-  const dark = !!doc.dark || !!doc.hero || doc.blocks[0]?.t === 'crumbs';
+  const dark = darkTop(doc);
   return (
     <View style={[s.head, dark && { backgroundColor: color.black }]}>
       <Appear>
-        {doc.logo ? <View style={{ marginBottom: space.md }}><LogoDraw width={224} label={doc.title} /></View> : null}
         {doc.eyebrow ? <Text style={[type.eyebrow, !dark && { color: color.red }]}>{doc.eyebrow}</Text> : null}
         <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs }, dark && { color: color.white }]}>{doc.h1}</Text>
         {doc.lead ? <Text style={[type.lead, { marginTop: space.md }, dark && { color: color.line }]}>{doc.lead}</Text> : null}
@@ -53,7 +76,7 @@ export function PageHead({ doc }: { doc: PageDoc }) {
       </Appear>
       {/* the hero picture stands whole under the words, as on the site's phone layout (Dec 12: behind the words the car
           was cut off and the words sat on it) */}
-      {doc.hero?.scene ? <View style={{ marginTop: space.md }}><SlotScene sc={doc.hero.scene} alt={doc.hero.alt} radius={radius.lg} /></View>
+      {doc.hero?.scene ? dark ? <View style={{ marginTop: space.md, marginHorizontal: -EDGE, marginBottom: -space.xl }}><SceneBand sc={doc.hero.scene} alt={doc.hero.alt} /></View> : <View style={{ marginTop: space.md }}><View style={{ borderRadius: radius.lg, overflow: 'hidden' }}><SceneBand sc={doc.hero.scene} alt={doc.hero.alt} /></View></View>
         : doc.hero ? <Image source={{ uri: doc.hero.url }} accessibilityLabel={doc.hero.alt ?? undefined} contentFit="cover" contentPosition="bottom" transition={200} accessibilityIgnoresInvertColors
         style={{ width: '100%', aspectRatio: 16 / 10, marginTop: space.md, borderRadius: radius.lg }} /> : null}
     </View>
@@ -66,6 +89,9 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
   const at = useRef(new Map<string, number>());
   const base = useRef(0);
   const [query, setQuery] = useState('');
+  const [headH, setHeadH] = useState(1);
+  // under an iPhone's own bar the page starts at the top of the screen; a page with no dark top is kept clear of it by its frame
+  const barTop = useBarTop() * (darkTop(doc) ? 1 : 0);
   const scrollTo = useCallback((id: string) => {
     const y = at.current.get(id);
     if (y === undefined) return false;
@@ -75,6 +101,8 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
   const ctx = useMemo<Ctx>(() => ({ anchor: (id, y) => { at.current.set(id, y); }, scrollTo, query, setQuery, blocks: doc.blocks }), [scrollTo, query, doc.blocks]);
   const bar = doc.blocks.find((b): b is Extract<PageBlock, { t: 'sticky' }> => b.t === 'sticky');
   const view = useViewport();
+  const inTabs = useInTabs();
+  const low = useSafeAreaInsets().bottom;
   // REQ-777: the layout pictures of a real iOS build (scripts/sim-shots.sh) start the app with `-shotScroll 1600`: the page
   // scrolls that far once drawn, so every stretch of a long page is seen, not only its top
   useEffect(() => {
@@ -85,16 +113,16 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
   }, []);
   return (
     <PageCtx.Provider value={ctx}>
-      <SafeAreaView style={s.screen} edges={['left', 'right', 'bottom']} testID={testID}>
+      <SafeAreaView style={s.screen} edges={['left', 'right']} testID={testID}>
         {/* REQ-1251: the public pages take the same branded pull-down as every other screen */}
-        <PullActions onRefresh={onRefresh ?? reloadAllLoaded} refreshing={refreshing} onScrollTick={view.onScroll} list={(pl) => (
-        <ScrollView {...pl} ref={ref} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        <PullActions onRefresh={onRefresh ?? reloadAllLoaded} refreshing={refreshing} onScrollTick={view.onScroll} grouped flush dark={darkTop(doc) ? headH : 0} list={(pl) => (
+        <PageScroll on={darkTop(doc)}><ScrollView {...pl} ref={ref} contentContainerStyle={{ flexGrow: 1, paddingBottom: inTabs || bar ? 0 : low }} keyboardShouldPersistTaps="handled">
           <view.Provider value={view.vp}>
-          <PageHead doc={doc} />
+          <View onLayout={(e) => setHeadH(e.nativeEvent.layout.height)} style={darkTop(doc) ? { backgroundColor: color.black, paddingTop: barTop } : { paddingTop: barTop }}><PageHead doc={doc} /></View>
           <View onLayout={(e) => { base.current = e.nativeEvent.layout.y; }}><PageBlocks doc={doc} slots={slots} /></View>
           </view.Provider>
-        </ScrollView>)}>{null}</PullActions>
-        {bar ? <Sticky b={bar} /> : null}
+        </ScrollView></PageScroll>)}>{null}</PullActions>
+        {bar ? <Sticky b={bar} low={inTabs ? 0 : low} /> : null}
       </SafeAreaView>
     </PageCtx.Provider>
   );
@@ -122,8 +150,52 @@ export function PageBlocks({ doc, slots = {} }: { doc: PageDoc; slots?: Slots })
   // REQ-853: on an iPad or a spanned dual screen the blocks sit in the website's page frame (centred, --maxw, --gutter)
   const l = useLayout();
   const frame = l.tablet ? { width: '100%' as const, maxWidth: l.frame, alignSelf: 'center' as const, paddingHorizontal: Math.max(0, l.gutter - space.lg) } : null;
-  return <View style={[{ paddingBottom: space.xxl }, frame]}>{doc.blocks.map((b, i) => <Block key={i} b={b} slots={slots} />)}</View>;
+  const home = doc.page === 'home';
+  const { list, last } = useMemo(() => tidy(doc), [doc]);
+  return (
+    <View style={[{ paddingBottom: space.xxl }, home && { marginTop: -HOME_LAP }, frame]}>
+      {list.map((b, i) => <Block key={i} b={b} slots={slots} home={home} />)}
+      {last.length ? <FoldCard icon="shield" title={last[0]!.title} style={{ marginHorizontal: EDGE, marginTop: space.xl }}>{last.flatMap((g) => g.blocks).map((b, i) => <View key={i} style={b.t === 'alert' ? undefined : { marginHorizontal: -EDGE + 2 }}><Block b={b} slots={slots} plain /></View>)}</FoldCard> : null}
+    </View>);
 }
+
+/** A page's blocks as an app shows them (REQ-1323). The words are the site's, their places are the app's: the summary
+ *  written for search engines ("The short answer" and its What, Where, Price rows) is one folded line at the end, never the
+ *  first thing on the screen; the one link after a title sits on the title's line; on Home a section with nothing in it
+ *  yet (no reviews) is left out. */
+type Head = Extract<PageBlock, { t: 'h' }> & { action?: PageLink };
+const ANSWER = /^The short answer/;
+function tidy(doc: PageDoc): { list: PageBlock[]; last: Array<{ title: string; blocks: PageBlock[] }> } {
+  const list: PageBlock[] = []; const last: Array<{ title: string; blocks: PageBlock[] }> = [];
+  const B = doc.blocks; const home = doc.page === 'home';
+  for (let i = 0; i < B.length; i++) {
+    const b = B[i]!; const next = B[i + 1];
+    if (b.t === 'h' && ANSWER.test(b.text)) {
+      const inside: PageBlock[] = home && doc.lead ? [{ t: 'p', text: doc.lead }] : [];
+      while (B[i + 1] && (B[i + 1]!.t === 'p' || B[i + 1]!.t === 'facts')) { const x = B[++i]!; inside.push(x); if (x.t === 'p' && x.tone === 'small') break; }
+      last.push({ title: b.text, blocks: inside }); continue;
+    }
+    if (home && b.t === 'h' && next?.t === 'reviews' && !next.items.length) { i++; continue; }
+    // the places served are a list for search engines (two rows of 20 pills); the app has them under More, Areas
+    if (home && b.t === 'h' && next?.t === 'links' && next.items.some((x) => x.to === '/car-rental')) { while (B[i + 1]?.t === 'links') i++; continue; }
+    // "How it works", its sentence, then the link "The full walkthrough": the link goes up beside the title when it is short
+    const at = next?.t === 'links' ? i + 1 : home && (next?.t === 'p' || next?.t === 'facts') && B[i + 2]?.t === 'links' ? i + 2 : -1;
+    const l = at > 0 ? B[at] as Extract<PageBlock, { t: 'links' }> : null;
+    if (b.t === 'h' && l?.go && l.items.length === 1 && b.level !== 3 && b.text.length + l.items[0]!.label.length <= 34) {
+      list.push({ ...b, action: l.items[0] } as Head); if (at === i + 2) list.push(next!); i = at; continue;
+    }
+    // on Home a section's link stands at its end, after what it is about
+    if (home && b.t === 'links' && b.go && B[i - 1] && (B[i - 1]!.t === 'h' || B[i - 1]!.t === 'p')) {
+      while (B[i + 1] && ['p', 'facts', 'steps', 'faq', 'options', 'links'].includes(B[i + 1]!.t)) list.push(B[++i]!);
+    }
+    list.push(b);
+  }
+  return { list, last };
+}
+/** The icon of a fact by what its name says; a list where one has none shows none. */
+const FACT_ICON: Array<[RegExp, IconName]> = [[/whatsapp|email|message|booking or a request|your personal/i, 'mail'], [/identity|check/i, 'camera'], [/cover|insur|claim/i, 'shield'], [/driver|\bage\b|licen|who/i, 'user'], [/deposit|price|payment|request|fee|cost|from\b|hst|tax|pay|paid|rate/i, 'money'], [/^card|credit/i, 'wallet'],
+  [/phone|call/i, 'phone'], [/length|day|date|book/i, 'calendar'], [/hour|time|pickup and return|when|notice/i, 'clock'], [/where|area|address|location|airport/i, 'map'], [/deliver|car|what|vehicle|km|kilomet|fuel/i, 'car']];
+const factIcon = (k: string): IconName | null => FACT_ICON.find(([re]) => re.test(k))?.[1] ?? null;
 /** The website's reading width for running text (core.css .measure: 42em), on screens wider than it. */
 const MEASURE = { maxWidth: 42 * 16 + 2 * space.lg } as const;
 
@@ -168,9 +240,37 @@ function LinkPills({ links, style }: { links: PageLink[]; style?: StyleProp<View
   const shown = all ? links : links.slice(0, LINK_LIST_SHOW);
   return (
     <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }, style]}>
-      {shown.map((l, i) => <Pressable key={`${l.to}-${i}`} accessibilityRole="link" onPress={() => go(l.to)} style={s.pill}><Text style={s.pillT} numberOfLines={1}>{l.label}</Text></Pressable>)}
-      {links.length > LINK_LIST_SHOW ? <Pressable accessibilityRole="button" onPress={() => setAll(!all)} style={[s.pill, { backgroundColor: color.white }]}><Text style={[s.pillT, { color: color.red }]}>{all ? 'Show fewer' : `${links.length - LINK_LIST_SHOW} more`}</Text></Pressable> : null}
+      {shown.map((l, i) => <Pressable key={`${l.to}-${i}`} hitSlop={4} accessibilityRole="link" onPress={() => go(l.to)} style={s.pill}><Text style={s.pillT} numberOfLines={1}>{l.label}</Text></Pressable>)}
+      {links.length > LINK_LIST_SHOW ? <Pressable hitSlop={4} accessibilityRole="button" onPress={() => setAll(!all)} style={[s.pill, { backgroundColor: color.white }]}><Text style={[s.pillT, { color: color.red }]}>{all ? 'Show fewer' : `${links.length - LINK_LIST_SHOW} more`}</Text></Pressable> : null}
     </View>
+  );
+}
+
+/** Links as chips: the first eight, the rest one tap away (REQ-1323: Home listed forty). */
+function Chips({ items, go }: { items: PageLink[]; go: (to: string) => void }) {
+  const [all, setAll] = useState(items.length <= 10);
+  const shown = all ? items : items.slice(0, 8);
+  return (
+    <Wrap>
+      {shown.map((l, i) => <Pressable key={i} hitSlop={4} accessibilityRole="link" onPress={() => go(l.to)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{l.label}</Text></Pressable>)}
+      {all ? null : <Pressable hitSlop={4} accessibilityRole="button" onPress={() => setAll(true)} style={s.chip}><Text style={[type.label, { color: color.red }]}>{`${items.length - 8} more`}</Text></Pressable>}
+    </Wrap>
+  );
+}
+
+function StepLine({ n, st, first }: { n: number; st: Extract<PageBlock, { t: 'steps' }>['items'][number]; first: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${n}. ${st.title}`} onPress={() => setOpen(!open)}
+      style={[{ flexDirection: 'row', gap: 12, paddingVertical: 12, minHeight: 56, alignItems: open ? 'flex-start' : 'center' }, !first && s.listLinkLine]}>
+      <View style={[s.stepN, { backgroundColor: color.black }]}><Text allowFontScaling={false} style={{ color: color.white, fontFamily: font.display, fontSize: textSize.sub }}>{n}</Text></View>
+      <View style={{ flex: 1, minWidth: 0, gap: 2, paddingTop: open ? 5 : 0 }}>
+        <Text style={[type.body, { color: color.ink, fontFamily: font.semi, lineHeight: 21 }]}>{st.title}</Text>
+        {st.who && !open ? <Text style={type.small}>{st.who}</Text> : null}
+        {open ? <Appear><Text style={type.body}>{st.body}</Text>{st.who ? <Text style={[type.small, { color: color.red, fontFamily: font.semi, marginTop: space.xs }]}>{st.who}</Text> : null}{st.detail ? <StepDetail d={st.detail} /> : null}</Appear> : null}
+      </View>
+      <Text style={{ fontSize: textSize.title, lineHeight: 32, color: color.onDark }} accessibilityElementsHidden>{open ? '−' : '+'}</Text>
+    </Pressable>
   );
 }
 
@@ -193,7 +293,7 @@ function Faq({ items }: { items: Array<{ question: string; answer: string }> }) 
 /** The questions that hold every word typed in the page's "Search the answers" box. */
 const hit = (q: string) => (x: { question: string; answer: string }) => !q || `${x.question} ${x.answer}`.toLowerCase().includes(q);
 
-/** REQ-1144 (Abbas Dec 13: home sections far too tall): a step's checklist is one tap away, not always open. */
+/** REQ-1144 (the owner Dec 13: home sections far too tall): a step's checklist is one tap away, not always open. */
 function StepDetail({ d }: { d: { title: string; items: string[] } }) {
   const [open, setOpen] = useState(false);
   return (
@@ -217,38 +317,64 @@ function ClampText({ text, style }: { text: string; style: StyleProp<TextStyle> 
   );
 }
 
-function Facts({ rows, dark, title }: { rows: Array<[string, Rich]>; dark?: boolean; title?: string }) {
+function Facts({ rows, dark, title, plain }: { rows: Array<[string, Rich]>; dark?: boolean; title?: string; plain?: boolean }) {
+  const big = useWindow().fontScale > 1.2;
   // REQ-1144: the site's dark fact strip (From / Weekly from / ...) is a grid of short tiles, value in bold, not a list
   if (dark && !title && rows.length >= 2 && rows.every(([, v]) => typeof v === 'string' && v.length <= 30)) {
     return (
       <View style={s.tiles}>
-        {rows.map(([k, v], i) => (
-          <View key={i} style={s.tile}>
-            <Text style={[type.label, { color: color.quiet, fontFamily: font.text }]}>{k}</Text>
-            <Text style={[type.h3, { color: color.white, marginTop: 2 }]}>{v as string}</Text>
-          </View>
-        ))}
+        {rows.map(([k, v], i) => { const ic = rows.every(([x]) => factIcon(x)) ? factIcon(k) : null; return (
+          <View key={i} style={[s.tile, big && { width: '100%' }]}>
+            {ic ? <IconTile icon={ic} size={32} /> : null}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[type.label, { color: color.muted, fontFamily: font.text }]}>{k}</Text>
+              <Text style={[type.body, { color: color.ink, fontFamily: font.semi, lineHeight: 20 }]}>{v as string}</Text>
+            </View>
+          </View>); })}
       </View>
     );
   }
+  const icons = !dark && rows.length > 1 && rows.filter(([k]) => factIcon(k)).length * 2 >= rows.length;
   return (
-    <View style={[s.facts, dark && { backgroundColor: color.black }]}>
+    <View style={[s.facts, dark && { backgroundColor: color.black }, plain && { boxShadow: 'none', paddingVertical: 0, paddingHorizontal: 0, marginVertical: 0 } as ViewStyle]}>
       {title ? <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm }, dark && { color: color.white }]}>{title}</Text> : null}
       {rows.map(([k, v], i) => (
         <View key={i} style={[s.factRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: dark ? color.body : color.line }]}>
+          {icons ? <IconTile icon={factIcon(k) ?? 'info'} /> : null}
+          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
           <Text style={[type.label, { color: dark ? color.quiet : color.muted, fontFamily: font.text }]}>{k}</Text>
           {typeof v === 'string' && v.length > 120 ? <ClampText text={v} style={[type.body, { color: dark ? color.white : color.ink }]} /> : <RichText text={v} style={[type.body, { color: dark ? color.white : color.ink }]} />}
+          </View>
         </View>
       ))}
     </View>
   );
 }
 
-/** A data table as on the site at 375 px: a head row and its rows; a table of three or more columns scrolls sideways. */
+/** A data table: two columns, or three short ones, stand side by side. A wider one is a card per row on a phone (its first
+ *  cell the title, each other cell under its column's name), and keeps its columns on a tablet. */
 function Table({ head, rows, caption }: { head: string[]; rows: Rich[][]; caption?: string }) {
   const n = Math.max(head.length, ...rows.map((r) => r.length));
-  const wide = n > 2;
-  const cell = (j: number) => (wide ? { width: j === 0 ? 140 : 180 } : j === 0 ? { width: '34%' as const } : { flex: 1 });
+  const { width } = useWindow();
+  // three short columns, or four very short ones, fit the phone
+  const upTo = (len: number) => rows.every((r) => r.every((c) => JSON.stringify(c).length <= len));
+  const fits = (n === 3 && upTo(60)) || (n === 4 && upTo(16));
+  const wide = n > 2 && !fits;
+  if (wide && width < n * 180 + 2 * EDGE) return (
+    <View style={[RAISED, { marginHorizontal: EDGE, marginVertical: GAP, paddingHorizontal: space.lg, paddingVertical: space.xs, overflow: 'hidden' }]} accessibilityLabel={caption}>
+      {caption ? <Text style={[type.label, { marginTop: space.sm }]}>{caption}</Text> : null}
+      {rows.map((r, i) => (
+        <View key={i} style={{ paddingVertical: space.md, gap: space.sm, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: color.line }}>
+          {r.map((c, j) => {
+            const ls = linkList(c);
+            const value = ls ? <LinkPills links={ls} /> : <RichText text={c} style={j === 0 ? type.h3 : [type.body, { color: color.ink }]} />;
+            return j === 0 || !head[j] ? <View key={j}>{value}</View> : <View key={j} style={{ gap: 1 }}><Text style={[type.label, { color: color.muted, fontFamily: font.text }]}>{head[j]}</Text>{value}</View>;
+          })}
+        </View>
+      ))}
+    </View>
+  );
+  const cell = (j: number) => (wide ? { width: rows.every((r) => JSON.stringify(r[j] ?? '').length <= 24) ? 112 : j === 0 ? 140 : 180 } : j === 0 ? { width: n === 4 ? '26%' as const : fits ? '30%' as const : '34%' as const } : { flex: 1 });
   const grid = (
     <View style={wide ? undefined : { width: '100%' }}>
       {head.some(Boolean) ? (
@@ -262,7 +388,7 @@ function Table({ head, rows, caption }: { head: string[]; rows: Rich[][]; captio
     </View>
   );
   return (
-    <View style={[pad, { marginVertical: space.md }]} accessibilityLabel={caption}>
+    <View style={[RAISED, { marginHorizontal: EDGE, marginVertical: GAP, paddingHorizontal: space.lg, paddingVertical: space.sm, overflow: 'hidden' }]} accessibilityLabel={caption}>
       {caption ? <Text style={[type.label, { marginBottom: space.sm }]}>{caption}</Text> : null}
       {wide ? <ScrollView horizontal showsHorizontalScrollIndicator>{grid}</ScrollView> : grid}
     </View>
@@ -279,12 +405,12 @@ function EmptyBox({ title, body }: { title?: string; body: string }) {
 }
 
 /** The phone's action at the foot of the screen (the site's KitSticky). */
-function Sticky({ b }: { b: Extract<PageBlock, { t: 'sticky' }> }) {
+function Sticky({ b, low }: { b: Extract<PageBlock, { t: 'sticky' }>; /** the home bar's room: the bar's white runs to the screen's edge */ low: number }) {
   const go = useOpen();
   return (
-    <View style={s.sticky} testID="page-sticky">
+    <View style={[s.sticky, { paddingBottom: Math.max(low, space.sm) }]} testID="page-sticky">
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[type.label, { fontSize: 15 }]}>{b.title}</Text>
+        <Text style={[type.label, { fontSize: textSize.sub }]}>{b.title}</Text>
         {b.sub ? <Text style={type.small}>{b.sub}</Text> : null}
       </View>
       <Button label={b.label} onPress={() => go(b.to)} />
@@ -307,20 +433,24 @@ function FaqSearch({ b }: { b: Extract<PageBlock, { t: 'faqSearch' }> }) {
   );
 }
 
-function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
+function Block({ b, slots, home = false, plain = false }: { b: PageBlock; slots: Slots; home?: boolean; /** inside a folded card: no card of its own */ plain?: boolean }) {
   const go = useOpen();
   const { anchor, scrollTo, query } = useContext(PageCtx);
   switch (b.t) {
-    case 'h': return <Text accessibilityRole="header" style={[b.level === 3 ? type.h3 : type.h2, pad, MEASURE, { marginTop: b.level === 3 ? space.lg : space.xl, marginBottom: space.sm }]}>{b.text}</Text>;
+    case 'h': if (b.level !== 3 && (b as Head).action) { const a = (b as Head).action!; return <SectionHead title={b.text} action={a.label} onAction={() => go(a.to)} style={{ marginHorizontal: EDGE, marginTop: 28 }} />; }
+      return <Text accessibilityRole="header" style={[b.level === 3 ? type.h3 : type.h2, pad, MEASURE, { marginTop: b.level === 3 ? space.lg : space.xl, marginBottom: space.sm }]}>{b.text}</Text>;
     case 'p': return <RichText text={b.text} style={[b.tone === 'lead' ? type.lead : b.tone === 'small' || b.tone === 'muted' ? type.small : type.body, pad, MEASURE, { marginBottom: space.sm }]} />;
     case 'list': return (
       <View style={[pad, MEASURE, { marginBottom: space.md }]}>
         {b.title ? <Text style={[type.label, { marginBottom: space.xs }]}>{b.title}</Text> : null}
         {b.items.map((x, i) => <Row key={i} style={{ alignItems: 'flex-start', marginBottom: space.xs }}><Text style={{ color: b.dots ? color.ink : color.red, fontFamily: font.semi, width: 18 }} accessibilityElementsHidden>{b.ordered ? `${i + 1}` : b.dots ? '•' : '✓'}</Text><Text style={[type.body, { flex: 1 }]}>{x}</Text></Row>)}
       </View>);
-    case 'facts': return <Facts rows={b.rows} dark={b.dark} title={b.title} />;
-    case 'steps': return (
-      <Columns style={[pad, { marginTop: space.sm }]} gap={0}>
+    case 'facts': return <Facts rows={b.rows} dark={b.dark} title={b.title} plain={plain} />;
+    case 'steps': return home ? (
+      // on Home the five steps are five lines; one opens on a tap
+      <View style={[RAISED, { marginHorizontal: EDGE, marginTop: space.sm, paddingHorizontal: 14 }]}>{b.items.map((st, i) => <StepLine key={i} n={i + 1} st={st} first={i === 0} />)}</View>
+    ) : (
+      <Columns style={[RAISED, { marginHorizontal: EDGE, marginTop: space.md, padding: space.lg, paddingBottom: 0 }]} gap={0}>
         {b.items.map((st, i) => (
           <Appear key={i} delay={Math.min(i, 5) * 50} style={s.step}>
             <View style={s.stepN}><Text style={{ color: color.white, fontFamily: font.displayHeavy, fontSize: 16 }}>{i + 1}</Text></View>
@@ -339,16 +469,16 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
       return <View style={{ marginTop: space.lg }}>{b.title ? <Text accessibilityRole="header" style={[type.h2, pad, { marginBottom: space.sm }]}>{b.title}</Text> : null}<Faq items={items} /></View>;
     }
     case 'table': return <Table head={b.head} rows={b.rows} caption={b.caption} />;
-    case 'options': return <Columns style={pad} gap={0}>{b.items.map((o, i) => <Card key={i}><Text style={[type.eyebrow, { color: color.red }]}>{`Option ${i + 1}`}</Text><Text style={[type.h3, { marginTop: 2 }]}>{o.title}</Text><Text style={[type.small, { marginTop: space.xs }]}>{o.body}</Text></Card>)}</Columns>;
+    case 'options': return home ? <View style={pad}>{b.items.map((o, i) => <FoldCard key={i} icon={(['shield', 'wallet', 'car'] as const)[i % 3]} title={o.title}><Text style={type.body}>{o.body}</Text></FoldCard>)}</View> : <Columns style={pad} gap={0}>{b.items.map((o, i) => <Card key={i}><Text style={[type.eyebrow, { color: color.red }]}>{`Option ${i + 1}`}</Text><Text style={[type.h3, { marginTop: 2 }]}>{o.title}</Text><Text style={[type.small, { marginTop: space.xs }]}>{o.body}</Text></Card>)}</Columns>;
     case 'links': return (
       <View style={[pad, { marginTop: space.sm, marginBottom: space.sm }]}>
         {b.title ? <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm, marginTop: space.md }]}>{b.title}</Text> : null}
-        {b.chips ? <Wrap>{b.items.map((l, i) => <Pressable key={i} accessibilityRole="link" onPress={() => go(l.to)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{l.label}</Text></Pressable>)}</Wrap>
-          : b.go ? b.items.map((l, i) => <Pressable key={i} accessibilityRole="link" onPress={() => go(l.to)} hitSlop={8} style={s.goLink}><Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{l.label} →</Text></Pressable>)
+        {b.chips ? <Chips items={b.items} go={go} />
+          : b.go ? b.items.map((l, i) => <Pressable key={i} accessibilityRole="link" onPress={() => go(l.to)} hitSlop={8} style={s.goLink}><Text style={[type.body, { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red }]}>{l.label} →</Text></Pressable>)
           // REQ-1039: a list of links is a list of 44 pt rows (a red name, its note under it), not lines of small text links
           : b.items.map((l: PageLink, i) => <Pressable key={i} accessibilityRole="link" accessibilityLabel={l.note ? `${l.label}: ${l.note}` : l.label} onPress={() => go(l.to)}
               style={({ pressed }) => [s.listLink, i > 0 && s.listLinkLine, pressed && { opacity: 0.7 }]}>
-              <Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{l.label}</Text>
+              <Text style={[type.body, { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red }]}>{l.label}</Text>
               {l.note ? <Text style={[type.small, { color: color.muted }]}>{l.note}</Text> : null}
             </Pressable>)}
       </View>);
@@ -361,12 +491,12 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
       </View>);
     case 'band': return (
       <View style={[s.band, { backgroundColor: b.tone === 'red' ? color.red : color.black }]}>
-        {b.photo?.scene ? <SlotScene sc={b.photo.scene} alt={b.photo.alt} />
+        {b.photo?.scene ? <SceneBand sc={b.photo.scene} alt={b.photo.alt} />
           : b.photo ? <Image source={{ uri: b.photo.url }} style={s.bandPhoto} contentFit="cover" transition={200} accessibilityLabel={b.photo.alt ?? ''} /> : null}
         <View style={{ padding: space.lg }}>
           <Text accessibilityRole="header" style={[type.d1, { color: color.white, fontSize: 30, lineHeight: 34 }]}>{b.title}</Text>
           <Text style={[type.lead, { color: color.line, marginTop: space.sm }]}>{b.body}</Text>
-          {b.facts?.length ? <Row style={{ marginTop: space.md, gap: space.xl }}>{b.facts.map(([k, v], i) => <View key={i} style={{ flexShrink: 1 }}><Text style={[type.label, { color: color.quiet }]}>{k}</Text><Text style={[type.h3, { color: color.white }]}>{v}</Text></View>)}</Row> : null}
+          {b.facts?.length ? <Row style={{ marginTop: space.md, gap: space.xl }}>{b.facts.map(([k, v], i) => <View key={i} style={{ flexShrink: String(v).length > 12 ? 1 : 0 }}><Text style={[type.label, { color: color.quiet }]}>{k}</Text><Text style={[type.h3, { color: color.white }]}>{v}</Text></View>)}</Row> : null}
           {b.note ? <Text style={[type.small, { color: color.quiet, marginTop: space.md }]}>{b.note}</Text> : null}
           {b.link ? <Button label={b.link.label} variant="outline" style={{ backgroundColor: color.white, borderColor: color.white, marginTop: space.md }} onPress={() => go(b.link!.to)} /> : null}
         </View>
@@ -408,7 +538,7 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
     case 'nav': return (
       <View style={[pad, { marginTop: space.lg }]}>
         {b.note ? <Text style={[type.small, { marginBottom: space.sm }]}>{b.note}</Text> : null}
-        {b.items.length ? <Wrap>{b.items.map((x) => <Pressable key={x.id} accessibilityRole="link" onPress={() => scrollTo(x.id)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{x.label}</Text></Pressable>)}</Wrap> : null}
+        {b.items.length ? <Wrap>{b.items.map((x) => <Pressable key={x.id} hitSlop={4} accessibilityRole="link" onPress={() => scrollTo(x.id)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{x.label}</Text></Pressable>)}</Wrap> : null}
         {b.plain?.length ? <View style={{ marginTop: space.md }}>{b.plain.map((l) => <Pressable key={l.to} accessibilityRole="link" onPress={() => go(l.to)} style={s.plainLink}><Text style={[type.body, { color: color.ink }]}>{l.label}</Text></Pressable>)}</View> : null}
       </View>);
     case 'twofacts': return (
@@ -464,31 +594,31 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
 const s = StyleSheet.create({
   pill: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 999, backgroundColor: color.field, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line },
   pillT: { fontFamily: font.medium, fontSize: 14, color: color.ink },
-  screen: { flex: 1, backgroundColor: color.white },
-  head: { paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.xl, backgroundColor: color.white, overflow: 'hidden' },
-  link: { color: color.red, textDecorationLine: 'underline', textDecorationColor: color.red },
+  screen: { flex: 1, backgroundColor: GROUPED_BG },
+  head: { paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.xl, backgroundColor: GROUPED_BG, overflow: 'hidden' },
+  link: { color: color.red },
   goLink: { minHeight: 44, justifyContent: 'center' },
   plainLink: { minHeight: 44, justifyContent: 'center' },
   listLink: { minHeight: 44, justifyContent: 'center', paddingVertical: space.sm },
   listLinkLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
-  faq: { marginHorizontal: space.lg, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, paddingHorizontal: space.md, ...shadow },
+  faq: { ...RAISED, marginHorizontal: EDGE, paddingHorizontal: 14 },
   faqItem: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   faqQ: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingVertical: space.md },
-  facts: { marginHorizontal: space.lg, marginVertical: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.field },
-  tiles: { marginHorizontal: space.lg, marginVertical: space.md, borderRadius: radius.lg, backgroundColor: color.black, flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden' },
-  tile: { width: '50%', paddingVertical: space.md, paddingHorizontal: space.md, borderWidth: StyleSheet.hairlineWidth, borderColor: color.body },
-  factRow: { paddingVertical: space.sm, gap: 2 },
+  facts: { ...RAISED, marginHorizontal: EDGE, marginVertical: GAP, paddingHorizontal: 14, paddingVertical: 6 },
+  tiles: { ...RAISED, marginHorizontal: EDGE, marginVertical: GAP, padding: 6, flexDirection: 'row', flexWrap: 'wrap' },
+  tile: { minWidth: '50%', flexGrow: 1, width: '50%', flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8 },
+  factRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   tRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, paddingVertical: space.md },
   tHead: { borderBottomWidth: 2, borderBottomColor: color.ink, paddingVertical: space.sm },
   tCell: { paddingRight: space.md, flexShrink: 1 },
   step: { flexDirection: 'row', gap: space.md, marginBottom: space.lg },
   stepN: { width: 32, height: 32, borderRadius: 16, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' },
   stepDetail: { marginTop: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: color.field },
-  chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, justifyContent: 'center' },
+  chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, justifyContent: 'center' },
   cta: { marginHorizontal: space.lg, marginTop: space.xl, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.red, gap: space.sm },
-  band: { marginTop: space.xl, overflow: 'hidden' },
+  band: { marginTop: 28, marginHorizontal: EDGE, borderRadius: radius.lg, overflow: 'hidden' },
   bandPhoto: { width: '100%', aspectRatio: 16 / 10 },
-  empty: { borderRadius: radius.md, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.line, padding: space.lg },
+  empty: { ...RAISED, padding: space.lg },
   two: { borderTopWidth: 2, borderTopColor: color.ink, paddingVertical: space.md, marginBottom: space.sm },
   sticky: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm, backgroundColor: color.white, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, ...shadow },
   input: { minHeight: 48, borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, paddingHorizontal: space.md, fontFamily: font.text, fontSize: 16, color: color.ink, backgroundColor: color.white }

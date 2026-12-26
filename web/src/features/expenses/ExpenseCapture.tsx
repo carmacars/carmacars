@@ -9,6 +9,8 @@ import { mergeReads, normalizeReceipt, type ReceiptRead } from './receipt-read';
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { DateInput } from '@/components/DateInput';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { VoiceFillAs } from '@/features/dictation/VoiceFill';
+import { expenseFinds, spokenExpense } from '@/features/dictation/extract-forms';
 
 // Log an expense from its receipt (migration 5143), phone first: take the photo (or several, or upload them), the vision model
 // reads the amount, the tax, the date, the vendor, the category and the car; the person checks the fields and saves. The car's
@@ -17,7 +19,7 @@ type Car = { id: string; name: string; plate: string | null; vin: string | null;
 type Ctx = { categories: Array<{ code: string; label: string; group_label?: string }>; cars: Car[]; vision: boolean; me?: string; finance?: boolean; people?: Array<{ id: string; name: string }>; claims?: Array<{ id: string; name: string; vehicle_id: string }> };
 type Shot = { key: string; blob: Blob; url: string; state: 'reading' | 'read' | 'not_read'; read?: ReceiptRead; note?: string };
 type Form = { amount: string; tax: string; date: string; vendor: string; category: string; car: string; payer: 'owner' | 'company'; paid: 'company_card' | 'own' | 'cash'; reimburse: string; spent_by: string; booking: string; claim: string };
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date());
 const dollars = (c: number | null | undefined) => (c == null ? '' : (c / 100).toFixed(2));
 const cents = (s: string) => { const t = s.replace(/[$,\s]/g, ''); return /^\d+(\.\d{0,2})?$/.test(t) ? Math.round(Number(t) * 100) : null; };
 const EMPTY: Form = { amount: '', tax: '', date: '', vendor: '', category: '', car: '', payer: 'company', paid: 'company_card', reimburse: 'yes', spent_by: '', booking: '', claim: '' };
@@ -132,6 +134,8 @@ export function ExpenseCapture({ inbox }: { inbox?: string } = {}) {
           <span className="small">{s.state === 'reading' ? 'Reading' : s.state === 'read' ? 'Read' : s.note ?? 'Not read: type the details'}</span>
           <button type="button" className="btn btn--quiet btn--sm" onClick={() => remove(s.key)} disabled={busy}>Remove<span className="vh"> photo {i + 1}</span></button>
         </li>))}</ul>}
+      <VoiceFillAs testId="expense-voice" as={{ read: (t) => spokenExpense(t, ctx?.categories), finds: expenseFinds(ctx?.categories ?? []), say: 'Say the shop, the amount, the tax, the date and what it was for.' }}
+        onApply={(v) => { for (const [k, x] of [['amount', v.amount?.toFixed(2)], ['tax', v.tax?.toFixed(2)], ['date', v.on], ['vendor', v.vendor], ['category', v.category], ['booking', v.booking]] as const) if (x) set(k, x); }} />
       {problems.length > 0 && <ul className="small adm-late" data-testid="expense-problems">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
       <div className="adm-fields">
         <div className="field adm-field"><label className="label" htmlFor="ex-amount">Amount before tax ($)</label>
@@ -154,7 +158,7 @@ export function ExpenseCapture({ inbox }: { inbox?: string } = {}) {
           <label><input type="radio" name="ex-payer" checked={f.payer === 'company'} onChange={() => set('payer', 'company')} data-testid="expense-payer-company" /><span>CarmaCars</span></label>
         </div>
       </fieldset>
-      {/* REQ-977 (Mahad doc 2 edit 20): who spent, how it was paid, whether to pay it back, and what it is for */}
+      {/* REQ-977 (the co-owner doc 2 edit 20): who spent, how it was paid, whether to pay it back, and what it is for */}
       <div className="adm-fields">
         {ctx?.finance && (ctx.people?.length ?? 0) > 1 && <div className="field adm-field"><label className="label" htmlFor="ex-who">Who spent the money</label>
           <select className="select" id="ex-who" value={f.spent_by || ctx.me || ''} onChange={(e) => set('spent_by', e.target.value)} data-testid="expense-spent-by">

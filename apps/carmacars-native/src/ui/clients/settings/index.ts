@@ -7,10 +7,11 @@ import { SettingsIndex } from './SettingsIndex';
 import { AlertRules } from './AlertRules';
 import { AlertSettings } from './AlertSettings';
 import { AlertsFeed } from './AlertsFeed';
-import { NewKey, RevokeKey } from './ApiAccessAdmin';
+import { KeyPayouts, NewKey, RevokeKey } from './ApiAccessAdmin';
 import { AppUnlockCard } from './AppUnlockCard';
 import { DeleteAccountCard } from './DeleteAccountCard';
 import { AutoReplies } from './AutoReplies';
+import { GuidedStepsEditor } from './GuidedStepsEditor';
 import { GameSettings } from './GameSettings';
 import { SignalSettings } from './SignalSettings';
 import { NotificationPrefs } from './NotificationPrefs';
@@ -28,11 +29,13 @@ import { ShiftFeedControls } from './ShiftFeedControls';
 import { SoundSettings } from './SoundSettings';
 import { StaffFunctions } from './StaffFunctions';
 import { ClassRules } from './ClassRules';
+import { AiAnswerCheck } from './AiAnswerCheck';
 
 // REQ-842 slice 5 (Admin rest): the native counterparts of the website's client components in this area, by the
 // website's id (module#Export, the id the screen route sends).
 export const CLIENTS: Record<string, ClientComp> = {
   'features/addons/AddonsAdmin.tsx#AddonsAdmin': AddonsAdmin,
+  'features/admin/AiAnswerCheck.tsx#AiAnswerCheck': AiAnswerCheck,
   'features/admin/AdminForms.tsx#IssueInvoices': IssueInvoices,
   'features/admin/AdminForms.tsx#PendingTerms': PendingTerms,
   'features/admin/AdminForms.tsx#SendLinkForm': SendLinkForm,
@@ -40,10 +43,12 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/admin/AdminForms.tsx#TrackerActions': TrackerActions,
   'features/admin/SettingsClient.tsx#LogoUpload': LogoUpload,
   'features/admin/StaffDefaults.tsx#StaffDefaults': StaffDefaults,
+  'features/handover/GuidedStepsEditor.tsx#GuidedStepsEditor': GuidedStepsEditor,
   'features/admin/settings-index/SettingsIndex.tsx#SettingsIndex': SettingsIndex,
   'features/alerts/AlertRules.tsx#AlertRules': AlertRules,
   'features/alerts/AlertSettings.tsx#AlertSettings': AlertSettings,
   'features/alerts/AlertsFeed.tsx#AlertsFeed': AlertsFeed,
+  'features/api-access/ApiAccessAdmin.tsx#KeyPayouts': KeyPayouts,
   'features/api-access/ApiAccessAdmin.tsx#NewKey': NewKey,
   'features/api-access/ApiAccessAdmin.tsx#RevokeKey': RevokeKey,
   'features/app-shell/AppUnlockCard.tsx#AppUnlockCard': AppUnlockCard,

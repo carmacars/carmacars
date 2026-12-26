@@ -1,3 +1,5 @@
+import { clockTo } from '@/lib/clock';
+import { newestFirst } from '@/lib/sort';
 import './activity.css';
 import Link from '@/components/Link';
 import type { ReactNode } from 'react';
@@ -6,7 +8,7 @@ import { NoteRemove } from './NoteRemove';
 import { CallExtras } from './CallExtras';
 import { TYPE_LABEL, activityQuery, byDay, hiddenFields, itemAction, itemMeta, logHref, P, type ActivityItem, type ActivityPage } from './model';
 
-const clock = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const clock = (iso: string) => clockTo(iso);
 
 export interface ActivityLogProps {
   data: ActivityPage | null;
@@ -64,10 +66,10 @@ export function ActivityLog({ data, base, sp, emailHref, chatBase, inbox, phone,
       </>}
       {!data ? <p className="small muted">The activity could not be read. Reload the page.</p>
         : data.items.length === 0 ? <p className="small muted" data-testid="activity-empty">{q.type || q.q ? 'Nothing matches. Choose All or clear the search.' : 'Nothing yet.'}</p>
-        : byDay(data.items).map((g) => (
+        : newestFirst(byDay(data.items), 'day').map((g) => (
           <div key={g.day}>
             <p className="al-day">{g.day}</p>
-            <ol className="al-list">{g.items.map((i) => {
+            <ol className="al-list">{newestFirst(g.items, 'at').map((i) => {
               const meta = itemMeta(i);
               return (
                 <li key={i.k} className={`al-item${i.dir === 'in' ? ' is-in' : ''}`} data-testid="activity-item" data-type={i.type}>

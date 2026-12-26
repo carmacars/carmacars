@@ -20,6 +20,26 @@ export function ageOn(y: string, m: string, d: string, onIso: string): number | 
   return a;
 }
 export const dobIso = (y: string, m: string, d: string) => `${y.padStart(4, '0')}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+// REQ-1310: a driver's name and "is this the same person", the same rules as the database (app.person_names_match, 7606).
+const words = (s: string) => s.trim().split(/\s+/).filter(Boolean);
+const sameWord = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+/** The whole name typed in both boxes ("Ana Diaz" and "Ana Diaz") is split once. Anything less is left as typed: a word in
+ *  both boxes can be the legal name ("Juan Carlos" + "Carlos", "Singh" + "Singh Gill"). */
+export function cleanName<T extends { first: string; last: string }>(d: T): T {
+  const f = words(d.first); const l = words(d.last);
+  const twice = f.length > 1 && f.length === l.length && f.every((w, i) => sameWord(w, l[i]!));
+  return { ...d, first: (twice ? f.slice(0, -1) : f).join(' '), last: (twice ? l.slice(-1) : l).join(' ') };
+}
+export const fullName = (d: { first: string; last: string }) => { const c = cleanName(d); return `${c.first} ${c.last}`.trim(); };
+const nameTokens = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f'`\u2019\u2018]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+/** Case, accents, punctuation, middle names and the order of the names do not matter; an initial matches a first name. */
+export function sameName(a: string, b: string): boolean {
+  const x = nameTokens(a); const y = nameTokens(b);
+  if (!x.length || !y.length) return false;
+  const covers = (p: string[], q: string[]) => p.length > 1 && q.length > 1 && (q.includes(p[0]!) || (p[0]!.length === 1 && q.some((w) => w[0] === p[0]))) && q.includes(p[p.length - 1]!);
+  return x.join('') === y.join('') || covers(x, y) || covers(y, x);
+}
+
 /** The young driver band the quote prices. */
 export const band = (age: number | null) => (age === null ? '26_plus' : age < 21 ? '18_to_20' : age < 26 ? '21_to_25' : '26_plus');
 
@@ -28,6 +48,8 @@ export interface AddonChoice { code: string; quantity: number; hours?: number | 
 /** add-ons carried from the car page: ?addons=baby_seat:2,chauffeur:1:4 */
 export const addonsFromQuery = (q: string | null | undefined): AddonChoice[] => (q ?? '').split(',').map((x) => x.split(':')).filter(([c]) => /^[a-z0-9_]{2,40}$/.test(c ?? ''))
   .map(([c, n, h]) => ({ code: c!, quantity: Math.min(Math.max(Number(n) || 1, 1), 20), hours: h ? Number(h) || null : null })).slice(0, 30);
+/** A car's line in the list without its price: "2021 Volkswagen Jetta, black, from $60 a day" (REQ-1442). */
+export const unpricedLabel = (label: string) => label.replace(/, from \$[\d,.]+ a day$/, '');
 /** The add-ons as the quote and the request take them. */
 export const addonsPayload = (list: AddonChoice[]) =>
   list.filter((c) => c.quantity > 0).map((c) => ({ code: c.code, quantity: c.quantity, ...(c.hours ? { hours: c.hours } : {}) }));
@@ -53,3 +75,8 @@ export function quoteOptions(d: OptionsInput, ctx: { todayIso: string; bookingTy
     rentalcover_quote_id: d.coverage === '3' && ctx.coverQuote ? ctx.coverQuote : undefined
   };
 }
+/** REQ-1311: what public.search_available is asked for the form's drivers and options: a driver of 18 to 20 is offered only the
+ *  cars that take one, and each total has the form's fees. A RentalCover quote is for one car, so it is left out. */
+export const freeCarFilters = (options: { drivers: Array<{ age_band: string }>; [k: string]: unknown }) => ({
+  young: options.drivers.some((x) => x.age_band === '18_to_20'), options: { ...options, rentalcover_quote_id: undefined }
+});

@@ -1,8 +1,10 @@
 import type { ClientComp } from '../types';
+import { ReleaseButton } from './ReleaseButton';
 import { GeminiRedoCar, ListingCapture, ListingReview, ListingSteps, NeedCell, PhotoStandard, ProgressCell, ShowroomAll } from './listing';
 import { StudioSet } from './StudioSet';
 import { ListingCover } from './Cover';
 import { ExtraOrder } from './ExtraOrder';
+import { PhotoViews } from './PhotoViews';
 import { DriveImport } from './drive-import';
 import { CarCopyPanel, DeleteCar, DeleteSampleCars, HashTab, MakeAgain, OwnerHandoffForm, RecordService, Registration, RepairCostForm } from './vehicle';
 import { BulkRates, CarLeadTime, PriceLimitsForm, PriceLimitsView, RateCardForm } from './rates';
@@ -13,6 +15,7 @@ import { FindPins, FleetTracking, IngestKey } from './tracking';
 // REQ-842 slice 2: the native counterparts of the website's client components in this area, by the website's id
 // (module#Export, the id the screen route sends).
 export const CLIENTS: Record<string, ClientComp> = {
+  'features/tracker-customer/ReleaseButton.tsx#ReleaseButton': ReleaseButton,
   'features/listing/ListingProgress.tsx#ProgressCell': ProgressCell,
   'features/listing/ListingProgress.tsx#ListingSteps': ListingSteps,
   'features/listing/PhotosNeeded.tsx#NeedCell': NeedCell,
@@ -22,6 +25,7 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/listing/StudioSet.tsx#StudioSet': StudioSet,
   'features/listing/Cover.tsx#ListingCover': ListingCover,
   'features/listing/ExtraOrder.tsx#ExtraOrder': ExtraOrder,
+  'features/listing/PhotoViews.tsx#PhotoViews': PhotoViews,
   'features/admin/ListingReview.tsx#ListingReview': ListingReview,
   'features/listing/ListingCapture.tsx#ListingCapture': ListingCapture,
   'features/drive-import/DriveImport.tsx#DriveImport': DriveImport,

@@ -433,9 +433,10 @@ test('0544: the totals add up to the booking ledger (49 + 50 + 52 + 53 + 54 = 55
 
 test('0544: the renter signs on the x line below box 2 and in box 40 as well as 16, 17 and 20', async () => {
   const f = sampleFacts({ mailing: MAILING, hst_number: null });
-  const unsigned = await fillBlindSpot(await standIn(), layout(f), {});
-  const withSig = await fillBlindSpot(await standIn(), layout(f), { renter: { png: PNG } });
-  const initialsOnly = await fillBlindSpot(await standIn(), layout(f), { renter: { png: PNG }, initials: PNG });
+  const form = await standIn();   // one form for all three: each new one carries the second it was made, which can change its size by a byte
+  const unsigned = await fillBlindSpot(form, layout(f), {});
+  const withSig = await fillBlindSpot(form, layout(f), { renter: { png: PNG } });
+  const initialsOnly = await fillBlindSpot(form, layout(f), { renter: { png: PNG }, initials: PNG });
   assert.notDeepEqual(unsigned.bytes, withSig.bytes);
   // the same drawing whether initials are given or not: the signature is used on the x lines
   assert.equal(Buffer.from(withSig.bytes).length, Buffer.from(initialsOnly.bytes).length);
@@ -498,4 +499,12 @@ test('a renter-billed booking keeps its own rental (no insurer share)', () => {
   const f = insurerBooking(35, 8000);
   f.extra.insurer = { ...f.extra.insurer!, share: { ...f.extra.insurer!.share!, bill_to: 'split' } };
   assert.notEqual(box(layout(f), '35-amount'), '$2,800.00');
+});
+
+test('REQ-1307 (BR-7): one winter tire line for all the days prints its rate a day, not the total', () => {
+  const f = sampleFacts({ mailing: MAILING, hst_number: null });
+  f.booking.billable_days = 3;
+  f.lines = [{ charge_type: 'winter_tire', description: 'Winter tires, 3 days', quantity: 1, unit_amount_cents: 4500, amount_cents: 4500 }] as unknown as typeof f.lines;
+  const l = layout(f); const by = (b: string) => l.texts.find((t) => t.box === b)?.text;
+  assert.deepEqual([by('44-rate'), by('44-amount')], ['$15.00', '$45.00']);
 });

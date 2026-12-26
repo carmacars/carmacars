@@ -1,21 +1,20 @@
-# Forwarder comparison (REQ-1181), for Abbas's decision
+# Forwarder comparison (REQ-1181)
 
-Checked Dec 24 2026 from each company's own pages. Every price is a published guide price in US dollars, not a quote for our cartons. "Not stated" means the company's page does not say.
+Checked Dec 26 2026 from each company's own pages, except Kakobuy (a third-party guide). These are published guide prices, not quotes for our cartons. "Not stated" means the page does not say.
 
-| | TopShipping | DTFU | DFH Logistics | Global China Freight | Kakobuy |
-|---|---|---|---|---|---|
-| What it is | forwarder, offices in Shenzhen and Markham, Ontario | forwarder | forwarder | forwarder, Shenzhen | shopping agent for retail parcels |
-| Combines orders from several factories | ask | yes, warehouses in Shenzhen, Ningbo and Shanghai | yes, Shenzhen | ask | yes, parcels |
-| Free storage | not stated | not stated | 30 days, Shenzhen | not stated | not confirmed |
-| Sea, shared container | 190 to 265 per cubic metre, port to port | 130 to 180 per cubic metre (2025) | not stated | 180 to 320 per cubic metre, 28 to 45 days | no |
-| Air | 7.50 to 12 per kg, to the door | 5 to 8.50 per kg (100 to 500 kg) | about 5 to 8 per kg with duty | 6.50 to 11 per kg with duty, 6 to 10 days | not confirmed |
-| Duty and tax included | not stated | yes, offered | yes, offered | yes, offered | no |
-| Source | topshipping.ca | dtfulogistics.com | dfhlogistics.com | globalchinafreight.com | official site could not be read; no official fee or limit found |
+| Company | Combines suppliers | Duty and tax included | Published price to Canada |
+|---|---|---|---|
+| USENT Express (usent-express.com) | yes, free, Shenzhen | yes | none, by quote |
+| DDPChain (ddpchain.com) | ask | yes | sea RMB 25 per kg from 20 kg, RMB 15 from 300 kg, about 45 days; air RMB 46 per kg, 6 to 10 days; oversize RMB 180 |
+| DFH Logistics (dfhlogistics.com) | yes, Shenzhen, 30 days free storage | yes | air about USD 5 to 8 per kg |
+| TopShipping (topshipping.ca) | ask | not stated | sea USD 190 to 265 per cubic metre, port to port |
+| Global China Freight (globalchinafreight.com) | ask | yes | sea USD 180 to 320 per cubic metre, 28 to 45 days |
+| Kakobuy | parcels only | not confirmed | about USD 19.20 for the first kg, then USD 9.60 per kg |
+
+Choice: USENT Express. It combines cartons from several suppliers for free in Shenzhen, includes duty and tax, and has an office in Markham, Ontario. It publishes no prices, so its written quote decides. DDPChain is the second quote, because its published prices are the best.
+
+Not Kakobuy: it is made for personal parcels and costs more per kg, and nothing confirms it takes 2 metre car parts or clears goods for a business.
 
 Canada: goods above CAD 20 pay HST (13% in Ontario) plus any duty. A company that imports needs a CRA business number and the CARM Client Portal. A "duty paid" service handles this, but ask who the importer of record is (cbsa-asfc.gc.ca).
 
-Recommendation: a forwarder that combines the factories' cartons, not Kakobuy. Ask TopShipping first (it has an Ontario office), plus DTFU and DFH, for a written price for the same cartons, to the door in Toronto, with duty and tax. Keep Kakobuy for a small parcel.
-
-Fewer suppliers matter as much: Eira Dong, Gigi YE and William Wang each quote nearly the whole promo set, so one of them can pack most of it in one shipment.
-
-Not done: no forwarder has been contacted. Asking them needs Abbas's go-ahead (decision card, Dec 24).
+No forwarder has been contacted yet: the quote request waits for the owner to send it.

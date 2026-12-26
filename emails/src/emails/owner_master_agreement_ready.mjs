@@ -9,11 +9,11 @@ export default {
   digest: false,
   trigger: 'Sign first (r50, migration 3800, app.owner_master_ensure): the owner\'s profile is complete (the legal or corporation name, the address and, for a corporation, the signing officer) and their master agreement is made from it: the Fleet Supplier Lease Agreement with the Title-Holding and Lease Agreement for a fleet supplier, the Vehicle Enrollment Agreement (or the Flat-Rate one) for a program owner. No car is needed. Once per agreement; the backfill of 3800 sends it to every owner it made one for.',
   timing: 'Immediate',
-  subject: 'Sign your {{agreement_title}}: your first step with CarmaCars',
+  subject: 'Sign your {{agreement_title}}: ready for you now',
   preheader: 'It is filled in from your profile. Sign it now; then add your cars.',
   ref: 'Owner agreement {{agreement_number}}',
   body: [
-    hero('Step 2 of 6', 'Your {{agreement_title}} is ready', 'Hi {{first_name}}, it is filled in from your profile and our standard terms. Sign it once now, before any car comes over.'),
+    hero('Signature needed', 'Your {{agreement_title}} is ready', 'Hi {{first_name}}, it is filled in from your profile and our standard terms. You sign it once. It does not set a car\'s fees: those are on each car\'s own schedule, which you confirm after you see them.'),
     facts(
       ['Agreement', '{{agreement_title}} {{agreement_number}}'],
       ['Signing as', '{{signer}}'],

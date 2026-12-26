@@ -40,11 +40,6 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 APP_URL="${APP_URL:-https://carmacars.ca}"
 REF="${SUPABASE_PROJECT_REF:-}"
 
-# Migrations 0001 to 0030 were applied to the live project through the Management API before this
-# runner existed. On a project that already has the schema but an empty history, they are recorded
-# as applied (never run again); everything after them runs once, in order.
-BASELINE_MAX="0030"
-
 secrets() {
   sb_keys || die "The project's anon or service_role key was not returned"
   export_env NEXT_PUBLIC_SUPABASE_URL "$SB_PUBLIC_URL"
@@ -76,6 +71,22 @@ secrets() {
     while IFS= read -r l; do [ ${#l} -ge 8 ] && mask "$l"; done <<<"$gwv"
     [ "$(vault_get "$gwn")" = "$gwv" ] || vault_set "$gwn" "$gwv" "Google Wallet ($gwn), set by the deploy from the repository secret"
   done
+  # REQ-112: the same for the site's Google OAuth client (the owner setup guide, B2, said to paste it in GitHub, and no deploy read it).
+  # The Maps key is only read from the vault, where it is: an old repository secret must not replace it
+  # both or neither, and only into an empty vault: a Google connection works only with the client pair that made it, so an
+  # older repository secret must never replace the pair the site already uses
+  if [ -n "${GOOGLE_REVIEWS_CLIENT_ID:-}" ] && [ -n "${GOOGLE_REVIEWS_CLIENT_SECRET:-}" ]; then
+    mask "$GOOGLE_REVIEWS_CLIENT_SECRET"
+    gwi=$(vault_get deploy_google_reviews_client_id); gws=$(vault_get deploy_google_reviews_client_secret)
+    if [ -n "$gwi$gws" ]; then
+      notice "Google OAuth client: kept the one in the vault"
+    else
+      for gw in google_reviews_client_id:GOOGLE_REVIEWS_CLIENT_ID google_reviews_client_secret:GOOGLE_REVIEWS_CLIENT_SECRET; do
+        gwn="deploy_${gw%%:*}"; gwe="${gw##*:}"
+        vault_set "$gwn" "${!gwe}" "Google ($gwn), set by the deploy from the repository secret"
+      done
+    fi
+  fi
   local rows
   rows=$(sbq "select name, decrypted_secret as v from vault.decrypted_secrets where name like 'deploy\_%'")
   local pair name var val
@@ -112,7 +123,7 @@ secrets() {
     mask "$gsec"; export_env GOOGLE_REVIEWS_CLIENT_ID "$gid"; export_env GOOGLE_REVIEWS_CLIENT_SECRET "$gsec"
     notice "Google reviews sync: OAuth client set (deploy_google_reviews_client_id and _secret are in the vault)"
   else
-    notice "Google reviews sync: no OAuth client (add deploy_google_reviews_client_id and deploy_google_reviews_client_secret to the vault)"
+    notice "Google reviews sync: no OAuth client: reviews, Search Console in Admin and Connect Google Calendar stay off (add the repository secrets GOOGLE_REVIEWS_CLIENT_ID and GOOGLE_REVIEWS_CLIENT_SECRET, docs/runbooks/owner-setup-guide.md B2)"
   fi
   # phone and browser alerts (0300), the VAPID key pair, in the vault of the live database. 0321 (the owner's approval of
   # November 1, 2026): when the vault has no pair, the deploy makes one here (scripts/deploy/vapid.sh) and stores it; a
@@ -176,6 +187,15 @@ secrets() {
   else
     notice "App alerts: off (add deploy_fcm_service_account to the vault once the Firebase project exists)"
   fi
+  # optional: staff calls ring in the app (REQ-844): the two Twilio push credential ids the voip-push job of
+  # apps-native.yml keeps in the vault. They are ids, not keys. A repository secret of the same name is the fallback.
+  local tpair tv
+  for tpair in deploy_twilio_push_ios:TWILIO_PUSH_CREDENTIAL_IOS deploy_twilio_push_android:TWILIO_PUSH_CREDENTIAL_ANDROID; do
+    tv=$(jq -r --arg n "${tpair%%:*}" '[.[] | select(.name == $n)][0].v // empty' <<<"$rows")
+    [ -n "$tv" ] || continue
+    export_env "${tpair##*:}" "$tv"
+    notice "Calls in the app: ${tpair##*:} is on"
+  done
   # session pooler (IPv4) for the seed script; on the server, Postgres through this job's SSH tunnel
   local dburl
   dburl=$(sb_db_url)
@@ -186,21 +206,14 @@ secrets() {
 migrate() {
   sbq "create schema if not exists supabase_migrations;
        create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);" > /dev/null
-  local n has_schema
-  n=$(sbq "select count(*)::int as n from supabase_migrations.schema_migrations" | jq -r '.[0].n')
-  has_schema=$(sbq "select to_regclass('public.notification_catalogue') is not null as x" | jq -r '.[0].x')
-  if [ "$n" = "0" ] && [ "$has_schema" = "true" ]; then
-    local values="" f v
-    for f in "$ROOT"/supabase/migrations/*.sql; do
-      v=$(basename "$f"); v="${v%%_*}"
-      [[ "$v" > "$BASELINE_MAX" ]] && continue
-      values+="${values:+,}('$v', '$(basename "$f" .sql)')"
-    done
-    sbq "insert into supabase_migrations.schema_migrations (version, name) values $values on conflict do nothing" > /dev/null
-    notice "Migrations: recorded 0001 to $BASELINE_MAX as already applied (baseline); they were not run again"
-  fi
-  local applied f v name count=0
+  local applied missing f v name count=0
   applied=$(sbq "select version from supabase_migrations.schema_migrations" | jq -r '.[].version')
+  # REQ-1378: 0001 to 0003 are the baseline, the whole schema for a fresh test database. The live database ran the migrations it
+  # was folded from (supabase/migrations-folded.txt, in git history), so it never runs the baseline: a history without
+  # every one of them is not ours to migrate. A new server is restored from a backup, never built from the baseline.
+  [ -s "$ROOT/supabase/migrations-folded.txt" ] || die "supabase/migrations-folded.txt is missing"
+  missing=$(comm -23 <(cut -d_ -f1 "$ROOT/supabase/migrations-folded.txt" | sort -u) <(sort -u <<<"$applied") | tr '\n' ' ')
+  [ -z "$missing" ] || die "The migration history lacks folded migrations (${missing:0:200}); restore the database from a backup first"
   for f in "$ROOT"/supabase/migrations/*.sql; do
     name=$(basename "$f" .sql); v="${name%%_*}"
     grep -qx "$v" <<<"$applied" && continue
@@ -208,15 +221,16 @@ migrate() {
     [ "$count" = 0 ] && settings_defaults
     log "applying $name"
     # The file and its history row in one call: one implicit transaction, so a failure leaves nothing behind.
-    # REQ-1059 (Dec 12): a table lock is waited for at most 5 s (lock_timeout). A migration that waits on a busy table
+    # REQ-1059 (Dec 12): a table lock is waited for at most 2 s (lock_timeout). A migration that waits on a busy table
     # behind live reads otherwise queues every later read of that table behind it (train 4u, Dec 12 03:30 UTC: staff pages
-    # and the connector timed out). It gives up, rolls back whole and is tried again a few seconds later, up to 6 times.
+    # and the connector timed out). It gives up, rolls back whole and is tried again a few seconds later, up to 12 times.
+    # Dec 25: it was 5 s, as long as a visitor's page may take, so a page behind the wait failed (4z99, 7648). It stays well under that.
     local tmp err try=1; tmp=$(mktemp); err=$(mktemp)
-    { printf "set local lock_timeout = '5s';\n"; cat "$f"; printf '\n;\ninsert into supabase_migrations.schema_migrations (version, name) values (%s, %s);\n' "'$v'" "'$name'"; } > "$tmp"
+    { printf "set local lock_timeout = '2s';\n"; cat "$f"; printf '\n;\ninsert into supabase_migrations.schema_migrations (version, name) values (%s, %s);\n' "'$v'" "'$name'"; } > "$tmp"
     until sbq_file "$tmp" > /dev/null 2> "$err"; do
-      if grep -qi 'lock timeout' "$err" && [ "$try" -lt 6 ]; then
-        log "  $name waited over 5 s for a table lock: rolled back, trying again ($try of 5)"
-        try=$((try + 1)); sleep $((try * 3)); continue
+      if grep -qi 'lock timeout' "$err" && [ "$try" -lt 12 ]; then
+        log "  $name waited over 2 s for a table lock: rolled back, trying again ($try of 11)"
+        try=$((try + 1)); sleep $((try < 5 ? try * 2 : 10)); continue
       fi
       cat "$err" >&2; rm -f "$tmp" "$err"
       die "Migration $name failed and was rolled back; later migrations were not run"

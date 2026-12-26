@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
@@ -100,7 +101,7 @@ export default async function OwnerInvoicePage({ params, searchParams }: { param
           </section>
           {i.payments.length > 0 && (
             <section className="pt-card" aria-labelledby="ow-payments"><h2 className="d4" id="ow-payments">{INVOICE.payments}</h2>
-              <ul className="ow-rows">{i.payments.map((x) => <li key={x.id}><span>{PAY_METHOD_LABEL[x.method] ?? x.method}{x.card_last4 ? ` ending ${x.card_last4}` : ''}{x.reference ? ` · ${x.reference}` : ''}</span><span className="ow-amount">{money(x.amount_cents, { cents: true })}</span><span className="ow-meta"><span>{reversed.has(x.id) ? INVOICE.reversed : x.status === 'succeeded' ? INVOICE.received : x.status === 'pending' ? INVOICE.pending : INVOICE.failed}</span><span>{day(x.processed_at ?? x.created_at)}</span></span></li>)}</ul>
+              <ul className="ow-rows">{newestFirst(i.payments, 'created_at').map((x) => <li key={x.id}><span>{PAY_METHOD_LABEL[x.method] ?? x.method}{x.card_last4 ? ` ending ${x.card_last4}` : ''}{x.reference ? ` · ${x.reference}` : ''}</span><span className="ow-amount">{money(x.amount_cents, { cents: true })}</span><span className="ow-meta"><span>{reversed.has(x.id) ? INVOICE.reversed : x.status === 'succeeded' ? INVOICE.received : x.status === 'pending' ? INVOICE.pending : INVOICE.failed}</span><span>{day(x.processed_at ?? x.created_at)}</span></span></li>)}</ul>
             </section>
           )}
         </aside>

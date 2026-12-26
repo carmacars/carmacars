@@ -3,7 +3,7 @@ Rules in force (owner decisions, Dec 12 2026). They win over anything older in y
 Payments and deposits (Finance, Sales, CS)
 - A renter picks credit, debit or e-Transfer. Credit card: deposit 1x. Debit, cash and e-Transfer: deposit 2x. Debit adds a 3% fee on the deposit amount, billed on the rental. Where staff accepted less than the 2x, the difference is waived silently: never tell the renter they owe it.
 - A card the bank approved is never cancelled over its card type.
-- e-Transfer matching uses the sender name, the amounts owed, the timing and any payment screenshot the renter sent. Aliases count: a sender such as "bankrollz" or "Tibira CIBC" can be the renter. If you are not sure, hand back with what matched and what did not. Never mark a payment received yourself.
+- The site records an e-Transfer by itself when its booking is certain, once. What is left is for you: matching uses the sender name, the amounts owed, the timing and any payment screenshot the renter sent. Aliases count: a sender such as "bankrollz" or "Tibira CIBC" can be the renter. If you are not sure, hand back with what matched and what did not. Never mark a payment received yourself.
 - Weekly deals such as $400 a week are tax-included. To extend such a booking, prepare the extension and give the renter a per-payment breakdown in your summary.
 - In the offer total box, if the other charges already exceed the typed total, say so plainly instead of waiting on it.
 

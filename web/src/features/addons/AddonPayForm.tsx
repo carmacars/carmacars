@@ -5,7 +5,7 @@ import { scrollOption } from '@/lib/nav/same-page';
 import { useRouter } from 'next/navigation';
 import { fakeConfirmAddonCard, finalizeAddonPayment, startAddonPayment, type StartedAddonPayment } from '@/server/actions/addon-pay';
 import { money } from '@/lib/format';
-import { reloadIfStale } from '@/lib/client-error/recover';
+import { noticeIfStale } from '@/lib/client-error/recover';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // The add-on pay page's card form (migration 0079): the processor's card form in its own frame; locally the fake
@@ -14,7 +14,7 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 export function AddonPayForm({ number, amountCents }: { number: string; amountCents: number }) {
   const router = useRouter();
   const [p, setP] = useState<StartedAddonPayment | null>(null);
-  const [fatal, setFatal] = useState<string | null>(null);
+  const [fatal, setFatal] = useState<{ code: string; message: string } | null>(null);
   const [name, setName] = useState('');
   const [card, setCard] = useState({ number: '', exp: '', cvc: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -28,7 +28,7 @@ export function AddonPayForm({ number, amountCents }: { number: string; amountCe
     let live = true;
     startAddonPayment(number).then(async (r) => {
       if (!live) return;
-      if (!r.ok) { setFatal(r.message); return; }
+      if (!r.ok) { setFatal({ code: r.code, message: r.message }); return; }
       setP(r.data);
       if (hasCardBox(r.data.provider) && mount.current) {
         const js = (await loadCardJs(r.data.provider)) as unknown as CardJs;
@@ -36,7 +36,7 @@ export function AddonPayForm({ number, amountCents }: { number: string; amountCe
         elements.create('payment').mount(mount.current);
         box.current = { js, elements };
       }
-    }).catch((e) => !reloadIfStale(e) && live && setFatal('The payment form did not load. Reload the page.'));
+    }).catch((e) => !noticeIfStale(e) && live && setFatal({ code: 'error', message: 'The payment form did not load. Reload the page.' }));
     return () => { live = false; };
   }, [number]);
 
@@ -80,7 +80,7 @@ export function AddonPayForm({ number, amountCents }: { number: string; amountCe
 
   if (fatal) return (
     <div className="pt-card pt-card--next" role="alert" data-testid="addon-pay-fatal">
-      <h2 className="d4">Nothing to pay</h2><p>{fatal}</p>
+      <h2 className="d4">{fatal.code === 'nothing_due' ? 'Nothing to pay' : 'Payment not available'}</h2><p>{fatal.message}</p>
       <p><a className="btn btn--primary" href={back}>Back to the booking</a></p>
     </div>
   );

@@ -1,4 +1,5 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
@@ -32,7 +33,7 @@ const local = (iso: string) => torontoInputOf(iso);
 const at = (v: string) => new Date(instantOfTorontoInput(v) ?? v);
 const fmt = (c: number | null | undefined) => money(Number(c ?? 0), { cents: true });
 
-/** Mahad doc 2 edit 33: what the edit would do, from the rolled-back run (booking_edit_preview, 6585) */
+/** the co-owner doc 2 edit 33: what the edit would do, from the rolled-back run (booking_edit_preview, 6585) */
 interface Shape { pickup_at: string; return_at: string; billable_days: number; rental_charge_cents: number; deposit_cents: number; total_cents: number }
 interface Preview { preview: true; before: Shape; after: Shape; result: { changed?: boolean; note?: string; open_cents?: number } }
 
@@ -156,7 +157,7 @@ export function BookingEdit({ x, fees, start = null }: { x: EditForm; fees: Fees
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'} data-testid="be-msg"><span>{msg.text}</span></p>}
       {msg?.ok && fees?.parts && <BalanceActions booking={x.booking_number} open={fees.parts.balance} rental={fees.parts.rental} fees={fees.parts.fees} card={fees.card} reach={fees.renter_reach} why={f.reason || 'the changes to your booking'} />}
       {x.edits.length > 0 && <details data-testid="be-edits"><summary className="link small">Edits ({x.edits.length})</summary>
-        <ul className="stack small">{x.edits.map((e, i) => <li key={i}>{when(e.at)}{e.by ? `, ${e.by}` : ''}: {e.changes.map((c) => c.label).join(', ')}; total {fmt(e.total_before_cents)} to {fmt(e.total_after_cents)}{e.reason ? ` (${e.reason})` : ''}{e.told_renter ? ', renter told' : ', not sent to the renter'}</li>)}</ul></details>}
+        <ul className="stack small">{newestFirst(x.edits, 'at').map((e, i) => <li key={i}>{when(e.at)}{e.by ? `, ${e.by}` : ''}: {e.changes.map((c) => c.label).join(', ')}; total {fmt(e.total_before_cents)} to {fmt(e.total_after_cents)}{e.reason ? ` (${e.reason})` : ''}{e.told_renter ? ', renter told' : ', not sent to the renter'}</li>)}</ul></details>}
     </section>
   );
 }

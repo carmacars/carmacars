@@ -1,3 +1,4 @@
+from guides import train3
 from lib import Guide, S, B, P, U
 
 
@@ -23,6 +24,9 @@ def build():
         shot=S('public/10-create-account-phone', 0, 595, 390, 1275, pins=[(2, 372, 1253)]),
         note='Sent a request before you had an account? Once your email is confirmed, those requests are added to your '
              'account and My bookings says "We found earlier requests made with your email".')
+
+    g.task('Lists')
+    g.para(f'Lists open newest first. Change {B("Sort")} and that list opens your way next time, on every device.')
 
     # ---------------------------------------------------------------- 1
     g.chapter('Find a car and send a request',
@@ -87,9 +91,9 @@ def build():
         'The price you saw is an estimate and may go up or down. A salesperson checks the calendar, your dates and your place, usually within 2 hours, day or night, then contacts you and sends your offer. It arrives by email and in Trips.',
     ], shot=S('public/08-book-5-sent-phone', 0, 595, 390, 1290, pins=[(17, 128, 628)]))
 
-    g.task('Upload your licence', 'Right after you send your request: the front and back of your licence and a selfie holding it.')
+    g.task('Final step: book right away', 'Right after you send your request: finish your profile, and the request turns into an offer by itself when the car is still free at the same price. The page lists what is left: your home address, your mobile number, the front and back of your licence and a selfie holding it. You can skip it: a person then replies with an offer. Open your trips later and the same step shows, with Not now to close it.')
     g.steps([
-        f'On the Request sent page, press {B("Upload your licence")} (or open your booking and press {B("Your licence")}).',
+        f'On the Request sent page, press {B("Finish and book right away")} (or open your booking and press it there). A request that a person must answer shows {B("Upload your licence")} instead.',
         'Take each photo with your phone, or choose it. Add the licence number and expiry date if we ask: it must be valid after your return.',
         'Rented with us before? A licence on file that is still valid is used again; nothing to upload.',
         f'The photo shows at once with a bar while it uploads (a few seconds on mobile data), and you can carry on. We read it in the background. Blurry or cut off? A message asks you to take it again: do it straight away. The licence details we read are filled in for you: check them and press {B("These are right")}, or {B("Change them")}.',
@@ -193,7 +197,7 @@ def build():
 
     g.task('Pay to confirm')
     g.steps([
-        'Under How you pay, pick Credit card, Debit card or e-Transfer. Credit holds the normal deposit with no fee. Debit and e-Transfer take twice the deposit; debit also adds a processing fee of 3% of that deposit to the rental.',
+        'Under How you pay, pick Credit card, Debit card or e-Transfer. Credit holds the normal deposit with no fee. Debit and e-Transfer take twice the deposit. Each choice shows its deposit, and any fee, before you pay.',
         'Picked e-Transfer? Send the rental and the deposit to the address shown, with your booking number in the message. We confirm the booking once it arrives.',
         'Check What you pay now. The refundable deposit is taken at pickup, not today.',
         'Enter the Name on the card and the card details, in your own name.',
@@ -266,7 +270,7 @@ def build():
     g.task('What to bring to pickup')
     g.bullets([
         'Your original licence. A photo is not enough.',
-        'The card you paid with. The deposit is taken on it about an hour before pickup.',
+        'The card you paid with, if you paid by card. The deposit is held on it on the morning of pickup day.',
         'A few minutes to walk around the car with us. We photograph it together.',
     ])
 
@@ -323,7 +327,7 @@ def build():
         f'Do not want our texts? Turn off the Texts from CarmaCars switch at the top of {B("Messages")}, or reply STOP to any text.',
         'Tolls and tickets are yours to pay, including Highway 407 ETR. If one reaches us, we pay it and charge the amount '
         'plus our fee to your Card on File, and email you a copy of the notice.',
-        f'Running late? Ask to extend before your return time, or call us at 289-312-5991.',
+        'Running late? Ask to extend before your return time, or call us at {{support_phone}}.',
         f'Something wrong with the car? While you have it, press {B("Report a problem")} on your booking: it calls roadside help, or opens a message to us.',
         f'Someone else will drive too? Press {B("Add a driver")}: write their name in the message and we add them; they sign with their own link.',
     ])
@@ -336,9 +340,9 @@ def build():
     g.task('The return and your deposit')
     g.bullets([
         'At the return we check the odometer, fuel or charge, keys and cleanliness, take photos and compare with pickup. You sign on our screen.',
-        f'The photo report of the pickup and the return is in your email, in Documents and on your booking ({B("Photo report")}): the times, the kilometres, the fuel, every photo and any damage. A late return, kilometres over the allowance or less fuel than at pickup are charged from these readings.',
+        f'When staff record one, the photo report of the pickup and the return is in your email, in Documents and on your booking ({B("Photo report")}): the times, the kilometres, the fuel, every photo and any damage. A late return, kilometres over the allowance or less fuel than at pickup are charged from these readings.',
         'We release the deposit balance after you return the car. If a toll, ticket or claim is still open, we may hold back what we expect it to cost for a while.',
-        'Your statement appears under Documents.',
+        f'Your statement appears under Documents. A charge after the return, or an invoice we sent you, shows under {B("Still to pay")} on Your trips and on the booking, each with its Pay button.',
     ])
 
     g.task('Review your trip', 'After the return we send you a link by email or text. It takes about a minute, and we help you write it.')
@@ -386,6 +390,7 @@ def build():
     ])
     g.tip('You can also choose in the booking request (How should we reach you?) and when you sign up with your phone number, where Text is chosen for you.')
 
+    train3.phone_extras(g, 'renter')
     g.reference(
         nav_rows=[('Search cars', 'Every car, its price and its calendar'),
                   ('My bookings', 'Your next trip with its photo and next step (sign, pay, upload, check in), then upcoming and past trips'),

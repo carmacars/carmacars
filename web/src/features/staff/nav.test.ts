@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import { heldFunctions, staffHome, staffHubs, staffNav, staffSections } from './nav.ts';
 import { ADMIN_HUBS, STAFF_HUBS, ADMIN_SECTIONS, STAFF_SECTIONS, STAFF_ACTIONS, placeOf, type HubTab } from '../admin/hubs.ts';
 import { existsSync, readdirSync } from 'node:fs';
+import { GROUPS } from '../admin/nav-groups.ts';
+import { sectionItems } from '../admin/hubs.ts';
+import { ADMIN_CREATE, ADMIN_TOP, staffCreate, staffTop } from '../top-bar/links.ts';
+import { RENTER_MENU } from '../portal/menu.ts';
+import { OWNER_CARS_TABS, OWNER_MENU } from '../owner/menu.ts';
 
 // the menu's own links (one tap), and every page one tap from a link (a section's or a group's other pages, r27)
 const hrefs = (fns: string[]) => staffNav(fns).flatMap((g) => g.links.map((l) => l.href));
@@ -68,7 +73,7 @@ test('the academy is one tap from the menu of every staff member (Release 21b): 
 // REQ-152 (Nov 28): a role's group lists its pages (at most seven, by the day's work); no "More" link. Admin's upgrades
 // stay in each role's menu (Visitors for customer service and Sales, Marketing for Sales, the fleet map for Fleet, Owner
 // money and Deposits for Finance); actions are buttons on their page.
-// REQ-1187 (Abbas cards Dec 18 2026): customer service To do, Requests, Customers, Cars, Bookings, Me; Fleet To do, Field
+// REQ-1187 (the owner cards Dec 18 2026): customer service To do, Requests, Customers, Cars, Bookings, Me; Fleet To do, Field
 // jobs, Cars, Bookings, Me; Finance To do, Money, Owner money, Tolls and tickets, Expenses, Bookings, Me; Sales To do,
 // Requests and offers, Leads, Owners, Marketing, Bookings, Me.
 const TOP: Record<string, string[]> = {
@@ -179,4 +184,39 @@ test('every hub tab, section page and action of Admin and staff opens a page', (
   ].filter(Boolean);
   const dead = [...new Set(all)].filter((h) => !resolves(h));
   assert.deepEqual(dead, [], `menu addresses with no page: ${dead.join(', ')}`);
+});
+
+test('REQ-984: every role reaches its five common tasks in at most two taps from the menu', () => {
+  type L = { href: string };
+  // one tap: a menu link or a top bar button; two taps: a menu link then a tab or a page in the row on top, or Create then its item
+  const taps = (one: L[], two: L[], href: string) => (one.some((l) => l.href === href) ? 1 : two.some((l) => l.href === href) ? 2 : Infinity);
+  // what opens on top of a menu link: the tabs of its page group, and the items of the section it stands for
+  const under = (links: L[], sections: typeof ADMIN_SECTIONS, hubs: typeof ADMIN_HUBS): L[] => links.flatMap((l) => [
+    ...hubs.filter((h) => h.tabs[0]?.href === l.href).flatMap((h) => h.tabs),
+    ...sections.map((s) => sectionItems(s, hubs)).filter((items) => items[0]?.href === l.href).flat()]);
+  const check = (role: string, one: L[], two: L[], tasks: Record<string, string>) => {
+    assert.equal(Object.keys(tasks).length, 5, role);
+    for (const [task, href] of Object.entries(tasks)) assert.ok(taps(one, two, href) <= 2, `${role}: ${task} (${href}) is more than two taps away`);
+  };
+
+  check('renter', RENTER_MENU, [], { 'Search cars': '/cars', 'My bookings': '/account', Messages: '/account/messages', Documents: '/account/documents', Help: '/account/guide' });
+  // REQ-1187: Bookings is a tab of Cars; Earnings and Statements are the one Money page
+  check('owner', OWNER_MENU, OWNER_CARS_TABS, { Cars: '/owner/vehicles', Bookings: '/owner/vehicles?tab=bookings', Earnings: '/owner/money', Statements: '/owner/money', Messages: '/owner/messages' });
+
+  const admin = [...GROUPS.flatMap((g) => g.links), ...ADMIN_TOP];
+  check('admin', admin, [...under(admin, ADMIN_SECTIONS, ADMIN_HUBS), ...ADMIN_CREATE], {
+    'Send an offer': '/admin/offers/new', 'New invoice': '/admin/finance?tab=invoices&new=1', 'Record a payment': '/admin/finance?tab=record', 'Add a rental': '/admin/bookings/new', Messages: '/admin/messages' });
+
+  const STAFF_TASKS: Record<string, Record<string, string>> = {
+    cs: { 'Send an offer': '/staff/offers/new', 'Add a rental': '/staff/bookings/new', Requests: '/staff/requests', Bookings: '/staff/bookings', Messages: '/staff/messages' },
+    sales: { 'Send an offer': '/staff/offers/new', 'Add a rental': '/staff/bookings/new', Leads: '/staff/sales-leads', 'My sales': '/staff/my-sales', Messages: '/staff/messages' },
+    fleet: { 'Field jobs': '/staff/fleet', Map: '/staff/fleet/map', 'Log a receipt': '/staff/expenses', Bookings: '/staff/bookings', Messages: '/staff/messages' },
+    finance: { 'New invoice': '/staff/finance?tab=invoices&new=1', 'Record a payment': '/staff/finance?tab=record', 'All payments': '/staff/money?tab=payments', Statements: '/staff/owner-money?tab=statements', Messages: '/staff/messages' },
+    growth: { Growth: '/staff/growth', Marketing: '/staff/marketing', 'Cars to buy': '/staff/cars-to-buy', Townhall: '/staff/townhall', Messages: '/staff/messages' },
+    field: { Today: '/staff/field', 'My shifts': '/staff/field/shifts', 'My pay': '/staff/field/pay', 'Upload a receipt': '/staff/field?add=money', Messages: '/staff/messages' }
+  };
+  for (const [fn, tasks] of Object.entries(STAFF_TASKS)) {
+    const one = [...staffNav([fn]).flatMap((g) => g.links), ...staffTop(fn, [fn])];
+    check(fn, one, [...under(one, staffSections([fn]), staffHubs([fn])), ...staffCreate([fn])], tasks);
+  }
 });

@@ -26,13 +26,18 @@ export function releaseOrder(data: WnData): string[] {
   });
 }
 
+/** A per-day update grows while the day's deploys go on, so what was seen is kept with its number of lines: u20261224-5
+ *  (REQ-1042). A day seen before that rule has no number and counts as seen whole. */
+const dayOf = (release: string) => release.replace(/^(u\d{8})-\d+$/, '$1');
+const linesSeen = (seen: readonly string[], id: string) => Math.max(0, ...seen.filter((x) => dayOf(x) === id).map((x) => Number(/^u\d{8}-(\d+)$/.exec(x)?.[1] ?? Infinity)));
+
 /** What a release says for a portal, or null when it says nothing there (and for a release that is not dated) */
 export function showFor(data: WnData, release: string, portal: WnPortal): WnShow | null {
-  const r = data.releases[release];
+  const id = dayOf(release), r = data.releases[id];
   if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return null;
   const fb = FALLBACK[portal];
   const items = r.sections[SECTION_OF[portal]] ?? (fb ? r.sections[fb] : undefined);
-  return items?.length ? { release, date: r.date, summary: r.summary, items } : null;
+  return items?.length ? { release: /^u\d{8}$/.test(id) ? `${id}-${items.length}` : id, date: r.date, summary: r.summary, items } : null;
 }
 
 /** The newest release with words for this portal: what the menu link opens */
@@ -43,19 +48,21 @@ export function latestFor(data: WnData, portal: WnPortal): WnShow | null {
 
 /** The release to show now: every release with words for this portal that the person has not seen, newest first. Seeing a
  *  release counts as seeing every older one (the pop-up marks only the newest). One unseen release shows as itself; several
- *  show together (REQ-1042: a person who missed some days sees them all, at most MAX_POPUP_ITEMS lines). */
+ *  show together (REQ-1042: a person who missed some days sees them all, at most MAX_POPUP_ITEMS lines). REQ-1303: staff who
+ *  looked before get every line they missed; on a first day (nothing seen yet) the newest ones only, as for everyone. */
 export const MAX_POPUP_ITEMS = 8;
 export function pickPopup(data: WnData, portal: WnPortal, seen: readonly string[]): WnShow | null {
   const unseen: WnShow[] = [];
   for (const id of releaseOrder(data)) {
-    if (seen.includes(id)) break;
-    const s = showFor(data, id, portal);
+    const s = showFor(data, id, portal), had = linesSeen(seen, id);
+    if (had >= (s?.items.length ?? 1)) break;
     if (s) unseen.push(s);
+    if (had) break; // that day was seen, then grew: everything older was seen with it
   }
   if (!unseen.length) return null;
   const [newest] = unseen as [WnShow];
   if (unseen.length === 1) return newest;
-  return { release: newest.release, date: newest.date, summary: `${unseen.length} updates since you last looked.`, items: unseen.flatMap((u) => u.items).slice(0, MAX_POPUP_ITEMS) };
+  return { release: newest.release, date: newest.date, summary: `${unseen.length} updates since you last looked.`, items: unseen.flatMap((u) => u.items).slice(0, portal === 'staff' && seen.length ? undefined : MAX_POPUP_ITEMS) };
 }
 
 /** "November 12, 2026" for 2026-11-12 (no time zone involved) */

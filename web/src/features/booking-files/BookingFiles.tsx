@@ -1,5 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- private signed photos, not optimised */
 'use client';
+import { dateClockTo } from '@/lib/clock';
+import { isNetworkError, LOST_CONNECTION } from '@/lib/client-error/network';
 import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toStandardImage } from '@/features/uploads/standard-image';
@@ -8,11 +10,11 @@ import { attachBookingFile, bookingFileTargets, removeBookingFile, type FileTarg
 import { FILE_KINDS, type BookingFileRow } from './types';
 import './booking-files.css';
 
-// REQ-987 (Mahad edit 17): the files on a booking, one component for the renter's page and the Admin and staff pages.
+// REQ-987 (the co-owner edit 17): the files on a booking, one component for the renter's page and the Admin and staff pages.
 // Add: pick what it is, one or many photos or PDFs at once (camera or library), an amount and a note. The gallery shows the
 // check-in and check-out photos under their stage next to what was added. Staff can tie a file to a toll, claim or cost line.
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
-const day = (s: string) => new Date(s).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Toronto' });
+const day = (s: string) => dateClockTo(s);
 const ATTACH: Record<string, string> = { toll_tickets: 'Toll', claims: 'Claim', expense_entries: 'Cost line' };
 
 export function BookingFiles({ booking, files, staff }: { booking: string; files: BookingFileRow[]; staff: boolean }) {
@@ -45,7 +47,7 @@ export function BookingFiles({ booking, files, staff }: { booking: string; files
         const res = await fetch('/api/booking-files', { method: 'POST', body: fd });
         const j = (await res.json().catch(() => null)) as { ok: boolean; message?: string } | null;
         if (!res.ok || !j?.ok) { failed = j?.message ?? 'The upload did not finish. Try again.'; break; }
-      } catch (e) { failed = e instanceof Error ? e.message : 'The upload did not finish. Try again.'; break; }
+      } catch (e) { failed = isNetworkError(e) ? LOST_CONNECTION : e instanceof Error ? e.message : 'The upload did not finish. Try again.'; break; }
     }
     setBusy('');
     if (failed) setError(failed); else { setNote(''); setAmount(''); }
@@ -88,11 +90,11 @@ export function BookingFiles({ booking, files, staff }: { booking: string; files
         {error && <p className="alert alert--warn" role="alert"><span>{error}</span></p>}
       </form>
       {files.length === 0 && <p className="small muted" data-testid="bf-empty">Nothing added yet.</p>}
-      {stages.map((st) => (
+      {/* order: pickup, trip, return */ stages.map((st) => (
         <section key={st} className="stack" aria-label={st}>
           <h4 className="d5">{st}</h4>
           <ul className="bf__grid">
-            {files.filter((f) => f.stage === st).map((f) => {
+            {/* order: the photos in the order taken */ files.filter((f) => f.stage === st).map((f) => {
               const href = `/api/booking-files?booking=${booking}&source=${f.source}&id=${f.id}`;
               return (
                 <li key={`${f.source}-${f.id}`} className="bf__item" data-testid="bf-item">

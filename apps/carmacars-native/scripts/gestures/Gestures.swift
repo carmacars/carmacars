@@ -1,0 +1,54 @@
+import XCTest
+
+// REQ-1323: a finger for scripts/sim-devices.mjs on an iPhone and an iPad (the iPhone Duo has duoctl): asks the script for the
+// next step, does it on the running app, and says how it went. It never starts or stops the app.
+@MainActor final class Gestures: XCTestCase {
+  private let app = XCUIApplication(bundleIdentifier: "ca.carmacars.app")
+  private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+  private let url = URL(string: ProcessInfo.processInfo.environment["STEPS"] ?? "http://localhost:4603")!
+
+  /// XCTest waits for an app to stand still before each touch; a loading picture never does
+  private func neverWait() {
+    guard let c = NSClassFromString("XCUIApplicationProcess") else { return }
+    let one = NSSelectorFromString("waitForQuiescenceIncludingAnimationsIdle:"), two = NSSelectorFromString("waitForQuiescenceIncludingAnimationsIdle:isPreEvent:")
+    if let m = class_getInstanceMethod(c, one) { let b: @convention(block) (AnyObject, Bool) -> Void = { _, _ in }; method_setImplementation(m, imp_implementationWithBlock(b)) }
+    if let m = class_getInstanceMethod(c, two) { let b: @convention(block) (AnyObject, Bool, Bool) -> Void = { _, _, _ in }; method_setImplementation(m, imp_implementationWithBlock(b)) }
+  }
+  private func ask(_ said: [String: Any]) -> [String: Any]? {
+    var r = URLRequest(url: url); r.httpMethod = "POST"; r.timeoutInterval = 600; r.httpBody = try? JSONSerialization.data(withJSONObject: said)
+    var out: [String: Any]?; let done = DispatchSemaphore(value: 0)
+    URLSession.shared.dataTask(with: r) { d, _, _ in out = d.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }; done.signal() }.resume()
+    done.wait(); return out
+  }
+  private func at(_ x: Double, _ y: Double) -> XCUICoordinate { app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)) }
+  private func find(_ c: [String: Any]) -> XCUIElement? {
+    let key = c["id"] as? String, label = c["label"] as? String
+    let q = app.descendants(matching: .any).matching(NSPredicate(format: key != nil ? "identifier == %@" : "label == %@", key ?? label ?? ""))
+    guard q.firstMatch.waitForExistence(timeout: 4) else { return nil }
+    return q.allElementsBoundByIndex.last { $0.exists && !$0.frame.isEmpty && app.frame.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
+  }
+
+  func testSteps() {
+    continueAfterFailure = true; neverWait()
+    var said: [String: Any] = ["ready": true]
+    while let c = ask(said), let step = c["do"] as? String, step != "end" {
+      said = ["ok": true]; let n = { (k: String) in (c[k] as? NSNumber)?.doubleValue ?? 0 }
+      switch step {
+      case "size": said["w"] = app.frame.width; said["h"] = app.frame.height
+      case "allow": for l in ["Allow", "Allow While Using App", "OK", "Not Now"] where home.buttons[l].exists { home.buttons[l].tap(); said["pressed"] = l }
+      case "tap": at(n("x"), n("y")).tap()
+      case "type": app.typeText(c["text"] as? String ?? "") // into the field that has the keyboard
+      case "press": if let e = find(c) { said["x"] = e.frame.midX; said["y"] = e.frame.midY; said["at"] = Int(Date().timeIntervalSince1970 * 1000); at(e.frame.midX, e.frame.midY).tap() } else { said["ok"] = false }
+      case "seen": said["ok"] = find(c) != nil
+      case "place": // where a control is, also above or below what the screen shows now
+        let q = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR identifier == %@", c["label"] as? String ?? "", c["id"] as? String ?? "-"))
+        let f = q.firstMatch.waitForExistence(timeout: 2) ? q.allElementsBoundByIndex.map(\.frame).last { !$0.isEmpty && $0.midX > 0 && $0.midX < app.frame.width } : nil
+        said["ok"] = f != nil; said["x"] = f?.midX ?? 0; said["y"] = f?.midY ?? 0
+      case "swipe": at(n("x1"), n("y1")).press(forDuration: 0.05, thenDragTo: at(n("x2"), n("y2")), withVelocity: XCUIGestureVelocity(rawValue: 700), thenHoldForDuration: 0.05)
+      case "rotate": XCUIDevice.shared.orientation = c["to"] as? String == "landscape" ? .landscapeLeft : .portrait
+      case "shot": said["ok"] = (try? XCUIScreen.main.screenshot().image.jpegData(compressionQuality: 0.6)?.write(to: URL(fileURLWithPath: c["file"] as? String ?? "/tmp/x.jpg"))) != nil
+      default: said["ok"] = false
+      }
+    }
+  }
+}

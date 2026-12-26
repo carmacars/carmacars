@@ -1,10 +1,14 @@
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
+import { Modal } from '@/ui/modal';
+import { SafeAreaView } from '@/ui/safe';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, CHIP, Notice, Small, useReducedMotion } from '@/ui/kit';
+import { RowPlace } from '@/ui/screen/place';
 import { LongPick, MANY } from '../money/parts';
+import { Pop } from '@/ui/moves';
 
 // The parts the To do pop-ups share (REQ-842): the web <dialog> as a bottom sheet, the radio, the select as chips,
 // the folding <details>, the hint beside a greyed-out button, and one server call with its busy state.
@@ -19,7 +23,7 @@ export interface Prompt {
 }
 
 /** Today in Toronto, "2026-12-07" (the web's en-CA date). */
-export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 /** The web's money(c, { cents: true }): always two decimals, "$1,234.00". */
 export const cents2 = (c: number | null | undefined) => (c === null || c === undefined ? '' : `${c < 0 ? '−$' : '$'}${Math.abs(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 
@@ -50,7 +54,7 @@ export function Sheet({ open, onClose, title, children, testID }: { open: boolea
               </Pressable>
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, paddingTop: space.sm }}>
-              {open ? <Appear>{children}</Appear> : null}
+              {open ? <RowPlace.Provider value={null}><Appear>{children}</Appear></RowPlace.Provider> : null}
             </ScrollView>
           </SafeAreaView>
         </KeyboardAvoidingView>
@@ -74,7 +78,7 @@ export const Kicker = ({ children }: { children: ReactNode }) => <Text style={[t
 export function Radio({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} style={s.radio}>
-      <View style={[s.dot, on && { borderColor: color.red }]}>{on ? <View style={s.dotIn} /> : null}</View>
+      <View style={[s.dot, on && { borderColor: color.red }]}>{on ? <Pop style={s.dotIn} /> : null}</View>
       <Text style={[type.body, { flex: 1, flexShrink: 1 }]}>{label}</Text>
     </Pressable>
   );
@@ -121,7 +125,7 @@ export const Buttons = ({ children }: { children: ReactNode }) => <View style={{
 export { Button };
 
 const s = StyleSheet.create({
-  back: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+  back: { flex: 1, backgroundColor: color.scrim, justifyContent: 'flex-end' },
   wrap: { maxHeight: '92%' },
   sheet: { backgroundColor: color.white, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm },

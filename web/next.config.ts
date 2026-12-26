@@ -1,28 +1,7 @@
 import path from 'node:path';
 import type { NextConfig } from 'next';
 import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
-
-const EMAIL_PATHS: Array<[string, string]> = [
-  ['/account/bookings/:n/request', '/account/bookings/:n#questions'], ['/account/bookings/:n/agreement', '/account/bookings/:n/sign'],
-  // (condition-report is a page since 0130: the renter's photo report; pickup is the renter's own check-in since 0545, so it
-  // is never redirected: src/lib/redirects.test.ts fails if a redirect hides a page)
-  ['/account/bookings/:n/return', '/account/bookings/:n'], ['/account/bookings/:n/statement', '/account/bookings/:n'],
-  ['/account/bookings/:n/incident', '/account/bookings/:n'],
-  ['/owner/application', '/owner'], ['/owner/agreements', '/owner/documents'], ['/owner/billing', '/owner/invoices'],
-  ['/owner/vehicles/:id/onboarding', '/owner/vehicles/:id'], ['/owner/vehicles/:id/calendar', '/owner/bookings'], ['/owner/vehicles/:id/exit', '/owner/vehicles/:id'],
-  ['/owner/bookings/:n', '/owner/bookings'], ['/owner/claims/:n', '/owner/notifications'],
-  ['/admin/approvals', '/admin/tasks'], ['/admin/disputes/:id', '/admin/money?tab=disputes'], ['/admin/fleet', '/admin/vehicles'], ['/admin/jobs', '/admin'],
-  ['/admin/reports/weekly', '/admin/reports'],
-  ['/va/cs/bookings/:n/identity', '/staff/verify/:n'], ['/va/:fn(cs|finance|fleet|sales)/bookings/:n', '/staff/bookings/:n'],
-  ['/va/finance/tolls-tickets/:id', '/staff/tolls'], ['/va/finance/owner-invoices/:n', '/staff/money'], ['/va/finance/insurer-invoices/:n', '/staff/money'],
-  ['/va/finance/turo', '/staff/turo'], ['/va/finance/reconciliation', '/staff/reconciliation'],
-  ['/va/fleet/listings/:id', '/staff/listings/:id'], ['/va/fleet/expiries', '/staff/fleet#expiry'], ['/va/fleet/vehicles/:id', '/staff/vehicles/:id'], ['/va/fleet/checks', '/staff/checks'],
-  ['/va/sales/applications/:id', '/staff/leads'], ['/va/sales/quotes/new', '/staff/quotes/new'], ['/va/cs/reviews', '/staff'],
-  ['/va/:fn(cs|finance|sales)', '/staff'],
-  // one staff portal since 0197 (the owner, October 30, 2026): the assistants' and the field portals' addresses open the same
-  // page under /staff, so older links, bookmarks and home-screen icons keep working
-  ['/field/no-access', '/staff/no-access'], ['/va', '/staff'], ['/va/:path*', '/staff/:path*'], ['/field', '/staff/field'], ['/field/:path*', '/staff/field/:path*']
-];
+import { EMAIL_PATHS } from './src/lib/moved-paths';
 
 // Release 42 (docs/hosting/off-cloudflare.md): HOSTING_TARGET=node builds the self-contained Node server
 // (.next/standalone, run by scripts/vps-server.mjs on the company's server). Without it the build is what it was:
@@ -37,7 +16,9 @@ const config: NextConfig = {
   webpack(cfg, { isServer, dev, nextRuntime }) {
     const sc = cfg.optimization?.splitChunks;
     if (isServer && !dev && nextRuntime === 'nodejs' && sc && typeof sc === 'object') {
-      sc.cacheGroups = { ...(sc.cacheGroups ?? {}), sharedSrc: { test: /[\\/]src[\\/](lib|server|features)[\\/]/, chunks: 'all', minChunks: 25, minSize: 0, priority: 30, reuseExistingChunk: true, enforce: true } };
+      sc.cacheGroups = { ...(sc.cacheGroups ?? {}), sharedSrc: { test: /[\\/]src[\\/](lib|server|features)[\\/]/, chunks: 'all', minChunks: 25, minSize: 0, priority: 30, reuseExistingChunk: true, enforce: true },
+        // the same for Next's own helpers (the browser name reader alone was in 196 route files, 3.2 MiB) and our components
+        sharedNext: { test: /[\\/](node_modules[\\/]next[\\/]dist|src[\\/]components)[\\/]/, chunks: 'all', minChunks: 25, minSize: 0, priority: 29, reuseExistingChunk: true, enforce: true } };
     }
     return cfg;
   },
@@ -57,7 +38,8 @@ const config: NextConfig = {
   // render-blocking stylesheet request was the longest chain before the hero image on a phone).
   // Server actions take uploads up to 15 MB (the default is 1 MB): the Blind Spot blank agreement and the official
   // ServiceOntario forms are 2 to 3 MB PDFs, and an upload above the limit failed the whole page.
-  experimental: { inlineCss: true, serverActions: { bodySizeLimit: '15mb' } },
+  // the build's own cache is never read again (every build starts clean, REQ-1387); writing it took 20 seconds of each
+  experimental: { inlineCss: true, turbopackFileSystemCacheForBuild: false, serverActions: { bodySizeLimit: '15mb' } },
   // r48: `SKIP_BUILD_TYPECHECK=1 npm run build` leaves the type check to `npm run typecheck` (CI always runs both): on a
   // small machine the check inside the build is what runs out of memory, after the compile has already succeeded
   // The server image is built from web/ alone: unit tests that import ../supabase are type-checked by CI, not here.

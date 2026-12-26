@@ -28,6 +28,12 @@ const NUMBER = '[A-Za-z]{1,4}-[0-9A-Za-z]{1,12}';
 export const PORTAL = /^\/(staff|staff-restore|admin|owner|investor|account|partners)(\/|$)/;
 /** The app's screen of a portal page: its path and query, without the #part. */
 export const screenHref = (full: string): string => `/s?path=${encodeURIComponent(full.split('#')[0] ?? full)}`;
+/** The person's own Messages page is the app's Messages screen (with the tab bar), not the website's page: for one with a
+ *  single portal only, because that screen shows the conversations of the portal they work in. */
+export function ownMessages(href: string, roles: { admin?: boolean; va?: boolean; field?: boolean; owner?: boolean } | null | undefined): string {
+  if (!roles || roles.admin || roles.va || roles.field) return href;
+  return href === screenHref(roles.owner ? '/owner/messages' : '/account/messages') ? '/inbox' : href;
+}
 const TRIP_PAGES: Record<string, string> = { checkout: 'sign', sign: 'sign', pay: 'pay', verify: 'verify', pickup: 'checkin', returned: 'checkout', extend: 'extend' };
 
 /** A path of the site from a link, or null for anything else (another site, a script URL, a path with odd characters). */
@@ -84,6 +90,8 @@ export function targetFor(raw: string | null | undefined, hosts?: readonly strin
     if (sub === 'checkout' && hash === 'pay') return { kind: 'screen', href: `/trip/${n}/pay` };
     return TRIP_PAGES[sub] ? { kind: 'screen', href: `/trip/${n}/${TRIP_PAGES[sub]}` } : { kind: 'screen', href: screenHref(full) };
   }
+  // REQ-1180: the tracker alerts and the site's sign-up link open the app's own My trackers
+  if (path === '/account/trackers') return { kind: 'screen', href: '/trackers' };
   // the alerts settings are in the app's Profile; the profile's own details (address, licence) are edited on the site
   if (path === '/account/notifications') return { kind: 'screen', href: '/profile' };
   // REQ-844 slice 3: staff pages are the website's own pages (the PORTAL line below), not the earlier app-only screens.

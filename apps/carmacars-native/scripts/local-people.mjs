@@ -17,7 +17,7 @@ export const PEOPLE = {
   renter: { seeded: 'renter', start: '/account' },
   owner: { seeded: 'owner', start: '/owner' },
   // an investor is a row in investors, not a role
-  investor: { roles: [], start: '/investor', make: (id) => sql`insert into investors (user_id, legal_name, investor_type, status) values (${id}, 'Crash Investor', 'individual', 'active')` },
+  investor: { roles: [], start: '/investor', make: (id) => sql`insert into investors (user_id, legal_name, investor_type, status) values (${id}, 'Sample Investor', 'individual', 'active')` },
   cs: va('cs'), sales: va('sales'), finance: va('finance'), fleet: va('fleet'),
   field: { roles: ['field'], start: '/staff/field', make: (id) => sql`insert into staff_profiles (user_id, staff_type, field_function, is_active) values (${id}, 'field', 'driver', true)` }
 };
@@ -37,7 +37,7 @@ export async function account(who) {
   }
   const id = randomUUID();
   const email = `crash.${who}.${Date.now()}@example.test`;
-  await sql`insert into users (id, email, full_name) values (${id}, ${email}, ${`Crash ${who}`})`;
+  await sql`insert into users (id, email, full_name) values (${id}, ${email}, ${`Sample ${who}`})`;
   for (const r of w.roles) await sql`insert into user_roles (user_id, role) values (${id}, ${r})`;
   await signInWith(id, email);
   if (w.make) await w.make(id);

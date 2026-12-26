@@ -1,4 +1,6 @@
 'use client';
+import { dayClockTo } from '@/lib/clock';
+import { newestFirst } from '@/lib/sort';
 import { useId, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAct } from '@/features/portal/useAct';
@@ -72,11 +74,11 @@ export function ApplicationNotes({ id, notes }: { id: string; notes: Array<{ id:
   const a = useAct<Record<string, unknown>>();
   const uid = `an-${useId().replace(/[^\w-]/g, '')}`;
   const [body, setBody] = useState('');
-  const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+  const when = (iso: string) => dayClockTo(iso);
   const KIND: Record<string, string> = { note: 'Note', request: 'Asked the owner', reply: 'Owner answered', decision: 'Decision' };
   return (
     <div className="stack">
-      {notes.length ? <ul className="adm-list">{notes.map((n) => <li key={n.id}><span><b>{KIND[n.kind] ?? n.kind}</b> {n.body}</span><span className="adm-sub">{when(n.at)}{n.by ? ` · ${n.by}` : ''}</span></li>)}</ul> : <p className="small muted">No notes yet.</p>}
+      {notes.length ? <ul className="adm-list">{newestFirst(notes, 'at').map((n) => <li key={n.id}><span><b>{KIND[n.kind] ?? n.kind}</b> {n.body}</span><span className="adm-sub">{when(n.at)}{n.by ? ` · ${n.by}` : ''}</span></li>)}</ul> : <p className="small muted">No notes yet.</p>}
       <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => applicationNote(id, body), (r) => { if (r.ok) { setBody(''); router.refresh(); } }); }}>
         <div className={`field${a.err('body') ? ' has-error' : ''}`}><label className="label" htmlFor={`${uid}-b`}>Add a note (staff only)</label><textarea className="input" id={`${uid}-b`} rows={2} value={body} onChange={(e) => setBody(e.target.value)} data-testid="app-note" />
           <p className="error" role="alert">{a.err('body') ?? ''}</p></div>

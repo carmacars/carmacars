@@ -1,6 +1,7 @@
 // Shared pieces of the claims counterparts: portal calls, status lines, chips for selects, disclosures, photo picking.
 import { useState, type ReactNode } from 'react';
-import { Alert, Image, Modal, Platform, Pressable, Share, Text, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, Share, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { WhenField } from '@/ui/inputs';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
@@ -20,14 +21,14 @@ export interface Pic { name: string; type: string; b64: string; uri: string }
 /** Runs a portal action with a busy flag; a thrown error becomes a failed result. */
 export function useCall() {
   const act = useAct();
-  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(0);   // calls under way: one that ends does not free the button of another
   const call = async <T = unknown>(kind: ActKind, action: string, p: Record<string, unknown> = {}, o: { key?: string; extra?: Record<string, unknown> } = {}): Promise<ActResult<T>> => {
-    setBusy(true);
+    setOpen((x) => x + 1);
     try { return await act<T>(kind, action, p, o); }
     catch { return { ok: false, code: 'network', message: 'That did not work. Check the connection and try again.' }; }
-    finally { setBusy(false); }
+    finally { setOpen((x) => x - 1); }
   };
-  return { busy, call, fn: <T = unknown>(name: string, p: Record<string, unknown> = {}) => call<T>('fn', name, p) };
+  return { busy: open > 0, call, fn: <T = unknown>(name: string, p: Record<string, unknown> = {}) => call<T>('fn', name, p) };
 }
 
 export function Status({ s }: { s: Say }) {
@@ -142,7 +143,7 @@ export function useFileView() {
 }
 /** One answer of the vision model, as the website's askVision gives it (the app goes through a named action, not /api/staff/vision). */
 export type Vision = { ok: true; model: string; neurons: number; data: unknown } | { ok: false; message: string; reason?: string };
-export async function askVision(fn: (name: string, p: Record<string, unknown>) => Promise<ActResult<unknown>>, purpose: 'toll_read' | 'receipt_read', b64: string, mime = 'image/jpeg'): Promise<Vision> {
+export async function askVision(fn: (name: string, p: Record<string, unknown>) => Promise<ActResult<unknown>>, purpose: 'toll_read' | 'receipt_read' | 'quote_read', b64: string, mime = 'image/jpeg'): Promise<Vision> {
   const r = await fn('claims.vision', { purpose, image: `data:${mime};base64,${b64}` });
   if (!r.ok) return { ok: false, message: r.message };
   return (r.data as Vision | null) ?? { ok: false, message: 'The server did not answer. Try again in a minute.' };
@@ -158,7 +159,7 @@ export function DateTime({ label, value, onChange, error, testID }: { label: str
   return (
     <View>
       <WhenField label={label} mode="date" value={d ?? ''} error={error} onChange={(x) => onChange(`${x}T${t || '10:00'}`)} testID={testID} />
-      <WhenField label={`${label}: time`} mode="time" value={t ?? ''} onChange={(x) => onChange(`${d || ''}T${x}`)} testID={testID ? `${testID}-time` : undefined} />
+      <WhenField label={`${label.replace(/ \*$/, '')}: time${label.endsWith('*') ? ' *' : ''}`} mode="time" value={t ?? ''} onChange={(x) => onChange(`${d || ''}T${x}`)} testID={testID ? `${testID}-time` : undefined} />
     </View>
   );
 }

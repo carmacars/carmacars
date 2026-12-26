@@ -9,7 +9,8 @@
 //   - nudge(el) and the element event "mo:nudge": the short shake (4 oscillations, 280 ms); a field that turns
 //     aria-invalid after a press shakes by itself (the first of a form), a code field on a wrong code too;
 //   - copy: navigator.clipboard.writeText answered: the pressed button says "Copied" with the icon swap;
-//   - inline validation: a field left with a valid value that has a rule (required, type, pattern) gets a tick;
+//   - inline validation: a field left with a valid value that has a rule (required, type, pattern) gets a tick, and a
+//     mistyped email says what is wrong under it;
 //   - prices and steppers ([data-mo-bump] and the build's list): a changed figure rolls in;
 //   - a row removed from a list (one or two at once) collapses instead of vanishing;
 //   - content that replaces a skeleton fades in; an empty state that appears pops its icon in once;
@@ -20,7 +21,8 @@
 //   - window event "mo:feedback" {kind: 'success' | 'error' | 'light'}: sent on each result, for the app's haptics.
 // Everything that moves checks allowed(); under reduced motion an error is colour and focus only, a success is
 // the word and the tick without the pop. Nothing on screen at first paint is changed.
-import { doneWord, isRemoval, SHAKE_MS } from './feedback.ts';
+import { doneWord, emailHint, isRemoval, SHAKE_MS } from './feedback.ts';
+import { hydrated as owned } from './hydrated.ts';
 
 export interface FeedbackHooks {
   /** figures that roll when they change (prices, totals, a stepper's count) */
@@ -33,7 +35,6 @@ export interface FeedbackHooks {
 
 const allowed = () => typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   && document.documentElement.dataset.motion !== 'reduced';
-const owned = (el: Element) => Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
 const shown = (el: Element | null | undefined): el is HTMLElement => !!el && el.isConnected && (el as HTMLElement).getClientRects().length > 0 && !el.closest('[hidden], [inert]');
 const feedback = (kind: 'success' | 'error' | 'light') => { try { window.dispatchEvent(new CustomEvent('mo:feedback', { detail: { kind } })); } catch { /* old browser */ } };
 const BTN = 'button, [role="button"], input[type="submit"], input[type="button"], a.btn';
@@ -198,6 +199,27 @@ export function startFeedback(hooks: FeedbackHooks = {}): () => void {
     try { clip.writeText = wrapped; off.push(() => { if (clip.writeText === wrapped) clip.writeText = real; }); } catch { /* read-only in this browser */ }
   }
 
+  // ---------------------------------------------------------------- inline validation: a mistyped email says what is wrong
+  // Shown a moment after the field is left, so a press on the button below lands before anything moves.
+  const clearHint = (f: HTMLInputElement) => { f.removeAttribute('data-mo-invalid'); hints.get(f)?.remove(); hints.delete(f); };
+  const hints = new WeakMap<HTMLInputElement, HTMLElement>();
+  on(document, 'focusout', (e: Event) => {
+    const f = e.target;
+    if (!(f instanceof HTMLInputElement) || f.type !== 'email' || f.multiple || f.readOnly || f.disabled) return;
+    window.setTimeout(() => {
+      clearHint(f);
+      const why = emailHint(f.value);
+      if (!why || !f.isConnected || document.activeElement === f || f.getAttribute('aria-invalid') === 'true') return;
+      const el = document.createElement('span');
+      el.className = 'mo-hint'; el.setAttribute('role', 'status'); el.textContent = why;
+      const box = f.closest('.field');
+      const row = f.parentElement && getComputedStyle(f.parentElement).display.includes('flex') && getComputedStyle(f.parentElement).flexDirection === 'row';
+      if (box) box.appendChild(el); else (row ? f.parentElement! : f).insertAdjacentElement('afterend', el);
+      hints.set(f, el); f.setAttribute('data-mo-invalid', ''); f.removeAttribute('data-mo-valid');
+    }, 250);
+  });
+  on(document, 'input', (e: Event) => { const f = e.target; if (f instanceof HTMLInputElement && f.hasAttribute('data-mo-invalid')) clearHint(f); });
+
   // ---------------------------------------------------------------- inline validation: a tick on a good field left
   const RULED = 'input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="search"]):not([type="date"]):not([type="datetime-local"]):not([type="time"]), textarea';
   const hasRule = (c: HTMLInputElement | HTMLTextAreaElement) => c.required || c.hasAttribute('pattern') || c.minLength > 0
@@ -209,7 +231,7 @@ export function startFeedback(hooks: FeedbackHooks = {}): () => void {
     if (!(f instanceof HTMLInputElement) || f.type !== 'tel' || f.hasAttribute('data-mo-noformat')) return;
     const d = f.value.replace(/\D/g, '');
     const n = d.length === 11 && d[0] === '1' ? d.slice(1) : d;
-    if (n.length !== 10 || /[^\d\s()+.-]/.test(f.value)) return;
+    if (n.length !== 10 || /[^\d\s()+.-]/.test(f.value) || /^\s*\+(?!1)/.test(f.value)) return; // another country's number stays
     const out = `(${n.slice(0, 3)}) ${n.slice(3, 6)}-${n.slice(6)}`;
     if (out === f.value) return;
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(f, out);
@@ -218,7 +240,7 @@ export function startFeedback(hooks: FeedbackHooks = {}): () => void {
   on(document, 'focusout', (e) => {
     const c = e.target as HTMLInputElement | HTMLTextAreaElement;
     if (!(c instanceof HTMLElement) || !c.matches?.(RULED) || c.readOnly || c.disabled) return;
-    if (c.value.trim() && hasRule(c) && c.validity.valid && c.getAttribute('aria-invalid') !== 'true') c.setAttribute('data-mo-valid', ''); else c.removeAttribute('data-mo-valid');
+    if (c.value.trim() && hasRule(c) && c.validity.valid && c.getAttribute('aria-invalid') !== 'true' && !(c instanceof HTMLInputElement && c.type === 'email' && emailHint(c.value))) c.setAttribute('data-mo-valid', ''); else c.removeAttribute('data-mo-valid');
   }, true);
   on(document, 'input', (e) => { const c = e.target as Element; if (c instanceof HTMLElement && c.hasAttribute('data-mo-valid')) c.removeAttribute('data-mo-valid'); }, true);
 
@@ -354,14 +376,20 @@ export function startFeedback(hooks: FeedbackHooks = {}): () => void {
   // A. Rows that change place move there instead of jumping: a table body's rows are measured just before a press or a key
   //    (a sort, a filter), and after the list changes each row that moved slides from where it was.
   const rowTops = new WeakMap<Element, number>();
-  const snap = () => {
-    for (const tb of document.querySelectorAll('tbody')) {
+  //    Only the rows on the screen are measured: the rows below it are not drawn (content-visibility), and measuring one
+  //    draws it. Every row of every table, at each press, took 4 s of the Team page's 7.
+  const snap = (bodies: Iterable<Element>) => {
+    for (const tb of bodies) {
       const rows = tb.children; if (rows.length < 2 || rows.length > 60) continue;
-      const base = tb.getBoundingClientRect().top;
-      for (const r of rows) rowTops.set(r, r.getBoundingClientRect().top - base);
+      const box = tb.getBoundingClientRect(); if (!box.height || box.bottom < 0 || box.top > innerHeight) continue;
+      for (const r of rows) {
+        const b = r.getBoundingClientRect(); if (b.top > innerHeight) break;
+        if (b.bottom > 0) rowTops.set(r, b.top - box.top);
+      }
     }
   };
-  on(document, 'pointerdown', snap, { capture: true, passive: true }); on(document, 'keydown', snap, { capture: true, passive: true });
+  const snapAll = () => snap(document.querySelectorAll('tbody'));
+  on(document, 'pointerdown', snapAll, { capture: true, passive: true }); on(document, 'keydown', snapAll, { capture: true, passive: true });
   const flip = new MutationObserver((list) => {
     if (!ready || !allowed()) return;
     const bodies = new Set<Element>();
@@ -374,7 +402,7 @@ export function startFeedback(hooks: FeedbackHooks = {}): () => void {
         if (Math.abs(d) > 2 && Math.abs(d) < 800) (r as HTMLElement).animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
       }
     }
-    snap();
+    snap(bodies);
   });
   flip.observe(document.body, { childList: true, subtree: true }); off.push(() => flip.disconnect());
   // B. A step that appears slides in from the side it lies on: forward from the right, back from the left. Any

@@ -3,7 +3,7 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { emailKind, emailProblem, pickSender, recipientChoices, senderChoices } from './email-choices.ts';
+import { emailKind, emailProblem, pickSender, recipientChoices, senderChoices, sentWords } from './email-choices.ts';
 
 const renterOnly = { insurer_billed: false, renter: { name: 'Maya Chen', email: 'maya@example.test' }, adjuster: null };
 const insurer = { insurer_billed: true, renter: { name: 'Maya Chen', email: 'maya@example.test' }, adjuster: { name: 'Alex Adjuster', email: 'alex@example.test' } };
@@ -44,3 +44,7 @@ test('the list names the emails in plain words', () => {
   assert.equal(emailKind('renter_booking_confirmed'), 'Booking confirmed');
 });
 
+test('a held message is never called sent (REQ-1011)', () => {
+  assert.match(sentWords('renter', true), /by email/);
+  assert.match(sentWords('renter', false), /not emailed/);
+});

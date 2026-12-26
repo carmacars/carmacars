@@ -13,7 +13,7 @@ import type { BankLinesView, Dashboard } from './model';
 
 // Release 49 (3480): the one Finance page for Admin (Company > Finance) and the Finance role (Money > Finance): the same
 // screens, the same database checks (the owner: every Admin upgrade reaches the matching staff portal). REQ-976 to 978
-// (Mahad doc 2 group E): Record a payment with its split and proof, Unmatched payments, invoices to anyone, the monthly sync.
+// (the co-owner doc 2 group E): Record a payment with its split and proof, Unmatched payments, invoices to anyone, the monthly sync.
 export type FinanceTab = 'overview' | 'bank' | 'record' | 'invoices' | 'unmatched';
 export function FinancePage({ tab, dash, lines, base, bookingBase, invoices, unmatched, sync, me, sp, userId, aal }: {
   tab: FinanceTab; invoices?: { owner: Array<Record<string, unknown>>; insurer: Array<Record<string, unknown>> | null } | null; dash: Dashboard | null; lines: BankLinesView | null; base: '/admin' | '/staff'; bookingBase: string;
@@ -34,7 +34,7 @@ export function FinancePage({ tab, dash, lines, base, bookingBase, invoices, unm
       : tab === 'unmatched' && unmatched ? <Unmatched v={unmatched} page={page} admin={base === '/admin'} />
       : tab === 'invoices' ? (<>
         <GeneralInvoices userId={userId} aal={aal} base={`${page}?tab=invoices`} sp={sp} />
-        <InvoicesHub owner={invoices?.owner ?? []} insurer={invoices?.insurer ?? null} bookingBase={bookingBase} admin={base === '/admin'} />
+        {sp.invoice || sp.new === '1' ? null : <InvoicesHub owner={invoices?.owner ?? []} insurer={invoices?.insurer ?? null} bookingBase={bookingBase} admin={base === '/admin'} />}
       </>) : tab === 'bank' && lines ? (<>
         <BankImport accounts={lines.accounts} refresh={page} />
         <BankLines v={lines} page={page} />

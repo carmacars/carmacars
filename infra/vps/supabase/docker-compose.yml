@@ -466,10 +466,12 @@ services:
     depends_on:
       kong:
         condition: service_healthy
+    # IPv4 only (REQ-1359): every DNS record of the site and the API is an A record, and on IPv4 Caddy sees the caller's own
+    # address. Used once the container is recreated (vps-ops, reboot).
     ports:
-      - 80:80/tcp
-      - 443:443/tcp
-      - 443:443/udp
+      - 0.0.0.0:80:80/tcp
+      - 0.0.0.0:443:443/tcp
+      - 0.0.0.0:443:443/udp
     environment:
       API_HOSTNAME: ${API_HOSTNAME}
       ACME_EMAIL: ${ACME_EMAIL}

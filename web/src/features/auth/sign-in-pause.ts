@@ -9,4 +9,5 @@ export function signInPaused(answer: unknown): boolean {
 }
 
 /** r48 security audit (3400, public.server_sign_in_ip_allowed): 30 password sign-ins in 15 minutes from one address. */
+export const TWO_STEP_PAUSED = 'Too many tries. Wait 15 minutes, then enter the newest code from your authenticator app.';
 export const SIGN_IN_IP_PAUSED = 'Too many sign-in tries from this connection. Wait 15 minutes and try again, or sign in with your phone number.';

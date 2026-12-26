@@ -140,7 +140,7 @@ export function variantOf(r: Record<string, string>, years: [number, number]): {
 const pos = (n: number | null) => (n !== null && n > 0 ? n : null);
 
 /** The size class without the drive ("Small Sport Utility Vehicle 4WD" is "Small Sport Utility Vehicle"). */
-export const classOf = (s: string | null) => (s ? s.replace(/\s+[24]WD$/i, '').replace(/\s*-\s*[24]WD$/i, '').trim() : null);
+export const classOf = (s: string | null) => (s ? s.replace(/[\s-]*(\b[24]WD)?[\s-]*$/i, '').trim() : null);
 const mode = (xs: Array<string | null>) => { const n = new Map<string, number>(); for (const x of xs) if (x) n.set(x, (n.get(x) ?? 0) + 1); return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null; };
 
 /** vPIC's names for a make's models (by year): used for the shown name ("F-150" over EPA's "F150") and for coverage. */

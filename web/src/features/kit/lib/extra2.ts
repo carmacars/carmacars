@@ -129,7 +129,7 @@ export const EXTRA2: Record<string, Bank> = {
     'Bring the card in your name that paid for the booking.',
     'The payment card and the licence must match the driver\'s name.',
     'At pickup, have your original licence and the payment card ready.',
-    'Debit works too: the deposit is higher and a fee is added, both shown before you pay.',
+    'Debit works on every car, and so does e-Transfer. The deposit is higher, and debit adds a fee, both shown before you pay.',
     'Your original licence, not a photo, comes with you to the handover.'
   ],
   'c.need.protect': [
@@ -144,9 +144,9 @@ export const EXTRA2: Record<string, Bank> = {
   'c.need.deposit': [
     'The deposit amount depends on the car and is shown on its page.',
     'We take the deposit shortly before pickup and return it after the car comes back.',
-    'The deposit is never taken when you book; it comes about {{depLead}} before pickup.',
+    'The deposit is never taken when you book; it comes {{depWhen}}.',
     'Each car\'s deposit is listed on its page, so you know it before you ask.',
-    'A deposit is held for every rental, about {{depLead}} before you get the car.',
+    'A deposit is held for every rental, {{depWhen}}.',
     'The deposit is released after the return, once the car is checked.'
   ],
   'c.need.check': [

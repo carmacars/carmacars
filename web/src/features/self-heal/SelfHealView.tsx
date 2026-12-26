@@ -1,7 +1,9 @@
+import { newestFirst } from '@/lib/sort';
 import './self-heal.css';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Card, t } from '@/features/admin/ui';
+import { plain } from '@/features/admin/words';
 import { SOURCE_WORDS, STATUS_WORDS, attemptWords, crawlerWords, healedWords, saveOptions, splitIncidents, successRate, type HealIncident, type HealStatus } from './model';
 
 // Admin > Self-healing (release 50, migration 4800): what the site fixed by itself, what it is fixing, what needs a person and
@@ -33,7 +35,7 @@ export function SelfHealView({ s, readOnly = false }: { s: HealStatus; readOnly?
 
       <Card title={`Fixed in the last 7 days (${healed.length})`} id="healed" testId="self-heal-healed">
         {healed.length ? (
-          <ul className="sh2__log small">{healed.map((i) => (
+          <ul className="sh2__log small">{newestFirst(healed, 'healed_at').map((i) => (
             <li key={i.id} id={`incident-${i.number}`} data-testid={`self-heal-healed-${i.number}`}>
               <span className="sh2__when">{i.healed_at ? t(i.healed_at) : ''}</span>
               <span><b>#{i.number}</b> {i.title}: {healedWords(i)}{i.tried.length ? ` (${i.tried.filter((a) => a.verified).map((a) => a.playbook ?? a.action).join(', ') || `${i.tried.length} tried`})` : ''}{i.resolution_note ? `. ${i.resolution_note}` : ''}</span>
@@ -45,18 +47,18 @@ export function SelfHealView({ s, readOnly = false }: { s: HealStatus; readOnly?
       <Card title={`Fix library (${s.playbooks.length})`} id="playbooks" testId="self-heal-playbooks"
         aside={<span className="small muted">The best success rate runs first</span>}>
         <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Fix library">
-          <table className="adm-table adm-table--dense sh2__table">
+          <table className="adm-table adm-table--dense adm-table--cards sh2__table" role="table">
             <thead><tr><th scope="col">Fix</th><th scope="col">When</th><th scope="col">Does</th><th scope="col" className="num">Fixed</th><th scope="col" className="num">Failed</th><th scope="col">On</th></tr></thead>
             <tbody>{s.playbooks.map((p) => {
               const rate = successRate(p);
               return (
                 <tr key={p.id} data-testid={`playbook-${p.key}`} data-enabled={p.enabled}>
-                  <td><b>{p.title}</b>{p.learned_from && <span className="adm-sub">{p.learned_from}</span>}{p.disabled_reason && <span className="adm-sub adm-late">{p.disabled_reason}</span>}</td>
-                  <td><span className="adm-pill">{SOURCE_WORDS[p.source]}</span>{(p.match_key || p.match_pattern || p.match_state) && <span className="adm-sub sh2__sig">{[p.match_key, p.match_pattern, p.match_state].filter(Boolean).join(' · ')}</span>}</td>
-                  <td>{p.action_label}{p.action_kind === 'server' && <span className="adm-sub">on the server</span>}</td>
-                  <td className="num">{p.successes}{rate !== null && <span className="adm-sub">{rate}%</span>}</td>
-                  <td className="num">{p.failures}</td>
-                  <td className="sh2__toggle">{readOnly ? (p.enabled ? 'On' : 'Off') : (
+                  <td data-label="Fix"><b>{p.title}</b>{p.learned_from && <span className="adm-sub">{plain(p.learned_from)}</span>}{p.disabled_reason && <span className="adm-sub adm-late">{p.disabled_reason}</span>}</td>
+                  <td data-label="When"><span className="adm-pill">{SOURCE_WORDS[p.source]}</span>{(p.match_key || p.match_pattern || p.match_state) && <span className="adm-sub sh2__sig">{[p.match_key, p.match_pattern, p.match_state].filter(Boolean).join(' · ')}</span>}</td>
+                  <td data-label="Does">{p.action_label}{p.action_kind === 'server' && <span className="adm-sub">on the server</span>}</td>
+                  <td data-label="Fixed" className="num">{p.successes}{rate !== null && <span className="adm-sub">{rate}%</span>}</td>
+                  <td data-label="Failed" className="num">{p.failures}</td>
+                  <td data-label="On" className="sh2__toggle">{readOnly ? (p.enabled ? 'On' : 'Off') : (
                     <Act ops action="heal_playbook_toggle" payload={{ id: p.id, enabled: !p.enabled }} label={p.enabled ? 'Switch off' : 'Switch on'}
                       variant={p.enabled ? 'quiet' : 'ghost'} done={p.enabled ? 'Switched off.' : 'Switched on.'} refresh={['/admin/self-healing']} testId={`playbook-toggle-${p.key}`} />)}</td>
                 </tr>);
@@ -71,7 +73,7 @@ export function SelfHealView({ s, readOnly = false }: { s: HealStatus; readOnly?
             {s.server.previous_tag ? ` (the one before, ${s.server.previous_tag}, is kept for a rollback)` : ''}; website {s.server.web_health ?? 'unknown'}
             {s.server.disk_pct !== null ? `, disk ${s.server.disk_pct}% full` : ''}{s.server.cert_days !== null ? `, certificate ${s.server.cert_days} days left` : ''}.</p>
         ) : <p className="small">The heal agent on the server has not reported yet: it is installed by the next server deploy.</p>}
-        {s.requests.length > 0 && <ul className="small muted sh2__log">{s.requests.slice(0, 8).map((r) => (
+        {s.requests.length > 0 && <ul className="small muted sh2__log">{newestFirst(s.requests, 'created_at').slice(0, 8).map((r) => (
           <li key={r.id}><span className="sh2__when">{t(r.created_at)}</span><span>{s.actions.find((a) => a.key === r.action)?.label ?? r.action}: {r.status === 'done' ? 'done' : r.status === 'pending' || r.status === 'claimed' ? 'waiting' : 'failed'}{r.result ? ` (${r.result})` : ''}</span></li>))}</ul>}
       </Card>}
     </div>
@@ -88,7 +90,7 @@ function Incident({ i, s, readOnly }: { i: HealIncident; s: HealStatus; readOnly
       </div>
       {i.detail && <p className="small sh2__detail">{i.detail}</p>}
       {i.escalation_reason && <p className="small"><b>Why it needs you:</b> {i.escalation_reason}</p>}
-      {i.tried.length > 0 && <ol className="small sh2__tried">{i.tried.map((a, n) => <li key={n}><span className="sh2__when">{t(a.at)}</span><span>{attemptWords(a)}</span></li>)}</ol>}
+      {i.tried.length > 0 && <ol className="small sh2__tried">{/* order: one repair step by step */ i.tried.map((a, n) => <li key={n}><span className="sh2__when">{t(a.at)}</span><span>{attemptWords(a)}</span></li>)}</ol>}
       {(i.bug_report_id || i.path) && <p className="small">{i.bug_report_id && <Link prefetch={false} className="link" href={`/admin/bug-reports/${i.bug_report_id}`}>The bug report with the evidence</Link>}
         {i.bug_report_id && i.path ? ' · ' : ''}{i.path?.startsWith('/') && <span className="muted">{i.path}</span>}</p>}
       {!readOnly && i.status === 'escalated' && (
@@ -128,7 +130,7 @@ function Crawlers({ c }: { c: NonNullable<HealStatus['crawlers']> }) {
         <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Pages that failed a crawler">
           <table className="adm-table adm-table--dense sh2__table" data-testid="crawler-failing">
             <thead><tr><th scope="col">Page</th><th scope="col" className="num">Answer</th><th scope="col" className="num">Times</th><th scope="col">Last</th></tr></thead>
-            <tbody>{c.failing.map((f) => (
+            <tbody>{/* order: the most failures first */ c.failing.map((f) => (
               <tr key={`${f.status} ${f.path}`}><td><Link href={f.path}>{f.path}</Link></td><td className="num">{f.status === 0 ? 'gave up' : f.status}</td><td className="num">{f.count}</td><td>{t(f.last)}</td></tr>))}</tbody>
           </table>
         </div>)}

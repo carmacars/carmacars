@@ -60,20 +60,38 @@ export function robotEmail(h: Record<string, string>, from: string, ownDomains: 
   if (/^(bulk|list|junk|auto_reply)$/i.test((h.precedence ?? '').trim())) return true;
   if (h['list-id'] || h['list-unsubscribe'] || h['x-autoreply'] || h['x-autorespond'] || h['x-auto-response-suppress']) return true;
   const a = from.toLowerCase();
-  if (/(^|[<\s])(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounce[s]?|notifications?|workspace-noreply)@/.test(a)) return true;
+  if (/(^|[<\s._+-])((no[-_.]?reply|do[-_.]?not[-_.]?reply)([._-][a-z0-9._-]*)?|mailer-daemon|postmaster|bounces?|notifications?)(\+[^@\s]*)?@/.test(a)) return true;
   // system senders by domain: Google (Workspace alerts come from *.bounces.google.com)
   if (/@([a-z0-9-]+\.)*(google\.com|googlemail\.com)>?\s*$/.test(a.trim())) return true;
   return ownDomains.some((d) => new RegExp(`@([a-z0-9-]+\\.)*${d.replace(/\./g, '\\.')}>?$`).test(a.trim()));
 }
 
+// REQ-1412: mail nobody renting or offering a car writes. Deliberately narrow: a customer must never be lost, so only a first
+// message (not a reply) with a sales pitch's own words counts, and never one that speaks of renting or of the writer's own car.
+const PITCH = /\bpartnerships team\b|\bpartnership with carma\s?cars\b|\baffiliate (program|programme|partner)|\bdonation (collection|request)\b|\b(guest post|backlinks?|link[- ]building|seo services)\b|\bbook a (quick |short )?demo\b|\bfree (gift|trial) for your (passengers|customers|renters|guests|business)\b/i;
+// anyone who may want to rent, or has a car for us: kept
+const WANTS_US = /\b(i|we)\b[^.?!\n]{0,40}\b(rent|renting|need|book|reserve|hire|lease|list|looking for)\b|\blooking (to rent|for \d+ cars)\b|\b(my|our)( own)?( \w+)? (car|vehicle|suv|truck|van|tesla|fleet)s?\b|\bi (own|have)\b/i;
+const JOB_SUBJECT = /\bjob application\b|\bemployee portal\b|\btraining module\b|\bapplication\b.{0,40}\b(sales supervisor|coordinator|representative)\b/i;
+export function isColdPitch(subject: string, body: string): boolean {
+  if (/^\s*(re|fwd?|aw)\s*:/i.test(subject)) return false;
+  const t = `${subject}\n${body.slice(0, 3000)}`;
+  return PITCH.test(t) && !WANTS_US.test(t);
+}
+
 /** REQ-1295: a real sender who is not a customer (a government office, a marketing desk, a reply to our own hiring
  *  emails): no lead is made. The email itself is still stored and listed under Unmatched. */
-export function notACustomer(from: string, subject: string): boolean {
+export function notACustomer(from: string, subject: string, body = ''): boolean {
+  if (isColdPitch(subject, body) || (JOB_SUBJECT.test(subject) && !WANTS_US.test(`${subject}\n${body}`))) return true;
   const a = from.trim().toLowerCase();
-  if (/@([a-z0-9-]+\.)*(gc\.ca|ontario\.ca)>?$/.test(a)) return true;
+  if (/@([a-z0-9-]+\.)*(gc\.ca|ontario\.ca|interac\.ca)>?$/.test(a)) return true;
   if (/(^|<)(affiliates?|newsletter|marketing)@/.test(a)) return true;
   return /your carmacars interview/i.test(subject);
 }
+
+/** REQ-1380: addressed (To, Cc, or forwarded from) the insurance desk, which writes under its own company name: a lead for a
+ *  person to answer, never an automatic CarmaCars email. */
+export const toInsuranceDesk = (h: Record<string, string>): boolean =>
+  ['to', 'cc', 'delivered-to', 'x-original-to', 'x-forwarded-to', 'x-forwarded-for'].some((k) => /blind[\s._-]*spot/i.test(h[k] ?? ''));
 
 /** The reply email as MIME (text only), answering the message it replies to (In-Reply-To, References). */
 export function replyMime(o: { from: string; to: string; subject: string; text: string; inReplyTo: string | null; id: string; date: Date }): string {

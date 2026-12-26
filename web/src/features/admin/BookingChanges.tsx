@@ -1,4 +1,6 @@
 'use client';
+import { dayClockTo } from '@/lib/clock';
+import { newestFirst } from '@/lib/sort';
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { staffResendDriverLink } from '@/server/actions/ops40';
@@ -16,7 +18,7 @@ type Preview = { ok: boolean; problems: Array<{ code: string; message: string }>
   per_day_cents?: number; booked_days?: number; pricing?: 'rates' | 'all_in_day' | 'typed_total' | 'typed_rental';
   before?: { total_cents: number; billable_days: number }; after?: { total_cents: number; billable_days: number; rental_charge_cents: number } };
 type Car = { id: string; name: string; plate: string | null; owner: string };
-const at = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '');
+const at = (iso: string | null) => (iso ? dayClockTo(iso) : '');
 const dollars = (c: number) => `${c < 0 ? '-' : ''}$${(Math.abs(c) / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export function ProposeChange({ booking, number, pickupAt, returnAt, vehicleId, rentalCents, refresh }: {
@@ -107,7 +109,7 @@ export function DriverLinks({ rows, refresh }: { rows: DriverLinkRow[]; refresh:
   if (!rows.length) return <p className="small muted">No additional driver on this booking.</p>;
   return (
     <ul className="adm-list" data-testid="driver-links">
-      {rows.map((r) => (
+      {newestFirst(rows, 'sent_at').map((r) => (
         <li key={r.signer_id} className="stack" style={{ gap: 'var(--s-2)' }}>
           <span><b>{r.name}</b> {r.email ? <span className="muted small">{r.email}</span> : <span className="muted small">no email on file</span>}</span>
           <span className="small">{r.signed_at ? `Accepted ${at(r.signed_at)}` : r.expired ? 'Link expired' : `Link valid until ${at(r.expires_at)}`}{r.sent_at ? `. Emailed ${r.sent_count} time${r.sent_count === 1 ? '' : 's'}, last ${at(r.sent_at)}` : ''}</span>

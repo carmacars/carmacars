@@ -111,7 +111,7 @@ test('Finance: Invoices tab, the deposit chip and Record a payment (Admin), then
   await chauffeurPaysInvoiceByCard(browser);
 });
 
-// REQ-1309 (Abbas Dec 24): a chauffeur client pays the invoice link by card: a declined card says so and can be tried again, the
+// REQ-1309 (the owner Dec 24): a chauffeur client pays the invoice link by card: a declined card says so and can be tried again, the
 // payment is recorded, the booking is confirmed, and opening the link again shows it paid. Part of the Finance invoices test
 // above (the browser suite has a fixed budget of tests).
 async function chauffeurPaysInvoiceByCard(browser: Browser) {
@@ -126,6 +126,8 @@ async function chauffeurPaysInvoiceByCard(browser: Browser) {
   const path = new URL(v.pay_url).pathname;
   const ctx = await browser.newContext({ baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3000', viewport: { width: 375, height: 740 } });
   const page = await ctx.newPage();
+  // card-off.spec.ts pauses card payments for some seconds in the other worker: the card form shows only while they are on
+  await expect.poll(async () => (await sql`select app.card_payments_on() v`)[0]!.v, { timeout: 180_000, message: 'card payments are on' }).toBe(true);
   await page.goto(path, { waitUntil: 'networkidle' });
   await acceptCookies(page);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('$1,130.00 due');

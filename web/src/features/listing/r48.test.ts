@@ -9,6 +9,8 @@ import { COVER_SHOT, HARD_REASONS, PLATE_FAMILIES, R48_ANGLES, R48_ROOM_PATH, R4
   plateRule, r48Angle, r48CheckPrompt, VIEW_WORDS, FACING, r48ExtraPrompt, r48Prompt, viewReasons } from './r48.ts';
 import { carShot, SHOTS } from '../car/studio.ts';
 import { encodeJpeg } from './showroom.ts';
+import { decodePng } from './subject-frame.ts';
+import { imageSize } from '../drive-import/image-size.ts';
 import { STUDIO_FRAME } from './studio-gate.ts';
 import { runJob, type JobContext, type JobResult, type WorkerDeps } from './worker.ts';
 import { fakePhotos } from '../../integrations/photos/fake.ts';
@@ -207,7 +209,7 @@ test('r48.4 pass: the photos, the guide and the stock photo go to Gemini as numb
   assert.equal(o.width, 1800);
   assert.ok(pub.has(o.processed_path) && o.processed_path.includes('-r48'));
   assert.equal(asked.length, 1);
-  assert.equal(asked[0]!.images, 3, 'two real photos and the guide: no stock photo when the car has photos (Abbas, Dec 14)');
+  assert.equal(asked[0]!.images, 3, 'two real photos and the guide: no stock photo when the car has photos (owner, Dec 14)');
   assert.match(asked[0]!.prompt, /Images 1 to 2 are real photos of THIS car.*Image 3 is a composition guide/);
   assert.doesNotMatch(asked[0]!.prompt, /stock photo/);
   assert.equal(checks.length, 1);
@@ -451,6 +453,32 @@ test('REQ-743 Gemini studio: a pasted render is keyed onto the dealership with n
   assert.equal(b.r45.pass, false);
   assert.equal(b.r45.wait, 'no_key');
   assert.ok(!bad.priv.has(STUDIO));
+});
+
+test('REQ-1393: a pasted render has its plate covered on the car before the floor reflection is drawn; no finder answer, the paste waits', async () => {
+  const STUDIO = 'vehicles/v1/original/r48-studio-p1';
+  const car = keyedCar();
+  // a plate with hard stripes on the car
+  for (let y = 100; y < 116; y++) for (let x = 135; x < 165; x++) car.data.fill(x % 6 < 3 ? 255 : 0, (y * car.width + x) * 4, (y * car.width + x) * 4 + 3);
+  const spread = (i: Rgba) => { let lo = 255, hi = 0; for (let y = 102; y < 114; y++) for (let x = 138; x < 162; x++) { const v = i.data[(y * i.width + x) * 4]!; lo = Math.min(lo, v); hi = Math.max(hi, v); } return hi - lo; };
+  const run = async (findPlates: NonNullable<WorkerDeps['findPlates']>) => {
+    const s = deps({ angleAi: null, checkPhoto: null, findPlates });
+    s.priv.set(STUDIO, encodeJpeg(car, 95));
+    const r = out(await runJob(s.d, job(), budget));
+    const key = [...s.priv.keys()].find((k) => k.endsWith('-key.png'));
+    return { ...s, r, key: key ? (await decodePng(s.priv.get(key)!))! : null };
+  };
+  const done = await run(async (b) => { const n = imageSize(b)!; assert.ok(n.width > 0); return { plates: [{ x: 0.45, y: 0.5, w: 0.1, h: 0.08, score: 0.9, sure: true }], model: 'own' }; });
+  assert.equal(done.r.r45.pass, true, JSON.stringify(done.r.r45));
+  // the kept car the photo (and its reflection) is drawn from: the render is scaled to 1600 wide before it is keyed
+  const k = done.key!, f = k.width / car.width;
+  let lo = 255, hi = 0;
+  for (let y = Math.round(103 * f); y < 113 * f; y++) for (let x = Math.round(139 * f); x < 161 * f; x++) { const v = k.data[(y * k.width + x) * 4]!; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  assert.ok(hi - lo < 90, `the stripes are gone from the car before it is drawn (${hi - lo})`);
+  assert.ok(spread(car) > 200);
+  const waiting = await run(async () => null);
+  assert.equal(waiting.r.r45.wait, 'retry');
+  assert.ok(waiting.priv.has(STUDIO), 'the paste is kept for the next try');
 });
 
 // REQ-841: the rules listed above the views on Admin > Gemini studio (gemini-studio/studio.ts).

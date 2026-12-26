@@ -1,8 +1,7 @@
 'use server';
-import { onRequestError } from '@/instrumentation';
-import { payRefusal } from '@/server/portal/intent-key';
+import { cardStarted } from '@/server/portal/intent-key';
 import type { ExtendOutcome } from '@/features/mobile-api/renter-views';
-import { CARD_OFF_RENTER, cardOffMessage, cardPaymentsOn, checkCardProcessor } from '@/server/card-provider';
+import { CARD_OFF_RENTER, cardOffMessage, cardPaymentsOn, cardStartFailed, checkCardProcessor } from '@/server/card-provider';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { DbError, rpc } from '@/lib/db/repo';
@@ -11,12 +10,14 @@ import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { storage, type Bucket } from '@/integrations/storage';
 import { readLicence } from '@/server/licence-read';
 import { consents, CONSENT_VERSION, consentLine, SIGN_STATEMENT } from '@/features/agreement/model';
+import { offerLapsed } from '@/features/offers/pickup-passed';
 import { bookingPath } from '@/features/portal/status';
 import { addedLive, type MyBooking } from '@/features/portal/types';
 import type { CardProductCheck } from '@/features/coverage/types';
 import type { ActionResult } from '@/features/forms/schemas';
 import { requestMeta } from '@/server/request';
 import { readToken, sha256Hex, signToken } from '@/server/links';
+import { NOT_ARRIVED } from '@/features/uploads/send-file';
 import { findBooking, requireUser } from '@/server/portal/data';
 import { openAgreement } from '@/server/portal/agreement';
 import { renterSignStop } from '@/server/portal/renter-details';
@@ -30,6 +31,7 @@ import { AMENDMENT_STATEMENT } from '@/features/agreement/amendment';
 import { driverLinkUrl } from '@/server/portal/driver-links';
 import { accountGate, GATE_MESSAGE } from '@/server/sign-in-settings';
 import { newPayToken, payTokenHash } from '@/server/pay-token';
+import { addressIssues } from '@/features/forms/address-parts';
 import { realDay } from '@/lib/dates';
 
 // Every renter action: a server action (POST with a same-origin check by Next.js), run for the
@@ -53,6 +55,7 @@ export async function approveOffer(number: string, version: number): Promise<R> 
   let target = '';
   try {
     const { userId, b } = await mine(number);
+    if (b.status === 'expired' || offerLapsed(b)) return fail('This offer has expired. Ask us to reopen it on this page.', 'stale');
     if (b.status !== 'offered' || b.current_offer_version !== version) return fail('This offer was updated. Review the new version.', 'stale');
     // a confirmed account (a confirmed email, or a phone verified with a code; 0091)
     if (!(await accountGate(userId, 'accept')).ok) return fail(GATE_MESSAGE, 'unconfirmed');
@@ -117,6 +120,7 @@ export interface DetailsInput { address_line1: string; address_line2?: string; c
 export async function saveDetails(number: string, d: DetailsInput): Promise<R> {
   const fe: Record<string, string> = {};
   for (const k of ['address_line1', 'city', 'province', 'postal_code', 'country', 'licence_number', 'licence_issuer', 'licence_expiry'] as const) if (!String(d[k] ?? '').trim()) fe[k] = 'Required.';
+  for (const [k, m] of Object.entries(addressIssues(d))) fe[k] ??= m;
   if (d.licence_issuer === 'ON' && d.licence_number && !/^[A-Z]\d{4}-?\d{5}-?\d{5}$/i.test(d.licence_number.replace(/\s/g, ''))) fe.licence_number = 'An Ontario licence number looks like A1234-12345-12345.';
   if (Object.keys(fe).length) return { ok: false, code: 'invalid', message: 'Check the highlighted fields.', fieldErrors: fe };
   try {
@@ -298,21 +302,23 @@ export async function startPayment(number: string): Promise<R<StartedPayment>> {
     if (!f.vehicle_free) return fail(reasonMessage('vehicle_taken'), 'pushed_back');
     const i = await bookingIntent(f);
     const p = await payments();
+    // REQ-1309: a card already held or being checked has no form to open
+    const s = cardStarted(p.name, i);
+    if (!s.ok) return s;
     // credit card coverage: the notice and the browser check name the network of the covering card (2610)
     const need = (await rpc('server_coverage_card_network', { p_booking: b.id }, { role: 'service_role' as const }).catch(() => null)) as unknown as { required?: boolean; brand?: string; label?: string } | null;
     const coverageNetwork = need?.required && need.brand && need.label ? { brand: need.brand, label: need.label } : null;
-    return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents, legalName: f.legal_name, coverageNetwork } };
+    return { ok: true, data: { ...s.data, legalName: f.legal_name, coverageNetwork } };
   } catch (e) {
-    // REQ-1271: the renter reads a plain sentence; the processor's own reason goes to the server's error log
-    await onRequestError({ message: payRefusal(e) }, { path: bookingPath(number, 'checkout'), method: 'POST', headers: {} }, { routeType: 'action', routePath: 'startPayment' });
+    const message = await cardStartFailed(e, bookingPath(number, 'checkout'), 'startPayment');
     // hotfix 3650: the processor refused to start a payment: read its account now (cards turn off at once if it is closed)
     const c = await checkCardProcessor(true).catch(() => ({ on: true }));
     if (!c.on) return fail(CARD_OFF_RENTER, 'card_off');
-    return fail(dbMessage(e));
+    return fail(message);
   }
 }
 
-const COVERAGE_CARD_REFUSED = 'This card is not a credit card. Debit and prepaid cards cannot pay for a rental, and the rental coverage you chose (option 2) counts only on the credit card that includes it. Nothing was charged. Pay with that credit card, or cover the car with OPCF 27 on your own auto policy or the Protection Plan.';
+const COVERAGE_CARD_REFUSED = 'This card is not a credit card. Debit and prepaid cards cannot pay for a rental, and the rental coverage you chose (option 2) counts only on the credit card that includes it. Nothing was charged. Pay with that credit card. To pay by debit card or e-Transfer, choose it above: your coverage then changes to the Protection Plan.';
 
 /** Fake adapter only: what Stripe's frame does in the browser. */
 export async function fakeConfirmCard(number: string, intentId: string, card: { number: string; name: string; exp: string }): Promise<R<{ status: string; error: string | null }>> {
@@ -605,7 +611,7 @@ export async function confirmUpload(ticket: string, details: Record<string, stri
   if (user.id !== t.u) return fail('Not permitted');
   const s = await storage();
   const bytes = await s.get(t.bucket, t.key);
-  if (!bytes) return fail('The file did not arrive. Try again.');
+  if (!bytes) return fail('The file did not arrive. Try again.', NOT_ARRIVED);
   // the real type and size, checked after upload (13-security.md section 7); a mismatch is deleted
   if (bytes.byteLength > MAX_BYTES || !magicOk(bytes, t.ct)) {
     await s.remove(t.bucket, t.key);
@@ -619,7 +625,7 @@ export async function confirmUpload(ticket: string, details: Record<string, stri
     if (clean.policy_expiry && !realDay(clean.policy_expiry)) { await s.remove(t.bucket, t.key); return fail('Enter the policy expiry as a date, for example 2027-03-31.'); }
     const r = (await rpc('renter_register_upload', { p_booking: t.b, p_by: user.id, p_kind: t.k, p_driver: t.d ?? undefined, p_storage_path: t.key, p_sha256: await sha256Hex(bytes), p_mime_type: t.ct, p_details: clean, p_storage_bucket: t.bucket }, SR)) as unknown as { ok: boolean; error?: string };
     if (!r.ok) { await s.remove(t.bucket, t.key); return fail('Too many uploads in the last hour. Try again later.', 'rate_limited'); }
-    // the licence read straight away (release 31): a photo that cannot be used is taken again now. Mahad doc 2 edit 3: the
+    // the licence read straight away (release 31): a photo that cannot be used is taken again now. the co-owner doc 2 edit 3: the
     // web page passes later and calls checkUpload without waiting, so the renter is not kept on a spinner (the app still reads here)
     const read = !later && t.d && (t.k === 'licence_front' || t.k === 'licence_back') ? await readLicence({ booking_id: t.b, driver_id: t.d }, t.k, bytes) : null;
     refresh(t.n);
@@ -630,7 +636,7 @@ export async function confirmUpload(ticket: string, details: Record<string, stri
   }
 }
 
-/** Mahad doc 2 edit 3: the licence read (release 31) after the upload is saved. The page calls it without waiting and the
+/** the co-owner doc 2 edit 3: the licence read (release 31) after the upload is saved. The page calls it without waiting and the
  *  renter carries on; a photo it cannot use comes back as a retake message. Same ticket as the upload (5 minutes). */
 export async function checkUpload(ticket: string): Promise<R<{ retake: string | null; primaryMoved: boolean } | null>> {
   const t = await readToken<{ b: string; n: string; k: Kind; d: string | null; key: string; bucket: Bucket; ct: string; u: string }>('upload', ticket);
@@ -710,7 +716,8 @@ export async function protectionProofUpload(number: string, contentType: string,
     if (!(size > 0 && size <= MAX_BYTES)) return fail('The file must be under 10 MB.');
     const key = `renters/${userId}/${b.id}/protection-${crypto.randomUUID()}.${TYPES[contentType]}`;
     const up = await (await storage()).signedUploadUrl('documents', key, contentType, 300);
-    const ticket = await signToken('protection', { b: b.id, key, ct: contentType, u: userId }, 300);
+    // REQ-1312: the proof is picked first and the policy details typed after: 5 minutes was often not enough to finish the form
+    const ticket = await signToken('protection', { b: b.id, key, ct: contentType, u: userId }, 2 * 3600);
     return { ok: true, data: { ...up, ticket } };
   } catch (e) { return fail(dbMessage(e)); }
 }
@@ -737,7 +744,7 @@ export async function changeProtection(number: string, p: ProtectionInput): Prom
         if (!t || t.u !== userId || t.b !== b.id) return fail('The upload link expired. Choose the file again.', 'expired');
         const s = await storage();
         const bytes = await s.get('documents', t.key);
-        if (!bytes) return fail('The file did not arrive. Try again.');
+        if (!bytes) return fail('The file did not arrive. Try again.', NOT_ARRIVED);
         if (bytes.byteLength > MAX_BYTES || !magicOk(bytes, t.ct)) { await s.remove('documents', t.key); return fail('That file is not a photo or PDF we can read. Try another.'); }
         Object.assign(q, { proof_path: t.key, proof_bucket: 'documents', proof_mime: t.ct, proof_sha256: await sha256Hex(bytes) });
       }
@@ -785,6 +792,7 @@ export async function saveProfile(p: ProfileInput): Promise<R> {
   const fe: Record<string, string> = {};
   if (!/^\+[1-9]\d{7,14}$/.test(mobile)) fe.mobile = 'Enter a mobile number, for example 647-555-0142.';
   for (const k of ['address_line1', 'city', 'province', 'postal_code', 'country'] as const) if (!String(p[k] ?? '').trim()) fe[k] = 'Required.';
+  for (const [k, m] of Object.entries(addressIssues(p))) fe[k] ??= m;
   if (Object.keys(fe).length) return { ok: false, code: 'invalid', message: 'Check the highlighted fields.', fieldErrors: fe };
   try {
     const user = await requireUser('/account/profile');

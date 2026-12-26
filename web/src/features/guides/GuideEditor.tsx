@@ -1,4 +1,6 @@
 'use client';
+import { dateClockTo } from '@/lib/clock';
+import { newestFirst } from '@/lib/sort';
 import { ProblemMsg } from '@/components/ui/Alerts';
 import '@/styles/guide.css';
 import { useMemo, useRef, useState } from 'react';
@@ -17,7 +19,7 @@ export interface EditorSection { id: string; kind: 'start' | 'chapter' | 'refere
 export interface EditorGuide { portal: string; title: string; version: number; published_at: string | null; published_by_name: string | null; sections: EditorSection[];
   pdf: { generated_at: string; source: string; bytes: number; guide_version: number | null } | null; images: Array<{ id: string; url: string; alt: string | null; created_at: string }> }
 
-const when = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '');
+const when = (iso: string | null) => (iso ? dateClockTo(iso) : '');
 const KIND: Record<string, string> = { start: 'Start page', chapter: 'Chapter', reference: 'Quick reference' };
 
 const HELP: Array<[string, string]> = [
@@ -63,7 +65,7 @@ export function GuideEditor({ g, portal, initial }: { g: EditorGuide; portal: st
           <div className="pt-card__head"><h2 className="d4" id="ge-sec">Chapters</h2><button type="button" className="btn btn--ghost btn--sm" onClick={() => setSel('new')} data-testid="guide-add">Add a chapter</button></div>
           <ProblemMsg res={mv.res} />
           <ol className="adm-list" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--s-2)' }} data-testid="guide-sections">
-            {g.sections.map((s) => (
+            {/* order: a guide's sections */ g.sections.map((s) => (
               <li key={s.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 'var(--s-2)', alignItems: 'center', padding: 'var(--s-2)', border: '1px solid var(--grey-200)', background: s.id === sel ? 'var(--grey-50)' : 'var(--white)' }}>
                 <button type="button" className="link" style={{ textAlign: 'left', background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={() => setSel(s.id)} aria-current={s.id === sel ? 'true' : undefined} data-testid={`guide-section-${s.slug}`}>
                   <b>{s.title}</b>
@@ -124,7 +126,7 @@ function SectionForm({ portal, section, after, onSaved, onDeleted }: { portal: s
         <div className="gd-body"><section className="gd-sec"><header className="gd-sec-head"><div><p className="gd-sec-kicker">Preview</p><h2 className="gd-sec-title">{title || 'Untitled'}</h2></div></header>
           <div className="gd-content" dangerouslySetInnerHTML={{ __html: out.html }} /></section></div></div>}
       {section && section.history.length > 0 && <details><summary className="link">Earlier versions ({section.history.length})</summary>
-        <ul className="small" style={{ display: 'grid', gap: 'var(--s-2)', marginTop: 'var(--s-2)' }}>{section.history.map((h) => (
+        <ul className="small" style={{ display: 'grid', gap: 'var(--s-2)', marginTop: 'var(--s-2)' }}>{newestFirst(section.history, 'saved_at').map((h) => (
           <li key={`${h.version}-${h.published}`}>{h.published ? 'Published' : 'Draft'} {h.version}, {when(h.saved_at)}{h.saved_by_name ? ` by ${h.saved_by_name}` : ''} ({h.chars} characters){' '}
             <button type="button" className="btn btn--quiet btn--sm" disabled={ver.pending} onClick={() => ver.run(() => guideVersion(section.id, h.version, h.published), (r) => { if (r.ok) { setTitle(r.data.title); setBlurb(r.data.blurb ?? ''); setBody(r.data.body_md); } })}>Put this text back in the editor</button></li>))}
         </ul><p className="small muted">Putting a text back fills the editor; save it to keep it.</p><ProblemMsg res={ver.res} /></details>}
@@ -190,7 +192,7 @@ function PdfCard({ portal, g }: { portal: string; g: EditorGuide }) {
     <section className="pt-card" aria-labelledby="ge-pdf">
       <div className="pt-card__head"><h2 className="d4" id="ge-pdf">PDF</h2></div>
       <p className="small" data-testid="guide-pdf-status">{g.pdf ? <>The stored PDF is from {when(g.pdf.generated_at)} ({g.pdf.source === 'committed' ? 'the October 2026 edition' : g.pdf.source === 'generated' ? `printed from version ${g.pdf.guide_version}` : 'uploaded by an Admin'}, {(g.pdf.bytes / 1e6).toFixed(1)} MB).{stale ? ' The published guide is newer: the guide page says so and offers "Print or save as PDF".' : ''}</> : 'No PDF is stored for this guide yet.'}</p>
-      <p className="small muted">To store a PDF of the guide as it is now, run the guides-pdf workflow on GitHub, or open the guide, use &quot;Print or save as PDF&quot; and upload the file here.</p>
+      <p className="small muted">To store a PDF of the guide as it is now, open the guide, use &quot;Print or save as PDF&quot; and upload the file here.</p>
       <form className="row" style={{ flexWrap: 'wrap' }} noValidate onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); up.run(() => uploadGuidePdf(fd), (r) => { if (r.ok) router.refresh(); }); }}>
         <input type="hidden" name="portal" value={portal} /><input type="hidden" name="version" value={String(g.version)} />
         <label className="vh" htmlFor="ge-pdf-file">PDF file</label><input className="input" id="ge-pdf-file" name="file" type="file" accept="application/pdf" style={{ maxWidth: '22rem' }} />

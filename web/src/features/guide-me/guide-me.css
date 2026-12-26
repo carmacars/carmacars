@@ -28,7 +28,11 @@
 .gm-card--offer { left: auto; top: auto; right: var(--s-4); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px)); transform: none; }
 /* REQ-1178: while a call panel or the phone is open, the guide offer moves to the top right so it never covers the call controls (they sit above the guide: z 75/76 against 70) */
 body:has(.cpop, .vc) .gm-card--offer { bottom: auto; top: calc(4.5rem + env(safe-area-inset-top, 0px)); }
-body:has(.fp-tabs) .gm-card--offer { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+/* the Guide menu clear of the phone during a call: under its bar on a phone, right of it on a computer */
+@media (max-width: 47.99rem) { body:has(.vc-bar) .gm-menu { top: calc(72px + env(safe-area-inset-top, 0px)); } }
+@media (min-width: 48rem) { body:has(.vc, .vc-bar) .adm__who .hd-more__panel .gm-menu { position: fixed; top: 4.5rem; left: calc(24rem + 8px); right: auto; width: min(22rem, calc(100vw - 25rem)); max-height: min(70dvh, 34rem); box-shadow: var(--shadow-float); } }
+/* the menu lives in the side rail, which the page is drawn over: the rail comes up while the menu is open beside the phone */
+@media (min-width: 48rem) { body:has(.vc, .vc-bar) .adm__rail:has(.gm-menu) { z-index: 71; } }
 .gm-card__arrow { position: absolute; width: 12px; height: 12px; margin-left: -6px; background: var(--black); transform: rotate(45deg); }
 .gm-card--below .gm-card__arrow { top: -6px; }
 .gm-card--above .gm-card__arrow { bottom: -6px; }
@@ -41,7 +45,7 @@ body:has(.fp-tabs) .gm-card--offer { bottom: calc(5rem + env(safe-area-inset-bot
 .gm-card__ok { margin: 0 0 var(--s-2); color: var(--ui-ok-on-ink); }
 .gm-card__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .gm-card__acts .btn--quiet { color: var(--white); }
-.gm-card__acts .btn:disabled { opacity: .5; }
+.gm-card__acts .btn:disabled { opacity: 1; color: var(--grey-300); background: none; border-color: var(--grey-600); }
 .gm-card__x { margin-left: auto; display: inline-grid; place-items: center; width: 2rem; height: 2rem; padding: 0; background: none; border: 0; border-radius: 50%; color: var(--white); cursor: pointer;
   touch-action: manipulation; transition: background-color var(--t-1) var(--ease), scale var(--t-1) var(--ease-out); }
 .gm-card__x:focus-visible { background: rgb(255 255 255 / 0.12); }
@@ -49,6 +53,16 @@ body:has(.fp-tabs) .gm-card--offer { bottom: calc(5rem + env(safe-area-inset-bot
 .gm-card__x:active { background: rgb(255 255 255 / 0.2); scale: 0.92; }
 .gm-card__x svg { width: 1rem; height: 1rem; }
 .gm-card__more { margin: var(--s-2) 0 0; }
+/* on a page that is not the step's: one line that leads back, so the page under it can be read (REQ-1307) */
+.gm-card--away { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding-block: var(--s-1); }
+/* always in the same corner, over the portal's bottom bar and never on it (the place for a step is an inline transform) */
+.gm-card--away { left: auto; top: auto; right: var(--s-3); bottom: calc(var(--dock-room, 0px) + var(--s-3)); transform: none !important; }
+/* the end of the page scrolls clear of the line */
+body:has(.gm-card--away) .site-footer { padding-bottom: 5.5rem; }
+.gm-card--away > :is(.gm-card__bar, .gm-card__text, .gm-card__more), .gm-card--away .gm-card__flow, .gm-card--away .gm-card__acts > .btn { display: none; }
+.gm-card--away > .gm-card__top { order: 1; margin: 0; }
+.gm-card--away > p.small { flex: 1 1 8rem; min-width: 0; margin: 0; }
+.gm-card--away > .gm-card__acts { order: 2; }
 .gm-card__more .link, .gm-card .link { color: var(--white); }
 .gm-link { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; touch-action: manipulation; }
 .gm-link:active { opacity: .7; }

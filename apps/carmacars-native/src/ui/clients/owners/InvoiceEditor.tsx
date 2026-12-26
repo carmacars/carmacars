@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Appear, Button, Check, Field, Notice, Pair, Row, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
+import { INVOICE_VOICE, VoiceFillAs } from '@/ui/speak';
+import { putLines } from '@/shared';
 import { space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { ask, dollars, dollarsText, hstOf, Pick, Problem, Sheet, toCents, useAct } from './lib';
@@ -54,6 +56,7 @@ export const InvoiceEditor: ClientComp<{ draft?: { id: string; vehicle_id: strin
   };
   return (
     <View testID="invoice-editor" style={{ gap: space.sm }}>
+      <VoiceFillAs testID="invoice-voice" as={INVOICE_VOICE} onApply={(v) => { if (v.due_on) setDue(v.due_on); setRows((rs) => putLines(rs, v.lines, (l) => ({ ...l, hst: true, note: '' }))); }} />
       {!draft ? <>
         <CarPick label="Car" value={vehicle} onChange={setVehicle} options={cars.map((c) => [c.id, c.name])} error={a.err('vehicle_id')} testID="invoice-car" />
         {p.kinds !== false ? <Pick label="Kind" value={kind} onChange={setKind} options={KIND_OPTIONS} testID="invoice-kind" /> : null}
@@ -87,7 +90,7 @@ export const InvoiceEditor: ClientComp<{ draft?: { id: string; vehicle_id: strin
           if (await ask(emailOwner ? 'Issue this invoice? The owner is emailed and an issued invoice cannot be edited.' : 'Issue this invoice without emailing the owner? An issued invoice cannot be edited.', '', 'Issue')) save(true);
         }} />
       </Row>
-      <Check label="Email the owner (untick for a bill already paid outside the platform)" on={emailOwner} onChange={setEmailOwner} testID="invoice-email-owner" />
+      <Check sw label="Email the owner (untick for a bill already paid outside the platform)" on={emailOwner} onChange={setEmailOwner} testID="invoice-email-owner" />
     </View>
   );
 };

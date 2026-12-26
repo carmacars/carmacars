@@ -20,6 +20,8 @@ export const SAMPLES = {
 
   // Booking
   booking_number: v('CC-10482', 'Agreement and booking number shown to the customer.'),
+  book_now: v(true, 'True while the renter can turn this request into an offer now, by finishing the profile or with one press (REQ-1420, 7790): the email leads with that step.'),
+  next_step: v('Final step to book right away: finish your profile and your request turns into an offer by itself.', 'The one next step of a request, in one sentence (7790).'),
   licence_missing: v(true, 'True while the renter\'s driver\'s licence (front, back, selfie) is not all on the booking (r32, migration 0681): the email links to the upload.'),
   vehicle_name: v('2024 Honda Civic Sport', 'Year, make, model and trim.'),
   vehicle_image_url: v('', 'Public listing photo, 1200px wide or more. Leave empty when there is none; the dark name block shows instead.'),
@@ -44,7 +46,7 @@ export const SAMPLES = {
   card_last4: v('4242', 'Last four digits of the Card on File.'),
   card_brand: v('Visa'),
   paid_with: v('Visa ending 4242', 'How the payment was made (REQ-1037): the card and its last four for a card payment, else Interac e-Transfer, Cash, Cheque, Bank transfer or Bank debit.'),
-  roadside_phone: v('289-312-5991', 'The 24-hour roadside and incident line (site_settings.roadside_phone_display).'),
+  roadside_phone: v('647-555-0100', 'The 24-hour roadside and incident line (site_settings.roadside_phone_display).'),
 
   vehicle_id: v('v-3f81c2', 'Vehicle id as used in portal URLs.'),
   renter_phone: v('416-555-0142'),

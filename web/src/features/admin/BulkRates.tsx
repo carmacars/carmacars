@@ -35,9 +35,9 @@ export function BulkRates({ classes, owners }: { classes: Array<{ code: string; 
         {msg && <p className="alert" role="status"><span>{msg}</span></p>}
       </form>
       {rows && (
-        <div className="table-scroll adm-scroll" role="region" aria-label="Preview" tabIndex={0}><table className="adm-table adm-table--dense"><thead><tr><th scope="col">Vehicle</th><th scope="col" className="num">Daily</th><th scope="col" className="num">Weekly</th><th scope="col" className="num">Monthly</th><th scope="col">Note</th></tr></thead>
-          <tbody>{rows.map((r) => <tr key={r.vehicle_id}><td>{r.fleet_number} {r.vehicle_label}{r.will_change ? '' : ' (skipped)'}</td>
-            {(['daily', 'weekly', 'monthly'] as const).map((k) => <td key={k} className="num">{money(r[`old_${k}_cents`])} to <b>{money(r[`new_${k}_cents`])}</b></td>)}<td>{r.note}</td></tr>)}</tbody></table></div>
+        <><div className="table-scroll adm-scroll" role="region" aria-label="Preview" tabIndex={0}><table className="adm-table adm-table--dense"><thead><tr><th scope="col">Vehicle</th><th scope="col" className="num">Daily</th><th scope="col" className="num">Weekly</th><th scope="col" className="num">Monthly</th><th scope="col">Note</th></tr></thead>
+          <tbody>{/* cars: every car that will change, so none is hidden; the form above picks them by class and owner */ rows.map((r) => <tr key={r.vehicle_id}><td>{r.fleet_number} {r.vehicle_label}{r.will_change ? '' : ' (skipped)'}</td>
+            {(['daily', 'weekly', 'monthly'] as const).map((k) => <td key={k} className="num">{money(r[`old_${k}_cents`])} to <b>{money(r[`new_${k}_cents`])}</b></td>)}<td>{r.note}</td></tr>)}</tbody></table></div></>
       )}
     </div>
   );

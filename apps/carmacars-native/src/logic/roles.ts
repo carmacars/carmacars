@@ -32,11 +32,11 @@ export function tabsFor(r: Roles | null, portal?: string | null): Tab[] {
     const links = staffTabs(r);
     return [...WORK_TABS.slice(0, Math.max(1, links.length)), 'more'];
   }
-  // REQ-1131 (Abbas Dec 13: "show things that aren't necessarily relevant and don't show things that should be there"):
+  // REQ-1131 (the owner Dec 13: "show things that aren't necessarily relevant and don't show things that should be there"):
   // an investor's tabs are the investor portal's menu (INVESTOR_NAV), never the public car search. Someone who holds two
   // portals picks one on Choose a portal (onlyPortal above). The owner and renter tabs are the app thread's (1dwcnq).
   if (r.investor && !r.owner && !r.va && !r.field) return ['investor', 'imodel', 'idocs', 'iupdates', 'profile'];
-  // REQ-1132 (Abbas Dec 13: "The rewards shit should be tab on the bottom on the app and whatever else is important to
+  // REQ-1132 (the owner Dec 13: "The rewards shit should be tab on the bottom on the app and whatever else is important to
   // have"): each role's most used places, most important first, at most four, then Account. Renters: Home, Cars, Trips,
   // Rewards. Owners, as the site's owner menu: Earnings, Cars, Messages, Rewards. Messages and the rest stay one tap away in Account.
   const t: Tab[] = [];
@@ -89,9 +89,9 @@ export function staffTabs(r: Roles | null): TopLink[] {
   const home: TopLink = r.va ? { href: '/staff', label: 'To do', icon: 'todo' } : { href: '/staff/field', label: 'Today', icon: 'todo' };
   if (held) return [home];
   const fns = [...(r.va_functions ?? (r.va ? [r.va] : [])), ...(r.field ? ['field'] : [])];
-  const links = [...staffTop(r.va, fns)];
+  const links = staffTop(r.va, fns).filter((l) => r.va || l.icon !== 'camera');
   // REQ-1132 (Dec 19): a field-only person's tabs are the field portal's own (Today, Camera, My shifts, My pay), then More;
-  // the page's second bar above the app's is gone (sfield/FieldTabs.tsx draws nothing in the app). Training and Sales open from More.
+  // the page has no second bar. Training and Sales open from More.
   if (r.field && !r.va) links.splice(1, 0, { href: '/staff/field/camera', label: 'Camera', icon: 'checks' }); // icon: the tab bar draws the camera glyph for this address (app/(tabs)/_layout.tsx)
   links.splice(WORK_TABS.length);
   return links.length ? links : [home];

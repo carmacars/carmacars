@@ -1,6 +1,8 @@
 'use client';
+import { isNetworkError, LOST_CONNECTION } from '@/lib/client-error/network';
 import { useId, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { sendEach } from '@/features/uploads/outbox';
 import './onboarding.css';
 import { onboardingPhotoAdd, onboardingPhotoRemove, onboardingPhotoReplace, onboardingPhotoReview } from '@/server/actions/onboarding';
 import type { Viewer } from './steps';
@@ -49,7 +51,7 @@ function OnboardingPhotoThumb({ p, ownerId, viewer, refresh, view, say }: { p: P
         // a replaced photo is a new row: this one leaves the list with the refresh, so the list says it (r38: the message went with it)
         if (r.ok) { say(r.data.back_to_review ? 'Replaced. It was approved, so it is checked again.' : 'Replaced. It waits for the check.'); router.refresh(); }
         else done(false, r.message);
-      } catch (e) { done(false, e instanceof Error ? e.message : 'The upload did not finish. Try again.'); }
+      } catch (e) { done(false, isNetworkError(e) ? LOST_CONNECTION : e instanceof Error ? e.message : 'The upload did not finish. Try again.'); }
     });
   };
   return (
@@ -105,14 +107,16 @@ function AddPhoto({ cars, refresh, ownerId }: { cars: Array<{ vehicle_id: string
           <select className="select" id={`${id}-k`} value={kind} onChange={(e) => setKind(e.target.value)}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
         <div className="field"><label className="label" htmlFor={`${id}-f`}>Photo or PDF</label>
           <input className="input" id={`${id}-f`} type="file" accept="image/jpeg,image/png,application/pdf" disabled={pending} data-testid="onboarding-photo-add"
-            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; start(async () => {
+            multiple onChange={(e) => { const all = [...(e.target.files ?? [])]; const f = all[0]; e.target.value = ''; if (!f) return;
+              if (all.length > 1) { sendEach('onboarding', `onboarding:${car}:${kind}`, all, { vehicle_id: car, owner_id: ownerId, kind, paths: JSON.stringify(refresh) }, 'Onboarding photos'); setMsg({ ok: true, text: `Sending ${all.length}: you can carry on.` }); return; }
+              start(async () => {
               try {
                 const body = await prepare(f);
                 const fd = new FormData(); fd.set('vehicle_id', car); fd.set('owner_id', ownerId); fd.set('kind', kind); fd.set('paths', JSON.stringify(refresh));
                 fd.set('file', new File([body], f.type === 'application/pdf' ? 'photo.pdf' : 'photo.jpg', { type: f.type === 'application/pdf' ? 'application/pdf' : 'image/jpeg' }));
                 const r = await onboardingPhotoAdd(fd);
                 setMsg({ ok: r.ok, text: r.ok ? 'Added. It waits for the check.' : r.message }); if (r.ok) router.refresh();
-              } catch (x) { setMsg({ ok: false, text: x instanceof Error ? x.message : 'The upload did not finish.' }); }
+              } catch (x) { setMsg({ ok: false, text: isNetworkError(x) ? LOST_CONNECTION : x instanceof Error ? x.message : 'The upload did not finish.' }); }
             }); }} /></div>
       </div>
       {msg && <p className={`small ${msg.ok ? '' : 'adm-err'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}

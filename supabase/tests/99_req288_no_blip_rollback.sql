@@ -43,6 +43,44 @@ select test.ok('REQ-1059: photo_standard reads the kept listing row for each car
   and position('public_listing_row_live(' in pg_get_functiondef('app.photo_standard_car_pre3030(uuid)'::regprocedure)) = 0);
 select test.ok('REQ-1059: one car''s photo_standard still answers its cover',
   app.photo_standard_car((select id from vehicles order by id limit 1)) ? 'cover' or not exists (select 1 from vehicles));
+-- REQ-1059 (7742): the fleet read answers in parts (4 connector calls ran into the 8 s limit); the parts hold each car once, in order
+select test.mk_user('ps7742', 'admin') as ps7742 \gset
+begin;
+update vehicles set is_sample = false where id in (select id from vehicles where retired_at is null order by id limit 5);
+insert into vehicle_photos (vehicle_id, angle, original_path) select id, 'front', 'vehicles/' || id || '/original/ps7742.jpg' from vehicles where not is_sample and retired_at is null order by id limit 5;
+insert into api_keys (user_id, name, prefix, key_hash, scopes) values (:'ps7742', 'ps7742', 'ccak_ps7742', md5('ps7742') || md5('ps7742 b'), array['admin:read']);
+create temp table ps7742_all as select app.photo_standard_read(:'ps7742', '{"limit": 500}') j;
+create temp table ps7742_a as select app.photo_standard_read(:'ps7742', '{"limit": 2}') j;
+create temp table ps7742_b as select app.api_call(md5('ps7742') || md5('ps7742 b'), 'photo_standard', jsonb_build_object('limit', 500, 'offset', (select (j ->> 'next_offset')::integer from ps7742_a)), 'test') -> 'result' j;
+-- the values are kept, then checked after the rollback: a result written before it would be rolled back too
+select (a.j ->> 'next_offset') || '/' || (jsonb_array_length(x.j -> 'cars') - 2 - (a.j ->> 'cars_left')::integer) || '/' || (b.j ? 'next_offset')::text as ps7742_next,
+  jsonb_array_length(x.j -> 'cars') >= 5 and (a.j -> 'cars') || (b.j -> 'cars') = x.j -> 'cars' and not (x.j -> 'cars' -> 0 ? 'cover_generated') as ps7742_whole
+from ps7742_a a, ps7742_b b, ps7742_all x \gset
+rollback;
+select test.eq('REQ-1059: a part says where to go on and how many cars are left', :'ps7742_next', '2/0/false');
+select test.ok('REQ-1059: the parts together are the whole read, and no helper field shows', nullif(:'ps7742_whole', '')::boolean);
+select test.eq('REQ-1059: each car''s listing row is built once',
+  (select count(*) from pg_proc where proname in ('photo_standard_car', 'photo_standard_car_pre3700', 'photo_standard_car_pre3030') and prosrc like '%public_listing_row(%'), 1);
+-- REQ-1059 (7743): after a car or photo edit, place and landing pages still read the kept car list (they rebuilt every car
+-- themselves, 2 to 5 s a page), without a car that is no longer listed
+begin;
+select app.seo_snapshot_refresh() is not null as ps7743_refreshed \gset
+update place_terms set cars_snapshot = jsonb_set(cars_snapshot, '{cars,0,kept7743}', 'true') where slug = 'car-rental' and vertical = 'rental';
+update seo_pages set cars_snapshot = jsonb_set(jsonb_set(cars_snapshot, '{cars,0,kept7743}', 'true'), '{counts,kept7743}', 'true') where slug = (select slug from seo_pages where is_active and copy <> '{}'::jsonb and jsonb_array_length(cars_snapshot -> 'cars') > 0 order by slug limit 1);
+update vehicles set updated_at = now() + interval '1 minute' where id = (select id from vehicles order by id limit 1);
+select app.public_place_hub('rental', 'car-rental', 'gta') #> '{cars,0}' ->> 'kept7743' as ps7743_hub, app.public_place_hub('rental', 'car-rental', 'gta') #>> '{cars,0,slug}' as ps7743_slug,
+  (select count(*) from seo_pages p where app.seo_page_snapshot(p) #> '{cars,0}' ? 'kept7743') as ps7743_page,
+  (select count(*) from jsonb_array_elements(app.public_seo_pages()) e where e ? 'kept7743') as ps7743_list \gset
+update vehicle_listings set status = 'paused' where slug = :'ps7743_slug';
+select (app.public_place_hub('rental', 'car-rental', 'gta') -> 'cars') @> jsonb_build_array(jsonb_build_object('slug', :'ps7743_slug')) as ps7743_gone \gset
+rollback;
+select test.eq('REQ-1059: a place page reads the kept car list after a car changed', :'ps7743_hub', 'true');
+select test.eq('REQ-1059: a landing page reads the kept car list after a car changed', :ps7743_page, 1);
+select test.eq('REQ-1059: the list of landing pages reads the kept counts after a car changed', :ps7743_list, 1);
+select test.eq('REQ-1059: a car that is no longer listed leaves the kept list at once', :'ps7743_gone', 'f');
+-- REQ-1059 (7746): a read built in layers reads its inner answer once (a renter's booking page ran it 60 times, and timed out)
+select test.eq('REQ-1059: every layer over an older read keeps it apart: from (select app.older(...) as x offset 0) q',
+  (select string_agg(fn::text || ' reads ' || inner_fn || ' ' || uses || ' times', ', ') from app.folded_layers()), null);
 -- REQ-1059: partner website cars that match two cars on file are one Admin To do, updated each run, closed when none is left
 select public.server_partner_site_ambiguous('00000000-0000-4000-8000-000000001059', '["BMW M4", "Audi Q7"]'::jsonb);
 select public.server_partner_site_ambiguous('00000000-0000-4000-8000-000000001059', '["BMW M4"]'::jsonb);
@@ -79,6 +117,28 @@ select test.ok('7345: a five-minute job starts at minute 1 to 4 of its period',
   and app.cron_spread('carmacars-a', '* * * * *') = '* * * * *' and app.cron_spread('carmacars-a', '7 * * * *') = '7 * * * *'
   and app.cron_spread('carmacars-a', '2-59/5 * * * *') = '2-59/5 * * * *'
   and app.spread_cron_schedules() = 0);
+select test.eq('7626: the heavy ten-minute jobs never start together', app.cron_spread('carmacars-seo-snapshots', '3,13,23,33,43,53 * * * *') || ' ' || app.cron_spread('carmacars-sitemap-rows', '3,13,23,33,43,53 * * * *'),
+  '5-59/10 * * * * 8-59/10 * * * *');
+-- REQ-1059 (7626): a connector call that reads never waits on its key; calls that change something still take turns
+select test.eq('7626: only the turn-taking helper notes when a key was used', (select string_agg(p.proname, ',') from pg_proc p where p.prosrc ~ 'update api_keys set last_used_at'), 'api_key_touch');
+do $t$
+declare v_key uuid; v_used timestamptz; n_read integer; n_change integer;
+  v_locks constant text := $q$select count(*) from pg_locks where locktype = 'advisory' and pid = pg_backend_pid()$q$;
+begin
+  insert into api_keys (user_id, name, scopes, key_hash, prefix, last_used_at) select u.id, 'req1059', array['admin:read', 'admin:write'], repeat('a', 64), 'cc_test_', now() - interval '20 seconds'
+    from users u limit 1 returning id, last_used_at into v_key, v_used;
+  execute v_locks into n_read;
+  perform app.api_key_touch(v_key, 'admin:read', '{}'); perform app.api_key_touch(v_key, 'any', '{"confirm": false}');
+  execute v_locks into n_change;
+  perform test.ok('7626: a read inside the minute writes nothing and takes no turn', n_change = n_read and (select last_used_at = v_used from api_keys where id = v_key));
+  perform app.api_key_touch(v_key, 'admin:write', '{}');
+  execute v_locks into n_change;
+  perform test.eq('7626: a call that changes something takes the key''s turn', n_change - n_read, 1);
+  update api_keys set last_used_at = now() - interval '2 minutes' where id = v_key;
+  perform app.api_key_touch(v_key, 'admin:read', '{}');
+  perform test.ok('7626: after a minute the time is noted again', (select last_used_at = now() from api_keys where id = v_key));
+  delete from api_keys where id = v_key;
+end $t$;
 -- REQ-1059 (7346): only a stalled connect (handshake 5 s or more) is asked again, and only once
 select test.ok('7346: the site check asks again only after a stalled connect, once',
   app.uptime_should_retry(true, 'Timeout of 15000 ms reached. Total time: 15001.5 ms (DNS time: 1.8 ms, TCP/SSL handshake time: 14999.7 ms', false)

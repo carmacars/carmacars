@@ -11,7 +11,7 @@ import { siteUrl } from '@/lib/site';
 
 // "GPS tracker install in <place>" (release 48): one page per Ontario place, gated like the other place pages. The place
 // comes from the place data of migration 0095 (public.place_hub of the car rental term): a region that is off answers
-// 404; a place beyond our reach, or one the place pages do not index, is noindex. The page's own facts are the place's:
+// 404; a place the place pages do not index is noindex. REQ-1422: a place beyond our reach is in search too, and says so. The page's own facts are the place's:
 // how far it is from our location, the nearest places, and the same price and waitlist as everywhere.
 export const dynamic = 'force-dynamic';
 type Params = { params: Promise<{ place: string }> };
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Params) {
     const title = [`GPS Tracker and Kill Switch Install in ${where} | ${x.f.brand}`, `GPS Tracker Install in ${where} | ${x.f.brand}`, `GPS Tracker Install in ${h.place.name}`].find((t) => t.length <= 70) ?? `GPS Tracker Install in ${h.place.name}`.slice(0, 70);
     return seoMeta({ title,
       description: `${x.f.name} installed for car owners in ${h.place.name}: live GPS, a remote kill switch, door locking and an alarm. ${offer(x.f)}.`.slice(0, 170),
-      path: `/trackers/install/${h.place.slug}`, noindex: !(h.indexable && h.delivery.in_reach) });
+      path: `/trackers/install/${h.place.slug}`, noindex: !h.indexable });
   }, { title: titleFromPath(`/trackers/install/${place}`) }, (m) => console.warn('tracker place', m));
 }
 

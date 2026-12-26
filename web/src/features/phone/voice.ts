@@ -6,7 +6,9 @@
 
 import { httpReason, voiceErrorText } from './twilio.ts';
 import { startHoldMusic, type HoldMusic } from './hold-music.ts';
+import { desktopNotice } from '../sounds/desktop.ts';
 import { tabLead, type LeadMsg, type TabLead } from '../../lib/tabs/lead.ts';
+import { voicePage } from '../../lib/security/csp.ts';
 
 export const VOICE_SDK = '/vendor/twilio-voice-sdk-2.18.5/twilio.min.js';
 
@@ -33,6 +35,7 @@ interface TwilioDevice {
 }
 type DeviceCtor = new (token: string, o: Record<string, unknown>) => TwilioDevice;
 
+export type DialTab = 'keypad' | 'contacts' | 'insurance';
 export type VoicePhase = 'idle' | 'dialing' | 'starting' | 'calling' | 'ringing_in' | 'in_call' | 'problem';
 /** r50 hotfix 2: number (what the call screen shows under the name), held (on hold: their voice and ours paused) */
 export interface VoiceState { phase: VoicePhase; who?: string; number?: string; since?: number; muted?: boolean; held?: boolean; message?: string; ring?: boolean; out?: boolean;
@@ -40,6 +43,8 @@ export interface VoiceState { phase: VoicePhase; who?: string; number?: string; 
   remote?: boolean;
   /** REQ-638: the call screen is shrunk to a bar */
   min?: boolean;
+  /** REQ-1324: the dialer's tab */
+  tab?: DialTab;
   /** REQ-715: an outgoing call dropped on the phone service's socket: one tap calls the same person again */
   redial?: boolean }
 
@@ -174,6 +179,8 @@ async function ensureDevice(first?: TokenAnswer): Promise<TwilioDevice | null> {
       if (current || incoming || othersBusy()) { call.reject(); return; }
       incoming = call; minimized = false; watch(call, whoOf(call));
       set({ phase: 'ringing_in', who: whoOf(call), ring: ringing });
+      // REQ-1192: a ring in a tab behind other windows also shows on the computer
+      if (document.visibilityState === 'hidden') void desktopNotice(`Incoming call: ${whoOf(call)}`, 'cc-incoming-call');
     });
     d.on('error', (e: unknown) => { if (state.phase === 'starting' || state.phase === 'calling') set({ phase: 'problem', message: problemText(e), ring: ringing }); });
     device = d;
@@ -263,11 +270,26 @@ function onRole(r: 'lead' | 'follow' | 'solo'): void {
   });
 }
 
+/** REQ-1172: true when the tab was opened on a page whose policy blocks calls (a public page or an account page) and moved to the
+ *  portal without a new document: one reload gives the portal's own policy. Never twice within a minute. */
+export function reloadForCalls(): boolean {
+  try {
+    const opened = performance.getEntriesByType('navigation')[0]?.name;
+    if (!opened || voicePage(new URL(opened).pathname)) return false;
+    const last = Number(sessionStorage.getItem('cc-voice-reload') ?? 0);
+    if (Date.now() - last < 60_000) return false;
+    sessionStorage.setItem('cc-voice-reload', String(Date.now()));
+    window.location.reload();
+    return true;
+  } catch { return false; }
+}
+
 type Nav = { locks?: unknown };
 /** On a staff page: get ready to ring for incoming calls (only the people the database says ring), in one tab of the
  *  browser (REQ-763). */
 export function startVoice(): void {
   if (typeof window === 'undefined' || lead) return;
+  if (reloadForCalls()) return;
   const nav = (typeof navigator !== 'undefined' ? navigator : {}) as Nav;
   lead = tabLead('cc-voice', {
     locks: (nav.locks ?? null) as Parameters<typeof tabLead>[1]['locks'],
@@ -398,8 +420,10 @@ export async function voiceContacts(q: string): Promise<VoiceContact[] | null> {
   } catch { return null; }
 }
 
-/** The keypad to call any number (the call screen's dialer). */
-export function openDialer(): void { if (state.phase === 'idle' || state.phase === 'problem') set({ phase: 'dialing', ring: ringing }); }
+/** The call screen's dialer, on the keypad or another tab (open already: it changes tab). */
+export function openDialer(tab: DialTab = 'keypad'): void {
+  if (state.phase === 'idle' || state.phase === 'problem' || state.phase === 'dialing') set({ phase: 'dialing', tab, ring: ringing });
+}
 
 /** Hold: our microphone and their voice are paused in this browser (they hear silence), the call stays connected.
  *  Pressed again: both come back, and the microphone as it was before. */

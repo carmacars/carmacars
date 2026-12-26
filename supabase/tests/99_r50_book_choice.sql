@@ -1,4 +1,5 @@
 -- 99: the renter chooses Book instantly or Request to book, recorded on the booking (migration 3900). Fixtures start with "r51b".
+-- needs: 82_handover_signing_licence.sql
 select test.suite('99 r50 book choice');
 select test.mk_owner('r51b_o');
 select test.mk_user('r51b_admin', 'admin');

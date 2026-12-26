@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useAct } from '@/app-state';
 import { AUTH, CHOOSE_PORTAL } from '@/logic/auth/shared-auth';
-import { Appear, Button, H1, Notice, Screen } from '@/ui/kit';
+import { Appear, Button, Notice, Screen } from '@/ui/kit';
 import { useAfterSignIn } from '@/ui/auth/after';
 import { PasswordField, ResetForm } from '@/ui/auth/parts';
 
@@ -26,7 +26,6 @@ export default function UpdatePassword() {
     <Screen testID="update-password">
       <Stack.Screen options={{ title: AUTH.newPasswordTitle }} />
       <Appear>
-        <H1>{AUTH.newPasswordTitle}</H1>
         {saved ? (
           <View>
             <Notice tone="ok" title={CHOOSE_PORTAL.passwordSaved}>{CHOOSE_PORTAL.passwordSavedBody}</Notice>

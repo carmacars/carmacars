@@ -7,6 +7,7 @@ import { $, Badge, Card, Kv, PageHead, Table, Tiles, t } from '@/features/admin/
 import type { RewardsState } from '@/features/rewards/types';
 import { holidayRule, MONTH_OPTIONS, noticeKind, pct, WEEKDAY_OPTIONS, type HolidayRule } from '@/features/rewards/occasions';
 import previews from '@/generated/rewards-emails.json';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Rewards', path: '/admin/settings/rewards', noindex: true, description: 'CarmaCars Rewards: points, tiers, ways to earn, Google review claims and adjustments.' });
@@ -57,7 +58,7 @@ export default async function RewardsAdmin({ searchParams }: { searchParams: Pro
           { name: 'google_review_link', label: 'Google review page (https://...)', type: 'text', value: a.google_review_link ?? '', wide: true }]} />
     </Card>
     <Card title="Ways to earn" testId="rw-actions">
-      <Table<R> rows={a.actions} rowKey={(x) => String(x.code)} cols={[{ key: 'label', label: 'Way to earn' }, { key: 'points', label: 'Points', num: true, render: (x) => (x.code === 'rental' ? `${x.points} a dollar` : String(x.points)) },
+      <Table<R> order="settings: ways to earn" rows={a.actions} rowKey={(x) => String(x.code)} cols={[{ key: 'label', label: 'Way to earn' }, { key: 'points', label: 'Points', num: true, render: (x) => (x.code === 'rental' ? `${x.points} a dollar` : String(x.points)) },
         { key: 'limit_text', label: 'Limit' }, { key: 'enabled', label: 'On', render: (x) => (x.enabled ? <Badge s="published">On</Badge> : <Badge s="draft">Off</Badge>) },
         { key: 'act', label: '', render: (x) => <Act action="rewards_action_save" payload={{ code: x.code }} label="Change" refresh={refresh} done="Saved." testId={`rw-action-${x.code}`}
           fields={[{ name: 'enabled', label: 'On', type: 'bool', value: x.enabled }, { name: 'points', label: x.code === 'rental' ? 'Points a dollar' : 'Points', type: 'number', value: x.points, min: 0, max: 100000 },
@@ -65,13 +66,13 @@ export default async function RewardsAdmin({ searchParams }: { searchParams: Pro
       <p className="small muted">Follows are granted on the click from the Rewards page. A platform shows only with its page in Settings &gt; Site. Google reviews are on the renter&apos;s word.</p>
     </Card>
     <Card title="Tiers" testId="rw-tiers">
-      <Table<R> rows={a.tiers} rowKey={(x) => String(x.code)} cols={[{ key: 'name', label: 'Tier' }, { key: 'min_points', label: 'Points earned in 12 months', num: true, render: (x) => Number(x.min_points ?? 0).toLocaleString('en-CA') },
+      <Table<R> order="settings: tiers, lowest first" rows={a.tiers} rowKey={(x) => String(x.code)} cols={[{ key: 'name', label: 'Tier' }, { key: 'min_points', label: 'Points earned in 12 months', num: true, render: (x) => Number(x.min_points ?? 0).toLocaleString('en-CA') },
         { key: 'act', label: '', render: (x) => <Act action="rewards_tier_save" payload={{ code: x.code }} label="Change" refresh={refresh} done="Saved." testId={`rw-tier-${x.code}`}
           fields={[{ name: 'name', label: 'Name', type: 'text', value: x.name }, { name: 'min_points', label: 'From points earned in 12 months', type: 'number', value: x.min_points, min: 1 }]} /> }]} />
       <p className="small muted">Points earned count, not the balance: using points never lowers a tier. Tiers give perks, not discounts.</p>
     </Card>
     <Card title="Perks" testId="rw-perks">
-      <Table<R> rows={a.perks ?? []} rowKey={(x) => String(x.code)} empty="Perks arrive with migration 2421." cols={[{ key: 'label', label: 'Perk' },
+      <Table<R> order="settings: perks by tier" rows={a.perks ?? []} rowKey={(x) => String(x.code)} empty="Perks arrive with migration 2421." cols={[{ key: 'label', label: 'Perk' },
         { key: 'tier_code', label: 'From tier', render: (x) => String(a.tiers.find((y) => y.code === x.tier_code)?.name ?? x.tier_code) },
         { key: 'detail', label: 'What renters read', className: 'wrap' }, { key: 'enabled', label: 'On', render: (x) => (x.enabled ? <Badge s="published">On</Badge> : <Badge s="draft">Off</Badge>) },
         { key: 'act', label: '', render: (x) => <Act action="rewards_perk_save" payload={{ code: x.code }} label="Change" refresh={refresh} done="Saved." testId={`rw-perk-${x.code}`}
@@ -81,12 +82,12 @@ export default async function RewardsAdmin({ searchParams }: { searchParams: Pro
       <Kv rows={[['Fleet answers a priority request within', `${a.any_car_response_hours ?? 4} hours`]]} />
       <Act action="rewards_settings_save" label="Change the response time" refresh={refresh} done="Saved." testId="rw-any-car-hours"
         fields={[{ name: 'any_car_response_hours', label: 'Hours to answer', type: 'number', value: a.any_car_response_hours ?? 4, min: 1, max: 72 }]} />
-      {(a.any_car_open ?? []).length > 0 && <ul className="linklist" data-testid="rw-any-car-open">{(a.any_car_open ?? []).map((o) => (
-        <li key={o.number}><Link prefetch={false} className="link" href={`/admin/bookings/${o.number}`}>{o.number}</Link> {o.vehicle}: answer by {t(o.due_at)} {o.late ? <Badge s="failed">Late</Badge> : null}</li>))}</ul>}
+      {(a.any_car_open ?? []).length > 0 && <><CarBar rows={a.any_car_open ?? []} /><ul className="linklist" data-testid="rw-any-car-open">{/* order: the reward due first */ <CarItems rows={a.any_car_open ?? []}>{(o) => (
+        <li key={o.number}><Link prefetch={false} className="link" href={`/admin/bookings/${o.number}`}>{o.number}</Link> {o.vehicle}: answer by {t(o.due_at)} {o.late ? <Badge s="failed">Late</Badge> : null}</li>)}</CarItems>}</ul></>}
     </Card>
     {a.notices && <Card title="Emails and notices to renters" testId="rw-notices" aside={a.notices.enabled ? <Badge s="published">On</Badge> : <Badge s="draft">Off</Badge>}>
       <p className="small">Each one is an email and a notice in the renter&apos;s portal, a text only when they have no email. Marketing ones carry an unsubscribe link and never go to someone who unsubscribed.</p>
-      <Table<NonNullable<Data['notices']>['items'][number]> rows={a.notices.items} rowKey={(x) => x.code} sort={false} cols={[
+      <Table<NonNullable<Data['notices']>['items'][number]> order="settings: notices" rows={a.notices.items} rowKey={(x) => x.code} cols={[
         { key: 'subject', label: 'Email', className: 'wrap', render: (x) => PREVIEWS[x.code]?.subject ?? x.subject },
         { key: 'timing', label: 'When', className: 'wrap' }, { key: 'category', label: 'Kind', render: (x) => noticeKind(x.category) },
         { key: 'sent_30d', label: 'Emails, 30 days', num: true }, { key: 'notices_30d', label: 'Notices, 30 days', num: true },
@@ -120,14 +121,14 @@ export default async function RewardsAdmin({ searchParams }: { searchParams: Pro
           { name: 'birthday_notice_days', label: 'Birthday email: days before', type: 'number', value: a.occasions.birthday_notice_days, min: 1, max: 60 },
           { name: 'holiday_enabled', label: 'Holiday reward on', type: 'bool', value: a.occasions.holiday_enabled },
           { name: 'holiday_notice_days', label: 'Holiday email: days before the weekend', type: 'number', value: a.occasions.holiday_notice_days, min: 1, max: 60 }]} />
-      <Table<NonNullable<Data['occasions']>['tiers'][number]> rows={a.occasions.tiers} rowKey={(x) => x.code} sort={false} testId="rw-occasion-tiers" cols={[
+      <Table<NonNullable<Data['occasions']>['tiers'][number]> order="settings: tiers, lowest first" rows={a.occasions.tiers} rowKey={(x) => x.code} testId="rw-occasion-tiers" cols={[
         { key: 'name', label: 'Tier' }, { key: 'birthday_bps', label: 'Birthday', num: true, render: (x) => pct(x.birthday_bps) },
         { key: 'holiday_bps', label: 'Holiday', num: true, render: (x) => pct(x.holiday_bps) },
         { key: 'enabled', label: 'On', render: (x) => (x.enabled ? <Badge s="published">On</Badge> : <Badge s="draft">Off</Badge>) },
         { key: 'act', label: '', render: (x) => <Act action="rewards_occasion_tier_save" payload={{ code: x.code }} label="Change" refresh={refresh} done="Saved." testId={`rw-occasion-tier-${x.code}`}
           fields={[{ name: 'enabled', label: 'On for this tier', type: 'bool', value: x.enabled }, { name: 'birthday_bps', label: 'Birthday reward', type: 'percent', value: x.birthday_bps },
             { name: 'holiday_bps', label: 'Holiday reward', type: 'percent', value: x.holiday_bps }]} /> }]} />
-      <Table<NonNullable<Data['occasions']>['holidays'][number]> rows={a.occasions.holidays} rowKey={(x) => x.code} sort={false} testId="rw-holidays" cols={[
+      <Table<NonNullable<Data['occasions']>['holidays'][number]> order="the holidays of the year" rows={a.occasions.holidays} rowKey={(x) => x.code} testId="rw-holidays" cols={[
         { key: 'name', label: 'Holiday' }, { key: 'kind', label: 'Date', render: (x) => holidayRule(x) },
         { key: 'next', label: 'Next weekend', render: (x) => (x.next ? `${day(x.next.from)} to ${day(x.next.to)}` : '') },
         { key: 'uplift_bps', label: 'Price increase', num: true, render: (x) => pct(x.uplift_bps ?? 0) },
@@ -144,13 +145,13 @@ export default async function RewardsAdmin({ searchParams }: { searchParams: Pro
           { name: 'offset_days', label: 'Days after (a minus for before; for Easter)', type: 'number', value: 0, min: -60, max: 60 }]} />
     </Card>}
     <Card title="Google reviews claimed" testId="rw-google">
-      <Table<R> rows={a.google_claims} rowKey={(x) => String(x.id)} empty="No claims yet." cols={[{ key: 'at', label: 'When', render: (x) => t(x.at) },
+      <Table<R> list="google-review-claims" rows={a.google_claims} rowKey={(x) => String(x.id)} empty="No claims yet." cols={[{ key: 'at', label: 'When', render: (x) => t(x.at) },
         { key: 'renter', label: 'Renter', render: (x) => <Link prefetch={false} className="link" href={`/admin/settings/rewards?renter=${x.renter_id}`}>{String(x.renter)}</Link> },
         { key: 'booking_number', label: 'Booking' }, { key: 'review_name', label: 'Name on the review' }, { key: 'points', label: 'Points', num: true }, { key: 'act', label: '', render: reverse }]} />
     </Card>
     <Card title="A renter's points" testId="rw-renter">
       <GetForm action="/admin/settings/rewards" className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-        <div className="field"><label htmlFor="rw-q">Name, email or phone</label><input id="rw-q" name="q" defaultValue={sp.q ?? ''} /></div>
+        <div className="field"><label htmlFor="rw-q">Name, email or phone</label><input className="input" id="rw-q" name="q" defaultValue={sp.q ?? ''} /></div>
         <button className="btn btn--ghost btn--sm" type="submit">Find</button>
       </GetForm>
       {a.matches && <ul className="linklist">{a.matches.length ? a.matches.map((m) => <li key={m.id}><Link prefetch={false} className="link" href={`/admin/settings/rewards?renter=${m.id}`}>{m.name}</Link> {m.email} ({m.balance} points)</li>) : <li>No renter found.</li>}</ul>}
@@ -161,7 +162,7 @@ export default async function RewardsAdmin({ searchParams }: { searchParams: Pro
       </div>}
     </Card>
     <Card title={a.renter ? 'Their history' : 'Latest points'} testId="rw-recent">
-      <Table<R> rows={a.recent} rowKey={(x) => String(x.id)} empty="Nothing yet." cols={[{ key: 'at', label: 'When', render: (x) => t(x.at) }, { key: 'renter', label: 'Renter' },
+      <Table<R> list="reward-points" rows={a.recent} rowKey={(x) => String(x.id)} empty="Nothing yet." cols={[{ key: 'at', label: 'When', render: (x) => t(x.at) }, { key: 'renter', label: 'Renter' },
         { key: 'points', label: 'Points', num: true }, { key: 'reason', label: 'Reason', className: 'wrap' }, { key: 'act', label: '', render: reverse }]} />
     </Card>
   </>);

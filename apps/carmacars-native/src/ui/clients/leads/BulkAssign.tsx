@@ -11,16 +11,18 @@ import { Choice, useLeads, type Msg } from './parts';
 export const BULK_FORM = 'sl-bulk';
 
 // The ticked lead cards. On the web they are checkboxes of the form; here the screen renderer draws each one with LeadPick.
-const picks = { all: new Set<string>(), on: new Set<string>(), subs: new Set<() => void>(), v: 0 };
+// They show only while the bulk bar is on the screen: a tick on every card says nothing before that.
+const picks = { bar: 0, all: new Set<string>(), on: new Set<string>(), subs: new Set<() => void>(), v: 0 };
 const changed = () => { picks.v += 1; for (const f of picks.subs) f(); };
 const subscribe = (f: () => void) => { picks.subs.add(f); return () => { picks.subs.delete(f); }; };
 const usePicks = () => useSyncExternalStore(subscribe, () => picks.v);
 
-/** One lead card's tick (the web's input form="sl-bulk" name="ids" value={id}). */
-export function LeadPick({ id, name }: { id: string; name?: string | null }) {
+/** One lead card's tick (the web's input form="sl-bulk" name="ids" value={id}, label "Choose <name>"). */
+export function LeadPick({ id, label }: { id: string; label: string }) {
   usePicks();
   useEffect(() => { picks.all.add(id); return () => { picks.all.delete(id); picks.on.delete(id); }; }, [id]);
-  return <Check label={`Choose ${name ?? 'this lead'}`} on={picks.on.has(id)} onChange={(v) => { if (v) picks.on.add(id); else picks.on.delete(id); changed(); }} testID="lead-pick" />;
+  if (!picks.bar) return null;
+  return <Check label={label} on={picks.on.has(id)} onChange={(v) => { if (v) picks.on.add(id); else picks.on.delete(id); changed(); }} testID="lead-pick" />;
 }
 
 const confirm = (text: string) => new Promise<boolean>((res) => Alert.alert('Assign leads', text, [{ text: 'Cancel', style: 'cancel', onPress: () => res(false) }, { text: 'OK', onPress: () => res(true) }], { cancelable: true, onDismiss: () => res(false) }));
@@ -30,6 +32,7 @@ const confirm = (text: string) => new Promise<boolean>((res) => Alert.alert('Ass
 export const BulkAssign: ClientComp<{ people: Person[]; filter: Record<string, unknown>; count: number }> = ({ p: { people, filter, count }, ctx }) => {
   const leads = useLeads();
   usePicks();
+  useEffect(() => { picks.bar += 1; changed(); return () => { picks.bar -= 1; picks.on.clear(); changed(); }; }, []);
   const [pending, setPending] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [scope, setScope] = useState<'chosen' | 'filter'>('chosen');

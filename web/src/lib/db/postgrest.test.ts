@@ -127,7 +127,7 @@ test('REQ-561: staff calls choose the staff pool; public page reads stay on the 
   assert.equal(staffPool('my_notifications', 'authenticated', {}), true);
   assert.equal(staffPool('server_request_failures', 'service_role', { p_by: 'u' }), true);
   for (const fn of ['fleet', 'vehicle_tier_page', 'place_hub', 'seo_links']) assert.equal(staffPool(fn, 'anon', { p_slug: 'x' }), false);
-  for (const fn of ['vehicle_tier_sitemap', 'server_error_log']) assert.equal(staffPool(fn, 'service_role', { p: {} }), false);
+  for (const fn of ['sitemap_read', 'server_error_log']) assert.equal(staffPool(fn, 'service_role', { p: {} }), false);
   // REQ-247 (BR-463): an Admin's offer or any other write made as the service role goes to the staff pool too
   for (const fn of ['server_offer_send', 'server_booking_change', 'server_request_update', 'server_twilio_inbound']) assert.equal(staffPool(fn, 'service_role', { p: {} }), true, fn);
 });
@@ -230,6 +230,9 @@ test('REQ-1059: calls go to the server\'s own PostgREST past Caddy; staff calls 
   assert.match(db, /\[ "\$count" = 0 \] && settings_defaults\n\s+log "applying \$name"/);
   assert.match(db, /\[ "\$count" -gt 0 \] && fresh_api_sessions\n/);
   assert.match(db, /usename = 'authenticator' and state = 'idle'[^\n]*query !~\* '\^\\s\*listen'/);
+  // REQ-1059 (Dec 25): a migration gives up on a busy table long before the 5 s a visitor's page may take: the pages queue behind its wait
+  const wait = /set local lock_timeout = '(\d+)s'/.exec(db);
+  assert.ok(wait && Number(wait[1]) <= 2, 'the deploy waits at most 2 s for a table lock');
   // only a JWT bearer goes direct (PostgREST checks it itself, no Kong); a server not reached goes to the public API in the same try
   const sb = readFileSync(new URL('./supabase.ts', import.meta.url), 'utf8');
   assert.match(sb, /bearer\?\.startsWith\('eyJ'\) \? directRest/);

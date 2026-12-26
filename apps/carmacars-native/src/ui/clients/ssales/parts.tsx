@@ -1,9 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import { color, radius, space, TOUCH, type } from '@/theme';
+import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
+import { Modal } from '@/ui/modal';
+import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Notice, useReducedMotion } from '@/ui/kit';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { Icon } from '@/ui/icons';
+import { Pop } from '@/ui/moves';
 
 // Parts shared by this area's counterparts: the web's select as a sheet of options, a radio line, a dialog,
 // the hint beside a greyed-out button (web WhyDisabled), the ok or error line, and the office action (vaAct).
@@ -28,10 +31,10 @@ export function Why({ why }: { why: string | null | false | undefined }) {
 /** One radio choice, at least 48 high. */
 export function Radio({ label, sub, on, onPress, testID }: { label: string; sub?: string; on: boolean; onPress: () => void; testID?: string }) {
   return (
-    <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={sub ? `${label}. ${sub}` : label} onPress={onPress} style={s.radio}>
-      <View style={[s.dot, on && { borderColor: color.red }]}>{on ? <View style={s.dotIn} /> : null}</View>
+    <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={sub ? `${label}. ${sub}` : label} onPress={onPress} style={[s.radio, !!sub && { alignItems: 'flex-start' }]}>
+      <View style={[s.dot, !!sub && { marginTop: 2 }, on && { borderColor: color.red }]}>{on ? <Pop style={s.dotIn} /> : null}</View>
       <View style={{ flex: 1, flexShrink: 1 }}>
-        <Text style={[type.body, sub ? { fontWeight: '700', color: color.ink } : null]}>{label}</Text>
+        <Text style={[type.body, sub ? { fontFamily: font.semi, color: color.ink } : null]}>{label}</Text>
         {sub ? <Text style={type.small}>{sub}</Text> : null}
       </View>
     </Pressable>
@@ -86,7 +89,7 @@ const s = StyleSheet.create({
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.quiet, alignItems: 'center', justifyContent: 'center' },
   dotIn: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.red },
   pick: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, backgroundColor: color.white, paddingHorizontal: space.md },
-  back: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.4)' },
+  back: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: color.scrim },
   sheetWrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: { backgroundColor: color.white, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.lg, paddingBottom: space.xxl, maxHeight: '90%' }
 });

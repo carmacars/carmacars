@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { GROUP_LABEL, rankItems, type Group, type Item } from './index-items';
+import { addRecent, GROUP_LABEL, rankItems, readRecent, type Group, type Item, type Recent } from './index-items';
 
 // The one search box of the site and every portal (release 28, B4), in the header. "/" or Ctrl+K (Cmd+K on a Mac)
 // opens it, except where a page has its own: an Admin page keeps Ctrl+K for "Jump to a page", and "/" goes to a page's
@@ -33,9 +33,11 @@ export function SiteSearch() {
   const [records, setRecords] = useState<{ q: string; groups: RecordGroup[]; message?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const signedOut = useRef(false);
+  const [recent, setRecent] = useState<Recent[]>([]);
 
   const open = () => {
     setQ(''); setAt(0); setRecords(null);
+    try { setRecent(readRecent(localStorage.getItem('cc-search-recent'))); } catch { /* private mode */ }
     if (!dlg.current?.open) dlg.current?.showModal();
     requestAnimationFrame(() => input.current?.focus());
     void loadIndex().then(setItems);
@@ -83,7 +85,7 @@ export function SiteSearch() {
 
   const options = useMemo<Option[]>(() => {
     const term = q.trim();
-    if (!term) return [];
+    if (!term) return recent.map((r) => ({ ...r, key: `h-${r.href}`, group: 'Recent' }));
     const out: Option[] = [];
     if (records && records.q === term) {
       for (const g of records.groups) for (const r of g.rows.slice(0, 6)) out.push({ key: `r-${g.key}-${r.href}`, label: r.title, sub: r.sub, href: r.href, group: g.label });
@@ -91,18 +93,20 @@ export function SiteSearch() {
     const found = rankItems(items, term, 24);
     for (const g of ORDER) for (const it of found.filter((x) => x.g === g).slice(0, 6)) out.push({ key: `i-${it.h}-${it.t}`, label: it.t, sub: it.s, href: it.h, group: GROUP_LABEL[g] });
     return out;
-  }, [q, items, records]);
+  }, [q, items, records, recent]);
 
-  const go = (href: string) => { close(); router.push(href); };
+  const go = (o: Option) => {
+    if (!o.key.startsWith('r-')) { try { localStorage.setItem('cc-search-recent', JSON.stringify(addRecent(recent, { label: o.label, sub: o.sub, href: o.href }))); } catch { /* private mode */ } }
+    close(); router.push(o.href);
+  };
   const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setAt((a) => Math.min(options.length - 1, a + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setAt((a) => Math.max(0, a - 1)); }
-    else if (e.key === 'Enter') { e.preventDefault(); const o = options[at]; if (o) go(o.href); }
+    else if (e.key === 'Enter') { e.preventDefault(); const o = options[at]; if (o) go(o); }
   };
   useEffect(() => { document.getElementById(`${idp}-o${at}`)?.scrollIntoView({ block: 'nearest' }); }, [at, idp]);
 
   const list = `${idp}-list`;
-  let lastGroup = '';
   return (
     <>
       <button type="button" className="site-search-btn" onClick={open} aria-label="Search" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K Meta+K" data-testid="site-search">
@@ -119,15 +123,14 @@ export function SiteSearch() {
             <input ref={input} id={`${idp}-q`} className="ssr__input" type="search" role="combobox" aria-expanded={options.length > 0} aria-controls={list} aria-autocomplete="list"
               aria-activedescendant={options[at] ? `${idp}-o${at}` : undefined} autoComplete="off" spellCheck={false} enterKeyHint="go"
               placeholder="A car, a page, a booking number" value={q} onChange={(e) => { setQ(e.target.value); setAt(0); }} onKeyDown={onKey} data-testid="site-search-input" />
-            <button type="button" className="ssr__close" onClick={close} aria-label="Close the search">Esc</button>
+            <button type="button" className="ssr__close" onClick={close} aria-label="Close the search"><span className="ssr__esc">Esc</span><span className="ssr__x">Close</span></button>
           </div>
           <ul className="ssr__list" id={list} role="listbox" aria-label="Results" data-testid="site-search-results">
             {options.map((o, i) => {
-              const head = o.group !== lastGroup ? o.group : null;
-              lastGroup = o.group;
+              const head = o.group !== options[i - 1]?.group ? o.group : null;
               return (
                 <li key={o.key} id={`${idp}-o${i}`} role="option" aria-selected={i === at} className={`ssr__opt${i === at ? ' is-on' : ''}${head ? ' ssr__opt--first' : ''}`}
-                  data-group={head ?? undefined} onMouseEnter={() => setAt(i)} onClick={() => go(o.href)}>
+                  data-group={head ?? undefined} onMouseEnter={() => setAt(i)} onClick={() => go(o)}>
                   <span className="ssr__label">{o.label}</span>
                   {o.sub && <span className="ssr__sub">{o.sub}</span>}
                 </li>);

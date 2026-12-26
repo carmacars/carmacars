@@ -11,6 +11,8 @@ export const diffDays = (a: string, b: string) => Math.round((parse(b).getTime()
 export const dow = (iso: string) => parse(iso).getUTCDay();
 /** r50 (BR-3): a real calendar day, YYYY-MM-DD (2026-02-31 is not one); what a date column accepts. */
 export const realDay = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && isoOf(parse(s)) === s;
+/** REQ-1343: a day as some browsers write it (12/25/2026, Chrome 110 to 112) read as YYYY-MM-DD; '' for anything that is no day. */
+export const dayAsWritten = (s?: string) => { const iso = s?.replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, (_, m: string, d: string, y: string) => `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`); return realDay(iso) ? iso : ''; };
 export const validIso = (s: string | null | undefined): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(parse(s).getTime());
 export const shortDate = (iso: string) => { const d = parse(iso); return `${DAYS[d.getUTCDay()]!.slice(0, 3)}, ${MONTHS[d.getUTCMonth()]!.slice(0, 3)} ${d.getUTCDate()}`; };
 export const longDate = (iso: string) => { const d = parse(iso); return `${DAYS[d.getUTCDay()]}, ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`; };
@@ -19,7 +21,7 @@ export const validTime = (t: string | null | undefined): t is string => !!t && /
 
 /** Today's date in Toronto. */
 export function torontoToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 /** Minutes since midnight in Toronto now. */
 export function torontoMinutesNow(now = new Date()): number {
@@ -29,10 +31,10 @@ export function torontoMinutesNow(now = new Date()): number {
 /** The instant of a Toronto date and time, as an ISO string with its offset. */
 export function torontoInstant(iso: string, time: string): string {
   const guess = new Date(`${iso}T${time}:00Z`);
+  // from the clock's own parts: timeZoneName 'longOffset' throws in Chrome before 95 and Safari before 15.4 (REQ-1343)
   const offsetMin = (d: Date) => {
-    const p = new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'longOffset' }).formatToParts(d).find((x) => x.type === 'timeZoneName')?.value ?? 'GMT-05:00';
-    const m = p.match(/GMT([+-])(\d{2}):?(\d{2})?/);
-    return m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] ?? 0)) : -300;
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, Number(x.value)]));
+    return Math.round((Date.UTC(p.year!, p.month! - 1, p.day!, p.hour! % 24, p.minute!) - d.getTime()) / 60000);
   };
   let off = offsetMin(guess);
   off = offsetMin(new Date(guess.getTime() - off * 60000));

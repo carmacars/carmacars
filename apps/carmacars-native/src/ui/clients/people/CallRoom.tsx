@@ -125,8 +125,8 @@ export const CallRoom: ClientComp<{ join: { as?: Record<string, unknown>; guest?
     <Card testID="call-lobby">
       <H3>{p.title}</H3>
       <Small style={{ marginVertical: space.sm }}>Your camera and microphone open when you join. You can turn either off at any time.</Small>
-      <Row style={{ justifyContent: 'space-between' }}><Text style={type.body}>Microphone on</Text><Switch value={mic} onValueChange={setMic} trackColor={{ true: color.red }} testID="call-lobby-mic" accessibilityLabel="Microphone on" /></Row>
-      <Row style={{ justifyContent: 'space-between' }}><Text style={type.body}>Camera on</Text><Switch value={cam} onValueChange={setCam} trackColor={{ true: color.red }} testID="call-lobby-cam" accessibilityLabel="Camera on" /></Row>
+      <Row style={{ justifyContent: 'space-between' }}><Text style={type.body}>Microphone on</Text><Switch style={{ alignSelf: 'center' }} value={mic} onValueChange={setMic} trackColor={{ true: color.red }} thumbColor={color.white} testID="call-lobby-mic" accessibilityLabel="Microphone on" /></Row>
+      <Row style={{ justifyContent: 'space-between' }}><Text style={type.body}>Camera on</Text><Switch style={{ alignSelf: 'center' }} value={cam} onValueChange={setCam} trackColor={{ true: color.red }} thumbColor={color.white} testID="call-lobby-cam" accessibilityLabel="Camera on" /></Row>
       {error ? <View testID="call-error"><Notice tone="bad">{error}</Notice></View> : null}
       <Button label={phase === 'joining' ? 'Joining...' : 'Join the call'} onPress={() => void start()} busy={phase === 'joining'} testID="call-join" />
       {outside ? <Button label="Use the outside call link" variant="outline" testID="call-fallback" onPress={() => void Linking.openURL(outside)} /> : null}

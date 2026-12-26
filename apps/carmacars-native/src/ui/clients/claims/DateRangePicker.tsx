@@ -1,6 +1,7 @@
 // Mirrors web/src/components/DateRangePicker.tsx: one date range field with quick ranges; a bottom sheet on the phone.
 import { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import { color, radius, space, type } from '@/theme';
 import { Button, Row, Wrap, Chip } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
@@ -42,7 +43,7 @@ export const DateRangePicker: ClientComp<P> = ({ p, ctx }) => {
         <Text style={[type.body, { color: v.from ? color.ink : color.muted }]}>{words}</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={() => setOpen(false)} accessibilityLabel="Close" />
+        <Pressable style={{ flex: 1, backgroundColor: color.scrim }} onPress={() => setOpen(false)} accessibilityLabel="Close" />
         <View accessibilityViewIsModal style={{ backgroundColor: color.white, padding: space.lg, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }}>
           <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.md }]}>{`Choose ${label.toLowerCase()}`}</Text>
           {quick ? <Wrap style={{ marginBottom: space.md }}>{QUICK_RANGES.map((r) => <Chip key={r.key} label={r.label} on={on === r.key} testID={`dpr-${r.key}`} onPress={() => set(rangeFor(r.days, today), true)} />)}</Wrap> : null}

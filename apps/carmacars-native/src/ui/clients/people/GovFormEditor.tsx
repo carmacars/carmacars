@@ -1,8 +1,9 @@
 // Mirrors features/onboarding/GovFormEditor.tsx: one government form corrected before it is signed (a new version, always with a reason).
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Badge, Button, Card, Field, H3, Row, Small } from '@/ui/kit';
-import { color, space, type } from '@/theme';
+import { color, font, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { Disclosure, MsgLine, useBusy, usePeopleFn, type Msg } from './bits';
 import { whenToronto } from './rules';
@@ -46,7 +47,7 @@ export const GovFormEditor: ClientComp<{ fill: string; canEdit: boolean; fields:
           {shown.map((f) => (
             <Pressable key={`${f.target}:${f.name}`} testID="gov-form-pick" accessibilityRole="button" accessibilityLabel={`Change ${f.label}`} accessibilityState={{ selected: f.name === name }} onPress={() => pick(f)}
               style={{ minHeight: 48, paddingVertical: space.sm, borderBottomWidth: 1, borderColor: color.line, backgroundColor: f.name === name ? color.field : color.white }}>
-              <Text style={[type.small, { fontFamily: 'inter-600', color: color.ink }]}>{f.label}{f.page ? `, page ${f.page}` : ''}</Text>
+              <Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{f.label}{f.page ? `, page ${f.page}` : ''}</Text>
               <Text style={type.small}>{f.value ?? 'empty'}</Text>
               {f.edited ? <Row><Badge label="Changed by hand" tone="muted" />{f.records !== undefined ? <Small>records: {f.records ?? 'empty'}</Small> : null}</Row> : null}
             </Pressable>))}
@@ -63,7 +64,7 @@ export const GovFormEditor: ClientComp<{ fill: string; canEdit: boolean; fields:
       {p.edits.length > 0 ? (
         <Disclosure title={`Changes made by hand (${p.edits.length})`}>
           <View testID="gov-form-edits">
-            {p.edits.map((e) => <Small key={e.id} style={{ marginBottom: space.xs }}>{e.label}: {e.value ?? 'empty'}. {e.reason} ({e.by ?? 'staff'}, {whenToronto(e.at)}){e.ended_at ? ` Ended ${whenToronto(e.ended_at)}: ${e.end_reason}` : ''}</Small>)}
+            {newestFirst(p.edits, 'at').map((e) => <Small key={e.id} style={{ marginBottom: space.xs }}>{e.label}: {e.value ?? 'empty'}. {e.reason} ({e.by ?? 'staff'}, {whenToronto(e.at)}){e.ended_at ? ` Ended ${whenToronto(e.ended_at)}: ${e.end_reason}` : ''}</Small>)}
           </View>
         </Disclosure>) : null}
     </Card>
@@ -76,7 +77,7 @@ export const GovFormVersions: ClientComp<{ versions: GovVersion[]; base: '/admin
     <Card testID="gov-form-versions">
       <H3>Versions</H3>
       <Small style={{ marginBottom: space.sm }}>Every version of this form stays downloadable. The owner sees the current one only.</Small>
-      {p.versions.map((v) => (
+      {newestFirst(p.versions, 'generated_at').map((v) => (
         <View key={v.id} testID="gov-form-version" style={{ marginBottom: space.sm }}>
           <Small>Version {v.version}{v.current ? ' (current)' : ''}: {STATUS[v.status] ?? v.status}, {whenToronto(v.generated_at)}, {v.by === 'automatic' ? 'by itself' : `by ${v.by}`}{v.edits ? `, ${v.edits} value${v.edits === 1 ? '' : 's'} changed by hand` : ''}</Small>
           <Row><Button label={`Version ${v.version}`} variant="outline" onPress={() => ctx.open(`${p.base}/government-forms/${v.id}`)} /><Button label="Data sheet" variant="outline" onPress={() => ctx.open(`${p.base}/government-forms/${v.id}/sheet`)} /></Row>

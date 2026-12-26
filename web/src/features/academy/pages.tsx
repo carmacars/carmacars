@@ -47,7 +47,7 @@ export async function AcademySectionPage({ userId, base, path, section }: { user
   }
   return (
     <>
-      <PageHead title={s.title} kicker={`Academy · ${s.path_title}`} purpose={s.blurb}><Link prefetch={false} className="btn btn--quiet btn--sm" href={base}>All sections</Link></PageHead>
+      <PageHead record title={s.title} kicker={`Academy · ${s.path_title}`} purpose={s.blurb}><Link prefetch={false} className="btn btn--quiet btn--sm" href={base}>All sections</Link></PageHead>
       <Study s={s} base={base} />
     </>
   );

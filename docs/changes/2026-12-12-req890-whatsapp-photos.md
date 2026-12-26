@@ -1,6 +1,6 @@
 # REQ-890: staff send photos, bug reports and receipts to the CarmaCars WhatsApp number (Dec 12, migration 6579)
 
-Abbas Dec 7: "Staff should be able to send check-in and check-out photos and any other bugs and stuff to the Karma Cars WhatsApp directly ... But they have to obviously input the details for it." Dec 12: build it on the server's linked-device relay (REQ-1042), do not move the number to the Cloud API (that would unlink the Business app, web.whatsapp.com and the relay).
+Owner Dec 7: "Staff should be able to send check-in and check-out photos and any other bugs and stuff to the Karma Cars WhatsApp directly ... But they have to obviously input the details for it." Dec 12: build it on the server's linked-device relay (REQ-1042), do not move the number to the Cloud API (that would unlink the Business app, web.whatsapp.com and the relay).
 
 ## What it does
 - infra/vps/wa-relay/relay.mjs now also listens, but only to one-to-one chats, and looks at a message only if it carries a photo or its text starts with `bug` or `receipt` or names a booking (`CC-12345`). Groups, broadcasts, status posts and all other chat are dropped unread. Nothing is stored on the server's poster.

@@ -1,3 +1,4 @@
+import { AI_NO, mayUseAi } from '@/ai-permission';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -94,6 +95,7 @@ function DriverLicence({ token, l, selfie, onSaved }: { token: string; l: Lic; s
   const [v, setV, drop] = useKept(`driver.${token.slice(-24)}`, { licence_number: '', licence_issuer: 'ON', licence_expiry: l.expiry ?? '' });
   const up = async (kind: string, library: boolean) => {
     setErr(null);
+    if (!(await mayUseAi('licence'))) { setErr(AI_NO.licence); return; }
     const shot = await takePhoto({ front: kind === 'selfie', library });
     if (!shot.ok) { setErr(photoProblem(shot)); return; }
     setBusy(kind);

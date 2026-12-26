@@ -12,23 +12,16 @@ import zlib from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { StringDecoder } from 'node:string_decoder';
+import { callPage, cspHeader, embeddable, mediaOrigins, securityHeaders, voicePage } from '../src/lib/security/csp.ts';
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 3000);
 const INNER = PORT + 100;
 
-// Same policy as src/lib/security/csp.ts (kept in step by tests/e2e/security.spec.ts).
-// the partner widget (0136, csp.ts embeddable) is the one page other sites may frame
-const embeddable = (p) => /^\/partner-widget\/[0-9a-f-]{36}$/.test(p);
-const csp = (nonce, framed = false) => [
-  "default-src 'self'", `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com`, "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:", "font-src 'self'", "media-src 'self' blob: https://*.supabase.co", "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://link.com https://*.link.com https://*.r2.cloudflarestorage.com https://tiles.openfreemap.org https://challenges.cloudflare.com",
-  'frame-src blob: https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://link.com https://*.link.com', framed ? 'frame-ancestors https:' : "frame-ancestors 'none'", "worker-src 'self'", "manifest-src 'self'", "form-action 'self'", "base-uri 'none'", "object-src 'none'"
-].join('; ');
-const security = {
-  'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin',
-  'permissions-policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(self \"https://js.stripe.com\" \"https://*.js.stripe.com\"), usb=(), interest-cohort=()', 'cross-origin-opener-policy': 'same-origin'
-};
+// the policy and the headers of the live site itself (src/lib/security/csp.ts), so a page is tested under the rules it ships with
+const dbOrigin = () => { try { return [new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || '').origin]; } catch { return []; } };
+const csp = (nonce, pathname) => cspHeader(nonce, { turnstile: true, connectOrigins: dbOrigin(), frameAncestors: embeddable(pathname) ? 'https:' : undefined, upgrade: false, voice: voicePage(pathname), calls: callPage(pathname) ? mediaOrigins(process.env.LIVEKIT_URL) : undefined });
+const security = Object.fromEntries(Object.entries(securityHeaders()).filter(([k]) => k !== 'Strict-Transport-Security').map(([k, v]) => [k.toLowerCase(), v]));
 
 const next = spawn(process.execPath, [path.join(WEB, 'node_modules/next/dist/bin/next'), 'start', '-p', String(INNER), '-H', '127.0.0.1'], { cwd: WEB, stdio: 'inherit', env: process.env });
 process.on('SIGTERM', () => { next.kill('SIGTERM'); process.exit(0); });
@@ -77,6 +70,13 @@ let nonceStream = null;
 let scraperGuard = null;
 try { scraperGuard = await import('../src/lib/edge/scraper-guard.ts'); } catch { /* Node without type stripping: no 410 for a deleted place */ }
 try { nonceStream = await import('../src/lib/security/nonce-stream.ts'); } catch { /* the buffered path below */ }
+// REQ-1319: the styles once per page, as on the company's server
+let once = () => ({ push: (s) => s, end: () => '' });
+try { const m = await import('../src/lib/edge/css-once.ts'); once = () => m.cssOnce(process.env.INLINE_CSS_ONCE !== '0'); } catch { /* the page as Next.js wrote it */ }
+// REQ-1343: a 404 page Next.js left empty is sent finished, as on the company's server
+let drawn404 = null;
+try { ({ drawn404 } = await import('../src/lib/edge/drawn-404.ts')); } catch { /* the page as Next.js wrote it */ }
+const finished = async (r) => (drawn404 && r.statusCode === 404 && String(r.headers['content-type'] || '').includes('text/html') ? drawn404(r, INNER) : r);
 const staleStore = new Map();
 const staleCache = async () => ({ match: async (k) => staleStore.get(k)?.clone(), put: async (k, r) => { staleStore.set(k, new Response(await r.arrayBuffer(), r)); } });
 const faults = new Map();
@@ -101,11 +101,12 @@ function originResponse(req, pathname, headers) {
   const status = faults.get(pathname);
   if (status) return Promise.resolve(new Response('<html><body>Internal Server Error</body></html>', { status, headers: { 'content-type': 'text/html; charset=utf-8' } }));
   return new Promise((resolve, reject) => {
-    const up = http.request({ host: '127.0.0.1', port: INNER, method: 'GET', path: req.url, headers }, (r) => {
+    const up = http.request({ host: '127.0.0.1', port: INNER, method: 'GET', path: req.url, headers }, async (r) => {
       const chunks = [];
-      r.on('data', (c) => chunks.push(c));
-      r.on('error', reject);
-      r.on('end', () => {
+      const page = await finished(r);
+      page.on('data', (c) => chunks.push(c));
+      page.on('error', reject);
+      page.on('end', () => {
         const h = new Headers();
         for (const [k, v] of Object.entries(r.headers)) {
           if (['transfer-encoding', 'connection', 'content-length', 'keep-alive'].includes(k)) continue;
@@ -130,8 +131,9 @@ async function sendResponse(req, res, out) {
   let body = Buffer.from(await out.arrayBuffer());
   if (type.includes('text/html')) {
     const nonce = randomBytes(16).toString('base64');
-    body = Buffer.from(body.toString('utf8').replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`));
-    h['content-security-policy'] = csp(nonce);
+    const o = once();
+    body = Buffer.from((o.push(body.toString('utf8')) + o.end()).replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`));
+    h['content-security-policy'] = csp(nonce, (req.url || '/').split('?')[0]);
   }
   const accept = String(req.headers['accept-encoding'] || '');
   const enc = body.length && /\b(text|javascript|json|xml|svg|css|x-component)\b/.test(type) && !h['content-encoding'] ? (accept.includes('br') ? 'br' : accept.includes('gzip') ? 'gzip' : '') : '';
@@ -158,6 +160,9 @@ http.createServer(async (req, res) => {
     const g = scraperGuard.outOfMarket(security); res.writeHead(g.status, Object.fromEntries(g.headers)); res.end(req.method === 'HEAD' ? undefined : await g.text()); return;
   }
   if (pathname === '/__test/fault' && req.method === 'POST' && testing() && loopback(req)) { testFault(req, res); return; }
+  // REQ-1306: a device in customer tablet mode shows only /kiosk, as the Worker and the VPS front answer (portal-gate.ts)
+  { const held = portalGate?.kioskHold(req.method, `http://${req.headers.host ?? 'localhost'}${req.url ?? '/'}`, { get: (n) => { const v = req.headers[n.toLowerCase()]; return v === undefined ? null : Array.isArray(v) ? v.join(', ') : v; } });
+    if (held) { res.writeHead(307, { ...security, location: held, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }); res.end(); req.resume(); return; } }
   // a public page or its RSC payload without a session: through the last good copy (0106)
   const webReq = { method: req.method, url: `http://${req.headers.host || 'localhost'}${req.url}`, headers: new Headers(Object.entries(req.headers).flatMap(([k, v]) => [].concat(v).map((x) => [k, String(x)]))) };
   const sKey = pageCache && req.method === 'GET' && (String(req.headers.accept || '').includes('text/html') || req.headers.rsc === '1') ? pageCache.staleKey(webReq) : null;
@@ -201,7 +206,7 @@ http.createServer(async (req, res) => {
   // R48: a portal page's path for its layout (src/server/portal-access.ts; portal-gate.ts PATH_HEADER), never the client's
   delete headers['x-cc-path'];
   if (/^\/(admin|staff|owner|investor)(\/|$)/.test(pathname)) headers['x-cc-path'] = req.url || pathname;
-  const up = http.request({ host: '127.0.0.1', port: INNER, method: req.method, path: req.url, headers }, (r) => {
+  const up = http.request({ host: '127.0.0.1', port: INNER, method: req.method, path: req.url, headers }, async (r) => {
     const h = { ...r.headers, ...security };
     // the email link's outbox row, kept through a sign-in redirect for the beacon (src/lib/track/shared.ts emailLinkCookie)
     const mm = req.method === 'GET' && pathname.startsWith('/account/bookings/') ? /[?&]m=([0-9a-f-]{36})(?:&|$)/.exec(req.url || '') : null;
@@ -218,17 +223,19 @@ http.createServer(async (req, res) => {
     if (nonceStream) {
       const nonce = randomBytes(16).toString('base64');
       const rw = nonceStream.nonceRewriter(nonce);
+      const o = once();
       const dec = new StringDecoder('utf8');
       delete h['content-length']; delete h['transfer-encoding'];
-      h['content-security-policy'] = csp(nonce, embeddable(pathname));
+      h['content-security-policy'] = csp(nonce, pathname);
       if (embeddable(pathname)) delete h['x-frame-options'];
       res.writeHead(r.statusCode, h);
       const z = enc ? squeeze() : null;
       if (z) z.pipe(res);
+      const page = await finished(r);
       const send = (s) => { if (!s) return; if (z) { z.write(s); z.flush(); } else res.write(s); };
-      r.on('data', (c) => send(rw.push(dec.write(c))));
-      r.on('end', () => { send(rw.push(dec.end())); send(rw.end()); if (z) z.end(); else res.end(); });
-      r.on('error', () => { if (z) z.end(); else res.end(); });
+      page.on('data', (c) => send(rw.push(o.push(dec.write(c)))));
+      page.on('end', () => { send(rw.push(o.push(dec.end()) + o.end())); send(rw.end()); if (z) z.end(); else res.end(); });
+      page.on('error', () => { if (z) z.end(); else res.end(); });
       return;
     }
     const chunks = [];
@@ -237,7 +244,7 @@ http.createServer(async (req, res) => {
       const nonce = randomBytes(16).toString('base64');
       const body = Buffer.from(Buffer.concat(chunks).toString('utf8').replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`));
       delete h['content-length']; delete h['transfer-encoding'];
-      h['content-security-policy'] = csp(nonce, embeddable(pathname));
+      h['content-security-policy'] = csp(nonce, pathname);
       if (embeddable(pathname)) delete h['x-frame-options'];
       const out = enc === 'br' ? zlib.brotliCompressSync(body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } }) : enc === 'gzip' ? zlib.gzipSync(body) : body;
       h['content-length'] = out.length;

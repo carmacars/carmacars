@@ -1,6 +1,6 @@
 # REQ-1040: dispute every toll, parking and traffic ticket before paying it (Dec 12)
 
-Migrations 6560, 6561 (guides), 6562 (academy). Abbas: "they shouldn't just be paying it instantly. They should dispute every single one. And since an agent will be doing this job, make sure there's a flow of getting all that done. And all of the links are easily provided."
+Migrations 6560, 6561 (guides), 6562 (academy). The owner: "they shouldn't just be paying it instantly. They should dispute every single one. And since an agent will be doing this job, make sure there's a flow of getting all that done. And all of the links are easily provided."
 
 ## What it does
 - `toll_tickets.dispute_stage`: `to_file`, `filed`, `won`, `lost` (null for an old notice). A new notice starts at `to_file` (Program setting `toll_dispute_first`, on) and raises the Finance To do `ticket_dispute`. Notices already open were set to `to_file` (or `filed` when they were disputed).

@@ -1,6 +1,8 @@
 // REQ-844 slice 1: what the renter's booking pages show, as the mobile API answers it (routes-renter.ts). The server builds
 // each view from the same reads and the same word rules as the site's page (src/server/mobile/renter-views.ts), so the app
-// draws the site's words without a second copy of a rule. No imports: the app reads this file as it is.
+// draws the site's words without a second copy of a rule. Type imports only: the app reads this file as it is.
+
+import type { InstantPath } from '../booking/book-now.ts';
 
 export interface Line { label: string; amount_cents: number }
 export interface Price { lines: Line[]; hst_cents: number; total_cents: number; total_label: string; insurer_cents: number; deposit_cents: number | null }
@@ -29,8 +31,11 @@ export interface PayChoiceState {
   choice: PayMethod; chosen: boolean; may_choose: boolean; why: string | null; card_on: boolean; credit_only: boolean;
   debit_fee_cents: number; debit_fee_hst_cents: number; debit_fee_bps: number; debit_fee_fixed_cents: number;
   deposit_cents: number; deposit_debit_cents: number; deposit_etransfer_cents: number;
+  /** REQ-1424 (7796): card coverage only: what moving to the Protection Plan adds, or why it cannot be offered. */
+  plan_switch?: { add_cents: number | null; new_total_cents: number | null; problem: string | null } | null;
 }
-export interface PayOption { method: PayMethod; label: string; note: string; off: string | null }
+/** confirm: picking this way changes the coverage, so it is explained and agreed first. */
+export interface PayOption { method: PayMethod; label: string; note: string; off: string | null; confirm?: { title: string; body: string; yes: string; total_cents: number } | null }
 /** The renter's e-Transfer box (app.renter_etransfer_state), as the site's EtransferPay reads it. */
 export interface DirectDeposit { account_name: string | null; bank: string | null; institution: string | null; transit: string | null; account: string }
 export interface Etransfer {
@@ -47,15 +52,21 @@ export interface TipOptionsView {
 }
 export interface CoverageView { title: string; lead: string; rows: Array<[string, string]>; waiting: boolean }
 
-export interface TripRow { number: string; car: string; status: StatusView; meta: string; photo: { url: string; alt: string } | null; total: string; slug: string | null; past: boolean }
+export interface TripRow { number: string; car: string; status: StatusView; meta: string; photo: { url: string; alt: string } | null; total: string; slug: string | null; past: boolean; /** REQ-1336: the date the past trips sort by */ pickup_at: string }
+/** One thing still to pay beside the booking's price (7526, REQ-1346). href null: renter.laterPay makes the pay link. */
+export interface OweRow { key: string; title: string; note: string; cents: number; href: string | null; pay: string }
+
 export interface HomeView {
   empty: boolean; next: NextActionView | null; phone: { display: string; tel: string } | null; incident: string | null;
   track: TrackView | null; checkin: string | null; sign_pay: Array<{ number: string; label: string; title: string; left: string; href: string; cta: string }>;
+  /** 7526 (REQ-1346): what is still to pay after a trip (undefined from an older server) */
+  owed?: OweRow[];
   hero: Hero | null; others_title: string; others: TripRow[]; past: TripRow[]; past_folded: boolean;
   driver_trips: Array<{ number: string; car: string; dates: string; note: string }>;
   linked: { bookings: string[]; drivers: number } | null;
   loyalty: LoyaltyView | null;
   discounts: unknown[];
+  /** REQ-1420: the nearest trip's open request can become an offer by itself: what is left (undefined from an older server) */ book_now?: InstantPath | null;
 }
 /** The direct-booking loyalty card (features/loyalty/LoyaltyCard.tsx), worded on the server. */
 export interface LoyaltyView {
@@ -66,8 +77,9 @@ export interface LoyaltyView {
 export interface BookingView {
   number: string; status: string; hero: Hero; next: NextActionView; wallet: { apple: boolean; google: boolean }; phone: { display: string; tel: string } | null;
   pickup_countdown: { on: boolean; until: string; place: string; calendar: { car: string; pickup: string; ret: string; place: string } } | null;
-  track: TrackView | null; still_needed: TodoView[] | null; request_notice: boolean; checkin: string | null;
+  track: TrackView | null; still_needed: TodoView[] | null; request_notice: boolean; checkin: string | null; /** REQ-1420 */ book_now?: InstantPath | null;
   etransfer: Etransfer | null; deposit_owed: string | null; balance: { cents: number; card_off: boolean; e_transfer_email: string | null } | null;
+  owed?: { rows: OweRow[]; card_off: boolean; e_transfer_email: string | null }; credit?: string | null;
   change_waiting: { title: string; note: string } | null; questions: Array<{ id: string; question: string; reply_by: string | null }>;
   walk: { done: number; total: number; stage: string; started: boolean } | null;
   actions: QuickTile[]; can_withdraw: boolean; request_notes: Array<{ id: string; at: string; body: string }> | null; tips: TipOptionsView | null;
@@ -78,7 +90,7 @@ export interface BookingView {
   changes: Array<{ id: string; text: string; status: string }>; extensions: Array<{ id: string; text: string; approved: boolean }>;
   more: { secondary: string | null; rideshare: boolean } | null;
   messages: number; thread: Array<{ id: string; direction: 'inbound' | 'outbound'; body: string; at: string; from: string }>; documents: DocRow[];
-  money: { paid_cents: number; owing_cents: number; parts: MoneyPart[]; pay: { href: string; label: string } | null; price_title: string; price_open: boolean; price: Price; price_note: string | null; receipts: DocRow[] };
+  money: { /** said when nothing is owing */ none?: string; paid_cents: number; owing_cents: number; parts: MoneyPart[]; pay: { href: string; label: string } | null; price_title: string; price_open: boolean; price: Price; price_note: string | null; receipts: DocRow[] };
   /** the booking's id (the accident report's upload names it) */
   id: string;
   /** the panels and moments the site shows once: paid (?paid=1), confirmed, trip done, deposit back, the push invite */
@@ -147,7 +159,7 @@ export interface ExtendView {
 export interface CheckoutView {
   number: string; step: 'offer' | 'sign' | 'drivers' | 'pay' | 'none'; kicker: string; title: string; words: { title: string; left: string } | null;
   steps: Array<{ label: string; state: 'done' | 'now' | 'next' }>; no_pay: boolean; due: string; deposit_line: string; signed_at: string | null; agreement_doc: string | null; waiting: string[];
-  before_pickup: string[]; card_off: boolean; paying: boolean; pushed_back: string | null; etransfer: Etransfer | null;
+  before_pickup: string[]; card_off: boolean; card_closed?: boolean; paying: boolean; pushed_back: string | null; etransfer: Etransfer | null;
   offline: { text: string; deposit: string } | null; price: Price; tips: TipOptionsView | null;
   /** 3600: the renter's gift cards on this booking (the site's GiftPay) */
   gift: GiftState | null; deposit_cents: number;
@@ -168,6 +180,7 @@ export interface GiftState {
 /** The licence, selfie and coverage page's parts the trip read does not carry: the licence read to confirm, the
  *  Before pickup list and the coverage (src/app/account/bookings/[number]/verify/page.tsx). */
 export interface VerifyView {
+  /** the line on the identity check, by whether the agreement is signed */ consent?: string;
   number: string; early: boolean; swap: boolean;
   /** the site's StepHeader: the car's photo and "car (car code) · pickup to return" */ head: { meta: string; photo: { url: string; alt: string } | null };
   /** REQ-1291: what the licence check asked for */ asks: Array<{ title: string; text: string }>;
@@ -175,6 +188,8 @@ export interface VerifyView {
   licence: { number: string; class: string; issuer: string; expiry: string; ask: boolean; hint: string; complete: boolean } | null;
   ready: { done: number; total: number; steps: Array<{ key: string; text: string; done: boolean }> } | null;
   coverage: unknown | null; cards: unknown[]; return_text: string; switched: string | null;
+  /** REQ-1420: this page is the final step of an open request, with the contact details still missing */ book_now?: InstantPath | null;
+  contact?: { mobile: string; address_line1: string; address_line2: string; city: string; province: string; postal_code: string; country: string } | null;
 }
 
 export interface TipView { number: string; tips: TipOptionsView | null }

@@ -5,7 +5,7 @@ import { QueueLive } from './QueueLive';
 import { QuoteForm } from './QuoteForm';
 import { TuroImport } from './TuroImport';
 import { VerifyUpload } from './VerifyUpload';
-import { AskCommission, CopyLink as OwnerCopyLink, InviteOwner } from './SalesOwnersClient';
+import { AskCommission, InviteOwner } from './SalesOwnersClient';
 import { AddSalesperson } from './AddSalesperson';
 import { CopyLink as RecruitCopyLink } from './CopyLink';
 import { StartListing } from './StartListing';
@@ -19,9 +19,8 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/va/TuroImport.tsx#TuroImport': TuroImport,
   'features/va/VerifyUpload.tsx#VerifyUpload': VerifyUpload,
   'features/sales/SalesOwnersClient.tsx#AskCommission': AskCommission,
-  'features/sales/SalesOwnersClient.tsx#CopyLink': OwnerCopyLink,
   'features/sales/SalesOwnersClient.tsx#InviteOwner': InviteOwner,
   'features/team/AddSalesperson.tsx#AddSalesperson': AddSalesperson,
-  'features/staff-recruits/CopyLink.tsx#CopyLink': RecruitCopyLink,
+  'features/staff-recruits/RecruitLink.tsx#RecruitLink': RecruitCopyLink,
   'features/listing/StartListing.tsx#StartListing': StartListing
 };

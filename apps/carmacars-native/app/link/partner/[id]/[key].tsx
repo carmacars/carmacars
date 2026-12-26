@@ -4,7 +4,7 @@ import { useApp, useLoad } from '@/app-state';
 import { openSite } from '@/native';
 import { dollars, invoiceMeta, PORTAL_WORDS as W, portalDetail, portalFacts, portalHeadline, type AccPartner } from '@/logic/account/shared';
 import type { PrefChange, PrefState } from '@/shared';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, type, TITLE } from '@/theme';
 import { Appear, Busy, Failed, Screen, Small } from '@/ui/kit';
 import { CopyButton, Say } from '@/ui/account/parts';
 import { NotificationPrefs } from '@/ui/clients/settings/NotificationPrefs';
@@ -31,7 +31,7 @@ export default function PartnerPortal() {
             <View style={{ width: 4, height: 16, borderRadius: radius.badge, backgroundColor: color.red }} />
             <Text style={[type.label, { fontSize: 12, letterSpacing: 0.7, textTransform: 'uppercase', color: color.muted, flexShrink: 1 }]}>{W.kicker(d.partner.kind)}</Text>
           </View>
-          <Text accessibilityRole="header" style={type.h1}>{d.partner.business_name}</Text>
+          <Text accessibilityRole="header" style={TITLE}>{d.partner.business_name}</Text>
           <Text style={[type.body, { color: color.muted }]}>{W.rate(d.partner.rate_text)}</Text>
           {d.partner.status !== 'active' ? <Say tone="warn">{W.notActive(d.partner.status)}</Say> : null}
         </View></Appear>

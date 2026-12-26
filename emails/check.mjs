@@ -8,6 +8,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PATHS, SITE } from './src/links.mjs';
+import { renderText } from './src/engine.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const read = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
@@ -182,6 +183,20 @@ for (const f of [...walk('src'), 'build.mjs', 'shots.mjs', 'check.mjs']) written
   check('staff emails use plain words: no exception, mandate, outbox, fingerprint, PAD, webhook or run key', p);
 }
 
+// 8b. REQ-1304: a check-in or check-out recorded with nothing (no report, photo or reading) is told without claiming any.
+{
+  const p = [];
+  for (const code of ['renter_rental_started', 'renter_return_complete']) {
+    const e = cat.emails.find((x) => x.code === code);
+    const all = Object.fromEntries([...cat.global_variables, ...e.variables].map((v) => [v.name, v.sample]));
+    const none = { ...all, ...Object.fromEntries(Object.keys(all).filter((k) => /^has_|_saved$/.test(k)).map((k) => [k, k.startsWith('has_') ? false : ''])) };
+    const claim = /signed (condition|return) report|photos (are|is) saved|(check-in|check-out) report|Odometer|Fuel or charge,|Fuel or charge at|Nothing to report/;
+    if (!claim.test(renderText(read(e.template_text), all))) p.push(`${code}: a full record no longer names what was saved`);
+    for (const f of [e.template_text, e.template_html]) { const m = claim.exec(renderText(read(f), none)); if (m) p.push(`${f}: says "${m[0]}" when nothing was recorded`); }
+  }
+  check('the check-in and check-out emails name a report, photos or a reading only when there is one (REQ-1304)', p);
+}
+
 // 9. One primary button per rendered email.
 {
   const p = [];
@@ -243,13 +258,14 @@ for (const f of [...walk('src'), 'build.mjs', 'shots.mjs', 'check.mjs']) written
   }
   for (const e of cat.emails) {
     if (e.audience.startsWith('staff_') || BS_CODES.has(e.code)) continue;
+    const { GLOBALS: { support_phone } } = await import('./src/brand.mjs');
     const t = read('dist', e.code + '.txt');
     if ((await import(`./src/emails/${e.code}.mjs`)).default.noContact) {
       // REQ-613: an email marked noContact names no email address and no phone number
-      for (const no of ['contact@carmacars.ca', '289-312-5991']) if (t.includes(no) || read('templates', e.code + '.html').includes('{{support_phone}}')) p.push(`${e.code}: noContact but carries ${no}`);
+      for (const no of ['contact@carmacars.ca', support_phone]) if (t.includes(no) || read('templates', e.code + '.html').includes('{{support_phone}}')) p.push(`${e.code}: noContact but carries ${no}`);
       continue;
     }
-    for (const need of ['contact@carmacars.ca', '289-312-5991', 'Open 24 hours', 'within 2 hours', 'https://instagram.com/carmacars.ca', 'https://tiktok.com/@carmacars.ca']) if (!t.includes(need)) p.push(`${e.code}: footer lacks ${need}`);
+    for (const need of ['contact@carmacars.ca', support_phone, 'Open 24 hours', 'within 2 hours', 'https://instagram.com/carmacars.ca', 'https://tiktok.com/@carmacars.ca']) if (!t.includes(need)) p.push(`${e.code}: footer lacks ${need}`);
   }
   check('no info@ or rent@ anywhere; every customer email carries contact@, the phone, hours, reply time and Instagram and TikTok (an email marked noContact carries neither the address nor the phone)', p);
 }
@@ -261,7 +277,7 @@ for (const f of [...walk('src'), 'build.mjs', 'shots.mjs', 'check.mjs']) written
   const p = [];
   const { render, renderText } = await import('./src/engine.mjs');
   const { GLOBALS } = await import('./src/brand.mjs');
-  const live = { ...GLOBALS, company_address: '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8', support_phone: '289-312-5991' };
+  const live = { ...GLOBALS, company_address: '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8' };
   for (const e of cat.emails.filter((x) => x.audience === 'insurer')) {
     const mod = (await import(`./src/emails/${e.code}.mjs`)).default;
     const values = { ...live, ...(mod.sample || {}) };

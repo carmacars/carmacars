@@ -213,6 +213,29 @@ select test.ok('7443: the wallet To do is open exactly while an approved payout 
   ((select count(*) from tasks where dedupe_key like 'wallet_short:%' and status not in ('done', 'cancelled')) > 0)
   = exists (select 1 from payouts p where p.status = 'approved' and p.call_approved_at is not null and p.scheduled_for <= app.today() and app.payout_bank(p) is not null));
 select test.eq('7443: the To do rule is the server''s only', has_function_privilege('authenticated', 'app.payout_todos_settle()', 'execute'), false);
+-- 7597 (REQ-1127): the To dos that asked a person to approve a statement or check an owner's bank close once the step is over
+begin;
+insert into job_runs (id, job_name, run_key, status) values (test.id('apo_job'), 'statements-draft', '2031-01', 'succeeded');
+insert into owner_payout_accounts (id, owner_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current, created_at)
+values (test.id('apo_old_bank'), test.id('owner:apo_owner'), 'bank_transfer', 'Apo Owner', '004', '12345', 'v1.old.old', '1111', false, now() - interval '9 days'),
+       (test.id('apo_new_bank'), test.id('owner:apo_owner'), 'bank_transfer', 'Apo Owner', '004', '12345', 'v1.new.new', '2222', false, now() + interval '1 day');
+insert into owner_statements (id, owner_id, statement_month, payout_date, status, payout_cents) values (test.id('apo_dr'), test.id('owner:apo_owner'), date '2031-03-01', date '2031-04-10', 'draft', 100);
+insert into tasks (queue, task_type, title, related_table, related_id, dedupe_key) values
+  ('admin', 'approve_owner_statements', 'apo1', 'job_runs', test.id('apo_job'), null),
+  ('admin', 'statements_still_draft', 'apo2', null, null, 'statements_still_draft:2031-01'),
+  ('admin', 'statements_still_draft', 'apo3', null, null, 'statements_still_draft:2031-03'),
+  ('finance', 'owner_statement_problem', 'apo4', 'owner_statements', test.id('apo_st'), null),
+  ('finance', 'owner_statement_problem', 'apo5', 'owner_statements', test.id('apo_dr'), null),
+  ('admin', 'verify_payout_account', 'apo6', 'owner_payout_accounts', test.id('apo_old_bank'), null),
+  ('admin', 'verify_payout_account', 'apo7', 'owner_payout_accounts', test.id('apo_new_bank'), null);
+create temp table apo_before as select md5(string_agg(p::text, ',' order by p.id)) h from payouts p;
+select app.payout_todos_settle();
+select string_agg(title, ',' order by title) as apo_left from tasks where title ~ '^apo[1-7]$' and status not in ('done', 'cancelled') \gset
+select (select h from apo_before) = (select md5(string_agg(p::text, ',' order by p.id)) from payouts p) as apo_same \gset
+rollback;
+select test.eq('7597: over: the approved month, the held statement that was approved, the replaced bank details; still open: a month and a statement in draft, details newer than those in use',
+  :'apo_left', 'apo3,apo5,apo7');
+select test.eq('7597: ...and no payout changed', :'apo_same', 't');
 
 -- 7021 (REQ-473): the partner changes their contact name and mobile at once; a new email waits for its link
 select public.server_partner_contact_save(test.id('apo_partner'), '{"contact_name": "Sam Apo-Lee", "phone": "+639171234567", "email": "apo.new@example.test"}'::jsonb);
@@ -305,3 +328,275 @@ select test.eq('an open job at the old address moves to the new one', (select pl
 select test.eq('...and its auto place follows', (select auto_place from field_jobs where id = test.id('apo_fj_old1')), '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8');
 select test.eq('a job already under way keeps its place', (select place from field_jobs where id = test.id('apo_fj_old2')), '2967 Dundas St W, Unit 208B, Toronto, ON M6P 1Z2');
 select test.eq('a job at another place is left alone', (select place from field_jobs where id = test.id('apo_fj_old3')), '55 Airport Rd, Toronto');
+
+-- 12. REQ-1363 (migration 7581): issue_payout, one payout approved through a key an Admin allows to send payouts. Every refusal
+-- one by one, the same preview confirmed twice, two calls at once, the daily limit, and the happy path up to the queue the site sends from.
+create temp table apo_was as select p.api_payout_daily_cap_cents as cap, p.api_calls_per_minute as calls from program_settings p where p.id = (app.settings()).id;
+update program_settings set api_calls_per_minute = 600, api_payout_daily_cap_cents = 50000, payouts_airwallex_on = true, payouts_held_at = null where id = (app.settings()).id;
+select test.eq('7581: the daily limit is a program setting an Admin saves',
+  (select public.door(test.id('apo_a1'), 'aal2', 'admin_save', 'program_settings', '{"key": null, "values": {"api_payout_daily_cap_cents": 50000}}') ->> 'api_payout_daily_cap_cents'), '50000');
+update admin_call_decks set call_at = now() where id = (select id from apo_deck);
+update owners set is_shareholder = true, payout_invoice_choice_at = now() where id = test.id('owner:apo_owner');   -- a shareholder's payout waits on the bank account only
+set session_replication_role = replica;
+insert into owner_statements (id, statement_number, owner_id, statement_month, payout_date, status, approved_by, payout_cents)
+values (test.id('apo_st3'), 'ST-APO-3', test.id('owner:apo_owner'), date '2031-03-01', date '2031-04-10', 'approved', test.id('apo_a1'), 30000),
+       (test.id('apo_st4'), 'ST-APO-4', test.id('owner:apo_owner'), date '2031-04-01', date '2031-05-10', 'approved', test.id('apo_a1'), 30000);
+insert into payouts (id, payee_type, owner_id, kind, owner_statement_id, amount_cents, scheduled_for, status, failure_reason, created_at)
+values (test.id('apo_i0'), 'owner', test.id('owner:apo_owner'), 'owner_statement', test.id('apo_st3'), 30000, app.today(), 'failed', 'Airwallex refused it: test', now() - interval '1 day'),
+       (test.id('apo_i3'), 'owner', test.id('owner:apo_owner'), 'owner_statement', test.id('apo_st3'), 30000, app.today(), 'pending_approval', null, now()),
+       (test.id('apo_i4'), 'owner', test.id('owner:apo_owner'), 'owner_statement', test.id('apo_st4'), 30000, app.today(), 'pending_approval', null, now());
+insert into payout_sources (payout_id, source, source_id, amount_cents, released_at)
+values (test.id('apo_i0'), 'owner_statement', test.id('apo_st3'), 30000, now()), (test.id('apo_i3'), 'owner_statement', test.id('apo_st3'), 30000, null), (test.id('apo_i4'), 'owner_statement', test.id('apo_st4'), 30000, null);
+insert into field_pay_runs (id, period_start, period_end, status, approved_by, approved_at)
+values (test.id('apo_run5'), date '2031-05-01', date '2031-05-31', 'approved', test.id('apo_a1'), now()), (test.id('apo_run6'), date '2031-05-15', date '2031-06-14', 'approved', test.id('apo_a1'), now());
+insert into field_pay_lines (id, run_id, staff_id, rate_cents, gross_cents, wage_cents, net_cents, statement_number)
+values (test.id('apo_line5'), test.id('apo_run5'), test.id('apo_staff'), 2000, 10000, 10000, 10000, 'PS-APO-5'), (test.id('apo_line6'), test.id('apo_run6'), test.id('apo_staff'), 2000, 9000, 9000, 9000, 'PS-APO-6');
+insert into payouts (id, payee_type, staff_user_id, kind, field_pay_line_id, amount_cents, scheduled_for, status)
+values (test.id('apo_i5'), 'field_staff', test.id('apo_staff'), 'staff_pay', test.id('apo_line5'), 10000, app.today(), 'pending_approval');
+insert into payout_sources (payout_id, source, source_id, amount_cents) values (test.id('apo_i5'), 'field_pay_line', test.id('apo_line5'), 10000);
+set session_replication_role = default;
+select app.api_key_create(test.id('apo_a1'), test.id('apo_a1'), 'Second', array['admin:read', 'admin:write'], test.apo_h('cc_live_apo_two'), 'cc_live_apo2');
+select app.api_key_create(test.id('apo_a1'), test.id('apo_a1'), 'Reads', array['admin:read'], test.apo_h('cc_live_apo_read'), 'cc_live_apo3');
+create function test.apo_key(p text) returns uuid language sql as $$ select id from api_keys where key_hash = test.apo_h('cc_live_apo_' || p) $$;
+create function test.apo_i(p_id text, p_cents bigint, p jsonb default '{}', p_key text default 'full') returns jsonb language sql as $$
+  select app.api_call(test.apo_h('cc_live_apo_' || p_key), 'issue_payout', jsonb_build_object('payout_id', test.id(p_id), 'amount_cents', p_cents, 'reason', 'The owner asked for it') || p, 'test') $$;
+create function test.apo_state() returns text language sql as $$
+  select string_agg(concat_ws('/', status, amount_cents, call_approved_at, awx_request_id, awx_attempts), ',' order by id) || (select count(*) from tasks) || '/' || (select count(*) from notification_outbox)
+    from payouts where id in (test.id('apo_i0'), test.id('apo_i3'), test.id('apo_i4'), test.id('apo_i5')) $$;
+-- the answer to a call after one change, everything undone: 'accepted' when it is not refused
+create function test.apo_if(p_sql text, p_id text default 'apo_i3', p_cents bigint default 30000, p jsonb default '{}') returns text language plpgsql as $$
+declare v jsonb;
+begin
+  begin
+    perform set_config('session_replication_role', 'replica', true);
+    if p_sql <> '' then execute p_sql; end if;
+    perform set_config('session_replication_role', 'origin', true);
+    v := test.apo_i(p_id, p_cents, p);
+    raise exception 'undo' using errcode = 'RB999';
+  exception when sqlstate 'RB999' then null; end;
+  return coalesce(v ->> 'error', 'accepted');
+end $$;
+-- these checks start from the strict setting; the default (any day) has its own lines below
+update program_settings set api_payout_window = 'call';
+create temp table apo_s as select test.apo_state() s;
+
+-- the permission: off for every key, on only by an Admin with two-step sign-in, never for an agent
+select test.ok('7581: a key may not send payouts until an Admin allows it, not even preview one', test.apo_i('apo_i3', 30000) ->> 'error' like 'This key may not send payouts%');
+select test.throws('7581: allowing needs two-step sign-in', format($s$select public.server_api_key_payouts(%L, 'aal1', %L, true)$s$, test.id('apo_a1'), test.apo_key('full')), '%two-step%');
+select test.throws('7581: and an Admin', format($s$select public.server_api_key_payouts(%L, 'aal2', %L, true)$s$, test.id('apo_staff'), test.apo_key('full')), '%Only an Admin%');
+select test.throws('7581: a read-only key cannot have it', format($s$select public.server_api_key_payouts(%L, 'aal2', %L, true)$s$, test.id('apo_a1'), test.apo_key('read')), '%cannot act as the Admin%');
+create temp table apo_ar as select role, user_id from agent_roles where role = 'finance';
+update agent_roles set user_id = test.id('apo_a1') where role = 'finance';
+select test.throws('7581: an agent''s key can never have it', format($s$select public.server_api_key_payouts(%L, 'aal2', %L, true)$s$, test.id('apo_a2'), test.apo_key('full')), '%agent%');
+update agent_roles a set user_id = z.user_id from apo_ar z where a.role = z.role;
+insert into api_keys (user_id, kind, name, prefix, key_hash, scopes, payouts_allowed_at, payouts_allowed_by)
+values (test.id('apo_a1'), 'key', 'Made with it', 'cc_live_apo4', test.apo_h('cc_live_apo_made'), array['admin:write'], now(), test.id('apo_a1'));
+select test.eq('7581: no key is made with it', (select payouts_allowed_at is null from api_keys where id = test.apo_key('made')), true);
+select test.lives('7581: an Admin allows it', format($s$select public.server_api_key_payouts(%L, 'aal2', %L, true)$s$, test.id('apo_a1'), test.apo_key('full')));
+select test.eq('7581: the key list shows it, on that key only', (select string_agg(k ->> 'name', ',') from jsonb_array_elements(app.api_access_view(test.id('apo_a1')) -> 'keys') k where (k ->> 'payouts')::boolean), 'Laptop');
+select test.eq('7581: logged', (select after ->> 'can_send_payouts' from audit_log where action = 'api_key_payouts' and entity_id = test.apo_key('full')::text), 'true');
+select test.ok('7581: another key of the same person stays refused', test.apo_i('apo_i3', 30000, '{}', 'two') ->> 'error' like 'This key may not send payouts%');
+select test.ok('7581: a read-only key is refused by its scope', test.apo_i('apo_i3', 30000, '{}', 'read') ->> 'error' like '%admin:write scope%');
+
+-- each refusal alone: with nothing changed the same call is accepted, so each one below is refused for its own reason
+select test.eq('7581: with nothing wrong the preview is accepted', test.apo_if(''), 'accepted');
+select test.ok('7581: outside the Admin call window', test.apo_if($$update admin_call_decks set call_at = call_at - interval '30 days' where call_at > now() - interval '1 day'$$) like '%during the Sunday Admin call%');
+select test.ok('7581: the run is held', test.apo_if($$update program_settings set payouts_held_at = now()$$) like '%Held: the payout run waits%');
+select test.ok('7581: Airwallex payouts are off', test.apo_if($$update program_settings set payouts_airwallex_on = false$$) like '%switched off%');
+select test.ok('7581: API access is off', test.apo_if($$update program_settings set api_access_enabled = false$$) like 'API access is turned off%');
+select test.ok('7581: the person is no longer an Admin', test.apo_if(format($$delete from user_roles where user_id = %L$$, test.id('apo_a1'))) like 'Only an active Admin%');
+select test.ok('7581: the person became an agent', test.apo_if(format($$update agent_roles set user_id = %L where role = 'finance'$$, test.id('apo_a1'))) like 'An agent never%');
+select test.ok('7581: the statement is a draft', test.apo_if(format($$update owner_statements set status = 'draft' where id = %L$$, test.id('apo_st3'))) like 'Statement ST-APO-3 is draft%');
+select test.ok('7581: the statement was paid by hand', test.apo_if(format($$update owner_statements set status = 'paid' where id = %L$$, test.id('apo_st3'))) like 'Statement ST-APO-3 is paid%');
+select test.ok('7581: the statement is carried by a later one', test.apo_if(format($$insert into owner_statement_lines (owner_statement_id, line_type, amount_cents, brought_forward_statement_id) values (%L, 'balance_brought_forward', 30000, %L)$$, test.id('apo_st4'), test.id('apo_st3'))) like '%brought forward%');
+select test.ok('7581: no verified bank account', test.apo_if(format($$update owner_payout_accounts set verified_at = null where owner_id = %L$$, test.id('owner:apo_owner'))) like '%bank account%');
+select test.ok('7581: an owner with something still to do', test.apo_if(format($$update owners set is_shareholder = false where id = %L$$, test.id('owner:apo_owner'))) like 'Waiting on the owner:%');
+select test.eq('7581: a cent off the amount', test.apo_if('', 'apo_i3', 30001), 'The payout is $300.00, not $300.01: nothing was sent');
+select test.ok('7581: the statement amount changed after the payout was made', test.apo_if(format($$update owner_statements set payout_cents = 29900 where id = %L$$, test.id('apo_st3'))) like '%statement amount changed%');
+select test.ok('7581: the payout is not what it pays for', test.apo_if(format($$update payout_sources set amount_cents = 29900 where payout_id = %L$$, test.id('apo_i3'))) like '%is not what it pays for%');
+select test.ok('7581: it says nothing it pays for', test.apo_if(format($$delete from payout_sources where payout_id = %L$$, test.id('apo_i3'))) like '%does not say what it pays for%');
+select test.ok('7581: it needs two Admins', test.apo_if(format($$update payouts set requires_both_principals = true where id = %L$$, test.id('apo_i3'))) like '%needs two Admins%');
+select test.eq('7581: sent, paid, cancelled and merged are each refused', (select string_agg(test.apo_if(format($$update payouts set status = %L, paid_at = now(), approved_by = %L where id = %L$$, s, test.id('apo_a1'), test.id('apo_i3'))), '|' order by s)
+  from unnest(array['cancelled', 'merged', 'paid', 'sent']) s), 'This payout is cancelled and cannot be issued|This payout is merged and cannot be issued|This payout is paid and cannot be issued|This payout is sent and cannot be issued');
+select test.ok('7581: already approved', test.apo_if(format($$update payouts set status = 'approved', approved_by = %1$L, call_approved_by = %1$L, call_approved_at = now() where id = %2$L$$, test.id('apo_a1'), test.id('apo_i3'))) like '%already approved%');
+select test.ok('7581: a failed payout with a live replacement', test.apo_if('', 'apo_i0') like 'This payout failed and was replaced by payout ' || test.id('apo_i3') || ' (pending_approval)%');
+select test.ok('7581: a failed payout with a paid replacement', test.apo_if(format($$update payouts set status = 'paid', paid_at = now(), approved_by = %L where id = %L$$, test.id('apo_a1'), test.id('apo_i3')), 'apo_i0') like '%replaced by payout % (paid)%');
+select test.ok('7581: a failed payout with no replacement', test.apo_if(format($$update payouts set status = 'cancelled' where id = %L$$, test.id('apo_i3')), 'apo_i0') like 'This payout failed. The next payout run%');
+select test.ok('7581: another payout of the same owner and month was paid (its statement was voided and made again)',
+  test.apo_if(format($$update owner_statements set status = 'void', statement_month = date '2031-03-01' where id = %L; update payouts set status = 'paid', paid_at = now(), approved_by = %L where id = %L$$, test.id('apo_st4'), test.id('apo_a1'), test.id('apo_i4'))) like 'Payout % (paid) is for the same thing%');
+select test.eq('7581: staff pay is accepted too', test.apo_if('', 'apo_i5', 10000), 'accepted');
+select test.ok('7581: staff pay whose parts do not add up', test.apo_if(format($$update field_pay_lines set gross_cents = 10100 where id = %L$$, test.id('apo_line5')), 'apo_i5', 10000) like 'This pay is held%');
+select test.ok('7581: a held staff run', test.apo_if(format($$update field_pay_runs set payouts_held_at = now() where id = %L$$, test.id('apo_run5')), 'apo_i5', 10000) like '%Held until an Admin approves%');
+select test.ok('7581: the same person paid for an overlapping period', test.apo_if(format($$insert into payouts (payee_type, staff_user_id, kind, field_pay_line_id, amount_cents, scheduled_for, status, approved_by, paid_at)
+  values ('field_staff', %L, 'staff_pay', %L, 9000, app.today(), 'paid', %L, now())$$, test.id('apo_staff'), test.id('apo_line6'), test.id('apo_a1')), 'apo_i5', 10000) like 'Payout % (paid) is for the same thing%');
+select test.ok('7581: over the daily limit on its own', test.apo_if($$update program_settings set api_payout_daily_cap_cents = 29999$$) like 'Over the daily limit%');
+select test.eq('7581: an id that is no payout', test.apo_if('', 'apo_nobody'), 'No payout has this id: take it from list_payouts');
+select test.ok('7581: no reason', test.apo_if('', 'apo_i3', 30000, '{"reason": " "}') like 'reason:%');
+select test.ok('7581: confirm without a preview', test.apo_if('', 'apo_i3', 30000, '{"confirm": true}') like 'Preview first%');
+select test.eq('7581: no refusal changed, approved or told anybody anything', test.apo_state(), (select s from apo_s));
+
+-- one statement is paid once, also through a "brought forward" line: asked by the key, by Approve on the site, by the send step and
+-- when a statement is approved. Each runs after one change, everything undone.
+create function test.apo_try(p_sql text, p_call text) returns text language plpgsql as $$
+declare v text;
+begin
+  begin
+    perform set_config('session_replication_role', 'replica', true);
+    if p_sql <> '' then execute p_sql; end if;
+    perform set_config('session_replication_role', 'origin', true);
+    begin
+      execute p_call into v;
+    exception when others then v := sqlerrm; end;
+    raise exception 'undo' using errcode = 'RB999';
+  exception when sqlstate 'RB999' then null; end;
+  return v;
+end $$;
+-- ST-APO-4 brings ST-APO-3 forward; the status of statement 4 and of statement 3's payout (claimed: approved, Airwallex may have it)
+create function test.apo_carry(p_st4 text, p_i3 text) returns text language sql as $$
+  select format($s$insert into owner_statement_lines (owner_statement_id, line_type, amount_cents, brought_forward_statement_id) values (%1$L, 'balance_brought_forward', 30000, %2$L);
+    update owner_statements set status = %3$L where id = %1$L;
+    update payouts set status = %4$L, approved_by = %5$L, paid_at = case when %4$L = 'paid' then now() end, awx_request_id = %6$L where id = %7$L;$s$,
+    test.id('apo_st4'), test.id('apo_st3'), p_st4, case p_i3 when 'claimed' then 'approved' else p_i3 end, test.id('apo_a1'), case p_i3 when 'claimed' then 'apo_req3' end, test.id('apo_i3')) $$;
+create function test.apo_ready(p_id text) returns text language sql as $$
+  select format($s$update payouts set status = 'approved', approved_by = %1$L, call_approved_by = %1$L, call_approved_at = now() where id = %2$L;$s$, test.id('apo_a1'), test.id(p_id)) $$;
+create function test.apo_site(p_id text) returns text language sql as $$ select format($s$select test.apo_do('payout_approve', jsonb_build_object('id', %L)) ->> 'status'$s$, test.id(p_id)) $$;
+create function test.apo_claim(p_id text) returns text language sql as $$ select format($s$select coalesce(c ->> 'reason', '') || case when (c ->> 'ok')::boolean then ': claimed' else '' end from public.server_payout_claim(%L) c$s$, test.id(p_id)) $$;
+create temp view apo_paths as select i.id, x.path, x.pre, x.call from (values ('apo_i3'), ('apo_i4')) i(id) cross join lateral (values
+  ('key', '', format($s$select coalesce(test.apo_i(%L, 30000) ->> 'error', 'accepted')$s$, i.id)), ('site', '', test.apo_site(i.id)), ('send', test.apo_ready(i.id), test.apo_claim(i.id))) x(path, pre, call);
+select test.eq('7581: with nothing carried the key, the site and the send step each take it', (select string_agg(test.apo_try(pre, call), '|' order by path) from apo_paths where id = 'apo_i4'), 'accepted|professional_business_services: claimed|approved');
+select test.eq('7581: ' || v.i3 || ': the later statement that carries it is refused by ' || path,
+    (select r like '%Statement ST-APO-4 brings forward ST-APO-3, ' || v.says from test.apo_try(test.apo_carry('approved', v.i3) || pre, call) r), true)
+  from apo_paths, (values ('pending_approval', 'which has a payout of its own waiting. Cancel that payout%'), ('approved', 'which has a payout of its own waiting. Cancel that payout%'),
+    ('claimed', 'which is already paid or on its way to the bank. Press Reissue on ST-APO-4%'), ('sent', 'which is already paid or on its way to the bank. Press Reissue on ST-APO-4%'),
+    ('paid', 'which is already paid or on its way to the bank. Press Reissue on ST-APO-4%')) v(i3, says) where id = 'apo_i4';
+select test.eq('7581: the earlier one is refused by ' || path || ' while a later ' || v.st4 || ' statement carries it',
+    (select r like '%Statement ST-APO-3 is brought forward to statement ST-APO-4 and is paid there, not on its own. ' || v.says from test.apo_try(test.apo_carry(v.st4, 'pending_approval') || pre, call) r), true)
+  from apo_paths, (values ('draft', 'Approve ST-APO-4 instead.%'), ('approved', 'Cancel this payout%'), ('paid', 'Cancel this payout%')) v(st4, says) where id = 'apo_i3';
+select test.eq('7581: a void statement carries nothing: ' || path, test.apo_try(test.apo_carry('void', 'pending_approval') || pre, call) in ('accepted', 'approved', 'professional_business_services: claimed'), true) from apo_paths where id = 'apo_i3';
+select test.eq('7581: carried after its payout ' || v.i3 || ', the later one is paid: ' || path, test.apo_try(test.apo_carry('approved', v.i3) || pre, call) in ('accepted', 'approved', 'professional_business_services: claimed'), true)
+  from apo_paths, (values ('failed'), ('cancelled'), ('merged')) v(i3) where id = 'apo_i4';
+select test.eq('7581: a claimed payout is asked for again, a later draft or not: its transfer may exist', test.apo_try(test.apo_carry('draft', 'pending_approval') || test.apo_ready('apo_i3') || format($$update payouts set awx_request_id = 'apo_req3', awx_attempts = 1 where id = %L;$$, test.id('apo_i3')), test.apo_claim('apo_i3')), 'professional_business_services: claimed');
+create function test.apo_app4() returns text language plpgsql as $$
+declare v uuid := app.approve_owner_statement(test.id('apo_st4'), test.id('apo_a1'));
+begin return (v is not null)::text || '/' || (select status from payouts where id = test.id('apo_i3')); end $$;
+create function test.apo_no4() returns text language sql as $$ select format($s$delete from payouts where id = %L;$s$, test.id('apo_i4')) $$;
+select test.ok('7581: a draft that brings forward a payout ' || v.i3 || ' is not approved', test.apo_try(test.apo_no4() || test.apo_carry('draft', v.i3), 'select test.apo_app4()')
+    = 'Statement ST-APO-4 brings forward ST-APO-3, which is already paid or on its way to the bank. Press Rebuild on ST-APO-4: that line goes away. Then approve it.')
+  from (values ('claimed'), ('sent'), ('paid')) v(i3);
+select test.eq('7581: a draft that brings forward an unpaid payout is approved and takes it over: ' || v.i3, test.apo_try(test.apo_no4() || test.apo_carry('draft', v.i3), 'select test.apo_app4()'), 'true/' || v.after)
+  from (values ('pending_approval', 'merged'), ('approved', 'merged'), ('failed', 'merged')) v(i3, after);
+-- what the refusal says to do works: Rebuild drops the line once the payout left, also on a held draft, and keeps it while it is unpaid
+create function test.apo_build() returns text language plpgsql as $$
+declare b uuid := app.build_owner_statement(test.id('owner:apo_owner'), date '2031-04-01', test.id('apo_a1'));
+begin return (select count(*) from owner_statement_lines where owner_statement_id = b and brought_forward_statement_id = test.id('apo_st3')) || '/' || (select held_at is not null from owner_statements where id = b); end $$;
+select test.eq('7581: Rebuild, the earlier payout ' || v.i3 || case when v.held then ', held' else '' end, test.apo_try(test.apo_no4() || test.apo_carry('draft', v.i3) || case when v.held then format($$update owner_statements set held_at = now() where id = %L;$$, test.id('apo_st4')) else '' end, 'select test.apo_build()'), v.lines || '/' || v.held)
+  from (values ('claimed', false, 0), ('paid', false, 0), ('paid', true, 0), ('claimed', true, 0), ('approved', false, 1), ('approved', true, 1)) v(i3, held, lines);
+select test.ok('7581: a statement paid on a later one is not made again beside it', test.apo_try(test.apo_carry('approved', 'cancelled'), format($$select app.reissue_owner_statement(%L, %L, 'test')::text$$, test.id('apo_st3'), test.id('apo_a1'))) like 'Statement ST-APO-3 was brought forward to statement ST-APO-4 and is paid there: reissue that one%');
+
+-- the payee is the one the statement, the pay line or the commission names
+select test.mk_owner('apo_other');
+select test.ok('7581: a payout to another ' || v.what || ' than its source names is refused: ' || x.path, test.apo_try(v.change || x.pre, x.call) like '%payee%not the one its statement, pay line or commission names%')
+  from (values ('owner', 'apo_i3', 30000, format($$update owner_statements set owner_id = %L where id = %L;$$, test.id('owner:apo_other'), test.id('apo_st3'))),
+               ('person', 'apo_i5', 10000, format($$update field_pay_lines set staff_id = %L where id = %L;$$, test.id('apo_a2'), test.id('apo_line5'))),
+               ('statement', 'apo_i3', 30000, format($$update payout_sources set source_id = gen_random_uuid() where payout_id = %L; update payout_sources set source_id = %L where payout_id = %L;$$, test.id('apo_i4'), test.id('apo_st4'), test.id('apo_i3')))) v(what, id, cents, change)
+  cross join lateral (values ('key', '', format($s$select test.apo_i(%L, %s) ->> 'error'$s$, v.id, v.cents)), ('site', '', test.apo_site(v.id)), ('send', test.apo_ready(v.id), test.apo_claim(v.id))) x(path, pre, call);
+select test.eq('7581: a commission of another partner', (select app.payout_payee_differs(jsonb_populate_record(p, jsonb_build_object('referral_partner_id', gen_random_uuid()))) || '/' || app.payout_payee_differs(p) from payouts p join payout_sources z on z.payout_id = p.id and z.source = 'partner_earning' and z.released_at is null limit 1), 'true/false');
+select test.ok('7581: paid, then sent back by the bank', test.apo_if(format($$update payouts set failure_reason = 'Returned after it was paid: Airwallex failed' where id = %L$$, test.id('apo_i0')), 'apo_i0') like 'This payout was paid and the bank sent it back. No run makes a new one%');
+select test.eq('7581: staff pay goes to the account as entered; the preview says if it was verified', test.apo_i('apo_i5', 10000) #>> '{result,payout,bank_verified}' || '/' ||
+  test.apo_try(format($$update staff_payout_accounts set verified_at = null where user_id = %L;$$, test.id('apo_staff')), $$select r #>> '{result,payout,bank_verified}' || '/' || (r #>> '{result,will_do}' like '%pay details not verified yet%') from test.apo_i('apo_i5', 10000) r$$), 'true/false/true');
+
+-- the two settings: two-step sign-in, a ceiling, never the connector; any day lifts the call window only
+create function test.apo_set(p_aal text, p jsonb) returns text language sql as $$ select format($s$select public.door(%L, %L, 'admin_save', 'program_settings', jsonb_build_object('key', null, 'values', %L::jsonb)) ->> %L$s$, test.id('apo_a1'), p_aal, p, (select min(k) from jsonb_object_keys(p) k)) $$;
+select test.ok('7581: ' || v.p || ' without two-step sign-in', test.apo_try('', test.apo_set(v.aal, v.p::jsonb)) like 'Sign in with two-step sign-in first%')
+  from (values ('aal1', '{"api_payout_daily_cap_cents": 60000}'), ('', '{"api_payout_daily_cap_cents": 60000}'), ('aal1', '{"api_payout_window": "any_day"}')) v(aal, p);
+select test.eq('7581: another setting needs none', test.apo_try('', test.apo_set('aal1', '{"api_calls_per_minute": 599}')), '599');
+select test.eq('7581: a dated row of a later day is asked too', test.apo_try('', format($$select public.door(%L, 'aal1', 'admin_save', 'program_settings', jsonb_build_object('key', null, 'effective_from', app.today() + 3, 'values', '{"api_payout_window": "any_day"}'::jsonb))::text$$, test.id('apo_a1'))) like 'Sign in with two-step%', true);
+select test.ok('7581: more than $50,000 a day', test.apo_try('', test.apo_set('aal2', '{"api_payout_daily_cap_cents": 5000001}')) like '%api_payout_daily_cap_cents_check%');
+select test.eq('7581: the window with two-step sign-in', test.apo_try('', test.apo_set('aal2', '{"api_payout_window": "call"}')), 'call');
+select test.ok('7581: the connector never sets ' || k, test.apo_try('', format($$select app.api_call(%L, 'set_setting', jsonb_build_object('key', %L, 'value', 1), 'test') ->> 'error'$$, test.apo_h('cc_live_apo_full'), k)) like k || ' is a secret or payment setting%') from unnest(array['api_payout_window', 'api_payout_daily_cap_cents']) k;
+create function test.apo_nocall(p_window text) returns text language sql as $$ select format($s$update admin_call_decks set call_at = call_at - interval '30 days' where call_at > now() - interval '1 day'; update program_settings set api_payout_window = %L;$s$, p_window) $$;
+select test.eq('7581: any day is the default (the owner, Dec 25)', (select column_default from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'api_payout_window'), '''any_day''::text');
+select test.ok('7581: outside the call, only around the Sunday call: refused', test.apo_if(test.apo_nocall('call')) like '%during the Sunday Admin call%');
+select test.eq('7581: outside the call, any day: accepted', test.apo_if(test.apo_nocall('any_day')), 'accepted');
+select test.ok('7581: any day keeps every other check', test.apo_if(test.apo_nocall('any_day') || $$update program_settings set payouts_held_at = now()$$) like '%Held: the payout run waits%'
+  and test.apo_if(test.apo_nocall('any_day') || $$update program_settings set api_payout_daily_cap_cents = 29999$$) like 'Over the daily limit%'
+  and test.apo_if(test.apo_nocall('any_day') || test.apo_carry('draft', 'pending_approval')) like '%is brought forward to statement ST-APO-4%');
+select test.ok('7581: any day is for keys: Approve on the site still waits for the call, also right after a key issued one',
+  test.apo_try(test.apo_nocall('any_day'), format($$select (test.apo_i('apo_i4', 30000) ->> 'error') is null$$)) = 'true'
+  and test.apo_try(test.apo_nocall('any_day') || $$select test.apo_i('apo_i4', 30000);$$, test.apo_site('apo_i3')) like '%during the Sunday Admin call%');
+select test.eq('7581: the key page says which one is on', app.api_access_view(test.id('apo_a1')) ->> 'payout_window', 'call');
+select test.eq('7581: none of it left anything behind', test.apo_state(), (select s from apo_s));
+
+-- preview, then what may change before the confirm
+create temp table apo_iv as select test.apo_i('apo_i3', 30000) -> 'result' as v;
+select test.eq('7581: the preview names the payee, the amount and the end of the account, and changes nothing',
+  (select concat_ws('|', v #>> '{payout,statement_number}', v #>> '{payout,amount_cents}', v #>> '{payout,bank_last4}') from apo_iv) || '|' || (test.apo_state() = (select s from apo_s)), 'ST-APO-3|30000|1234|true');
+create function test.apo_ok() returns jsonb language sql as $$ select jsonb_build_object('confirm', true, 'preview_id', (select v ->> 'preview_id' from apo_iv)) $$;
+select test.ok('7581: the amount changed after the preview', test.apo_if(format($$update payouts set amount_cents = 31000 where id = %1$L; update payout_sources set amount_cents = 31000 where payout_id = %1$L; update owner_statements set payout_cents = 31000 where id = %2$L$$,
+  test.id('apo_i3'), test.id('apo_st3')), 'apo_i3', 30000, test.apo_ok()) = 'The payout is $310.00, not $300.00: nothing was sent');
+select test.ok('7581: the bank account changed after the preview', test.apo_if(format($$update owner_payout_accounts set id = gen_random_uuid(), account_last4 = '9999' where owner_id = %L$$, test.id('owner:apo_owner')), 'apo_i3', 30000, test.apo_ok()) like 'The payout changed since the preview%');
+select test.ok('7581: the same account changed in place after the preview', test.apo_if(format($$update owner_payout_accounts set transit_no = '54321' where owner_id = %L$$, test.id('owner:apo_owner')), 'apo_i3', 30000, test.apo_ok()) like 'The payout changed since the preview%');
+select test.ok('7581: the preview does not show the internals of the account', (select not (v -> 'payout') ?| array['bank_hash', 'bank_account_id'] from apo_iv));
+create function test.apo_day() returns text language plpgsql as $$
+declare v jsonb := test.apo_i('apo_i3', 30000, test.apo_ok());
+begin return concat_ws('/', v #>> '{result,done}', (select concat_ws('/', status, call_deck_id is null, call_approved_at is not null) from payouts where id = test.id('apo_i3')), (select after ->> 'window' from audit_log where action = 'payout_issued_by_key' and entity_id = test.id('apo_i3')::text)); end $$;
+select test.eq('7581: on any day the confirm approves it without a call', test.apo_try(test.apo_nocall('any_day'), 'select test.apo_day()'), 'true/approved/t/t/any_day');
+select test.ok('7581: another payout than the previewed one', test.apo_if('', 'apo_i4', 30000, test.apo_ok()) like 'The arguments differ from the preview%');
+select test.ok('7581: a preview older than ten minutes', test.apo_if($$update api_previews set created_at = now() - interval '11 minutes' where tool = 'issue_payout'$$, 'apo_i3', 30000, test.apo_ok()) like '%more than 10 minutes old%');
+select test.ok('7581: the permission was taken back after the preview', test.apo_if(format($$update api_keys set payouts_allowed_at = null, payouts_allowed_by = null where id = %L$$, test.apo_key('full')), 'apo_i3', 30000, test.apo_ok()) like 'This key may not send payouts%');
+
+-- two previews of one payout confirmed at the same moment (two connections, where dblink is installed): one is done
+create function pg_temp.apo_race(p_first text, p_second text) returns text language plpgsql as $$
+declare
+  c text := format('host=%s port=%s dbname=%s user=%s', split_part(current_setting('unix_socket_directories'), ',', 1), current_setting('port'), current_database(), current_user);
+  a text; b text;
+begin
+  begin
+    create extension if not exists dblink with schema test;
+    perform test.dblink_connect('apo1', c); perform test.dblink_connect('apo2', c);
+  exception when others then return 'skipped';
+  end;
+  perform test.dblink_exec('apo1', 'begin');
+  select x into a from test.dblink('apo1', p_first) as t(x text);
+  perform test.dblink_send_query('apo2', p_second);
+  perform pg_sleep(0.3);
+  perform test.dblink_exec('apo1', 'commit');
+  select x into b from test.dblink_get_result('apo2') as t(x text);
+  perform test.dblink_disconnect('apo1'); perform test.dblink_disconnect('apo2');
+  return a || ' | ' || b;
+end $$;
+create temp table apo_iw as select test.apo_i('apo_i3', 30000) #>> '{result,preview_id}' as id;
+create function test.apo_sql(p_preview text) returns text language sql as $$
+  select format($s$select coalesce(r #>> '{result,done}', r ->> 'error') from app.api_call(%L, 'issue_payout', %L, 'test') r$s$, test.apo_h('cc_live_apo_full'),
+    jsonb_build_object('payout_id', test.id('apo_i3'), 'amount_cents', 30000, 'reason', 'The owner asked for it', 'confirm', true, 'preview_id', p_preview)) $$;
+create temp table apo_two as select pg_temp.apo_race(test.apo_sql(test.apo_ok() ->> 'preview_id'), test.apo_sql((select id from apo_iw))) r;
+select test.apo_i('apo_i3', 30000, test.apo_ok()) from apo_two where r = 'skipped';
+select test.ok('7581: two confirms at once, one is done (or dblink is not installed)', (select r = 'skipped' or r = 'true | This payout is already approved: it is sent by itself' from apo_two), (select r from apo_two));
+drop extension if exists dblink;
+select test.eq('7581: approved as the person whose key it is, not claimed and not sent', (select concat_ws('|', status, call_approved_by = test.id('apo_a1'), call_deck_id = (select id from apo_deck), awx_request_id is null, awx_attempts) from payouts where id = test.id('apo_i3')), 'approved|t|t|t|0');
+select test.ok('7581: it waits in the queue the site sends from', (public.server_payouts_due() -> 'send') ? test.id('apo_i3')::text);
+select test.eq('7581: one approval, one log line with the key, the person, before and after',
+  (select count(*) from audit_log where action = 'payout_approved_in_call' and entity_id = test.id('apo_i3')::text) || '|' ||
+  (select string_agg(concat_ws('|', actor_user_id = test.id('apo_a1'), before ->> 'status', after ->> 'status', after ->> 'key', after ->> 'reason'), ';') from audit_log where action = 'payout_issued_by_key' and entity_id = test.id('apo_i3')::text) || '|' ||
+  (select string_agg(concat_ws('|', key_id = test.apo_key('full'), before ->> 'status', after ->> 'status'), ';') from api_calls where tool = 'issue_payout' and ok and target = test.id('apo_i3')::text),
+  '1|t|pending_approval|approved|Laptop|The owner asked for it|t|pending_approval|approved');
+select test.eq('7581: the same preview does nothing twice', test.apo_i('apo_i3', 30000, test.apo_ok()) ->> 'error', 'This preview was already used: preview again');
+select test.ok('7581: nor does a new one', test.apo_i('apo_i3', 30000) ->> 'error' like '%already approved%');
+select test.ok('7581: the day''s total counts: a second 300 is over 500', test.apo_i('apo_i4', 30000) ->> 'error' like 'Over the daily limit: $500.00 a day for all keys of one person, $300.00 issued today.%');
+select public.server_api_key_payouts(test.id('apo_a1'), 'aal2', test.apo_key('two'), true);
+select test.ok('7581: another key of the same person shares the day''s total', test.apo_i('apo_i4', 30000, '{}', 'two') ->> 'error' like 'Over the daily limit: $500.00%$300.00 issued today.%');
+select test.eq('7581: list_payouts says what replaced the failed one', (select r #>> '{replaced_by,payout_id}' || '|' || (r #>> '{replaced_by,status}') from app.api_row('list_payouts', test.id('apo_i0')) r), test.id('apo_i3') || '|approved');
+select test.ok('7581: and nothing on one that did not fail', not (app.api_row('list_payouts', test.id('apo_i3')) ? 'replaced_by'));
+update agent_roles set user_id = test.id('apo_a1') where role = 'finance';
+select test.ok('7581: the guard refuses an agent''s key, preview too', app.agent_guard(test.apo_h('cc_live_apo_full'), 'issue_payout', false) like 'This tool is not allowed for an agent%');
+update agent_roles a set user_id = z.user_id from apo_ar z where a.role = z.role;
+select app.api_key_revoke(test.id('apo_a1'), test.apo_key('full'));
+select test.eq('7581: revoked with the key', (select payouts_allowed_at is null and payouts_allowed_by is null from api_keys where id = test.apo_key('full')), true);
+select test.ok('7581: the server only', not has_function_privilege('authenticated', 'public.server_api_key_payouts(uuid,text,uuid,boolean)', 'execute') and not has_function_privilege('anon', 'app.payout_issue(uuid,uuid,bigint,text,jsonb,boolean)', 'execute'));
+set session_replication_role = replica;
+update payouts set status = 'cancelled' where id in (test.id('apo_i0'), test.id('apo_i3'), test.id('apo_i4'), test.id('apo_i5'));
+update payout_sources set released_at = now() where released_at is null and payout_id in (test.id('apo_i3'), test.id('apo_i4'), test.id('apo_i5'));
+update owner_statements set status = 'void' where id in (test.id('apo_st3'), test.id('apo_st4'));
+update field_pay_runs set status = 'void', void_reason = 'apo' where id in (test.id('apo_run5'), test.id('apo_run6'));
+update program_settings p set api_payout_daily_cap_cents = w.cap, api_calls_per_minute = w.calls, api_payout_window = 'any_day' from apo_was w;
+set session_replication_role = default;

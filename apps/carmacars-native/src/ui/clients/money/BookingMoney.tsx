@@ -1,7 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { Share, StyleSheet, Text, View } from 'react-native';
-import { color, font, space, type } from '@/theme';
+import { color, font, space, textSize, type } from '@/theme';
 import { Appear, Field, Notice } from '@/ui/kit';
+import { useWindow } from '@/ui/layout';
+import { RAISED } from '@/ui/look';
+import { RowPlace } from '@/ui/screen/place';
 import type { ClientComp, ClientCtx } from '../types';
 import { Act } from '../common/act';
 import { CHARGE_REASONS, cardOn, depositAutoText, depositDue, depositNext, depositStateLine, depositWord, fmt, isDeposit, paidTotals, reasonText, rentalDue, today, when,
@@ -68,10 +71,11 @@ interface Props {
   rentalExtras?: unknown; depositExtras?: unknown; depositSettle?: unknown;
 }
 
-export const BookingMoney: ClientComp<Props> = ({ p, ctx }) => <Money_ {...p} ctx={ctx} />;
+export const BookingMoney: ClientComp<Props> = ({ p, ctx }) => <RowPlace.Provider value="row"><Money_ {...p} ctx={ctx} /></RowPlace.Provider>;
 
 function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depositExtras, depositSettle, reasons = null, lineAdmin = false, expiredSettle = false, ctx }: Props & { ctx: ClientCtx }) {
   const { fn, offers } = useMoneyAct();
+  const { fontScale } = useWindow();
   const cardsOff = !cardOn(m.card_payments);
   const may = cardsOff ? { ...m.may, collect: false, charge: false } : m.may;
   type Open = '' | 'rcollect' | 'later' | 'dcollect' | 'capture' | 'release' | 'charge';
@@ -240,12 +244,12 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
     <View testID="booking-money" accessibilityLabel="Money">
       {/* bm-strip */}
       <View style={s.strip} testID="bm-strip">
-        <View style={s.stripCell}><Text style={s.stripK}>Rental due</Text><Text style={s.stripV} testID="bm-strip-rental">{fmt(due)}</Text>{later > 0 ? <Text style={type.small}>+ {fmt(later)} later charges</Text> : null}</View>
-        <View style={s.stripCell}><Text style={s.stripK}>Deposit</Text><Text style={s.stripV} testID="bm-strip-deposit">{word}</Text>{word !== 'No deposit' ? <Text style={type.small}>{fmt(depAmount)}</Text> : null}</View>
-        <View style={s.stripCell}><Text style={s.stripK}>Total paid</Text><Text style={s.stripV} testID="bm-strip-paid">{fmt(paid.total_cents)}</Text></View>
+        <View style={[s.stripCell, { flexBasis: Math.round(100 * fontScale) }]}><Text style={s.stripK}>Rental due</Text><Text style={[s.stripV, fmt(due).length > 8 && { fontSize: textSize.sub, lineHeight: 22 }]} testID="bm-strip-rental">{fmt(due)}</Text>{later > 0 ? <Text style={type.small}>+ {fmt(later)} later charges</Text> : null}</View>
+        <View style={[s.stripCell, { flexBasis: Math.round(100 * fontScale) }]}><Text style={s.stripK}>Deposit</Text><Text style={s.stripV} testID="bm-strip-deposit">{word}</Text>{word !== 'No deposit' ? <Text style={type.small}>{fmt(depAmount)}</Text> : null}</View>
+        <View style={[s.stripCell, { flexBasis: Math.round(100 * fontScale) }]}><Text style={s.stripK}>Total paid</Text><Text style={[s.stripV, fmt(paid.total_cents).length > 8 && { fontSize: textSize.sub, lineHeight: 22 }]} testID="bm-strip-paid">{fmt(paid.total_cents)}</Text></View>
       </View>
       {m.can_confirm && may.confirm ? <Notice tone="warn">
-        <Text style={[type.body, { color: color.warn, marginBottom: space.sm }]}>Approved by the renter, paid by {(METHOD[m.rental_pay_method] ?? '').toLowerCase()}. Record the payment, then confirm.</Text>
+        <Text style={[type.body, { color: color.warn, marginBottom: space.sm }]}>{m.rental_pay_method === 'card' && m.due_cents <= 0 ? 'Signed by the renter, nothing to pay at booking.' : `Approved by the renter, paid by ${(METHOD[m.rental_pay_method] ?? '').toLowerCase()}. Record the payment, then confirm.`}</Text>
         <Btn label="Confirm the booking" disabled={pending} testID="bm-confirm" onPress={() => run(async () => { const r = await offers('confirm_offline_booking', { booking: m.booking_number }); done('rental', r.ok, r.ok ? 'Confirmed and on the calendar.' : refusal(r)); })} />
       </Notice> : null}
       {cardsOff && ['offered', 'pending_payment', 'confirmed', 'on_rent', 'returned'].includes(m.status) ? <CardPausedNote card={m.card_payments} bookingNumber={m.booking_number} rentalCents={due}
@@ -329,10 +333,10 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
       </Panel>
 
       {/* ================================================================ Security deposit */}
-      <Panel title="Security deposit" aside={<Tone label={word} tone={WORD_TONE[word] ?? 'light'} testID="bm-deposit-word" />} testID="bm-deposit-panel">
+      <Panel id="bm-deposit-h" title="Security deposit" aside={<Tone label={word} tone={WORD_TONE[word] ?? 'light'} testID="bm-deposit-word" />} testID="bm-deposit-panel">
         <Kv k="Amount" v={fmt(depAmount)} testID="bm-deposit" />
         <Kv k="Method" v={depMethod} />
-        {stateLine ? <Kv k="By the way it is paid" v={stateLine} testID="bm-deposit-state" /> : null}
+        {stateLine ? <Kv k="By method" v={stateLine} testID="bm-deposit-state" /> : null}
         {m.deposit_state?.over_cents ? <Kv k="Over" v={`over, to return ${fmt(m.deposit_state.over_cents)}`} testID="bm-deposit-over" /> : null}
         {m.deposit_state?.owed_cents ? <Kv k="Under" v={`under, still owed ${fmt(m.deposit_state.owed_cents)}`} testID="bm-deposit-under" /> : null}
         {dep?.held_as_charge ? <Kv k="Why charged" v="The card processor's hold lasts 7 days, shorter than this rental, so the deposit was charged. Release refunds it; Capture keeps what is owed and refunds the rest." testID="bm-held-as-charge" /> : null}
@@ -340,7 +344,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
         {dep?.captured_cents ? <Kv k="Kept" v={fmt(dep.captured_cents)} /> : null}
         {dep?.released_cents ? <Kv k="Released" v={fmt(dep.released_cents)} /> : null}
         <View style={s.acts}>
-          {next === 'collect' && (may.collect || (may.hold && !cardsOff) || may.record) ? <Btn label={`Collect ${fmt(depAmount)} deposit`} onPress={() => toggle('dcollect')} testID="bm-deposit-collect" /> : null}
+          {next === 'collect' && (may.collect || (may.hold && !cardsOff) || may.record) ? <Btn kind={due > 0 ? 'ghost' : 'primary'} label={`Collect ${fmt(depAmount)} deposit`} onPress={() => toggle('dcollect')} testID="bm-deposit-collect" /> : null}
           {next !== 'collect' && depOwed > 0 && may.record ? <Btn label={`Collect the ${fmt(depOwed)} still owed`} onPress={() => { setDc({ ...dc, how: 'record' }); toggle('dcollect'); }} testID="bm-deposit-topup" /> : null}
           {next === 'expired' ? <>
             <Small>The card hold expired{dep?.hold_expires_at ? ` ${when(dep.hold_expires_at)}` : ''}: nothing is held on the card any more, so nothing can be kept from it.</Small>
@@ -351,8 +355,8 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
             <Btn kind={afterReturn ? 'ghost' : 'primary'} label="Release" onPress={() => toggle('release')} testID="bm-release" />
             {!afterReturn ? <Btn kind="ghost" label="Keep part (damage/fees)" onPress={() => toggle('capture')} testID="bm-capture-open" /> : null}
             {m.card && !cardsOff ? <Btn kind="quiet" label="Re-authorize the hold" disabled={pending} testID="bm-reauth" onPress={() => run(async () => {
-              const r = await fn<{ ok: boolean; message?: string; hold_expires_at?: string }>('money.reauthorizeHold', { booking: m.booking_number });
-              done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? `Re-authorized on the saved card${r.data.hold_expires_at ? `: held until ${when(r.data.hold_expires_at)}` : ''}. The old hold is released.` : r.data.message ?? 'Not re-authorized.') : refusal(r));
+              const r = await fn<{ ok: boolean; message?: string; hold_expires_at?: string; release_waiting?: boolean }>('money.reauthorizeHold', { booking: m.booking_number });
+              done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? `Re-authorized on the saved card${r.data.hold_expires_at ? `: held until ${when(r.data.hold_expires_at)}` : ''}. ${r.data.release_waiting ? 'The bank has not confirmed the release of the old hold yet: it is asked again automatically.' : 'The old hold is released.'}` : r.data.message ?? 'Not re-authorized.') : refusal(r));
             })} /> : null}
           </> : null}
           {next === 'settle' || (['returned', 'closed'].includes(m.status) && !['Released', 'Partly kept', 'Waived', 'No deposit', 'Hold expired'].includes(word)) ? slot(depositSettle) : null}
@@ -419,11 +423,11 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
 }
 
 const s = StyleSheet.create({
-  strip: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
-  stripCell: { flexGrow: 1, flexBasis: 100, borderRadius: 12, backgroundColor: color.field, padding: space.md },
+  strip: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: space.md },
+  stripCell: { ...RAISED, flexGrow: 1, flexShrink: 1, flexBasis: 100, paddingVertical: 12, paddingHorizontal: 10 },
   stripK: { ...type.small, color: color.muted },
   stripV: { fontFamily: font.displayHeavy, fontSize: 18, color: color.ink, fontVariant: ['tabular-nums'] },
-  acts: { gap: space.xs, marginTop: space.sm },
+  acts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
   form: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, padding: space.md, marginVertical: space.sm, backgroundColor: color.white },
   row: { paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, gap: 2 }
 });

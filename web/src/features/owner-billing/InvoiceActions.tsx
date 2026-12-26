@@ -19,7 +19,7 @@ export function InvoiceActions({ id, number, status = 'issued', can, paths = [] 
   const [reissue, setReissue] = useState(true);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState<string | null>(null);
-  const [pay, setPay] = useState({ method: 'e_transfer', received_on: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()), reference: '', note: '', amount: '', receipt: false });
+  const [pay, setPay] = useState({ method: 'e_transfer', received_on: new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()), reference: '', note: '', amount: '', receipt: false });
   const all = [...paths, `/admin/invoices/${number}`];
   return (
     <div className="stack" data-testid="invoice-actions">
@@ -83,6 +83,7 @@ export function InvoiceActions({ id, number, status = 'issued', can, paths = [] 
               <input className="input" id={`${uid}-cr`} value={reason} onChange={(e) => setReason(e.target.value)} aria-describedby={`${uid}-cr-e`} />
               <p className="error" role="alert" id={`${uid}-cr-e`}>{a.err('reason') ?? ''}</p></div>
           </div>
+          <p className="small muted">It is added to the owner&apos;s next payout.</p>
           <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={a.pending}>Issue the credit note</button></div>
         </form>)}
       {a.res && !a.res.ok && !a.res.fieldErrors && <p className="alert alert--error" role="alert"><span>{a.res.message}</span></p>}

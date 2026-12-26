@@ -44,12 +44,12 @@ export async function requestRideshareDocs(number: string, platforms: RideshareP
   } catch (e) { return { ok: false, code: 'refused', message: refusalMessage(e) }; }
 }
 
-export async function setReviewPhotos(number: string, paths: string[]): Promise<R<{ points: number }>> {
+export async function setReviewPhotos(number: string, paths: string[], add = false): Promise<R<{ points: number }>> {
   try {
     const user = await requireUser(bookingPath(number, 'review'));
     const b = await findBooking(user, number);
     if (!b) return { ok: false, code: 'refused', message: 'Booking not found.' };
-    const r = (await rpc('server_review_photos_set', { p_booking: b.id, p_by: user.id, p_photos: paths.slice(0, 6).map((path) => ({ path })) as unknown as Json }, SR)) as unknown as { points: number };
+    const r = (await rpc((add ? 'server_review_photos_add' : 'server_review_photos_set') as 'server_review_photos_set', { p_booking: b.id, p_by: user.id, p_photos: paths.slice(0, 6).map((path) => ({ path })) as unknown as Json }, SR)) as unknown as { points: number };
     revalidatePath(bookingPath(number, 'review'));
     return { ok: true, data: { points: Number(r?.points ?? 0) } };
   } catch (e) { return { ok: false, code: 'refused', message: refusalMessage(e) }; }

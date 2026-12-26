@@ -109,7 +109,7 @@ export async function issueInvoice(id: string, paths: string[] = [], email = tru
 // "Already paid outside the platform" (0780): a draft is issued without the email, then the payment is recorded; the owner gets no
 // receipt email unless asked (receipt true). One call; the invoice stays issued if the payment is refused, so it can be retried.
 export async function payInvoiceOutside(id: string, input: { method: string; received_on: string; reference: string; note: string; amount: string; receipt: boolean }, status: string, paths: string[] = []): Promise<R<{ invoice_status: string | null; balance_cents: number | null }>> {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const v = outsidePayment(input, today);
   if (!v.ok) return invalid(v.errors);
   try {
@@ -229,7 +229,7 @@ export async function staffAddOwnerCar(form: FormData): Promise<R<{ application_
     const roles = await rolesOf(user.id);
     const call = roles.admin ? 'ops_do' : 'va_do';
     const r = await door<{ application_id: string; application_number: string; owner_id: string; vehicle_id: string; approved: boolean;
-      approve: { setup: { needed: boolean; owner_id: string; has_account: boolean; email: string | null; name: string } | null } | null }>(user.id, call, 'staff_add_owner_car', p, aal);
+      approve: { /** REQ-1385: the Admin the website approved it for */ actor?: string; setup: { needed: boolean; owner_id: string; has_account: boolean; email: string | null; name: string } | null } | null }>(user.id, call, 'staff_add_owner_car', p, aal);
     revalidatePath('/', 'layout'); // the car may be published at once (0070)
     let docs = 0;
     if (files.length) {
@@ -247,7 +247,7 @@ export async function staffAddOwnerCar(form: FormData): Promise<R<{ application_
       await door(user.id, call, 'vehicle_set_tires', { vehicle_id: r.vehicle_id, tire_size: String(v.tire_size ?? ''), tire_season: String(v.tire_season ?? '') }, aal).catch(() => undefined);
     }
     let note: string | null = null;
-    if (r.approved && r.approve?.setup?.needed) note = await setupEmail(user.id, aal, r.application_id, r.approve.setup).catch((e) => `The set-up email did not go: ${(fail(e) as { message: string }).message}`);
+    if (r.approved && r.approve?.setup?.needed) note = await setupEmail(r.approve.actor ?? user.id, r.approve.actor ? 'aal2' : aal, r.application_id, r.approve.setup).catch((e) => `The set-up email did not go: ${(fail(e) as { message: string }).message}`);
     again(['/admin/applications', '/admin/owners', `/admin/owners/${r.owner_id}`, '/admin', '/admin/owner-money']);
     const { afterCarAdded } = await import('@/server/car-added');
     afterCarAdded();   // the title, description and features right after the response (0082)

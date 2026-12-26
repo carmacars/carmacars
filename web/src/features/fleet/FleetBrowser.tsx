@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { memo, startTransition as later, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { CarCard } from '@/components/CarCard';
+import { Icon } from '@/components/Icon';
 import { DateRange } from '@/features/calendar/DateRange';
 import { TimeSelect } from '@/features/calendar/TimeSelect';
 import { browserRpc } from '@/lib/browser-rpc';
@@ -20,8 +21,10 @@ import { carIdentity, carMake, familyGroups } from '@/features/vin/car-identity'
 // are free for the whole stretch, with the rental charge from the database.
 import { FLEET as W, SEATS, SORTS, TRANS } from './fleet-copy';
 import { fleetRows, priceRange, type Avail } from './fleet-filter';
+import { colourGroup } from './car-search';
 
-type Props = { cars: ListCar[]; labels: Record<string, string>; classes: string[]; maxDays: number; gate?: GateRules | null };
+type Props = { cars: ListCar[]; labels: Record<string, string>; classes: string[]; maxDays: number; gate?: GateRules | null;
+  /** REQ-1306: the list inside the customer tablet: it never writes the address and offers no way out */ inside?: boolean };
 
 // The server renders every car with the default filters (useSearchParams would leave only a skeleton in the
 // static HTML, and crawlers would see no car links). After hydration the address's filters and dates are
@@ -30,49 +33,57 @@ export function FleetBrowser(props: Props) {
   const [qs, setQs] = useState<string | null>(null);
   // the address is browser-only state, read once after hydration (the server has no query on a static page)
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { setQs(window.location.search); }, []);
-  return <Browser key={qs ?? ''} {...props} p={new URLSearchParams(qs ?? '')} sync={qs !== null} />;
+  useEffect(() => { setQs(props.inside ? '' : window.location.search); }, [props.inside]);
+  return <Browser key={qs ?? ''} {...props} p={new URLSearchParams(qs ?? '')} sync={qs !== null && !props.inside} />;
 }
 
 // REQ-318 (Dec 23): with about 180 cars, React took every card's photo and buttons in one go and the page did not answer a tap for
-// 0.7 s on a phone. The first cards are whole in the HTML; the ones after them start light (every name, link and price is
-// there, at the same size) and become whole a few at a time while the browser is idle.
-const FIRST = 12, STEP = 12;
+// 0.7 s on a phone. The first cards are whole in the HTML; the rest are light (every name, link and price, at the same size).
+// REQ-1343 (Dec 24): every card then became whole for good, so a scroll down /cars held all their photos and an iPhone ended the
+// tab ("a problem repeatedly occurred"). A card is whole only while it is near the screen; far away it is light again.
+const FIRST = 12, NEAR = '2000px 0px';
 const FleetCard = memo(CarCard);
 type Row = { c: ListCar; busy: boolean; href: string; price?: string; unit?: string };
-function FleetCards({ rows, labels, photosMax }: { rows: Row[]; labels: Record<string, string>; photosMax: number }) {
-  const [whole, setWhole] = useState(FIRST);
-  const done = whole >= rows.length;
+const watch = new WeakMap<Element, (near: boolean) => void>();
+let io: IntersectionObserver | null = null;
+const FleetItem = memo(function FleetItem({ c, busy, href, price, unit, i, labels, photosMax }: Row & { i: number; labels: Record<string, string>; photosMax: number }) {
+  const [whole, setWhole] = useState(i < FIRST);
+  const li = useRef<HTMLLIElement>(null);
   useEffect(() => {
-    if (done) return;
-    const idle = typeof window.requestIdleCallback === 'function';
-    const more = () => later(() => setWhole((n) => n + STEP));
-    const t = idle ? window.requestIdleCallback(more, { timeout: 500 }) : window.setTimeout(more, 60);
-    return () => { if (idle) window.cancelIdleCallback(t); else window.clearTimeout(t); };
-  }, [whole, done]);
-  return rows.map(({ c, busy, href, price, unit }, i) => (
-    <li key={c.slug} className={busy ? 'is-booked' : undefined}>
-      <FleetCard key={i < whole ? 'whole' : 'light'} light={i >= whole} c={c} labels={labels} tag="h2" eager={i === 0} href={href} booked={busy} photosMax={photosMax} price={price} unit={unit} />
+    const el = li.current!;
+    io ??= new IntersectionObserver((es) => later(() => es.forEach((en) => watch.get(en.target)?.(en.isIntersecting))), { rootMargin: NEAR });
+    // a card in use (its link or a button has the focus) stays as it is
+    watch.set(el, (near) => { if (near || !el.contains(document.activeElement)) setWhole(near); });
+    io.observe(el);
+    return () => { io?.unobserve(el); watch.delete(el); };
+  }, []);
+  return (
+    <li ref={li} className={busy ? 'is-booked' : undefined}>
+      <FleetCard key={whole ? 'whole' : 'light'} light={!whole} c={c} labels={labels} tag="h2" eager={i === 0} href={href} booked={busy} photosMax={photosMax} price={price} unit={unit} />
     </li>
-  ));
+  );
+});
+function FleetCards({ rows, labels, photosMax }: { rows: Row[]; labels: Record<string, string>; photosMax: number }) {
+  return rows.map((r, i) => <FleetItem key={r.c.slug} {...r} i={i} labels={labels} photosMax={photosMax} />);
 }
 
-function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p: URLSearchParams; sync: boolean }) {
+function Browser({ cars, labels, classes, maxDays, gate, inside, p, sync }: Props & { p: URLSearchParams; sync: boolean }) {
   const router = useRouter();
   const today = torontoToday();
   const { minP, maxP } = priceRange(cars);
 
   const [dates, setDates] = useState(() => {
     const f = p.get('from'); const t = p.get('to');
-    return validIso(f) && validIso(t) && f >= today ? { from: f, to: t } : { from: '', to: '' };
+    return validIso(f) && validIso(t) && f >= today && t >= f ? { from: f, to: t } : { from: '', to: '' };
   });
   const [tf, setTf] = useState(validTime(p.get('tf')) ? p.get('tf')! : '10:00');
   const [tt, setTt] = useState(validTime(p.get('tt')) ? p.get('tt')! : '10:00');
   const [cls, setCls] = useState<string[]>(() => (p.get('cls') ?? '').split(',').filter((c) => classes.includes(c)));
-  const [seats, setSeats] = useState(p.get('seats') ?? 'any');
-  const [trans, setTrans] = useState(p.get('trans') ?? 'any');
+  const [seats, setSeats] = useState(() => (SEATS.some(([v]) => v === p.get('seats')) ? p.get('seats')! : 'any'));
+  const [trans, setTrans] = useState(() => (TRANS.some(([v]) => v === p.get('trans')) ? p.get('trans')! : 'any'));
   // r50 hotfix2: only the cars a renter with a complete profile can book at once (never a sample car; the database says)
   const [inst, setInst] = useState(p.get('instant') === '1');
+  const [young, setYoung] = useState(p.get('young') === '1');
   // make, model and colour (the owner's request of October 31, 2026): the lists come from the cars on the site
   // r48 AN (3151): one make and one model family per car (car-identity.ts, the database's rule); the trim is a detail on
   // the card, never its own option ("CLA 250" and "CLA-Class", "330i" and "3 Series" are one model)
@@ -89,12 +100,13 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     return carIdentity(mk, m, null).model;
   });
   const famOf = (c: { make: string; model: string; trim?: string | null; model_family?: string | null }) => ({ model: c.model_family || carIdentity(c.make, c.model, c.trim ?? null).model });
-  const colourOf = (c: { colour: string | null }) => (c.colour ?? '').trim().replace(/^./, (x) => x.toUpperCase());
+  // REQ-1317: about ten plain colours, not every paint name (31 of them on Dec 24)
+  const colourOf = (c: { colour: string | null }) => colourGroup(c.colour);
   const colours = useMemo(() => [...new Set(cars.map(colourOf).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [cars]);
-  const [col, setCol] = useState<string[]>(() => (p.get('colour') ?? '').split(',').filter((c) => colours.includes(c)));
+  const [col, setCol] = useState<string[]>(() => [...new Set((p.get('colour') ?? '').split(',').map(colourGroup))].filter((c) => colours.includes(c)));
   const modelOk = model && models.includes(model) ? model : '';
   const [max, setMax] = useState(() => { const m = Number(p.get('max')); return m >= minP && m <= maxP ? m : maxP; });
-  const [sort, setSort] = useState(p.get('sort') ?? 'featured');
+  const [sort, setSort] = useState(() => (SORTS.some(([v]) => v === p.get('sort')) ? p.get('sort')! : 'featured'));
   // the which-car quiz: its answers limit the cars and, on the Trending sort, put the best match first
   const [quiz, setQuiz] = useState<Quiz | null>(() => fromParam(p.get('qz')));
   const [quizOpen, setQuizOpen] = useState(false);
@@ -110,10 +122,13 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
   const [panel, setPanel] = useState(false);
   const [, startTransition] = useTransition();
   const openBtn = useRef<HTMLButtonElement>(null);
+  const tripBtn = useRef<HTMLButtonElement>(null); const foldBtn = useRef<HTMLButtonElement>(null);
   // the dates and sorting bar folds to one line (the owner's request of October 23, 2026): open at the top of the page,
   // folded by itself on a phone once the visitor scrolls into the cars, open again back at the top; the arrow folds or
   // opens it at any width (on a desktop folding also hides the filters column, so the cars take the whole width)
   const [folded, setFolded] = useState(false);
+  // REQ-1432: on a phone the bar is one "Trip dates" row and a Filters button, as in the app, until it is opened
+  const [trip, setTrip] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLElement>(null);
   const mode = p.get('mode') ?? '';
@@ -149,6 +164,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     if (seats !== 'any') q.set('seats', seats);
     if (trans !== 'any') q.set('trans', trans);
     if (inst) q.set('instant', '1');
+    if (young) q.set('young', '1');
     if (make) q.set('make', make);
     if (modelOk) q.set('model', modelOk);
     if (col.length) q.set('colour', col.join(','));
@@ -167,7 +183,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
       if (window.location.pathname + window.location.search !== next) window.history.replaceState(window.history.state, '', next);
     }, 300);
     return () => window.clearTimeout(t);
-  }, [sync, hasDates, dates.from, dates.to, tf, tt, mode, cls, seats, trans, inst, make, modelOk, col, max, sort, maxP, qText, quiz]);
+  }, [sync, hasDates, dates.from, dates.to, tf, tt, mode, cls, seats, trans, inst, young, make, modelOk, col, max, sort, maxP, qText, quiz]);
 
   useEffect(() => { document.documentElement.style.overflow = panel ? 'hidden' : ''; return () => { document.documentElement.style.overflow = ''; }; }, [panel]);
 
@@ -176,13 +192,13 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
   // points so the page moving up when the bar folds never opens it again. Only crossing a point acts, so the arrow wins
   // in between.
   useEffect(() => {
-    const phone = window.matchMedia('(max-width: 39.99rem)');
+    const phone = window.matchMedia('(max-width: 39.99rem), (max-width: 63.99rem) and (max-height: 45rem)'); // and a phone on its side or an open iPhone Duo: the bar took half the screen
     let past = false; let raf = 0;
     const check = () => {
       raf = 0;
       if (!top.current || !bar.current) return;
       const y = top.current.getBoundingClientRect().top; const stick = parseFloat(getComputedStyle(bar.current).top) || 0;
-      if (!past && y < stick - 200) { past = true; if (phone.matches) setFolded(true); }
+      if (!past && y < stick - 200) { past = true; if (phone.matches) { setFolded(true); setTrip(false); } }
       else if (past && y > stick - 1) { past = false; if (phone.matches) setFolded(false); }
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(check); };
@@ -191,9 +207,9 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     return () => { window.removeEventListener('scroll', onScroll); if (raf) cancelAnimationFrame(raf); };
   }, []);
 
-  const rows = useMemo(() => fleetRows(cars, { cls, seats, trans, inst, make, model: modelOk, col, maxDollars: max, words },
+  const rows = useMemo(() => fleetRows(cars, { cls, seats, trans, inst, young, make, model: modelOk, col, maxDollars: max, words },
     { avail, hasDates, sort, labels, makeOf, familyOf: (c) => famOf(c).model, colourOf, ...(quiz ? { fits: (c: (typeof cars)[number]) => fits(c, quiz), score: (c: (typeof cars)[number]) => score(c, quiz) } : {}) }),
-  [cars, cls, seats, trans, inst, make, modelOk, col, max, avail, hasDates, sort, words, labels, quiz]);
+  [cars, cls, seats, trans, inst, young, make, modelOk, col, max, avail, hasDates, sort, words, labels, quiz]);
 
   const shown = rows.filter((r) => r.ok && (!r.busy || showBooked));
   const free = shown.filter((r) => !r.busy).length;
@@ -203,6 +219,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     ...(seats !== 'any' ? [['seats', W.seatChip(seats)] as [string, string]] : []),
     ...(trans !== 'any' ? [['trans', trans] as [string, string]] : []),
     ...(inst ? [['instant', W.instant] as [string, string]] : []),
+    ...(young ? [['young', W.young] as [string, string]] : []),
     ...(make ? [['make', make] as [string, string]] : []),
     ...(modelOk ? [['model', modelOk] as [string, string]] : []),
     ...col.map((k) => ['col:' + k, k] as [string, string]),
@@ -210,8 +227,8 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     ...(quiz ? [['quiz', quizSummary(quiz)] as [string, string]] : []),
     ...(qText ? [['q', `"${qText}"`] as [string, string]] : [])
   ];
-  const clearAll = () => { setCls([]); setSeats('any'); setTrans('any'); setInst(false); setMake(''); setModel(''); setCol([]); setMax(maxP); setQ(''); setQuiz(null); };
-  const removeChip = (k: string) => { if (k === 'make') { setMake(''); setModel(''); return; } if (k === 'model') { setModel(''); return; } if (k.startsWith('col:')) { setCol(col.filter((c) => c !== k.slice(4))); return; } if (k.startsWith('cls:')) setCls(cls.filter((c) => c !== k.slice(4))); else if (k === 'seats') setSeats('any'); else if (k === 'trans') setTrans('any'); else if (k === 'instant') setInst(false); else if (k === 'q') setQ(''); else if (k === 'quiz') setQuiz(null); else setMax(maxP); };
+  const clearAll = () => { setCls([]); setSeats('any'); setTrans('any'); setInst(false); setYoung(false); setMake(''); setModel(''); setCol([]); setMax(maxP); setQ(''); setQuiz(null); };
+  const removeChip = (k: string) => { if (k === 'make') { setMake(''); setModel(''); return; } if (k === 'model') { setModel(''); return; } if (k.startsWith('col:')) { setCol(col.filter((c) => c !== k.slice(4))); return; } if (k.startsWith('cls:')) setCls(cls.filter((c) => c !== k.slice(4))); else if (k === 'seats') setSeats('any'); else if (k === 'trans') setTrans('any'); else if (k === 'instant') setInst(false); else if (k === 'young') setYoung(false); else if (k === 'q') setQ(''); else if (k === 'quiz') setQuiz(null); else setMax(maxP); };
   const carHref = (slug: string) => {
     if (!hasDates) return `/cars/${slug}`;
     const q = new URLSearchParams({ from: dates.from, to: dates.to, tf, tt });
@@ -219,13 +236,20 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     return `/cars/${slug}?${q}`;
   };
   const heading = W.heading(hasDates, free, hasDates ? shortDate(dates.from) : '', hasDates ? shortDate(dates.to) : '', shown.length < cars.length);
+  const openPanel = (e: { currentTarget: HTMLButtonElement }) => { openBtn.current = e.currentTarget; setPanel(true); };
   const closePanel = () => { setPanel(false); openBtn.current?.focus(); };
   const summary = [hasDates ? `${shortDate(dates.from)} to ${shortDate(dates.to)}` : W.anyDates, chips.length ? W.active(chips.length) : W.filters, plural(shown.length, 'car')].join(' · ');
 
   return (
     <div className={[loading && 'is-loading', folded && 'is-folded'].filter(Boolean).join(' ') || undefined}>
       <div ref={top} aria-hidden="true"></div>
-      <section className={`fleet-bar${folded ? ' is-folded' : ''}`} aria-label="Dates and sorting" ref={bar}>
+      <section className={`fleet-bar${folded ? ' is-folded' : ''}${trip ? ' is-trip' : ''}`} aria-label="Dates and sorting" ref={bar}>
+        <div className="wrap fleet-bar__trip">
+          <button type="button" className="fleet-bar__open" aria-expanded={false} aria-controls="fleet-options" data-testid="fleet-trip" ref={tripBtn} onClick={() => { setFolded(false); setTrip(true); requestAnimationFrame(() => foldBtn.current?.focus()); }}>
+            <Icon name="cal" /><span><b>{hasDates ? `${shortDate(dates.from)} to ${shortDate(dates.to)}` : 'Trip dates'}</b><span className="small muted">{hasDates ? `${plural(shown.length, 'car')} · times and sort` : 'See prices, set times and sort'}</span></span>
+          </button>
+          <button type="button" className="btn btn--ghost btn--sm" aria-expanded={panel} aria-controls="filter-panel" data-testid="fleet-trip-filters" onClick={openPanel}>Filters{chips.length ? ` (${chips.length})` : ''}</button>
+        </div>
         <div className="fleet-bar__fold" id="fleet-options" data-testid="fleet-options">
           <div className="wrap fleet-bar__in">
             <div className="field fleet-bar__dates">
@@ -239,13 +263,13 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
                 {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </div>
-            <button type="button" className="btn btn--ghost fleet-bar__filters" aria-expanded={panel} aria-controls="filter-panel" ref={openBtn} onClick={() => setPanel(true)}>
+            <button type="button" className="btn btn--ghost fleet-bar__filters" aria-expanded={panel} aria-controls="filter-panel" onClick={openPanel}>
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M6 10h8M8.5 14h3" fill="none" stroke="currentColor" strokeWidth="2" /></svg>Filters<b>{chips.length ? ` (${chips.length})` : ''}</b>
             </button>
           </div>
         </div>
         <div className="wrap fleet-bar__tog">
-          <button type="button" className="fleet-bar__toggle" aria-expanded={!folded} aria-controls="fleet-options" data-testid="fleet-fold" onClick={() => setFolded(!folded)}>
+          <button type="button" className="fleet-bar__toggle" aria-expanded={!folded} aria-controls="fleet-options" data-testid="fleet-fold" ref={foldBtn} onClick={() => { if (trip) { setTrip(false); requestAnimationFrame(() => tripBtn.current?.focus()); } else setFolded(!folded); }}>
             {folded ? <><span className="vh">Show dates and filters: </span><span className="fleet-bar__sum">{summary}</span></> : <span className="vh">Hide dates and filters</span>}
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12.5l5-5 5 5" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
           </button>
@@ -265,6 +289,8 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
               </fieldset>
               <div className="filters__group">
                 <label className="check"><input type="checkbox" name="instant" checked={inst} onChange={(e) => setInst(e.target.checked)} data-testid="filter-instant" /><span>{W.instant} <span className="small muted">{W.instantNote}</span></span></label>
+                {/* only when it would narrow the list: today every car takes them */}
+                {(young || cars.some((c) => !c.allows_18_to_20)) && <label className="check"><input type="checkbox" name="young" checked={young} onChange={(e) => setYoung(e.target.checked)} data-testid="filter-young" /><span>{W.young}</span></label>}
               </div>
               <fieldset className="filters__group"><legend>{W.seats}</legend>
                 <div className="seg">{SEATS.map(([v, l]) => <label key={v}><input type="radio" name="seats" value={v} checked={seats === v} onChange={() => setSeats(v)} />{l}</label>)}</div>
@@ -315,7 +341,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
             {hasDates && booked > 0 && !showBooked && <p className="alert"><span>{W.someBooked}</span> <button type="button" className="link" onClick={() => setShowBooked(true)}>{W.showAnyway}</button></p>}
             {loading && <ul className="fleet-grid fleet-grid--skeleton" aria-hidden="true">{Array.from({ length: 3 }, (_, i) => <li key={i}><div className="skeleton sk-img"></div><div className="skeleton sk-title"></div><div className="skeleton sk-line" style={{ width: '40%' }}></div></li>)}</ul>}
             <ul className="fleet-grid" id="fleet-grid" hidden={!shown.length} aria-busy={loading || undefined}>
-              <FleetCards rows={shown.map(({ c, busy, a }) => ({ c, busy, href: carHref(c.slug), price: a ? money(a.rental_charge_cents) : undefined, unit: a ? W.card.days(a.billable_days) : undefined }))}
+              <FleetCards rows={shown.map(({ c, busy, a }) => ({ c, busy, href: carHref(c.slug), price: a ? money(a.rental_charge_cents) : undefined, unit: a ? W.card.days(a.billable_days, money(a.total_cents, { cents: true })) : sort === 'deposit' ? W.withDeposit(money(c.deposit_cents)) : undefined }))}
                 labels={labels} photosMax={cardPhotoCap(gate)} />
             </ul>
             {!shown.length && (
@@ -325,7 +351,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
                 <div className="row">
                   <button type="button" className="btn" onClick={clearAll}>{W.clearFilters}</button>
                   <button type="button" className="btn btn--ghost" onClick={() => setDates({ from: '', to: '' })}>{W.clearDates}</button>
-                  {hasDates && <button type="button" className="btn btn--ghost" onClick={() => router.push('/contact?topic=dates')}>{W.askUs}</button>}
+                  {hasDates && !inside && <button type="button" className="btn btn--ghost" onClick={() => router.push('/contact?topic=dates')}>{W.askUs}</button>}
                 </div>
               </div>
             )}

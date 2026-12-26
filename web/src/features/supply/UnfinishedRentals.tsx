@@ -1,5 +1,9 @@
+import { clockTo } from '@/lib/clock';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 import './unfinished.css';
 import Link from '@/components/Link';
+import { PhoneWork } from '@/features/phone/Work';
+import { carRefs } from '@/features/car-picker/model';
 import type { DraftRow } from '@/server/actions/supply';
 import { draftHref, draftLine, draftMissing, split, type DraftBase } from './unfinished';
 
@@ -16,7 +20,7 @@ export function UnfinishedRentals({ rows, base, title = 'Unfinished rentals' }: 
       <div className="unf__main">
         <p className="unf__title"><b>{r.title || r.vehicle || 'Not named yet'}</b>
           {r.quick && <span className="unf__tag">Started at pickup</span>}
-          {r.held_until && <span className="unf__tag unf__tag--held" data-testid="unfinished-held">Car held until {new Date(r.held_until).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}</span>}</p>
+          {r.held_until && <span className="unf__tag unf__tag--held" data-testid="unfinished-held">Car held until {clockTo(r.held_until)}</span>}</p>
         <p className="unf__meta">{draftLine(r)}</p>
         {r.missing.length > 0
           ? <p className="unf__missing"><span className="unf__k">Still missing</span>{draftMissing(r).shown.map((m) => <span key={m} className="unf__chip">{m}</span>)}{draftMissing(r).more > 0 && <span className="unf__chip unf__chip--more">+{draftMissing(r).more} more</span>}</p>
@@ -25,14 +29,17 @@ export function UnfinishedRentals({ rows, base, title = 'Unfinished rentals' }: 
       <Link prefetch={false} className="btn btn--primary btn--sm unf__go" href={draftHref(r, base)}>{r.kind === 'offer' ? 'Open the offer' : 'Finish it'}</Link>
     </li>);
   return (
+    <PhoneWork title={title} count={rows.length} testId="unfinished-rentals" cars={carRefs(rows)} rows={rows.map((r) => ({ id: r.id, href: draftHref(r, base), title: r.title || r.vehicle || 'Not named yet', sub: draftLine(r), icon: 'pencil', testId: 'unfinished-row',
+      pills: r.missing.length ? [...draftMissing(r).shown.map((m) => ({ label: m, tone: 'warn' as const })), ...(draftMissing(r).more > 0 ? [{ label: `+${draftMissing(r).more} more` }] : [])] : [{ label: 'Ready to add', tone: 'ok' as const }] }))}>
     <section className="unf" aria-labelledby="unfinished-h" data-testid="unfinished-rentals">
       <header className="unf__head">
         <h2 className="unf__h" id="unfinished-h">{title} <span className="unf__count" aria-label={`${rows.length} unfinished`}>{rows.length}</span></h2>
         <p className="unf__note">Started and saved as typed, not yet a booking. Finish each one or discard it from its form.</p>
       </header>
-      <ul className="unf__list">{first.map(row)}</ul>
-      {rest.length > 0 && <details className="unf__more"><summary data-testid="unfinished-more">Show {rest.length} older</summary><ul className="unf__list">{rest.map(row)}</ul></details>}
-    </section>
+      <CarBar rows={rows} />
+      <ul className="unf__list"><CarItems rows={first}>{row}</CarItems></ul>
+      {rest.length > 0 && <details className="unf__more"><summary data-testid="unfinished-more">Show {rest.length} older</summary><ul className="unf__list"><CarItems rows={rest}>{row}</CarItems></ul></details>}
+    </section></PhoneWork>
   );
 }
 
@@ -43,7 +50,7 @@ export function MyDrafts({ rows, base, current }: { rows: DraftRow[]; base: Draf
   return (
     <p className="unf-mine" role="note" data-testid="my-drafts">
       <span>You have {mine.length === 1 ? 'an unfinished one' : `${mine.length} unfinished`}:</span>
-      {mine.slice(0, 3).map((r) => <Link prefetch={false} key={r.id} className="link" href={draftHref(r, base)} data-testid="my-draft-link">{r.title || r.vehicle || 'Not named yet'}</Link>)}
+      {/* cars: at most three links */ mine.slice(0, 3).map((r) => <Link prefetch={false} key={r.id} className="link" href={draftHref(r, base)} data-testid="my-draft-link">{r.title || r.vehicle || 'Not named yet'}</Link>)}
       {mine.length > 3 && <span className="muted">and {mine.length - 3} more on {base === '/staff/field' ? 'this page later' : 'Bookings'}</span>}
     </p>
   );

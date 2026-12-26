@@ -4,12 +4,13 @@ import { useRouter } from 'next/navigation';
 import { checkUpload, confirmUpload, createUpload } from '@/server/actions/portal';
 import { toStandardImage } from '@/features/uploads/standard-image';
 import { ID_TARGET_BYTES, PHOTO_ACCEPT } from '@/features/uploads/formats';
-import { putWithProgress } from '@/features/uploads/put-progress';
+import { sendFile } from '@/features/uploads/send';
+import { SendError, sendFailure } from '@/features/uploads/send-file';
 
 // One upload (08-forms.md section 7): camera or file; images are re-encoded in the browser (which strips
 // location data) before a short-lived upload link sends them straight to private storage; the server then
 // checks the real type and size and registers the upload (register_verification_upload).
-// Mahad doc 2 edit 3: a licence or selfie is made small on the phone (about 900 KB), shows at once as a preview with a
+// co-owner doc 2 edit 3: a licence or selfie is made small on the phone (about 900 KB), shows at once as a preview with a
 // progress bar while it uploads, and the licence read runs after it is saved: the renter carries on, and only a photo
 // the read cannot use comes back as "take it again".
 export type UploadKind = 'licence_front' | 'licence_back' | 'selfie' | 'coverage_proof';
@@ -34,6 +35,8 @@ export function UploadCard({ number, kind, driverId, title, hint, status, reason
   const [preview, setPreview] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [checking, setChecking] = useState(false);
+  // REQ-1312: a photo that could not be sent is kept: "Send again" sends it without taking it again
+  const [unsent, setUnsent] = useState<{ body: Blob; type: string } | null>(null);
   // only the newest photo's check may answer (an older one can finish after a new pick)
   const seq = useRef(0);
   const pdf = kind === 'coverage_proof';
@@ -42,30 +45,36 @@ export function UploadCard({ number, kind, driverId, title, hint, status, reason
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    seq.current++; setError(''); setRetake(''); setChecking(false); setBusy(true); setProgress(0);
+    seq.current++; setError(''); setRetake(''); setChecking(false); setUnsent(null); setBusy(true);
     try {
       // a PDF stays a PDF for a coverage proof; for a licence or a selfie its first page becomes the photo (formats.ts)
       const isPdf = pdf && (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'));
       const body: Blob = isPdf ? file : await toStandardImage(file, pdf ? undefined : ID_TARGET_BYTES);
       if (!isPdf) setPreview(URL.createObjectURL(body));
-      const type = isPdf ? 'application/pdf' : 'image/jpeg';
-      const t = await createUpload(number, kind, driverId, type, body.size);
-      if (!t.ok) throw new Error(t.message);
-      const put = await putWithProgress(t.data.url, body, t.data.headers, setProgress);
-      if (!put) throw new Error('The upload did not finish. Try again.');
-      const c = await confirmUpload(t.data.ticket, details ?? null, true);
-      if (!c.ok) throw new Error(c.message);
-      setDone(true);
+      else setPreview(null);
+      await send(body, isPdf ? 'application/pdf' : 'image/jpeg');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : sendFailure('refused'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const send = async (body: Blob, type: string) => {
+    setError(''); setBusy(true); setProgress(0);
+    try {
+      const { link } = await sendFile({ body, link: () => createUpload(number, kind, driverId, type, body.size), confirm: (ticket) => confirmUpload(ticket, details ?? null, true), onProgress: setProgress });
+      setUnsent(null); setDone(true);
       router.refresh();
       // the licence read (release 31) after the save, without holding the renter: a photo it cannot use is taken again
       if (kind === 'licence_front' || kind === 'licence_back') {
         const n = ++seq.current;
         setChecking(true);
-        void checkUpload(t.data.ticket).then((r) => { if (n !== seq.current) return; if (r.ok && r.data?.retake) setRetake(r.data.retake); if (r.ok && r.data?.primaryMoved) router.refresh(); })
+        void checkUpload(link.ticket).then((r) => { if (n !== seq.current) return; if (r.ok && r.data?.retake) setRetake(r.data.retake); if (r.ok && r.data?.primaryMoved) router.refresh(); })
           .catch(() => undefined).finally(() => { if (n === seq.current) setChecking(false); });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The upload did not finish. Try again.');
+      if (err instanceof SendError && err.why !== 'answer') setUnsent({ body, type });
+      setError(err instanceof Error ? err.message : sendFailure('refused'));
     } finally {
       setBusy(false); setProgress(null);
     }
@@ -73,13 +82,15 @@ export function UploadCard({ number, kind, driverId, title, hint, status, reason
   const shown = done && status !== 'approved' ? 'submitted' : status;
   return (
     <div className={`pt-up${focus ? ' is-focus' : ''}`} id={anchor ?? `up-${kind}${driverId ? `-${driverId}` : ''}`} data-testid={`upload-${kind}${driverId ? `-${driverId.slice(0, 8)}` : ''}`} data-focus={focus ? 'true' : undefined}>
-      <div className="pt-card__head"><h3 className="d4">{title}</h3>{shown && <span className={`badge ${shown === 'approved' ? '' : shown === 'rejected' ? 'badge--red' : 'badge--outline'}`}>{STATE[shown] ?? shown}</span>}</div>
+      <div className="pt-card__head"><h3 className="d4">{title}</h3>{shown && <span className={`badge ${shown === 'approved' ? '' : shown === 'rejected' ? 'badge--red' : 'badge--outline'}`}>{!pdf && shown === 'submitted' ? 'Received' : STATE[shown] ?? shown}</span>}</div>
       <p className="small muted" id={`${id}-hint`}>{hint}</p>
+      {!pdf && shown === 'submitted' && !retake && <p className="small" data-testid={`upload-sent-${kind}`}>We have it. Nothing more to send.</p>}
       {shown === 'rejected' && reason && <p className="small" role="note"><b>What to fix:</b> {reason}</p>}
       {children}
       {/* r32: two choices on a phone: the camera, or a photo or scan already on it (HEIC, WEBP, PDF too); a forced camera
           hides the photo library on an iPhone. A selfie is the camera only. */}
-      <label className={`btn ${shown ? 'btn--ghost' : 'btn--primary'} btn--sm`} htmlFor={`${id}-file`}>{busy ? (progress ? `Uploading ${progress}%` : 'Preparing the photo') : kind === 'selfie' ? (shown ? 'Retake selfie' : 'Take selfie') : shown ? 'Replace: take a photo' : 'Take a photo'}</label>
+      {unsent && !busy && <button type="button" className="btn btn--primary btn--sm" onClick={() => void send(unsent.body, unsent.type)} data-testid={`upload-again-${kind}`}>Send again</button>}
+      <label className={`btn ${!pdf && shown === 'submitted' && !retake ? 'btn--quiet' : shown || unsent ? 'btn--ghost' : 'btn--primary'} btn--sm`} htmlFor={`${id}-file`}>{busy ? (progress ? `Uploading ${progress}%` : 'Preparing the photo') : kind === 'selfie' ? (shown ? 'Retake selfie' : 'Take selfie') : shown ? 'Replace: take a photo' : 'Take a photo'}</label>
       <input id={`${id}-file`} type="file" accept={kind === 'selfie' ? 'image/*' : PHOTO_ACCEPT} capture={kind === 'selfie' ? 'user' : 'environment'}
         onChange={pick} disabled={busy} aria-describedby={`${id}-hint ${id}-err`} aria-label={`${title}: take a photo`} data-testid={`upload-camera-${kind}`} />
       {kind !== 'selfie' && <><label className="btn btn--quiet btn--sm" htmlFor={`${id}-pick`}>Choose from my photos</label>

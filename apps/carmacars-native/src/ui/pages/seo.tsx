@@ -64,7 +64,7 @@ function SeoCars({ b }: { b: B<'seoCars'> }) {
           <Button label={b.request.label} onPress={() => open(b.request!.to)} style={{ marginTop: space.md }} />
         </View></View>
       ) : null}
-      {b.more ? <Pressable accessibilityRole="link" onPress={() => open(b.more!.to)} style={[pad, { minHeight: 44, justifyContent: 'center' }]}><Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{b.more.label} ›</Text></Pressable> : null}
+      {b.more ? <Pressable accessibilityRole="link" onPress={() => open(b.more!.to)} style={[pad, { minHeight: 44, justifyContent: 'center' }]}><Text style={[type.body, { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red }]}>{b.more.label} ›</Text></Pressable> : null}
     </View>
   );
 }
@@ -306,7 +306,7 @@ function Links({ links }: { links: NonNullable<BoardCard['links']> }) {
   const shown = links.length > 10 && !all ? links.slice(0, 8) : links;
   return (
     <View style={{ marginTop: space.sm }}>
-      <Wrap>{shown.map((l) => <Pressable key={l.to} accessibilityRole="link" onPress={() => open(l.to)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{l.label} ›</Text></Pressable>)}</Wrap>
+      <Wrap>{shown.map((l) => <Pressable key={l.to} hitSlop={4} accessibilityRole="link" onPress={() => open(l.to)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{l.label} ›</Text></Pressable>)}</Wrap>
       {links.length > 10 && !all ? <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={[type.label, { color: color.red }]}>{W.allLinks(links.length)}</Text></Pressable> : null}
     </View>
   );
@@ -351,7 +351,7 @@ function Compare({ b }: { b: B<'compare'> }) {
     return (
       <View style={[pad, { marginTop: space.lg }]} testID="compare-cars">
         <View style={s.empty}><Text style={[type.body, { color: color.muted }]}>{b.empty}</Text>
-          <Pressable accessibilityRole="link" onPress={() => open('/cars')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{COMPARE.fleet} ›</Text></Pressable></View>
+          <Pressable accessibilityRole="link" onPress={() => open('/cars')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={[type.body, { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red }]}>{COMPARE.fleet} ›</Text></Pressable></View>
       </View>
     );
   }
@@ -383,7 +383,7 @@ const s = StyleSheet.create({
   tag: { alignSelf: 'flex-start', paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: color.red, marginBottom: space.xs },
   glance: { marginHorizontal: space.lg, marginTop: space.lg, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.black },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
-  stat: { flexBasis: '47%', flexGrow: 1, padding: space.md, borderRadius: radius.md, backgroundColor: color.field },
+  stat: { width: '47%', flexGrow: 1, padding: space.md, borderRadius: radius.md, backgroundColor: color.field },
   statDark: { backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.1)' },
   statIco: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white, marginRight: space.sm },
   meter: { height: 5, marginTop: space.xs, borderRadius: radius.pill, backgroundColor: 'rgba(0,0,0,0.08)', overflow: 'hidden' },
@@ -391,7 +391,7 @@ const s = StyleSheet.create({
   card: { marginBottom: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, ...shadow },
   cardIco: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: color.redSoft },
   specs: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
-  spec: { flexBasis: '47%', flexGrow: 1, padding: space.sm, borderRadius: radius.md, backgroundColor: color.field },
+  spec: { width: '47%', flexGrow: 1, padding: space.sm, borderRadius: radius.md, backgroundColor: color.field },
   track: { height: 10, marginTop: 4, borderRadius: radius.pill, backgroundColor: color.track, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill, backgroundColor: color.black },
   swatchRow: { minWidth: '45%', gap: space.sm },

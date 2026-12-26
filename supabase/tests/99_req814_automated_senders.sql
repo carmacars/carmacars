@@ -3,6 +3,9 @@ select test.suite('99 req814 automated senders');
 select test.ok('code text is automated', app.sender_is_automated(null, 'Your Airwallex verification code is 482910'));
 select test.ok('code-only is automated', app.sender_is_automated(null, '482910'));
 select test.ok('no-reply email is automated', app.sender_is_automated('noreply@accounts.example.test', null));
+select test.ok('a no-reply inside a longer address is automated, a name that only looks like it is not (REQ-1380)',
+  app.sender_is_automated('testflight_no_reply@accounts.example.test', null) and app.sender_is_automated('billing.do-not-reply+7@accounts.example.test', null)
+  and not app.sender_is_automated('nora.replyman@people.example', null) and not app.sender_is_automated('bruno.reply@people.example', null));
 select test.ok('short code is automated', app.sender_is_automated('22395', null));
 select test.ok('a person asking is not', not app.sender_is_automated('+14165550123', 'Is the Civic free on Friday? Booking is 10482'));
 select test.ok('empty is not', not app.sender_is_automated(null, null));
@@ -105,6 +108,42 @@ select test.ok('no automatic text for a do_not_email booking', app.phone_outbox_
 select test.ok('a staff member''s own text still goes', (app.phone_outbox_put('+14165550998', 'Hi, this is CarmaCars', 'staff', (select id from bookings where booking_number = 'CC-99903'), null, null, null, null, now(), 'queued', test.id('c999_admin'))).id is not null);
 select test.ok('a silent write still runs', (app.door(test.id('c999_admin'), 'aal2', 'ops_do', 'comms_link', jsonb_build_object('kind', 'email',
   'id', (select id from inbound_emails where message_id = '<c999-4@x>'), 'dismiss', true, 'reason', 'Bank notice', 'silent', true)) ->> 'ok')::boolean);
+
+-- 7740: a reply a person types on a do_not_email booking stays in the account unless they choose to email that one reply; an agent never can
+create function pg_temp.dne_sent(p_res jsonb) returns text language plpgsql as $f$
+begin
+  perform app.process_events(500, now()); perform count(*) from app.outbox_claim(0, now());
+  return coalesce(p_res ->> 'emailed', '-') || '/' || (select count(*) from notification_outbox o join app_events e on e.id = o.event_id
+    where e.entity_id = (p_res ->> 'id')::uuid and o.audience = 'renter' and o.status in ('queued', 'delayed'));
+end $f$;
+create function pg_temp.dne_msg(p jsonb) returns jsonb language sql as $f$
+  select public.server_msg(test.id('c999_admin'), 'portal_reply', jsonb_build_object('key', 'r:' || test.id('renter:c999_rita'), 'booking', 'CC-99903', 'body', 'About your deposit') || p) $f$;
+create function pg_temp.dne_form(p jsonb) returns jsonb language sql as $f$
+  select app.booking_email_send(test.id('c999_admin'), jsonb_build_object('booking', 'CC-99903', 'subject', 'Your deposit', 'body', 'About your deposit') || p) $f$;
+select test.eq('do not email: a reply typed in Messages stays in the account and says so', pg_temp.dne_sent(pg_temp.dne_msg('{}')), 'false/0');
+select test.eq('do not email: so does the booking''s email form', pg_temp.dne_sent(pg_temp.dne_form('{}')), 'false/0');
+select test.eq('email this reply anyway: Messages emails that reply', pg_temp.dne_sent(pg_temp.dne_msg('{"email_anyway": true}')), 'true/1');
+select test.eq('email this reply anyway: the form emails that message', pg_temp.dne_sent(pg_temp.dne_form('{"email_anyway": true}')), 'true/1');
+insert into message_channel_policy (code, channel) values ('renter_staff_message', 'text') on conflict (code) do update set channel = 'text';
+update users set phone = '+14165550188', phone_verified_at = now() where id = test.id('c999_rita');
+select test.eq('email this reply anyway: an email also when messages go by text, which stays held', pg_temp.dne_sent(pg_temp.dne_msg('{"email_anyway": true}')), 'true/1');
+delete from message_channel_policy where code = 'renter_staff_message';
+select test.eq('the choice does not cover the next reply', pg_temp.dne_sent(pg_temp.dne_msg('{}')), 'false/0');
+select test.eq('an agent or the connector cannot choose it', pg_temp.dne_sent(app.api_msg_reply(test.id('c999_admin'), jsonb_build_object('convo', 'CC-99903', 'booking', 'CC-99903', 'by', 'portal', 'body', 'About your deposit', 'email_anyway', true))), 'false/0');
+do $$ begin
+  perform app.email_anyway_begin(test.id('c999_admin'), (select id from bookings where booking_number = 'CC-99903'), '{"email_anyway": true}');
+  perform app.ntf_emit('renter_rental_started', 'booking', (select id from bookings where booking_number = 'CC-99903'), 'r1011auto', '{}'::jsonb);
+  perform app.email_anyway_end(); perform app.process_events(500, now());
+end $$;
+select test.eq('an automatic email stays held even beside a chosen reply', (select count(*) from notification_outbox o join app_events e on e.id = o.event_id
+  join bookings b on b.id = o.booking_id where b.booking_number = 'CC-99903' and e.code = 'renter_rental_started' and o.audience not like 'staff\_%'), 0::bigint);
+select test.eq('who chose it is kept', (select count(*) from audit_log where action = 'email_anyway' and actor_user_id = test.id('c999_admin')
+  and entity_id = (select id::text from bookings where booking_number = 'CC-99903')), 4::bigint);
+update notification_outbox o set status = 'suppressed' from bookings b where b.id = o.booking_id and b.booking_number = 'CC-99903' and o.status in ('queued', 'delayed');
+select test.eq('replies that never went out are found', (select replies from app.replies_not_emailed(now() - interval '60 days') where booking_number = 'CC-99903'), 7::bigint);
+insert into notification_outbox select (jsonb_populate_record(o, jsonb_build_object('id', gen_random_uuid(), 'status', 'sent', 'sent_at', now(), 'created_at', clock_timestamp() + interval '1 second', 'dedupe_key', 'r1011sent'))).*
+  from notification_outbox o join bookings b on b.id = o.booking_id where b.booking_number = 'CC-99903' and o.code = 'renter_staff_message' limit 1;
+select test.eq('a later emailed reply takes the booking off that list', (select count(*) from app.replies_not_emailed(now() - interval '60 days') where booking_number = 'CC-99903'), 0::bigint);
 
 -- REQ-1051 (6595): calls, texts and emails tie themselves to the booking they fall in, also for numbers heard before the
 -- person was on the site; the Unmatched list leaves out what is not a customer. Fictional people and numbers only.
@@ -283,7 +322,7 @@ select test.ok('verified, with the currency it was paid in', (select m.stripe_ve
 
 -- REQ-044 (6637): the auto-reply gate does not wait on an AI allowance (the answer is plain code)
 select test.ok('REQ-044 the gate no longer asks the AI allowance', pg_get_functiondef('public.server_auto_reply_gate(jsonb)'::regprocedure) not like '%ai_allow(''faq_reply''%');
-select test.ok('REQ-044 an email question is allowed through the gate', coalesce((public.server_auto_reply_gate('{"channel":"email","sender":"asker@example.test"}'::jsonb) ->> 'allowed')::boolean, false));
+select test.ok('REQ-044 an email question is allowed through the gate', coalesce((public.server_auto_reply_gate('{"channel":"email","sender":"asker@pg-asker.test"}'::jsonb) ->> 'allowed')::boolean, false));
 
 -- REQ-1102 (6695): the new-car email only for a ready car (on the site, terms signed, studio photos made), never a test account
 select test.mk_owner('nce_o');
@@ -309,6 +348,18 @@ select test.ok('REQ-1102 the weekly list and the send step use the same gate',
   and pg_get_functiondef('app.job_marketing(timestamptz)'::regprocedure) like '%not app.marketing_car_ready(x.vehicle_id)%'
   and pg_get_functiondef('app.marketing_new_cars_batch(timestamptz)'::regprocedure) like '%''image'', app.marketing_car_photo(c.vehicle_id)%');
 select test.ok('REQ-1102 a test account address gets no marketing email', not app.marketing_can_email('verify-nce@carmacars.ca'));
+-- 7791 (REQ-1405): Email campaigns timed out: each contact made the database read every booking
+begin;
+select coalesce(sum(seq_tup_read + coalesce(idx_tup_fetch, 0)), 0) as rq0 from pg_stat_xact_all_tables where relid = 'public.bookings'::regclass \gset
+select count(app.marketing_can_email('rq1405-' || g || '@example.test')) as rqn from generate_series(1, 5) g \gset
+select coalesce(sum(seq_tup_read + coalesce(idx_tup_fetch, 0)), 0) - :rq0 as rq1 from pg_stat_xact_all_tables where relid = 'public.bookings'::regclass \gset
+rollback;
+select test.eq('REQ-1405 a contact who never rented is checked without reading a booking', :'rq1', '0');
+-- 7794 (REQ-1405): the report on the same page counts each email once, and no longer once for each code and figure
+select test.ok('REQ-1405 the report reads the emails in one pass', (select prosrc from pg_proc where oid = 'app.marketing_email_report(timestamptz)'::regprocedure) not like '%from o where o.code = c.code%');
+select test.eq('REQ-1405 and counts every one of the last 7 days', (select coalesce(sum((x ->> 'made_7d')::integer), 0) from jsonb_array_elements(app.marketing_email_report(now())) x)::bigint,
+  (select count(*) from notification_outbox o join notification_catalogue c on c.code = o.code where c.has_email and (c.category = 'marketing' or c.in_marketing_report)
+     and coalesce(o.channel, 'email') = 'email' and o.created_at > now() - interval '7 days'));
 
 -- REQ-1051 (7317): mail from known systems and vendors is not a customer: flagged, off the Unmatched list; a person's mail stays
 insert into inbound_emails (message_id, from_address, subject, body) values
@@ -319,3 +370,133 @@ select test.ok('REQ-1051 a person''s email is not', not (select automated from i
 select test.ok('REQ-1051 the Unmatched list leaves the vendor out and keeps the person',
   not exists (select 1 from jsonb_array_elements(app.comms_unmatched(test.id('c999_admin'), '{}'::jsonb) -> 'emails') x where x ->> 'from' = 'support@info.airwallex.com')
   and exists (select 1 from jsonb_array_elements(app.comms_unmatched(test.id('c999_admin'), '{}'::jsonb) -> 'emails') x where x ->> 'from' = 'asker@example.test'));
+
+-- REQ-1380 (7678): emails file themselves, on a certain match only. Fictional people, claims and shops.
+select test.mk_renter('m1380_ann');
+select test.mk_renter('m1380_bob');
+update renters set email = 'ann.m1380@people1380.test', legal_name = 'Ann Mthirteen' where id = test.id('renter:m1380_ann');
+update renters set email = 'bob.m1380@people1380.test', legal_name = 'Bob Mthirteen' where id = test.id('renter:m1380_bob');
+select test.mk_booking('CC-99961', 'cyy_car', 'm1380_ann', '2027-02-01 10:00', '2027-02-03 10:00', 'confirmed', 20000);
+select test.mk_booking('CC-99962', 'c999_car', 'm1380_bob', '2027-02-05 10:00', '2027-02-07 10:00', 'confirmed', 20000);
+create function test.mail(p_id text, p_from text, p_subject text, p_body text default '', p_name text default null) returns inbound_emails language plpgsql as $$
+declare e inbound_emails;
+begin
+  perform app.inbound_email_store(jsonb_build_object('message_id', '<m1380-' || p_id || '@x>', 'from', p_from, 'subject', p_subject, 'body', p_body, 'name', p_name));
+  select * into e from inbound_emails where message_id = '<m1380-' || p_id || '@x>';
+  return e;
+end $$;
+select test.ok('the wrong person: a renter who names someone else''s booking stays in their own conversation',
+  (select (e).renter_id = test.id('renter:m1380_bob') and (e).booking_id is distinct from test.id('booking:CC-99961') and (e).filed_as = 'renter' from test.mail('1', 'bob.m1380@people1380.test', 'CC-99961', 'What is on CC-99961?') e));
+select test.ok('a stranger who names a booking is on it, never in its renter''s conversation',
+  (select (e).booking_id = test.id('booking:CC-99961') and (e).renter_id is null and (e).filed_as = 'booking' from test.mail('2', 'other.m1380@people1380.test', 'About CC-99961', 'hi', 'Olga Other') e));
+select test.ok('the renter''s own name from another address is theirs',
+  (select (e).renter_id = test.id('renter:m1380_ann') from test.mail('3', 'ann.work.m1380@people1380.test', 'CC-99961', 'my other email', 'Ann Mthirteen') e));
+select test.ok('two bookings from a stranger match neither', (select (e).booking_id is null and (e).filed_as is null from test.mail('4', 'two.m1380@people1380.test', 'CC-99961 and CC-99962') e));
+update bookings set insurer_claim_number = 'ZZ1380077' where booking_number = 'CC-99961';
+update bookings set insurer_claim_number = 'ZZ1380088' where booking_number = 'CC-99962';
+select test.ok('one claim number goes on its rental, not in the renter''s conversation; two match neither',
+  (select (e).booking_id = test.id('booking:CC-99961') and (e).renter_id is null and (e).filed_as = 'insurer' from test.mail('5', 'adjuster.m1380@example.test', 'Claim ZZ-1380077') e)
+  and (select (e).booking_id is null from test.mail('6', 'adjuster.m1380@example.test', 'Claims ZZ1380077, ZZ1380088') e));
+select test.eq('a claim email makes no lead and gets no automatic answer', app.email_lead_capture('{"from":"adjuster.m1380@example.test","inbox":"rent","ref":"<m1380-5@x>","subject":"Claim ZZ-1380077","body":"x"}') ->> 'quiet', 'true');
+
+-- one lead a person; the emails leave the list with it
+select test.mail('7', 'lee.m1380@people1380.test', 'SUV for the weekend', 'Do you have one?', 'Lee Mthirteen');
+create temp table l1380 as select app.email_lead_capture('{"from":"lee.m1380@people1380.test","name":"Lee Mthirteen","inbox":"rent","ref":"<m1380-7@x>","subject":"SUV for the weekend","body":"Do you have one?"}') r;
+select test.mail('8', 'lee.m1380@people1380.test', 'Re: SUV for the weekend', 'Any news?', 'Lee Mthirteen');
+select test.eq('a second email stays on the first lead', app.email_lead_capture('{"from":"lee.m1380@people1380.test","name":"Lee Mthirteen","inbox":"rent","ref":"<m1380-8@x>","subject":"Re: SUV for the weekend","body":"Any news?"}') ->> 'lead_id', (select r ->> 'lead_id' from l1380));
+select test.eq('the same email twice changes nothing', app.email_lead_capture('{"from":"lee.m1380@people1380.test","inbox":"rent","ref":"<m1380-8@x>","subject":"Re: SUV for the weekend","body":"Any news?"}') ->> 'duplicate', 'true');
+select test.eq('one lead', (select count(*) from leads where email = 'lee.m1380@people1380.test'), 1::bigint);
+select test.ok('both emails are on it and off the Unmatched list', (select count(*) = 2 from inbound_emails where from_address = 'lee.m1380@people1380.test' and lead_id::text = (select r ->> 'lead_id' from l1380) and filed_as = 'lead')
+  and not (app.comms_unmatched(test.id('c999_admin'), '{}') -> 'emails' @> '[{"from":"lee.m1380@people1380.test"}]'));
+
+-- a known supplier's receipt waits to be sorted; it is never an expense, a payment, a lead or a customer
+select test.mail('9', 'orders@order.homedepot.com', 'Your receipt', 'Sold to CarmaCars. Total $113.00');
+select test.ok('a supplier receipt waits in Vendor invoices to sort',
+  (select (e).filed_as = 'vendor' and (e).automated and v.status = 'review' and v.source = 'email' and v.company_expense_id is null and v.submitted_by is null
+     from inbound_emails e join vendor_invoices v on v.id = e.vendor_invoice_id where e.message_id = '<m1380-9@x>'));
+select app.email_vendor_invoice(jsonb_build_object('id', (select id from inbound_emails where message_id = '<m1380-9@x>'), 'amount_cents', 10000, 'hst_cents', 1300));
+select test.ok('its amounts are kept for the person who files it', (select amount_cents = 10000 and hst_cents = 1300 and status = 'review' from vendor_invoices v join inbound_emails e on e.vendor_invoice_id = v.id where e.message_id = '<m1380-9@x>'));
+select test.ok('a look-alike address is not the supplier', (select (e).filed_as is null and (e).vendor_invoice_id is null from test.mail('10', 'orders@homedepot.com.m1380.test', 'Your receipt', 'Sold to CarmaCars') e));
+select test.mail('11', 'no-reply@supabase.com', 'Your payment failed', 'Pay here now');
+select test.mail('12', 'billing@supabase.com', 'Payment failed again');
+select test.ok('a failed payment is one Finance To do a sender, and nothing is paid',
+  (select count(*) = 2 from inbound_emails where message_id in ('<m1380-11@x>', '<m1380-12@x>') and filed_as = 'payment_problem')
+  and (select count(*) = 1 and bool_and(queue = 'finance') from tasks where dedupe_key = 'email_payment_problem:supabase.com' and status = 'open'));
+select test.ok('a sign-in code is not kept, in the subject either', (select (e).subject || (e).body not like '%482910%' and (e).filed_as = 'system' from test.mail('13', 'account@tools1380.test', '482910 is your verification code', 'Your verification code is 482910') e));
+select test.ok('small print is no unpaid bill and wipes no receipt', not app.email_payment_problem('Your bill', 'If your payment is declined we will tell you. Past due amount: $0.00') and not app.email_payment_problem('Payment failed for CC-10001', '')
+  and (select (e).filed_as = 'vendor' and (e).body like '%Sold to%' from test.mail('17', 'orders@order.homedepot.com', 'Your receipt', 'Sold to CarmaCars. Reset your password any time.') e));
+select test.ok('Admin sees what filed itself, a staff member does not', app.comms_unmatched(test.id('c999_admin'), '{}') -> 'filed' @> '[{"filed_as":"vendor","from":"orders@order.homedepot.com"}]');
+
+-- staff mark a sender as a supplier: this receipt and the next go to the same place; a personal mailbox counts for that address only
+select test.mail('14', 'shop.m1380@gmail.com', 'Invoice 22', 'Amount due $50.00');
+select test.throws('a renter cannot add a supplier', format($q$select app.comms_link(%L, '{"kind":"email","id":"%s","supplier":"Shop"}')$q$, test.id('m1380_ann'), (select id from inbound_emails where message_id = '<m1380-14@x>')), '%');
+select test.ok('a supplier is remembered by the address of a personal mailbox', (select r ->> 'sender' = 'shop.m1380@gmail.com' and (r ->> 'receipts_to_sort')::int = 1
+  from app.comms_link(test.id('c999_admin'), jsonb_build_object('kind', 'email', 'id', (select id from inbound_emails where message_id = '<m1380-14@x>'), 'supplier', 'Corner Shop')) r));
+select test.ok('the next one files itself, another gmail address does not', (select (e).filed_as = 'vendor' from test.mail('15', 'shop.m1380@gmail.com', 'Invoice 23', 'Amount due $60.00') e)
+  and (select (e).filed_as is null from test.mail('16', 'else.m1380@gmail.com', 'Invoice 9', 'Amount due $60.00') e));
+
+-- what is left is one To do, and it closes by itself
+select app.email_unmatched_sync();
+select test.eq('one To do for what matches nobody', (select count(*) from tasks where dedupe_key = 'email_unmatched' and status = 'open'), 1::bigint);
+update inbound_emails set filed_as = 'system', automated = true where id in (select id from app.inbound_unmatched(now() - interval '14 days'));
+select app.email_unmatched_sync();
+select test.eq('it closes when the list is empty', (select count(*) from tasks where dedupe_key = 'email_unmatched' and status = 'open'), 0::bigint);
+
+-- REQ-1412 (7782): services, the company mailbox and more code wordings make no lead; a person still does
+select test.ok('an OTP is a code text', app.sender_is_automated(null, '123456 is your OTP for Example Pay'));
+select test.ok('use-to-verify is a code text', app.sender_is_automated(null, 'Use 482910 to verify your account'));
+select test.ok('a French code is a code text', app.sender_is_automated(null, 'Votre code de vérification : 482910'));
+select test.ok('a booking message is not', not app.sender_is_automated('+14165550123', 'Use 4829 to confirm CC-10482 please'));
+select test.ok('a budget is not', not app.sender_is_automated('+14165550123', 'My budget is 1500 and I want to use it to book a car'));
+
+insert into email_senders (pattern, name, kind) values ('services.example', 'A service', 'service');
+select test.eq('a billing service makes no lead', app.email_lead_capture('{"from":"billing@services.example","inbox":"info","subject":"Receipt","body":"Your receipt","ref":"<r1412-1@x>"}') ->> 'quiet', 'true');
+select test.eq('a person is a lead', app.email_lead_capture('{"from":"renter.r1412@people.example","inbox":"info","subject":"Rent a car","body":"I need a car Friday","ref":"<r1412-2@x>"}') ->> 'ok', 'true');
+select test.eq('one lead for the person', (select count(*) from leads where email = 'renter.r1412@people.example'), 1::bigint);
+select test.eq('none for the service', (select count(*) from leads where email = 'billing@services.example'), 0::bigint);
+
+insert into leads (kind, phone, message, source) values ('contact', '+14165551412', 'Missed call on Dec 1. Voicemail: your verification code is 482910', 'missed_call');
+insert into leads (kind, phone, message, source) values ('contact', '+14165551413', 'Missed call on Dec 1. Voicemail: I want to rent a car', 'missed_call');
+select test.eq('no lead for a code voicemail', (select count(*) from leads where phone = '+14165551412'), 0::bigint);
+select test.eq('a voicemail from a person is a lead', (select count(*) from leads where phone = '+14165551413'), 1::bigint);
+
+insert into leads (kind, email, message, source) values ('contact', regexp_replace(lower((app.settings()).company_legal_name), '[^a-z0-9]', '', 'g') || '@people.example', 'x', 'email');
+select test.eq('no lead for the company mailbox', (select count(*) from leads where email like '%@people.example' and message = 'x'), 0::bigint);
+-- a set-aside lead comes back as it was with "Open again"
+update leads set status = 'spam', handled_at = now(), payload = coalesce(payload, '{}') || '{"set_aside":{"was":"contacted"}}' where email = 'renter.r1412@people.example';
+update leads set handled_at = null where email = 'renter.r1412@people.example';
+select test.eq('set aside is undone', (select status from leads where email = 'renter.r1412@people.example'), 'contacted');
+
+-- REQ-1445 (7818): correcting a renter's number moves the calls and texts of the wrong number to the renter who has it
+select test.mk_renter('c1442_right');
+select test.mk_renter('c1442_wrong');
+update renters set mobile = '4165550777' where id = test.id('renter:c1442_right');
+update renters set mobile = '4165550778' where id = test.id('renter:c1442_wrong');
+update drivers set mobile = '4165550777' where renter_id = test.id('renter:c1442_wrong');
+update renters set created_at = created_at - interval '1 day' where id = test.id('renter:c1442_right');
+select test.mk_vehicle('c1442_car', 'c999_owner');
+select test.mk_booking('CC-91442', 'c1442_car', 'c1442_right', '2027-02-01 10:00', '2027-02-20 10:00', 'confirmed', 20000);
+select test.eq('the number is first filed under the wrong renter', (app.phone_thread_for('4165550777')).renter_id, test.id('renter:c1442_wrong'));
+insert into phone_activity (thread_id, renter_id, kind, direction, body, started_at)
+select t.id, t.renter_id, 'text', 'in', x.b, x.a from phone_threads t,
+  (values ('c1442 tire', timestamptz '2027-02-10 10:00-05'), ('c1442 old', timestamptz '2026-01-10 10:00-05'), ('c1442 hand', timestamptz '2027-02-11 10:00-05')) x(b, a) where t.number = '+14165550777';
+select test.eq('while the wrong renter has the number nothing moves', app.phone_calls_follow_number('4165550777', test.id('renter:c1442_wrong')), 0);
+-- the wrong renter was renting too, and one text was moved to that rental by hand
+select test.mk_vehicle('c1442_car2', 'c999_owner');
+select test.mk_booking('CC-91443', 'c1442_car2', 'c1442_wrong', '2026-12-20 10:00', '2027-02-15 10:00', 'confirmed', 20000);
+select app.comms_link(test.id('c999_admin'), jsonb_build_object('kind', 'activity', 'id', (select id from phone_activity where body = 'c1442 hand'), 'booking', 'CC-91443'));
+select app.renter_contact_update(test.id('c999_admin'), jsonb_build_object('renter_id', test.id('renter:c1442_wrong'), 'changes', jsonb_build_object('phone', '4165550778')));
+select test.eq('corrected: the conversation is the right renter''s', (select renter_id from phone_threads where number = '+14165550777'), test.id('renter:c1442_right'));
+select test.eq('...and so is the text sent during their rental, on its booking',
+  (select a.renter_id::text || ' ' || b.booking_number from phone_activity a join bookings b on b.id = a.booking_id where a.body = 'c1442 tire'), test.id('renter:c1442_right')::text || ' CC-91442');
+select test.eq('a text from before any rental of theirs stays', (select renter_id from phone_activity where body = 'c1442 old'), test.id('renter:c1442_wrong'));
+select test.eq('again: nothing moves twice', app.phone_calls_follow_number('4165550777', test.id('renter:c1442_wrong')), 0);
+select test.eq('a text a person moved stays where they put it', (select renter_id from phone_activity where body = 'c1442 hand'), test.id('renter:c1442_wrong'));
+-- a phone the renter really had keeps its history when they change it
+update phone_threads set renter_id = null where number = '+14165550778';
+select app.phone_thread_for('4165550778');
+insert into phone_activity (thread_id, renter_id, kind, direction, body, started_at)
+select id, test.id('renter:c1442_wrong'), 'text', 'in', 'c1442 own', timestamptz '2027-02-10 11:00-05' from phone_threads where number = '+14165550778';
+update renters set mobile = '4165550778' where id = test.id('renter:c1442_right');
+select app.renter_contact_update(test.id('c999_admin'), jsonb_build_object('renter_id', test.id('renter:c1442_wrong'), 'changes', jsonb_build_object('phone', '4165550779')));
+select test.eq('a phone the renter had themselves keeps its history', (select renter_id from phone_activity where body = 'c1442 own'), test.id('renter:c1442_wrong'));

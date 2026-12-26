@@ -1,12 +1,12 @@
 // Shapes of public.my_booking(), my_bookings(), my_profile() and friends (migration 0028).
-export type BookingStatus = 'requested' | 'offered' | 'pending_payment' | 'confirmed' | 'on_rent' | 'returned' | 'closed' | 'cancelled' | 'expired' | 'declined';
+export type BookingStatus = 'requested' | 'offered' | 'tentative' | 'pending_payment' | 'confirmed' | 'on_rent' | 'returned' | 'closed' | 'cancelled' | 'expired' | 'declined' | 'no_show';
 
 export interface OfferLine { charge_type: string; description?: string; label?: string; amount_cents: number; hst_cents?: number; quantity?: number }
 export interface Offer {
   version: number; status: string; sent_at: string | null; expires_at: string | null; message: string | null; vehicle_id: string;
   pickup_at: string; return_at: string; billable_days: number; rental_charge_cents: number; discount_cents: number; deposit_cents: number;
   subtotal_cents: number; hst_cents: number; total_cents: number; insurer_share_cents: number; renter_due_cents: number;
-  terms: Record<string, unknown> | null; line_items: OfferLine[] | null; responded_at: string | null; response_note: string | null;
+  terms: Record<string, unknown> | null; line_items: OfferLine[] | null; responded_at: string | null;
   vehicle: { slug: string; year: number | null; make: string; model: string } | null;
 }
 export interface Line { id: string; charge_type: string; description: string; quantity: number; unit_amount_cents: number; amount_cents: number; hst_cents: number; stage: string; payment_id: string | null; created_at: string }

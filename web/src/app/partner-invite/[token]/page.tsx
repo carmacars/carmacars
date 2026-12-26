@@ -25,10 +25,8 @@ export default async function PartnerInvitePage({ params }: { params: Promise<{ 
     <div className="p-auth">
       <AuthShell side="List your cars with CarmaCars." sideText="You keep your rates. We find the renters, check them and look after the bookings.">
         <h1 className="d2">Partner invite</h1>
-        {p.ok ? <>
-          <p className="muted" data-testid="partner-invite-lead">Register {p.business_name ?? 'your company'} as a CarmaCars partner. This link works once, until {whenTo(p.expires_at)}.</p>
-          <InviteClaimForm token={token} business={p.business_name} email={p.email} />
-        </> : <p className="muted" data-testid="partner-invite-bad">{WHY[p.reason]}</p>}
+        <InviteClaimForm token={token} business={p.ok ? p.business_name : null} email={p.ok ? p.email : null} bad={p.ok ? undefined : WHY[p.reason]}
+          lead={p.ok ? `Register ${p.business_name ?? 'your company'} as a CarmaCars partner. This link works once, until ${whenTo(p.expires_at)}` : undefined} />
         <p className="small"><Link className="link" href="/sign-in">Sign in</Link></p>
       </AuthShell>
     </div>

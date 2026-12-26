@@ -36,6 +36,7 @@ test('an urgent step comes first, with its button primary and a pickup countdown
 test('a balance owing comes before the checklist', () => {
   const a = nextAction(b(), calm, { ...places, balanceCents: 2500, needs: needs('missing') });
   assert.equal(a.kind, 'pay-balance');
+  assert.equal(a.headline, 'Pay $25.00');
   assert.equal(a.actions.find((x) => x.primary)?.label, 'Pay $25.00');
 });
 
@@ -44,6 +45,7 @@ test('the first item still needed becomes the action; a rejected one says to sen
   assert.equal(a.kind, 'verify');
   assert.equal(a.headline, 'Send your driver licence photos again');
   assert.match(a.detail ?? '', /blurry/);
+  assert.doesNotMatch(nextAction(b(), calm, { ...places, needs: needs('rejected', 'Send it again.') }).detail ?? '', /\.\./);   // one full stop
   assert.equal(a.actions[0]!.href, '/account/bookings/CC-1001/verify');
   assert.equal(a.actions.filter((x) => x.primary).length, 1);
 });
@@ -105,11 +107,16 @@ test('one to-do list: the database\'s items first (not accepted, needed, done), 
     { key: 'insurance' as const, label: 'Upload proof of insurance', href: '/account/bookings/CC-1001/verify#pt-cov' },
     { key: 'card_coverage' as const, label: 'Check if your credit card covers rentals', href: '/credit-card-rental-coverage' }];
   const t = todos('CC-1001', n, quick);
-  assert.deepEqual(t.map((x) => x.key), ['licence', 'deposit', 'address', 'quick:card_coverage']);
+  assert.deepEqual(t.map((x) => x.key), ['licence', 'deposit', 'quick:card_coverage']);
   assert.equal(t[0]!.state, 'Not accepted');
   assert.equal(t[0]!.href, '/account/bookings/CC-1001/verify');
-  assert.equal(t[2]!.href, null);
   assert.deepEqual(todos('CC-1001', null, quick).map((x) => x.key), ['quick:licence', 'quick:insurance', 'quick:card_coverage']);
+});
+
+test('the to-do list holds only what is left (REQ-1430)', () => {
+  const done = todos('CC-1001', needs('done'), []);
+  assert.deepEqual(done, []);
+  assert.deepEqual(todos('CC-1001', needs('missing'), []).map((x) => x.key), ['licence']);
 });
 
 test('the card shows the primary button and two more; the rest go behind More', () => {
@@ -128,4 +135,21 @@ test('r50 hotfix2: a checklist button names what it adds (never "Next: Add it")'
   // REQ-1039: a time that ends "a.m." gets no second full stop
   assert.equal(sentence('Pickup Mon, Dec 14 at 10:00 a.m.'), 'Pickup Mon, Dec 14 at 10:00 a.m.');
   assert.equal(sentence('Pickup soon'), 'Pickup soon.');
+});
+
+// REQ-1302: a no-show booking had no label, and the renter's trips and the booking's page broke
+test('every status a booking can have in the database has its label in the renter portal', async () => {
+  const fs = await import('node:fs');
+  const text = fs.readFileSync(new URL('./status.ts', import.meta.url), 'utf8');
+  for (const s of ['requested', 'offered', 'tentative', 'pending_payment', 'confirmed', 'on_rent', 'returned', 'closed', 'cancelled', 'no_show', 'expired', 'declined']) assert.match(text, new RegExp(`^  ${s}: \\{ label: '`, 'm'), s);
+});
+
+test('REQ-1314: at the return time the return comes before a form; the pickup and the return are the renter\'s turn', () => {
+  const step: NextStep = { title: 'Return', note: '', href: '/account/bookings/CC-1001', cta: 'Return details' };
+  const late = nextAction(b({ status: 'on_rent', handed_over_at: '2026-11-08T15:00:00Z', return_at: '2026-11-12T12:00:00Z' }), step, { ...places, needs: needs('missing') });
+  assert.equal(late.kind, 'return');
+  assert.equal(late.actions.find((x) => x.primary)?.href, '/account/bookings/CC-1001/returned');
+  const early = nextAction(b({ status: 'on_rent', handed_over_at: '2026-11-08T15:00:00Z' }), step, { ...places, needs: needs('missing') });
+  assert.equal(early.kind, 'verify');
+  assert.equal(stages([{ label: 'Return', done: false }], 'on_rent').find((s) => s.key === 'return')?.yours, true);
 });

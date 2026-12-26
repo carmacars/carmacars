@@ -3,10 +3,12 @@
 // lengths, the brand, no long dashes, no AI-sounding words, the Protection Plan wording, no claim the facts do not
 // support and no number that is not in the facts. A car's copy must also read differently from every other car's.
 // Pure functions: no server imports, so the unit tests run them directly (copy.test.ts).
+import { withArticle } from '../../lib/article.ts';
+import { blurbCount, blurbKind, carBlurb, type BlurbCar } from './car-blurb.ts';
 import { negativeHits } from './copy-lint.ts';
 import { AI_FAIL, scoreText } from './ai-text.ts';
 
-export const CAR_PROMPT_VERSION = 'car-copy-v2';
+export const CAR_PROMPT_VERSION = 'car-copy-v3';
 export const PAGE_PROMPT_VERSION = 'landing-v1';
 export const ARTICLE_PROMPT_VERSION = 'article-v1';
 
@@ -160,12 +162,12 @@ const STYLE_RULES = [
   `Avoid these words and phrases: ${AI_WORDS.slice(0, 40).join(', ')}.`
 ];
 
-/** The voice of the car pages: the blurbs of the sample cars (supabase/seed/sample_cars_gen.mjs, prototype/tools/src/data.mjs). */
+/** The voice of the car pages: the blurbs of the sample cars (prototype/tools/src/data.mjs). */
 export const VOICE_EXAMPLES = [
   'Room for four adults and their bags, and the quiet cabin Toyota is known for.',
   'A roomy trunk and a soft ride. The commuter that does not mind a road trip.',
   'Cheap to rent, cheap to fuel, and it starts every morning.',
-  'A big boot, a high seat and all-wheel drive for whatever February brings.',
+  'A big trunk, a high seat and all-wheel drive for the snow.',
   'Seven seats and doors that open themselves. The airport run with everybody in one car.',
   'The small Mercedes. Easy to park downtown, all-wheel drive for the 401 in November.'
 ];
@@ -189,7 +191,7 @@ export function carUserPrompt(facts: Record<string, unknown>, o: { locked?: stri
   const L = LIMITS;
   return [
     `<facts>${JSON.stringify(facts)}</facts>`,
-    `Write the page for this car, a ${full}:`,
+    `Write the page for this car, ${withArticle(full)}:`,
     `- intro: 1 or 2 short sentences, ${L.intro_words[0] + 2} to 30 words, in exactly the voice of these examples from other cars of the site:\n${VOICE_EXAMPLES.map((x) => `  "${x}"`).join('\n')}\n  Say what this car is good for and what it is like to live with, from its body, seats, drivetrain, fuel and equipment. Do not start with "This car" or "This vehicle", do not name the year, the trim, the colour or where the car is kept, and do not list specifications.`,
     `- highlights: exactly ${L.highlights[1]} selling features, each copied word for word from these lists. Known to be on this car: ${JSON.stringify(known)}. Possibly on it: ${JSON.stringify(maybe)}. Take an item from the second list only if you are sure it is standard on every ${full} sold in Canada; if you are not sure, leave it out. The features renters care most about first.`,
     `- good_for: ${L.good_for[0]} to ${L.good_for[1]} short phrases naming the trips or people this car suits (for example "Airport runs with luggage"), based on its body, seats and fuel.`,
@@ -204,7 +206,6 @@ export function carUserPrompt(facts: Record<string, unknown>, o: { locked?: stri
 }
 
 // ---------------------------------------------------------------- the fixed parts of a car page (car-copy-v2, 0073)
-const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 const strList = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim()) : []);
 /** The equipment a car's features may name: known (VIN decode, the listing, safe for its year) and possibly (the model decides). */
 export function offeredEquipment(facts: Record<string, unknown>): { known: string[]; maybe: string[] } {
@@ -256,8 +257,6 @@ export function carFixed(facts: Record<string, unknown>): Pick<CarCopy, 'h1' | '
     requirements: [ru.min_age ? `Drivers ${ru.min_age} or older` : '', String(ru.licence ?? ''), String(ru.card ?? ''), String(ru.identity ?? '')].filter(Boolean).slice(0, LIMITS.requirements[1])
   };
 }
-/** The seats of a car in words, for the plain blurbs ("room for five"). */
-export const seatsWord = (n: unknown) => (typeof n === 'number' && n >= 0 && n < NUM_WORDS.length ? NUM_WORDS[n]! : String(n ?? ''));
 
 export function normalizeCarCopy(x: unknown): CarCopy | null {
   if (!x || typeof x !== 'object') return null;
@@ -493,21 +492,19 @@ export function articleUserPrompt(a: { title: string; description: string; brief
 }
 
 // ---------------------------------------------------------------- the plain copy (no model)
-/** REQ-934 (Dec 12, Abbas: "move more of the ai work to plain code"): a whole car page written by code from the facts.
+/** REQ-934 (Dec 12, the owner: "move more of the ai work to plain code"): a whole car page written by code from the facts.
  *  The SEO job publishes it when it passes the same checks as a model answer (carCopyProblems), and asks the model only
  *  when it does not (for example an intro too close to another car's). */
-export function plainCarCopy(facts: Record<string, unknown>): CarCopy {
+export function plainCarCopy(facts: Record<string, unknown>, n = 0): CarCopy {
   const car = (facts.car ?? {}) as Record<string, unknown>;
   const name = [car.year, car.make, car.model].filter(Boolean).join(' ');
   const model = String(car.model ?? 'car');
   const b = String(car.body_style ?? '').toLowerCase();
   const fixed = carFixed(facts);
-  const lead = [car.trim ? `The ${car.make ?? ''} ${model} ${car.trim}`.replace(/\s+/g, ' ') : `The ${car.make ?? ''} ${model}`.replace(/\s+/g, ' '),
-    typeof car.colour === 'string' && car.colour ? `in ${car.colour.toLowerCase()}` : ''].filter(Boolean).join(' ');
-  const intro = `${lead}. ${plainBlurb({ make: String(car.make ?? ''), model, seats: typeof car.seats === 'number' ? car.seats : null, body_style: String(car.body_style ?? ''), fuel: String(car.fuel ?? ''), drivetrain: String(car.drivetrain ?? '') })}`;
-  const good_for = /van|mpv/.test(b) ? ['Airport runs with luggage', 'Family trips', 'Group outings']
+  const intro = carBlurb(blurbCar(car), n);
+  const good_for = /van|mpv/.test(b) && !/suv/.test(b) ? ['Airport runs with luggage', 'Family trips', 'Group outings']
     : /pick.?up|truck/.test(b) ? ['Moving day', 'Hardware and garden runs', 'Weekend projects']
-    : /convertible|cabriolet|roadster|coupe/.test(b) ? ['Summer drives', 'Special occasions', 'Weekend escapes']
+    : ['sports', 'open', 'coupe'].includes(blurbKind(blurbCar(car))) ? ['Summer drives', 'Special occasions', 'Weekend escapes']
     : /suv|sport utility|crossover/.test(b) ? ['Family trips', 'Weekends out of the city', 'Winter driving']
     : ['City driving', 'Commuting', 'Weekend trips'];
   const faq = [
@@ -522,29 +519,17 @@ export function plainCarCopy(facts: Record<string, unknown>): CarCopy {
 
 /** The same plain copy the database writes (app.car_copy_template), for the listing pipeline's draft step, which no
  *  longer calls the model: the search job writes the real copy. */
-/** The plain blurb of a car with no written copy yet, in the samples' voice and from its body alone (the same words as
- *  app.car_copy_blurb of migration 0073): nothing about where it is kept, nothing the facts do not say. */
-export function plainBlurb(f: { make?: string; model?: string; seats?: number | null; body_style?: string | null; fuel?: string | null; drivetrain?: string | null }): string {
-  const b = (f.body_style ?? '').toLowerCase();
-  const make = f.make ?? '';
-  const seats = f.seats ? seatsWord(f.seats) : '';
-  const awd = /all|four|4wd|awd|4x4/i.test(f.drivetrain ?? '');
-  if (/electric/i.test(f.fuel ?? '')) return `Electric, so no gas stations. Charge it up, return it with the charge you left with, and that is the whole fuel policy.`;
-  if (/van|mpv/.test(b)) return `Room for ${seats || 'everyone'} and their bags. The airport run or the cottage weekend with everybody in one car.`;
-  if (/pick.?up|truck/.test(b)) return `A ${make} pickup with an open box. Moving day, a hardware run or a load of firewood.`;
-  if (/convertible|cabriolet|roadster/.test(b)) return `Roof down along the lakeshore. The ${make} for the days when the drive is the point.`;
-  if (/coupe/.test(b)) return `A ${make} for the days when the drive is the point, with a low seat and a bit of life in the steering.`;
-  if (/suv|sport utility|crossover/.test(b)) return `A high seat, a big boot and room for ${seats || 'the family'}${awd ? ', with all-wheel drive for whatever February brings' : ''}. Good for weekends out of the city.`;
-  if (/hatch|wagon|liftback/.test(b)) return `Easy to park downtown, with a wide opening at the back for bags, groceries and a stroller.`;
-  return `A comfortable ${make} sedan with room for ${seats || 'four adults'} and a proper trunk. Easy to park in the city and quiet on the highway.`;
-}
+const blurbCar = (car: Record<string, unknown>): BlurbCar => ({ make: String(car.make ?? ''), model: String(car.model ?? ''), trim: typeof car.trim === 'string' ? car.trim : null,
+  colour: typeof car.colour === 'string' ? car.colour : null, seats: typeof car.seats === 'number' ? car.seats : null, body_style: String(car.body_style ?? ''), fuel: String(car.fuel ?? '') });
+/** How many different pages plainCarCopy can write for a car (its n). */
+export const plainCopies = (facts: Record<string, unknown>): number => blurbCount(blurbCar((facts.car ?? {}) as Record<string, unknown>));
 
 /** The same plain copy the database writes (app.car_copy_template), for the listing pipeline's draft step, which no
  *  longer calls the model: the search job writes the real copy. */
 export function plainDraft(f: { year?: number; make?: string; model?: string; trim?: string; colour?: string; seats?: number; transmission?: string; fuel?: string; drivetrain?: string; body_style?: string; home_area?: string; equipment_known?: string[] }) {
   const name = [f.year, f.make, f.model].filter(Boolean).join(' ');
   const headline = carHeadline(f as Record<string, unknown>);
-  const description = plainBlurb(f);
+  const description = carBlurb(f, 0, false);
   const features = (f.equipment_known ?? []).slice(0, LIMITS.highlights[1]);
   for (const x of ['Bluetooth', 'Air conditioning', 'Cruise control']) if (features.length < 3 && !features.includes(x)) features.push(x);
   return {

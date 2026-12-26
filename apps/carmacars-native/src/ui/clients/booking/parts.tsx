@@ -1,5 +1,7 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
+import { Modal } from '@/ui/modal';
 import { photoProblem, takePhoto } from '@/native';
 import { usePortalAct, type ActKind, type ActResult } from '@/api/portal';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
@@ -83,7 +85,7 @@ export function Toggle({ label, on, onChange, hint, disabled, testID }: { label:
     <View style={{ marginBottom: space.sm }}>
       <Pressable testID={testID} disabled={disabled} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on, disabled: !!disabled }} onPress={() => onChange(!on)} style={st.toggle}>
         <Text style={[type.body, { color: color.ink, flex: 1 }]}>{label}</Text>
-        <Switch value={on} disabled={disabled} onValueChange={onChange} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} importantForAccessibility="no" />
+        <Switch style={{ alignSelf: 'center' }} value={on} disabled={disabled} onValueChange={onChange} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} importantForAccessibility="no" />
       </Pressable>
       {hint ? <Small>{hint}</Small> : null}
     </View>
@@ -134,11 +136,16 @@ export type Picked = { name: string; type: string; b64: string; uri: string; siz
 export async function pickPhoto(o: { camera?: boolean; front?: boolean; name?: string } = {}): Promise<{ ok: true; file: Picked } | { ok: false; message: string | null }> {
   const r = await takePhoto({ front: o.front, library: !o.camera });
   if (!r.ok) return { ok: false, message: photoProblem(r) };
+  const file = await readPicked(r.shot.uri, o.name ?? r.shot.name, r.shot.type);
+  return file ? { ok: true, file } : { ok: false, message: 'The photo could not be read. Try again.' };
+}
+/** A photo on this phone as the server line takes it; null when it cannot be read. */
+export async function readPicked(uri: string, name: string, mime = 'image/jpeg'): Promise<Picked | null> {
   try {
-    const blob = await (await fetch(r.shot.uri)).blob();
+    const blob = await (await fetch(uri)).blob();
     const b64 = await new Promise<string>((done, fail) => { const fr = new FileReader(); fr.onload = () => done(String(fr.result).replace(/^data:[^,]*,/, '')); fr.onerror = () => fail(new Error('read')); fr.readAsDataURL(blob); });
-    return { ok: true, file: { name: o.name ?? r.shot.name, type: r.shot.type, b64, uri: r.shot.uri, size: blob.size } };
-  } catch { return { ok: false, message: 'The photo could not be read. Try again.' }; }
+    return { name, type: mime, b64, uri, size: blob.size };
+  } catch { return null; }
 }
 /** The file as the server line takes it (without the phone's own address). */
 export const wire = (f: Picked) => ({ name: f.name, type: f.type, b64: f.b64 });
@@ -223,7 +230,7 @@ const st = StyleSheet.create({
   sheet: { maxHeight: '88%', backgroundColor: color.white, padding: space.lg, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   grip: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: color.line, marginBottom: space.md },
   select: { minHeight: TOUCH + 2, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: radius.sm, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md },
-  option: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, borderRadius: radius.md, gap: space.sm },
+  option: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, borderRadius: radius.md, gap: space.sm },
   toggle: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md },
   radio: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, marginBottom: space.sm },
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center' },

@@ -1,8 +1,11 @@
 import './data-health.css';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { door } from '@/server/door';
-import { checkedWords, fixedWords, splitChecks, staffLink, type DataHealth } from './model';
+import { PhoneOnly } from '@/features/phone/Only';
+import { PhoneWork } from '@/features/phone/Work';
+import { carOfItem, checkedWords, fixedWords, splitChecks, staffLink, type DataHealth } from './model';
 
 // Data health on Admin > To do (migration 0441; the owner: "i shouldnt be spotting this myself, u should be telling me this
 // and fixing it urself"). The nightly self-check: one line per problem with its count, opened for the records, each with
@@ -32,8 +35,17 @@ export function DataHealthView({ d, now, staff = false }: { d: DataHealth; now?:
   const { open, clear } = splitChecks(d.checks);
   const fixed = fixedWords(d.fixed_week ?? d.fixed);
   const issues = open.reduce((n, c) => n + c.count, 0);
-  return (
-    <section id="data-health" className={`pt-card adm-card dh${issues ? ' dh--open' : ''}`} aria-labelledby="dh-h" data-testid="data-health">
+  const fixOf = (key: string, i: DataHealth['checks'][number]['items'][number], n: number) => i.fix && i.id && <Act ops action="data_health_fix" payload={{ action: i.fix.action, id: i.id }} label={FIX[i.fix.action] ?? i.fix.label} done="Fixed."
+                        confirm={i.fix.action === 'close_booking' || i.fix.action === 'mark_picked_up' ? 'This records the pickup (and the return for Close) at the booked times, as Bookings > Now does.' : undefined}
+                        testId={`data-health-fix-${key}-${n}`} />;
+  return (<>
+    <PhoneOnly>
+      <PhoneWork grouped testId="data-health" rows={[{ id: 'health', icon: 'shield', title: 'Data health', sub: `${d.ran_at ? checkedWords(d.ran_at, now) : 'Runs every night'}${clear.length ? ` · ${clear.length} ${clear.length === 1 ? 'check' : 'checks'} clear` : ''}${fixed ? ` · Fixed this week: ${fixed}` : ''}`, right: issues ? String(issues) : null, urgent: issues > 0,
+        act: staff ? null : <Act ops action="data_health_run" label="Check now" variant="quiet" done="Checked." testId="data-health-run" /> }]} />
+      {d.ran_at ? open.map((c) => <PhoneWork key={c.key} fold title={c.line} count={c.count} icon="alert" testId={`data-health-${c.key}`} grouped action={c.href ? { label: 'See them all', href: c.href } : null}
+        rows={c.items.map((i, n) => ({ id: i.id ?? `${c.key}-${n}`, icon: 'file', title: i.text, href: i.href, act: fixOf(c.key, i, n) }))} />) : null}
+    </PhoneOnly>
+    <PhoneWork rows={[]}><section id="data-health" className={`pt-card adm-card dh${issues ? ' dh--open' : ''}`} aria-labelledby="dh-h" data-testid="data-health">
       <div className="pt-card__head">
         <h2 className="d4" id="dh-h">Data health{issues > 0 && <span className="dh__count" data-testid="data-health-count">{issues}</span>}</h2>
         <span className="dh__when small muted">
@@ -57,14 +69,14 @@ export function DataHealthView({ d, now, staff = false }: { d: DataHealth; now?:
                   <span className="dh__line">{c.line}</span>
                   <span className="dh__more" aria-hidden="true" />
                 </summary>
+                {(c.key === 'car_gaps' || c.key === 'car_value_missing') && <p className="small"><Link prefetch={false} className="link" href={staff ? '/staff/car-gaps' : `/admin/car-gaps${c.key === 'car_value_missing' ? '?show=value' : ''}`} data-testid={`data-health-fill-${c.key}`}>Fill them in on one list</Link></p>}
+                <CarBar rows={c.items.map(carOfItem)} />
                 <ul className="dh__items">
-                  {c.items.map((i, n) => (
+                  <CarItems rows={c.items.map(carOfItem)}>{(i, n) => (
                     <li key={i.id ?? `${c.key}-${n}`} className="dh__item">
                       {i.href ? <Link prefetch={false} className="link" href={i.href}>{i.text}</Link> : <span>{i.text}</span>}
-                      {i.fix && i.id && <Act ops action="data_health_fix" payload={{ action: i.fix.action, id: i.id }} label={FIX[i.fix.action] ?? i.fix.label} done="Fixed."
-                        confirm={i.fix.action === 'close_booking' || i.fix.action === 'mark_picked_up' ? 'This records the pickup (and the return for Close) at the booked times, as Bookings > Now does.' : undefined}
-                        testId={`data-health-fix-${c.key}-${n}`} />}
-                    </li>))}
+                      {fixOf(c.key, i, n)}
+                    </li>)}</CarItems>
                 </ul>
                 {c.count > c.items.length && <p className="dh__rest small muted">The first {c.items.length} of {c.count}.{c.href && <> <Link prefetch={false} className="link" href={c.href}>See them all</Link></>}</p>}
               </details>
@@ -76,6 +88,6 @@ export function DataHealthView({ d, now, staff = false }: { d: DataHealth; now?:
           {open.length > 0 && clear.length > 0 && <>{clear.length} other checks clear. </>}
           {fixed && <>Fixed without asking this week: {fixed}.</>}
         </p>)}
-    </section>
-  );
+    </section></PhoneWork>
+  </>);
 }

@@ -104,7 +104,7 @@ insert into test.cof select 'r1', test.cof_renter_report('b1', (test.cofv('s1') 
 select test.eq('the report is open; the deposit became an e-Transfer deposit',
   (select r.status from etransfer_reports r where r.id = (test.cofv('r1') ->> 'id')::uuid) || '/' || (test.cofb('b1')).deposit_pay_method, 'open/e_transfer');
 select test.eq('Finance gets the Check e-Transfer To do; the alert names the renter',
-  (select count(*) from tasks t where t.task_type = 'etransfer_check' and t.related_id = (test.cofv('r1') ->> 'id')::uuid and t.queue = 'finance')::text || '/'
+  (select count(*) from tasks t where t.task_type = 'etransfer_check' and t.related_id = (test.cofv('r1') ->> 'id')::uuid and t.queue = 'finance' and t.status = 'open')::text || '/'
   || (select max(payload ->> 'reporter_name') from app_events where code = 'staff_etransfer_reported' and payload ->> 'report_id' = test.cofv('r1') ->> 'id'), '1/Nora Card (the renter)');
 select test.ok('the history says the renter sent it', exists (select 1 from booking_events where booking_id = (test.cofb('b1')).id and note like 'The renter sent an e-Transfer of %waiting for Finance%'));
 select test.eq('the renter sees it waiting and cannot send a second one', (test.cof_state('b1') #>> '{open,report_number}') || '/' || (test.cof_state('b1') ->> 'may_report'),
@@ -142,6 +142,15 @@ select app.api_key_create(test.id('cof_admin'), test.id('cof_admin'), 'Laptop', 
 select test.eq('get_settings: card_payments in the program row and the state beside it',
   (select (v #>> '{result,program,card_payments}') || '/' || (v #>> '{result,card_payments,provider}') || '/' || (v #>> '{result,card_payments,reason}')
      from (select app.api_call(test.cof_h('cc_live_cof_full'), 'get_settings', '{}'::jsonb, 'test') v) x), 'true/off/processor');
+-- REQ-1359: a key or an account number is answered as set or not set, in every section; the rest is unchanged
+create temp table cof_gs as select app.api_call(test.cof_h('cc_live_cof_full'), 'get_settings', '{}'::jsonb, 'test') v,
+  app.api_call(test.cof_h('cc_live_cof_full'), 'get_settings', '{"section":"program_rows"}'::jsonb, 'test') r, app.api_call(test.cof_h('cc_live_cof_full'), 'get_settings', '{"section":"staff"}'::jsonb, 'test') st;
+select test.eq('get_settings: a saved key is "set", an empty account number "not set", a plain setting its value',
+  (select (v #>> '{result,program,auto_reply_meta_verify_token}') || '/' || (v #>> '{result,program,cc_pay_account_number}') || '/' || (v #>> '{result,program,timezone}') from cof_gs), 'set/not set/America/Toronto');
+select test.eq('a licence number is hidden the same way inside a row', app.settings_without_values('{"staff":[{"profile":{"licence_number":"MADE-UP","home_postal_code":"M6P"}}]}'::jsonb)::text,
+  '{"staff": [{"profile": {"licence_number": "set", "home_postal_code": "M6P"}}]}');
+select test.ok('get_settings: no section holds the saved key, though the Settings page still does',
+  (select position(s.auto_reply_meta_verify_token in v::text || r::text || st::text) = 0 and position(s.auto_reply_meta_verify_token in app.admin_settings()::text) > 0 from cof_gs, app.settings() s));
 update program_settings p set api_access_enabled = s.e, api_calls_per_minute = s.n from cof_ps s where s.id = p.id;
 
 -- ================================================================ 8. cards back: the pause ends, a new pause alerts again

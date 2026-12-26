@@ -1,13 +1,15 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
+import { sortHandover } from '@/server/handover-sort';
 import { currentUser } from '@/server/portal/data';
 import { door, rolesOf, sessionAal } from '@/server/door';
 import { storage } from '@/integrations/storage';
+import { reportPhotoKey } from '@/features/handover/angles';
 import { imageSniff } from '@/lib/file-sniff';
 import { foreignOrigin } from '@/lib/security/same-origin';
 
 // A photo or a signature from the field checklist (06-field.md section 6). The phone resized it; here the
 // job is checked to be the user's, the bytes are checked to be a JPEG or PNG under 8 MB, the file goes to
-// private storage under bookings/{booking}/{pickup|return}/{seq}-{shot}, and a photo of the photo set is
+// private storage under bookings/{booking}/{pickup|return}/{seq}-{shot}-{its own id}, and a photo of the photo set is
 // registered on the Condition Report (a retake replaces the shot). Signatures and late-damage close-ups
 // are stored and their key returned.
 export const dynamic = 'force-dynamic';
@@ -41,7 +43,10 @@ export async function POST(req: Request) {
   const jobId = String(form?.get('job') ?? '');
   const shot = String(form?.get('shot') ?? '');
   const seq = Number(form?.get('seq') ?? 0);
-  const mode = form?.get('mode') === 'raw' ? 'raw' : 'photo';
+  // REQ-1370: 'add' is one more photo of the car, in no set order: the database takes its place, the site sorts its angle
+  const mode = form?.get('mode') === 'raw' ? 'raw' : form?.get('mode') === 'add' ? 'add' : 'photo';
+  const cid = String(form?.get('cid') ?? '');
+  if (mode === 'add' && !/^[a-z0-9-]{6,40}$/.test(cid)) return NextResponse.json({ ok: false, message: 'Unknown photo.' }, { status: 400 });
   // r48 FE (3190): the optional video of a return that is not clean (kept in storage; never in the dispute PDF's size budget)
   const video = mode === 'raw' && shot === 'clean_video';
   if (!(file instanceof Blob) || file.size === 0 || file.size > (video ? VIDEO_MAX : MAX)) return NextResponse.json({ ok: false, message: video ? 'The video must be under 40 MB.' : 'The photo must be under 8 MB.' }, { status: 400 });
@@ -62,7 +67,7 @@ export async function POST(req: Request) {
   const leg = j.report_kind ?? 'other';
   const owner = j.job.booking_id ? `bookings/${j.job.booking_id}` : `vehicles/${j.job.vehicle_id}`;
   const bucket = shot === 'licence' ? 'identity' : 'condition-photos';
-  const key = `${owner}/${leg}/${mode === 'raw' ? `${shot}-${crypto.randomUUID().slice(0, 8)}` : `${seq}-${shot}`}.${jpg ? 'jpg' : 'png'}`;
+  const key = mode === 'add' ? `${owner}/${leg}/add-${cid}.${jpg ? 'jpg' : 'png'}` : reportPhotoKey(owner, leg, shot, mode === 'raw' ? null : seq, crypto.randomUUID(), !jpg);
   await (await storage()).put(bucket, key, bytes, jpg ? 'image/jpeg' : 'image/png');
   if (mode === 'raw') return NextResponse.json({ ok: true, key });
   const meta = (k: string) => { const v = form?.get(k); return typeof v === 'string' && v ? v : null; };
@@ -71,8 +76,12 @@ export async function POST(req: Request) {
     width: meta('width') ? Number(meta('width')) : null, height: meta('height') ? Number(meta('height')) : null,
     quality_flags: (() => { try { return meta('flags') ? JSON.parse(meta('flags')!) as unknown : null; } catch { return null; } })() };
   try {
-    const r = await door<{ problems: string[] }>(user.id, 'field_do', 'save_report', { job: jobId, report: { photos: [photo] } }, aal);
-    return NextResponse.json({ ok: true, key, problems: r.problems });
+    const r = mode === 'add'
+      ? await door<{ problems: string[] }>(user.id, 'field_do', 'add_photo', { job: jobId, photo }, aal)
+      : await door<{ problems: string[] }>(user.id, 'field_do', 'save_report', { job: jobId, report: { photos: [photo] } }, aal);
+    const booking = j.job.booking_id;
+    if (mode === 'add' && booking) after(() => sortHandover(booking));
+    return NextResponse.json({ ok: true, key, path: key, bucket, problems: r.problems });
   } catch (e) {
     return NextResponse.json({ ok: false, message: e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'The photo could not be saved.' }, { status: 422 });
   }

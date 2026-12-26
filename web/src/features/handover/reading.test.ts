@@ -73,6 +73,7 @@ test('the dashboard photo of a side: its own tag first, then odometer or fuel, t
 import { actionWords, checkWords, flagPills, pickerGps, readyForAll, type Option, type Suggestion } from '../old-photos/catchup.ts';
 import { groupByTime } from '../old-photos/group.ts';
 import { captureGps } from '../old-photos/exif.ts';
+import { compareRows, missingLine, parseAngle } from './compare.ts';
 
 test('catch-up: sessions split by time and by a GPS jump, middle time, weak when every time is a file date', () => {
   const t = (m: number) => new Date(Date.UTC(2026, 11, 9, 15, m)).toISOString();
@@ -115,4 +116,15 @@ test('catch-up: the app picker GPS (iOS {GPS}, Android GPSLatitude with refs, no
   assert.deepEqual(pickerGps({ '{GPS}': { Latitude: 43.65, LatitudeRef: 'N', Longitude: 79.38, LongitudeRef: 'W' } }), { lat: 43.65, lng: -79.38 });
   assert.deepEqual(pickerGps({ GPSLatitude: 43.65, GPSLatitudeRef: 'N', GPSLongitude: 79.38, GPSLongitudeRef: 'W' }), { lat: 43.65, lng: -79.38 });
   assert.equal(pickerGps({}), null);
+});
+
+// REQ-1371: photos line up by angle, old numbered-box photos included.  npm run test:unit
+
+test('old shots and sorted angles share a row; a missing side is one line', () => {
+  const before: Array<{ shot: string; angle: string | null }> = [{ shot: 'front', angle: null }, { shot: 'instrument_cluster', angle: null }];
+  const after = [{ shot: 'front', angle: 'front' }, { shot: 'instrument_cluster', angle: 'dashboard' }, { shot: 'other', angle: 'selfie' }];
+  assert.deepEqual(compareRows(before, after).map((r) => [r.angle, r.before.length, r.after.length]), [['front', 1, 1], ['dashboard', 1, 1]]);
+  assert.equal(missingLine([{ shot: 'front', angle: null }, { shot: 'other', angle: 'rear_left' }]), 'No photo of the right side.');
+  assert.equal(parseAngle({ angle: 'Front Left' }), 'front_left');
+  assert.equal(parseAngle({ angle: 'roofish' }), 'other');
 });

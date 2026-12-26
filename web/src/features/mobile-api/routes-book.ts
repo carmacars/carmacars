@@ -50,6 +50,8 @@ export const BOOK_ROUTES = {
   'book.game': send('POST', '/book/game', obj({ action: oneOf('cfg', 'start', 'reveal', 'pump', 'points', 'claim'), p: bag({ maxBytes: 4000 }) }), 'public')
 } as const;
 
+/** REQ-1425: the transform that puts a photo's car at the sample car's place (lib/car-fit.ts): the scale, a mirror, and the shift in fractions of the photo */
+export interface PhotoFit { s: number; mirror: boolean; tx: number; ty: number }
 export interface CardCar {
   vehicle_id: string; slug: string; year: number | null; make: string; model: string; trim: string | null; colour: string | null; fuel: string; fuel_label: string;
   classes: string[]; class_text: string; body_style: string | null; seats: number | null; transmission: string | null; daily_rate_cents: number;
@@ -60,14 +62,15 @@ export interface CardCar {
   allows_18_to_20: boolean; is_featured: boolean; popular: boolean; insurance_included: boolean; no_credit_card: boolean; car_code: string | null;
   /** the filters' make and model family (features/vin/car-identity) and colour, as the website's filters read them */
   make_name: string; family: string; colour_name: string;
-  cover: { url: string; alt: string; sample: boolean; placeholder: boolean; facing: 'left' | 'right' | null;
+  /** the Deposit, lowest first sort */ deposit_cents?: number;
+  cover: { url: string; alt: string; sample: boolean; placeholder: boolean; /** absent from an older website */ fit?: PhotoFit | null; facing: 'left' | 'right' | null;
     /** REQ-1032: the car's matte (alpha = the car, in the render's frame) and the empty studio behind it: the app moves only the car */
     matte?: { url: string; plate: string } | null } | null;
   /** how many photos the card may swipe through, the cover included */
   photos: number;
   /** r48 (3040): over a sample cover, real cars' studio covers shown in turn (Picture.tsx StudioTurn): the photo, the room under
    *  it, and the fit that puts the car at the sample car's size and place (lib/car-fit.ts: fractions of the photo) */
-  studio: Array<{ url: string; plate: string | null; fit: { s: number; mirror: boolean; tx: number; ty: number } | null }>;
+  studio: Array<{ url: string; plate: string | null; fit: PhotoFit | null }>;
 }
 export interface Line { k: string; note?: string; amount: string }
 export interface DayInfo { full?: boolean; freeFrom?: number; freeUntil?: number; text?: string }
@@ -76,7 +79,7 @@ export interface Review { rating: number; score: string; body: string | null; by
 /** What each route of this file answers with. */
 export interface BookResponses {
   'book.fleet': { cars: CardCar[]; classes: Array<{ code: string; label: string }>; used: string[]; maxDays: number; minP: number; maxP: number; city: string; makes: Array<{ name: string; path: string }>; carma: string };
-  'book.photos': Array<{ url: string; alt: string }>;
+  'book.photos': Array<{ url: string; alt: string; fit?: PhotoFit | null }>;
   'book.car': {
     car: CardCar & { canonical_path: string; taking_requests: boolean; allows_18_to_20: boolean; vehicle_id: string; daily_rate_cents: number; weekend_rate_cents: number; weekly_rate_cents: number;
       monthly_rate_cents: number; multi_day_rate_cents: number | null; delivery_fee_cents: number; pickup_fee_cents: number; deposit_cents: number; km_allowance_per_day: number; model_hub_path: string };
@@ -122,7 +125,7 @@ export interface BookResponses {
   };
   'book.check': { errors: Record<string, string> };
   'book.cards': Array<{ id: string; label: string }>;
-  'book.cardCheck': { result: 'covered' | 'not_covered' | 'review'; message: string } | null;
+  'book.cardCheck': { result: 'covered' | 'not_covered' | 'review'; message: string; /** 7527 (REQ-1344): how much the card covers */ lines?: string[] } | null;
   'book.draft': { data: Record<string, unknown>; step: number } | null;
   'book.draftSave': { savedAt: string };
   'book.address': { items: Array<{ id: string; label: string }>; limited: boolean };
@@ -134,5 +137,5 @@ export interface BookResponses {
   /** the answer of /api/games (or game_cfg) as the website reads it, its own ok and reason included */
   'book.game': Record<string, unknown> | null;
   'book.gate': { phone: string; display?: string; noTexts?: boolean; verified?: boolean };
-  'book.sent': { enquiry: boolean; hasMatch: boolean; tokens: { brand: string; reply: string; offerHours: string; verifyHours: string; depLead: string }; bookings: string | null; phone: string | null; phoneDisplay: string | null };
+  'book.sent': { enquiry: boolean; hasMatch: boolean; tokens: { brand: string; reply: string; offerHours: string; verifyHours: string; depLead: string; depWhen: string }; bookings: string | null; phone: string | null; phoneDisplay: string | null };
 }

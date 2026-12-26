@@ -1,11 +1,12 @@
 'use client';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
 import { offersDo, startCardRequest } from '@/server/actions/offers';
 
-// REQ-978 (Mahad doc 2 edit 28): every card pay link of the booking with where it stands: sent, opened, paid, expired,
+// REQ-978 (the co-owner doc 2 edit 28): every card pay link of the booking with where it stands: sent, opened, paid, expired,
 // cancelled or failed (the database's opened_at and completed_at, 6461), and Resend: the same amount and purpose again by
 // text or email (an open link is cancelled first, so only one link can be paid).
 export interface PayLinkRow { id: string; kind: string; covers: string; amount_cents: number; channel: string; status: string; created_at: string; expires_at: string; last_error: string | null;
@@ -37,7 +38,7 @@ export function PayLinks({ booking, requests, mayCollect, hasMobile }: { booking
   return (
     <section className="stack" data-testid="bm-pay-links" aria-label="Pay links">
       <h4 className="d5">Pay links</h4>
-      <ul className="stack">{links.map((q) => { const s = payLinkState(q); return (
+      <ul className="stack">{newestFirst(links, 'created_at').map((q) => { const s = payLinkState(q); return (
         <li key={q.id} className="small row" data-testid="bm-pay-link">
           <span className={BADGE[s.tone]}>{s.word}</span>
           <span>{q.kind === 'hold' ? 'Deposit hold' : q.kind === 'setup' ? 'Save a card' : money(q.amount_cents, { cents: true })} {PURPOSE[q.covers] ? `for the ${PURPOSE[q.covers]}` : ''}, sent by {q.channel} {when(q.created_at)}

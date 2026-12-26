@@ -9,11 +9,12 @@ import type { LicenceStatus } from '@/features/handover/types';
 import { DateInput } from '@/components/DateInput';
 import { expiryRange } from '@/lib/date-input';
 import { torontoToday } from '@/lib/dates';
+import { orLost } from '@/lib/client-error/network';
 
 // The additional driver's licence on their signing link (migration 0130): the details, then the front, the back and a
 // selfie holding it, each taken with the phone's camera and re-encoded in the browser (no location data kept).
 const KINDS: Array<[string, string, string]> = [['licence_front', 'Licence, front', 'environment'], ['licence_back', 'Licence, back', 'environment'], ['selfie', 'Selfie with your licence', 'user']];
-const STATE: Record<string, string> = { submitted: 'In review', approved: 'Verified', rejected: 'Needs a new photo' };
+const STATE: Record<string, string> = { submitted: 'Received', approved: 'Verified', rejected: 'Needs a new photo' };
 
 export function DriverLicence({ token, l, selfie }: { token: string; l: LicenceStatus; selfie: boolean }) {
   const router = useRouter();
@@ -27,7 +28,7 @@ export function DriverLicence({ token, l, selfie }: { token: string; l: LicenceS
       let body: Blob;
       try { body = await toStandardImage(f, ID_TARGET_BYTES); } catch (e) { setErr(e instanceof Error ? e.message : 'We could not read that file.'); return; }
       const fd = new FormData(); fd.set('kind', kind); fd.set('file', body, `${kind}.jpg`);
-      const r = await driverLicenceUpload(token, fd);
+      const r = await orLost(driverLicenceUpload(token, fd));
       if (!r.ok) { setErr(r.message); return; }
       router.refresh();
       // REQ-886: the licence read runs after the upload, never waited on; a photo it cannot use is asked for again
@@ -38,9 +39,9 @@ export function DriverLicence({ token, l, selfie }: { token: string; l: LicenceS
   return (
     <section className="pt-card stack" aria-labelledby="dl-t" data-testid="driver-licence">
       <h2 className="d4" id="dl-t">Your driver&apos;s licence</h2>
-      <p className="small">{l.complete ? 'Received. Our team checks it before pickup.' : `Still needed: ${l.missing.join(', ')}.`}</p>
+      <p className="small">{l.complete ? 'Received. Nothing more to send.' : `Still needed: ${l.missing.join(', ')}.`}</p>
       {!l.expiry_ok && (
-        <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await driverLicenceSave(token, d); if (!r.ok) setErr(r.message); else { drop(); router.refresh(); } }); }}>
+        <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await orLost(driverLicenceSave(token, d)); if (!r.ok) setErr(r.message); else { drop(); router.refresh(); } }); }}>
           <div className="field-row">
             <div className="field"><label className="label" htmlFor="dl-num">Licence number</label><input className="input" id="dl-num" value={d.licence_number} onChange={(e) => setD({ ...d, licence_number: e.target.value })} data-testid="dl-number" /></div>
             <div className="field"><label className="label" htmlFor="dl-exp">Expiry date</label><DateInput className="input" id="dl-exp" type="date" {...expiryRange(torontoToday(), 10)} value={d.licence_expiry} onChange={(e) => setD({ ...d, licence_expiry: e.target.value })} data-testid="dl-expiry" /></div>
@@ -56,7 +57,7 @@ export function DriverLicence({ token, l, selfie }: { token: string; l: LicenceS
           return (
             <div key={k} className="pt-up" data-testid={`dl-${k}`}>
               <div className="pt-card__head"><h3 className="d4">{t}</h3>{st && <span className={`badge ${st === 'approved' ? '' : st === 'rejected' ? 'badge--red' : 'badge--outline'}`}>{STATE[st] ?? st}</span>}</div>
-              <label className="btn btn--ghost btn--sm">{pending ? 'Uploading' : st && st !== 'rejected' ? 'Replace' : k === 'selfie' ? 'Take a selfie' : 'Take a photo'}
+              <label className={`btn ${st === 'submitted' ? 'btn--quiet' : 'btn--ghost'} btn--sm`}>{pending ? 'Uploading' : st && st !== 'rejected' ? 'Replace' : k === 'selfie' ? 'Take a selfie' : 'Take a photo'}
                 <input className="vh" type="file" accept={k === 'selfie' ? 'image/*' : PHOTO_ACCEPT} capture={cam as 'user' | 'environment'} onChange={(e) => { up(k, e.target.files?.[0]); e.target.value = ''; }} data-testid={`dl-file-${k}`} /></label>
               {k !== 'selfie' && <label className="btn btn--quiet btn--sm">Choose from my photos
                 <input className="vh" type="file" accept={PHOTO_ACCEPT} onChange={(e) => { up(k, e.target.files?.[0]); e.target.value = ''; }} data-testid={`dl-pick-${k}`} /></label>}

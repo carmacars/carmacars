@@ -88,7 +88,7 @@ reader (pdf.js) and reads each value back.
 The party is "18122211 Canada Inc." everywhere: the rental agreement ("This Agreement is between 18122211 Canada Inc.
 ("CarmaCars", "we", "us") and the Renter"), the Enrollment and Title-Holding covers, Forms A to D (the trust
 declaration, the lease summary, the powers of attorney), the investment, VA, field staff and partner agreements, the
-countersignature ("Signed electronically for 18122211 Canada Inc., by Abbas Al-Mashita, Director, under a standing
+countersignature ("Signed electronically for 18122211 Canada Inc., by the signing officer, Director, under a standing
 authorization dated ...") and the payee of the pre-authorized debit agreement. "CarmaCars" stays the short name the
 agreements define and use, and the brand stays in headers and logos. The approved texts in `docs/source` are unchanged
 (their version tags too): the party line is replaced when the text is built. Invoices and receipts keep "(operating as

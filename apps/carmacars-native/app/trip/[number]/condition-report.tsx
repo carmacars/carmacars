@@ -16,7 +16,7 @@ function Photo({ p, wide }: { p: ReportPhoto; wide?: boolean }) {
       {p.url ? <Pressable accessibilityRole="imagebutton" accessibilityLabel={p.caption} onPress={() => void Linking.openURL(p.url!)}>
         <Image source={{ uri: p.url }} style={{ width: '100%', aspectRatio: 3 / 2, borderRadius: radius.md, backgroundColor: color.track }} contentFit="cover" />
       </Pressable> : <View style={{ aspectRatio: 3 / 2, borderRadius: radius.md, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' }}><Small>Not available</Small></View>}
-      <Text style={[type.small, { marginTop: 2 }]}>{p.caption}{p.where ? <Text accessibilityRole="link" style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => void Linking.openURL(p.where!)}> · where</Text> : null}</Text>
+      <Text style={[type.small, { marginTop: 2 }]}>{p.caption}{p.where ? <Text accessibilityRole="link" style={{ color: color.red }} onPress={() => void Linking.openURL(p.where!)}> · where</Text> : null}</Text>
     </View>
   );
 }
@@ -24,11 +24,11 @@ function Photo({ p, wide }: { p: ReportPhoto; wide?: boolean }) {
 export default function ConditionReport() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.report', number);
-  if (v.loading) return <Busy />;
+  if (v.loading) return <Screen grouped><Busy /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
   const r = v.data;
   return (
-    <Screen testID="renter-report" onRefresh={v.reload} refreshing={v.refreshing}>
+    <Screen grouped testID="renter-report" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <StepHead kicker="Check-in and check-out" title="Photo report" meta={`${r.car} · ${r.dates}`} />
       <Section title={r.title} testID="report-facts">
@@ -48,7 +48,7 @@ export default function ConditionReport() {
         <Small>From the readings and the times above. Your itemized statement follows.</Small>
         <Dl rows={r.charges.map((c) => [c.label, money(c.amount_cents)])} />
       </Section> : null}
-      {r.sides.length === 0 ? <Small>No check-in yet. The photo report appears here once the car is checked in.</Small> : null}
+      {r.sides.length === 0 ? <Small>Nothing is recorded yet. The photo report appears here once staff save one.</Small> : null}
       {r.sides.map((s) => (
         <Section key={s.id} title={s.title} testID={`report-${s.id}`}>
           {s.rows.map(([k, val]) => <Pair key={k} k={k} v={val} />)}

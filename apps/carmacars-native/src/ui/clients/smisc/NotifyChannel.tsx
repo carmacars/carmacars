@@ -5,6 +5,7 @@ import { Card, Notice } from '@/ui/kit';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { CHANNEL_HINT, CHANNEL_LABEL, CHANNELS, nowWords, quietWords, whyNotWords, type Channel, type Reach } from './rules';
+import { Pop } from '@/ui/moves';
 
 // features/portal/NotifyChannel.tsx NotifyChannelCard: "Messages", Email, Text or Both. The card saves as soon as a
 // choice is made (saveMyChannel); a refusal puts the old choice back and says why.
@@ -20,7 +21,7 @@ function ChannelChoice({ value, onChange, disabled, legend = 'How should we reac
           <Pressable key={c} testID={`${testId}-${c}`} accessibilityRole="radio" accessibilityLabel={CHANNEL_LABEL[c]} accessibilityHint={CHANNEL_HINT[c]}
             accessibilityState={{ checked: on, disabled }} disabled={disabled} onPress={() => { if (!on) onChange(c); }}
             style={({ pressed }) => [s.option, on && s.optionOn, pressed && { backgroundColor: color.field }, disabled && { opacity: 0.6 }]}>
-            <View style={[s.radio, on && { borderColor: color.red }]}>{on ? <View style={s.dot} /> : null}</View>
+            <View style={[s.radio, on && { borderColor: color.red }]}>{on ? <Pop style={s.dot} /> : null}</View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{CHANNEL_LABEL[c]}</Text>
               <Text style={type.small}>{CHANNEL_HINT[c]}</Text>

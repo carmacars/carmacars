@@ -1,7 +1,7 @@
 import type { Prompt } from './types.ts';
 import type { PromptLine } from './group.ts';
 
-// REQ-817 (Mahad, Dec 6: "the admin portal to-do list is just way too long and it's way too much scrolling"):
+// REQ-817 (the co-owner, Dec 6: "the admin portal to-do list is just way too long and it's way too much scrolling"):
 // Admin > To do sorts its lines into a few areas, each one a section that folds, with a count of what is Now, Today and
 // When you can. The most urgent area is first and open; a filter shows only one urgency. Nothing is hidden for good.
 
@@ -18,7 +18,7 @@ const KIND_AREA: Partial<Record<Prompt['kind'], Area>> = {
 // a task's area from its type; the words are the task types app.todo_prompts sends (list_todos, Dec 6)
 const TASK_AREA: Array<[RegExp, Area]> = [
   [/self_heal|site_alert|daily_check|crash|promo_calendar|gsc|search_console|backup/, 'site'],
-  [/staff|offboard|onboard|first_day|hire|interview|townhall|shift/, 'staff'],
+  [/staff|name_change|offboard|onboard|first_day|hire|interview|townhall|shift/, 'staff'],
   [/payout|debit|statement|commission|dispute|refund|money|invoice|retry|first_last|rolling_week|deposit|charge|toll|reimburse/, 'money'],
   [/owner|partner|insurer_confirm|vehicle|car_|listing|photo|maintenance|plate|recruit/, 'cars'],
   [/late_return|pickup|return|booking|offer|request|rental|renter|account_deletion|lead|chat|insur/, 'bookings'],

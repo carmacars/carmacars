@@ -14,6 +14,9 @@
 #      that file exists) and each Sunday's of the last BACKUP_KEEP_WEEKS weeks (4) (scripts/backup/keep.sh, 0320: was
 #      30 days, which alone could fill the backup bucket); the other folders are deleted.
 #   5. The run is recorded in job_runs ('backup-nightly'); a failure shows on Admin > Today (no email).
+# BACKUP_TARGET=server (vps-ops, server-backup-copy): the same encrypted parts go to the server's own disk,
+# /opt/carmacars/backup/server-copy/<stamp>/ (root only), not to the bucket. Nothing is removed anywhere, and the run is
+# recorded as 'backup-server-copy', so the nightly backup stays due.
 # Prints the stamp on the last line. BACKUP_DIR keeps the files (for the restore test in the same job).
 #
 # DB_BACKEND=vps (the company's own server, infra/vps/CUTOVER.md; run by .github/workflows/vps-backup.yml): the dump
@@ -37,10 +40,13 @@ STAMP="$(date -u +%Y-%m-%dT%H%MZ)"
 SCHEMAS=(public app auth storage supabase_migrations)
 FILE="$OUT/carmacars-$STAMP.dump"
 
+TARGET="${BACKUP_TARGET:-bucket}"
+JOB=backup-nightly; if [ "$TARGET" = server ]; then JOB=backup-server-copy; fi
+SERVER_COPY="/opt/carmacars/backup/server-copy"
 record() { # status summary-json error
   local err="${3:-}"
   sbq "insert into public.job_runs (job_name, run_key, status, started_at, finished_at, summary, error)
-       values ('backup-nightly', '$STAMP', '$1', now(), now(), \$j\$$2\$j\$::jsonb, nullif(\$e\$$err\$e\$, ''))
+       values ('$JOB', '$STAMP', '$1', now(), now(), \$j\$$2\$j\$::jsonb, nullif(\$e\$$err\$e\$, ''))
        on conflict (job_name, run_key) do nothing" > /dev/null || true
 }
 fail() { record failed '{}' "$1"; die "backup: $1"; }
@@ -55,11 +61,11 @@ if [ "$DB_BACKEND" = vps ]; then
   export PGHOST=127.0.0.1 PGPORT="$VPS_PG_PORT" PGUSER=postgres PGDATABASE=postgres PGSSLMODE=disable PGCONNECT_TIMEOUT=20 PGAPPNAME=carmacars-backup
   PGPASSWORD=$(vps_secret POSTGRES_PASSWORD); export PGPASSWORD
   for v in BACKUP_S3_ENDPOINT BACKUP_S3_BUCKET BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY; do
-    [ -n "${!v:-}" ] || fail "$v is not set (repository secret; infra/vps/CUTOVER.md, Backups)"
+    [ "$TARGET" = server ] || [ -n "${!v:-}" ] || fail "$v is not set (repository secret; infra/vps/CUTOVER.md, Backups)"
   done
-  export AWS_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_ACCESS_KEY" AWS_DEFAULT_REGION="${BACKUP_S3_REGION:-us-east-1}"
-  S3=(aws s3 --endpoint-url "$BACKUP_S3_ENDPOINT")
-  S3_BASE="s3://$BACKUP_S3_BUCKET/logical/nightly"
+  export AWS_ACCESS_KEY_ID="${BACKUP_S3_ACCESS_KEY_ID:-}" AWS_SECRET_ACCESS_KEY="${BACKUP_S3_SECRET_ACCESS_KEY:-}" AWS_DEFAULT_REGION="${BACKUP_S3_REGION:-us-east-1}"
+  S3=(aws s3 --endpoint-url "${BACKUP_S3_ENDPOINT:-}")
+  S3_BASE="s3://${BACKUP_S3_BUCKET:-}/logical/nightly"
   # the retention set on the server (the vps-ops workflow's apply-retention keeps the bucket under the free 10 GB),
   # unless BACKUP_KEEP_DAYS is given
   if [ -z "${BACKUP_KEEP_DAYS:-}" ]; then
@@ -140,7 +146,19 @@ jq -n --arg stamp "$STAMP" --arg server "$server" --arg pgdump "$(pg_dump --vers
     consistent_counts: $consistent, tables_with_data: $toc_tables, row_counts: $counts}' > "$OUT/manifest.json"
 
 # ---------------------------------------------------------------- upload to the backup bucket (S3) on the server's backend
-if [ "$DB_BACKEND" = vps ]; then
+if [ "$DB_BACKEND" = vps ] && [ "$TARGET" = server ]; then
+  # shellcheck disable=SC2029 # expanded here on purpose: a fixed path and the stamp
+  free=$(vps_ssh "df -B1 --output=avail /opt/carmacars | tail -n 1" < /dev/null | tr -dc 0-9)
+  # VPS_LOCAL: the dump and its parts are on this same disk already (infra/vps/bin/drive-backup checked for all of it before)
+  need=$((enc_bytes * 4 + 20000000000)); if [ "${VPS_LOCAL:-}" = 1 ]; then need=$((enc_bytes + 20000000000)); fi
+  [ "${free:-0}" -gt "$need" ] || fail "not enough free disk on the server for a copy (${free:-0} bytes free)"
+  # shellcheck disable=SC2029
+  tar -C "$OUT" -cf - $(jq -r '.parts[]' "$OUT/manifest.json") manifest.json \
+    | vps_ssh "sudo install -d -m 700 $SERVER_COPY $SERVER_COPY/$STAMP && sudo tar -C $SERVER_COPY/$STAMP -xf - && sudo chown -R root:root $SERVER_COPY/$STAMP" || fail "the copy to the server failed"
+  log "copied to the server: server-copy/$STAMP ($(jq -r '.parts | length' "$OUT/manifest.json") part(s), $enc_bytes bytes encrypted)"
+  removed=0
+  kept=$(vps_ssh "sudo ls $SERVER_COPY | wc -l" < /dev/null | tr -dc 0-9)
+elif [ "$DB_BACKEND" = vps ]; then
   for f in $(jq -r '.parts[]' "$OUT/manifest.json") manifest.json; do
     "${S3[@]}" cp --only-show-errors "$OUT/$f" "$S3_BASE/$STAMP/$f" || fail "upload of $f to the backup bucket failed"
   done

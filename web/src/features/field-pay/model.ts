@@ -22,10 +22,10 @@ export const plainMoney = (cents: unknown): string => ((Number(cents ?? 0) || 0)
 /** Whole minutes as decimal hours for a spreadsheet: 510 is 8.50. */
 export const decimalHours = (minutes: unknown): string => ((Number(minutes ?? 0) || 0) / 60).toFixed(2);
 
-/** One CSV field: quoted when it holds a comma, a quote or a line break; a leading =, +, - or @ is defused so a spreadsheet never runs it as a formula. */
+/** One CSV field: quoted when it holds a comma, a quote or a line break; a leading =, +, -, @, tab or line start is defused so a spreadsheet never runs it as a formula. */
 export function csvCell(v: unknown): string {
   let t = v === null || v === undefined ? '' : String(v);
-  if (/^[=+@]/.test(t) || (/^-/.test(t) && !/^-?\d+(\.\d+)?$/.test(t))) t = `'${t}`;
+  if (/^[=+@\t\r]/.test(t) || (/^-/.test(t) && !/^-?\d+(\.\d+)?$/.test(t))) t = `'${t}`;
   return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 }
 
@@ -69,8 +69,10 @@ export interface ClassRule { id: string; rank: number; make_key: string | null; 
   aged_years: number | null; aged_class: string | null; aged_class_label: string | null; note: string; is_active: boolean }
 
 /** What a rule matches, in words: "make crbrand, model ^zeta". */
+/** A stored pattern as the names it stands for: "^(a8|q7)" is "a8, q7". One with real pattern signs stays as it is. */
+const names = (re: string): string => { const m = /^\^?\(?([\w -]+(?:\|[\w -]+)*)\)?\$?$/.exec(re); return m ? m[1]!.split('|').join(', ') : re; };
 export function ruleWhen(r: Pick<ClassRule, 'make_key' | 'model_re' | 'trim_re' | 'body_re'>): string {
-  const parts = [r.make_key && `make ${r.make_key}`, r.model_re && `model ${r.model_re}`, r.trim_re && `trim ${r.trim_re}`, r.body_re && `body ${r.body_re}`].filter(Boolean);
+  const parts = [r.make_key && `make ${r.make_key}`, r.model_re && `model ${names(r.model_re)}`, r.trim_re && `trim ${names(r.trim_re)}`, r.body_re && `body ${names(r.body_re)}`].filter(Boolean);
   return parts.length ? parts.join(', ') : 'any car';
 }
 

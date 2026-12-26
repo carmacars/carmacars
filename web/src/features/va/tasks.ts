@@ -13,6 +13,8 @@ export function taskHref(t: Task): string {
   const n = t.booking_number ? encodeURIComponent(t.booking_number) : null;
   // a visitor who asked for a person: straight to that chat (0078)
   if (['live_chat_waiting', 'chat_request', 'chat_contact', 'visitor_follow_up'].includes(t.task_type)) return t.related_table === 'chat_conversations' && t.related_id ? `/staff/visitors?view=chat&id=${t.related_id}` : '/staff/visitors?view=chat';
+  // REQ-1299: a request waiting for its offer opens at the offer form, not a screen above it
+  if (n && ['booking_request', 'request_open_to_sales'].includes(t.task_type)) return `/staff/bookings/${n}?tab=review&task=${t.id}#rv-send`;
   if (n && BOOKING_REVIEW.includes(t.task_type)) return `/staff/bookings/${n}?task=${t.id}`;
   if (n && VERIFY.includes(t.task_type)) return `/staff/verify/${n}?task=${t.id}`;
   if (n && CHANGES.includes(t.task_type)) return `/staff/bookings/${n}?tab=changes&task=${t.id}`;
@@ -21,7 +23,7 @@ export function taskHref(t: Task): string {
   if (t.task_type === 'renter_message' && n) return `/staff/bookings/${n}?tab=messages&task=${t.id}`;
   if (['opening_checks', 'closing_checks'].includes(t.task_type)) return `/staff/checks?kind=${t.task_type === 'closing_checks' ? 'closing' : 'opening'}`;
   if (FLEET.includes(t.task_type)) return n ? `/staff/bookings/${n}?task=${t.id}` : `/staff/fleet?task=${t.id}`;
-  // REQ-1186 (Abbas Dec 18: "maybe just implement like a mass registration upload tool"): the bulk permit upload
+  // REQ-1186 (the owner Dec 18: "maybe just implement like a mass registration upload tool"): the bulk permit upload
   if (t.task_type === 'registration_needed') return '/staff/ownership-documents';
   if (t.task_type === 'web_presence_work') return '/staff/marketing/presence';
   if (t.task_type === 'match_toll') return '/staff/tolls';
@@ -57,7 +59,7 @@ export function adminTaskHref(t: Pick<Task, 'task_type' | 'booking_number' | 've
   if (n && BOOKING_REVIEW.includes(t.task_type)) return `/admin/bookings/${n}?tab=review`;
   if (n && (VERIFY.includes(t.task_type) || t.task_type === 'live_rental_agreement')) return `/admin/bookings/${n}?tab=documents`;
   if (n && CHANGES.includes(t.task_type)) return `/admin/bookings/${n}?tab=changes`;
-  if (n && MONEY.includes(t.task_type)) return `/admin/bookings/${n}?tab=money`;
+  if (n && [...MONEY, 'approve_refund', 'approve_deposit_release'].includes(t.task_type)) return `/admin/bookings/${n}?tab=money`;
   // the renter wrote on the booking: its Messages tab, where the Admin answers by email (0187)
   if (n && t.task_type === 'renter_message') return `/admin/bookings/${n}?tab=messages`;
   if (['debit_failed', 'arrears', 'collect_upfront', 'owner_overpayment'].includes(t.task_type)) return t.invoice_number ? `/admin/invoices/${encodeURIComponent(t.invoice_number)}` : t.owner_id ? `/admin/owners/${t.owner_id}?tab=invoices` : '/admin/invoices';
@@ -66,6 +68,13 @@ export function adminTaskHref(t: Pick<Task, 'task_type' | 'booking_number' | 've
   if (['live_rental_insurance', 'insurer_confirmation', 'list_vehicle', 'review_listing', 'book_registry', 'turo_expiry', 'safety_certificate_window', 'plate_renewal'].includes(t.task_type) && t.vehicle_id)
     return `/admin/vehicles/${t.vehicle_id}${['list_vehicle', 'review_listing', 'live_rental_insurance', 'insurer_confirmation'].includes(t.task_type) ? '?tab=listing' : ''}`;
   if (t.task_type === 'chauffeur_request') return '/admin/requests?tab=chauffeur';
+  // REQ-1338: what staff ask for opens where Approve and Decline are
+  if (t.task_type === 'commission_request') return '/admin/commission-requests';
+  if (t.task_type === 'owner_recruit_request') return '/admin/money/commissions?tab=owners';
+  if (t.task_type === 'staff_card_problem') return '/admin/field-jobs';
+  if (t.task_type === 'subscription_cancel') return '/admin/expenses';
+  if (t.task_type === 'verify_staff_payout') return '/admin/settings/staff#pay-check';
+  if (rel('owner_applications')) return `/admin/applications/${rel('owner_applications')}`;
   // r50 (5020): a resignation's offboarding To do opens Staff and roles, where the Resigning badge and its actions are
   if (t.task_type === 'staff_offboarding') return '/admin/settings/staff';
   // REQ-552 (5851): past insurer rentals to attribute to a referral partner: the partner's page lists them, then Attribute
@@ -80,5 +89,6 @@ export function adminTaskHref(t: Pick<Task, 'task_type' | 'booking_number' | 've
   if (n) return `/admin/bookings/${n}`;
   if (t.vehicle_id) return `/admin/vehicles/${t.vehicle_id}`;
   if (t.owner_id) return `/admin/owners/${t.owner_id}`;
+  if (t.task_type === 'name_change_approve') return '/admin'; // To do: its pop-up has Approve and Decline
   return '/admin/tasks';
 }

@@ -39,6 +39,10 @@ on:
         type: choice
         options: [deploy, switch, rollback, rollback-image, test]
         default: deploy
+      tested:
+        description: The commit whose build passed ci.yml's browser jobs (ci.yml sets it); empty runs the Node smoke first
+        type: string
+        default: ''
       cron:
         description: The job tick on the server (on only after the Worker's cron is off)
         type: choice
@@ -60,17 +64,24 @@ on:
 
 permissions:
   contents: read
+  actions: write   # starts guides.yml and gsc.yml after a deploy
 
 concurrency:
   group: deploy-vps
   cancel-in-progress: false
+  queue: max   # a waiting rollback keeps its place when ci.yml starts a deploy
+
+env:
+  # REQ-1387: a download from GitHub that stands still for 30 seconds is dropped, and checkout tries again (Dec 25: one hung for 5 minutes)
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '30'
 
 jobs:
   # The switch tested before DNS changes: HOSTING_TARGET=node built on the runner (7 GB of memory), the Node entry started
   # with the local stack (test data, no secret), then the smoke script (health, home, sign-in, the fleet, a car page,
   # the nonce policy, inbound email signed and unsigned) and the sign-in and Admin end-to-end tests against it.
   node-smoke:
-    if: inputs.action == 'deploy' || inputs.action == 'test'
+    if: (inputs.action == 'deploy' && !inputs.tested) || inputs.action == 'test'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     defaults:
@@ -79,8 +90,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/full-stack
-        with:
-          build: node
+      - name: Types (the build skips them)
+        run: npm run -s typecheck
       - name: The Cloudflare cutover script against a stand-in of the API (steps A and B, rollback, Origin CA, permissions)
         run: ../.github/ci-run.sh "Cloudflare cutover" node --test ../scripts/deploy/cf-site.test.mjs
       - name: Node entry smoke (pages, headers, inbound email)
@@ -116,7 +127,7 @@ jobs:
 
   deploy-vps:
     needs: node-smoke
-    if: ${{ !cancelled() && (inputs.web_on_vps || vars.WEB_ON_VPS == '1') && inputs.action != 'test' && (inputs.action != 'deploy' || needs.node-smoke.result == 'success') }}
+    if: ${{ !cancelled() && (inputs.web_on_vps || vars.WEB_ON_VPS == '1') && inputs.action != 'test' && (inputs.action != 'deploy' || inputs.tested || needs.node-smoke.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -133,6 +144,9 @@ jobs:
       GOOGLE_WALLET_ISSUER_ID: ${{ secrets.GOOGLE_WALLET_ISSUER_ID }}
       GOOGLE_WALLET_SA_EMAIL: ${{ secrets.GOOGLE_WALLET_SA_EMAIL }}
       GOOGLE_WALLET_SA_KEY: ${{ secrets.GOOGLE_WALLET_SA_KEY }}
+      # REQ-112: the site's Google OAuth client (reviews, Search Console, calendar), kept in the vault by supabase.sh secrets the same way
+      GOOGLE_REVIEWS_CLIENT_ID: ${{ secrets.GOOGLE_REVIEWS_CLIENT_ID }}
+      GOOGLE_REVIEWS_CLIENT_SECRET: ${{ secrets.GOOGLE_REVIEWS_CLIENT_SECRET }}
       TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
       TWILIO_API_KEY: ${{ secrets.TWILIO_API_KEY }}
       TWILIO_API_SECRET: ${{ secrets.TWILIO_API_SECRET }}
@@ -141,6 +155,7 @@ jobs:
       TWILIO_TWIML_APP_SID: ${{ secrets.TWILIO_TWIML_APP_SID }}
       TWILIO_PUSH_CREDENTIAL_IOS: ${{ secrets.TWILIO_PUSH_CREDENTIAL_IOS }}
       TWILIO_PUSH_CREDENTIAL_ANDROID: ${{ secrets.TWILIO_PUSH_CREDENTIAL_ANDROID }}
+      # REQ-1191: Apple's push key for the Live Activities while the app is closed (the same key Firebase has); unset: they update when the app opens
       META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
       WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
       RENTALCOVER_API_KEY: ${{ secrets.RENTALCOVER_API_KEY }}
@@ -158,6 +173,8 @@ jobs:
       # cloudflare (the default): Cloudflare's free proxy in front of the server (location headers, static file cache,
       # DDoS protection); off: DNS-only records
       WEB_PROXY: ${{ vars.WEB_PROXY }}
+      # REQ-1319: 0 sends the styles in the page as Next.js writes them, three times (web/src/lib/edge/css-once.ts); unset is once
+      INLINE_CSS_ONCE: ${{ vars.INLINE_CSS_ONCE }}
       # files: production keeps them in Supabase Storage on the server (FILES_ON_R2 was never set). Only if they are ever
       # moved to R2: FILES_ON_R2=yes and the two R2 S3 keys below (R2 is free under 10 GB)
       FILES_ON_R2: ${{ vars.FILES_ON_R2 }}
@@ -165,6 +182,12 @@ jobs:
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       RUN: ${{ github.workspace }}/.github/ci-run.sh
     steps:
+      - name: The branch still is at the commit that was tested (a push since then has neither its tests nor its migrations)
+        if: inputs.tested && inputs.tested != github.sha
+        env: { TESTED: "${{ inputs.tested }}" }
+        run: |
+          echo "::error title=deploy::the branch moved from $TESTED to $GITHUB_SHA after the checks: run ci.yml with deploy=true on it"
+          exit 1
       - uses: actions/checkout@v4
       - name: Rollback of the image (the one that ran before the last deploy)
         if: inputs.action == 'rollback-image'
@@ -239,7 +262,7 @@ jobs:
               code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 -H "Authorization: Bearer $AI_API_KEY" -H 'content-type: application/json' \
                 -d "{\"model\":\"${AI_TEXT_MODEL:-@cf/deepseek-ai/deepseek-v4.1-flash-1017}\",\"max_tokens\":3,\"messages\":[{\"role\":\"user\",\"content\":\"Say OK\"}]}" "${base%/}/chat/completions" || echo 000)
               if [ "$code" = 200 ]; then echo "- Paid AI API: on and answering (${AI_API_BASE:-Workers AI})."
-              else echo "- Paid AI API: the test call answered HTTP $code"; ai_warn="the AI API test call answered HTTP $code: check the AI_API_KEY secret (REQ-836)"; fi
+              else echo "- Paid AI API: the test call answered HTTP $code"; ai_warn="the AI API test call answered HTTP $code: check the AI_API_KEY secret (REQ-836). 403 with a key that worked: the account is on the Workers Free plan, and the image model answers text until Workers Paid is back"; fi
             else echo "- Paid AI API: OFF (the secret AI_API_KEY is not set). Every AI feature is off (chat and OCR still work: plain code)."; ai_warn="AI_API_KEY is not set: every AI feature of the site is off (REQ-836)"; fi
           } >> "$GITHUB_STEP_SUMMARY"
           [ -z "${ai_warn:-}" ] || echo "::warning title=deploy-vps::$ai_warn"
@@ -264,12 +287,13 @@ jobs:
           # the user guides' images live outside web/ (docs/guides): copied into web/public here, where the image build finds them
           node web/scripts/guide-assets.mjs
           $RUN "Image build" docker build -f infra/vps/web/Dockerfile --build-arg DEPLOY_VERSION="$tag" --secret id=buildenv,src="$RUNNER_TEMP/web.env" -t "carmacars-web:$tag" web
-          docker save "carmacars-web:$tag" | gzip > "$RUNNER_TEMP/web-image.tgz"
+          # REQ-1387: zstd finds the text every page folder repeats: about a tenth of the gzip file, so the upload takes seconds
+          docker save "carmacars-web:$tag" | zstd -T0 -3 --long=23 -q -o "$RUNNER_TEMP/web-image.tar.zst"
           echo "WEB_IMAGE_TAG=$tag" >> "$GITHUB_ENV"
-          echo "::notice title=deploy-vps::image carmacars-web:$tag, $(du -h "$RUNNER_TEMP/web-image.tgz" | cut -f1) compressed"
+          echo "::notice title=deploy-vps::image carmacars-web:$tag, $(du -h "$RUNNER_TEMP/web-image.tar.zst" | cut -f1) compressed"
       - name: To the server (start, health, Caddy's site file), then /api/health from outside
         if: inputs.action == 'deploy'
-        run: $RUN "Server" scripts/deploy/web-vps.sh ship "$RUNNER_TEMP/web-image.tgz" "$RUNNER_TEMP/web.env"
+        run: $RUN "Server" scripts/deploy/web-vps.sh ship "$RUNNER_TEMP/web-image.tar.zst" "$RUNNER_TEMP/web.env"
       # Inbound email without Workers Paid: the forwarder is deployed on every deploy (it receives nothing until the rules
       # point at it); a failure only fails the job when the rules are being pointed at it in this run
       - name: Inbound email forwarder (a Worker on Cloudflare's free plan)
@@ -318,6 +342,23 @@ jobs:
           CARMA_407_PASSWORD: ${{ secrets.CARMA_407_PASSWORD }}
           AGENTS_START: '0'
         run: scripts/deploy/agents.sh install
+      # REQ-1387: these two started from ci.yml while the website deploy still waited for a runner; now they start after it
+      - name: The guides keep up (the guides workflow, after a deploy; it stops at once when web/src and docs/guides did not change)
+        if: inputs.action == 'deploy' && success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run guides.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f auto=true
+          echo "::notice title=guides::started the guides workflow (auto) for ${GITHUB_SHA::7}: screenshots, the text of the sections that changed, the PDFs"
+      - name: Crawl warm-up and Search Console (the gsc workflow, after a deploy; 0124)
+        if: inputs.action == 'deploy' && success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run gsc.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f submit=true -f warm=3000 -f indexnow_rounds=10
+          echo "::notice title=gsc::started the gsc workflow: the first 3,000 priority addresses fetched once, the sitemaps submitted, IndexNow batches sent"
       - name: Remove the settings file
         if: always()
-        run: rm -f "$RUNNER_TEMP/web.env" "$RUNNER_TEMP/web-image.tgz" web/.env.production
+        run: rm -f "$RUNNER_TEMP/web.env" "$RUNNER_TEMP/web-image.tar.zst" web/.env.production

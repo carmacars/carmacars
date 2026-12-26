@@ -387,7 +387,7 @@ select test.eq('A every table that holds money, pricing or status is audited',
   (select string_agg(c.relname, ',') from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r'
       and c.relname not in ('audit_log', 'status_history', 'data_access_log', 'job_runs', 'tracker_status',
-                            'condition_report_photos', 'vehicle_photos', 'photo_jobs', 'messages', 'incident_events', 'app_events',
+                            'condition_report_photos', 'vehicle_photos', 'photo_jobs', 'messages', 'incident_events', 'app_events', 'car_tastes',
                             -- Drive photo import (0760): the folders and files a run walks, progress rows with no money, pricing or status
                             -- (the run itself, drive_imports, is audited)
                             'drive_import_folders', 'drive_import_files',
@@ -399,6 +399,8 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             -- the evidence log of the close-as-returned job (5831; the booking status it changes is audited),
                             -- and the wallet pass state and devices (5845; no money, pricing or status of a booking)
                             'whatsapp_call_replies', 'return_closures', 'wallet_passes', 'wallet_devices',
+                            -- what staff asked the assistant (7762, REQ-1403): a 90-day record, no money, pricing or status; written by the server only
+                            'assistant_questions',
                             -- the quiet blog (6180, REQ-824): public notes with a draft or published state, no money, pricing or status of a booking
                             'blog_posts',
                             -- partner WhatsApp posts (7225, REQ-1215): a retry queue, one row per request, written by the server only; no money or pricing, the booking is audited
@@ -587,7 +589,12 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             'photo_meta_done',
                             -- the photo files found missing in storage (7171, REQ-1150): a list of paths written by the studio and
                             -- the partner re-sync; no money, pricing or status
-                            'photo_dead_sources')
+                            'photo_dead_sources',
+                            -- upload bookkeeping (7634, 7635, REQ-1370): the keys of queued saves already made and the day's count
+                            -- of photo sorting calls; no money, pricing or status (the reports they save are audited)
+                            'handover_saves', 'handover_ai_use',
+                            -- the sort a person chose for a list (7558, REQ-1336): a screen preference; no money, pricing or status
+                            'list_sorts')
       and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'audit_' || c.relname)), null::text);
 select test.eq('A a new rate card is logged',
   (select count(*) > 0 from audit_log where entity_table = 'rate_cards' and action = 'INSERT' and after ->> 'daily_rate_cents' = '10000'), true);

@@ -253,6 +253,21 @@ select app.hiring_resends_run(now());
 select test.eq('the job sends it once', (select result from hiring_resends where application_id = test.id('app:fe-ref2')), 'sent');
 select test.eq('and never again', app.hiring_resends_run(now()), 0);
 
+-- REQ-366 (5506): a passed applicant who has not booked a call gets one follow-up after 48 hours, never two; one who booked gets none
+insert into job_applications (id, role_id, status, full_name, email, invited_at, slot_id)
+select test.id('app:fe-' || k), (select id from hiring_roles where slug = 'va-fleet-operations'), 'invited', 'Fe Book ' || k, 'fe.book.' || k || '@applicants.example.org', timestamptz '2026-03-02 10:00-05' + d, null
+  from (values ('late', interval '0'), ('fresh', interval '60 hours')) v(k, d);
+insert into ai_interviews (application_id, role_id, questions, expires_at, state, live_call_at)
+select a.id, a.role_id, '[]'::jsonb, timestamptz '2026-03-20 10:00-05', 'scored', a.invited_at from job_applications a where a.full_name like 'Fe Book %';   -- both passed the interview and were asked to book a call
+create temp table fe_fu as select app.hiring_book_followup(timestamptz '2026-03-05 10:00-05') n;
+select test.eq('48 hours with no call booked: one follow-up, a newer invitation none',
+  (select n from fe_fu) || '/' || (select string_agg(a.full_name, ',') from app_events e join job_applications a on a.id = e.entity_id
+    where e.dedupe_key like 'applicant_invited:%:followup' and a.full_name like 'Fe Book %'), '1/Fe Book late');
+insert into fe_fu select app.hiring_book_followup(timestamptz '2026-03-05 11:00-05');
+select test.eq('never a second one to the same person', (select string_agg(n::text, ',') from fe_fu) || '/' || (select count(*) from app_events e
+  where e.entity_id = test.id('app:fe-late') and e.dedupe_key like '%:followup'), '1,0/1');
+delete from job_applications where full_name like 'Fe Book %';
+
 -- WhatsApp: the member tag, the links, the Sales group for who passed the Sales path
 select test.suite('99 r48 FE: onboarding WhatsApp and the academy');
 update staff_profiles set functions = '{sales}' where user_id = test.id('fe_sales');
@@ -287,10 +302,13 @@ insert into academy_enrollments (user_id, path_code, enrolled_at) values (test.i
 update academy_enrollments set enrolled_at = now() - interval '3 days' where user_id = test.id('fe_new_sales');
 create temp table fe_gate as select id, academy_gate g from program_settings;
 update program_settings set academy_gate = true;
-select test.eq('three days without progress: one nudge', app.academy_nudges_run(now()), 1);
+-- counted for this person: another file of the slice may leave a person who is due a nudge too
+select app.academy_nudges_run(now());
+select test.eq('three days without progress: one nudge', (select count(*) from academy_nudges where user_id = test.id('fe_new_sales')), 1::bigint);
 select test.eq('the day 2 nudge, to the person', (select string_agg(day::text, ',') from academy_nudges where user_id = test.id('fe_new_sales')), '2');
 select test.eq('not twice', app.academy_nudges_run(now()), 0);
-select test.eq('two more days: the day 4 nudge', (select app.academy_nudges_run(now() + interval '2 days')), 1);
+select app.academy_nudges_run(now() + interval '2 days');
+select test.eq('two more days: the day 4 nudge', (select count(*) from academy_nudges where user_id = test.id('fe_new_sales')), 2::bigint);
 update program_settings p set academy_gate = f.g from fe_gate f where f.id = p.id;
 
 -- ================================================================ owner use (3195)
@@ -301,7 +319,7 @@ select test.mk_vehicle('FEK', 'fe_karan', p_enrolled => date '2035-01-01');
 alter table vehicles disable trigger a0_status_flow;
 update vehicles set status = 'onboarding' where id = test.id('vehicle:FEK');
 create temp table fe_ob as select app.owner_book_own_vehicle(test.id('fe_karan'), test.id('vehicle:FEK'), now() + interval '40 days', now() + interval '42 days', 'Family trip') as id;
-select test.eq('a car still onboarding can be booked by its owner (Karan''s Sonata)', (select booking_type::text from bookings where id = (select id from fe_ob)), 'owner');
+select test.eq('a car still onboarding can be booked by its owner (a Sonata)', (select booking_type::text from bookings where id = (select id from fe_ob)), 'owner');
 update vehicles set status = 'out_of_service' where id = test.id('vehicle:FEK');
 select test.throws('a car out of service says why', format($$select app.owner_book_own_vehicle(%L, %L, now() + interval '50 days', now() + interval '51 days')$$, test.id('fe_karan'), test.id('vehicle:FEK')), 'out of service');
 update vehicles set status = 'exited' where id = test.id('vehicle:FEK');
@@ -432,7 +450,7 @@ update program_settings p set academy_gate = f.g, staff_agreement_gate = f.a fro
 -- the updated documents: published, declined (kept, the portal stays closed), accepted
 select test.eq('three versions to accept: the rental, owner and staff agreements',
   (select string_agg(doc_key, ',' order by doc_key) from terms_versions where version like '%r48fe'), 'owner_agreement,rental_agreement,staff_agreement');
-update users set created_at = now() - interval '30 days' where id = test.id('fe_neo');
+update users set created_at = '2026-11-01 10:00-05' where id = test.id('fe_neo');
 -- 99_r33f_signatures_terms publishes a wording-fix staff version (s-2, nothing to accept) that would shadow this release's version as the latest
 update terms_versions set published_at = timestamptz '2000-01-01' where doc_key = 'staff_agreement' and version = 's-2';
 select test.ok('the staff agreement version waits for a staff member who joined before', exists (select 1 from jsonb_array_elements(app.terms_pending(test.id('fe_neo'))) x where x ->> 'doc_key' = 'staff_agreement'));

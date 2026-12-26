@@ -1,9 +1,12 @@
 'use client';
+import { weekdayDateClockTo } from '@/lib/clock';
+import { newestFirst } from '@/lib/sort';
 import { useTorontoNow } from '@/lib/use-toronto-now';
 import { instantOfTorontoInput } from '@/lib/dates';
 import { useCallback, useEffect, useState, useTransition } from 'react';
 import { staffDo, staffRead } from '@/server/actions/staff-tools';
 import { photoUrl } from '@/lib/photo';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 import { CopyText } from '@/features/ads/CopyText';
 import Link from '@/components/Link';
 import { DateInput } from '@/components/DateInput';
@@ -21,7 +24,7 @@ type Data = { meta: { connected: boolean; instagram: boolean; last_error: string
   videos: Array<{ id: string; vehicle_id: string; car: string; mime: string; seconds: number; at: string }> };
 const CH: Record<Channel, string> = { facebook_page: 'Facebook Page', instagram: 'Instagram', tiktok: 'TikTok' };
 const ST: Record<Post['status'], string> = { queued: 'Scheduled', due: 'Due: post it now', posting: 'Being posted', posted: 'Posted', failed: 'Failed', cancelled: 'Cancelled' };
-const when = (s: string) => new Date(s).toLocaleString('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const when = (s: string) => weekdayDateClockTo(s);
 const TIKTOK_STEPS = ['Download the video below to your phone.', 'Open TikTok, tap +, choose the video from your camera roll.', 'Paste the caption (copy it below) and add 3 to 5 hashtags.',
   'Post it, open the post, tap Share > Copy link.', 'Press "Posted by hand" here and paste the link.'];
 
@@ -64,7 +67,7 @@ export function SocialQueue({ admin = false }: { admin?: boolean }) {
         {['queued', 'due', 'failed'].includes(p.status) && <button className="btn btn--ghost btn--sm" type="button" disabled={pending} onClick={() => act(p.id, 'cancel')}>Cancel</button>}
         {p.post_url && <a className="link small" href={p.post_url} target="_blank" rel="noopener noreferrer">Open the post</a>}
       </p>
-      <details className="small"><summary>Log</summary><ul>{p.log.map((l, i) => <li key={i}>{when(l.at)}: {l.event}{l.detail ? ` (${l.detail})` : ''}</li>)}</ul></details>
+      <details className="small"><summary>Log</summary><ul>{newestFirst(p.log, 'at').map((l, i) => <li key={i}>{when(l.at)}: {l.event}{l.detail ? ` (${l.detail})` : ''}</li>)}</ul></details>
     </li>);
   return (
     <section className="stack" data-testid="social-queue" data-guide="social-queue" aria-labelledby="sq-h">
@@ -90,8 +93,8 @@ export function SocialQueue({ admin = false }: { admin?: boolean }) {
         <p><button className="btn btn--primary btn--sm" type="button" onClick={add} data-testid="sq-add" data-guide="sq-add">Schedule</button></p>
       </fieldset>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
-      {open.length === 0 ? <p className="small muted">Nothing scheduled.</p> : <ul className="stack" data-testid="sq-open">{open.map(row)}</ul>}
-      {done.length > 0 && <details><summary className="small">Posted and cancelled, last two weeks ({done.length})</summary><ul className="stack">{done.map(row)}</ul></details>}
+      {open.length === 0 ? <p className="small muted">Nothing scheduled.</p> : <><CarBar rows={open} /><ul className="stack" data-testid="sq-open"><CarItems rows={open}>{row}</CarItems></ul></>}
+      {done.length > 0 && <details><summary className="small">Posted and cancelled, last two weeks ({done.length})</summary><ul className="stack"><CarItems rows={done}>{row}</CarItems></ul></details>}
     </section>
   );
 }

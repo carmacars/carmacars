@@ -100,3 +100,25 @@ select test.ok('privileges: the service role only', has_function_privilege('serv
   and has_function_privilege('service_role', 'public.server_owner_debit_claim(integer)', 'execute')
   and not has_function_privilege('authenticated', 'public.server_owner_debit_claim(integer)', 'execute')
   and not has_function_privilege('anon', 'public.server_owner_debit_to_payout(uuid,text,text)', 'execute'));
+
+-- REQ-1152 (7675): Airwallex refuses bank debit on our account: one Admin To do, the option hidden with no set-up email, back once it is done
+select test.eq('the option is shown before any refusal', (app.owner_debit_summary(test.id('owner:r792_n')) ->> 'setup_refused'), 'false');
+select public.server_owner_debit_refused('PAD set-up refused: Airwallex 403 unauthorized: no permission');
+select public.server_owner_debit_refused('PAD set-up refused: Airwallex 403 unauthorized: again');
+select test.eq('two refusals: one To do, with the reason',
+  (select count(*) || '/' || bool_and(detail like '%403 unauthorized%') from tasks where task_type = 'owner_debit_refused' and status = 'open'), '1/true');
+select test.eq('an owner whose bank debit works keeps it', (app.owner_debit_summary(test.id('owner:r792_a')) ->> 'setup_refused'), 'false');
+select test.eq('Banking and the Debits tab hide it',
+  (app.owner_debit_summary(test.id('owner:r792_n')) ->> 'setup_refused') || '/' || (app.admin_owner_debits('{}') #>> '{settings,setup_refused}'), 'true/true');
+insert into owner_invoices (id, owner_id, vehicle_id, kind, period_month, billing_date, status, fees_cents, hst_cents, title)
+values (test.id('inv:r792:refused'), test.id('owner:r792_n'), test.id('vehicle:R792N'), 'adjustment', null, app.today() + 12, 'issued', 1000, 100, 'refused');
+select app.owner_debit_schedule(test.id('owner:r792_n'), app.today() + 12);
+select test.eq('no email asks the owner to set it up',
+  (select count(*) from app_events where code = 'owner_debit_setup_needed' and payload ->> 'owner_id' = test.id('owner:r792_n')::text), 0::bigint);
+select test.mk_user('r792_admin', 'admin');
+select test.throws('the sign-up link is refused with the reason',
+  format('select app.owner_debit_setup_link(%L, %L)', test.id('r792_admin'), jsonb_build_object('owner', test.id('owner:r792_n'))), '%Airwallex refused bank debit%');
+update tasks set status = 'done', completed_at = now() where task_type = 'owner_debit_refused';
+select test.eq('the To do finished: the option is back', (app.owner_debit_summary(test.id('owner:r792_n')) ->> 'setup_refused'), 'false');
+select test.ok('only the server reports a refusal', not has_function_privilege('authenticated', 'public.server_owner_debit_refused(text)', 'execute')
+  and not has_function_privilege('anon', 'public.server_owner_debit_refused(text)', 'execute'));

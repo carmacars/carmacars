@@ -24,6 +24,7 @@
 //   ENV_FILE=.env.local                          optional: NAME=value lines read into the environment (names already set win)
 import fs from 'node:fs';
 import http from 'node:http';
+import { Readable } from 'node:stream';
 import dns from 'node:dns/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -32,17 +33,19 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { StringDecoder } from 'node:string_decoder';
 import { addNonce, nonceRewriter } from '../src/lib/security/nonce-stream.ts';
+import { cssOnce } from '../src/lib/edge/css-once.ts';
+import { drawn404 } from '../src/lib/edge/drawn-404.ts';
 import { callPage, cspHeader, embeddable, mediaOrigins, newNonce, securityHeaders, voicePage } from '../src/lib/security/csp.ts';
 import { ADMIN_AREA_HEADER, isAdminArea, viewAsRefusal, viewAsWriteRefused } from '../src/lib/security/view-as-guard.ts';
 import { crossSiteRefusal, crossSiteWriteRefused, unusedFrameworkPath } from '../src/lib/security/request-guard.ts';
 import { refreshSession } from '../src/lib/auth/edge-refresh.ts';
 import { emailLinkCookie } from '../src/lib/track/shared.ts';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '../src/lib/schema-marker.ts';
-import { EDGE_HEADER, FRONT_PAGES, FRONT_REFRESH_MS, FRONT_TTL_S, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, hasSession, isProbe, keptCopyFresh, keptSitemap, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
+import { EDGE_HEADER, FIXED_PAGES, FRONT_PAGES, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, busyPage, gatedSitemap, hasSession, isCarPage, isProbe, keptCopyFresh, keptSitemap, readyRefreshMs, readyTtl, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
 import { checkPage, deletedPlace, fromEngine, listedPlaceNames, liveTermKeys, longTail, marketOf, marketStored, movedTo, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, removedPageTarget, scraperGuard, unlistedSitemap, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
 import { RATE_LIMITED_BOT, keptToScope, shield, shieldResponse } from '../src/lib/edge/bot-shield.ts';
 import { hostAction } from '../src/lib/edge/canonical-host.ts';
-import { PATH_HEADER, portalPathHeader, portalSignIn } from '../src/lib/edge/portal-gate.ts';
+import { kioskHold, PATH_HEADER, portalPathHeader, portalSignIn } from '../src/lib/edge/portal-gate.ts';
 import { jobsToRun, pushWaiting } from '../src/lib/edge/cron-gate.ts';
 import { kickNow, notifyKick, tickPlan } from '../src/lib/edge/notify-kick.ts';
 import { askApp } from '../src/lib/platform/app-link.ts';
@@ -207,7 +210,14 @@ setInterval(() => {
   try { for (const row of aiBotWatch.flush()) log(`aibot ${JSON.stringify(row)}`); } catch { /* the count is never worth the server */ }
   for (const k of rewarm.take(3)) askSelf(k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/')));
   askFront();
+  if (copies && appUrl) for (let i = 0; i < 2; i++) askSelf(appUrl.host, FIXED_PAGES[fixedNext++ % FIXED_PAGES.length]);
+  const cars = [...carPages.values()];
+  if (copies) for (let i = 0; i < Math.min(8, cars.length); i++) { const c = cars[carNext++ % cars.length]; askSelf(c.host, c.path); }
 }, 30_000).unref();
+let fixedNext = 0; // the fixed pages in turn: each again every 3.5 minutes
+// the car pages people opened since the start, in turn: 300 of them again within 20 minutes, so a copy is ready for the next visitor
+const carPages = new Map();
+let carNext = 0;
 // a page rendered again by the website itself: WARM (new at each start, never sent out) skips the kept copy
 const WARM = randomUUID();
 function askFront() { if (copies && appUrl) for (const p of FRONT_PAGES) askSelf(appUrl.host, p); }
@@ -285,10 +295,13 @@ function streamHtml(res, o, upstream, done) {
   res.writeHead(status, h);
   if (method === 'HEAD') { upstream.resume(); upstream.on('end', () => { res.end(); done(null); }); return; }
   const rw = nonceRewriter(nonce);
+  // REQ-1319: the styles once per page (src/lib/edge/css-once.ts); the kept copy is made of what was sent, before the nonce
+  const once = cssOnce(env.INLINE_CSS_ONCE !== '0');
   const dec = new StringDecoder('utf8');
   const chunks = [];
-  upstream.on('data', (c) => { chunks.push(c); const out = rw.push(dec.write(c)); if (out) res.write(out); });
-  upstream.on('end', () => { const out = rw.push(dec.end()) + rw.end(); res.end(out || undefined); done(Buffer.concat(chunks)); });
+  const pass = (s) => { if (!s) return; chunks.push(s); const out = rw.push(s); if (out) res.write(out); };
+  upstream.on('data', (c) => pass(once.push(dec.write(c))));
+  upstream.on('end', () => { pass(once.push(dec.end())); pass(once.end()); res.end(rw.end() || undefined); done(Buffer.from(chunks.join(''))); });
   upstream.on('error', () => { res.end(); done(null); });
 }
 
@@ -340,6 +353,22 @@ function startCron() {
 }
 
 // ------------------------------------------------------------------ requests
+// REQ-1387: a test (never the live site: only with E2E_FAULTS=1, which scripts/site-pack.sh sets, and from this machine) makes the
+// app's answer for one path a 5xx: tests/e2e/stale-on-error.spec.ts. Status 0 clears it.
+const faults = process.env.E2E_FAULTS === '1' ? new Map() : null;
+function setFault(req, res) {
+  let body = '';
+  req.on('data', (c) => { body += c; });
+  req.on('end', () => {
+    let f = null;
+    try { f = JSON.parse(body); } catch { /* refused below */ }
+    if (typeof f?.path !== 'string') { res.writeHead(400); res.end(); return; }
+    if (f.status) faults.set(f.path, Number(f.status)); else faults.delete(f.path);
+    res.writeHead(200, { 'content-type': 'application/json' }); res.end('{"ok":true}');
+  });
+}
+const failedAnswer = (status) => Object.assign(Readable.from([Buffer.from('Internal Server Error')]), { statusCode: status, headers: { 'content-type': 'text/html; charset=utf-8' } });
+
 const HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'proxy-connection', 'te', 'trailer']);
 
 async function handle(req, res) {
@@ -356,6 +385,7 @@ async function handle(req, res) {
     const body = JSON.stringify({ ok: ready, target: 'node', version: env.DEPLOY_VERSION || null, schema: SCHEMA_MARKER, cron: cronEnabled(env) });
     res.writeHead(ready ? 200 : 503, { 'content-type': 'application/json', 'cache-control': 'no-store', ...secHeaders() }); res.end(body); return;
   }
+  if (faults && pathname === '/__test/fault' && method === 'POST' && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) return setFault(req, res);
   if (isProbe(pathname) || unusedFrameworkPath(pathname)) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600', ...secHeaders() }); res.end('Not found'); req.resume(); return;
   }
@@ -392,6 +422,9 @@ async function handle(req, res) {
   const copyHeaders = (why) => { const h = { 'content-type': 'text/html; charset=utf-8', [STALE_HEADER]: why, ...secHeaders() }; if (embeddable(pathname)) delete h['x-frame-options']; h[SCHEMA_HEADER] = SCHEMA_MARKER; if (altHost) h['x-robots-tag'] = 'noindex'; return h; };
   // an agent posing as a browser, on a long-tail page, with none of our cookies: the kept copy, else a tiny page that sets
   // a cookie and reloads; never a render (src/lib/edge/scraper-guard.ts; without Cloudflare's network data, the check only)
+  // REQ-1306: a device in customer tablet mode shows only /kiosk, before any kept copy answers (src/lib/edge/portal-gate.ts)
+  { const held = kioskHold(method, url.toString(), { get: (n) => head(n) ?? null });
+    if (held) { req.resume(); res.writeHead(307, { ...secHeaders(), location: held, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }); res.end(); return; } }
   if (guardOn && scraperGuard(method, pathname, undefined, ua, head('cookie'), head('rsc') === '1', head('referer')) === 'check') {
     req.resume();
     const c = sKey ? await copies.get(sKey) : null;
@@ -407,8 +440,8 @@ async function handle(req, res) {
     return;
   }
   const smKey = sitemaps && (method === 'GET' || method === 'HEAD') && keptSitemap(pathname) ? `${host}${pathname}` : null;
-  if (smKey) {
-    const c = await sitemaps.get(smKey);
+  if (sitemaps && (method === 'GET' || method === 'HEAD') && gatedSitemap(pathname)) {
+    const c = smKey ? await sitemaps.get(smKey) : null;
     if (c && sitemapCopyFresh(pathname, c.storedAt, STARTED_AT, Date.now())) {
       req.resume();
       res.writeHead(200, { 'content-type': 'application/xml; charset=utf-8', 'cache-control': SITEMAP_BROWSER_CC, 'content-length': String(c.body.length), [EDGE_HEADER]: 'HIT', ...secHeaders(), ...(altHost ? { 'x-robots-tag': 'noindex' } : {}) });
@@ -442,7 +475,7 @@ async function handle(req, res) {
       return;
     }
     const c = await copies.get(sKey);
-    if (c && head('x-cc-warm') !== WARM && keptCopyFresh(pathname, c.storedAt, STARTED_AT, Date.now(), publicChangedAt)) {
+    if (c && !faults?.has(pathname) && head('x-cc-warm') !== WARM && keptCopyFresh(pathname, c.storedAt, STARTED_AT, Date.now(), publicChangedAt)) {
       req.resume();
       const h = copyHeaders('fresh'); delete h[STALE_HEADER]; h[EDGE_HEADER] = 'HIT';
       return htmlOut(200, h, c.body);
@@ -504,15 +537,20 @@ async function handle(req, res) {
     if (res.destroyed || !res.socket || res.socket.destroyed) { leave(); req.resume(); return; }
     res.on('close', leave);
   }
-  // a front page's copy is dated when it was asked for: one the app was still making when something changed is not taken for new
+  // a front or fixed page's copy is dated when it was asked for: one the app was still making when something changed is not taken for new
   const askedAt = Date.now();
-  const keep = (raw) => FRONT_PAGES.includes(pathname) ? copies.put(sKey, raw, askedAt, askedAt - publicChangedAt < FRONT_TTL_S * 1000 ? 0 : FRONT_REFRESH_MS) : copies.put(sKey, raw);
+  const keep = (raw) => {
+    if (isCarPage(pathname) && carPages.size < 300) carPages.set(sKey, { host, path: pathname });
+    return readyTtl(pathname) ? copies.put(sKey, raw, askedAt, readyRefreshMs(pathname, askedAt - publicChangedAt)) : copies.put(sKey, raw);
+  };
   const slow = sKey ? setTimeout(() => { serveCopy('slow').catch(() => undefined); }, ORIGIN_WAIT_MS) : null;
-  askApp({ port: INNER, method, path: req.url, headers, body: req, log: (why) => log(`app link: ${why} ${method} ${safePath(pathname).slice(0, 120)}`) }, (r) => {
+  const ask = faults?.has(pathname) ? (_a, answer) => answer(failedAnswer(faults.get(pathname))) : askApp;
+  ask({ port: INNER, method, path: req.url, headers, body: req, log: (why) => log(`app link: ${why} ${method} ${safePath(pathname).slice(0, 120)}`) }, (r) => {
     if (slow) clearTimeout(slow);
     const status = r.statusCode || 502;
     const html = String(r.headers['content-type'] || '').includes('text/html');
-    const worthy = () => sKey && html && staleWorthy(status, { get: (n) => { const v = r.headers[n]; return v === undefined ? null : Array.isArray(v) ? v.join(', ') : String(v); } });
+    // an answer Next.js itself calls STALE (it draws the page again behind it) is not a ready copy: the next one is
+    const worthy = () => sKey && html && !(readyTtl(pathname) && r.headers['x-nextjs-cache'] === 'STALE') && staleWorthy(status, { get: (n) => { const v = r.headers[n]; return v === undefined ? null : Array.isArray(v) ? v.join(', ') : String(v); } });
     const collect = (done) => { const chunks = []; r.on('data', (c) => chunks.push(c)); r.on('error', () => done(null)); r.on('end', () => done(Buffer.concat(chunks))); };
     // the copy was already sent (the app was slow): its answer, when good, is the copy from now on
     if (answered) { collect((raw) => { if (raw && worthy()) keep(raw); }); return; }
@@ -528,10 +566,16 @@ async function handle(req, res) {
     if (sKey && !cookies.length) keptRedirects.put(sKey, status, r.headers.location, Date.now());
     if (method === 'POST' && status < 500 && jobToken) notifyKick(pathname, env, background, (p) => runJob(p));
     const asIs = (raw) => { if (answered || res.headersSent) return; answered = true; h['content-length'] = String(raw.length); res.writeHead(status, h); res.end(method === 'HEAD' ? undefined : raw); };
-    // a failed render of a public page: its last good copy when there is one, else the app's own answer
+    // a failed render of a public page: its last good copy when there is one, else the page that says busy and tries again by itself
     if (sKey && status >= 500) {
       collect((raw) => {
-        const own = () => { if (answered || res.headersSent) return; if (raw && html) { answered = true; htmlOut(status, h, raw); } else asIs(raw ?? Buffer.alloc(0)); };
+        const own = async () => {
+          if (answered || res.headersSent) return;
+          if (!html) return asIs(raw ?? Buffer.alloc(0));
+          answered = true;
+          const busy = busyPage(); busy.headers.delete(STALE_HEADER);   // no copy was sent
+          htmlOut(503, { ...h, ...Object.fromEntries(busy.headers) }, Buffer.from(await busy.arrayBuffer()));
+        };
         serveCopy('error').then((ok) => { if (!ok) own(); }, own);
       });
       return;
@@ -550,7 +594,9 @@ async function handle(req, res) {
     }
     if (answered || res.headersSent) { r.resume(); return; }
     answered = true;
-    streamHtml(res, { method, status, h, pathname, proto, cookieHeader: head('cookie'), geo }, r, (raw) => { if (raw && worthy()) keep(raw); });
+    const send = (page) => streamHtml(res, { method, status, h, pathname, proto, cookieHeader: head('cookie'), geo }, page, (raw) => { if (raw && worthy()) keep(raw); });
+    // REQ-1343: a 404 page Next.js left empty is sent finished
+    if (status === 404) drawn404(r, INNER).then(send); else send(r);
   }, () => {
     if (slow) clearTimeout(slow);
     const starting = () => {

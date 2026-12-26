@@ -1,20 +1,25 @@
 import type { BookingStatus, BookingSummary, MyBooking } from './types';
 import { when } from '@/features/agreement/model';
 import { money } from '@/lib/format';
-import { signPayOf, signPayWords, type SignPay } from './sign-pay';
+import { expiredWords } from '@/features/offers/pickup-passed';
+import { sentence } from './now';
+import { signPayOf, signPayOpen, signPayWords, type SignPay } from './sign-pay';
 
 // What each status means to the renter and what to do next (02-booking-and-renter.md sections 2 and 7.1).
 export const STATUS: Record<BookingStatus, { label: string; badge: string; blurb: string }> = {
   requested: { label: 'Requested', badge: 'badge--outline', blurb: 'We are checking the car and dates and will send you an offer.' },
   offered: { label: 'Offer ready', badge: 'badge--red', blurb: 'Your offer is ready. It holds the car once you approve it.' },
-  pending_payment: { label: 'Booked', badge: 'badge--red', blurb: 'You approved the offer: the car is booked for you. Sign the agreement and pay before pickup.' },
+  pending_payment: { label: 'Booked, payment due', badge: 'badge--red', blurb: 'You approved the offer: the car is booked for you. Sign the agreement and pay before pickup.' },
   confirmed: { label: 'Confirmed', badge: '', blurb: 'Your booking is confirmed and the car is reserved for you.' },
   on_rent: { label: 'On rent', badge: '', blurb: 'You have the car. Drive safely.' },
   returned: { label: 'Returned', badge: 'badge--grey', blurb: 'The car is back. Your final statement follows within a few days.' },
   closed: { label: 'Closed', badge: 'badge--grey', blurb: 'This rental is complete.' },
   cancelled: { label: 'Cancelled', badge: 'badge--grey', blurb: 'This booking was cancelled.' },
-  expired: { label: 'Offer expired', badge: 'badge--grey', blurb: 'The offer expired before it was approved. Ask us to send it again.' },
-  declined: { label: 'Declined', badge: 'badge--grey', blurb: 'This request was declined or withdrawn.' }
+  expired: { label: 'Expired', badge: 'badge--grey', blurb: 'This request is closed and nothing was charged. Ask us to open it again.' },
+  declined: { label: 'Not booked', badge: 'badge--grey', blurb: 'This request was withdrawn or declined. Nothing was charged.' },
+  // REQ-1302: both exist in the database and were missing here: one such booking broke the renter's trips and its own page
+  no_show: { label: 'No show', badge: 'badge--grey', blurb: 'The car was not picked up, so this booking has ended.' },
+  tentative: { label: 'On hold', badge: 'badge--outline', blurb: 'We are holding this booking while we check it.' }
 };
 
 /** A rental added by hand by staff, confirmed but not signed yet (0051): the car is not released until it is. */
@@ -37,8 +42,8 @@ export function nextStep(b: BookingSummary | MyBooking, now = Date.now()): NextS
       if (q) return { title: 'Answer our question', note: 'We need a little more information before we can send your offer.', href: `${path()}#questions`, cta: 'Answer now', urgent: true };
       return { title: 'Offer on its way', note: 'Your offer arrives by email and here.', href: path(), cta: 'View request' };
     }
-    case 'offered': return { title: 'Approve your offer', note: b.offer_expires_at ? `Offer open until ${when(b.offer_expires_at)}.` : 'Review the price and terms.', href: path('offer'), cta: 'Review offer', urgent: true };
-    case 'pending_payment': return signPayStep(b, path) ?? { title: 'Booked', note: STATUS.pending_payment.blurb, href: path(), cta: 'View booking' };
+    case 'offered': return { title: 'Approve your offer', note: b.offer_expires_at ? sentence(`Offer open until ${when(b.offer_expires_at)}`) : 'Review the price and terms.', href: path('offer'), cta: 'Review offer', urgent: true };
+    case 'pending_payment': return signPayStep(b, path) ?? { title: STATUS.pending_payment.label, note: STATUS.pending_payment.blurb, href: path(), cta: 'View booking' };
     case 'confirmed': {
       // a rental staff added by hand (0046): confirmed before the agreement is signed
       // 0185: paid another way before signing, the same
@@ -54,7 +59,7 @@ export function nextStep(b: BookingSummary | MyBooking, now = Date.now()): NextS
       const docs = full ? documentsStep(full.readiness) : null;
       if (docs) return { ...docs, href: path('verify') };
       const soon = new Date(b.pickup_at).getTime() - now < 36 * 3600e3;
-      return { title: soon ? `Pickup ${when(b.pickup_at)}` : 'You are all set', note: soon ? 'Bring your original licence and the card you paid with.' : `Pickup ${when(b.pickup_at)}.`, href: path(), cta: 'Pickup details' };
+      return { title: soon ? `Pickup ${when(b.pickup_at)}` : 'You are all set', note: soon ? 'Bring your original licence and the card you paid with.' : sentence(`Pickup ${when(b.pickup_at)}`), href: path(), cta: 'Pickup details' };
     }
     case 'on_rent':
       // a rental staff added while already underway (0074): sign it, then pay online with a payment link
@@ -65,7 +70,7 @@ export function nextStep(b: BookingSummary | MyBooking, now = Date.now()): NextS
       return { title: `Return by ${when(b.return_at)}`, note: 'Need longer? Ask for an extension before the return time.', href: path(), cta: 'Return details' };
     case 'returned': return { title: 'Car returned', note: 'Your final statement is on its way.', href: path(), cta: 'View booking' };
     case 'closed': return { title: 'Rental complete', note: 'Your statements and receipts are in your documents.', href: '/account/documents', cta: 'Documents' };
-    case 'expired': return { title: 'Offer expired', note: 'Call or message us and we will send it again.', href: path(), cta: 'View booking' };
+    case 'expired': return { title: expiredWords(b.current_offer_version != null).title, note: 'Still want the car? Ask us to open it again, with a new pickup time if you need one.', href: path('offer'), cta: 'Ask to reopen' };
     default: return { title: STATUS[b.status].label, note: STATUS[b.status].blurb, href: path(), cta: 'View booking' };
   }
 }
@@ -82,8 +87,8 @@ export function documentsStep(r: MyBooking['readiness'] | null | undefined): Omi
   const needCoverage = missing.includes('coverage') && !coverageWaiting;
   if (needLicence && needCoverage) return { title: 'Upload your licence and proof of coverage', note: 'Licence photos, a selfie and proof of coverage are needed before pickup.', cta: 'Upload documents', urgent: true };
   if (needLicence) return { title: 'Upload your licence', note: 'Licence photos and a selfie are needed before pickup.', cta: 'Upload documents', urgent: true };
-  if (needCoverage) return { title: 'Add your proof of coverage', note: idState === 'in_review' ? 'Your licence is being checked. Proof of coverage is still needed before pickup.' : 'Your licence is approved. Proof of coverage is still needed before pickup.', cta: 'Add coverage', urgent: true };
-  if (missing.includes('identity') && idState === 'in_review') return { title: 'Your licence is being checked', note: 'You sent everything we need. We check it before pickup; nothing more to do for now.', cta: 'See documents' };
+  if (needCoverage) return { title: 'Add your proof of coverage', note: idState === 'in_review' ? 'We have your licence. Proof of coverage is still needed before pickup.' : 'Your licence is approved. Proof of coverage is still needed before pickup.', cta: 'Add coverage', urgent: true };
+  if (missing.includes('identity') && idState === 'in_review') return { title: 'We have your licence', note: 'Nothing more to send. We check it is you when we hand over the car.', cta: 'See documents' };
   if (missing.includes('coverage') && coverageWaiting) return { title: 'Your coverage is being checked', note: 'You sent your proof of coverage. We check it before pickup.', cta: 'See documents' };
   return null;
 }
@@ -93,6 +98,8 @@ export function signPayStep(b: BookingSummary | MyBooking, path: (s?: string) =>
   const s: SignPay = signPayOf(b as { sign_pay?: SignPay | null });
   const w = signPayWords(s);
   if (!w) return null;
+  // signed with nothing due: nothing for the renter to do
+  if (!signPayOpen(s)) return { title: w.title, note: w.left, href: path(), cta: w.cta };
   return { title: w.title, note: w.left, href: path('checkout'), cta: w.cta, urgent: true };
 }
 

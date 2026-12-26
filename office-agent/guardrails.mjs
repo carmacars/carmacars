@@ -11,7 +11,7 @@ export function guardCall(role, tool, input) {
   return null;
 }
 
-// REQ-1277 (Abbas Dec 22: "Check the dates urself don't just trust what renters say ever. Make sure that rule is followed."):
+// REQ-1277 (the owner Dec 22: "Check the dates urself don't just trust what renters say ever. Make sure that rule is followed."):
 // an agent never confirms or changes a date, price or payment on a renter's word alone. In one run, before such a step, it must
 // have read the booking or request, and our own side of it: our messages and calls for a date or price, the payments for money.
 const BOOKING_READS = ['get_booking', 'get_booking_invoice', 'list_bookings', 'list_requests', 'car_calendar', 'get_agreement', 'get_insurer_rental'];
@@ -39,8 +39,14 @@ export function runGuard(role) {
     const t = String(tool ?? '').replace(/^mcp__carmacars__/, '');
     const needs = [];
     if (DATE_PRICE_WRITES.includes(t) || (MESSAGE_WRITES.includes(t) && STATES_FACTS.test(String(input?.body ?? '')))) {
-      if (!read(BOOKING_READS)) needs.push('the booking or request (get_booking, list_bookings or list_requests)');
+      // a message about a discount code, or an owner's next step, states what that record shows (REQ-1391, REQ-1374); an offer still needs the booking
+      if (!read(BOOKING_READS) && !(MESSAGE_WRITES.includes(t) && (seen.has('find_promo_code') || seen.has('owner_next_step')))) needs.push('the booking or request (get_booking, list_bookings or list_requests)');
       if (!read(RECORD_READS)) needs.push('our own messages and calls with them (message_thread or list_comms)');
+    }
+    // REQ-1174: a booking is entered on an Admin's word (the site checks whose item it is); the renter and the car's calendar are read first
+    if (t === 'add_rental') {
+      if (!seen.has('list_bookings') && !seen.has('get_booking')) needs.push('whether the renter is already on file (list_bookings)');
+      if (!seen.has('car_calendar')) needs.push('the car\'s calendar (car_calendar)');
     }
     if (PAYMENT_WRITES.includes(t)) {
       if (!read(BOOKING_READS)) needs.push('the booking (get_booking)');

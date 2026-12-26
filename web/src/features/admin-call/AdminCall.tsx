@@ -1,3 +1,4 @@
+import { longClockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Card } from '@/features/admin/ui';
@@ -11,7 +12,7 @@ import { WEEKDAYS, openDecisions, scheduleWords, type AdminCall as T, type Item 
 // place, done by the database with the same rules as the item's own screen (money never moves from here); the call is
 // in the site (Join), with the weekly invite in every Admin's calendar and the day and time editable here and in
 // Settings > Program settings.
-const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const when = (iso: string) => longClockTo(iso);
 const day = (d: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', month: 'long', day: 'numeric' }).format(new Date(`${d}T12:00:00Z`));
 
 function Decide({ deck, i }: { deck: string; i: Item }) {
@@ -46,7 +47,7 @@ export async function AdminCallDeck({ userId, week }: { userId: string; week?: s
             { name: 'minutes', label: 'Length (minutes)', type: 'number', min: 15, max: 240, value: v.minutes }]} />
       </div>
       <p className="small muted">Each Admin gets the weekly calendar invite by email, and an update when the day or time changes. Also in Settings, Program settings (Admin call).</p>
-      {v.weeks.length > 1 && <p className="small">Other weeks: {v.weeks.map((w) => <Link key={w} prefetch={false} className="link" href={`/admin/admin-call?week=${w}`}> {day(w)}</Link>)}</p>}
+      {v.weeks.length > 1 && <p className="small">Other weeks: {/* order: a rota by week */ v.weeks.map((w) => <Link key={w} prefetch={false} className="link" href={`/admin/admin-call?week=${w}`}> {day(w)}</Link>)}</p>}
     </Card>
     {!d ? <p className="small muted" data-testid="ac-empty">The first deck builds itself the day before the call. Build it now to see this week&apos;s.</p> : <>
       <p className="small muted" data-testid="ac-built">The call of {when(d.call_at)}. Built {when(d.built_at)}. {dec.total ? `${dec.open} of ${dec.total} decisions still open.` : 'No decision waiting.'}</p>

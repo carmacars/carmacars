@@ -248,7 +248,7 @@ select test.eq('in person: the offer at the rate sheet price goes out (the $0 si
   (test.ocl_va('ocl_sales_ip', 'send_offer', 'OCL-9', jsonb_build_object('changes', '{}'::jsonb, 'message', '', 'expires_at', now() + interval '24 hours', '_va', 'sales')) ->> 'version'), '1');
 select test.eq('in person: one offer, sent by them', (select count(*)::text || '/' || min(sent_by::text) from booking_offers where booking_id = test.oclb('OCL-9')), '1/' || test.id('ocl_sales_ip')::text);
 
--- 6407-era (REQ-879, Mahad edit 13): no licence gate on the offer; the sales rep can open the licence review for the same request
+-- 6407-era (REQ-879, the co-owner edit 13): no licence gate on the offer; the sales rep can open the licence review for the same request
 select test.ok('a sales rep can open the licence review of an offered request',
   app.sales_licence_can(test.id('ocl_sales_ip'), test.oclb('OCL-9')));
 -- ================================================================ 6407 (REQ-872): the Marketing tab carries the person's own extension
@@ -260,7 +260,7 @@ select test.throws('privileges: a browser session cannot claim', format($$set lo
 select test.throws('privileges: nor read the claims table', $$set local role authenticated; select count(*) from public.request_claims$$, 'permission denied%');
 select test.throws('privileges: a renter cannot use the claim door', format($$select app.door(%L, 'aal1', 'ops_do', 'request_claim', %L::jsonb)$$, test.id('ocl_r'), jsonb_build_object('booking', test.oclb('OCL-2'))), 'Not permitted');
 
--- 6413 (REQ-865, Abbas Dec 11): a group is named by one label, never by the names of its people
+-- 6413 (REQ-865, the owner Dec 11): a group is named by one label, never by the names of its people
 select test.eq('audience label: Sales', app.audience_label('staff_va_sales'), 'All Sales');
 select test.eq('audience label: owners', app.audience_label('owner'), 'All owners');
 select test.eq('audience label: any other staff group', app.audience_label('staff_something'), 'All staff');
@@ -291,7 +291,7 @@ select test.ok('the Alerts feed carries the marks and only the server can read t
   pg_get_functiondef('app.server_alert_feed(uuid, integer, text)'::regprocedure) like '%''who'', app.alert_who(n.entity, n.entity_id)%'
   and not has_function_privilege('authenticated', 'app.alert_who(text, uuid)', 'execute') and not has_function_privilege('anon', 'app.alert_who(text, uuid)', 'execute'));
 
--- 6417 (REQ-877, Abbas Dec 11): the month's top seller gets 1 free day, not 2
+-- 6417 (REQ-877, the owner Dec 11): the month's top seller gets 1 free day, not 2
 select test.eq('top seller of the month: 1 free day', (app.settings()).staff_perk_top_seller_days, 1);
 
 -- and leaves money To do's and young ones. Fixtures start with "tp20". Fixed dates (no today).
@@ -317,7 +317,12 @@ select pg_temp.mk('period_charge_failed', 'TP2001', '2026-10-02 10:00+00');     
 select pg_temp.mk('handover_details', 'TP2001', '2026-10-02 10:00+00');        -- 14 days old
 select pg_temp.mk('handover_details', 'TP2002', '2026-11-30 10:00+00');        -- young
 
+-- 7766 (REQ-1405): a renter with the Protection Plan has no proof to send
+select pg_temp.mk('live_rental_coverage', 'TP2002', '2026-10-06 10:00+00');
+update bookings set coverage_option = 3 where booking_number = 'TP2002';
+
 select app.job_todo_sweep('2026-12-01 12:00+00');
+select test.eq('Protection Plan: the coverage proof To do closes', (select status::text || '|' || (completion_note like '%No proof to send%') from tasks where title = 'live_rental_coverage TP2002'), 'cancelled|true');
 select test.eq('over rental: the live check is closed', (select status::text from tasks where title = 'live_rental_identity TP2001'), 'cancelled');
 select test.eq('live rental: the check stays', (select status::text from tasks where title = 'live_rental_identity TP2002'), 'open');
 select test.eq('money To do stays open', (select status::text from tasks where title = 'period_charge_failed TP2001'), 'open');
@@ -334,7 +339,7 @@ select test.ok('live cars missing readings: at most one open To do, and it names
   (select count(*) from tasks where task_type = 'car_readings_missing' and status::text = 'open') <= 1
   and not exists (select 1 from tasks where task_type = 'car_readings_missing' and status::text = 'open' and title not like 'Live cars missing the odometer or next oil change: %'));
 
--- 6644 (REQ-1067, Abbas Dec 12 "Bill the renter"): a toll inside a real rental matches that renter although the owner start date came later;
+-- 6644 (REQ-1067, the owner Dec 12 "Bill the renter"): a toll inside a real rental matches that renter although the owner start date came later;
 -- tie_toll ties a toll the matcher only calls "review" (near the pickup) to a chosen booking, and only to a booking that had the car then.
 select test.mk_user('tp20_adm', 'admin');
 update vehicles set enrollment_date = '2026-10-31' where id = test.id('vehicle:TP20V');
@@ -361,8 +366,8 @@ select test.eq('tie_toll: the connector maps it to the Admin action', app.api_ac
 create temp table r1149 (k int, r jsonb);
 insert into r1149 select 1, app.req_live_audit_report('{"results": [], "stale": [{"id": "REQ-999911", "title": "A", "status": "not started", "age_days": 3, "idle_days": null}, {"id": "REQ-999912", "title": "B", "status": "in progress", "age_days": 9, "idle_days": 2}]}');
 insert into r1149 select 2, app.req_live_audit_report('{"results": [], "stale": [{"id": "REQ-999911", "title": "A", "status": "not started", "age_days": 4, "idle_days": null}]}');
-select test.eq('REQ-1149 one open To do in the Admin queue whatever the number of stale REQs, its list refreshed',
-  (select format('%s %s %s', count(*), min(queue), min(title)) from tasks where dedupe_key = 'req_stale' and status = 'open'), '1 admin 1 owner requests are not started or not moving');
+select test.eq('REQ-1149 one open To do on the website list (REQ-1377) whatever the number of stale REQs, its list refreshed',
+  (select format('%s %s %s', count(*), min(queue), min(title)) from tasks where dedupe_key = 'req_stale' and status = 'open'), '1 tech 1 owner requests are not started or not moving');
 select test.ok('REQ-1149 the To do lists each stale REQ with its age',
   (select detail like '%REQ-999911 4d%' and detail not like '%REQ-999912%' from tasks where dedupe_key = 'req_stale' and status = 'open'));
 select test.eq('REQ-1149 the Admins get one alert a day',
@@ -391,7 +396,7 @@ select test.eq('auto check-out: the next rental of the car started, so the stuck
   (select status::text from bookings where booking_number = 'TP2007'), 'returned');
 select test.eq('auto check-out: the hourly To do sweep runs it', position('job_auto_checkout' in pg_get_functiondef('app.job_todo_sweep(timestamptz)'::regprocedure)) > 0, true);
 
--- 6662 (REQ-1082, REQ-1083, Abbas Dec 12): a callback To do closes once staff called or texted back; booking To do's of a booking that is over close.
+-- 6662 (REQ-1082, REQ-1083, the owner Dec 12): a callback To do closes once staff called or texted back; booking To do's of a booking that is over close.
 select test.mk_booking('TP2003', 'TP20V', 'tp20_ren', '2026-09-01 10:00', '2026-09-03 10:00', 'cancelled');
 select test.mk_booking('TP2004', 'TP20V', 'tp20_ren', '2026-10-12 10:00', '2026-10-14 10:00', 'requested');
 insert into phone_threads (id, number, renter_id) values (test.id('thread:tp20a'), '+14165550201', test.id('renter:tp20_ren')), (test.id('thread:tp20b'), '+14165550202', null),
@@ -404,12 +409,25 @@ insert into phone_outbox (id, thread_id, to_number, body, kind) values (test.id(
 insert into phone_activity (thread_id, kind, direction, outbox_id, created_at) values
   (test.id('thread:tp20a'), 'text', 'out', test.id('out:tp20a'), '2026-10-10 11:00+00'),
   (test.id('thread:tp20b'), 'text', 'out', test.id('out:tp20b'), '2026-10-10 10:01+00');
+-- 7524 (REQ-1083): c: Quo's own fixed text, which has no outbox row; d: a person's text typed in the Quo app
+insert into phone_threads (id, number) values (test.id('thread:tp20d'), '+14165550204');
+insert into tasks (id, task_type, queue, title, status, priority, related_table, related_id, created_at) values
+  (test.id('task:tp20d'), 'phone_missed_call', 'cs', 'tp20 missed d', 'open', 'normal', 'phone_threads', test.id('thread:tp20d'), '2026-10-10 10:00+00');
+insert into phone_activity (thread_id, kind, direction, body, created_at) values
+  (test.id('thread:tp20c'), 'text', 'out', 'Sorry we missed your call! Thanks for leaving a message.', '2026-10-10 10:02+00'),
+  (test.id('thread:tp20d'), 'text', 'out', 'Hi, yes we are open tomorrow', '2026-10-10 10:02+00');
 select pg_temp.mk('booking_request', 'TP2003', '2026-10-01 10:00+00');
 select pg_temp.mk('booking_request', 'TP2004', '2026-10-10 10:00+00');
 select app.job_todo_sweep('2026-10-11 12:00+00');
 select test.eq('callback: staff texted back, so it is closed', (select status::text from tasks where title = 'tp20 missed a'), 'cancelled');
 select test.eq('callback: only the automatic text, so it stays', (select status::text from tasks where title = 'tp20 missed b'), 'open');
-select test.eq('callback: nobody reached out, so it stays', (select status::text from tasks where title = 'tp20 missed c'), 'open');
+select test.eq('callback: only Quo''s own fixed text, so it stays; a text typed in the Quo app closes it',
+  (select string_agg(status::text, ',' order by title) from tasks where title in ('tp20 missed c', 'tp20 missed d')), 'open,cancelled');
+-- the ones closed by mistake open again, the answered ones do not
+update tasks set status = 'cancelled', completed_at = now(), completion_note = 'Staff already called or texted back (Oct 10 06:02): closed by itself' where title = 'tp20 missed c';
+select app.missed_call_todos_reopen('2026-10-09 00:00+00');
+select test.eq('callback: a To do closed by Quo''s own text is open again, an answered one is not',
+  (select string_agg(status::text, ',' order by title) from tasks where title in ('tp20 missed a', 'tp20 missed c', 'tp20 missed d')), 'cancelled,open,cancelled');
 select test.eq('booking request of a cancelled booking is closed, a live one stays',
   (select string_agg(t.status::text, ',' order by b.booking_number) from tasks t join bookings b on b.id = t.booking_id where t.task_type = 'booking_request' and b.booking_number in ('TP2004', 'TP2003')), 'cancelled,open');
 -- 6676 (REQ-1091): every To do type has an auto-close rule; a type without one cannot be added; chat requests close after a day.
@@ -420,3 +438,227 @@ select test.throws('a new To do type without an auto-close rule is refused',
   $$insert into task_rules (task_type, queue, title) values ('tp20_no_rule', 'admin', 'x')$$, 'To do type tp20_no_rule has no auto-close%');
 -- 7335 (REQ-1227): the connector reopens an expired offer through the Admin action of the Reopen offer button
 select test.eq('reopen_offer: the connector maps it to the Admin action', app.api_action('reopen_offer') ->> 'name', 'reopen_expired');
+
+-- 7556, 7557 (REQ-1337): how hot a lead is, its reasons in words, and the alert to the salesperson on shift. Fixtures start with "heat".
+-- 1. the heat at a fixed moment: March 4 2031, 3 pm in Toronto
+select test.mk_renter('heat_ren');
+create function test.heat(p text) returns app.lead_hot language sql as $$ select h.lead_id, null::timestamptz, null::timestamptz, null::timestamptz, h.hot, h.heat || '|' || h.live || '|' || (select string_agg(x ->> 'label', '; ' order by i) from jsonb_array_elements(h.reasons) with ordinality t(x, i))
+  from app.lead_heat(array[test.id('lead:heat_' || p)], '2031-03-04 20:00+00') h $$;
+insert into leads (id, kind, name, email, phone, source, status, payload, created_at) values
+  (test.id('lead:heat_live'), 'contact', 'Heat Live', 'heat_live@example.com', null, 'web', 'new', '{}', '2031-02-01 12:00+00'),
+  (test.id('lead:heat_ess'), 'contact', 'Heat Essential', 'heat_ess@example.com', null, 'web', 'new', '{}', '2031-02-01 12:00+00'),
+  (test.id('lead:heat_text'), 'contact', 'Heat Text', null, '4165550911', 'web', 'contacted', '{}', '2031-02-01 12:00+00'),
+  (test.id('lead:heat_today'), 'buyer', 'Heat Today', 'heat_today@example.com', null, 'web', 'new', '{"pickup_at": "2031-03-04T18:00:00-05:00"}', '2031-02-01 12:00+00'),
+  (test.id('lead:heat_visit'), 'contact', 'Heat Visit', 'heat_visit@example.com', null, 'web', 'new', '{}', '2031-02-01 12:00+00'),
+  (test.id('lead:heat_new'), 'contact', 'Heat New', 'heat_new@example.com', null, 'web', 'new', '{}', '2031-03-04 19:50+00'),
+  (test.id('lead:heat_cold'), 'contact', 'Heat Cold', 'heat_cold@example.com', null, 'web', 'new', '{}', '2031-02-01 12:00+00'),
+  (test.id('lead:heat_done'), 'contact', 'Heat Done', 'heat_live@example.com', null, 'web', 'new', '{}', '2031-02-01 12:00+00'),
+  (test.id('lead:heat_req'), 'contact', 'Heat Request', 'heat_ren@example.test', null, 'web', 'new', '{}', '2031-02-01 12:00+00');
+update leads set handled_at = '2031-03-04 12:00+00' where id = test.id('lead:heat_done');
+insert into visitor_sessions (id, visitor_id, known_email, consent, started_at, last_seen_at, current_path) values
+  (test.id('ses:heat_live'), test.id('vis:heat_live'), 'heat_live@example.com', 'analytics', '2031-03-04 19:40+00', '2031-03-04 19:59+00', '/book/some-car'),
+  (test.id('ses:heat_ess'), test.id('vis:heat_ess'), 'heat_ess@example.com', 'essential', '2031-03-04 19:40+00', '2031-03-04 19:59+00', '/book/some-car'),
+  (test.id('ses:heat_visit'), test.id('vis:heat_visit'), 'heat_visit@example.com', 'analytics', '2031-03-04 17:00+00', '2031-03-04 18:00+00', '/faq');
+insert into phone_threads (id, number, last_at) values (test.id('thread:heat'), '+14165550911', '2031-03-04 19:56+00');
+insert into phone_activity (thread_id, kind, direction, body, started_at) values (test.id('thread:heat'), 'text', 'in', 'Is the car free tonight?', '2031-03-04 19:56+00');
+select test.eq('heat: on the booking form now, live', (test.heat('live')).sig, '345|true|On the site now: booking request form');
+select test.ok('heat: a visit without the analytics consent says nothing', (test.heat('ess')).sig is null);
+select test.eq('heat: a text nobody answered for 4 minutes', (test.heat('text')).sig, '330|false|Text unanswered 4 min');
+select test.eq('heat: just wrote to us', (test.heat('new')).sig, '310|false|Came in 10 min ago');
+select test.eq('heat: a pickup today is hot, not live', (test.heat('today')).sig || '|' || (test.heat('today')).due, '100|false|Wants pickup today|true');
+select test.eq('heat: a visit 2 hours ago is a reason, not hot', (test.heat('visit')).sig || '|' || (test.heat('visit')).due, '15|false|On the site 2 h ago|false');
+select test.ok('heat: an old lead with nothing new, and a handled one, are cold', (test.heat('cold')).sig is null and (test.heat('done')).sig is null);
+select test.eq('heat: the order is now, today, visited, cold', (select string_agg(l.name, ', ' order by coalesce(h.heat, 0) desc, l.name) from leads l left join app.lead_heat(null, '2031-03-04 20:00+00') h on h.lead_id = l.id
+  where l.id in (test.id('lead:heat_live'), test.id('lead:heat_text'), test.id('lead:heat_today'), test.id('lead:heat_visit'), test.id('lead:heat_cold'))), 'Heat Live, Heat Text, Heat Today, Heat Visit, Heat Cold');
+select test.eq('heat: app.sl_priority is the same number', (select app.sl_priority(l, '2031-03-04 20:00+00') from leads l where l.id = test.id('lead:heat_live')), 345);
+insert into phone_activity (thread_id, kind, direction, body, started_at) values (test.id('thread:heat'), 'text', 'out', 'Yes it is', '2031-03-04 19:58+00');
+select test.ok('heat: answered, so no longer waiting', (test.heat('text')).sig is null);
+select test.mk_vehicle('HEAT', 'ocl_o');
+select test.mk_booking('HEAT-1', 'HEAT', 'heat_ren', '2031-03-20 10:00', '2031-03-22 10:00', 'requested');
+update bookings set requested_at = '2031-03-04 19:57+00' where id = test.oclb('HEAT-1');
+select test.eq('heat: sent a request 3 minutes ago', (test.heat('req')).sig, '335|false|Sent a request 3 min ago');
+select test.eq('heat: a waiting request cools down, and it stays above a visit', (select h.heat || '|' || h.hot from app.lead_heat(array[test.id('lead:heat_req')], '2031-03-04 23:00+00') h), '40|false');
+
+-- 2. the list and the row read the same heat
+update leads set created_at = now() - interval '40 days' where id::text in (select test.id('lead:heat_' || x)::text from unnest(array['live', 'cold', 'today']) x);
+update visitor_sessions set last_seen_at = now() where id = test.id('ses:heat_live');
+create function test.heat_list(p_user text) returns jsonb language sql as $$ select test.ocl(p_user, 'ops_read', 'sales_leads', '{"sort": "priority", "q": "heat ", "limit": 200}') -> 'rows' $$;
+select test.eq('list: Hottest first opens with the live lead, its badge and its reason', (select x ->> 'name' || '|' || (x ->> 'live') || '|' || (x ->> 'hot') || '|' || (x #>> '{reasons,0,label}') from (select test.heat_list('ocl_admin') -> 0 x) y),
+  'Heat Live|true|true|On the site now: booking request form');
+select test.ok('list: every row is in the order of its own priority', (select bool_and(coalesce(p <= before, true)) from (select (x ->> 'priority')::int p, lag((x ->> 'priority')::int) over (order by i) before
+  from jsonb_array_elements(test.heat_list('ocl_admin')) with ordinality t(x, i)) z));
+select test.eq('lead page: the same reason', test.ocl('ocl_admin', 'ops_read', 'sales_lead', jsonb_build_object('id', test.id('lead:heat_live'))) #>> '{reasons,0,label}', 'On the site now: booking request form');
+
+-- 3. the alert. Everybody else is off shift.
+select test.mk_user('heat_s1', 'va', 'sales');
+select test.mk_user('heat_s2', 'va', 'sales');
+select test.mk_user('heat_off', 'va', 'sales');
+select test.mk_user('heat_lock', 'va', 'sales');
+update chat_staff_prefs set last_seen_at = null where last_seen_at is not null;
+update staff_clock_entries set ended_at = now() where ended_at is null;
+create function test.heat_seen(variadic p text[]) returns void language sql as $$
+  update chat_staff_prefs set last_seen_at = null where user_id in (test.id('heat_s1'), test.id('heat_s2'), test.id('heat_off'), test.id('heat_lock'));
+  insert into chat_staff_prefs (user_id, last_seen_at) select test.id(x), now() from unnest(p) x on conflict (user_id) do update set last_seen_at = now() $$;
+create function test.heat_told(p_lead text) returns text language plpgsql as $$
+begin
+  perform app.process_events(500);
+  return (select string_agg(u.email, ',' order by u.email) from notifications n join users u on u.id = n.user_id join app_events e on e.id = n.event_id
+           where e.payload ->> 'rule' = 'lead_hot' and n.entity_id = test.id('lead:heat_' || p_lead));
+end $$;
+-- a lead of its own that turns hot: the customer comes back to the site
+create function test.heat_turn(p text, p_age interval default '40 days') returns void language sql as $$
+  insert into leads (id, kind, name, email, source, status, payload, created_at) values (test.id('lead:heat_' || p), 'contact', 'Heat ' || p, 'heat_' || p || '@example.com', 'text_in', 'contacted', '{}', now() - p_age);
+  insert into visitor_sessions (id, visitor_id, known_email, consent, started_at, last_seen_at, current_path) values (test.id('ses:heat_' || p), test.id('vis:heat_' || p), 'heat_' || p || '@example.com', 'analytics', now(), now(), '/cars/some-car'); $$;
+update leads set handled_at = now() where name like 'Heat %';
+-- the leads other files made in the last minutes are hot too, and one run tells of 20 at most: they have had their turn
+select app.job_lead_hot();
+update app.lead_hot set due = false;
+select test.heat_seen('heat_s1', 'heat_s2');
+select test.heat_turn('a1');
+select app.job_lead_hot();
+select test.eq('alert: nobody has the lead, so Sales on shift hear it, not the one off shift', test.heat_told('a1'), 'heat_s1@example.test,heat_s2@example.test');
+select test.eq('alert: it says who and why, with no phone or email', (select payload ->> 'alert_title' || '|' || (payload ->> 'alert_body') from app_events where payload ->> 'rule' = 'lead_hot' and entity_id = test.id('lead:heat_a1')),
+  'Hot lead: Heat a1|On the site now: car page. Sent to Sales on shift.');
+select app.job_lead_hot(now() + interval '10 minutes');
+select test.eq('alert: once in the period, although it turned hot again', (select count(*)::int from app_events where payload ->> 'rule' = 'lead_hot' and entity_id = test.id('lead:heat_a1')), 1);
+update visitor_sessions set last_seen_at = now() + interval '3 hours' where id = test.id('ses:heat_a1');
+select app.job_lead_hot(now() + interval '3 hours');
+select test.eq('alert: again once the period of the Sales settings is over', (select count(*)::int from app_events where payload ->> 'rule' = 'lead_hot' and entity_id = test.id('lead:heat_a1')), 2);
+update app.lead_hot set due = false;
+select test.heat_turn('a2');
+update leads set assigned_to = test.id('heat_s2') where id = test.id('lead:heat_a2');
+select app.job_lead_hot();
+select test.eq('alert: the salesperson who has it, on shift, alone', test.heat_told('a2'), 'heat_s2@example.test');
+select test.heat_seen('heat_s1');
+select test.heat_turn('a3');
+update leads set assigned_to = test.id('heat_s2') where id = test.id('lead:heat_a3');
+select app.job_lead_hot();
+select test.eq('alert: who has it is off shift, so the others on shift', test.heat_told('a3'), 'heat_s1@example.test');
+select test.heat_turn('a4');
+insert into lead_claims (lead_id, claimed_by, expires_at, cap_at) values (test.id('lead:heat_a4'), test.id('heat_s2'), now() + interval '15 minutes', now() + interval '1 hour');
+select app.job_lead_hot();
+select test.ok('alert: claimed by somebody off shift, nobody else in Sales may take it: the Admins', test.heat_told('a4') like '%ocl_admin@example.test%' and test.heat_told('a4') not like '%heat_%');
+select test.heat_seen(variadic '{}');
+select test.heat_turn('a5');
+select app.job_lead_hot();
+select test.ok('alert: nobody on shift, so the Admins, in their quiet hours rules', test.heat_told('a5') like '%ocl_admin@example.test%' and test.heat_told('a5') not like '%heat_%'
+  and (select payload ->> 'topic' from app_events where payload ->> 'rule' = 'lead_hot' and entity_id = test.id('lead:heat_a5')) = 'visitors');
+-- REQ-773: a new lead is with the salaried staff first; Sales hear nothing until it is open to them
+select test.heat_seen('heat_s1');
+select test.heat_turn('a6', '2 minutes');
+select app.job_lead_hot();
+select test.ok('alert: a lead not open to Sales yet waits', test.heat_told('a6') is null and (select due from app.lead_hot where lead_id = test.id('lead:heat_a6')));
+update leads set created_at = now() - interval '20 minutes' where id = test.id('lead:heat_a6');
+select app.job_lead_hot();
+select test.eq('alert: and goes out once it is', test.heat_told('a6'), 'heat_s1@example.test');
+-- no second alert for the same moment
+select test.heat_turn('a7');
+insert into notifications (user_id, code, title, entity, entity_id, dedupe_key) values (test.id('heat_s1'), 'staff_hot_visitor', 'Hot visitor: Heat a7', 'visitor', test.id('vis:heat_a7'), 'heat:a7');
+select app.job_lead_hot();
+select test.ok('alert: not to a person who just got the hot visitor alert about them', test.heat_told('a7') is null);
+select test.ok('alert: and no hot visitor alert to a person who just got the hot lead', not exists (select 1 from app.lead_alert_users('staff_hot_visitor', jsonb_build_object('session_id', test.id('ses:heat_a6'))) x where x.user_id = test.id('heat_s1'))
+  and exists (select 1 from app.lead_alert_users('staff_hot_visitor', jsonb_build_object('session_id', test.id('ses:heat_visit'))) x where x.user_id = test.id('heat_s1')));
+-- who has it is on shift, and the alert would leave them out: the others hear it, not nobody
+select test.heat_seen('heat_s1', 'heat_s2');
+select test.heat_turn('a9');
+update leads set assigned_to = test.id('heat_s2') where id = test.id('lead:heat_a9');
+insert into notifications (user_id, code, title, entity, entity_id, dedupe_key) values (test.id('heat_s2'), 'staff_hot_visitor', 'Hot visitor: Heat a9', 'visitor', test.id('vis:heat_a9'), 'heat:a9');
+select app.job_lead_hot();
+select test.eq('alert: who has it is left out by the alert, so the others on shift', test.heat_told('a9'), 'heat_s1@example.test');
+-- a pickup day alone: at midnight it waits for business hours, and a stop of the job makes nothing new (March 4 2031, Toronto)
+select test.heat_seen(variadic '{}');
+insert into leads (id, kind, name, email, source, status, payload, created_at) values
+  (test.id('lead:heat_mid'), 'buyer', 'Heat Mid', 'heat_mid@example.com', 'web', 'new', '{"pickup_at": "2031-03-05T18:00:00-05:00"}', now() - interval '40 days');
+create function test.heat_events(p text) returns integer language sql as $$ select count(*)::int from app_events where payload ->> 'rule' = 'lead_hot' and entity_id = test.id('lead:heat_' || p) $$;
+select app.job_lead_hot('2031-03-04 05:01+00');
+select test.ok('alert: a pickup that became tomorrow at midnight waits, still due', test.heat_events('mid') = 0 and (select due from app.lead_hot where lead_id = test.id('lead:heat_mid')));
+insert into visitor_sessions (id, visitor_id, known_email, consent, started_at, last_seen_at, current_path) values
+  (test.id('ses:heat_night'), test.id('vis:heat_night'), 'heat_night@example.com', 'analytics', '2031-03-04 05:01+00', '2031-03-04 05:02+00', '/cars/some-car');
+insert into leads (id, kind, name, email, source, status, payload, created_at) values
+  (test.id('lead:heat_night'), 'contact', 'Heat Night', 'heat_night@example.com', 'text_in', 'contacted', '{}', now() - interval '40 days');
+select app.job_lead_hot('2031-03-04 05:02+00');
+select test.eq('alert: a customer on the site at night does not wait', test.heat_events('night') || '|' || test.heat_events('mid'), '1|0');
+select app.job_lead_hot('2031-03-04 13:00+00');
+select test.eq('alert: and the pickup goes out at 8 in the morning', test.heat_events('mid'), 1);
+select app.job_lead_hot('2031-03-04 23:00+00');
+select test.eq('alert: the job stood still for 10 hours, and a lead that was hot then is not new', test.heat_events('mid'), 1);
+delete from app.lead_hot where lead_id in (test.id('lead:heat_mid'), test.id('lead:heat_night'));
+update leads set handled_at = now() where id in (test.id('lead:heat_mid'), test.id('lead:heat_night'));
+-- suspended and academy-locked people, and test addresses
+update users set status = 'suspended' where id = test.id('heat_s1');
+update staff_profiles set onboarding_exempt = false where user_id = test.id('heat_lock');
+select test.heat_seen('heat_s1', 'heat_lock');
+select test.heat_turn('a8');
+insert into leads (id, kind, name, email, source, status, created_at) values (test.id('lead:heat_t'), 'contact', 'Heat Test', 'sample.heat@example.test', 'web', 'new', now() - interval '20 minutes');
+select app.job_lead_hot();
+select test.ok('alert: a suspended salesperson gets none', coalesce(test.heat_told('a8'), '') not like '%heat_s1%');
+select test.ok('alert: nor one locked until the academy is done', not app.staff_leads_ok(test.id('heat_lock')) and coalesce(test.heat_told('a8'), '') not like '%heat_lock%');
+select test.ok('alert: never an email or a text to the customer', not exists (select 1 from notification_outbox o where o.to_address like 'heat\_a%') and not exists (select 1 from phone_outbox o where o.to_number = '+14165550911'));
+update users set status = 'active' where id = test.id('heat_s1');
+-- 7654 (REQ-1375): one follow-up per person, none after they book, no job alarm beside the pickup or return To do.
+insert into tasks (id, task_type, queue, title, detail, status, priority, created_at) values
+  (test.id('task:p1'), 'visitor_follow_up', 'sales', 'tp99 person car A', 'Contact: no phone, tp99@example.com. x', 'open', 'normal', now() - interval '2 hours'),
+  (test.id('task:p2'), 'capture_follow_up', 'sales', 'tp99 person car B', 'Contact: +14165550299, TP99@example.com. x', 'open', 'normal', now() - interval '1 hour'),
+  (test.id('task:p3'), 'visitor_follow_up', 'sales', 'tp99 someone else', 'Contact: no phone, tp99b@example.com. x', 'open', 'normal', now());
+select test.eq('one person: the newest follow-up stays, the other person is untouched',
+  (select string_agg(title, ',' order by title) from tasks where title like 'tp99 %' and status = 'open'), 'tp99 person car B,tp99 someone else');
+select test.eq('one person: the kept To do lists the merged one', (select position('Also: tp99 person car A' in detail) > 0 from tasks where id = test.id('task:p2')), true);
+insert into tasks (task_type, queue, title, detail, status, priority) values
+  ('auto_reply_handoff', 'cs', 'tp99 mail snoozed', 'From tp99c@example.com. x', 'waiting', 'normal'),
+  ('auto_reply_handoff', 'cs', 'tp99 mail new', 'From tp99c@example.com. y', 'open', 'normal');
+select test.eq('one person: a snoozed To do neither takes in nor is merged with a new message',
+  (select string_agg(status::text, ',' order by title) from tasks where title like 'tp99 mail%'), 'open,waiting');
+select test.mk_booking('TP2099', 'TP20V', 'tp20_ren', (now() - interval '3 days')::text, (now() - interval '2 days')::text, 'on_rent');
+insert into tasks (id, task_type, queue, title, status, priority, renter_id, created_at) values
+  (test.id('task:p4'), 'visitor_follow_up', 'sales', 'tp99 booked', 'open', 'normal', test.id('renter:tp20_ren'), now() - interval '1 hour');
+select test.eq('they booked: the follow-up resolves', (select why from app.dh_resolved_tasks() where task_id = test.id('task:p4')), 'They booked');
+insert into tasks (task_type, queue, title, status, priority, booking_id, due_at)
+select 'late_return', 'fleet', 'tp99 late', 'open', 'urgent', id, now() - interval '2 days' from bookings where booking_number = 'TP2099';
+insert into tasks (task_type, queue, title, status, priority, booking_id, due_at)
+select 'job_unacknowledged', 'fleet', 'tp99 alarm ' || x.k, 'open', 'high', b.id, now() + x.d
+  from bookings b, (values ('past', interval '-3 hours'), ('soon', interval '1 hour'), ('nobody is assigned', interval '-3 hours')) x(k, d) where b.booking_number = 'TP2099';
+select test.eq('a past job alarm is not raised beside the late To do; a coming one is',
+  (select string_agg(title, ',' order by title) from tasks where title like 'tp99 alarm%'), 'tp99 alarm nobody is assigned,tp99 alarm soon');
+-- 7767 (REQ-1405): a To do closes by itself once nothing is left to do, and stays while money or a check is open.
+select test.mk_booking('TP2101', 'OCLH', 'tp20_ren', '2026-01-05 10:00', '2026-01-07 10:00', 'returned');
+select test.mk_booking('TP2102', 'OCLH', 'tp20_ren', '2026-01-10 10:00', '2026-01-12 10:00', 'returned');
+update bookings set handed_over_at = pickup_at, checked_in_at = return_at where booking_number in ('TP2101', 'TP2102');
+update tasks set status = 'done', completed_at = now() where booking_id in (test.id('booking:TP2101'), test.id('booking:TP2102')) and status in ('open', 'in_progress', 'waiting');
+insert into leads (id, kind, name, email, source, status, payload) values
+  (test.id('lead:tp7a'), 'sample_car', 'tp7', 'tp7a@example.test', 'web', 'new', '{"return_at": "2026-01-02T15:00:00Z"}'),
+  (test.id('lead:tp7b'), 'sample_car', 'tp7', 'tp7b@example.test', 'web', 'new', '{"return_at": "2099-01-02T15:00:00Z"}');
+insert into contact_captures (id, visitor_id, form, email, first_at) select test.id('capture:tp7' || x.k), gen_random_uuid(), 'booking_request', x.e, now() - interval '1 day'
+  from (values ('a', (select lower(email) from renters where id = test.id('renter:tp20_ren'))), ('b', 'tp7c@example.test')) x(k, e);
+insert into tasks (task_type, queue, title, status, booking_id, vehicle_id, related_table, related_id)
+select x.t, 'fleet', 'tp7 ' || x.k, 'open', b.id, b.vehicle_id, x.tab, x.rel
+  from (values ('schedule_detail', 'detail old', 'TP2101', null, null::uuid), ('schedule_detail', 'detail new', 'TP2102', null, null),
+               ('renter_waiting_pickup', 'waiting has car', 'TP2102', null, null), ('safety_certificate_window', 'certificate', 'TP2102', null, null),
+               ('ssc_renewal', 'renewal', 'TP2102', null, null), ('pickup_not_recorded', 'late pickup', 'TP2102', null, null),
+               ('sample_car_enquiry', 'sample past', 'TP2102', 'leads', test.id('lead:tp7a')), ('sample_car_enquiry', 'sample coming', 'TP2102', 'leads', test.id('lead:tp7b')),
+               ('capture_follow_up', 'capture sent', 'TP2102', 'contact_captures', test.id('capture:tp7a')),
+               ('capture_follow_up', 'capture not sent', 'TP2102', 'contact_captures', test.id('capture:tp7b'))) x(t, k, bn, tab, rel)
+  join bookings b on b.booking_number = x.bn;
+insert into booking_extensions (id, booking_id, seq, previous_return_at, new_return_at, previous_days, new_days, status,
+  previous_rental_charge_cents, new_rental_charge_cents, rental_difference_cents)
+select test.id('ext:tp7' || x.k), test.id('booking:TP2099'), x.n, b.return_at, b.return_at + x.d, 1, 3, x.s, 10000, 20000, 10000
+  from bookings b, (values ('a', 91, interval '2 days', 'declined'), ('b', 92, interval '3 days', 'requested')) x(k, n, d, s) where b.booking_number = 'TP2099';
+insert into tasks (task_type, queue, title, status, booking_id, related_table, related_id)
+select 'review_extension', 'cs', 'tp7 extension ' || x.k, 'open', test.id('booking:TP2099'), 'booking_extensions', test.id('ext:tp7' || x.r)
+  from (values ('settled', 'a'), ('waiting', 'b')) x(k, r);
+create function test.tp7_closing() returns text language sql stable as $$
+  select string_agg(distinct substr(t.title, 5), ',' order by substr(t.title, 5)) from app.dh_resolved_tasks_7767() d join tasks t on t.id = d.task_id where t.title like 'tp7 %' $$;
+select test.eq('To dos with nothing left close; the last return, a deposit or signature owed, coming dates and an unsent form stay', test.tp7_closing(),
+  'capture sent,certificate,detail old,extension settled,sample past,waiting has car');
+select test.ok('the late pickup had something left besides the licence', exists (select 1 from unnest(app.pickup_outstanding(test.id('booking:TP2102'))) x where x not like '%licence%'));
+set session_replication_role = replica;  -- a returned booking with nothing owed and no deposit to take
+update bookings set booking_type = 'owner', rental_charge_cents = 0, deposit_cents = 0, company_share_bps = 0 where id = test.id('booking:TP2102');
+set session_replication_role = origin;
+insert into tasks (task_type, queue, title, status, booking_id) values ('docs_review_after_return', 'cs', 'tp7 papers', 'open', test.id('booking:TP2102'));
+select test.eq('the late pickup closes once nothing is owed and the licence has its own To do', app.booking_owed_cents(test.id('booking:TP2102')) || '/' || (position('late pickup' in test.tp7_closing()) > 0), '0/true');
+select test.ok('the sweep reads these rules', exists (select 1 from app.dh_resolved_tasks() d join tasks t on t.id = d.task_id where t.title = 'tp7 detail old'));
+insert into vehicle_onboardings (vehicle_id, safety_certificate_expires_on) values (test.id('vehicle:OCLH'), app.today() + 1), (test.id('vehicle:OCLG'), app.today() + 1);
+update tasks set status = 'done', completed_at = now() where title = 'tp7 certificate';
+select app.job_expiry_watch((app.today() + time '10:00') at time zone 'America/Toronto');  -- the job waits for 6 am
+select test.eq('the certificate window is not raised beside the renewal To do, and is for another car',
+  (select string_agg(v.id::text, ',') from tasks t join vehicles v on v.id = t.vehicle_id where t.task_type = 'safety_certificate_window' and t.status = 'open'
+     and v.id in (test.id('vehicle:OCLH'), test.id('vehicle:OCLG'))), test.id('vehicle:OCLG')::text);

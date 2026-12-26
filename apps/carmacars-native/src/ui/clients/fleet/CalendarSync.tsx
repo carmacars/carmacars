@@ -8,6 +8,7 @@ import { Appear, Badge, Button, Card, Field, H2, H3, Notice, Row } from '@/ui/ki
 import type { ClientComp } from '../types';
 import { Small, Disclose, Select, stamp, dayWords } from './parts';
 import { TuroCar, TuroPanel, type TuroCarData, type TuroData } from './TuroSync';
+import { CarList } from '../common/car-filter';
 
 interface Upcoming { summary: string | null; starts_at: string; ends_at: string; all_day: boolean; blocked: boolean }
 interface FeedRow { id: string; platform: 'turo' | 'getaround' | 'google' | 'other'; platform_name: string; name: string; label: string | null; url: string; enabled: boolean; status: 'new' | 'ok' | 'error';
@@ -44,7 +45,7 @@ function Feed({ f, act, onDone }: { f: FeedRow; act: ReturnType<typeof useAct>; 
   const unwrap = async (kind: string, p: Record<string, unknown>): Promise<R> => { const r = await act('fn', kind, p); return r.ok ? ((r.data as R) ?? { ok: true }) : { ok: false, message: r.message }; };
   return (
     <Card testID={`feed-${f.platform}`} style={{ marginBottom: space.sm }}>
-      <Row style={{ flexWrap: 'wrap' }}><H3>{f.name}</H3>
+      <Row style={{ flexWrap: 'wrap', marginBottom: space.xs }}><H3>{f.name}</H3>
         {!f.enabled ? <Badge label="Off" tone="muted" /> : f.status === 'error' ? <Badge label={`Not working${f.failures > 1 ? ` (${f.failures} tries)` : ''}`} tone="red" /> : f.status === 'new' ? <Badge label="Not read yet" tone="muted" /> : <Badge label="Working" tone="dark" />}</Row>
       <Small>{f.status === 'error' ? `Last good sync ${stamp(f.last_success_at)}` : `Read ${stamp(f.last_attempt_at)}`} · {f.events} upcoming</Small>
       {f.status === 'error' && f.last_error ? <Small style={{ color: color.red }}>{f.last_error}</Small> : null}
@@ -95,22 +96,27 @@ function CarCard({ car, minutes, turo, bookingBase, act, ctx }: { car: CarRow; m
   const [msg, setMsg] = useState<string | null>(null);
   const done = (m: string) => { setMsg(m); ctx.reload(); };
   const base = car.export.url;
+  const broken = car.feeds.some((f) => f.enabled && f.status === 'error');
   return (
     <Appear><Card testID={`cs-car-${car.id}`} style={{ marginBottom: space.md }}>
-      <H2>{car.name}</H2>
-      <Small>{car.plate ?? 'No plate'}{car.is_sample ? ' · sample car' : ''} · turnaround {hours(car.turnaround_minutes)}</Small>
+      <H2 style={{ marginTop: 0 }}>{car.name}</H2>
+      <Small>{car.plate ?? 'No plate'}{car.is_sample ? ' · sample car' : ''} · {broken ? 'a link is not working' : car.feeds.length ? `${car.feeds.length} calendar link${car.feeds.length === 1 ? '' : 's'}` : 'no calendar link'}</Small>
+      <Disclose title={broken ? 'Fix the link' : 'Open'} open={broken}>
+      <Small style={{ marginBottom: space.md }}>Turnaround {hours(car.turnaround_minutes)}.</Small>
       <TuroCar car={car} enabled={turo.enabled} bookingBase={bookingBase} onDone={done} open={ctx.open} />
-      <H3 style={{ marginTop: space.md }}>Calendar links (Getaround, Google Calendar, others)</H3>
+      <H3 style={{ marginTop: space.lg, marginBottom: space.sm }}>Calendar links (Getaround, Google Calendar, others)</H3>
       {car.feeds.length ? car.feeds.map((f) => <Feed key={f.id} f={f} act={act} onDone={done} />)
         : <Small>No calendar link. For Getaround, Google Calendar or another platform with a calendar (iCal) link: paste it here and its trips block the car every {minutes} minutes.</Small>}
-      <Disclose title="Add a calendar link" open={car.feeds.length === 0}><AddFeed car={car} act={act} onDone={done} /></Disclose>
-      <H3 style={{ marginTop: space.md }}>This car&apos;s CarmaCars calendar</H3>
-      <Small>Paste the link for each platform into that platform&apos;s calendar import. It shows only &quot;Booked&quot; times, nothing about renters.</Small>
+      <Disclose title="Add a calendar link"><AddFeed car={car} act={act} onDone={done} /></Disclose>
+      <Disclose title="This car&apos;s CarmaCars calendar">
+      <Small style={{ marginBottom: space.md }}>Paste the link for each platform into that platform&apos;s calendar import. It shows only &quot;Booked&quot; times, nothing about renters.</Small>
       <Copy url={`${base}?for=getaround`} label="For Getaround" testID={`export-getaround-${car.id}`} />
       <Copy url={`${base}?for=google`} label="For Google Calendar" testID={`export-google-${car.id}`} />
       <Copy url={`${base}?for=other`} label="For any other platform" testID={`export-other-${car.id}`} />
-      <Small>{car.export.fetches ? `Read ${car.export.fetches} times, last ${stamp(car.export.last_fetched_at)}` : 'Not read by any platform yet'}</Small>
+      <Small style={{ marginBottom: space.sm }}>{car.export.fetches ? `Read ${car.export.fetches} times, last ${stamp(car.export.last_fetched_at)}` : 'Not read by any platform yet'}</Small>
       <Button label="Make a new link" variant="outline" onPress={() => Alert.alert('Make a new link? The old link stops working: paste the new one into every platform again.', undefined, [{ text: 'Cancel', style: 'cancel' }, { text: 'Make a new link', onPress: () => void act('fn', 'fleet.calendarAct', { action: 'calendar_export_rotate', p: { vehicle: car.id } }).then((r) => { const d = r.ok ? (r.data as R) : null; done(r.ok && d?.ok ? 'New link made. Paste it into each platform again.' : (r.ok ? d?.message : r.message) ?? 'That did not work.'); }) }])} />
+      </Disclose>
+      </Disclose>
       {msg ? <Small testID="cs-msg">{msg}</Small> : null}
     </Card></Appear>
   );
@@ -126,23 +132,23 @@ export const CalendarSync: ClientComp<{ data: SyncData; bookingBase: string }> =
   const link = (n: string) => <Text style={{ color: color.red }} onPress={() => ctx.open(`${bookingBase}/${encodeURIComponent(n)}`)}>{n}</Text>;
   return (
     <View testID="calendar-sync">
-      <Small>{data.enabled ? `Each link is read every ${data.minutes} minutes. A trip from another platform blocks the car with the turnaround before and after it, so it cannot be requested or booked here.` : 'Calendar sync is turned off in Program settings.'}{' '}A link that fails {data.alert_failures} times in a row raises a task and an email.</Small>
+      <Small style={{ marginBottom: space.md }}>{data.enabled ? `Each link is read every ${data.minutes} minutes. A trip from another platform blocks the car with the turnaround before and after it, so it cannot be requested or booked here.` : 'Calendar sync is turned off in Program settings.'}{' '}A link that fails {data.alert_failures} times in a row raises a task and an email.</Small>
       <TuroPanel turo={data.turo} cars={data.cars.map((c) => ({ id: c.id, name: c.name }))} reload={ctx.reload} path={ctx.path} />
       {clashes.length > 0 ? (
         <Card testID="cs-clashes" style={{ marginVertical: space.md }}>
           <H2>Double bookings ({clashes.length})</H2>
-          {clashes.map((c) => <Text key={c.id} style={[type.body, { marginBottom: space.sm }]}><Text style={{ fontWeight: '700' }}>{c.vehicle}</Text>: {c.platform} {span(c.starts_at, c.ends_at, false)} ({c.summary || 'Booked'}) overlaps {link(c.booking_number)} ({stamp(c.pickup_at)} to {stamp(c.return_at)})</Text>)}
+          <CarList rows={clashes}>{(c) => <Text key={c.id} style={[type.body, { marginBottom: space.sm }]}><Text style={{ fontWeight: '700' }}>{c.vehicle}</Text>: {c.platform} {span(c.starts_at, c.ends_at, false)} ({c.summary || 'Booked'}) overlaps {link(c.booking_number)} ({stamp(c.pickup_at)} to {stamp(c.return_at)})</Text>}</CarList>
           <Small>Move, swap or cancel one of the two. The task closes by itself once they no longer overlap.</Small>
         </Card>
       ) : null}
       {offers.length > 0 ? (
         <Card style={{ marginVertical: space.md }}>
           <H2>Offers over a trip on another platform ({offers.length})</H2>
-          {offers.map((c) => <Text key={c.id} style={[type.body, { marginBottom: space.sm }]}>{c.vehicle}: {link(c.booking_number)} ({c.booking_status.replace(/_/g, ' ')}) overlaps {c.platform} {span(c.starts_at, c.ends_at, false)}. Its payment would be refused.</Text>)}
+          <CarList rows={offers}>{(c) => <Text key={c.id} style={[type.body, { marginBottom: space.sm }]}>{c.vehicle}: {link(c.booking_number)} ({c.booking_status.replace(/_/g, ' ')}) overlaps {c.platform} {span(c.starts_at, c.ends_at, false)}. Its payment would be refused.</Text>}</CarList>
         </Card>
       ) : null}
       <Field label="Find a car" placeholder="Name or plate" value={q} onChangeText={setQ} autoCapitalize="none" />
-      {cars.map((c) => <CarCard key={c.id} car={c} minutes={data.minutes} turo={data.turo} bookingBase={bookingBase} act={act} ctx={ctx} />)}
+      <CarList rows={cars}>{(c) => <CarCard key={c.id} car={c} minutes={data.minutes} turo={data.turo} bookingBase={bookingBase} act={act} ctx={ctx} />}</CarList>
       {!cars.length ? <Notice>No car matches.</Notice> : null}
     </View>
   );

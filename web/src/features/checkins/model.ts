@@ -81,7 +81,7 @@ export function nextLine(s: RenterState): string | null {
 
 /** The calendar day of an instant in Toronto (YYYY-MM-DD). */
 export function torontoDay(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+  return new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' });
 }
 
 /** The slots grouped by day, in order. */

@@ -8,12 +8,15 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 400 var(--fs-
    headers still stick, and pinch-zoom stays allowed (the viewport sets no maximum scale). The crawl (tests/lint/crawl-roles.mjs)
    and noOverflow (tests/e2e/helpers.ts) lift it while measuring, so an overflow is fixed at its cause, not hidden. */
 html, body { overflow-x: clip; }
+html:has(.site-footer) { background: var(--black); } /* a short page ends in the footer: no white band under it */
+html:has(.site-footer) body { background: var(--bg); }
 img, svg, picture { display: block; max-width: 100%; }
 img { height: auto; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote, fieldset { margin: 0; padding: 0; }
 /* REQ-1116: a long name in a heading wraps inside its card instead of running past it (Admin > KPIs) */
 h1, h2, h3, h4 { overflow-wrap: break-word; }
 fieldset { border: 0; min-width: 0; }
+fieldset > legend.label { padding: 0; margin-bottom: var(--s-2); }
 ul[class], ol[class], nav ul, nav ol { list-style: none; }
 /* REQ-1116: a numbered list that only sets its text size (steps on the incident card, settings how-tos) keeps its numbers */
 ol.small { list-style: decimal; padding-left: 1.25rem; }
@@ -30,7 +33,7 @@ table { border-collapse: collapse; width: 100%; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: var(--r-1); }
 .on-dark :focus-visible, .on-red :focus-visible { outline-color: var(--white); }
 ::selection { background: var(--red-600); color: var(--white); }
-.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.vh, .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: var(--s-4); top: -4rem; z-index: 100; background: var(--white); color: var(--black); padding: var(--s-3) var(--s-4); font-weight: 600; border-radius: var(--r-2); }
 .skip:focus { top: var(--s-3); }
 .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum", "ss01", "cv11"; }
@@ -54,7 +57,10 @@ table { border-collapse: collapse; width: 100%; }
 .link { color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; text-decoration-color: var(--red-600); transition: text-decoration-thickness var(--t-1); }
 .link:hover { text-decoration-thickness: 3px; }
 button.link { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.link--tap { display: inline-flex; align-items: center; min-height: 44px; } /* a link that stands alone, not in a sentence (REQ-1307) */
 .link--go { display: inline-flex; align-items: center; gap: 0.5em; font-weight: 600; }
+/* a finger gets about 44px on a text button or an arrow link without moving the words around it */
+@media (pointer: coarse) { button.link, .link--go, .auth a.link, .footer-btn, .motion-pause, .footer-investor { position: relative; } :is(button.link, .link--go, .auth a.link, .footer-btn, .motion-pause, .footer-investor)::after { content: ""; position: absolute; inset: -0.65rem -0.4rem; } }
 .link--go svg { width: 1.1em; height: 1.1em; transition: transform var(--t-2) var(--ease); }
 .link--go:hover svg { transform: translateX(4px); }
 
@@ -69,6 +75,21 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 .grid > * { min-width: 0; }
 @media (min-width: 48rem) { .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--s-6); } .c-3 { grid-column-end: span 3; } .c-4 { grid-column-end: span 4; } .c-5 { grid-column-end: span 5; } .c-6 { grid-column-end: span 6; } .c-7 { grid-column-end: span 7; } .c-8 { grid-column-end: span 8; } .c-12 { grid-column: 1 / -1; } .s-2 { grid-column-start: 2; } .s-6 { grid-column-start: 6; } .s-7 { grid-column-start: 7; } .s-8 { grid-column-start: 8; } }
 .stack > * + * { margin-top: var(--s-4); }
+/* lines stacked in a table cell or a label: a span is inline, so its lines ran together ("Testshire MutualPat") */
+span.stack { display: flex; flex-direction: column; align-items: flex-start; }
+span.stack > * { max-width: 100%; overflow-wrap: anywhere; }
+span.stack > * + * { margin-top: 4px; }
+/* used by the partner desk and the settings cards; it had no rule at all, so their fields and hints touched (a .pt-card spaces its own parts) */
+.stack-sm:not(.pt-card) > * + * { margin-top: var(--s-3); }
+/* REQ-1318: the page kit's lists and tables set margin 0 in sheets loaded after this one, which cancelled the gap above and left
+   them touching the heading or table before them. The gap is set here with one step more weight. */
+.car-sec + p { margin-top: var(--s-4); }
+.car-sec + .depth { margin-top: var(--s-7); }
+.stack > * + :is(.hub-grid, .linklist, .landing__cols, .sk-tiles, .sk-prices, .sk-facts, .sk-trust, .sk-steps, .ch-grid, .art-list, .addons) { margin-top: var(--s-4); }
+:is(h2, h3) + :is(.hub-grid, .linklist, .landing__cols, .sk-tiles, .sk-prices, .sk-facts, .chips) { margin-top: var(--s-3); }
+/* in a table cell the parts are spans: one under the other, close together */
+td span.stack { display: grid; gap: 2px; }
+td span.stack > * + * { margin-top: 0; }
 .stack-lg > * + * { margin-top: var(--s-6); }
 .row { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-4); align-items: center; }
 .rule { border: 0; border-top: var(--bw) solid var(--line-strong); margin: 0; }
@@ -126,6 +147,8 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 .ssr__close { min-height: 36px; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: var(--ui-r-pill); background: transparent; color: var(--text-2); font: 600 0.8125rem/1 inherit; cursor: pointer; }
 .ssr__list { margin: 0; padding: var(--s-2) 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
 .ssr__opt { display: grid; gap: 0.15rem; padding: 0.6rem var(--s-4); cursor: pointer; border-left: 3px solid transparent; }
+.ssr__x { display: none; }
+@media (pointer: coarse) { .ssr__esc { display: none; } .ssr__x { display: inline; } } /* a phone has no Esc key */
 .ssr__opt--first::before { content: attr(data-group); display: block; margin: var(--s-2) 0 0.35rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
 .ssr__opt.is-on { background: var(--grey-50); border-left-color: var(--red-600); }
 .ssr__label { font-weight: 600; overflow-wrap: break-word; }
@@ -191,16 +214,21 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: inh
 .badge--hatch { color: var(--black); border-color: var(--grey-600); background: repeating-linear-gradient(135deg, var(--grey-300) 0 4px, var(--white) 4px 8px); text-shadow: 0 0 3px var(--white), 0 0 3px var(--white), 0 0 3px var(--white); }
 
 /* ---------- forms ---------- */
-.field { display: grid; gap: 0.4rem; }
+.field { display: grid; gap: 0.4rem; align-content: start; }
 .label { font-size: var(--fs-sm); font-weight: 600; }
 .label .opt { font-weight: 400; color: var(--text-2); }
 .hint { font-size: var(--fs-xs); color: var(--text-2); }
+.cap-first { display: inline-block; }
+.cap-first::first-letter { text-transform: uppercase; }
+.btn:has(+ .why-disabled) { margin-inline-end: var(--s-3); }
+/* the browser's grey Choose file button, drawn as ours */
+input[type="file"]::file-selector-button { margin-inline-end: var(--s-3); padding: 0.35rem 0.85rem; border: var(--bw) solid var(--black); border-radius: var(--ui-r-pill); background: var(--white); color: var(--black); font: inherit; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
 .input, .select, .textarea, .datefield { width: 100%; min-height: 50px; padding: 0.7rem 0.85rem; background: var(--white); color: var(--black); border: var(--bw) solid var(--grey-500); border-radius: var(--r-2); font-size: 1rem; line-height: 1.3; transition: border-color var(--t-1), box-shadow var(--t-1); }
 .input::placeholder, .textarea::placeholder { color: var(--grey-500); }
 .input:hover, .select:hover, .textarea:hover, .datefield:hover { border-color: var(--black); }
 .input:focus-visible, .select:focus-visible, .textarea:focus-visible, .datefield:focus-visible { outline: none; border-color: var(--black); box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--red-600); }
 .textarea { min-height: 7rem; resize: vertical; }
-.select { appearance: none; padding-right: 2.4rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 12px 8px; }
+:is(.select, select.input):not([multiple], [size]) { appearance: none; padding-right: 2.4rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 12px 8px; }
 .datefield { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; text-align: left; }
 .datefield svg { width: 18px; height: 18px; flex: none; color: var(--grey-600); }
 .datefield.is-empty span { color: var(--grey-600); }
@@ -219,18 +247,36 @@ input[type="checkbox"][aria-invalid="true"], input[type="radio"][aria-invalid="t
 .fg-summary__list { margin: 0.2rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; }
 .fg-summary__list a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .field.is-ok .input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 8.5l3.5 3.5 7.5-8' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.8rem center; background-size: 16px; padding-right: 2.4rem; }
+/* the i of a group sits beside its title, not alone on the next line */
+fieldset:has(> legend + .info) { display: block; }
+fieldset > legend:has(+ .info) { float: left; margin-bottom: 0; }
+fieldset > legend + .info + * { clear: both; }
+fieldset > legend + .info ~ * { margin-top: var(--s-2); }
+fieldset > legend.label:not(:has(+ .info)) { margin-bottom: var(--s-2); }
 .field-row { display: grid; gap: var(--s-4); }
+.field-row > .field { align-content: start; } /* beside a taller field (a VIN with its scan buttons) the input keeps its height */
+/* one step between fields, in a row of two or one under the other (a phone showed three different gaps in one form) */
+form.stack-lg > :is(.field, .field-row) + :is(.field, .field-row) { margin-top: var(--s-5); }
+form.stack-lg > .field-row { row-gap: var(--s-5); }
 @media (min-width: 36rem) { .field-row { grid-template-columns: 1fr 1fr; } .field-row--3 { grid-template-columns: 1fr 1fr 1fr; } .field-row--21 { grid-template-columns: 2fr 1fr; } }
 
 .check, .radio { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: start; cursor: pointer; }
 .check input, .radio input { appearance: none; width: 24px; height: 24px; margin: 0; border: var(--bw) solid var(--grey-600); background: var(--white); display: grid; place-content: center; transition: background var(--t-1), border-color var(--t-1); }
 .check input { border-radius: var(--r-1); }
+.check input[type="radio"] { border-radius: 50%; } /* one choice of several is round everywhere (the tip looked like tick boxes) */
+@media (pointer: coarse) { :is(.check, .radio):has(> input) { min-height: 44px; align-content: center; } } /* the row is the tap target (REQ-1307) */
 .radio input { border-radius: 50%; }
 .check input::after { content: ""; width: 13px; height: 7px; border: solid var(--white); border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg) translate(1px, -1px) scale(0); transition: transform var(--t-1) var(--ease); }
 .radio input::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--white); transform: scale(0); transition: transform var(--t-1) var(--ease); }
 .check input:checked, .radio input:checked { background: var(--red-600); border-color: var(--red-600); }
 .check input:checked::after { transform: rotate(-45deg) translate(1px, -1px) scale(1); }
+.check input[type="radio"]::after { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--white); transform: scale(0); }
+.check input[type="radio"]:checked::after { transform: scale(1); }
 .radio input:checked::after { transform: scale(1); }
+/* a radio written in a .check row still looks like a radio: one choice, a dot, never a tick (REQ-1307) */
+.check input[type="radio"] { border-radius: 50%; }
+.check input[type="radio"]::after { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--white); transform: scale(0); }
+.check input[type="radio"]:checked::after { transform: scale(1); }
 .check input:focus-visible, .radio input:focus-visible { outline: 3px solid var(--red-600); outline-offset: 3px; }
 
 /* option card: a radio or checkbox with a body */
@@ -304,7 +350,8 @@ input[type="checkbox"][aria-invalid="true"], input[type="radio"][aria-invalid="t
 .spec th, .spec td { text-align: left; vertical-align: top; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
 .spec th { font-weight: 400; color: var(--text-2); width: 42%; padding-right: var(--s-4); font-size: var(--fs-sm); }
 .spec td { font-weight: 500; }
-.spec--num td { text-align: right; font-variant-numeric: tabular-nums; }
+.spec--num th { width: auto; }
+.spec--num td { width: 1%; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
 .spec caption, .data caption { text-align: left; font-weight: 600; padding-bottom: var(--s-3); }
 .data { font-size: var(--fs-sm); }
 .data th, .data td { text-align: left; padding: 0.75rem 0.85rem; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -335,6 +382,18 @@ input[type="checkbox"][aria-invalid="true"], input[type="radio"][aria-invalid="t
 .faq summary:hover { color: var(--accent-text); }
 .faq .faq__a { padding: 0 0 1.35rem; max-width: 44em; color: var(--text-2); }
 .faq .faq__a > * + * { margin-top: 0.75rem; }
+/* REQ-815: the questions of a search page sit small at its foot, in two columns on a wide screen (every page of the p-landing frame) */
+.faq--compact, .p-landing .faq { display: grid; gap: 0 var(--s-5); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 52rem) { .faq--compact, .p-landing .faq { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.faq.faq--compact summary, .p-landing .faq summary { font-size: var(--fs-sm); padding-block: 0.9rem; }
+.faq.faq--compact .faq__a, .p-landing .faq .faq__a { font-size: var(--fs-sm); }
+/* REQ-815: the short answer's facts as tiles, not a table of text (components/AnswerBlock.tsx) */
+.answer__facts { margin: var(--s-4) 0 0; display: grid; grid-auto-flow: row dense; gap: var(--s-2); grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.answer__facts > div { display: grid; gap: var(--s-1); align-content: start; padding: var(--s-3) var(--s-4); border-radius: var(--ui-r-tile); background: var(--grey-50); box-shadow: inset 0 0 0 1px var(--grey-200); min-width: 0; }
+.answer__facts dt { font-size: var(--fs-xs); color: var(--text-2); }
+.answer__facts dd { margin: 0; font: 700 var(--fs-body)/1.3 var(--font-display); letter-spacing: -0.01em; overflow-wrap: break-word; }
+.answer__facts > div[data-long] { grid-column: 1 / -1; }
+.answer__facts > div[data-long] dd { font: 500 var(--fs-sm)/1.45 var(--font-text); letter-spacing: 0; }
 
 /* ---------- calendar ---------- */
 .cal { --cell: 44px; user-select: none; color: var(--black); }
@@ -345,7 +404,7 @@ input[type="checkbox"][aria-invalid="true"], input[type="radio"][aria-invalid="t
 /* 2026-11-06: two months side by side only when the calendar itself has room for 44 px days (the request's form at
    1024 to 1280 gave 31 px days next to its summary); otherwise one above the other */
 .cal--two { container-type: inline-size; }
-@container (min-width: 40rem) { .cal--two .cal__months { grid-template-columns: 1fr 1fr; gap: var(--s-6); } }
+@container (min-width: 36rem) { /* the calendar box is 39.8rem inside: at 40rem the months stacked and ran off the screen */ .cal--two .cal__months { grid-template-columns: 1fr 1fr; gap: var(--s-6); } }
 .cal__month-name { font-weight: 600; font-size: var(--fs-sm); margin-bottom: var(--s-2); }
 .cal table { table-layout: fixed; }
 .cal th { font-size: var(--fs-2xs); font-weight: 500; color: var(--grey-600); padding: 0.3rem 0; text-align: center; }
@@ -373,7 +432,8 @@ input[type="checkbox"][aria-invalid="true"], input[type="radio"][aria-invalid="t
 /* ---------- popover + modal + sheet ---------- */
 .popover { position: absolute; z-index: 75; top: calc(100% + 8px); left: 0; width: min(92vw, 43rem); background: var(--white); color: var(--black); border: var(--bw) solid var(--black); border-radius: var(--r-3); padding: var(--s-5); box-shadow: var(--shadow-float); }
 .popover__foot { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--grey-200); }
-@media (max-width: 43.99rem) {
+/* a phone on its side is short, not narrow: the calendar is the same sheet there, or its buttons fall off the screen (REQ-1307) */
+@media (max-width: 43.99rem), (max-height: 30rem) {
   .popover { position: fixed; inset: auto 0 0 0; top: auto; width: auto; max-height: 88dvh; overflow-y: auto; border: 0; border-radius: var(--r-3) var(--r-3) 0 0; padding: var(--s-5) var(--gutter) calc(var(--s-5) + env(safe-area-inset-bottom)); animation: sheet-up var(--t-3) var(--ease); }
   .popover-scrim { position: fixed; inset: 0; z-index: 74; background: rgb(0 0 0 / 0.6); }
 }
@@ -385,11 +445,11 @@ dialog:not([open]) { display: none !important; }
 /* r46: the phone net of every pop-up (dialogs, sheets and panels: What's new, Report a bug, the assistant, the guide, the
    caller's, the shared modals). Each stays inside the screen and its safe area (a notch in landscape: the browser's own
    limit, less the notch; a sheet that sets its own width keeps it), and a long word or link wraps instead of running past
-   the sides. A dialog in a
-   portal's top row (What's new, Report a bug) is that row's child in the page, so it took the row's small one-line type:
-   it starts again from the body's. */
+   the sides. A dialog
+   is the child of the row that opens it (a portal's top row, a table's cell), so it took that row's small one-line type and
+   its labels printed over each other: every dialog starts again from the body's (REQ-1307). */
 dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
-.gd-frame-links dialog, .adm__who dialog, .fd__top dialog, .pt__hello dialog { font-size: var(--fs-body); white-space: normal; text-align: start; letter-spacing: normal; text-transform: none; }
+dialog { font-size: var(--fs-body); font-weight: 400; white-space: normal; text-align: start; letter-spacing: normal; text-transform: none; }
 /* R50 hotfix: the account menu of every portal's top bar (components/AccountMenu.tsx). The bar keeps the portal name, the
    bell, this button and the main menu; the rest is a list in the panel. Hidden by visibility only, so a dialog an item
    opened (the assistant, What's new, Report a bug) still shows once the menu is closed. */
@@ -428,7 +488,11 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
    with the words shown. The open Account menu takes its own row under them. */
 .adm .adm__who .gd-frame-links:has(.hd-go) { display: flex; flex-wrap: wrap; align-items: stretch; gap: 2px; width: 100%; min-width: 0; }
 .adm .adm__who .gd-frame-links:has(.hd-go) > :is(.hd-act, .hd-more) { flex: 1 1 0; min-width: 0; max-width: none; }
-.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open { flex: 1 0 100%; grid-column: 1 / -1; }
+@media (min-width: 64rem) { .adm .adm__who .hd-act:has(> .al-bell__n) { overflow: visible; } } /* the number is wider than what is left of a 30px icon */
+/* open: the button keeps its place in the row (its box steps aside) and the list takes its own row under the bar */
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open { display: contents; }
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open > .hd-more__btn { flex: 1 1 0; width: auto; }
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open > .hd-more__panel { order: 9; }
 .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-act, .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; min-width: 0; height: auto; min-height: 52px; margin: 0;
   padding: 6px 1px; border: 0; border-radius: var(--ui-r-tile); background: transparent; color: var(--text-2); font-size: 0.6875rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.01em;
@@ -440,6 +504,8 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
 .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-go[aria-current="page"] { background: var(--black); color: var(--white); }
 .adm .adm__who .hd-go .al-bell__n, .adm .adm__who .gd-frame-links:has(.hd-go) .al-bell__n { top: 3px; right: auto; left: calc(50% + 3px); min-width: 1rem; height: 1rem; padding: 0 0.25rem; font-size: 0.625rem; line-height: 1rem; }
 @media (max-width: 22rem) { .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-act, .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { font-size: 0.625rem; letter-spacing: -0.02em; } }
+/* REQ-1390: with Check-in the phone bar holds six, so the words are a size smaller and none is cut */
+@media (max-width: 30rem) { .adm .adm__who .gd-frame-links:has([data-testid="top-checkin"]) > .hd-act, .adm .adm__who .gd-frame-links:has([data-testid="top-checkin"]) > .hd-more > .hd-more__btn { font-size: 0.625rem; letter-spacing: -0.02em; padding-inline: 0; } }
 /* REQ-984 (Dec 12, "There's just too many of them"): a phone keeps five buttons on the bar (the first two links, Messages,
    Alerts, Menu); the other links and Create are in Menu (.hd-narrow, features/top-bar/TopLinks PhoneMore). The header's
    search button goes too: the search field under the bar is the same search. A desktop (the rail) shows them all. */
@@ -452,7 +518,7 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
 /* a link in a menu that is opening its page: marked until the page is there (components/AccountMenu) */
 .hd-more__panel [data-going]::after { content: "Opening..."; margin-left: auto; font-size: var(--fs-2xs); font-weight: 600; color: var(--text-2); }
 .hd-more.is-going .hd-more__panel { cursor: progress; }
-/* Dec 12 (Abbas: "this menu is a mess"): the Menu in titled groups (components/MenuGroup); on a phone each group is a white
+/* Dec 12 (the owner: "this menu is a mess"): the Menu in titled groups (components/MenuGroup); on a phone each group is a white
    card of 48 px rows on the grouped grey, like a phone's settings list, with room at the end for the phone button */
 .hd-more__group { display: grid; gap: 2px; min-width: 0; }
 .hd-more__group + .hd-more__group, .hd-narrow + .hd-more__group { margin-top: var(--s-2); }
@@ -549,6 +615,8 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .steps li.is-current { color: var(--black); font-weight: 600; }
 .steps li span { display: none; }
 .steps li b { font-weight: inherit; }
+/* five steps on a phone: only the current one has room for its words ("Add-ons" broke at its hyphen) */
+@media (max-width: 39.99rem) { .steps:has(li:nth-child(5)) li:not(.is-current) { font-size: 0; } .steps:has(li:nth-child(5)) li.is-current { white-space: nowrap; overflow: visible; } }
 .steps li b::before { content: counter(step) ". "; font-variant-numeric: tabular-nums; }
 .steps li.is-current span, .steps li button { display: inline; }
 .steps li button { background: none; border: 0; padding: 0; text-align: left; color: inherit; font-weight: inherit; text-decoration: underline; text-underline-offset: 3px; }
@@ -569,7 +637,7 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .photo picture { display: contents; }
 
 /* ---------- car card ---------- */
-.car-card { position: relative; display: grid; grid-template-rows: auto 1fr; background: var(--white); color: var(--black); }
+.car-card { position: relative; display: grid; grid-template-rows: auto 1fr; color: var(--black); }
 .car-card__media { position: relative; border-radius: var(--ui-r-tile); overflow: hidden; }
 .car-card .plate { position: absolute; left: var(--s-3); bottom: var(--s-3); }
 .car-card__flag { position: absolute; left: var(--s-3); top: var(--s-3); }
@@ -602,18 +670,20 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .crumbs { font-size: var(--fs-xs); color: var(--text-2); }
 .crumbs ol { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .crumbs li + li::before { content: "/"; margin-right: 0.4rem; color: var(--grey-400); }
-.crumbs a { color: inherit; text-underline-offset: 3px; }
+.crumbs a { color: inherit; text-underline-offset: 3px; padding: 0.85rem 0.35rem; margin-inline: -0.35rem; } /* a full tap target; the line keeps its height */
 .crumbs [aria-current] { color: var(--text); font-weight: 500; }
 
 /* ---------- numbered sequence ---------- */
 .seq { counter-reset: seq; position: relative; }
-.seq > li { counter-increment: seq; position: relative; display: grid; grid-template-columns: 3.25rem 1fr; gap: 0 var(--s-4); padding: var(--s-5) 0; border-top: 1px solid var(--line); }
+.seq > li { counter-increment: seq; position: relative; display: grid; grid-template-columns: min(3.25rem, 17vw) minmax(0, 1fr); overflow-wrap: anywhere; gap: 0 min(var(--s-4), 6vw); padding: var(--s-5) 0; border-top: 1px solid var(--line); }
+.seq + p { margin-top: var(--s-5); }
 .seq > li:last-child { border-bottom: 1px solid var(--line); }
 .seq > li::before { content: counter(seq); font: 600 2.25rem/1 var(--font-display); letter-spacing: -0.04em; color: var(--accent-text); font-variant-numeric: tabular-nums; }
 .seq h3 { font: 600 1.1875rem/1.2 var(--font-display); letter-spacing: -0.02em; margin-bottom: 0.4rem; }
 .seq p { color: var(--text-2); max-width: 34em; }
 .seq .seq__who { display: inline-block; margin-top: 0.6rem; font-size: var(--fs-xs); font-weight: 600; color: var(--text); border-bottom: 2px solid var(--red-600); padding-bottom: 1px; }
-@media (min-width: 48rem) { .seq > li { grid-template-columns: 6rem 1fr; padding: var(--s-6) 0; } .seq > li::before { font-size: 3.25rem; } .seq h3 { font-size: 1.5rem; } }
+.seq > li > div { min-width: 0; overflow-wrap: anywhere; } /* REQ-822: a long email in a step pushed the sent page wider than a phone */
+@media (min-width: 48rem) { .seq > li { grid-template-columns: 6rem minmax(0, 1fr); padding: var(--s-6) 0; } .seq > li::before { font-size: 3.25rem; } .seq h3 { font-size: 1.5rem; } }
 
 /* ---------- footer ---------- */
 .site-footer { background: var(--black); color: var(--white); padding-top: var(--s-8); overflow: hidden; }
@@ -628,6 +698,22 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .footer-grid a { color: var(--white); text-decoration: none; font-size: var(--fs-sm); }
 .footer-grid a:hover { text-decoration: underline; text-decoration-color: var(--red-600); text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .footer-cta { grid-column: 1 / -1; }
+/* REQ-1342: the long Rent list runs in two columns beside the short ones, not in one very tall one */
+.footer-rent { grid-column: 1 / -1; }
+.footer-rent ul { columns: 2 7.5rem; column-gap: var(--s-5); }
+.footer-rent li { break-inside: avoid; }
+/* REQ-1318: on a phone each group is as wide as the screen with its links in two columns: a 30-link column beside an empty one made
+   the footer 2,900px tall on every page */
+@media (max-width: 55.99rem) {
+  .footer-grid > :is(nav, .footer-contact) { grid-column: 1 / -1; }
+  .footer-grid > :is(nav, .footer-contact) > ul { columns: 2 7.5rem; column-gap: var(--s-5); }
+  .footer-grid li { break-inside: avoid; }
+  .footer-grid li + li { margin-top: 0; }
+  .footer-grid li > :is(a, .footer-btn, .motion-pause) { display: block; padding-block: 0.6rem; }
+  .footer-grid .footer-contact li { padding-block: 0.3rem; }
+  .footer-browse ul { gap: 0 var(--s-4); }
+  .footer-browse a { display: inline-block; padding-block: 0.5rem; }
+}
 .footer-browse { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-4); margin-top: var(--s-7); font-size: var(--fs-xs); color: var(--grey-400); }
 .footer-browse h2 { font-size: inherit; font-weight: 500; margin: 0; color: inherit; }
 .footer-browse ul { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); list-style: none; margin: 0; padding: 0; }
@@ -636,32 +722,31 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .footer-browse + .footer-browse { margin-top: var(--s-2); }
 .footer-browse + .footer-legal { margin-top: var(--s-3); }
 .footer-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-2) var(--s-5); margin-top: var(--s-7); padding-block: var(--s-4); border-top: 1px solid var(--grey-800); font-size: var(--fs-xs); color: var(--grey-400); }
+/* the footer never starts inside the first screen: while a page's body is still on its way (the request form, a portal
+   page) the black footer stood right under the header and the whole screen was black for a moment, then jumped down */
+@media screen {
+  html:not([data-shell="app"]) #main { min-height: 40rem; }
+  @supports (height: 100dvh) { html:not([data-shell="app"]) #main { min-height: calc(100dvh - var(--header-h)); } }
+  html:not([data-shell="app"]) #main > :is(.pt, .adm) { min-height: inherit; }
+}
 .footer-mark { display: block; margin-top: var(--s-7); margin-bottom: -0.14em; margin-left: -0.04em; color: var(--white); user-select: none; }
-@media (min-width: 56rem) { .footer-grid { grid-template-columns: 1.6fr repeat(4, 1fr); } .footer-cta { grid-column: auto; } }
+/* the chat and cookies buttons stand under the mark, not on it */
+.footer-mark { padding-bottom: 88px; }
+@media (min-width: 56rem) { .footer-grid { grid-template-columns: 1.4fr 2.6fr repeat(3, 1fr); } .footer-cta, .footer-rent { grid-column: auto; } }
+@media (min-width: 80rem) { .footer-rent ul { columns: 3; } }
 
 /* ---------- scroll effects ----------
-   Native scroll-driven animations where supported; app.js adds .is-in via
-   IntersectionObserver elsewhere. Only transform, opacity and clip-path move. */
-.fx-wipe { clip-path: inset(0 0 0 0); }
+   Native scroll-driven animations where supported; elsewhere the finished state, at once. Nothing starts invisible (REQ-1343, Dec 25:
+   a picture or tile hidden until its scroll step was an empty box on a fast scroll). Only transform moves. */
 .fx-line { transform-origin: left; }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .fx-wipe { animation: fx-wipe var(--ease-out) both; animation-timeline: view(); animation-range: entry 5% entry 75%; }
-    .fx-wipe img { animation: fx-settle var(--ease-out) both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
+    .fx-settle img { animation: fx-settle var(--ease-out) both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
     .fx-drift img { animation: fx-drift var(--ease-in-out) both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
     .fx-line { animation: fx-line var(--ease-out) both; animation-timeline: view(); animation-range: entry 20% cover 35%; }
     .fx-grow-y { transform-origin: top; animation: fx-grow-y var(--ease-out) both; animation-timeline: view(); animation-range: entry 30% exit 40%; }
   }
-  @supports not (animation-timeline: view()) {
-    .js .fx-wipe { clip-path: inset(0 0 100% 0); transition: clip-path var(--t-4) var(--ease); }
-    .js .fx-wipe.is-in { clip-path: inset(0 0 0 0); }
-    .js .fx-line { transform: scaleX(0); transition: transform var(--t-4) var(--ease); }
-    .js .fx-line.is-in { transform: none; }
-    .js .fx-grow-y { transform-origin: top; transform: scaleY(0); transition: transform 300ms var(--ease); }
-    .js .fx-grow-y.is-in { transform: none; }
-  }
 }
-@keyframes fx-wipe { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes fx-settle { from { transform: scale(1.14); } to { transform: scale(1); } }
 @keyframes fx-drift { from { transform: translateY(-7%) scale(1.16); } to { transform: translateY(7%) scale(1.16); } }
 @keyframes fx-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -686,12 +771,13 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .lookup__note { padding: 0.4rem 0.85rem; font-size: var(--fs-xs); color: var(--grey-600); border-top: 1px solid var(--grey-200); }
 
 /* ---------- cookie consent banner ---------- */
-.cookie { position: fixed; z-index: 90; left: var(--gutter); right: var(--gutter); bottom: var(--s-4); max-width: 60rem; margin-inline: auto; background: var(--black); color: var(--white); border-radius: var(--r-3); border-left: 5px solid var(--red-600); box-shadow: var(--shadow-float); padding: var(--s-4) var(--s-5); }
+.cookie { position: fixed; z-index: 60; left: var(--gutter); right: var(--gutter); bottom: var(--s-4); max-width: 60rem; margin-inline: auto; background: var(--black); color: var(--white); border-radius: var(--r-3); border-left: 5px solid var(--red-600); box-shadow: var(--shadow-float); padding: var(--s-4) var(--s-5); }
 .cookie__in { display: grid; gap: var(--s-4); }
 .cookie__text p { margin-top: var(--s-2); color: var(--grey-300); }
 .cookie .link { color: var(--white); }
 /* Dec 12: a page of an older build (components/NewVersion) */
-.new-version { position: fixed; z-index: 95; left: 50%; top: calc(env(safe-area-inset-top, 0px) + var(--s-2)); transform: translateX(-50%); display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); background: var(--black); color: var(--white); border-radius: var(--ui-r-pill); box-shadow: var(--shadow-float); font-size: var(--fs-sm); white-space: nowrap; }
+.new-version { position: fixed; z-index: 95; left: var(--gutter); right: var(--gutter); top: calc(env(safe-area-inset-top, 0px) + var(--s-2)); width: fit-content; margin-inline: auto; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); background: var(--black); color: var(--white); border: 1px solid var(--grey-600); border-radius: var(--ui-r-pill); box-shadow: var(--shadow-float); font-size: var(--fs-sm); }
+.new-version .btn { flex: none; }
 .cookie__btns { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .cookie__btns .btn { flex: 1 1 auto; }
 .cookie__opt { padding: var(--s-3) 0; border-top: 1px solid var(--grey-200); align-items: start; }
@@ -704,6 +790,8 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .footer-contact li > span:only-child { font-size: var(--fs-sm); color: var(--grey-300); margin-top: 0; }
 /* inside a portal: one short footer line (portal cleanup, October 23, 2026) */
 .site-footer--portal { padding-block: var(--s-5); }
+html:has(.footer-portal) { background: var(--bg); } /* REQ-1307: light while the page still loads: a portal opened by its address flashed black */
+html:has(.footer-portal):has(#main h1) { background: var(--black); } /* a short page on an iPad: the footer runs to the bottom of the screen, no white band under it */
 .footer-portal { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-4); font-size: var(--fs-xs); color: var(--grey-400); }
 .footer-portal a, .footer-portal .footer-btn { color: var(--white); font-size: var(--fs-xs); text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
 .footer-portal a:hover, .footer-portal .footer-btn:hover { text-decoration: underline; text-decoration-color: var(--red-600); text-underline-offset: 4px; }
@@ -711,7 +799,7 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .footer-btn:hover { text-decoration: underline; text-decoration-color: var(--red-600); text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .footer-investor { color: var(--grey-400); font-size: var(--fs-xs); }
 .footer-investor:hover { color: var(--white); }
-a[href^="tel:"] { white-space: nowrap; }
+a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 
 /* add-ons (0066): the picker on the car page, the request, the portal and staff screens */
 .addons { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
@@ -731,7 +819,7 @@ a[href^="tel:"] { white-space: nowrap; }
 .cookie--compact .cookie__line { margin: 0; color: var(--grey-300); }
 .cookie--compact .cookie__accept { width: 100%; min-height: 48px; font-size: 1rem; }
 .cookie--compact .cookie__more { margin: 0; text-align: center; color: var(--grey-300); }
-.cookie__link { background: none; border: 0; padding: 0.35rem 0.25rem; min-height: 32px; color: var(--grey-300); font: inherit; font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.cookie__link { display: inline-flex; align-items: center; /* a link among buttons: its word stood higher than theirs */ background: none; border: 0; padding: 0.35rem 0.5rem; min-height: 44px; color: var(--grey-300); font: inherit; font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .cookie__link:hover { color: var(--white); }
 .cookie__link:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 @media (min-width: 48rem) { .cookie--compact { left: auto; right: var(--s-5); margin: 0; grid-template-columns: 1fr auto; align-items: center; } .cookie--compact .cookie__accept { width: auto; padding-inline: var(--s-6); } .cookie--compact .cookie__more { grid-column: 1 / -1; text-align: left; } }
@@ -822,6 +910,16 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 @media (max-width: 22.49rem) { .header-actions .btn--primary { display: none; } }
 /* r48: the header's buttons never wrap ("Find a car" on two lines at 375 with a wider fallback font): there is room for them in one line */
 .header-actions > .btn { white-space: nowrap; flex: none; }
+/* very large text (a phone set to double size): the header's button gives way, never the Menu button, and no button is wider than its box */
+@media (max-width: 63.99rem) {
+  .header-actions { min-width: 0; gap: min(var(--s-2), 8px); }
+  .header-actions > * { flex: none; }
+  .header-actions > .btn--primary { flex: 0 1 auto; min-width: 0; overflow: hidden; font-size: min(var(--fs-sm), 15px); padding-inline: clamp(8px, 3vw - 1px, 14px); }
+  .site-header .site-search-btn { padding-inline: min(0.4rem, 8px); }
+  .site-header .wordmark img { height: min(clamp(1.4rem, 0.9rem + 1.6vw, 2.1rem), 30px); max-width: 34vw; }
+  .site-header .wrap { padding-inline: min(var(--gutter, 1.25rem), 24px); }
+}
+.btn { max-width: 100%; }
 
 /* header action buttons (r32): an icon with its label; the Admin and staff frames line them up in one row (admin-ui.css) */
 .hd-act svg { width: 18px; height: 18px; flex: none; }
@@ -845,9 +943,12 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 .adm-inline { min-width: min(15rem, 100%); }
 .check > span, .radio > span, .option__body { min-width: 0; overflow-wrap: break-word; }
 .table-scroll { max-width: 100%; }
+/* REQ-1086: a person on rent sits on their car's tracker: their photo pin stays above the car's own marker, so it can be read and tapped */
+.lm-map .lm-ph { z-index: 1; }
 @media (max-width: 600px) {
   .lm .lm-kpis li { min-width: 0; padding: 0 .8em; }
   .lm .lm-kpis li:first-child { padding-left: 0; }
+  .lm .lm-kpis .lm-delta { white-space: normal; }
   .lm .lm-kpis .lm-kpi__k { white-space: normal; letter-spacing: .04em; }
   .lm, .lm--page { min-width: 0; max-width: 100%; }
   .lm-legend__item, .lm-layers label { min-width: 0; max-width: 100%; }
@@ -859,6 +960,18 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 @media (max-width: 47.99rem) { .adm .adm-table--cards td, .adm-table--cards td { min-width: 0; overflow-wrap: anywhere; } } /* (phone cards only: on a wide dense table min-width 0 crushed td.wrap to 80px) a flex column cell: break-word would not lower the text's minimum width, so a long email ran off the card */
 /* a text column of a wide table keeps room for a few words; the table scrolls inside its wrapper instead of crushing the column */
 .table-scroll :is(td, th):not(.num):not(:has(> input[type="checkbox"]:only-child)) { min-width: 8rem; }
+/* REQ-1307: a car's photo and name need 14.5rem: in an 8rem column the name was written over the next one (Damage, Incidents) */
+@media (min-width: 48rem) {
+  .table-scroll td:has(> .rv-car):not(#\#) { min-width: 15rem; }
+  /* a cell of sentences: the 8rem floor above was stronger than its own 14rem, so a task stood ten lines tall on an iPad */
+  .table-scroll :is(td, th).wrap:not(#\#) { min-width: 16rem; }
+  /* a table wider than its box: the row's buttons stay in view at its right edge, and a shade there says there is more */
+  .adm-scroll:not(#\#) { background: linear-gradient(to right, var(--white) 40%, transparent) left / 3rem 100% no-repeat local, linear-gradient(to left, var(--white) 40%, transparent) right / 3rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.22), transparent) left / 0.75rem 100% no-repeat, radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.22), transparent) right / 0.75rem 100% no-repeat, var(--white); }
+  .adm-scroll .adm-table--cards tbody td:last-child:is(:has(> .btn:only-child), :has(> .adm-actions:only-child)) { position: sticky; right: 0; z-index: 1; background: var(--white); box-shadow: -10px 0 10px -10px rgb(0 0 0 / 0.18); }
+  .adm-scroll .adm-table--cards tbody tr:hover > td:last-child:is(:has(> .btn:only-child), :has(> .adm-actions:only-child)) { background: var(--grey-50); }
+  .adm-scroll .adm-table--cards tbody td:last-child:has(details[open]) { z-index: 3; }
+}
 @media (max-width: 22rem) { .adm .adm__who .hd-act .hd-lbl { font-size: 0.625rem; } }
 .pu-stat, .pu-stat__value { min-width: 0; }
 /* places that hold a person's email, a long name or a code in a flex row or a list: anywhere keeps them inside the box (break-word would not lower their minimum width) */
@@ -877,18 +990,25 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 /* phones, same pages: a table fits the screen instead of scrolling sideways (a scrolled table reads as text cut off at the
    edge). Its columns share the width and wrap at spaces (a word breaks only when it cannot fit a line, never "$109.2 8"); the 8rem column floor below is for portal tables. */
 @media (max-width: 47.99rem) {
-  :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text) .table-scroll:not(#\#) :is(td, th) { min-width: 0; overflow-wrap: break-word; padding-inline: 0.4rem; }
-  :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text) .table-scroll:not(#\#) td { overflow-wrap: anywhere; } /* a value cell may hold a web address or a code (live: the photo note) */
-  :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text) .table-scroll:not(#\#) table { width: 100%; min-width: 0; font-size: var(--fs-sm); }
+  :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text, .p-legal) .table-scroll:not(#\#) :is(td, th) { min-width: 0; overflow-wrap: break-word; padding-inline: 0.4rem; }
+  :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text, .p-legal) .table-scroll:not(#\#) td { overflow-wrap: anywhere; } /* a value cell may hold a web address or a code (live: the photo note) */
+  :is(.p-landing, .p-vehicle, .p-car, .p-fleet, .sk, .vz, .kit-text, .p-legal) .table-scroll:not(#\#) table { width: 100%; min-width: 0; font-size: var(--fs-sm); }
   /* a table of three or more columns whose cells carry their column name (data-label) stacks: one small card per row, its
-     first cell the title, every other cell "Column: value" */
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) { overflow: visible; }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) :is(table, tbody, tr) { display: block; width: 100%; min-width: 0; border: 0; border-radius: 0; }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) tr { padding: var(--s-3) 0; border-bottom: var(--bw) solid var(--grey-200); }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) :is(th, td) { display: block; min-width: 0; padding: 0.15rem 0; border: 0; background: none; text-align: start; }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) td::before { content: attr(data-label) ": "; font-weight: 600; color: var(--text); }
-  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) td:is([data-label=""], :not([data-label]))::before { content: none; }
+     first cell the title, every other cell "Column: value" (the portal tables .adm-table--cards and .pu-table have their own card rows) */
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) { overflow: visible; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) :is(table, tbody, tr) { display: block; width: 100%; min-width: 0; border: 0; border-radius: 0; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) caption:not(.vh) { display: block; width: 100%; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) tr { padding: var(--s-3) 0; border-bottom: var(--bw) solid var(--grey-200); background: none; box-shadow: none; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) tr:last-child { border-bottom: 0; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) :is(th, td) { display: block; min-width: 0; padding: 0.15rem 0; border: 0; background: none; text-align: start; white-space: normal; overflow-wrap: break-word; }
+  /* REQ-1307: a portal list that stands on the grey page (Staff tasks, Vehicles, Owner forms) is one white card with room at its
+     sides; its words touched the edge of a square white block. Inside a card the rows stand on that card. */
+  .adm-scroll.table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) { background: var(--white); border: 1px solid var(--grey-200); border-radius: var(--ui-r-card); box-shadow: none; padding-inline: var(--s-4); }
+  .pt-card .adm-scroll.table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) { background: none; border: 0; border-radius: 0; padding-inline: 0; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) td::before { content: attr(data-label) ": "; font-weight: 600; color: var(--text); }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) td:is([data-label=""], :not([data-label]))::before { content: none; }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#, :has(> :is(.adm-table--cards, .pu-table))) td:empty { display: none; } /* REQ-1298: no "Reimbursed:" with nothing after it */
 }
 h1, h2, h3, h4, .lead { text-wrap: balance; }
 p, li, dd, figcaption, .muted { text-wrap: pretty; }
@@ -920,7 +1040,18 @@ dialog.pgate--live { position: fixed; inset: auto 0 0 0; margin: 0 auto; z-index
 .cookie--compact .cookie__line { -webkit-line-clamp: 2; font-size: 0.8125rem; line-height: 1.35; }
 .cookie--compact .cookie__accept { min-height: 40px; font-size: 0.9375rem; }
 .cookie--compact .cookie__more { text-align: left; }
-.cookie--notice .btn--sm { min-height: 36px; padding-inline: var(--s-5); }
+.cookie--notice .btn--sm { min-height: 44px; min-width: 7rem; padding-inline: var(--s-5); }
 .cookie--notice .cookie__link, .cookie--compact .cookie__more .cookie__link { font-size: 0.75rem; opacity: 0.85; }
 @media (min-width: 48rem) { .cookie--compact { max-width: 36rem; } }
-.cookie-chip { position: fixed; z-index: 90; left: var(--s-3); bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); background: var(--black); color: var(--white); border: 0; border-radius: var(--ui-r-pill); padding: 0.35rem 0.8rem; min-height: 32px; font: inherit; font-size: 0.75rem; cursor: pointer; box-shadow: var(--shadow-float); }
+body:has(.menu-panel.is-open, .popover[role="dialog"]:not([hidden])) :is(.cookie-chip, .cookie) { display: none; } /* it sat on the menu and on the open calendar; the filters lie over it */
+body:has(.sigpad__box, .es-flow) :is(.cookie-chip, .ccw-launch) { display: none; } /* REQ-1428: they lay over the initials box, and a stroke that began there was lost; both are in the footer and the page */
+/* REQ-1438: with the keyboard up they lay over the field a person was typing in */
+@media (pointer: coarse) { body:has(main :is(textarea, select, input:not([type='checkbox'], [type='radio'], [type='range'])):focus) :is(.cookie-chip, .ccw-launch) { visibility: hidden; } }
+body:has(.adm__rail, .pt--dock) .cookie-chip { display: none; } /* a portal has Cookie choices in its footer; the chip lay under the call button and on the side menu */
+body:has(.cookie-chip) .site-footer { padding-bottom: 4rem; } /* the last footer line stays clear of it */
+.cookie-chip { position: fixed; z-index: 60; left: var(--s-3); bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); background: var(--black); color: var(--white); border: 0; border-radius: var(--ui-r-pill); padding: 0.35rem 0.8rem; min-height: 32px; font: inherit; font-size: 0.75rem; cursor: pointer; box-shadow: var(--shadow-float); }
+/* above the page's own bottom bar, never on its price or title (REQ-1318: it covered "From $119" on car pages) */
+@media (max-width: 63.99rem) { body:has(.sk-sticky) :is(.cookie, .cookie-chip) { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); } }
+/* on a narrow phone the words of that bar take two lines each: the notice, its button and the chat button stand clear of it */
+@media (max-width: 29.99rem) { html:not([data-shell='app']):has(.sk-sticky) :is(.cookie, .cookie-chip) { bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px)); } }
+body:has(.bookbar.is-on) .cookie-chip { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }

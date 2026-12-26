@@ -1,4 +1,7 @@
 // The weekly townhall (1062). Pure: the deck page and the unit tests share it.
+import { longClockTo } from '../../lib/clock.ts';
+import { plain } from '../admin/words.ts';
+
 export interface Point { label: string; value: string }
 /** 1068: a staff member's tile on the people slide: their role's numbers and an Admin's shout-out. */
 export interface Person { user_id: string; name: string; role: string; points: Point[] | null; shoutout?: string | null }
@@ -24,7 +27,7 @@ export interface UpcomingMeeting { meeting_at: string; cancelled: boolean; reaso
 
 /** r45 (2863): a past meeting in words: "held: 6 there, 1 missed" or "not held (the reason)". */
 export function meetingWords(m: PastMeeting): string {
-  return m.held ? `held: ${m.attended} there, ${m.missed} missed` : `not held${m.reason ? ` (${m.reason})` : ''}: nobody counts as absent`;
+  return m.held ? `held: ${m.attended} there, ${m.missed} missed` : `not held${m.reason ? ` (${plain(m.reason)})` : ''}: nobody counts as absent`;
 }
 
 /** 1505: the run's clock: each section's start minute (0 for the first), for the presenter */
@@ -70,8 +73,8 @@ export function withReleases(slides: Slide[], releases: Release[]): Slide[] {
 export interface TownhallLinkRead { has_link: boolean; next_at: string | null; minutes: number; live: boolean; card?: boolean; ends_at?: string | null;
   checked_in?: boolean; missed_last?: boolean; /** r50 (5010) */ in_site?: boolean }
 export interface TownhallCardModel { headline: string; when: string; countdown: string; joinOpen: boolean; live: boolean; checkedIn: boolean; warn: string | null }
-const torontoWhen = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
-const torontoDay = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date(ms));
+const torontoWhen = (iso: string) => longClockTo(iso);
+const torontoDay = (ms: number) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date(ms));
 /** "in 2 h 5 min", "in 12 min", "now" */
 export function countdown(ms: number): string {
   if (ms <= 0) return 'now';

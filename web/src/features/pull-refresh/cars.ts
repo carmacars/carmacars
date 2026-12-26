@@ -1,4 +1,4 @@
-// REQ-1002 (Abbas, Dec 12: "the entire page should go down, kind of like revealing like a hidden backdrop ... make that
+// REQ-1002 (owner, Dec 12: "the entire page should go down, kind of like revealing like a hidden backdrop ... make that
 // like a red background ... make sure that the car is changed each time"): the pull to refresh backdrop of the website
 // (PullToRefresh.tsx) and the app (apps/carmacars-native src/ui/screen/pull-actions.tsx), one set of rules for both.
 // Pure, no imports: the app reads it through src/shared.ts.

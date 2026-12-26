@@ -1,3 +1,4 @@
+import { dayClockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Badge } from '@/features/admin/ui';
@@ -27,7 +28,7 @@ const STATUS: Record<CalPost['status'], [string, string]> = { draft: ['submitted
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const clock = (hhmm: string | undefined) => { if (!hhmm) return ''; const [h, m] = hhmm.split(':').map(Number) as [number, number]; return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
 const dayWords = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
-const at = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const at = (iso: string) => dayClockTo(iso);
 const QSTATUS: Record<string, string> = { queued: 'Scheduled', due: 'Due now', posting: 'Posting', posted: 'Posted', failed: 'Failed', cancelled: 'Cancelled' };
 
 function learnedLine(l: Learned, pillars: Pillar[]): string | null {
@@ -69,7 +70,7 @@ function PostCard({ p, d, queuePage, refresh }: { p: CalPost; d: CalData; queueP
         {p.status === 'rejected' && p.reject_reason && <p className="small" data-testid={`cal-reason-${p.slot_no}`}><b>Rejected:</b> {p.reject_reason}</p>}
         {p.queue.length > 0 && (
           <ul className="rw-list" aria-label="Where it goes" data-testid={`cal-queue-${p.slot_no}`}>
-            {p.queue.map((q) => (
+            {/* order: the next post first */ p.queue.map((q) => (
               <li key={q.id} className="rw-list__row">
                 <span className="rw-list__main"><b>{CHANNEL_WORDS[q.channel]}</b>
                   <small>{QSTATUS[q.status] ?? q.status}{q.status === 'posted' ? '' : `, ${at(q.scheduled_at)}`}{d.meta.connected ? ', through Meta' : ', waiting for Meta to be connected'}{q.error ? `. ${q.error}` : ''}</small>

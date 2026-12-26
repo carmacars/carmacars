@@ -18,7 +18,7 @@ const greeting = (name: string | null) => {
   // 0324: the name as given (app/admin/page.tsx greetName: the greeting name whole, else the first name)
   return name ? `${part}, ${name}` : part;
 };
-const dayWords = () => new Intl.DateTimeFormat('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Toronto' }).format(new Date());
+export const dayWords = () => new Intl.DateTimeFormat('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Toronto' }).format(new Date());
 
 export function TodayBoard({ name, lead, tiles, actions }: { name: string | null; lead: ReactNode; tiles: BoardTile[]; actions?: ReactNode }) {
   return (
@@ -32,8 +32,8 @@ export function TodayBoard({ name, lead, tiles, actions }: { name: string | null
         {actions && <div className="adm-today__actions">{actions}</div>}
       </div>
       <ul className="adm-board" aria-label="Today in numbers">
-        {tiles.map((t) => (
-          <li key={t.key}>
+        {/* order: the counts, a fixed order */ tiles.map((t) => (
+          <li key={t.key} className={t.count === 0 ? 'is-none' : undefined}>
             <Link prefetch={false} href={t.href} className={`adm-board__tile${t.urgent ? ' is-urgent' : ''}${t.count === 0 ? ' is-zero' : ''}`} data-testid={`today-tile-${t.key}`}>
               <span className="adm-board__top"><span className="adm-board__icon"><PuIcon name={t.icon} /></span><span className="adm-board__label">{t.label}</span></span>
               <b className="adm-board__count">{t.count}</b>

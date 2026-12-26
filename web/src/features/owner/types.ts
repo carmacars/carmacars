@@ -1,4 +1,5 @@
 // Shapes of the owner portal reads (migration 0029). Money is integer cents from the database.
+import { money, pct } from '../../lib/format.ts';
 export interface ChecklistItem { code: string; label: string; status: 'done' | 'open' | 'not_applicable'; waits_on: string | null; next_action: string | null }
 export interface OwnerVehicle {
   vehicle_id: string; name: string; plate: string | null; status: string; management_mode: string; onboarding_status: string | null;
@@ -39,6 +40,8 @@ export interface AutoDebit {
   enabled: boolean; mandate: boolean; bank: string | null; bank_last4: string | null; pending_setup: boolean; paused: boolean; paused_reason: string | null;
   next_debit_on: string | null; next_debit_cents: number; next_debit_invoices: string[]; processing_cents: number; next_notice_on: string; next_cycle_on: string;
   notice_days: number; terms: DebitTerms;
+  /** REQ-1152 (7675): Airwallex refused bank debit on our account and this owner has none set up: no set-up form, the reason instead. */
+  setup_refused?: boolean;
 }
 export interface OwnerInvoice extends OwnerInvoiceRow {
   owner_id: string; plate: string | null; days_billed: number | null; days_in_month: number | null; paid_cents: number; deducted_cents: number; issued_at: string | null;
@@ -63,6 +66,7 @@ export interface OwnerProfile {
   email: string | null; phone: string | null; hst_number: string | null; address_line1: string | null; address_line2: string | null; city: string | null;
   province: string | null; postal_code: string | null; country: string | null; signing_officer_name: string | null; signing_officer_title: string | null;
   balance_carried_forward_cents: number; missing: string[];
+  /** 7455 (REQ-1262): a shareholder owner is never asked to sign or fill in anything on the home */ is_shareholder?: boolean;
 }
 export interface OwnerHome {
   owner: OwnerProfile;
@@ -79,7 +83,8 @@ export interface OwnerHome {
   /** 0046: program (an owner in the program), partner (a partner rental company), company (CarmaCars' own fleet). */
   kind?: 'program' | 'partner' | 'company';
   partner?: { id: string; business_name: string; partner_number: string; commission_effective_bps: number; agreement_status: 'not_sent' | 'sent' | 'signed' | string;
-    agreement_signed_at: string | null; agreement_method: string | null; agreement_document_id: string | null; insurance_expiry: string | null } | null;
+    agreement_signed_at: string | null; agreement_method: string | null; agreement_document_id: string | null; insurance_expiry: string | null;
+    /** 7455: purchase: we buy each rental at an agreed cost, so there is no commission, statement or payout */ payout_basis?: 'renter_price' | 'partner_rate' | 'purchase' } | null;
   signing: { needed: boolean; enrollment: string | null; title_holding: string | null; unsigned_schedules: number; signed_schedules: number };
   payment_methods: Array<{ id: string; kind: string; status: string; brand_or_bank: string | null; last4: string | null; is_default: boolean; authorized_at: string | null }>;
   payout_accounts: Array<{ id: string; method: string; account_last4: string | null; institution_no: string | null; e_transfer_email: string | null; is_current: boolean; verified_at: string | null; submitted_at: string }>;
@@ -180,9 +185,9 @@ const FROM_STATEMENT: Record<string, { label: string; badge: string }> = {
   partially_deducted: { label: 'Part paid from statement', badge: 'badge--outline' },
   deducted: { label: 'Paid from statement', badge: '' }
 };
-export const invoiceStatus = (i: Pick<OwnerInvoiceRow, 'status' | 'pending'> & { partly_paid?: boolean; from_statement?: boolean }) => (i.pending && i.status !== 'paid' ? { label: 'Payment processing', badge: 'badge--grey' }
+export const invoiceStatus = (i: Pick<OwnerInvoiceRow, 'status' | 'pending'> & { partly_paid?: boolean; from_statement?: boolean; total_cents?: number; balance_cents?: number }) => (i.pending && i.status !== 'paid' ? { label: 'Payment processing', badge: 'badge--grey' }
   : i.from_statement && FROM_STATEMENT[i.status] ? FROM_STATEMENT[i.status]!
-  : i.partly_paid && i.status === 'issued' ? { label: 'Partly paid', badge: 'badge--outline' } : INVOICE_STATUS[i.status] ?? { label: i.status, badge: '' });
+  : i.status === 'issued' && (i.partly_paid || (i.balance_cents !== undefined && i.total_cents !== undefined && i.balance_cents > 0 && i.balance_cents < i.total_cents)) ? { label: 'Partly paid', badge: 'badge--outline' } : INVOICE_STATUS[i.status] ?? { label: i.status, badge: '' });
 
 export const invoiceTitle = (i: { kind: string; period_month: string | null; title?: string | null }, month: (iso: string | null) => string) =>
   i.title ? i.title : i.kind === 'upfront' ? 'First and last month\'s insurance' : i.kind === 'tracker_install' ? 'Tracker install' : i.kind === 'adjustment' ? 'Adjustment'
@@ -195,6 +200,13 @@ export const ONBOARDING_STATUS: Record<string, string> = {
   on_fleet_policy: 'On the fleet policy', enrolled: 'Enrolled'
 };
 export const MODE_LABEL: Record<string, string> = { managed: 'Managed', self_managed: 'Self-Managed', turo_only: 'Turo-Only' };
+/** The line under a car's name: plate, mode and what the car costs. A car with no monthly insurance and no Revenue Share (a partner's) shows neither, not "$0". */
+export function carMeta(v: Pick<OwnerVehicle, 'plate' | 'management_mode' | 'insurance_fee_cents' | 'tracker_fee_cents' | 'revenue_share_bps'>, trackers: boolean): string {
+  const none = !v.insurance_fee_cents && !v.revenue_share_bps && !(trackers && v.tracker_fee_cents);
+  return [v.plate, MODE_LABEL[v.management_mode] ?? v.management_mode,
+    none || v.insurance_fee_cents === null ? null : `${money(v.insurance_fee_cents)} insurance${trackers ? `, ${money(v.tracker_fee_cents)} tracker` : ''} a month`,
+    none || v.revenue_share_bps === null || v.management_mode === 'self_managed' ? null : `${pct(v.revenue_share_bps)} Revenue Share`].filter(Boolean).join(' · ');
+}
 export const METHOD_LABEL: Record<string, string> = {
   lease_existing_corporation: 'Lease, existing corporation', lease_new_owner_corporation: 'Lease, new Owner Corporation',
   co_registrant: 'Co-Registrant', transfer: 'Transfer', none: 'None (Turo-Only)'

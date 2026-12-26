@@ -1,12 +1,13 @@
+import { Bullets } from '@/ui/bullets';
 import { useEffect, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { useAct } from '@/app-state';
 import type { AgreementBlock, ApiResult, EsignView } from '@/shared';
-import { consentsLeft, initialsLeft, initialsOf, progress, stageOf, type SignStage } from '@/logic/esign';
+import { consentsLeft, initialsLeft, progress, stageOf, type SignStage } from '@/logic/esign';
 import { locate } from '@/native';
 import { color, font, space, type } from '@/theme';
 import { Button, Card, Check, Field, H2, Notice, P, Small } from '@/ui/kit';
-import { SignaturePad } from '@/ui/inputs';
+import { InitialBox, SignaturePad } from '@/ui/inputs';
 
 // The steps of a signing session (migration 0154), one screen at a time: the one-time code, the document to read, the
 // key terms to initial, the e-signing statements and the drawn signature. The agreement (sign.tsx) and a booking
@@ -19,7 +20,7 @@ export function Block({ b }: { b: AgreementBlock }) {
   if (b.t === 'title') return <Text style={[type.h2, { marginBottom: space.sm }]}>{b.text}</Text>;
   if (b.t === 'h2' || b.t === 'h3') return <Text style={[type.h3, { marginTop: space.md, marginBottom: space.xs }]}>{b.text}</Text>;
   if (b.t === 'p') return <Text style={[type.body, { marginBottom: space.sm }]}>{b.text}</Text>;
-  if (b.t === 'ul' || b.t === 'ol') return <View style={{ marginBottom: space.sm }}>{(b.items ?? []).map((it, i) => <Text key={i} style={type.body}>{b.t === 'ol' ? `${i + 1}. ` : '• '}{it}</Text>)}</View>;
+  if (b.t === 'ul' || b.t === 'ol') return <Bullets items={b.items ?? []} ordered={b.t === 'ol'} style={{ marginBottom: space.sm }} />;
   if (b.t === 'table') return <View style={{ marginBottom: space.sm }}>{((b.rows ?? []) as string[][]).map((r, i) => <Text key={i} style={type.body}><Text style={{ fontFamily: font.semi }}>{r[0]}</Text>{r.length > 1 ? `: ${r.slice(1).join(' · ')}` : ''}</Text>)}</View>;
   return null;
 }
@@ -34,6 +35,8 @@ export function EsignSteps({ call, legal, blocks, terms, consentText, readLabel,
   const [path, setPath] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [drawn, setDrawn] = useState<string | null>(null);
+  // the initials drawn once: one tap puts them on each next term
+  const [mine, setMine] = useState<string | null>(null);
   // REQ-186 (5420): the full name in its own field; the signature itself is always drawn
   const [fullName, setFullName] = useState('');
   const [padKey, setPadKey] = useState(0);
@@ -93,7 +96,8 @@ export function EsignSteps({ call, legal, blocks, terms, consentText, readLabel,
             <Card key={c}>
               <Text style={type.h3}>{t?.title ?? c.replace(/_/g, ' ')}</Text>
               {t?.text ? <Text style={[type.body, { marginVertical: space.sm }]}>{t.text}</Text> : null}
-              <Button label={`Initial: ${initialsOf(who)}`} onPress={() => void step(`initial-${c}`, { kind: 'initial', code: c, typed: initialsOf(who) })} busy={busy === `initial-${c}`} testID={`initial-${c}`} />
+              <InitialBox title={t?.title ?? c.replace(/_/g, ' ')} mine={mine} busy={busy === `initial-${c}`} testID={`initial-${c}`}
+                onSave={(png) => void step(`initial-${c}`, { kind: 'initial', code: c, png }).then((r) => { if (r.ok) setMine(png); })} />
               <Small>{initialsLeft(view).length - 1} more after this one.</Small>
             </Card>
           );

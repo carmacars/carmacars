@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = the App Store version being prepared, renamed to version, with its newest build, to App Review)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; wallet-cert = Apple's Wallet certificate, made and kept in the server's vault, so the next website deploy shows Add to Apple Wallet; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; store-status = where each App Store version, its pictures and its review stand, read only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = version's newest build to App Review with the listing texts and, with apps_run set, that screenshots run's pictures; a version still waiting in line is withdrawn first)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, voip-csr, voip-push, crash-reports, sim-tour, sim-widgets, android-widgets, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, store-status, store-hold, store-demo, sim-tour, sim-devices, sim-video, web-video, sim-widgets, android-widgets, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -35,21 +35,35 @@ on:
         type: string
         default: ''
       mac:
-        description: sim-widgets only, the Mac to use (GitHub is often out of xcode-27 Macs; the store build stays on Xcode 27)
+        description: every job on a Mac except the store build, the Mac to use (GitHub is often out of xcode-27 Macs; the store build stays on Xcode 27); ubuntu-24.04 only for listing and submit, which need no Mac
         type: choice
-        options: [xcode-27, macos-26]
+        options: [xcode-27, macos-26, ubuntu-24.04]
         default: xcode-27
-      apps_run:
-        description: sim-widgets only, the run whose built apps to use again (kept one day), so a change to the check itself needs no new build
+      devices:
+        description: 'screenshots: only these devices, for a trial (iphone ipad duo-closed duo-open); sim-devices: a JSON list out of ["duo","phone","pad"]'
+        required: false
         default: ''
+      only_cards:
+        description: sim-widgets only, just the cards of the Dynamic Island, live and ended (about 30 minutes instead of 60)
+        type: boolean
+        default: false
+      apps_run:
+        description: sim-widgets, sim-devices, sim-video and android-test, the run whose built apps (and kept answers) to use again (one day), so a change to the check itself needs no new build; submit, the screenshots run whose pictures go to the App Store
+        default: ''
+      who:
+        description: sim-video and web-video, the portals to film, sim-devices, the portals to walk (a JSON list)
+        default: '["public","renter","owner","investor","sales","cs","fleet","finance","field","admin"]'
 
 # The workflow's token only reads the repository.
 permissions:
   contents: read
 
 concurrency:
-  group: apps-native-${{ github.ref }}-${{ inputs.platform }}-${{ inputs.mac }}
+  # one run of each kind at a time, whatever its branch, and every waiting run keeps its place (REQ-1387): the film and build
+  # runs of several branches together took the runners a release was waiting for
+  group: apps-native-${{ inputs.platform }}-${{ inputs.mac }}
   cancel-in-progress: false
+  queue: max
 
 env:
   APP_VERSION_NAME: ${{ inputs.version }}
@@ -150,9 +164,9 @@ jobs:
   # keystore and no secret: Expo's generated release build is signed with the debug key, which Android accepts for a sideload.
   # Firebase alerts are included only when FIREBASE_ANDROID_JSON_B64 is set. The APK is the run's artifact (14 days).
   android-test:
-    if: inputs.platform == 'android-test'
+    if: inputs.platform == 'android-test' && inputs.apps_run == ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: apps/carmacars-native
@@ -180,13 +194,46 @@ jobs:
           npx expo prebuild --platform android --clean --no-install
       - name: APK (debug-signed release build, the phone's own architecture only)
         working-directory: apps/carmacars-native/android
-        run: ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
+        run: |
+          # the runner ran out of memory here ("received a shutdown signal"): the same cap and swap as the store build
+          sed -i '/^org.gradle.jvmargs=/d;/^org.gradle.workers.max=/d' gradle.properties
+          printf '\norg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g\norg.gradle.workers.max=2\n' >> gradle.properties
+          sudo fallocate -l 8G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 >/dev/null && sudo swapon /swapfile2 || true
+          ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
       - name: Name the file
         run: |
           mkdir -p "$RUNNER_TEMP/apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/carmacars-test-${{ inputs.version }}-${{ github.run_number }}.apk"
           rm -f google-services.json
           echo "APK_PATH=$RUNNER_TEMP/apk/carmacars-test-${{ inputs.version }}-${{ github.run_number }}.apk" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carmacars-test-apk-${{ inputs.version }}-${{ github.run_number }}
+          path: ${{ env.APK_PATH }}
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with: { name: android-test-apk, path: "${{ env.APK_PATH }}", retention-days: 1 }
+      - run: echo "::notice title=android-test::the APK is in this run's Artifacts (carmacars-test-apk). Unzip it, copy the .apk to the phone and open it (docs/apps/native-publish.md, Android test build)"
+
+  # on a machine of its own: beside the build the emulator closed by itself. apps_run = that run's APK again, no new build
+  android-shots:
+    needs: android-test
+    if: inputs.platform == 'android-test' && !cancelled() && (needs.android-test.result == 'success' || inputs.apps_run != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write   # the Google Play pictures go to the app-shots branch
+      actions: read     # the APK of an earlier run
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: android-test-apk, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
       # REQ-326: the APK on the Android emulator (no paid phone-testing tool): each public screen opens and the app never crashes
       - name: Emulator acceleration
         run: |
@@ -196,11 +243,31 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
+          # with its default software renderer the emulator closed by itself (segfault in its RenderThread, Dec 25)
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swangle_indirect
           arch: x86_64
           target: google_apis
+          # a phone whose own screen is 1080 x 1920 (the Google Play size): resizing a running emulator closed it
+          profile: pixel
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           working-directory: apps/carmacars-native
-          script: bash scripts/emulator-smoke.sh "$APK_PATH" "$RUNNER_TEMP/emulator"
+          script: bash scripts/emulator-smoke.sh build/*.apk "$RUNNER_TEMP/emulator" && bash scripts/android-shots.sh
+      - name: Pictures to the app-shots branch (the Google Play pictures)
+        if: ${{ !cancelled() }}
+        env:
+          REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+        run: |
+          d=$(mktemp -d)
+          if git clone -q --depth 1 -b app-shots "$REPO" "$d" 2>/dev/null; then :; else git init -q "$d"; git -C "$d" checkout -q -b app-shots; fi
+          mkdir -p "$d/$GITHUB_RUN_ID"
+          if [ -d build/shots ]; then cp -R build/shots/. "$d/$GITHUB_RUN_ID/"; fi
+          if [ -d "$RUNNER_TEMP/emulator" ]; then cp -R "$RUNNER_TEMP/emulator" "$d/$GITHUB_RUN_ID/smoke"; fi
+          git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" add -A
+          git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" commit -qm "app shots $GITHUB_RUN_ID [skip ci]"
+          git -C "$d" push -q "$REPO" app-shots:app-shots || { for _ in 1 2 3 4 5; do sleep $((RANDOM % 20)); git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" pull -q --rebase "$REPO" app-shots && git -C "$d" push -q "$REPO" app-shots:app-shots && break; done; }
+          echo "::notice title=shots::https://raw.githubusercontent.com/${{ github.repository }}/app-shots/$GITHUB_RUN_ID/"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -208,13 +275,9 @@ jobs:
           path: ${{ runner.temp }}/emulator
           retention-days: 7
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        with:
-          name: carmacars-test-apk-${{ inputs.version }}-${{ github.run_number }}
-          path: ${{ env.APK_PATH }}
-          retention-days: 14
-          if-no-files-found: error
-      - run: echo "::notice title=android-test::the APK is in this run's Artifacts (carmacars-test-apk). Unzip it, copy the .apk to the phone and open it (docs/apps/native-publish.md, Android test build)"
+      - name: Why the emulator closed
+        if: failure()
+        run: free -m; sudo dmesg | grep -i "killed\|segfault\|oom" | tail -20 || true
 
   ios:
     if: inputs.platform == 'both' || inputs.platform == 'ios'
@@ -246,9 +309,9 @@ jobs:
           x=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
           sudo xcode-select -s "$x"
           xcodebuild -version
-          # REQ-1031: Apple rejects uploads built with an SDK older than iOS 26 (ITMS-90725, since Apr 28 2026)
+          # REQ-1323: only an app built with the iOS 27.1 SDK (Xcode 27.1) uses the whole iPhone Duo; with an older one it stands in a box
           sdk=$(xcrun --sdk iphoneos --show-sdk-version); echo "iOS SDK $sdk"
-          [ "${sdk%%.*}" -ge 26 ] || { echo "::error::the iOS SDK is $sdk, Apple needs 26 or newer"; exit 1; }
+          [ "$(printf '%s\n' 27.1 "$sdk" | sort -V | head -1)" = 27.1 ] || { echo "::error::$(xcodebuild -version | head -1) has the iOS SDK $sdk: the store build needs Xcode 27.1 (iOS SDK 27.1) for the iPhone Duo"; exit 1; }
       - name: Install and check
         if: steps.has.outputs.ok == '1'
         run: |
@@ -308,7 +371,7 @@ jobs:
   screenshots:
     # App Store screenshots (iPhone 6.9" and iPad 13") from a Simulator build of the real app, no signing, no secrets
     if: inputs.platform == 'screenshots'
-    runs-on: xcode-27
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 120
     permissions:
       contents: write   # the pictures go to the app-shots branch (raw.githubusercontent.com/carmacars/carmacars/app-shots/<run id>/)
@@ -329,6 +392,7 @@ jobs:
           npm ci --no-audit --no-fund
           npx expo prebuild --platform ios --clean
       - name: Screenshots
+        env: { DEVICES: "${{ inputs.devices }}" }
         run: scripts/sim-shots.sh
       - name: Pictures to the app-shots branch (to look at the real iOS layout)
         if: always()
@@ -340,7 +404,7 @@ jobs:
           cp -R build/shots "$d/$GITHUB_RUN_ID"
           git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" add -A
           git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" commit -qm "app shots $GITHUB_RUN_ID [skip ci]"
-          git -C "$d" push -q "$REPO" app-shots:app-shots
+          git -C "$d" push -q "$REPO" app-shots:app-shots || { for _ in 1 2 3 4 5; do sleep $((RANDOM % 20)); git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" pull -q --rebase "$REPO" app-shots && git -C "$d" push -q "$REPO" app-shots:app-shots && break; done; }
           echo "::notice title=shots::https://raw.githubusercontent.com/${{ github.repository }}/app-shots/$GITHUB_RUN_ID/"
       - name: Screenshots to App Store Connect (the version being prepared; they replace the old ones)
         if: inputs.upload
@@ -362,7 +426,7 @@ jobs:
   listing:
     # Only the App Store listing texts (apps/carmacars/store/ios) to the version being prepared, without a new build
     if: inputs.platform == 'listing' || inputs.platform == 'submit'
-    runs-on: xcode-27
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 40
     defaults:
       run:
@@ -370,6 +434,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: App Store listing
+        if: inputs.platform == 'listing'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -377,7 +442,38 @@ jobs:
         run: |
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
-          bundle exec fastlane ios ${{ inputs.platform == 'submit' && 'submit' || 'listing' }}
+          bundle exec fastlane ios listing
+      - name: Submit to App Review
+        if: inputs.platform == 'submit'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DB_BACKEND: ${{ vars.DB_BACKEND }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SHOTS_RUN: ${{ inputs.apps_run }}
+        run: |
+          # everything that can fail comes before the withdrawal, which gives up the place in Apple's line
+          if [ -n "$SHOTS_RUN" ]; then
+            [[ "$SHOTS_RUN" =~ ^[0-9]+$ ]] || { echo "::error::apps_run must be a run number"; exit 1; }
+            git clone -q --depth 1 --filter=blob:none --sparse -b app-shots "https://github.com/$GITHUB_REPOSITORY" "$RUNNER_TEMP/shots"
+            git -C "$RUNNER_TEMP/shots" sparse-checkout set "$SHOTS_RUN"
+            mkdir -p build/shots
+            cp -R "$RUNNER_TEMP/shots/$SHOTS_RUN/." build/shots/
+          fi
+          command -v bundle > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ruby-full ruby-bundler build-essential > /dev/null; }   # not a Mac
+          bundle config set --local path "$RUNNER_TEMP/gems"
+          bundle install --jobs 4 --quiet
+          bundle exec fastlane lanes > /dev/null   # it starts on this machine
+          ASC_KEY_ID='' scripts/review-signin.sh
+          node scripts/store-withdraw.mjs
+          APP_REVIEW_PASSWORD=$(cd ../.. && . scripts/deploy/lib.sh && sb_keys > /dev/null && vault_get app_review_password)
+          echo "::add-mask::$APP_REVIEW_PASSWORD"
+          export APP_REVIEW_PASSWORD
+          bundle exec fastlane ios submit
+          node scripts/store-demo.mjs   # Apple has the sign-in
 
 
   voip:
@@ -385,8 +481,9 @@ jobs:
     # voip-csr: a new private key, kept only in the server's vault (twilio_voip_key), and its certificate request, pushed to
     #   the app-shots branch (voip/carmacars-voip.certSigningRequest; a request is public) for Apple's VoIP Services
     #   certificate page. voip-push (input cert = the .cer Apple made, base64): the Twilio push credentials, iOS from that
-    #   certificate and the vault key, Android from FCM_SERVICE_ACCOUNT; their SIDs are printed (SIDs are not secrets) for
-    #   TWILIO_PUSH_CREDENTIAL_IOS and TWILIO_PUSH_CREDENTIAL_ANDROID. Nobody sees or types the key.
+    #   certificate and the vault key, Android from FCM_SERVICE_ACCOUNT (the secret, else the vault's copy); their ids go to
+    #   the vault as deploy_twilio_push_ios and deploy_twilio_push_android, where every website deploy reads them. Nobody
+    #   sees or types a key or an id.
     if: inputs.platform == 'voip-csr' || inputs.platform == 'voip-push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -420,7 +517,7 @@ jobs:
           mkdir -p "$d/voip"; cp "$RUNNER_TEMP/carmacars-voip.certSigningRequest" "$d/voip/"
           git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" add -A
           git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" commit -qm "VoIP certificate request $GITHUB_RUN_ID [skip ci]"
-          git -C "$d" push -q "$REPO" app-shots:app-shots
+          git -C "$d" push -q "$REPO" app-shots:app-shots || { for _ in 1 2 3 4 5; do sleep $((RANDOM % 20)); git -C "$d" -c user.name="app shots" -c user.email="actions@users.noreply.github.com" pull -q --rebase "$REPO" app-shots && git -C "$d" push -q "$REPO" app-shots:app-shots && break; done; }
           echo "::notice title=voip::request at https://raw.githubusercontent.com/${{ github.repository }}/app-shots/voip/carmacars-voip.certSigningRequest"
       - name: Twilio push credentials
         if: inputs.platform == 'voip-push'
@@ -440,15 +537,18 @@ jobs:
           ios=$(curl -fsS -u "$TW_SID:$TW_TOKEN" https://chat.twilio.com/v2/Credentials \
             --data-urlencode "Type=apn" --data-urlencode "FriendlyName=CarmaCars app VoIP (iOS)" --data-urlencode "Sandbox=false" \
             --data-urlencode "Certificate=$pem" --data-urlencode "PrivateKey=$key" | jq -r .sid)
-          echo "TWILIO_PUSH_CREDENTIAL_IOS=$ios"
+          [[ "$ios" =~ ^CR[0-9a-f]{32}$ ]] || { echo "::error::Twilio gave no iPhone push credential"; exit 1; }
+          vault_set deploy_twilio_push_ios "$ios" "Twilio push credential for calls in the iPhone app (apps-native voip-push)"
+          [ -n "$FCM" ] || FCM=$(vault_get deploy_fcm_service_account)
           if [ -n "$FCM" ]; then
             v=$FCM; jq -e . >/dev/null 2>&1 <<<"$v" || v=$(printf '%s' "$FCM" | tr -d '\n\r ' | base64 -d)
             while IFS= read -r l; do [ ${#l} -ge 8 ] && echo "::add-mask::$l"; done <<<"$v"
             and=$(curl -fsS -u "$TW_SID:$TW_TOKEN" https://chat.twilio.com/v2/Credentials \
               --data-urlencode "Type=fcm" --data-urlencode "FriendlyName=CarmaCars app calls (Android)" --data-urlencode "Secret=$v" | jq -r .sid)
-            echo "TWILIO_PUSH_CREDENTIAL_ANDROID=$and"
+            [[ "$and" =~ ^CR[0-9a-f]{32}$ ]] || { echo "::error::Twilio gave no Android push credential"; exit 1; }
+            vault_set deploy_twilio_push_android "$and" "Twilio push credential for calls in the Android app (apps-native voip-push)"
           fi
-          echo "::notice title=voip::Twilio push credentials made: set the two SIDs above as repository secrets TWILIO_PUSH_CREDENTIAL_IOS and TWILIO_PUSH_CREDENTIAL_ANDROID"
+          echo "::notice title=voip::iPhone credential made and in the vault; Android: $([ -n "$FCM" ] && echo made || echo "no Firebase key"). The next website deploy turns the calls on"
 
   push-key:
     # App alerts (REQ-1133): the Firebase service account from the repository secret FCM_SERVICE_ACCOUNT (its JSON, or the
@@ -477,6 +577,50 @@ jobs:
           [ "$(vault_get deploy_fcm_service_account)" = "$v" ] && { echo "the vault already holds this key"; exit 0; }
           vault_set deploy_fcm_service_account "$v" "Firebase service account for app alerts (apps-native push-key, from the repository secret)"
           echo "::notice title=push-key::deploy_fcm_service_account is in the vault: the next website deploy turns app alerts on"
+
+  wallet-cert:
+    # REQ-1179: Add to Apple Wallet. A new private key, Apple's Pass Type ID certificate for it through the App Store Connect API
+    # (scripts/deploy/wallet-cert.mjs) and the three other values, all into the server's vault, where every website deploy reads
+    # them (scripts/deploy/supabase.sh secrets). Nobody sees or copies the key. Does nothing while the stored certificate has
+    # more than 45 days left (Apple's last a year): run it again to renew.
+    if: inputs.platform == 'wallet-cert'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DB_BACKEND: ${{ vars.DB_BACKEND }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      PASS_TYPE: pass.ca.carmacars.booking
+    steps:
+      - uses: actions/checkout@v4
+      - name: Certificate from Apple into the vault
+        run: |
+          set -euo pipefail
+          umask 077
+          [ -n "$APP_APPLE_TEAM_ID" ] || { echo "::error::the repository variable APP_APPLE_TEAM_ID is not set"; exit 1; }
+          . scripts/deploy/lib.sh
+          have=$(vault_get deploy_wallet_pass_cert)
+          key=$(vault_get deploy_wallet_pass_key)
+          if [ -n "$have" ] && [ -n "$key" ] && [ "$(openssl x509 -noout -pubkey <<<"$have")" = "$(openssl pkey -pubout <<<"$key")" ] && [ -n "$(vault_get deploy_wallet_wwdr_cert)" ] \
+            && [ "$(vault_get deploy_wallet_pass_type_id)" = "$PASS_TYPE" ] && [ -n "$(vault_get deploy_wallet_team_id)" ] \
+            && openssl x509 -noout -checkend $((45 * 86400)) <<<"$have" > /dev/null; then
+            echo "::notice title=wallet-cert::the vault already holds a good certificate: nothing was changed"; exit 0
+          fi
+          d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$d/pass.key" 2>/dev/null
+          openssl req -new -key "$d/pass.key" -out "$d/pass.csr" -subj "/CN=CarmaCars Wallet/C=CA"
+          node scripts/deploy/wallet-cert.mjs "$d"
+          say="Apple Wallet, made by apps-native wallet-cert (REQ-1179)"
+          vault_set deploy_wallet_pass_key "$(cat "$d/pass.key")" "$say"
+          vault_set deploy_wallet_pass_cert "$(openssl x509 -inform der -in "$d/pass.cer")" "$say"
+          vault_set deploy_wallet_wwdr_cert "$(openssl x509 -inform der -in "$d/wwdr.cer")" "$say"
+          vault_set deploy_wallet_pass_type_id "$PASS_TYPE" "$say"
+          vault_set deploy_wallet_team_id "$APP_APPLE_TEAM_ID" "$say"
+          echo "::notice title=wallet-cert::the five deploy_wallet_* values are in the vault: the next website deploy turns Add to Apple Wallet on"
 
   review-account:
     # The App Review demo renter (verify-appreview@carmacars.ca, a verification account: hidden from staff lists, no email
@@ -525,22 +669,34 @@ jobs:
           cd apps/carmacars-native
           APP_REVIEW_PASSWORD="$PW" bundle exec fastlane ios review
 
-  # REQ-1281 (Abbas Dec 22: "A bunch of the stuff on the Karma Cars app results in the app crashing"): what crashed on the
+  # REQ-1281 (the owner Dec 22: "A bunch of the stuff on the Karma Cars app results in the app crashing"): what crashed on the
   # testers' phones, from App Store Connect. Logs are public: only the version, the iOS version and the stack are printed.
   crash-reports:
-    if: inputs.platform == 'crash-reports'
+    if: inputs.platform == 'crash-reports' || inputs.platform == 'store-status' || inputs.platform == 'store-hold' || inputs.platform == 'store-demo'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Crashes from TestFlight
+      - name: Crashes from TestFlight, or the App Store state
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: node apps/carmacars-native/scripts/crash-reports.mjs
+        run: node apps/carmacars-native/scripts/${{ inputs.platform == 'store-demo' && 'store-status' || inputs.platform }}.mjs   # the platform is a choice: crash-reports, store-status or store-hold
+      - name: Apple's demo sign-in works
+        if: inputs.platform == 'store-status' || inputs.platform == 'store-demo'
+        env:
+          SEND: ${{ inputs.platform == 'store-demo' && '1' || '' }}   # Apple gets the password again
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DB_BACKEND: ${{ vars.DB_BACKEND }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: apps/carmacars-native/scripts/review-signin.sh
 
   # REQ-1281: the crash check. The real iOS app, built for the Simulator against a site and a seeded database on the same
   # Mac, opens the screens of each portal; it fails on every screen that closes the app. No secrets, no real data.
@@ -631,7 +787,189 @@ jobs:
         env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
         run: bash scripts/tour-shots.sh "${{ github.run_id }}"
 
-  # REQ-1123: seen with data, not judged from the code (Abbas Dec 23: the widgets still said "Sign in", and a black box). The
+  # REQ-1323 (the owner Dec 24: "simulate all the app builds ... in iPhone Duo, iPad, regular iPhone, all of the modes"): the real app
+  # with real touches on three devices. The site runs once on Linux and its answers are kept, so a Mac has only the Simulator.
+  devices-site:
+    if: inputs.platform == 'sim-devices'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: node emails/build.mjs > /dev/null
+      - uses: ./.github/actions/full-stack
+      - name: The app's web export, the kept answers, and the check tried on Linux
+        working-directory: apps/carmacars-native
+        env: { APP_API_URL: "http://localhost:4610", DATABASE_URL: "postgresql://postgres@127.0.0.1:54322/carmacars", NODE_PATH: "${{ github.workspace }}/web/node_modules" }
+        run: |
+          npm ci --no-audit --no-fund
+          # the web export's own package: the app itself does not ship it
+          npm i --no-save --legacy-peer-deps --no-audit --no-fund react-native-web@0.21.4
+          npx expo export --platform web --output-dir build/web
+          node scripts/real-photos.mjs
+          node scripts/record-answers.mjs --up http://localhost:3000 --web build/web --dir build/answers
+          tar -czf build/answers.tgz -C build answers
+          node scripts/sim-devices.mjs --kind web --web build/web --port 4610 --who renter,admin --max 5 --minutes 8 --out build/tour
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: devices-answers, path: apps/carmacars-native/build/answers.tgz, retention-days: 1, if-no-files-found: warn }
+
+  devices-app:
+    if: (inputs.platform == 'sim-devices' || inputs.platform == 'sim-video') && inputs.apps_run == ''
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      APP_API_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
+      - run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"; xcodebuild -version
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --clean
+          bash scripts/sim-devices.sh build
+      - uses: actions/upload-artifact@v4
+        with: { name: devices-app, path: apps/carmacars-native/build/app.tgz, retention-days: 1 }
+
+  devices:
+    needs: [devices-site, devices-app]
+    if: inputs.platform == 'sim-devices' && !cancelled() && needs.devices-site.result == 'success' && needs.devices-app.result != 'failure' && needs.devices-app.result != 'cancelled' && (needs.devices-app.result == 'success' || inputs.apps_run != '')
+    runs-on: ${{ matrix.kind == 'duo' && 'xcode-27' || inputs.mac }}   # the Duo exists from Xcode 27.1 on
+    timeout-minutes: 130
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: ${{ fromJSON(inputs.devices || '["duo","phone","pad"]') }}
+    permissions:
+      contents: write   # the pictures go to the app-shots branch
+      actions: read     # the built app of an earlier run
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    env:
+      REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: devices-answers, path: apps/carmacars-native/build }
+      - uses: actions/download-artifact@v4
+        with: { name: devices-app, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: The Simulator
+        run: bash scripts/sim-devices.sh boot ${{ matrix.kind }}
+      - name: Every portal, with real touches
+        timeout-minutes: ${{ matrix.kind == 'duo' && 85 || 55 }}
+        env: { WHO: "${{ inputs.who }}" }
+        run: |
+          (while sleep 120; do bash scripts/tour-shots.sh "${{ github.run_id }}-${{ matrix.kind }}" || true; done) > /dev/null 2>&1 &
+          node scripts/sim-devices.mjs --kind ${{ matrix.kind }} --udid "$SIM" --who "$WHO" --max 12 --minutes ${{ matrix.kind == 'duo' && 70 || 40 }}
+      - name: Its pictures and result
+        if: always()
+        run: bash scripts/tour-shots.sh "${{ github.run_id }}-${{ matrix.kind }}"
+
+  # The same walk through the website, as a phone and as a desktop browser show it (scripts/web-video.mjs). No Mac, no app.
+  web-video:
+    if: inputs.platform == 'web-video'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 6   # the release's own checks need the other machines
+      matrix:
+        who: ${{ fromJSON(inputs.who) }}
+        size: [phone, desktop]
+    steps:
+      - uses: actions/checkout@v4
+      - run: node emails/build.mjs > /dev/null
+      - uses: ./.github/actions/full-stack
+      - name: Film
+        working-directory: apps/carmacars-native
+        env: { DATABASE_URL: "postgresql://postgres@127.0.0.1:54322/carmacars", NODE_PATH: "${{ github.workspace }}/web/node_modules" }
+        run: |
+          command -v ffmpeg > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg > /dev/null; }
+          node scripts/real-photos.mjs || echo "::warning::sample pictures instead of car photos"
+          node scripts/walk-day.mjs
+          node scripts/web-video.mjs --who "${{ matrix.who }}" --size "${{ matrix.size }}" --out build/video --minutes 80
+      - name: Encrypt
+        if: always()
+        working-directory: apps/carmacars-native
+        run: |
+          openssl rand -hex 32 > "$RUNNER_TEMP/k"
+          tar -cf - -C build/video . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$RUNNER_TEMP/k" -out build/video.enc
+          openssl pkeyutl -encrypt -pubin -inkey scripts/walk-video/video.pub -in "$RUNNER_TEMP/k" -out build/video.key; rm "$RUNNER_TEMP/k"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "video-web-${{ matrix.who }}-${{ matrix.size }}", retention-days: 3, compression-level: 0, path: "apps/carmacars-native/build/video.enc\napps/carmacars-native/build/video.key" }
+
+  # The walkthrough films (the owner, Dec 24: "record a video for me of all of it"): walk-plan.mjs goes through every screen and button
+  # on Linux and keeps the answers, then each Mac films one portal of the real app (made-up people only). This repository is
+  # public, so a film leaves the Mac encrypted: a key made for the run, itself encrypted for scripts/walk-video/video.pub.
+  video-site:
+    if: inputs.platform == 'sim-video' && inputs.apps_run == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@v4
+      - run: node emails/build.mjs > /dev/null
+      - uses: ./.github/actions/full-stack
+      - name: The app's web export, the plan and the kept answers
+        working-directory: apps/carmacars-native
+        env: { APP_API_URL: "http://localhost:4610", DATABASE_URL: "postgresql://postgres@127.0.0.1:54322/carmacars", NODE_PATH: "${{ github.workspace }}/web/node_modules", WHO: "${{ join(fromJSON(inputs.who), ',') }}" }
+        run: |
+          npm ci --no-audit --no-fund
+          npm i --no-save --legacy-peer-deps --no-audit --no-fund react-native-web@0.21.4 "react-dom@$(node -p "require('react/package.json').version")"
+          npx expo export --platform web --output-dir build/web > /dev/null
+          node scripts/real-photos.mjs || echo "::warning::sample pictures instead of car photos"
+          node scripts/walk-day.mjs   # cars out, pickups, returns and requests today, or every staff list is empty
+          node scripts/walk-plan.mjs --who "$WHO" --minutes 75
+          tar -czf build/answers.tgz -C build answers
+      - uses: actions/upload-artifact@v4
+        with: { name: devices-answers, path: apps/carmacars-native/build/answers.tgz, retention-days: 1 }
+
+  video:
+    needs: [video-site, devices-app]
+    if: inputs.platform == 'sim-video' && !cancelled() && ((needs.video-site.result == 'success' && needs.devices-app.result == 'success') || inputs.apps_run != '')
+    runs-on: xcode-27
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 2   # the store builds need the other Macs
+      matrix:
+        who: ${{ fromJSON(inputs.who) }}
+    permissions:
+      contents: read
+      actions: read     # the built app of an earlier run
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "devices-*", merge-multiple: true, path: apps/carmacars-native/build, run-id: "${{ inputs.apps_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - name: The Simulator
+        run: bash scripts/sim-devices.sh boot phone
+      - name: Film
+        timeout-minutes: 120
+        run: |
+          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+          node scripts/sim-video.mjs --udid "$SIM" --who "${{ matrix.who }}" --out build/video --minutes 100
+      - name: Encrypt
+        if: always()
+        run: |
+          openssl rand -hex 32 > "$RUNNER_TEMP/k"
+          tar -cf - -C build/video . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$RUNNER_TEMP/k" -out build/video.enc
+          openssl pkeyutl -encrypt -pubin -inkey scripts/walk-video/video.pub -in "$RUNNER_TEMP/k" -out build/video.key; rm "$RUNNER_TEMP/k"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "video-${{ matrix.who }}", retention-days: 1, compression-level: 0, path: "apps/carmacars-native/build/video.enc\napps/carmacars-native/build/video.key" }
+
+  # REQ-1123: seen with data, not judged from the code (the owner Dec 23: the widgets still said "Sign in", and a black box). The
   # app talks to a few saved answers (scripts/widget-check/api.json), not to a site and a database: with those beside it the
   # Simulator did not get through its first start in 30 minutes.
   # The app is built on one Mac and tried on another (Dec 23): these Macs have 7 GB, and a build beside the Simulator's first
@@ -684,7 +1022,8 @@ jobs:
           xcrun simctl boot "$id"
           (while sleep 120; do bash scripts/tour-shots.sh "${{ github.run_id }}" || true; done) > /dev/null 2>&1 &
       - name: The widget and the Live Activity, with data
-        timeout-minutes: 60
+        timeout-minutes: 75
+        env: { ONLY_CARDS: "${{ inputs.only_cards }}" }
         run: bash scripts/sim-widgets.sh "$SIM" build/tour
       - name: Its pictures
         if: always()

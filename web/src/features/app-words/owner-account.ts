@@ -45,7 +45,7 @@ export const ADDRESS = {
   unit: 'Apartment or unit',
   optional: ' (optional)',
   city: 'City',
-  province: 'Province or state',
+  province: 'Province',
   postal: 'Postal code',
   country: 'Country'
 } as const;
@@ -164,6 +164,7 @@ export const NOTICES = {
   open: 'Open',
   markOne: 'Mark as read',
   unread: ' (unread)',
+  older: (n: number) => `Show ${n} older`,
   offersTitle: 'Offers and news',
   marketing: 'CarmaCars offers and news by email.',
   always: 'Booking, payment and safety messages are always sent.'
@@ -234,7 +235,7 @@ export const REVIEW = {
 
 // ---------------------------------------------------------------- the guide (app/owner/guide; features/guides)
 export const GUIDE = {
-  title: 'Owner guide',
+  title: 'Owner guide', partnerTitle: 'Partner guide',
   description: 'Your cars, your money and your paperwork, step by step.',
   kicker: 'User guide',
   edition: (day: string) => ` · Edition of ${day}`,

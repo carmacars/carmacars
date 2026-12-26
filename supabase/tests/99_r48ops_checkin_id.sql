@@ -22,7 +22,7 @@ insert into documents (id, kind, title, storage_bucket, storage_path, mime_type,
 values (test.id('ci_doc'), 'id_front', 'Licence, front: Ci Rita', 'identity', 'ci/front.jpg', 'image/jpeg', 'id_face_90d', test.id('renter:ci_rita'), test.id('booking:CI-1'));
 insert into verification_uploads (id, booking_id, driver_id, kind, document_id, status, reviewed_by, reviewed_at)
 values (test.id('ci_up'), test.id('booking:CI-1'), test.id('driver:ci_rita'), 'licence_front', test.id('ci_doc'), 'approved', test.id('ci_admin'), now());
-update booking_drivers set identity_verified_on = current_date, identity_method = 'staff_review' where booking_id = test.id('booking:CI-1') and driver_id = test.id('driver:ci_rita');
+update booking_drivers set identity_verified_on = current_date, identity_method = 'staff_review' where booking_id = test.id('booking:CI-1') and driver_id = test.id('driver:ci_rita'); -- date-safe: identity verified on the day of the run, never a due date
 
 create temp table ci as select null::text as k, null::uuid as id limit 0;
 create or replace function pg_temp.photo(p_by text, p_booking text, p_side text, p_path text) returns uuid language sql as $$
@@ -149,3 +149,169 @@ select test.ok('checks: RLS on, and the functions are for the server only', (sel
   and not has_function_privilege('authenticated', 'public.server_pickup_identity_record(uuid, jsonb)', 'execute')
   and not has_function_privilege('anon', 'public.server_pickup_identity_view(uuid, uuid)', 'execute')
   and not has_function_privilege('authenticated', 'public.server_pickup_identity_source(uuid, uuid, uuid)', 'execute'));
+
+-- ================================================================
+-- 99: REQ-1367 (7627): the ID belongs to the field person on the handover. No routine ID To do for the office, "match" and
+-- "not a match" are kept with who and when, and "not a match" stops the handover. Fixtures start with "dr".
+grant usage on schema test to service_role;
+grant execute on all functions in schema test to authenticated, anon, service_role;
+
+select test.mk_user('iad_cs', 'va', 'cs');
+select test.mk_user('iad_field', 'field', null, 'driver');
+select test.mk_owner('iad_o');
+select test.mk_vehicle('IADA', 'iad_o');
+select test.mk_vehicle('IADB', 'iad_o');
+select test.mk_renter('iad_r');
+create function test.iadd(p_hours integer) returns text language sql stable as $$
+  select to_char((now() at time zone 'America/Toronto') + make_interval(hours => p_hours), 'YYYY-MM-DD HH24:MI') $$;
+select test.mk_booking('IAD-1', 'IADA', 'iad_r', test.iadd(5), test.iadd(60), 'confirmed');
+select test.mk_booking('IAD-2', 'IADB', 'iad_r', test.iadd(5), test.iadd(60), 'confirmed');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, licence_number, licence_class, licence_expiry, age_at_pickup, age_band)
+select test.id('booking:' || n), test.id('driver:iad_r'), 'renter', 'Iad R', date '1990-05-05', 'L1', 'G', date '2031-01-01', 36, '26_plus' from unnest(array['IAD-1', 'IAD-2']) n;
+
+-- IAD-1 has a field person on the handover; IAD-2 has none. The same To do is made for both.
+create table test.iadj (n text, id uuid);
+insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at, status)
+select 'handover', b.id, b.vehicle_id, test.id('iad_field'), b.pickup_at, 'scheduled' from bookings b where b.id = test.id('booking:IAD-1')
+   and not exists (select 1 from field_jobs j where j.booking_id = b.id and j.kind in ('handover', 'delivery'));
+update field_jobs set assigned_to = test.id('iad_field'), status = 'scheduled' where booking_id = test.id('booking:IAD-1') and kind in ('handover', 'delivery');
+update field_jobs set assigned_to = null, status = 'scheduled' where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery');
+insert into test.iadj select 'IAD-1', id from field_jobs where booking_id = test.id('booking:IAD-1') and kind in ('handover', 'delivery') limit 1;
+select app.raise_task(p_type => 'verify_renter', p_title => 'ID ' || n, p_booking => test.id('booking:' || n), p_queue => 'cs', p_dedupe => 'iad:' || n) from unnest(array['IAD-1', 'IAD-2']) n;
+select test.eq('the office gets no ID To do when a field person has the handover, and gets it when nobody does',
+  (select string_agg(dedupe_key || '=' || status, ',' order by dedupe_key) from tasks where dedupe_key like 'iad:%'), 'iad:IAD-1=done,iad:IAD-2=open');
+update field_jobs set assigned_to = test.id('iad_field') where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery');
+select test.eq('a job given to a field person takes the open ID To do with it',
+  (select status::text from tasks where dedupe_key = 'iad:IAD-2'), case when exists (select 1 from field_jobs where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery')) then 'done' else 'open' end);
+
+create function test.iad_up(p_kind text) returns uuid language sql as $$
+  select app.register_verification_upload(test.id('booking:IAD-1'), test.id('iad_cs'), p_kind, test.id('driver:iad_r'),
+    'renters/dr/' || p_kind || '-' || gen_random_uuid() || '.jpg', repeat('e', 64), 'image/jpeg', null, 'identity') $$;
+select test.iad_up(k) from unnest(array['licence_front', 'licence_back', 'selfie']) k;
+create function test.iad_door(p_call text, p_name text, p jsonb default '{}') returns jsonb language sql volatile as $$
+  select app.door(test.id('iad_field'), 'aal2', p_call, p_name, jsonb_build_object('job', (select id from test.iadj where n = 'IAD-1'), 'id', (select id from test.iadj where n = 'IAD-1')) || p) $$;
+
+select test.throws('no match before Start: the person is not in front of them yet',
+  format($$select test.iad_door('field_do', 'licence_approve_all', '{"face": "match"}')$$), 'Press Start first');
+update field_jobs set status = 'in_progress', started_at = now() where booking_id = test.id('booking:IAD-1') and kind in ('handover', 'delivery');
+select test.throws('a licence uploaded a moment ago is not matched before it is read',
+  format($$select test.iad_door('field_do', 'licence_approve_all', '{"face": "match"}')$$), 'still being read');
+update verification_uploads set uploaded_at = now() - interval '10 minutes' where booking_id = test.id('booking:IAD-1');
+select test.eq('not a match: nothing is approved and the job shows it stopped',
+  (test.iad_door('field_do', 'licence_approve_all', '{"face": "unsure"}') ->> 'told') || ' ' || (select (x ->> 'id_stopped') || ' ' || (x #>> '{id_check,match}') from test.iad_door('field_read', 'job') x), 'true true false');
+select test.throws('not a match: the car cannot be handed over', format($$update bookings set handed_over_at = now() where id = %L$$, test.id('booking:IAD-1')), 'not a match');
+select app.licence_ask_sweep(now());
+select test.eq('not a match: the sweep leaves it for an Admin', (select status::text from tasks where dedupe_key = 'licence_exception:' || test.id('booking:IAD-1') || ':face'), 'open');
+update tasks set status = 'done', completed_at = now() where dedupe_key = 'licence_exception:' || test.id('booking:IAD-1') || ':face';
+select test.ok('what the reader could not settle is shown before a match counts', (test.iad_door('field_do', 'licence_approve_all', '{"face": "match"}') ->> 'confirm') is not null);
+select test.eq('match: the photos are approved', (test.iad_door('field_do', 'licence_approve_all', '{"face": "match", "checked": true}') ->> 'approved'), '3');
+select test.eq('match: who and when are kept',
+  (select (x #>> '{id_check,match}') || ' ' || (x #>> '{id_check,by}' is not null) || ' ' || (x #>> '{id_check,at}' is not null) || ' ' || (x ->> 'id_stopped') from test.iad_door('field_read', 'job') x), 'true true true false');
+select test.eq('the job says where the money stands',
+  (select (x -> 'money') ?& array['open_cents', 'deposit_cents', 'pay_later', 'insurer', 'reported'] from test.iad_door('field_read', 'job') x)::text, 'true');
+select test.ok('the new functions are the server''s only', not has_function_privilege('authenticated', 'app.id_at_door(uuid)', 'execute') and not has_function_privilege('anon', 'app.log_door_id(uuid,uuid,text)', 'execute'));
+update field_jobs set assigned_to = null where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery');
+select test.eq('a job that loses its field person gives the ID To do back',
+  (select status::text from tasks where dedupe_key = 'iad:IAD-2'), 'open');
+select test.eq('REQ-1390: the Check-in list holds the person''s own check-in still to do',
+  (select string_agg(x ->> 'booking_number', ',') || ' ' || bool_and((x ->> 'kind') = 'pickup') from jsonb_array_elements(test.iad_door('field_read', 'check_list')) x), 'IAD-1 true');
+-- REQ-1405, BR-506: the car came back and nobody had recorded the pickup. The check-out is listed, and one tap records the pickup first.
+select test.mk_vehicle('IADC', 'iad_o');
+select test.mk_booking('IAD-3', 'IADC', 'iad_r', test.iadd(-26), test.iadd(-1), 'confirmed');
+delete from field_jobs where booking_id = test.id('booking:IAD-3');
+insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at, status)
+select 'return_check_in', b.id, b.vehicle_id, test.id('iad_field'), b.return_at, 'scheduled' from bookings b where b.id = test.id('booking:IAD-3');
+create function test.iad_back() returns text language sql volatile as $$
+  select string_agg((x ->> 'kind') || ' ' || (x ->> 'unrecorded'), ',') from jsonb_array_elements(test.iad_door('field_read', 'check_list')) x where x ->> 'booking_number' = 'IAD-3' $$;
+select test.eq('BR-506: a return due with no pickup recorded is listed', test.iad_back(), 'return true');
+select test.iad_door('ops_do', 'pickup_record_booked_time', '{"booking": "IAD-3"}');
+select test.eq('BR-506: the field person''s tap puts it on rent', (select status::text from bookings where id = test.id('booking:IAD-3')), 'on_rent');
+select test.eq('BR-506: its check-out is then an ordinary one', test.iad_back(), 'return false');
+select test.ok('REQ-1390: the list is the server''s only', not has_function_privilege('authenticated', 'app.field_check_list(uuid)', 'execute'));
+
+-- a match recorded days before the handover does not count at the door
+insert into booking_events (booking_id, kind, from_status, to_status, actor_type, details, created_at)
+values (test.id('booking:IAD-2'), 'verification', 'confirmed', 'confirmed', 'staff', '{"face": "match"}', now() - interval '3 days');
+select test.ok('an old match does not count', app.id_at_door_last(test.id('booking:IAD-2')) is null);
+-- the G1 case below stands alone: close any licence To do the earlier steps left
+update tasks set status = 'done', completed_at = now() where task_type = 'licence_exception' and booking_id = test.id('booking:IAD-2') and status in ('open', 'in_progress', 'waiting');
+-- a G1 at the door: nothing is approved, and an office To do is made
+insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at, status)   -- date-safe: the handover is today
+select 'handover', b.id, b.vehicle_id, test.id('iad_field'), now(), 'scheduled' from bookings b where b.id = test.id('booking:IAD-2')
+   and not exists (select 1 from field_jobs j where j.booking_id = b.id and j.kind in ('handover', 'delivery'));
+update field_jobs set assigned_to = test.id('iad_field'), scheduled_at = now(), status = 'in_progress', started_at = now() where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery');   -- date-safe: the handover is today
+create temp table iad_g1 as select app.register_verification_upload(test.id('booking:IAD-2'), test.id('iad_cs'), 'licence_front', test.id('driver:iad_r'),
+  'renters/iad/g1-' || gen_random_uuid() || '.jpg', repeat('f', 64), 'image/jpeg', null, 'identity') as id;
+insert into licence_reads (booking_id, driver_id, upload_id, side, source, quality, first_name, last_name, date_of_birth, licence_number, licence_class, expires_on, issuer)
+select test.id('booking:IAD-2'), test.id('driver:iad_r'), id, 'licence_front', 'vision', 'ok', 'Iad', 'R', date '1990-05-05', 'L1', 'G1', date '2031-01-01', 'ON' from iad_g1;
+select test.iad_door('field_do', 'licence_approve_all', jsonb_build_object('face', 'match', 'job', (select id from field_jobs where booking_id = test.id('booking:IAD-2') and kind in ('handover', 'delivery') limit 1)));
+select test.eq('a refused licence reaches the office',
+  (select status::text from tasks where dedupe_key = 'licence_exception:' || test.id('booking:IAD-2') || ':refused'), 'open');
+
+-- REQ-1370, REQ-1371 (the owner Dec 25): the doors behind photos in one go. A queued save sent twice answers once, the sorting
+-- calls stop at their daily limit, and only someone who may hand over moves a photo. Fixtures start with "ph".
+grant usage on schema test to service_role;
+grant execute on all functions in schema test to authenticated, anon, service_role;
+select test.mk_renter('ph_r');
+
+select public.server_save_record(test.id('ph_r'), 'ph-key-0001', '{"status":"applied"}');
+select public.server_save_record(test.id('ph_r'), 'ph-key-0001', '{"status":"again"}');
+select test.eq('the second try of a save answers as the first did', public.server_save_seen(test.id('ph_r'), 'ph-key-0001') -> 'result' ->> 'status', 'applied');
+select test.eq('another person does not see it', public.server_save_seen(gen_random_uuid(), 'ph-key-0001') is null, true);
+
+select test.throws('a renter may not move a report photo',
+  format($$select public.server_handover_angle_move(%L, 'x', 'front')$$, test.id('ph_r')), 'Only staff');
+insert into handover_ai_use (day, n) values ((now() at time zone 'America/Toronto')::date, 599)
+  on conflict (day) do update set n = 599;
+select test.eq('the last sorting call of the day passes', public.server_handover_ai_take(), true);
+select test.eq('the next is refused', public.server_handover_ai_take(), false);
+delete from handover_ai_use;
+
+select test.eq('the new doors are for the server only', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname in ('server_save_seen', 'server_save_record', 'server_review_photos_add', 'server_handover_unsorted',
+     'server_handover_angle', 'server_handover_angle_move', 'server_handover_ai_take')
+     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')))::int, 0);
+select test.eq('nor may anyone signed in call the field door itself', has_function_privilege('authenticated', 'app.field_do(uuid, text, jsonb)', 'execute'), false);
+
+-- REQ-1433 (kept here for the test budget): a check-in starts from the car's last check-out: the renter sees it, it charges nothing by itself. Fixtures
+-- start with "q1433". Fake people, example.test only.
+select test.mk_user('q1433_admin', 'admin');
+select test.mk_owner('q1433_o');
+select test.mk_vehicle('Q1433A', 'q1433_o');
+select test.mk_renter('q1433_old'); select test.mk_renter('q1433_new'); select test.mk_renter('q1433_other');
+select test.mk_booking('Q1433-1', 'Q1433A', 'q1433_old', '2024-04-02 10:00', '2024-04-05 10:00', 'closed');
+select test.mk_booking('Q1433-2', 'Q1433A', 'q1433_new', '2024-04-08 10:00', '2024-04-12 10:00', 'confirmed');
+insert into condition_reports (vehicle_id, booking_id, kind, performed_by, odometer_km, fuel_pct, completed_at)
+values (test.id('vehicle:Q1433A'), test.id('booking:Q1433-1'), 'return', test.id('q1433_admin'), 41000, 75, '2024-04-05 10:00-04');
+
+select test.eq('the renter is shown the last check-out, without the earlier booking number',
+  (select concat_ws('/', r ->> 'found', r ->> 'odometer_km', r ->> 'fuel_pct', coalesce(r ->> 'booking_number', 'none'))
+     from public.server_renter_carry_source(test.id('q1433_new'), test.id('booking:Q1433-2')) r), 'true/41000/75/none');
+select test.throws('another renter is not shown it',
+  format($$select public.server_renter_carry_source(%L, %L)$$, test.id('q1433_other'), test.id('booking:Q1433-2')), 'renter of the booking');
+
+insert into condition_reports (vehicle_id, booking_id, kind, performed_by, completed_at)
+values (test.id('vehicle:Q1433A'), test.id('booking:Q1433-2'), 'pickup', test.id('q1433_admin'), '2024-04-08 10:00-04');
+select test.eq('a check-in with no reading says what it starts from',
+  (select (notes like '%Starts from the check-out of%41000 km, fuel 75%. The renter has not confirmed it.%')::text
+     from condition_reports where booking_id = test.id('booking:Q1433-2') and kind = 'pickup'), 'true');
+select test.eq('and writes no reading to the booking, so no km is charged against it',
+  (select coalesce(odometer_out_km::text, 'none') from bookings where id = test.id('booking:Q1433-2')), 'none');
+
+-- a check-in of a trip that is not over is never offered: the car is still with that renter
+select test.mk_vehicle('Q1433B', 'q1433_o');
+select test.mk_booking('Q1433-3', 'Q1433B', 'q1433_old', '2024-05-02 10:00', '2024-05-20 10:00', 'on_rent');
+select test.mk_booking('Q1433-4', 'Q1433B', 'q1433_new', '2024-05-21 10:00', '2024-05-23 10:00', 'confirmed');
+insert into condition_reports (vehicle_id, booking_id, kind, performed_by, odometer_km, fuel_pct, completed_at)
+values (test.id('vehicle:Q1433B'), test.id('booking:Q1433-3'), 'pickup', test.id('q1433_admin'), 52000, 50, '2024-05-02 10:00-04');
+select test.eq('a trip still out gives nothing', public.server_renter_carry_source(test.id('q1433_new'), test.id('booking:Q1433-4')) ->> 'found', 'false');
+
+-- held for the team: the renter's confirmation still lands on the report they finish
+select test.mk_vehicle('Q1433C', 'q1433_o');
+select test.mk_booking('Q1433-5', 'Q1433C', 'q1433_new', '2024-06-02 10:00', '2024-06-04 10:00', 'confirmed');
+insert into self_handovers (booking_id, kind, submitted_by, at, note, photos)
+values (test.id('booking:Q1433-5'), 'pickup', test.id('q1433_new'), '2024-06-02 10:00-04', 'The renter confirmed the photos and readings of the last check-out of Sat, Jun 1 are accurate.', '[]');
+select test.eq('a held check-in is not asked for again', (select (r ->> 'found') || '/' || (r ->> 'held') from public.server_renter_carry_source(test.id('q1433_new'), test.id('booking:Q1433-5')) r), 'false/review');
+insert into condition_reports (vehicle_id, booking_id, kind, performed_by, completed_at)
+values (test.id('vehicle:Q1433C'), test.id('booking:Q1433-5'), 'pickup', test.id('q1433_admin'), '2024-06-02 11:00-04');
+select test.ok('the confirmation is on the report', (select notes like '%renter confirmed the photos%' from condition_reports where booking_id = test.id('booking:Q1433-5')));

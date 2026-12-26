@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cardFaq, checkedOn, coverageLimitLines, daysLimit, filterCards, NO_FILTER, reaching, searchCards, valueLimit, type CardRow } from './cards.ts';
+import { cardFaq, checkedOn, coverageLimitLines, coverAmountLines, daysLimit, filterCards, NO_FILTER, reaching, searchCards, valueLimit, type CardRow } from './cards.ts';
 
 // The credit card coverage list (0131): its words and filters, and the rules of the page that shows it.
 const row = (o: Partial<CardRow> = {}): CardRow => ({
@@ -75,7 +75,6 @@ test('the page: the issuer confirms, CarmaCars decides no claim, the checklist, 
   assert.match(read('web/scripts/content/site-content.json'), /Which credit cards include rental car coverage\?/);
   assert.match(read('web/src/features/seo/facts.ts'), /path: '\/credit-card-rental-coverage'/);
   assert.match(read('web/src/features/seo/sitemap-paths.ts'), /'\/credit-card-rental-coverage'/);
-  assert.match(read('supabase/migrations/0131_card_coverage.sql'), /'question', 'Which credit cards include rental car coverage\?'/);
 });
 
 test('the renter\'s card search (1400): every word, amex means American Express, Canadian cards first, hidden cards left out', () => {
@@ -93,4 +92,10 @@ test('REQ-761: the card check tells the renter the limit, the car value and the 
   assert.deepEqual(l, ['This card covers cars worth up to $65,000 (MSRP).', 'This car is worth about $32,000.', 'It covers rentals of up to 31 days. Yours is 5 days.']);
   assert.deepEqual(coverageLimitLines({ card_id: null, max_msrp_cents: null, max_days: null, vehicle_value_cents: null, rental_days: 1 }), []);
   assert.match(coverageLimitLines({ card_id: 'x', max_msrp_cents: null, max_days: null, vehicle_value_cents: null, rental_days: 1 }).join(' '), /does not state a value limit.*1 day\./);
+});
+
+test('REQ-1344: the request form says how much a card covers, and nothing for a card without rental cover', () => {
+  const c = { card_id: 'x', max_msrp_cents: 6500000, max_days: 31, vehicle_value_cents: 3200000, rental_days: 5 };
+  assert.match(coverAmountLines({ ...c, has_cover: 'yes' }).join(' '), /up to \$65,000.*31 days/);
+  assert.deepEqual(coverAmountLines({ ...c, has_cover: 'no' }), []);
 });

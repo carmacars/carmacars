@@ -3,11 +3,13 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp } from '@/app-state';
 import { money, when } from '@/logic/format';
 import { type } from '@/theme';
-import { Badge, Button, Card, H1, H2, Pair, Screen, Small } from '@/ui/kit';
+import { Badge, Button, Card, H2, Pair, Screen, Small } from '@/ui/kit';
 import { Tabs } from '@/ui/owner-money';
 import { Kicker, LoadFailed, Loading, PackageSign, forgetSigned, useOpenDoc, useOwnerApi, useOwnerLoad, type SignBox } from '@/ui/owner-docs';
 import { BlockDays, P, PolicySend, PriceAsk, Unblock } from '@/ui/partner';
-import { ruleLines, type PartnerRules } from '../../../../../web/src/features/partner-portal/rules.ts';
+import { blockNoteOf, lastBlockedDay, ruleLines, type PartnerRules } from '../../../../../web/src/features/partner-portal/rules.ts';
+import { SortedList } from '@/ui/sorted-list';
+import { newestFirst } from '../../../../../web/src/lib/sort.ts';
 
 // The partner desk (web app/owner/partner/page.tsx, REQ-989): cars and prices, availability, agreements, rules and insurance.
 type Tab = 'cars' | 'availability' | 'agreements' | 'rules';
@@ -39,10 +41,9 @@ export default function PartnerDesk() {
   const approved = d.cars.filter((c) => c.review === 'approved').map((c) => ({ id: c.id, name: c.name }));
   const ro = d.viewing;
   return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="partner-desk">
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID="partner-desk">
       <Stack.Screen options={{ title: P.title }} />
       <Kicker>{`Partner portal · ${d.partner.partner_number}`}</Kicker>
-      <H1>{P.title}</H1>
       <Small style={{ marginBottom: 12 }}>{P.lead}</Small>
       {!ro ? <Button label={P.addCar} onPress={() => open('/owner/partner/add')} testID="partner-add-car" /> : null}
       <Tabs tabs={tabs} current={tab} counts={{ agreements: d.agreements.filter((a) => a.can_sign).length }} onChange={(k) => router.setParams({ tab: k })} />
@@ -61,20 +62,20 @@ export default function PartnerDesk() {
           </Card>
         ))}
         {d.requests.length ? <Card><H2 style={{ marginTop: 0 }}>Price requests</H2>
-          {d.requests.map((r) => <Small key={r.id}>{`${r.vehicle}: ${money(r.base_cents)} a day, ${r.status}${r.decision_note ? ` (${r.decision_note})` : ''}, ${when(r.created_at, false)}`}</Small>)}</Card> : null}
+          <SortedList list="owner-partner-requests" rows={d.requests}>{(r) => <Small key={r.id}>{`${r.vehicle}: ${money(r.base_cents)} a day, ${r.status}${r.decision_note ? ` (${r.decision_note})` : ''}, ${when(r.created_at, false)}`}</Small>}</SortedList></Card> : null}
       </View> : null}
 
       {tab === 'availability' ? <View testID="partner-availability">
         {!ro ? <Card><H2 style={{ marginTop: 0 }}>Block days</H2><BlockDays cars={approved} onDone={q.reload} /></Card> : null}
         <Card><H2 style={{ marginTop: 0 }}>Days not free</H2>
           {d.blocks.length === 0 ? <Small>None.</Small> : d.blocks.map((b) => <View key={b.id} style={{ marginBottom: 8 }}>
-            <Small>{`${b.vehicle}: ${day(b.starts_at)} to ${day(b.ends_at)}${b.note ? ` (${b.note})` : ''}${b.mine ? '' : ', set by CarmaCars'}`}</Small>
+            <Small>{`${b.vehicle}: ${day(b.starts_at)} to ${b.ends_at ? day(lastBlockedDay(b.ends_at)) : 'further notice'}${blockNoteOf(b)}${b.mine ? '' : ', set by CarmaCars'}`}</Small>
             {b.mine && !ro ? <Unblock id={b.id} onDone={q.reload} /> : null}</View>)}</Card>
       </View> : null}
 
       {tab === 'agreements' ? <View testID="partner-agreements">
         {d.agreements.length === 0 ? <Small>No booking agreements yet.</Small> : null}
-        {d.agreements.map((a) => (
+        <SortedList list="owner-partner-agreements" rows={d.agreements}>{(a) => (
           <Card key={a.id} testID="partner-agreement-row">
             <Text style={type.h3}>{`${a.booking_number}: ${a.vehicle}`}</Text>
             <Small>{`${when(a.pickup_at)} to ${when(a.return_at)}. ${a.renter_signed_at ? `Renter signed ${when(a.renter_signed_at)}.` : 'The renter has not signed yet.'}${a.partner_signed_at ? ` You signed ${when(a.partner_signed_at)}${a.partner_signer_name ? ` (${a.partner_signer_name})` : ''}.` : ''}`}</Small>
@@ -84,7 +85,7 @@ export default function PartnerDesk() {
               <PackageSign box={a.sign} onSign={(input) => call('owner.partnerSign', { body: { id: a.id, sha: a.document_sha256, title: a.title, input } })} onSigned={() => { forgetSigned(); q.reload(); }} testID="partner-booking-sign" />
             </> : null}
           </Card>
-        ))}
+        )}</SortedList>
       </View> : null}
 
       {tab === 'rules' ? <View testID="partner-rules">
@@ -94,7 +95,7 @@ export default function PartnerDesk() {
           {d.cars.filter((c) => ruleLines(c.rules).length).map((c) => <Small key={c.id}>{`${c.name}: ${ruleLines(c.rules).map(([k, v]) => `${k} ${v}`).join('; ')}`}</Small>)}
           <Small>They show on the renter&apos;s page only for your cars, and only the rules that apply.</Small></Card>
         <Card testID="partner-policies"><H2 style={{ marginTop: 0 }}>Insurance</H2>
-          {d.policies.length === 0 ? <Small>No policy on file.</Small> : d.policies.map((p) => <Small key={p.id}>{`${p.insurer} ${p.policy_number}, ${p.vehicle ?? 'every car'}, held by ${p.holder}, ends ${when(p.ends_on, false)}: ${STATE[p.state] ?? p.state}${p.verified ? ', verified' : ', waiting for our check'}${p.covers_renters ? ', covers renters' : ''}`}</Small>)}
+          {d.policies.length === 0 ? <Small>No policy on file.</Small> : newestFirst(d.policies, 'ends_on').map((p) => <Small key={p.id}>{`${p.insurer} ${p.policy_number}, ${p.vehicle ?? 'every car'}, held by ${p.holder}, ends ${when(p.ends_on, false)}: ${STATE[p.state] ?? p.state}${p.verified ? ', verified' : ', waiting for our check'}${p.covers_renters ? ', covers renters' : ''}`}</Small>)}
           <Small>{`We warn you ${d.warn_days} days before a policy ends.`}</Small></Card>
         {!ro ? <Card><H2 style={{ marginTop: 0 }}>Send a policy</H2><PolicySend cars={d.cars.filter((c) => c.review !== 'retired').map((c) => ({ id: c.id, name: c.name }))} onDone={q.reload} /></Card> : null}
       </View> : null}

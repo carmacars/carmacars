@@ -6,6 +6,7 @@ import { color, space, type } from '@/theme';
 import { Button, Empty, Notice, Screen, Small } from '@/ui/kit';
 import { DocRow, Gate, Panel, Tabs, useFile, useInvestor } from '@/ui/investor';
 import { SignForm, SignSummary, type SignDoc, type SignWords } from '@/ui/investor-sign';
+import { SortedList } from '@/ui/sorted-list';
 
 // Documents (app/investor/documents/page.tsx): the statements, the documents to sign, the investor's files and the
 // business documents, as four tabs. ?tab= opens one, as on the website.
@@ -18,7 +19,7 @@ export default function Documents() {
   const current: Key = INVESTOR_DOC_TAB_LIST.find((t) => t.key === tab)?.key ?? 'statements';
   const sign = useInvestor<SignList>('investor.signList', 'investor.signList');
   return (
-    <Screen testID="investor-documents" onRefresh={sign.reload} refreshing={sign.refreshing}>
+    <Screen grouped testID="investor-documents" onRefresh={sign.reload} refreshing={sign.refreshing}>
       <Stack.Screen options={{ title: DOCS.title }} />
       <Tabs tabs={INVESTOR_DOC_TAB_LIST} current={current} counts={{ sign: sign.data?.open.length ?? 0 }} onChange={(k) => router.setParams({ tab: k === 'statements' ? undefined : k })} />
       {current === 'sign' ? <SignTab l={sign} /> : current === 'files' ? <FilesTab /> : current === 'library' ? <LibraryTab /> : <StatementsTab />}
@@ -37,13 +38,13 @@ function StatementsTab() {
     <View testID="statements">
       <Small style={{ marginBottom: space.md }}>{DOCS.statementsPurpose}</Small>
       {file.error ? <Notice tone="bad">{file.error}</Notice> : null}
-      {!rows.length ? <View testID="statements-empty"><Empty title={DOCS.statementsEmptyTitle} body={DOCS.statementsEmptyBody} /></View> : rows.map((r) => (
+      {!rows.length ? <View testID="statements-empty"><Empty title={DOCS.statementsEmptyTitle} body={DOCS.statementsEmptyBody} /></View> : <SortedList list="investor-statements" rows={rows}>{(r) => (
         <View key={r.id}>
           <DocRow badge="ST" title={monthYear(r.return_month)} amount={cents(r.return_cents)} onPress={() => router.push(`/investor/statements/${r.id}` as never)} testID={`statement-${r.id}`}
             meta={[`${DOCS.colInvested}: ${cents(r.opening_invested_cents)}`, `${DOCS.colDays}: ${DOCS.daysOf(r.days_earning, r.days_in_month)}`, r.disposition === 'reinvest' ? STATEMENT.reinvested : STATEMENT.paid,
               `${DOCS.colPaymentDate}: ${day(r.payment_date)}`, r.status.replace(/_/g, ' ')].join(' · ')} />
         </View>
-      ))}
+      )}</SortedList>}
       {rows.length ? <Panel title={DOCS.downloadYear} testID="year-downloads">
         {[...new Set(rows.map((r) => r.return_month.slice(0, 4)))].sort().reverse().map((y) => <View key={y}>{link(DOCS.yearZip(y), FILE_PATHS.yearZip(y), `year-zip-${y}`)}{link(DOCS.yearCsv(y), FILE_PATHS.yearCsv(y))}</View>)}
       </Panel> : null}
@@ -89,8 +90,8 @@ function FilesTab() {
   return (
     <View testID="investor-files">
       {file.error ? <Notice tone="bad">{file.error}</Notice> : null}
-      {l.data.map((d) => <DocRow key={d.id} badge={DOCS.badgePdf} title={d.title ?? fileKindWords(d.kind)} meta={`${fileKindWords(d.kind)} · ${day(d.created_at)}`}
-        onPress={() => void file.open(FILE_PATHS.document(d.id))} busy={file.busy === FILE_PATHS.document(d.id)} />)}
+      <SortedList list="investor-files" rows={l.data}>{(d) => <DocRow key={d.id} badge={DOCS.badgePdf} title={d.title ?? fileKindWords(d.kind)} meta={`${fileKindWords(d.kind)} · ${day(d.created_at)}`}
+        onPress={() => void file.open(FILE_PATHS.document(d.id))} busy={file.busy === FILE_PATHS.document(d.id)} />}</SortedList>
     </View>
   );
 }

@@ -1,4 +1,6 @@
 'use client';
+import { dateClockTo } from '@/lib/clock';
+import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { renterMerge } from '@/server/actions/supply';
@@ -41,12 +43,12 @@ export function RenterMerges({ rows, admin, base = '/admin/renters' }: { rows: M
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   if (!rows.length) return null;
-  const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+  const when = (iso: string) => dateClockTo(iso);
   return (
     <section className="pt-card adm-card stack" aria-labelledby="rms-h" data-testid="renter-merges">
       <h2 className="d4" id="rms-h">Merged records ({rows.length})</h2>
       <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-        {rows.map((r) => (
+        {newestFirst(rows, 'at').map((r) => (
           <li key={r.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }} data-testid="renter-merge-row">
             <span className="small"><b>{r.merged_name ?? 'A record'}</b> into <a className="link" href={`${base}/${r.keep_id}`}>{r.keep_name ?? 'this record'}</a>, {when(r.at)}, {r.auto ? 'automatically (the same person)' : `by ${r.by ?? 'staff'}`}. {r.moved} item{r.moved === 1 ? '' : 's'} moved.
               {r.aliases.length > 0 && <> Also signs in with {r.aliases.join(', ')}.</>}{r.undone_at && <> <b>Undone {when(r.undone_at)}.</b></>}</span>

@@ -1,6 +1,10 @@
+import { Extra } from '@/components/Extra';
+import { UploadTray } from '@/features/uploads/UploadTray';
 import { CreateMenu } from '@/features/top-bar/CreateMenu';
 import { MessagesButton } from '@/features/messenger/MessagesButton';
 import '@/styles/portal.css';
+import { SortPrefs } from '@/features/admin/SortTable';
+import { mySorts } from '@/server/list-sorts';
 import '@/styles/owner.css';
 import '@/styles/admin.css';
 import '@/components/portal-ui/portal-ui.css';
@@ -52,7 +56,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const user = await currentUser();
   // r48 speed: the gate and the view-as cookie together, then the rail's counts, the chat counts and the live tokens
   // together (they were one after another: five round trips before any admin page could show)
-  const [gate, viewing] = user ? await Promise.all([adminGate(user).catch(() => null), viewAsCookieSet().catch(() => false)]) : [null, false];
+  const [gate, viewing, sorts] = user ? await Promise.all([adminGate(user).catch(() => null), viewAsCookieSet().catch(() => false), mySorts()]) : [null, false, {}];
   // R48: the page's own gate here, above the loading boundary, so a refusal is a real 307 (server/portal-access.ts)
   const at = await requestUrl();
   if (at && !/^\/admin\/no-access\/?$/.test(at.path)) { await requireAdmin(at.path); adminMoved(at.path, at.sp); }
@@ -76,8 +80,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </aside>
         ) : <div />}
         <div className="adm__main">{gate?.admin && user ? <GuideBanner portal="admin" userId={user.id} /> : null}{gate?.admin && user ? <HelpStuckHelp portal="admin" /> : null}{gate?.admin && user ? <FilterFormUse /> : null}{gate?.admin && user ? <PushInvite portal="admin" home="/admin" userId={user.id} /> : null}{gate?.admin && user ? <CallerPopup portal="admin" quiet={Boolean(viewing)} topic={live.calls} /> : null}{gate?.admin && user ? <VoiceDock quiet={Boolean(viewing)} dialer /> : null}{gate?.admin ? <HubBar hubs={ADMIN_HUBS} sections={ADMIN_SECTIONS} counts={{ '/admin/listings': counts.rowListings ?? 0, '/admin/applications': counts.rowApplications ?? 0, '/admin/tolls': counts.rowTolls ?? 0,
-          '/admin/owner-money?tab=invoices': counts.rowStatements ?? 0, '/admin/owner-money?tab=statements': counts.rowStatements ?? 0, '/admin/money?tab=day': counts.rowRefunds ?? 0 }} /> : null}{gate?.admin && user ? <VoiceEnhancer /> : null}<RevampScope list={REVAMP_ADMIN}>{children}</RevampScope></div>
+          '/admin/owner-money?tab=invoices': counts.rowStatements ?? 0, '/admin/owner-money?tab=statements': counts.rowStatements ?? 0, '/admin/money?tab=day': counts.rowRefunds ?? 0 }} /> : null}{gate?.admin && user ? <VoiceEnhancer /> : null}<RevampScope list={REVAMP_ADMIN}><SortPrefs saved={sorts}>{children}</SortPrefs></RevampScope></div>
       </div>
+      {/* REQ-1370: photos still on their way. In the portals only: in the root layout every public page carried it */}<Extra><UploadTray /></Extra>
     </div>
   );
 }

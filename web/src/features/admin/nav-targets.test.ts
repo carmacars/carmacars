@@ -109,7 +109,7 @@ test('REQ-152: the same structure in Admin and the matching staff portals', () =
   for (const hubs of [ADMIN_HUBS, STAFF_HUBS]) assert.ok(tabsOf(hubs, 'owners').includes('Owner pipeline'));
 });
 
-test('REQ-431, REQ-1187: the Admin menu has at most 20 links and each role at most 7 (Abbas cards Dec 18 2026)', () => {
+test('REQ-431, REQ-1187: the Admin menu has at most 20 links and each role at most 7 (owner cards Dec 18 2026)', () => {
   const links = GROUPS.flatMap((g) => g.links).length;
   assert.ok(links <= 20, `admin ${links}`);
   for (const fn of OFFICE) {

@@ -5,10 +5,15 @@ import { ANGLES, FUEL_EIGHTHS, emptyReading, readingPayload, readingPhotos, read
 import { locate } from '@/native';
 import { color, radius, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Chip, Field, Notice, Wrap } from '@/ui/kit';
-import { SignaturePad, WhenField } from '@/ui/inputs';
+import { WhenField } from '@/ui/inputs';
 import type { ClientComp } from '../types';
 import { B, Fold, Head, Hint, Label, Radios, Said, Select, Small, instantOf, localParts, pickPhoto, useCall, useRun, wire, type Msg } from './parts';
-import { LATE_KEYS, LATE_LABEL, NO_CHOICE, SKIP_REASON, choiceAmount, choiceNeedsAdmin, choicePayload, choiceProblem, decisionText, optionDetail, reuseFuel, reuseNote, skipPayload, skipProblem, type LateChoice, type LateReturn } from './rules';
+import { pickPhotos } from '../common/pick';
+import { EsignFlow } from '../people/EsignFlow';
+import type { Term } from '../../../../../../web/src/features/signing/terms.ts';
+import { useWhenSaved } from '@/ui/when-saved';
+import type { EsignMissing, EsignReady } from '../../../../../../web/src/features/signing/types.ts';
+import { LATE_KEYS, LATE_LABEL, NO_CHOICE, SKIP_REASON, choiceAmount, choiceNeedsAdmin, choicePayload, choiceProblem, decisionText, isOdometerDoubt, optionDetail, reuseFuel, reuseNote, skipPayload, skipProblem, type LateChoice, type LateReturn } from './rules';
 
 // The native counterparts of the booking's handover parts: HandoverOneScreen (web: features/handover/HandoverOneScreen.tsx
 // with its PhotoPicker, DashReading, ReusePreview and SkipPhotos), LateReturnDecide (LateReturnChoice.tsx) and SignNow
@@ -74,10 +79,14 @@ export function SkipPhotos({ booking, kind, at, km: km0 = '', fuel: fuel0 = '', 
   const [fuel, setFuel] = useState(fuel0);
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, run] = useRun();
+  // REQ-1300: the reading was refused as too far for the days: a tick keeps it
+  const [doubted, setDoubted] = useState(false);
+  const [sure, setSure] = useState(false);
   const send = () => run(async () => {
     const problem = skipProblem(typed, km, fuel);
     if (problem) { setMsg({ ok: false, text: problem }); return; }
-    const r = await act('ops', 'handover_record_now', skipPayload({ booking, kind, at, typed, km, fuel, extra }));
+    const r = await act('ops', 'handover_record_now', skipPayload({ booking, kind, at, typed, km, fuel, extra: sure ? { ...extra, odometer_confirmed: true } : extra }));
+    setDoubted(!r.ok && isOdometerDoubt(r.message));
     setMsg(r.ok ? { ok: true, text: `${kind === 'pickup' ? 'Checked in' : 'Checked out'} without photos. Fleet has a task to add the photos and readings.` } : { ok: false, text: r.message });
     if (r.ok) reload();
   });
@@ -88,6 +97,7 @@ export function SkipPhotos({ booking, kind, at, km: km0 = '', fuel: fuel0 = '', 
       <Field label="Fuel or charge (%), if known" keyboardType="number-pad" value={fuel} onChangeText={setFuel} />
       <Hint>The time is the one above. The skip and the reason go on the report, and Fleet gets a task to add the photos later.</Hint>
       <Said m={msg} />
+      {doubted ? <Check label="I checked the dash: the odometer is right" on={sure} onChange={setSure} testID={`${testId}-sure`} /> : null}
       <Button label={pending ? 'Saving' : 'Record without photos'} variant="outline" busy={pending} disabled={msg?.ok === true} onPress={send} testID={`${testId}-go`} />
     </Fold></View>
   );
@@ -111,7 +121,8 @@ export function ReusePreview({ items, from, readings, note, busy, onUse, onCance
 // ---------------------------------------------------------------- HandoverOneScreen
 type Picked = { bucket: string; path: string; angle: string | null; uri?: string };
 const nowLocal = () => localParts(new Date().toISOString());
-export const HandoverOneScreen: ClientComp<{ booking: string; number: string; kind: 'pickup' | 'return'; who: 'staff' | 'renter'; isAdmin?: boolean }> = ({ p, ctx }) => {
+export const HandoverOneScreen: ClientComp<{ booking: string; number: string; kind: 'pickup' | 'return'; who: 'staff' | 'renter'; isAdmin?: boolean;
+  /** REQ-953: the Camera tab's photos, already sent, and what to do once they are on the report */ initialPhotos?: Picked[]; onSaved?: () => void }> = ({ p, ctx }) => {
   const { fn } = useCall();
   const { booking, kind, who, isAdmin = false } = p;
   const pickup = kind === 'pickup';
@@ -122,7 +133,9 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
   const [dashUri, setDashUri] = useState<string | null>(null);
   const [selfieUri, setSelfieUri] = useState<string | null>(null);
   const [note, setNote] = useState('');
-  const [photos, setPhotos] = useState<Picked[]>([]);
+  const [photos, setPhotos] = useState<Picked[]>(p.initialPhotos ?? []);
+  // REQ-953 (7591): photos put on this booking from the Unsorted tray are here already
+  useEffect(() => { if (who === 'staff') void fn<Picked[]>('sfield.trayWaiting', { booking, kind }).then((r) => { if (r.ok && r.data?.length) setPhotos((cur) => [...cur, ...r.data.filter((x) => !cur.some((y) => y.path === x.path))]); }); }, [who, booking, kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(0);
   const [dep, setDep] = useState(''); const [owed, setOwed] = useState(''); const [sig, setSig] = useState('');
   const [people, setPeople] = useState<Array<{ id: string; name: string }>>([]);
@@ -136,16 +149,26 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
   const dayOf = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(iso));
 
   // one photo to private storage (the web's /api/handover-photo), as the signed-in person
+  const send = async (file: { name: string; type: string; b64: string; uri: string }): Promise<{ bucket: string; path: string; uri: string; takenAt: string } | null> => {
+    setBusy((n) => n + 1);
+    const x = (await fn('booking.handoverPhoto', { scope: who === 'renter' ? 'self-pickup' : 'one-screen', id: booking, file: { name: file.name, type: file.type, b64: file.b64 } })) as Raw & { bucket?: string; path?: string };
+    setBusy((n) => n - 1);
+    if (!x.ok || !x.path) { setMsg({ ok: false, text: x.message ?? 'The photo could not be uploaded.' }); return null; }
+    return { bucket: x.bucket ?? 'condition-photos', path: x.path, uri: file.uri, takenAt: new Date().toISOString() };
+  };
   const upload = async (o: { camera: boolean; front?: boolean }): Promise<{ bucket: string; path: string; uri: string; takenAt: string } | null> => {
     const r = await pickPhoto(o);
     if (!r.ok) { if (r.message) setMsg({ ok: false, text: r.message }); return null; }
-    setBusy((n) => n + 1);
-    const x = (await fn('booking.handoverPhoto', { scope: who === 'renter' ? 'self-pickup' : 'one-screen', id: booking, file: wire(r.file) })) as Raw & { bucket?: string; path?: string };
-    setBusy((n) => n - 1);
-    if (!x.ok || !x.path) { setMsg({ ok: false, text: x.message ?? 'The photo could not be uploaded.' }); return null; }
-    return { bucket: x.bucket ?? 'condition-photos', path: x.path, uri: r.file.uri, takenAt: new Date().toISOString() };
+    return send(r.file);
   };
-  const addPhoto = async (camera: boolean) => { const x = await upload({ camera }); if (x) setPhotos((cur) => [...cur, { bucket: x.bucket, path: x.path, angle: null, uri: x.uri }]); };
+  const joined = (x: Awaited<ReturnType<typeof send>>) => { if (x) setPhotos((cur) => [...cur, { bucket: x.bucket, path: x.path, angle: null, uri: x.uri }]); };
+  // REQ-1370: many at once from the camera roll; each sends while the rest of the screen is filled in
+  const addPhoto = async (camera: boolean) => {
+    if (camera) { joined(await upload({ camera })); return; }
+    const r = await pickPhotos({ many: true });
+    if (!r.ok) { if (r.text) setMsg({ ok: false, text: r.text }); return; }
+    for (const file of r.files) joined(await send(file));
+  };
   const dash = async () => { const x = await upload({ camera: true }); if (x) { setDashUri(x.uri); setReading((s) => ({ ...s, dash: { bucket: x.bucket, path: x.path }, ai: null, confirmed: false })); } };
   const selfie = async () => {
     const [x, fix] = await Promise.all([upload({ camera: !onBehalf, front: true }), locate()]);
@@ -171,15 +194,18 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
     setReusedFrom(reuseNote(kind, r, dayOf));
     setMsg({ ok: true, text: `${r.photos.length} photos added${r.missing ? ` (${r.missing} could not be found)` : ''}. Check the odometer and fuel, then save.${dsh ? '' : ' Add a dashboard photo: the earlier report had none.'}` });
   });
+  const [doubted, setDoubted] = useState(false);
+  const [sure, setSure] = useState(false);
   const go = () => run(async () => {
     setMsg(null);
     const problem = readingProblem(reading);
     if (problem) { setMsg({ ok: false, text: problem }); return; }
     const ph = [...photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), ...readingPhotos(reading)];
     const { odometer_km: km, fuel_pct: fuel } = readingValues(reading);
-    const r = await fn('booking.oneScreenHandover', { booking, kind, at, odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: readingPayload(reading), deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, reused: !!reusedFrom });
+    const r = await fn('booking.oneScreenHandover', { booking, kind, at, odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: readingPayload(reading), deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, odometer_confirmed: sure || undefined, reused: !!reusedFrom });
     setMsg(r.ok ? { ok: true, text: (onBehalf ? `Entered for ${people.find((x) => x.id === onBehalf)?.name ?? 'the field person'}, who gets the credit. ` : '') + (pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.') } : { ok: false, text: r.message });
-    if (r.ok) { setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setDashUri(null); setSelfieUri(null); ctx.reload(); }
+    setDoubted(!r.ok && isOdometerDoubt(r.message));
+    if (r.ok) { p.onSaved?.(); setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setDashUri(null); setSelfieUri(null); ctx.reload(); }
   });
   const angles = ANGLES.filter(([k]) => !['odometer', 'fuel'].includes(k));
   return (
@@ -236,6 +262,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
         <Field label="Deposit not taken: the reason it is waived" value={dep} onChangeText={setDep} />
         <Field label="Without the renter's signature on the report: the reason" value={sig} onChangeText={setSig} />
       </Fold> : null}
+      {doubted ? <Check label="I checked the dash: the odometer is right" on={sure} onChange={setSure} testID={`os-${kind}-sure`} /> : null}
       <Said m={msg} />
       <Button label={pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'} busy={pending} disabled={busy > 0} onPress={go} testID={`os-${kind}-go`} />
       {who === 'staff' ? <SkipPhotos booking={booking} kind={kind} at={at || undefined} testId={`os-${kind}-skip`} reload={ctx.reload}
@@ -246,7 +273,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
 
 // ---------------------------------------------------------------- SignNow
 interface Licence { licence_front?: string | null; licence_back?: string | null; selfie?: string | null; expiry: string | null; missing: string[]; complete: boolean; verified?: boolean }
-interface Signer { id: string; role: 'renter' | 'additional_driver'; name: string; signed_at: string | null; driver_id: string | null; in_person: boolean | null; licence: Licence }
+interface Signer { id: string; role: 'renter' | 'additional_driver'; name: string; signed_at: string | null; driver_id: string | null; in_person: boolean | null; licence: Licence; outside_ontario?: string | null }
 interface SigningState {
   booking_id: string; booking_number: string; status: string;
   agreement: { id: string; status: string; document_id: string; document_sha256: string } | null;
@@ -256,7 +283,7 @@ interface Consent { n: number; code: string; title: string; text: string }
 const LIC_KINDS: Array<[string, string]> = [['licence_front', 'Licence, front'], ['licence_back', 'Licence, back'], ['selfie', 'Selfie with the licence']];
 const first = (n: string) => n.split(' ')[0];
 
-export const SignNow: ClientComp<{ s: SigningState; base: string; agreement?: ReactNode; consents: Consent[]; staffName: string; pickupPrinted?: boolean }> = ({ p, kids, ctx }) => {
+export const SignNow: ClientComp<{ s: SigningState; base: string; agreement?: ReactNode; consents: Consent[]; terms: Term[]; staffName: string; pickupPrinted?: boolean }> = ({ p, kids, ctx }) => {
   const s = p.s;
   const [who, setWho] = useState<Signer | null>(null);
   const [mode, setMode] = useState<'staff' | 'signer' | 'done'>('staff');
@@ -267,7 +294,7 @@ export const SignNow: ClientComp<{ s: SigningState; base: string; agreement?: Re
   if (!open) return <PrepareNow s={s} reload={ctx.reload} />;
   const agreement = isValidElement(p.agreement) ? p.agreement : kids;
   if (mode === 'signer' && who) return (
-    <SignerView s={s} who={who} agreement={agreement} consents={who.role === 'renter' ? p.consents : p.consents.filter((c) => c.n <= 3)}
+    <SignerView s={s} who={who} agreement={agreement} consents={who.role === 'renter' ? p.consents : p.consents.filter((c) => c.n <= 3)} terms={p.terms}
       identity={{ name_confirmed: !!checks[who.id]?.name, licence_seen: !!checks[who.id]?.licence }} onCancel={() => setMode('staff')}
       onSigned={(declined) => { setDoneMsg(declined ? `Signed. The card was not charged: ${declined}` : 'Signed.'); setMode('done'); }} />
   );
@@ -316,6 +343,7 @@ function LicenceRow({ s, g, reload }: { s: SigningState; g: Signer; reload: () =
   return (
     <View testID="sn-licence-state" style={{ marginBottom: space.sm }}>
       <Small>{l.complete ? `Licence on file${l.verified ? ', verified' : ', in review'}${l.expiry ? `, expires ${l.expiry}` : ''}.` : `Licence still needed: ${l.missing.join(', ')}.`}</Small>
+      {g.outside_ontario ? <Small>{`Licence from ${g.outside_ontario}: add a main driver with an Ontario licence, or an Admin can let it go on the booking.`}</Small> : null}
       {!l.complete && g.driver_id ? LIC_KINDS.filter(([k]) => !(l as unknown as Record<string, string | null>)[k] || (l as unknown as Record<string, string | null>)[k] === 'rejected').map(([k, t]) => (
         <Button key={k} label={pending ? 'Uploading' : k === 'selfie' ? `Photograph: ${t}` : `Add: ${t} (camera or photos)`} variant="outline" busy={pending} onPress={() => up(k, true)} testID={`sn-photo-${k}`} />)) : null}
       {err ? <Notice tone="bad">{err}</Notice> : null}
@@ -323,10 +351,12 @@ function LicenceRow({ s, g, reload }: { s: SigningState; g: Signer; reload: () =
   );
 }
 
-function SignerView({ s, who, agreement, consents, identity, onCancel, onSigned }: { s: SigningState; who: Signer; agreement: ReactNode; consents: Consent[]; identity: { name_confirmed: boolean; licence_seen: boolean }; onCancel: () => void; onSigned: (declined: string | null) => void }) {
+function SignerView({ s, who, agreement, consents, terms, identity, onCancel, onSigned }: { s: SigningState; who: Signer; agreement: ReactNode; consents: Consent[]; terms: Term[]; identity: { name_confirmed: boolean; licence_seen: boolean }; onCancel: () => void; onSigned: (declined: string | null) => void }) {
   const { fn } = useCall();
   const [ticked, setTicked] = useState<Set<string>>(new Set());
-  const [drawn, setDrawn] = useState<string | null>(null);
+  // REQ-1428: the signing session, as on the website: a signature without it (read, initials, consents) is refused
+  const [sig, setSig] = useState<EsignReady | null>(null);
+  const [missing, setMissing] = useState<EsignMissing | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [pending, run] = useRun();
   const all = consents.every((c) => ticked.has(c.code));
@@ -334,16 +364,18 @@ function SignerView({ s, who, agreement, consents, identity, onCancel, onSigned 
   const docs = who.role === 'renter' && (s.companion || (s.partners ?? []).some((x) => x.status === 'open')) ? 'all the agreements' : 'the agreement';
   const submit = () => {
     if (!all) { setErr(`Tick the ${word} statements.`); return; }
-    if (!drawn) { setErr('Draw your signature in the box.'); return; }
+    if (!sig) { setErr(missing?.text ?? 'Finish the signing steps above.'); return; }
     setErr(null);
     run(async () => {
       const r = await fn<{ declined: string | null }>('booking.signInPerson', { booking: s.booking_id, signer: who.id, sha: s.agreement!.document_sha256,
         companionSha: who.role === 'renter' && s.companion?.status === 'open' ? s.companion.document_sha256 : null, consents: [...ticked],
-        drawn, device: 'CarmaCars app', identity });
+        drawnPath: sig.drawnPath, session: sig.session, device: 'CarmaCars app', identity });
       if (!r.ok) { setErr(r.message); return; }
       onSigned(r.data.declined);
     });
   };
+  const saved = useWhenSaved(sig, missing, submit);
+  const press = () => { if (all && saved.hold()) setErr(null); else submit(); };
   return (
     <View testID="sign-now-signer">
       <Text style={[type.eyebrow, { color: color.muted }]}>Booking {s.booking_number}</Text>
@@ -357,9 +389,9 @@ function SignerView({ s, who, agreement, consents, identity, onCancel, onSigned 
         <Check label={`All ${word}: I agree to each statement below`} on={all} onChange={(v) => setTicked(v ? new Set(consents.map((c) => c.code)) : new Set())} testID="sn-consents-all" />
         {consents.map((c) => <Check key={c.code} label={`${c.n}. ${c.title}. ${c.text}`} on={ticked.has(c.code)} onChange={(v) => { const n = new Set(ticked); if (v) n.add(c.code); else n.delete(c.code); setTicked(n); }} />)}
       </Card>
-      <SignaturePad label={`Sign ${docs}`} onSigned={setDrawn} />
+      <EsignFlow key={`${who.id}:${s.agreement?.document_sha256 ?? ''}`} ctx={{ kind: 'in_person', booking: s.booking_id, signer: who.id }} terms={terms} docsLabel={docs} onReady={(v, m) => { setSig(v); setMissing(m ?? null); }} />
       {err ? <Appear><Notice tone="bad">{err}</Notice></Appear> : null}
-      <Button label={pending ? 'Signing' : who.role === 'renter' ? 'Sign the agreement' : 'Accept and sign'} busy={pending} onPress={submit} testID="sn-sign" />
+      <Button label={pending || saved.waiting ? 'Signing' : who.role === 'renter' ? 'Sign the agreement' : 'Accept and sign'} busy={pending || saved.waiting} onPress={press} testID="sn-sign" />
       <Button label="Give the device back without signing" variant="outline" disabled={pending} onPress={onCancel} />
       <Small>We record the time, the device and that you signed in person with CarmaCars staff.</Small>
     </View>

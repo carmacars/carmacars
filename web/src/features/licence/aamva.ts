@@ -96,6 +96,22 @@ export function parseAamva(text: string): LicenceFields | null {
   return f.licence_number || f.date_of_birth || f.last_name ? f : null;
 }
 
+/** What a licence's barcode fills in the renter's details form (REQ-1322): only what it says, by the form's own names; null
+ *  when it is not a licence or has no number. */
+export function licenceDetails(text: string): Record<string, string> | null {
+  const f = parseAamva(text);
+  if (!f?.licence_number) return null;
+  const e = aamvaElements(text);
+  const out: Record<string, string | null> = {
+    licence_number: ontarioFormat(f.licence_number) ?? f.licence_number, licence_expiry: f.expires_on, date_of_birth: f.date_of_birth,
+    ...(f.issuer && PROVINCES.includes(f.issuer) ? { licence_issuer: f.issuer } : { licence_issuer: 'OTHER', licence_country: f.country === 'USA' ? 'United States' : null }),
+    // an address only from a Canadian card: the form's province list is Canada's
+    ...(f.issuer && PROVINCES.includes(f.issuer) && clean(e.DAG) && clean(e.DAI) && clean(e.DAK)
+      ? { address_line1: title(clean(e.DAG)), city: title(clean(e.DAI)), province: f.issuer, postal_code: clean(e.DAK), country: 'Canada' } : {})
+  };
+  return Object.fromEntries(Object.entries(out).filter((x): x is [string, string] => !!x[1]));
+}
+
 /** An Ontario licence number, A1234-56789-01234 (a letter, then 14 digits), dashes as printed. */
 export function ontarioFormat(n: string | null | undefined): string | null {
   const s = (n ?? '').toUpperCase().replace(/[\s-]/g, '');
@@ -155,6 +171,10 @@ export function fieldsFromModel(d: unknown): { fields: LicenceFields; quality: Q
   const side = o.side === 'front' || o.side === 'back' ? o.side : null;
   return { fields, quality, side };
 }
+
+/** REQ-1421: a back without its barcode is accepted, so only a photo read as a back passes as one. */
+export const backQuality = (side: string, shows: 'front' | 'back' | null, q: Quality): Quality =>
+  side === 'licence_back' && shows !== 'back' && q === 'ok' ? 'not_licence' : q;
 
 /** The plain message when a photo cannot be used: the renter takes it again straight away. */
 export function retakeMessage(q: Quality, side: 'licence_front' | 'licence_back'): string | null {

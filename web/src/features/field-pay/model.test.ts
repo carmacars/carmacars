@@ -30,6 +30,7 @@ test('a CSV cell is quoted when it needs to be and never starts a formula', () =
   assert.equal(csvCell('=SUM(A1)'), "'=SUM(A1)");
   assert.equal(csvCell('+1 416'), "'+1 416");
   assert.equal(csvCell('@x'), "'@x");
+  assert.equal(csvCell('\t=1'), "'\t=1");
   assert.equal(csvCell('-5.00'), '-5.00');
   assert.equal(csvCell('-cmd'), "'-cmd");
   assert.equal(csvCell(null), '');
@@ -66,7 +67,7 @@ test('payment methods and the overtime sentence', () => {
 });
 
 test('a class rule is described in words', () => {
-  assert.equal(ruleWhen({ make_key: 'porsche', model_re: '^911', trim_re: null, body_re: null }), 'make porsche, model ^911');
+  assert.equal(ruleWhen({ make_key: 'porsche', model_re: '^911', trim_re: null, body_re: null }), 'make porsche, model 911');
   assert.equal(ruleWhen({ make_key: null, model_re: null, trim_re: null, body_re: null }), 'any car');
   assert.equal(ruleThen({ class_label: 'Exotic', aged_years: null, aged_class_label: null }), 'Exotic');
   assert.equal(ruleThen({ class_label: 'Exotic', aged_years: 10, aged_class_label: 'Luxury' }), 'Exotic, Luxury once 10 years old');

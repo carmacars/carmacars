@@ -1,9 +1,14 @@
 'use client';
+import type { CarPic } from '@/features/phone/Phone';
+import { newestFirst } from '@/lib/sort';
 import './bookings-now.css';
 import Link from '@/components/Link';
-import { useCallback, useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { CarFilterBar, useCarFilter } from '@/features/car-picker/CarFilter';
 import { CarLine, Tile, Time, Who, PartsPhoto } from './parts';
 import { Act, type Field } from '@/features/admin/Act';
+import { LiveLine, useLive } from './live';
+import { MarkPickedUp } from './MarkPickedUp';
 import { ReturnedButton } from '@/features/handover/ReturnedButton';
 import {
   BILL_WORDS, KIND, billed, countdown, day, depositWords, filterOut, fuel, km, money, nextPay, planWords, when,
@@ -15,38 +20,19 @@ import {
 // pickup), coming back today and tomorrow, going out in 72 hours with what is ready, the money due in 7 days and the free
 // cars. Fresh data every 30 seconds while the page is visible (the Live map's pattern); the countdowns move every 30
 // seconds. Every time is Toronto time. Field staff get the cars without the money (the database leaves it out).
-const REFRESH_MS = 30_000;
-
-export function BookingsNow({ initial: first, at, src, base }: { initial: Board | null; at: number; src: string; base: string | null }) {
-  const [b, setB] = useState<Board | null>(first);
-  const [now, setNow] = useState(at);
-  const [err, setErr] = useState('');
+export function BookingsNow({ initial: first, at, src, base }: { initial: Board | null; at: number; src: string; base: string | null; /** the cars' pictures, drawn by the app (REQ-1323) */ pics?: Record<string, CarPic> }) {
+  const { data: b, now, err } = useLive(src, first, at);
   const [filter, setFilter] = useState<OutFilter>('all');
   const [bill, setBill] = useState<BillFilter>('all');
-  // the page drawn again after an action (Mark picked up refreshes it): its fresh data replaces what the poll had
-  const [seen, setSeen] = useState(first);
-  if (first !== seen) { setSeen(first); if (first) setB(first); }
 
-  const refresh = useCallback(async () => {
-    try {
-      const r = await fetch(src, { cache: 'no-store', credentials: 'same-origin' });
-      const j = (await r.json()) as Board & { error?: string };
-      if (!r.ok) throw new Error(j.error ?? 'Could not refresh');
-      setB(j); setErr(''); setNow(Date.now());
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Could not refresh'); }
-  }, [src]);
-  useEffect(() => {
-    const k = first ? null : setTimeout(() => void refresh(), 0);
-    const t = setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, REFRESH_MS);
-    const shown = () => { if (document.visibilityState === 'visible') void refresh(); };
-    document.addEventListener('visibilitychange', shown);
-    return () => { if (k) clearTimeout(k); clearInterval(t); document.removeEventListener('visibilitychange', shown); };
-  }, [refresh, first]);
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), REFRESH_MS); return () => clearInterval(t); }, []);
+  // REQ-1356: one car filter for the whole board: every section and figure follows it
+  const everyCar = useMemo(() => [...new Set(b ? [...b.out, ...b.back, ...b.going, ...(b.money ?? []), ...(b.stale ?? [])].map((r) => r.car.id).concat(b.cars.map((c) => c.id)) : [])], [b]);
+  const { keeps } = useCarFilter(everyCar);
+  const kept = useMemo(() => new Set(everyCar.filter((_, i) => keeps(i))), [everyCar, keeps]);
 
   if (!b) return <p className="bn-empty" role="alert">{err || 'Loading the board...'}</p>;
   const s = b.summary;
-  const by = (rows: Rental[] | undefined) => (rows ?? []).filter((r) => billed(r, bill));
+  const by = (rows: Rental[] | undefined) => (rows ?? []).filter((r) => billed(r, bill) && kept.has(r.car.id));
   const money7 = b.money ? by(b.money) : null;
   const out = filterOut(by(b.out), filter);
   const stale = by(b.stale);
@@ -56,7 +42,7 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
   const href = (n: string) => (base ? `${base}/bookings/${encodeURIComponent(n)}` : null);
   const back = by(b.back), going = by(b.going);
   const backGroups: Array<[string, Rental[]]> = [['Overdue', back.filter((r) => r.due === 'overdue')], ['Today', back.filter((r) => r.due === 'today')], ['Tomorrow', back.filter((r) => r.due === 'tomorrow')]];
-  const free = b.cars.filter((c) => c.state === 'free'), shop = b.cars.filter((c) => c.state === 'maintenance');
+  const cars = b.cars.filter((c) => kept.has(c.id)), free = cars.filter((c) => c.state === 'free'), shop = cars.filter((c) => c.state === 'maintenance');
 
   return (
     <div className="bn" data-testid="bookings-now">
@@ -66,7 +52,7 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
         <Tile k="overdue" href="#back" label="Overdue" n={overdue} urgent={overdue > 0} note={overdue ? 'not back yet' : 'all on time'} />
         <Tile k="going" href="#going" label="Going out" n={going.length} note="next 72 hours" />
         {money7 && <Tile k="money" href="#money" label="Payments due" n={money7.length} urgent={moneyLate > 0} note={`${money(moneyCents)} in 7 days${moneyLate ? `, ${moneyLate} overdue` : ''}`} />}
-        <Tile k="free" href="#free" label="Free cars" n={s.free} note={s.maintenance ? `${s.maintenance} in the shop` : 'ready to rent'} />
+        <Tile k="free" href="#free" label="Free cars" n={free.length} note={shop.length ? `${shop.length} in the shop` : 'ready to rent'} />
       </ul>
       <div className="bn-bar">
         <div className="bn-chips" role="group" aria-label="Bill to">
@@ -74,20 +60,18 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
           {([['all', 'All'], ['renter', 'Renter'], ['insurer', 'Insurer']] as Array<[BillFilter, string]>).map(([k, l]) => (
             <button key={k} type="button" className="bn-chip" aria-pressed={bill === k} onClick={() => setBill(k)} data-testid={`bn-bill-${k}`}>{l}</button>))}
         </div>
-      <p className="bn-live" aria-live="polite" data-testid="bn-live">
-        <span className="bn-live__dot" aria-hidden="true" />{err ? `Not refreshed: ${err}` : `Live, Toronto time. Updated ${when(new Date(now).toISOString(), now).replace('Today ', '')}`}
-      </p>
+        <LiveLine err={err} now={now} />
       </div>
-
+      <CarFilterBar refs={everyCar} local />
 
       <div className="bn-grid">
         <section className="bn-sec bn-sec--out" id="out" aria-labelledby="bn-out-h" data-testid="bn-out">
           <header className="bn-sec__head">
             <h2 id="bn-out-h">Out now <span className="bn-count">{outAll.length}</span></h2>
-            <div className="bn-chips" role="group" aria-label="Show">
+            {outAll.length > 0 && <div className="bn-chips" role="group" aria-label="Show">
               {([['all', 'All'], ['late', 'Overdue'], ['today', 'Due today'], ...(b.scope === 'full' ? [['pay', 'Payment due']] : [])] as Array<[OutFilter, string]>).map(([k, l]) => (
                 <button key={k} type="button" className="bn-chip" aria-pressed={filter === k} onClick={() => setFilter(k)} data-testid={`bn-filter-${k}`}>{l}</button>))}
-            </div>
+            </div>}
           </header>
           {out.length ? (
             <div className="bn-table" role="list">
@@ -101,7 +85,7 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
         <section className="bn-stale bn-sec--wide" aria-labelledby="bn-stale-h" data-testid="bn-stale">
           <h2 id="bn-stale-h">Ended, never closed <span className="bn-count">{stale.length}</span></h2>
           <p className="bn-sec__note">Booked, no check-in recorded, and the car has gone out again since. Close records the pickup and the return at the booked times; add the photos later.</p>
-          <ul className="bn-rows">{stale.map((r) => (
+          <ul className="bn-rows">{/* cars: filtered above, as every section here */ newestFirst(stale, 'return_at').map((r) => (
             <li key={r.booking_id} className="bn-row bn-row--stale" data-testid={`bn-stale-${r.number}`}>
               <Time big={day(r.return_at)} small={`${day(r.booked_pickup_at)} to ${day(r.return_at)}`} late={false} />
               <CarLine car={r.car} number={r.number} href={href(r.number)} />
@@ -113,10 +97,10 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
 
         <section className="bn-sec" id="back" aria-labelledby="bn-back-h" data-testid="bn-back">
           <header className="bn-sec__head"><h2 id="bn-back-h">Coming back <span className="bn-count">{back.length}</span></h2><p className="bn-sec__note">Overdue, today and tomorrow</p></header>
-          {back.length ? backGroups.filter(([, rows]) => rows.length).map(([g, rows]) => (
+          {back.length ? /* order: overdue, today, tomorrow */ backGroups.filter(([, rows]) => rows.length).map(([g, rows]) => (
             <div key={g} className="bn-group">
               <h3 className={`bn-group__h${g === 'Overdue' ? ' is-red' : ''}`}>{g}</h3>
-              <ul className="bn-rows">{rows.map((r) => {
+              <ul className="bn-rows">{/* order: the car due back first */ /* cars: filtered above */ rows.map((r) => {
                 const c = countdown(r.return_at, now);
                 return (
                   <li key={r.booking_id} className={`bn-row${c.late ? ' is-late' : ''}`} data-testid={`bn-back-${r.number}`}>
@@ -132,7 +116,7 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
 
         <section className="bn-sec" id="going" aria-labelledby="bn-going-h" data-testid="bn-going">
           <header className="bn-sec__head"><h2 id="bn-going-h">Going out <span className="bn-count">{going.length}</span></h2><p className="bn-sec__note">Confirmed pickups, next 72 hours</p></header>
-          {going.length ? <ul className="bn-rows">{going.map((r) => {
+          {going.length ? <ul className="bn-rows">{/* order: the next pickup first */ /* cars: filtered above */ going.map((r) => {
             const c = countdown(r.booked_pickup_at, now);
             return (
               <li key={r.booking_id} className={`bn-row bn-row--go${c.late ? ' is-late' : ''}`} data-testid={`bn-going-${r.number}`}>
@@ -148,7 +132,7 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
         {money7 && (
           <section className="bn-sec" id="money" aria-labelledby="bn-money-h" data-testid="bn-money">
             <header className="bn-sec__head"><h2 id="bn-money-h">Money due <span className="bn-count">{money7.length}</span></h2><p className="bn-sec__note"><b>{money(moneyCents)}</b> overdue or due in 7 days</p></header>
-            {money7.length ? <ul className="bn-rows">{money7.map((r) => {
+            {money7.length ? <ul className="bn-rows">{/* cars: filtered above */ money7.map((r) => {
               const p = nextPay(r.pay, now);
               return (
                 <li key={r.booking_id} className={`bn-row bn-row--pay is-${p.tone}`} data-testid={`bn-money-${r.number}`}>
@@ -164,7 +148,7 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
         <section className="bn-sec bn-sec--free" id="free" aria-labelledby="bn-free-h" data-testid="bn-free">
           <header className="bn-sec__head"><h2 id="bn-free-h">Free now <span className="bn-count">{free.length}</span></h2>
             <p className="bn-sec__note">{shop.length ? `${shop.length} in maintenance or cleaning` : 'Longest idle first'}{s.partner_cars ? `. Partners' cars on request: ${s.partner_cars}` : ''}</p></header>
-          {b.cars.length ? <ul className="bn-cars">{[...free, ...shop].map((c) => <FreeTile key={c.id} c={c} now={now} base={base} />)}</ul> : <p className="bn-none">Every car is out or booked.</p>}
+          {cars.length ? <ul className="bn-cars">{[...free, ...shop].map((c) => <FreeTile key={c.id} c={c} now={now} base={base} />)}</ul> : <p className="bn-none">{b.cars.length ? 'No free car matches the filter.' : 'Every car is out or booked.'}</p>}
         </section>
       </div>
     </div>
@@ -197,19 +181,8 @@ function Readiness({ r }: { r: Rental }) {
   );
 }
 
-// Mark picked up: the record-now path of 0195 at the booked pickup time (photos, km and fuel later; Fleet gets the task).
-// Its guards stay: the deposit taken or waived by an Admin, the renter's signature or an Admin's override, the agreement's
-// claim check, every driver verified and the coverage confirmed. A refusal is shown as the database words it.
 const closeFields: Field[] = [
   { name: 'reason', label: 'What happened', type: 'text', required: true, wide: true, value: 'Ended, never closed: the rental took place' },
-  { name: 'deposit_waiver_reason', label: 'Admin: deposit not taken, waive it because', type: 'text', wide: true, hint: 'Only when the deposit is not taken. An Admin only.' },
-  { name: 'signature_override_reason', label: 'Admin: no renter signature on the check-in report, because', type: 'text', wide: true, hint: 'An Admin only. Recorded on the booking.' }];
-const markFields = (at: string): Field[] => [
-  { name: 'at', label: 'Picked up at', type: 'datetime', value: at, required: true, hint: 'The booked pickup time. Change it if the car left at another time.' },
-  { name: 'odometer_km', label: 'Odometer (km), if known', type: 'number' },
-  { name: 'fuel_pct', label: 'Fuel or charge (%), if known', type: 'number' },
-  { name: 'reason', label: 'Why it was not recorded', type: 'text', required: true, wide: true, value: 'Picked up; not recorded at the time' },
-  { name: 'deposit_pending_reason', label: 'Deposit not taken yet: the car went owing it, because', type: 'text', wide: true, hint: 'Leave empty when the deposit is taken. The renter is asked for it each morning.' },
   { name: 'deposit_waiver_reason', label: 'Admin: deposit not taken, waive it because', type: 'text', wide: true, hint: 'Only when the deposit is not taken. An Admin only.' },
   { name: 'signature_override_reason', label: 'Admin: no renter signature on the check-in report, because', type: 'text', wide: true, hint: 'An Admin only. Recorded on the booking.' }];
 
@@ -224,8 +197,7 @@ function OutRow({ r, now, href, full, mark, refresh }: { r: Rental; now: number;
       <div className="bn-out__who"><Who r={r.renter} booking={r.number} />
         {r.unrecorded
           ? <span className="bn-unrec"><span className="bn-flag" data-testid={`bn-unrecorded-${r.number}`}>Out (pickup not recorded) since {when(r.booked_pickup_at, now)}</span>
-              {mark && <Act ops action="handover_record_now" payload={{ booking: r.booking_id, kind: 'pickup' }} label="Mark picked up" variant="primary" title={`Mark ${r.number} picked up`}
-                fields={markFields(r.booked_pickup_at)} refresh={refresh} done="Marked picked up. Fleet has a task to add the photos and readings." testId={`bn-mark-${r.number}`} />}</span>
+              {mark && <MarkPickedUp booking={r.booking_id} number={r.number} at={r.booked_pickup_at} refresh={refresh} />}</span>
           : <span className="bn-sub">Out {when(r.pickup_at, now)}{r.backdated ? ' · entered after pickup' : ''}</span>}</div>
       <div className="bn-out__due">
         <span className="bn-k">Due back</span>
@@ -238,7 +210,7 @@ function OutRow({ r, now, href, full, mark, refresh }: { r: Rental; now: number;
         <span className="bn-sub">{planWords(r.pay)}{p.sub ? ` · ${p.sub}` : ''}{r.bill_to && r.bill_to !== 'renter' && r.pay?.plan !== 'insurer' ? ` · ${BILL_WORDS[r.bill_to]}` : ''}</span>
       </div>}
       {full && <div className="bn-out__dep"><span className="bn-k">Deposit</span><span className={dep.ok ? '' : 'bn-red'}>{dep.text}</span></div>}
-      <div className="bn-out__at"><span className="bn-k">Out at</span><span>{[km(r.km_out), fuel(r.fuel_out) && `fuel ${fuel(r.fuel_out)}`].filter(Boolean).join(' · ') || 'not recorded'}</span>
+      <div className="bn-out__at"><span className="bn-k">Out at</span><span>{[km(r.km_out), fuel(r.fuel_out) && `fuel\u00a0${fuel(r.fuel_out)}`].filter(Boolean).join(' · ') || 'not recorded'}</span>
         {/* r32: one tap when the car is back (overdue or due today); the database decides who may */}
         {!r.unrecorded && (r.due === 'overdue' || r.due === 'today') && <ReturnedButton booking={r.booking_id} number={r.number} refresh={refresh} testId={`bn-returned-${r.number}`} />}</div>
     </article>

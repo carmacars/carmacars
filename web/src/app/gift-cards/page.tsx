@@ -27,7 +27,7 @@ export default async function GiftCards() {
   const [facts, user, cardsOn] = await Promise.all([rpc('server_gift_cards_facts', {}, SR).then((x) => x as unknown as GiftFacts).catch(() => null), currentUser(), cardPaymentsOn()]);
   if (!facts?.on) notFound();
   const me = user ? ((await rpc('server_my_gift_cards', { p_user: user.id }, SR).catch(() => null)) as unknown as { balance_cents: number } | null) : null;
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   return (
     <div className="p-gift" data-testid="gift-cards-page">
       <JsonLd graph={[breadcrumbLd(trail, '/gift-cards')]} />

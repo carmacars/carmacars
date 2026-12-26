@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { color, space, type } from '@/theme';
@@ -44,8 +45,10 @@ export function CardTools({ x, ctx }: { x: CardToolsProps; ctx: ClientCtx }) {
         <Text style={type.body}>{rule.overridden ? `Another card or method is allowed for this rental: ${rule.override_reason ?? ''}` : `Credit card coverage: the whole rental is paid on ${cardWords(rule)}. Another card or method is refused.`}</Text>
         {x.isAdmin && !rule.overridden ? <Btn kind="quiet" label="Allow another card" onPress={() => toggle('override')} testID="card-rule-override" /> : null}
       </Notice> : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {x.only !== 'deposit' && x.mayRecord ? <Btn kind="ghost" label="Record card payment" onPress={() => toggle('card')} testID="ct-record-open" /> : null}
       {x.isAdmin && (linkAs === 'rental' || (x.deposit_cents > 0 && !x.depositTaken)) ? <Btn kind="ghost" label="Link a payment taken outside the platform" onPress={() => toggle('link')} testID={`ct-link-open-${linkAs}`} /> : null}
+      </View>
 
       {open === 'override' ? <View testID="ct-override">
         <Field label="Reason (10 characters or more, kept on the booking)" value={why} onChangeText={setWhy} testID="ct-why" />
@@ -138,7 +141,7 @@ export function BookingTips({ ctx, booking, tips, mayRecord, isAdmin, status, pl
     <Panel title="Tips" aside={paid.length ? `${fmt(total)} in all` : 'None yet'} testID="bm-tips">
       <Small muted>A tip goes half to the salesperson and half to the staff member at the handover (CarmaCars keeps the half with no staff member; one person who did both gets it all).</Small>
       {pledged ? <Notice tone="warn"><Text style={[type.body, { color: color.warn }]}><B>The renter chose a tip of {fmt(pledged.amount_cents)}, {pledged.method === 'cash' ? 'in cash at handover' : 'by e-Transfer'}.</B> {pledged.method === 'cash' ? 'When you receive it, press Record a tip.' : 'Sent with the rental, Confirm received records it. Sent on its own, press Record a tip.'}</Text></Notice> : null}
-      {tips.map((t) => (
+      {newestFirst(tips, 'paid_at').map((t) => (
         <View key={t.id} style={{ marginBottom: space.sm }}>
           <Text style={type.small}><B>{fmt(t.amount_cents)}</B> by {TIP_METHOD[t.method] ?? t.method}{t.paid_at ? `, ${when(t.paid_at)}` : ''}{t.reference ? ` (${t.reference})` : ''}{t.status === 'voided' ? ': voided' : ''}
             {t.status === 'paid' ? `: ${tipShareWords(t.shares ?? [], fmt)}${t.split_by_admin ? ' (split by an Admin)' : ''}` : ''}</Text>

@@ -2,20 +2,28 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { COLOR } from '@/shared';
-import { color, font, radius, space, TOUCH, type } from '@/theme';
+import { TOUCH, color, font, radius, space, textSize, type } from '@/theme';
 import { Button, Field, Notice, Pair, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { usePortalAct } from '@/api/portal';
 import { getFlag, setFlag } from '@/native';
 import type { ClientComp, ClientCtx } from '../types';
 import { CarPhoto, DateTime, Pick, Sheet, Toggle } from './parts';
-import { BAR, lane, rowHeight, stack, topOf } from './pure/calendar-stack';
-import { availability, barLabel, busyKind, holdEnds, holding, holdWords, OWNER_TRIP, takes, VIEWS } from './pure/calendar-label';
-import { AVAIL_FILTERS, GROUPS, GROUP_H, JOB_H, NO_FILTER, chipWords, filterCount, groupCars, isCleaningJob, jobLabel, jobRows, jobsOf, options, passes, rowsOf, topsOf,
-  type AvailFilter, type FleetFilter, type GroupBy, type JobEntry } from './pure/calendar-fleet';
+import { BAR, lane, rowHeight, stack, topOf } from '../../../../../../web/src/features/admin/calendar-stack.ts';
+import { availability, barLabel, busyKind, holdEnds, holding, holdWords, takes, VIEWS } from '../../../../../../web/src/features/admin/calendar-label.ts';
+import { OWNER_TRIP } from '../../../../../../web/src/features/request-history/model.ts';
+import { AVAIL_FILTERS, GROUPS, GROUP_H, JOB_H, NO_FILTER, chipWords, filterCount, groupCars, isCleaningJob, jobLabel, jobRows, jobsOf, passes, statusOptions, rowsOf, topsOf,
+  type AvailFilter, type FleetFilter, type GroupBy, type JobEntry } from '../../../../../../web/src/features/admin/calendar-fleet.ts';
 import { agreementWhen as when, instantOfTorontoInput as fromLocalInput, money, torontoInputOf as toLocalInput } from './pure/format';
-import { when as nowWords, type Car } from './pure/now-model';
+import { DAYS, MONTHS, addDays, dow, longDate, torontoInstant, torontoToday } from '../../../../../../web/src/lib/dates.ts';
+import { when as nowWords, type Car } from '../../../../../../web/src/features/bookings-now/model.ts';
 import { CarPick } from '../common/car-pick';
+import { FoldCard, RAISED } from '@/ui/look';
+import { Icon, type IconName } from '@/ui/icons';
+import { useWindow } from '@/ui/layout';
+import { useCarList } from '../common/car-filter';
+
+const NO_CARS: Veh[] = [];
 
 // The fleet calendar (web/src/features/admin/MasterCalendar.tsx and CalendarSidePanel.tsx, CalendarFleetBar.tsx): cars
 // down, days across, a grid that scrolls sideways with the car column kept. Bookings are bars by status, blocks hatched,
@@ -41,8 +49,9 @@ const NAME_W = 164; // REQ-1039: a car name in two lines and its code in one, ne
 const NAME_MIN_H = 84; // the name cell (photo, name, code, availability, its window) fits a quiet car's row
 const HEAD_H = 52;
 const snap = (ms: number) => Math.round(ms / SNAP) * SNAP;
-const torontoMidnight = (d: Date) => { const s = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); return new Date(`${s}T00:00:00`); };
-const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// REQ-1302: the calendar's days are Toronto days whatever zone the phone is in (as the website's MasterCalendar)
+const midnight = (iso: string) => new Date(torontoInstant(iso, '00:00'));
+const torontoMidnight = (d: Date) => midnight(torontoToday(d));
 const dayHead = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(iso));
 const hm = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)).replace(/\s?a\.m\./, ' am').replace(/\s?p\.m\./, ' pm');
 const WORDS: Record<string, string> = { requested: 'Request', offered: 'Offer', pending_payment: 'Booked, payment due', confirmed: 'Booked', on_rent: 'Out', returned: 'Returned', closed: 'Closed' };
@@ -57,7 +66,7 @@ const C = COLOR;
 const CAL = {
   line: C['grey-200'], weekend: C['grey-50'],
   busy: { out: '#F9D9DB', booked: '#E4E4E4', maint: '#D9E7F6', block: '#ECE6D8', turo: '#D5ECE8' },
-  freeBg: '#E3F5E8', freeFg: '#0B5D27', offerBg: '#FFF1C7', offerFg: '#4A3300', offerBd: '#A86B00',
+  freeBg: '#E3F5E8', freeFg: '#0B5D27', offerBg: '#FFF1C7', offerFg: '#4A3300', offerBd: color.warnLine,
   maintBg: '#E3EEFA', maintFg: '#1D3F66', maintBd: '#2F5F93', turo: '#0F7B6C', checkoutBg: '#FDECEE', checkoutFg: '#8A1420'
 } as const;
 /** A bar's fill, edge and text (master-calendar.css .mcal__item.is-*). */
@@ -100,8 +109,7 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
   const [onlyNonBlocking, setOnlyNonBlocking] = useState(sp.get('nb') === '1');
   const [onlyInsurer, setOnlyInsurer] = useState(sp.get('ins') === '1');
   const [onlyFree, setOnlyFree] = useState(sp.get('free') === '1');
-  const [supply, setSupply] = useState(sp.get('supply') ?? '');
-  const [filter, setFilter] = useState<FleetFilter>(() => ({ status: sp.get('status') ?? '', cls: sp.get('class') ?? '', owner: sp.get('owner') ?? '', avail: (sp.get('avail') ?? '') as AvailFilter }));
+  const [filter, setFilter] = useState<FleetFilter>(() => ({ status: sp.get('status') ?? '', avail: (sp.get('avail') ?? '') as AvailFilter }));
   const [groupBy, setGroupByState] = useState<GroupBy>((sp.get('group') as GroupBy | null) ?? 'none');
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const [agenda, setAgenda] = useState(initialAgenda);
@@ -113,6 +121,8 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const { fontScale, width } = useWindow();
+  const nameH = Math.round(NAME_MIN_H * Math.min(1.5, Math.max(1, fontScale))); // the name cell grows with the words
   const moveRef = useRef(move); moveRef.current = move;
   const { days, dw } = VIEWS[view] ?? VIEWS.two!;
   const from = new Date(data.from).getTime();
@@ -141,35 +151,35 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
     setPending(false);
     if (r.ok) { setData(r.data); setProblem(null); } else setProblem(r.message);
   };
-  const shift = (n: number) => void load(new Date(from + n * DAY));
+  const shift = (n: number) => void load(midnight(addDays(torontoToday(new Date(from)), n)));
 
-  const dayList = useMemo(() => Array.from({ length: days }, (_, i) => { const d = new Date(from); d.setDate(d.getDate() + i); return d; }), [from, days]);
+  const dayList = useMemo(() => { const first = torontoToday(new Date(from)); return Array.from({ length: days }, (_, i) => addDays(first, i)); }, [from, days]);
   const todayStart = torontoMidnight(new Date(now)).getTime();
   const avail = useMemo(() => {
-    const ranges = dayList.map((d) => { const e = new Date(d); e.setDate(e.getDate() + 1); return [d.getTime(), e.getTime()] as [number, number]; });
+    const ranges = dayList.map((d) => [midnight(d).getTime(), midnight(addDays(d, 1)).getTime()] as [number, number]);
     return new Map(data.vehicles.map((v) => [v.id, availability(v, now, ranges, todayStart)]));
   }, [data, dayList, now, todayStart]);
-  const matching = useMemo(() => data.vehicles.filter((v) => {
+  const { bar: carBar, rows: filtered, chosen: carChosenNow, clear: clearCars } = useCarList(vehicleId ? NO_CARS : data.vehicles);
+  const matching = useMemo(() => (vehicleId ? data.vehicles : filtered).filter((v) => {
     const s = q.trim().toLowerCase();
     const hit = !s || [v.label, v.plate, v.fleet_number].some((x) => x?.toLowerCase().includes(s)) || v.entries.some((e) => [e.booking_number, e.renter].some((x) => x?.toLowerCase().includes(s)));
     const nb = !onlyNonBlocking || v.entries.some((e) => e.type === 'booking' && e.blocks === false);
     const ins = !onlyInsurer || v.entries.some((e) => e.bill_to && e.bill_to !== 'renter');
-    const sup = !supply || (v.supply_type ?? 'program_owner') === supply;
-    return hit && nb && ins && sup && passes(v, avail.get(v.id), filter);
-  }), [data, q, onlyNonBlocking, onlyInsurer, supply, filter, avail]);
+    return hit && nb && ins && passes(v, avail.get(v.id), filter);
+  }), [data, vehicleId, q, onlyNonBlocking, onlyInsurer, filter, avail, filtered]);
   const vehicles = useMemo(() => onlyFree ? matching.filter((v) => avail.get(v.id)?.freeAll) : matching, [matching, onlyFree, avail]);
   const freeToday = matching.filter((v) => avail.get(v.id)?.freeToday).length;
   const nbCount = data.vehicles.filter((v) => v.entries.some((e) => e.type === 'booking' && e.blocks === false)).length;
   const insCount = data.vehicles.filter((v) => v.entries.some((e) => e.bill_to && e.bill_to !== 'renter')).length;
-  const dirty = !!q.trim() || onlyFree || onlyNonBlocking || onlyInsurer || !!supply || filterCount(filter) > 0;
-  const clear = () => { setQ(''); setOnlyFree(false); setOnlyNonBlocking(false); setOnlyInsurer(false); setSupply(''); setFilter(NO_FILTER); };
+  const dirty = !!q.trim() || onlyFree || onlyNonBlocking || onlyInsurer || carChosenNow || filterCount(filter) > 0;
+  const clear = () => { setQ(''); setOnlyFree(false); setOnlyNonBlocking(false); setOnlyInsurer(false); clearCars(); setFilter(NO_FILTER); };
   const layout = useMemo(() => new Map(vehicles.map((v) => {
     const end = from + days * DAY;
     const st = stack(v.entries.filter((e) => !isCleaningJob(e)), end);
     const jobs = jobsOf(v.entries).filter((j) => { const t = Date.parse(j.starts_at); return t >= from && t < end; });
     const jr = jobRows(jobs, (iso) => (Date.parse(iso) - from) * pxPerMs, days * dw);
-    return [v.id, { st, jobs, jr, height: Math.max(NAME_MIN_H, rowHeight(st) + (jr.rows ? jr.rows * JOB_H + 8 : 0)) }] as const;
-  })), [vehicles, from, days, dw, pxPerMs]);
+    return [v.id, { st, jobs, jr, height: Math.max(nameH, rowHeight(st) + (jr.rows ? jr.rows * JOB_H + 8 : 0)) }] as const;
+  })), [vehicles, from, days, dw, pxPerMs, nameH]);
   const groups = useMemo(() => groupCars(vehicles, vehicleId ? 'none' : groupBy, (id) => avail.get(id)), [vehicles, groupBy, avail, vehicleId]);
   const rows = useMemo(() => rowsOf(groups, folded), [groups, folded]);
   const named = groups.filter((g) => g.key);
@@ -206,7 +216,7 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
     setConfirm(null); setMove(null); void load(new Date(from));
   };
   const pos = (s0: number, e0: number) => ({ left: Math.max(0, (s0 - from) * pxPerMs), width: Math.max(6, (Math.min(e0, from + days * DAY) - Math.max(s0, from)) * pxPerMs) });
-  const todayIdx = dayList.findIndex((d) => isoDay(d) === isoDay(torontoMidnight(new Date(now))));
+  const todayIdx = dayList.indexOf(torontoToday(new Date(now)));
   const carRowAt = (y: number) => { let i = rows.length - 1; while (i > 0 && tops[i]! > y) i--; const r = rows[i]; return r && r.kind === 'car' ? r.car.id : null; };
   const gridW = days * dw;
 
@@ -214,37 +224,39 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
     <View testID="master-calendar">
       <View style={st.bar}>
         <View style={st.line}>
-          <Small2 label={'←'} a11y="Earlier" onPress={() => shift(-Math.max(1, Math.floor(days / 2)))} />
+          <Small2 icon="prev" label="Earlier" onPress={() => shift(-Math.max(1, Math.floor(days / 2)))} />
           <Small2 label="Today" onPress={() => void load(new Date())} />
-          <Small2 label={'→'} a11y="Later" onPress={() => shift(Math.max(1, Math.floor(days / 2)))} />
+          <Small2 icon="next" label="Later" onPress={() => shift(Math.max(1, Math.floor(days / 2)))} />
+          <View style={{ flex: 1 }} />
           <Small2 label={agenda ? 'Timeline' : 'Agenda'} pressed={agenda} onPress={() => setAgenda(!agenda)} />
+          <Small2 icon="plus" label="New block" main testID="cal-new-block" onPress={() => setSel({ vehicle: vehicles[0], at: Math.max(now, from) })} />
         </View>
-        <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <WhenField label="Start date" mode="date" value={isoDay(new Date(from))} onChange={(v) => { if (v) void load(new Date(`${v}T12:00:00`)); }} />
-          <View style={{ flex: 1 }}><Pick label="View" value={view} onChange={(v) => { setView(v); void load(new Date(from), v); }} options={Object.entries(VIEWS).map(([k, v]) => [k, v.label])} /></View>
+        <View style={{ flexDirection: fontScale > 1.3 && width < 460 ? 'column' : 'row', gap: space.sm }}>
+          <WhenField label="Start date" mode="date" value={torontoToday(new Date(from))} onChange={(v) => { if (v) void load(midnight(v)); }} />
+          <View style={fontScale > 1.3 && width < 460 ? undefined : { flex: 1 }}><Pick label="View" value={view} onChange={(v) => { setView(v); void load(new Date(from), v); }} options={Object.entries(VIEWS).map(([k, v]) => [k, v.label])} /></View>
         </View>
-        <Field label="Find a plate, fleet number, booking or surname" placeholder="Car, plate, booking, surname" value={q} onChangeText={setQ} returnKeyType="search" autoCorrect={false} />
-        <Toggle label="Only cars free for these dates" on={onlyFree} onChange={setOnlyFree} testID="cal-only-free" />
-        <Button label="New block" onPress={() => setSel({ vehicle: vehicles[0], at: Math.max(now, from) })} testID="cal-new-block" />
+        {data.vehicles.length > 1 || !vehicleId ? <FoldCard icon="search" title="Find, filter, colours" sub={dirty ? `${vehicles.length} of ${data.vehicles.length} cars shown` : `${data.vehicles.length} cars, ${freeToday} free today`} start={dirty} style={{ marginBottom: 0 }}>
+        {data.vehicles.length > 1 ? <Field label="Find a plate, fleet number, booking or surname" placeholder="Car, plate, booking, surname" value={q} onChangeText={setQ} returnKeyType="search" autoCorrect={false} /> : null}
+        {data.vehicles.length > 1 ? <Toggle label="Only cars free for these dates" on={onlyFree} onChange={setOnlyFree} testID="cal-only-free" /> : null}
         {!vehicleId ? <FleetBar cars={data.vehicles} filter={filter} onFilter={setFilter} groupBy={groupBy} onGroupBy={setGroupBy} shown={vehicles.length} freeToday={freeToday} groups={named.length}
           allFolded={named.length > 0 && named.every((g) => folded.has(g.key))} onFoldAll={(f) => { const n = new Set(f ? named.map((g) => g.key) : []); setFolded(n); keep(groupBy, n); }} onClear={clear} dirty={dirty} /> : null}
+        {!vehicleId ? carBar : null}
         {!vehicleId ? <View testID="cal-more-filters">
           <Toggle label={`Not blocking (${nbCount})`} on={onlyNonBlocking} onChange={setOnlyNonBlocking} />
           <Toggle label={`Insurer (${insCount})`} on={onlyInsurer} onChange={setOnlyInsurer} />
-          <Pick label="Who supplies the car" hideLabel value={supply} onChange={setSupply} testID="cal-supply"
-            options={[['', `Every car (${data.vehicles.length})`], ...([['program_owner', 'Program owners’ cars'], ['company', 'Company fleet'], ['partner', 'Partners’ cars']] as const).map(([k, l]) => [k, `${l} (${data.vehicles.filter((v) => (v.supply_type ?? 'program_owner') === k).length})`] as [string, string])]} />
         </View> : null}
+          <Legend />
+        </FoldCard> : <Legend />}
       </View>
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
       {pending && !confirm ? <Text accessibilityLiveRegion="polite" style={type.small}>Loading the calendar...</Text> : null}
-      <Legend />
       {agenda ? <Agenda vehicles={vehicles} from={from} days={days} now={now} cars={cars} dirty={dirty} onPick={setSel} />
         : (
-          <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: CAL.line }} accessibilityLabel="Vehicles by day">
+          <View style={[RAISED, { flexDirection: 'row', overflow: 'hidden', marginTop: 12 }]} accessibilityLabel="Vehicles by day">
             <View style={{ width: NAME_W }}>
               <View style={[st.corner, { height: HEAD_H }]}>
-                <Text style={[type.label, { color: color.ink }]}>{new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'long', year: 'numeric' }).format(new Date(from))}</Text>
-                <Text testID="cal-free-count" style={{ fontSize: 11, color: color.muted }}>{freeToday} of {matching.length} free today</Text>
+                <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[type.label, { color: color.ink }]}>{new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', year: 'numeric' }).format(new Date(from))}</Text>
+                <Text testID="cal-free-count" numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontSize: 11, color: color.muted }}>{freeToday} of {matching.length} free today</Text>
               </View>
               {rows.map((r, i) => r.kind === 'group' ? (
                 <Pressable key={r.key} testID={`cal-group-${r.label}`} accessibilityRole="button" accessibilityState={{ expanded: r.open }} accessibilityLabel={`${r.label}, ${r.count} ${r.count === 1 ? 'car' : 'cars'}, ${r.free} free today`}
@@ -257,10 +269,10 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
             <ScrollView horizontal scrollEnabled={!dragging} showsHorizontalScrollIndicator contentContainerStyle={{ width: gridW }}>
               <View style={{ width: gridW }}>
                 <View style={{ height: HEAD_H, flexDirection: 'row' }}>
-                  {dayList.map((d, i) => { const td = i === todayIdx; const we = d.getDay() === 0 || d.getDay() === 6; const mo = i > 0 && d.getDate() === 1; return (
-                    <View key={d.toISOString()} style={[st.day, { width: dw }, we && { backgroundColor: CAL.weekend }]} accessibilityLabel={d.toDateString()}>
-                      <Text style={{ fontSize: 11, color: td ? C['red-700'] : color.muted, fontFamily: mo ? font.semi : font.text }}>{new Intl.DateTimeFormat('en-CA', mo ? { month: 'short' } : { weekday: 'short' }).format(d).replace('.', '')}</Text>
-                      <Text style={[st.dnum, td && st.today]}>{d.getDate()}</Text>
+                  {dayList.map((d, i) => { const td = i === todayIdx; const we = dow(d) === 0 || dow(d) === 6; const mo = i > 0 && d.endsWith('-01'); return (
+                    <View key={d} style={[st.day, { width: dw }, we && { backgroundColor: CAL.weekend }]} accessibilityLabel={longDate(d)}>
+                      <Text style={{ fontSize: 11, color: td ? C['red-700'] : color.muted, fontFamily: mo ? font.semi : font.text }}>{(mo ? MONTHS[Number(d.slice(5, 7)) - 1]! : DAYS[dow(d)]!).slice(0, 3)}</Text>
+                      <Text style={[st.dnum, td && st.today]}>{Number(d.slice(8))}</Text>
                     </View>); })}
                 </View>
                 {vehicles.length === 0 ? <View testID="cal-empty" style={{ padding: space.md, width: 260 }}><Text style={type.body}>{dirty ? 'No car matches the search and filters.' : 'No vehicles match.'}</Text>
@@ -319,9 +331,10 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
   );
 };
 
-function Small2({ label, a11y, onPress, pressed }: { label: string; a11y?: string; onPress: () => void; pressed?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={a11y ?? label} accessibilityState={pressed === undefined ? undefined : { selected: pressed }} onPress={onPress} style={st.small}>
-    <Text style={[type.label, { color: color.ink }]}>{label}</Text></Pressable>;
+function Small2({ label, icon, main, onPress, pressed, testID }: { label: string; icon?: IconName; /** the screen's one red button */ main?: boolean; onPress: () => void; pressed?: boolean; testID?: string }) {
+  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={pressed === undefined ? undefined : { selected: pressed }} onPress={onPress}
+    style={({ pressed: down }) => [RAISED, st.small, icon && { paddingHorizontal: 0 }, main && { backgroundColor: color.red }, down && { opacity: 0.6 }]}>
+    {icon ? <Icon name={icon} size={18} tint={main ? color.white : color.ink} /> : <Text maxFontSizeMultiplier={1.25} style={[type.label, { color: color.ink }]}>{label}</Text>}</Pressable>;
 }
 
 function CarName({ v, car, a, h, links, base, ctx }: { v: Veh; car?: Car; a: ReturnType<typeof availability>; h: number; links: boolean; base: string; ctx: ClientCtx }) {
@@ -475,25 +488,24 @@ function Legend() {
     [sw(C['red-600'], C['red-600']), 'on rent'], [sw(C['grey-950'], C['grey-950']), 'confirmed'], [sw(C['grey-100'], C['grey-600'], true), 'request'], [sw(CAL.offerBg, CAL.offerBd), 'offer or hold'],
     [sw(CAL.maintBg, CAL.maintBd), 'maintenance'], [sw(C.white, C['grey-950']), 'not blocking'], [sw(C.white, C['grey-500'], true), 'placeholder'], [sw(C['grey-100'], C['grey-500'], true), 'block'],
     [sw(C['grey-100'], C['red-600']), 'dates taken'], [sw(CAL.turo, CAL.turo), 'Turo'], [sw(CAL.checkoutBg, CAL.checkoutFg), 'return check-out, with its time'], [sw(CAL.maintBg, CAL.maintFg), 'post-trip cleaning']];
-  return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginVertical: space.md }}>
-    {items.map(([s0, l]) => <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>{s0}<Text style={{ fontSize: 11, color: color.muted }}>{l}</Text></View>)}</View>;
+  // REQ-1323: the days come first; what the colours mean opens on a tap
+  return <View style={{ marginTop: space.md, gap: 10 }}><Text accessibilityRole="header" style={type.label}>What the colours mean</Text><Text style={type.small}>Tap a bar for its details.</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, rowGap: 10 }}>
+    {items.map(([s0, l]) => <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{s0}<Text style={{ fontSize: textSize.xs, color: color.ink, flexShrink: 1 }}>{l}</Text></View>)}</View></View>;
 }
 
 function FleetBar({ cars, filter, onFilter, groupBy, onGroupBy, shown, freeToday, groups, allFolded, onFoldAll, onClear, dirty }: {
   cars: Veh[]; filter: FleetFilter; onFilter: (f: FleetFilter) => void; groupBy: GroupBy; onGroupBy: (g: GroupBy) => void;
   shown: number; freeToday: number; groups: number; allFolded: boolean; onFoldAll: (fold: boolean) => void; onClear: () => void; dirty: boolean }) {
-  const statuses = options(cars, 'status'), classes = options(cars, 'class'), owners = options(cars, 'owner');
+  const statuses = statusOptions(cars);
   const set = (patch: Partial<FleetFilter>) => onFilter({ ...filter, ...patch });
   const n = filterCount(filter);
   const opts = (list: Array<[string, string, number]>, any: string): Array<[string, string]> => [['', any], ...list.map(([v, l, c]) => [v, `${l} (${c})`] as [string, string])];
   return (
     <View testID="cal-fleet-bar" accessibilityLabel="Filter the cars">
       <Pick label="Car status" value={filter.status} onChange={(v) => set({ status: v })} options={opts(statuses, 'Any car status')} testID="cal-f-status" />
-      <Pick label="Class" value={filter.cls} onChange={(v) => set({ cls: v })} options={opts(classes, 'Any class')} testID="cal-f-class" />
-      {owners.length > 0 ? <Pick label="Owned by" value={filter.owner} onChange={(v) => set({ owner: v })} options={opts(owners, 'Any owner')} testID="cal-f-owner" /> : null}
       <Pick label="Availability" value={filter.avail} onChange={(v) => set({ avail: v as AvailFilter })} options={AVAIL_FILTERS} testID="cal-f-avail" />
       {dirty ? <Button label={`Clear${n ? ` ${n} filter${n === 1 ? '' : 's'}` : ' filters'}`} variant="ghost" onPress={onClear} testID="cal-clear" /> : null}
-      <Pick label="Group by" value={groupBy} onChange={(v) => onGroupBy(v as GroupBy)} options={GROUPS.filter(([v]) => v !== 'owner' || owners.length > 0)} testID="cal-group" />
+      <Pick label="Group by" value={groupBy} onChange={(v) => onGroupBy(v as GroupBy)} options={GROUPS.filter(([v]) => v !== 'owner' || cars.some((c) => c.owner))} testID="cal-group" />
       {groupBy !== 'none' && groups > 0 ? <Button label={allFolded ? 'Open every group' : 'Fold every group'} variant="outline" onPress={() => onFoldAll(!allFolded)} testID="cal-fold-all" /> : null}
       <Text accessibilityLiveRegion="polite" testID="cal-count" style={[type.small, { marginBottom: space.sm }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>{shown}</Text> of {cars.length} cars{shown ? ` · ${freeToday} free today` : ''}</Text>
     </View>
@@ -575,8 +587,8 @@ function SidePanel({ sel, vehicles, base, ctx, onClose, onDone }: { sel: Sel; ve
 
 const st = StyleSheet.create({
   bar: { gap: space.xs },
-  line: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.sm },
-  small: { minHeight: TOUCH, minWidth: TOUCH, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.ink, alignItems: 'center', justifyContent: 'center' },
+  line: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginBottom: space.sm },
+  small: { minHeight: TOUCH, minWidth: TOUCH, paddingHorizontal: 11, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   corner: { justifyContent: 'center', paddingHorizontal: 6, borderRightWidth: 1, borderColor: CAL.line },
   group: { justifyContent: 'center', paddingHorizontal: 6, backgroundColor: color.field, borderBottomWidth: 1, borderColor: CAL.line, minHeight: TOUCH },
   groupLane: { backgroundColor: color.field, borderBottomWidth: 1, borderColor: CAL.line },

@@ -1,6 +1,6 @@
 import type { AlertItem } from './types';
 
-// REQ-865 (Abbas Dec 11): a notice that went to many people is ONE entry named by its group ("Sent to All owners"), never one line per
+// REQ-865 (owner Dec 11): a notice that went to many people is ONE entry named by its group ("Sent to All owners"), never one line per
 // person. The mirror of what goes out to owners and investors writes "Sent to <name>: <what>" for each of them; this folds the copies of
 // the same notice (same words, within 30 minutes) into one entry. The names stay behind a tap (names), and ids lets Mark read cover every copy.
 const SENT = /^Sent to (.+?): (.+)$/s;

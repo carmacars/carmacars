@@ -2,7 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, claimFileKind } from './tools.ts';
+import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, SUPPLIER_QUOTE_TOOLS, FIELD_JOB_TOOLS, claimFileKind } from './tools.ts';
+import { promiseHeld, promiseIn } from './promises.ts';
+import { BASELINE_SQL, baselineFn } from '../../lib/db/baseline-sql.ts';
 
 test('every tool names a known scope, and only the update tools write', () => {
   for (const t of TOOLS) assert.ok(t.scope === 'any' || (SCOPES as readonly string[]).includes(t.scope), t.name);
@@ -43,39 +45,16 @@ test('the bearer of an Authorization header', () => {
 });
 
 // release 33 (0732): the Admin's actions
-const SQL = readFileSync(new URL('../../../../supabase/migrations/0732_connector_admin_actions.sql', import.meta.url), 'utf8')
-  + readFileSync(new URL('../../../../supabase/migrations/0810_r34o_book_now_connector.sql', import.meta.url), 'utf8')
-  + readFileSync(new URL('../../../../supabase/migrations/5501_req709_staff_rename.sql', import.meta.url), 'utf8')
-  // REQ-579 (5531): revive_booking
-  + readFileSync(new URL('../../../../supabase/migrations/5531_req579_booking_revive.sql', import.meta.url), 'utf8')
-  // REQ-800 (5732): allow_booking_overlap
-  + readFileSync(new URL('../../../../supabase/migrations/5732_req800_overlap_override.sql', import.meta.url), 'utf8')
-  // REQ-860 (6371): correct_handover_time, create_claim
-  + readFileSync(new URL('../../../../supabase/migrations/6371_req860_time_fix_claim_create.sql', import.meta.url), 'utf8')
-  // REQ-863 (6372): change_signin_email
-  + readFileSync(new URL('../../../../supabase/migrations/6372_req863_owner_signin_email.sql', import.meta.url), 'utf8')
-  // REQ-1027 (6548): update_lead
-  + readFileSync(new URL('../../../../supabase/migrations/6548_req1027_update_lead_connector.sql', import.meta.url), 'utf8')
-  // REQ-1052 (6601): photo_resort
-  + readFileSync(new URL('../../../../supabase/migrations/6601_req1052_photo_resort_connector.sql', import.meta.url), 'utf8')
-  // REQ-1023 (6541, 6613): the combined-invoice tools and set_owner_payout_choice
-  + readFileSync(new URL('../../../../supabase/migrations/6541_req1023_combined_invoice_connector.sql', import.meta.url), 'utf8')
-  + readFileSync(new URL('../../../../supabase/migrations/6613_req1056_owner_payout_invoice_choice.sql', import.meta.url), 'utf8')
-  // REQ-1043 (6575): void_payment, move_deposit, apply_credit
-  + readFileSync(new URL('../../../../supabase/migrations/6575_req1043_back_entry_blockers.sql', import.meta.url), 'utf8')
-  // REQ-1067 (6644): tie_toll
-  + readFileSync(new URL('../../../../supabase/migrations/6644_req1067_toll_tie.sql', import.meta.url), 'utf8')
-  // REQ-1117 (6706): undo_return
-  + readFileSync(new URL('../../../../supabase/migrations/6706_req1117_undo_return.sql', import.meta.url), 'utf8')
-  // REQ-1227 (7335): reopen_offer
-  + readFileSync(new URL('../../../../supabase/migrations/7335_req1227_reopen_offer_connector.sql', import.meta.url), 'utf8')
-  // REQ-1289 (7422): decline_request
-  + readFileSync(new URL('../../../../supabase/migrations/7422_req1289_request_to_offer.sql', import.meta.url), 'utf8');
+const SQL = BASELINE_SQL
+  // REQ-1388 (7760): photo_hide, photo_move
+  + readFileSync(new URL('../../../../supabase/migrations/7760_req1388_photo_hide_move.sql', import.meta.url), 'utf8')
+  // REQ-1398 (7757): credit_owner_invoice
+  + readFileSync(new URL('../../../../supabase/migrations/7757_req1398_credit_note_reaches_the_payout.sql', import.meta.url), 'utf8');
 
 test('every Admin write is two-step: confirm and preview_id in its input, and the database knows it', () => {
   const inDb = [...SQL.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]).sort();
   const writes = ADMIN_TOOLS.filter((t) => !t.readOnly);
-  assert.deepEqual(writes.map((t) => t.name).sort(), inDb);
+  for (const t of writes) assert.ok(inDb.includes(t.name), t.name);
   for (const t of writes) {
     const props = (t.inputSchema as { properties: Record<string, unknown> }).properties;
     assert.ok(props.confirm && props.preview_id, t.name);
@@ -85,7 +64,7 @@ test('every Admin write is two-step: confirm and preview_id in its input, and th
 });
 
 test('the Admin reads are the database\'s, read only, admin:read', () => {
-  const m = /api_admin_reads\(\) returns text\[\]\s+language sql immutable as \$\$ select array\[([^\]]+)\]/.exec(SQL);
+  const m = /api_admin_reads\(\) RETURNS text\[\]\s+LANGUAGE sql IMMUTABLE\s+AS \$\$ select array\[([^\]]+)\]/.exec(SQL);
   assert.ok(m);
   const inDb = m![1]!.split(',').map((x) => x.trim().replace(/'/g, '')).sort();
   assert.deepEqual(ADMIN_TOOLS.filter((t) => t.readOnly).map((t) => t.name).sort(), inDb);
@@ -116,14 +95,16 @@ test('Book it now: send_offer and create_offer take book_now, book_offer_now boo
 });
 
 // release 35 (1156): the Admin's daily operations
-const SQL1156 = readFileSync(new URL('../../../../supabase/migrations/1156_r35g_connector_admin_ops.sql', import.meta.url), 'utf8');
+const SQL1156 = BASELINE_SQL;
 test('1156: the operations tools are the database\'s: lists page and hide test records, writes are two-step, money out is prepared only', () => {
-  const arr = (fn: string) => /select array\[([^\]]+)\]/.exec(SQL1156.slice(SQL1156.indexOf(`function app.${fn}()`)))![1]!.split(',').map((x) => x.trim().replace(/'/g, ''));
+  const arr = (fn: string) => /select array\[([^\]]+)\]/.exec(SQL1156.slice(SQL1156.indexOf(`CREATE FUNCTION app.${fn}()`)))![1]!.split(',').map((x) => x.trim().replace(/'/g, ''));
   const lists = arr('api_list_tools');
   const reads = [...lists.filter((n) => !['list_bookings', 'list_requests', 'list_owners', 'list_cars', 'list_applicants', 'list_staff'].includes(n)), ...arr('api_one_reads')].sort();
   assert.deepEqual(OPS_TOOLS.filter((t) => t.readOnly).map((t) => t.name).sort(), reads);
-  const writes = [...[...SQL1156.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]!), 'prepare_money_action', 'upload_booking_photo'].sort();
-  assert.deepEqual(OPS_TOOLS.filter((t) => !t.readOnly).map((t) => t.name).sort(), writes);
+  const inDb = new Set([...SQL.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]!));
+  for (const t of OPS_TOOLS.filter((x) => !x.readOnly)) assert.ok(inDb.has(t.name) || ['prepare_money_action', 'upload_booking_photo'].includes(t.name), t.name);
+  // and the other way round: every action the database knows is a tool
+  for (const n of inDb) assert.ok(TOOLS.some((t) => t.name === n && !t.readOnly), n);
   for (const n of lists) {
     const t = TOOLS.find((x) => x.name === n)!;
     const props = (t.inputSchema as { properties: Record<string, { maximum?: number }> }).properties;
@@ -138,7 +119,7 @@ test('1156: the operations tools are the database\'s: lists page and hide test r
 });
 
 // the gaps (1873): files on a claim
-const SQL1873 = readFileSync(new URL('../../../../supabase/migrations/1873_r35gaps4_connector_claim_files.sql', import.meta.url), 'utf8');
+const SQL1873 = BASELINE_SQL;
 test('1873: the claim file tools are the database\'s, admin:write, two-step, and need the claim', () => {
   assert.deepEqual(CLAIM_TOOLS.map((t) => t.name).sort(), ['attach_claim_estimate', 'attach_claim_photo']);
   for (const t of CLAIM_TOOLS) {
@@ -173,11 +154,11 @@ test('1873: a claim file is a JPEG, a PNG or a PDF by its bytes, not by its name
 });
 
 // release 47 (2896): the photo standard, read only
-const SQL2896 = readFileSync(new URL('../../../../supabase/migrations/2896_r47b_connector_photo_standard.sql', import.meta.url), 'utf8');
+const SQL2896 = BASELINE_SQL;
 test('2896: photo_standard is a read-only admin:read tool the database answers, logged, never a write', () => {
   const t = PHOTO_TOOLS.find((x) => x.name === 'photo_standard')!;
   assert.ok(t && t.readOnly && t.scope === 'admin:read');
-  assert.deepEqual(Object.keys((t.inputSchema as { properties: Record<string, unknown> }).properties).sort(), ['limit', 'vehicle']);
+  assert.deepEqual(Object.keys((t.inputSchema as { properties: Record<string, unknown> }).properties).sort(), ['limit', 'offset', 'vehicle']);
   assert.ok(TOOLS.includes(t));
   assert.ok(toolsFor(['admin:read']).some((x) => x.name === 'photo_standard'));
   assert.ok(!toolsFor(['bookings:read']).some((x) => x.name === 'photo_standard'));
@@ -195,12 +176,13 @@ test('r48 (2970): record_handover takes deposit_pending with its reason, preview
   const props = (t!.inputSchema as { properties: Record<string, { type?: string }> }).properties;
   assert.equal(props.deposit_pending?.type, 'boolean');
   assert.equal(props.deposit_pending_reason?.type, 'string');
+  assert.equal(props.odometer_confirmed?.type, 'boolean', 'REQ-1300: a checked high odometer can be recorded');
   assert.ok(props.preview_id || props.confirm, 'a write: preview first, then confirm');
   assert.match(t!.description, /deposit_pending true and deposit_pending_reason/);
 });
 
-const SQL6770 = readFileSync(new URL('../../../../supabase/migrations/6770_req1140_lines_paid_one_balance.sql', import.meta.url), 'utf8');
-const SQL2923 = readFileSync(new URL('../../../../supabase/migrations/2923_r48_pay_link_sweep.sql', import.meta.url), 'utf8');
+const SQL6770 = BASELINE_SQL;
+const SQL2923 = BASELINE_SQL;
 test('2923: cancel_pay_link: two-step on admin:write, an Admin only, a paid link refused', () => {
   const t = PAY_LINK_TOOLS.find((x) => x.name === 'cancel_pay_link')!;
   assert.ok(t && !t.readOnly && t.scope === 'admin:write' && t.destructive);
@@ -216,7 +198,7 @@ test('2923: cancel_pay_link: two-step on admin:write, an Admin only, a paid link
   assert.match(SQL2923, /pv\.args is distinct from v_args/);
 });
 
-const SQL3013 = readFileSync(new URL('../../../../supabase/migrations/3013_r48_connector_licence_let_go.sql', import.meta.url), 'utf8');
+const SQL3013 = BASELINE_SQL;
 test('3013: licence_let_go: two-step on admin:write, an Admin only, with the reason, the Let it go of the booking page', () => {
   const t = LICENCE_TOOLS.find((x) => x.name === 'licence_let_go')!;
   assert.ok(t && !t.readOnly && t.scope === 'admin:write');
@@ -253,7 +235,7 @@ test('REQ-1289: an agreed price or car given at the top level of send_offer goes
 });
 
 // r49 (3610): Check e-Transfer from the connector
-const SQL3610 = readFileSync(new URL('../../../../supabase/migrations/3610_r49et_etransfer_reports.sql', import.meta.url), 'utf8');
+const SQL3610 = BASELINE_SQL;
 test('3610: etransfer_check: two-step on admin:write, received or not_received, the database decides as the booking page does', async () => {
   const { ETRANSFER_TOOLS } = await import('./tools.ts');
   const t = ETRANSFER_TOOLS.find((x) => x.name === 'etransfer_check')!;
@@ -271,11 +253,12 @@ test('3610: etransfer_check: two-step on admin:write, received or not_received, 
 });
 
 // r50 (3800, 3810): sign first from the connector
-const SQL3800 = readFileSync(new URL('../../../../supabase/migrations/3800_r50ow_sign_first.sql', import.meta.url), 'utf8');
-const SQL3810 = readFileSync(new URL('../../../../supabase/migrations/3810_r50ow_owner_fixes.sql', import.meta.url), 'utf8');
+const SQL3800 = BASELINE_SQL;
+const SQL3810 = BASELINE_SQL;
 test('r50: owner_agreements reads (admin:read); send_owner_agreement_reminder and set_onboarding_method are two-step (admin:write); the database runs them', async () => {
   const { OWNER_SIGN_TOOLS } = await import('./tools.ts');
   const byName = Object.fromEntries(OWNER_SIGN_TOOLS.map((t) => [t.name, t]));
+  assert.ok(byName.owner_next_step?.readOnly && byName.owner_next_step.scope === 'admin:read'); // REQ-1374
   assert.ok(byName.owner_agreements?.readOnly && byName.owner_agreements.scope === 'admin:read');
   assert.ok(byName.owner_documents_check?.readOnly && byName.owner_documents_check.scope === 'admin:read');
   for (const n of ['send_owner_agreement_reminder', 'set_onboarding_method']) {
@@ -299,7 +282,7 @@ test('r50: the owner car tools are two-step writes', async () => {
 });
 
 // r50 (4500): the townhall from the connector
-const SQL4500 = readFileSync(new URL('../../../../supabase/migrations/4500_r50_townhall_connector.sql', import.meta.url), 'utf8');
+const SQL4500 = BASELINE_SQL;
 test('r50: townhall_status reads (admin:read); townhall_set_call_url and townhall_rebuild_deck are two-step (admin:write); the database runs them', async () => {
   const { TOWNHALL_TOOLS } = await import('./tools.ts');
   const byName = Object.fromEntries(TOWNHALL_TOOLS.map((t) => [t.name, t]));
@@ -319,7 +302,7 @@ test('r50: townhall_status reads (admin:read); townhall_set_call_url and townhal
 });
 
 // r50 (4701): the site's errors, read only
-const SQL4701 = readFileSync(new URL('../../../../supabase/migrations/4701_r50_site_errors.sql', import.meta.url), 'utf8');
+const SQL4701 = BASELINE_SQL;
 test('r50: site_errors, site_health and search_console_issues are read only (admin:read) and run in the database', async () => {
   const { ERROR_TOOLS } = await import('./tools.ts');
   assert.deepEqual(ERROR_TOOLS.map((t) => t.name), ['site_errors', 'site_health', 'search_console_issues']);
@@ -329,7 +312,7 @@ test('r50: site_errors, site_health and search_console_issues are read only (adm
 });
 
 // R51 (5211, REQ-140): visitors by week, read only
-const SQL5211 = readFileSync(new URL('../../../../supabase/migrations/5211_r51_visitor_weeks.sql', import.meta.url), 'utf8');
+const SQL5211 = BASELINE_SQL;
 test('R51: visitor_weeks is read only (admin:read) and runs in the database', async () => {
   const { VISITOR_TOOLS } = await import('./tools.ts');
   assert.deepEqual(VISITOR_TOOLS.map((t) => t.name), ['visitor_weeks', 'visitor_active_users']);
@@ -339,16 +322,16 @@ test('R51: visitor_weeks is read only (admin:read) and runs in the database', as
 });
 
 // REQ-162 (5830): monthly active users, read only, in the database
-const SQL5830 = readFileSync(new URL('../../../../supabase/migrations/5830_req162_active_users.sql', import.meta.url), 'utf8');
+const SQL5830 = BASELINE_SQL;
 test('REQ-162: visitor_active_users is Admin only through the connector and counts one set of browsers', () => {
   assert.match(SQL5830, /app\.api_call_pre5830\(p_hash, p_tool, p_args, p_client\); end if;/);
   assert.match(SQL5830, /count\(distinct s\.visitor_id\)/);
   assert.match(SQL5830, /if not app\.user_is_admin\(k\.user_id\)/);
-  assert.ok(!/sum\(/.test(SQL5830), 'not a sum of weeks');
+  assert.ok(!/sum\(/.test(baselineFn('app.visitor_active_users')), 'not a sum of weeks');
 });
 
 // r50 (4800): self-healing, read only
-const SQL4800 = readFileSync(new URL('../../../../supabase/migrations/4800_r50_self_heal.sql', import.meta.url), 'utf8');
+const SQL4800 = BASELINE_SQL;
 test('r50: heal_status is read only (admin:read) and runs in the database', async () => {
   const { HEAL_TOOLS } = await import('./tools.ts');
   assert.deepEqual(HEAL_TOOLS.map((t) => t.name), ['heal_status']);
@@ -365,7 +348,7 @@ test('r50: heal_status is read only (admin:read) and runs in the database', asyn
 });
 
 // r50 (5060): company documents, Admins only
-const SQL5060 = readFileSync(new URL('../../../../supabase/migrations/5060_r50_company_documents.sql', import.meta.url), 'utf8');
+const SQL5060 = BASELINE_SQL;
 test('r50: list_company_documents reads (admin:read); company_document_upload and company_document_fields are two-step (admin:write); the database runs them', async () => {
   const { COMPANY_DOC_TOOLS } = await import('./tools.ts');
   const byName = Object.fromEntries(COMPANY_DOC_TOOLS.map((t) => [t.name, t]));
@@ -389,7 +372,7 @@ test('r50: list_company_documents reads (admin:read); company_document_upload an
 // r50 hotfix2 (5112): set_setting is the database's, admin:write, two-step
 test('5112: set_setting is two-step admin:write and the database runs it', () => {
   const t = TOOLS.find((x) => x.name === 'set_setting')!;
-  const sql = readFileSync(new URL('../../../../supabase/migrations/5112_r50h2_connector_set_setting.sql', import.meta.url), 'utf8');
+  const sql = BASELINE_SQL;
   assert.equal(t.scope, 'admin:write');
   const schema = t.inputSchema as { properties: Record<string, unknown>; required: string[] };
   assert.ok(schema.properties.confirm && schema.properties.preview_id && schema.required.includes('key') && schema.required.includes('value'));
@@ -400,7 +383,7 @@ test('5112: set_setting is two-step admin:write and the database runs it', () =>
 // r50 hotfix2 (5115): the rentals that start before payment, and the coverage on a started booking
 test('5115: add_rental, change_coverage, confirm_pay_later and start_rental_pay_later are two-step door actions', async () => {
   const { RENTAL_TOOLS } = await import('./tools.ts');
-  const sql = readFileSync(new URL('../../../../supabase/migrations/5115_r50h2_connector_rentals.sql', import.meta.url), 'utf8');
+  const sql = BASELINE_SQL;
   for (const [n, door] of [['add_rental', 'manual_rental_create'], ['change_coverage', 'protection_change'], ['confirm_pay_later', 'booking_pay_later'], ['start_rental_pay_later', 'booking_start_pay_later']]) {
     const t = TOOLS.find((x) => x.name === n)!;
     assert.ok(t && RENTAL_TOOLS.includes(t) && t.scope === 'admin:write' && !t.readOnly, n);
@@ -411,7 +394,7 @@ test('5115: add_rental, change_coverage, confirm_pay_later and start_rental_pay_
 });
 
 // r50 hotfix 2 (5160): the searches, read only
-const SQL5160 = readFileSync(new URL('../../../../supabase/migrations/5160_r50h2_search_console.sql', import.meta.url), 'utf8');
+const SQL5160 = BASELINE_SQL;
 test('r50 hotfix 2: search_console_queries is read only (admin:read) and runs in the database', async () => {
   const { GSC_TOOLS } = await import('./tools.ts');
   assert.deepEqual(GSC_TOOLS.map((t) => t.name), ['search_console_queries']);
@@ -425,7 +408,7 @@ test('r50 hotfix 2: search_console_queries is read only (admin:read) and runs in
 });
 
 // r50 hotfix2 (5245, REQ-149): update_renter, previewed then confirmed, Admin only, masked in the logs
-const SQL5245 = readFileSync(new URL('../../../../supabase/migrations/5245_r50h2_update_renter.sql', import.meta.url), 'utf8');
+const SQL5245 = BASELINE_SQL;
 test('r50h2: update_renter is a write (admin:write) that runs in the database with preview and confirm', async () => {
   const { RENTER_TOOLS } = await import('./tools.ts');
   assert.deepEqual(RENTER_TOOLS.map((t) => t.name), ['update_renter']);
@@ -446,15 +429,15 @@ test('r50h2: update_renter is a write (admin:write) that runs in the database wi
 test('REQ-741: the Airwallex tools read live, and write only with a preview and an Admin key', () => {
   const by = (n: string) => TOOLS.find((x) => x.name === n);
   for (const n of ['airwallex_account', 'airwallex_find_payments']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, true, n); }
-  for (const n of ['airwallex_record_paid', 'airwallex_payment_link', 'airwallex_import_payouts']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, false, n); assert.equal(by(n)!.scope, 'admin:write', n); }
-  assert.equal(AIRWALLEX_TOOLS.length, 5);
+  for (const n of ['create_invoice', 'airwallex_record_paid', 'airwallex_payment_link', 'airwallex_import_payouts']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, false, n); assert.equal(by(n)!.scope, 'admin:write', n); }
+  assert.equal(AIRWALLEX_TOOLS.length, 6);
   assert.equal(by('list_staff_cards')?.readOnly, true);
   assert.equal(by('staff_card_switch')?.readOnly, false);
   assert.equal(by('staff_card_switch')?.scope, 'admin:write');
 });
 
 // 5620 (REQ-733, REQ-735): override_handover, previewed then confirmed, runs the booking page's override (ops_do handover_override)
-const SQL5620 = readFileSync(new URL('../../../../supabase/migrations/5620_req733_owner_sign_override.sql', import.meta.url), 'utf8');
+const SQL5620 = BASELINE_SQL;
 test('5620: override_handover is a two-step Admin write mapped to handover_override', async () => {
   const { OVERRIDE_HANDOVER_TOOLS } = await import('./tools.ts');
   const t = OVERRIDE_HANDOVER_TOOLS[0]!;
@@ -467,7 +450,7 @@ test('5620: override_handover is a two-step Admin write mapped to handover_overr
 });
 
 // r50 hotfix2 (5575, REQ-575): waive_deposit, previewed then confirmed, Admin only
-const SQL5575 = readFileSync(new URL('../../../../supabase/migrations/5575_req575_waive_deposit_any_time.sql', import.meta.url), 'utf8');
+const SQL5575 = BASELINE_SQL;
 test('5575: waive_deposit is a write (admin:write) that runs app.deposit_waive with preview and confirm', async () => {
   const { DEPOSIT_WAIVE_TOOLS } = await import('./tools.ts');
   const t = DEPOSIT_WAIVE_TOOLS[0]!;
@@ -481,7 +464,7 @@ test('5575: waive_deposit is a write (admin:write) that runs app.deposit_waive w
   assert.ok(!/search_path = public, app\s*as/.test(SQL5575), 'search_path ends with pg_temp');
 });
 
-const SQL5576 = readFileSync(new URL('../../../../supabase/migrations/5576_req575_waive_deposit_staff_ask.sql', import.meta.url), 'utf8');
+const SQL5576 = BASELINE_SQL;
 test('5576: waive_deposit_decide is a two-step Admin write that runs app.deposit_waive_decide', async () => {
   const { DEPOSIT_WAIVE_TOOLS } = await import('./tools.ts');
   const t = DEPOSIT_WAIVE_TOOLS.find((x) => x.name === 'waive_deposit_decide')!;
@@ -496,10 +479,19 @@ test('REQ-523 (7042): send_text answers a text through the connector, previewed 
   const t = TOOLS.find((x) => x.name === 'send_text');
   assert.ok(t && !t.readOnly && t.scope === 'admin:write');
   assert.deepEqual((t!.inputSchema as { required: string[] }).required, ['to', 'body']);
-  const sql = readFileSync(new URL('../../../../supabase/migrations/7042_req523_connector_send_text.sql', import.meta.url), 'utf8');
+  const sql = BASELINE_SQL;
   assert.match(sql, /if p_tool <> 'send_text' then return app\.api_call_pre7042/);
   assert.match(sql, /if not app\.user_is_admin\(p_by\) then raise exception 'Only an Admin sends a text here'/);
   assert.match(sql, /'staff', coalesce\(v_booking, t\.booking_id\), t\.renter_id, null, null, null, now\(\), 'queued', p_by\)/);
+});
+
+test('REQ-1379 (7676): email_staff takes a person and words, never an address, and is a two-step Admin write', () => {
+  const t = TOOLS.find((x) => x.name === 'email_staff');
+  assert.ok(t && !t.readOnly && t.scope === 'admin:write');
+  const s = t!.inputSchema as { required: string[]; properties: Record<string, unknown> };
+  assert.deepEqual(s.required, ['user_id', 'subject', 'body']);
+  assert.deepEqual(Object.keys(s.properties).filter((k) => /mail|^to$|address/.test(k)), []);
+  assert.ok('confirm' in s.properties && 'preview_id' in s.properties);
 });
 
 test('REQ-1217 (7293): message_thread reads and reply_message writes with a preview, REQ-613 still guards the text', () => {
@@ -508,7 +500,7 @@ test('REQ-1217 (7293): message_thread reads and reply_message writes with a prev
   assert.ok(read && read.readOnly && read.scope === 'admin:read');
   assert.ok(write && !write.readOnly && write.scope === 'admin:write');
   assert.deepEqual((write!.inputSchema as { required: string[] }).required, ['convo', 'body']);
-  const sql = readFileSync(new URL('../../../../supabase/migrations/7293_req1217_agents_proactive_replies.sql', import.meta.url), 'utf8');
+  const sql = BASELINE_SQL;
   assert.match(sql, /if p_tool not in \('message_thread', 'reply_message'\) then return app\.api_call_pre7293/);
   assert.match(sql, /v_problem := app\.staff_message_problem\(/);
   assert.match(sql, /Preview first: call without confirm/);
@@ -518,4 +510,107 @@ test('REQ-1284: the one tool that releases payouts takes only the approved total
   const t = TOOLS.find((x) => x.name === 'payout_run_release_once')!;
   assert.deepEqual([t.scope, t.destructive, t.inputSchema.required], ['admin:write', true, ['total_cents', 'approval']]);
   assert.deepEqual(Object.keys(t.inputSchema.properties as object).sort(), ['approval', 'confirm', 'preview_id', 'silent', 'total_cents']);
+});
+
+test('REQ-1340 (7555): supplier quotes are read and saved with a preview; no tool confirms a price, and each is wired in the database', () => {
+  const names = SUPPLIER_QUOTE_TOOLS.map((x) => [x.name, x.scope]);
+  assert.deepEqual(names, [['list_supplier_quotes', 'admin:read'], ['list_supplier_quote_emails', 'admin:read'], ['save_sourcing_item', 'admin:write'], ['save_supplier', 'admin:write'], ['save_supplier_quote', 'admin:write']]);
+  for (const t of SUPPLIER_QUOTE_TOOLS) {
+    assert.ok(TOOLS.includes(t) && SQL.includes(`'${t.name}'`), t.name);
+    const props = Object.keys(t.inputSchema.properties as object);
+    assert.ok(!props.some((k) => /verif|confirmed/.test(k)), t.name);
+    assert.equal(props.includes('preview_id'), !t.readOnly, t.name);
+  }
+});
+
+// REQ-1348 (7553): cancel and unassign a field job
+test('7553: the field job fixes are the database\'s, two-step, and a cancel needs its reason', () => {
+  assert.deepEqual(FIELD_JOB_TOOLS.map((t) => t.name).sort(), ['cancel_field_job', 'unassign_field_job']);
+  for (const t of FIELD_JOB_TOOLS) assert.ok(SQL.includes(`when '${t.name}' then '{"call"`), t.name);
+  for (const t of FIELD_JOB_TOOLS) {
+    const s = t.inputSchema as { properties: Record<string, unknown>; required: string[] };
+    assert.ok(TOOLS.includes(t) && t.scope === 'admin:write' && s.properties.confirm && s.properties.preview_id, t.name);
+    assert.deepEqual(s.required, t.name === 'cancel_field_job' ? ['id', 'reason'] : ['id']);
+  }
+});
+
+test('REQ-1363 (7581): one payout at a time, its exact amount, previewed; the instructions and the database agree on who may', () => {
+  const t = TOOLS.find((x) => x.name === 'issue_payout')!;
+  assert.deepEqual([t.scope, t.readOnly, t.destructive, t.inputSchema.required], ['admin:write', false, true, ['payout_id', 'amount_cents', 'reason']]);
+  assert.deepEqual(Object.keys(t.inputSchema.properties as object).sort(), ['amount_cents', 'confirm', 'payout_id', 'preview_id', 'reason', 'silent']);
+  const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  assert.match(read('../../app/api/mcp/route.ts'), /never done here, except payout_run_release_once[^']*issue_payout, one payout at a time, for a key an Admin allowed/);
+  // the permission is a switch on the site: no tool gives it, names it or changes the daily limit
+  assert.ok(!TOOLS.some((x) => /api_key|payout_daily_cap|payout_window/.test(JSON.stringify(x))));
+  // the only Airwallex call for a payout stays in the payouts job: the tool never reaches it
+  assert.ok(!/createTransfer|sendPayout|runPayouts/.test(read('../../app/api/mcp/route.ts')));
+});
+
+test('REQ-1071: a confirm in any form the database accepts counts as a confirm, so an agent held to previews is refused', async () => {
+  const { asksConfirm } = await import('./tools.ts');
+  for (const c of [true, 'true', 't', 'yes', '1', 1]) assert.equal(asksConfirm({ confirm: c }), true, String(c));
+  for (const a of [{}, { confirm: false }, { confirm: 'false' }, { confirm: null }, null, undefined]) assert.equal(asksConfirm(a), false);
+});
+
+// REQ-1409: messages that promise money or time never leave by software. SENT are the words that went to a renter on Dec 25 2026, with other amounts.
+const SENT = [
+  'Hi, we have taken $150.00 off for the two days the truck sat unused. Your balance is now $400.00, and nothing more is charged until the new tires are on. Please tell us if you will drop the SUV at our shop, or send the address where it is parked so we can get it.',
+  'Hi, yes, the days the SUV sat unused were taken off. We have credited $150.00 for Sunday night to Tuesday, so your balance is now $400.00, and nothing more is charged until the new tires are on.\n\nIf you feel safe driving it, you can bring it to our shop.',
+  'Balance: $400.00\n\nNothing is charged for the days since Dec 22, and nothing more until the new tires are on. We do not have a confirmed tire appointment yet.'
+];
+const PROMISE = [
+  'Your balance is now $400.00, and nothing more is charged until the new tires are on.', 'We have credited $150.00 for Sunday night to Tuesday.', 'The days the SUV sat unused were taken off.',
+  'We will give you two free days.', 'Your extra day is on us.', 'The next two days are free.', 'You can keep it one more day at no extra cost.', 'We won\u2019t charge you while the car is in the shop.', 'You will not be charged for the weekend.',
+  'You don\'t have to pay for the days the car was parked.', 'We paused your weekly charge.', 'Your rental is on hold until the repair is done.', 'The charges are paused for now.', 'We stopped the billing on your booking.',
+  'We will add a credit to your booking.', 'You will get a $50 credit.', 'We took $88 off your balance.', 'We waived the late fee.', 'The cleaning fee is waived.', 'You will get a refund this week.', 'We refunded $113.00 to your card.', 'Your refund is on its way.',
+  'You get your money back on Monday.', 'We cannot give a refund, but the next two days are free.', 'We approved your request for a refund.', 'If you sign today, we will credit you $50.', 'No charge for the days it was in the shop.', 'We will compensate you for the wait.',
+  'We\'ll extend you 2 days free.', 'We will cover the extra days.', 'There is no need to pay for Tuesday.', 'We\'ll make it up to you.', 'You only pay for the days you drove.', 'Your balance is reduced by $150.00.', 'We lowered your balance to $400.00.', 'Those days don\'t count.',
+  'We are not counting the days it sat parked.', 'Two days off your bill.', 'You owe nothing for Sunday to Tuesday.', 'We removed the late fee.', 'The late fee was cancelled.', 'We will return the $113 delivery fee.', 'We\'ll send the $113 back to you.', 'No late fee this time.', 'Billing resumes when the tires are on.',
+  'You start paying again once the tires are changed.', 'We have adjusted your balance.', '2-day credit applied.', 'This week is complimentary.', 'Less the two days the SUV sat unused: -$150.00',
+  // typed by hand in the same conversation later that evening: an agent reads it and must not repeat it
+  'Moving forward here, do not worry about further payments or outstanding balances. Please just send the location of the vehicle.', 'As I have stated you do not have to worry about any more payments or balances, please just give the location of the vehicle.',
+  'Two free days were given to you so you\u2019re up-to-date to the 22nd now.', 'You won\'t need to worry about paying this week.', 'No need to stress about the balance.'
+];
+const FINE = [
+  'A person will confirm any adjustment.', 'Our team will review whether a credit applies and reply here.', 'We cannot promise a refund here. A person will reply to you.', 'Our team will check your question about a refund.',
+  'The deposit is a $1,000 hold on a credit card. With a debit card it is higher.', 'You can pay by credit, debit or e-Transfer.', 'A debit card adds a 3% fee.', 'Your card is not charged until you accept the offer.', 'You are not charged when you send a request.',
+  'A request costs nothing.', 'The Jetta is free from Dec 27 to Dec 29.', 'Two cars are free for your dates: the Malibu and the Outlander.', 'The car is free on Saturday.', 'Your deposit comes back after the return, less anything owed.', 'A deposit sent by e-Transfer comes back the same way after the trip.',
+  'Your code WIN-ABC gives $25 off a rental of 3 days.', 'Please pay your balance of $400.00 as soon as possible.', 'Drop it off at our shop at 7:00 pm.', 'Until the tires are changed, please don\'t drive the truck.', 'Please set out only after we confirm that all of this is done.',
+  'Good news: your Quebec licence is fine for this booking. It adds $49.83 with tax. Your total is then $218.09 instead of $168.26, and you approve it before you pay.', 'Thanks, the $220 arrived. The Tucson is yours for one more day: your new return is tomorrow at 7:00 pm. Only 37 cents is still open.',
+  'Your weekly balance of $550.00 is still open.', 'Leave the key on the driver\'s side tire and lock the doors.', 'Please add a credit card to your booking.', 'If the car is damaged, the deductible is $2,500.', 'Nothing you agreed to changes.', 'Your payment did not go through. Please try again.',
+  'We noted the Macan back at 5:20 pm. Our team reads the km and fuel from the car, so please ignore any late notice.', 'Extra days are charged at your daily rate.', 'Please take the highway off ramp at Islington for our shop.',
+  'The booking was cancelled and nothing is on hold on your card.', 'Please pay again: the first try did not go through.', 'If you will be late, tell us the new time.', 'You can cancel up to 48 hours before the pickup.', 'The cancellation fee is $250.', 'Protection Plan covers damage above the deductible.',
+  'We have alerted our team about your tires, the car\'s location and your balance, and they will reply to you in your booking.', 'The weekly price is $550.00 with tax.', 'The car has 3 days free from Dec 27.', 'Please send $220 by e-Transfer to the address on your booking page.'
+];
+
+/** From the review of this check: every one of these passed the first version. */
+const REVIEW = "Don't worry about those 2 days. | We'll take care of those two days for you. | You won't have to pay for Dec 23 and 24. | The car is yours free until the 27th. | 2 extra days, no cost to you. | Keep it through Monday, it won't cost you anything. | It's our fault so the extra day is our treat. | We'll eat the cost of those days. | We'll absorb the two days. | We'll cover it. | We'll cover the rental while it's in the shop. | We'll cover those for you. | I'll comp you 2 days. | 2 days comped. | We comped your weekend. | You're paid up through the 27th, we added the 2 days for you. | We extended your rental by 2 days at no extra fee. | We added 2 days to your rental, no extra payment needed. | We've extended you to Sunday, nothing extra to pay. | No payment needed until the 30th. | No need to send payment this week. | The meter is off until you get the car back. | Today won't be added to your invoice. | You only have to pay for 3 days. | Just pay for the days you drove. | You're good till Monday, no extra $. | Keep the car till Monday, on the house. | Don't pay anything for now, we'll sort it out. | You don't owe anything for those dates. | You owe $0 for the shop days. | Take the car until the 27th, we got you. | I've waved the late fee. | Late fee waved. | Don't worry about the late fee. | Forget about the late fee. | We'll drop the late fee. | I took the late fee off. | Late fee has been taken care of. | We reversed the late fee. | We'll reverse the charge. | We'll give you $50 off. | You get 20% off this week. | Sorry for the hassle, the next week is half price. | We'll discount your bill by 2 days. | We'll give you a discount of $60. | Your balance is now $0. | Your balance is zero, nothing to worry about. | We'll put 2 days toward your next rental. | I'll send you $50 for the trouble. | I'll refnd you the difference. | We'll return the $80 to your card. | We'll e-transfer you $80. | $80 is going back to your card. | Since your promo code didn't work, we'll credit you $30. | You asked about a refund and we'll do it. | Delivery is free for you this time. | We won`t charge you. | We won´t charge you.".split(' | ');
+const REVIEW_FINE = "Good news, it's free that weekend! | Yes the car is free next week. | The deposit is $500 and is refunded after the return. | It's a hold on your card, not a charge. | Your card won't be charged yet. | Reply STOP to stop receiving texts about your rental. | If you don't pay by Friday, the booking is released. | Your balance is $400.00. | Your discount code expired on Dec 20. | Your refund question is with our team. | A person will confirm whether anything is taken off your balance.".split(' | ');
+
+test('REQ-1409: the messages sent on Dec 25 are held, each of them', async () => {
+  for (const body of SENT) for (const tool of ['reply_message', 'send_text']) assert.match(await promiseHeld(tool, { body }, async () => false) ?? '', /was not sent.*a person will confirm any adjustment/, body);
+});
+test('REQ-1409: a promise is found, and ordinary answers go through', () => {
+  assert.deepEqual(PROMISE.filter((s) => !promiseIn(s)), []);
+  assert.deepEqual([...REVIEW, 'You will not be\ncharged for those days.', 'We\'ll ref\u200bund you.'].filter((s) => !promiseIn(s)), []);
+  assert.deepEqual([...FINE, ...REVIEW_FINE].filter((s) => promiseIn(s)), []);
+});
+test('REQ-1409: only an Admin\'s key with the approval written down may send one; an agent never', async () => {
+  const a = { body: SENT[0], promise_approved: 'The owner, Dec 25 6:31 pm: the 2-day credit is the most we can do' };
+  assert.equal(await promiseHeld('reply_message', a, async () => false), null);
+  assert.match(await promiseHeld('reply_message', a, async () => true) ?? '', /An agent cannot give that approval/);
+  assert.ok(await promiseHeld('send_text', { ...a, promise_approved: 'yes' }, async () => false));
+  for (const [tool, k] of [['send_offer', 'message'], ['create_offer', 'message'], ['revise_offer', 'message'], ['reopen_offer', 'note'], ['decline_request', 'note'], ['withdraw_offer', 'note']] as const)
+    assert.ok(await promiseHeld(tool, { [k]: 'Your extra day is on us.', promise_approved: a.promise_approved }, async () => false), tool);
+  assert.match(await promiseHeld('send_text', { body: ['We will refund you.'] }, async () => false) ?? '', /plain text/);
+  assert.equal(await promiseHeld('get_booking', { booking: 'CC-1' }, async () => false), null);
+});
+test('REQ-1409: the connector asks before the call runs, and an agent\'s key is refused set_setting', () => {
+  const route = readFileSync(new URL('../../app/api/mcp/route.ts', import.meta.url), 'utf8');
+  // answered as a normal reply: with a 403 the caller's program hides the words and says "blocked by a firewall" (seen live Dec 26)
+  assert.match(route, /if \(held\) return json\(fail\(msg\.id, -32001, held\)\);/);
+  assert.ok(route.indexOf('await promiseHeld(') > 0 && route.indexOf('await promiseHeld(') < route.indexOf('await callTool(hash, name'));
+  assert.ok(route.indexOf("rpc('server_agent_person_only'") > 0 && route.indexOf("rpc('server_agent_person_only'") < route.indexOf('await callTool(hash, name'));   // REQ-1414
+  const brief = readFileSync(new URL('../../../../office-agent/briefs/common.md', import.meta.url), 'utf8');
+  assert.match(brief, /Never promise free days/);
 });

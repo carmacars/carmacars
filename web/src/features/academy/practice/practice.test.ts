@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { setCompanyPhones } from '../../contact-guard/contact-leaks.ts';
 import { blocker, choiceWhy, hasContact, inboxAt, press, PRACTICE_PATHS, runsFor, sideOf, switched, widgetProblem, type Step, type Values, type Widget } from './model.ts';
 import { RUNS } from './runs.ts';
+import { baselineRows } from '../../../lib/db/baseline-sql.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, '..', '..', '..');
-const ROOT = join(SRC, '..', '..');
 
 // the data-guide names of the Guide me flows (engine.test.ts proves each is still carried by a real screen)
 const FLOW_DIR = join(SRC, 'features', 'guide-me', 'flows');
@@ -40,8 +41,7 @@ test('the runs are well formed: one right button at most a step, every choice an
     assert.ok(r.steps.at(-1)!.result, `${r.code}: the last step says what the real portal would have done`);
   }
   // the seed of academy_practice_runs: the same codes with the same paths
-  const sql = readFileSync(join(ROOT, 'supabase', 'migrations', '6030_req786_academy_practice.sql'), 'utf8');
-  const seed = [...sql.matchAll(/\('([a-z_]+)',\s+'[^']+',\s+array\[([^\]]+)\], \d+\)/g)].map((m) => [m[1]!, m[2]!.split(',').map((x) => x.trim().replace(/'/g, '')).sort().join(' ')]);
+  const seed = [...baselineRows('public.academy_practice_runs').matchAll(/\('([a-z_]+)', '[^']+', '\{([^}]+)\}'/g)].map((m) => [m[1]!, m[2]!.split(',').sort().join(' ')]);
   assert.deepEqual(Object.fromEntries(seed), Object.fromEntries(RUNS.map((r) => [r.code, [...r.paths].sort().join(' ')])));
 });
 
@@ -126,6 +126,8 @@ function solve(s: Step): Values {
 
 // REQ-613 refined (REQ-1072): our own number and carmacars.ca emails pass, extensions in any format pass, anything else is blocked
 test('contact guard: own number, own emails and extensions pass; other numbers and emails are blocked', () => {
+  assert.equal(hasContact('Call 289-312-5991'), true, 'our number is known from Site settings only (REQ-104)');
+  setCompanyPhones(['+1 (289) 312-5991', null]);
   for (const ok of ['Call 289-312-5991, press 9 then enter extension 105', 'Call (289) 312-5991 ext. 105', 'call 1-289-312-5991 x105', '+1 289 312 5991 ext 12', '289.312.5991', '2893125991',
     'extension 1 0 5', 'Write to sam.ahmed@CarmaCars.ca or contact@carmacars.ca', 'Friday 10:00 to Sunday 18:00', 'Booking CC-10482, $745.90']) assert.equal(hasContact(ok), false, ok);
   for (const bad of ['My cell is 416-555-0199', 'text 4165550199', 'WhatsApp 289-312-5991 or 647 555 0123', 'write to sam@gmail.com', 'owners@carmacars.ca and a@x.com', '+44 20 7946 0958', 'sam@carmacars.ca.evil.com']) assert.equal(hasContact(bad), true, bad);

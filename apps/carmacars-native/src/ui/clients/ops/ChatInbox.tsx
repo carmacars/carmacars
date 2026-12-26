@@ -1,4 +1,5 @@
 // Mirrors web/src/features/live/ChatInbox.tsx (ChatInbox): Live chat for staff, every conversation with the visitor beside it.
+import { showAlert } from '@/push/quiet';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
@@ -13,7 +14,7 @@ import { Bold, Lnk, Tag, useOps, usePoll, sentence } from './_kit';
 // refreshes every 5 seconds and the open chat every 2 to 3. Since 0370: the count is the chats that need a reply, "AI
 // replies paused: <reason>" when the assistant does not answer, and follow-ups (the visitor left with a phone or email).
 // A local notice shows even while the app is in front.
-Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
+Notifications.setNotificationHandler({ handleNotification: showAlert });
 export const ChatInbox: ClientComp<{ initial: Inbox; portal: 'admin' | 'va'; openId?: string }> = ({ p, ctx }) => {
   const { liveRead, liveDo } = useOps();
   const [inbox, setInbox] = useState(p.initial);
@@ -53,7 +54,7 @@ export const ChatInbox: ClientComp<{ initial: Inbox; portal: 'admin' | 'va'; ope
       <Card>
         <Text style={type.label}>Notify me</Text>
         <Check label="Email me when a chat waits (while I am on shift)" on={inbox.prefs.email_when_waiting} onChange={(v) => void savePref({ email_when_waiting: v })} />
-        <Check label="Desktop alerts in this browser" on={inbox.prefs.desktop_alerts} onChange={(v) => void savePref({ desktop_alerts: v })} />
+        <Check sw label="Desktop alerts in this browser" on={inbox.prefs.desktop_alerts} onChange={(v) => void savePref({ desktop_alerts: v })} />
       </Card>
       {paused ? <View testID="chat-ai-paused"><Notice tone="warn">{paused}</Notice></View>
         : <Text testID="chat-ai-on" style={type.small}>AI replies on: the assistant answers first and hands over when asked or unsure.</Text>}

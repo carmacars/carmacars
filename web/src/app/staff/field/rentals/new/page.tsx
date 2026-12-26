@@ -1,3 +1,4 @@
+import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { door, requireStaff } from '@/server/door';
 import { ManualRentalForm, type MrDraft } from '@/features/supply/ManualRentalForm';
@@ -26,8 +27,8 @@ export default async function FieldAddRental({ searchParams }: { searchParams: P
     <div className="stack">
       <h1 className="d3">Add a rental</h1>
       <p className="small muted">For a renter you met or who called you, including one who already has the car (enter the pickup as when it left). The renter gets an email to sign and pay online; you take no payment for it yourself.</p>
-      {home.missing ? <p className="alert alert--error" role="status" data-testid="rental-needs-address"><span>Add your home address on your profile before you add a rental.</span></p>
-        : <>{uuid && !open && <DraftGone draft={draft as Parameters<typeof DraftGone>[0]['draft']} base="/staff/field" />}<MyDrafts rows={drafts} base="/staff/field" current={open?.id} /><ManualRentalForm key={open?.id ?? 'new'} cars={cars} base="/staff/field" isAdmin={false} draft={open} /></>}
+      {home.missing ? <p className="alert alert--error" role="status" data-testid="rental-needs-address"><span>Add your home address before you add a rental. <Link prefetch={false} className="link" href="/staff/field/profile#home-t">Add it</Link></span></p>
+        : <>{uuid && !open && <DraftGone draft={draft as Parameters<typeof DraftGone>[0]['draft']} base="/staff/field" />}<MyDrafts rows={drafts} base="/staff/field" current={open?.id} /><ManualRentalForm key={open?.id ?? 'new'} noCredit cars={cars} base="/staff/field" isAdmin={false} draft={open} /></>}
     </div>
   );
 }

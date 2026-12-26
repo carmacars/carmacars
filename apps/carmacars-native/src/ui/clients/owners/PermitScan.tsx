@@ -57,7 +57,7 @@ export function PermitScan({ onRead, prefix = 'permit', note }: { onRead: (r: Pe
       <Small>{busy ? 'Reading the permit. This takes a few seconds.'
         : read ? `${score!.ok} of ${score!.of} details read and checked. Check each one against the permit before saving.`
         : note ?? 'Take a photo of the vehicle portion of the Ontario permit, flat and in good light. The plate, VIN, year, make, model, colour, body, permit number and sticker expiry fill in for you to check.'}</Small>
-      <Row>
+      <Row style={{ flexWrap: 'wrap', marginTop: space.sm }}>
         <Button label={busy ? 'Reading' : read ? 'Take another photo' : 'Take a photo'} busy={busy} disabled={busy} onPress={() => void go(true)} testID={`${prefix}-scan-camera`} />
         <Button variant="outline" label="Choose a photo" disabled={busy} onPress={() => void go(false)} testID={`${prefix}-scan-choose`} />
       </Row>

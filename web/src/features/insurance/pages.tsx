@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { door } from '@/server/door';
+import { bookingPics } from '@/server/car-pics';
 import { InsuranceList, type InsBase, type InsList } from './InsuranceList';
 import { InsuranceRental, type InsRental } from './InsuranceRental';
 import { NewInsuranceRental, type InsDraft, type InsF } from './NewInsuranceRental';
@@ -7,7 +8,7 @@ import { NewInsuranceRental, type InsDraft, type InsF } from './NewInsuranceRent
 const INS_NEW = '__new__';
 import { torontoInputOf } from '@/lib/dates';
 import { DraftGone } from './DraftGone';
-import { CLAIM_STATUS } from './model';
+import { CLAIM_STATUS, RENTAL_TABS } from './model';
 
 // The three pages of Insurance replacements (5120), shared by Admin and the staff portal (Finance, customer service): each
 // route checks its portal first, then reads through the staff door, which checks the person again.
@@ -17,10 +18,10 @@ const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : u
 export async function ListPage({ who, base, sp }: { who: Who; base: InsBase; sp: Record<string, string | string[] | undefined> }) {
   const s = { q: one(sp.q), stage: one(sp.stage), aging: /^\d{1,3}$/.test(one(sp.aging) ?? '') ? one(sp.aging) : undefined, insurer: one(sp.insurer), claim_status: one(sp.claim_status) && Object.hasOwn(CLAIM_STATUS, one(sp.claim_status)!) ? one(sp.claim_status) : undefined };
   const data = await door<InsList>(who.userId, 'ops_read', 'insurer_rentals', s, who.aal);
-  return <InsuranceList data={data} base={base} sp={s} />;
+  return <InsuranceList data={data} base={base} sp={s} pics={await bookingPics(data.rows.map((r) => r.booking_number))} />;
 }
 
-export async function RentalPage({ who, base, number, added }: { who: Who; base: InsBase; number: string; added: boolean }) {
+export async function RentalPage({ who, base, number, added, tab }: { who: Who; base: InsBase; number: string; added: boolean; tab?: string }) {
   if (!/^[A-Za-z]{2,4}-\d{3,8}$/.test(number)) notFound();
   const x = await door<InsRental>(who.userId, 'ops_read', 'insurer_rental', { booking: number }, who.aal).catch((e: unknown) => {
     if (e instanceof Error && /not billed to an insurer|booking: the booking number/.test(e.message)) return null;
@@ -33,7 +34,7 @@ export async function RentalPage({ who, base, number, added }: { who: Who; base:
     x.invoice ? door<{ versions?: Array<{ version_no: number; blindspot: string | null }> }>(who.userId, 'ops_read', 'agreement_state', { booking: x.booking.id }, who.aal).catch(() => null) : Promise.resolve(null),
     door<Car[]>(who.userId, 'ops_read', 'manual_rental_vehicles', {}, who.aal).catch(() => [] as Car[])]);
   const latest = [...(st?.versions ?? [])].sort((a, b) => b.version_no - a.version_no)[0];
-  return <InsuranceRental x={x} base={base} added={added} packReady={!!latest?.blindspot} cars={cars} />;
+  return <InsuranceRental x={x} base={base} added={added} packReady={!!latest?.blindspot} cars={cars} tab={RENTAL_TABS.find((k) => k === tab) ?? 'rental'} />;
 }
 
 type Car = { id: string; name: string; plate: string | null; retired: boolean };

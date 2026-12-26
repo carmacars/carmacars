@@ -1,11 +1,14 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { color, font, space, type } from '@/theme';
 import { Button, Card, Check, Field, H2, Small } from '@/ui/kit';
 import { usePortalAct } from '@/api/portal';
 import type { ClientComp } from '../types';
+import { useCarList } from '../common/car-filter';
 import { DateTime, Go, Pick } from './parts';
-import { DEPOSIT_WORDS, depositChoices, moneyLine, pastDue, type EndedRow } from './pure/ended';
+import { DEPOSIT_WORDS, depositChoices, moneyLine, pastDue, type EndedRow } from '../../../../../../web/src/features/past-trips/ended.ts';
+import { instantOfTorontoInput } from './pure/format';
 
 // Close ended trips (web/src/features/past-trips/EndedTrips.tsx): tick trips past their return, mark them returned on
 // time, late at a time, or a no-show, choose the deposit decision, and Close. Nothing is released by itself: the decision
@@ -22,7 +25,7 @@ export const EndedTrips: ClientComp<P> = ({ p, ctx }) => {
   const [waive, setWaive] = useState('');
   const [msg, setMsg] = useState('');
   const [pending, setPending] = useState(false);
-  const open = rows.filter((r) => !r.decision);
+  const { bar, rows: open, chosen } = useCarList(useMemo(() => rows.filter((r) => !r.decision), [rows])); // REQ-1356: a tick counts only while its trip is on screen
   const waiting = rows.filter((r) => r.decision);
   const picked = useMemo(() => open.filter((r) => sel.includes(r.booking_id)), [open, sel]);
   const all = picked.length === open.length && open.length > 0;
@@ -30,7 +33,7 @@ export const EndedTrips: ClientComp<P> = ({ p, ctx }) => {
   const close = async () => {
     setPending(true); setMsg('');
     const r = await act<{ closed: number; failed: Array<{ booking: string; problem: string }> }>('ops', 'ended_trips_close_many', {
-      bookings: picked.map((x) => x.booking_id), mark, deposit: dep || null, return_at: mark === 'late' && at ? new Date(at).toISOString() : null, deposit_waiver_reason: admin && waive ? waive : null });
+      bookings: picked.map((x) => x.booking_id), mark, deposit: dep || null, return_at: mark === 'late' && at ? instantOfTorontoInput(at) : null, deposit_waiver_reason: admin && waive ? waive : null });
     setPending(false);
     if (!r.ok) { setMsg(r.message ?? 'Not closed.'); return; }
     setMsg(`${r.data.closed} closed.${r.data.failed.length ? ` Not closed: ${r.data.failed.map((f) => `${f.booking} (${f.problem.replace(/^.*?ERROR:\s*/, '')})`).join('; ')}` : ''}`);
@@ -57,22 +60,24 @@ export const EndedTrips: ClientComp<P> = ({ p, ctx }) => {
           {mark === 'late' ? <DateTime label="Came back at" value={at} onChange={setAt} /> : null}
           {mark !== 'no_show' ? <Pick label="Deposit" value={dep} onChange={(v) => setDep(v as typeof dep)} options={depositChoices()} testID="ended-deposit" /> : null}
           {admin && mark !== 'no_show' ? <Field label="Admin: deposit not taken, waive it because" value={waive} onChangeText={setWaive} maxLength={300} testID="ended-waive" /> : null}
-          <Button label={pending ? 'Closing' : `Close ${picked.length || ''} ticked`} busy={pending} disabled={!!why} hint={why ?? undefined} onPress={() => void close()} testID="ended-close" />
+          <Button label={pending ? 'Closing' : picked.length ? `Close ${picked.length} ticked` : 'Close the ticked trips'} busy={pending} disabled={!!why} hint={why ?? undefined} onPress={() => void close()} testID="ended-close" />
           {why ? <Small>{why}</Small> : null}
         </View> : null}
         {msg ? <Text accessibilityLiveRegion="polite" testID="ended-msg" style={[type.body, { marginTop: space.sm }]}>{msg}</Text> : null}
-        {open.length === 0 ? <Small style={{ marginTop: space.sm }}>Every ended trip is closed.</Small> : (
+        {bar}
+        {open.length === 0 ? <Small style={{ marginTop: space.sm }}>{chosen ? 'No ended trip for these cars.' : 'Every ended trip is closed.'}</Small> : (
           <View testID="ended-table" style={{ marginTop: space.md }}>
             <Check label="Tick every trip" on={all} onChange={() => setSel(all ? [] : open.map((r) => r.booking_id))} />
-            {open.map((r) => (
+            {newestFirst(open, 'return_at').map((r) => (
               <View key={r.booking_id} style={{ borderTopWidth: 1, borderTopColor: color.line, paddingTop: space.sm, marginTop: space.sm }}>
-                <Check label={`Tick ${r.booking_number}`} on={sel.includes(r.booking_id)} onChange={() => toggle(r.booking_id)} testID={`ended-tick-${r.booking_number}`} />
-                <Go label={r.booking_number} href={`${base}/bookings/${encodeURIComponent(r.booking_number)}`} ctx={ctx} />
-                <Small>{r.status === 'confirmed' ? 'Pickup not recorded' : r.status === 'on_rent' ? 'On rent' : 'Returned, not closed'}</Small>
-                <Text style={type.body}>{r.vehicle}{r.plate ? <Text style={type.small}> {'·'} {r.plate}</Text> : null}</Text>
-                {r.renter ? <Text style={type.body}>{r.renter}</Text> : null}
-                <Small>Return due {time(r.return_at)} <Text style={{ color: color.red, fontFamily: font.semi }}>{pastDue(r.hours_past)} ago</Text></Small>
-                <Small>{moneyLine(r.money)}</Small>
+                <Check label={r.vehicle} say={`Tick ${r.booking_number}, ${r.vehicle}`} on={sel.includes(r.booking_id)} onChange={() => toggle(r.booking_id)} testID={`ended-tick-${r.booking_number}`} />
+                {/* the trip's lines stand under its car's name, past the tick box */}
+                <View style={{ marginLeft: 38 }}>
+                  <Small>{[r.renter, r.plate, r.status === 'confirmed' ? 'Pickup not recorded' : r.status === 'on_rent' ? 'On rent' : 'Returned, not closed'].filter(Boolean).join(' · ')}</Small>
+                  <Small>Return due {time(r.return_at)} · <Text style={{ color: color.red, fontFamily: font.semi }}>{pastDue(r.hours_past)} ago</Text></Small>
+                  <Small>{moneyLine(r.money)}</Small>
+                  <Go label={`Open ${r.booking_number}`} href={`${base}/bookings/${encodeURIComponent(r.booking_number)}`} ctx={ctx} />
+                </View>
               </View>))}
           </View>)}
       </Card>

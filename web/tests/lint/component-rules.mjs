@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-1234 (Abbas, Dec 16 2026: "simplify architecture of all my ui components to use single owner architecture and to use
+// REQ-1234 (the owner, Dec 16 2026: "simplify architecture of all my ui components to use single owner architecture and to use
 // adaptive layouts. also use lint rules to prevent any ai agents from breaking this infrastructure"). Part of `npm run lint`.
 // Rules:
 //   owner        a component name defined at the top level of two or more files. One concern has one owner: import the shared
@@ -10,11 +10,22 @@
 //   dialog-in-p  a paragraph holding a <dialog>, or an <Act> with fields or a confirmation (it brings its own dialog). HTML does not
 //                allow it: the browser moves the dialog out and React draws the whole page again (error 418, REQ-913). Use a <div>.
 //                No baseline: never allowed.
+//   list-order   a portal list with neither a newest-first order nor a stated reason (REQ-1336). A <Table> names its list
+//                (list="id", src/lib/lists.ts: newest first, a Sort control, the choice remembered) or says why it keeps the
+//                page's order (order="why"). Another list whose rows show a date is drawn by SortedItems (the same control),
+//                by newestFirst(rows, 'date') for a short one, or says why: {/* order: why */ rows.map(...)}. No baseline.
+//   car-filter   a staff list whose rows show a car without the car filter (REQ-1356: whose car, make, model, class). A <Table>
+//                and SortedItems bring it; any other list is drawn by CarItems with a CarBar above it (portal-ui/SortedList.tsx), or
+//                says why not: {/* cars: why */ rows.map(...)} (one owner's cars, one booking, a form). No baseline.
+//   clock-in-render  a client component that reads the clock, a random value or the browser's time zone while it renders
+//                (React #418, REQ-1302; clock-render.mjs says why and what to do: useNow(now), or a timeZone).
 //   client-value a page or part without 'use client' that imports a list, a string or a helper function from a 'use client' file.
 //                On the server it is a reference, not the value: the page breaks (Dec 24: Our claims broke on every claim, and the
 //                build and the types were fine). Keep the value in a plain .ts file. No baseline: never allowed.
 // A line (or the line above it) with "adaptive-allow" and a reason is let through (a table that scrolls inside its own
 // box, an art asset). component-rules.baseline.json holds what existed on Dec 21 2026; it may only shrink:
+//   html-nesting  an element the browser does not allow where it is drawn, also through components (React #418, REQ-1302;
+//                nesting.mjs says which). No baseline: none is allowed.
 //   node tests/lint/component-rules.mjs            fails on any breach not in the baseline
 //   node tests/lint/component-rules.mjs --update   rewrites the baseline (only ever to remove fixed entries; --init writes the first)
 //   node tests/lint/component-rules.mjs --list     prints every breach
@@ -23,6 +34,8 @@ import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from '
 import { join, relative, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { clockReads } from './clock-render.mjs';
+import { badNesting } from './nesting.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB = join(HERE, '..', '..');
@@ -70,6 +83,84 @@ export function dialogsInP(src, name = 'x.tsx') {
     ts.forEachChild(n, (c) => visit(c, p));
   };
   visit(sf, false);
+  return out;
+}
+
+// the portals: every signed-in page and the features they draw. A public page, a printed form and the kit are not portal lists.
+const PORTAL = /^src\/(app\/(admin|staff|owner|account|investor|partners\/portal)\/|features\/|components\/portal-ui\/)/;
+const NOT_PORTAL = /^src\/features\/(accident-help|airports|brand|car-lists|deck|docs-view|events|games|help|home|i18n|info|kit|legal|motion|partner-pages|partner-site|places|rent-vs-own|seo|services|site-pages|software|terms|tracker-product|turo-pages|vehicle-page|walkthrough)\//;
+const DATE_KEY = /^(at|on|since|date)$|_(at|on|date)$/;
+
+/** The lines of a <Table> or a dated list that says nothing of its order: [{ line, text }]. Exported for the unit test. */
+export function unorderedLists(src, name = 'x.tsx') {
+  const sf = ts.createSourceFile(name, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const out = [];
+  const add = (n, text) => out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, text });
+  // a date of the row in what is drawn; the row's key is not drawn
+  const dated = (n, row) => {
+    if (ts.isJsxAttribute(n) && n.name.getText(sf) === 'key') return false;
+    if (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === row && DATE_KEY.test(n.name.text)) return true;
+    return ts.forEachChild(n, (c) => dated(c, row)) ?? false;
+  };
+  const child = (n) => { // drawn as a child of an element, through any condition
+    let p = n.parent;
+    while (p && (ts.isConditionalExpression(p) || ts.isParenthesizedExpression(p) || ts.isBinaryExpression(p))) p = p.parent;
+    return p && ts.isJsxExpression(p) && (ts.isJsxElement(p.parent) || ts.isJsxFragment(p.parent));
+  };
+  const visit = (n) => {
+    if ((ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) && n.tagName.getText(sf) === 'Table'
+      && !n.attributes.properties.some((x) => ts.isJsxAttribute(x) && /^(list|order)$/.test(x.name.getText(sf)))) add(n, '<Table> without list or order');
+    if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'map' && child(n)) {
+      const f = n.arguments[0], row = f && ts.isArrowFunction(f) && f.parameters[0] && ts.isIdentifier(f.parameters[0].name) ? f.parameters[0].name.text : null;
+      const rows = n.expression.expression.getText(sf);
+      const said = /\/\* order: [^\s*]/.test(src.slice(n.getFullStart(), n.getStart(sf)));
+      if (row && !said && !/^newestFirst\(/.test(rows) && dated(f.body, row)) add(n, `${rows.replace(/\s+/g, ' ').slice(0, 60)}.map`);
+    }
+    // rows drawn by CarItems keep the page's order too
+    if (ts.isJsxElement(n) && n.openingElement.tagName.getText(sf) === 'CarItems') {
+      const attr = n.openingElement.attributes.properties.find((x) => ts.isJsxAttribute(x) && x.name.getText(sf) === 'rows');
+      const rows = attr?.initializer?.expression?.getText(sf) ?? '', f = n.children.map((c) => ts.isJsxExpression(c) && c.expression).find(Boolean);
+      const said = /\/\* order: [^\s*]/.test(src.slice(n.getFullStart(), n.getStart(sf)));
+      if (f && ts.isArrowFunction(f) && !said && !/^newestFirst\(/.test(rows) && dated(f.body, f.parameters[0]?.name.getText(sf))) add(n, `CarItems ${rows.slice(0, 60)}`);
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return out;
+}
+
+// the staff side: Admin and staff pages and the features they draw (a renter's, owner's, investor's or partner's own page has no such filter)
+const STAFF_LIST = /^src\/(app\/(admin|staff)\/|features\/)/;
+const NOT_STAFF_LIST = /^src\/features\/(account|booking|careers|fleet|gift-cards|investor|investor-model|owner|partner-portal|rewards|vehicles\/parts\.tsx)(\/|$)/;
+const CAR_KEY = /^(vehicle_name|car_name|vehicle|car|plate|car_code|vehicle_id)$/;
+
+/** The lines of a list that shows a car in each row, drawn without the car filter and with no reason: [{ line, text }]. Exported for the unit test. */
+export function unfilteredCarLists(src, name = 'x.tsx') {
+  const sf = ts.createSourceFile(name, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const out = [];
+  const shows = (n, row) => { // a car of the row in what is drawn; the row's key is not drawn
+    if (ts.isJsxAttribute(n) && n.name.getText(sf) === 'key') return false;
+    if (ts.isPropertyAccessExpression(n) && CAR_KEY.test(n.name.text) && (ts.isNonNullExpression(n.expression) ? n.expression.expression : n.expression).getText(sf) === row) return true;
+    return ts.forEachChild(n, (c) => shows(c, row)) ?? false;
+  };
+  const row = (n) => { // the elements a row draws; an <option> is a picker's (CarPicker)
+    if (ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)) return !/^option$/.test((ts.isJsxElement(n) ? n.openingElement : n).tagName.getText(sf));
+    if (ts.isJsxFragment(n)) return true;
+    if (ts.isCallExpression(n) || ts.isObjectLiteralExpression(n) || ts.isArrayLiteralExpression(n)) return false;
+    return ts.forEachChild(n, row) ?? false;
+  };
+  // rows.map(row): the function of this file it names
+  const named = (a) => { if (!a || !ts.isIdentifier(a)) return a; let found = a; const look = (n) => { if (ts.isVariableDeclaration(n) && n.name.getText(sf) === a.text && n.initializer) found = n.initializer; ts.forEachChild(n, look); }; look(sf); return found; };
+  const visit = (n) => {
+    if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'map') {
+      const f = named(n.arguments[0]);
+      if (f && ts.isArrowFunction(f) && f.parameters[0] && ts.isIdentifier(f.parameters[0].name) && row(f.body) && shows(f.body, f.parameters[0].name.text)
+        && !/\/\* cars: [^\s*]/.test(src.slice(n.getFullStart(), n.getStart(sf)))) add(n, `${n.expression.expression.getText(sf).replace(/\s+/g, ' ').slice(0, 60)}.map`);
+    }
+    ts.forEachChild(n, visit);
+  };
+  const add = (n, text) => out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, text });
+  visit(sf);
   return out;
 }
 
@@ -130,7 +221,7 @@ export function clientValues(rel, src, read) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const byName = new Map(); // component name -> files
   const found = new Map(); // key -> [{ where, text }]
-  const nested = [];
+  const nested = [], unordered = [], carless = [];
   const refs = [];
   const read = (p) => { const f = join(WEB, p); return existsSync(f) ? readFileSync(f, 'utf8') : null; };
   const add = (k, w) => found.set(k, [...(found.get(k) ?? []), w]);
@@ -138,6 +229,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const rel = relative(WEB, f);
     const src = readFileSync(f, 'utf8');
     for (const l of dialogsInP(src, rel)) nested.push(`${rel}:${l}`);
+    if (STAFF_LIST.test(rel) && !NOT_PORTAL.test(rel) && !NOT_STAFF_LIST.test(rel)) for (const b of unfilteredCarLists(src, rel)) carless.push(`${rel}:${b.line}  ${b.text}`);
+    if (PORTAL.test(rel) && !NOT_PORTAL.test(rel)) for (const b of unorderedLists(src, rel)) unordered.push(`${rel}:${b.line}  ${b.text}`);
     for (const n of clientValues(rel, src, read)) refs.push(`${rel}: ${n}`);
     if (!ROUTE.test(basename(f))) for (const n of new Set(componentNames(src, rel))) byName.set(n, [...(byName.get(n) ?? []), rel]);
     if (!WIDTH_EXEMPT.test(rel)) for (const b of fixedWidths(src, 'tsx')) add(`${rel}|fixed-width|${createHash('sha1').update(b.text).digest('hex').slice(0, 12)}`, { where: `${rel}:${b.line}`, text: b.text });
@@ -147,6 +240,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (WIDTH_EXEMPT.test(rel)) continue;
     for (const b of fixedWidths(readFileSync(f, 'utf8'), 'css')) add(`${rel}|fixed-width|${createHash('sha1').update(b.text).digest('hex').slice(0, 12)}`, { where: `${rel}:${b.line}`, text: b.text });
   }
+  const code = new Map();
+  for (const ext of ['.ts', '.tsx']) for (const f of walk(join(WEB, 'src'), ext)) code.set(f, readFileSync(f, 'utf8'));
+  for (const c of clockReads(code, join(WEB, 'src'))) add(`${relative(WEB, c.file)}|clock-in-render|${c.component}`, { where: `${relative(WEB, c.file)}:${c.line}`, text: `${c.component} reads ${c.text}` });
   for (const [n, files] of byName) if (files.length > 1) add(`owner|${n}`, { where: files.join(', '), text: `${n} is defined in ${files.length} files` });
   // the baseline counts: an owner entry by files, a width entry by occurrences
   const count = (k, v) => (k.startsWith('owner|') ? v[0].text.match(/in (\d+) files/)[1] * 1 : v.length);
@@ -159,15 +255,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   if (process.argv.includes('--list')) for (const [k, v] of found) for (const b of v) console.log(`${b.where}  ${k.split('|')[k.startsWith('owner|') ? 0 : 1]}  ${b.text}`);
   if (nested.length) { console.error(`${nested.join('\n')}\n\ncomponent-rules: a dialog inside a paragraph (dialog-in-p). Make the <p> a <div>.`); process.exit(1); }
+  if (carless.length) { console.error(`${carless.join('\n')}\n\ncomponent-rules: a staff list that shows a car without the car filter, and no reason (car-filter). See the top of this file.`); process.exit(1); }
+  if (unordered.length) { console.error(`${unordered.join('\n')}\n\ncomponent-rules: a list with neither a newest-first order nor a reason (list-order). See the top of this file.`); process.exit(1); }
+  const wrong = badNesting(code, join(WEB, 'src'));
+  if (wrong.length) { console.error(`${wrong.map((w) => `${relative(WEB, w.file)}:${w.line}  ${w.component}: ${w.text}`).join('\n')}\n\ncomponent-rules: an element where the browser does not allow it (html-nesting): React draws the page again (#418). Make the <p> a <div>, or move the inner part out.`); process.exit(1); }
   if (refs.length) { console.error(`${refs.join('\n')}\n\ncomponent-rules: a server file imports a value from a 'use client' file (client-value). Move the value to a plain .ts file.`); process.exit(1); }
   const fresh = [...found].filter(([k, v]) => count(k, v) > (base[k] ?? 0));
   if (fresh.length) {
-    for (const [k, v] of fresh) console.error(`${v.map((b) => b.where).join(' | ')}  ${k.startsWith('owner|') ? 'owner' : 'fixed-width'}  ${v[0].text}`);
+    for (const [k, v] of fresh) console.error(`${v.map((b) => b.where).join(' | ')}  ${k.startsWith('owner|') ? 'owner' : k.split('|')[1]}  ${v[0].text}`);
     console.error(`\ncomponent-rules: ${fresh.length} new breach(es) (REQ-1234). One owner per component: import the shared one (src/components, src/components/ui,`
-      + ` src/features/admin/ui.tsx) or give a really different part its own specific name. Layouts adapt from 320px: no fixed width of ${MIN_FIXED_PX}px or more (use max-width, min(), %, grid), or mark a scroll box "adaptive-allow: reason".`);
+      + ` src/features/admin/ui.tsx) or give a really different part its own specific name. Layouts adapt from 320px: no fixed width of ${MIN_FIXED_PX}px or more (use max-width, min(), %, grid), or mark a scroll box "adaptive-allow: reason".`
+      + ' A clock-in-render: take the server\'s clock and useNow(now) (src/lib/use-toronto-now.ts), or name the timeZone.');
     process.exit(1);
   }
   const owners = [...found.keys()].filter((k) => k.startsWith('owner|')).length;
+  const clocks = [...found.keys()].filter((k) => k.includes('|clock-in-render|')).length;
   const stale = Object.keys(base).filter((k) => !found.has(k)).length;
-  console.log(`component-rules: ok (${owners} components still defined twice and ${found.size - owners} fixed widths in the baseline${stale ? `, ${stale} fixed: run with --update to shrink it` : ''})`);
+  console.log(`component-rules: ok (${owners} components still defined twice ${clocks} components that read the clock while rendering and ${found.size - owners - clocks} fixed widths in the baseline${stale ? `, ${stale} fixed: run with --update to shrink it` : ''})`);
 }

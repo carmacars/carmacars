@@ -262,6 +262,11 @@ test('photo: interiors are normalized (no backdrop); the odometer is never publi
   // as taken (normalized), never blurred and never the studio
   const dash = await runJob(deps({}, f), job('process_photo', { photo: { ...job('process_photo').photo!, rebackground: false, shot_type: 'dashboard', angle: 'dashboard' } }), budget);
   assert.deepEqual([(dash.output as Record<string, unknown>).width, (dash.output as Record<string, unknown>).preset_version, (dash.output as Record<string, unknown>).flags], [1600, 'normalize_v1', []]);
+  // REQ-001: our own remover cuts outside photos only: an inside photo is never sent to it, so it keeps every pixel
+  let cuts = 0;
+  const own = { ...fakePhotos(getter(f)), outsideOnly: true, cutout: async () => { cuts++; return { ok: false as const, reason: 'unavailable' as const, retryable: true, message: 'x' }; } };
+  const seats = await runJob(deps({ photos: own }, f), job('process_photo', { photo: { ...job('process_photo').photo!, rebackground: false, shot_type: 'dashboard', angle: 'dashboard' } }), budget);
+  assert.deepEqual([seats.ok, (seats.output as Record<string, unknown>).preset_version, cuts], [true, 'normalize_v1', 0]);
   const odo = await runJob(deps({}, f), job('process_photo', { photo: { ...job('process_photo').photo!, is_public: false, shot_type: 'odometer' } }), budget);
   assert.deepEqual([odo.ok, (odo.output as Record<string, unknown>).used_original, (odo.output as Record<string, unknown>).processed_path], [true, true, undefined]);
 });
@@ -309,6 +314,10 @@ test('the run: claims in batches, reports every job, stops when the queue is emp
   });
   const s = await runListingWorker(d, { batch: 2 });
   assert.deepEqual([s.claimed, s.succeeded, s.failed], [3, 3, 0]);
+  // REQ-1426: a published picture asks the site to make the car pages again; a run with only words does not
+  assert.equal(s.photos_changed, true);
+  const words = [job('draft_copy')];
+  assert.equal((await runListingWorker(deps({ claim: async () => ({ jobs: words.splice(0), budget, held: { photos: false, copy: false }, due: 0 }) }))).photos_changed, false);
   assert.deepEqual(reported.map(([id]) => id).sort(), ['a', 'b', 'c']);
   let t = 0;
   const slow = deps({ claim: async () => ({ jobs: [job('publish')], budget, held: { photos: false, copy: false }, due: 1 }), now: () => (t += 10_000) });

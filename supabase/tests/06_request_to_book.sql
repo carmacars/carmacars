@@ -369,6 +369,16 @@ select test.eq('K their offers are withdrawn, saying why, and the approval is cl
 select test.eq('K each carries a system note in its history',
   (select count(*) || '/' || bool_and(actor_type = 'system' and actor_user_id is null and note like '%back with staff: offer another vehicle or other dates%')
      from booking_events where kind = 'pushed_back' and booking_id in (test.b('X'), test.b('Y'))), '2/true');
+-- 7609 (REQ-1313): the staff note names the booking that took the car; the renter's email and own booking read never do
+select test.eq('K the renter is told another renter confirmed the car, without the other booking''s number',
+  (select string_agg(distinct app.ntf_payload_base('renter_offer_withdrawn', e, e.payload) ->> 'withdraw_reason', '|') from app_events e
+    where e.code = 'renter_offer_withdrawn' and e.entity_id in (test.b('X'), test.b('Y'))),
+  'Another renter confirmed this car for overlapping dates before your offer was approved.');
+select set_config('test.kx', (select booking_number from bookings where id = test.b('X')), false);
+select test.login(test.id('rq_ben'));
+select test.eq('K and the renter''s own read of the booking has the withdrawn offer and no staff note',
+  (select (j like '%withdrawn%') || '/' || (j like '%accepted on this vehicle%') from (select public.my_booking(current_setting('test.kx'))::text j) x), 'true/false');
+select test.logout();
 select test.eq('K and staff get a task to re-offer each',
   (select string_agg(k.k || ':' || t.queue || ':' || t.priority || ':' || (t.detail like '%PAYMENT WAS ALREADY TAKEN%'), ' ' order by k.k)
      from test.rq_ids k join tasks t on t.booking_id = k.id and t.task_type = 'reoffer_booking'), 'X:cs:high:false Y:cs:high:false');
@@ -386,7 +396,56 @@ select test.throws('SW nor by editing the row without saying who and why',
   $$update bookings set blocks_calendar = true where id = test.b('T')$$, 'needs who is changing it and a reason');
 select test.lives('SW staff turn the switch back on while the booking waits for payment',
   $$select app.set_blocks_calendar(test.b('T'), true, test.id('rq_cs'), 'adjuster confirmed the dates')$$);
-select test.rq_sign('T'); select test.rq_pay('T'); select test.rq_card('T');
+select test.rq_sign('T');
+-- 7609 and 7610 (REQ-1313): what the renter's to-do list says about paying, each tried and undone
+create function test.rq_need() returns text language sql as $$ select i ->> 'status' from jsonb_array_elements(app.renter_still_needed(test.b('T')) -> 'items') i where i ->> 'key' = 'payment' $$;
+select test.eq('SW signed and not paid: paying is needed', test.rq_need(), 'missing');
+create function test.rq_signed_t() returns void language sql as $$   -- the renter's signature on the approved offer (undone with the transaction)
+  insert into rental_agreements (booking_id, offer_version, agreement_number, template_version, document_id, document_sha256, signature_request_id, status, countersigner_name, renter_signed_at)
+  select id, offer_approved_version, 'AG-RQ-T', 'test', agreement_document_id, repeat('a', 64), signature_request_id, 'signed', 'Test', now() from bookings where id = test.b('T') $$;
+begin;
+set local session_replication_role = replica;
+select test.rq_signed_t();
+insert into etransfer_reports (booking_id, amount_cents, covers, proof_document_id, reported_by) values (test.b('T'), 10000, 'both', (select id from documents limit 1), test.id('rq_gus'));
+select test.rq_need() as need_sent \gset
+update etransfer_reports set covers = 'deposit' where booking_id = test.b('T');
+select test.rq_need() as need_deposit \gset
+rollback;
+select test.eq('SW the rental sent by e-Transfer reads as under review; the deposit alone does not', :'need_sent' || '/' || :'need_deposit', 'review/missing');
+begin;
+set local session_replication_role = replica;   -- the bill moves to the insurer after the offer, which staff do by a new offer
+select test.rq_signed_t();
+insert into insurers (name) values ('RQ nothing due');
+update bookings set bill_to = 'insurer', insurer_id = (select id from insurers where name = 'RQ nothing due'), insurer_share_cents = total_due_at_booking_cents - insurer_hst_cents where id = test.b('T');
+set local session_replication_role = origin;
+select app.confirm_free_booking(test.b('T')), app.confirm_free_booking(test.b('T'));
+select test.rq_need() || '/' || (select count(*) from tasks where booking_id = test.b('T') and task_type = 'confirm_offline_booking') || '/' || test.st('T') as need_none \gset
+create function test.rq_can() returns text language sql as $$ select app.booking_money(test.id('rq_cs'), jsonb_build_object('booking', test.b('T'))) ->> 'can_confirm' $$;
+create function test.rq_try() returns text language sql as $$ select coalesce(r ->> 'reason', r ->> 'status') from (select app.confirm_offline_booking(test.id('rq_cs'), test.b('T'), false) r) x $$;
+select app.set_blocks_calendar(test.b('T'), false, test.id('rq_cs'), 'the car is taken on these dates in this test');
+set local session_replication_role = replica;
+insert into payment_requests (booking_id, kind, covers, amount_cents, token_sha256, channel, expires_at) values (test.b('T'), 'charge', 'rental', 100, repeat('7', 64), 'email', now() + interval '1 day');
+select test.rq_can() || '/' || test.rq_try() as can_open \gset
+update payment_requests set expires_at = now() - interval '1 minute' where booking_id = test.b('T');
+update rental_agreements set status = 'open', renter_signed_at = null where booking_id = test.b('T');
+select test.rq_can() || '/' || test.rq_try() as can_unsigned \gset
+update bookings set agreement_on_paper = true where id = test.b('T');
+select test.rq_can() as can_paper \gset
+update bookings set agreement_on_paper = false where id = test.b('T');
+update rental_agreements set status = 'signed', renter_signed_at = now() where booking_id = test.b('T');
+update bookings set insurer_share_cents = insurer_share_cents - 100 where id = test.b('T');
+select test.rq_can() || '/' || (test.rq_try() like '%still open: record the payment first') as can_owed \gset
+update bookings set insurer_share_cents = insurer_share_cents + 100 where id = test.b('T');
+set local session_replication_role = origin;
+select test.rq_can() || '/' || test.rq_try() as can_ready \gset
+rollback;
+select test.eq('SW nothing due and signed: staff can confirm it', :'can_ready', 'true/confirmed');
+select test.eq('SW nothing due and signed on paper: staff can confirm it', :'can_paper', 'true');
+select test.eq('SW money due: it still cannot be confirmed', :'can_owed', 'false/true');
+select test.eq('SW nothing due, but not signed or a payment request open: not yet', :'can_unsigned' || ' ' || :'can_open',
+  'false/Nothing is due, but the agreement is not signed yet or a payment request is still open false/Nothing is due, but the agreement is not signed yet or a payment request is still open');
+select test.eq('SW nothing due: paying is done, one To do asks staff to confirm, the booking waits', :'need_none', 'done/1/pending_payment');
+select test.rq_pay('T'); select test.rq_card('T');
 select test.throws('SW confirming a booking that overlaps a confirmed one is refused by the database',
   $$update bookings set status = 'confirmed' where id = test.b('T')$$, 'not available for these dates');
 select test.eq('SW it stays unconfirmed', test.st('T'), 'pending_payment');
@@ -935,12 +994,12 @@ select test.throws('fleet: still cannot delete one', 'delete from vehicle_calend
 select test.eq('fleet: sees the master calendar and the offers; no promo codes, reviews or insurer invoices',
   (test.visible('select * from calendar_entries') > 10) || '/' || (test.visible('select * from booking_offers') > 10) || '/'
   || test.visible('select * from promo_codes') + test.visible('select * from promo_redemptions') + test.visible('select * from reviews') + test.visible('select * from insurer_invoices'), 'true/true/0');
-select test.eq('fleet: reads the insurers, cannot change them', test.visible('select * from insurers') || '/' || test.affected($$update insurers set notes = 'x'$$), '2/0');
+select test.eq('fleet: reads the insurers, cannot change them', test.visible($$select * from insurers where name like 'Test Insurer %'$$) || '/' || test.affected($$update insurers set notes = 'x'$$), '2/0');
 select test.logout();
 
 -- ------------------------------------------------------------------ VA: finance (insurer invoices)
 select test.login(test.id('rq_fin'));
-select test.eq('finance: reads insurer invoices and insurers', test.visible('select * from insurer_invoices') || '/' || test.visible('select * from insurers'), '1/2');
+select test.eq('finance: reads insurer invoices and insurers', test.visible('select * from insurer_invoices') || '/' || test.visible($$select * from insurers where name like 'Test Insurer %'$$), '1/2');
 select test.eq('finance: a paid invoice is closed to them', test.affected($$update insurer_invoices set notes = 'x'$$), 0::bigint);
 select test.logout();
 -- a second invoice to work on: i2 becomes a split booking by import, for the finance checks only
@@ -969,7 +1028,7 @@ select test.eq('sales: sees requests and offers (the new quotes), nothing confir
 select test.eq('sales: the calendar to quote from, with first names only and no insurer or note',
   (select renter_name || '/' || coalesce(insurer_name, '-') || '/' || coalesce(note, '-') from calendar_entries where booking_id = test.b('i1')), 'Rq/-/-');
 select test.eq('sales: reads offers, promo codes and insurers; no reviews, no insurer invoices',
-  (test.visible('select * from booking_offers') > 0) || '/' || (test.visible('select * from promo_codes') > 0) || '/' || test.visible('select * from insurers') || '/'
+  (test.visible('select * from booking_offers') > 0) || '/' || (test.visible('select * from promo_codes') > 0) || '/' || test.visible($$select * from insurers where name like 'Test Insurer %'$$) || '/'
   || test.visible('select * from reviews') + test.visible('select * from insurer_invoices'), 'true/true/2/0');
 select test.throws('sales: cannot add an insurer', $$insert into insurers (name) values ('Test Insurer Three')$$, 'row-level security');
 select test.eq('sales: may note on a request', test.affected(format($$update bookings set notes = 'asked about child seat' where id = %L$$, test.b('Z'))), 1::bigint);
@@ -1009,7 +1068,7 @@ select test.eq('anon: still reads exactly one table or view; the calendar and re
 -- ------------------------------------------------------------------ ADMIN
 select test.login(test.id('admin_ann'));
 select test.eq('admin: reads every new table',
-  (test.visible('select * from booking_offers') > 10) and (test.visible('select * from booking_events') > 50) and test.visible('select * from insurers') = 2
+  (test.visible('select * from booking_offers') > 10) and (test.visible('select * from booking_events') > 50) and test.visible($$select * from insurers where name like 'Test Insurer %'$$) = 2
   and test.visible('select * from insurer_invoices') = 2 and test.visible('select * from promo_codes') = 7 and (test.visible('select * from promo_redemptions') > 5)
   and test.visible('select * from reviews') = 3, true);
 select test.lives('admin: creates a promo code', $$insert into promo_codes (code, percent_bps, source, created_by) values ('RQADMIN', 1500, 'manual', app.uid())$$);

@@ -21,7 +21,11 @@ export function ConfCoverage({ number }: { number: string }) {
   if (!r) return null;
   return <>{SENT.coverageOption[r.coverage] ?? null}</>;
 }
-export function ConfRows({ number, depLead }: { number: string; depLead: string }) {
+/** REQ-1442: the sent page says other things to an insurance replacement, which has no price. */
+export function ConfByInsurer({ number, insurer, other }: { number: string; insurer: React.ReactNode; other: React.ReactNode }) {
+  return <>{useLast(number)?.coverage === '5' ? insurer : other}</>;
+}
+export function ConfRows({ number, depWhen }: { number: string; depWhen: string }) {
   const r = useLast(number);
   if (r === undefined) return null;
   if (!r) return <p className="alert"><span className="alert__title">{SENT.withUs}</span><span>{SENT.withUsBody}</span></p>;
@@ -29,7 +33,7 @@ export function ConfRows({ number, depLead }: { number: string; depLead: string 
     [SENT.rows.car, r.car], [SENT.rows.pickup, `${longDate(r.from)}, ${clock(r.tf)}${r.deliver ? SENT.rows.delivered : ''}`], [SENT.rows.ret, `${longDate(r.to)}, ${clock(r.tt)}`],
     ...(r.days ? [[SENT.rows.length, `${r.days} ${r.days === 1 ? 'day' : 'days'}`] as [string, string]] : []),
     ...(r.total !== null ? [[SENT.rows.total, `${money(r.total, { cents: true })}${SENT.rows.totalNote}`] as [string, string]] : []),
-    ...(r.deposit !== null ? [[SENT.rows.deposit(depLead), money(r.deposit)] as [string, string]] : [])
+    ...(r.deposit !== null ? [[SENT.rows.deposit(depWhen), money(r.deposit)] as [string, string]] : [])
   ];
   return <div className="stack"><h2 className="d4">{SENT.asked}</h2><table className="spec"><tbody>{rows.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table></div>;
 }

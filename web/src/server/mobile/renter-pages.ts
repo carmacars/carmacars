@@ -8,13 +8,15 @@ import { when } from '@/features/agreement/model';
 import { amendmentBlocks, AMENDMENT_STATEMENT, moneyLine } from '@/features/agreement/amendment';
 import { CONSENTS } from '@/features/agreement/extra';
 import { carName, offerChanges } from '@/features/portal/status';
+import { licenceCleared, licenceInReview, stillNeededOf } from '@/features/portal/still-needed';
 import { addedLive } from '@/features/portal/types';
 import { companionOf } from '@/server/portal/blindspot';
 import { placeText } from '@/features/portal/Blocks';
 import { ourPlace } from '@/features/portal/our-place';
 import { ourAddress } from '@/features/portal/trip';
 import { licenceState, renterMissing } from '@/features/portal/LicenceNotice';
-import { signPayOf, signPaySteps, signPayWords } from '@/features/portal/sign-pay';
+import { closedOffer, offerLapsed } from '@/features/offers/pickup-passed';
+import { depositBox, depositOnly, depositWords, signPayOf, signPaySteps, signPayWords } from '@/features/portal/sign-pay';
 import { mapLink } from '@/features/portal/trip-model';
 import { accidentSteps, coverageBlock, type AccidentCardData } from '@/features/accident-card/model';
 import { angleLabel } from '@/features/handover/angles';
@@ -23,7 +25,7 @@ import { READING_CHARGE_KEYS, pickDash } from '@/features/handover/reading';
 import type { ConditionSide, HandoverReportData } from '@/features/handover/types';
 import { dayWords, nextLine, slotsByDay, timeWords } from '@/features/checkins/model';
 import { cardOn, type RenterEtransfer } from '@/features/money/card-pay';
-import { depositChoiceText, type DepositState } from '@/features/money/deposit-state';
+import { depositPayLine, type DepositState } from '@/features/money/deposit-state';
 import { debitFeeLine, payOptions, type PayChoiceState } from '@/features/money/pay-choice';
 import { carWords, RIDESHARE_WAIT_NOTE, type LetterKind, type RideshareFacts } from '@/features/rideshare/model';
 import type { Facts, Walk } from '@/features/walkthrough/model';
@@ -31,9 +33,10 @@ import type { TipOptions } from '@/features/money/tips';
 import type { MyBooking } from '@/features/portal/types';
 import type { GiftState, VerifyView } from '@/features/mobile-api/renter-views';
 import type { CardList } from '@/features/coverage/cards';
-import { acceptMissing, verifySteps } from '@/features/portal/verify-steps';
+import { acceptMissing, idConsentWords, verifySteps } from '@/features/portal/verify-steps';
 import { licenceReadState } from '@/features/portal/LicenceNotice';
-import { myCoverage, myTripPhotos } from '@/server/portal/data';
+import { myCoverage, myProfile, myTripPhotos } from '@/server/portal/data';
+import { instantPath } from '@/server/portal/book-now';
 import { renterDetails, renterSignStop } from '@/server/portal/renter-details';
 import { photoUrl } from '@/lib/photo';
 import type { AccidentView, AddonPayView, CancelView, ChangeView, CheckinVisitView, CheckoutView, ExtendView, ExtOffers, OfferView, ReportView, ReviewView, RideshareView, WalkView } from '@/features/mobile-api/renter-views';
@@ -62,7 +65,6 @@ export async function offerView(user: SessionUser, b: MyBooking): Promise<OfferV
     cardPayments(), getFacts(), getSettings()]);
   const offlineDeposit = depState && depState.offline_cents !== depState.card_cents ? depState.offline_cents : null;
   const cardOff = !cardOn(card);
-  const last = b.offers[b.offers.length - 1];
   const addr = ourAddress(s);
   const c = (f as unknown as { cancellation?: { grace_bps: number; early_bps: number; mid_bps: number; late_bps: number; grace_hours: number; early_hours: number; late_hours: number } }).cancellation;
   const pc = (bps: number) => `${bps / 100}%`;
@@ -73,14 +75,10 @@ export async function offerView(user: SessionUser, b: MyBooking): Promise<OfferV
     `Less than ${c.late_hours} hours before pickup: ${c.late_bps ? pc(c.late_bps) : 'no refund'}`
   ] : [];
   const base = { number: b.booking_number, licence_missing: missing, cancel: { non_refundable: b.booking_type === 'non_refundable', tiers } };
-  if (b.status !== 'offered' || !o || o.status !== 'sent') {
-    const expired = b.status === 'expired' || last?.status === 'expired';
-    const taken = last?.status === 'withdrawn' && b.status === 'requested';
+  const lapsed = offerLapsed(b);
+  if (lapsed || b.status !== 'offered' || !o || o.status !== 'sent') {
     return { ...base, open: false, version: 0, expires_at: null, title: '', message: null, changes: null, trip: [], price: priceOf([], 0, 0, '', 0, null),
-      closed: { title: expired ? 'This offer has expired' : taken ? 'This offer was withdrawn' : 'No offer to review', reopen: b.status === 'expired',
-        text: expired ? 'The offer was not approved in time. Ask us to reopen it below, or call or message us.'
-          : taken ? 'Someone else confirmed this car for these dates first, or we changed the terms. Nothing was charged. We will send you a new offer.'
-          : b.status === 'requested' ? 'We are preparing your offer. It arrives by email and here.' : 'This booking has moved on from the offer.' } };
+      closed: { ...closedOffer(lapsed ? { ...b, status: 'expired' } : b), reopen: lapsed || b.status === 'expired' } };
   }
   const changes = offerChanges(b);
   const lines = (o.line_items ?? []).filter((l) => l.amount_cents !== 0 || l.charge_type === 'rental_charge');
@@ -105,13 +103,13 @@ const TIER: Record<string, string> = { within_24h_of_booking: 'Within 24 hours o
 export async function cancelView(user: SessionUser, b: MyBooking): Promise<CancelView> {
   const base = { number: b.booking_number, cancelled_text: null, rows: [], tier: null, non_refundable: false, no_refund: false, can_cancel: false, message: null };
   if (['requested', 'offered', 'pending_payment'].includes(b.status)) return { ...base, mode: 'withdraw' };
-  if (b.status === 'cancelled') return { ...base, mode: 'cancelled', cancelled_text: b.cancellation?.refund_cents ? `Your refund of ${c$(b.cancellation.refund_cents)} is sent to your card within 10 business days.` : 'No refund applies to this cancellation.' };
+  if (b.status === 'cancelled') return { ...base, mode: 'cancelled', cancelled_text: b.cancellation?.refund_cents ? `Your refund of ${c$(b.cancellation.refund_cents)} goes back the way you paid, within 10 business days.` : 'No refund applies to this cancellation.' };
   if (b.status !== 'confirmed') return { ...base, mode: 'none' };
   const p = await cancellationPreview(user, b.id);
   const tier = `${TIER[p.tier] ?? p.tier} (${p.refund_bps / 100}%)`;
   return { ...base, mode: 'preview', tier, non_refundable: p.non_refundable, no_refund: !p.non_refundable && p.refund_cents === 0, can_cancel: p.can_cancel, message: p.message ?? null,
     rows: ([['Booked', when(p.booking_made_at)], ['Now', when(p.received_at)], ['Pickup', when(p.start_at)], ['Rule that applies', tier], ['Paid', c$(p.total_paid_cents)], ['Refund', c$(p.refund_cents)],
-      ['Kept by CarmaCars', c$(p.retained_cents)], ['Refund sent by', p.refund_due_by ? when(`${p.refund_due_by}T12:00:00Z`, false) : '']] as Array<[string, string]>).filter(([, v]) => v) };
+      ['Kept by CarmaCars', c$(p.retained_cents)], ['Refund sent by', p.refund_cents && p.refund_due_by ? when(`${p.refund_due_by}T12:00:00Z`, false) : '']] as Array<[string, string]>).filter(([, v]) => v) };
 }
 
 export async function changeView(user: SessionUser, b: MyBooking): Promise<ChangeView> {
@@ -149,12 +147,19 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   const noPay = !s.pay_after;
   const live = !!b.link_due;
   const paying = s.step === 'pay' && s.pay_after;
+  const sends = paying || depositOnly(s);   // REQ-1313: the deposit alone, as on the site
   const card = await cardPayments();
   const cardOff = !cardOn(card);
-  if (cardOff && paying) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
-  if (cardOff && paying) await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
+  if (cardOff && sends) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
+  if (cardOff && sends) await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
+  // REQ-1107: the renter's choice of credit card, debit card or e-Transfer (the site's PayChoice); the box follows it
+  const payChoice = paying ? ((await rpc('server_renter_pay_choice', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as PayChoiceState | null) : null;
+  // REQ-1424: the renter's e-Transfer request that waited for a new signature goes out now (once per amount)
+  if (!cardOff && payChoice?.chosen && payChoice.choice === 'e_transfer') await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
+  // card coverage is paid by that card only (a booking whose e-Transfer was arranged before the rule keeps it)
+  const cardOnly = (await rpc('server_booking_card_pays_only', { p_booking: b.id }, SR).catch(() => false)) === true;
   const [etAll, offline, depState, debitDeposit, tips, lic, gift] = await Promise.all([
-    s.pay_after ? (rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null) as unknown as Promise<RenterEtransfer | null>) : Promise.resolve(null),
+    s.pay_after || sends ? (rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null) as unknown as Promise<RenterEtransfer | null>) : Promise.resolve(null),
     rpc('renter_offline_pay_facts', { p_booking: b.id }, SR).catch(() => null) as unknown as Promise<{ rental_pay_method: string; deposit_pay_method: string; e_transfer_email: string | null; open_cents: number } | null>,
     rpc('server_booking_deposit_options', { p_booking: b.id }, SR).catch(() => null) as unknown as Promise<DepositState | null>,
     rpc('server_booking_debit_deposit', { p_booking: b.id }, SR).catch(() => null) as Promise<number | null>,
@@ -162,19 +167,18 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
     paying ? licenceState(b.id, user.id) : Promise.resolve(null),
     // 3600: the renter's gift cards and what they pay of this booking (the balance before the card)
     paying ? (rpc('server_booking_gift_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null) as unknown as Promise<GiftState | null>) : Promise.resolve(null)]);
-  // REQ-1107: the renter's choice of credit card, debit card or e-Transfer (the site's PayChoice); the box follows it
-  const payChoice = paying ? ((await rpc('server_renter_pay_choice', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as PayChoiceState | null) : null;
-  const et = cardOff || etAll?.request || payChoice?.choice === 'e_transfer' ? etAll : null;
+  // REQ-1424: card coverage is paid by that card only: never an e-Transfer box while it is the coverage
+  const et = !cardOnly && (cardOff || etAll?.request || payChoice?.choice === 'e_transfer') ? etAll : null;
   const due = c$(s.due_cents || b.renter_due_at_booking_cents);
-  const choice = depositChoiceText(depState, c$);
   // REQ-1043: a deposit taken, waived, or set to e-Transfer or cash says so, never "held on your card"
   const depositLine = (await depositOwnLine(b.id)) ?? (cardOff
     ? `The refundable deposit of ${money(et?.deposit_cents || depState?.offline_cents || b.deposit_cents)} is paid by e-Transfer (or in cash at pickup) and given back the same way after the trip.`
-    : `The refundable deposit of ${money(b.deposit_cents)} is held on your card on the day of pickup${debitDeposit ? ` (${money(debitDeposit)} on a debit or prepaid card)` : ''}.` + (choice ? ` ${choice}` : ''));
+    : depositPayLine(depState, b.deposit_cents, debitDeposit, c$));
   const payOffline = !!offline && offline.rental_pay_method !== 'card' && b.status === 'pending_payment' && !live;
   const o = payOffline && offline ? offline : null;
   const l = renterMissing(lic);
-  const words = signPayWords(s);
+  const deposit = depositBox(s, et);
+  const words = deposit ? depositWords(deposit) : signPayWords(s);
   const sign = s.step === 'sign' && b.agreement?.status === 'open' ? await signWords(user, b, noPay, live, due) : null;
   // the site's sign step: "Complete your details" while a blank no staff override covers still stops the signature (5921)
   const rd = s.step === 'sign' ? await renterDetails(b, user.id) : { missing: [], known: {} };
@@ -182,8 +186,8 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   return {
     number: b.booking_number, step: s.step, kicker: noPay ? 'Your rental agreement' : 'Sign and pay', title: noPay ? 'Sign your rental agreement' : live ? 'Sign and pay for your rental' : 'Sign and pay for your booking',
     words: words ? { title: words.title, left: words.left } : null, steps: signPaySteps(s), no_pay: noPay, due, deposit_line: depositLine, signed_at: s.signed_at ? when(s.signed_at) : null,
-    agreement_doc: b.agreement?.document_id ?? null, waiting: s.waiting, before_pickup: l?.length ? [`Driver's licence (${l.join(', ')})`] : [], card_off: cardOff, paying,
-    pushed_back: paying && b.status !== 'pending_payment' && !live ? PUSH_BACK : null, etransfer: et,
+    agreement_doc: b.agreement?.document_id ?? null, waiting: s.waiting, before_pickup: l?.length ? [`Driver's licence (${l.join(', ')})`] : [], card_off: cardOff, card_closed: cardOff && cardOnly, paying,
+    pushed_back: paying && b.status !== 'pending_payment' && !live ? PUSH_BACK : null, etransfer: s.pay_after ? et : deposit,
     offline: o ? { text: o.rental_pay_method === 'e_transfer' ? `Send an Interac e-Transfer of ${c$(o.open_cents)} to ${o.e_transfer_email}, with ${b.booking_number} as the message. We confirm your booking as soon as it arrives.`
         : o.rental_pay_method === 'cash' ? `Pay ${c$(o.open_cents)} in cash, as agreed with our team. We confirm your booking when it is received.`
         : o.rental_pay_method === 'insurer' ? 'Your insurer is billed for this rental: nothing to pay now. We confirm your booking shortly.'
@@ -194,25 +198,28 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
     tips: tips?.on ? tips : null,
     gift: !cardOff && !o ? gift : null, deposit_cents: b.deposit_cents,
     sign, head: await stepHead(user, b),
-    summary: s.step === 'sign' ? sign?.rows ?? summaryRows(b, noPay, live, due, null) : null,
+    summary: s.step === 'sign' ? sign?.rows ?? summaryRows(b, noPay, live, due, null, await depositSaid(b)) : null,
     details: s.step === 'sign' && stop.length ? { missing: rd.missing, known: rd.known } : null,
     pay_choice: payChoice?.may_choose ? { state: payChoice, options: payOptions(payChoice, c$), fee: debitFeeLine(payChoice, c$) } : null
   };
 }
 
+/** REQ-1293 (7747): the deposit for the card on file, cash or e-Transfer, as the emails say it. */
+const depositSaid = async (b: MyBooking): Promise<number> => (await rpc('server_deposit_amount', { p_booking: b.id }, SR).catch(() => null)) ?? b.deposit_cents;
+
 /** The summary strip above the signature (checkout/page.tsx sign-summary), shown while the step is Sign. */
-function summaryRows(b: MyBooking, noPay: boolean, live: boolean, due: string, charge: number | null): Array<[string, string]> {
+function summaryRows(b: MyBooking, noPay: boolean, live: boolean, due: string, charge: number | null, deposit: number): Array<[string, string]> {
   return [['Car', carName(b)], ['Dates', `${when(b.pickup_at)} to ${when(b.return_at)}`],
     ...(!noPay ? [[live ? 'Paid online after you sign' : 'Due now', due] as [string, string]] : []),
     ...(charge !== null ? [['Charged when you sign', c$(charge)] as [string, string]] : []),
-    ['Deposit (on the day of pickup)', money(b.deposit_cents)], ['Deductible', money(b.deductible_cents)], ['Cancellation', b.booking_type === 'non_refundable' ? 'Non-refundable' : 'Standard tiers']];
+    ['Deposit (on the day of pickup)', money(deposit)], ['Deductible', money(b.deductible_cents)], ['Cancellation', b.booking_type === 'non_refundable' ? 'Non-refundable' : 'Standard tiers']];
 }
 
 /** The signing part of Sign and pay (checkout/page.tsx #sign): the summary strip and the words around the signature. */
 async function signWords(user: SessionUser, b: MyBooking, noPay: boolean, live: boolean, due: string): Promise<NonNullable<CheckoutView['sign']>> {
   const charge = addedLive(b) ? ((await rpc('server_manual_rental_sign_charge', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as { amount_cents: number; last4: string | null } | null) : null;
   const companion = await companionOf(b.id).catch(() => null);
-  const rows = summaryRows(b, noPay, live, due, charge?.amount_cents ?? null);
+  const rows = summaryRows(b, noPay, live, due, charge?.amount_cents ?? null, await depositSaid(b));
   return { rows, button: charge ? 'Accept and sign' : noPay ? 'Sign the agreement' : `Sign, then pay ${due} below`,
     charge_note: charge ? `Read and sign your rental agreement; your card is charged when you sign. We charge ${c$(charge.amount_cents)} to the card ending ${charge.last4 ?? 'on file'} when you press Accept and sign.` : null,
     countersign: `We record the time, your IP address and device with your signature. CarmaCars countersigns ${noPay ? 'as soon as you sign' : 'when you pay'}.`,
@@ -229,6 +236,9 @@ async function stepHead(user: SessionUser, b: MyBooking): Promise<VerifyView['he
 export async function verifyView(user: SessionUser, b: MyBooking): Promise<VerifyView> {
   const early = ['requested', 'offered'].includes(b.status);
   const [lic, rd, head] = await Promise.all([licenceState(b.id, user.id), licenceReadState(b.id, user.id), stepHead(user, b)]);
+  const book_now = b.status === 'requested' ? await instantPath(b.booking_number, user.id) : null;
+  const pr = book_now?.items.some((i) => ['address', 'mobile'].includes(i.key) && i.state !== 'done') ? await myProfile(user).catch(() => null) : null;
+  const r = pr?.renter;
   const me = lic?.drivers.find((d) => d.role === 'renter');
   const mine = rd?.drivers.find((x) => x.driver_id === me?.driver_id);
   const cov = early ? null : await myCoverage(user, b.id).catch(() => null);
@@ -237,8 +247,9 @@ export async function verifyView(user: SessionUser, b: MyBooking): Promise<Verif
   const fmtDay = (d: string) => when(`${d.slice(0, 10)}T12:00:00Z`, false);
   const sw = cov?.last_switch;
   return {
-    number: b.booking_number, early, swap: rd?.swap?.state === 'needed' && !rd.swap.to_driver_id,
-    head,
+    number: b.booking_number, consent: idConsentWords(b.agreement?.status), early, swap: rd?.swap?.state === 'needed' && !rd.swap.to_driver_id,
+    head, book_now,
+    contact: r ? { mobile: r.mobile ?? pr?.user?.phone ?? '', address_line1: r.address_line1 ?? '', address_line2: r.address_line2 ?? '', city: r.city ?? '', province: r.province ?? '', postal_code: r.postal_code ?? '', country: r.country ?? 'Canada' } : null,
     asks: (rd?.drivers ?? []).filter((d) => d.ask).map((d) => ({ title: d.driver_id === me?.driver_id ? 'Please send this' : `Please send this for ${d.name}`, text: d.ask! })),
     confirm: (rd?.drivers ?? []).filter((d) => d.read && !d.confirmed_at).map((d) => ({ driver_id: d.driver_id, mine: d.driver_id === me?.driver_id,
       title: d.role === 'renter' ? 'Your licence details' : `${d.name}'s licence details`,
@@ -296,18 +307,20 @@ export async function rideshareView(user: SessionUser, b: MyBooking): Promise<Ri
 }
 
 export async function walkView(user: SessionUser, b: MyBooking): Promise<WalkView | null> {
-  const [w, s, addons] = await Promise.all([
+  const [w, s, addons, deposit] = await Promise.all([
     rpc('server_my_walkthrough', { p_booking: b.id, p_by: user.id }, SR).then((x) => x as unknown as Walk | null).catch(() => null), getSettings(),
-    rpc('server_my_booking_addons', { p_booking: b.id, p_by: user.id }, SR).then((x) => x as unknown as { items?: Array<{ prepaid_fuel?: boolean }> } | null).catch(() => null)]);
+    rpc('server_my_booking_addons', { p_booking: b.id, p_by: user.id }, SR).then((x) => x as unknown as { items?: Array<{ prepaid_fuel?: boolean }> } | null).catch(() => null),
+    rpc('server_deposit_amount', { p_booking: b.id, p_hold: true }, SR).catch(() => null)]);
   if (!w?.enabled) return null;
   const card = b.payments.find((p) => p.card_last4)?.card_last4 ?? null;
   const facts: Facts = {
     number: b.booking_number, status: b.status, pickupWhen: when(b.pickup_at), returnWhen: when(b.return_at),
     pickupPlace: b.pickup_place, returnPlace: b.return_place && b.return_place !== b.pickup_place ? b.return_place : null, delivery: b.pickup_method === 'delivery',
-    depositText: b.deposit_cents > 0 ? money(b.deposit_cents) : null, cardLast4: card, kmTotal: b.km_allowance_total,
+    depositText: b.deposit_cents > 0 ? money(deposit ?? b.deposit_cents) : null, cardLast4: card, kmTotal: b.km_allowance_total,
     overageText: b.overage_cents_per_km ? c$(b.overage_cents_per_km) : null,
     prepaidFuel: (addons?.items ?? []).some((a) => a.prepaid_fuel), phone: s.phone_display ?? s.phone ?? null, roadside: s.roadside_phone_display ?? s.roadside_phone ?? null,
-    mapsPickup: mapLink(b.pickup_place), mapsReturn: mapLink(b.return_place), handedOver: !!b.handed_over_at, checkedIn: !!b.checked_in_at
+    mapsPickup: mapLink(b.pickup_place), mapsReturn: mapLink(b.return_place), handedOver: !!b.handed_over_at, checkedIn: !!b.checked_in_at,
+    licenceInReview: licenceInReview(stillNeededOf(b)), licenceCleared: licenceCleared(stillNeededOf(b))
   };
   return { number: b.booking_number, walk: w, facts, car: carName(b), dates: `${when(b.pickup_at)} to ${when(b.return_at)}` };
 }
@@ -323,9 +336,9 @@ export async function reportView(user: SessionUser, b: MyBooking): Promise<Repor
   const late = r.minutes_late > 0;
   const facts: Array<[string, string]> = ([
     ['Due back', when(r.return_at)],
-    ['Checked in', r.handed_over_at ? when(r.handed_over_at) : 'not yet'],
-    ['Checked out', r.checked_in_at ? when(r.checked_in_at) : r.status === 'on_rent' ? 'still out' : 'not yet'],
-    ['Late', late ? `${r.checked_in_at ? 'Late by' : 'Overdue by'} ${fmtDuration(r.minutes_late)}${r.grace_minutes ? ` (grace period ${fmtDuration(r.grace_minutes)})` : ''}` : 'on time'],
+    ['Checked in', r.handed_over_at ? when(r.handed_over_at) : 'Not yet'],
+    ['Checked out', r.checked_in_at ? when(r.checked_in_at) : r.status === 'on_rent' ? 'Still out' : 'Not yet'],
+    ['Late', late ? `${r.checked_in_at ? 'Late by' : 'Overdue by'} ${fmtDuration(r.minutes_late)}${r.grace_minutes ? ` (grace period ${fmtDuration(r.grace_minutes)})` : ''}` : 'On time'],
     ['Odometer', r.km_out !== null ? `${r.km_out.toLocaleString('en-CA')} km out${r.km_in !== null ? `, ${r.km_in.toLocaleString('en-CA')} km in` : ''}` : ''],
     ['Kilometres', r.km_driven !== null ? `${r.km_driven.toLocaleString('en-CA')} driven of ${(r.km_allowance ?? 0).toLocaleString('en-CA')} included${r.km_over > 0 ? `: ${r.km_over} km over` : ''}` : ''],
     [r.electric ? 'Charge' : 'Fuel', r.fuel_out_pct !== null ? `${pct(r.fuel_out_pct, r.electric)} out${r.fuel_in_pct !== null ? `, ${pct(r.fuel_in_pct, r.electric)} in` : ''}${r.fuel_short_pct > 0 ? `: ${r.fuel_short_pct}% lower` : ''}` : '']
@@ -356,7 +369,7 @@ export async function checkinVisitView(user: SessionUser, b: MyBooking): Promise
   const booked = v?.status === 'booked';
   return { number: b.booking_number, on: s.on, line: nextLine(s), open: !!v && ['due', 'booked'].includes(v.status), place: v?.place === 'request' ? 'request' : 'office', note: v?.request_note ?? '',
     booked: booked && v ? { text: v.place === 'request' ? `By request: ${v.request_note ?? ''}. We will confirm the time with you.`
-      : `${dayWords(v.slot_at ? new Date(v.slot_at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) : v.due_on)}, ${v.slot_at ? timeWords(v.slot_at) : ''}. ${v.place_words}.` } : null,
+      : `${dayWords(v.slot_at ? new Date(v.slot_at).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' }) : v.due_on)}, ${v.slot_at ? timeWords(v.slot_at) : ''}. ${v.place_words}.` } : null,
     days: slotsByDay(s.slots ?? []).map(([d, list]) => ({ day: d, title: dayWords(d), slots: list.map((x) => ({ at: x.at, label: timeWords(x.at) })) })) };
 }
 

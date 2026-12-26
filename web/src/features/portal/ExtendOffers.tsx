@@ -23,8 +23,9 @@ const late = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` :
 export function ExtendOffers({ data, children }: { data: ExtOffers; children?: ReactNode }) {
   const router = useRouter();
   // a few hours that would cost more than a day are not shown: the day is the better price
-  const shown = data.options.filter((o) => !o.fallback_to);
-  const cheaperThan = data.options.filter((o) => o.fallback_to).map((o) => o.label);
+  // an option without a price is never sold for $0.00: it is asked for with another date below
+  const shown = data.options.filter((o) => !o.fallback_to && (!o.available || (o.total_cents ?? 0) > 0));
+  const cheaperThan = data.options.filter((o) => o.fallback_to).at(-1)?.label;
   const first = shown.find((o) => o.available)?.code ?? '';
   const [pick, setPick] = useState(first);
   const go = useAct<ExtendOutcome>();
@@ -56,7 +57,7 @@ export function ExtendOffers({ data, children }: { data: ExtOffers; children?: R
         {data.available_until_text && <p className="small muted ext__until" data-testid="extend-until" data-guide="extend-until">{data.available_until_text}</p>}
         {data.per_day_cents ? <p className="small ext__perday" data-testid="extend-per-day">Each added day: <b>{$(data.per_day_cents)}</b>, your booking&apos;s price a day with its fees and HST included. A few hours cost the hourly rate, never more than a day.</p> : null}
         <div className="ext__grid">
-          {shown.map((x) => {
+          {/* order: the shortest extension first */ shown.map((x) => {
             const id = `ext-${x.code}`;
             const save = x.available && x.save_pct > 0 && (x.regular_total_cents ?? 0) > (x.total_cents ?? 0);
             return (
@@ -67,19 +68,19 @@ export function ExtendOffers({ data, children }: { data: ExtOffers; children?: R
                 {x.available ? (
                   <span className="ext__price">
                     <b>{$(x.total_cents)}</b>
-                    {data.per_day_cents && x.days > 0 && x.pricing !== 'short' ? <span className="ext__note" data-testid={`extend-opt-${x.code}-perday`}>{x.days} x {$(data.per_day_cents)}</span> : null}
+                    {data.per_day_cents && x.days > 1 && x.days * data.per_day_cents === x.total_cents ? <span className="ext__note" data-testid={`extend-opt-${x.code}-perday`}>{x.days} x {$(data.per_day_cents)}</span> : null}
                     {save && <s aria-label={`Regular price ${$(x.regular_total_cents)}`}>{$(x.regular_total_cents)}</s>}
                   </span>
                 ) : <span className="ext__reason">{x.reason}</span>}
                 {save && <span className="ext__save">You save {x.save_pct}%</span>}
-                {x.available && x.code === '1d' && cheaperThan.length > 0 && <span className="ext__note">Costs less than {cheaperThan.join(' or ')} of late fees</span>}
+                {x.available && x.code === '1d' && cheaperThan && <span className="ext__note">Costs less than being {cheaperThan} late</span>}
               </label>
             );
           })}
         </div>
       </fieldset>
       {o?.available && o.late_cost_cents ? (
-        <p className="small ext__compare" data-testid="extend-compare">Being {o.label} late would cost {$(o.late_cost_cents)} (the late fee and an extra day of rental).</p>
+        <p className="small ext__compare" data-testid="extend-compare">Being {o.label} late would cost {$(o.late_cost_cents)}{data.per_day_cents && o.late_cost_cents >= data.per_day_cents ? ' (the late fee and an extra day of rental)' : ' in late fees'}.</p>
       ) : null}
       {go.res && !go.res.ok && <p className="alert alert--error" role="alert"><span>{go.res.message}</span></p>}
       {done?.state === 'link' && <p className="small" role="status">Approved. Opening the secure payment page.</p>}

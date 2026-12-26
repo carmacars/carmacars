@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ROUTES, ROUTE_IDS, bearerOf, compareVersions, matchRoute, routePath, type RouteDef } from './contract.ts';
 import { oldSkin } from './screen.ts';
+import { screenStyle } from './screen-style.ts';
 import { parse } from './shape.ts';
+import { bigPic, onePic } from '../../lib/car-pic.ts';
+import { doorOf } from './portal-door.ts';
 import { answerOf, answerOfError } from './respond.ts';
 
 const def = (id: (typeof ROUTE_IDS)[number]) => ROUTES[id] as RouteDef<unknown>;
@@ -33,6 +36,7 @@ test('only the listed routes work without a session: the public catalogue, the p
   // and the reset; an email link's token is the key), and the personal links of an email or text (a candidate's, a
   // signer's, a reviewer's, a gift card's, a meeting's: the link's own token is the key, exactly as on the site)
   // link.partnerInvite*: a partner rental company's invite link (REQ-989): its 64-character token is the key, registering passes the bot check
+  // kiosk.draft and kiosk.submit (REQ-1306): the customer tablet a staff member started; its signed token is the key
   // link.partner*: a referral partner's own page has no sign-in; the id and key in its link are the key, checked by loadPortal as on the site
   assert.deepEqual(open, [
     'apply.calc', 'apply.landing', 'apply.methods', 'apply.models', 'apply.start', 'apply.submit', 'apply.vin', 'auth.confirmAgain', 'auth.link',
@@ -41,8 +45,8 @@ test('only the listed routes work without a session: the public catalogue, the p
     'book.fleet', 'book.game', 'book.gate', 'book.photos', 'book.quote', 'book.referrers', 'book.sent', 'book.wizard', 'car', 'car.quote',
     'careers.book', 'careers.booking', 'careers.call', 'careers.cancel', 'careers.confirm', 'careers.interview', 'careers.interviewRenew',
     'careers.salesOffer', 'careers.salesYes', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path',
-    'investor.file', 'link.driver', 'link.driverCheck', 'link.driverLicence', 'link.driverPhoto', 'link.driverSign', 'link.esign', 'link.giftCard', 'link.meet',
-    'link.meetAct', 'link.owner', 'link.ownerSign', 'link.partner', 'link.partnerBank', 'link.partnerContact', 'link.partnerInvite', 'link.partnerInviteClaim', 'link.partnerNotify', 'link.pay', 'link.returned',
+    'investor.file', 'kiosk.draft', 'kiosk.submit', 'link.driver', 'link.driverCheck', 'link.driverLicence', 'link.driverPhoto', 'link.driverSign', 'link.esign', 'link.giftCard', 'link.meet',
+    'link.meetAct', 'link.owner', 'link.ownerSign', 'link.partner', 'link.partnerBank', 'link.partnerContact', 'link.partnerInvite', 'link.partnerInviteClaim', 'link.partnerNotify', 'link.pay', 'link.pdfSign', 'link.pdfSignSign', 'link.returned',
     'link.returnedPhoto', 'link.returnedSend', 'link.review', 'link.reviewAct', 'link.unsubscribe', 'link.unsubscribeDo', 'link.version',
     'link.versionSign', 'pages.ownerApply', 'pages.vinLookup', 'pages.vinModels', 'pagesb.form', 'pagesb.giftPrice', 'site', 'verify.sha',
     'vin.read']);
@@ -162,14 +166,18 @@ test('REQ-1123: the glance cards name no person and the Live Activity covers onl
   assert.equal(v.cards[1]!.lines[0], '1 late');
   assert.ok(v.cards[1]!.lines.some((l) => l.includes('Check-in CC-2 Kia Soul')));
   assert.equal(v.cards[3]!.big, '$1,240');
-  // Abbas Dec 24, the black box on the Lock Screen: an Admin's phone gets no Live Activity, and no phone does whose app cannot draw one
-  assert.deepEqual([v.trip, v.work], [null, null]);
+  // the owner Dec 24, the black box on the Lock Screen: an Admin's phone gets a card only for a late return or a handover within the hour
+  // (REQ-1364), and no phone does whose app cannot draw one
+  assert.deepEqual([v.trip, v.work?.title], [null, 'Late back CC-1']);
   const renter = glanceView({ now, roles: { admin: false, staff: true, owner: false, renter: true }, need: null, earned: null,
     handovers: [{ booking_number: 'CC-2', kind: 'pickup', at: '2026-12-12T18:00:00.000Z', vehicle: 'Kia Soul', late: false }],
     trip: { number: 'CC-3', car: 'Tesla Model 3', label: 'Return by 5:00 PM', until: '2026-12-12T22:00:00.000Z' } });
   assert.deepEqual([renter.trip?.number, renter.work?.title], ['CC-3', 'Check-in CC-2']);
   for (const app of ['1.0.35 ios', '1.0.31 ios', '1.0.9 ios', '0.9.40 ios']) assert.deepEqual([glanceForApp(renter, app).trip, glanceForApp(renter, app).work], [null, null], app);
   for (const app of ['1.0.36 ios', '1.1.0 ios', '2.0.0 ios', null]) assert.equal(glanceForApp(renter, app).trip?.number, 'CC-3', String(app));
+  const boss = glanceView({ now, roles: { admin: true, staff: false, owner: false, renter: false }, need: 1, trip: null, earned: null,
+    handovers: [{ booking_number: 'CC-1', kind: 'return', at: '2026-12-12T14:00:00.000Z', vehicle: 'Honda Civic', late: true }] });
+  assert.deepEqual([glanceForApp(boss, '1.0.38 ios').work?.kind, glanceForApp(boss, '1.0.37 ios').work], ['late', null], 'an Admin card from the build that draws it');
   const far = glanceView({ now, roles: { admin: false, staff: false, owner: false, renter: true }, need: null, handovers: null,
     trip: { number: 'CC-3', car: 'x', label: 'y', until: '2026-12-20T22:00:00.000Z' }, earned: null });
   assert.equal(far.trip, null);
@@ -186,7 +194,7 @@ test('REQ-1123: the widget board has the Admin figures and money by Toronto day,
   // 11:30 p.m. Dec 23 in Toronto is Dec 24 in UTC: it counts for the 23rd
   const paid = [{ at: '2026-12-24T04:30:00.000Z', cents: 50_000 }, { at: '2026-12-24T14:00:00.000Z', cents: 100_000 }];
   const b = glanceView({ now, roles: { ...no, admin: true }, need: 9, handovers, trip: null, earned: null, paid,
-    dash: { requests: [{ awaiting_renter: false }, { awaiting_renter: true }], late: [{}], fleet: { by_status: { on_rent: 23 } }, cash: { in_cents: 4_826_000 } } }).board!;
+    dash: { requests: [{ awaiting_renter: false }, { awaiting_renter: true }], late: [{}], rented: { on_rent: 23 }, cash: { in_cents: 4_826_000 } } }).board!;
   assert.deepEqual(b.stats.map((s) => `${s.value} ${s.label}`), ['1 Requests', '23 On rent', '1 Late', '$48.3k This month']);
   assert.equal(b.lead.value, '9');
   assert.equal(b.chart!.value, '$1,500');
@@ -197,6 +205,33 @@ test('REQ-1123: the widget board has the Admin figures and money by Toronto day,
   const staff = glanceView({ now, roles: { ...no, staff: true }, need: null, handovers, trip: null, earned: null, paid }).board!;
   assert.ok(!JSON.stringify(staff).includes('$'));
   assert.deepEqual(glanceView({ now, roles: { ...no, admin: true }, need: 2, handovers, trip: null, earned: null, dash: null, paid: null }).board!.stats.map((s) => s.label), ['Late']);
+
+  // REQ-1369 (Dec 24): the choices of the widget: only the person's own, no name, each car with its own picture or none, and money
+  // only on a face marked so (never on the Lock Screen)
+  const pic = { url: 'https://site.test/cutout/480/a.webp', width: 480, height: 190 };
+  const stage = { ...pic, url: 'https://site.test/cutout/480/stage.webp' };
+  const faces = (g: Partial<Parameters<typeof glanceView>[0]>) => glanceView({ now, roles: no, need: null, handovers: null, trip: null, earned: null, pics: { cars: { 'CC-2': pic, 'v:2022 Kia Soul': pic }, stage }, ...g }).faces!;
+  const dash = { requests: [{ awaiting_renter: false }], late: [{}], rented: { on_rent: 23, not_recorded: 2 }, cash: { in_cents: 4_826_000 } };
+  const admin = faces({ roles: { ...no, admin: true }, need: 9, handovers, dash });
+  assert.deepEqual(admin.map((f) => `${f.key} ${f.value}`), ['out 23', 'today 2', 'late 1', 'requests 1', 'todo 9']);
+  assert.deepEqual([admin[0]!.chip?.text, admin[0]!.car.name, admin[0]!.car.time, admin[0]!.car.pic], ['1 late', 'Kia Soul', '1:00 p.m.', pic]);
+  assert.deepEqual(admin[0]!.stats.map((s) => `${s.value} ${s.label}`), ['2 No check-in', '1 Requests', '9 To do']);
+  assert.deepEqual([admin[2]!.car.name, admin[2]!.car.pic], ['Ram 1500', null], 'a car without a cutout never gets another car');
+  assert.equal(faces({ roles: { ...no, admin: true }, need: null, handovers: null, dash: null }).length, 0, 'a read that failed is never a zero');
+  const sales = { active: 5, open_pool: 8, month: { won: 12 } };
+  assert.deepEqual(faces({ roles: { ...no, staff: true }, handovers, sales }).map((f) => f.key), ['job', 'day', 'leads', 'won']);
+  assert.deepEqual([faces({ roles: { ...no, staff: true }, handovers })[0]!.value, faces({ roles: { ...no, staff: true }, handovers })[0]!.chip?.text], ['9:00', '1 late'], 'a late job keeps its own time');
+  assert.deepEqual(faces({ roles: { ...no, staff: true }, handovers: [], sales }).map((f) => f.key), ['leads', 'won', 'job', 'day']);
+  const owner = faces({ roles: { ...no, owner: true }, carsOut: ['2022 Kia Soul'], ownerCars: 3, earned: { cents: 412_000, final: false },
+    ownerTrips: [{ booking_number: 'CC-2', vehicle_name: '2022 Kia Soul', status: 'on_rent', pickup_at: '2026-12-20T15:00:00Z', return_at: '2026-12-28T15:00:00Z', days: 8 }] });
+  assert.deepEqual(owner.map((f) => `${f.key} ${f.value} ${f.money}`), ['cars 1/3 false', 'days 8 false', 'earned $4,120 true']);
+  assert.deepEqual([owner[0]!.car.time, owner[0]!.car.pic], ['Dec 28', pic]);
+  const renter = { roles: { ...no, renter: true }, rewards: { points: '1,240', tier: 'Silver', line: '260 points to Gold' } };
+  assert.deepEqual(faces({ ...renter, trip: { number: 'CC-2', car: '2022 Kia Soul', label: 'Pickup in', until: '2026-12-26T19:00:00Z' } }).map((f) => `${f.key} ${f.label}`), ['trip Check-in in', 'rewards Points']);
+  assert.deepEqual(faces(renter).map((f) => f.key), ['book', 'rewards']);
+  for (const f of [...admin, ...owner]) assert.match(f.key, /^[a-z]+$/, 'a choice is a Swift identifier');
+  assert.ok(!JSON.stringify(admin).includes('Jane'));
+  assert.ok(![...admin, ...faces({ roles: { ...no, staff: true }, handovers, sales })].some((f) => JSON.stringify(f).includes('$')));
 });
 
 // REQ-1190 (Dec 19): every long text box takes a spoken answer in the renter and owner portals and in the app
@@ -210,4 +245,30 @@ test('the app has a voice route and the renter and owner portals mount the Speak
 test('REQ-1126: an app build from before the class rename gets the names its styles know, and only class names change', () => {
   const nodes = [{ t: 'el', tag: 'div', a: { className: 'adm adm-card pt-card adm__who', id: 'adm-x', href: '/admin' }, kids: [{ t: 'text', v: 'adm-card' }] }, { t: 'c', c: 'x#Y', p: { className: 'admin adm-b', kids: { $nodes: [{ t: 'el', tag: 'p', a: { className: 'badm-x adm-note' }, kids: [] }] } } }];
   assert.deepEqual(oldSkin(nodes), [{ t: 'el', tag: 'div', a: { className: 'ad ad-card pt-card ad__who', id: 'adm-x', href: '/admin' }, kids: [{ t: 'text', v: 'adm-card' }] }, { t: 'c', c: 'x#Y', p: { className: 'admin ad-b', kids: { $nodes: [{ t: 'el', tag: 'p', a: { className: 'badm-x ad-note' }, kids: [] }] } } }]);
+});
+
+test('REQ-1322: a page style reaches the app only as the plain values it draws', () => {
+  assert.equal(screenStyle({ background: 'var(--fd-hair)', left: '12.5%' }), 'backgroundColor:#C9C9C9;left:12.5%');
+  assert.equal(screenStyle({ width: '40%', background: 'var(--red-600)' }), 'width:40%;backgroundColor:#D0111B');
+  assert.equal(screenStyle({ position: 'absolute', inset: '0 auto 0 0', borderRadius: 'var(--r-1)' }), 'position:absolute;top:0;bottom:0;left:0;borderRadius:4');
+  assert.equal(screenStyle({ display: 'grid', gridTemplateColumns: 'minmax(7rem, 11rem) 1fr', gap: '0.5rem 1.25rem' }), 'display:grid;tracks:112,fr;rowGap:8;columnGap:20');
+  assert.equal(screenStyle({ ['--p']: '0.4', flex: '1 1 100%' }), '--p:0.4;flexGrow:1;flexShrink:1;flexBasis:100%');
+  // no picture, no script, no value of another shape
+  assert.equal(screenStyle({ background: 'url(https://x.invalid/a.png)', width: 'calc(100% - 1px)', position: 'fixed', color: 'red', ['--x']: 'url(a);b:c' }), undefined);
+});
+
+test('REQ-1323: staff on a shared screen use the assistant door, and nobody else is moved off the Admin check', () => {
+  for (const kind of ['admin', 'preview']) {
+    assert.equal(doorOf(kind, { admin: false, va: 'sales' }), 'va');
+    for (const r of [{ admin: true, va: 'sales' }, { admin: true, va: null }, { admin: false, va: null }, null]) assert.equal(doorOf(kind, r), 'admin');
+  }
+  for (const kind of ['save', 'ops', 'fn']) assert.equal(doorOf(kind, { admin: false, va: 'sales' }), 'admin');
+});
+
+test('REQ-1425: a row shows the photo of the car\'s card, a cutout only for a car with no photo', () => {
+  const site = 'https://site.test';
+  const both = onePic(`${site}/cutout/480/a.webp`, '/photos/480/vehicles/a.jpg/kia.webp', site)!;
+  assert.deepEqual([both.cut, both.photo], [null, `${site}/photos/480/vehicles/a.jpg/kia.webp`]);
+  assert.equal(bigPic(both).cut, `${site}/cutout/480/a.webp`, 'an older app keeps its cutout on the large stage');
+  assert.deepEqual([onePic(`${site}/c.webp`, null, site)!.cut, onePic(null, null, site)], [`${site}/c.webp`, null]);
 });

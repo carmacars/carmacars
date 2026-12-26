@@ -1,3 +1,5 @@
+import { withArticle } from '@/lib/article';
+import { carShown } from '@/features/vin/car-identity';
 import Link from '@/components/Link';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { SEO_WORDS as W } from '@/features/site-pages/seo-copy';
@@ -37,9 +39,9 @@ export function VehicleHead({ trail, h1, lead, img, alt, facts, cta = ['#invento
           <Crumbs trail={trail} />
           <h1 className="d1 vp-head__h1">{h1}</h1>
           <p className="lead muted">{lead}</p>
-          {alsoLine && <p className="small muted vp-head__also" data-testid="also-searched">{alsoLine}</p>}
           {facts.length > 0 && <dl className="keyspecs vp-head__facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
           <p className="vp-head__cta"><a className="btn btn--primary btn--lg" href={cta[0]}>{cta[1]}</a></p>
+          {alsoLine && <p className="small muted vp-head__also" data-testid="also-searched">{alsoLine}</p>}
         </div>
         {/* 0149: the licensed photo of the model's generation with its credit (a photo of another year says so); else the studio drawing */}
         {photo ? <StockFigure p={photo} alt={stockAlt(photo)} className="vp-head__media" main note={stockNote(photo)} />
@@ -118,24 +120,36 @@ export const yearCells = (y: YearRow): [string, string, string] => [
   `${y.powertrains || ''}${y.fuels.length ? ` (${y.fuels.map((f) => fuelWord(f).toLowerCase()).join(', ')})` : ''}`,
   y.trims.length ? y.trims.map((t) => t.name).join(', ') : ''];
 export const YEARS_HEAD = ['Year', 'Combined use', 'Powertrains', 'Canadian trims'];
+const YEARS_OPEN = 5;
 /** A model's years: fuel use, powertrains and trims, each linking to its year page. */
 export function YearsTable({ years, current, runs, caption }: { years: YearRow[]; current?: number | number[]; runs?: Array<{ last: number; years: number[] }>; caption: string }) {
   if (!years.length) return null;
   const here = (y: number) => (Array.isArray(current) ? current.includes(y) : y === current);
   // REQ-848: a year of a generation links to the generation's page (its newest year), where the older years answer 301
   const href = (y: YearRow) => { const r = runs?.find((x) => x.years.includes(y.year)); return r && r.last !== y.year ? years.find((x) => x.year === r.last)?.path ?? y.path : y.path; };
-  return (
-    <div className="table-scroll" tabIndex={0} role="region" aria-label={caption}>
-      <table className="data" data-testid="vp-years"><caption className="vh">{caption}</caption>
-        <thead><tr><th scope="col">Year</th><th scope="col">Combined use</th><th scope="col">Powertrains</th><th scope="col">Canadian trims</th></tr></thead>
-        <tbody>{years.map((y) => (
+  const table = (rows: YearRow[], label: string) => (
+    <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
+      <table className="data" data-testid="vp-years"><caption className="vh">{label}</caption>
+        <thead><tr>{YEARS_HEAD.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+        <tbody>{rows.map((y) => (
           <tr key={y.year} aria-current={here(y.year) ? 'page' : undefined}>
             <th scope="row">{here(y.year) ? <b>{y.year}</b> : <Link prefetch={false} className="link" href={href(y)}>{y.year}</Link>}</th>
-            <td data-label="Combined use">{yearCells(y)[0]}</td><td data-label="Powertrains">{yearCells(y)[1]}</td>
-            <td data-label="Canadian trims">{yearCells(y)[2]}</td>
+            {yearCells(y).map((v, i) => <td key={i} data-label={YEARS_HEAD[i + 1]}>{v}</td>)}
           </tr>))}</tbody>
       </table>
-    </div>
+    </div>);
+  // the newest years stand open; the rest fold under one line (the Civic has 23 years), unless this page is about one of them
+  const cut = years.length > YEARS_OPEN + 2 ? YEARS_OPEN : years.length;
+  const older = years.slice(cut);
+  return (
+    <>
+      {table(years.slice(0, cut), caption)}
+      {older.length > 0 && (
+        <div className="faq"><details open={older.some((y) => here(y.year))}>
+          <summary>{older.length} older years, {older.at(-1)!.year} to {older[0]!.year}</summary>
+          {table(older, `${caption}, ${older.at(-1)!.year} to ${older[0]!.year}`)}
+        </details></div>)}
+    </>
   );
 }
 
@@ -158,26 +172,30 @@ export function SimilarModels({ items, title }: { items: SimilarModel[]; title: 
 export const requestHref = (name: string) => `/contact?topic=car&car=${encodeURIComponent(name).replace(/'/g, '%27')}`;
 
 function Cards({ cars, labels }: { cars: CarRow[]; labels: Record<string, string> }) {
-  return <ul className="fleet-grid fleet-grid--3">{cars.map((c) => <li key={c.slug}><CarCard c={c} labels={labels} /><Availability id={c.vehicle_id} /></li>)}</ul>;
+  return <ul className="fleet-grid fleet-grid--3">{cars.map(carShown).map((c) => <li key={c.slug}><CarCard c={c} labels={labels} /><Availability id={c.vehicle_id} /></li>)}</ul>;
 }
 
 export const INVENTORY = {
-  none: (name: string) => `Rent a ${name} in Toronto`,
-  noneP: (name: string) => `Request a ${name} below and we look for one for your dates, or book one of the similar cars ready now.`,
+  none: (name: string) => `Rent ${withArticle(name)} in Toronto`,
+  noneP: (name: string) => `Request ${withArticle(name)} below and we look for one for your dates, or book one of the similar cars ready now.`,
+  all: (n: number, name: string) => `See all ${n} ${name} cars`,
   similar: 'Similar cars available now'
 };
 /** Our cars: the exact match first, then the same model in other years, then similar cars, never an empty block. */
-export function InventoryBlock({ inv, labels, name, exactLabel, sameLabel }: { inv: Inventory; labels: Record<string, string>; name: string; exactLabel: string; sameLabel: string }) {
+export function InventoryBlock({ inv, labels, name, exactLabel, sameLabel, first, lead = true }: { inv: Inventory; labels: Record<string, string>; name: string; exactLabel: string; sameLabel: string;
+  /** cars shown before "See all"; every one by default */ first?: number; /** false when the page's head already says the line about a car we do not have */ lead?: boolean }) {
+  const cut = first ?? inv.exact.length;
   return (
     <section className="section on-grey vp-inv" id="inventory" aria-labelledby="h-inv" data-testid="vp-inventory">
       <div className="wrap">
         <h2 className="d2" id="h-inv">{inv.exact.length ? exactLabel : INVENTORY.none(name)}</h2>
-        {inv.exact.length > 0 ? <Cards cars={inv.exact} labels={labels} />
-          : <p className="lead muted" data-testid="vp-none">{INVENTORY.noneP(name)}</p>}
+        {inv.exact.length > 0 && <Cards cars={inv.exact.slice(0, cut)} labels={labels} />}
+        {inv.exact.length > cut && <details className="vp-inv__all" data-testid="vp-all"><summary className="link">{INVENTORY.all(inv.exact.length, name)}</summary><Cards cars={inv.exact.slice(cut)} labels={labels} /></details>}
+        {inv.exact.length === 0 && lead && <p className="lead muted" data-testid="vp-none">{INVENTORY.noneP(name)}</p>}
         {inv.same_model.length > 0 && <><h3 className="d3 vp-inv__h">{sameLabel}</h3><Cards cars={inv.same_model} labels={labels} /></>}
         {inv.similar.length > 0 && <><h3 className="d3 vp-inv__h">{INVENTORY.similar}</h3><Cards cars={inv.similar} labels={labels} /></>}
         <div className="vp-request" data-testid="vp-request">
-          <div><h3 className="d4">{W.requestH}</h3><p className="small muted">{W.requestP(`a ${name}`)}</p></div>
+          <div><h3 className="d4">{W.requestH}</h3><p className="small muted">{W.requestP(`${withArticle(name)}`)}</p></div>
           <Link prefetch={false} className="btn btn--primary" href={requestHref(name)} rel="nofollow">{W.requestBtn}</Link>
         </div>
       </div>

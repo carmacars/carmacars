@@ -93,7 +93,7 @@ export const FirstLastPaid: ClientComp<{ p: Prompt }> = ({ p: { p }, ctx }) => {
             <Radio label="Void it (replaced by what they paid)" on={keep[x.invoice_id] === 'void'} onPress={() => setKeep((s) => ({ ...s, [x.invoice_id]: 'void' }))} testID={`${tid}-draft-void`} />
           </View>))}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, marginVertical: space.sm }}>
-          <Switch value={receipt} onValueChange={setReceipt} accessibilityLabel="Email the owner a receipt" testID={`${tid}-receipt`} trackColor={{ true: color.red, false: color.line }} />
+          <Switch style={{ alignSelf: 'center' }} value={receipt} onValueChange={setReceipt} accessibilityLabel="Email the owner a receipt" testID={`${tid}-receipt`} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} />
           <Text style={[type.body, { flex: 1 }]}>Email the owner a receipt</Text>
         </View>
         <ErrBox msg={msg} />

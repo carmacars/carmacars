@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { Card } from '@/features/admin/ui';
 import type { MarketingStudioItem, StudioItem, StudioSource } from './studio';
+import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // REQ-743: the Gemini studio screen. Per view: copy each image (in the words' numbering) and the words into the Gemini app,
 // then paste the image Gemini made here (Ctrl or Cmd+V on the paste box, or choose the file).
@@ -129,18 +130,18 @@ export function GeminiStudio({ cars, copies, rules }: { cars: Car[]; copies: Mar
         <summary className="gs-section">The rules for every view</summary>
         <ol className="gs-note">{rules.map((r) => <li key={r}>{r}</li>)}</ol>
       </details>
-      {cars.length === 0 ? <p className="adm-empty">No view is waiting for an image. Queue the next cars to start.</p> : cars.map((c) => (
+      {cars.length === 0 ? <p className="adm-empty">No view is waiting for an image. Queue the next cars to start.</p> : <><CarBar rows={cars} /><CarItems rows={cars}>{(c) => (
         <Card key={c.vehicleId} title={c.car} aside={c.slug ? <Link className="link" href={`/cars/${c.slug}`}>Car page</Link> : undefined} testId="gs-car">
           <ol className="gs-views">{c.items.map((it) => <View key={it.photoId} it={fromView(it)} onDone={() => setTimeout(() => router.refresh(), 1500)} />)}</ol>
         </Card>
-      ))}
+      )}</CarItems></>}
       <h2 className="gs-section">Marketplace and social photos</h2>
       <p className="gs-note">Each copy of a car&apos;s marketing set that needs a new place or a person.</p>
-      {copies.length === 0 ? <p className="adm-empty">No Marketplace or social copy is waiting for an image.</p> : groupCopies(copies).map((c) => (
+      {copies.length === 0 ? <p className="adm-empty">No Marketplace or social copy is waiting for an image.</p> : <><CarBar rows={groupCopies(copies)} /><CarItems rows={groupCopies(copies)}>{(c) => (
         <Card key={c.vehicleId} title={c.car} aside={c.slug ? <Link className="link" href={`/cars/${c.slug}`}>Car page</Link> : undefined} testId="gs-copies">
           <ol className="gs-views">{c.items.map((it) => <View key={it.copyId} it={fromCopy(it)} onDone={() => setTimeout(() => router.refresh(), 1500)} />)}</ol>
         </Card>
-      ))}
+      )}</CarItems></>}
     </div>
   );
 }

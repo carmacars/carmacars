@@ -1,6 +1,6 @@
 # Services we use and do not use
 
-Owner rules, Dec 4 to Dec 7 2026 (REQ-689, REQ-741, REQ-743, REQ-836; WhatsApp stays, Abbas Dec 4 18:26). Read before touching any provider.
+Owner rules, Dec 4 to Dec 7 2026 (REQ-689, REQ-741, REQ-743, REQ-836; WhatsApp stays, owner Dec 4 18:26). Read before touching any provider.
 CI check: `node scripts/check-services.mjs` (allow list: `scripts/services-allow.json`, it only shrinks).
 
 ## Used
@@ -10,10 +10,10 @@ CI check: `node scripts/check-services.mjs` (allow list: `scripts/services-allow
 - Phones: Quo main line (menu, an option goes to the Twilio extension line); Twilio for staff extensions and browser phones.
 - Cards: Airwallex. Renters also pay by e-Transfer to rent@.
 - Fax: the free fax site link with copy fields and "Mark faxed". No paid fax.
-- WhatsApp: contact page, footer, Site settings, auto-replies. Staff messages go on the CarmaCars number only, never a personal number or the Mac app: replies to staff through web.whatsapp.com in the CarmaCars Chrome; release updates to the Team group from the server (REQ-1042, Abbas Dec 12: no laptop needed), a linked device on that same number (infra/vps/wa-relay, library @whiskeysockets/baileys). The Cloud API cannot post to our existing group.
+- WhatsApp: contact page, footer, Site settings, auto-replies. Staff messages go on the CarmaCars number only, never a personal number or the Mac app: replies to staff through web.whatsapp.com in the CarmaCars Chrome; release updates to the Team group from the server (REQ-1042, owner Dec 12: no laptop needed), a linked device on that same number (infra/vps/wa-relay, library @whiskeysockets/baileys). The Cloud API cannot post to our existing group.
 - Social: Meta (Facebook and Instagram) auto-posting once a post is approved. TikTok only after its app audit.
 - Email: Amazon SES for all email, marketing included (REQ-776); Resend only as the fallback within its free daily budget.
-- CI and backups: GitHub Actions; R2 for backups.
+- CI and backups: GitHub Actions; R2 for backups, and a second encrypted copy on the company's Google Drive (REQ-1410; the site's own Google client, only the files it makes, within the Drive's own space).
 - CI code review and fixes: Claude Code (GitHub Action) on the owner's Claude subscription through the CLAUDE_CODE_OAUTH_TOKEN secret (REQ-789). CI only: no API key, and nothing on the site calls it.
 - Role agents (on the company's server since REQ-1148, Dec 13; before that the office PC, REQ-856, Dec 11): the Claude Agent SDK on Haiku (`claude-haiku-5-5`, a setting), billed to the $200 a month of API credits that come with the owner's Ultra plan, through an API key from the Console organization linked to that plan (repository secret CARMA_ANTHROPIC_KEY, written to the server by scripts/deploy/agents.sh; pasted by the owner). Credits do not roll over and requests stop when they run out, so the runner pauses at 90% (`office-agent/sdk-runner.mjs`). This reverses REQ-681 (subscription only) for the agents only. The site itself never calls the Claude API.
 - Google Search Console (API, sitemaps, URL inspection) and its bulk data export to BigQuery (REQ-785): clicks and impressions only, inside BigQuery's free tier (10 GB storage, 1 TB queries a month). Crawler errors come from our own server count, not from Google.

@@ -45,7 +45,7 @@ function Shot({ u, pending, reject }: { u: DocUpload; pending: boolean; reject: 
       {/* r48 (3071): a decided image opens again with View (logged); after the 90-day purge, the day it was removed */}
       {(u.status !== 'submitted' || u.purged_at) && <DocView upload={u.id} call="field_read" label={KIND[u.kind] ?? u.kind.replace(/_/g, ' ')} purgedAt={u.purged_at} testId={`licence-${u.kind}-view`} />}
       {u.status === 'rejected' && u.reject_reason && <p className="small muted">Rejected: {u.reject_reason}</p>}
-      {u.status === 'submitted' && !u.purged_at && <LicenceReviewReject kind={u.kind} pending={pending} onReject={reject} />}
+      {(u.status === 'submitted' || u.by_site) && !u.purged_at && <LicenceReviewReject kind={u.kind} pending={pending} onReject={reject} />}
     </div>
   );
 }
@@ -114,7 +114,7 @@ export function LicenceReview({ job, waiting, label = 'Review the licence' }: { 
           )}
           {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'} small`} role={msg.ok ? 'status' : 'alert'} data-testid="licence-review-msg"><span>{msg.text}</span></p>}
           {d?.primary_swap && <PrimarySwapPanel booking={d.booking_id} swap={d.primary_swap} canDecide={false} onDone={() => undefined} />}
-          {d?.drivers.map((dr) => {
+          {/* order: the renter first, then the other drivers */ d?.drivers.map((dr) => {
             const ups = d.uploads.filter((u) => u.driver_id === dr.driver_id);
             return (
               <section key={dr.driver_id} className="fd-lic__driver stack" aria-label={dr.full_name}>

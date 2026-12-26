@@ -1,4 +1,6 @@
 // REQ-144 (owner Nov 28 22:15): every car at the sample car's size and place, facing its way. node --test (npm run test:unit)
+import { readFileSync } from 'node:fs';
+import { photoNow } from './photo-now.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { carFit, FIT_MAX, FIT_MIN, SAMPLE_CAR } from './car-fit.ts';
@@ -68,7 +70,7 @@ test('no box: only the mirror, or nothing; a bad box is no box; the scale is hel
 // REQ-1059 (Dec 13): a stored photo with no smaller copies (a partner's 4284 x 5712 original, about 98 MB decoded) is drawn
 // from the server's copies at card widths, never at full size; the route answers only stored photo paths
 test('REQ-1059: a photo with no copies of its own gets the server copies; the route reads only stored photo paths', async () => {
-  const { fitSrc, fitSrcSet, ownSrcSet, parseFit, parsePhoto, photoName } = await import('./photo-fit.ts');
+  const { fitSrc, fitSrcSet, ownSrcSet, pageSrcSet, parseFit, parsePhoto, photoName } = await import('./photo-fit.ts');
   const { photoSrcSetWith } = await import('./photo-sizes.ts');
   const partner = { path: 'partners/v1/85c9.jpg', variants: null };
   assert.equal(photoSrcSetWith(partner, (x) => `/p/${x}`), undefined);
@@ -80,6 +82,11 @@ test('REQ-1059: a photo with no copies of its own gets the server copies; the ro
   assert.equal(ownSrcSet({ path: 'vehicles/v1/a.jpg', width: 4000 })?.split(', ').length, 4);
   assert.equal(ownSrcSet({ path: '/sample-photos/suv.jpg', width: 1800 }), undefined);
   assert.equal(ownSrcSet({ path: 'vehicles/v1/a.jpg', width: null }), undefined);
+  // REQ-1333: stored copies but no width on file: the server's copies, never the stored file itself; a sample keeps its own
+  const raw = '/storage/v1/a-1200.webp 1200w';
+  assert.equal(pageSrcSet({ path: 'vehicles/v1/a.jpg', width: null, alt }, raw), fitSrcSet('vehicles/v1/a.jpg', alt));
+  assert.equal(pageSrcSet({ path: 'vehicles/v1/a.jpg', width: 1500, alt }, raw), ownSrcSet({ path: 'vehicles/v1/a.jpg', width: 1500, alt }));
+  assert.equal(pageSrcSet({ path: '/sample-photos/suv.jpg', width: null }, raw), raw);
   assert.equal(photoName('Citro\u00ebn C4: \u201cfront\u201d'), 'citroen-c4-front');
   assert.equal(photoName(''), 'rental-car');
   assert.ok(photoName('a very long name '.repeat(12)).length <= 80);
@@ -179,4 +186,16 @@ test('REQ-1334: a listing a server can read is right, gone or without our link; 
   assert.equal(page('backlink', 200, '<div id="root"></div><script>carmacars.ca</script>'), 'unreadable');
   assert.equal(page('profile', 404, ''), 'gone');
   assert.equal(page('profile', 403, 'robot check'), 'unreadable');
+});
+test('REQ-1323: the old address of a photo made again leads to the photo in its place, and one taken down leads nowhere', () => {
+  const car = '420699ba-86d9-4507-ac06-ea090d145fee'; const v = `vehicles/${car}/2020-mercedes-benz-a-class`;
+  const now = [`${v}-left-32b8d286-rc21f699.jpg`, `${v}-front-043e6449-v2-r459212f3-cfc4018.jpg`, `vehicles/${car}/0209cea7ce9789c750adb961-c5807e0.jpg`];
+  assert.equal(photoNow(`${v}-front-043e6449-v1-r45aaaaaa-800.jpg`, now), now[1], 'its plate was covered');
+  assert.equal(photoNow(`${v}-left-99999999.jpg`, now), now[0], 'the same view, drawn again');
+  assert.equal(photoNow(`partners/${car}/0209cea7ce9789c750adb961.webp`, now), now[2], 'a partner photo, covered');
+  assert.equal(photoNow(`${v}-trunk-12345678.jpg`, now), null, 'taken down: it stays down');
+  assert.equal(photoNow(now[0]!, now), null, 'never sent to itself');
+  assert.equal(photoNow(`partners/${car.replace('4', '5')}/0209cea7ce9789c750adb961.webp`, now), null, 'never another car');
+  assert.equal(photoNow(`vehicles/${car}/work/a-mask.png`, now), null);
+  assert.match(readFileSync(new URL('../../../infra/vps/web/site.caddy', import.meta.url), 'utf8'), /@gone status 400 404\s+handle_response @gone \{\s+rewrite \* \/api\/photo-now\{http\.request\.orig_uri\.path\}/);
 });

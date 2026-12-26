@@ -8,7 +8,8 @@
 # file is only read while the pages are built; it is never in a layer of the image.
 FROM node:24-bookworm-slim AS build
 WORKDIR /src
-ENV NEXT_TELEMETRY_DISABLED=1 HOSTING_TARGET=node
+# the types are checked by ci.yml's fast job before a deploy (REQ-1387: a second check here took a minute of every one)
+ENV NEXT_TELEMETRY_DISABLED=1 HOSTING_TARGET=node SKIP_BUILD_TYPECHECK=1
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .

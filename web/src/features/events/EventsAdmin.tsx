@@ -18,7 +18,7 @@ export function EventsAdmin({ rows, refresh }: { rows: EventRow[]; refresh: stri
     <Card title="Event pages" testId="events-admin">
       <p className="small muted">Each event has a &quot;Rent a car for&quot; page at /events/&lt;name&gt;. Set the dates only once the organiser announces them, with the organiser&apos;s page as the source.</p>
       <Act action="seo_event_save" label="Add an event" variant="primary" fields={NEW} refresh={refresh} />
-      <Table<EventRow> testId="events-list" rows={rows} rowKey={(r) => r.slug} empty="No events yet."
+      <Table<EventRow> order="the events of the year, the next first" testId="events-list" rows={rows} rowKey={(r) => r.slug} empty="No events yet."
         cols={[{ key: 'name', label: 'Event', render: (r) => <Link prefetch={false} className="link" href={`/events/${r.slug}`}>{r.name}</Link> }, { key: 'venue', label: 'Venue' },
           { key: 'usual_months', label: 'Usually' }, { key: 'starts_on', label: 'Dates', render: (r) => (r.starts_on ? `${r.starts_on}${r.ends_on && r.ends_on !== r.starts_on ? ` to ${r.ends_on}` : ''}` : 'To be announced') },
           { key: 'is_active', label: 'Page', render: (r) => <Badge s={r.is_active ? 'published' : 'hidden'} /> },

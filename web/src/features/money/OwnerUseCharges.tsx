@@ -1,3 +1,4 @@
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { money } from '@/lib/format';
 import { ownerUseStateWords, type OwnerUse } from './owner-use';
@@ -18,7 +19,7 @@ export function OwnerUseCharges({ data, isAdmin }: { data: OwnerUse; isAdmin: bo
       <div className="pt-card__head"><h2 className="d4" id="bm-ou-h">Charges billed to the owner</h2>
         <span className="small muted">{data.invoices.length ? (open > 0 ? `${fmt(open)} open` : 'All paid') : 'None yet'}</span></div>
       {/* density-allow: owner money rule staff must see before acting */}
-      <p className="small muted">This is an Owner Booking: its charges go to the owner, never to a renter. An Airwallex bank debit starts the same day; with no debit, an Admin charges the owner&apos;s card on file from the To do (REQ-928); with neither, or if it fails, the owner is sent the invoice with a pay link. Anything unpaid is deducted from the next statement (at 7 days or the statement cut-off, whichever comes first).</p>
+      <p className="small muted">This is an Owner Booking: its charges go to the owner, never to a renter. An Airwallex bank debit starts the same day; with no debit, an Admin charges the owner&apos;s card on file from the To do; with neither, or if it fails, the owner is sent the invoice with a pay link. Anything unpaid is deducted from the next statement (at 7 days or the statement cut-off, whichever comes first).</p>
       {!data.on && <p className="alert alert--warn small" data-testid="bm-ou-off"><span>Billing owner-use charges is off in Program settings: nothing is billed by itself.</span></p>}
       {data.waiting.length > 0 && (
         <div className="stack" data-testid="bm-ou-waiting">
@@ -27,7 +28,7 @@ export function OwnerUseCharges({ data, isAdmin }: { data: OwnerUse; isAdmin: bo
             <li key={w.id} className="small"><b>{fmt(w.amount_cents)}</b> {w.description}{w.missing?.length ? `: needs ${w.missing.join(', ').replace(/_/g, ' ')}` : ''}</li>))}</ul>
         </div>)}
       {data.invoices.length === 0 && data.waiting.length === 0 && <p className="small" data-testid="bm-ou-empty">No charges on this booking yet. Any charge added after the return is billed to the owner here.</p>}
-      {data.invoices.map((i) => {
+      {newestFirst(data.invoices, 'issued_on').map((i) => {
         const s = ownerUseStateWords(i, day);
         return (
           <article key={i.id} className="stack" data-testid="bm-ou-invoice">

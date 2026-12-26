@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { readdirSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { activeCount, datesProblem, familyOf, makeOptions, noFilters, searchCars } from './search.ts';
 import { nextStep, sortTrips } from './trip.ts';
@@ -114,4 +115,11 @@ test('links: the booking pages open their native screens, messages with the ask 
   assert.deepEqual(at('/account/bookings/CC-1042?ask=driver#messages'), { kind: 'screen', href: '/trip/CC-1042/chat?ask=driver' });
   assert.deepEqual(at('/account/bookings/CC-1042#documents'), { kind: 'screen', href: '/trip/CC-1042' });
   assert.deepEqual(at('/account'), { kind: 'screen', href: '/trips' });
+  assert.deepEqual(at('/account/trackers'), { kind: 'screen', href: '/trackers' });
+});
+
+test('initials are sent as a drawing: the server refuses typed ones (REQ-1428)', () => {
+  const files = readdirSync(new URL('../', import.meta.url).pathname, { recursive: true }).map(String).filter((f) => f.endsWith('.tsx'));
+  const typed = files.filter((f) => /kind: 'initial',[^}]*typed/.test(readFileSync(new URL(`../${f}`, import.meta.url).pathname, 'utf8')));
+  assert.deepEqual(typed, []);
 });

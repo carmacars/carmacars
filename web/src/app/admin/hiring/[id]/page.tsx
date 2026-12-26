@@ -74,14 +74,14 @@ export default async function Candidate({ params, searchParams }: { params: Prom
   // the calls of the same day in time order: Previous and Next go straight to the neighbour's rubric
   let prev: { id: string; full_name: string } | null = null; let next: { id: string; full_name: string } | null = null;
   if (a.slot_starts_at) {
-    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(a.slot_starts_at));
+    const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(a.slot_starts_at));
     const sch = await read<{ calls: Array<{ id: string; full_name: string; slot_starts_at: string | null }> }>('hiring_schedule', { day }).catch(() => null);
     const calls = (sch?.calls ?? []).filter((c) => c.slot_starts_at).sort((p1, p2) => String(p1.slot_starts_at).localeCompare(String(p2.slot_starts_at)));
     const i = calls.findIndex((c) => c.id === id);
     if (i >= 0) { prev = calls[i - 1] ?? null; next = calls[i + 1] ?? null; }
   }
   return (<>
-    <PageHead title={a.full_name} kicker={<><Link prefetch={false} className="link" href={base}>Hiring</Link> · {x.role.title}</>}
+    <PageHead record title={a.full_name} kicker={<><Link prefetch={false} className="link" href={base}>Hiring</Link> · {x.role.title}</>}
       purpose={<span data-testid="cand-status"><Badge s={['hired', 'interviewed', 'booked'].includes(a.status) ? 'published' : 'draft'}>{STATUS_WORDS[a.status] ?? a.status}</Badge>
         {a.status === 'referred' && a.referred_role ? ` to ${a.referred_role}` : ''}{a.rank ? ` · Rank ${a.rank} in ${x.role.short_title}` : ''}</span>}>
       <span className="adm-actions">
@@ -125,13 +125,13 @@ export default async function Candidate({ params, searchParams }: { params: Prom
         </Card>
         <Card title={`Screening: ${a.score ?? '-'} of 100${a.score !== null ? (a.score >= a.pass_mark ? ' (passed)' : ` (pass mark ${a.pass_mark})`) : ''}`} testId="cand-breakdown">
           {a.knockouts.length > 0 && <p className="alert alert--error"><span><b>Knock-out:</b> {a.knockouts.join('; ')}</span></p>}
-          <Table<R> rows={x.breakdown as unknown as R[]} rowKey={(r) => String(r.key)} cols={[
+          <Table<R> order="the score, line by line" rows={x.breakdown as unknown as R[]} rowKey={(r) => String(r.key)} cols={[
             { key: 'label', label: 'Question', className: 'wrap' }, { key: 'answer', label: 'Answer', className: 'wrap', render: (r) => String(r.answer ?? (a.purged ? 'Removed' : '-')) },
             { key: 'points', label: 'Points', num: true, render: (r) => (Number(r.max) > 0 ? `${String(r.points)} / ${String(r.max)}` : '') }]} />
           {a.score_points !== null && <p className="small muted">{a.score_points} of {a.score_max} points.</p>}
         </Card>
         {x.linked.length > 0 && <Card title="Linked applications" testId="cand-linked">
-          <Table<R> rows={x.linked as unknown as R[]} rowKey={(r) => String(r.id)} cols={[
+          <Table<R> list="hiring-linked" rows={x.linked as unknown as R[]} rowKey={(r) => String(r.id)} cols={[
             { key: 'role', label: 'Role', render: (r) => <Link prefetch={false} className="link" href={`${base}/${String(r.id)}`}>{String(r.role)}</Link> },
             { key: 'how', label: 'Link', render: (r) => (r.id === a.referred_from ? 'Referred from this application' : r.referred_from === a.id ? 'Applied after our referral' : 'Same email') },
             { key: 'status', label: 'Status', render: (r) => STATUS_WORDS[String(r.status)] ?? String(r.status) }, { key: 'score', label: 'Score', num: true }, { key: 'created_at', label: 'Applied', render: (r) => d(r.created_at) }]} />

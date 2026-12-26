@@ -14,7 +14,8 @@ import { alsoSearched } from './synonyms';
 import { hubPath, type Hub, type Vertical } from './data';
 import { PlaceLeadForm } from './PlaceLeadForm';
 import { photoLd, StockFigure } from '@/features/vehicles/photo';
-import { DepthSections } from '@/features/seo/Depth';
+import { DepthSections, GlanceBand } from '@/features/seo/Depth';
+import type { BoardStat } from '@/features/seo/board';
 import { ReadyCars } from '@/features/seo/ReadyCars';
 import { SiteReviews } from '@/features/seo/SiteReviews';
 import { KitFold, KitSticky, KitTrust } from '@/features/seo/kit/Kit';
@@ -55,6 +56,13 @@ export async function HubPage({ h }: { h: Hub }) {
   if (altNames.length) graph.push({ '@type': 'Place', name: where, alternateName: altNames, ...(h.place.lat !== null && h.place.lng !== null ? { geo: { '@type': 'GeoCoordinates', latitude: h.place.lat, longitude: h.place.lng } } : {}) });
   if (h.term.slug === RENT_TO_OWN_SLUG) graph.push(rentToOwnServiceLd(siteUrl()));
   const src = h.place.sources;
+  const figures: BoardStat[] = [
+    ...(v === 'rental' && h.counts.min_daily_cents !== null ? [{ value: money(h.counts.min_daily_cents), unit: 'a day', label: 'Rent from', icon: 'dollar' as const }] : []),
+    ...(h.service ? [h.service.from_price_cents ? { value: money(h.service.from_price_cents), label: 'Price from', icon: 'dollar' as const } : { value: 'On request', label: 'Price', icon: 'dollar' as const }] : []),
+    ...(!wide && h.delivery.km !== null ? [{ value: String(Math.round(h.delivery.km)), unit: 'km', label: `From ${h.origin.label === 'our location' ? 'us' : 'central Toronto'}`, icon: 'route' as const }] : []),
+    ...(!wide ? [h.delivery.in_reach && h.delivery.fee_from_cents ? { value: money(h.delivery.fee_from_cents), label: 'Delivery from', icon: 'truck' as const }
+      : { value: h.delivery.in_reach ? 'Yes' : 'Toronto area only', label: 'Delivery', icon: 'truck' as const }] : []),
+    ...(h.airport && !wide ? [{ value: String(Math.round(h.airport.km)), unit: 'km', label: `Nearest airport, ${h.airport.iata ?? h.airport.name}`, icon: 'plane' as const }] : [])];
   return (
     <div className="p-landing p-hub-place" data-page="place-hub" data-vertical={v} data-indexable={h.indexable ? 'yes' : 'no'}>
       <JsonLd graph={graph} />
@@ -63,8 +71,6 @@ export async function HubPage({ h }: { h: Hub }) {
           <Crumbs trail={trail} />
           <h1 className="d1 landing__h1">{c.h1}</h1>
           {c.lead.map((x, i) => <p key={i} className="lead muted">{x}</p>)}
-          {/* 2402: the group's synonyms, one page for all of them */}
-          {alsoSearched(h.term.synonyms) && <p className="small muted landing__also" data-testid="also-searched">{alsoSearched(h.term.synonyms)}</p>}
           {/* 2402: a country page says where we operate (the provinces that are on: Ontario) */}
           {(h.operating?.length ?? 0) > 0 && <p className="small landing__operating" data-testid="operating-in">We operate in {h.operating!.map((x, i) => <span key={x.slug}>{i > 0 ? ', ' : ''}<Link prefetch={false} className="link" href={hubPath(v, h.term.slug, x.slug)}>{x.name}</Link></span>)}.</p>}
           {h.disclaimer && <p className="small muted" data-testid="sale-disclaimer">{h.disclaimer}</p>}
@@ -74,19 +80,13 @@ export async function HubPage({ h }: { h: Hub }) {
               : <><a className="btn btn--primary btn--lg" href={showForm ? '#request' : '#cars'}>{showForm ? 'Send a request' : 'See the cars'}</a>
                 <Link prefetch={false} className="btn btn--ghost btn--lg" href={rentLinks[0]?.path ?? '/cars'}>{auto ? 'Rent a car meanwhile' : v === 'bodyshop' ? 'Rent a replacement car' : 'Rent a car'}</Link></>}
           </p>
+          {/* 2402: the group's synonyms, one page for all of them */}
+          {alsoSearched(h.term.synonyms) && <p className="small muted landing__also" data-testid="also-searched">{alsoSearched(h.term.synonyms)}</p>}
           {photo && <StockFigure p={photo} alt={photo.alt ?? c.h1} className="landing__photo" sizes="(min-width: 48rem) 40rem, 100vw" note="Illustrative photo" />}
         </div>
       </section>
 
-      <section className="facts on-dark" aria-label="At a glance">
-        <div className="wrap"><dl className="facts__list">
-          {!wide && h.delivery.km !== null && <div><dt>From {h.origin.label === 'our location' ? 'us' : 'central Toronto'}</dt><dd><span className="num">{Math.round(h.delivery.km)}</span> km</dd></div>}
-          {v === 'rental' && h.counts.min_daily_cents !== null && <div><dt>From</dt><dd><span className="num">{money(h.counts.min_daily_cents)}</span> a day</dd></div>}
-          {!wide && <div><dt>Delivery</dt><dd>{h.delivery.in_reach ? (h.delivery.fee_from_cents ? <>from <span className="num">{money(h.delivery.fee_from_cents)}</span></> : 'Yes') : 'Toronto area only'}</dd></div>}
-          {h.airport && !wide && <div><dt>Nearest airport</dt><dd>{h.airport.iata ?? h.airport.name}, <span className="num">{Math.round(h.airport.km)}</span> km</dd></div>}
-          {h.service && <div><dt>Price</dt><dd>{h.service.from_price_cents ? <>from <span className="num">{money(h.service.from_price_cents)}</span></> : 'On request'}</dd></div>}
-        </dl></div>
-      </section>
+      <GlanceBand stats={figures} d={auto ? null : depth} />
       {/* REQ-168: the short answer of a rental place page we deliver to, from its own data */}
       {v === 'rental' && h.term.served === 'yes' && h.delivery.in_reach && !wide && !auto && (
         <AnswerBlock lead={hubAnswerLead({ h1: c.h1, brand: s.brand_name, where, carCount: h.counts.car_count, minDailyCents: h.counts.min_daily_cents, deliveryFromCents: h.delivery.fee_from_cents ?? null,
@@ -123,7 +123,7 @@ export async function HubPage({ h }: { h: Hub }) {
             <PlaceLeadForm kind={leadKind} place={where} term={h.term.slug} reply={replyText(s)} services={h.service ? [h.service.name] : auto ? [h.term.title] : []} />
           </section>
         )}
-        {!auto && <DepthSections d={depth} />}
+        {!auto && <DepthSections d={depth} glance={false} />}
         <KitText sections={text.sections} source={text.source} look="hub" />
         <SiteReviews />
         {!kitLocal && (h.landmarks.length > 0 || (h.airport && !wide)) && (

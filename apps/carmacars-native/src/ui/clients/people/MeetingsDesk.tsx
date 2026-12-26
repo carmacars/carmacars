@@ -1,10 +1,12 @@
 // Mirrors features/meetings/MeetingsDesk.tsx (and SlotPicker.tsx): book a meeting, the meetings ahead, the person's weekly hours.
+import { InnerScroll } from '@/ui/modal';
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Button, Card, Check, Chip, Field, H3, Line, Notice, Row, Small, Wrap } from '@/ui/kit';
 
 import { WhenField } from '@/ui/inputs';
-import { color, space, type } from '@/theme';
+import { color, font, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { Choice, Disclosure, Label, MsgLine, useBusy, usePeopleFn, type Msg } from './bits';
 import { LENGTHS, WEEKDAYS, extraBlocks, groupSlots, hoursRows, span, type Meeting, type MeetingsPage } from './rules';
@@ -66,10 +68,10 @@ function BookForm({ v, lead, onDone }: { v: MeetingsPage; lead: { id: string; na
       <Choice label="Length" value={minutes} testID="meeting-minutes" onChange={(m) => { setMinutes(m); reset(); }} options={[...new Set([v.minutes, ...LENGTHS])].sort((a, b) => a - b).map((m) => ({ v: m, l: `${m} minutes` }))} />
       <Label>{lead ? 'Others from the team (optional)' : 'Who to meet'}</Label>
       <Field label="Find a person" placeholder="Find a person" value={find} onChangeText={setFind} />
-      <ScrollView nestedScrollEnabled testID="meeting-people" style={{ maxHeight: 240, marginBottom: 12 }}>
+      <InnerScroll testID="meeting-people" style={{ maxHeight: 240, marginBottom: 12 }}>
         {shown.slice(0, 40).map((p) => <Check key={p.user_id} label={`${p.name}${p.admin ? ' (Admin)' : ''}`} on={people.includes(p.user_id)} onChange={(on) => { setPeople(on ? [...people, p.user_id] : people.filter((x) => x !== p.user_id)); reset(); }} />)}
         {!shown.length ? <Small>Nobody matches.</Small> : null}
-      </ScrollView>
+      </InnerScroll>
       <Button label="Show free times" variant="outline" disabled={busy || (!lead && !people.length)} hint={!lead && !people.length ? 'Tick who to meet first' : undefined} onPress={load} testID="meeting-find" />
       {slots ? <SlotPicker slots={slots} value={at} onPick={setAt} testId="meeting-slots" /> : null}
       {v.admin ? (
@@ -107,7 +109,7 @@ function MeetingRow({ m, me, portal, onDone, ctx }: { m: Meeting; me: string; po
   });
   return (
     <View testID={`meeting-${m.id}`} style={{ paddingVertical: space.sm }}>
-      <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><Text style={[type.body, { fontFamily: 'inter-600', flex: 1 }]}>{m.title}</Text><Small>{m.status === 'cancelled' ? 'Cancelled' : m.mode === 'video' ? 'Video call' : 'Phone call'}</Small></Row>
+      <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><Text style={[type.body, { fontFamily: font.semi, flex: 1 }]}>{m.title}</Text><Small>{m.status === 'cancelled' ? 'Cancelled' : m.mode === 'video' ? 'Video call' : 'Phone call'}</Small></Row>
       <Small>{span(m.starts_at, m.ends_at)}</Small>
       <Small>With {others.join(', ') || (m.lead ? '' : 'you only')}{m.lead ? `${others.length ? ' and ' : ''}${m.lead.name} (owner lead)` : ''}{m.booked_by === 'lead' ? ', booked by the owner' : ''}</Small>
       {m.status === 'cancelled' && m.cancel_reason ? <Small>Why: {m.cancel_reason}</Small> : null}
@@ -178,7 +180,7 @@ export const MeetingsDesk: ClientComp<{ v: MeetingsPage; portal: '/admin' | '/st
       {v.past.length > 0 ? (
         <Card testID="meetings-past">
           <H3>Last 30 days</H3>
-          {v.past.map((m) => <Small key={m.id}>• {m.title}: {span(m.starts_at, m.ends_at)}</Small>)}
+          {newestFirst(v.past, 'starts_at').map((m) => <Small key={m.id}>• {m.title}: {span(m.starts_at, m.ends_at)}</Small>)}
         </Card>) : null}
     </View>
   );

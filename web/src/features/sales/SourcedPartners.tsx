@@ -14,10 +14,10 @@ export const commissionWords = (status: string): string => WORDS[status] ?? stat
 // to the sourcer; Admin sees the same rows on the partner's page.
 export function SourcedPartners({ data }: { data: SourcedPartnersData | null }) {
   if (!data || data.partners.length === 0) return null;
-  return (<>{data.partners.map((p) => (
+  return (<>{/* order: the partners by name */ data.partners.map((p) => (
     <Card key={p.id} title={`Partner commissions: ${p.business_name}`} testId="ms-sourced-partner">
       <p className="small">You earn {pctBps(p.rate_bps)} of each rental {p.insurer_name ? `billed to ${p.insurer_name} ` : ''}that {p.business_name} refers, on the rental before tax, with no tax on your commission. It is earned when the rental is finished and paid in full, then an Admin approves it. Earned so far: {$(p.earned_cents)}.</p>
-      <Table<SourcedRow & Record<string, unknown>> rows={p.rows as Array<SourcedRow & Record<string, unknown>>} rowKey={(x) => x.booking_number} empty="No referred rental yet." cols={[
+      <Table<SourcedRow & Record<string, unknown>> list="sourced-bookings" rows={p.rows as Array<SourcedRow & Record<string, unknown>>} rowKey={(x) => x.booking_number} empty="No referred rental yet." cols={[
         { key: 'booking_number', label: 'Booking' }, { key: 'date', label: 'Date', render: (x) => d(x.date) }, { key: 'first_name', label: 'Renter' },
         { key: 'base_cents', label: 'Rental before tax', num: true, render: (x) => $(x.base_cents) },
         { key: 'amount_cents', label: 'Your commission', num: true, render: (x) => $(x.amount_cents) },

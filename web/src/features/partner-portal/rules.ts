@@ -38,11 +38,17 @@ export function partyLines(q: BookingParties | null | undefined, opts: { staff?:
   return out;
 }
 
+/** A block ends at midnight after its last day: the last day itself, for a person to read. */
+export const lastBlockedDay = (endsAt: string): string => new Date(Date.parse(endsAt) - 1).toISOString();
+/** The partner's own note on a block (the text the database writes when there is none says nothing new). */
+export const blockNoteOf = (b: { note: string | null }): string => (b.note && b.note !== 'Blocked by the partner' ? ` (${b.note})` : '');
+
 export const PARTNER_PORTAL = {
   title: 'Partner',
   lead: 'Your cars and prices, the days a car is not free, your rules and insurance, and the agreements to sign.',
-  tabs: { cars: 'Cars and prices', availability: 'Availability', agreements: 'Agreements', files: 'Files and availability', rules: 'Rules and insurance' },
+  tabs: { cars: 'Cars', availability: 'Days off', agreements: 'To sign', files: 'Files', rules: 'Rules' },
   review: { in_review: 'Waiting for our review', approved: 'Approved', declined: 'Not accepted', retired: 'No longer listed' } as Record<string, string>,
+  priceStatus: { pending: 'waiting for CarmaCars', approved: 'approved', denied: 'not accepted', withdrawn: 'withdrawn' } as Record<string, string>,
   priceNote: 'A new price goes to CarmaCars to approve. You see your own rate here, not what the renter pays.',
   blockNote: 'Blocked days are off the calendar at once. A day with a booking cannot be blocked: call us to change a booking.',
   policyNote: 'Send each policy with its certificate. We verify it, and warn you before it ends.',

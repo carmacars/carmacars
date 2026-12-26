@@ -34,9 +34,13 @@ type Ctx2D = CanvasRenderingContext2D;
 const px = (b: NBox, W: number, H: number) => { const c = clampBox(b); const x = Math.floor(c.x * W), y = Math.floor(c.y * H); return { x, y, w: Math.max(2, Math.ceil(c.w * W)), h: Math.max(2, Math.ceil(c.h * H)) }; };
 function scratch(w: number, h: number) { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; }
 
+/** REQ-1393: what is left of a covered plate: at most this many blocks across and down whatever its size on the photo. The
+ *  strength was fixed in pixels before, so a large close-up plate kept enough of them to be read. */
+export const COVER_GRID = { cols: 5, rows: 2 } as const;
+const coarse = () => scratch(COVER_GRID.cols, COVER_GRID.rows);
+
 function pixelate(ctx: Ctx2D, r: { x: number; y: number; w: number; h: number }) {
-  const block = Math.max(6, Math.round(r.w / 9));
-  const s = scratch(Math.ceil(r.w / block), Math.ceil(r.h / block));
+  const s = coarse();
   const g = s.getContext('2d')!; g.imageSmoothingEnabled = true;
   g.drawImage(ctx.canvas, r.x, r.y, r.w, r.h, 0, 0, s.width, s.height);
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(s, 0, 0, s.width, s.height, r.x, r.y, r.w, r.h); ctx.restore();
@@ -44,7 +48,7 @@ function pixelate(ctx: Ctx2D, r: { x: number; y: number; w: number; h: number })
 function blur(ctx: Ctx2D, r: { x: number; y: number; w: number; h: number }) {
   // shrink hard, grow back smoothly, twice: the characters cannot be read (the canvas filter is missing on some phones)
   for (let i = 0; i < 2; i++) {
-    const s = scratch(Math.max(2, Math.round(r.w / 18)), Math.max(2, Math.round(r.h / 18)));
+    const s = coarse();
     const g = s.getContext('2d')!; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low';
     g.drawImage(ctx.canvas, r.x, r.y, r.w, r.h, 0, 0, s.width, s.height);
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(s, 0, 0, s.width, s.height, r.x, r.y, r.w, r.h); ctx.restore();

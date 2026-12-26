@@ -13,8 +13,8 @@ const BUCKETS: Array<[string, string]> = [['', 'All'], ['unmatched', 'Unmatched'
 // The work queues by bucket and age (10-tolls-tickets-damages.md section 5).
 export default async function Tolls({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ read }, sp] = await Promise.all([page('/admin/tolls'), searchParams]);
-  const data = await read<{ queue: Q[]; summary: Array<{ bucket: string; age_band: string; count: number; amount_cents: number }> }>('tolls', sp.bucket ? { bucket: sp.bucket } : {});
-  const count = (b: string) => data.summary.filter((s) => s.bucket === b).reduce((n, s) => n + Number(s.count), 0);
+  const data = await read<{ queue: Q[]; summary: Array<{ bucket: string; age_band: string; notices: number; amount_cents: number }> }>('tolls', sp.bucket ? { bucket: sp.bucket } : {});
+  const count = (b: string) => data.summary.filter((s) => s.bucket === b).reduce((n, s) => n + Number(s.notices), 0);
   const ids = (b: string) => data.queue.filter((q) => q.bucket === b).map((q) => q.id);
   return (<>
     <PageHead title="Tolls and tickets">
@@ -23,7 +23,7 @@ export default async function Tolls({ searchParams }: { searchParams: Promise<Re
       {ids('matched_not_charged').length > 0 && <Act action="toll_charge" payload={{ ids: ids('matched_not_charged') }} label={`Charge ${ids('matched_not_charged').length} matched`} confirm="Charge every matched notice to its renter: one administration fee per statement and booking. Notices still in dispute are skipped." refresh={['/admin/tolls']} />}
     </PageHead>
     <ListFilters id="admin-tolls-bucket" base="/admin/tolls" sp={sp} chips={{ name: 'bucket', label: 'Status', value: sp.bucket ?? '', options: BUCKETS.map(([k, l]) => [k, k ? `${l} (${count(k)})` : l]) }} />
-    <Table<Q> testId="tolls" rows={data.queue} empty="Nothing in this queue." cols={[{ key: 'notice', label: 'Notice', render: (r) => <Link prefetch={false} className="link" href={`/admin/tolls/${r.id}`}>{String(r.notice_number ?? r.external_ref ?? 'open')}</Link> },
+    <Table<Q> list="tolls" order="To do: the oldest charge first" testId="tolls" rows={data.queue} empty="Nothing in this queue." cols={[{ key: 'notice', label: 'Notice', render: (r) => <Link prefetch={false} className="link" href={`/admin/tolls/${r.id}`}>{String(r.notice_number ?? r.external_ref ?? 'open')}</Link> },
       { key: 'bucket', label: 'Queue', render: (r) => <Badge s={r.bucket === 'unmatched' ? 'failed' : r.bucket === 'needs_review' ? 'needs_review' : 'open'}>{label(r.bucket)}</Badge> }, { key: 'kind', label: 'Kind', render: (r) => label(r.kind) }, { key: 'authority', label: 'Issued by' },
       { key: 'plate', label: 'Plate' }, { key: 'occurred_at', label: 'When', render: (r) => t(r.occurred_at) }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) },
       { key: 'matched', label: 'Matched to', render: (r) => <>{label(r.matched_to)} {r.booking_number ? <BookingLink n={r.booking_number} /> : null} <span className="muted small">{String(r.match_confidence ?? '')}</span></> },

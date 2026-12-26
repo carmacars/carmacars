@@ -11,10 +11,10 @@ import './pull-refresh.css';
 // body turns the bounce off) and the site added to a home screen (display-mode standalone). REQ-845 (one gesture, many
 // responses): on a touch phone every page takes the pull in a browser (REQ-1059, Dec 13), and on a list named in lists.ts,
 // pulled further and held it shows a tray of that list's actions; a short pull on a list with a search opens the search.
-// Branded (Abbas Dec 7: "nicer and more appealing pull down to refresh"): a car cutout drives in with the pull, idles while
+// Branded (the owner Dec 7: "nicer and more appealing pull down to refresh"): a car cutout drives in with the pull, idles while
 // the page loads, then drives off to the right; reduced motion, or no cutout yet, shows the red ring. The numbers and the
 // stages are model.ts, shared with the app. The page's data is fetched again in place (router.refresh), never a full reload.
-// REQ-1002 (Abbas, Dec 12: "the entire page should go down, kind of like revealing like a hidden backdrop"): the page
+// REQ-1002 (the owner, Dec 12: "the entire page should go down, kind of like revealing like a hidden backdrop"): the page
 // slides down and a red band with a road opens above it; the car drives on that road, never over the page; every pull
 // shows the next car of the fleet (cars.ts, the same rules as the app).
 // Touch only; one finger; vertical; from the very top; not while a dialog, a menu or a scrolled inner list has the touch.
@@ -35,7 +35,7 @@ export function PullToRefresh() {
   const list = pullListFor(path);
   const inShell = useSyncExternalStore(noop, shell, () => false);
   const touch = useSyncExternalStore(noop, () => touchy(), () => false);
-  const on = pullOn({ shell: inShell, touch });
+  const on = pullOn({ shell: inShell, touch }) && !path.startsWith('/kiosk');
   const reduce = useSyncExternalStore(noop, () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true || document.documentElement.dataset.motion === 'paused', () => true);
   const [pull, setPull] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -47,6 +47,7 @@ export function PullToRefresh() {
   const from = useRef<{ x: number; y: number; vertical: boolean | null } | null>(null);
   const pullRef = useRef(0);
   const heldSince = useRef(0);
+  const busyAt = useRef(0);
   const hoverRef = useRef(-1);
   const trayRef = useRef<HTMLUListElement>(null);
   const acts = list?.actions ?? NO_ACTIONS;
@@ -78,7 +79,8 @@ export function PullToRefresh() {
 
   useEffect(() => {
     if (!pending && busy) {
-      const t = setTimeout(() => { setLeaving(true); setBusy(false); }, 350);
+      // REQ-1343: a quick refresh still shows the car idling (it was gone in a third of a second)
+      const t = setTimeout(() => { setLeaving(true); setBusy(false); }, Math.max(350, PULL.busyMs - (Date.now() - busyAt.current)));
       return () => clearTimeout(t);
     }
   }, [pending, busy]);
@@ -133,7 +135,7 @@ export function PullToRefresh() {
       if (stage === 'tray') {
         const a = acts[pick]; if (a) router.push(a.to);
       } else if (stage === 'refresh') {
-        setBusy(true);
+        busyAt.current = Date.now(); setBusy(true);
         // r50: the app's own haptic tap (the native bridge); a browser's vibration elsewhere
         if (inApp()) haptic('light'); else try { navigator.vibrate?.(8); } catch { /* not every phone */ }
         start(() => router.refresh());

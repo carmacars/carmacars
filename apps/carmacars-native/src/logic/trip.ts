@@ -28,7 +28,7 @@ export function nextStep(b: TripLike, o: { selfCheckin?: boolean } = {}): NextSt
   return { key: 'none', title: '', cta: null, path: null };
 }
 export const STATUS_WORD: Record<string, string> = { requested: 'Request sent', offered: 'Offer ready', pending_payment: 'Awaiting payment', confirmed: 'Confirmed', on_rent: 'On trip', returned: 'Returned', closed: 'Completed',
-  cancelled: 'Cancelled', expired: 'Expired', declined: 'Declined' };
+  cancelled: 'Cancelled', expired: 'Expired', declined: 'Not booked' };
 /** Trips in the order a renter needs them: on trip, then upcoming by pickup, then past, newest first. */
 export function sortTrips<T extends { status: string; pickup_at: string }>(list: readonly T[]): { current: T[]; past: T[] } {
   const live = (s: string) => ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent'].includes(s);
@@ -36,3 +36,15 @@ export function sortTrips<T extends { status: string; pickup_at: string }>(list:
   const past = list.filter((b) => !live(b.status)).sort((a, b) => b.pickup_at.localeCompare(a.pickup_at));
   return { current, past };
 }
+
+// ---------------------------------------------------------------- where the renter parked (REQ-1322; kept on this phone only)
+export interface Parked { lat: number; lng: number; at: string }
+export function parkedOf(raw: string | null): Parked | null {
+  try {
+    const p = JSON.parse(raw ?? 'null') as Partial<Parked> | null;
+    return p && Number.isFinite(p.lat) && Number.isFinite(p.lng) && typeof p.at === 'string' ? (p as Parked) : null;
+  } catch { return null; }
+}
+/** Walking directions to a spot: Apple Maps on an iPhone, Google Maps on Android. */
+export const mapsTo = (p: { lat: number; lng: number }, apple: boolean): string =>
+  apple ? `https://maps.apple.com/?daddr=${p.lat},${p.lng}&dirflg=w` : `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking`;

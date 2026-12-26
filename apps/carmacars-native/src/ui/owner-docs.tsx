@@ -1,12 +1,14 @@
+import { keep } from '@/logic/keep';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack, useRouter } from 'expo-router';
 import { forgetLoaded, useApp, useLoad } from '@/app-state';
 import { locate, openSite } from '@/native';
-import { color, font, radius, space, type } from '@/theme';
+import { color, font, radius, space, type, TITLE } from '@/theme';
 import { Appear, Badge, Busy, Button, Card, Check, Chip, Failed, Field, Notice, Row, Screen, Small, Wrap } from '@/ui/kit';
 import { SignaturePad } from '@/ui/inputs';
+import { breakable } from '@/ui/account/parts';
 import { COMMON, ESIGN, initialsOf, PREPARE, PROGRESS, ownerStepsHint, WITNESS_FORM, witnessErrors, type ProgressItem, type SummaryRow } from '../../../../web/src/features/app-words/owner-docs.ts';
 
 // The owner's documents and their signing (REQ-844 slice 4): the website's agreement view, progress list, key values,
@@ -93,7 +95,7 @@ export function LoadFailed({ error, code, onRetry }: { error: string | null; cod
   const router = useRouter();
   // REQ-1116: a page this account does not hold (a partner page for an owner) offers the way home, not Try again (the site sends them home)
   if (code === 'not_partner' || code === 'forbidden' || code === 'no_access') return <Screen><Notice tone="bad">{error ?? COMMON.notFound}</Notice><Button label="Go to my home" variant="outline" onPress={() => router.replace('/')} /></Screen>;
-  return code === 'not_found' ? <Screen><Notice tone="bad">{COMMON.notFound}</Notice></Screen> : <Failed message={error ?? COMMON.notFound} onRetry={onRetry} />;
+  return code === 'not_found' ? <Screen><Notice tone="bad">{COMMON.notFound}</Notice><Button label="Go to my home" variant="outline" onPress={() => router.replace('/')} /></Screen> : <Failed message={error ?? COMMON.notFound} onRetry={onRetry} />;
 }
 /** Opens a signed copy: the same 5-minute link as the site's /owner/documents/[id]. */
 export function useOpenDoc() {
@@ -112,16 +114,18 @@ export function useOpenDoc() {
 // ---------------------------------------------------------------- progress and the key values (the site's Progress.tsx)
 export function SignProgress({ items, title = PROGRESS.title }: { items: ProgressItem[]; title?: string }) {
   const { open } = useApp();
+  // REQ-1323: the dot follows the first line when the phone's text is larger
+  const grow = (Math.min(useWindowDimensions().fontScale, 1.5) - 1) * type.body.lineHeight / 2;
   if (!items.length) return null;
   const done = items.filter((i) => i.done).length;
   return (
     <Card testID="sign-progress">
-      <Row style={{ justifyContent: 'space-between' }}><Text style={type.h3}>{title}</Text><Badge label={PROGRESS.count(done, items.length)} tone={done === items.length ? 'muted' : 'red'} /></Row>
+      <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><Text style={type.h3}>{title}</Text><Badge label={PROGRESS.count(done, items.length)} tone={done === items.length ? 'muted' : 'red'} /></Row>
       <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: items.length, now: done }} style={s.bar}><View style={[s.barFill, { width: `${Math.round((done / items.length) * 100)}%` }]} /></View>
       {items.map((i, n) => (
         <Appear key={i.key} delay={Math.min(n, 6) * 40}>
           <Row style={{ alignItems: 'flex-start', marginBottom: space.sm }}>
-            <View style={[s.dot, { backgroundColor: i.done ? color.ok : color.white, borderColor: i.done ? color.ok : color.red }]} />
+            <View style={[s.dot, { marginTop: 5 + grow, backgroundColor: i.done ? color.ok : color.white, borderColor: i.done ? color.ok : color.red }]} />
             <Text style={[type.body, { flex: 1 }]}>
               <Text style={{ fontFamily: font.semi, color: color.ink }}>{i.label}</Text>{i.note ? `: ${i.note}` : ''}
               {!i.done && i.href && !i.here && !i.href.startsWith('#') ? <Text> · <Text accessibilityRole="link" style={s.link} onPress={() => open(i.href!)}>{PROGRESS.open}</Text></Text> : null}
@@ -142,7 +146,7 @@ export function SignSummary({ rows, title = PROGRESS.summaryTitle }: { rows: Sum
       {rows.map((r, n) => (
         <View key={`${r.label}-${n}`} style={{ paddingVertical: space.xs, borderTopWidth: n ? StyleSheet.hairlineWidth : 0, borderTopColor: color.line }}>
           <Text style={type.label}>{r.label}</Text>
-          <Text style={type.body}>{r.value || PROGRESS.notGiven}</Text>
+          <Text style={type.body}>{keep(breakable(r.value || PROGRESS.notGiven))}</Text>
           {r.fix ? <Text accessibilityRole="link" style={[s.link, { paddingVertical: 12, minHeight: 44, alignSelf: 'flex-start' }]} onPress={() => open(r.fix!)} testID="sign-fix">{PROGRESS.fix}</Text> : null}
         </View>
       ))}
@@ -438,7 +442,7 @@ export function OneDocSign({ d, signTitle, onReload, testID }: { d: OneDoc; sign
   const { open } = useApp();
   return (
     <>
-      <Card style={{ backgroundColor: color.field }}><AgreementBlocks blocks={d.blocks} /></Card>
+      <Card><AgreementBlocks blocks={d.blocks} /></Card>
       {d.sign ? (
         <Card testID={testID}>
           <Text style={[type.h3, { marginBottom: space.sm }]}>{signTitle}</Text>
@@ -461,7 +465,7 @@ const s = StyleSheet.create({
   bar: { height: 6, borderRadius: 3, backgroundColor: color.line, marginVertical: space.md, overflow: 'hidden' },
   barFill: { height: 6, borderRadius: 3, backgroundColor: color.red },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, marginTop: 5 },
-  link: { color: color.red, fontFamily: font.semi, textDecorationLine: 'underline' },
+  link: { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red },
   step: { borderRadius: radius.md, borderWidth: 1.5, borderColor: color.line, padding: space.md, marginBottom: space.md },
   term: { paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   reuse: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.ink, borderRadius: radius.md, padding: space.sm, alignItems: 'center', marginBottom: space.xs }
@@ -487,9 +491,9 @@ export function WitnessFormScreen({ form, vehicle }: { form: 'C' | 'D'; vehicle?
   const d = q.data;
   const pageTitle = form === 'C' ? WITNESS_FORM.pageTitleC : WITNESS_FORM.pageTitleD;
   if (d.done) return (
-    <Screen testID={`form-${form.toLowerCase()}-done`}>
+    <Screen grouped testID={`form-${form.toLowerCase()}-done`}>
       <Stack.Screen options={{ title: pageTitle }} />
-      <Text accessibilityRole="header" style={type.h1}>{d.title}</Text>
+      <Text accessibilityRole="header" style={TITLE}>{d.title}</Text>
       <DoneBox title={d.done === 'approved' ? COMMON.signed : COMMON.waitingReview} body={form === 'C' ? WITNESS_FORM.doneVehicle(d.vehicle_name) : COMMON.nothingElseForm} />
       <Button label={COMMON.backToDocuments} variant="outline" onPress={() => open('/owner/documents')} />
     </Screen>
@@ -511,12 +515,11 @@ export function WitnessFormScreen({ form, vehicle }: { form: 'C' | 'D'; vehicle?
   };
   const hint = form === 'C' ? WITNESS_FORM.hintC : WITNESS_FORM.hintD;
   return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID={`form-${form.toLowerCase()}-screen`}>
+    <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID={`form-${form.toLowerCase()}-screen`}>
       <Stack.Screen options={{ title: pageTitle }} />
       {form === 'C' && d.vehicle_name ? <Kicker>{d.vehicle_name}</Kicker> : null}
-      <Text accessibilityRole="header" style={type.h1}>{d.title}</Text>
       <Text style={[type.body, { marginBottom: space.md }]}>{form === 'C' ? WITNESS_FORM.leadC : WITNESS_FORM.leadD}</Text>
-      <Card style={{ backgroundColor: color.field }}><AgreementBlocks blocks={d.blocks ?? []} /></Card>
+      <Card><AgreementBlocks blocks={d.blocks ?? []} /></Card>
       {d.open && d.sign ? (
         <Card testID={`form-${form.toLowerCase()}-sign`}>
           <Text style={[type.h3, { marginBottom: space.sm }]}>{WITNESS_FORM.signTitle(form)}</Text>

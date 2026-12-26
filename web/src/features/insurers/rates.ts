@@ -2,6 +2,7 @@
 // app.insurer_rate_amount), whether a rate typed on a booking matches the insurer's sheet, how a sheet row reads, and the
 // billing history as CSV. Pure functions: the Admin pages, Add a rental and the review screen share them.
 
+
 export interface SheetRate {
   insurer_id?: string; insurer_name?: string; rate_id?: string; id?: string; class_code: string; class_label?: string; effective_from?: string;
   daily_rate_cents: number | null; weekly_cap_cents?: number | null; monthly_cap_cents?: number | null; delivery_allowance_cents?: number | null;
@@ -70,7 +71,7 @@ export const dollars = (c: number | null | undefined) => (c == null ? '' : (c / 
 
 /** The billing history of one insurer as CSV: one line per booking, amounts in dollars, dates as Toronto days. */
 export function billingCsv(insurer: string, rows: BillingRow[]): string {
-  const day = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+  const day = (iso: string) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' });
   const head = ['Insurer', 'Booking', 'Status', 'Class', 'Car', 'Renter', 'Claim', 'Pickup', 'Return', 'Bill to', 'Days authorized', 'Days used', 'Days covered',
     'Daily rate', 'Rate from', 'Sheet rate', 'Reason for a different rate', 'Insurer share', 'Billed', 'Paid', 'Outstanding', 'Written off', 'Days to pay', 'Invoices'];
   const lines = rows.map((r) => [insurer, r.booking_number, r.status, r.class_label ?? r.class_code, r.vehicle, r.renter, r.claim_number, day(r.pickup_at), day(r.return_at),

@@ -1,6 +1,8 @@
 'use client';
 import { Info } from '@/features/forms/Info';
+import { useNow } from '@/lib/use-toronto-now';
 import { PICKUP_PASSED, pickupPassed } from '@/features/offers/pickup-passed';
+import { ClaimOff } from '@/features/offers/RequestClaim';
 import { infoText } from '@/features/info/text';
 import { lineHelp } from '@/features/offers/help';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useTransition } from 'react';
@@ -132,7 +134,7 @@ async function triedTwice<T>(call: () => Promise<{ ok: true; data: T } | { ok: f
   return { ok: false, code: r.code, message: BUSY.test(r.message) ? 'The server is busy and did not answer twice. Nothing was sent twice: wait a minute, then press the button once more.' : r.message };
 }
 
-export function BookingReview({ b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false, ourAddr = null, warnings = false }: { b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; ourAddr?: string | null;
+export function BookingReview({ b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false, ourAddr = null, warnings = false, noCredit = false, folded = false }: { /** REQ-1430: not opened through "Edit the offer" */ folded?: boolean; /** REQ-1299: customer service earns no sales credit: "Entered for CarmaCars" is chosen already */ noCredit?: boolean; b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; ourAddr?: string | null;
   /** REQ-1289: the checks above the review have something to say */ warnings?: boolean;
   /** r35a (1300): an old offer version loaded back as a new offer to review and send (?revert=N) */
   revert?: Revert | null;
@@ -170,8 +172,10 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   const busy = useRef(false);
   const [preview, setPreview] = useState<{ booking: B; available: boolean; blocker?: string | null } | null>(null);
   // the choice once per booking (0058): a request a staff member entered already carries it
+  // REQ-1299: "Turn into offer" from another page (#rv-send): the browser looked for the form before the page had it
+  useEffect(() => { if (window.location.hash === '#rv-send') requestAnimationFrame(() => document.getElementById('rv-send')?.scrollIntoView({ block: 'center' })); }, []);
   const needChoice = !b.sales_choice && !b.sales_claim_by;
-  const [choice, setChoice] = useState<Choice>('');
+  const [choice, setChoice] = useState<Choice>(noCredit && needChoice ? 'for_carmacars' : '');
   const [problem, setProblem] = useState<string | null>(null);
   // BR-463: an Admin sends past a refusal with a reason (kept in the history and the audit log)
   const [ovr, setOvr] = useState('');
@@ -401,7 +405,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   const pays = () => ({ rental_pay_method: v.rental_pay, deposit_pay_method: v.deposit_pay });
   const channels = () => offerChannels({ by_email: Boolean(v.by_email), by_text: Boolean(v.by_text), mobile: b.renter?.mobile ?? '' });
   const tellRenter = Boolean(v.by_email) || Boolean(v.by_text);
-  const passed = pickupPassed(String(v.pickup_at ?? ''));
+  const passed = pickupPassed(String(v.pickup_at ?? ''), useNow());
   // r48: after a save the screen starts again from the booking as saved (the next render's b), so what shows is what the
   // database kept, never the boxes as typed (a box typed by hand stayed "changed" and was sent again with the next save)
   const saved = useRef(false);
@@ -487,7 +491,8 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   const moreInUse = v.bill_to !== 'renter' || !v.blocks_calendar || String(v.expires_hours) !== String(va ? Math.min(offerHours, 48) : offerHours) || ['booking_type', 'bill_to', 'blocks_calendar', 'by_email', 'by_text', 'note',
     'daily_rate_cents', 'weekend_rate_cents', 'weekly_rate_cents', 'monthly_rate_cents', 'overage_cents_per_km', 'staff_discount_cents', 'staff_discount_reason', 'lead_time_pct', 'price_limit_override'].some(changed) || bookNow || (!!choice && !va);
 
-  const changeOpen = !quick || !!revert || moreInUse || dirty || addonsChanged || userOpened;
+  // REQ-1430: an offer already out stays folded on the booking page; "Edit the offer" (the review tab) opens it
+  const changeOpen = (!quick && !(out && folded)) || !!revert || moreInUse || dirty || addonsChanged || userOpened;
   return (
     <Ctx.Provider value={{ v, set, changed, editable }}>
     <div className="adm-review" data-testid="booking-review" data-guide="review" id="booking-review">
@@ -498,10 +503,10 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
         {quick && <ol className="rv-steps small" data-testid="review-steps"><li>Check the price and the car on the right: it is filled in from the request and the rate sheet.</li><li>Change something only if you agreed it with the renter.</li><li>Add a message if you like, then press Send the offer.</li></ol>}
         {ownerTrip && <p className="alert alert--info small" role="note" data-testid="review-owner-trip"><span>Owner booking ($0): the owner books their own car. There is nothing to price; only the dates and places matter.</span></p>}
         {revert && <p className="alert alert--info small" role="status" data-testid="review-reverted"><span>Version {revert.version} is loaded as a new offer ({money(revert.total_cents, { cents: true })} when it was sent). The changes are highlighted: check the price, then send it. Nothing changes until you send.</span></p>}
-        {out && editable && <p className="pt-note small" data-testid="review-edit-in-place">{b.status === 'pending_payment' ? 'The renter approved this offer and has not paid yet.' : 'This offer is out with the renter.'} Change anything below, then press Send the update. No need to withdraw it.</p>}
+        {out && editable && <p className="pt-note small" data-testid="review-edit-in-place">{b.status === 'pending_payment' ? 'The renter approved this offer and has not paid yet.' : 'This offer is out with the renter.'} To change it, open the car, dates and price below, then press Send the update. No need to withdraw it.</p>}
         {!editable && <p className="pt-note small">You cannot change this offer. Ask customer service or an Admin.</p>}
 
-        {/* REQ-819 (Abbas, Dec 6: sending back an offer "still seems rather difficult"): a request is already priced
+        {/* REQ-819 (the owner, Dec 6: sending back an offer "still seems rather difficult"): a request is already priced
             from the rate sheet, so the form starts folded. Check the price on the right, add a message, send. Change only
             what differs from the request; an offer that is out, a loaded old version or a change in progress opens it. */}
         <details className="oc-disclose rv-change" data-testid="review-change" open={changeOpen || undefined} onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) setUserOpened(true); }}>
@@ -648,6 +653,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
                 onClick={(e) => { ovrOn.current = true; setProblem(null); const el = e.currentTarget; queueMicrotask(() => { void primary({ currentTarget: el }); }); }}>Send anyway</button><WhyDisabled id="why-override-go" why={ovr.trim().length < 3 ? 'Write why you are sending it anyway first' : null} /></p>
             </div>)}
           {sendable && warnings && <p className="alert alert--warn small" data-testid="review-warnings"><a className="link" href="#send-checks">Check the warnings above before you send</a></p>}
+          <ClaimOff />
           <div className="oc-actions">
             {sendable && <><button className="btn btn--primary" type="button" disabled={pending || !fresh || passed || !!doneLabel} onClick={primary} data-testid="review-send" data-guide="review-send" aria-describedby="why-bookingreview-554">{primaryLabel}</button><WhyDisabled id="why-bookingreview-554" why={((!fresh) || (passed)) ? (passed ? 'The pickup time has passed: choose a later pickup first' : 'Refresh the price first') : null} /></>}
             <><button className={sendable ? 'btn btn--quiet' : 'btn btn--primary'} type="submit" disabled={pending || !fresh} data-testid="review-save" aria-describedby="why-bookingreview-555">{pending && !sendable ? 'Saving' : doneLabel && !sendable ? `${doneLabel} ✓` : 'Save without sending'}</button><WhyDisabled id="why-bookingreview-555" why={((!fresh)) ? 'Refresh the reading first' : null} /></>

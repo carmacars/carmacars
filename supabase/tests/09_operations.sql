@@ -204,10 +204,10 @@ select test.throws('F a handover job is not completed without its checklist',
 -- ------------------------------------------------------------------ handover (procedure 3)
 select test.throws('H a stranger cannot fill the Condition Report',
   format($$select app.save_condition_report(%L, 'pickup', %L, '{}')$$, test.b('opA'), test.id('op_field2')), 'not on a job assigned to you');
-select test.throws('H no handover with a photo missing: the roof',
+select test.throws('H no handover without photos of the car',
   format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', true,
-           'tracker_reporting', true, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup', 'roof'),
-           'deposit_payment_id', test.op_deposit_payment('opA')), null, test.at('2031-05-01 10:00'))$$, test.b('opA'), test.id('op_field')), 'missing photo: roof');
+           'tracker_reporting', true, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', '[]'::jsonb,
+           'deposit_payment_id', test.op_deposit_payment('opA')), null, test.at('2031-05-01 10:00'))$$, test.b('opA'), test.id('op_field')), 'add the photos of the car');
 select test.eq('H a refused handover leaves nothing behind', (select status::text from bookings where id = test.b('opA'))
   || '/' || (select count(*) from condition_reports where booking_id = test.b('opA')) || '/' || (select count(*) from deposits where booking_id = test.b('opA')), 'confirmed/0/0');
 select test.throws('H no handover without the Deposit',
@@ -278,10 +278,10 @@ select test.eq('M the handover ends the move at the handover time, at the delive
 -- ------------------------------------------------------------------ return (procedure 4): late, over the allowance, low on fuel, dirty
 -- A comes back Sunday 13:10 (190 minutes late) with 750 km driven (600 included), fuel 60%, needing a clean.
 insert into test.rq_ids values ('jobAr', app.create_field_job('return_check_in', test.id('vehicle:OP1'), test.at('2031-05-04 10:00'), test.id('op_fleet'), test.b('opA'), test.id('op_field'), 'CarmaCars lot'));
-select test.throws('R no return with a photo missing',
+select test.throws('R no return without photos of the car',
   format($$select app.complete_return(%L, %L, jsonb_build_object('odometer_km', 20750, 'fuel_pct', 60, 'keys_count', 2, 'cleanliness', 'cleaning',
-           'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('return', 'keys')), null, test.at('2031-05-04 13:10'))$$,
-         test.b('opA'), test.id('op_field')), 'missing photo: keys');
+           'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', '[]'::jsonb), null, test.at('2031-05-04 13:10'))$$,
+         test.b('opA'), test.id('op_field')), 'add the photos of the car');
 select test.throws('R the odometer cannot be lower than at pickup', $$select test.op_return('opA', 'op_field', '2031-05-04 13:10', 19000)$$, 'lower than at pickup');
 select test.throws('R the renter signs, or is recorded as declining with the reason',
   format($$select app.complete_return(%L, %L, jsonb_build_object('odometer_km', 20750, 'fuel_pct', 60, 'keys_count', 2, 'cleanliness', 'cleaning',
@@ -622,7 +622,7 @@ select test.eq('W the Owner''s controls: restored on the old car, blocked on the
 select app.save_condition_report(test.b('opW'), 'swap_out', test.id('op_fleet'), jsonb_build_object('odometer_km', 5200, 'fuel_pct', 80, 'photos', test.op_photos('swap_out')), null, test.id('vehicle:OP6'));
 select app.save_condition_report(test.b('opW'), 'swap_in', test.id('op_fleet'), jsonb_build_object('odometer_km', 20300, 'fuel_pct', 100), null, test.id('vehicle:OP5'));
 select test.throws('W a swap report needs its photo set too',
-  format($$select app.complete_condition_report((select id from condition_reports where booking_id = %L and kind = 'swap_in'), %L)$$, test.b('opW'), test.id('op_fleet')), 'missing photo: front');
+  format($$select app.complete_condition_report((select id from condition_reports where booking_id = %L and kind = 'swap_in'), %L)$$, test.b('opW'), test.id('op_fleet')), 'add the photos of the car');
 select app.save_condition_report(test.b('opW'), 'swap_in', test.id('op_fleet'), jsonb_build_object('photos', test.op_photos('swap_in')), null, test.id('vehicle:OP5'));
 select app.complete_condition_report(id, test.id('op_fleet')) from condition_reports where booking_id = test.b('opW') and kind in ('swap_out', 'swap_in');
 
@@ -748,6 +748,16 @@ select test.eq('P the return job follows the booking, and its field staff member
 create table test.op_ap5 as select app.calendar_apply_change(test.b('opP2'), test.id('op_admin'), jsonb_build_object('return_at', test.at('2031-08-22 10:00')), 'changed their mind, agreed by phone', true) as r;
 select test.eq('P moving it back the next day: less to pay becomes a refund request waiting for approval',
   (select reason || '/' || status || '/' || amount_cents from refunds where id = (select (r ->> 'refund_id')::uuid from test.op_ap5)), 'other/pending_approval/13560');
+-- REQ-1310 (7607): the days stand only on a line that holds the whole rental charge, never on the first price kept beside a difference line
+begin;
+select app.ntf_lines(test.b('opP2'), 'booking') -> 0 ->> 'label' as op_days_before \gset
+update bookings set rental_charge_cents = rental_charge_cents + 11000 where id = test.b('opP2');
+insert into booking_line_items (booking_id, charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage)
+  select id, 'rental_charge', 'Rental charge: difference after a change of booking', 1, 11000, 11000, true, 1430, (select revenue_class from fee_types where code = 'rental_charge'), 'booking' from bookings where id = test.b('opP2');
+select string_agg(e ->> 'label', ' + ' order by e ->> 'label') as op_days_after from jsonb_array_elements(app.ntf_lines(test.b('opP2'), 'booking')) e where e ->> 'label' like 'Rental%' \gset
+rollback;
+select test.eq('P REQ-1310: an email line says the days only when it holds the whole rental charge', :'op_days_before' || ' / ' || :'op_days_after',
+  'Rental charge, 2 days / Rental charge + Rental charge: difference after a change of booking');
 -- a car on rent: only a later return, as an extension the renter pays first
 select test.eq('P a car on rent: moving the pickup is refused; a later return is an extension',
   (select r ->> 'action' from (select app.calendar_preview_change(test.b('opW'), jsonb_build_object('pickup_at', test.at('2031-07-11 10:00'))) as r) x) || '/'
@@ -947,7 +957,7 @@ select test.eq('J a job 90 minutes away that nobody acknowledged is a Fleet task
   (select queue || '/' || priority || '/' || title from tasks where related_id = test.b('jobV') and task_type = 'job_unacknowledged'), 'fleet/high/Handover job at 10:00: not acknowledged');
 select test.eq('J an offer expiring within 6 hours goes to Sales', test.op_tasks('opO', 'chase_offer'), '1:sales:normal');
 select test.eq('J a car still out after its return time: an urgent Fleet task, and an Admin once it is 2 hours overdue',
-  test.op_tasks('opW', 'late_return') || ' ' || test.op_tasks('opW', 'late_return_admin'), '1:fleet:urgent 1:admin:urgent');
+  test.op_tasks('opW', 'late_return') || ' ' || test.op_tasks('opW', 'late_return_admin'), '1:fleet:urgent 1:cs:urgent');
 select test.eq('J the opening checks are raised an hour before they are due, the closing checks not yet',
   (select string_agg(task_type || ':' || to_char(due_at at time zone 'America/Toronto', 'HH24:MI'), ' ') from tasks where dedupe_key in ('opening_checks:2031-09-04', 'closing_checks:2031-09-04')), 'opening_checks:09:00');
 select test.eq('J a second run a minute later has nothing new to do', app.job_ops_watch(test.at('2031-09-04 08:31')), 'not_due');
@@ -1253,7 +1263,7 @@ insert into rq_live select 1, app.req_live_audit_report('{"results": [{"id": "RE
 insert into rq_live select 2, app.req_live_audit_report('{"results": [{"id": "REQ-999901", "title": "T", "status": "done", "ok": false, "failed": ["page / has x"]}]}');
 select test.eq('REQ-1021 a failed done REQ opens one Admin To do, twice the same',
   (select string_agg(r ->> 'opened', '/' order by k) from rq_live)
-  || '/' || (select count(*) from tasks where dedupe_key = 'req_live:REQ-999901' and queue = 'admin' and status = 'open'), '1/0/1');
+  || '/' || (select count(*) from tasks where dedupe_key = 'req_live:REQ-999901' and queue = 'tech' and status = 'open'), '1/0/1');
 insert into rq_live select 3, app.req_live_audit_report('{"results": [{"id": "REQ-999902", "status": "in progress", "ok": false}, {"id": "REQ-999901", "status": "done", "ok": true}]}');
 select test.eq('REQ-1021 a REQ not done never opens one; the To do closes when the check passes',
   (select r ->> 'closed' from rq_live where k = 3)

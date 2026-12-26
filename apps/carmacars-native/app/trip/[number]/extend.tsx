@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { minutesToClock, moneyOf, shortDate, torontoParts, whenTo as when, type ExtendOutcome, type ExtOffers } from '@/logic/renter/shared';
@@ -24,13 +24,13 @@ const late = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` :
 export default function Extend() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.extend', number);
-  if (v.loading) return <Busy label="Loading the extension" />;
+  if (v.loading) return <Screen grouped><Busy label="Loading the extension" /></Screen>;
   if (!v.data) return <Failed message={v.error ?? 'This page could not be loaded.'} onRetry={v.reload} />;
   const e = v.data;
   const again = () => { forgetTrip(); v.reload(); };
   const open = e.approved;
   return (
-    <Screen testID="extend" onRefresh={again} refreshing={v.refreshing}>
+    <Screen grouped testID="extend" onRefresh={again} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${e.number}` }} />
       <RenterTop />
       <H1>Extend your rental</H1>
@@ -66,7 +66,7 @@ function PayApproved({ number, approved, hasCard, onDone }: { number: string; ap
 }
 
 function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => void; children: React.ReactNode }) {
-  const { api } = useApp();
+  const { api, config } = useApp();
   const go = useGo();
   const router = useRouter();
   const shown = data.options.filter((o) => !o.fallback_to);
@@ -105,21 +105,21 @@ function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => voi
           const save = x.available && x.save_pct > 0 && (x.regular_total_cents ?? 0) > (x.total_cents ?? 0);
           return (
             <Pressable key={x.code} disabled={!x.available || !!a.busy} onPress={() => setPick(x.code)} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !x.available }} testID={`extend-opt-${x.code}`}
-              style={({ pressed }) => [{ width: '48%', flexGrow: 1, padding: space.md, borderRadius: radius.md, borderWidth: 1.5, borderColor: on ? color.red : color.line, backgroundColor: on ? color.redSoft : color.white, opacity: x.available ? 1 : 0.55 }, pressed && { transform: [{ scale: 0.98 }] }]}>
+              style={[{ width: '48%', flexGrow: 1, padding: space.md, borderRadius: radius.md, borderWidth: 1.5, borderColor: on ? color.red : color.line, backgroundColor: on ? color.redSoft : color.white, opacity: x.available ? 1 : 0.55 }]}>
               <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{x.label}</Text>
               <Small>Until {at(x.new_return_at)}</Small>
               {x.available ? (<Row style={{ flexWrap: 'wrap', gap: space.xs }}>
-                <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{$(x.total_cents)}</Text>
-                {data.per_day_cents && x.days > 0 && x.pricing !== 'short' ? <Small>{x.days} x {$(data.per_day_cents)}</Small> : null}
+                <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{x.total_cents ? $(x.total_cents) : 'Call us for the price'}</Text>
+                {data.per_day_cents && x.days > 1 && x.days * data.per_day_cents === x.total_cents ? <Small>{x.days} x {$(data.per_day_cents)}</Small> : null}
                 {save ? <Text style={[type.small, { textDecorationLine: 'line-through', color: color.muted }]} accessibilityLabel={`Regular price ${$(x.regular_total_cents)}`}>{$(x.regular_total_cents)}</Text> : null}
               </Row>) : <Small>{x.reason}</Small>}
               {save ? <Text style={[type.small, { color: color.red, fontFamily: font.semi }]}>You save {x.save_pct}%</Text> : null}
-              {x.available && x.code === '1d' && cheaperThan.length ? <Small>Costs less than {cheaperThan.join(' or ')} of late fees</Small> : null}
+              {x.available && x.code === '1d' && cheaperThan.length ? <Small>Costs less than being {cheaperThan.at(-1)} late</Small> : null}
             </Pressable>
           );
         })}
       </View>
-      {o?.available && o.late_cost_cents ? <Small>Being {o.label} late would cost {$(o.late_cost_cents)} (the late fee and an extra day of rental).</Small> : null}
+      {o?.available && o.late_cost_cents ? <Small>Being {o.label} late would cost {$(o.late_cost_cents)}{data.per_day_cents && o.late_cost_cents >= data.per_day_cents ? ' (the late fee and an extra day of rental)' : ' in late fees'}.</Small> : null}
       {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
       {done?.state === 'link' ? <Small>Approved. Opening the secure payment page.</Small> : null}
       {done?.state === 'approved' ? (
@@ -128,11 +128,15 @@ function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => voi
           <Button label={a.busy === 'link' ? 'Opening' : `Pay ${$(done.totalCents)} with another card`} busy={a.busy === 'link'} onPress={() => void link()} testID="extend-pay-link" />
         </View>
       ) : null}
-      {o?.available && !done ? (
+      {o?.available && !done && !(o.total_cents ?? 0) ? <>
+        <Notice tone="warn">This option has no price yet. Call us and we extend it for you.</Notice>
+        {config?.phone ? <Button label="Call us" onPress={() => void Linking.openURL(`tel:${config.phone}`).catch(() => undefined)} testID="extend-call" /> : null}
+      </> : null}
+      {o?.available && !done && (o.total_cents ?? 0) > 0 ? (
         <View>
           <Button label={a.busy ? 'Working' : data.card ? `Pay ${$(o.total_cents)} with ${brand(data.card.brand)} ending ${data.card.last4}` : `Pay ${$(o.total_cents)} by card`} busy={!!a.busy} onPress={() => void run()} testID="extend-pay" />
           <Small><Text style={{ fontFamily: font.semi }}>New return: {at(o.new_return_at)}</Text>{data.per_day_cents && o.days > 0 && o.pricing !== 'short' ? ` (${o.days} ${o.days === 1 ? 'day' : 'days'} at ${$(data.per_day_cents)} a day: ${$(o.total_cents)})` : ''}</Small>
-          <Small style={{ color: color.muted }}>HST included. Approved at once when the car is free; otherwise our team confirms it first and nothing is charged until then.{data.card ? '' : ' You enter the card on the secure card page.'}</Small>
+          <Small style={{ color: color.muted, marginBottom: space.md }}>HST included. Approved at once when the car is free; otherwise our team confirms it first and nothing is charged until then.{data.card ? '' : ' You enter the card on the secure card page.'}</Small>
         </View>
       ) : null}
       <Button label="Another date and time" variant="outline" onPress={() => setAnother(!another)} testID="extend-custom" />

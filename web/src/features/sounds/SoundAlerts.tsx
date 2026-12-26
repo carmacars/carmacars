@@ -1,9 +1,9 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLive } from '@/features/live/realtime/useLive';
-import { showPill } from '@/lib/pill';
-import { cue, merge, MIN_GAP_MS, pick, PLAYED_KEY, playedId, READ_MS, type Marks, type Prefs, type Seen } from './sounds';
-import { canPlay, loadPrefs, playSound, PREFS_EVENT, savePrefs, unlock } from './play';
+import { notify } from './notify';
+import { merge, MIN_GAP_MS, pick, playedId, READ_MS, show, type Marks, type Prefs, type Seen } from './sounds';
+import { loadPrefs, playSound, PREFS_EVENT, savePrefs, unlock } from './play';
 
 // REQ-724: the Admin and staff header's sound switch, and the reads behind it. It reads the marks (migration 5540) when
 // the person's alerts, leads or messages change (live topics) and every 15 seconds for visitors, which have no topic;
@@ -29,6 +29,10 @@ export function SoundAlerts({ userId, topics }: { userId: string; topics: readon
     let busy = false;
     let last = 0;
     let trailing: ReturnType<typeof setTimeout> | null = null;
+    // REQ-1192: the sound plays in a tab in the background, so its line waits until the person looks at the tab
+    let held: (() => void) | null = null;
+    const flush = () => { if (held && document.visibilityState === 'visible') { held(); held = null; } };
+    document.addEventListener('visibilitychange', flush);
     const read = async () => {
       // a burst of live changes reads once, then once more at the end of the gap
       const wait = last + MIN_GAP_MS - Date.now();
@@ -40,17 +44,10 @@ export function SoundAlerts({ userId, topics }: { userId: string; topics: readon
       busy = false;
       if (!live || !m) return;
       const kind = pick(seen.current, m, prefsRef.current ?? { on: true, off: [] });
+      const shown = show(seen.current, m, kind);
+      const alertAt = m.alert && seen.current && m.alert.at > seen.current.alert ? m.alert.at : null;
       seen.current = merge(seen.current, m);
-      // the line on screen shows in every tab; a tab not clicked yet cannot play, it leaves the sound to a tab that can
-      const c = cue(kind, canPlay());
-      if (c.pill) showPill({ message: c.pill, tone: 'info', ms: 6000 });
-      if (!kind || !c.sound) return;
-      const id = playedId(kind, m);
-      try {
-        if (window.localStorage.getItem(PLAYED_KEY) === id) return; // another tab played it
-        window.localStorage.setItem(PLAYED_KEY, id);
-      } catch { /* private mode: play here */ }
-      playSound(kind);
+      if (shown) await notify({ kind: shown, sound: kind !== null, id: playedId(shown, m), alertAt });
     };
     readRef.current = () => void read();
     void read();
@@ -58,6 +55,7 @@ export function SoundAlerts({ userId, topics }: { userId: string; topics: readon
     return () => {
       live = false;
       clearInterval(t);
+      document.removeEventListener('visibilitychange', flush);
       if (trailing) clearTimeout(trailing);
       for (const g of GESTURES) window.removeEventListener(g, first, { capture: true });
       window.removeEventListener(PREFS_EVENT, sync);

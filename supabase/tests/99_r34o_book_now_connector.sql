@@ -222,3 +222,47 @@ select test.eq('7042: the same preview never sends a second text',
 select test.eq('7042: a key of a staff member who is not an Admin is refused (403)',
   app.api_call(test.st7042_h('cc_live_st7042_c'), 'send_text', '{"to": "416-555-7043", "body": "Hi"}', 'test') ->> 'status', '403');
 update program_settings p set api_calls_per_minute = x.n, phone_enabled = x.e from test.st7042_ps x where x.id = p.id;
+
+-- 7676 (REQ-1379): email_staff emails a staff member at the address on their staff record: previewed, then confirmed once,
+-- Admins only, by itself (not in the digest), also to someone locked, with staff notices off, or whose access ended.
+create table test.es7676_ps as select id, api_calls_per_minute n from program_settings;
+update program_settings set api_access_enabled = true, api_calls_per_minute = 600 where id is not null;
+select test.mk_user('es7676_cs', 'va', 'cs');
+select test.mk_user('es7676_agent', 'admin');
+select test.mk_renter('es7676_r');
+update users set full_name = 'Nia Field', staff_email_digest = 'off' where id = test.id('es7676_cs');
+create function test.es7676(p jsonb, p_key text default 'cc_live_st7042_a') returns jsonb language sql as $$ select app.api_call(test.st7042_h(p_key), 'email_staff', p, 'test') $$;
+create function test.es7676_a(p_extra jsonb default '{}'::jsonb) returns jsonb language sql as $$
+  select jsonb_build_object('user_id', test.id('es7676_cs'), 'subject', 'We need your payout details', 'body', E'Your pay is ready.\n\nAdd your account in My pay.') || p_extra $$;
+create table test.es7676_p as select test.es7676(test.es7676_a('{"to": "someone.else@example.test"}')) j;
+select test.eq('7676: the preview shows the record''s own address and the words; an address given by hand is not used',
+  (select concat_ws('|', j #>> '{result,preview}', (j #>> '{result,would_return,to}') = (select lower(email) from users where id = test.id('es7676_cs')), j #>> '{result,would_return,subject}', j #>> '{result,would_return,name}') from test.es7676_p),
+  'true|t|We need your payout details|Nia Field');
+select test.eq('7676: the preview sends nothing', (select count(*) from app_events where code = 'staff_admin_message'), 0::bigint);
+create table test.es7676_c as select test.es7676(test.es7676_a(jsonb_build_object('to', 'someone.else@example.test', 'confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.es7676_p)))) j;
+select test.eq('7676: the same preview never sends a second email', test.es7676(test.es7676_a(jsonb_build_object('to', 'someone.else@example.test', 'confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.es7676_p)))) ->> 'status', '400');
+select app.process_events(1000);
+select test.eq('7676: confirmed, one email waits to go to the staff record''s address, by itself, with the Admin''s words',
+  (select concat_ws('|', count(*), min(o.status::text), bool_and(o.to_address = (select lower(email) from users where id = test.id('es7676_cs'))), min(o.payload ->> 'first_name'), min(o.payload ->> 'message_text'))
+     from notification_outbox o where o.code = 'staff_admin_message'), E'1|queued|t|Nia|Your pay is ready.\n\nAdd your account in My pay.');
+select test.eq('7676: it is in the audit log, without the words', (select count(*) || '/' || bool_or(after::text like '%My pay%') from audit_log where action = 'staff_message' and entity_id = test.id('es7676_cs')::text), '1/false');
+select test.eq('7676: the next preview shows what was already sent', test.es7676(test.es7676_a()) #>> '{result,would_return,earlier_messages,0,subject}', 'We need your payout details');
+select app.staff_access_end(test.id('es7676_cs'));
+update staff_profiles set inactive_locked_at = now() where user_id = test.id('es7676_cs');
+update users set staff_notices_off = true where id = test.id('es7676_cs');
+select test.ok('7676: an automatic notice to a locked person is still held', app.staff_notice_block(test.id('es7676_cs'), 'staff_lead_new') is not null);
+select app.staff_admin_message(test.id('st7042_admin'), test.es7676_a('{"subject": "Your last pay"}'));
+select app.process_events(1000);
+select test.eq('7676: a person who is locked, has notices off and whose access ended still gets it', (select count(*) from notification_outbox where code = 'staff_admin_message' and status = 'queued' and payload ->> 'message_subject' = 'Your last pay'), 1::bigint);
+select test.eq('7676: a renter is refused', test.es7676(jsonb_build_object('user_id', test.id('es7676_r'), 'subject', 'Hello', 'body', 'Hello')) ->> 'error', 'It would be refused: That person is not on the staff list');
+select test.throws('7676: a staff member cannot send one', $$select app.staff_admin_message(test.id('es7676_cs'), test.es7676_a())$$, 'Only an Admin');
+select test.eq('7676: the key of someone who is not an Admin is refused (403)', test.es7676(test.es7676_a(), 'cc_live_st7042_c') ->> 'status', '403');
+create table test.es7676_ar as select role, user_id from agent_roles where role = 'growth';
+update agent_roles set user_id = test.id('es7676_agent') where role = 'growth';
+select test.throws('7676: an agent cannot send one', $$select app.staff_admin_message(test.id('es7676_agent'), test.es7676_a())$$, 'Only an Admin');
+select test.throws('7676: an agent has no inbox to write to', $$select app.staff_admin_message(test.id('st7042_admin'), test.es7676_a(jsonb_build_object('user_id', test.id('es7676_agent'))))$$, 'staff list');
+select test.throws('7676: the words are needed', $$select app.staff_admin_message(test.id('st7042_admin'), test.es7676_a('{"body": " "}'))$$, 'Write a message');
+insert into email_suppressions (email, scope, reason) select lower(email), 'all', 'bounce' from users where id = test.id('es7676_cs');
+select test.throws('7676: a blocked address is said, not silently dropped', $$select app.staff_admin_message(test.id('st7042_admin'), test.es7676_a())$$, 'blocked');
+update agent_roles a set user_id = x.user_id from test.es7676_ar x where x.role = a.role;
+update program_settings p set api_calls_per_minute = x.n from test.es7676_ps x where x.id = p.id;

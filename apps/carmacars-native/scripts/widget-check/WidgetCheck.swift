@@ -26,7 +26,7 @@ import XCTest
     let tree = home.debugDescription as NSString
     return try! NSRegularExpression(pattern: "label: '([^\n]*?)'(,|\n)").matches(in: tree as String, range: NSRange(location: 0, length: tree.length))
       .map { tree.substring(with: $0.range(at: 1)) }
-      .filter { l in ["Today", "need", "Requests", "On rent", "Money in", "Check-in", "Check-out", "Sign in"].contains { l.localizedCaseInsensitiveContains($0) } }.joined(separator: " | ")
+      .filter { l in ["Cars out", "Next job", "Open leads", "Return in", "Requests", "To do", "Check-in", "Check-out", "Sign in"].contains { l.localizedCaseInsensitiveContains($0) } }.joined(separator: " | ")
   }
 
   /// adds one size of the widget from the gallery: 0 small, 1 medium, 2 large
@@ -53,9 +53,23 @@ import XCTest
     add(2, "large")
     let w = words(); print("SEEN home: \(w)")
     XCTAssertFalse(w.localizedCaseInsensitiveContains("Sign in"), "the widget says Sign in to a signed-in person")
-    for x in ["need", "Requests", "Money in", "Check-in"] { XCTAssertTrue(w.localizedCaseInsensitiveContains(x), "the large widget does not show \(x)") }
+    for x in ["Cars out", "Requests", "To do", "Check-in"] { XCTAssertTrue(w.localizedCaseInsensitiveContains(x), "the large widget does not show \(x)") }
     add(1, "medium")
     add(0, "small")
+    choose("New requests", "Waiting for you")
+  }
+
+  /// REQ-1369: hold the small widget, Edit Widget, Show: it then draws that choice
+  private func choose(_ name: String, _ says: String) {
+    at(0.27, 0.17).press(forDuration: 1.6); wait(1)
+    if !tap(home.buttons["Edit Widget"], 5) { shot("4-choose-menu", tree: true) }
+    _ = home.buttons["Automatic"].waitForExistence(timeout: 20); shot("4-choose-sheet", tree: true)
+    let auto = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Automatic' OR value CONTAINS 'Automatic'"))
+    tap(auto.element(boundBy: max(0, auto.count - 1))); wait(2); shot("4-choose-list", tree: true)
+    tap(home.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch); wait(2); shot("4-choose-picked", tree: true)
+    XCUIDevice.shared.press(.home); wait(3); XCUIDevice.shared.press(.home); wait(4)
+    shot("4-chosen", tree: true)
+    XCTAssertTrue(home.debugDescription.contains(says), "the widget does not show the choice \(name)")
   }
 
   /// the page with the widgets, for the person named in WHO (started once for each of them after the main run)
@@ -65,11 +79,35 @@ import XCTest
     shot("7-\(who)", tree: true)
   }
 
+  /// REQ-1369: the Home Screen in one tint, as a person sets it: hold it, Edit, Customize, Tinted
+  func test6Tinted() throws {
+    guard let who = ProcessInfo.processInfo.environment["WHO"] else { throw XCTSkip("only for a named person") }
+    XCUIDevice.shared.press(.home); wait(2)
+    at(0.5, 0.9).press(forDuration: 2.5); wait(1)
+    tap(home.buttons["Edit"], 4); tap(home.buttons["Customize"], 4); shot("7-\(who)-sheet", tree: true)
+    XCTAssertTrue(tap(home.descendants(matching: .any).matching(NSPredicate(format: "label == 'Tinted'")).firstMatch), "no Tinted to choose")
+    wait(3); XCUIDevice.shared.press(.home); wait(3); XCUIDevice.shared.press(.home); wait(3)
+    shot("7-\(who)", tree: true)
+  }
+
   func test2LockScreen() {
     lockButton(); lockButton(); wait(2); allow(); wait(2)
     shot("5-lock", tree: true)
     let w = words(); print("SEEN lock: \(w)")
     XCTAssertTrue(w.localizedCaseInsensitiveContains("Check-in"), "the Live Activity shows nothing")
+  }
+
+  /// REQ-1364: one card of the Dynamic Island and the Lock Screen (WHO names it, EXPECT is a word it must say)
+  func test5Card() throws {
+    let env = ProcessInfo.processInfo.environment
+    guard let who = env["WHO"], let expect = env["EXPECT"] else { throw XCTSkip("only for a named card") }
+    XCUIDevice.shared.press(.home); wait(3); shot("8-\(who)-island")
+    lockButton(); lockButton(); wait(3); allow(); wait(1)
+    shot("8-\(who)-lock", tree: true)
+    let said = home.debugDescription.localizedCaseInsensitiveContains(expect)
+    print("SEEN card \(who): \(said ? expect : "nothing")")
+    XCTAssertTrue(said, "the \(who) card does not say \(expect)")
+    XCUIDevice.shared.press(.home); wait(1)
   }
 
   /// a Live Activity that iOS ended and left on the Lock Screen: there (WANT box) or taken away (WANT none)

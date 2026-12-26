@@ -143,13 +143,17 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
     const facts: AwxRisk | null = payer && Object.keys(payer).length ? { ...(risk ?? {}), customer: payer } : risk;
     const body = (rid: string, withRisk = true) => ({ request_id: rid, amount: dollars(amountCents), currency: 'CAD', merchant_order_id: orderId(md, key), descriptor: DESCRIPTOR, metadata: { ...md, description: description.slice(0, 500) },
       ...(customerId ? { customer_id: customerId } : {}), ...(withRisk ? riskParts(facts, customerId) : {}) });
+    const open = (x: AwxIntent) => ['requires_payment_method', 'requires_action'].includes(statusOf(x.status));
     // REQ-1271: a request_id Airwallex refused once stays used (400 duplicate_request ever after). The payment first made under it is
     // handed back when there is one (REQ-1293: a saved card's too, so a lost answer is asked again safely); with none, a payment page (renew) goes on under the next id. A saved-card charge never does.
     const duplicate = (e: unknown) => (e as { code?: string | null }).code === 'duplicate_request';
+    // REQ-1309 (CC-10998): Airwallex gives the client secret when a payment is made or read by its id, never in its list. One found in
+    // the list goes on without it otherwise, and the card form opens empty. A failed read stops nothing: the payment is then renewed.
+    const withSecret = async (x: AwxIntent): Promise<AwxIntent> => (open(x) && !x.client_secret ? await api.intent(x.id).catch(() => x) : x);
     const made = async (rid: string) => {
       for (let n = 0; n < 2; n++) {
         const i = (await api.intents({ merchant_order_id: orderId(md, key), page_size: 100 })).items.find((x) => x.request_id === rid);
-        if (i) return cents(i.amount) === amountCents ? i : null;
+        if (i) return cents(i.amount) === amountCents ? withSecret(i) : null;
         // the same page opened twice at once: the other one's payment can take a moment to be listed
         if (!n) await new Promise((ok) => setTimeout(ok, 700));
       }
@@ -181,18 +185,18 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
       if (renew && md.booking_id && o.onRefused) await Promise.race([o.onRefused(md.booking_id, e).catch(() => undefined), new Promise((ok) => setTimeout(ok, RISK_WAIT_MS))]);
       throw e;
     });
-    const i = await opened(key);
+    const i = await withSecret(await opened(key));
     const old = (x: AwxIntent) => Date.parse(String(x.created_at ?? '')) <= now() - SECRET_LIFE_MS;
-    const open = (x: AwxIntent) => ['requires_payment_method', 'requires_action'].includes(statusOf(x.status));
-    // REQ-1309: finished with is past its life, or already cancelled. Airwallex answers our key with the first intent for ever, so a
+    // REQ-1309: finished with is past its life, without a secret to open its form, or already cancelled. Airwallex answers our key with the first intent for ever, so a
     // cancelled one (renewed on an earlier visit) handed back again was a page that could never be paid
-    const dead = (x: AwxIntent) => statusOf(x.status) === 'canceled' || (open(x) && old(x));
+    const dead = (x: AwxIntent) => statusOf(x.status) === 'canceled' || (open(x) && (old(x) || !x.client_secret));
     if (!renew || !dead(i)) return view(i);
     const retire = async (x: AwxIntent): Promise<AwxIntent | null> => {
       // cancelled first, so a page still open on it can never pay it as well as the new one
       try { await api.cancel(x.id, { request_id: await requestId(`cancel:renew:${x.id}`), cancellation_reason: 'Renewed: the payment window expired' }); return null; } catch {
         const again = await api.intent(x.id);
-        return open(again) || statusOf(again.status) === 'canceled' ? null : again;
+        // still good (only the calls before failed): it is the payment, never a second one beside it
+        return dead(again) ? null : again;
       }
     };
     const paid = open(i) ? await retire(i) : null;
@@ -204,12 +208,15 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
     const sameBooking = (x: AwxIntent) => md.purpose === 'booking_total' && x.metadata?.purpose === md.purpose && x.metadata?.booking_id === md.booking_id && x.metadata?.offer_version === md.offer_version;
     const renewals = (await api.intents({ merchant_order_id: orderId(md, key), page_size: 100 })).items
       .filter((x) => x.id !== i.id && cents(x.amount) === amountCents && (x.metadata?.renews === i.id || keys.has(String(x.request_id ?? '')) || sameBooking(x)) && statusOf(x.status) !== 'canceled');
-    const kept = renewals.find((x) => !open(x)) ?? renewals.find((x) => !old(x));
-    if (kept) return view(kept);
+    const listed = renewals.find((x) => !open(x)) ?? renewals.find((x) => !old(x));
+    const kept = listed && await withSecret(listed);
+    if (kept && !dead(kept)) return view(kept);
     for (const x of renewals) { const late = await retire(x); if (late) return view(late); }
     md.renews = i.id;
     let fresh = await opened(`${key}~${slot}`);
-    for (let n = 1; n <= 5 && dead(fresh); n++) fresh = await opened(`${key}~${slot}:${n}`);
+    for (let n = 1; n <= 5 && dead(fresh = await withSecret(fresh)); n++) fresh = await opened(`${key}~${slot}:${n}`);
+    // never an empty form: the page says it plainly, and it is on record
+    if (dead(fresh)) throw new AirwallexError(502, 'no_client_secret', 'Airwallex gave no payment form to open');
     return view(fresh);
   }
   async function must(id: string): Promise<AwxIntent> {
@@ -265,11 +272,11 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
       const amount = Math.min(amountCents ?? cents(i.amount), cents(i.amount));
       return view(await api.capture(id, { request_id: await requestId(`capture:${key}`), amount: dollars(amount) }));
     },
-    async cancelIntent(id, key) {
+    async cancelIntent(id, key, onlyOpen = false) {
       const i = await must(id);
       const s = statusOf(i.status);
       if (s === 'canceled') return view(i);
-      if (s === 'succeeded') throw new Error('You cannot cancel this payment because it has a status of succeeded.');
+      if (s === 'succeeded' || (onlyOpen && (s === 'requires_capture' || s === 'processing'))) throw new Error(`You cannot cancel this payment because it has a status of ${s}.`);
       return view(await api.cancel(id, { request_id: await requestId(`cancel:${key}`), cancellation_reason: 'Released by CarmaCars' }));
     },
     // a later charge or hold on the saved card (the payment consent): merchant initiated, never the renter's input
@@ -291,6 +298,14 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
         return { ...i0, clientSecret: null, lastError: e.message || 'Your card was declined.', lastErrorCode: e.code };
       }
     },
+    async findOffSession(r) {
+      const list = await api.intents({ merchant_order_id: orderId(str(r.metadata), r.idempotencyKey), page_size: 100 });
+      // the two ids create() asks under (with and without the risk data)
+      const ids = [await requestId(r.idempotencyKey), await requestId(`${r.idempotencyKey}:plain`)];
+      const mine = list.items.filter((x) => ids.includes(x.request_id ?? '')).map(view);
+      if (!mine.length && list.has_more) throw new Error('The earlier payment could not be looked up');
+      return mine.find((x) => x.status !== 'canceled') ?? mine[0] ?? null;
+    },
     async refund(r) {
       const id = r.paymentIntentId;
       if (!id) throw new Error(r.chargeId ? `${r.chargeId} is not an Airwallex payment: refund it where it was taken` : 'No payment to refund');
@@ -308,9 +323,11 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
         merchant_trigger_reason: 'unscheduled', metadata: { owner_id: r.ownerId, purpose: 'owner_debit_setup' } });
       const v = await api.verifyConsent(c.id, { request_id: await requestId(`verify:${r.idempotencyKey}`),
         payment_method: { type: 'eft_direct_debit', eft_direct_debit: { account_number: r.account, institution_number: r.institution, transit_number: r.transit,
-          owner_name: r.accountHolder, owner_email: r.ownerEmail, business_account: r.business } },
-        verification_options: { eft_direct_debit: { method: 'micro_deposit' } } });
-      return consentOf({ ...c, ...v, customer_id: v.customer_id ?? c.customer_id ?? r.customerId });
+          owner_name: r.accountHolder, owner_email: r.ownerEmail, business_account: r.business, mandate_version: '1.0' } },
+        descriptor: 'CARMACARS', return_url: r.returnUrl, verification_options: { eft_direct_debit: { method: 'micro_deposit' } } });
+      const consent = consentOf({ ...c, ...v, customer_id: v.customer_id ?? c.customer_id ?? r.customerId });
+      // REQ-1152: an accepted set-up whose answer leaves the bank account out is still a set-up: its last 4 digits are the ones just sent
+      return { ...consent, bank: consent.bank ?? { name: null, last4: r.account.slice(-4) } };
     },
     async retrieveDebitConsent(id) { return consentOf(await api.consent(id)); },
     // a debit: one intent per attempt (its key), confirmed with the consent. Never renewed: a second intent could debit twice.

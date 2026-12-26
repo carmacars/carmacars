@@ -81,11 +81,11 @@ export const LeadTimeSettings: ClientComp<{ enabled: boolean; insurer: boolean; 
   };
   return (
     <View testID="lead-time-settings">
-      <Check label={`Lead-time pricing is ${on ? 'on' : 'off'}. A premium for short notice, a little off for booking ahead`} on={on} onChange={setOn} testID="lt-on" />
+      <Check sw label={`Lead-time pricing is ${on ? 'on' : 'off'}. A premium for short notice, a little off for booking ahead`} on={on} onChange={setOn} testID="lt-on" />
       <Small>{'A percentage of the rental charge only, before tax: never the fees, the deposit or add-ons.'}</Small>
       <View style={{ height: 8 }} />
       <TierTable rows={rows} setRows={setRows} disabled={!on} />
-      <Check label="Also adjust bookings billed to an insurer. Off: an insurer pays its own rate, never a short-notice premium" on={ins} onChange={(v) => { if (on) setIns(v); }} testID="lt-insurer" />
+      <Check sw label="Also adjust bookings billed to an insurer. Off: an insurer pays its own rate, never a short-notice premium" on={ins} onChange={(v) => { if (on) setIns(v); }} testID="lt-insurer" />
       <Small>Staff can change it on a booking (More options on the review screen) and a price typed by hand replaces it. A car can turn it off or have its own tiers: Vehicles, the car, Rates.</Small>
       <Button label={busy ? 'Saving' : 'Save lead-time pricing'} busy={busy} onPress={() => void save()} testID="lt-save" />
       <Status s={msg} />

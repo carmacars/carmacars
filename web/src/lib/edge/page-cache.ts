@@ -107,6 +107,25 @@ export function edgeTtl(pathname: string, status: number, headers: { get(name: s
 export const FRONT_PAGES: readonly string[] = ['/', '/cars', '/book'];
 export const FRONT_TTL_S = 60;
 export const FRONT_REFRESH_MS = 15_000;
+/** REQ-318 (Dec 25): the fixed pages (revalidate 3600, no session, no query) were rendered at every visit too, for the same reason:
+ *  live /about took 0.2 to 1.6 s on the server. The website asks itself for two of them every 30 s, in turn, so each has a copy
+ *  under FIXED_TTL_S old. A change saved in Admin retires them as it does the front pages. Not here: sign-in and pages that
+ *  read the time or the request. */
+export const FIXED_PAGES: readonly string[] = ['/about', '/how-it-works', '/faq', '/contact', '/requirements', '/delivery', '/chauffeur', '/car-rental',
+  '/list-your-car', '/guides', '/services', '/cancellation-policy', '/privacy', '/terms'];
+export const FIXED_TTL_S = 600;
+const FIXED_REFRESH_MS = 60_000;
+/** REQ-318 (Dec 25): a car's page (/cars/<slug>, revalidate 3600). Next.js keeps it, but its answer waits behind whatever the app is
+ *  drawing: live, a kept car page took 0.6 to 2.3 s while /cars, answered here, took 0.2 s. A change retires the copies as above. */
+const CAR_PAGE = /^\/cars\/[a-z0-9-]+$/;
+export const CAR_TTL_S = 1800;
+export const isCarPage = (pathname: string): boolean => CAR_PAGE.test(pathname);
+/** How long a front, fixed or car page answers from its copy (seconds); 0 for any other page. */
+export const readyTtl = (pathname: string): number =>
+  FRONT_PAGES.includes(pathname) ? FRONT_TTL_S : FIXED_PAGES.includes(pathname) ? FIXED_TTL_S : isCarPage(pathname) ? CAR_TTL_S : 0;
+/** A copy this young is not written again, except in the time after a change, when a copy from before it may be on disk. */
+export const readyRefreshMs = (pathname: string, sinceChangeMs: number): number =>
+  sinceChangeMs < readyTtl(pathname) * 1000 ? 0 : FRONT_PAGES.includes(pathname) ? FRONT_REFRESH_MS : FIXED_REFRESH_MS;
 
 /** r50 hotfix 2 (dbbusy): on the company's server (scripts/vps-server.mjs) the kept copy of a long-tail page (a place
  *  page or a programmatic page: rendered on demand, the same for everyone) answers as the Worker's edge copy did, for
@@ -116,20 +135,23 @@ export const FRONT_REFRESH_MS = 15_000;
  *  of the same build keeps the copies). */
 export function keptCopyFresh(pathname: string, storedAt: number, startedAt: number, now: number, changedAt = 0): boolean {
   if (storedAt < startedAt || storedAt > now) return false;
-  if (FRONT_PAGES.includes(pathname) && storedAt <= changedAt) return false;
-  const ttl = FRONT_PAGES.includes(pathname) ? FRONT_TTL_S : isPlacePage(pathname) ? PLACE_TTL_S : PROGRAMMATIC.test(pathname) ? PROGRAMMATIC_TTL_S : 0;
+  const ready = readyTtl(pathname);
+  if (ready && storedAt <= changedAt) return false;
+  const ttl = ready ? ready : isPlacePage(pathname) ? PLACE_TTL_S : PROGRAMMATIC.test(pathname) ? PROGRAMMATIC_TTL_S : 0;
   return ttl > 0 && now - storedAt < ttl * 1000;
 }
 
-/** REQ-561 (Dec 4): the sitemap files on the company's server are kept for SITEMAP_TTL_S and answered from the copy: a
- *  crawler's visit to a vehicle tier file read 600-row slices from the database every time (vehicle_tier_sitemap ran
- *  15.8 million times since Oct 23, the database's largest cost). The files stay listed (REQ-185); a new page shows in
- *  them within this time, or at the next deploy. robots.txt is not kept.
- *  REQ-785 (Dec 11): 24 hours (was 6). With the search scope Full, Google and Bing read about 190,000 tier files and each
- *  read held a database connection for 80 slices: the pool ran dry and the home page failed for visitors. */
+/** REQ-561 (Dec 4): the sitemap files on the company's server are kept for SITEMAP_TTL_S and answered from the copy, so a
+ *  crawler's visit reads nothing from the database (REQ-185: the files stay listed). A new page shows in them within this
+ *  time, or at the next deploy. robots.txt is not kept.
+ *  REQ-1422: nor are the car-in-a-place and the renting and owning files: they are made in memory with no database read of
+ *  their own, there are about a hundred thousand, and copies of them would push every other file out of the store. */
 export const SITEMAP_TTL_S = 24 * 3600;
 export const SITEMAP_BROWSER_CC = 'public, max-age=3600';
-export const keptSitemap = (pathname: string) => pathname !== '/robots.txt' && SITEMAP.test(pathname);
+const MADE_IN_MEMORY = /^\/sitemap-vehicles-(?:[a-z0-9-]+-)?(?:tiers|own)-\d+\.xml$/;
+/** Every sitemap file takes a turn at the sitemap gate (vps-server), kept or not. */
+export const gatedSitemap = (pathname: string) => pathname !== '/robots.txt' && SITEMAP.test(pathname);
+export const keptSitemap = (pathname: string) => gatedSitemap(pathname) && !MADE_IN_MEMORY.test(pathname);
 export function sitemapCopyFresh(pathname: string, storedAt: number, startedAt: number, now: number): boolean {
   return keptSitemap(pathname) && storedAt >= startedAt && storedAt <= now && now - storedAt < SITEMAP_TTL_S * 1000;
 }
@@ -333,9 +355,11 @@ export function busyPage(status = 503): Response {
     + '@media (prefers-color-scheme:dark){body{background:#151515;color:#eee}p{color:#bbb}a{color:#8ab4f8}}</style></head>'
     + '<body><main><h1>Busy for a moment, retrying</h1><p>CarmaCars is very busy right now. This page tries again by itself in a few seconds.</p>'
     + '<p id="cc-busy-next" aria-live="polite"></p><p><a href="">Try now</a></p></main>'
-    + '<script>(function(){var k="cc-busy",n=0,t=Date.now();try{var o=JSON.parse(sessionStorage.getItem(k)||"null");if(o&&t-o.t<120000)n=o.n+1;sessionStorage.setItem(k,JSON.stringify({n:n,t:t}))}catch(e){}'
-    + 'var ms=Math.min(30000,Math.round(3000*Math.pow(1.6,n)));var el=document.getElementById("cc-busy-next");if(el)el.textContent="Trying again in "+Math.round(ms/1000)+" seconds.";'
-    + 'setTimeout(function(){location.reload()},ms)})()</script></body></html>';
+    // REQ-1343: it asks quietly and reloads once, when the page answers, "no such page" included (a page reloading itself again and again reads as broken)
+    + '<script>(function(){var n=0,K="cc-busy-back",el=document.getElementById("cc-busy-next");function say(t){if(el)el.textContent=t}'
+    + 'function next(){if(n>=8){say("Tap Try now when you are ready.");return}var ms=Math.min(30000,Math.round(3000*Math.pow(1.6,n++)));say("Trying again in "+Math.round(ms/1000)+" seconds.");setTimeout(ask,ms)}'
+    + 'function back(){try{sessionStorage.setItem(K,String(Date.now()))}catch(e){}location.reload()}'
+    + 'function ask(){fetch(location.href,{cache:"no-store",credentials:"same-origin"}).then(function(r){if(r.status<500&&r.status!==429)back();else next()},next)}try{if(Date.now()-(Number(sessionStorage.getItem(K))||0)<600000)n=8}catch(e){n=8}next()})()</script></body></html>';
   return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '5', [STALE_HEADER]: 'busy' } });
 }
 

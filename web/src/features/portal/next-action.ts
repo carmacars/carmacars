@@ -1,7 +1,7 @@
 import type { NextStep, Progress } from './status.ts';
 import type { BookingSummary } from './types.ts';
-import { renterNow, type RenterNow } from './now.ts';
-import { NEED_STATUS, needHref, orderNeeds, type StillNeeded } from './still-needed.ts';
+import { renterNow, sentence, type RenterNow } from './now.ts';
+import { NEED_STATUS, needHref, needWord, orderNeeds, type StillNeeded } from './still-needed.ts';
 import type { QuickLink } from './quick-links.ts';
 import { span } from '../../components/portal-ui/time.ts';
 
@@ -64,9 +64,15 @@ export function nextAction(b: BookingSummary, step: NextStep, opts: {
   // the database's checklist: the first thing still to send, when nothing more urgent comes first
   // 4730: a car out with its pickup never recorded: the return comes first; nothing still needed blocks it
   const outUnrecorded = b.status === 'confirmed' && !b.handed_over_at && new Date(b.pickup_at).getTime() <= now;
-  const need = !step.urgent && balance === 0 && !outUnrecorded && opts.needs
+  // REQ-1314: at the return time (from 2 hours before) the return comes first, before a form or a payment
+  const returnNow = !step.urgent && b.status === 'on_rent' && new Date(b.return_at).getTime() - now <= 2 * HOUR;
+  const need = !step.urgent && balance === 0 && !outUnrecorded && !returnNow && opts.needs
     ? orderNeeds(opts.needs.items).find((i) => (i.status === 'missing' || i.status === 'rejected') && i.action) : undefined;
-  if (need?.action) {
+  if (returnNow) {
+    kind = 'return';
+    out = { ...base, kicker: `${DO_NEXT} · ${b.booking_number}`, urgent: true,
+      actions: [{ key: 'returned', label: 'Return the car', href: `${path}/returned`, primary: true, testId: 'now-return' }, ...base.actions.map((a) => ({ ...a, primary: false }))] };
+  } else if (need?.action) {
     kind = 'verify';
     const act = needLabel(need.action.label, need.label);
     const when = b.status === 'on_rent' ? '' : ' Needed before pickup.';
@@ -74,7 +80,7 @@ export function nextAction(b: BookingSummary, step: NextStep, opts: {
       ...base,
       kicker: `${DO_NEXT} · ${b.booking_number}`,
       headline: need.status === 'rejected' ? `Send your ${String(need.label ?? 'document').toLowerCase()} again` : (need.label ?? 'Send what is still needed'),
-      detail: need.reason ? `${need.reason}.${when}` : `${act} takes a minute.${when}`,
+      detail: need.reason ? `${sentence(need.reason)}${when}` : `${act} takes a minute.${when}`,
       urgent: true,
       actions: [{ key: 'need', label: act, href: needHref(b.booking_number, need.action.path), primary: true, testId: 'now-need' },
         ...base.actions.map((a) => ({ ...a, primary: false }))]
@@ -92,6 +98,9 @@ export function nextAction(b: BookingSummary, step: NextStep, opts: {
     };
   } else if (step.urgent || balance > 0) {
     out = { ...base, kicker: `${DO_NEXT} · ${b.booking_number}` };
+    // the payment is the thing to do: the card says it, and the trip goes under it
+    const pay = !step.urgent && base.actions.find((x) => x.key === 'pay');
+    if (pay) out = { ...out, headline: pay.label, detail: sentence(base.headline) };
   }
 
   let dl: Deadline | null = null;
@@ -131,7 +140,7 @@ export function stages(steps: Progress[], status?: string): Stage[] {
     const href = parts.find((p) => !p.done && p.href)?.href;
     const state: StageState = done ? 'done' : seenNow ? 'later' : 'now';
     if (state === 'now') seenNow = true;
-    return { key: s.key, label: s.label, state, href, yours: !!href };
+    return { key: s.key, label: s.label, state, href, yours: !!href || (s.key === 'pickup' && status === 'confirmed') || (s.key === 'return' && status === 'on_rent') };
   });
 }
 
@@ -157,13 +166,16 @@ export interface Todo { key: string; label: string; state: string; tone: 'todo' 
  * insurance are in it, so only the card coverage check is added; without it (an older read), the quick links are the list.
  */
 export function todos(number: string, needs: StillNeeded | null, quick: QuickLink[] = []): Todo[] {
-  const out: Todo[] = (needs ? orderNeeds(needs.items) : []).map((i) => ({
-    key: i.key, label: i.label, state: NEED_STATUS[i.status].word, tone: NEED_STATUS[i.status].tone, reason: i.reason,
-    href: i.action && i.status !== 'done' ? needHref(number, i.action.path) : null, cta: i.action && i.status !== 'done' ? i.action.label : null
+  // REQ-1430: only what is the renter's to do: a finished step, or one we are checking, is never listed again as a to-do
+  const out: Todo[] = (needs ? orderNeeds(needs.items.filter((i) => i.status === 'missing' || i.status === 'rejected')) : []).map((i) => ({
+    key: i.key, label: i.label, state: needWord(i), tone: NEED_STATUS[i.status].tone, reason: i.reason,
+    href: i.action ? needHref(number, i.action.path) : null, cta: i.action ? i.action.label : null
   }));
   const hrefs = new Set(out.map((t) => t.href));
   for (const q of quick) {
     if (needs && q.key !== 'card_coverage') continue;
+    // the list's own coverage item (sent or not) covers the card check
+    if (needs && needs.items.some((i) => i.key === 'coverage')) continue;
     if (hrefs.has(q.href)) continue;
     out.push({ key: `quick:${q.key}`, label: q.label, state: q.key === 'card_coverage' ? 'Worth a check' : 'Needed', tone: q.key === 'card_coverage' ? 'wait' : 'todo', reason: null,
       href: q.href, cta: q.key === 'card_coverage' ? 'Check' : 'Upload' });

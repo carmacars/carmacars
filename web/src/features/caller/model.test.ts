@@ -59,8 +59,8 @@ test('a note is 1 to 4,000 characters, as the database says', () => {
   assert.equal(noteProblem('   '), 'Write the note');
   assert.equal(noteProblem('x'.repeat(4001)), 'Keep a note under 4,000 characters');
   assert.equal(noteProblem(' Called about the return '), null);
-  const sql = readFileSync(new URL('../../../../supabase/migrations/0800_r34n_caller_popup.sql', import.meta.url), 'utf8');
-  assert.match(sql, /length\(btrim\(body\)\) between 1 and 4000/);
+  const sql = BASELINE_SQL;
+  assert.match(sql, /renter_notes_body_check CHECK \(\(\(length\(btrim\(body\)\) >= 1\) AND \(length\(btrim\(body\)\) <= 4000\)\)\)/);
 });
 
 test('the pop-up is in the Admin frame and every office staff frame, live, and its reads go through the phone route', () => {
@@ -74,6 +74,10 @@ test('the pop-up is in the Admin frame and every office staff frame, live, and i
   assert.match(src('../shared-pages/RentersPage.tsx'), /<RenterNotes /);
   assert.match(src('./CallerPopup.tsx'), /poller\(every\)/);
   assert.match(src('./CallerPopup.tsx'), /useLive\(/);
+  // REQ-1307: a new hire still in onboarding is refused calls by the database: the pop-up stops asking, and My pay (open for the pay
+  // details) does not ask for the hours, which showed "Our servers are busy" with no way on
+  assert.match(src('./CallerPopup.tsx'), /Finish your onboarding\/\.test/);
+  assert.match(src('../../app/staff/field/pay/page.tsx'), /roles\.onboarding_locked \? null : door<Hours>/);
 });
 
 test('r48: a car out with the deposit owed says pending and the amount', () => {
@@ -101,7 +105,7 @@ test('the guide offer leaves the call corner while a call panel is open', () => 
 });
 
 // REQ-1178: a dragged layer stays on the screen. node --test
-import { clampOffset, readOff } from '../../lib/layer-drag.ts';
+import { clampOffset, freeCorner, readOff } from '../../lib/layer-drag.ts';
 
 const box = { left: 900, top: 400, width: 400, height: 300 }; // at its home place plus the offset below
 test('a layer dragged off the right or bottom comes back to 8px from the edge', () => {
@@ -114,16 +118,29 @@ test('a layer dragged off the left or top comes back to 8px from the edge', () =
   assert.equal(900 + o.x, 8);
   assert.equal(400 + o.y, 8);
 });
+test('during a call a dragged layer stays clear of the phone', () => {
+  assert.deepEqual(freeCorner(1440, { right: 352, bottom: 884 }), { x: 360, y: 88 });
+  assert.deepEqual(freeCorner(375, { right: 367, bottom: 64 }), { x: 8, y: 148 });
+  const o = clampOffset({ x: -900, y: -400 }, { ...box, left: 0, top: 0 }, 1440, 900, 8, freeCorner(1440, { right: 352, bottom: 884 }));
+  assert.equal(900 + o.x, 360);
+});
 test('an unreadable saved place is home', () => {
   assert.deepEqual(readOff('nope'), { x: 0, y: 0 });
   assert.deepEqual(readOff('{"x":-30,"y":12}'), { x: -30, y: 12 });
 });
 
 // REQ-1192: a new lead, visitor, chat or notification shows a line on screen even when its sound cannot play. node --test
-import { cue, KIND_LABEL } from '../sounds/sounds.ts';
+import { cue, KIND_LABEL, show } from '../sounds/sounds.ts';
+import { BASELINE_SQL } from '../../lib/db/baseline-sql.ts';
 
 test('a new thing always shows its line, the sound only when the tab can play', () => {
   assert.deepEqual(cue('lead', true), { pill: KIND_LABEL.lead, sound: true });
   assert.deepEqual(cue('visitor', false), { pill: KIND_LABEL.visitor, sound: false });
   assert.deepEqual(cue(null, true), { pill: null, sound: false });
+  // a muted browser still shows a new notification; the first read and an old one stay quiet
+  const seen = { lead: 0, visitor: 0, chat: 0, alert: 5 };
+  assert.equal(show(seen, { alert: { at: 6, kind: 'alert' } }, null), 'alert');
+  assert.equal(show(seen, { alert: { at: 5, kind: 'alert' } }, null), null);
+  assert.equal(show(seen, { visitor: 9 }, null), null);
+  assert.equal(show(null, { alert: { at: 6, kind: 'alert' } }, null), null);
 });

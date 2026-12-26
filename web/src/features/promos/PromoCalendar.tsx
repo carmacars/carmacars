@@ -1,5 +1,6 @@
 import { Act, type Field } from '@/features/admin/Act';
-import { Badge, Card, Table, d } from '@/features/admin/ui';
+import { Badge, Card, Table, Tabs, d } from '@/features/admin/ui';
+import { HolidayGreetings, type Greetings } from './HolidayGreetings';
 
 // The promo calendar (REQ-669, migration 5823): Admin > Marketing > Promo calendar, and Sales > Marketing > Promo calendar
 // read only. A promo for every holiday, sale and GTA event; the discount, the reward and the end date are the Admin's and
@@ -10,7 +11,7 @@ export type PromoRow = {
   discount_bps: number | null; discount_cents: number | null; reward_cents: number | null; offer: string | null; state: PromoState;
   code: string | null; rewards: number; campaign: { status: string; audience: number; sent: number; created_at: string } | null;
 };
-export type PromoData = { can_edit: boolean; lead_days: number | null; rows: PromoRow[] };
+export type PromoData = { can_edit: boolean; lead_days: number | null; rows: PromoRow[]; greetings: Greetings };
 
 const KIND: Record<PromoRow['kind'], string> = { holiday: 'Holiday', sale: 'Sale', event: 'GTA event' };
 const STATUS: Record<PromoState['status'], [string, string]> = {
@@ -37,7 +38,7 @@ export function PromoCalendar({ d: data, refresh }: { d: PromoData; refresh: str
         fields={[{ name: 'name', label: 'Sale name', required: true, placeholder: 'Spring sale' }]} /> : undefined}>
       <p className="small muted">A holiday or event promo goes {data.lead_days ?? 'the reward notice'} days before it starts; a sale goes on its start date. Nothing goes until the discount, the reward and the end date are filled in.</p>
       {waiting > 0 && <p className="alert alert--warn" role="note" data-testid="promo-waiting"><span>{waiting} {waiting === 1 ? 'promo needs' : 'promos need'} your settings before {waiting === 1 ? 'it' : 'they'} can go.</span></p>}
-      <Table<PromoRow> testId="promo-list" rows={data.rows} rowKey={(r) => r.id} sort={false} empty="No promos yet. Holidays and events are added by themselves."
+      <Table<PromoRow> order="the promo calendar, the next first" testId="promo-list" rows={data.rows} rowKey={(r) => r.id} empty="No promos yet. Holidays and events are added by themselves."
         cols={[
           { key: 'name', label: 'Promo', render: (r) => <span>{r.name}<br /><span className="xs muted">{KIND[r.kind]}{r.state.starts_on ? `, ${d(r.state.starts_on)}${r.state.until && r.state.until !== r.state.starts_on ? ` to ${d(r.state.until)}` : ''}` : ''}</span></span> },
           { key: 'status', label: 'Status', render: (r) => <span><Badge s={STATUS[r.state.status][0]}>{STATUS[r.state.status][1]}</Badge>{r.state.missing.length > 0 && <><br /><span className="xs muted" data-testid={`promo-missing-${r.slug}`}>Missing: {r.state.missing.join(', ')}</span></>}</span> },
@@ -48,4 +49,13 @@ export function PromoCalendar({ d: data, refresh }: { d: PromoData; refresh: str
         ]} />
     </Card>
   );
+}
+
+/** The page under its head: Promos, or Holiday greetings (?view=greetings), each its own address. */
+export function PromoViews({ d: data, path, view }: { d: PromoData; path: string; view?: string }) {
+  const greetings = view === 'greetings';
+  return (<>
+    <Tabs label="Promos and greetings" current={greetings ? `${path}?view=greetings` : path} items={[[path, 'Promos'], [`${path}?view=greetings`, 'Holiday greetings']]} />
+    {greetings ? <HolidayGreetings g={data.greetings} canEdit={data.can_edit} refresh={[path]} /> : <PromoCalendar d={data} refresh={[path]} />}
+  </>);
 }

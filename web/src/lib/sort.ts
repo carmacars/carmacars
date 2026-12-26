@@ -1,12 +1,35 @@
-// r43: one sort for every list of people and records. The choice lives in the address only (?sort=newest|oldest|active|az),
-// never anything personal. Pure, shared by the Table, the pages that order in SQL, and the unit tests.
-export type SortKey = 'newest' | 'oldest' | 'active' | 'az';
-export const SORT_KEYS: readonly SortKey[] = ['newest', 'oldest', 'active', 'az'];
-export const SORT_LABEL: Record<SortKey, string> = { newest: 'Newest first', oldest: 'Oldest first', active: 'Recently active', az: 'A to Z' };
+// r43: one sort for every list of people and records. Pure, shared by the Table, the pages that order in SQL, and the unit
+// tests. REQ-1336: a list opens newest first; the address wins (?sort=), then the person's saved choice (list_sorts).
+// 'priority' is the lead list's own order in SQL; 'usual' is the order of a list that opens by urgency or time.
+export type SortKey = 'newest' | 'oldest' | 'active' | 'az' | 'priority' | 'usual';
+export const SORT_KEYS: readonly SortKey[] = ['newest', 'oldest', 'active', 'az', 'priority', 'usual'];
+export const SORT_LABEL: Record<SortKey, string> = { newest: 'Newest first', oldest: 'Oldest first', active: 'Recently active', az: 'A to Z', priority: 'Hottest first', usual: 'Usual order' };
 
 /** The ?sort= value as a sort, or null (anything else is ignored). */
 export function parseSort(v: string | null | undefined): SortKey | null {
   return SORT_KEYS.includes(v as SortKey) ? (v as SortKey) : null;
+}
+
+// ?sort= holds a sort for the whole page ("oldest", as links write it) or one for a list ("oldest.payments"), several
+// joined by "_": a page with three lists sorts each on its own.
+const entries = (v: string | null | undefined) => (v ?? '').split('_').filter(Boolean).map((x) => { const [s, l] = x.split('.'); return { sort: parseSort(s), list: l ?? null }; });
+
+/** The sort the address asks of a list: its own entry first, then the page's. */
+export function addressSort(v: string | null | undefined, list: string | null): SortKey | null {
+  const all = entries(v);
+  return all.find((e) => e.sort && e.list === list)?.sort ?? all.find((e) => e.sort && !e.list)?.sort ?? null;
+}
+
+/** The ?sort= value with one list's sort changed; the other lists keep theirs. */
+export function withSort(v: string | null | undefined, list: string, sort: SortKey): string {
+  return [...entries(v).filter((e) => e.sort && e.list !== list).map((e) => (e.list ? `${e.sort}.${e.list}` : e.sort!)), `${sort}.${list}`].join('_');
+}
+
+export type SavedSorts = Partial<Record<string, SortKey>>;
+/** The sort a list is shown in: the address, else the person's saved choice, else the default; only a sort the list offers. */
+export function resolveSort(address: string | null | undefined, saved: SavedSorts, list: string, options: readonly SortKey[], def: SortKey): SortKey {
+  const ok = (s: SortKey | null | undefined): SortKey | null => (s && options.includes(s) ? s : null);
+  return ok(addressSort(address, list)) ?? ok(saved[list]) ?? def;
 }
 
 /** The first field of a row that names when it began / when it was last active / what it is called. */
@@ -22,6 +45,12 @@ const has = (r: Record<string, unknown>, k: string) => r[k] !== undefined && r[k
 export function sortFields(rows: ReadonlyArray<Record<string, unknown>>): SortFields {
   const pick = (keys: readonly string[]) => keys.find((k) => rows.some((r) => has(r, k))) ?? null;
   return { created: pick(CREATED_KEYS), active: pick(ACTIVE_KEYS), name: pick(NAME_KEYS) };
+}
+
+/** The fields of a named list: its own date (src/lib/lists.ts) when the rows carry it, the usual ones otherwise. */
+export function listFields(rows: ReadonlyArray<Record<string, unknown>>, by: string): SortFields {
+  const f = sortFields(rows);
+  return rows.some((r) => has(r, by)) ? { ...f, created: by } : f;
 }
 
 /** The sorts a list offers: Newest/Oldest need a start time (or an activity time), Recently active an activity time, A to Z a name. */
@@ -50,7 +79,7 @@ export function valuesOf(r: Record<string, unknown>, f: SortFields): SortValues 
 
 /** Order items by a sort; rows without the value go last; ties keep their order. */
 export function sortItems<T>(items: readonly T[], sort: SortKey | null, get: (x: T) => SortValues): T[] {
-  if (!sort) return [...items];
+  if (!sort || sort === 'usual' || sort === 'priority') return [...items]; // the order the server gave
   const idx = new Map(items.map((x, i) => [x, i] as const));
   const cmp = (a: T, b: T): number => {
     if (sort === 'az') {
@@ -72,10 +101,14 @@ export function sortRows<T extends object>(rows: readonly T[], sort: SortKey | n
   return sortItems(rows, sort, (r) => valuesOf(r as Record<string, unknown>, fields));
 }
 
-/** For a list ordered in SQL: the column and direction a sort asks for (the columns this list has), else the default. */
-export function sqlOrder(sort: string | null | undefined, cols: { created: string; active?: string; name?: string }, fallback: SortKey = 'newest'): { order: string; asc: boolean } {
-  const s = parseSort(sort) ?? fallback;
-  if (s === 'az' && cols.name) return { order: cols.name, asc: true };
-  if (s === 'active' && cols.active) return { order: cols.active, asc: false };
-  return { order: cols.created, asc: s === 'oldest' };
+/** Rows newest first by one date, for a short list drawn without a Sort control. */
+export function newestFirst<T extends object>(rows: readonly T[], by: keyof T & string): T[] {
+  return sortRows(rows, 'newest', { created: by, active: null, name: null });
+}
+
+/** For a list ordered in SQL: the column and direction a sort asks for (the columns this list has), newest first otherwise. */
+export function sqlOrder(sort: SortKey, cols: { created: string; active?: string; name?: string }): { order: string; asc: boolean } {
+  if (sort === 'az' && cols.name) return { order: cols.name, asc: true };
+  if (sort === 'active' && cols.active) return { order: cols.active, asc: false };
+  return { order: cols.created, asc: sort === 'oldest' };
 }

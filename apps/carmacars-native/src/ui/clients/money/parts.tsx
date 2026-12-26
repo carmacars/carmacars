@@ -1,11 +1,15 @@
-import { isValidElement, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { isValidElement, useContext, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Modal } from '@/ui/modal';
+import { SafeAreaView } from '@/ui/safe';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
+import { useAnchor } from '@/ui/screen/anchors';
 import { Appear, Button, Notice } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { Icon } from '@/ui/icons';
+import { RAISED } from '@/ui/look';
+import { RowPlace, rowLook } from '@/ui/screen/place';
 import { Tip } from '../common/info-tip';
 
 // REQ-842 slice 2: the parts the money counterparts share: the server calls, a busy flag, the website's alert line, a card
@@ -46,9 +50,9 @@ export const Msg = ({ msg }: { msg: MsgState }) => (msg ? <Appear><Notice tone={
 export const slot = (x: unknown): ReactNode => (isValidElement(x) || typeof x === 'string' ? (x as ReactNode) : null);
 
 /** pt-card adm-card with its head: the title and what sits beside it. */
-export function Panel({ title, aside, children, testID }: { title: string; aside?: ReactNode; children?: ReactNode; testID?: string }) {
+export function Panel({ id = '', title, aside, children, testID }: { /** a #id link of the page comes here */ id?: string; title: string; aside?: ReactNode; children?: ReactNode; testID?: string }) {
   return (
-    <View style={st.card} testID={testID}>
+    <View ref={useAnchor(id)} collapsable={false} style={st.card} testID={testID}>
       <View style={st.head}>
         <Text accessibilityRole="header" style={[type.h3, { flexShrink: 1 }]}>{title}</Text>
         {typeof aside === 'string' ? <Text style={[type.small, { flexShrink: 1, textAlign: 'right' }]}>{aside}</Text> : aside}
@@ -61,10 +65,12 @@ export function Panel({ title, aside, children, testID }: { title: string; aside
 /** The site's button sizes and kinds: primary, ghost (outline), quiet (text), danger. */
 export function Btn({ label, onPress, kind = 'primary', busy, disabled, why, testID }: { label: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'quiet' | 'danger'; busy?: boolean; disabled?: boolean;
   /** WhyDisabled: said under a greyed button */ why?: string | null; testID?: string }) {
+  // REQ-1323: beside a red button the others are quiet grey chips on one line, not a wall of outlined ones
+  const row = useContext(RowPlace) === 'row', chip = row && (kind === 'ghost' || kind === 'quiet');
   return (
-    <View>
-      <Button label={label} onPress={onPress} busy={busy} disabled={disabled} testID={testID} hint={disabled && why ? why : undefined}
-        variant={kind === 'primary' ? 'primary' : kind === 'ghost' ? 'outline' : kind === 'danger' ? 'danger' : 'ghost'} />
+    <View style={chip ? { alignSelf: 'flex-start', maxWidth: '100%' } : row ? { width: '100%' } : undefined}>
+      <Button {...(chip ? rowLook('row', false) : null)} label={label} onPress={onPress} busy={busy} disabled={disabled} testID={testID} hint={disabled && why ? why : undefined}
+        variant={chip ? 'light' : kind === 'primary' ? 'primary' : kind === 'ghost' ? 'outline' : kind === 'danger' ? 'danger' : 'ghost'} />
       {disabled && why ? <Text style={[type.small, { marginTop: -space.xs, marginBottom: space.sm }]}>{why}</Text> : null}
     </View>
   );
@@ -148,7 +154,7 @@ export function Toggle({ label, on, onChange, disabled, testID }: { label: strin
     <Pressable testID={testID} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on, disabled: !!disabled }} disabled={disabled}
       onPress={() => onChange(!on)} style={st.toggle}>
       <Text style={[type.body, { flex: 1, color: color.ink }]}>{label}</Text>
-      <Switch value={on} onValueChange={onChange} disabled={disabled} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} importantForAccessibility="no" />
+      <Switch style={{ alignSelf: 'center' }} value={on} onValueChange={onChange} disabled={disabled} trackColor={{ true: color.red, false: color.line }} thumbColor={color.white} importantForAccessibility="no" />
     </Pressable>
   );
 }
@@ -200,14 +206,14 @@ export function More({ label, children, testID }: { label: string; children: Rea
 export const Lines = ({ items }: { items: string[] }) => <View style={{ gap: space.xs, marginBottom: space.sm }}>{items.map((x, i) => <Text key={i} style={type.small}>{`• ${x}`}</Text>)}</View>;
 
 export const st = StyleSheet.create({
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, gap: space.sm },
+  card: { ...RAISED, padding: space.lg, marginBottom: space.md, gap: space.sm },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, flexWrap: 'wrap', marginBottom: space.xs },
   kv: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 5, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   radio: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: TOUCH, paddingVertical: space.xs },
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center' },
   dotIn: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.red },
   select: { minHeight: TOUCH + 2, borderRadius: radius.sm, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  option: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, borderRadius: radius.sm, gap: space.sm },
+  option: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, borderRadius: radius.sm, gap: space.sm },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: TOUCH, paddingVertical: space.xs, marginBottom: space.sm },
   sheetHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   close: { minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' },

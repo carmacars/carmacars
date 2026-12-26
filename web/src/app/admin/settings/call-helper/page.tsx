@@ -8,6 +8,8 @@ import { Badge, Card, PageHead, Table } from '@/features/admin/ui';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Call helper', path: '/admin/settings/call-helper', noindex: true, description: 'What staff say on a call: the greetings, the situations with their steps, and the quick answers.' });
 
+/** The preview reads as staff see it: a link shows its words, not its address. */
+const noLinks = (s: string) => s.replace(/\[([^\]\n]+)\]\([^)\s]+\)/g, '$1');
 type Item = { id: string; kind: 'greeting' | 'situation' | 'faq'; code: string; title: string; body: string; keywords: string; sort_order: number; is_active: boolean; updated_at: string; updated_by: string | null; preview: string };
 type Data = { items: Item[]; facts: Array<{ token: string; value: string; from: string }> };
 
@@ -39,22 +41,22 @@ export default async function CallHelperSettings() {
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} title="Call helper"
       purpose="What staff see in the caller pop-up. Changes show on the next call." />
     <Card title="Greetings" testId="ch-greetings">
-      <Table<Item> rows={of('greeting')} rowKey={(x) => x.code} cols={[{ key: 'title', label: 'Caller' }, { key: 'body', label: 'What to say', className: 'wrap' },
+      <Table<Item> order="settings: greetings in the order the helper shows them" rows={of('greeting')} rowKey={(x) => x.code} cols={[{ key: 'title', label: 'Caller' }, { key: 'body', label: 'What to say', className: 'wrap' },
         { key: 'is_active', label: 'On', render: on }, { key: 'act', label: '', render: change }]} />
       <p className="small muted">The pop-up picks the greeting from who is calling. One that is off, or that needs a name we do not have, falls back to the greeting for a caller we do not know.</p>
     </Card>
     <Card title="Situations" testId="ch-situations" aside={<Act action="call_helper_save" payload={{ kind: 'situation' }} label="Add a situation" variant="primary" title="New situation" submitLabel="Add" refresh={refresh} done="Added." testId="ch-add-situation" fields={fields('situation')} />}>
-      <Table<Item> rows={of('situation')} rowKey={(x) => x.code} empty="No situation yet." cols={[{ key: 'title', label: 'Button' },
-        { key: 'body', label: 'Steps', className: 'wrap', render: (x) => <ol className="small">{x.preview.split('\n').filter((l) => l.trim()).map((l, i) => <li key={i}>{l}</li>)}</ol> },
+      <Table<Item> order="settings: buttons in the order the helper shows them" rows={of('situation')} rowKey={(x) => x.code} empty="No situation yet." cols={[{ key: 'title', label: 'Button' },
+        { key: 'body', label: 'Steps', className: 'wrap', render: (x) => <ol className="small">{x.preview.split('\n').filter((l) => l.trim()).map((l, i) => <li key={i}>{noLinks(l)}</li>)}</ol> },
         { key: 'sort_order', label: 'Order', num: true }, { key: 'is_active', label: 'On', render: on }, { key: 'act', label: '', render: (x) => <>{change(x)} {remove(x)}</> }]} />
       <p className="small muted">The steps are shown here as staff read them, with today&apos;s numbers from the settings.</p>
     </Card>
     <Card title="Quick answers" testId="ch-faq" aside={<Act action="call_helper_save" payload={{ kind: 'faq' }} label="Add a question" variant="primary" title="New question" submitLabel="Add" refresh={refresh} done="Added." testId="ch-add-faq" fields={fields('faq')} />}>
-      <Table<Item> rows={of('faq')} rowKey={(x) => x.code} empty="No question yet." cols={[{ key: 'title', label: 'Question' }, { key: 'preview', label: 'Answer', className: 'wrap' },
+      <Table<Item> order="settings: questions in the order the helper shows them" rows={of('faq')} rowKey={(x) => x.code} empty="No question yet." cols={[{ key: 'title', label: 'Question' }, { key: 'preview', label: 'Answer', className: 'wrap', render: (x) => noLinks(x.preview) },
         { key: 'is_active', label: 'On', render: on }, { key: 'act', label: '', render: (x) => <>{change(x)} {remove(x)}</> }]} />
     </Card>
     <Card title="Numbers from the settings" testId="ch-facts">
-      <Table<{ token: string; value: string; from: string }> rows={a.facts} rowKey={(x) => x.token} cols={[{ key: 'token', label: 'Write', render: (x) => <code>{`{${x.token}}`}</code> },
+      <Table<{ token: string; value: string; from: string }> order="settings: the facts a text may use" rows={a.facts} rowKey={(x) => x.token} cols={[{ key: 'token', label: 'Write', render: (x) => <code>{`{${x.token}}`}</code> },
         { key: 'value', label: 'Staff read today' }, { key: 'from', label: 'It comes from' }]} />
       <p className="small muted">Change a number where it lives (<Link prefetch={false} className="link" href="/admin/settings/program">Program settings</Link>, <Link prefetch={false} className="link" href="/admin/settings/fees">Fee defaults</Link>, <Link prefetch={false} className="link" href="/admin/settings/deposits">Deposit tiers</Link>) and every script follows. A word in braces that is not in this list is refused when you save.</p>
     </Card>

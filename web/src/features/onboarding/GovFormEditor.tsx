@@ -1,4 +1,6 @@
 'use client';
+import { dateClockTo } from '@/lib/clock';
+import { newestFirst } from '@/lib/sort';
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
@@ -10,7 +12,7 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 // value of one box of the official form (or one row of the data sheet), always with a reason: the form is made again as a
 // new version, the earlier versions stay below with their downloads, and every change is in the audit log. Only the
 // boxes' values change; the form's own text and layout never do. The owner sees the current version only.
-const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const when = (iso: string) => dateClockTo(iso);
 const STATUS: Record<string, string> = { draft: 'Something is missing', ready: 'Ready to print', printed: 'Printed', signed: 'Signed in ink', filed: 'Filed at the registry' };
 
 export function GovFormEditor({ fill, canEdit, fields, edits, refresh, base }: { fill: string; canEdit: boolean; fields: GovField[]; edits: GovEdit[]; refresh: string[]; base: '/admin' | '/staff' }) {
@@ -69,7 +71,7 @@ export function GovFormEditor({ fill, canEdit, fields, edits, refresh, base }: {
       {msg && <p className={`small ${msg.ok ? '' : 'adm-err'}`} role={msg.ok ? 'status' : 'alert'} data-testid="gov-form-msg">{msg.text}</p>}
       {edits.length > 0 && (
         <details><summary className="link">Changes made by hand ({edits.length})</summary>
-          <ul className="adm-list small" data-testid="gov-form-edits">{edits.map((e) => (
+          <ul className="adm-list small" data-testid="gov-form-edits">{newestFirst(edits, 'at').map((e) => (
             <li key={e.id}><b>{e.label}</b>: {e.value ?? 'empty'}. {e.reason} ({e.by ?? 'staff'}, {when(e.at)}){e.ended_at ? <span className="muted"> Ended {when(e.ended_at)}: {e.end_reason}</span> : null}</li>))}</ul>
         </details>)}
     </section>
@@ -82,7 +84,7 @@ export function GovFormVersions({ versions, base }: { versions: GovVersion[]; ba
     <section className="pt-card stack" aria-labelledby="gf-ver-h" data-testid="gov-form-versions">
       <h2 className="d4" id="gf-ver-h">Versions</h2>
       <p className="small muted">Every version of this form stays downloadable. The owner sees the current one only.</p>
-      <ul className="adm-list small">{versions.map((v) => (
+      <ul className="adm-list small">{newestFirst(versions, 'generated_at').map((v) => (
         <li key={v.id} data-testid="gov-form-version" data-current={v.current}>
           {/* one item: .adm-list's grid would give each text and link a column of its own (the links got 0px at 375) */}
           <span>

@@ -3,11 +3,11 @@
 
 // ---------------------------------------------------------------- the owner portal's menu (features/owner/menu.ts)
 export interface MenuEntry { href: string; label: string; icon: string; exact?: boolean; also?: string[]; count?: 'unread' | 'messages'; partner?: true }
-// REQ-984 (Mahad doc 2 edit 36): "Owners and partners short menu (Cars, Bookings, Earnings, Statements, Messages)".
+// REQ-984 (the co-owner doc 2 edit 36): "Owners and partners short menu (Cars, Bookings, Earnings, Statements, Messages)".
 // Earnings is the home (what you earned this month and the next payout); Statements is the money page (statements,
 // payouts, invoices); Documents, Rewards and Account moved into the account menu at the top (OWNER_MORE_LINKS).
 export const OWNER_MENU_LINKS: MenuEntry[] = [
-  // REQ-1187 (Abbas card Dec 18 2026: "Cars, Money, Messages + 3"): Bookings is a tab of Cars; Earnings and Statements are
+  // REQ-1187 (the owner card Dec 18 2026: "Cars, Money, Messages + 3"): Bookings is a tab of Cars; Earnings and Statements are
   // the one Money page (REQ-1175); the home stays the landing page behind the logo
   { href: '/owner/vehicles', label: 'Cars', icon: 'car', also: ['/owner/bookings'] },
   { href: '/owner/money', label: 'Money', icon: 'card', also: ['/owner/statements', '/owner/payouts', '/owner/invoices', '/owner/earnings'] },
@@ -17,6 +17,8 @@ export const OWNER_MORE_LINKS: MenuEntry[] = [
   // REQ-989 (6433): a partner rental company's desk: cars and prices, availability, rules and insurance, agreements (partners only)
   { href: '/owner/partner', label: 'Partner desk', icon: 'chart', partner: true, also: ['/owner/partner/add'] },
   { href: '/owner/documents', label: 'Documents', icon: 'doc', also: ['/owner/sign', '/owner/review', '/owner/partner-agreement'] },
+  // REQ-1339 (7552): any PDF sent for signature (a partner's own agreement, a bill of sale)
+  { href: '/owner/send-to-sign', label: 'Send to sign', icon: 'edit' },
   // r48 (3262): the owner's rewards (not for a partner rental company: OwnerNav leaves it out)
   { href: '/owner/rewards', label: 'Rewards', icon: 'star' },
   { href: '/owner/account', label: 'Account', icon: 'user', count: 'unread', also: ['/owner/profile', '/owner/banking', '/owner/notifications'] }
@@ -29,6 +31,7 @@ export const OWNER_APP_MENU: Array<{ label: string; href: string; items: Array<{
   { label: 'Cars', href: '/owner/vehicles', items: [{ label: CARS_TAB_LABELS.cars, href: '/owner/vehicles' }, { label: CARS_TAB_LABELS.bookings, href: '/owner/bookings' }, { label: 'Add cars', href: '/owner/vehicles/add' }] },
   { label: 'Money', href: '/owner/money', items: [] },
   { label: 'Documents', href: '/owner/documents', items: [{ label: 'Sign', href: '/owner/sign' }, { label: 'Review your details', href: '/owner/review' }, { label: 'Partner agreement', href: '/owner/partner-agreement' }] },
+  { label: 'Send to sign', href: '/owner/send-to-sign', items: [] },
   { label: 'Partner desk', href: '/owner/partner', items: [{ label: 'Cars and prices', href: '/owner/partner' }, { label: 'Add cars', href: '/owner/partner/add' }] },
   { label: 'Rewards', href: '/owner/rewards', items: [] },
   { label: 'Account', href: '/owner/account', items: [{ label: ACCOUNT_TAB_LABELS.profile, href: '/owner/profile' }, { label: ACCOUNT_TAB_LABELS.banking, href: '/owner/banking' }, { label: ACCOUNT_TAB_LABELS.notifications, href: '/owner/notifications' }] },
@@ -42,12 +45,12 @@ export const HOME = {
   account: ['Your owner account is open', 'Add your first car whenever you are ready.'],
   applied: ['Application received', 'We reply within 1 business day with the terms for each vehicle.'],
   nextKicker: 'Next step', review: 'Review or correct your details',
-  partnerNoCars: ['No cars yet', 'CarmaCars adds your cars once we agree which ones join. Questions? Reply to any of our emails.'], partnerSign: 'Read and sign your partner agreement',
+  partnerNoCars: ['No cars yet', 'Add each car with its plate or VIN and your price a day. We review it and tell you when it is listed.'], partnerAdd: 'Add your first car', partnerSign: 'Read and sign your partner agreement',
   firstCar: ['Add your first car', 'Start with the VIN: we look the car up and fill in the details. Then choose how it will work and we reply within 1 business day with its terms.'],
   alsoNeeds: 'Also needs you', needsAttention: 'Needs your attention',
   earnedFinal: 'Earned this month', earnedSoFar: 'Earned so far this month', onStatement: 'On your statement', approved: 'Statement approved', provisional: 'Provisional until the statement',
-  carsOut: 'Cars out now', nextPayout: 'Next payout', payoutOn: (d: string) => `On ${d}`, payoutOnStatement: 'Amount on your statement',
-  leasePayment: 'Next lease payment', afterCheck: 'After our check', noFees: 'No fees: no invoices or debits', commission: 'CarmaCars commission',
+  carsOut: 'Cars out now', nextPayout: 'Next payout',
+  leasePayment: 'Next lease payment', afterCheck: 'After our check', noFees: 'No fees: no invoices or debits', commission: 'CarmaCars commission', howPaid: 'How we pay you', perRental: 'Per rental', agreedRate: 'At the rate we agree for it',
   feesDue: 'Fees due now', nextDebit: (m: string, d: string) => `Next debit ${m} on ${d}`, nextBilling: (d: string) => `Next billing ${d}`,
   carsNow: 'Your cars right now', more: (n: number) => `+${n} more`, plateToCome: 'Plate to come',
   comingUp: 'Coming up', allBookings: 'All bookings', noneComing: 'No bookings coming up yet.', unavailable: 'Booked', onRentNow: 'On rent now', confirmed: 'Confirmed',
@@ -89,7 +92,7 @@ export const CARS = {
   purposeBookings: 'What is out now, what is booked ahead and what is finished, with the money of each booking. Filter by car.',
   purposeReferred: 'The cars of the owners you referred: bookings, use and revenue, read only. Your referral share is on your statements.',
   addVehicle: 'Add a vehicle', addFromVins: 'Add cars from a VIN list',
-  noVehicles: 'No vehicles yet', partnerNoCars: 'CarmaCars adds your cars once we agree which ones join.', addFirst: 'Add your first vehicle',
+  noVehicles: 'No vehicles yet', partnerNoCars: 'Add each car on your partner desk, with its plate or VIN and your price a day.', addFirst: 'Add your first vehicle',
   referralSign: 'Sign your Referral Override Agreement', referralLine: (who: string) => `The cars of ${who}: read and sign`,
   limitsTitle: 'Price limits for every car', limitsBody: 'The lowest and highest daily rate your cars are rented at. Short-notice and booked-ahead pricing, promo codes and our offers stay between them. A car can have its own on its page.',
   termsTitle: 'Your terms, car by car', termsNote: (days: number) => `Lower amounts apply from the date in our notice. A higher fee comes with ${days} days' written notice; a higher Revenue Share only once you sign an updated Vehicle Schedule.`,

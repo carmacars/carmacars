@@ -27,6 +27,9 @@ def build():
         note=f'Recommended: open your profile and press {B("Set up two-step sign-in")}. Scan the code with your authenticator app, '
              f'type the 6 digits and press {B("Continue")}. After that every sign-in asks for a code.')
 
+    g.task('Lists')
+    g.para(f'Lists open newest first; lists of work open with what waits longest. Change {B("Sort")} and that list opens your way next time, on every device.')
+
     # ---------------------------------------------------------------- 1
     g.chapter('Your workday',
               'Every function works the same way: start on To do, take the oldest task, finish it, and check Today '
@@ -34,8 +37,8 @@ def build():
               blurb='The menu, To do, task actions, Today, switching functions and your scorecard.')
     g.task('The menu', 'My work comes first: To do, Today at a glance, My scorecard and My sales. Customer service and Sales then have Live: Live chat, Live visitors and Game leads. Then the groups of your function. The current group is open; press another to open it. On a phone the whole menu sits behind one Menu button.')
     g.table([
-        ['Customer service', 'Bookings (Requests, Chauffeur, Send an offer, Add a rental, New quote, Calendar, Find a car), Renters (Messages, Find a renter, Review requests, Card coverage), Cars (Listings, Similar cars), Owners (Owners and enquiries, Add a car for an owner, Owner forms)'],
-        ['Sales', 'Bookings (Requests and offers, Chauffeur, Send an offer, Add a rental, New quote, Calendar, Find a car, Card coverage), Owners (Owner leads)'],
+        ['Customer service', 'Bookings (Requests, In person, Chauffeur, Send an offer, Add a rental, New quote, Calendar, Find a car), Renters (Messages, Find a renter, Review requests, Card coverage), Cars (Listings, Similar cars), Owners (Owners and enquiries, Add a car for an owner, Owner forms)'],
+        ['Sales', 'Bookings (Requests and offers, In person, Chauffeur, Send an offer, Add a rental, New quote, Calendar, Find a car, Card coverage), Owners (Owner leads)'],
         ['Finance', 'Money (Payments by day, Payments, deposits and refunds, Tolls and tickets, Reconciliation, Turo trips), Renters and bookings (Find a renter, Calendar), Rentals (Add a rental, New quote, Find a car, Card coverage)'],
         ['Fleet', 'Field work (Field jobs, Field hours, Daily checks, Photo reviews), Cars (Listings, Similar cars, Calendar, Calendar sync, Add a car for an owner), Renters (Find a renter), Rentals (Add a rental, New quote, Find a car, Card coverage)'],
     ], head=['Function', 'Groups and pages'])
@@ -50,6 +53,8 @@ def build():
         'Tasks close by themselves when their work is done elsewhere (an invoice paid or voided, a chat answered or closed); a day\'s opening and closing checks close at the end of that day.',
         f'On a computer, press {B("/")} to search (Find a renter; Sales: Find a car).',
     ], shot=S('va-cs/01-queue-desktop', 0, 60, 1440, 1000, pins=[(1, 700, 250), (2, 460, 550), (3, 600, 740)]))
+
+    g.task('What\'s new', f'After an update, a list of what changed opens once. Scroll to the end, then press {B("Got it")}. It waits while you are on a call. Academy sections you passed stay passed: a new one says New, optional.')
 
     g.task('Work a task', 'Open the task. The buttons along the top move it on.')
     g.table([
@@ -97,7 +102,7 @@ def build():
     ], head=['Role', 'Schedule'])
     g.steps([
         f'Clock in when you start and out when you stop. A clock-in more than 10 minutes after your start counts as late.',
-        f'You are paid monthly, on the 10th for the month before: your monthly salary, plus any approved commissions and reimbursements. If you work in person in Ontario, 4% vacation pay is added and CPP, EI and income tax come off; enter your legal name, SIN and a void cheque on Profile. In Canada, add your bank account under Profile, Pay details (a card on your home page asks for it): your pay goes to it by itself and waits until you do. If you leave while pay is still owed, signing in opens only My pay (your pay details and statements) until it is all paid. Your pay stubs are under {P("Hours", "My hours")}, each with its PDF, once the payroll is approved. In Sales they are on Profile, under Pay details.',
+        f'You are paid monthly, on the 10th for the month before: your monthly salary, plus any approved commissions and reimbursements. If you work in person in Ontario, 4% vacation pay is added and CPP, EI and income tax come off; enter your legal name, SIN and a void cheque on Profile. In Canada, add your bank account under Profile, Pay details (a card on your home page asks for it): your pay goes to it by itself and waits until you do. If you leave while pay is still owed, signing in opens only My pay (your pay details and statements) until it is all paid, then only your pay statements for a year after the last payment. Your pay stubs are under {P("Hours", "My hours")}, each with its PDF, once the payroll is approved. In Sales they are on Profile, under Pay details.',
         f'Finance prepares the payroll under {P("Hours", "Payroll")}: start it once the period has ended, add any bonus or deduction with its reason, then {B("Send for approval")}. An Admin approves it and records the payments; nothing is paid by itself.',
     ])
 
@@ -109,6 +114,9 @@ def build():
     ])
     g.tip('Three townhalls missed in a row lock your account until an Admin restores it. A townhall that did not happen (nobody attended, or an Admin cancelled it) counts nobody absent, and a cancelled one sends no reminders.', 'Watch out')
     g.tip(f'Invited to a meeting? {B("Your meeting")} shows on your portal home with {B("Join")} from 15 minutes before; every reminder opens the meeting under Meetings in your own portal. Not on a meeting? Ask the office to add you.')
+
+    g.task('The answer to what you ask')
+    g.para(f'The decision on what you asked for (for example a name change, a commission, a refund or an override) comes to your bell, with the reason.')
 
     # ---------------------------------------------------------------- 2
     g.chapter('Customer service',
@@ -167,6 +175,15 @@ def build():
     g.tip(f'The customer\'s insurer is paying instead: {B("More actions")} > {B("Switch to insurance replacement")} opens Insurance replacements > Add with the renter, car and dates filled in. Choose the insurer and type the claim, then press {B("Switch and add the rental")}. The old request or offer closes and the renter gets nothing about it; they get the new rental\'s agreement to sign. Not for a booking with a payment taken.', label='Insurer paying')
     g.tip(f'An offer that is out is changed in place: {B("More actions")} > {B("Edit the offer")}, change it, then {B("Send the update")} or {B("Save without sending")}. No need to withdraw it first.')
 
+    g.task('Customers in the shop: the customer tablet', f'{P("Bookings", "In person")} (customer service and Sales). A customer picks a car and sends the request on your tablet, and it shows on this page at once.')
+    g.steps([
+        f'On the tablet, press {B("Start customer tablet")} twice. On the website this signs you out on that device; in the app it hides everything of yours. Hand the tablet over.',
+        'The customer taps the first screen, picks a car, fills in the form and sends it. The screen goes back to the start and nothing they typed stays. It also clears after two quiet minutes, asking "Still there?" first.',
+        f'On your own screen, {B("In person")} lists each request with its next step: {B("Make the offer")}, then, once the customer has accepted from their email or text, {B("Sign on this device")} and {B("Take the payment")}. A customer who left before sending is under Started, not sent, with {B("Send an offer")} filled in.',
+        f'To leave: tap {B("Staff")} on the tablet\'s first screen. The website asks for your sign-in, then press {B("Leave customer tablet")}; the app asks for Face ID or the device passcode.',
+    ])
+    g.tip('On an iPad, turn AutoFill off (Settings, General, AutoFill and Passwords), so one customer\'s details are never offered to the next, and turn on Guided Access (Settings, Accessibility) to hold the iPad on this screen.')
+
     g.task('New quote for a caller')
     g.steps([
         f'Open {B("New quote")}. Choose the Car, the Pickup (any time from now on) and Return.',
@@ -178,7 +195,7 @@ def build():
     g.task('Edit a booking, a fee or the renter', 'A booking that is confirmed, on trip or returned is edited directly; the renter\'s details are corrected from the booking.')
     g.steps([
         f'Press {B("Edit")} at the top of the booking (or {B("Extend")} for a new return only): the return (extend or shorten), the car, the rental charge, each fee, the kilometres and the note. Press {B("Show the effect")}: the dates, rental, total and deposit before and after show, nothing saved yet. Tick {B("Email the renter what changed")}, or leave it off for a silent correction, then {B("Save the changes")}. {B("Deposit")} at the top opens the deposit on the Money tab.',
-        f'Money tab, Fees, {B("Change or add a fee")}: a fee forgotten (the young driver fee shows its price for the dates) or a charge of its own.',
+        f'Money tab, Fees, {B("Change or add a fee")}: a fee forgotten (the young driver fee shows its price for the dates) or a charge of its own. The renter is emailed what changed unless you turn that off.',
         f'What is open shows at once: {B("Email a pay link")} or {B("Text a pay link")} for exactly that amount, or record cash or an e-Transfer ({B("Record a payment")}, For: the rental and fees).',
         f'{B("Edit renter")}: a wrong email, phone, name, licence or address. A new email is their sign-in at once.',
         f'The same renter twice? Under the renter, Possible duplicates: {B("Merge into this record")} moves everything of the other record here.',
@@ -200,9 +217,9 @@ def build():
     g.steps([
         'The owner: find them by name, email or phone, or choose New owner and enter the name, email, phone and address.',
         'The car: type the VIN. The car is looked up at once and shown in one line with the year, make, model, trim and details (Edit if something is wrong). No VIN at hand: add it by its plate and choose the year, make and model. Tap the colour and check the class. Upload the ownership permit, the insurance slip and the lender\'s information if you have them. Photos are optional.',
-        'Terms and first invoice: what was agreed with the owner, to the cent. An Admin checks them before anything is sent.',
+        'Terms and first invoice: what was agreed with the owner, to the cent. On other terms than the price list, an Admin decides first.',
         'Who sourced the owner: Entered for CarmaCars, or I sourced this owner. How the owner signs: by email, or on paper.',
-        f'Press {B("Add the car and send to an Admin")}. The application waits in the Admin\'s Applications, marked Entered by staff with your name. When the Admin approves, the owner gets one email to review and sign.',
+        f'Press {B("Add the car")}. On the standard terms, with the first invoice on Send now, it is approved at once. With other terms or another choice for the invoice it waits in the Admin\'s Applications, marked Entered by staff with your name. When it is approved, the owner gets one email to review and sign.',
     ])
     g.task('Owner forms (Forms C and D)')
     g.steps([
@@ -278,6 +295,20 @@ def build():
         [B('Open an incident'), 'When the car is not coming back as planned.'],
     ], head=['Button', 'When'])
 
+    g.task('Hot leads')
+    g.para(f'{B("Live")}: the customer is on the site or in the chat now.')
+    g.para(f'{B("Hot")}: they need an answer or a car soon. The words beside it say why, for example On the site now, Wants pickup today or Unanswered 4 min.')
+    g.para(f'On Leads, {B("Sort")} also offers {B("Hottest first")}.')
+    g.para(f'When a lead turns hot, one alert goes to who has it, if on shift; else to Sales on shift; else to the Admins. A lead that is hot only for its pickup date alerts between 8 am and 9 pm.')
+
+    g.task('Registrations in bulk')
+    g.para(f'{B("Cars")} > {B("Registrations")}')
+    g.steps([
+        f'Drop up to 100 photos or PDFs on the box, or press {B("Choose the files")}.',
+        f'Each file is read for its VIN and plate and says what happened: {B("Matched")}, {B("Pick the car")}, {B("Could not be read")}, {B("Already on file")} or {B("Not uploaded")}. The owner sees a filed one under Documents and gets an email.',
+        f'A file with no car waits under {B("Waiting for a car")}: open the file, choose the car and press {B("File it on this car")}, or {B("Set aside")} with the reason. Fleet has a To do while any file waits.',
+    ])
+
     # ---------------------------------------------------------------- 3
 
     g.chapter('Chauffeur requests',
@@ -333,10 +364,11 @@ def build():
         'Choose Paid by, the Date received and the Reference (the cheque number for a cheque). Leave Amount empty for the full balance; type less for a partial payment.',
         f'Add the proof if you have it (a screenshot or a photo of the cheque), then press {B("Record payment")}.',
     ])
+    g.para('A renter\'s e-Transfer records itself: the bank\'s email is matched to its booking within minutes. Record one by hand only when its To do asks you to; the site refuses the same e-Transfer twice.')
     g.para('The invoice is marked paid or partly paid, the automatic debit stops for that amount and the owner gets a receipt. '
            'Above your single limit the payment needs an Admin. Recorded something wrong? Ask an Admin to void it; you cannot void a payment.')
     g.para('Each month\'s payments recorded by hand are listed under Reconciliation, with the totals by method, to check against the bank.')
-    g.para(f'Any payment, any time: {B("Create")} in the top bar, then {B("Record a payment")}. Split it across bookings or leave the booking empty; it then waits under {B("Unmatched payments")} on Finance until you press {B("Match")}. Finance also writes invoices to anyone ({B("New invoice")}), keeps Our claims, sees Expenses by month and marks the monthly sync done.')
+    g.para(f'Any payment, any time: {B("Create")} in the top bar, then {B("Record a payment")}. Split it across bookings or leave the booking empty; it then waits under {B("Unmatched payments")} on Finance until you press {B("Match")}. Finance also writes invoices to anyone ({B("New invoice")}, or {B("Charge with an invoice")} on the Money tab of a returned, cancelled or expired booking), keeps Our claims, sees Expenses by month and marks the monthly sync done.')
     g.para(f'Vendor invoices we paid are sorted to their car and owner by themselves; the ones with no single car or no amount wait under {B("Vendor invoices to sort")} on Expenses (Finance and Fleet): press {B("File")} and pick the car. The owner is charged on a draft owner invoice with the markup and never sees the vendor\'s invoice. Send one from your phone: WhatsApp the photo to the CarmaCars number with the total and the plate in the caption, for example "214.50 hst 24.68 DJXR901 brakes".')
     g.task('Cards, holds and deposits given back', 'On the booking\'s Money tab.')
     g.steps([
@@ -380,11 +412,11 @@ def build():
               blurb='Field jobs, daily checks, photo reviews, similar cars and listings.')
     g.para('Your rail: Queue, Today, Field jobs, Field hours, Daily checks, Photo reviews, Calendar, Listings, Similar cars, Find a renter '
            'and Scorecard.')
-    g.task('Schedule field jobs', 'Every confirmed booking gets its handover (or delivery) and return (or pickup) jobs by itself, at the booking\'s times and place, given to the field staff member with the fewest jobs that day. You check and change them.')
+    g.task('Schedule field jobs', 'Every confirmed booking gets its handover (or delivery) and return (or pickup) jobs by itself, at the booking\'s times and place, given to the field person an Admin chose for every job, or to the one with the fewest jobs that day. You check and change them.')
     g.steps([
         'Jobs, next three days: each with its place, its field staff and whether they acknowledged it. "Made from the booking" marks the ones made by themselves; when the booking moves, they move too, unless you changed them.',
         f'Change a job with {B("Assign")}, {B("Reassign")}, {B("Move")} (time and place) or {B("Cancel")}.',
-        f'Handovers and returns without a job (when the automatic jobs are off, or one was cancelled) are listed first: press {B("Schedule")}, the place filled in from the booking.',
+        f'Handovers and returns without a job (when the automatic jobs are off, or one was cancelled) are listed first: press {B("Schedule")}, the place filled in from the booking. On {B("Check-ins and check-outs")}, {B("Unsorted photos")} holds the photos taken with no booking chosen: tap them, choose the booking and press {B("Put on the booking")}.',
         'An Admin turns the automatic jobs or the assignment off in Settings > Program.',
         'Shifts for field staff to claim are published by themselves every hour, up to 14 days ahead, from the shift template in Settings > Program (Field jobs and handovers: one shift of 10:00 to 17:00 for one person, every second day). They only extend forward from the latest shift already published. A handover or return no shift covers gets a shift of its own (90 minutes either side). You can still publish or cancel a shift by hand; a cancelled one is not published again.',
         'A shift nobody has claimed 48 hours before it starts alerts you and the Admins with the people to ask.',
@@ -409,7 +441,7 @@ def build():
     g.steps([
         f'On a confirmed booking press {B("Check in (pickup)")}; on a booking on rent, {B("Check out (return)")}. Today lists the ones due, each with its button.',
         'The checklist field staff use opens: readings (km and fuel or charge), the photo set with the plate and the gauges, damage close-ups and both signatures.',
-        f'Afterwards press {B("Photo report")}: times, Late by, kilometres, fuel, photos and the return charges. Fleet waives a charge with {B("Waive")} and a reason.',
+        f'Afterwards press {B("Photo report")}: times, Late by, kilometres, fuel, photos and the return charges. Fleet waives a charge with {B("Waive")} and a reason. A reading missing after the return? Fleet and Finance press {B("Correct the readings")} on the photo report and type what the dashboard photo shows. The km and fuel are then billed by themselves.',
     ])
 
     g.task('Check in or out for a field person', 'A field person sends you the photos and the selfie (for example on WhatsApp). You enter the check-in (pickup) or check-out (return) for them, and they keep the credit.')
@@ -424,6 +456,13 @@ def build():
     g.task('Photo reviews after a return')
     g.para(f'After each return, the field photo set waits under {B("Photo reviews")}. Compare it with the pickup set. '
            f'Press {B("Review done")}, or {B("Ask for a re-shoot")} if a photo is missing or unclear.')
+
+    g.task('Sign the deposit review in time', 'Each returned car has a deposit review, and its deposit cannot go back until Fleet has signed. The To do gets the day the deposit is due back, and you get one notice a day for all of them.')
+    g.steps([
+        f'Open {B("Deposit reviews")}, open the booking and compare the pickup and return photos. Press {B("Sign")} on each item.',
+        f'{B("Damage in the messages")} shows the words of a text, call, email or chat since the pickup that mention damage. They hold the deposit until somebody checks them.',
+        f'It is not damage to charge: press {B("Not damage to charge")} and say why. It is damage: open an incident on the booking, which holds the deposit instead.',
+    ])
 
     g.task('Cars to buy', 'Fleet and Growth: open Cars to buy under Listings (Fleet) or in your Growth menu. Each make, model and class shows its views, requests, offers, bookings, calls, messages, emails and leads with an advice: Buy more, Hold, Do not buy or Too little data. Change the window to 30, 90, 180 or 365 days.')
     g.task('Similar cars', 'A possible duplicate never keeps a car off the site: it shows on the car\'s checklist until you decide. Only Same car takes it off.')
@@ -445,6 +484,8 @@ def build():
         f'Open {B("Listings")}. A draft waiting shows Needs review. Open it.',
         'The copy is written by itself (change a line only if you must: it is then kept). Check the photos: on each public photo, cover the plate or mark it not visible.',
     ], shot=S('va-fleet/05-listings-desktop', 210, 60, 1440, 400, pins=[(1, 880, 227)]))
+    g.para(f'A car whose page starts with an inside photo: open the car, then the {B("Listing")} tab. Under {B("What each photo shows")}, choose the view each photo shows. '
+           'The side and front views come first.')
     g.steps([
         f'Press {B("Cover the plate")}. Check the suggested box; {B("Suggest the plate")} asks again.',
         'Drag over a plate to draw a box; drag a box to move it, its corner to resize it.',
@@ -452,6 +493,7 @@ def build():
         f'No plate in the shot? {B("No plate visible on this photo")}.',
     ], shot=S('admin/11-plate-editor-phone', 0, 0, 390, 776, hdr=True, pins=[(3, 205, 612), (4, 195, 340), (5, 240, 482), (6, 168, 716)]))
     g.warn('The plate check never holds a car back: a photo whose plate is not checked stays private, and goes public by itself once it is covered or marked. The covered photo replaces the public one; the original is kept privately.')
+    g.para('Each new photo is checked automatically within a few minutes and any plate found is blurred, a partner car\'s photos included. Check the ones that still show "Plate not checked". Covered where there is no plate? Press Undo.')
     g.task('Missing angles and short videos', 'On a listing, below First photo (Sales: in the Marketplace kit of the car).')
     g.steps([
         f'A required angle with no photo? Fleet and Sales press {B("Make")} and the angle (for example {B("Make Rear")}): the image model makes the view from the car\'s photos, within its free daily use. Check it is the same car, then {B("Approve")} or {B("Reject")}.',
@@ -474,6 +516,14 @@ def build():
         f'Turo cannot read our calendar: under "Block on Turo", block each CarmaCars booking on the car\'s Turo calendar, then press {B("Done on Turo")}. Dates that changed or a booking cancelled here show the dates to free on Turo.',
         f'Getaround, Google Calendar or another platform with a calendar (iCal) link: open {B("Add a calendar link")}, choose the platform, paste it and press {B("Add the link")}. Copy the car\'s CarmaCars link for that platform with {B("Copy")} and paste it into the platform\'s calendar import.',
         'A double booking raises an urgent task for you and an email: move, swap or cancel one trip. A link that stops working raises a task after 3 failed reads: copy it from the platform again.',
+    ])
+
+    g.task('Registrations in bulk')
+    g.para(f'{B("Cars")} > {B("Registrations")}')
+    g.steps([
+        f'Drop up to 100 photos or PDFs on the box, or press {B("Choose the files")}.',
+        f'Each file is read for its VIN and plate and says what happened: {B("Matched")}, {B("Pick the car")}, {B("Could not be read")}, {B("Already on file")} or {B("Not uploaded")}. The owner sees a filed one under Documents and gets an email.',
+        f'A file with no car waits under {B("Waiting for a car")}: open the file, choose the car and press {B("File it on this car")}, or {B("Set aside")} with the reason. Fleet has a To do while any file waits.',
     ])
 
     # ---------------------------------------------------------------- 5
@@ -539,12 +589,20 @@ def build():
         f'Press {B("Update")} to set the status. When you close a lead, say why.',
         'Owner applications, last 90 days, shows who applied and how far onboarding has come.',
     ], shot=S('va-sales/04-leads-desktop', 210, 60, 1440, 460, pins=[(1, 290, 166), (3, 1376, 236), (4, 400, 312)]))
+    g.para('Once an owner has applied, the site reminds them by itself (after 2, 5 and 10 days) and answers their common questions in Messages and by email. '
+           'You get a To do only after the last reminder. It says what is already done: do not ask for it again.')
     g.task('A lead\'s phone number', f'Customer numbers show with dots in place of most digits. {B("Call")} and {B("Text")} still reach the person through the business number.')
     g.steps([
         f'Need the whole number of one lead? On the lead, press {B("Ask an Admin to show the number")}. An Admin gets a To do on that lead; asking again adds no second one.',
         f'When an Admin shows it to you, the lead says {B("Number shown by an Admin")}: the full number, with a call link and {B("Copy")}, on that lead only, and you get an alert that opens the lead. Every other lead stays hidden, except the same number where it belongs to the same person (their renter record or another lead with that phone).',
         'If the lead goes to another salesperson, the number is hidden from you again by itself, and the new salesperson sees it hidden until an Admin shows it to them.',
     ])
+
+    g.task('Hot leads')
+    g.para(f'{B("Live")}: the customer is on the site or in the chat now.')
+    g.para(f'{B("Hot")}: they need an answer or a car soon. The words beside it say why, for example On the site now, Wants pickup today or Unanswered 4 min.')
+    g.para(f'On Leads, {B("Sort")} also offers {B("Hottest first")}.')
+    g.para(f'When a lead turns hot, one alert goes to who has it, if on shift; else to Sales on shift; else to the Admins. A lead that is hot only for its pickup date alerts between 8 am and 9 pm.')
 
     # ---------------------------------------------------------------- 5b
     g.chapter('Add a rental by hand',
@@ -562,7 +620,7 @@ def build():
         f'Quick start: {B("Phone")}, {B("Walk-in")}, {B("Turo or another platform")} or {B("Insurance replacement")} sets the usual choices.',
         'A car tagged Listing not finished can be rented too: it stays off the public site. If it has no rates yet, type the rental charge for the whole rental and the reason. An owner\'s car not yet on the fleet insurance policy is added by an Admin only.',
         'Every line of the price can be changed where it stands (customer service and sales, while Program settings allow it): the rental charge for the trip or a rate a day, the young driver fee, the Protection Plan, delivery, each add-on, the kilometres a day; add a fee from the list or a charge of its own. The (i) beside each line says what it is. The rate-sheet price stays on the booking; a price far under it is flagged for an Admin, never refused. Know what the renter paid with tax? Choose After tax (HST included) under Amounts I type and type those amounts ("$270 after tax for the rental, $50 for the Protection Plan"), or type the Total the renter pays (after tax): the rental charge is worked out so the total is exactly that. The total shown is the total saved.',
-        'Any length: past 30 days the monthly rate applies for each 30 days, and the monthly periods are listed. Each later period gets its own agreement, sent to the renter to sign a few days before it starts (Monthly periods on the booking; Send the agreement for the next period now if needed).',
+        'Any length: past 30 days the monthly rate applies for each 30 days, and the monthly periods are listed. Each later period gets its own agreement, sent to the renter to sign a few days before it starts (Monthly periods on the booking; Send the agreement for the next period now if needed). If the renter never signed for the earlier days, the next agreement covers them too; one the renter signed is never cancelled. If we do not email this renter, press Sign now on this device on the booking.',
         'Choose how the rent is paid (e-Transfer or cash received, card on file, payment link, platform payout, insurer billed later; the ways open to you are set by an Admin; paid in parts: Add another payment) and then how the deposit is paid (card hold, cash or e-Transfer with its reference). Before you save sums it all up. Signed on paper already? Choose it: a task asks for the scan. An insurance replacement with dates not known yet: untick Blocks the car\'s calendar and say why. Insurer billed later shows Charges to the insurer: type the rate a day of VLF, LDW, T&LDW, PAP/PEC or Waiver Saver that the insurer authorized (empty: none); each is the rate times the days, plus HST, billed to the insurer.',
         f'Under Who found this client, choose {B("I sourced this client")} or {B("Entered for CarmaCars")}.',
         f'Press {B("Add the rental")}. The renter gets the confirmation email unless you tick {B("Do not email the renter")}.',
@@ -614,7 +672,7 @@ def build():
     g.task('Live chat')
     g.steps([
         f'Open {P("Live", "Live chat")}. The menu counts chats waiting for a person. Reply within 5 minutes.',
-        'Choose a conversation. Beside it: the visitor\'s page, pages and signals, and the renter\'s bookings when known.',
+        'Choose a conversation. Beside it: the visitor\'s page, pages and signals, and the renter\'s bookings when known. It also shows the car type and dates they picked and the cars they liked or said no to, when they tapped any. A renter\'s page lists the same under Cars they tapped in the chat.',
         f'Press {B("Take over")} (or just write a reply): the assistant stops. Write and press {B("Send")} or Enter. The visitor sees when you type.',
         f'{B("Hand back to the assistant")} when you are done, or {B("Close")}. A visitor who gave an email gets a copy of the chat.',
         'Tick "Email me when a chat waits (while I am on shift)" or desktop alerts if you want them.',
@@ -636,7 +694,8 @@ def build():
     g.task('Unknown callers', f'Press {B("Unknown callers")}. Type the name if they told you and press {B("Create lead")}, or find the renter and press {B("Link to")} their name.')
     g.task('Unmatched calls, texts and emails', f'Open {P("Renters", "Unmatched")}: calls and texts from numbers nobody knows, and emails to rent@ from addresses on no renter or owner, '
            f'from the last 30 days. Someone paying for a friend is the usual case. Press {B("Tie to a booking")} and type the booking number: its calls and texts, or the email, '
-           f'show on that booking and its renter. {B("Tie to a renter")} takes their email or phone. Spam, suppliers and wrong numbers: {B("Not a customer")} with the reason.')
+           f'show on that booking and its renter. {B("Tie to a renter")} takes their email or phone. A shop we buy from: {B("A supplier")} with its name, and its next receipts file themselves. Spam and wrong numbers: {B("Not a customer")} with the reason. '
+           'Emails with a certain match file themselves, so only the rest are here; the To do for them closes when the list is empty.')
     g.para('Quo\'s contacts follow the site: everyone on the site with a phone number is a contact in Quo under the same name, added or updated within about five minutes. '
            'Change a name or number on the site, not in Quo: the site\'s version is sent again.')
     g.para('Which calls you see: the call pop-up shows only your own calls, the ones you place from the site and the ones you answer, including a call to your extension. A call another person is on, or one nobody has answered, does not show on your screen. An Admin sees every call.')
@@ -773,6 +832,17 @@ def build():
         'Search by name, email, phone or booking number.',
         f'Opening a renter\'s private details asks for a reason ({B("Open with a reason")}). It is kept in the access log.',
     ], shot=S('va-cs/07-renters-desktop', 210, 60, 1440, 300, pins=[(1, 1050, 143)]))
+
+    g.task('Send to sign')
+    g.para(f'{B("Me")} > {B("Send to sign")} sends any PDF to be signed.')
+    g.steps([
+        f"Under {B("Upload a PDF")}, choose the PDF (under 10 MB), give it a {B("Title")}, and add each signer's {B("Full name")}, {B("Email")} and {B("Role")}. {B("Add a signer")} adds another. Press {B("Upload and place the fields")}.",
+        f'The site puts a box at each place to sign. Move, resize, add or remove boxes, then press {B("Save and send for signing")}.',
+        f'Each signer gets an email with their own link. {B("Remind who is waiting")} sends a new link. {B("Void it")} stops the links.',
+        f'When the last person signs, everyone gets the signed PDF. {B("Signed copy")} opens it.',
+    ])
+    g.para(f'A title or a name cannot contain a web address. A PDF that runs a script is refused: print it to a new PDF and upload that.')
+    g.para(f'The copy of an email or a text shows (private link) where the customer got their own link. To give them the link again, send it again.')
 
     train2.va(g)
     train3.va(g)

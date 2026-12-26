@@ -130,6 +130,21 @@ select test.ok('alerts: the person turns them on again themselves', test.zrh2_pu
 select app.push_unsubscribe(test.zrh2_uid(), jsonb_build_object('endpoint', 'https://push.example.test/zrh2-one', 'signout', true));
 select test.zrh2_push('one', true);
 select test.ok('alerts: signing out and in again on the same phone turns them back on by itself (5103)', test.zrh2_push_on('one'));
+
+-- REQ-1392 (7718): alerts on a shared phone
+select test.mk_renter('zrh2_sam');
+create or replace function test.zrh2_wait(p_title text, p_after timestamptz, p_made timestamptz default now()) returns void language sql as $$
+  insert into push_outbox (subscription_id, user_id, code, title, send_after, created_at)
+  select id, user_id, 'zrh2_push', p_title, p_after, p_made from push_subscriptions where endpoint = 'https://push.example.test/zrh2-one' $$;
+select test.zrh2_wait('ZRH2 snoozed long', now() + interval '1 hour', now() - interval '4 days');
+select test.zrh2_wait('ZRH2 long due', now() - interval '4 days', now() - interval '5 days');
+select app.server_push_due(1, array['none']);
+select test.eq('alerts: one held for later waits for its time; one due 4 days ago is stale',
+  (select string_agg(title || ' ' || status, ', ' order by title) from push_outbox where title like 'ZRH2 %long%'), 'ZRH2 long due failed, ZRH2 snoozed long queued');
+select app.push_subscribe((select user_id from renters where id = test.id('renter:zrh2_sam')), jsonb_build_object('endpoint', 'https://push.example.test/zrh2-one',
+  'p256dh', repeat('B', 87), 'auth', repeat('a', 22), 'portal', 'renter', 'device', 'Phone'));
+select test.ok('alerts: a shared phone',
+  not test.zrh2_push_on('one') and not exists (select 1 from push_outbox where title like 'ZRH2 %' and status in ('queued', 'sending')));
 delete from push_subscriptions where endpoint like 'https://push.example.test/zrh2-%';
 -- ================================================================ REQ-1228 (7336): staff texts are never sent late; the pause is named
 select test.mk_user('zrh2_rep', 'admin');
@@ -168,6 +183,11 @@ select test.zrh2_text('bl' || g, '90 minutes') from generate_series(1, 5) g;
 select app.uptime_internal();
 select test.ok('paused: the site check "Texts: Quo account" fails with the reason',
   (select status = 'failing' and last_detail like 'Quo refuses every text since%Quo 402%' from uptime_checks where key = 'quo_credits'));
+-- 7337: "since" is the start of the outage, not the latest refused probe
+update uptime_checks set failing_since = timestamptz '2026-12-01 10:00 America/Toronto' where key = 'quo_credits';
+select app.uptime_internal();
+select test.ok('paused: the check says when the outage started',
+  (select last_detail like 'Quo refuses every text since Dec 01 10:00:%' from uptime_checks where key = 'quo_credits'));
 select test.ok('paused: the self-heal engine has no texts backlog signal (it cannot add credits)',
   not exists (select 1 from app.heal_signals() x where x.key in ('phone_outbox_backlog', 'quo_credits')));
 update phone_provider_state set quo_ok_at = now() where id;
@@ -199,7 +219,25 @@ select test.eq('switch off: a rewards notice is emailed as before', test.zrh2_ma
 select test.eq('switched on from the page', (public.server_notify_prefs_save((select uid from zrh2_appy), '{"app_instead": true}'::jsonb) -> 'profile' ->> 'app_instead'), 'true');
 select test.eq('on: the app alert carries a rewards notice, no email', test.zrh2_mail('renter_rewards_points'), 'suppressed');
 select test.eq('on: a sign-in link (locked) is still emailed', test.zrh2_mail('account_sign_in_link'), 'queued');
+select test.eq('on: an Admin''s own message is still emailed, the app alert comes with it (7676, REQ-1379)', test.zrh2_mail('staff_admin_message'), 'queued');
 select test.ok('on: a notice with no push topic is never covered (summaries, codes)', not app.notify_app_covers((select uid from zrh2_appy), 'notify_summary'));
+-- REQ-1364 (7768): Apple refusing the app's alerts fails the site check, and the first alert that goes closes it
+delete from push_outbox;
+insert into push_outbox (subscription_id, user_id, code, title, status, attempts, send_after, last_error, created_at)
+select id, user_id, 'test', 'Test', 'failed', 5, now() - interval '20 minutes', '401 THIRD_PARTY_AUTH_ERROR: Request is missing', now() - interval '1 hour' from push_subscriptions where endpoint = 'fcm:zrh2-appy-token-0123456789';
+select app.uptime_internal();
+select test.ok('refused app alerts: the check fails with the answer', (select status = 'failing' and last_detail like '%401 THIRD_PARTY_AUTH_ERROR' from uptime_checks where key = 'app_alerts'));
+select test.ok('refused app alerts: an open alarm, and no restart by the self-heal engine', exists (select 1 from site_alerts where check_key = 'app_alerts' and resolved_at is null)
+  and not exists (select 1 from app.heal_signals() x where x.key = 'app_alerts'));
+update push_outbox set status = 'skipped';
+select test.ok('a refused alert that was read since does not close it', app.app_alerts_refused() is not null);
+update push_outbox set status = 'failed', last_error = '503 UNAVAILABLE: later';
+select test.ok('an outage at Firebase is not a refusal', app.app_alerts_refused() is null);
+update push_outbox set last_error = 'Firebase sign-in refused (400 invalid_grant)';
+select test.ok('a refused service account is', app.app_alerts_refused() like '%Firebase sign-in refused (400)');
+insert into push_outbox (subscription_id, user_id, code, title, status, attempts, sent_at) select id, user_id, 'test', 'Test', 'sent', 1, now() from push_subscriptions where endpoint = 'fcm:zrh2-appy-token-0123456789';
+select app.uptime_internal();
+select test.eq('an alert that went closes it', (select status from uptime_checks where key = 'app_alerts'), 'ok');
 delete from push_subscriptions where endpoint = 'fcm:zrh2-appy-token-0123456789';
 select test.eq('no app on a phone: the email goes even with the switch on', test.zrh2_mail('renter_rewards_points'), 'queued');
 select test.eq('turning one email back on ends "instead"',
@@ -208,6 +246,8 @@ select test.eq('every renter and staff notice a person acts on has a push topic 
   (select count(*) from notification_catalogue where in_catalogue and push_topic is null and category = 'transactional'
      and audience in ('renter', 'owner', 'partner', 'staff_field', 'staff_va_cs', 'staff_va_finance', 'staff_va_fleet', 'staff_va_sales', 'staff_admin')
      and code !~ '(code|sign_in_link|password_reset|digest|summary|_weekly|staff_alert_|transcript|auto_reply|account_created|lead_welcome|text_fell_back|game_code|contact_confirm|email_confirm|partner_invite)'), 0::bigint);
+select test.ok('an alert may open the pages REQ-1339 and REQ-1340 added (7570, REQ-1088)',
+  position('^/admin/send-to-sign$' in pg_get_functiondef('app.alert_routes()'::regprocedure)) > 0 and position('^/admin/supplier-quotes$' in pg_get_functiondef('app.alert_routes()'::regprocedure)) > 0);
 delete from notification_outbox where dedupe_key like 'zrh2-appy:%';
 delete from notify_prefs where subject_id = (select uid from zrh2_appy);
 delete from notify_profiles where subject_id = (select uid from zrh2_appy);

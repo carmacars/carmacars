@@ -2,7 +2,7 @@
 //   node --test --experimental-strip-types src/lib/edge/page-cache.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EDGE_GEN_KEY, STORE_MARGIN_MS, bumpGeneration, deploymentOf, edgeKeep, edgeKey as keyOf, edgeMatch, edgeTtl, isProbe, keptCopyFresh, keptSitemap, readGeneration, sitemapCopyFresh, SITEMAP_TTL_S, tagsTouchPublic } from './page-cache.ts';
+import { EDGE_GEN_KEY, STORE_MARGIN_MS, bumpGeneration, deploymentOf, edgeKeep, edgeKey as keyOf, edgeMatch, edgeTtl, gatedSitemap, isProbe, keptCopyFresh, keptSitemap, readGeneration, readyRefreshMs, readyTtl, sitemapCopyFresh, SITEMAP_TTL_S, tagsTouchPublic } from './page-cache.ts';
 import { jobsToRun } from './cron-gate.ts';
 
 const req = (url: string, h: Record<string, string> = {}, method = 'GET') => ({ method, url, headers: new Headers(h) });
@@ -260,20 +260,34 @@ test('r50 hotfix 2 (dbbusy): on the server a long-tail page answers from a copy 
   // a copy asked for before a public page changed (an Admin saved a setting, a price, a listing) no longer answers; one from after does
   assert.equal(keptCopyFresh('/', start + 5, start, start + 100, start + 5), false);
   assert.equal(keptCopyFresh('/', start + 6, start, start + 100, start + 5), true);
-  // a car page keeps Next.js's own cache, and sign-in is never from a copy while the app answers
-  for (const p of ['/cars/honda-civic', '/sign-in', '/about']) assert.equal(keptCopyFresh(p, start + 1, start, start + 60_000), false, p);
+  // the fixed pages: ten minutes, and never a copy from before a change
+  assert.equal(keptCopyFresh('/about', start + 1, start, start + 600_000), true);
+  assert.equal(keptCopyFresh('/about', start + 1, start, start + 601_000), false);
+  assert.equal(keptCopyFresh('/about', start + 5, start, start + 100, start + 5), false);
+  assert.equal(readyRefreshMs('/about', 599_000), 0);
+  assert.equal(readyRefreshMs('/about', 601_000), 60_000);
+  assert.equal(readyTtl('/sign-in'), 0);
+  // a car's page: half an hour, never from before a change (a price, a photo, a car taken off)
+  assert.equal(keptCopyFresh('/cars/honda-civic', start + 1, start, start + 1_800_000), true);
+  assert.equal(keptCopyFresh('/cars/honda-civic', start + 1, start, start + 1_801_002), false);
+  assert.equal(keptCopyFresh('/cars/honda-civic', start + 5, start, start + 100, start + 5), false);
+  assert.equal(readyRefreshMs('/cars/honda-civic', 1_801_000), 60_000);
+  // sign-in is never from a copy while the app answers
+  for (const p of ['/sign-in', '/gift-cards']) assert.equal(keptCopyFresh(p, start + 1, start, start + 60_000), false, p);
 });
 
 test('REQ-561: sitemap files are kept 6 hours by this process; robots.txt and pages are not', () => {
   const start = 1_000_000, hour = 3_600_000;
-  assert.equal(keptSitemap('/sitemap-vehicles-t-wax-tiers-1873.xml'), true);
-  assert.equal(keptSitemap('/sitemap-vehicles-tiers-601.xml'), true);
+  // REQ-1422: made in memory, about a hundred thousand of them: never kept
+  for (const p of ['/sitemap-vehicles-t-wax-tiers-1873.xml', '/sitemap-vehicles-tiers-601.xml', '/sitemap-vehicles-own-3.xml']) assert.deepEqual([keptSitemap(p), gatedSitemap(p)], [false, true], p);
+  assert.equal(gatedSitemap('/robots.txt'), false);
+  assert.equal(keptSitemap('/sitemap-vehicles-toyota-years.xml'), true);
   assert.equal(keptSitemap('/sitemap-places-on-2.xml'), true);
   assert.equal(keptSitemap('/sitemap.xml'), true);
   assert.equal(keptSitemap('/robots.txt'), false);
   assert.equal(keptSitemap('/car-rental/suv/toronto-on'), false);
-  assert.equal(sitemapCopyFresh('/sitemap-vehicles-tiers-601.xml', start + 1, start, start + 5 * hour), true);
-  assert.equal(sitemapCopyFresh('/sitemap-vehicles-tiers-601.xml', start + 1, start, start + 1 + SITEMAP_TTL_S * 1000), false);
-  assert.equal(sitemapCopyFresh('/sitemap-vehicles-tiers-601.xml', start - 1, start, start + hour), false, 'a copy from an earlier process');
+  assert.equal(sitemapCopyFresh('/sitemap-vehicles-toyota-years.xml', start + 1, start, start + 5 * hour), true);
+  assert.equal(sitemapCopyFresh('/sitemap-vehicles-toyota-years.xml', start + 1, start, start + 1 + SITEMAP_TTL_S * 1000), false);
+  assert.equal(sitemapCopyFresh('/sitemap-vehicles-toyota-years.xml', start - 1, start, start + hour), false, 'a copy from an earlier process');
   assert.equal(sitemapCopyFresh('/robots.txt', start + 1, start, start + hour), false);
 });

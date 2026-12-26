@@ -1,9 +1,10 @@
 import { Badge, Card, Table, t } from '@/features/admin/ui';
+import { plain, sentence } from '@/features/admin/words';
 import { prefLabel } from '@/features/portal/pref-label';
 
 // Admin > Marketing > Email campaigns (migration 2490), and Sales > Marketing > Email campaigns read only: who is in the
 // marketing audience (everyone who gave us their email on the site), what is waiting, queued and sent, and who unsubscribed.
-export type Campaign = { id: string; kind: 'weekly' | 'new_vehicle' | 'new_vehicles' | 'promo'; title: string; created_at: string; status: string;
+export type Campaign = { id: string; kind: 'weekly' | 'new_vehicle' | 'new_vehicles' | 'promo' | 'greeting'; title: string; created_at: string; status: string;
   audience: number; waiting: number; queued: number; sent: number; skipped: number };
 export type MarketingEmailsData = {
   can_edit: boolean; settings: Record<string, unknown>; daily_max: number; day_cap: number; hours: string;
@@ -36,7 +37,7 @@ export function MarketingEmailsView({ d }: { d: MarketingEmailsData }) {
       <p className="small muted">Where the addresses came from: {SOURCE.map(([k, l]) => `${l} ${n(d.by_source[k] ?? 0)}`).join(', ')}. An address counts once. Consent basis: given on carmacars.ca, or an inquiry in the last 6 months.</p>
     </Card>
     <Card title="Campaigns" testId="mkt-campaigns">
-      <Table<Campaign> rows={d.campaigns} rowKey={(c) => c.id} empty="No campaign yet." cols={[
+      <Table<Campaign> list="email-campaigns" rows={d.campaigns} rowKey={(c) => c.id} empty="No campaign yet." cols={[
         { key: 'title', label: 'Campaign', render: (c) => <span>{c.title}<br /><span className="xs muted">{t(c.created_at)}</span></span> },
         { key: 'status', label: 'Status', render: (c) => <Badge s={c.status === 'sending' ? 'draft' : c.status === 'done' ? 'published' : 'closed'}>{c.status === 'sending' ? 'Sending' : c.status === 'done' ? 'Done' : 'Stopped'}</Badge> },
         { key: 'audience', label: 'People', render: (c) => <span className="num">{n(c.audience)}</span> },
@@ -47,16 +48,16 @@ export function MarketingEmailsView({ d }: { d: MarketingEmailsData }) {
     </Card>
     <Card title="Sent in the last 7 days, by email" testId="mkt-report" tone={(d.report ?? []).some((r) => r.flag) ? 'warn' : undefined}>
       <p className="small muted">Every automated marketing email: rewards, offers and codes ending, the follow-up discounts, the weekly, new car and promo emails. A red flag means it should have sent and did not, with why.</p>
-      <Table<ReportRow> rows={d.report ?? []} rowKey={(r) => r.code} sort={false} empty="No automated marketing email yet." cols={[
-        { key: 'subject', label: 'Email', render: (r) => <span>{r.flag ? <span data-testid={`mkt-flag-${r.code}`}><Badge s="failed">Not sending</Badge> </span> : null}{prefLabel(r.code, r.subject)}<br /><span className="xs muted">{r.timing ?? r.code}</span></span> },
+      <Table<ReportRow> order="totals by email" rows={d.report ?? []} rowKey={(r) => r.code} empty="No automated marketing email yet." cols={[
+        { key: 'subject', label: 'Email', render: (r) => <span>{r.flag ? <span data-testid={`mkt-flag-${r.code}`}><Badge s="failed">Not sending</Badge> </span> : null}{sentence(prefLabel(r.code, r.subject))}<br /><span className="xs muted">{plain(r.timing ?? r.code)}</span></span> },
         { key: 'sent_7d', label: 'Sent', render: (r) => <span className="num">{n(r.sent_7d)}</span> },
         { key: 'made_7d', label: 'Made', render: (r) => <span className="num">{n(r.made_7d)}</span> },
         { key: 'waiting', label: 'Waiting', render: (r) => <span className="num">{n(r.waiting)}</span> },
         { key: 'why', label: 'Why not', render: (r) => <span className="small">{r.why ?? ''}{r.last_sent_at ? <><br /><span className="xs muted">Last sent {t(r.last_sent_at)}</span></> : null}</span> }]} />
     </Card>
     <Card title="Marketing emails sent, last 30 days" testId="mkt-by-code">
-      <Table<{ code: string; subject: string; sent_30d: number }> rows={d.by_code} rowKey={(r) => r.code} empty="None sent yet." cols={[
-        { key: 'subject', label: 'Email', render: (r) => <span>{r.subject}<br /><span className="xs muted">{r.code}</span></span> },
+      <Table<{ code: string; subject: string; sent_30d: number }> order="totals by email" rows={d.by_code} rowKey={(r) => r.code} empty="None sent yet." cols={[
+        { key: 'subject', label: 'Email', render: (r) => sentence(prefLabel(r.code, r.subject)) },
         { key: 'sent_30d', label: 'Sent', render: (r) => <span className="num">{n(r.sent_30d)}</span> }]} />
     </Card>
   </>);

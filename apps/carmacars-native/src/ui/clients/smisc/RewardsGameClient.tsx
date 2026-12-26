@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { useWindow } from '@/ui/layout';
 import Svg, { Circle, Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '@/app-state';
@@ -25,7 +26,7 @@ const MOMENT_MS = 1600;
 const HUE = [color.red, color.white, color.quiet];
 const pieces = Array.from({ length: 40 }, (_, i) => ({ x: Math.round(((i * 37) % 100) * 10) / 10, delay: (i % 7) * 40, rot: (i * 53) % 360, hue: HUE[i % 3]!, drift: ((i * 29) % 40) - 20 }));
 function TierMoment({ onDone }: { onDone: () => void }) {
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useWindow();
   const t = useRef(new Animated.Value(0)).current;
   const out = useRef(new Animated.Value(1)).current;
   useEffect(() => {
@@ -129,7 +130,7 @@ export const RewardsGameClient: ClientComp<{ portal: GamePortal; initial: GameSt
       ) : null}
       <Text style={[type.small, { marginTop: space.sm }]} testID="rewards-game-line">{practice && st.on ? PRACTICE.line : gameLine(st)}</Text>
       {error ? <View style={{ marginTop: space.sm }} testID="rewards-game-error"><Notice tone="warn">{error}</Notice></View> : null}
-      <Text style={[type.small, { fontSize: 12, marginTop: space.sm }]}>{pointsWhere(st, portal)} Points are never cash: they come off a rental charge only, from 500 points.</Text>
+      <Text style={[type.small, { fontSize: 12, marginTop: space.sm }]}>{pointsWhere(st, portal)} Points are never cash: they come off a rental charge only, from 500 points. Free to play, no purchase needed. CarmaCars runs the game{Platform.OS === 'ios' ? '; Apple is not a sponsor and has no part in it' : ''}.</Text>
       {moment ? <TierMoment key={moment} onDone={() => setMoment(0)} /> : null}
     </Card>
   );

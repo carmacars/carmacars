@@ -1,20 +1,28 @@
 /* "What's new" (release 43): the pop-up after a release. A native modal dialog, a sheet on a phone. */
 .wn { border: 0; padding: 0; background: transparent; color: var(--black); max-width: none; max-height: none; width: 100%; margin: 0; inset: auto 0 0 0; }
 .wn::backdrop { background: rgb(0 0 0 / 0.55); }
-.wn__card { background: var(--white); border-radius: var(--r-3) var(--r-3) 0 0; padding: var(--s-5) max(var(--s-4), env(safe-area-inset-right, 0px)) calc(var(--s-4) + env(safe-area-inset-bottom, 0px)) max(var(--s-4), env(safe-area-inset-left, 0px)); overflow-wrap: break-word; max-height: 85dvh; overflow-y: auto; box-shadow: var(--shadow-float); }
+.wn__card { display: flex; flex-direction: column; background: var(--white); border-radius: var(--r-3) var(--r-3) 0 0; overflow: hidden; overflow-wrap: break-word; max-height: 85dvh; box-shadow: var(--shadow-float); }
+.wn__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-5) max(var(--s-4), env(safe-area-inset-right, 0px)) 0 max(var(--s-4), env(safe-area-inset-left, 0px)); }
+.wn__scroll:focus-visible { outline: 2px solid var(--black); outline-offset: -3px; border-radius: var(--r-3) var(--r-3) 0 0; }
+.wn__end { display: block; height: 1px; }
 .wn__kicker { margin: 0 0 var(--s-1); }
 .wn__title { font-family: var(--font-display); font-size: var(--fs-d3); line-height: 1.1; margin: 0 0 var(--s-2); }
 .wn__summary { margin: 0 0 var(--s-3); color: var(--grey-600); font-size: var(--fs-sm); }
 .wn__list { margin: 0 0 var(--s-4); padding-left: 1.2em; display: grid; gap: var(--s-2); }
+.wn .wn__list { list-style: disc; }
 .wn__list li { line-height: 1.4; overflow-wrap: break-word; }
-.wn__actions { display: flex; justify-content: flex-end; }
+.wn__actions { flex: none; display: flex; justify-content: flex-end; align-items: center; gap: var(--s-3); border-top: 1px solid var(--grey-200); padding: var(--s-3) max(var(--s-4), env(safe-area-inset-right, 0px)) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)) max(var(--s-4), env(safe-area-inset-left, 0px)); }
+.wn__cue { margin: 0; }
 .wn__actions .btn { min-height: 44px; }
 body:has(dialog.wn[open]) { overflow: hidden; }
 @media (min-width: 40rem) {
   .wn { inset: 0; margin: auto; width: min(36rem, calc(100% - 2 * var(--s-4))); }
-  .wn__card { border-radius: var(--r-3); padding: var(--s-5); max-height: 80dvh; }
+  .wn__card { border-radius: var(--r-3); max-height: 80dvh; }
+  .wn__scroll { padding: var(--s-5) var(--s-5) 0; }
+  .wn__actions { padding: var(--s-3) var(--s-5); }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .wn__scroll { scroll-behavior: smooth; }
   .wn[open] .wn__card { animation: wn-in 0.18s ease-out; }
   @keyframes wn-in { from { opacity: 0; transform: translateY(0.75rem); } to { opacity: 1; transform: none; } }
 }

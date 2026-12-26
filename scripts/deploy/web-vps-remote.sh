@@ -60,7 +60,7 @@ swap_out() {
 rembg_up() {
   local tag
   if [ -f "$W/rembg/Dockerfile" ]; then
-    tag=$(cat "$W/rembg/Dockerfile" "$W/rembg/server.py" | sha256sum | cut -c1-12)
+    tag=$(cat "$W/rembg/Dockerfile" "$W/rembg/server.py" "$W/rembg/plates.py" | sha256sum | cut -c1-12)
     # r50 hotfix2: never built here; the deploy builds it on the runner and sends it when this server lacks it
     if ! docker image inspect "carmacars-rembg:$tag" > /dev/null 2>&1; then
       [ -s "$T/rembg-image.tgz" ] && gunzip -c "$T/rembg-image.tgz" | docker load > /dev/null
@@ -321,6 +321,9 @@ ai_local() {
   fi
   v=$(grep -s "^ocr=" "$A/state" | tail -1 | cut -d= -f2-)
   say "OCR: ${v:-starting}"
+  # REQ-836: the retired local models, by name, so the log of every deploy shows whether they are gone
+  v=$(docker ps -a --format '{{.Names}}' | grep -E '^carmacars-(llm|stt)$' | tr '\n' ' ' || true)
+  say "local AI models: ${v:-gone}"
 }
 
 # r50 (5010): the media server for the calls in the site (infra/vps/livekit). Never fails the deploy: while it is down
@@ -383,11 +386,20 @@ tiles_up() {
   else say "WARNING: the map tiles timer did not start"; fi
 }
 
+# REQ-1410: the nightly copy of the backups on the company's Google Drive (infra/vps/bin/drive-backup). It waits until an Admin
+# connects the Drive. Never fails the deploy.
+drive_backup_up() {
+  [ -f "$T/drive-backup.tgz" ] || return 0
+  install -d -m 755 /opt/carmacars/drive-backup
+  if tar -C /opt/carmacars/drive-backup --no-same-owner -xzf "$T/drive-backup.tgz" && bash /opt/carmacars/drive-backup/infra/vps/bin/drive-backup install; then say "copy of the backups on Google Drive: nightly timer on"
+  else say "WARNING: the timer of the backups' Google Drive copy did not start"; fi
+}
+
 case "${1:-}" in
   deploy)
     install -d -m 750 "$W"
     install -d -m 755 /opt/carmacars/tiles
-    gunzip -c "$T/image.tgz" | docker load
+    docker load < "$T/image.tar.zst"  # docker reads zstd itself
     install -m 644 "$T/docker-compose.yml" "$W/docker-compose.yml"
     install -m 600 "$T/web.env" "$W/web.env"
     rembg_env
@@ -414,6 +426,7 @@ case "${1:-}" in
     rm -f "$W/rolled-back-from"
     heal_agent_up
     tiles_up
+    drive_backup_up
     [ "$site_ok" = 1 ] || caddy_site
     caddyfile_sync || true
     ai_local || say "OCR: the warm-up could not be started (reads go to the AI API until it is ready)"

@@ -1,4 +1,4 @@
-// REQ-975 (Mahad doc 2 edit 24, migration 6568): what an insurer authorized beside what we entered and bill on an insurance
+// REQ-975 (the co-owner doc 2 edit 24, migration 6568): what an insurer authorized beside what we entered and bill on an insurance
 // replacement, the gap, and the report of every rental as CSV and PDF. The figures come from app.insurer_rate_compare; this
 // file only reads them out. Pure: the unit tests run it directly. The files name no company: they are for our own books.
 import { money } from '../../lib/format.ts';
@@ -28,7 +28,7 @@ export const AUTH_KIND: Record<AuthLine['kind'], string> = { initial: 'First aut
 export const ENTERED_SOURCE: Record<RateCompare['entered']['source'], string> = {
   booking: 'from the booking (no invoice yet)', draft: 'the draft invoice', next_version: 'the next version (changes not sent)', sent: 'the invoice as sent' };
 
-export const day = (iso: string | null | undefined) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) : '');
+export const day = (iso: string | null | undefined) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString('sv-SE', { timeZone: 'America/Toronto' }) : '');
 const $ = (c: number | null | undefined) => (c == null ? 'not given' : money(c, { cents: true }));
 const n = (v: number | null | undefined) => (v == null ? 'not given' : String(+v.toFixed(2)));
 /** A signed gap: "+$5.00", "-2", "none"; "" when a side is not given. */

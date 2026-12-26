@@ -1,4 +1,6 @@
 'use client';
+import { dayClockTo } from '@/lib/clock';
+import { newestFirst } from '@/lib/sort';
 import { useEffect, useState } from 'react';
 import { staffRead } from '@/server/actions/staff-tools';
 
@@ -8,7 +10,7 @@ type Row = { id: string; channel: string; question: string | null; answer: strin
 type Data = { today: Record<string, number>; rows: Row[] };
 const CH: Record<string, string> = { sms: 'Text', email: 'Email', chat: 'Chat', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram' };
 const ST: Record<Row['status'], string> = { sent: 'Answered', queued: 'Answer held for the quiet hours', handoff: 'For a person', skipped: 'Not answered', failed: 'Failed' };
-const when = (s: string) => new Date(s).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const when = (s: string) => dayClockTo(s);
 
 export function AutoReplies({ limit = 20 }: { limit?: number }) {
   const [d, setD] = useState<Data | null>(null);
@@ -18,7 +20,7 @@ export function AutoReplies({ limit = 20 }: { limit?: number }) {
   return (
     <div className="stack" data-testid="auto-replies">
       <p className="small">Today: {t.sent ?? 0} answered, {t.queued ?? 0} held for the quiet hours, {t.handoff ?? 0} for a person, {t.skipped ?? 0} not answered (off, the daily cap, or the free AI allowance used).</p>
-      {d.rows.length ? <ul className="stack small" aria-label="Recent automatic answers">{d.rows.map((r) => (
+      {d.rows.length ? <ul className="stack small" aria-label="Recent automatic answers">{newestFirst(d.rows, 'at').map((r) => (
         <li key={r.id} data-status={r.status}>
           <b>{CH[r.channel] ?? r.channel}</b> · {when(r.at)} · {ST[r.status]}{r.reason && r.status !== 'sent' ? ` (${r.reason})` : ''}
           {r.question && <><br /><span className="muted">Q: {r.question.slice(0, 200)}</span></>}

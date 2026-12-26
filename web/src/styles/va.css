@@ -39,7 +39,8 @@
 .va-hero-ring:hover { border-color: rgb(255 255 255 / 0.5); }
 .va-hero-ring:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
 .va-hero-ring .pu-ring__label { font-size: var(--fs-d4); }
-.va-hero-ring__text { display: grid; gap: 0.2rem; min-width: 0; }
+.va-hero-ring { flex-wrap: wrap; } /* large text: the words go under the ring instead of past the edge */
+.va-hero-ring__text { display: grid; gap: 0.2rem; min-width: 0; flex: 1 1 8rem; overflow-wrap: anywhere; }
 .va-hero-ring__text b { font-family: var(--font-display); font-size: var(--fs-d4); }
 .va-hero-ring__text span { color: var(--pu-on-ink-2); font-size: var(--fs-sm); }
 .va-hero-ring__text .va-hero-ring__more { color: var(--white); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
@@ -117,10 +118,12 @@
 .va-reply:last-child { border-bottom: 0; }
 .va-reply__text { display: grid; gap: 0.1rem; min-width: 0; }
 .va-reply__what { font-weight: 700; font-size: var(--fs-sm); }
-.va-reply__who { font-size: var(--fs-xs); color: var(--text-2); display: flex; flex-wrap: wrap; gap: 0 var(--s-2); overflow-wrap: break-word; }
+.va-reply__who { font-size: var(--fs-xs); color: var(--text-2); display: flex; flex-wrap: wrap; gap: 0 var(--s-2); overflow-wrap: anywhere; }
 .va-reply__detail { color: var(--text-2); }
 .va-reply__cta { white-space: nowrap; }
-@media (max-width: 30rem) { .va-reply { grid-template-columns: 4.25rem minmax(0, 1fr); } .va-reply__cta { grid-column: 2; justify-self: start; } }
+/* REQ-1307: by the width of the panel, not of the screen: on an iPad a panel is half the page and the name had 50 px left */
+.va-section:has(> :is(.va-replies, .va-cars, details)) { container-type: inline-size; }
+@container (max-width: 27rem) { .va-reply { grid-template-columns: 4.25rem minmax(0, 1fr); } .va-reply__cta { grid-column: 2; justify-self: start; } }
 
 /* ---------------------------------------------------------------- figures that open a list (Finance) */
 .va-figs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -171,7 +174,7 @@
 .va-car__name { font-weight: 600; min-width: 0; overflow-wrap: break-word; display: flex; flex-wrap: wrap; gap: 0 var(--s-2); align-items: baseline; }
 .va-car__plate { font-size: var(--fs-2xs); font-weight: 700; color: var(--text-2); }
 .va-car__when { font-size: var(--fs-xs); color: var(--text-2); text-align: right; }
-@media (max-width: 40rem) { .va-car { grid-template-columns: minmax(0, 1fr) auto; } .va-car__name { grid-column: 1 / -1; grid-row: 1; } .va-car__when { text-align: right; } }
+@container (max-width: 32rem) { .va-car { grid-template-columns: auto minmax(0, 1fr); } .va-car__name { grid-column: 1 / -1; grid-row: 1; } .va-car__when { text-align: right; } }
 
 /* ---------------------------------------------------------------- keyboard line */
 .va-keys { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0; font-size: var(--fs-xs); color: var(--text-2); }
@@ -216,7 +219,7 @@
   .va-lane:active { transform: translateY(0) scale(0.99); }
   .va-skel__block, .va-skel__hero { animation: va-shimmer 1.4s ease-in-out infinite; } /* design-allow: the shimmer skeleton */
 }
-@keyframes va-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes va-rise { from { transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes va-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 
 /* ---------------------------------------------------------------- My sales: the ring and the tier ladder (in the dark hero) */

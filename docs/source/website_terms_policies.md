@@ -103,6 +103,7 @@ We do not sell personal information. We share only what each recipient needs:
 - **CarmaCars staff.** Our staff see each vehicle's location and trips, read only, to run the fleet and help you.
 - **Vehicle owners.** The owner of a vehicle can see its location during your rental, its status and its booking dates. The owner cannot lock it, sound its alarm or shut it off during a rental we manage. An owner who manages their own rentals also receives the renter details needed to hand over the vehicle. Owners must keep this confidential and may not use it to follow, contact or monitor a renter.
 - **Authorities.** Police, courts, regulators, and toll and parking authorities, where the law requires or permits. This includes naming the driver responsible for a toll or ticket and reporting a vehicle stolen.
+- **AI reading.** Cloudflare, which runs AI models for us. They can read licence and selfie photos, chat messages and voice notes, to check a licence, answer a question or write down your words. Our staff can check what they say. The app asks you first.
 - **Service providers.** Hosting, messaging, electronic signature, analytics, towing and recovery, repair shops, collection agencies, professional advisers, and our remote customer service and billing staff.
 - **A buyer of our business,** under the same protections.
 

@@ -7,7 +7,6 @@ import hashlib
 import html
 import json
 import os
-from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # GUIDE_SCREENS and GUIDE_IMG: the guide upkeep run (web/scripts/guide-upkeep.mjs) crops freshly taken screens into a
@@ -24,7 +23,9 @@ DESK_HDR = 72        # the site header on a desktop shot
 PHONE_OUT_W = 640    # output width of a phone image (px)
 DESK_OUT_MAX = 1600  # output width cap of a desktop image (px)
 
-SITE_PHONE = '289-312-5991'
+# REQ-104: the number is never written here. A guide says {{support_phone}}, which the site fills from Site settings when it
+# shows the guide; a printed copy built from this folder takes SITE_PHONE, else the page that shows the number.
+SITE_PHONE = os.environ.get('SITE_PHONE') or 'carmacars.ca/contact'
 SITE_EMAIL = 'contact@carmacars.ca'
 
 USED_IMAGES = set()
@@ -103,6 +104,7 @@ class Shot:
         if not os.path.exists(out) and not os.path.exists(src) and os.environ.get('GUIDE_SCREENS'):
             return 'img/' + name  # the upkeep run did not retake this screen: nothing to compare
         if not os.path.exists(out):
+            from PIL import Image
             im = Image.open(src).convert('RGB')
             body = im.crop((x0 * sc, y0 * sc, x1 * sc, y1 * sc))
             if hh:

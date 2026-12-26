@@ -1,15 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, View, type ScrollViewInstance, type AccessibilityRole, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { color } from '@/theme';
 
 // REQ-1039 (Dec 12, fresh-eyes review): a row of pills or buttons that scrolls sideways shows that it does: a soft fade at
 // the edge where more is hidden (labels were cut mid-word, "Cal", "Maintenan", with no cue), and the chosen pill scrolled
 // into view. One part for every sideways row (screen chips, a page's action row).
-const BG = '#F2F2F7';
+const BG = color.grouped;
 /** REQ-1116: the chosen item of a row reports where it sits (onLayout) and the row scrolls it into view (Admin > Expenses
  *  opened with its own pill hidden past the edge). */
 const Focus = createContext<((x: number, width: number) => void) | null>(null);
 export const useFadeFocus = () => useContext(Focus);
+/** One item of a sideways row that reports itself to the row when it is the chosen one. */
+export function FocusItem({ on, children }: { on: boolean; children: ReactNode }) {
+  const focus = useFadeFocus();
+  return <View onLayout={on && focus ? (e) => focus(e.nativeEvent.layout.x, e.nativeEvent.layout.width) : undefined}>{children}</View>;
+}
 function Fade({ side, tint }: { side: 'left' | 'right'; tint: string }) {
   const id = `f${useId().replace(/\W/g, '')}`; // one page can hold a fade on black and one on grey
   return (
@@ -30,7 +36,8 @@ export function FadeRow({ children, style, contentContainerStyle, tint = BG, acc
   const [want, setWant] = useState<{ x: number; width: number } | null>(null);
   const focus = useCallback((ix: number, width: number) => setWant({ x: ix, width }), []);
   useEffect(() => {
-    if (!want || !w || want.x + want.width <= w) return;
+    // the last 28 points lie under the fade: a chosen pill cut by it is scrolled in too
+    if (!want || !w || want.x + want.width <= w - 28) return;
     ref.current?.scrollTo({ x: Math.max(0, want.x - (w - want.width) / 2), animated: false });
   }, [want, w]);
   return (

@@ -22,15 +22,15 @@ export function LeadDashboard({ d, base, sp, settingsHref }: { d: LeadDashboardD
       <Tiles items={[
         { k: `Captured, ${word.toLowerCase()}`, v: t.captured, sub: `${t.seen} game plays` },
         { k: 'Booking requests', v: t.requested, sub: `${share(t.requested, t.captured)} of captured` },
-        { k: 'Bookings', v: t.booked, sub: `${share(t.booked, t.requested)} of requests` },
+        { k: 'Bookings', v: t.booked, sub: t.requested ? `${share(t.booked, t.requested)} of requests` : 'No requests yet' },
         { k: 'Revenue', v: $(t.revenue_cents), sub: `after ${$(t.discount_cents)} of discounts` }]} />
       <Card title={`Captures and bookings, ${word.toLowerCase()}`}>
-        <LineChart testId="lead-dashboard-chart" title={`Game plays, captures, booking requests and bookings, ${word.toLowerCase()}`} labels={labels} fmt={(v) => String(Math.round(v))} height={220}
+        <LineChart testId="lead-dashboard-chart" title={`Game plays, captures, booking requests and bookings, ${word.toLowerCase()}`} labels={labels} fmt={(v) => String(Math.round(v))} whole height={220}
           series={[{ key: 'seen', label: 'Game plays', values: d.series.map((p) => p.seen), tone: 'dash' }, { key: 'captured', label: 'Captured', values: d.series.map((p) => p.captured), tone: 'accent', fill: true },
             { key: 'requested', label: 'Booking requests', values: d.series.map((p) => p.requested), tone: 'ink' }, { key: 'booked', label: 'Bookings', values: d.series.map((p) => p.booked), tone: 'ink' }]} />
       </Card>
       <Card title="By source" testId="lead-dashboard-sources">
-        <Table rows={d.sources as unknown as R[]} rowKey={(x) => String(x.label)} empty="Nothing captured in this range." cols={[
+        <Table order="totals by source" rows={d.sources as unknown as R[]} rowKey={(x) => String(x.label)} empty="Nothing captured in this range." cols={[
           { key: 'label', label: 'Source' },
           { key: 'seen', label: 'Plays', num: true, render: (x) => (Number(x.seen) ? String(x.seen) : '') },
           { key: 'captured', label: 'Captured', num: true },
@@ -43,10 +43,10 @@ export function LeadDashboard({ d, base, sp, settingsHref }: { d: LeadDashboardD
       </Card>
       <details data-testid="lead-dashboard-games"><summary className="link">Discount games, game by game and prize by prize</summary>
         <div className="adm-cols adm-cols--2">
-          <Card title="By game"><Table rows={d.games.by_game as unknown as R[]} rowKey={(x) => String(x.game)} cols={[{ key: 'game', label: 'Game', render: (x) => GAME[String(x.game)] ?? String(x.game) },
+          <Card title="By game"><Table order="totals by game" rows={d.games.by_game as unknown as R[]} rowKey={(x) => String(x.game)} cols={[{ key: 'game', label: 'Game', render: (x) => GAME[String(x.game)] ?? String(x.game) },
             { key: 'plays', label: 'Plays', num: true }, { key: 'claims', label: 'Claims', num: true }, { key: 'bookings', label: 'Bookings', num: true }]} /></Card>
           <Card title="By prize" aside={settingsHref ? <Link prefetch={false} className="link small" href={settingsHref}>Settings</Link> : undefined}>
-            <Table rows={d.games.by_prize as unknown as R[]} rowKey={(x) => String(x.prize)} cols={[{ key: 'prize', label: 'Prize' }, { key: 'claims', label: 'Claims', num: true }, { key: 'bookings', label: 'Bookings', num: true }]} /></Card>
+            <Table order="totals by prize" rows={d.games.by_prize as unknown as R[]} rowKey={(x) => String(x.prize)} cols={[{ key: 'prize', label: 'Prize' }, { key: 'claims', label: 'Claims', num: true }, { key: 'bookings', label: 'Bookings', num: true }]} /></Card>
         </div>
         <p className="small muted">{d.games.plays} plays, {d.games.revealed} played to the prize, {d.games.claims} claimed ({d.games.with_consent} with marketing consent), {d.games.on_requests} codes on a request, {d.games.bookings} booked.</p>
       </details>

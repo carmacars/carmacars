@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type TextStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
 import { type PrefState } from '@/shared';
 import type { GBlock, GuideFig, Inline } from '@/logic/owner-account';
 import { NotificationPrefs } from '@/ui/clients/settings/NotificationPrefs';
-import { color, font, radius, space, type } from '@/theme';
-import { Appear, Button, Card, Check, Chip, Field, H2, Notice, Row, Small } from '@/ui/kit';
+import { color, font, radius, space, textSize, type } from '@/theme';
+import { Appear, Busy, Button, Card, Check, Chip, Empty, Field, H2, Notice, Row, Small, Wrap } from '@/ui/kit';
+import { IconTile, RAISED } from '@/ui/look';
 import { noTags } from '../../../../web/src/features/portal/pref-label.ts';
+import { OWNER_ACCOUNT_TABS } from '../../../../web/src/features/owner/menu.ts';
 import { dayClockTo } from '../../../../web/src/lib/clock.ts';
 import type { Notice as SiteNotice } from '../../../../web/src/features/portal/types.ts';
 import { ADDRESS, NOTICES, PREFS } from '../../../../web/src/features/app-words/owner-account.ts';
+import { Pop } from '@/ui/moves';
 
 // The owner's Account screens' parts (REQ-844 slice 4), each the native twin of a card of the website's profile and
 // Notifications pages, with the same words (web/src/features/app-words/owner-account.ts) and the same server actions.
@@ -21,12 +24,21 @@ export const Said = ({ msg }: { msg: Msg }) => (msg ? <Appear><Notice tone={msg.
 /** A card's heading, as the site's d4 card titles. */
 export const CardTitle = ({ children }: { children: ReactNode }) => <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>{children}</Text>;
 
+/** Account's three tabs, on Account and on Banking (REQ-1323). */
+export function AccountTabs({ current, counts, onPick }: { current: string; counts: Record<string, number>; onPick: (key: string) => void }) {
+  return (
+    <Wrap style={{ marginBottom: space.lg }}>
+      {OWNER_ACCOUNT_TABS.map((t) => <Chip key={t.key} label={counts[t.key] ? `${t.label} (${counts[t.key]})` : t.label} on={current === t.key} onPress={() => onPick(t.key)} testID={`account-tab-${t.key}`} />)}
+    </Wrap>
+  );
+}
+
 /** A radio row with a title and a line under it (the site's .option). */
 export function Option({ title, body, on, onPress, disabled, testID }: { title: string; body?: string; on: boolean; onPress: () => void; disabled?: boolean; testID?: string }) {
   return (
     <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: on, disabled }} accessibilityLabel={title} disabled={disabled} onPress={onPress}
       style={[s.option, on && { borderColor: color.ink }, disabled && { opacity: 0.5 }]}>
-      <View style={[s.radio, on && { borderColor: color.red }]}>{on ? <View style={s.dot} /> : null}</View>
+      <View style={[s.radio, on && { borderColor: color.red }]}>{on ? <Pop style={s.dot} /> : null}</View>
       <View style={{ flex: 1 }}>
         <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{title}</Text>
         {body ? <Small>{body}</Small> : null}
@@ -48,36 +60,48 @@ export function NotifyPrefs({ portal, idp = 'np', version = 0 }: { portal: 'rent
   }, [api, portal]);
   useEffect(() => { void load(); }, [load, version]);
   if (failed && !st) return <View testID={`${idp}-error`}><Notice tone="bad" title={PREFS.failedTitle}>{PREFS.failedBody}</Notice><Button label="Try again" variant="outline" onPress={() => void load()} /></View>;
-  if (!st) return <Small>{PREFS.title}</Small>;
+  if (!st) return <Busy label={PREFS.title} />;
   return (<View><H2 style={{ marginTop: space.md }}>{PREFS.title}</H2>
     <NotificationPrefs key={version} p={{ initial: st, idp }} ctx={{ open, reload: () => void load(), path: `/${portal}/notifications` }} /></View>);
 }
 
 // ---------------------------------------------------------------- Messages and Offers and news (Notices)
 /** The messages from CarmaCars, with Mark as read, and the marketing consent with its own words. */
-export function NoticeList({ items, onChanged }: { items: SiteNotice[]; onChanged: () => void }) {
+export function NoticeList({ items, onChanged }: { items: Array<Pick<SiteNotice, 'id' | 'title' | 'body' | 'url' | 'created_at' | 'read_at'>>; onChanged: () => void }) {
   const { api, open } = useApp();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // the newest 8, then a button for the rest: the settings sit under this list
+  const [all, setAll] = useState(false);
+  const shown = all || items.length <= 10 ? items : items.slice(0, 8);
   const mark = async (ids: string[] | null) => { setBusy(true); setErr(null); const r = await api.call('notices.read', { body: { ids: ids ?? undefined } }); setBusy(false); if (r.ok) onChanged(); else setErr(r.message); };
-  if (!items.length) return <Card><CardTitle>{NOTICES.emptyTitle}</CardTitle><Small>{NOTICES.emptyBody}</Small></Card>;
+  if (!items.length) return <Empty icon="bell" title={NOTICES.emptyTitle} body={NOTICES.emptyBody} />;
   return (
     <View>
       {err ? <Notice tone="bad">{err}</Notice> : null}
-      {items.some((n) => !n.read_at) ? <Button label={NOTICES.markAll} variant="outline" onPress={() => void mark(null)} busy={busy} testID="notices-read-all" /> : null}
-      {items.map((n, i) => (
-        <Appear key={n.id} delay={Math.min(i, 8) * 30}>
-          <Card style={!n.read_at ? { borderColor: color.red, borderLeftWidth: 3 } : undefined} testID={`notice-${n.id}`}>
-            <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]} accessibilityLabel={`${noTags(n.title)}${n.read_at ? '' : NOTICES.unread}`}>{noTags(n.title)}</Text>
-            {n.body ? <Small>{noTags(n.body)}</Small> : null}
-            <Small style={{ color: color.quiet }}>{dayClockTo(n.created_at)}</Small>
-            <Row style={{ marginTop: space.xs }}>
-              {n.url && /^\/(?!\/)/.test(n.url) ? <Chip label={NOTICES.open} on={false} onPress={() => open(n.url!)} /> : null}
-              {!n.read_at ? <Chip label={NOTICES.markOne} on={false} onPress={() => void mark([n.id])} /> : null}
-            </Row>
-          </Card>
-        </Appear>
-      ))}
+      {items.some((n) => !n.read_at) ? <Button label={NOTICES.markAll} variant="text" onPress={() => void mark(null)} busy={busy} testID="notices-read-all" style={{ alignSelf: 'flex-end', marginBottom: space.xs }} /> : null}
+      {shown.map((n, i) => {
+        const to = n.url && /^\/(?!\/)/.test(n.url) ? n.url : null;
+        return (
+          <Appear key={n.id} delay={Math.min(i, 8) * 30}>
+            <View style={s.notice} testID={`notice-${n.id}`}>
+              <IconTile icon="bell" size={40} tone={n.read_at ? 'light' : 'red'} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[type.body, { fontFamily: n.read_at ? font.medium : font.semi, fontSize: textSize.body, lineHeight: 21, color: color.ink }]} accessibilityLabel={`${noTags(n.title)}${n.read_at ? '' : NOTICES.unread}`}>{noTags(n.title)}</Text>
+                {n.body ? <Small style={{ marginTop: 2 }}>{noTags(n.body)}</Small> : null}
+                <Small style={{ color: color.mark, marginTop: 4 }}>{dayClockTo(n.created_at)}</Small>
+                {to || !n.read_at ? (
+                  <Row style={{ marginTop: space.sm, flexWrap: 'wrap' }}>
+                    {to ? <Chip label={NOTICES.open} on={false} onPress={() => open(to)} /> : null}
+                    {!n.read_at ? <Chip label={NOTICES.markOne} on={false} onPress={() => void mark([n.id])} /> : null}
+                  </Row>
+                ) : null}
+              </View>
+            </View>
+          </Appear>
+        );
+      })}
+      {shown.length < items.length ? <Button label={NOTICES.older(items.length - shown.length)} variant="outline" onPress={() => setAll(true)} testID="notices-older" /> : null}
     </View>
   );
 }
@@ -127,7 +151,7 @@ export function AddressLookup({ onParts, label = ADDRESS.lookup, hint = ADDRESS.
   };
   return (
     <View testID={testID}>
-      <Field label={label} value={q} onChangeText={search} placeholder={ADDRESS.lookupPlaceholder} autoComplete="off" autoCorrect={false} help={hint} />
+      <Field label={label} value={q} onChangeText={search} placeholder="Street address" autoComplete="off" autoCorrect={false} help={hint} />
       {items.length ? (
         <Appear style={s.lookup}>
           {items.map((it) => <Pressable key={it.id} accessibilityRole="button" onPress={() => choose(it)} style={s.lookupRow}><Text style={type.body}>{it.label}</Text></Pressable>)}
@@ -145,12 +169,16 @@ export function Rich({ inl, style }: { inl: Inline[]; style?: StyleProp<TextStyl
     <Text style={[type.body, style]}>
       {inl.map((r, i) => (
         <Text key={i} onPress={r.href ? () => open(r.href!) : undefined} accessibilityRole={r.href ? 'link' : undefined}
-          style={[r.b && { fontFamily: font.semi, color: color.ink }, r.em && { fontStyle: 'italic' }, r.mono && s.mono, r.href && { color: color.red, textDecorationLine: 'underline' }]}>{r.text}</Text>
+          style={[r.b && { fontFamily: font.semi, color: color.ink }, r.em && { fontStyle: 'italic' }, r.mono && s.mono, r.href && { color: color.red }]}>{r.text}</Text>
       ))}
     </Text>
   );
 }
-const Num = ({ n }: { n: string }) => <View style={s.num}><Text style={s.numText}>{n}</Text></View>;
+const Num = ({ n }: { n: string }) => {
+  // REQ-1323: the circle follows the first line when the phone's text is larger
+  const grow = (Math.min(useWindowDimensions().fontScale, 1.5) - 1) * type.body.lineHeight / 2;
+  return <View style={[s.num, { marginTop: 1 + grow }]}><Text style={s.numText}>{n}</Text></View>;
+};
 
 /** A screenshot in its frame (a phone, or a browser bar with the address), its highlight boxes and numbered pins. */
 export function GuideFigure({ fig, site }: { fig: GuideFig; site: string }) {
@@ -216,6 +244,7 @@ export function GuideBlock({ b, site, hidden, prefix, onLayoutTask }: { b: GBloc
 }
 
 const s = StyleSheet.create({
+  notice: { ...RAISED, flexDirection: 'row', gap: 12, padding: 14, marginBottom: 10 },
   option: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', padding: space.md, borderRadius: radius.md, borderWidth: 1.5, borderColor: color.line, marginBottom: space.sm },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.red },

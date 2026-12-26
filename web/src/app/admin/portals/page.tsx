@@ -3,6 +3,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
 import { requireAdmin } from '@/server/admin/data';
 import { Card, PageHead, Search, Table } from '@/features/admin/ui';
+import { sentence } from '@/features/admin/words';
 import { ViewAsButton, ViewAsPicker, type Portal } from '@/features/admin/ViewAs';
 import { InviteForm, PasswordLinkButton } from '@/features/admin/AccountTools';
 import { FN_NAME } from '@/server/portals';
@@ -48,10 +49,10 @@ export default async function Portals({ searchParams }: { searchParams: Promise<
     </Card>
     <Card title={`People who can sign in${q ? `: "${q}"` : ''}`} aside={<Search action="/admin/portals" value={q} placeholder="Name or email" />}>
       {d.people.length >= d.limit && <p className="small muted">Showing the first {d.limit}: staff, then owners and investors, then renters. Search by name or email to find anyone else; the pickers above follow the search.</p>}
-      <Table<Person & Record<string, unknown>> testId="portal-people" rows={d.people as Array<Person & Record<string, unknown>>} empty="No one matches. Search by name or email, or invite the person below." cols={[
+      <Table<Person & Record<string, unknown>> order="people found by name" testId="portal-people" rows={d.people as Array<Person & Record<string, unknown>>} empty="No one matches. Search by name or email, or invite the person below." cols={[
         { key: 'name', label: 'Name' }, { key: 'email', label: 'Email' },
         { key: 'portals', label: 'Portals', render: (p) => badges(p).join(', ') || 'None' },
-        { key: 'status', label: 'Status' },
+        { key: 'status', label: 'Status', render: (r) => sentence(r.status) },
         { key: 'actions', label: '', render: (p) => p.id === user.id ? <span className="small muted">You</span> : p.status !== 'active' ? <span className="small muted">Access ended</span> : (
           <span className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
             <PasswordLinkButton userId={p.id} testId={`pw-${p.email}`} />

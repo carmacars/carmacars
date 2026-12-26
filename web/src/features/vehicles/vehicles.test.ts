@@ -1,11 +1,12 @@
 // The vehicle pages (migration 0097): slugs, unit conversions, the gate, the catalog normaliser and the page text.
 //   node --test --experimental-strip-types src/features/vehicles/vehicles.test.ts   (npm run test:unit)
+import { withArticle } from '../../lib/article.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { costPer100km, driveLabel, engineLabel, kwh100miTo100km, miToKm, modelKey, mpgToL100, slugify, transLabel, trimSlug } from './units.ts';
 import { gateRules, parentPath, vpageGate, type GateSettings } from './gate.ts';
-import { batches, buildCatalog, makeName, parseCsv, parsePopular, parseTrimList, specialTokens } from './normalise.ts';
+import { batches, buildCatalog, classOf, makeName, parseCsv, parsePopular, parseTrimList, specialTokens } from './normalise.ts';
 import { buyDescriptionOptions, buyTitleOptions, descriptionFor, descriptionOptions, dimsFor, fit, mpgImperial, ratingRange, shortPlace, specs, statRows, termDescriptionOptions, tierDescriptionOptions, tierTitleOptions, titleFor, titleOptions, trimDiffs, yearChanges, type Variant } from './content.ts';
 
 const here = new URL('.', import.meta.url).pathname;
@@ -83,6 +84,8 @@ test('EPA model words beyond the base model tie a trim to a powertrain', () => {
   assert.deepEqual(specialTokens('Jetta GLI', 'Jetta'), ['gli']);
   assert.deepEqual(specialTokens('Jetta', 'Jetta'), []);
   assert.deepEqual(specialTokens('F150 Pickup 4WD', 'F150'), []);
+  // REQ-1318: "minivan -" stood on the Toyota pages
+  assert.deepEqual(['Minivan - 2WD', 'Minivan -', 'Small Sport Utility Vehicle 4WD', 'Compact Cars'].map(classOf), ['Minivan', 'Minivan', 'Small Sport Utility Vehicle', 'Compact Cars']);
   assert.deepEqual(specialTokens('Model 3 Long Range AWD', 'Model 3'), ['long', 'range']);
   assert.deepEqual(specialTokens('C300 4matic', 'C-Class'), ['c300']);
   assert.deepEqual(specialTokens('Camry Hybrid LE', 'Camry'), ['hybrid', 'le']);
@@ -166,6 +169,9 @@ test('what changed between years, and how a trim differs, come from the data', (
 });
 
 test('titles and descriptions are unique per page and never use an em dash', () => {
+  // "Rent a Acura" was on the live site (Dec 25)
+  for (const [w, a] of [['Acura', 'an'], ['Audi A4', 'an'], ['Honda Civic', 'a'], ['2022 Audi A4', 'a'], ['SUV', 'an'], ['RAM 1500', 'a'], ['MINI Cooper', 'a'], ['BMW X5', 'a']] as const) assert.equal(withArticle(w), `${a} ${w}`);
+  assert.ok(titleFor({ make: 'Acura', model: 'MDX' }).startsWith('Rent an Acura MDX'));
   const pages = [
     { make: 'Volkswagen' }, { make: 'Volkswagen', model: 'Jetta' }, { make: 'Volkswagen', model: 'Jetta', year: 2020 }, { make: 'Volkswagen', model: 'Jetta', year: 2021 },
     { make: 'Volkswagen', model: 'Jetta', year: 2020, trim: 'Sportline' }, { make: 'Volkswagen', model: 'Jetta', year: 2020, trim: 'Highline' }

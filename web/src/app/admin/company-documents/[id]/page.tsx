@@ -1,3 +1,5 @@
+import { dateClockTo } from '@/lib/clock';
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
@@ -15,7 +17,7 @@ import { bodyBlocks, fieldLabel, statusLabel, type CompanyDocAdmin, type Company
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Company document', path: '/admin/company-documents', noindex: true, description: 'One CarmaCars corporate document, for Admins only.' });
 
-const when = (s: string) => new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Toronto' }).format(new Date(s));
+const when = (s: string) => dateClockTo(s);
 
 // Admin > Company documents > one document (r50, migration 5060). A text to sign: its fill-ins (until the first signature),
 // who signs and who has signed, and for a listed signer the document read to the end, the tick and the platform's signing
@@ -38,13 +40,13 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
   const pdfView = pdfMode ? <PdfLayoutEditor document={d.id} version={v.id} readOnly signers={(v.signers ?? []).map((x) => ({ name: x.name, role_label: x.role_label }))} initial={v.fields[PDF_LAYOUT_KEY] ?? ''}
     mine={mine ? (v.signers ?? []).findIndex((x) => x.request_id === mine.request_id) : undefined} /> : null;
   return (<>
-    <PageHead title={d.title} kicker={<Link className="link" prefetch={false} href="/admin/company-documents">Company documents</Link>}
+    <PageHead record title={d.title} kicker={<Link className="link" prefetch={false} href="/admin/company-documents">Company documents</Link>}
       purpose={`${d.kind_label}. Version ${v.version}, ${v.file_kind === 'signable' ? statusLabel(v.status).toLowerCase() : 'a PDF'}. Only Admins can see it.`}>
       {v.has_file && <a className="btn btn--ghost btn--sm" href={`/admin/company-documents/file/${v.id}`} target="_blank" rel="noreferrer" data-testid="cdoc-open-current">{v.status === 'signed' ? 'Open the signed copy' : 'Open'}</a>}
     </PageHead>
     {signable && (
       <Card title="Who signs" aside={<Badge s={v.status === 'signed' ? 'approved' : v.status === 'to_sign' ? 'awaiting_signature' : 'draft'}>{statusLabel(v.status)}</Badge>} testId="cdoc-signers">
-        <ul className="ow-rows">{(v.signers ?? []).map((s) => (
+        <ul className="ow-rows">{/* order: the signers in signing order */ (v.signers ?? []).map((s) => (
           <li key={`${s.user_id}-${s.name}`}><span><b>{s.name}</b>, {s.role_label}</span><span className="ow-meta" data-testid="cdoc-signer-state">{s.signed ? `Signed ${s.signed_at ? when(s.signed_at) : ''}` : v.status === 'to_sign' ? 'Not signed yet' : 'Not sent yet'}</span></li>))}</ul>
         {v.status === 'draft' && !v.missing?.length && <CompanyDocRetry document={d.id} version={v.id} what="send" label="Send for signing" />}
         {v.status === 'signed' && !v.has_file && <CompanyDocRetry document={d.id} version={v.id} what="signed_copy" label="Make the signed copy" />}
@@ -90,7 +92,7 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
       <CompanyDocUpload admins={admins} document={d.id} signable={signable} pdfSign={pdfMode} signers={(v.signers ?? []).map((x) => ({ user_id: x.user_id, role_label: x.role_label, ...(x.cosign ? { name: x.name } : {}) }))} testId="cdoc-version" />
     </Card>
     <More summary={`Version history (${d.history.length})`} testId="cdoc-history-more"><Card title={`Version history (${d.history.length})`} testId="cdoc-history">
-      <ul className="small">{d.history.map((h) => (
+      <ul className="small">{newestFirst(d.history, 'created_at').map((h) => (
         <li key={h.id}>{h.has_file ? <a className="link" href={`/admin/company-documents/file/${h.id}`} target="_blank" rel="noreferrer">Version {h.version}</a> : <>Version {h.version}</>}, {h.file_kind === 'signable' ? `a text to sign, ${statusLabel(h.status).toLowerCase()}` : 'a PDF'}, {when(h.created_at)}{h.uploaded_by ? ` by ${h.uploaded_by}` : ''}{h.note ? `: ${h.note}` : ''}</li>))}</ul>
     </Card></More>
   </>);

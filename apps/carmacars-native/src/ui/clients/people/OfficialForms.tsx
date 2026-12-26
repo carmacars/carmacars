@@ -1,8 +1,10 @@
 // Mirrors features/official-forms/OfficialForms.tsx (and FormReview.tsx inside it): the official ServiceOntario PDFs and
 // what goes in each field. The PDF is picked on the phone; its fields are read and the form is filled by the website's own
 // fill.ts (people.uploadFormTemplate, people.formTemplatePreview), and the filled form is drawn here (react-native-pdf).
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useMemo, useState } from 'react';
-import { Modal, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { Modal } from '@/ui/modal';
 import Pdf from 'react-native-pdf';
 import { cacheFile, shareFile } from '../claims/_ui';
 import { Badge, Button, Card, Check, Field, H3, Row, Small } from '@/ui/kit';
@@ -172,7 +174,7 @@ function Mapping({ code, t, d, history, path, reload }: { code: string; t: Tpl; 
       <MsgLine m={msg} />
       {history.length > 0 ? (
         <Disclosure title={`Earlier mappings (${history.length} saved)`} testID={`form-history-${code}`}>
-          {history.map((h) => (
+          {newestFirst(history, 'saved_at').map((h) => (
             <View key={h.id} style={{ marginBottom: space.sm }}>
               <Small>{whenToronto(h.saved_at)}, {h.by ?? 'CarmaCars'}: {h.fields} field{h.fields === 1 ? '' : 's'}{h.verified ? ', in use for owners' : ''}{h.note ? `. ${h.note}` : ''}</Small>
               <Button label="Load" variant="outline" onPress={() => { load(h); setMsg({ ok: true, text: 'Loaded on screen: preview it, then save it to use it again.' }); }} />

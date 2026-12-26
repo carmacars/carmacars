@@ -23,7 +23,7 @@ interface StatementPage {
   fee_waived?: { at: string } | null;
   forecast?: { text?: string | null } | null;
   fees?: FeeBreakdown | null;
-  view: { period: string; partial: string | null; debit_day_text: string; modes: Record<string, string> };
+  view: { period: string; lead?: string; partial: string | null; debit_day_text: string; modes: Record<string, string> };
 }
 const c = (v?: number) => (v === undefined || v === null ? '' : cash(v));
 const Lines = ({ lines }: { lines: Line[] }) => <>{lines.map((l) => { const w = statementLine(l, c, day); return <MoneyRow key={l.id} title={w.title} amount={c(l.amount_cents)} meta={w.detail} />; })}</>;
@@ -33,7 +33,7 @@ export default function StatementScreen() {
   const { api } = useApp();
   const pdf = useAct();
   const r = useLoad<StatementPage>(`owner.statementPage:${id}`, () => api.call('owner.statementPage', { params: { id } }) as Promise<{ ok: true; data: StatementPage } | { ok: false; code: string; message: string }>);
-  if (r.loading) return <Busy label="Loading the statement" />;
+  if (r.loading) return <Screen grouped><Busy label="Loading the statement" /></Screen>;
   if (!r.data) return <Failed message={r.error ?? 'This statement could not be loaded.'} onRetry={r.reload} />;
   const s = r.data;
   const st = s.statement;
@@ -42,12 +42,12 @@ export default function StatementScreen() {
   const feeFile = (csv: boolean) => void pdf.act(csv ? 'fees-csv' : 'fees-pdf', () => api.call('owner.fileLink', { body: { kind: 'owner_fee_breakdown', id: st.id } }))
     .then((x) => { if (x.ok) void openSite(`${(x.data as { url: string }).url}${csv ? '&format=csv' : ''}`); });
   return (
-    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="statement">
+    <Screen grouped onRefresh={r.reload} refreshing={r.refreshing} testID="statement">
       <Stack.Screen options={{ title: STATEMENT.title }} />
       <Appear>
         <Text style={[type.label, { marginBottom: space.xs }]}>{STATEMENT.kicker(st.statement_number, st.is_final)}</Text>
         <H1>{s.view.period}</H1>
-        <Small style={{ marginBottom: space.md }}>{STATEMENT.lead(day(st.payout_date), s.view.debit_day_text)}</Small>
+        <Small style={{ marginBottom: space.md }}>{s.view.lead ?? STATEMENT.lead(day(st.payout_date), s.view.debit_day_text)}</Small>
         {s.view.partial ? <Notice>{s.view.partial}</Notice> : null}
         {s.fee_waived ? <Notice>{STATEMENT.feeWaived}</Notice> : null}
         {s.forecast?.text ? <Small style={{ marginBottom: space.md }}>{s.forecast.text}</Small> : null}

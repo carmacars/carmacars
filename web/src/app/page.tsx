@@ -7,7 +7,7 @@ import { Faq } from '@/components/Faq';
 import { Html } from '@/components/Html';
 import { JsonLd } from '@/components/JsonLd';
 import { SlotCars } from '@/components/SlotCars';
-import { Reviews } from '@/components/Reviews';
+import { homeReviews, Reviews } from '@/components/Reviews';
 import { SearchForm } from '@/features/home/SearchForm';
 import { Rail } from '@/features/home/Rail';
 import { railPool } from '@/features/home/rail-pool';
@@ -27,8 +27,8 @@ export const revalidate = 3600;
 
 export async function generateMetadata() {
   const t = await getTokens();
-  // "No deposit surprises": every car's page shows its own deposit before you book, and it is taken about an hour
-  // before pickup, never at the request (Program settings take_deposit_lead_minutes)
+  // "No deposit surprises": every car's page shows its own deposit before you book, and it is taken on
+  // pickup day, never at the request (Program settings deposit_auto_hour)
   return seoMeta({
     title: fill('Car Rental {{city}} | Delivered or Pickup, No Deposit Surprises', t), path: '/',
     description: fill('Car rental in {{city}} from {{minDaily}} a day, delivered to your door or the airport, or picked up. Every car shows its deposit. No payment to request.', t)
@@ -40,10 +40,10 @@ type Row = { label: string; text: string };
 type Opt = { title: string; body: string };
 
 export default async function Home() {
-  const [s, f, t, fleet, classes, faq, steps, reqs, cover, hero, deliv, owner, bf, ef] = await Promise.all([
+  const [s, f, t, fleet, classes, faq, steps, reqs, cover, hero, deliv, owner, bf, ef, reviews] = await Promise.all([
     getSettings(), getFacts(), getTokens(), getFleet(), getClasses(), faqItems('home.faq'), listItems<Step>('home.how_steps'),
     listItems<Row>('home.requirements'), listItems<Opt>('home.coverage_options'), slotPhoto('home.hero'), slotPhoto('home.delivery'), slotPhoto('home.owner'),
-    getBusinessFacts(), getEntityFacts()
+    getBusinessFacts(), getEntityFacts(), homeReviews()
   ]);
   // 5080: real cars only as cutouts (the side profile keyed out of its studio render) where the sample car stood; the hero in turn
   const cutouts = await getCutouts();
@@ -78,14 +78,14 @@ export default async function Home() {
       </section>
 
       {/* the short answer people skim and AI answer engines quote (2026-10-23-ai-search) */}
-      <AnswerBlock lead={summary(ef)} rows={keyFacts(ef)} updated={ef.updated} />
+      <AnswerBlock lead={summary(ef)} rows={keyFacts(ef)} updated={ef.updated} fold />
 
       <section className="section on-dark fleet-rail" aria-labelledby="h-fleet">
         {fleet.length >= 3 ? (
           <Rail
             head={<div><h2 className="d1" id="h-fleet">{HOME.fleetH}</h2><p className="lead muted">{F(HOME.fleetLead)}</p></div>}
             count={7} random={s.featured_mode === 'random'}
-            items={railPool(fleet, s.featured_mode === 'random').map((c) => ({ key: c.slug, featured: c.is_featured, edited: !!c.cover?.generated, node: <CarCard c={c} labels={labels} photosMax={cardPhotoCap(f.phone_gate)} /> }))}
+            items={railPool(fleet, s.featured_mode === 'random').map((c) => ({ key: c.slug, featured: c.is_featured, edited: !!c.cover?.generated, pinned: !!c.pinned, node: <CarCard c={c} labels={labels} photosMax={cardPhotoCap(f.phone_gate)} /> }))}
             end={<Link href="/cars"><span className="d2">See every car</span><span className="link--go">Open the fleet <Icon name="arrow" /></span></Link>}
           />
         ) : (
@@ -102,7 +102,7 @@ export default async function Home() {
           </div></div>
           <div className="c-7 how__steps">
             <span className="how__line fx-grow-y" aria-hidden="true"></span>
-            <ol className="seq">{steps.map((st) => <li key={st.title}><div><h3>{st.title}</h3><p>{F(st.body)}</p><span className="seq__who">{st.who}</span></div></li>)}</ol>
+            <ol className="seq">{steps.map((st) => <li key={st.title}><div><h3>{st.title}</h3><span className="seq__who">{st.who}</span><p>{F(st.body)}</p></div></li>)}</ol>
           </div>
         </div>
       </section>
@@ -128,7 +128,8 @@ export default async function Home() {
           <div className="c-5 s-8 stack-lg cover">
             <h2 className="d2" id="h-cov">{HOME.coverH}</h2>
             <p>{HOME.coverLead}</p>
-            <ol className="cover__opts">{cover.map((o, i) => <li key={o.title}><span className="cover__n">Option {i + 1}</span><h3>{o.title}</h3><p className="muted small">{F(o.body)}</p></li>)}</ol>
+            {/* REQ-1342: the three options by name; each opens on a tap */}
+            <Faq items={cover.map((o, i) => ({ question: `${i + 1}. ${o.title}`, answer: F(o.body) }))} />
             <p className="small">{F(HOME.coverNote)}</p>
           </div>
         </div>
@@ -141,16 +142,16 @@ export default async function Home() {
             <p className="lead">{F(HOME.ownerLead)}</p>
             <p><Link className="btn btn--light btn--lg" href="/list-your-car">List your car</Link></p>
           </div>
-          <div className="owner-band__media photo fx-wipe"><SlotCars slot="home.owner" photo={owner} cutouts={cutouts} parade sizes="(min-width: 48rem) 50vw, 100vw" /></div>
+          <div className="owner-band__media photo fx-settle"><SlotCars slot="home.owner" photo={owner} cutouts={cutouts} parade sizes="(min-width: 48rem) 50vw, 100vw" /></div>
         </div>
       </section>
 
-      <section className="section" aria-labelledby="h-rev">
+      {reviews.length > 0 && <section className="section" aria-labelledby="h-rev">
         <div className="wrap grid">
           <div className="c-4"><h2 className="d2" id="h-rev">{HOME.reviewsH}</h2></div>
-          <div className="c-8"><Reviews /></div>
+          <div className="c-8"><Reviews rows={reviews} /></div>
         </div>
-      </section>
+      </section>}
 
       {areas.uses.length > 0 && (
         <section className="section" aria-labelledby="h-areas" data-testid="home-areas">
@@ -158,7 +159,7 @@ export default async function Home() {
             <div className="c-4"><h2 className="d2" id="h-areas">{HOME_AREAS.h}</h2><p><Link className="link link--go" href="/car-rental">{HOME_AREAS.all} <Icon name="arrow" /></Link></p></div>
             <div className="c-8 stack">
               {/* REQ-1001 (Google spam policy: no block of cities a page wants to rank for): one link to the places page, no city chips */}
-              {areas.uses.length > 0 && <nav aria-label="Ways to rent"><ul className="chips">{areas.uses.map((p) => <li key={p.slug}><Link prefetch={false} className="chip" href={p.path}>{p.name}</Link></li>)}</ul></nav>}
+              {areas.uses.length > 0 && <nav aria-label="Ways to rent"><ul className="chips home-uses">{areas.uses.map((p) => <li key={p.slug}><Link prefetch={false} className="chip" href={p.path}>{p.name}</Link></li>)}</ul></nav>}
             </div>
           </div>
         </section>

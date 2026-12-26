@@ -1,12 +1,14 @@
 // Phone alerts. The site already queues one alert per device for every notice (its push outbox, migration 0300) and
 // sends the app's through Firebase Cloud Messaging (APNs on iPhone); this registers the phone as one of those devices
 // and opens the alert's page when it is tapped. Nothing here sends anything.
+import { showAlert } from '@/push/quiet';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh, setBackgroundMessageHandler } from '@react-native-firebase/messaging';
 import type { Client } from '../api/client.ts';
 import { Msg, type Portal } from '../shared.ts';
 import { deviceLabel, getFlag, PLATFORM, setFlag } from '../native.ts';
+import { color } from '@/theme';
 
 const FLAG = 'push.token';
 /** the alert's buttons; the site sends it as the alert's category (web lib/push/fcm.ts) */
@@ -37,6 +39,8 @@ export async function pushPermission(): Promise<'granted' | 'denied' | 'ask'> {
   } catch { return 'denied'; }
 }
 
+const tellSite = (api: Client, token: string, portal: Portal, auto?: true) => api.call('me.pushOn', { body: { token, platform: PLATFORM, portal, device: deviceLabel(), auto } });
+
 /** Turns alerts on for this phone: the permission, the alerts channel (Android), the token, then the site keeps the device. */
 export async function enablePush(api: Client, portal: Portal): Promise<{ ok: true } | { ok: false; message: string }> {
   const m = messaging();
@@ -44,11 +48,11 @@ export async function enablePush(api: Client, portal: Portal): Promise<{ ok: tru
   const asked = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowBadge: true, allowSound: true } }).catch(() => null);
   if (!asked?.granted) return { ok: false, message: 'Alerts are blocked for CarmaCars. Allow notifications in the phone\'s Settings, then try again.' };
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('alerts', { name: 'CarmaCars alerts', importance: Notifications.AndroidImportance.HIGH, lightColor: '#D0111B', vibrationPattern: [0, 200, 120, 200] }).catch(() => undefined);
+    await Notifications.setNotificationChannelAsync('alerts', { name: 'CarmaCars alerts', importance: Notifications.AndroidImportance.HIGH, lightColor: color.red, vibrationPattern: [0, 200, 120, 200] }).catch(() => undefined);
   }
   let token: string;
   try { token = await getToken(m); } catch { return { ok: false, message: 'This phone gave no push address. Check the connection and try again.' }; }
-  const r = await api.call('me.pushOn', { body: { token, platform: PLATFORM, portal, device: deviceLabel() } });
+  const r = await tellSite(api, token, portal);
   if (!r.ok) return { ok: false, message: r.message };
   await setFlag(FLAG, token);
   return { ok: true };
@@ -68,20 +72,57 @@ export async function forgetPushOnSignOut(api: Client): Promise<void> {
   if (token) { await api.call('me.pushOff', { body: { token, signout: true } }); await setFlag(WAS_ON, '1'); }
   await setFlag(FLAG, null);
 }
+// REQ-1328: an alert tapped while the app was closed is opened after the app has put its first screen (app/_layout.tsx): that
+// step replaces the page on screen, and took the alert's page away when it came second.
+let started = false;
+let waiting: (() => void) | null = null;
+export function alertsMayOpen(): void { started = true; const w = waiting; waiting = null; w?.(); }
+const whenStarted = (work: () => void) => { if (started) work(); else waiting = work; };
+/** One tap reaches the app through both libraries, with two ids: the same page again this soon is the same tap. */
+const SAME_TAP_MS = 3000;
+
 export const pushIsOn = async () => (await getFlag(FLAG)) !== null;
+
+/** Alerts are on here: the site gets this phone's address of today. `auto`: a phone its person turned off elsewhere stays off,
+ *  and the switch then says so. The site knows it by the address it had, so a replaced one asks about the old one first. */
+async function keepToken(api: Client, token: string, portal: Portal): Promise<void> {
+  const had = await getFlag(FLAG);
+  if (!had) return;
+  for (const t of new Set([had, token])) {
+    const r = await tellSite(api, t, portal, true);
+    if (!r.ok) return;
+    if ((r.data as { auto_refused?: boolean }).auto_refused) { await setFlag(FLAG, null); return; }
+  }
+  await setFlag(FLAG, token);
+}
+
+/** At each start, once the account is known (its portal goes with the phone). Signed in again after a sign-out with alerts on:
+ *  back on, while the phone still allows them, never a new question. Alerts on: the site is told again, because it drops a
+ *  phone Apple or Firebase refused, and the app went on saying "on" with nothing arriving (REQ-1364). */
+export async function keepPushOn(api: Client, portal: Portal): Promise<void> {
+  const m = messaging();
+  if (!m || (await pushPermission()) !== 'granted') return;
+  if (await getFlag(FLAG)) return keepToken(api, await getToken(m), portal);
+  if ((await getFlag(WAS_ON)) !== '1') return;
+  const r = await enablePush(api, portal);
+  if (r.ok) await setFlag(WAS_ON, null);
+}
 
 /**
  * Listens for the app's whole life: a replaced token is sent to the site; an alert that arrives while the app is open is
  * shown as a banner; a tapped alert opens its page (data.url, a path of the site). Returns the function that stops it.
  */
 export function watchPush(api: Client, portal: () => Portal, open: (url: string) => void): () => void {
-  Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
+  Notifications.setNotificationHandler({ handleNotification: showAlert });
   const stops: Array<() => void> = [];
   let last = '';
+  let lastUrl = '';
+  let at = 0;
   const go = (url: unknown, id: unknown) => {
     const key = `${String(id ?? '')}:${String(url ?? '')}`;
-    if (typeof url !== 'string' || !url || key === last) return;
-    last = key; open(url);
+    if (typeof url !== 'string' || !url || key === last || (url === lastUrl && Date.now() - at < SAME_TAP_MS)) return;
+    last = key; lastUrl = url; at = Date.now();
+    whenStarted(() => open(url));
   };
   // REQ-1122: an alert's buttons (press and hold it): Open, and Remind me in an hour (the same alert again, from this phone)
   const buttons: Notifications.NotificationAction[] = [
@@ -109,19 +150,8 @@ export function watchPush(api: Client, portal: () => Portal, open: (url: string)
   });
   stops.push(() => taps.remove());
   const m = messaging();
-  // signed in again after a sign-out with alerts on: back on, once the phone still allows them (never a new question)
-  void (async () => {
-    if ((await getFlag(WAS_ON)) !== '1' || (await getFlag(FLAG)) !== null || (await pushPermission()) !== 'granted') return;
-    const r = await enablePush(api, portal());
-    if (r.ok) await setFlag(WAS_ON, null);
-  })().catch(() => undefined);
   if (m) {
-    stops.push(onTokenRefresh(m, (token) => { void (async () => {
-      const had = await getFlag(FLAG);
-      if (!had || had === token) return;
-      const r = await api.call('me.pushOn', { body: { token, platform: PLATFORM, portal: portal(), device: deviceLabel() } });
-      if (r.ok) await setFlag(FLAG, token);
-    })(); }));
+    stops.push(onTokenRefresh(m, (token) => { void keepToken(api, token, portal()).catch(() => undefined); }));
     stops.push(onNotificationOpenedApp(m, (msg) => go(msg.data?.url, msg.messageId)));
     void getInitialNotification(m).then((msg) => { if (msg) go(msg.data?.url, msg.messageId); }).catch(() => undefined);
     // Android shows nothing by itself while the app is open: show the same alert through the alerts channel

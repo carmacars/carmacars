@@ -31,10 +31,10 @@ export function PracticeList({ p, base }: { p: PracticeState | undefined; base: 
           <ul className="pr-runs">
             {rows.map((r) => (
               <li key={r.code} data-testid={`practice-run-${r.code}`}>
-                <span><Link prefetch={false} className="link" href={`${base}/practice/${r.code}`}>{r.title}</Link>
+                <span className="pr-runs__t"><Link prefetch={false} className="link" href={`${base}/practice/${r.code}`}>{r.title}</Link>
                   {r.required && <span className="ac-badge ac-badge--core">Required</span>}
                   {r.done && <span className="small muted"> · {r.mistakes === 0 ? 'no mistakes' : `${r.mistakes} mistake${r.mistakes === 1 ? '' : 's'}`}{r.mode === 'own' ? ', on your own' : ''}</span>}</span>
-                <span className={`ac-badge${r.done ? ' ac-badge--ok' : ''}`}>{r.done ? 'Done' : 'To do'}</span>
+                <span className={`ac-badge${r.done ? ' ac-badge--ok' : ''}`}>{r.done ? 'Done' : r.required ? 'To do' : 'Optional'}</span>
               </li>
             ))}
           </ul>

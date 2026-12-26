@@ -52,7 +52,7 @@
 /* the card itself: the preview on the buy page and the printable card */
 .gc-card { position: relative; display: grid; align-content: space-between; gap: var(--s-4); aspect-ratio: 1.586 / 1; width: 100%; max-width: 30rem; padding: clamp(1rem, 0.6rem + 2vw, 1.75rem); border-radius: var(--ui-r-card); background: var(--black); color: var(--white); overflow: hidden; box-shadow: var(--ui-shadow); min-width: 0; }
 .gc-card::after { content: ""; position: absolute; inset: auto -20% -45% auto; width: 75%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle in oklch, oklch(0.56 0.22 27 / 0.9), oklch(0.56 0.22 27 / 0) 70%); pointer-events: none; }
-.gc-card__top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-3); position: relative; z-index: 1; }
+.gc-card__top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--s-3); position: relative; z-index: 1; }
 .gc-card__brand { font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: clamp(1.125rem, 1rem + 0.8vw, 1.5rem); letter-spacing: -0.01em; }
 .gc-card__kind { font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--grey-300); text-align: right; }
 .gc-card__amt { position: relative; z-index: 1; font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 1.4rem + 3vw, 3.25rem); line-height: 1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

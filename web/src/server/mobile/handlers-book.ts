@@ -7,9 +7,11 @@ import { addDays, clock, shortDate, torontoInstant, torontoMinutesNow, torontoTo
 import { money, FUEL_LABEL } from '@/lib/format';
 import { fill, getClasses, getFacts, getFleet, getSettings, getTokens, listItems, photoUrl } from '@/lib/site';
 import type { CarPage, CarRow, Photo } from '@/lib/types';
-import { carIdentity, carMake } from '@/features/vin/car-identity';
+import { colourGroup } from '@/features/fleet/car-search';
+import { carIdentity, carMake, carShown } from '@/features/vin/car-identity';
 import { slidePhotos } from '@/lib/card-photos-model';
 import { carFitOf } from '@/lib/car-fit';
+import { GATE_OFF } from '@/features/phone-gate/rules';
 import { blocksFromCalendar, dayState, partText, timeProblem, type Block } from '@/features/calendar/availability';
 import { ESTIMATE_WORDS, describe, rateRows, type Quote } from '@/features/booking/estimate-words';
 import { upsell, upsellText } from '@/features/booking/upsell';
@@ -27,25 +29,25 @@ const SLUG = /^[a-z0-9-]{1,120}$/;
 /** the request form's hint under Text or Both for a renter with no verified phone (RequestWizard.tsx) */
 export const TEXT_LATER = 'Texts go to a mobile number you verify: sign in with your phone number after you send this. Until then we email you.';
 type Cal = { unavailable_from: string; unavailable_to: string };
-const colourOf = (c: { colour: string | null }) => (c.colour ?? '').trim().replace(/^./, (x) => x.toUpperCase());
+const colourOf = (c: { colour: string | null }) => colourGroup(c.colour);
+
+/** Where a photo puts its car in the frame (lib/car-fit.ts), as the website's CarImage: null when the photo stands as it is. */
+const fitOf = (p: Parameters<typeof carFitOf>[0]) => { const f = carFitOf(p); return f && (f.s !== 1 || f.mirror || f.tx || f.ty) ? { s: f.s, mirror: f.mirror, tx: f.tx, ty: f.ty } : null; };
 
 /** A car as the website's CarCard draws it (components/CarCard.tsx), with the filters' names. */
-function card(c: CarRow, labels: Record<string, string>, photosMax = 5): CardCar {
+function card(c: CarRow, labels: Record<string, string>, photosMax: number = GATE_OFF.free_photos): CardCar {
   const real = !!c.cover && !c.cover.sample && !c.cover.placeholder;
   return {
     vehicle_id: c.vehicle_id, slug: c.slug, year: c.year, make: c.make, model: c.model, trim: c.trim, colour: c.colour, fuel: c.fuel, fuel_label: FUEL_LABEL[c.fuel] ?? c.fuel,
     classes: c.classes, class_text: CC.classText(c.classes, labels), body_style: c.body_style, seats: c.seats, transmission: c.transmission, daily_rate_cents: c.daily_rate_cents,
     instant_book: c.instant_book === true, is_sample: !!c.is_sample, allows_18_to_20: !!c.allows_18_to_20, is_featured: !!c.is_featured, hot: !!c.hot, pinned: !!c.pinned, edited: !!c.cover?.generated, popular: !!c.popular, insurance_included: !!c.insurance_included, no_credit_card: !!c.no_credit_card,
-    car_code: c.car_code ?? null, make_name: carMake(c.make), family: c.model_family || carIdentity(c.make, c.model, c.trim ?? null).model, colour_name: colourOf(c),
-    cover: c.cover ? { url: photoUrl(c.cover.path), alt: c.cover.alt ?? '', sample: !!c.cover.sample, placeholder: !!c.cover.placeholder,
+    car_code: c.car_code ?? null, make_name: carMake(c.make), deposit_cents: c.deposit_cents, family: c.model_family || carIdentity(c.make, c.model, c.trim ?? null).model, colour_name: colourOf(c),
+    cover: c.cover ? { url: photoUrl(c.cover.path), alt: c.cover.alt ?? '', sample: !!c.cover.sample, placeholder: !!c.cover.placeholder, fit: real ? fitOf(c.cover) : null,
       facing: c.cover.cutout?.facing ?? (real ? (/right/.test(c.cover.shot ?? '') ? 'right' : 'left') : null),
       matte: real && c.cover.cutout?.kind === 'matte' && c.cover.cutout.plate ? { url: photoUrl(c.cover.cutout.path), plate: photoUrl(c.cover.cutout.plate) } : null } : null,
     photos: real ? Math.max(1, Math.min(photosMax, 5, c.rendered ?? 1)) : 1,
     // the card's studio turn (CarCard.tsx): only over a sample cover that is not the "Photos coming soon" one
-    studio: c.cover?.sample && !c.cover.placeholder ? (c.studio ?? []).map((p) => {
-      const f = carFitOf(p);
-      return { url: photoUrl(p.path), plate: p.plate ? photoUrl(p.plate) : null, fit: f ? { s: f.s, mirror: f.mirror, tx: f.tx, ty: f.ty } : null };
-    }) : []
+    studio: c.cover?.sample && !c.cover.placeholder ? (c.studio ?? []).map((p) => ({ url: photoUrl(p.path), plate: p.plate ? photoUrl(p.plate) : null, fit: fitOf(p) })) : []
   };
 }
 const labelsOf = async () => Object.fromEntries((await getClasses()).map((k) => [k.code, k.label]));
@@ -79,12 +81,13 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
     const car = (await getFleet()).find((c) => c.slug === params.slug);
     const rows = (await rpc('vehicle_photos_public', { p_slug: params.slug! }).catch(() => null)) as unknown;
     const list = (Array.isArray(rows) ? rows : []) as Photo[];
-    return ok(slidePhotos(list, car?.cover?.path ?? null, 5).map((p) => ({ url: photoUrl(p.path), alt: p.alt ?? '' })));
+    return ok(slidePhotos(list, car?.cover?.path ?? null, 5).map((p) => ({ url: photoUrl(p.path), alt: p.alt ?? '', fit: fitOf(p) })));
   },
   'book.car': async ({ params }) => {
     if (!SLUG.test(params.slug ?? '')) return fail('not_found', 'Car not found.', 404);
-    const c = (await rpc('car_page', { p_slug: params.slug! })) as unknown as (CarPage & { redirect?: string }) | null;
-    if (!c?.vehicle_id || c.redirect) return fail('not_found', 'This car is no longer listed.', 404);
+    const page = (await rpc('car_page', { p_slug: params.slug! })) as unknown as (CarPage & { redirect?: string }) | null;
+    if (!page?.vehicle_id || page.redirect) return fail('not_found', 'This car is no longer listed.', 404);
+    const c = carShown(page);
     const [{ carFaq, perDayFees }, { pickSimilar }, { getReviews }, { getHubLinks, getSeoLinks }] = await Promise.all([import('@/features/car/faq'), import('@/features/seo/steer'),
       import('@/features/seo/SiteReviews'), import('@/features/seo/data')]);
     const [s, f, t, fleet, labels, cover, places, terms, cal, sum, hubs, links, addons] = await Promise.all([getSettings(), getFacts(), getTokens(), getFleet(), labelsOf(),
@@ -110,7 +113,7 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
       ...(c.allows_18_to_20 ? ['young-drivers'] : [])]);
     const landing = links.filter((l) => want.has(l.slug));
     // the figures board under the reviews and its questions, as the website's page (seo/car-depth.ts), and the other services
-    const [depth, promoBlocks] = await Promise.all([carDepth(c, similar, hubs.places, landing), c.is_sample ? Promise.resolve([]) : promo('rental', c.canonical_path)]);
+    const [depth, promoBlocks] = await Promise.all([carDepth(c, similar, landing), c.is_sample ? Promise.resolve([]) : promo('rental', c.canonical_path)]);
     const faq = [...faq0, ...depth.faq.filter((q) => !faq0.some((x) => key(x.question) === key(q.question)))];
     const pl = (places ?? null) as { owner_location?: boolean } | null;
     const cov = CC.coverage(c, F, cover);
@@ -234,7 +237,7 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
   'book.cards': async () => ok(await (await import('@/server/actions/booking')).coverageCards()),
   'book.cardCheck': async ({ body }) => {
     const r = await (await import('@/server/actions/booking')).coverageCardCheck({ car: body.car, from: body.from, to: body.to, card: body.card, ack: true });
-    return ok(r ? { result: r.result, message: r.message } : null);
+    return ok(r ? { result: r.result, message: r.message, lines: (await import('@/features/coverage/cards')).coverAmountLines(r) } : null);
   },
   'book.draft': async () => {
     const r = await (await import('@/server/actions/booking')).loadRequestDraft(null);
@@ -250,7 +253,7 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
     const [s, f, t] = await Promise.all([getSettings(), getFacts(), getTokens()]);
     const enquiry = /^EQ-/i.test(number);
     const hasMatch = enquiry ? !!(await rpc('enquiry_has_match', { p_reference: number }).catch(() => false)) : false;
-    return ok({ enquiry, hasMatch, tokens: { brand: s.brand_name, reply: t.reply ?? '', offerHours: t.offerHours ?? '', verifyHours: t.verifyHours ?? '', depLead: t.depLead ?? '' },
+    return ok({ enquiry, hasMatch, tokens: { brand: s.brand_name, reply: t.reply ?? '', offerHours: t.offerHours ?? '', verifyHours: t.verifyHours ?? '', depLead: t.depLead ?? '', depWhen: t.depWhen ?? '' },
       bookings: f.email_aliases.bookings ?? null, phone: s.phone, phoneDisplay: s.phone_display });
   }
   ,

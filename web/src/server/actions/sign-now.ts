@@ -11,6 +11,7 @@ import { requestMeta } from '@/server/request';
 import { enqueuePdfJobs, kickPdfJobs } from '@/server/pdf-jobs';
 import { chargeAddedRental } from '@/server/portal/added-charge';
 import { readToken, sha256Hex, signToken } from '@/server/links';
+import { NOT_ARRIVED } from '@/features/uploads/send-file';
 import type { SigningState } from '@/features/handover/types';
 import { imageSniff } from '@/lib/file-sniff';
 import { realDay } from '@/lib/dates';
@@ -154,7 +155,7 @@ export async function staffDocumentUploadFinish(ticket: string, details: Record<
     if (user.id !== t.u) return fail('Not permitted');
     const s = await storage();
     const bytes = await s.get('documents', t.key);
-    if (!bytes) return fail('The file did not arrive. Try again.');
+    if (!bytes) return fail('The file did not arrive. Try again.', NOT_ARRIVED);
     const { jpg, png } = imageSniff(bytes);
     const pdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
     const real = pdf ? 'application/pdf' : jpg ? 'image/jpeg' : png ? 'image/png' : '';
@@ -178,7 +179,9 @@ export async function prepareAgreementNow(bookingId: string): Promise<R<{ ready:
   try {
     const { user, aal } = await staff();
     const { rpc } = await import('@/lib/db/repo');
-    const r = (await rpc('server_sign_now_prepare', { p_booking: bookingId, p_by: user.id }, { role: 'service_role' })) as unknown as { ready: boolean; renter_user_id?: string | null; after_trip?: boolean; as_staff?: boolean };
+    const r = (await rpc('server_sign_now_prepare', { p_booking: bookingId, p_by: user.id }, { role: 'service_role' })) as unknown as { ready: boolean; renter_user_id?: string | null; after_trip?: boolean; as_staff?: boolean; period?: number | null };
+    // 7786 (REQ-1413): a long rental's later period the site did not send by itself
+    if (r.period) await rpc('server_period_begin', { p_booking: bookingId, p_seq: r.period }, { role: 'service_role' });
     if (!r.ready && (r.after_trip || r.as_staff)) {
       // r44 (2812): a rental that has ended (an Admin's request) or a renter with no account: staff make the agreement
       if (r.after_trip) await door(user.id, 'ops_do', 'agreement_after_trip', { booking: bookingId }, aal);
@@ -187,6 +190,7 @@ export async function prepareAgreementNow(bookingId: string): Promise<R<{ ready:
       const { ensureAgreement } = await import('@/server/agreement-auto');
       if (!(await ensureAgreement(bookingId, r.renter_user_id, 'sign_now'))) throw new Error('The agreement could not be made just now: try again in a minute.');
     }
+    if (r.period) await rpc('server_period_done', { p_booking: bookingId, p_seq: r.period, p_ok: true }, { role: 'service_role' });
     revalidatePath('/admin/bookings'); revalidatePath('/staff/bookings'); revalidatePath('/staff/field');
     return { ok: true, data: { ready: true } };
   } catch (e) { return fail(e); }

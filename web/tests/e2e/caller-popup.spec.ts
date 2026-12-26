@@ -23,6 +23,14 @@ async function check(page: Page, where: string) {
   const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(bad.map((v) => `${where} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
 }
+// REQ-1178: Safari's engine repaints a page switched to dark or light over several frames (for a moment black words stand on the
+// dark panel), so the contrast is read once every colour of the panel has stopped changing. A colour that stays wrong still fails.
+async function setScheme(page: Page, colorScheme: 'dark' | 'light') {
+  await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+  await expect(page.locator('.cpop-card').first()).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(17, 17, 17)' : 'rgb(255, 255, 255)');
+  const colours = () => page.evaluate(() => [...document.querySelectorAll('.cpop, .cpop *')].map((e) => { const c = getComputedStyle(e); return `${c.color} ${c.backgroundColor}`; }).join());
+  await expect.poll(async () => { const before = await colours(); await page.waitForTimeout(300); return before === await colours(); }, { message: `the panel's colours settle in ${colorScheme} mode` }).toBe(true);
+}
 async function mkUser(sql: Sql, role: 'admin' | 'va', fn?: 'cs') {
   const id = randomUUID(); const email = `${role}.cp.${Date.now()}.${tag()}@example.test`;
   await sql`insert into local_auth.users (id, email, password_hash) values (${id}, ${email}, ${hash(PW)})`;
@@ -98,6 +106,32 @@ test('Customer service: a renter calls, the pop-up shows who it is, a note from 
   await expect(card.getByTestId('caller-balance')).toHaveText('Nothing owed');
   await check(page, 'staff caller pop-up');
 
+  // REQ-1178: Guide me during the call. The card opens, moves by its top line and closes; the notes box and the buttons of the
+  // call stay on top and can be pressed the whole time (hit = the element a click at the middle of it lands on)
+  const free = async (when: string) => {
+    for (const id of ['caller-minimize', 'caller-close', 'caller-open']) {
+      await card.getByTestId(id).scrollIntoViewIfNeeded(); // the panel scrolls inside itself
+      const hit = await card.getByTestId(id).evaluate((e) => { const b = e.getBoundingClientRect(); const at = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return at && (e === at || e.contains(at)) ? 'itself' : at?.outerHTML.slice(0, 120); });
+      expect(hit, `${id} can be pressed ${when}`).toBe('itself');
+    }
+  };
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('cc:guide-me', { detail: { flow: 'renter-lookup' } })));
+  const guide = page.getByTestId('guide-me-card');
+  await expect(guide).toBeVisible();
+  await free('with the guide open');
+  const from = (await guide.boundingBox())!, h = (await page.getByTestId('guide-me-drag').boundingBox())!, call = (await page.locator('.cpop').boundingBox())!;
+  expect(from.x + from.width <= call.x || call.x + call.width <= from.x || from.y + from.height <= call.y || call.y + call.height <= from.y, 'the guide is beside the call, not behind it').toBe(true);
+  await page.mouse.move(h.x + 40, h.y + h.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(h.x + 100, h.y + h.height / 2 + 50, { steps: 5 });
+  await page.mouse.up();
+  const to = (await guide.boundingBox())!;
+  expect(Math.abs(to.x - from.x) + Math.abs(to.y - from.y), 'the guide moved').toBeGreaterThan(40);
+  await free('after the guide moved');
+  await guide.getByTestId('guide-me-exit').click();
+  await expect(guide).toHaveCount(0);
+  await expect(card, 'the call stays open').toBeVisible();
+
   // r42 (2670): the Call helper inside the call. The greeting carries the staff member's first name and the caller's
   await expect(card.getByTestId('caller-kind')).toHaveText('Renter');
   const greeting = card.getByTestId('call-greeting');
@@ -123,9 +157,9 @@ test('Customer service: a renter calls, the pop-up shows who it is, a note from 
   await expect(card.getByTestId('call-faq-none')).toBeVisible();
   await card.getByTestId('call-faq-search').fill('');
   // the device in dark mode: the panel turns dark and still passes the contrast checks
-  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await setScheme(page, 'dark');
   await check(page, 'staff caller pop-up, dark');
-  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await setScheme(page, 'light');
   // Hide puts the helper away (remembered in the browser), Show brings it back
   await card.getByTestId('call-helper-toggle').click();
   await expect(card.getByTestId('call-greeting')).toHaveCount(0);

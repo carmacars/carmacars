@@ -7,8 +7,7 @@ import { inCrawlScope } from '@/lib/edge/crawl-scope';
 import { withEpoch } from './lastmod';
 import { TRACKER_PATHS } from '@/features/trackers/pages';
 import { noteSitemapRows } from '@/server/notes';
-import { SITEMAP_FOCUS, unlistedVehicleFile } from '../../lib/edge/scraper-guard.ts';
-import { busyReason, familiesOf, FIXED, languagesFile, listedPlaceFile, pagePaths, SOFTWARE_PATH } from './sitemap-paths';
+import { busyReason, familiesOf, FIXED, languagesFile, listedPlaceFile, ownFileCount, ownFileRows, pagePaths, SOFTWARE_PATH, tierFileCount, tierFileRows, type TierLists } from './sitemap-paths';
 import { trackerOn } from '@/features/services/data';
 import { PARTNER_PLACES_PER_FILE, partnerFileCount, partnerFileUrls } from '@/features/partner-pages/content';
 
@@ -112,11 +111,13 @@ type Langs = { languages: Array<{ code: string; hreflang: string }>; pages: Prio
 async function familyRows(index = false): Promise<Fam> {
   const fam = ((await storedOr<unknown>('sitemap_families', () => memo('sitemap_families', () => rpc('sitemap_families', {}, SR)),
     async () => { if (index) return []; throw new Error('sitemap_families is not stored yet (5430)'); })) ?? []) as unknown as Fam;
-  if (!fam.some((r) => r.path === '/trackers')) return fam;
-  // not stored yet: no install pages for now (the live read takes seconds)
-  const places = ((await storedOr<unknown>('tracker_install_places', () => memo('tracker_install_places', () => rpc('tracker_install_places', { p_limit: 200 }, SR)), async () => []).catch(() => [])) ?? []) as unknown as Array<{ slug: string }>;
-  return familiesOf(fam, places);
+  if (!fam.some((r) => r.path === '/trackers')) return familiesOf(fam, []);
+  const l = await tierLists();
+  return familiesOf(fam, l?.installs ? l.places.map(([slug]) => ({ slug })) : []);
 }
+// REQ-1422: the lists the car-in-a-place and the renting and owning files are made from (./sitemap-paths.ts), one keyed read
+// for every file; null while they are not stored yet (the index then lists the other files)
+const tierLists = () => storedOr<TierLists | null>('vehicle_tier_lists', () => rpc('vehicle_tier_lists', {}, SR) as Promise<unknown> as Promise<TierLists>, async () => null);
 const NO_LANGS: Langs = { languages: [], pages: [] };
 const languagesRead = (index = false) => storedOr<unknown>('sitemap_languages', () => memo('sitemap_languages', () => rpc('sitemap_languages', {}, SR)), index ? async () => NO_LANGS : undefined) as Promise<Langs>;
 async function languageRows(index = false): Promise<Langs> {
@@ -204,7 +205,7 @@ export const moved = (to: string) => new Response(null, { status: 301, headers: 
 // split every 50,000 sitemaps: /sitemap.xml, then /sitemap-index/2.xml..., all named in robots.txt. Every list comes from
 // the database's own numbering (no page is rendered, no address counted for the index).
 export const INDEX_SIZE = 50_000;
-const BASE_FILE = /^(makes|tiers-\d+|[a-z0-9]+(-[a-z0-9]+)*-(models|years|trims)(-\d+)?)$/;
+const BASE_FILE = /^(makes|(?:tiers|own)-\d+|[a-z0-9]+(-[a-z0-9]+)*-(models|years|trims)(-\d+)?)$/;
 type VIndex = { total: number; files: Array<{ file: string; lastmod: string | null }> };
 // 0110: the numbering of app.vpage_index_page, done here from the stored shape (the level files, the place and colour
 // files per tree, the trees) instead of 50,000 rows built in SQL on every request (7 to 12 s, past the 8 s limit).
@@ -212,13 +213,14 @@ type Shape = { base: Array<{ file: string; lastmod: string | null }>; tiers: num
 // R23, Core (crawl scope): only the renting tree's level files (makes, models, years, trims); the place and colour files,
 // the for-sale tree and the search term trees are out of every sitemap. Full: every file, as before.
 export const scopedShape = (sh: Shape): Shape => ({ base: sh.base, tiers: 0, trees: (sh.trees ?? []).filter((t) => t === '') });
-// REQ-851 (Dec 11, sitemap focus): the sitemaps list the renting tree's level files only, whatever the search scope. Google
-// crawls 4,000 to 10,000 of our pages a day, so listing the place and colour files and the for-sale and search term trees
-// (about 450,000 files) spread that thin, and those files were the database's heaviest reads. The pages stay live,
-// linked and open to crawlers (robots.txt follows the search scope, not this).
-const shape = async () => {
+// REQ-1422 (the owner: offer every single page; ends REQ-851's short list): every tree with all its files. The place files hold
+// real pages only (years x places, tierFileCount), about a fifth of the files the database's own numbering has, which counts
+// the gaps between place ids.
+const shape = async (): Promise<Shape> => {
   const sh = await (memo('vehicle_sitemap_shape', () => rpc('vehicle_sitemap_shape', {}, SR)) as Promise<Shape>);
-  return SITEMAP_FOCUS || (await coreScope()) ? scopedShape(sh) : sh;
+  if (await coreScope()) return scopedShape(sh);
+  const l = sh.tiers ? await tierLists() : null;
+  return { ...sh, tiers: l ? tierFileCount(l) : 0 };
 };
 
 export function numberFiles(sh: Shape, offset: number, limit: number): VIndex {
@@ -258,7 +260,7 @@ const sm = (loc: string, last: string | null | undefined) => `<sitemap><loc>${es
 async function siteEntries(): Promise<string[]> {
   // R23, Core: no place files (the place pages are out of the crawl scope; the landing pages have their own file)
   const core = await coreScope();
-  const [all, places, prio, fam, langs, partners] = await Promise.all([rows(), core ? Promise.resolve([] as PlaceFile[]) : placeFiles(true), priorityRows(), familyRows(true), languageRows(true), partnerFiles()]);
+  const [all, places, prio, fam, langs, partners, lists] = await Promise.all([rows(), core ? Promise.resolve([] as PlaceFile[]) : placeFiles(true), priorityRows(), familyRows(true), languageRows(true), partnerFiles(), core ? null : tierLists()]);
   const hubs = await hubRows(all, true);
   return [...SITEMAPS.flatMap((name) => {
     const e = entries(name, all, prio, hubs, core, fam, langs);
@@ -266,7 +268,8 @@ async function siteEntries(): Promise<string[]> {
     if (name === 'priority') return chunk(e, PRIORITY_CHUNK).map((c, i) => sm(sitemapUrl.priority(i + 1), lastOf(c)));
     return [sm(`${siteUrl()}/sitemap-${name}.xml`, lastOf(e))];
   }), ...places.slice(0, 49_000).map((f) => sm(sitemapUrl.places(f.file), iso(f.lastmod))),
-    ...Array.from({ length: Math.min(partners, 1000) }, (_, i) => sm(sitemapUrl.partners(i + 1), null))];
+    ...Array.from({ length: Math.min(partners, 1000) }, (_, i) => sm(sitemapUrl.partners(i + 1), null)),
+    ...Array.from({ length: lists ? ownFileCount(lists) : 0 }, (_, i) => sm(sitemapUrl.vehicles(`own-${i + 1}`), null))];
 }
 /** The list in parts of n (at least one part, so an empty priority list is still one valid, empty file). */
 export function chunk<T>(list: T[], n: number): T[][] {
@@ -308,7 +311,10 @@ export async function sitemapFile(name: Exclude<SitemapName, 'priority'>): Promi
     (l) => languageEntries(l ?? { languages: [], pages: [] }, siteUrl(), own).length) : undefined;
   if (langs === null) return NOT_FOUND();
   const fam = name === 'families' ? await familyRows() : [];
-  return urlset(entries(name, all, [], name === 'hubs' ? await hubRows(all) : [], await coreScope(), fam, langs, name === 'pages' && await trackerOn()), name === 'cars');
+  const list = entries(name, all, [], name === 'hubs' ? await hubRows(all) : [], await coreScope(), fam, langs, name === 'pages' && await trackerOn());
+  // REQ-1422: the pages of the place directory
+  if (name === 'pages') for (const d of ((await rpc('place_directory_index', {}, SR)) ?? []) as unknown as Array<{ page: number }>) list.push({ loc: `${siteUrl()}/places/${d.page}`, lastmod: null });
+  return urlset(list, name === 'cars');
 }
 /** Part n of the priority sitemap (/sitemap-priority-<n>.xml, 0124); 404 past the last part. */
 export async function prioritySitemapFile(n: number): Promise<Response> {
@@ -336,42 +342,28 @@ export function splitFile(file: string, terms: string[]): { prefix: string; base
   return null;
 }
 
-/** One vehicle sitemap (/sitemap-vehicles/<file>.xml); 404 for a file that does not exist or a tree switched off. A
- *  place and colour file is streamed: its pairs are read up to 600 at a time within one trim (about 8,000
- *  addresses) by keyset (the pair after the last one read), never by offset. */
+/** One vehicle sitemap (/sitemap-vehicles/<file>.xml); 404 for a file that does not exist or a tree switched off. A place
+ *  file and a renting and owning file are worked out from the stored lists (./sitemap-paths.ts), with no read of their own. */
 export async function vehicleSitemapFile(file: string): Promise<Response> {
-  if (!/^[a-z0-9-]{1,120}$/.test(file) || unlistedVehicleFile(file)) return NOT_FOUND();
+  if (!/^[a-z0-9-]{1,120}$/.test(file)) return NOT_FOUND();
   await loadEpoch();
-  const terms = (((await rpc('vehicle_tiers', {}, SR)) as unknown as { terms?: Array<{ slug: string }> } | null)?.terms ?? []).map((t) => t.slug);
+  const terms = (((await memo('vehicle_tiers_sitemap', () => rpc('vehicle_tiers', {}, SR))) as unknown as { terms?: Array<{ slug: string }> } | null)?.terms ?? []).map((t) => t.slug);
   const f = splitFile(file, terms);
   // R23, Core: the renting tree's level files only (crawl scope)
-  if (!f || ((await coreScope()) && (f.prefix !== '' || /^tiers-/.test(f.base))) || !(await rpc('vehicle_sitemap_tree', { p_prefix: f.prefix }, SR))) return NOT_FOUND();
+  if (!f || ((await coreScope()) && (f.prefix !== '' || /^(tiers|own)-/.test(f.base))) || !(await memo(`vehicle_sitemap_tree_${f.prefix}`, () => rpc('vehicle_sitemap_tree', { p_prefix: f.prefix }, SR)))) return NOT_FOUND();
   const base = siteUrl();
-  const tier = /^tiers-(\d+)$/.exec(f.base);
-  if (tier) {
-    const n = Number(tier[1]);
-    type T = { g: number; path: string | null; lastmod: string | null };
-    const slice = async (after: number) => ((await rpc('vehicle_tier_sitemap', { p_file: n, p_after: after, p_limit: 600 }, SR)) ?? []) as unknown as T[];
-    // a file past the last is a 404; a file whose places have no pages (a region switched off) is an empty list
-    if (n < 1 || n > Number(await rpc('vehicle_tier_files_count', {}, SR))) return NOT_FOUND();
-    const first = await slice(-1);
-    const enc = new TextEncoder();
-    const stream = new ReadableStream<Uint8Array>({
-      async start(c) {
-        c.enqueue(enc.encode(HEAD));
-        let rowsT = first;
-        while (rowsT.length) {
-          c.enqueue(enc.encode(rowsT.flatMap((r) => (r.path ? [url(base, { path: f.to(r.path), lastmod: r.lastmod })] : [])).join('')));
-          rowsT = await slice(Math.max(...rowsT.map((r) => r.g)));
-        }
-        c.enqueue(enc.encode('</urlset>\n'));
-        c.close();
-      }
-    });
-    return new Response(stream, { headers: XML });
+  // the renting tree alone has the renting and owning files (own-<n>)
+  const big = /^(tiers|own)-(\d+)$/.exec(f.base);
+  if (big) {
+    const n = Number(big[2]), l = await tierLists();
+    if (!l) throw new Error('vehicle_tier_lists is not stored yet (7792)');
+    const list = big[1] === 'own' ? (f.prefix === '' ? ownFileRows(l, n) : null) : (await shape()).tiers ? tierFileRows(l, n) : null;
+    return list ? new Response(HEAD + list.map((r) => url(base, { path: big[1] === 'own' ? r.path : f.to(r.path), lastmod: r.lastmod })).join('') + '</urlset>\n', { headers: XML }) : NOT_FOUND();
   }
   const rowsV = ((await rpc('vehicle_sitemap', { p_file: f.base }, SR)) ?? []) as unknown as Array<{ path: string; lastmod: string | null }>;
   if (!rowsV.length) return NOT_FOUND();
+  // the tree's own first page (/buy, /t/<term>); the renting tree's /cars is in the pages file
+  if (f.base === 'makes' && f.prefix) rowsV.unshift({ path: '/cars', lastmod: null });
   return new Response(HEAD + rowsV.map((r) => url(base, { path: f.to(r.path), lastmod: r.lastmod })).join('') + '</urlset>\n', { headers: XML });
 }
 

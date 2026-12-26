@@ -10,9 +10,15 @@ export { prefillRate, rateCheck, rateLine, type SheetRate } from '../../../../..
 export { INSURER_FEES, insurerFeesPayload, insurerFeesRemoval, isInsurerFee, typedFrom, feeForDays, rateProblem } from '../../../../../../web/src/features/insurers/fees.ts';
 export { balanceWords, versionLabel, type BookingVersion, type BookingVersions, type RestorePreview, type Revert } from '../../../../../../web/src/features/request-history/model.ts';
 export { LATE_KEYS, LATE_LABEL, NO_CHOICE, afterReturnText, choiceAmount, choiceNeedsAdmin, choicePayload, choiceProblem, decisionText, optionDetail, type LateChoice, type LateReturn } from '../../../../../../web/src/features/handover/late-return.ts';
-export { SENDERS, emailProblem, pickSender, recipientChoices, senderChoices, type Conversation, type Recipient, type Sender } from '../../../../../../web/src/features/messages/email-choices.ts';
+export { SENDERS, emailProblem, pickSender, recipientChoices, senderChoices, sentWords, type Conversation, type Recipient, type Sender } from '../../../../../../web/src/features/messages/email-choices.ts';
 export { CLEAN_CHOICES, CLEAN_FEE, CLEAN_SEQ0, CLEAN_SHOTS, cleanMissing } from '../../../../../../web/src/features/fee-evidence/model.ts';
 export { mergeAnswers, prefill, sourceHint, stillNeeded, type HandoverDefaults, type Part } from '../../../../../../web/src/features/field/one-screen.ts';
 export { SKIP_REASON, skipPayload, skipProblem } from '../../../../../../web/src/features/handover/skip.ts';
 export { reuseFuel, reuseNote } from '../../../../../../web/src/features/handover/reuse.ts';
 export { depositAutoText, type DepositAuto } from '../../../../../../web/src/features/money/deposit-auto-text.ts';
+
+// REQ-1300: the odometer checks come from the website's own rules (build once)
+export { odometerDoubt } from '../../../../../../web/src/features/field/one-screen.ts';
+export { isOdometerDoubt } from '../../../../../../web/src/features/handover/skip.ts';
+export { SORT_ANGLES, compareRows, missingLine } from '../../../../../../web/src/features/handover/compare.ts';
+export { angleLabel } from '../../../../../../web/src/features/handover/angles.ts';

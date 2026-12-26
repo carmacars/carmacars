@@ -8,6 +8,8 @@ export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: GUIDE.title, path: '/owner/guide', noindex: true, description: GUIDE.description });
 
 export default async function OwnerGuide() {
-  const { user } = await requireOwner('/owner/guide');
-  return <GuideView g={await guideFor(user, 'owner')} portal="owner" pdfHref="/guide-pdf/owner" />;
+  const { user, home } = await requireOwner('/owner/guide');
+  const g = await guideFor(user, 'owner');
+  // the owner guide holds the partner chapter; a partner reads it under their own name (REQ-1307)
+  return <GuideView g={home.kind === 'partner' ? { ...g, title: GUIDE.partnerTitle } : g} portal="owner" pdfHref="/guide-pdf/owner" />;
 }

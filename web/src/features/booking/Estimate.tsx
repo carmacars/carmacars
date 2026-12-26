@@ -11,6 +11,7 @@ import { upsell, upsellText } from './upsell';
 // public.quote_booking returns. No arithmetic on money here; the labels only describe the lines.
 
 export type { Quote, QuoteInput, QuoteLine, LabelTokens } from './estimate-words';
+import { retryOnce } from './retry';
 import { describe, ESTIMATE_WORDS as W, rateRows, type Quote, type QuoteInput, type LabelTokens } from './estimate-words';
 
 /** Live visitors (0086): the price shown for their dates, for the beacon (sent only with analytics consent). */
@@ -30,7 +31,7 @@ export function useQuote(input: QuoteInput | null) {
     let live = true;
     // 0102: the first price of the page is asked at once; later changes wait for the typing to settle
     const t = setTimeout(() => {
-      browserRpc<Quote>('quote_booking', { p_vehicle: input.vehicleId, p_pickup: torontoInstant(input.from, input.tf), p_return: torontoInstant(input.to, input.tt), p_options: input.options })
+      retryOnce(() => browserRpc<Quote>('quote_booking', { p_vehicle: input.vehicleId, p_pickup: torontoInstant(input.from, input.tf), p_return: torontoInstant(input.to, input.tt), p_options: input.options }), () => live)
         .then((r) => { if (live) { setRes({ key, q: r, error: '' }); priceShown(r); } })
         .catch((e: Error) => { if (live) setRes({ key, q: null, error: e.message }); });
     }, first.current ? 0 : 300);

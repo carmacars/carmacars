@@ -4,6 +4,7 @@ import { space, type } from '@/theme';
 import { Button, Field, P, Pair } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { Buttons, Kicker, Radio, Sheet, useCall } from './parts';
+import { usd, capProblem } from '../../../../../../web/src/features/usage/model.ts';
 
 // The usage guard's question (migration 0080; web features/usage/UsageAllow.tsx): an included allowance is used up. The
 // pop-up says what continuing costs and asks: allow paid usage until the end of today or this month, up to an amount, or
@@ -13,11 +14,6 @@ interface ServiceState {
   pause_mode: 'pause' | 'hold' | 'alert'; usd_per_unit: number | null; upgrade_text: string | null; overage_usd: number; when_used_up: string;
   decision: { decision: 'allow' | 'keep_paused' } | null;
 }
-const usd = (n: number | null | undefined) => {
-  const v = n ?? 0;
-  const small = v > 0 && v < 0.1 && Math.round(v * 100) / 100 !== v;
-  return `US$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: small ? 3 : 2 })}`;
-};
 function paidCost(s: ServiceState): { rate: string; example: string; canPay: boolean } {
   if (s.pause_mode === 'hold') return { rate: 'The free plan cannot pay for more.', example: s.upgrade_text ?? 'Upgrade the plan to send more.', canPay: false };
   if (!s.usd_per_unit) return { rate: 'Not billed by use.', example: s.upgrade_text ?? 'Nothing to pay.', canPay: false };
@@ -33,12 +29,6 @@ function paidCost(s: ServiceState): { rate: string; example: string; canPay: boo
   }
 }
 const shortLabel = (label: string) => label.replace(/ \(.*\)$/, '');
-function capProblem(raw: string): string | null {
-  const n = Number(String(raw).replace(/[$,\s]/g, ''));
-  if (!raw.trim() || !Number.isFinite(n)) return 'Enter the most it may cost, in US dollars.';
-  if (n < 0.01 || n > 1000) return 'Enter an amount from US$0.01 to US$1,000.';
-  return null;
-}
 
 export const UsageAllow: ClientComp<{ s: ServiceState; testId?: string }> = ({ p: { s, testId = 'usage-allow' }, ctx }) => {
   const [open, setOpen] = useState(false);

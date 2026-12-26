@@ -38,6 +38,32 @@ test('spend guard: past the stop line background work skips the API, a person\'s
   assert.equal(served.at(-1)!.usd, 0.001);
 });
 
+test('REQ-1377: background photo reads stop at their part of the free day; a licence and any text call still go', async () => {
+  const { served, d } = deps();
+  const asked: string[] = [];
+  const v: VisionModel = { name: 'api', read: async (r) => { asked.push(r.purpose); return { ok: true, data: {}, model: 'm', usage: { inputTokens: 1, outputTokens: 1, neurons: 0 }, tried: [] }; } };
+  const used = { ...d, shareUsed: async (text: boolean) => !text };
+  const ask = (purpose: 'handover_sort' | 'licence_read') => chainVision({ api: v }, used).read({ purpose, imageDataUrl: 'x', system: 's', prompt: 'p', schema: {}, maxOutputTokens: 10 }, []);
+  const bg = await ask('handover_sort');
+  assert.ok(!bg.ok && bg.reason === 'quota');
+  assert.equal(served.at(-1)!.reason, 'day_share');
+  assert.ok((await ask('licence_read')).ok);
+  assert.deepEqual(asked, ['licence_read']);
+});
+
+test('REQ-1407: on the paid plan background text stops at the day too, a person\'s never does', async () => {
+  const { served, d } = deps();
+  const calls: string[] = [];
+  const api = text({ ok: true, data: {}, model: 'm', usage }, calls);
+  const day = { ...d, shareUsed: async () => true };
+  const bg = await chainText({ api }, day).generate({ ...chatReq, task: 'car_copy' });
+  assert.ok(!bg.ok && bg.reason === 'quota');
+  assert.equal(served.at(-1)!.reason, 'day_share');
+  assert.deepEqual(calls, []);
+  await chainText({ api }, day).generate(chatReq);
+  assert.deepEqual(calls, ['api']);
+});
+
 test('no API key: unavailable, recorded as none, never another provider', async () => {
   const { served, d } = deps();
   const r = await chainText({}, d).generate(chatReq);
@@ -155,6 +181,35 @@ test('API text: chat completions with the key and the schema, JSON read back; a 
   // REQ-931: no reasoning on the text model (live it spent max_tokens on reasoning and answered nothing)
   assert.equal((seen[0]!.body as { reasoning_effort?: string }).reasoning_effort, 'none');
   assert.equal((seen[1]!.body as { reasoning_effort?: string }).reasoning_effort, 'none');
+});
+
+test('REQ-836: on the Workers Free plan the image model answers text, never an interview score; any other refusal stays refused', async () => {
+  const seen: Array<Seen & { auth: string | null }> = [];
+  const free = (b: Record<string, unknown>) => (b.model === conf.textModel
+    ? { status: 403, json: { errors: [{ message: `AiError: Model ${conf.textModel} is not available on the Workers Free plan` }] } }
+    : { json: { choices: [{ message: { content: '{"reply":"Hi"}' } }] } });
+  const r = await apiText(conf, 0, api(free, seen)).generate(chatReq);
+  assert.ok(r.ok);
+  assert.equal(r.model, `workers_ai:${conf.visionModel}`);
+  // thinking off, and never reasoning_effort: the image model answers 400 to it
+  assert.deepEqual(seen.map((x) => { const b = x.body as Record<string, unknown>; return [b.model, b.reasoning_effort, b.chat_template_kwargs]; }),
+    [[conf.textModel, 'none', undefined], [conf.visionModel, undefined, { enable_thinking: false }]]);
+  // never where an answer hires a person or decides on the Protection Plan
+  for (const task of ['interview_score', 'value_estimate'] as const) {
+    const no = await apiText(conf, 0, api(free)).generate({ ...chatReq, task });
+    assert.ok(!no.ok && /Workers Paid/.test(no.message), task);
+  }
+  // REQ-1377: background writing never uses up the free allowance that the licence photos need
+  for (const task of ['guide_rewrite', 'car_copy'] as const) {
+    const no = await apiText(conf, 0, api(free)).generate({ ...chatReq, task });
+    assert.ok(!no.ok && no.reason === 'quota' && /Workers Paid/.test(no.message), task);
+  }
+  let asked = 0;
+  const spent = await apiVision(conf, { fetch: api(() => { asked++; return { status: 429, json: { errors: [{ message: 'AiError: you have used up your daily free allocation of 10,000 neurons' }] } }; }) })
+    .read({ purpose: 'licence_read', imageDataUrl: 'data:image/jpeg;base64,AAAA', system: 's', prompt: 'p', schema: {}, maxOutputTokens: 10 }, []);
+  assert.ok(!spent.ok && spent.reason === 'unavailable' && asked === 1, 'an allowance that is used up is not asked again');
+  const off = await apiText(conf, 0, api(() => ({ status: 403, json: { errors: [{ message: 'Authentication error' }] } }))).generate(chatReq);
+  assert.ok(!off.ok && /AI_API_KEY/.test(off.message));
 });
 
 test('API: a bad key is unavailable at once; rate limited is asked again; down is unavailable, never a throw', async () => {

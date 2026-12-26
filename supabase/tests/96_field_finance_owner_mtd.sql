@@ -152,6 +152,10 @@ select test.eq('identity: the ready check says so', (select x #>> '{ready,identi
 update program_settings set field_offline_deposit_methods = array['e_transfer'];
 select test.throws('deposit: cash only when the setting allows it', format($$select app.door(%L, 'aal2', 'field_do', 'deposit_offline', jsonb_build_object('job', %L, 'method', 'cash'))$$,
   test.id('fq_field_a'), test.ffjid()), 'by card on the renter''s phone or by e-Transfer');
+-- REQ-1424: card coverage is paid by that card only, the deposit too; the rest of the flow runs on the renter's own policy
+select test.throws('deposit: no e-Transfer on card coverage', format($$select app.door(%L, 'aal2', 'field_do', 'deposit_offline', jsonb_build_object('job', %L, 'method', 'e_transfer', 'reference', 'CAffX9'))$$,
+  test.id('fq_field_a'), test.ffjid()), 'paid by that credit card only');
+update bookings set coverage_option = 1 where id = test.ffb('FF-1');
 select test.throws('deposit: an e-Transfer needs its reference', format($$select app.door(%L, 'aal2', 'field_do', 'deposit_offline', jsonb_build_object('job', %L, 'method', 'e_transfer'))$$,
   test.id('fq_field_a'), test.ffjid()), 'reference');
 select test.lives('deposit: by e-Transfer at the check-out', format($$select app.door(%L, 'aal2', 'field_do', 'deposit_offline', jsonb_build_object('job', %L, 'method', 'e_transfer', 'reference', 'CAffX9'))$$,
@@ -173,7 +177,7 @@ update program_settings set field_tracker_override = true;
 select test.lives('tracker: released with a reason', format($$select app.door(%L, 'aal2', 'field_do', 'tracker_override', jsonb_build_object('job', %L, 'reason', 'Underground garage, no signal'))$$,
   test.id('fq_field_a'), test.ffjid()));
 select test.eq('tracker: an Admin is told at once (an urgent Admin task)',
-  (select queue || '/' || priority || '/' || escalated from tasks where booking_id = test.ffb('FF-1') and task_type = 'tracker_override'), 'admin/high/true');
+  (select queue || '/' || priority || '/' || escalated from tasks where booking_id = test.ffb('FF-1') and task_type = 'tracker_override'), 'fleet/high/false');
 select test.eq('tracker: the job read shows the override', (select x #>> '{tracker,override,reason}' from app.door(test.id('fq_field_a'), 'aal2', 'field_read', 'job', jsonb_build_object('id', test.ffjid())) x),
   'Underground garage, no signal');
 insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at, place) values ('handover', test.ffb('FF-1'), test.id('vehicle:FFA'), test.id('fq_field_b'), now() + interval '2 hours', 'Our location');
@@ -294,3 +298,8 @@ reset role;
 update staff_profiles set is_active = true where user_id in (select user_id from test.ff_inactive);
 delete from field_shift_plans; delete from field_shift_slots;
 update program_settings set field_jobs_auto = false;
+-- 7452 (REQ-1300): the task names the amount that is recorded (3052: cash is twice the card deposit), not the card deposit
+select test.ok('cash: the task to collect it says what was recorded as received',
+  (select strpos(t.title, app.fmt_money(p.amount_cents)) > 0 and p.amount_cents = app.deposit_for_method(b, 'cash')
+     from tasks t join payments p on p.id = t.related_id join bookings b on b.id = t.booking_id
+    where t.booking_id = test.ffb('FF-2') and t.task_type = 'field_cash_handin'));

@@ -49,14 +49,14 @@ async function freeCar(sql: Sql, start: number, days: number, past = 0) {
   const ymd = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
   return { id: rows[0].id as string, from: ymd(from), to: ymd(to) };
 }
-async function seedRequest(sql: Sql, renter: { id: string; email: string }, vehicle: string, from: string, to: string) {
+async function seedRequest(sql: Sql, renter: { id: string; email: string }, vehicle: string, from: string, to: string, coverage = 2) {
   // today's 10:00 once it is less than the two-hour notice away: the next half hour that is (any time of day)
   let pickup = `${from}T10:00:00-04:00`;
   if (new Date(pickup).getTime() < Date.now() + 130 * 60_000) pickup = new Date(Math.ceil((Date.now() + 150 * 60_000) / 1_800_000) * 1_800_000).toISOString();
   const req = {
     request_key: randomUUID(), vehicle_id: vehicle, pickup_at: pickup, return_at: `${to}T10:00:00-04:00`, booking_type: 'standard',
     pickup_method: 'collected', return_method: 'returned', pickup_location: { kind: 'our_location' }, return_location: { kind: 'our_location' },
-    coverage_option: 2, extras: { winter_tire: false, baby_seats: 0 },
+    coverage_option: coverage, extras: { winter_tire: false, baby_seats: 0 },
     renter: { email: renter.email, full_name: 'Riley Renter', mobile: '+16475550123', date_of_birth: '1988-03-14', licence_class: 'G', licence_issuer: 'ON' }, additional_drivers: [],
     consents: { terms: { accepted: true, version: 'e2e', text: 'I agree.' }, privacy: { accepted: true, version: 'e2e', text: 'I agree.' }, marketing: { opted_in: false, version: 'e2e', text: 'No.' } },
     details: { source: 'e2e' }
@@ -163,11 +163,8 @@ test('check-out by Sales from the booking, a late check-in by an Admin from Toda
   await page.getByTestId('fuel').fill('7');
   await page.getByTestId('fuel').fill('8');
   await page.getByTestId('keys-more').click();
-  await expect(page.getByText('front plate readable').first()).toBeVisible();
-  const shots = await page.locator('[data-testid^="shot-"]').count();
-  expect(shots).toBe(19);
-  for (let i = 1; i <= shots; i++) await page.getByTestId(`shot-${i}`).setInputFiles({ name: `${i}.png`, mimeType: 'image/png', buffer: PNG });
-  await expect(page.getByTestId('upload-count')).toContainText('19 of 19 photos taken · all uploaded', { timeout: 60_000 });
+  await page.getByTestId('add-photos').setInputFiles([1, 2, 3].map((i) => ({ name: `${i}.png`, mimeType: 'image/png', buffer: PNG })));
+  await expect(page.getByTestId('upload-count')).toContainText('3 photos added · all uploaded', { timeout: 60_000 });
   await page.screenshot({ path: `${SHOTS}/${w}-checkout-photos.png`, fullPage: true });
   await draw(page, 'sign-renter'); await page.getByTestId('use-renter').click(); await expect(page.getByTestId('signed-renter')).toBeVisible({ timeout: 15_000 });
   await draw(page, 'sign-staff'); await page.getByTestId('use-staff').click(); await expect(page.getByTestId('signed-staff')).toBeVisible({ timeout: 15_000 });
@@ -196,8 +193,8 @@ test('check-out by Sales from the booking, a late check-in by an Admin from Toda
   await ap.getByTestId('fuel').fill('6');
   await ap.getByTestId('keys-more').click();
   await ap.getByLabel('Standard').check();
-  for (let i = 1; i <= 19; i++) await ap.getByTestId(`shot-${i}`).setInputFiles({ name: `r${i}.png`, mimeType: 'image/png', buffer: PNG });
-  await expect(ap.getByTestId('upload-count')).toContainText('19 of 19 photos taken · all uploaded', { timeout: 60_000 });
+  await ap.getByTestId('add-photos').setInputFiles([1, 2, 3].map((i) => ({ name: `r${i}.png`, mimeType: 'image/png', buffer: PNG })));
+  await expect(ap.getByTestId('upload-count')).toContainText('3 photos added · all uploaded', { timeout: 60_000 });
   await draw(ap, 'sign-renter'); await ap.getByTestId('use-renter').click(); await expect(ap.getByTestId('signed-renter')).toBeVisible({ timeout: 15_000 });
   await draw(ap, 'sign-staff'); await ap.getByTestId('use-staff').click(); await expect(ap.getByTestId('signed-staff')).toBeVisible({ timeout: 15_000 });
   await complete(ap, 'Checked out');
@@ -217,7 +214,7 @@ test('check-out by Sales from the booking, a late check-in by an Admin from Toda
   await expect(ap.getByTestId('report-facts')).toContainText('350 km over');
   await expect(ap.getByTestId('report-facts')).toContainText('25% lower');
   await expect(ap.getByTestId('report-charges')).toContainText('Mileage overage');
-  await expect(ap.getByTestId('report-pickup').locator('.hr-photos li')).toHaveCount(19);
+  await expect(ap.getByTestId('report-pickup').locator('.hr-photos li')).toHaveCount(3);
   await check(ap, 'admin photo report');
   await ap.screenshot({ path: `${SHOTS}/${w}-admin-report.png`, fullPage: true });
   await ap.getByTestId('waive-late_return_fee').click();
@@ -236,7 +233,7 @@ test('check-out by Sales from the booking, a late check-in by an Admin from Toda
   await rp.getByTestId('photo-reports').getByRole('link', { name: 'View' }).first().click();
   await rp.waitForURL(/\/condition-report$/);
   await expect(rp.getByTestId('report-facts')).toContainText('Late by 3 h');
-  await expect(rp.getByTestId('report-return').locator('.hr-photos li')).toHaveCount(19);
+  await expect(rp.getByTestId('report-return').locator('.hr-photos li')).toHaveCount(3);
   await expect(rp.getByTestId('waive-mileage_overage')).toHaveCount(0);
   await check(rp, 'renter photo report');
   await rp.screenshot({ path: `${SHOTS}/${w}-renter-report.png`, fullPage: true });
@@ -301,7 +298,7 @@ test('waiting for payment and not signed: sign now on this device; the rental an
   const admin = await mkUser(sql, 'pb', 'admin');
   const renter = await mkUser(sql, 'rpb', 'renter');
   const car = await freeCar(sql, 30, 3);
-  const req = await seedRequest(sql, renter, car.id, car.from, car.to);
+  const req = await seedRequest(sql, renter, car.id, car.from, car.to, 3); // the Protection Plan: card coverage takes no cash (REQ-1424)
   await sql`select app.send_offer(${req.booking_id}::uuid, ${admin.id}::uuid)`;
   await giveLicence(sql, req.booking_id);
   await sql`select app.approve_offer(b.id, b.current_offer_version, ${renter.id}::uuid) from bookings b where b.id = ${req.booking_id}`;
@@ -348,15 +345,26 @@ test('the licence is uploaded from the request before the offer can be accepted'
   const admin = await mkUser(sql, 'lic', 'admin');
   const renter = await mkUser(sql, 'rlic', 'renter');
   const car = await freeCar(sql, 30, 3);
+  await sql`update vehicles set is_sample = false where id = ${car.id}`; // an example car never books instantly; put back below
   const req = await seedRequest(sql, renter, car.id, car.from, car.to);
+  // every test renter has one name and birth date, and another one's claim sends the same person to our team: a birth date of their own
+  await sql`update renters set date_of_birth = '1991-07-23' where user_id = ${renter.id}`;
   const page = await ctx(browser, phone);
   await signIn(page, renter.email, '/account');
   await page.goto(`/book/sent/${req.booking_number}`, { waitUntil: 'networkidle' });
-  await expect(page.getByTestId('sent-licence')).toBeVisible();
-  // REQ-574: on the customer tablet (?kiosk=1) the sent page has no site header or footer
-  await page.goto(`/book/sent/${req.booking_number}?kiosk=1`, { waitUntil: 'networkidle' });
-  await expect(page.locator('.site-header')).toBeHidden();
-  await expect(page.locator('.site-footer')).toBeHidden();
+  // REQ-1420: the final step after a request, and its pop-up over the open request: once, not on every page view
+  await expect(page.getByTestId('sent-book-now')).toContainText('Book right away');
+  await check(page, 'request sent, final step');
+  // it opens once a day, and signing in lands on My trips, which may have opened it already
+  await page.evaluate((k) => window.localStorage.removeItem(k), `cc-book-now.${req.booking_number}`);
+  await page.goto(`/account/bookings/${req.booking_number}`, { waitUntil: 'networkidle' });
+  await expect(page.getByTestId('book-now-popup')).toBeVisible({ timeout: 10_000 });
+  await check(page, 'book right away pop-up');
+  await page.getByTestId('book-now-later').click();
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(1200);
+  await expect(page.getByTestId('book-now-popup')).toBeHidden();
+  await sql`update vehicles set is_sample = true where id = ${car.id}`;
   await sql`select app.send_offer(${req.booking_id}::uuid, ${admin.id}::uuid)`;
   await page.goto(`/account/bookings/${req.booking_number}/offer`, { waitUntil: 'networkidle' });
   await expect(page.getByTestId('licence-needed')).toContainText('licence front');
@@ -374,10 +382,10 @@ test('the licence is uploaded from the request before the offer can be accepted'
   for (const kind of ['licence_front', 'licence_back', 'selfie']) {
     const card = page.locator(`[data-testid^="upload-${kind}-"]`).first();
     await card.getByTestId(kind === 'selfie' ? 'upload-camera-selfie' : `upload-pick-${kind}`).setInputFiles({ name: `${kind}.png`, mimeType: 'image/png', buffer: png });
-    await expect(card.getByText('In review')).toBeVisible({ timeout: 15_000 });
+    await expect(card.getByText('Received')).toBeVisible({ timeout: 15_000 });
   }
   await page.reload();
-  await expect(page.getByTestId('licence-complete')).toBeVisible();
+  await expect(page.getByTestId('verify-offer-ready')).toBeVisible(); // REQ-1420: the way on to the offer, on the same page
   await check(page, 'licence step');
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-licence.png`, fullPage: true });
   await page.goto(`/account/bookings/${req.booking_number}/offer`, { waitUntil: 'networkidle' });
@@ -465,6 +473,7 @@ test('the steps still to do are listed at the top and each link goes to its plac
   const targets: Array<[string, RegExp, string]> = [['paid', /tab=money/, 'bk-money'], ['agreement', /tab=documents/, 'bk-documents'], ['verified', /tab=documents/, 'bk-documents']];
   for (const [key, tab, anchor] of targets) {
     await page.goto(base, { waitUntil: 'networkidle' });
+    await page.getByTestId('sale-steps-ms-all').click(); // REQ-1297: the card opens on the step to do now, the rest behind Show all
     const toggle = page.getByTestId(`sale-steps-ms-${key}-toggle`);
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click(); // the step to do now opens by itself
     const link = page.getByTestId(`sale-steps-ms-${key}-detail`).getByRole('link', { name: 'Go there' });
@@ -481,21 +490,76 @@ test('the steps still to do are listed at the top and each link goes to its plac
   await sql.end();
 });
 
-// REQ-574: the customer tablet is the request form on a staff device; Send an offer links to it.
-test('staff open the customer tablet from Send an offer and see the request form', async ({ browser }, info) => {
-  test.setTimeout(120_000);
+// REQ-574, REQ-1306: a staff member starts the customer tablet (their session leaves the device), a customer sends a request
+// from it, nothing of the customer stays, no address reaches a staff page, and the request is on In person at once.
+test('the customer tablet: no staff session on it, a request sent once, nothing left for the next customer, and on In person at once', async ({ browser }, info) => {
+  test.setTimeout(240_000);
   const phone = info.project.name.startsWith('phone');
   const sql = db();
-  const admin = await mkUser(sql, 'tab', 'admin');
+  await sql`delete from app.rate_limit_hits`;
+  const cs = await mkUser(sql, 'tab', 'va', 'cs');
+  const car = await freeCar(sql, 40, 3);
+  const [l] = await sql`select slug from vehicle_listings where vehicle_id = ${car.id}`;
+  const email = `tablet.${Date.now()}@example.test`;
   const page = await ctx(browser, phone);
-  await signIn(page, admin.email, '/admin');
-  await page.goto('/admin/offers/new', { waitUntil: 'networkidle' });
-  await page.getByTestId('open-customer-tablet').getByRole('link', { name: 'Customer tablet' }).click();
-  await page.waitForURL(/\/kiosk$/);
-  await expect(page.locator('.p-request')).toBeVisible();
-  await expect(page.locator('.site-header')).toBeHidden();
-  await expect(page.locator('.site-footer')).toBeHidden();
-  await expect(page.getByTestId('kiosk-exit')).toBeVisible();
-  await check(page, 'customer tablet');
+  await signIn(page, cs.email, '/staff');
+  await page.goto('/staff/in-person', { waitUntil: 'networkidle' });
+  await check(page, 'In person');
+  await page.getByTestId('open-customer-tablet').click();
+  await page.getByTestId('kiosk-begin').click();
+  await expect(page.getByTestId('kiosk-welcome')).toBeVisible({ timeout: 20_000 });
+  await check(page, 'tablet, welcome');
+  // the staff member's session is gone, and no address or link leads anywhere else
+  expect((await page.context().cookies()).map((c) => c.name)).not.toContain('cc-local-session');
+  for (const p of ['/staff', '/admin', '/account', '/cars']) { await page.goto(p); expect(new URL(page.url()).pathname, p).toBe('/kiosk'); }
+
+  await page.getByTestId('kiosk-start').click();
+  await page.locator(`a[href^="/cars/${l!.slug}"]`).first().evaluate((a) => (a as HTMLElement).click());
+  await expect(page.getByTestId('kiosk-form')).toBeVisible();
+  for (const d of [car.from, car.to]) {
+    for (let i = 0; i < 4 && !(await page.locator(`[data-date="${d}"]`).count()); i++) await page.getByRole('button', { name: 'Next month' }).click();
+    await page.locator(`[data-date="${d}"]`).click();
+  }
+  await page.getByRole('button', { name: 'Continue to driver details' }).click();
+  await page.locator('#rq-first').fill('Shop'); await page.locator('#rq-last').fill('Customer');
+  await page.locator('#rq-email').fill(email); await page.locator('#rq-phone').fill('647-555-0142');
+  await page.locator('#rq-dobm').selectOption('4'); await page.locator('#rq-dobd').fill('9'); await page.locator('#rq-doby').fill('1990');
+  await check(page, 'tablet, the form');
+  await page.getByRole('button', { name: 'Continue to licence' }).click();
+  await page.locator('label').filter({ hasText: /^Ontario G$/ }).click();
+  // a car with insurance included has no coverage to choose
+  const opcf = page.locator('label.option', { hasText: 'Option 1' });
+  if (await opcf.count()) { await opcf.click(); await page.getByTestId('coverage-opcf-ack').check(); }
+  await page.getByRole('button', { name: 'Continue to add-ons' }).click();
+  await page.getByRole('button', { name: 'Review request' }).click();
+  await page.locator('input[name="agree"]').check();
+  // three taps in one moment are one request
+  await page.getByRole('button', { name: 'Send request' }).evaluate((b) => { for (let i = 0; i < 3; i++) (b as HTMLElement).click(); });
+  await expect(page.getByTestId('kiosk-sent')).toBeVisible({ timeout: 30_000 });
+  const sent = await sql`select b.booking_number, b.request_details -> 'kiosk' ->> 'by' as by, b.renter_id from bookings b join renters r on r.id = b.renter_id where r.email = ${email}`;
+  expect(sent.map((x) => x.by)).toEqual([cs.id]);
+  const left = async () => JSON.stringify([await page.evaluate(() => [{ ...localStorage }, { ...sessionStorage }, document.cookie]), await page.content()]);
+  await page.getByTestId('kiosk-done').click();
+  await expect(page.getByTestId('kiosk-welcome')).toBeVisible();
+  for (const x of [email, '555-0142', 'Shop']) expect(await left(), x).not.toContain(x);
+  await page.getByTestId('kiosk-start').click();
+  await page.goBack().catch(() => null);
+  await expect(page.getByTestId('kiosk-cars')).toBeVisible();
+
+  // on the staff member's own screen: the request, its next step, and no unfinished copy of it
+  const desk = await ctx(browser, phone);
+  await signIn(desk, cs.email, '/staff');
+  await desk.goto('/staff/in-person', { waitUntil: 'networkidle' });
+  await expect(desk.getByTestId('in-person-sent').locator('li', { hasText: String(sent[0]!.booking_number) }).getByRole('link')).toHaveText('Make the offer');
+  expect((await sql`select count(*)::int n from form_drafts where data ->> 'email' = ${email} and submitted_at is null`)[0]!.n).toBe(0);
+  // leaving takes a staff sign-in
+  await page.goto('/kiosk', { waitUntil: 'networkidle' });
+  await page.getByTestId('kiosk-again').or(page.getByTestId('kiosk-staff')).first().click();
+  if (!/sign-in/.test(page.url())) await page.getByTestId('kiosk-staff').click();
+  await page.waitForURL(/\/sign-in\?next=/);
+  await page.locator('input[type="email"]').fill(cs.email); await page.locator('input[type="password"]').fill(PW);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByTestId('kiosk-leave').click();
+  await page.waitForURL((u) => u.pathname.startsWith('/staff'), { timeout: 20_000 });
   await sql.end();
 });

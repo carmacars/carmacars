@@ -35,7 +35,7 @@ export default function InvoiceScreen() {
   const pdf = useAct();
   const [thanks, setThanks] = useState(false);
   const r = useLoad<InvoicePage>(`owner.invoice:${number}`, () => api.call('owner.invoice', { params: { number } }) as Res<InvoicePage>);
-  if (r.loading) return <Busy label="Loading the invoice" />;
+  if (r.loading) return <Screen grouped><Busy label="Loading the invoice" /></Screen>;
   if (!r.data) return <Failed message={r.error ?? 'This invoice could not be loaded.'} onRetry={r.reload} />;
   const { invoice: i, card, view: w } = r.data;
   const cardOn = card?.on !== false;
@@ -50,7 +50,7 @@ export default function InvoiceScreen() {
   const done = (i.paid_cents ?? 0) + (combined ? i.deducted_cents ?? 0 : 0);
   const download = () => void pdf.act('pdf', () => api.call('owner.fileLink', { body: { kind: 'owner_invoice', id: i.id } })).then((x) => { if (x.ok) void openSite((x.data as { url: string }).url); });
   return (
-    <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="owner-invoice">
+    <Screen grouped onRefresh={r.reload} refreshing={r.refreshing} testID="owner-invoice">
       <Stack.Screen options={{ title: INVOICE.title }} />
       <Appear>
         <Text style={[type.label, { marginBottom: space.xs }]}>{INVOICE.kicker(i.invoice_number)}</Text>

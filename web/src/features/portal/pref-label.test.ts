@@ -13,6 +13,7 @@ test('an optional email is named without merge tags', () => {
 test('a notice never shows a leftover tag', () => {
   assert.equal(noTags('Code {{discount_code}}, good until {{discount_expires}}.'), 'Code, good until.');
   assert.equal(noTags('Plain text'), 'Plain text');
+  assert.equal(noTags('Your offer for the {{vehicle_name}} has expired'), 'Your offer for your car has expired');
 });
 
 test('the tracker event messages have plain names (3321)', () => {

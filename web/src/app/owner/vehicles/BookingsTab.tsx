@@ -12,7 +12,7 @@ import type { HistoryQuery } from '@/features/owner/history';
 import { RentalHistory } from './RentalHistory';
 
 const TZ = 'America/Toronto';
-const ymd = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const ymd = (d: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // A month of the owner's cars: each day shows the bookings on it. Renter names only where the
@@ -51,7 +51,7 @@ export async function BookingsTab({ user, home, vehicle, history, when: whenPara
   const list = await ownerBookings(user);
   const now = new Date();
   const [y, m] = ymd(now).split('-').map(Number) as [number, number];
-  // r48 FE (3195): every car still in the program, onboarding too (Karan's Sonata); the database says why one cannot be booked
+  // r48 FE (3195): every car still in the program, onboarding too ([person 4]'s Sonata); the database says why one cannot be booked
   // on those dates (out of service, a renter's confirmed booking)
   const bookable = home.vehicles.filter((v) => !['exited', 'total_loss', 'declined'].includes(v.status)).map((v) => ({ id: v.vehicle_id, name: v.name }));
   // r48 ops: the three lists, one car or all; the timeline of the weeks around today
@@ -74,7 +74,6 @@ export async function BookingsTab({ user, home, vehicle, history, when: whenPara
             upcoming: <BookingList bucket="upcoming" list={sorted.upcoming} />,
             past: <><OwnerTimeline tl={timeline(list, shownCars, back.from, back.days, t)} title="The last six weeks" testId="owner-timeline-past" /><BookingList bucket="past" list={sorted.past} max={12} /></> }} />
           <p className="small muted ob-explain">Amounts are rental charges before tax. Your share and deductions are on your statement.</p>
-          <RentalHistory user={user} q={history} />
           <More summary="Calendar: this month and next" testId="owner-calendar">
             <Month year={y} month={m - 1} bookings={list} />
             <Month year={m === 12 ? y + 1 : y} month={m % 12} bookings={list} />
@@ -84,6 +83,8 @@ export async function BookingsTab({ user, home, vehicle, history, when: whenPara
           <section className="pt-card" aria-labelledby="book-own" id="book-own"><h2 className="d4">Book my own car</h2><OwnBookingForm vehicles={bookable} initial={vehicle} /></section>
         </aside>
       </div>
+      {/* the whole width: beside the booking form its earnings column was out of view */}
+      <RentalHistory user={user} q={history} />
     </>
   );
 }

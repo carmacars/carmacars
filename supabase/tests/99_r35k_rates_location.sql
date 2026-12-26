@@ -166,4 +166,64 @@ select test.ok('the staff list counts the townhalls missed', (test.r35m('r35m_ad
 update bookings set confirmed_at = now(), sales_staff_id = test.id('r35m_sales'), sales_source = 'offer', sales_attributed_at = now() where id = test.id('booking:CC-R35M1');
 select test.eq('a booking confirmed now is celebrated with the car and the Sales credit',
   (select c ->> 'sales' from jsonb_array_elements(app.live_map_pre0470(test.id('r35m_admin'), '{"part": "kpi"}') -> 'celebrations') c where c ->> 'booking_number' = 'CC-R35M1'), 'R35m');
+
+-- ================================================================ 7. rented now is one count of bookings (REQ-1368)
+-- each step against the counts before it, so the bookings other files left do not matter
+create temp table r35m_rent as select app.rented_now('2026-10-10 10:00 America/Toronto') r;
+create or replace function test.r35m_rent() returns text language sql as $$
+  select ((n ->> 'on_rent')::int - (r ->> 'on_rent')::int) || '/' || ((n ->> 'not_recorded')::int - (r ->> 'not_recorded')::int)
+    from pg_temp.r35m_rent, app.rented_now('2026-10-10 10:00 America/Toronto') n $$;
+select test.mk_owner('r35m_rent');
+select test.mk_vehicle('r35m_rent' || n, 'r35m_rent') from generate_series(1, 5) n;
+select test.mk_renter('r35m_driver');
+-- past its return, on a car whose own status is not on rent (as an insurance replacement on a car outside the fleet)
+select test.mk_booking('CC-R35RENT1', 'r35m_rent1', 'r35m_driver', '2026-10-01 10:00', '2026-10-05 10:00', 'on_rent');
+update vehicles set status = 'exited' where id = test.id('vehicle:r35m_rent1');
+select test.eq('rented now: a booking on rent counts, late and whatever the car''s own status', test.r35m_rent(), '1/0');
+select test.mk_booking('CC-R35RENT2', 'r35m_rent2', 'r35m_driver', '2026-10-09 10:00', '2026-10-20 10:00', 'confirmed');
+select test.eq('rented now: past pickup with no check-in is its own figure, never added in', test.r35m_rent(), '1/1');
+select test.mk_booking('CC-R35RENT3', 'r35m_rent3', 'r35m_driver', '2026-10-11 10:00', '2026-10-20 10:00', 'confirmed');
+select test.mk_booking('CC-R35RENT4', 'r35m_rent4', 'r35m_driver', '2026-10-01 10:00', '2026-10-20 10:00', 'on_rent');
+select app.set_booking_test(test.id('r35m_admin'), test.id('booking:CC-R35RENT4'), true, 'A test booking');
+select test.mk_booking('CC-R35RENT5', 'r35m_rent5', 'r35m_driver', '2026-10-01 10:00', '2026-10-20 10:00', 'on_rent', null, 'owner');
+select test.eq('rented now: not a later pickup, a test booking or an owner''s own trip', test.r35m_rent(), '1/1');
+select test.ok('rented now: the Overview (and so the widget) and the live map show that same count',
+  (select d -> 'rented' = r and m -> 'kpi' -> 'on_rent_now' = r -> 'on_rent' and m -> 'kpi' -> 'not_recorded' = r -> 'not_recorded'
+     from app.rented_now(now()) r, app.admin_dashboard(test.id('r35m_admin')) d, app.live_map(test.id('r35m_admin'), '{"part": "kpi"}') m));
+select test.ok('rented now: only the server may read it',
+  not has_function_privilege('authenticated', 'app.rented_now(timestamptz)', 'execute') and has_function_privilege('service_role', 'app.rented_now(timestamptz)', 'execute'));
 update program_settings set townhall_min_attendees = 4;   -- back to the default (5670) for the files after this one
+
+-- ================================================================ 7. REQ-345: remote and in-person Sales rates, the drop, sourced-only credit
+select test.mk_user('r345_in', 'va', 'sales');
+select test.mk_user('r345_re', 'va', 'sales');
+select app.staff_set_sales_mode(test.id('r35m_admin'), test.id('r345_re'), 'remote', 'Test: remote');
+select test.eq('REQ-345: a Sales person is in person unless set to remote', app.swm_mode(test.id('r345_in')) || '/' || app.swm_mode(test.id('r345_re')), 'in_person/remote');
+-- the owner's numbers: this month is still open, so no drop yet
+select test.eq('REQ-345: in person 10% under 50 rental days, 15% from 50, 20% from 100',
+  (select string_agg(app.swm_rate(test.id('r345_in'), app.month_start(app.today()), d) ->> 'rate_bps', ',' order by d) from unnest(array[49, 50, 99, 100]) d), '1000,1500,1500,2000');
+select test.eq('REQ-345: remote 5%, 10% and 15% on the same days, 5 points less on each',
+  (select string_agg(app.swm_rate(test.id('r345_re'), app.month_start(app.today()), d) ->> 'rate_bps', ',' order by d) from unnest(array[49, 50, 99, 100]) d), '500,1000,1000,1500');
+-- last month is over: 399 touches is one short of the 400
+create temp table r345_m as select (app.month_start(app.today()) - interval '1 month')::date m;
+insert into sales_touches (staff_id, at, kind, source) select test.id('r345_re'), app.local_midnight((select m from r345_m)) + make_interval(mins => g), 'follow_up', 'manual' from generate_series(1, 399) g;
+select test.eq('REQ-345: 399 touches in a finished month: one tier lower, 2.5% below the lowest',
+  (select string_agg(app.swm_rate(test.id('r345_re'), (select m from r345_m), d) ->> 'rate_bps', ',' order by d) from unnest(array[49, 50, 100]) d), '250,500,1000');
+select test.eq('REQ-345: in person has no touches to log and no drop', app.swm_rate(test.id('r345_in'), (select m from r345_m), 50) ->> 'rate_bps', '1500');
+insert into sales_touches (staff_id, at, kind, source) select test.id('r345_re'), app.local_midnight((select m from r345_m)) + interval '1 day', 'dm_reply', 'manual';
+select test.eq('REQ-345: 400 touches: no drop',
+  (select string_agg(app.swm_rate(test.id('r345_re'), (select m from r345_m), d) ->> 'rate_bps', ',' order by d) from unnest(array[49, 50, 100]) d), '500,1000,1500');
+update sales_touches set voided_at = now(), voided_by = test.id('r35m_admin'), void_reason = 'Logged twice' where staff_id = test.id('r345_re') and kind = 'dm_reply';
+select test.eq('REQ-345: a voided touch does not count', app.swm_rate(test.id('r345_re'), (select m from r345_m), 50) ->> 'rate_bps', '500');
+-- the credit: the same rental, credited to each of them
+create function test.r345(p_who text, p_source text, p_sourced boolean) returns text language plpgsql as $$
+begin
+  update bookings set source = p_source, sales_staff_id = test.id(p_who), sales_source = 'admin', sales_sourced = p_sourced, sales_attributed_at = now() where id = test.id('booking:CC-R35M3');
+  return coalesce((select string_agg(c.status, ',') from staff_commissions c where c.booking_id = test.id('booking:CC-R35M3') and c.staff_id = test.id(p_who) and c.kind = 'commission' and c.status not in ('void', 'reversed')), 'none');
+end $$;
+select test.eq('REQ-345: remote earns on a rental they sourced', test.r345('r345_re', 'phone', true), 'accruing');
+select test.eq('REQ-345: remote earns nothing on one they did not source', test.r345('r345_re', 'phone', false), 'none');
+select test.eq('REQ-345: remote earns nothing on a walk-in, even marked sourced', test.r345('r345_re', 'walk_in', true), 'none');
+select test.eq('REQ-345: in person earns on the same walk-in', test.r345('r345_in', 'walk_in', true), 'accruing');
+drop function test.r345(text, text, boolean);
+delete from sales_touches where staff_id = test.id('r345_re');

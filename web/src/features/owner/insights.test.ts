@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { amountText, liveStatus, monthStats, payoutWaitingOn, nextPayout, upcoming, viewOf } from './insights.ts';
+import { amountText, inCarsOrder, liveStatus, monthStats, payoutLine, payoutWaitingOn, nextPayout, upcoming, viewOf } from './insights.ts';
 import type { OwnerBooking, OwnerVehicle } from './types.ts';
-import { adminLinks, moneyLines, moneyNumbers, OWNER_LINKS, showOf, type LedgerHome } from '../owner-money/ledger.ts';
+import { adminLinks, foldLines, leftOf, moneyLines, moneyNumbers, OWNER_LINKS, showOf, type LedgerHome } from '../owner-money/ledger.ts';
 import { earnedThisMonth } from './now.ts';
+import { invoiceStatus } from './types.ts';
 
 // The owner portal's figures (2026-10-24-owner-investor-portal-design.md): the owner's own bookings, invoices and
 // statements, by month and by car; a rental over two months counts in each by rental day.
@@ -46,7 +47,7 @@ test('live status, next payout and what is coming up', () => {
   assert.deepEqual(nextPayout({ statements: [{ id: 's', statement_number: 'ST-1', statement_month: '2026-09-01', payout_date: '2026-10-30', status: 'approved', payout_cents: 7 }], next_payout_date: '2026-11-15' }, '2026-10-24'), { date: '2026-10-30', cents: 7, statement_id: 's' });
   // an approved statement whose date has passed is still the next payout, marked overdue
   assert.deepEqual(nextPayout({ statements: [{ id: 'o', statement_number: 'ST-0', statement_month: '2026-09-01', payout_date: '2026-10-10', status: 'approved', payout_cents: 5 }], next_payout_date: '2026-11-15' }, '2026-10-24'), { date: '2026-10-10', cents: 5, statement_id: 'o', overdue: true });
-  // REQ-1147: a statement merged into a later payout is never the next payout (Karan's October showed as overdue)
+  // REQ-1147: a statement merged into a later payout is never the next payout ([person 4]'s October showed as overdue)
   assert.deepEqual(nextPayout({ statements: [{ id: 'o', statement_number: 'ST-0', statement_month: '2026-09-01', payout_date: '2026-10-10', status: 'approved', payout_cents: 5, merged_into: 'October' }, { id: 'n', statement_number: 'ST-1', statement_month: '2026-10-01', payout_date: '2026-11-10', status: 'approved', payout_cents: 9 }], next_payout_date: '2026-12-10' }, '2026-10-24'), { date: '2026-11-10', cents: 9, statement_id: 'n' });
   assert.deepEqual(nextPayout({ statements: [], next_payout_date: '2026-11-15' }, '2026-10-24'), { date: '2026-11-15', cents: null, statement_id: null });
 });
@@ -100,6 +101,7 @@ test('REQ-1061 (6740): the owner sees each step their payout waits for, until no
   const steps = [{ code: 'agreement' as const, label: 'Sign the Vehicle Enrollment Agreement (EA-1)', href: '/owner/sign' }, { code: 'invoice_choice' as const, label: 'Pick what to do with your invoices', href: '/owner/money?tab=invoices' }];
   assert.deepEqual(payoutWaitingOn({ vehicles: [car('a')], payout_waiting_on: steps }), steps);
   assert.deepEqual(payoutWaitingOn({ vehicles: [car('a')], payout_waiting_on: [] }), []);
+  assert.deepEqual(payoutWaitingOn({ vehicles: [car('a', 'onboarding')], payout_waiting_on: steps }), []); // REQ-1374
   assert.deepEqual(payoutWaitingOn({ vehicles: [], payout_waiting_on: steps }), []);
   assert.deepEqual(payoutWaitingOn({ vehicles: [car('a')] }), []);
 });
@@ -129,7 +131,9 @@ test('REQ-1175: the three numbers are the ones the portal showed before (earned 
   assert.equal(n.billed.count, 1);
   assert.equal(n.receive.cents, nextPayout(ledgerHome, '2026-12-18').cents);
   assert.equal(n.receive.cents, 95050);
-  assert.equal(n.receive.overdue, true, 'an approved statement past its date is late');
+  assert.equal(n.receive.state, 'late', 'an approved statement past its date is late');
+  const steps = [{ code: 'bank' as const, label: 'Bank', href: '/owner/account' }];
+  assert.equal(moneyNumbers({ ...ledgerHome, vehicles: [{}], payout_waiting_on: steps }, ledgerMtd, '2026-12-18').receive.state, 'waiting', 'it waits on the owner, not on us');
 });
 
 test('REQ-1175: one list holds every statement, live invoice and payout with the same amounts, newest first', () => {
@@ -147,4 +151,30 @@ test('REQ-1175: the old tab addresses open the list filtered', () => {
   assert.equal(showOf({ tab: 'invoices' }), 'billed');
   assert.equal(showOf({ show: 'billed', tab: 'payouts' }), 'billed');
   assert.equal(showOf({}), 'all');
+});
+
+test('REQ-1301: the next payout is one answer: waiting, on its date, expected from the month so far, or a date alone', () => {
+  const paid = { ...ledgerHome, statements: ledgerHome.statements.slice(0, 1) };
+  assert.deepEqual(payoutLine(ledgerHome, null, '2026-12-01'), { cents: 95050, date: '2026-12-10', state: 'on', statement_id: 's2' });
+  assert.deepEqual(payoutLine(paid, ledgerMtd, '2026-12-18'), { cents: 60000, date: '2027-01-10', state: 'expected', statement_id: null });
+  assert.deepEqual(payoutLine(paid, null, '2026-12-18'), { cents: null, date: '2027-01-10', state: 'date', statement_id: null });
+});
+
+test('REQ-1301: the list opens with what is due, folds the old lines and says what is left on a partly paid invoice', () => {
+  const invoices = Array.from({ length: 20 }, (_, i) => ({ id: `x${i}`, invoice_number: `INV-${i}`, vehicle_name: 'Civic', billing_date: `2026-11-${String(i + 1).padStart(2, '0')}`, status: i === 0 ? 'issued' : 'paid',
+    total_cents: 45000, balance_cents: i === 0 ? 25000 : 0, payable: i === 0, kind: 'monthly' }));
+  const lines = moneyLines({ ...ledgerHome, statements: [], payouts: [], invoices }, OWNER_LINKS);
+  const { first, older } = foldLines(lines);
+  assert.equal(first.length, 12); assert.equal(older.length, 8);
+  assert.equal(first[0]!.number, 'INV-0', 'the oldest one is due, so it comes first');
+  assert.equal(leftOf(first[0]!), 25000);
+  assert.equal(leftOf(first[1]!), null);
+  assert.equal(invoiceStatus({ ...first[0]!.invoice!, pending: false } as never).label, 'Partly paid');
+  assert.equal(foldLines(lines.slice(0, 14)).older.length, 0, 'two lines are not worth a fold');
+});
+
+test('REQ-1307: terms and statements list the cars in the order of the Cars page; a car that left comes last', () => {
+  const rows = [{ vehicle_id: 'gone' }, { vehicle_id: 'a' }, { vehicle_id: 'b' }, { vehicle_id: 'c' }];
+  assert.deepEqual(inCarsOrder(rows, [car('c'), car('a'), car('b')]).map((r) => r.vehicle_id), ['c', 'a', 'b', 'gone']);
+  assert.equal(rows[0]!.vehicle_id, 'gone', 'the rows given are not changed');
 });

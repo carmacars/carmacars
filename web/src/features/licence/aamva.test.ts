@@ -3,7 +3,7 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aamvaDate, fieldsFromModel, isOntario, ontarioCheck, ontarioFormat, parseAamva, retakeMessage } from './aamva.ts';
+import { aamvaDate, fieldsFromModel, isOntario, licenceDetails, ontarioCheck, ontarioFormat, parseAamva, retakeMessage, backQuality } from './aamva.ts';
 
 // an Ontario card (AAMVA version 9, Canadian dates CCYYMMDD); every value is invented
 const ONTARIO = '@\n\u001e\rANSI 636012090002DL00410290ZO03310008DLDAQD1234-56789-90125\nDCSDRIVER\nDACRILEY\nDADJAMES\nDBB19901225\nDBD20220301\nDBA20271225\nDCAG\nDAG100 EXAMPLE ST\nDAITORONTO\nDAJON\nDAKM5V 0A1\nDCGCAN\nDBC1\r';
@@ -24,6 +24,14 @@ test('AAMVA: an Ontario licence, Canadian dates, the address', () => {
   assert.equal(f.issuer, 'ON');
   assert.equal(f.country, 'CAN');
   assert.equal(f.address, '100 Example St, Toronto, ON, M5V 0A1');
+});
+
+test('REQ-1322: the details form from a barcode: the form\'s names, a US card without a Canadian address, no licence without a number', () => {
+  assert.deepEqual(licenceDetails(ONTARIO), { licence_number: 'D1234-56789-90125', licence_expiry: '2027-12-25', date_of_birth: '1990-12-25', licence_issuer: 'ON',
+    address_line1: '100 Example St', city: 'Toronto', province: 'ON', postal_code: 'M5V 0A1', country: 'Canada' });
+  assert.deepEqual(licenceDetails(NEWYORK), { licence_number: '123456789', licence_expiry: '2029-07-04', date_of_birth: '1988-07-04', licence_issuer: 'OTHER', licence_country: 'United States' });
+  assert.equal(licenceDetails(ONTARIO.replace('DAQD1234-56789-90125', 'DAQNONE')), null);
+  assert.equal(licenceDetails('4T1BF1FK5CU500000'), null);
 });
 
 test('AAMVA: a US licence, US dates, "NONE" left out, the ZIP+4 shortened', () => {
@@ -81,4 +89,11 @@ test('a photo that cannot be used: one plain message to take it again', () => {
   assert.match(retakeMessage('blurry', 'licence_front')!, /blurry\. Take it again/);
   assert.match(retakeMessage('cut_off', 'licence_back')!, /all four corners/);
   assert.equal(retakeMessage('ok', 'licence_front'), null);
+});
+
+test('REQ-1421: a front sent as the back is not read as a back', () => {
+  assert.equal(backQuality('licence_back', 'front', 'ok'), 'not_licence');
+  assert.equal(backQuality('licence_back', 'back', 'ok'), 'ok');
+  assert.equal(backQuality('licence_back', null, 'ok'), 'not_licence');
+  assert.equal(backQuality('licence_front', 'front', 'ok'), 'ok');
 });

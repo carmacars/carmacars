@@ -11,6 +11,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { SlotCars } from '@/components/SlotCars';
 import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
+import { CarsByAmount } from '@/components/CarsByAmount';
 import { deliveryFrom, fill, getCutouts, getFacts, getFleet, getSettings, getTokens, slotPhoto } from '@/lib/site';
 
 export const revalidate = 3600;
@@ -64,11 +65,8 @@ export default async function Delivery() {
         <div className="wrap grid">
           <div className="c-4 stack"><h2 className="d2" id="dl-fee">{DELIVERY.feeH}</h2><p className="muted">{DELIVERY.feeLead}</p></div>
           <div className="c-8 stack-lg">
-            <div className="table-scroll" tabIndex={0} role="region" aria-label="Delivery fee by car">
-              <table className="data"><thead><tr><th scope="col">Each way, plus distance</th><th scope="col">Cars</th></tr></thead><tbody>
-                {groups.map((g) => <tr key={g}><td className="num strong">{money(g)}</td><td>{fleet.filter((c) => fee(c) === g).map((c, i) => <span key={c.slug}>{i > 0 && ', '}<Link className="link" href={`/cars/${c.slug}`}>{c.make} {c.model}</Link></span>)}</td></tr>)}
-              </tbody></table>
-            </div>
+            <p className="small muted">Each way, plus distance.</p>
+            <CarsByAmount label="Delivery fee by car, each way, plus distance" rows={groups.map((g) => ({ cents: g, cars: fleet.filter((c) => fee(c) === g) }))} />
             <table className="spec"><tbody>
               {DELIVERY_RULES.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{F(v)}</td></tr>)}
             </tbody></table>

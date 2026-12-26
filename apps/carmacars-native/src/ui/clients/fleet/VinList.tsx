@@ -55,7 +55,7 @@ export const VinList: ClientComp<{ ownerId: string; viewer: 'owner' | 'staff' | 
   return (
     <Card testID="vin-list" style={{ marginBottom: space.md }}>
       <H2>Add cars from a list of VINs</H2>
-      <Small>Paste the VINs (one a line, or separated by commas), or upload a CSV or text file. Up to {VIN_LIST_MAX} at a time. We read the year, make and model from each VIN; a typo, a car already with us or one listed twice is shown and not added.{fleet ? ' Give each car its tier (it is set once and does not change) and its plate. Each car goes on Schedule A of the lease; a car not yet registered to the corporation is added one at a time.' : ''}</Small>
+      <Small style={{ marginBottom: space.sm }}>Paste the VINs (one a line, or separated by commas), or upload a CSV or text file. Up to {VIN_LIST_MAX} at a time. We read the year, make and model from each VIN; a typo, a car already with us or one listed twice is shown and not added.{fleet ? ' Give each car its tier (it is set once and does not change) and its plate. Each car goes on Schedule A of the lease; a car not yet registered to the corporation is added one at a time.' : ''}</Small>
       <Field label="VINs" multiline value={text} onChangeText={(t) => { setText(t); setRows(null); setMade(null); }} placeholder={'1HGCM82633A004352\n2T1BURHE0JC000000'} autoCapitalize="characters" autoCorrect={false} testID="vin-list-text" />
       <Text style={[type.label, { marginBottom: space.xs }]}>Or scan a VIN</Text>
       <VinScan prefix="vin-list-scan" onVin={(vin) => { setText((t) => (t.split(/[\s,;]+/).includes(vin) ? t : `${t.trim() ? `${t.replace(/\s+$/, '')}\n` : ''}${vin}`)); setRows(null); setMade(null); }} />
@@ -87,8 +87,8 @@ export const VinList: ClientComp<{ ownerId: string; viewer: 'owner' | 'staff' | 
           {r.ok && !made ? (
             <View>
               <Field label={`Tire size (optional): ${r.vin}`} placeholder="Tire size, for example 225/45R17" autoCapitalize="characters" value={r.tire_size ?? ''} onChangeText={(v) => set(r.vin, 'tire_size', v.toUpperCase())} testID="vin-list-tire-size" />
-              <Select label={`Tires on the car now: ${r.vin}`} testID="vin-list-tire-season" value={r.tire_season ?? ''} options={TIRE_SEASONS.map(([k, l]) => [k, l] as [string, string])} placeholder="Not sure" onChange={(v) => set(r.vin, 'tire_season', v)} />
-            </View>) : null}
+              <Select label={`Tires on the car now: ${r.vin}`} testID="vin-list-tire-season" value={r.tire_season ?? ''} options={[['', 'Not sure'], ...TIRE_SEASONS.map(([k, l]) => [k, l] as [string, string])]} placeholder="Not sure" onChange={(v) => set(r.vin, 'tire_season', v)} />
+            </View>) : r.tire_size || r.tire_season ? <Small>{[r.tire_size, TIRE_SEASONS.find(([k]) => k === r.tire_season)?.[1]].filter(Boolean).join(', ')}</Small> : null}
           <Small style={r.ok ? undefined : { color: color.red }}>{r.ok ? (made ? 'Added' : 'Will be added') : r.why}</Small>
         </Card>)) : null}
       {rows && !made ? (

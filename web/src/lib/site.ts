@@ -11,6 +11,7 @@ import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import type { CarRow, ContentBlock, CookieWording, FaqItem, SiteFacts, SiteSettings, SlotPhoto } from '@/lib/types';
 import { hours, list, money, ordinal, pct, plural } from '@/lib/format';
+import { debitFeeWords, payTokens } from './pay-words';
 
 // Everything a public page prints that an admin can change: site settings (0022, 0025), policy
 // numbers and fees (0027 site_facts), editable copy (site_content_blocks) and the fleet. Read once
@@ -109,7 +110,7 @@ async function makeTokens(fleet: CarRow[]): Promise<Tokens> {
     youngA: bandA ? `${bandA.from_age} to ${bandA.to_age}` : '', youngB: bandB ? `${bandB.from_age} to ${bandB.to_age}` : '',
     licence: list(lic), depTiers: list(f.deposit_tiers_cents.map((x) => money(x))),
     depMin: money(Math.min(...f.deposit_tiers_cents)), depMax: money(Math.max(...f.deposit_tiers_cents)), kmChoices: list(f.km_choices.map(String)),
-    depLead: hours(f.take_deposit_lead_minutes), holdDays: String(f.deposit_hold_max_days),
+    depLead: hours(f.take_deposit_lead_minutes), ...payTokens(f), holdDays: String(f.deposit_hold_max_days),
     releaseDays: plural(f.deposit_release_business_days, 'business day'), holdbackDays: plural(f.deposit_holdback_days, 'day'),
     refundDays: plural(f.refund_business_days, 'business day'), notice: hours(f.booking_min_notice_minutes), turnaround: hours(f.turnaround_buffer_minutes),
     ydA, ydB, addDrvPct: pct(fee('additional_driver')?.percent_bps ?? 0),
@@ -148,7 +149,7 @@ export function lateHourly(f: Pick<SiteFacts, 'late_fee_hourly_bps' | 'late_fee_
 }
 
 export function fill(text: string, t: Tokens): string {
-  return text.replace(/\{\{(\w+)\}\}/g, (m, k: string) => {
+  return debitFeeWords(text, t.debitFee !== '').replace(/\{\{(\w+)\}\}/g, (m, k: string) => {
     if (!(k in t)) throw new Error(`Unknown token ${m}`);
     return t[k]!;
   });

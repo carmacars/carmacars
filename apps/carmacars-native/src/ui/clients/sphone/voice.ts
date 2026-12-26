@@ -10,7 +10,9 @@ import { voiceErrorText } from '../../../../../../web/src/features/phone/twilio.
 // Not here, because the app has one phone and no tabs: the one-tab-rings lead of REQ-763 and the ring of a follower tab.
 
 export type VoicePhase = 'idle' | 'dialing' | 'starting' | 'calling' | 'ringing_in' | 'in_call' | 'problem';
-export interface VoiceState { phase: VoicePhase; who?: string; number?: string; since?: number; muted?: boolean; held?: boolean; message?: string; ring?: boolean; out?: boolean; min?: boolean }
+/** The dialer's tabs. */
+export type DialTab = 'keypad' | 'contacts' | 'insurance';
+export interface VoiceState { phase: VoicePhase; tab?: DialTab; who?: string; number?: string; since?: number; muted?: boolean; held?: boolean; message?: string; ring?: boolean; out?: boolean; min?: boolean; /** the phone lost its line on a call made here: offer it again */ redial?: boolean }
 export interface VoiceContact { name: string; number: string; shown: string; lead: string | null; renter: string | null }
 type Act = ReturnType<typeof usePortalAct>;
 type Answer = { status: number; body: Record<string, unknown> };
@@ -29,11 +31,14 @@ async function post(action: string, p: Record<string, unknown>): Promise<Record<
   const r = await act<Answer>('fn', 'common.phonePost', { action, ...p }).catch(() => null);
   return r?.ok ? r.data.body : { ok: false, slow: true, message: 'The server did not answer. Try again in a moment.' };
 }
+class Refused extends Error {}
+/** Whether a read failed because this person may not do it (not because the server or the connection did not answer). */
+export const refused = (e: unknown): boolean => e instanceof Refused;
 /** The website's phoneRead (features/phone/client.tsx): the answer, or an error with the server's words. */
 export async function phoneRead<T>(what: string, p: Record<string, unknown> = {}): Promise<T> {
   const r = await read({ what, ...p });
   if (!r) throw new Error('Could not load');
-  if (r.status < 200 || r.status >= 300) throw new Error(typeof r.body.error === 'string' ? r.body.error : 'Could not load');
+  if (r.status < 200 || r.status >= 300) throw new (r.status >= 400 && r.status < 500 ? Refused : Error)(typeof r.body.error === 'string' ? r.body.error : 'Could not load');
   return r.body as T;
 }
 /** The website's phoneDo: the answer, or an error with the server's words. */
@@ -99,13 +104,19 @@ async function micReady(): Promise<boolean> {
   const r = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO).catch(() => 'denied');
   return r === PermissionsAndroid.RESULTS.GRANTED;
 }
+/** Android rings only with the microphone allowed, so a staff line asks as it starts (Bluetooth: for a headset). */
+async function lineReady(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  const P = PermissionsAndroid.PERMISSIONS;
+  await PermissionsAndroid.requestMultiple(Number(Platform.Version) >= 31 ? [P.RECORD_AUDIO, P.BLUETOOTH_CONNECT] : [P.RECORD_AUDIO]).catch(() => undefined);
+}
 
 function watch(c: Call, who: string, number?: string, out?: boolean) {
   c.on(Call.Event.Connected, () => set({ phase: 'in_call', who, number, since: Date.now(), muted: false, held: false, ring: ringing, out }));
   const end = (e?: unknown) => {
     if (current !== c) return;
     current = null;
-    if (e) set({ phase: 'problem', message: problemText(e), ring: ringing });
+    if (e) set({ phase: 'problem', message: problemText(e), ring: ringing, redial: !!out && !!lastCall && SOCKET_CODES.has((e as { code?: number }).code ?? 0) });
     else if (state.phase !== 'problem') set({ phase: 'idle', ring: ringing });
   };
   c.on(Call.Event.Disconnected, (e) => end(e));
@@ -144,6 +155,7 @@ export function startVoice(): void {
   begun = true;
   void token().then(async (t) => {
     if (!t.ok || !t.ring) return;
+    await lineReady();
     const v = ensureVoice();
     if (Platform.OS === 'ios') await v.initializePushRegistry().catch(() => undefined);
     await v.register(t.token).catch(() => undefined);
@@ -153,10 +165,15 @@ export function startVoice(): void {
   });
 }
 
+interface CallArgs { number: string; booking?: string | null; name?: string | null; lead?: string | null; renter?: string | null }
+let lastCall: CallArgs | null = null;
+/** The last call made here, again. */
+export function redial(): void { if (lastCall) void placeCall(lastCall); }
 /** A call to a person with the CarmaCars number as caller ID (the server finds a number masked for Sales). */
-export async function placeCall(o: { number: string; booking?: string | null; name?: string | null; lead?: string | null; renter?: string | null }): Promise<void> {
+export async function placeCall(o: CallArgs): Promise<void> {
   if (current || incoming || state.phase === 'starting' || state.phase === 'calling' || state.phase === 'in_call') return;
   const my = ++attempt;
+  lastCall = o;
   // on a phone the call starts as a bar, so the Call helper under it shows (REQ-563, REQ-638)
   minimized = true;
   const shown = o.number;
@@ -217,8 +234,8 @@ export function toggleMute(): void {
 }
 export function sendDigit(d: string): void { if (current && /^[0-9*#]$/.test(d)) void current.sendDigits(d); }
 export function dismiss(): void { minimized = false; if (state.phase === 'problem' || state.phase === 'dialing') set({ phase: 'idle', ring: ringing }); }
-/** The keypad to call any number. */
-export function openDialer(): void { if (state.phase === 'idle' || state.phase === 'problem') set({ phase: 'dialing', ring: ringing }); }
+/** The dialer, on the keypad or another tab; open already, it goes to that tab. */
+export function openDialer(tab: DialTab = 'keypad'): void { if (['idle', 'problem', 'dialing'].includes(state.phase)) set({ phase: 'dialing', tab, ring: ringing }); }
 
 /** Hold: the call stays connected, both voices paused (Twilio's hold; the website's hold music is not played here).
  *  Pressed again: both come back, and the microphone as it was before. */

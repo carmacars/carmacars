@@ -2,7 +2,7 @@
 // Account. REQ-145: Insurance is one of them for Admin and for the staff functions that may open it
 // (server/portal-access.ts STAFF_ONLY.insurance: finance, cs). Pure: TopLinks and the unit tests read it.
 
-export type TopIcon = 'todo' | 'bookings' | 'insurance' | 'visitors' | 'requests' | 'jobs' | 'map' | 'checks' | 'money' | 'owners' | 'sales' | 'shifts' | 'pay';
+export type TopIcon = 'todo' | 'bookings' | 'insurance' | 'visitors' | 'requests' | 'jobs' | 'map' | 'checks' | 'money' | 'owners' | 'sales' | 'shifts' | 'pay' | 'camera' | 'checkin';
 /** A top bar button. `count`: the key of the number shown on it (the frame's counts). */
 export interface TopLink { href: string; label: string; icon: TopIcon; count?: string }
 
@@ -19,6 +19,8 @@ export const ADMIN_TOP: TopLink[] = [
 const TODO: TopLink = { href: '/staff', label: 'To do', icon: 'todo', count: '/staff' };
 const INSURANCE: TopLink = { href: '/staff/insurance-replacements', label: 'Insurance', icon: 'insurance' };
 const VISITORS: TopLink = { href: '/staff/visitors', label: 'Visitors', icon: 'visitors', count: '/staff/visitors' };
+/** REQ-1390: field work's check-ins and check-outs, one tap from the bar; its number is what is due today or late. */
+export const CHECK_IN: TopLink = { href: '/staff/field/check-in', label: 'Check-in', icon: 'checkin', count: '/staff/field/check-in' };
 const REQUESTS: TopLink = { href: '/staff/requests', label: 'Requests', icon: 'requests' };
 
 /** Each staff function's most used pages (its menu group's first links, features/staff/nav.ts). */
@@ -27,14 +29,18 @@ export const STAFF_TOP: Record<'cs' | 'sales' | 'fleet' | 'finance' | 'field', T
   sales: [TODO, REQUESTS, VISITORS, { href: '/staff/my-sales', label: 'My sales', icon: 'sales' }],
   fleet: [TODO, { href: '/staff/fleet', label: 'Jobs', icon: 'jobs' }, { href: '/staff/fleet/map', label: 'Map', icon: 'map' }, { href: '/staff/checks', label: 'Checks', icon: 'checks' }],
   finance: [TODO, { href: '/staff/money', label: 'Money', icon: 'money' }, INSURANCE, { href: '/staff/owner-money?tab=invoices', label: 'Owners', icon: 'owners' }],
-  field: [{ href: '/staff/field', label: 'Today', icon: 'todo' }, { href: '/staff/field/shifts', label: 'Shifts', icon: 'shifts' }, { href: '/staff/field/pay', label: 'My pay', icon: 'pay' }]
+  field: [{ href: '/staff/field', label: 'Today', icon: 'todo' }, CHECK_IN, { href: '/staff/field/camera', label: 'Camera', icon: 'camera' }, { href: '/staff/field/shifts', label: 'Shifts', icon: 'shifts' }, { href: '/staff/field/pay', label: 'My pay', icon: 'pay' }]
 };
+
+/** REQ-984: on a phone the bar keeps the first two links, Messages, Alerts and Menu. A person with field work keeps three:
+ *  Check-in (REQ-1390) is the third button beside an office function, and Camera (REQ-953, REQ-1307) is the third of the field bar. */
+export const phoneKeep = (links: readonly TopLink[]): number => links[0]?.href === '/staff/field' || links[2]?.icon === 'checkin' ? 3 : 2;
 
 /** At most six buttons for a person who holds two or more staff functions (a desktop bar has room; a phone keeps the first two). */
 export const TOP_MAX_COMBINED = 6;
 
 /** The buttons of a staff member. One function: its own buttons (a person who also holds customer service or finance keeps
- *  Insurance, REQ-145, in place of the last one). REQ-1240 (Abbas Dec 16: "it's still not combining the menus ... it should
+ *  Insurance, REQ-145, in place of the last one). REQ-1240 (the owner Dec 16: "it's still not combining the menus ... it should
  *  just show one combined one"): two or more functions, one bar: To do once, then each function's first two buttons in turn
  *  (office functions as held, field work last), the same page never twice. `current` only picks the single-function bar. */
 export function staffTop(current: string | null | undefined, held: readonly string[]): TopLink[] {
@@ -46,7 +52,10 @@ export function staffTop(current: string | null | undefined, held: readonly stri
     if (ordered.some((f) => f !== 'field')) add(TODO);
     for (const f of ordered) STAFF_TOP[f].filter((l) => l !== TODO).slice(0, 2).forEach(add);
     for (const f of ordered) STAFF_TOP[f].forEach(add);
-    return out;
+    // REQ-1390: with field work, Check-in is the third button whatever the other functions are
+    if (!fns.includes('field')) return out;
+    const rest = out.filter((l) => l !== CHECK_IN);
+    return [...rest.slice(0, 2), CHECK_IN, ...rest.slice(2)].slice(0, TOP_MAX_COMBINED);
   }
   const fn = (current && current in STAFF_TOP ? current : held.find((f) => f in STAFF_TOP)) as keyof typeof STAFF_TOP | undefined;
   if (!fn) return [];
@@ -66,16 +75,16 @@ export function topCurrent(links: TopLink[], path: string): TopLink | null {
   return best;
 }
 
-// REQ-984 (Mahad doc 2 edit 36: "Create button for common tasks (offer, invoice, payment)"): the Create button of the
+// REQ-984 (the co-owner doc 2 edit 36: "Create button for common tasks (offer, invoice, payment)"): the Create button of the
 // top bar, the common starts of each role in one place. Each opens the page where the task is done (the same pages as
-// the buttons on Bookings and Requests). `fns`: the staff functions it is for. REQ-976 to 978 (Mahad doc 2 edits 19, 25,
+// the buttons on Bookings and Requests). `fns`: the staff functions it is for. REQ-976 to 978 (the co-owner doc 2 edits 19, 25,
 // 20, 26): Record a payment opens Finance > Record a payment; New invoice, Log a receipt and New claim are here too.
 export interface CreateLink { href: string; label: string; fns?: string }
 export const ADMIN_CREATE: CreateLink[] = [
   { href: '/admin/offers/new', label: 'Send an offer' },
   { href: '/admin/invoices/new', label: 'New owner invoice' },
   { href: '/admin/finance?tab=record', label: 'Record a payment' },
-  { href: '/admin/finance?tab=invoices', label: 'New invoice' },
+  { href: '/admin/finance?tab=invoices&new=1', label: 'New invoice' },
   { href: '/admin/expenses', label: 'Log a receipt' },
   { href: '/admin/company-claims?claim=new', label: 'New claim' },
   { href: '/admin/bookings/new', label: 'Add a rental' },
@@ -86,7 +95,7 @@ export const STAFF_CREATE: CreateLink[] = [
   { href: '/staff/quotes/new', label: 'New quote', fns: 'cs fleet finance sales' },
   { href: '/staff/owner-money?tab=invoices', label: 'Owner invoices', fns: 'finance' },
   { href: '/staff/finance?tab=record', label: 'Record a payment', fns: 'finance' },
-  { href: '/staff/finance?tab=invoices', label: 'New invoice', fns: 'finance' },
+  { href: '/staff/finance?tab=invoices&new=1', label: 'New invoice', fns: 'finance' },
   { href: '/staff/expenses', label: 'Log a receipt', fns: 'finance fleet' },
   { href: '/staff/company-claims?claim=new', label: 'New claim', fns: 'finance fleet' },
   { href: '/staff/bookings/new', label: 'Add a rental', fns: 'cs fleet finance sales' },

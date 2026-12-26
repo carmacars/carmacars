@@ -5,6 +5,7 @@ import { color, radius, space, type } from '@/theme';
 import { Badge, Busy, Button, Field, Notice, P, Small } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { Buttons, Fold, kitVariant, Kicker, Msg, Sheet, useCall, Why } from './parts';
+import { approveLabel } from '../../../../../../web/src/features/admin/doc-approve.ts';
 
 // Renter documents of one booking (migration 0078, 0151; web features/admin/DocumentReview.tsx and the parts it uses:
 // LicenceChecks, PrimarySwapPanel, AcceptCard, DocView). Every licence image, selfie, proof of coverage and the Protection
@@ -12,7 +13,7 @@ import { Buttons, Fold, kitVariant, Kicker, Msg, Sheet, useCall, Why } from './p
 // sees. otherUploads, approvableItems, approveLabel and removedOn are copied from web features/admin/doc-split.ts,
 // doc-approve.ts and features/docs-view/types.ts (pure).
 type Msg = { ok: boolean; text: string };
-interface DocUpload { id: string; kind: string; driver_id: string | null; status: string; reject_reason: string | null; mime_type: string | null; url?: string | null; purged_at?: string | null }
+interface DocUpload { id: string; kind: string; driver_id: string | null; status: string; by_site?: boolean; reject_reason: string | null; mime_type: string | null; url?: string | null; purged_at?: string | null }
 interface LicenceCheck { key: string; label: string; ok: boolean | null; detail: string | null }
 interface LicenceRead { full_name?: string; date_of_birth?: string; licence_number?: string; licence_class?: string; expires_on?: string; issuer?: string; source?: string }
 interface PrimarySwap { state: 'needed' | 'resolved' | 'undone' | 'overridden'; from_name: string | null; to_name: string | null; issuer: string | null; reason: string | null }
@@ -43,15 +44,10 @@ function approvableItems(d: DocReview | null, covWaiting: boolean, planWaiting: 
   const ups = d.uploads.filter((u) => u.status === 'submitted').map((u) => ITEM[u.kind] ?? u.kind.replace(/_/g, ' '));
   return [...ups, ...(covWaiting ? ['proof of coverage'] : []), ...(planWaiting ? ['Protection Plan'] : [])];
 }
-function approveLabel(items: string[]): string {
-  if (items.length === 0) return 'Approve all';
-  if (items.length === 1) return `Approve the ${items[0]}`;
-  return `Approve all ${items.length}: ${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
-}
 
 const Shown = ({ url, pdf, label, testID }: { url: string; pdf: boolean; label: string; testID?: string }) => (pdf
   ? <Pressable accessibilityRole="link" accessibilityLabel="Open the PDF (link valid one minute)" onPress={() => void Linking.openURL(url)} style={{ minHeight: 48, justifyContent: 'center' }} testID={testID}>
-    <Text style={[type.body, { color: color.red, textDecorationLine: 'underline' }]}>Open the PDF (link valid one minute)</Text></Pressable>
+    <Text style={[type.body, { color: color.red }]}>Open the PDF (link valid one minute)</Text></Pressable>
   : <Image source={{ uri: url }} accessibilityLabel={label} contentFit="contain" cachePolicy="none" style={{ width: '100%', aspectRatio: 1.5, borderRadius: radius.sm, backgroundColor: color.field, marginBottom: space.sm }} testID={testID} />);
 
 /** The View button of a reviewed document (web features/docs-view/DocView.tsx): a one-minute private link, logged. */
@@ -97,12 +93,12 @@ function Upload({ u, pending, reject }: { u: DocUpload; pending: boolean; reject
   return (
     <View testID={`doc-${u.kind}`} style={{ marginBottom: space.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.xs }}>
-        <Kicker>{name}</Kicker><Badge label={u.status === 'submitted' ? 'waiting' : u.status} tone={u.status === 'submitted' ? 'dark' : 'muted'} />
+        <Kicker>{name}</Kicker><Badge label={u.status === 'submitted' ? 'waiting' : u.by_site ? 'approved by the website' : u.status} tone={u.status === 'submitted' ? 'dark' : 'muted'} />
       </View>
       {u.status === 'submitted' && u.url ? <Shown url={u.url} pdf={u.mime_type === 'application/pdf'} label={KIND[u.kind] ?? u.kind} /> : null}
       {u.status !== 'submitted' || u.purged_at ? <DocView upload={u.id} label={name} purgedAt={u.purged_at} testId={`doc-${u.kind}-view`} /> : null}
       {u.status === 'rejected' && u.reject_reason ? <Small>Rejected: {u.reject_reason}</Small> : null}
-      {u.status === 'submitted' && !u.purged_at ? <Reject testId={`doc-${u.kind}`} pending={pending} onReject={reject} /> : null}
+      {(u.status === 'submitted' || u.by_site) && !u.purged_at ? <Reject testId={`doc-${u.kind}`} pending={pending} onReject={reject} /> : null}
     </View>
   );
 }
@@ -238,7 +234,7 @@ export const DocumentReview: ClientComp<{ booking: string; label?: string; varia
               </View>)}
             <Msg msg={msg} testID="doc-review-msg" />
             {d.primary_swap ? <PrimarySwapPanel booking={d.booking_id} swap={d.primary_swap} onDone={(m) => void reload().then(() => { setMsg(m); changed.current = true; })} /> : null}
-            {d.licence_auto_approve ? <View testID="licence-auto-on"><Small>Licences are approved automatically when every check passes (Admin setting). Anything flagged waits here.</Small></View> : null}
+            {d.licence_auto_approve ? <View testID="licence-auto-on"><Small>The website approves a clear Ontario licence. The face is compared at the handover.</Small></View> : null}
             {d.drivers.map((dr) => {
               const ups = d.uploads.filter((u) => u.driver_id === dr.driver_id);
               return (

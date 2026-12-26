@@ -1,7 +1,7 @@
 import { Card, PageHead, Table, $ } from '@/features/admin/ui';
 import { Act } from '@/features/admin/Act';
 
-// REQ-880 (6409, Mahad edit 14): a manager asks for a commission rate or a one-off amount for a member of their team; an Admin approves,
+// REQ-880 (6409, the co-owner edit 14): a manager asks for a commission rate or a one-off amount for a member of their team; an Admin approves,
 // changes or rejects it. Nothing changes before approval. The database checks every rule again.
 export interface CrMember { id: string; name: string; rate_bps: number | null; scheme: string | null; month_cents: number }
 export interface CrRequest { id: string; member: string; member_id: string; by: string; kind: 'percent' | 'one_off'; bps: number | null; amount_cents: number | null; start_on: string;
@@ -14,7 +14,7 @@ const STATUS: Record<string, string> = { pending: 'Waiting for an Admin', approv
 
 function CommissionRequestsHistory({ rows, admin }: { rows: CrRequest[]; admin: boolean }) {
   return (
-    <Table rows={rows as unknown as Array<CrRequest & Record<string, unknown>>} testId="cr-list" empty="No requests yet." cols={[
+    <Table list="commission-requests" order="the ones waiting for an answer first" rows={rows as unknown as Array<CrRequest & Record<string, unknown>>} testId="cr-list" empty="No requests yet." cols={[
       { key: 'member', label: 'Member' },
       ...(admin ? [{ key: 'by', label: 'Asked by' }] : []),
       { key: 'ask', label: 'Asked for', render: (r) => ask(r as unknown as CrRequest) },
@@ -43,7 +43,7 @@ export function ManagerCommission({ d }: { d: CrData }) {
     <>
       <PageHead title="Team commission" kicker="Manager" purpose={`Ask an Admin for a rate or a one-off amount. You may ask for up to ${d.max_bps / 100}%.`} />
       <Card title={`Your team (${d.members.length})`} testId="cr-members">
-        <Table rows={d.members as unknown as Array<CrMember & Record<string, unknown>>} testId="cr-members-list" empty="Nobody is assigned to you yet." cols={[
+        <Table order="one row a person" rows={d.members as unknown as Array<CrMember & Record<string, unknown>>} testId="cr-members-list" empty="Nobody is assigned to you yet." cols={[
           { key: 'name', label: 'Name' },
           { key: 'rate', label: 'Their rate now', render: (m) => <>{pct((m as unknown as CrMember).rate_bps)}{(m as unknown as CrMember).rate_bps == null && (m as unknown as CrMember).scheme ? <span className="small muted"> ({(m as unknown as CrMember).scheme})</span> : null}</> },
           { key: 'month_cents', label: 'Commission this month', num: true, render: (m) => $((m as unknown as CrMember).month_cents) },

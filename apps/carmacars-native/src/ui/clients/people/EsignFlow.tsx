@@ -97,10 +97,10 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
     if (done < want.length) return { text: `Initial the key terms: ${done} of ${want.length} saved. Draw your initials in each box, then press Save initials under it.`, target: 'es-3' };
     if (!v.required_consents.every((c) => v.consents.includes(c))) return { text: 'Tick each consent box.', target: 'es-4' };
     if (fullName.trim().length < 3) return { text: 'Type your full name, as on your ID, above the signature box.', target: 'es-full-name' };
-    if (!nameSaved) return busy ? { text: 'Your name is still saving. Wait a moment, then press the button again.', target: 'es-full-name' }
+    if (!nameSaved) return busy ? { text: 'Your name is still saving. Wait a moment, then press the button again.', target: 'es-full-name', saving: true }
       : { text: 'Your name did not save. Tap the name box, then tap outside it to save it again.', target: 'es-full-name' };
     if (sigFailed) return { text: 'Your signature did not save. Press "Save my signature again".', target: 'es-sig-retry' };
-    if (sigBusy) return { text: 'Your signature is still saving. Wait a moment, then press the button again.', target: 'es-sig' };
+    if (sigBusy) return { text: 'Your signature is still saving. Wait a moment, then press the button again.', target: 'es-sig', saving: true };
     if (!sigPath) return { text: 'Draw your signature in the box.', target: 'es-sig' };
     return { text: 'A step did not save. Reload the page: the steps you finished stay saved.', target: null };
   }
@@ -158,7 +158,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
     .then((d) => { if (d) { setDrafts((x) => ({ ...x, [c]: null })); if (step.png) setMyInitials(step.png); } });
   const clearInitials = (c: string) => run(() => call('esignStep', { session, step: { kind: 'initial_clear', code: c } }))
     .then((d) => { if (d) { setDrafts((x) => ({ ...x, [c]: null })); setSigPath(null); } });
-  const head = (t: string, done?: boolean) => <Row style={{ justifyContent: 'space-between', marginTop: space.md }}><Text style={type.h3}>{t}</Text>{done ? <Badge label="Confirmed" tone="ok" /> : null}</Row>;
+  const head = (t: string, done?: boolean) => <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', marginTop: space.md }}><Text style={type.h3}>{t}</Text>{done ? <Badge label="Confirmed" tone="ok" /> : null}</Row>;
   return (
     <View testID="esign-flow">
       {!askCode ? <View testID="esign-code-optional"><Button label="Verify by code (optional)" variant="outline" onPress={() => setShowCode(true)} testID="esign-code-open" /></View> : null}
@@ -198,7 +198,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
 
       {codeOk && v.viewed && want.length > 0 ? (
         <View testID="es-3">
-          <Row style={{ justifyContent: 'space-between', marginTop: space.md }}><Text style={type.h3}>{n0 + 2}. Initial the key terms</Text><Small>{v.initials.filter((c) => want.some((t) => t.code === c)).length} of {want.length}</Small></Row>
+          <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', marginTop: space.md }}><Text style={type.h3}>{n0 + 2}. Initial the key terms</Text><Small>{v.initials.filter((c) => want.some((t) => t.code === c)).length} of {want.length}</Small></Row>
           {saved?.saved_initials && !initialsDone ? (
             <View>
               <Button label={`Initial all with your saved initials${saved.initials ? ` (${saved.initials})` : ''}`} disabled={busy} onPress={() => void run(() => call('esignUseSaved', { session, part: 'initials' }))} testID="esign-saved-initials" />
@@ -221,7 +221,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
                 : (
                   <View>
                     <SignaturePad label={`Initials box for ${t.title}: draw your initials`} height={90} onSigned={(png) => setDrafts((x) => ({ ...x, [t.code]: png }))} />
-                    <Button label="Save initials" variant="outline" disabled={busy || !drafts[t.code]} hint={!drafts[t.code] ? 'Type your initials first' : undefined}
+                    <Button label="Save initials" variant="outline" disabled={busy || !drafts[t.code]} hint={!drafts[t.code] ? 'Draw your initials first' : undefined}
                       onPress={() => { const png = drafts[t.code]; if (png) void saveInitials(t.code, { png }); }} testID={`esign-save-initials-${t.code}`} />
                   </View>)}
             </View>))}

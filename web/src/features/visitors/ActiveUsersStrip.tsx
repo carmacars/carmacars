@@ -1,4 +1,5 @@
 import { InfoTip } from '@/components/InfoTip';
+import { weekdayDateTo } from '@/lib/clock';
 
 /** REQ-162: what app.visitor_active_users (migration 5830) returns. */
 export interface ActiveUsers {
@@ -25,7 +26,7 @@ export function ActiveUsersStrip({ a }: { a: ActiveUsers | null }) {
           <div className="vs-active__n">{typeof n === 'number' ? n.toLocaleString('en-CA') : n}</div>
           <div className="vs-active__l">{label} <InfoTip text={tip} topic={label} /></div>
         </div>))}
-      {a.unique_visitors === null && <p className="vs-active__note">Visits are kept from {a.visits_kept_since ?? 'a recent date'}, so a full 30 days is not there yet.</p>}
+      {a.unique_visitors === null && <p className="vs-active__note">Visits are kept from {a.visits_kept_since ? weekdayDateTo(`${a.visits_kept_since.slice(0, 10)}T12:00:00Z`) : 'a recent date'}, so a full 30 days is not there yet.</p>}
     </section>
   );
 }

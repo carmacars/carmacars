@@ -23,6 +23,9 @@ def build():
         shot=S('public/09-sign-in-phone', 0, 595, 390, 1180, pins=[(3, 372, 1041)]),
         note=f'Link expired? The page it opens has {B("Send me a new link")}.')
 
+    g.task('Lists')
+    g.para(f'Lists open newest first. Change {B("Sort")} and that list opens your way next time, on every device.')
+
     g.chapter('Your investments',
               'Investments shows each of your investments: what you put in, what it earns, and when it pays.',
               blurb='Each investment, its returns and the latest statement.')

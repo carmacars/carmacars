@@ -1,31 +1,39 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Image } from 'expo-image';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { color } from '@/theme';
 import type { AppScene } from '@/shared';
-import { useReducedMotion } from '@/ui/kit';
+import { useReducedMotion } from '@/ui/motion';
+import { useWindow } from '@/ui/layout';
 
-// REQ-1039 (Abbas, Dec 12: "why aren't cutouts visible on home page stuff on app but they are on the site"): the site's
+// REQ-1039 (the owner, Dec 12: "why aren't cutouts visible on home page stuff on app but they are on the site"): the site's
 // SlotCars on the phone. The section's plate (its photo without the sample car), and the fleet's own cars cut out where the
 // sample car stood: the hero and delivery show their cars in turn (6 s a car, a 1 s fade, as hero-keyframes.ts), the owner
 // band is the parade, every car with a cutout in one slow line driving nose first. With Reduce Motion: the first car, still.
 // The server builds the scene (web/src/lib/slot-cars.ts appScene), so the cars, spots and timing are the site's.
-export function SlotScene({ sc, alt, radius = 0 }: { sc: AppScene; alt?: string | null; radius?: number }) {
-  const [w, setW] = useState(0);
+/** REQ-1425: the scene as a low band, for a page's top or a card (REQ-1144: a whole plate is far too tall on a phone): the
+ *  website's own plate and floor, cropped to the car, which stands large in the middle. */
+export function SceneBand({ sc, alt }: { sc: AppScene; alt?: string | null }) {
+  const page = useWindow().width; const [own, setW] = useState(0); const w = own || page;
   const reduce = useReducedMotion();
-  const h = w * (sc.height / sc.width);
-  // REQ-1144 (Abbas Dec 13: home sections far too tall): the site's phone frame is 4:5 (1200 x 1500), 491 pt of picture on a
-  // 393 pt phone, three times down the home. The section shows at most 0.8 of its width in height, the top of the plate
-  // cropped (the cars stand on the ground line at the bottom, so the spots keep their places).
-  const aspect = Math.max(sc.width / sc.height, 1.25);
+  const parade = sc.mode === 'parade'; const first = sc.spots[0];
+  if (!first) return null;
+  const zoom = parade ? 1.15 : Math.min(1.35, Math.max(1, 0.84 / (first.width / 100)));
+  const W = w * zoom; const H = W * (sc.height / sc.width);
+  const middle = ((first.left + first.width / 2) / 100) * W;
+  const left = parade ? 0 : Math.min(0, Math.max(w - W, w / 2 - middle));
+  const tall = Math.max(...sc.spots.flatMap((s) => s.cars.map((c) => carH(c, (s.width / 100) * W))), 40);
+  const floor = Math.min(28, (first.bottom / 100) * H);
   return (
-    <View style={{ width: '100%', aspectRatio: aspect, borderRadius: radius, overflow: 'hidden' }} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
+    <View style={{ width: '100%', height: Math.round(tall + floor + w * 0.13), overflow: 'hidden' }} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
       accessible accessibilityRole="image" accessibilityLabel={alt ?? undefined}>
-      <View style={{ position: 'absolute', left: 0, bottom: 0, width: '100%', aspectRatio: sc.width / sc.height }}>
+      <View style={{ position: 'absolute', left, bottom: floor - (first.bottom / 100) * H, width: W, height: H }}>
         <Image source={{ uri: sc.plate }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
-        {w > 0 ? sc.spots.map((spot, i) => sc.mode === 'parade'
-          ? <Parade key={i} spot={spot} w={w} h={h} dir={sc.dir} step={sc.step} still={reduce} />
-          : <Turns key={i} spot={spot} w={w} h={h} step={sc.step} fade={sc.fade} still={reduce} />) : null}
+        {sc.spots.map((spot, k) => parade ? <Parade key={k} spot={spot} w={W} h={H} dir={sc.dir} step={sc.step} still={reduce} /> : <Turns key={k} spot={spot} w={W} h={H} step={sc.step} fade={sc.fade} still={reduce} />)}
       </View>
+      {/* the band's sky comes out of the page's black, with no edge */}
+      <Svg style={{ position: 'absolute', left: 0, right: 0, top: 0 }} width="100%" height={Math.round(w * 0.12)} pointerEvents="none"><Defs><LinearGradient id="band-sky" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={color.black} /><Stop offset="1" stopColor={color.black} stopOpacity={0} /></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#band-sky)" /></Svg>
     </View>
   );
 }

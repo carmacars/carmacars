@@ -11,7 +11,7 @@ import { pctLabel, tipButtonLabel, tipChoiceCents, tipPledgeWords, type TipOptio
 // e-Transfer (or sent on its own), or paid in cash at handover, and recorded once that payment is.
 export function TipPicker({ number, options, source }: { number: string; options: TipOptions; source: 'checkout' | 'receipt' | 'link' }) {
   const router = useRouter();
-  const [choice, setChoice] = useState(options.options[1] ? String(options.options[1].percent_bps) : 'custom');
+  const [choice, setChoice] = useState(source === 'checkout' ? '' : options.options[1] ? String(options.options[1].percent_bps) : 'custom');
   const [typed, setTyped] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, run] = useTransition();

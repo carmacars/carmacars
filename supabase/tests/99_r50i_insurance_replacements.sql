@@ -182,6 +182,21 @@ select test.eq('REQ-114: sales read the rental and the list with no invoice, pay
      from (select app.insurer_rental_json(test.id('r50i_sales'), jsonb_build_object('booking', (select booking_number from bookings where insurer_claim_number = 'R50I-SALES'))) x,
                   app.insurer_rentals_json(test.id('r50i_sales'), '{}') l) q),
   'false|null|0|f|0');
+-- REQ-1302 (7456): nor an amount in the rental's history, nor the invoice number; customer service still reads both
+select test.eq('REQ-1302: the history a salesperson reads has no amounts',
+  (select format('%s|%s|%s|%s', (select count(*) > 0 from jsonb_array_elements(s -> 'history')), (select count(*) from jsonb_array_elements(s -> 'history') e where e ->> 'note' like '%$%'),
+                 s ? 'booking_invoice_number', (select count(*) > 0 from jsonb_array_elements(c -> 'history') e where e ->> 'note' like '%$%'))
+     from (select app.insurer_rental_json(test.id('r50i_sales'), k) s, app.insurer_rental_json(test.id('r50i_cs'), k) c
+             from (select jsonb_build_object('booking', (select booking_number from bookings where insurer_claim_number = 'R50I-SALES')) k) z) q),
+  't|0|f|t');
+insert into inbound_emails (message_id, booking_id, from_address, subject, body, received_at)
+  select '<r50i-adj@x>', id, 'adj@example.test', 'Approved $55 a day', 'We pay $1,234.50 in total', now() from bookings where insurer_claim_number = 'R50I-SALES';
+select test.eq('REQ-1302: nor the authorized rate, nor the amounts in the adjuster''s emails; customer service reads both',
+  (select format('%s|%s|%s|%s|%s', s -> 'booking' ? 'authorized_daily_rate_cents', s #>> '{adjuster_emails,0,subject}', s #>> '{adjuster_emails,0,excerpt}',
+                 c -> 'booking' ? 'authorized_daily_rate_cents', c #>> '{adjuster_emails,0,subject}')
+     from (select app.insurer_rental_json(test.id('r50i_sales'), k) s, app.insurer_rental_json(test.id('r50i_cs'), k) c
+             from (select jsonb_build_object('booking', (select booking_number from bookings where insurer_claim_number = 'R50I-SALES')) k) z) q),
+  'f|Approved [amount] a day|We pay [amount] in total|t|Approved $55 a day');
 select test.throws('REQ-114: sales do not edit an insurer invoice', $$select app.insurer_invoice_save(test.id('r50i_sales'), '{}'::jsonb)$$, '%Insurer invoices are for%');
 select test.throws('REQ-114: sales do not read the authorized vs billed report', $$select app.insurer_rate_report(test.id('r50i_sales'), '{}'::jsonb)$$, '%Insurer invoices are for%');
 select test.eq('REQ-114: customer service still reads the invoice side', app.insurer_rentals_json(test.id('r50i_cs'), '{}') ->> 'may_invoices', 'true');
@@ -241,15 +256,6 @@ select test.eq('the renter''s email and phone are not in the logs or the preview
   + (select count(*) from api_previews v where v.tool = 'insurer_rental_update' and (coalesce(v.before::text, '') || coalesce(v.after::text, '')) ~ 'mask\.me@|4165550123'), 0::bigint);
 select test.eq('masked as the e-sign pages mask them', (select c.args ->> 'renter_email' from api_calls c where c.target = test.r50iv('ext') ->> 'booking_number' and c.tool = 'insurer_rental_update'), 'm******@example.test');
 
--- 7. 5123 (CC-10067): changes nothing, with a notice, when the Admin account is missing
-update bookings set booking_number = booking_number || '-R50IHOLD' where booking_number = 'CC-10067';
-update bookings set booking_number = 'CC-10067' where id = (test.r50ib('ovb')).id;
-\ir ../migrations/5123_r50i_cc10067_off_calendar.sql
-select test.eq('5123 without rent@carmacars.ca: CC-10067 stays on the calendar', (select blocks_calendar from bookings where booking_number = 'CC-10067'),
-  not exists (select 1 from users where lower(email) = 'rent@carmacars.ca'));
-update bookings set booking_number = (test.r50iv('ovb') ->> 'booking_number') where booking_number = 'CC-10067';
-update bookings set booking_number = 'CC-10067' where booking_number = 'CC-10067-R50IHOLD';
-
 -- 10. REQ-994 (6464): a request or an unpaid offer switches to an insurance replacement. Add opens filled in from the
 -- booking; the old booking closes without a word to the renter; a booking with a payment is refused.
 select test.mk_owner('r50i_sw_own');
@@ -305,7 +311,7 @@ select test.eq('the draft became the invoice, sent another way, and is paid', (s
   from insurer_invoices i join insurer_invoice_versions v on v.invoice_id = i.id where i.booking_id = (test.r50ib('nev')).id), '(paid,1,t)');
 select test.eq('no email to the insurer was queued', (select count(*) from app_events e where e.code in ('insurer_invoice', 'insurer_estimate', 'insurer_payment_received')
   and e.entity_id = (select i.id from insurer_invoices i where i.booking_id = (test.r50ib('nev')).id)), 0::bigint);
--- any insurer (Abbas Dec 11 23:43Z): never a payment receipt, and nothing unless a person pressed Send
+-- any insurer (the owner Dec 11 23:43Z): never a payment receipt, and nothing unless a person pressed Send
 select app.insurer_money(test.id('r50i_fin'), jsonb_build_object('booking', test.r50iv('ext') ->> 'booking_number', 'action', 'payment', 'amount_cents', 100, 'method', 'cheque', 'send_receipt', true));
 select test.eq('a payment never emails the insurer a receipt, even when asked', (select count(*) from app_events e where e.code = 'insurer_payment_received' and e.entity_id = (select i.id from insurer_invoices i where i.booking_id = (test.r50ib('ext')).id)), 0::bigint);
 insert into notification_outbox (code, category, priority, audience, to_address, entity, status, channel, dedupe_key)

@@ -39,11 +39,11 @@ export function VehiclePagesAdmin({ d, program }: { d: VpData; program: Record<s
   return (<>
     <p className="small muted">A page for every make, model and model year from the oldest year set below, with our cars below it. The catalog is imported by itself every {String(program.vpage_import_every_days ?? 30)} days.</p>
     <Card title="Pages" testId="vp-counts">
-      <Table rows={rows} rowKey={(r) => String(r.level)} cols={[{ key: 'level', label: 'Level' }, { key: 'total', label: 'Pages', num: true }, { key: 'indexed', label: 'Indexed', num: true }, { key: 'noindex', label: 'Not indexed', num: true }]} />
+      <Table order="totals by level" rows={rows} rowKey={(r) => String(r.level)} cols={[{ key: 'level', label: 'Level' }, { key: 'total', label: 'Pages', num: true }, { key: 'indexed', label: 'Indexed', num: true }, { key: 'noindex', label: 'Not indexed', num: true }]} />
       <Kv rows={[['Total', `${total.toLocaleString('en-CA')} pages, ${indexed.toLocaleString('en-CA')} indexed, in ${d.sitemaps} sitemaps`], ['Rules now', gateRules(d.settings).map(([, r]) => r).join(' ')],
         ['Places', `${T.places.toLocaleString('en-CA')} places (the place table, else the area landing pages) for each of ${T.trims.toLocaleString('en-CA')} model years`],
         ['For sale', `${T.for_sale} fleet car${T.for_sale === 1 ? '' : 's'} flagged for sale (Cars, the car, For sale)`],
-        ['Database', `${mb(d.db.bytes)} of the ${d.db.cap_mb.toLocaleString('en-CA')} MB cap the import keeps under; the catalog ${mb(Object.values(d.db.tables).reduce((a, b) => a + b, 0))} (${Object.entries(d.db.tables).filter(([, b]) => b > 65536).map(([k, b]) => `${k} ${mb(b)}`).join(', ')})`],
+        ['Database', `${mb(d.db.bytes)} of the ${d.db.cap_mb.toLocaleString('en-CA')} MB cap the import keeps under; the catalog ${mb(Object.values(d.db.tables).reduce((a, b) => a + b, 0))} (${Object.entries(d.db.tables).filter(([, b]) => b > 65536).map(([k, b]) => `${k.replace(/_/g, ' ')} ${mb(b)}`).join(', ')})`],
         ['IndexNow', d.indexnow ? `${d.indexnow.sent_today.toLocaleString('en-CA')} addresses sent today; sweep at sitemap ${d.indexnow.file_i.toLocaleString('en-CA')}, round ${d.indexnow.rounds + 1}${d.indexnow.backoff_until ? `; backing off until ${t(d.indexnow.backoff_until)} (last answer ${d.indexnow.last_status})` : ''}` : 'Not yet']]} />
     </Card>
     <Card title="Catalog import" testId="vp-import">

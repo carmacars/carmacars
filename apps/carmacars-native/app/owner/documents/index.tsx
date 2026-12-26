@@ -2,8 +2,10 @@ import { Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useApp } from '@/app-state';
 import { color, font, space, type } from '@/theme';
-import { Appear, Badge, Button, Card, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
+import { Appear, Badge, Button, Card, Notice, Row, Screen, Small } from '@/ui/kit';
+import { IconTile, ItemRow, Pill, SectionHead } from '@/ui/look';
 import { DOCS, govFormKind, LoadFailed, Loading, madeOn, missingList, screenFormStatus, useOpenDoc, useOwnerLoad, WITNESSED, WITNESSED_STATUS, witnessIntro } from '@/ui/owner-docs';
+import { SortedList } from '@/ui/sorted-list';
 
 // Documents (the site's /owner/documents): the partner agreement, Forms A and B to sign on screen, Forms C and D with
 // witnesses, the agreements and files, and each car's government forms with their signature state.
@@ -27,10 +29,8 @@ export default function OwnerDocuments() {
   const d = q.data;
   const go = (path: string) => router.push(path as never);
   return (
-    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="owner-documents">
+    <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="owner-documents" grouped>
       <Stack.Screen options={{ title: DOCS.title }} />
-      <Text accessibilityRole="header" style={type.h1}>{DOCS.title}</Text>
-      <P>{DOCS.purpose}</P>
       {doc.error ? <Notice tone="bad">{doc.error}</Notice> : null}
 
       {d.partner ? (
@@ -42,22 +42,13 @@ export default function OwnerDocuments() {
       ) : null}
 
       {d.screen.length ? (<>
-        <H2>{DOCS.screenTitle}</H2>
-        {d.screen.map((f, i) => (
-          <Appear key={f.code} delay={Math.min(i, 6) * 40}>
-            <Card onPress={() => go(`/owner/documents/screen/${f.code.toLowerCase()}`)} label={f.title} testID="owner-screen-forms">
-              <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <View style={{ flex: 1 }}><Badge label={DOCS.screenBadge} tone={f.status !== 'signed' ? 'red' : 'muted'} /><Text style={[type.h3, { marginTop: space.xs }]}>{f.title}</Text>
-                  <Small>{f.signed_at ? day(f.signed_at) : DOCS.screenMeta}</Small></View>
-                <Badge label={screenFormStatus(f.status, f.method)} tone={f.status === 'signed' ? 'muted' : 'red'} />
-              </Row>
-            </Card>
-          </Appear>
-        ))}
+        <SectionHead title={DOCS.screenTitle} style={{ marginTop: 4 }} />
+        {d.screen.map((f) => <ItemRow key={f.code} testID="owner-screen-forms" lead={<IconTile icon={f.status === 'signed' ? 'tick' : 'pencil'} size={44} tone={f.status === 'signed' ? 'ok' : 'red'} />} title={f.title}
+          sub={f.signed_at ? day(f.signed_at) : DOCS.screenMeta} badge={<Pill label={screenFormStatus(f.status, f.method)} tone={f.status === 'signed' ? 'ok' : 'red'} />} onPress={() => go(`/owner/documents/screen/${f.code.toLowerCase()}`)} />)}
       </>) : null}
 
       {d.witnessed.length ? (<>
-        <H2>{DOCS.witnessTitle}</H2>
+        <SectionHead title={DOCS.witnessTitle} />
         <Small style={{ marginBottom: space.sm }}>{witnessIntro(d.witnessed)}</Small>
         {d.witnessed.map((f, i) => {
           const href = f.code === 'C' ? (f.vehicle_id ? `/owner/documents/form-c/${f.vehicle_id}` : null) : '/owner/documents/form-d';
@@ -65,7 +56,7 @@ export default function OwnerDocuments() {
           return (
             <Appear key={`${f.code}:${f.vehicle_id ?? ''}`} delay={Math.min(i, 6) * 40}>
               <Card testID={`witnessed-${f.code}${f.vehicle_id ? `-${f.vehicle_id}` : ''}`}>
-                <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}><Text style={[type.h3, { flex: 1 }]}>{f.title}</Text><Badge label={WITNESSED_STATUS[f.status] ?? f.status} tone="muted" /></Row>
+                <Row style={{ gap: 12, alignItems: 'flex-start' }}><IconTile icon="users" size={44} /><View style={{ flex: 1, minWidth: 0, gap: 4 }}><Text style={type.h3}>{f.title}</Text><Pill label={WITNESSED_STATUS[f.status] ?? f.status} /></View></Row>
                 {f.vehicle_name ? <Small>{f.vehicle_name}</Small> : null}
                 {f.status === 'rejected' && f.reject_reason ? <Notice tone="bad" title={WITNESSED.whatToFix}>{f.reject_reason}</Notice> : null}
                 {openForm && href ? (<>
@@ -78,17 +69,10 @@ export default function OwnerDocuments() {
         })}
       </>) : null}
 
-      <H2>{DOCS.filesTitle}</H2>
-      {d.docs.length ? d.docs.map((x, i) => (
-        <Appear key={x.id} delay={Math.min(i, 8) * 30}>
-          <Card onPress={() => void doc.open(x.id)} label={x.title} testID="owner-docs">
-            <Row style={{ justifyContent: 'space-between' }}>
-              <View style={{ flex: 1 }}><Text style={type.h3}>{x.title}</Text><Small>{[x.kind, x.vehicle, day(x.created_at)].filter(Boolean).join(' · ')}</Small></View>
-              <Text style={{ color: color.red, fontFamily: font.semi }}>{doc.busy === x.id ? '…' : 'PDF'}</Text>
-            </Row>
-          </Card>
-        </Appear>
-      )) : (
+      <SectionHead title={DOCS.filesTitle} />
+      {d.docs.length ? <SortedList list="owner-my-documents" rows={d.docs}>{(x) => (
+        <ItemRow key={x.id} testID="owner-docs" lead={<IconTile icon="file" size={44} />} title={x.title} sub={[x.kind, x.vehicle, day(x.created_at)].filter(Boolean).join(' · ')} right={doc.busy === x.id ? '…' : 'PDF'} onPress={() => void doc.open(x.id)} />
+      )}</SortedList> : (
         <Text style={[type.body, { color: color.muted }]}>{DOCS.filesEmpty} {d.signing_needed ? <Text accessibilityRole="link" style={{ color: color.red, fontFamily: font.semi }} onPress={() => go('/owner/sign')}>{DOCS.signNow}</Text> : null}</Text>
       )}
       {d.pending ? <Text style={[type.small, { marginTop: space.sm }]} testID="owner-docs-preview"><Text accessibilityRole="link" style={{ color: color.red, fontFamily: font.semi }} onPress={() => go('/owner/sign')}>{DOCS.previewLink}</Text>{DOCS.previewRest}</Text> : null}

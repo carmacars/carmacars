@@ -87,7 +87,7 @@ create function test.pl_reg_events(p_doc uuid) returns bigint language sql stabl
   select count(*) from app_events where code = 'insurer_car_registration' and entity_id = p_doc $$;
 select test.ok('a car without its registration is on the Fleet To do', app.registration_needed((select v from vehicles v where v.id = test.id('vehicle:PL1')))
   and exists (select 1 from tasks where dedupe_key = 'registration_needed' and queue = 'fleet' and status in ('open', 'in_progress', 'waiting')));
-select test.ok('the bulk permit upload lists the car still without a registration (Abbas Dec 18: a mass upload tool)',
+select test.ok('the bulk permit upload lists the car still without a registration (the owner Dec 18: a mass upload tool)',
   (app.permit_uploads_json(test.id('plt_admin')) -> 'missing') @> jsonb_build_array(jsonb_build_object('id', test.id('vehicle:PL1'))));
 update fleet_insurance_policies set new_car_email = null;
 insert into documents (kind, title, vehicle_id, storage_bucket, storage_path, mime_type)
@@ -113,6 +113,25 @@ insert into permit_uploads (storage_path, plate, vin, status) values ('permits/2
 update permit_uploads set status = 'filed', vehicle_id = (select id from pl_test_car), matched_by = 'hand', filed_at = now() where plate = 'PLRG 186';
 select test.eq('the permit''s plate is the car''s plate now', (select plate from vehicles where id = (select id from pl_test_car)), 'PLRG186');
 select test.ok('and logged', exists (select 1 from audit_log where action = 'permit_fills_car' and after ->> 'plate' = 'PLRG186'));
+
+-- ================================================================ 5b. REQ-1345 (7561): many registrations dropped at once
+select test.mk_vehicle('PL3', 'plt_omar');
+create function test.pl_file(p_vin text, p_sha text, p_plate text default null) returns jsonb language sql as $$
+  select app.permit_file(test.id('plt_admin'), jsonb_build_object('path', 'permits/2031/' || gen_random_uuid() || '.pdf', 'mime', 'application/pdf', 'sha256', p_sha, 'file_name', p_sha || '.pdf', 'vin', p_vin, 'plate', p_plate)) $$;
+create temp table pl_bulk as select n, test.pl_file(vin, sha, plate) r from (values
+  (1, (select vin from vehicles where id = test.id('vehicle:PL3')), 'plsha1', null::text), (2, null, 'plsha2', null), (3, null, 'plsha3', (select plate from vehicles where id = test.id('vehicle:PL3')))) v(n, vin, sha, plate);
+select test.eq('each file: on its car by the VIN, waiting for a pick, or waiting with the car its plate suggests',
+  (select string_agg((r ->> 'status') || ':' || coalesce(r ->> 'matched_by', '-') || ':' || coalesce((r ->> 'suggested_vehicle_id' = test.id('vehicle:PL3')::text)::text, 'false'), ' ' order by n) from pl_bulk where n in (1, 3)) || ' ' || (select r ->> 'status' from pl_bulk where n = 2),
+  'filed:vin:false unmatched:-:true unmatched');
+create temp table pl_again as select test.pl_file((select vin from vehicles where id = test.id('vehicle:PL3')), 'plsha1') a, test.pl_file(null, 'plsha2') b;
+select test.eq('the same files again: already on the car, already waiting, and nothing stored, filed or sent twice',
+  (select (a ->> 'status') || ':' || (a ->> 'vehicle_id' = test.id('vehicle:PL3')::text) || ' ' || (b ->> 'status') || ':' || (b ->> 'already') || ':' || (b ->> 'upload' = (select r ->> 'upload' from pl_bulk where n = 2)) from pl_again)
+  || ' ' || (select count(*) from permit_uploads where sha256 in ('plsha1', 'plsha2')) || ' ' || (select count(*) from documents where sha256 in ('plsha1', 'plsha2'))
+  || ' ' || (select test.pl_reg_events(id) from documents where sha256 = 'plsha1'), 'on_file:true unmatched:true:true 2 2 1');
+select test.ok('the unmatched ones are listed, with a To do that names the page', app.permit_uploads_json(test.id('plt_admin')) -> 'waiting' @> (select jsonb_build_array(jsonb_build_object('id', r ->> 'upload')) from pl_bulk where n = 2)
+  and exists (select 1 from tasks where dedupe_key = 'permit_unmatched' and status = 'open' and title like '% registrations need a car' and detail like '%Open Registrations%'));
+select app.permit_assign(test.id('plt_fleet'), (select jsonb_build_object('upload', r ->> 'upload', 'vehicle_id', test.id('vehicle:PL3')) from pl_bulk where n = 2));
+select test.eq('a person picks the car, and it is that car''s document', (select d.vehicle_id from documents d where d.sha256 = 'plsha2'), test.id('vehicle:PL3'));
 
 -- ================================================================ 6. privileges
 select test.ok('the plate functions are the server''s only', not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace

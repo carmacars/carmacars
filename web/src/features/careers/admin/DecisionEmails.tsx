@@ -37,7 +37,7 @@ export function DecisionEmails({ d }: { d: DecisionsData }) {
           fields={[{ name: 'when', label: 'When', type: 'select', value: '', options: [['', 'Now'], [mon.iso, `${mon.label}, 9:00 am Toronto`], [tue.iso, `${tue.label}, 9:00 am Toronto`]] },
             { name: 'at', label: 'Or another time (optional)', type: 'datetime' }]} />
       </div>}
-      <Table<DecisionRow & Record<string, unknown>> testId="decisions-table" rows={d.rows as Array<DecisionRow & Record<string, unknown>>} rowKey={(r) => r.application_id}
+      <Table<DecisionRow & Record<string, unknown>> order="one row a candidate" testId="decisions-table" rows={d.rows as Array<DecisionRow & Record<string, unknown>>} rowKey={(r) => r.application_id}
         empty="No decision yet. Choose Hire, No, No show or Good fit for Sales instead in a candidate's rubric."
         cols={[
           { key: 'full_name', label: 'Candidate', render: (r) => <Link prefetch={false} className="link" href={`/admin/hiring/${r.application_id}`}>{r.full_name}</Link> },

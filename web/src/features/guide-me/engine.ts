@@ -253,8 +253,20 @@ export interface Place { x: number; y: number; side: 'below' | 'above' | 'float'
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** The card beside its target: below it, else above it, inside the screen with a 16px gutter (8px under 360px), never on
- *  an element it must leave free (Report a bug). No target on screen: the bottom corner, clear of those elements. */
-export function place(target: Box | null, card: { w: number; h: number }, view: { w: number; h: number }, avoid: Box[] = []): Place {
+ *  an element it must leave free (Report a bug). No target on screen: the bottom corner, clear of those elements.
+ *  `hard`: the call panel and the phone, which lie over the card; with no place clear of everything, clear of these. */
+export function place(target: Box | null, card: { w: number; h: number }, view: { w: number; h: number }, avoid: Box[] = [], hard: Box[] = []): Place {
+  if (hard.length) {
+    const all = place(target, card, view, [...avoid, ...hard]);
+    const at = { x: all.x, y: all.y, w: Math.min(card.w, view.w), h: card.h };
+    const clear = (b: { x: number; y: number }) => !hard.some((h) => overlap(h, { ...at, x: b.x, y: b.y }));
+    if (clear(at)) return all;
+    const near = place(target, card, view, hard);
+    if (clear(near)) return near;
+    // the notes were dragged into its corner: the lowest free place, from the right
+    for (let y = view.h - 16 - at.h; y >= 8; y -= 16) for (let x = view.w - 16 - at.w; x >= 8; x -= 16) if (clear({ x, y })) return { x, y, side: 'float', arrowX: null };
+    return near;
+  }
   const g = view.w < 360 ? 8 : 16;
   const w = Math.min(card.w, view.w - 2 * g);
   const clampX = (x: number) => Math.max(g, Math.min(x, view.w - g - w));
@@ -269,12 +281,11 @@ export function place(target: Box | null, card: { w: number; h: number }, view: 
     if (fitsBelow && free(below)) return { x, y: below.y, side: 'below', arrowX };
     if (fitsAbove && free(above)) return { x, y: above.y, side: 'above', arrowX };
   }
-  // the corner: bottom first, then the top; moved off anything it must leave free
+  // the corner: bottom first, then the top, then right above or below something it must leave free. No free place: the one
+  // that covers the least of them (REQ-1178: on a phone the card went behind the call panel)
   const x = view.w - g - w;
-  for (const y of [view.h - g - card.h, g + 56]) {
-    const b = { x, y, w, h: card.h };
-    if (free(b)) return { x, y, side: 'float', arrowX: null };
-  }
-  const lowest = Math.max(...avoid.map((a) => a.y + a.h), 0);
-  return { x, y: Math.min(lowest + 8, view.h - g - card.h), side: 'float', arrowX: null };
+  const ys = [view.h - g - card.h, g + 56, ...avoid.flatMap((a) => [a.y - card.h, a.y + a.h])].filter((y, i) => i < 2 || (y >= g && y + card.h <= view.h - g));
+  const covered = (y: number) => avoid.reduce((n, a) => n + Math.max(0, Math.min(x + w, a.x + a.w) - Math.max(x, a.x)) * Math.max(0, Math.min(y + card.h, a.y + a.h) - Math.max(y, a.y)), 0);
+  const y = ys.reduce((best, y1) => (covered(y1) < covered(best) ? y1 : best));
+  return { x, y, side: 'float', arrowX: null };
 }

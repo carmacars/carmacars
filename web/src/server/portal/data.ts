@@ -1,6 +1,9 @@
 import 'server-only';
+import { onPlan, type AfterTrip } from '@/features/portal/after-trip';
 import { notFound, redirect } from 'next/navigation';
 import { auth, type SessionUser } from '@/lib/auth';
+import { newestCopies } from '@/features/portal/document-copies';
+import { siteCovers } from '@/server/car-photos';
 import { rpc } from '@/lib/db/repo';
 import type { BookingSummary, Doc, MyBooking, Notice, Profile } from '@/features/portal/types';
 import type { RenterCoverage } from '@/features/coverage/types';
@@ -55,17 +58,31 @@ export async function myCoverage(u: SessionUser, bookingId: string): Promise<Ren
 /** The photo of each car the renter has booked, keyed by vehicle id (migration 0152; read only). Empty when it fails:
  *  the portal then falls back to the listing's cover, then to the placeholder. */
 export async function myTripPhotos(u: SessionUser): Promise<Record<string, Photo>> {
-  return ((await rpc('my_trip_photos', {}, as(u)).catch(() => null)) ?? {}) as unknown as Record<string, Photo>;
+  const [mine, covers] = await Promise.all([rpc('my_trip_photos', {}, as(u)).catch(() => null) as Promise<unknown>, siteCovers()]);
+  // REQ-1425: a car on the website shows the photo of its card there
+  return Object.fromEntries(Object.entries((mine ?? {}) as Record<string, Photo>).map(([id, p]) => [id, covers[id] ?? p]));
 }
 
 export async function myProfile(u: SessionUser): Promise<Profile> {
   return (await rpc('my_profile', {}, as(u))) as unknown as Profile;
 }
 export async function myDocuments(u: SessionUser): Promise<Doc[]> {
-  return ((await rpc('my_documents', {}, as(u))) ?? []) as unknown as Doc[];
+  return newestCopies(((await rpc('my_documents', {}, as(u))) ?? []) as unknown as Doc[]);
 }
 export async function myNotifications(u: SessionUser, limit = 50): Promise<Notice[]> {
   return ((await rpc('my_notifications', { p_limit: limit, p_unread_only: false }, as(u))) ?? []) as unknown as Notice[];
+}
+/** REQ-1314: the deposit, the charges after the trip, the refunds and the payment plan (7612); null when it could not be read. */
+export async function afterTrip(u: SessionUser, bookingId: string): Promise<AfterTrip | null> {
+  return rpc('server_renter_after_trip', { p_booking: bookingId, p_by: u.id }, { role: 'service_role' }).then((x) => x as unknown as AfterTrip).catch(() => null);
+}
+/** The other trips as they are asked for now (REQ-1314): one added with a payment link and paid on a plan asks for no whole price. */
+export async function askedNow(u: SessionUser, list: BookingSummary[]): Promise<BookingSummary[]> {
+  return Promise.all(list.map(async (b) => {
+    // the list has no link_due of its own: on rent with a payment still after the signature is exactly that (app.booking_link_due)
+    if (b.status !== 'on_rent' || !b.sign_pay?.pay_after || b.booking_type === 'owner') return b;
+    return onPlan({ ...b, link_due: true }, (await afterTrip(u, b.id))?.plan ?? null);
+  }));
 }
 export async function cancellationPreview(u: SessionUser, bookingId: string) {
   return (await rpc('my_cancellation_preview', { p_booking: bookingId }, as(u))) as unknown as CancellationPreview;

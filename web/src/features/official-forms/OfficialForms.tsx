@@ -1,4 +1,6 @@
 'use client';
+import { dateClockTo } from '@/lib/clock';
+import { newestFirst } from '@/lib/sort';
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { staffDo, staffRead, uploadFormTemplate } from '@/server/actions/staff-tools';
@@ -48,7 +50,7 @@ function OfficialFormsUpload({ code }: { code: string }) {
   );
 }
 
-const when = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const when = (iso: string) => dateClockTo(iso);
 
 function Mapping({ code, t, d, history, path }: { code: string; t: Tpl; d: FormsData; history: MapSave[]; path: string }) {
   const router = useRouter();
@@ -116,7 +118,7 @@ function Mapping({ code, t, d, history, path }: { code: string; t: Tpl; d: Forms
       </div>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       {history.length > 0 && <details data-testid={`form-history-${code}`}><summary className="link">Earlier mappings</summary><span className="small muted"> {history.length} saved</span>
-        <ul className="adm-list small">{history.map((h) => (
+        <ul className="adm-list small">{newestFirst(history, 'saved_at').map((h) => (
           <li key={h.id}>{when(h.saved_at)}, {h.by ?? 'CarmaCars'}: {h.fields} field{h.fields === 1 ? '' : 's'}{h.verified ? ', in use for owners' : ''}{h.note ? `. ${h.note}` : ''}
             {' '}<button type="button" className="btn btn--ghost btn--sm" onClick={() => { load(h); setMsg({ ok: true, text: 'Loaded on screen: preview it, then save it to use it again.' }); }}>Load</button></li>))}</ul></details>}
     </div>
@@ -134,7 +136,7 @@ export function OfficialForms({ d, path = '/admin/settings/forms' }: { d: FormsD
   return (
     <div className="stack" data-testid="official-forms">
       <p className="small muted">Until a form&apos;s official PDF is uploaded, mapped and checked, owners get a data sheet with every value to copy onto the form.</p>
-      {d.forms.map((f) => {
+      {/* order: the forms by code */ d.forms.map((f) => {
         const t = f.current; const official = !!t?.file_key;
         return (
           <section key={f.form_code} id={`form-card-${f.form_code}`} className="pt-card adm-card" aria-labelledby={`of-${f.form_code}`} data-testid={`form-${f.form_code}`}>

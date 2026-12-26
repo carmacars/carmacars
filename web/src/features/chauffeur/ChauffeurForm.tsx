@@ -42,7 +42,7 @@ export function ChauffeurForm({ vehicles, initial, today, hstBps }: { vehicles: 
       <input type="hidden" name="request_key" value={key} />
       <div className={`field${e.vehicle_id ? ' has-error' : ''}`}><label className="label" htmlFor="ch-vehicle">Vehicle</label>
         <select className="select" id="ch-vehicle" name="vehicle_id" value={vid} onChange={(x) => { setVid(x.target.value); clear('vehicle_id'); }} aria-invalid={!!e.vehicle_id || undefined} aria-describedby={describedBy('ch-vehicle', e.vehicle_id)}>
-          {vehicles.map((x) => <option key={x.id} value={x.id}>{x.name}, up to {x.passengers} passengers</option>)}
+          {vehicles.map((x) => <option key={x.id} value={x.id}>{x.name}, {x.passengers} people</option>)}
         </select>
         {e.vehicle_id && <p className="error" id="ch-vehicle-err" role="alert">{e.vehicle_id}</p>}</div>
       <div className="field-row">
@@ -57,7 +57,7 @@ export function ChauffeurForm({ vehicles, initial, today, hstBps }: { vehicles: 
         <Field id="ch-pax" label="Passengers" error={e.passengers}><input className="input" id="ch-pax" name="passengers" type="number" min={1} max={v?.passengers ?? 20} defaultValue={2} inputMode="numeric" aria-invalid={!!e.passengers || undefined} aria-describedby={describedBy('ch-pax', e.passengers)} onInput={() => clear('passengers')} /></Field>
         <Field id="ch-occasion" label="Occasion" optional error={e.occasion}><select className="select" id="ch-occasion" name="occasion" defaultValue=""><option value="">Choose one</option>{OCCASIONS.map((o) => <option key={o} value={o}>{o}</option>)}</select></Field>
       </div>
-      <Field float id="ch-notes" label="Notes: stops, flight number, anything we should know" optional error={e.notes}><textarea className="textarea" placeholder=" " id="ch-notes" name="notes" /></Field>
+      <Field float id="ch-notes" label="Stops, flight number, notes" optional error={e.notes}><textarea className="textarea" placeholder=" " id="ch-notes" name="notes" /></Field>
       <div className="field-row">
         <Field float id="ch-name" label="Your name" error={e.name}><input className="input" placeholder=" " id="ch-name" name="name" autoComplete="name" aria-invalid={!!e.name || undefined} aria-describedby={describedBy('ch-name', e.name)} onInput={() => clear('name')} /></Field>
         <Field float id="ch-email" label="Email" error={e.email}><input className="input" placeholder=" " id="ch-email" name="email" type="email" autoComplete="email" aria-invalid={!!e.email || undefined} aria-describedby={describedBy('ch-email', e.email)} onInput={() => clear('email')} /></Field>

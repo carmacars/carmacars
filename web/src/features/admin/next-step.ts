@@ -17,6 +17,8 @@ export interface NextStepInput {
   paidCents?: number | null;
   /** readiness.awaiting_signature: the agreement is waiting for the renter's signature */
   awaitingSignature?: boolean | null;
+  /** readiness.agreement_completed: false when the agreement was never made or is not signed (nothing waits, nothing is done) */
+  agreementDone?: boolean | null;
   depositCents?: number | null;
   /** the deposit row's status (pending, held, captured, settled, failed, carried_forward), null before one exists */
   depositStatus?: string | null;
@@ -56,7 +58,7 @@ export function essentials(x: NextStepInput): Essential[] | undefined {
   const depositDone = !(Number(x.depositCents ?? 0) > 0) || x.insurerBilled === true || HELD.has(String(x.depositStatus ?? ''));
   const out: Essential[] = [
     { key: 'licence', label: 'Driver\'s licence approved', done: x.licenceOk !== false },
-    { key: 'agreement', label: 'Rental agreement signed', done: x.status === 'pending_payment' ? x.renterStep === 'pay' : !x.awaitingSignature },
+    { key: 'agreement', label: 'Rental agreement signed', done: x.status === 'pending_payment' ? x.renterStep === 'pay' : (x.agreementDone ?? !x.awaitingSignature) },
     { key: 'deposit', label: 'Deposit taken (or waived by an Admin)', done: depositDone },
     { key: 'checkout_photos', label: 'Check-in photos', done: x.status === 'on_rent' || x.checkoutPhotosOk === true }
   ];
@@ -65,7 +67,7 @@ export function essentials(x: NextStepInput): Essential[] | undefined {
 }
 
 const TZ = 'America/Toronto';
-const dayKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const dayKey = (d: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 /** "Fri Oct 31, 10:00 a.m." in Toronto time */
 export function when(iso: string): string {
   const d = new Date(iso);
@@ -74,6 +76,8 @@ export function when(iso: string): string {
   const time = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true }).format(d);
   return `${day}, ${time}`;
 }
+// "3:00 p.m." ends a sentence without a second dot
+const dot = (s: string) => (s.endsWith('.') ? s : `${s}.`);
 const money = (c: number) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 // REQ-568: after the offer is accepted, Sales (and everyone on the booking) read that the sale ends only with the payment
 export const PAID_ENDS = 'The job is not done until the payment is collected.';
@@ -112,19 +116,19 @@ function nextStepOnly(x: NextStepInput): NextStep {
       // Release 24b: the licence first (no car without it), then the signature, then the deposit
       if (x.licenceOk === false) return { step: 'licence', who: 'The renter, then customer service', text: `The driver's licence is not approved yet. The renter uploads it (photo, HEIC or PDF scan) and staff approve it before pickup (${when(x.pickupAt)}).`,
         ...btn('handover', 'Review the licence', `${x.base}?tab=documents`, 'next-step-licence') };
-      if (x.awaitingSignature) return { step: 'sign', who: 'The renter', text: 'Booked and paid. The renter signs the rental agreement: on this device, or from the link in their email.',
+      if (x.awaitingSignature || x.agreementDone === false) return { step: 'sign', who: 'The renter', text: 'Booked and paid. The renter signs the rental agreement: on this device, or from the link in their email.',
         ...btn('sign', 'Sign on this device', `${x.base}/sign-now`, 'next-step-sign') };
       if (pickupDay <= today) return { step: 'checkout', who: 'The person at the pickup',
-        text: `Pickup ${pickupDay < today ? 'was' : 'is'} ${when(x.pickupAt)}. ${depositNeeded && !x.insurerBilled ? `No deposit yet: take the ${money(Number(x.depositCents))} deposit hold now, then check in the car` : 'Check in the car'}.`,
+        text: `Pickup ${pickupDay < today ? 'was' : 'is'} ${dot(when(x.pickupAt))} ${depositNeeded && !x.insurerBilled ? `No deposit yet: take the ${money(Number(x.depositCents))} deposit hold now, then check in the car` : 'Check in the car'}.`,
         ...btn('handover', 'Check in the car', '#c-check-in-check-out-and-signing', 'next-step-checkout') };
       if (depositNeeded && !x.insurerBilled) return { step: 'deposit', who: 'The person at the pickup',
         text: `Booked, paid and signed. At the pickup (${when(x.pickupAt)}), take the ${money(Number(x.depositCents))} deposit hold, then check in the car.` };
-      return { step: 'checkout', who: 'The person at the pickup', text: `Booked, paid and signed. Check in the car at the pickup: ${when(x.pickupAt)}.` };
+      return { step: 'checkout', who: 'The person at the pickup', text: `Booked, paid and signed. Check in the car at the pickup: ${dot(when(x.pickupAt))}` };
     }
     case 'on_rent': {
       const late = new Date(x.returnAt).getTime() < x.now.getTime();
       return { step: 'checkin', who: 'The person at the return',
-        text: late ? `The return was due ${when(x.returnAt)}. Check the car out as soon as it is back.` : `The renter has the car. Return due ${when(x.returnAt)}: check the car out when it is back.`,
+        text: late ? `The return was due ${dot(when(x.returnAt))} Check the car out as soon as it is back.` : `The renter has the car. Return due ${when(x.returnAt)}: check the car out when it is back.`,
         ...btn('handover', 'Check out the car', '#c-check-in-check-out-and-signing', 'next-step-checkin') };
     }
     case 'returned':

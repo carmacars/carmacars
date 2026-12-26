@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
+import { Modal } from '@/ui/modal';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Button, Field, Notice, Small, useReducedMotion } from '@/ui/kit';
 import type { ClientComp, ClientCtx } from '../types';
@@ -17,7 +19,7 @@ type What = 'menu' | 'money' | 'service' | 'photos' | 'problem';
 type Props = { cars: Car[]; bookings: Booking[]; reportCars: Array<{ id: string; name: string; job: string }>; preps?: Record<string, string>; startOpen?: What | null };
 const ITEMS: Array<[string, string]> = [['oil_filter', 'Oil and filter'], ['tire_rotation', 'Tire rotation'], ['brake_inspection', 'Brake inspection'], ['brake_pads_rotors', 'Brake pads and rotors'],
   ['tires', 'New tires'], ['battery', 'Battery'], ['wipers', 'Wiper blades'], ['alignment', 'Wheel alignment'], ['fluids', 'Fluids']];
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const TITLE: Record<What, string> = { menu: 'Add', money: 'Money spent', service: 'Service record', photos: 'Photos of a car', problem: 'A problem with a car' };
 const CHOICES: Array<[What, IconName, string, string]> = [
   ['money', 'receipt', 'Money spent', 'Gas, a wash, parts, parking. With the receipt photo.'],
@@ -227,7 +229,7 @@ function FieldReport({ vehicles, ctx }: { vehicles: Array<{ id: string; name: st
 
 const s = StyleSheet.create({
   fab: { minHeight: TOUCH + 8, borderRadius: radius.pill, backgroundColor: color.red, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingHorizontal: space.xl, marginVertical: space.md },
-  back: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.4)' },
+  back: { ...StyleSheet.absoluteFill, backgroundColor: color.scrim },
   wrap: { flex: 1, justifyContent: 'flex-end' },
   panel: { backgroundColor: color.white, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.lg, paddingBottom: space.xxl, maxHeight: '92%' },
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: space.md },

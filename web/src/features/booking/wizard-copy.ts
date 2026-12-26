@@ -20,6 +20,10 @@ export const WIZ = {
   deliveryAddress: 'Delivery address', pickupAddress: 'Pickup address', optional: 'optional',
   sameAddress: 'Leave empty if it is the same as the delivery address.', typeAddress: 'Start typing and choose your address.',
   airport: 'At the airport', airportBody: (names: string) => `${names}. An airport surcharge may apply.`, airportLabel: 'Airport', chooseAirport: 'Choose an airport', flight: 'Add your flight number in the notes on step 3.',
+  // REQ-1442: an insurance replacement shows no price anywhere on the form
+  airportBodyNoPrice: (names: string) => `${names}.`, ageHintNoPrice: (minAge: string) => `Drivers must be ${minAge} or older at pickup.`,
+  driversHintNoPrice: (licence: string) => `Each one needs a ${licence} licence and signs the agreement.`,
+  addonsHintNoPrice: 'Optional extras for your trip. Anything that needs our confirmation is confirmed with you.',
   toDriver: 'Continue to driver details',
   // step 2
   s2: 'The driver', fromProfile: 'Filled in from your profile', fromProfileBody: 'Check each detail and change anything that is out of date.', yourProfile: 'Your profile', toUpdate: 'To update:',
@@ -27,7 +31,7 @@ export const WIZ = {
   mobile: 'Mobile number', mobileHint: 'For questions about this request only.', change: 'Change',
   dob: 'Date of birth', month: 'Month', day: 'Day', year: 'Year', ageHint: (minAge: string) => `Drivers must be ${minAge} or older at pickup. Age sets the young driver fee.`,
   drivers: 'Additional drivers', driversHint: (pct: string, licence: string) => `${pct} of the car’s daily rate, a day, for each one. Each one needs a ${licence} licence and signs the agreement.`,
-  fewer: 'Fewer additional drivers', more: 'More additional drivers', onFile: 'Drivers on your profile:', add: (n: string) => `Add ${n}`, driverN: (n: number) => `Additional driver ${n}`,
+  fewer: 'Fewer additional drivers', more: 'More additional drivers', onFile: 'Drivers on your profile:', add: (n: string) => `Add ${n}`, driverN: (n: number) => `Additional driver ${n}`, removeDriver: 'Remove this driver',
   heard: 'How did you hear about us?', chooseOne: 'Choose one', back: 'Back', toLicence: 'Continue to licence',
   // step 3
   s3: 'Licence and coverage', licenceOnFile: (w: string) => `Licence on your profile: ${w}.`, updateBefore: ' Update it before pickup.', home: (w: string) => `Home address: ${w}.`,
@@ -66,10 +70,10 @@ export const WIZ = {
   instantWhat: 'What Book instantly does', instantWhatBody: (cardsOff: boolean) => `The car is yours at the website price as soon as you sign and pay${cardsOff ? ' by Interac e-Transfer (card payments are paused; we confirm when we see it)' : ''}. If it cannot be booked at once (taken a moment ago, or your licence is not on file), it comes to us as a request with no charge, and we reply with a pay link or an offer.`,
   terms: 'Terms of use', and: ' and ', privacy: 'Privacy policy',
   sending: 'Sending', bookInstantly: 'Book instantly', send: 'Send request',
-  // REQ-1242 (Abbas Dec 16): at the last step, an optional way to book on the spot
-  instantTipTitle: 'Want to book instantly?',
-  instantTipBody: 'Complete your profile with all your details and your ID, and once we verify it you can book on the spot, with no wait for an offer. This is optional: you can send this request as it is.',
-  instantTipLink: 'Complete my profile (opens in a new tab, your request stays here)',
+  // REQ-1242 (the owner Dec 16): at the last step, an optional way to book on the spot
+  // REQ-1242, REQ-1420: the final step comes right after sending, and it is optional
+  instantTipTitle: 'Want to book right away?',
+  instantTipBody: 'Send your request, then do the final step on the next page: finish your profile with your ID. When the car can be booked instantly, your request then turns into an offer to approve, sign and pay. You can skip it.',
   afterInstant: (cardsOff: boolean) => `Next you sign and pay${cardsOff ? ' by Interac e-Transfer' : ''}; the car is confirmed at the website price. If it cannot be booked at once, it goes to us as a request with no charge.`,
   summary: 'Your request', estimate: '(estimate)', fromADay: (m: string) => `From ${m} a day`, chooseToSee: 'Choose a car to see the estimate.',
   // "Who referred you?" (ReferrerPicker.tsx)
@@ -77,5 +81,6 @@ export const WIZ = {
   // REQ-711: the call-us note on the pricing steps (StuckHelp.tsx)
   stuckTitle: 'Stuck on the price or a step?', stuckBody: 'Call us and we help you through the request. It takes a few minutes, and we can answer anything about the price.',
   stuckCall: (display: string) => `Call ${display}`, stuckClose: 'No thanks, I am fine',
+  waitTitle: 'No connection', waitBody: 'Your request is kept. It goes by itself as soon as the connection is back.', tryNow: 'Try now',
   offline: 'We could not reach our server. Check your connection and press Send request again. Your answers are saved on this device.'
 } as const;

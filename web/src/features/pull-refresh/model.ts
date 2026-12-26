@@ -4,7 +4,7 @@
 // Pull a list down from its very top: a short pull on a list with a search field opens the search; past `trigger` a
 // release refreshes (with a haptic tick); pulled past `tray` and held for `holdMs`, a tray of the list's actions slides in
 // and a release over one runs it.
-export const PULL = { search: 36, trigger: 72, tray: 120, max: 150, rest: 56, size: 40, holdMs: 280, leaveMs: 300 } as const;
+export const PULL = { search: 36, trigger: 72, tray: 120, max: 150, rest: 56, size: 40, holdMs: 280, leaveMs: 300, busyMs: 900 } as const;
 
 /** How far the mark follows a finger dragged `dy` down: one to one at first, then stiffer, never past max (as the site's). */
 export function pullDistance(dy: number): number {
@@ -34,7 +34,7 @@ export function trayIndex(x: number, width: number, count: number): number {
 /** The mark's turn while pulling (0 to 270 degrees by the trigger), as the site's .ptr__dot. */
 export const turnOf = (dist: number) => Math.round(Math.min(1, dist / PULL.trigger) * 270);
 
-/** REQ-1059 (Dec 13, Abbas: a visitor's refresh animation "isn't showing up for them"): the branded pull is on for every page
+/** REQ-1059 (Dec 13, the owner: a visitor's refresh animation "isn't showing up for them"): the branded pull is on for every page
  *  of a touch phone (iPhone Safari's own pull is turned off where it is on), not only the app, a home-screen site and the
  *  portal lists; the action tray stays with the lists. */
 export const pullOn = (o: { shell: boolean; touch: boolean }): boolean => o.shell || o.touch;

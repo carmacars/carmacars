@@ -1,3 +1,5 @@
+import { dateClockTo } from '@/lib/clock';
+import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
@@ -9,7 +11,7 @@ import { statusLabel, type CompanyDocs, type CompanyDocVersion } from '@/feature
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Company documents', path: '/admin/company-documents', noindex: true, description: 'CarmaCars corporate documents, for Admins only.' });
 
-const when = (s: string) => new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Toronto' }).format(new Date(s));
+const when = (s: string) => dateClockTo(s);
 const tone = (s: CompanyDocVersion['status']) => (s === 'to_sign' ? 'awaiting_signature' : s === 'signed' ? 'approved' : s === 'draft' ? 'draft' : 'done');
 const what = (v: CompanyDocVersion) => (v.file_kind === 'signable' ? `a text to sign, ${statusLabel(v.status).toLowerCase()}` : 'a PDF');
 
@@ -27,11 +29,11 @@ export default async function AdminCompanyDocuments() {
       <p className="small muted">A PDF (under 20 MB) is stored privately. A text to sign is signed here by the Admins you name, with the same signature as every agreement on the site.</p>
       <CompanyDocUpload kinds={docs.kinds.map((k) => ({ key: k.key, label: k.label }))} admins={docs.admins} testId="cdoc-new" />
     </section>
-    {docs.kinds.map((k) => (
+    {/* order: the kinds of document, a fixed order */ docs.kinds.map((k) => (
       <section key={k.key} className="adm-card stack" aria-labelledby={`cdoc-${k.key}`} data-testid={`cdoc-kind-${k.key}`}>
         <h2 className="d4" id={`cdoc-${k.key}`}>{k.label}</h2>
         {!k.documents.length && <p className="adm-empty small muted">No {k.label.toLowerCase()} yet. Add one above.</p>}
-        {k.documents.map((d) => (
+        {/* order: current documents by name, archived ones last */ k.documents.map((d) => (
           <article key={d.id} className="stack" data-testid="cdoc-item">
             <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--s-2)' }}>
               <div>
@@ -48,7 +50,7 @@ export default async function AdminCompanyDocuments() {
               </span>
             </div>
             <details><summary className="small">Version history ({d.history.length})</summary>
-              <ul className="small" data-testid="cdoc-history">{d.history.map((h) => (
+              <ul className="small" data-testid="cdoc-history">{newestFirst(d.history, 'created_at').map((h) => (
                 <li key={h.id}>{h.has_file ? <a className="link" href={`/admin/company-documents/file/${h.id}`} target="_blank" rel="noreferrer">Version {h.version}</a> : <>Version {h.version}</>}, {what(h)}, {when(h.created_at)}{h.uploaded_by ? ` by ${h.uploaded_by}` : ''}{h.note ? `: ${h.note}` : ''}</li>))}</ul>
             </details>
           </article>

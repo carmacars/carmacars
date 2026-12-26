@@ -8,15 +8,18 @@ import { Section } from './parts';
 
 // The booking's messages on its page (the site's Messages): what our team wrote and the renter's replies, then the box.
 // Sent with the same action as the site (trip.message); an action tile's ?ask= starts the message.
-export function TripMessages({ number, thread, prefill, onSent }: { number: string; thread: BookingView['thread']; prefill?: string; onSent: () => void }) {
+export function TripMessages({ number, thread, prefill, onSent }: { number: string; thread: BookingView['thread']; prefill?: string; onSent: () => void | Promise<unknown> }) {
   const { api } = useApp();
   const a = useAct();
   const [text, setText] = useState(prefill ?? '');
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(''); // the words show at once, marked until the server has them
   const send = async () => {
-    setSent(false);
-    const r = await a.act('send', () => api.call('trip.message', { params: { number }, body: { body: text } }));
-    if (r.ok) { setText(''); setSent(true); onSent(); }
+    const body = text;
+    setSent(false); setSending(body); setText('');
+    const r = await a.act('send', () => api.call('trip.message', { params: { number }, body: { body } }));
+    if (r.ok) { setSent(true); await onSent(); } else setText((typed) => (typed ? `${body}\n${typed}` : body));
+    setSending('');
   };
   return (
     <Section title="Messages" testID="booking-messages">
@@ -28,6 +31,11 @@ export function TripMessages({ number, thread, prefill, onSent }: { number: stri
             <Text style={[type.body, { color: color.ink }]} selectable>{m.body}</Text>
           </View>);
       })}</View> : <Small style={{ color: color.muted, marginBottom: space.md }}>No messages yet. Write to us here about this booking.</Small>}
+      {sending ? (
+        <View style={{ padding: space.md, borderRadius: radius.md, backgroundColor: color.redSoft, alignSelf: 'flex-end', maxWidth: '92%', opacity: 0.6, marginBottom: space.md }}>
+          <Text style={[type.small, { color: color.muted }]}>Sending</Text>
+          <Text style={[type.body, { color: color.ink }]}>{sending}</Text>
+        </View>) : null}
       <Text style={[type.label, { marginBottom: space.xs }]} nativeID="pt-msg-body">Your message</Text>
       <TextInput value={text} onChangeText={setText} multiline maxLength={4000} accessibilityLabel="Your message" accessibilityLabelledBy="pt-msg-body" testID="booking-message-body"
         style={{ minHeight: 96, borderWidth: 1.5, borderColor: a.fieldErrors.body ? color.red : color.line, borderRadius: radius.md, padding: space.md, fontSize: 16, color: color.ink, backgroundColor: color.white, textAlignVertical: 'top' }} />

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
-import { Alert, AppState, Pressable, Share, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { Alert, AppState, Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { NativeMap, type CarSpec } from '../ops/MapView';
 import { useApp } from '@/app-state';
-import { color, radius, space, TOUCH, type } from '@/theme';
+import { TOUCH, color, space, textSize, type } from '@/theme';
 import { Button, Notice, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { useCall, usePhotoUrls, type Res } from './parts';
-import { ALERT, STATE, ago, circle, sorted, stateLine, stateOf, when, withDemo, type CarPhoto, type Fleet, type TrackedCar, type TrackerAlert } from './tracking-model';
+import { ALERT, STATE, ago, circle, sorted, stateLine, stateOf, when, withDemo, type CarPhoto, type Fleet, type TrackedCar, type TrackerAlert } from '../../../../../../web/src/features/tracking/model.ts';
 import { Icon } from '@/ui/icons';
+import { CarStage, Figures, IconTile, ItemRow, Nothing, Pill, RAISED, SectionHead } from '@/ui/look';
+import { CarList, useCarList } from '../common/car-filter';
 
 // Cars > Fleet tracking, the tracker ingest key and the pound lots' pins (web/src/features/tracking). The web's map is
 // MapLibre with a basemap; the app has no map library, so the map here is react-native-svg: every car a dot in its
@@ -50,7 +51,8 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   useEffect(() => {
     const first = p.initial ? null : setTimeout(() => void refresh(), 0);
     const t = setInterval(() => { if (AppState.currentState === 'active') void refresh(); }, REFRESH_MS);
-    return () => { clearInterval(t); if (first) clearTimeout(first); };
+    const back = AppState.addEventListener('change', (x) => { if (x === 'active') void refresh(); });
+    return () => { clearInterval(t); back.remove(); if (first) clearTimeout(first); };
   }, [refresh, p.initial]);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), raw?.demo ? DEMO_TICK_MS : REFRESH_MS);
@@ -58,7 +60,8 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   }, [raw?.demo]);
 
   const view = useMemo(() => (raw ? withDemo(raw, now) : null), [raw, now]);
-  const cars = useMemo(() => (view ? sorted(view.cars, now) : []), [view, now]);
+  const every = useMemo(() => (view ? sorted(view.cars, now) : []), [view, now]);
+  const { bar: carBar, rows: cars } = useCarList(every); // REQ-1356: the filter also thins the map
   const placed = useMemo(() => cars.filter((c) => c.pos && inBounds(c.pos.lng, c.pos.lat, MAX_BOUNDS)), [cars]);
   const chosen = cars.find((c) => c.vehicle_id === sel) ?? null;
   const urls = usePhotoUrls(cars.map((c) => pathOf(c.photo, 96)));
@@ -80,7 +83,8 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   };
 
   const k = view?.counts;
-  const open = (view?.alerts ?? []).filter((a) => !a.ack_at);
+  const unseen = useMemo(() => (view?.alerts ?? []).filter((a) => !a.ack_at), [view]);
+  const { bar: alertBar, rows: open, chosen: alertCars } = useCarList(unseen);
   const ro = !!view?.read_only;
   const bookingHref = (n: string) => (staff === 'field' ? '/staff/field' : `${base}/bookings/${encodeURIComponent(n)}`);
   const zone = st?.zone_lat != null && st.zone_lng != null && st.zone_radius_km ? circle(Number(st.zone_lat), Number(st.zone_lng), Number(st.zone_radius_km)) : null;
@@ -88,7 +92,7 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   const carsHref = (q: Record<string, string>) => `${here}?${new URLSearchParams({ tab: 'cars', ...q }).toString()}`;
   const seen = (view?.alerts ?? []).filter((a) => a.ack_at);
   const alertRow = (a: TrackerAlert) => (
-    <View key={a.id} style={[s.alert, { borderLeftColor: a.ack_at ? '#475569' : ALERT[a.kind].tone === 'red' ? '#f87171' : ALERT[a.kind].tone === 'amber' ? '#facc15' : '#94a3b8' }, a.ack_at && { opacity: 0.6 }]} testID="ft-alert">
+    <View key={a.id} style={[s.alert, { borderLeftColor: a.ack_at ? '#C6C6C8' : ALERT[a.kind].tone === 'red' ? color.red : ALERT[a.kind].tone === 'amber' ? color.warn : '#8E8E93' }, a.ack_at && { opacity: 0.6 }]} testID="ft-alert">
       <Text style={s.dim}>{ALERT[a.kind].label}{a.demo ? ' · demo' : ''}</Text>
       <Text style={s.b}>{a.title}</Text>
       <Text style={s.dim}>{a.detail ? `${a.detail} ` : ''}{ago(a.at, now) === 'now' ? 'Just now' : `${ago(a.at, now)} ago`}{a.booking_number ? ' · ' : ''}{a.booking_number ? <Text style={s.link} accessibilityRole="link" onPress={() => ctx.open(bookingHref(a.booking_number!))}>{a.booking_number}</Text> : null}</Text>
@@ -99,13 +103,23 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
       </Row>
     </View>);
   const [seenOpen, setSeenOpen] = useState(false);
+  // a car with a tracker first; the others wait behind one row, or a fleet without trackers was a hundred grey lines
+  const [bareOpen, setBareOpen] = useState(false);
+  const tracked = cars.filter((c) => stateOf(c, now) !== 'none'), bare = cars.filter((c) => stateOf(c, now) === 'none');
+  const carRow = (c: TrackedCar) => {
+    const sNow = stateOf(c, now), low = c.pos?.battery != null && c.pos.battery < (st?.battery_low_pct ?? 20);
+    return <ItemRow key={c.vehicle_id} testID="ft-car" onPress={() => pick(c)} label={`${c.name}, ${stateLine(c, now)}${c.booking?.overdue ? ', late' : ''}${low ? `, tracker battery ${c.pos!.battery}%` : ''}`}
+      lead={<CarStage photo={urls[pathOf(c.photo, 96) ?? ''] || null} style={{ width: 84, height: 56 }} icon={26} />} title={c.name} sub={c.booking ? `${c.booking.renter}` : null}
+      badge={<><Pill label={stateLine(c, now)} tone={sNow === 'moving' ? 'ok' : sNow === 'idle' ? 'warn' : sNow === 'offline' ? 'red' : 'grey'} />{c.booking?.overdue ? <Pill label="Late" tone="red" /> : null}{low ? <Pill label={`Battery ${c.pos!.battery}%`} tone="warn" /> : null}</>} />;
+  };
   const errLine = err ? <Text style={s.err} accessibilityRole="alert">Not refreshed: {err}.</Text> : null;
 
   if (show === 'alerts') return (
     <View testID="fleet-tracking" style={s.panel}>
       <View accessibilityLabel="Alerts" testID="ft-alerts">
-        {!ro && open.filter((a) => !a.demo).length > 1 ? <Button label="Mark all as seen" busy={busy === 'all'} onPress={() => void ack(null)} /> : null}
-        {open.length ? open.map(alertRow) : <Text style={s.dim}>No open alerts.</Text>}
+        {alertBar}
+        {/* with cars chosen, some alerts are not on screen: they are seen one by one */ !ro && !alertCars && open.filter((a) => !a.demo).length > 1 ? <Button label="Mark all as seen" busy={busy === 'all'} onPress={() => void ack(null)} /> : null}
+        {open.length ? open.map(alertRow) : <Nothing icon="bell" title={alertCars ? 'No open alerts for these cars.' : 'No open alerts.'} />}
         {seen.length ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: seenOpen }} onPress={() => setSeenOpen(!seenOpen)} style={s.tripBtn}><Text style={s.b}>Seen ({seen.length})</Text></Pressable> : null}
         {seenOpen ? seen.map(alertRow) : null}
       </View>
@@ -115,54 +129,44 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   if (show === 'trips') return (
     <View testID="fleet-tracking" style={s.panel}>
       <View accessibilityLabel="Trips by booking" testID="ft-trips">
-        {view?.bookings.length ? view.bookings.map((b) => {
+        {view?.bookings.length ? <CarList rows={view.bookings}>{(b) => {
           const t = b.list[0]!, red = !!(b.max_speed && st && b.max_speed >= st.speed_alert_kmh);
           return (
             <View key={b.booking_id + (b.demo ? 'd' : '')} style={s.trip}>
               <Text style={s.link} accessibilityRole="link" onPress={() => ctx.open(bookingHref(b.number))}>{b.number}{b.demo ? <Text style={s.dim}> demo</Text> : null}</Text>
-              <Text style={s.dim}>{b.vehicle}  ·  {b.km} km  ·  top <Text style={red ? { color: '#f87171' } : undefined}>{b.max_speed ?? 0} km/h</Text></Text>
+              <Text style={s.dim}>{b.vehicle}  ·  {b.km} km  ·  top <Text style={red ? { color: color.red } : undefined}>{b.max_speed ?? 0} km/h</Text></Text>
               <Pressable accessibilityRole="link" accessibilityLabel={`Last trip ${when(t.started_at)}, ${t.km} km`} onPress={() => here && ctx.open(carsHref({ trip: t.id, car: b.vehicle_id }))} style={s.tripBtn}>
                 <Text style={s.link}>Last trip: {when(t.started_at)}, {t.km} km</Text>
               </Pressable>
             </View>);
-        }) : <Text style={s.dim}>No trips yet.</Text>}
+        }}</CarList> : <Nothing icon="pin" title="No trips yet." />}
       </View>
       {errLine}
     </View>);
 
   return (
     <View testID="fleet-tracking" style={s.panel}>
-      <View accessibilityLabel="The fleet now" testID="ft-kpis" style={s.kpis}>
-        {([['On rent', k?.on_rent ?? 0, false], ['Moving', k?.moving ?? 0, false], ['Open alerts', open.length, open.length > 0]] as const).map(([l, v, red]) => (
-          <View key={l} style={s.kpi} accessible accessibilityLabel={`${l}: ${v}`}>
-            <Text style={[s.kpiV, red && { color: '#f87171' }]}>{v}</Text><Text style={s.dim}>{l}</Text>
-          </View>))}
+      <View accessibilityLabel="The fleet now" testID="ft-kpis">
+        <Figures items={[{ key: 'rent', icon: 'key', value: k?.on_rent ?? 0, label: 'On rent' }, { key: 'moving', icon: 'speed', value: k?.moving ?? 0, label: 'Moving' }, { key: 'alerts', icon: 'bell', value: open.length, label: 'Open alerts', urgent: open.length > 0, onPress: here ? () => ctx.open(`${here}?tab=alerts`) : undefined },
+          { key: 'trackers', icon: 'pin', value: every.filter((c) => stateOf(c, now) !== 'none').length, label: 'With a tracker' }]} />
       </View>
       {view?.demo ? <Text style={s.demo} testID="ft-demo">Demo mode</Text> : null}
 
-      <FleetMap cars={placed} now={now} sel={sel} trail={trail?.path ?? null} zone={zone} hq={view?.hq ?? null} spot={spot} onCar={(id) => { setSel(id); setSpot(null); }} />
-      {!placed.length ? <Text style={s.dim} testID="ft-no-tracker">No car is reporting yet.</Text> : null}
+      {placed.length || zone || trail ? <FleetMap cars={placed} now={now} sel={sel} trail={trail?.path ?? null} zone={zone} hq={view?.hq ?? null} spot={spot} onCar={(id) => { setSel(id); setSpot(null); }} /> : null}
+      {!placed.length ? <View testID="ft-no-tracker" style={[RAISED, { marginTop: 12 }]}><Nothing icon="pin" title="No car is reporting yet." /></View> : null}
 
       <View accessibilityLabel="Cars" testID="ft-cars" style={{ marginTop: space.md }}>
-        <Text style={s.h} accessibilityRole="header">Cars {cars.length}</Text>
+        <SectionHead title="Cars" count={tracked.length} style={{ marginTop: 8 }} />
+        {carBar}
         {chosen ? <CarCard c={chosen} now={now} open={() => chosen.booking && ctx.open(bookingHref(chosen.booking.number))} onClose={() => { setSel(null); setTrail(null); }} /> : null}
-        {cars.map((c) => {
-          const sNow = stateOf(c, now), src = urls[pathOf(c.photo, 96) ?? ''];
-          const on = sel === c.vehicle_id;
-          const low = c.pos?.battery != null && c.pos.battery < (st?.battery_low_pct ?? 20);
-          return (
-            <Pressable key={c.vehicle_id} onPress={() => pick(c)} accessibilityRole="button" accessibilityState={{ selected: on }} testID="ft-car"
-              accessibilityLabel={`${c.name}, ${stateLine(c, now)}${c.booking?.overdue ? ', late' : ''}`} style={[s.row, on && s.rowOn]}>
-              <View style={[s.ph, { borderColor: STATE[sNow].colour }]}>{src ? <Image source={{ uri: src }} style={s.phImg} contentFit="cover" accessible={false} /> : null}</View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={s.b}>{c.name}</Text>
-                <Text style={[s.dim, { color: STATE[sNow].colour }]}>● {stateLine(c, now)}</Text>
-              </View>
-              {c.booking?.overdue ? <Text style={[s.flag, { color: '#f87171', borderColor: '#f87171' }]}>Late</Text>
-                : low ? <Text style={s.flag} accessibilityLabel={`Tracker battery low, ${c.pos!.battery}%`}>{c.pos!.battery}%</Text> : null}
-            </Pressable>);
-        })}
-        {!cars.length ? <Text style={s.dim}>No cars in the fleet.</Text> : null}
+        {tracked.map(carRow)}
+        {bare.length ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`No tracker yet, ${bare.length} cars`} accessibilityState={{ expanded: bareOpen }} onPress={() => setBareOpen(!bareOpen)} style={({ pressed }) => [RAISED, s.fold, pressed && { backgroundColor: color.field }]} testID="ft-bare">
+            <IconTile icon="pin" /><Text style={[s.b, { flex: 1, fontSize: textSize.body }]}>No tracker yet</Text><Text style={s.b}>{bare.length}</Text>
+            <View style={{ transform: [{ rotate: bareOpen ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint="#C4C4C7" /></View>
+          </Pressable>) : null}
+        {bareOpen ? bare.map(carRow) : null}
+        {!cars.length ? <Text style={s.dim}>{every.length ? 'No car matches the filter.' : 'No cars in the fleet.'}</Text> : null}
       </View>
       {errLine}
     </View>
@@ -208,6 +212,8 @@ function CarCard({ c, now, open, onClose }: { c: TrackedCar; now: number; open: 
       </Row>
       {c.booking ? <Text style={s.dim}><Text style={s.link} accessibilityRole="link" onPress={open}>{c.booking.number}</Text> · {c.booking.renter} · {c.booking.status === 'on_rent' ? `due back ${when(c.booking.return_at)}` : `pickup ${when(c.booking.pickup_at)}`}{c.booking.overdue ? <Text style={s.late}> late</Text> : null}</Text> : null}
       {rows.map(([kk, v]) => <Row key={kk} style={{ justifyContent: 'space-between' }}><Text style={s.dim}>{kk}</Text><Text style={[s.b, { flexShrink: 1, textAlign: 'right' }]}>{v}</Text></Row>)}
+      {/* REQ-1305: the way there, in the phone's maps app (web: tracking/location.ts directionsLink) */}
+      {p ? <Button label="Directions" testID="ft-directions" onPress={() => void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`)} /> : null}
       {c.demo ? <Text style={s.dim}>Simulated (demo mode).</Text> : null}
     </View>
   );
@@ -263,26 +269,18 @@ export const FindPins: ClientComp<{ count: number; refresh: string[] }> = ({ p, 
 };
 
 const s = StyleSheet.create({
-  panel: { backgroundColor: '#0f172a', borderRadius: radius.md, padding: space.md, gap: space.sm },
-  kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  kpi: { minWidth: 72, flexGrow: 1, backgroundColor: '#1e293b', borderRadius: radius.md, padding: space.sm },
-  kpiV: { color: '#ffffff', fontSize: 24, fontFamily: type.label.fontFamily },
-  dim: { color: '#cbd5e1', fontSize: 14 },
-  b: { color: '#ffffff', fontSize: 15, fontFamily: type.label.fontFamily },
-  h: { color: '#ffffff', fontSize: 18, fontFamily: type.label.fontFamily, marginBottom: space.sm },
-  demo: { color: '#facc15', fontFamily: type.label.fontFamily },
-  map: { height: 320, borderRadius: radius.md, overflow: 'hidden', backgroundColor: '#0b1220', marginTop: space.sm },
-  row: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, borderRadius: radius.md },
-  rowOn: { backgroundColor: '#1e293b' },
-  ph: { width: 48, height: 48, borderRadius: 24, borderWidth: 3, overflow: 'hidden', backgroundColor: '#334155' },
-  phImg: { width: '100%', height: '100%' },
-  late: { color: '#f87171', fontStyle: 'italic' },
-  flag: { color: '#fb923c', fontFamily: type.label.fontFamily },
-  alert: { borderLeftWidth: 4, backgroundColor: '#1e293b', borderRadius: radius.md, padding: space.sm, marginTop: space.sm, gap: 2 },
-  trip: { backgroundColor: '#1e293b', borderRadius: radius.md, padding: space.sm, marginTop: space.sm, gap: 2 },
+  panel: { gap: space.sm },
+  dim: { color: '#6E6E73', fontSize: 14, lineHeight: 19 },
+  b: { color: color.ink, fontSize: 15, fontFamily: type.label.fontFamily },
+  demo: { color: color.warn, fontFamily: type.label.fontFamily },
+  map: { height: 320, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0A0B0E', marginTop: space.sm },
+  late: { color: color.red, fontFamily: type.label.fontFamily },
+  fold: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 10 },
+  alert: { ...RAISED, borderLeftWidth: 4, padding: 14, marginTop: 10, gap: 4 },
+  trip: { ...RAISED, padding: 14, marginTop: 10, gap: 4 },
   tripBtn: { minHeight: TOUCH, justifyContent: 'center' },
-  link: { color: '#7dd3fc', textDecorationLine: 'underline', fontSize: 15 },
-  err: { color: '#f87171' },
-  card: { backgroundColor: '#1e293b', borderRadius: radius.md, padding: space.md, gap: 4, marginBottom: space.sm },
+  link: { color: color.red, fontSize: 15, fontFamily: type.label.fontFamily },
+  err: { color: color.red },
+  card: { ...RAISED, padding: 14, gap: 6, marginBottom: 10 },
   x: { minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' }
 });

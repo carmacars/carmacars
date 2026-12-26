@@ -3,7 +3,7 @@
 # (.github/workflows/deploy-vps.yml). Nothing here changes DNS or the Cloudflare Worker.
 #   scripts/deploy/web-vps.sh envfile <out>   the site's settings and secrets as NAME='value' lines (mode 600), from
 #                                             this job's environment (the same names the Worker gets as secrets)
-#   scripts/deploy/web-vps.sh ship <image.tgz> <web.env>   image, compose file and settings to the server, the
+#   scripts/deploy/web-vps.sh ship <image.tar.zst> <web.env>   image, compose file and settings to the server, the
 #                                             container started and healthy, Caddy's site file installed and loaded
 #   scripts/deploy/web-vps.sh rollback        the image that ran before the last deploy, started again (action rollback-image)
 #   scripts/deploy/web-vps.sh switch          no build: the running image restarted with WEB_CRON, Caddy reloaded (the
@@ -32,7 +32,7 @@ AI_API_KEY SUPABASE_SERVICE_ROLE_KEY SUPABASE_JWT_SECRET LINK_SIGNING_KEY PAYOUT
 GOOGLE_MAPS_API_KEY GOOGLE_REVIEWS_CLIENT_ID GOOGLE_REVIEWS_CLIENT_SECRET QUO_API_KEY QUO_WEBHOOK_SECRET AIRWALLEX_CLIENT_ID AIRWALLEX_API_KEY AIRWALLEX_WEBHOOK_SECRET AIRWALLEX_ENV META_APP_SECRET WHATSAPP_TOKEN
 RENTALCOVER_API_KEY TWILIO_ACCOUNT_SID TWILIO_API_KEY TWILIO_API_SECRET TWILIO_CALLER_ID TWILIO_AUTH_TOKEN TWILIO_TWIML_APP_SID TWILIO_PUSH_CREDENTIAL_IOS TWILIO_PUSH_CREDENTIAL_ANDROID AUTH_SMS_HOOK_SECRET VAPID_PUBLIC_KEY
 VAPID_PRIVATE_KEY WALLET_PASS_CERT WALLET_PASS_KEY WALLET_WWDR_CERT WALLET_PASS_TYPE_ID WALLET_TEAM_ID GOOGLE_WALLET_ISSUER_ID GOOGLE_WALLET_SA_EMAIL GOOGLE_WALLET_SA_KEY FCM_SERVICE_ACCOUNT RESEND_API_KEY
-CALLS_PROVIDER LIVEKIT_URL LIVEKIT_API_KEY LIVEKIT_API_SECRET"
+INLINE_CSS_ONCE CALLS_PROVIDER LIVEKIT_URL LIVEKIT_API_KEY LIVEKIT_API_SECRET"
 
 # r50 (5010): the media server for the calls in the site. No new secret: its API key and secret are derived from
 # LINK_SIGNING_KEY (as the email forwarder's), the host is meet.<DOMAIN> (CALLS_HOST overrides), the site signs each
@@ -60,6 +60,8 @@ envfile() {
   for n in $NAMES; do
     v="${!n:-}"
     [ -n "$v" ] || continue
+    # a certificate or key (PEM) has several lines: written on one line with \n, which the site turns back (REQ-1179, REQ-1191)
+    if [[ "$v" == "-----BEGIN "* ]]; then v="${v//$'\r'/}"; v="${v%$'\n'}"; v="${v//$'\n'/\\n}"; fi
     # one line, single quoted (read as written by docker compose and by a shell); a value that cannot be is left out and named
     if [[ "$v" == *$'\n'* ]] || [[ "$v" == *"'"* ]]; then skipped="$skipped $n"; continue; fi
     printf "%s='%s'\n" "$n" "$v" >> "$out"
@@ -106,7 +108,7 @@ ship() {
   cp "$ROOT/infra/vps/web/docker-compose.yml" "$stage/docker-compose.yml"
   cp "$ROOT/infra/vps/supabase/docker-compose.yml" "$stage/supabase-compose.yml"
   cp "$ROOT/infra/vps/supabase/caddy/Caddyfile" "$stage/Caddyfile"
-  cp "$envf" "$stage/web.env"; cp "$image" "$stage/image.tgz"
+  cp "$envf" "$stage/web.env"; cp "$image" "$stage/image.tar.zst"
   # r48 O: the background remover's image is built on the server from these files (web-vps-remote.sh)
   tar -C "$ROOT/infra/vps/web/rembg" -czf "$stage/rembg.tgz" .
   # REQ-835: the server's OCR (infra/vps/ai), flat for the copy; its warm-up also removes the retired local models (REQ-836)
@@ -126,6 +128,8 @@ ship() {
   cp "$ROOT/infra/vps/bin/heal-agent" "$ROOT/infra/vps/systemd/carmacars-heal-agent.service" "$ROOT/infra/vps/systemd/carmacars-heal-agent.timer" "$stage/"
   # REQ-676: the Live map's own street tiles (infra/vps/bin/live-map-tiles and its monthly timer)
   cp "$ROOT/infra/vps/bin/live-map-tiles" "$ROOT/infra/vps/systemd/carmacars-live-map-tiles.service" "$ROOT/infra/vps/systemd/carmacars-live-map-tiles.timer" "$stage/"
+  # REQ-1410: the nightly copy of the backups on Google Drive, with the backup script it runs
+  drive_backup_files "$stage/drive-backup.tgz"
   side_images "$stage"
   sed -e "s/@TAG@/$tag/" -e "s/@CRON@/$cron/" "$HERE/web-vps-remote.sh" > "$stage/remote.sh"
   vps_ssh "rm -rf $t && install -d -m 700 $t"
@@ -179,7 +183,7 @@ ai_state() {
 # as files the server loads (rembg-image.tgz, ocr-image.tgz). Never fails the deploy: without them those two stay off.
 side_images() {
   local stage="$1" rt ov have arch
-  rt=$(cat "$ROOT/infra/vps/web/rembg/Dockerfile" "$ROOT/infra/vps/web/rembg/server.py" | sha256sum | cut -c1-12)
+  rt=$(cat "$ROOT/infra/vps/web/rembg/Dockerfile" "$ROOT/infra/vps/web/rembg/server.py" "$ROOT/infra/vps/web/rembg/plates.py" | sha256sum | cut -c1-12)
   have=$(vps_ssh "uname -m; sudo docker image inspect carmacars-rembg:$rt > /dev/null 2>&1 && echo rembg; true" 2>/dev/null || true)
   arch=$(head -1 <<<"$have")
   [ "$arch" = x86_64 ] || { warn_ "the server's machine type is '${arch:-unknown}': the side images are not built here"; return 0; }
@@ -382,5 +386,5 @@ case "$cmd" in
   tls-report) tls_report ;;
   email-report) email_report ;;
   email) email "$@" ;;
-  *) die "usage: web-vps.sh envfile <out> | ship <image.tgz> <web.env> | build-report <label> | rollback | forwarder | email forwarder|worker" ;;
+  *) die "usage: web-vps.sh envfile <out> | ship <image.tar.zst> <web.env> | build-report <label> | rollback | forwarder | email forwarder|worker" ;;
 esac

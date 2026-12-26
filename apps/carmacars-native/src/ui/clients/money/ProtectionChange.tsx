@@ -1,3 +1,4 @@
+import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
@@ -94,7 +95,7 @@ function Protection({ x, cards, proofUrl, admin, ctx }: Props & { ctx: ClientCtx
         <Btn label={pending ? 'Changing' : pick ? `Switch to ${TITLE[pick.option]}` : 'Change protection'} disabled={pending || !!goWhy} why={goWhy} busy={pending} onPress={go} testID="protection-go" />
         <Btn kind="quiet" label="Cancel" onPress={() => setShow(false)} />
         {x.history.length > 0 ? <More label={`Earlier changes (${x.history.length})`}>
-          <Lines items={x.history.map((h) => `${when(h.at)}: ${h.from_label} to ${h.to_label}, ${fmt(h.total_before_cents)} to ${fmt(h.total_after_cents)}${h.by ? `, by ${h.by}` : h.side === 'renter' ? ', by the renter' : ''}${h.note ? ` (${h.note})` : ''}`)} />
+          <Lines items={newestFirst(x.history, 'at').map((h) => `${when(h.at)}: ${h.from_label} to ${h.to_label}, ${fmt(h.total_before_cents)} to ${fmt(h.total_after_cents)}${h.by ? `, by ${h.by}` : h.side === 'renter' ? ', by the renter' : ''}${h.note ? ` (${h.note})` : ''}`)} />
         </More> : null}
       </Sheet>
     </View>

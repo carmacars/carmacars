@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-1253 (Abbas, Dec 22: "The games still don't work in any of the reward sections on the app"): signs in to the app as
+// REQ-1253 (the owner, Dec 22: "The games still don't work in any of the reward sections on the app"): signs in to the app as
 // each portal that has Rewards (renter, owner, office staff, field staff) and as an Admin who previews each one, opens the
 // Rewards screen, plays a game to its prize and reads the points. Local only: it makes test people in the local database.
 //
@@ -107,7 +107,7 @@ if (want('preview')) {
   await sql`select public.server_verify_accounts(${sql.json(rows)})`;
   const page = await signIn(await person('admin', ['admin']));
   for (const [demo, screen] of [['renter', '/account/rewards'], ['owner', '/owner/rewards'], ['cs', PEOPLE.staff[2]], ['field', PEOPLE.field[2]]]) {
-    await open(page, '/more'); const b = page.getByTestId(`preview-${demo}`).last();
+    await open(page, '/more'); await page.getByTestId('more-preview').last().click({ timeout: 30000 }).catch(() => {}); const b = page.getByTestId(`preview-${demo}`).last();
     await b.waitFor({ timeout: 30000 }).catch(() => {}); await b.click({ timeout: 5000 }).catch(() => {});
     await page.getByTestId('preview-bar').last().waitFor({ timeout: 20000 }).catch(() => {}); await page.waitForTimeout(1500);
     await playOn(page, `preview-${demo}`, screen);

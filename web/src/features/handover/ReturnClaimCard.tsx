@@ -1,8 +1,10 @@
+import { dayClockTo } from '@/lib/clock';
 import { Act } from '@/features/admin/Act';
 import { Card } from '@/features/admin/ui';
 import { door } from '@/server/door';
 import { storage } from '@/integrations/storage';
 import type { Bucket } from '@/integrations/storage/types';
+import { odometerDoubt } from '@/features/field/one-screen';
 import { fuelLabel, FUEL_LEVELS } from '@/features/returns/claim';
 
 // The renter's "I've returned the car" report on the booking page (migration 0532), for everyone who checks a car in
@@ -14,7 +16,7 @@ interface Claim {
   note: string | null; photos: Array<{ bucket: string; path: string }>; decided_at: string | null; decided_by_name: string | null; decision_note: string | null;
   confirmed_returned_at: string | null; odometer_out_km: number | null;
 }
-const at = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not given');
+const at = (iso: string | null) => (iso ? dayClockTo(iso) : 'not given');
 
 export async function ReturnClaimCard({ booking, base, userId, aal }: { booking: string; base: string; userId: string; aal?: 'aal1' | 'aal2' | null }) {
   const c = await door<Claim | null>(userId, 'ops_read', 'return_claim', { booking }, aal).catch(() => null);
@@ -22,6 +24,7 @@ export async function ReturnClaimCard({ booking, base, userId, aal }: { booking:
   if (c.status !== 'pending') {
     return <p className="small muted" data-testid="return-claim-decided">The renter reported the car returned on {at(c.claimed_at)}: {c.status === 'confirmed' ? 'confirmed' : `denied (${c.decision_note ?? 'no reason'})`}{c.decided_by_name ? ` by ${c.decided_by_name}` : ''}.</p>;
   }
+  const doubt = odometerDoubt({ kind: 'return', km: c.odometer_km ?? undefined, last: c.odometer_out_km, days: 1 });
   const s = await storage();
   const photos = await Promise.all(c.photos.slice(0, 30).map(async (p) => ({ ...p, url: await s.signedDownloadUrl((p.bucket || 'condition-photos') as Bucket, p.path, 600).catch(() => null) })));
   return (
@@ -40,6 +43,7 @@ export async function ReturnClaimCard({ booking, base, userId, aal }: { booking:
             fields={[
               { name: 'returned_at', label: 'Return time', type: 'datetime', value: c.returned_at ?? c.claimed_at, required: true, hint: 'The late charges follow this time.' },
               { name: 'odometer_km', label: 'Odometer (km)', type: 'number', min: 0, value: c.odometer_km ?? undefined },
+              ...(doubt?.kind === 'far' ? [{ name: 'odometer_confirmed', label: 'I checked the dash: the odometer is right', type: 'bool' as const }] : []),
               { name: 'fuel_pct', label: 'Fuel', type: 'select', value: c.fuel_pct !== null ? String(c.fuel_pct) : '', options: [['', 'Not known'], ...FUEL_LEVELS.map(([l, p]) => [String(p), l] as [string, string])] },
               { name: 'reason', label: 'Note (optional)', type: 'text', wide: true }
             ]} />

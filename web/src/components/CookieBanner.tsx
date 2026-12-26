@@ -2,6 +2,7 @@
 import Link from '@/components/Link';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { keepClear } from '@/features/live/clear-of';
 import type { CookieWording } from '@/lib/types';
 import { browserRpc } from '@/lib/browser-rpc';
 import { toast } from '@/lib/toast';
@@ -37,14 +38,21 @@ export function CookiePrefsButton() {
   return <button type="button" className="footer-btn" onClick={(e) => window.dispatchEvent(new CustomEvent('cc:cookie-prefs', { detail: e.currentTarget }))}>Cookie choices</button>;
 }
 
+/** REQ-1306: the customer tablet runs no analytics and belongs to no one visitor, so it asks nothing. */
 export function CookieBanner({ w }: { w: CookieWording | null }) {
+  return (usePathname() ?? '').startsWith('/kiosk') ? null : <CookieChoice w={w} />;
+}
+function CookieChoice({ w }: { w: CookieWording | null }) {
   const [show, setShow] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const [analytics, setAnalytics] = useState(false);
   const [notice, setNotice] = useState(false);
   const [chip, setChip] = useState(false);
+  const chipBox = useRef<HTMLButtonElement>(null);
   const path = usePathname();
+  // the chip moves up off a button or a field it would cover, as the chat button does
+  useEffect(() => (chip && !show && chipBox.current ? keepClear(chipBox.current, ', main :is(h1, h2, h3, legend, label)') : undefined), [chip, show, path]);
   const firstPath = useRef(path);
 
   useEffect(() => {
@@ -117,25 +125,28 @@ export function CookieBanner({ w }: { w: CookieWording | null }) {
       {show && notice && (
         <section className="cookie cookie--compact cookie--notice on-dark" aria-labelledby="ck-n" data-testid="cookie-notice">
           <h2 className="vh" id="ck-n">{w.title}</h2>
-          <p className="cookie__line small">{w.notice} <Link prefetch={false} className="link" href="/privacy#cookies-and-analytics">How we use cookies</Link></p>
+          <p className="cookie__line small">{w.notice}</p>
           <p className="cookie__notice-btns">
             <button type="button" className="btn btn--primary btn--sm" onClick={() => setShow(false)} data-testid="cookie-ok">{w.ok ?? 'OK'}</button>
             <button type="button" className="cookie__link" onClick={() => save('necessary_only', false)} data-testid="cookie-optout">{w.optout ?? w.necessary}</button>
+            <Link prefetch={false} className="cookie__link" href="/privacy#cookies-and-analytics" aria-label="Details: how we use cookies">Details</Link>
           </p>
         </section>
       )}
       {chip && !show && !notice && (
-        <button type="button" className="cookie-chip" onClick={() => { setChip(false); setShow(true); }} data-testid="cookie-chip">Cookies</button>
+        <button type="button" ref={chipBox} className="cookie-chip" onClick={() => { setChip(false); setShow(true); }} data-testid="cookie-chip">Cookies</button>
       )}
       {show && !notice && (
         <section className="cookie cookie--compact on-dark" aria-labelledby="ck-t" data-testid="cookie-banner">
           <h2 className="vh" id="ck-t">{w.title}</h2>
-          <p className="cookie__line small">{w.text} <Link prefetch={false} className="link" href="/privacy#cookies-and-analytics">How we use cookies</Link></p>
+          <p className="cookie__line small">{w.text}</p>
           <button type="button" className="btn btn--primary cookie__accept" onClick={() => save('accept_all', true)} data-testid="cookie-accept">{w.accept}</button>
           <p className="cookie__more small">
             <button type="button" className="cookie__link" onClick={() => save('necessary_only', false)} data-testid="cookie-necessary">{w.necessary}</button>
             <span aria-hidden="true"> · </span>
             <button type="button" className="cookie__link" onClick={(e) => { opener.current = e.currentTarget; dialog.current?.showModal(); }}>{w.prefs}</button>
+            <span aria-hidden="true"> · </span>
+            <Link prefetch={false} className="cookie__link" href="/privacy#cookies-and-analytics" aria-label="Details: how we use cookies">Details</Link>
           </p>
         </section>
       )}

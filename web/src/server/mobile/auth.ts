@@ -5,6 +5,8 @@ import { jwtClaims } from '@/lib/auth/session-cookie';
 import type { MobileSession } from '@/features/mobile-api/contract';
 import { LiveTokens, revocationKeys } from '@/features/mobile-api/revoke';
 import { rpc } from '@/lib/db/repo';
+import { TWO_STEP_PAUSED } from '@/features/auth/sign-in-pause';
+import { twoStepPaused } from '@/server/sign-in-ip';
 
 // The native app's sessions (release 48). The same accounts as the website: on Supabase the tokens come from Supabase
 // Auth over plain HTTP (no cookie, no client); on the local stack from the stand-in (src/lib/auth/local.ts). The app
@@ -91,6 +93,7 @@ export async function twoStepSession(token: string, code: string, enrolling?: st
     const [user, factors] = [await a.currentUser(), await a.mfaFactors()];
     const f = enrolling ? factors.find((x) => x.id === enrolling) : factors.find((x) => x.verified);
     if (!user || !f) return { ok: false, code: 'no_factor', message: 'Two-step sign-in is not set up for this account yet. Set it up on carmacars.ca first.' };
+    if (await twoStepPaused(user.id)) return { ok: false, code: 'rate_limited', message: TWO_STEP_PAUSED };
     const r = await a.mfaVerify(f.id, clean);
     return r.ok ? localIssue(user, 'aal2') : { ok: false, code: 'credentials', message: r.message };
   }
@@ -98,6 +101,7 @@ export async function twoStepSession(token: string, code: string, enrolling?: st
   const factor = ((u.data.factors as Array<{ id: string; factor_type?: string; status?: string }> | undefined) ?? [])
     .find((f) => f.factor_type === 'totp' && (enrolling ? f.id === enrolling : f.status === 'verified'));
   if (!u.ok || !factor) return { ok: false, code: 'no_factor', message: 'Two-step sign-in is not set up for this account yet. Set it up on carmacars.ca first.' };
+  if (await twoStepPaused(String(u.data.id))) return { ok: false, code: 'rate_limited', message: TWO_STEP_PAUSED };
   const ch = await gotrue(`/factors/${factor.id}/challenge`, {}, { bearer: token });
   if (!ch.ok || typeof ch.data.id !== 'string') return failure(ch.status, ch.data, 'We could not check the code. Try again.');
   const v = await gotrue(`/factors/${factor.id}/verify`, { challenge_id: ch.data.id, code: clean }, { bearer: token });
