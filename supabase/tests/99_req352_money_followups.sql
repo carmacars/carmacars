@@ -190,7 +190,7 @@ select app.holiday_greetings_do(test.id('mf_admin'), 'holiday_greeting_test', '{
 select test.eq('a test goes to the Admin who asks, and makes no code', (select payload ->> '_to_email' from app_events where dedupe_key like 'greeting_test:%'), 'mf_admin@example.test');
 select test.ok('no code from a test', not exists (select 1 from promo_codes where code like 'CHRISTMASGIFT%'));
 
--- REQ-1406 (7782): a text STOP holds marketing email, by the renter's own mark, by the number of a thread, and by the number of a lead
+-- REQ-1406 (7789): a text STOP holds marketing email, by the renter's own mark, by the number of a thread, and by the number of a lead
 create function test.hg_mail() returns text language sql as $$
   select app.marketing_can_email('hg_guest@example.test')::text || ' ' || app.greeting_may_email('hg_guest@example.test')::text || ' ' || app.email_suppressed('hg_guest@example.test', false)::text $$;
 select test.eq('before STOP the guest may get a greeting', test.hg_mail(), 'true true false');

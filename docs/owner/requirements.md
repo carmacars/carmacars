@@ -15848,7 +15848,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." and "Implement that across all businesses and for all holidays."
 - Rule: on the day of every holiday (Canada's public ones, Eid, Ramadan, Diwali, Lunar New Year, Rosh Hashanah, Passover, Hanukkah, Vaisakhi, Nowruz, Mother's and Father's Day) everyone who may get marketing email gets one greeting, once per person per holiday, with one code (the holiday's running promo, else 5% up to $50 for 14 days) and 100 points for a renter with a profile. Remembrance Day and the National Day for Truth and Reconciliation have words only. Never to anyone unsubscribed, who texted STOP, marked do not email, renting through an insurer, or with a car out or money owed. The words, gift, points and moon-set days are an Admin's to change.
 - Other businesses: the same in each one's own name and look, tracked in their own repositories.
-- Proof: supabase/migrations/7769_req1406_holiday_greetings.sql; supabase/migrations/7782_req1406_text_stop_holds_marketing_email.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx
+- Proof: supabase/migrations/7769_req1406_holiday_greetings.sql; supabase/migrations/7789_req1406_text_stop_holds_marketing_email.sql; emails/src/emails/marketing_greeting.mjs; web/src/features/promos/HolidayGreetings.tsx
 - Test: supabase/tests/99_req352_money_followups.sql (REQ-1406)
 - Done when: live, the first greeting reached the marketing audience on its holiday, and Admin shows how many it reached.
 

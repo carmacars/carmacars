@@ -17,4 +17,4 @@
 
 ## For renters
 - We send you a greeting on the holidays, often with a small code, and points on your profile.
-- 7782: somebody who texted STOP gets no marketing email either (campaigns, greetings and follow-ups), until they text START. Booking, payment and account emails still go.
+- 7789: somebody who texted STOP gets no marketing email either (campaigns, greetings and follow-ups), until they text START. Booking, payment and account emails still go.
