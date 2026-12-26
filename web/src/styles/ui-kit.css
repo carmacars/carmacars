@@ -419,7 +419,7 @@ label.row > select { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 @media (pointer: coarse) and (max-width: 47.99rem) { td > .link { padding-block: 0.5rem; margin-block: 0; } }
 /* a row of buttons keeps its space in every portal (admin.css has the rest of it): the incident card's 911 and Support touched */
 :where(.adm-actions) { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; }
-/* REQ-1429 (the app's way): on a phone the car filter is one row until it is opened; while the cars are read it is that row too */
+/* REQ-1432 (the app's way): on a phone the car filter is one row until it is opened; while the cars are read it is that row too */
 .carf__toggle { display: none; }
 @media (max-width: 47.99rem) {
   .carf__toggle { display: flex; grid-column: 1 / -1; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 var(--s-3); background: var(--white); color: var(--text); border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }

@@ -1881,8 +1881,15 @@
      "Your trips show the same photo of the car as its page on the website.",
      "Your booking page now lists only what is left for you to do.",
      "After you report the car back, we say whether the trip is completed or we check the car first.",
+     "The menu is now at the bottom of your phone",
+     "Messages show which car each booking is about",
+     "Add your trip dates from one row when browsing cars",
      "If your phone app cannot take your signature, it now opens our website's signing page. Sign in there once, then sign with your finger.",
      "Checkout now fills in your card and licence details when we already have them, so you only check and save."
+    ],
+    "owners": [
+     "Money shows your next payment first",
+     "Your setup steps show the current one"
     ]
    }
   }

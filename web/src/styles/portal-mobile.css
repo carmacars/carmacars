@@ -164,7 +164,7 @@
 html:has(.hr-sign, .hr-sign__handoff) .adm .adm__who .gd-frame-links { display: none; }
 @media print { html .adm .adm__who .gd-frame-links, html .pt--dock .pm { display: none; } }
 
-/* REQ-1429 (Dec 26): the portal pages where the app's layout was clearly better than the phone website. */
+/* REQ-1432 (Dec 26): the portal pages where the app's layout was clearly better than the phone website. */
 @media (max-width: 47.99rem) {
   /* owner Money: what you receive next comes first, each thing holding the payout is a row, the invoice choice is two rows */
   html [data-testid="owner-money-numbers"] > [data-testid="money-receive"] { order: -1; grid-column: 1 / -1; }
