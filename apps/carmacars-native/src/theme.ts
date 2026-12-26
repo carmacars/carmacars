@@ -29,9 +29,11 @@ const lh = (size: number, k: number) => Math.round(size * k);
  *  the class's weight, its size at 375 px, line height and letter spacing in points. */
 const DISPLAY = { 600: font.displaySemi, 700: font.display, 800: font.displayHeavy } as const;
 const TEXT = { 400: font.text, 500: font.medium, 600: font.semi } as const;
+// Android cuts what hangs out of a line (the g of "Sign in"): there a line is never lower than the face's own letters
+const FLOOR = process.env.EXPO_OS === 'android' ? 1.21 : 0;
 const cls = (k: keyof typeof T, face: 'display' | 'text' = 'display') => {
   const t = T[k]; const size = FS[t.size];
-  return { fontFamily: face === 'display' ? DISPLAY[t.weight as 600 | 700] : TEXT[t.weight as 400 | 600], fontSize: size, lineHeight: lh(size, t.lh), letterSpacing: Math.round(t.ls * size * 100) / 100 };
+  return { fontFamily: face === 'display' ? DISPLAY[t.weight as 600 | 700] : TEXT[t.weight as 400 | 600], fontSize: size, lineHeight: lh(size, Math.max(t.lh, FLOOR)), letterSpacing: Math.round(t.ls * size * 100) / 100 };
 };
 export const type = {
   hero: { ...cls('d-hero'), color: color.ink },

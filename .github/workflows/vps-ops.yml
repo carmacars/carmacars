@@ -14,6 +14,10 @@ name: vps-ops
 #   server-backup-copy   a fresh database backup, encrypted, onto the server's own disk (backup/server-copy, root only), read back
 #                        from there, restored into a scratch PostgreSQL on the runner and compared table by table. Also counts
 #                        what the backup bucket holds against the server's files. Removes nothing. Counts and sizes only.
+#   drive-backup-run     (REQ-1410) the nightly copy of the backups on the company's Google Drive: its script and timer installed
+#                        (carmacars-drive-backup.timer, 08:40 UTC) and run once now. Counts, sizes and pass or fail only.
+#   drive-backup-restore-test  (REQ-1410) the newest database copy fetched from Google Drive, decrypted and restored into a scratch
+#                        PostgreSQL on the runner, every table's count compared. Changes nothing.
 #   copy-backups-bucket  the hosted project's Storage bucket `backups` (skipped by the copy: its rows are on the server
 #                        without their files) copied file by file through the Storage API, then every row checked
 #   pause-check          read only (REQ-437): the server keys present or missing, the hosted project's pg_cron jobs and newest
@@ -64,6 +68,8 @@ name: vps-ops
 #                        sessions show signs of guessing. Yes, no or unknown only: no count, address, name or email.
 #   etransfer-audit      read only: how each bank e-Transfer email reached the site, and e-Transfers counted twice. Booking and
 #                        receipt numbers, amounts and yes/no checks only: no names or addresses (public logs).
+#   app-push-check       read only (REQ-1364): do the phones of Admins and staff have alerts on, what did Firebase and Apple answer, and
+#                        are Dynamic Island cards registered. Yes or no, error codes, app versions and ages only (public logs).
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -71,7 +77,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, server-backup-copy, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit]
+        options: [backup-report, server-backup-copy, drive-backup-run, drive-backup-restore-test, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, app-push-check, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -225,6 +231,62 @@ jobs:
             u=$(api "/$b/usage") || u='{}'
             echo "::notice title=r2::$b: $(jq -r '.result.objectCount // "?"' <<<"$u") objects, $(jq -r '((.result.payloadSize // 0) | tonumber) / 1e6 | floor' <<<"$u") MB"
           done
+
+  drive-backup-run:
+    if: inputs.action == 'drive-backup-run'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github
+            infra/vps
+            scripts/backup
+            scripts/deploy
+      - name: Install the script and its nightly timer, run it once, report counts and sizes
+        run: |
+          source scripts/deploy/vps.sh
+          drive_backup_files "$RUNNER_TEMP/drive-backup.tgz"
+          vps_scp "$RUNNER_TEMP/drive-backup.tgz" /tmp/carmacars-drive-backup.tgz
+          vps_ssh 'set -e; sudo install -d -m 755 /opt/carmacars/drive-backup; sudo tar -C /opt/carmacars/drive-backup --no-same-owner -xzf /tmp/carmacars-drive-backup.tgz; rm -f /tmp/carmacars-drive-backup.tgz; sudo bash /opt/carmacars/drive-backup/infra/vps/bin/drive-backup install' < /dev/null
+          # oneshot: start waits until the copy is done (the first one sends every file). Its journal stays on the server: it may name files
+          began=$(vps_ssh "date -u +%FT%TZ" < /dev/null)
+          rc=0; vps_ssh "sudo systemctl start carmacars-drive-backup.service" < /dev/null > /dev/null 2>&1 || rc=$?
+          st=$(vps_ssh "sudo cat /opt/carmacars/state/drive-backup.json" < /dev/null) || st='{}'
+          # a result of an earlier run is not this run's
+          if [[ "$(jq -r '.at // ""' <<<"$st")" < "$began" ]]; then echo "::error title=drive-backup::the run did not start or left no result (exit $rc)"; exit 1; fi
+          if [ "$rc" != 0 ] && [ "$(jq -r .state <<<"$st")" != failed ]; then echo "::error title=drive-backup::the run did not finish (exit $rc)"; exit 1; fi
+          next=$(vps_ssh "systemctl show carmacars-drive-backup.timer -p NextElapseUSecRealtime --value" < /dev/null)
+          case "$(jq -r .state <<<"$st")" in
+            not_connected) echo "::warning title=drive-backup::Google Drive is not connected yet: an Admin presses Connect Google Drive in Admin > Self-healing. The nightly timer is on, next $next" ;;
+            succeeded) echo "::notice title=drive-backup::PASS: $(jq -r '"database \(.database_bytes / 1e6 | floor) MB (\(.database_copies) copies on Drive), \(.files) uploaded files \(.file_bytes / 1e6 | floor) MB; fetched back and equal: the database copy and \(.files_checked) files; \(.seconds) s"' <<<"$st"); next $next" ;;
+            *) echo "::error title=drive-backup::FAIL: $(jq -r '.error // "no result"' <<<"$st")"; exit 1 ;;
+          esac
+
+  drive-backup-restore-test:
+    if: inputs.action == 'drive-backup-restore-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: PostgreSQL 17 and age
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-common age > /dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
+          sudo apt-get install -y -q postgresql-17 postgresql-client-17 > /dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Fetch the newest database copy from Google Drive, restore it into a scratch PostgreSQL 17 and compare every table
+        run: |
+          source scripts/deploy/vps.sh
+          mkdir -p "$RUNNER_TEMP/copy"
+          vps_ssh "sudo /opt/carmacars/bin/drive-backup fetch" < /dev/null | tar -C "$RUNNER_TEMP/copy" -xf - \
+            || { echo "::error title=drive-backup::no copy could be fetched from Google Drive (not connected, or no copy yet: run drive-backup-run)"; exit 1; }
+          scripts/backup/restore-test.sh --dir "$RUNNER_TEMP/copy"
+      - name: Remove the copy from the runner
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/copy"
 
   copy-backups-bucket:
     if: inputs.action == 'copy-backups-bucket'
@@ -591,6 +653,40 @@ jobs:
           P "select count(*) from agent_wa_contacts where active"
           P "select case when sent_at is not null then 'sent' when failed_at is not null then 'failed' else 'waiting' end, count(*), max(tries) from agent_wa_outbox where created_at > now() - interval '24 hours' group by 1"
           REMOTE
+
+  app-push-check:
+    # REQ-1364: public logs, so yes or no, error codes, app versions and rough ages only: never a person, a token or a count.
+    if: inputs.action == 'app-push-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: App alerts and Dynamic Island cards (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 80; }
+          AGE="case when %s is null then 'never' when %s > now() - interval '1 hour' then 'within 1 h' when %s > now() - interval '1 day' then 'within 1 day' when %s > now() - interval '7 days' then 'within 7 days' else 'older' end"
+          age() { printf '%s' "${AGE//%s/$1}"; }
+          ERR="case when o.last_error is null then '-' else coalesce(substring(o.last_error from '^[0-9]{3} [A-Z_]+'), 'other') end"
+          ADM="(select user_id, chr(64 + row_number() over (order by user_id)::int) as who from user_roles where role = 'admin' group by user_id)"
+          echo "== is the Firebase account in the website's container"
+          docker exec carmacars-web sh -c '[ -n "${FCM_SERVICE_ACCOUNT:-}" ] && echo yes || echo no' 2>&1 | head -1
+          echo "== Admin devices (admin, kind, platform, turned on, last sent, refused, last answer)"
+          P "select a.who, o.kind, coalesce(o.platform, '-'), $(age o.created_at), $(age o.last_sent_at), o.refusals > 0, $ERR from push_subscriptions o join $ADM a using (user_id) order by 1, 2, o.created_at"
+          echo "== Admins with a phone app device"
+          P "select a.who, exists (select 1 from push_subscriptions s where s.user_id = a.user_id and s.kind = 'fcm') from $ADM a order by 1"
+          echo "== alerts to phone apps, last 7 days (platform, status, answer, newest)"
+          P "select s.platform, o.status, $ERR, $(age 'max(o.created_at)') from push_outbox o join push_subscriptions s on s.id = o.subscription_id where s.kind = 'fcm' and o.created_at > now() - interval '7 days' group by 1, 2, 3 order by 1, 2"
+          echo "== alerts to Admins' phone apps, last 7 days (admin, status, answer, newest)"
+          P "select a.who, o.status, $ERR, $(age 'max(o.created_at)') from push_outbox o join push_subscriptions s on s.id = o.subscription_id join $ADM a on a.user_id = o.user_id where s.kind = 'fcm' and o.created_at > now() - interval '7 days' group by 1, 2, 3 order by 1, 2"
+          echo "== phones that can be given a card (admin or other, app, read, checked, card started before)"
+          P "select distinct coalesce(a.who, 'other'), coalesce(t.app, 'none'), $(age t.updated_at), $(age t.checked_at), t.work_hash is not null and t.work_hash <> '' or t.trip_hash is not null and t.trip_hash <> '' from live_activity_starts t left join $ADM a using (user_id) order by 1, 2"
+          echo "== cards running now (admin or other, kind, app, sent)"
+          P "select distinct coalesce(a.who, 'other'), t.kind, coalesce(t.app, 'none'), $(age t.sent_at) from live_activity_tokens t left join $ADM a using (user_id) order by 1, 2"
+          REMOTE
+          echo "::notice title=app-push-check::done (read only)"
 
   offer-audit:
     # REQ-1217: who made an offer: an agent key, a person (Admin or staff, not named) or the system. Public logs: no names, emails or phones.
@@ -1281,7 +1377,10 @@ jobs:
             for r in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/vps-backup.yml/runs?status=in_progress&per_page=20" --jq '.workflow_runs[].id' || echo api-error); do
               out+=("vps-backup run $r in progress")
             done
-            if vps_ssh "systemctl is-active --quiet carmacars-walg-base.service"; then out+=("a wal-g base backup is running on the server"); fi
+            # both are oneshot: while they work systemd calls them "activating", never "active"
+            for s in carmacars-walg-base carmacars-drive-backup; do
+              case "$(vps_ssh "systemctl show -p ActiveState --value $s.service" < /dev/null)" in activating|active|deactivating) out+=("$s is running on the server") ;; esac
+            done
             if vps_ssh "pgrep -x dpkg > /dev/null || pgrep -x apt-get > /dev/null || pgrep -x apt > /dev/null"; then out+=("apt/dpkg is running on the server"); fi
             [ "${#out[@]}" = 0 ] || printf '%s\n' "${out[@]}"
           }

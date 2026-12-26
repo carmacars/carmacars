@@ -41,9 +41,9 @@ const Glance = (props: GlanceProps, env: WidgetEnvironment) => {
       </Row>
       {b && b.stats.length ? <Spacer modifiers={[height(10)]} /> : null}
       {b && b.stats.length ? (
-        <Row modifiers={[fillMaxWidth(), background(C.panel), cornerRadius(14), padding(10, 8, 10, 8)]}>
+        <Row modifiers={[fillMaxWidth(), background(C.panel), cornerRadius(14), padding(10, 8, 10, 8)]} horizontalArrangement="center">
           {b.stats.map((s) => (
-            <Column key={s.label} modifiers={[width(84), link(s.path)]} horizontalAlignment="center">
+            <Column key={s.label} modifiers={[width(96), link(s.path)]} horizontalAlignment="center">
               <Text color={s.tone === 'red' ? C.red : C.ink} maxLines={1} style={{ fontSize: 17, fontWeight: 'bold' }}>{s.value}</Text>
               <Text color={C.dim} maxLines={1} style={{ fontSize: 11 }}>{s.label}</Text>
             </Column>))}

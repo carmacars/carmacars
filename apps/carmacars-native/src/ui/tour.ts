@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Settings, Platform } from 'react-native';
 import { API_URL } from '@/native';
 import { screenHref } from '@/logic/links';
-import { hereNow } from '@/ui/problem';
+import { hereNow, notes, wrong } from '@/ui/problem';
 import type { createClient } from '@/api/client';
 import type { MobileSession } from '@/shared';
 
@@ -20,7 +20,7 @@ export async function runTour(url: string, api: ReturnType<typeof createClient>,
   const inner = globalThis.fetch; let open = 0;
   globalThis.fetch = ((...a: Parameters<typeof fetch>) => { open++; return inner(...a).finally(() => { open--; }); }) as typeof fetch;
   const settled = async () => { for (let quiet = 0, t = 0; quiet < 4 && t < 100; t++) { await wait(250); quiet = open ? 0 : quiet + 1; } };
-  const ask = async (body: unknown): Promise<{ path?: string; done?: boolean; hold?: boolean; where?: boolean }> => (await inner(`${url}/next`, { method: 'POST', body: JSON.stringify(body) })).json() as Promise<{ path?: string; hold?: boolean; where?: boolean }>;
+  const ask = async (body: unknown): Promise<{ path?: string; done?: boolean; hold?: boolean; where?: boolean }> => (await inner(`${url}/next`, { method: 'POST', body: JSON.stringify({ ...(body as object), wrong: wrong.splice(0), notes: notes.splice(0) }) })).json() as Promise<{ path?: string; hold?: boolean; where?: boolean }>;
   const email = setting('tourEmail'); const password = setting('tourPassword');
   let note = 'signed out';
   if (email && password) {

@@ -1,0 +1,10 @@
+[Unit]
+Description=CarmaCars: second copy of the backups on Google Drive every night at 08:40 UTC (after the copy to the backup bucket)
+
+[Timer]
+OnCalendar=*-*-* 08:40:00 UTC
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

@@ -20,13 +20,7 @@ newest() { # the newest iOS runtime's device whose name matches
   xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=[];for(const [rt,ds] of Object.entries(JSON.parse(s).devices)){const m=/iOS-(\d+)-(\d+)/.exec(rt);if(m)for(const d of ds)if(new RegExp(process.argv[1]).test(d.name))all.push([m[1]*100+ +m[2],d.name,d.udid])}all.sort((a,b)=>b[0]-a[0]||b[1].localeCompare(a[1],undefined,{numeric:true}));process.stdout.write(all[0]?.[2]??"")})' "$1"
 }
 if [ "$kind" = duo ]; then
-  [ "$(printf '%s\n' 27.1 "$x" | sort -V | head -1)" = 27.1 ] || { echo "::error::the iPhone Duo Simulator needs Xcode 27.1, this Mac has $x"; exit 1; }
-  runtime() { xcrun simctl list runtimes -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).runtimes.filter(r=>r.isAvailable&&(r.supportedDeviceTypes??[]).some(t=>/iPhone-Duo/.test(t.identifier)));process.stdout.write(r.at(-1)?.identifier??"")})'; }
-  rt=$(runtime); [ -n "$rt" ] || { xcodebuild -downloadPlatform iOS; rt=$(runtime); }
-  [ -n "$rt" ] || { echo "::error::no iOS runtime here has the iPhone Duo"; xcrun simctl list runtimes; exit 1; }
-  id=$(newest '^iPhone Duo'); [ -n "$id" ] || id=$(xcrun simctl create 'iPhone Duo' com.apple.CoreSimulator.SimDeviceType.iPhone-Duo "$rt")
-  # pinned: read before use (Dec 24), MIT, no network
-  git init -q build/duoctl; git -C build/duoctl fetch -q --depth 1 https://github.com/skarol/duoctl c6ff3e961a9858fb061907448e702d7d1617dc4a; git -C build/duoctl checkout -q FETCH_HEAD
+  . scripts/duo-device.sh; id=$(cat build/duo.id)
   echo "DUOCTL=$PWD/build/duoctl/bin/duoctl" >> "$GITHUB_ENV"
 elif [ "$kind" = pad ]; then id=$(newest '^iPad Pro 13')
 else id=$(newest '^iPhone [0-9]+ Pro$'); fi

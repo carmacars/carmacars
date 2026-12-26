@@ -14,7 +14,7 @@ export const HEADLINES = {
   '2-cars': 'Pick a car, a person sends your offer',
   '3-car': 'See the real car and the full price',
   '4-request': 'Request a car with no payment',
-  '5-how-it-works': 'Sign and pay on your phone',
+  '5-delivery': 'Delivered to your door or the airport',
   '6-list-your-car': 'List your car and earn from it',
 };
 
@@ -23,6 +23,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const fc = mkdtempSync(join(tmpdir(), 'shot-fonts-'));
 writeFileSync(join(fc, 'fonts.conf'), `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>${join(root, 'assets/fonts')}</dir><cachedir>${fc}</cachedir></fontconfig>`);
 process.env.FONTCONFIG_FILE = join(fc, 'fonts.conf');
+// on a Mac the text renderer takes the system's fonts (the headlines came out in Helvetica) unless told to use fontconfig
+process.env.PANGOCAIRO_BACKEND = 'fontconfig';
 const { default: sharp } = await import('sharp');
 
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -44,13 +46,13 @@ export function lines(text, max) {
 async function band(file, headline) {
   const img = sharp(file);
   const { width: W, height: H } = await img.metadata();
-  const tablet = W / H > 0.6;
-  const bandH = Math.round(H * (tablet ? 0.2 : 0.22));
-  const fs = Math.round(W * (tablet ? 0.052 : 0.074));
-  const ls = lines(headline, tablet ? 26 : 20);
+  const tablet = W / H > 0.6; const wide = W > H; // the open iPhone Duo: one line
+  const bandH = Math.round(H * (wide ? 0.14 : tablet ? 0.2 : 0.22));
+  const fs = Math.round(W * (wide ? 0.036 : tablet ? 0.052 : 0.074));
+  const ls = wide ? [headline] : lines(headline, tablet ? 26 : 20);
   const lh = Math.round(fs * 1.12);
   const top = Math.round((bandH - lh * ls.length) / 2 + fs * 0.86);
-  const r = Math.round(W * 0.045);
+  const r = Math.round(Math.min(W, H) * 0.045);
   // the screen sits under the band, scaled to fit with the band's margin on both sides and rounded like a phone
   const shotH = H - bandH;
   const shotW = Math.round((W * shotH) / H);
@@ -60,10 +62,10 @@ async function band(file, headline) {
   }]).png().toBuffer();
   const bg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
     <rect width="${W}" height="${H}" fill="#0A0A0A"/>
-    <path d="M ${W * 0.94} 0 L ${W * 0.96} 0 L ${W * 0.96 - bandH * 0.35} ${bandH} L ${W * 0.94 - bandH * 0.35} ${bandH} Z" fill="#E30613" opacity="0.9"/>
-    ${ls.map((l, i) => `<text x="${W / 2}" y="${top + i * lh}" text-anchor="middle" font-family="Inter Display" font-weight="800" font-size="${fs}" fill="#FFFFFF">${esc(l)}</text>`).join('')}
+    <path d="M ${W * 0.965} 0 L ${W * 0.985} 0 L ${W * 0.985 - bandH * 0.12} ${bandH} L ${W * 0.965 - bandH * 0.12} ${bandH} Z" fill="#E30613" opacity="0.9"/>
+    ${ls.map((l, i) => `<text x="${W / 2}" y="${top + i * lh}" text-anchor="middle" font-family="Inter Display ExtraBold, Inter Display" font-weight="800" font-size="${fs}" fill="#FFFFFF">${esc(l)}</text>`).join('')}
   </svg>`);
-  const out = await sharp(bg).composite([{ input: screen, left, top: bandH }]).png().toBuffer();
+  const out = await sharp(bg).composite([{ input: screen, left, top: bandH }]).removeAlpha().png().toBuffer();
   writeFileSync(file, out);
 }
 

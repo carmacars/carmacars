@@ -83,7 +83,7 @@ export default function PayLink() {
         <Button label={f.kind === 'hold' ? 'Place the hold' : f.kind === 'setup' ? 'Save my card' : `Pay ${cents(f.amount_cents)}`} testID="paylink-open"
           onPress={() => void openSite(`/pay/${encodeURIComponent(token)}`, config?.site_url).then(r.reload)} />
       </Section>
-      <Small>The card is entered in our payment processor&apos;s secure form (card, Apple Pay or Google Pay). CarmaCars never sees or keeps the card number.</Small>
+      <Small>The card is entered in our payment processor&apos;s secure form. CarmaCars never sees or keeps the card number.</Small>
     </Screen>
   );
 }

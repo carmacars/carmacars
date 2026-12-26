@@ -1,16 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Image, Platform, StyleSheet, View } from 'react-native';
+import { Animated, Image, Platform, StyleSheet, View } from 'react-native';
 import { useIsFocused, useNavigation, useRoute, type NativeStackHeaderItem } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/build/react-navigation/elements/Header/HeaderHeightContext';
 import { ScreenStack, ScreenStackHeaderLeftView, ScreenStackHeaderSearchBarView, ScreenStackItem, SearchBar, type SearchBarCommands, type SearchBarProps } from 'react-native-screens';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { ScrollViewMarker } from 'react-native-screens/experimental';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '@/theme';
 import { screenPlan } from '@/logic/bar-map';
 import { useBar, type Bar } from '@/ui/bar-items';
 import { forgetHead, headOf, setTone, useHead, type BarItem, type BarSearch, type Head } from '@/ui/head';
-import { useWindow } from '@/ui/layout';
+import { useRail, useWindow } from '@/ui/layout';
 import { BarTop } from '@/ui/bar-top';
 
 // REQ-1323 (the owner, Dec 25: "Use apple design rules for the headers"): on an iPhone and an iPad every bar is the system's
@@ -77,17 +76,22 @@ const DarkTop = createContext(false);
 // and soft everywhere else: over a dark photo the system's own pick on an opened iPhone Duo was a grey bar with a hard edge
 const edges = (dark: boolean) => ({ top: dark ? 'hidden' : 'soft', bottom: 'automatic', left: 'automatic', right: 'automatic' } as const);
 const Page = ({ h, top, dark, children }: { h: Head; top: number; dark: boolean; children: ReactNode }) => (
-  <BarTop.Provider value={top}><DarkTop.Provider value={dark}><View style={{ flex: 1, backgroundColor: h.bg, paddingTop: h.under ? 0 : top }}>{children}{GLASS && h.under && !dark ? <Wash tint={h.bg} max={top} field={!!h.field} /> : null}</View></DarkTop.Provider></BarTop.Provider>
+  <BarTop.Provider value={top}><DarkTop.Provider value={dark}><View style={{ flex: 1, backgroundColor: h.bg, paddingTop: h.under ? 0 : top }}>{children}{GLASS && h.under && !dark ? <Wash h={h} max={top} /> : null}</View></DarkTop.Provider></BarTop.Provider>
 );
 /** The page's own colour under the bar, fading out below it. The system's soft edge takes the colour of what scrolls under it:
  *  behind a dark car photo the clock and the page's name were black on black (an owner's Cars, Dec 25). On the page's own
  *  colour it cannot be seen. */
-function Wash({ tint, max, field }: { tint: string; max: number; field: boolean }) {
-  const bar = useSafeAreaInsets().top + 54 + (field ? 50 : 0);
-  const height = Math.min(max || bar, bar) + 12;
+function Wash({ h, max }: { h: Head; max: number }) {
+  // beside the iPhone Duo's strip nothing is kept free above the bar, and its bar stands 21 points lower than that says
+  const small = Math.max(useSafeAreaInsets().top + 54, useRail() ? 76 : 0); const tint = h.bg;
+  const at = (bar: number) => ({ position: 'absolute', top: 0, left: 0, right: 0, height: Math.min(max || bar, bar) + 12, backgroundImage: `linear-gradient(to bottom, ${tint}f0 0%, ${tint}cc 70%, ${tint}00 100%)` } as const);
+  // the search field stands in the bar only once the large title above it has gone: at rest that part would fade the title itself
+  const come = h.y.interpolate({ inputRange: [44, 64], outputRange: [0, 1], extrapolate: 'clamp' });
   return (
-    <View pointerEvents="none" accessible={false} style={{ position: 'absolute', top: 0, left: 0, right: 0, height }}>
-      <Svg width="100%" height="100%"><Defs><LinearGradient id="wash" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={tint} stopOpacity="0.94" /><Stop offset="0.7" stopColor={tint} stopOpacity="0.8" /><Stop offset="1" stopColor={tint} stopOpacity="0" /></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#wash)" /></Svg>
+    // a gradient of the view itself: a drawn one (Svg) kept its first width, and washed the left half of an opened iPhone Duo
+    <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
+      <View style={at(small)} />
+      {h.field ? <Animated.View style={[at(small + 50), { opacity: come }]} /> : null}
     </View>);
 }
 

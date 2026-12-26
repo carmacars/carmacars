@@ -140,7 +140,8 @@ async function read(d: Deps, tool: ToolName, a: Record<string, unknown>): Promis
     case 'availability': {
       const staffCars = await staffAvailability(d, a);
       if (staffCars) return staffCars;
-      const rows = await d.available(String(a.pickup_date), String(a.return_date));
+      const { not } = await ours(d);
+      const rows = (await d.available(String(a.pickup_date), String(a.return_date))).filter((r) => !not.has(String(r.vehicle_id ?? r.id)));
       const label = (r: FindRow) => [r.vehicle_year, r.make, r.model].filter(Boolean).join(' ');
       const days = `${shortDate(String(a.pickup_date))} to ${shortDate(String(a.return_date))}`;
       if (a.car) {
@@ -152,7 +153,13 @@ async function read(d: Deps, tool: ToolName, a: Record<string, unknown>): Promis
       return [{ type: 'results', title: `Free from ${days}`, rows: rows.slice(0, 12).map((r) => ({ title: label(r), sub: `${String(r.vehicle_class ?? '')} · ${money(r.daily_rate_cents)} a day · ${money(r.total_cents)} with HST`, href: r.slug ? `/cars/${String(r.slug)}` : undefined })), empty: 'No car is free on those dates.' }];
     }
     case 'who_has_car': {
-      const rows = await d.find('car_now', String(a.car));
+      const { not } = await ours(d);
+      const rows = (await d.find('car_now', String(a.car))).filter((r) => !not.has(String(r.vehicle_id)));
+      // a car that is not in the fleet (an insurance replacement) is out too: Bookings now lists it
+      const words = String(a.car).toLowerCase().split(/\s+/).filter(Boolean);
+      const away = !rows.length && d.ops ? ((await d.ops('bookings_now', {}).catch(() => ({}))) as { out?: Array<{ number?: string; return_at?: string; due?: string; renter?: { name?: string }; car?: { name?: string } }> }).out ?? [] : [];
+      rows.push(...away.filter((b) => words.every((w) => String(b.car?.name ?? '').toLowerCase().includes(w))).slice(0, 6)
+        .map((b) => ({ car: b.car?.name, renter: b.renter?.name, booking_number: b.number, due_back: b.return_at, late: b.due === 'overdue' })));
       return [{ type: 'results', title: `Who has "${String(a.car)}" now`, empty: 'No car matches.', rows: rows.map((r) => ({ title: `${String(r.car)}${r.plate ? ` (${String(r.plate)})` : ''}`,
         sub: r.booking_number ? `${String(r.renter ?? 'A renter')} has it on ${String(r.booking_number)}${r.renter_mobile ? `, ${String(r.renter_mobile)}` : ''}, due back ${when(r.due_back)}${r.late ? ' (late)' : ''}` : `Nobody: the car is ${String(r.car_status).replace(/_/g, ' ')}` })) }];
     }
@@ -274,18 +281,31 @@ const saidRows = (a: Record<string, unknown>, check?: string) => [
   ...(a.total_after_tax !== undefined ? [{ label: 'Total said', value: `${money(cents(Number(a.total_after_tax)))} with HST (the rental charge is worked out from it)` }] : a.tax_included ? [{ label: 'Amounts said', value: 'After tax (HST included), worked back to before tax' }] : []),
   ...(check ? [{ label: 'Check', value: check }] : [])];
 
+/** Each car's colour, and the cars nobody can book: the site's example cars and a test owner's (7764). */
+async function ours(d: Deps): Promise<{ colours: Record<string, string>; not: Set<string> }> {
+  const v = (d.look ? await d.look('colours', {}).catch(() => ({})) : {}) as { rows?: Record<string, string>; not_ours?: string[] };
+  return { colours: v.rows ?? {}, not: new Set(v.not_ours ?? []) };
+}
+
+/** Did the person ask to tell the renter? Their last words count, or the words before when they only answer a question. */
+const tells = (text: string, history: string[]): boolean => {
+  const say = [...history.slice(-1), text].reverse().find((x) => /\b(tell|email|notify|inform|let .{1,40} know|message|send)/i.test(x));
+  return !!say && !/\b(don't|don’t|dont|do not|without|not|no)\b.{0,20}\b(tell|email|notify|inform|message|send)/i.test(say);
+};
+
 /** Every car with whether it is free (the offer screen's list, 0129: unpublished cars too, with their rates). Null when
  *  the person may not use the offer screen (field staff): the public search answers then. */
 async function staffAvailability(d: Deps, a: Record<string, unknown>): Promise<Out[] | null> {
   if (!d.staff) return null;
   let f: { cars?: FindRow[] };
   try { f = await d.staff('offer_form', { pickup_at: instant(`${String(a.pickup_date)} 10:00`), return_at: instant(`${String(a.return_date)} 10:00`) }) as { cars?: FindRow[] }; } catch { return null; }
-  const cars = f.cars ?? [];
+  const known = await ours(d);
+  const cars = (f.cars ?? []).filter((c) => !known.not.has(String(c.id)));
   const free = cars.filter((c) => c.free === true);
   const span = `${shortDate(String(a.pickup_date))} to ${shortDate(String(a.return_date))}`;
   if (a.car) {
     const q = norm(String(a.car));
-    const colours = d.look ? ((await d.look('colours', {}).catch(() => ({}))) as { rows?: Record<string, string> }).rows ?? {} : {};
+    const colours = known.colours;
     const hit = cars.filter((c) => norm(String(c.name ?? '')).includes(q) || norm(String(c.plate ?? '')) === q || norm(String(c.car_code ?? '')).endsWith(q) || carFits(c, colours[String(c.id)], String(a.car)));
     // "black SUV", "Corolla": more than two cars fit, so the free ones are listed
     if (hit.length > 2) {
@@ -624,6 +644,8 @@ export async function ask(d: Deps, input: { text: string; history?: Turn[] }): P
     // a booking number is a booking, whatever the model called it
     const num = tool === 'find' || tool === 'car' || tool === 'who_has_car' ? bookingIn(String(raw.q ?? raw.car ?? '')) : null;
     if (num && d.look && tools.includes('booking')) { tool = 'booking'; raw = { booking: num }; }
+    // the renter is emailed about a new return only when the person asked for it
+    if (tool === 'change_return' && !tells(text, (input.history ?? []).filter((t) => t.role === 'user').map((t) => t.text))) raw = { ...raw, tell_renter: false };
     const c = checkArgs(tool, raw);
     // a part the action does not have is the model's own slip: it corrects it once, or says what cannot be done
     if (!c.ok && !corrected && /(?:^|; )remove /.test(c.problem)) {

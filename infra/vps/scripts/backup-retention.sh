@@ -161,7 +161,8 @@ deleted_base=0
 drop=$(jq --argjson n "$n" '.prefixes.walg_base.list | map(select(.complete)) as $l | ($l | map(select(.name | test("_D_") | not))) as $f
   | if ($f | length) > $n then ($f[-$n].at) as $cut | ($l | map(select(.at < $cut)) | length) else 0 end' "$W/report.json")
 if [ "$drop" -gt 0 ]; then
-  if ! vps_ssh "sudo systemctl is-active --quiet carmacars-walg-base.service" < /dev/null; then
+  # a oneshot unit is "activating" while it works, never "active"; no answer counts as running
+  if [[ "$(vps_ssh "systemctl show -p ActiveState --value carmacars-walg-base.service" < /dev/null)" =~ ^(inactive|failed)$ ]]; then
     vps_ssh sudo /opt/carmacars/bin/walg delete retain FIND_FULL "$n" --confirm < /dev/null >&2
     deleted_base=$drop
   else
