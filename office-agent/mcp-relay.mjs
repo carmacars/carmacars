@@ -4,7 +4,7 @@
 // while the runner's plain fetch to the same /api/mcp worked. This relay speaks MCP over stdio (one JSON-RPC message per line)
 // and forwards every request to the site with the agent's key, through that same fetch, with the same retries.
 //   env: CARMA_SITE, CARMA_RELAY_KEY (this agent's key), CARMA_RELAY_LOG (optional file for one line per failure)
-import { deniesMoney, differs, notYourTurn, plainWords, promisesCall, sentToday } from './plain-words.mjs';
+import { deniesMoney, differs, notYourTurn, offerNote, plainWords, promisesCall, sentToday } from './plain-words.mjs';
 import { appendFileSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -235,7 +235,7 @@ export async function handle(msg, opts) {
   if (tool && TO_CUSTOMER.includes(tool)) {
     const a = msg.params.arguments, words = a[NOTE_TO_THEM[tool]];
     if ([a.booking, a.booking_number, a.convo].some((x) => handsOff(x))) return no('REQ-1459: another thread has this customer today. Send nothing and change nothing on this booking: finish as done.');
-    const why = typeof words === 'string' ? plainWords(words, { text: false }) : null;
+    const why = typeof words === 'string' ? plainWords(words, { text: false }) ?? offerNote(words) : null;
     if (why) return no(`REQ-1459: not sent. ${why}`);
     if (typeof words === 'string' && promisesCall(words)) return no('REQ-1459: not sent. Leave the call out of this message: a call is promised only in reply_message or send_text, which open the To do for it.');
   }

@@ -214,6 +214,13 @@ export function deniesMoney(body, due = []) {
   return null;
 }
 
+/** The note on an offer or a decline (REQ-1464): the offer itself shows its price, deposit and dates, so the note names none and cannot differ. */
+export function offerNote(words) {
+  const x = tidy(words);
+  const odd = /\$\s?\d[\d,.]*|\b\d[\d,.]* ?(?:dollars|bucks|cad|%|percent)|\b\d{1,2}(?::\d{2})? ?[ap]\.?m\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b/i.exec(x)?.[0] ?? NO_DEPOSIT.exec(x)?.[0];
+  return odd ? `"${odd}": the offer shows the price, the deposit and the dates by itself. Leave amounts, percentages, days, times and the deposit out of its note.` : null;
+}
+
 /** Why a message differs from this person's open bookings as they are now, or null (Dec 26: "$500", "a 3% fee" and "return Monday" went out
  *  after the booking had other values). cents: the amounts of the bookings. deposits: their deposits, by credit and by debit. seen and
  *  percents: what the records gave in this run (a listed rate, a promo code). */

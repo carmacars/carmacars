@@ -228,16 +228,16 @@ async function pausedFor(role, why, step = {}) {
   for (let i = 0; i < 50; i++) {
     const n = await site(role, 'next', step);
     if (!n.item) return;
-    await holding(role, n.item);
-    await site(role, 'finish', { id: n.item.id, result: 'hand_back', summary: why });
+    const sent = await holding(role, n.item);
+    await site(role, 'finish', { id: n.item.id, result: 'hand_back', summary: `${why}${sent ? ' The customer got a short message with the link to their account.' : ' Nothing was sent to the customer.'}` });
     log(role, 'handed back', n.item.number, 'to a person');
   }
 }
 
 /** The holding message, when nobody answered. A refusal of the site (texts stopped, only a person writes) is only logged. */
 async function holding(role, item) {
-  try { if (await answerAnyway(item, (name, args) => siteTool(role, name, args))) log(role, 'holding message sent for', item.number); }
-  catch (e) { log(role, 'no holding message for', item.number, String(e.message).slice(0, 60)); }
+  try { const sent = await answerAnyway(item, (name, args) => siteTool(role, name, args)); if (sent) log(role, 'holding message sent for', item.number); return sent; }
+  catch (e) { log(role, 'no holding message for', item.number, String(e.message).slice(0, 60)); return false; }
 }
 
 async function work(role) {
@@ -251,7 +251,7 @@ async function work(role) {
   if (dayAlmostUsed(st)) await alertSpend(role, 'day');
   // REQ-1276: the daily cap. Over it nothing starts until midnight Toronto (items stay queued). Near it only urgent customer work.
   // REQ-1443: at the daily cap a customer still gets the holding message, by code, and the site gives the item back to the agent after midnight.
-  if (st.dayOver && CUSTOMER_ROLES.includes(role)) await pausedFor(role, 'Agents are paused: the daily limit is used. The customer got a short message that we have theirs. An agent answers after midnight, or a person does now.', { max_priority: KEPT_PRIORITY });
+  if (st.dayOver && CUSTOMER_ROLES.includes(role)) await pausedFor(role, 'Agents are paused: the daily limit is used. An agent answers after midnight, or a person does now.', { max_priority: KEPT_PRIORITY });
   const step = dayStep(role, st);
   if (!step) return false;
   const n = await site(role, 'next', step);
