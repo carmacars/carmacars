@@ -21595,12 +21595,12 @@
     "id": "REQ-1413",
     "title": "A signed agreement for every day a car is out (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 26 2026 00:57 UTC (from the project's coordinator, after the refund work found cars on rent with no signed terms)",
     "owner_quote": null,
     "rule": "no period cancels an agreement the renter signed: it is kept for its own days. An unsigned one stays open until the new one is made, and the new one covers its days too. A period already sent follows the booking's return; the price of a period signed, charged or paid never moves, the difference goes on the periods after it. A rental brought back early keeps an agreement to sign until the days left are signed for. A later period's signature is countersigned and gets its signed PDF, for website rentals too. A renter the site sends nothing to signs a later period with Sign now on this device. A car on rent for 2 hours or more with nothing signed for today raises a Fleet To do once for each period, insurance rentals included (marked done, it does not come back; before, 2 days and never for a later period). \"Resend an agreement\" also sends a first agreement. A signature keeps the day it was made: nothing is backdated.",
     "done_when": "it is live, CC-10293's renter-signed agreement counts again, every car on rent with nothing signed for today has a To do or a person's decision, and CC-10864 and CC-10293 have the right agreement to sign.",
-    "proof": "live and checked Dec 26: supabase/migrations/7786_req1413_an_agreement_for_every_day_out.sql; waits for its release: supabase/migrations/7798_req1413_waiting_agreements_right_dates.sql (agreements that waited with an old return date), web/src/features/agreement/model.ts",
+    "proof": "live and checked Dec 26: supabase/migrations/7786_req1413_an_agreement_for_every_day_out.sql, supabase/migrations/7798_req1413_waiting_agreements_right_dates.sql (agreements that waited with an old return date), web/src/features/agreement/model.ts",
     "test": "supabase/tests/86_long_rentals_2.sql, web/src/features/agreement/accuracy.test.ts",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7786') and not exists (select 1 from rental_agreements where status = 'voided' and renter_signed_at is not null and void_reason like 'Replaced by the agreement for period %')"
