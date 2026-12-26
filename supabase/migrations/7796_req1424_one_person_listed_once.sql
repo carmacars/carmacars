@@ -91,7 +91,7 @@ end $$;
 
 -- REQ-1429: a staff member or Admin confirmed the signer's name and saw the original licence while they signed in person.
 -- That is the face match: the waiting licence and selfie photos are approved, with who and when. An expired licence, a
--- class, age, province or name problem still waits for a person; a photo the reader could not use does not (the original
+-- class, age, province or name problem still waits for a person; a photo still being read or that the reader could not use does not (the original
 -- was seen). It never stops the signing.
 create or replace function app.in_person_face_match(p_by uuid, p_booking uuid, p_driver uuid) returns integer
     language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
@@ -101,7 +101,7 @@ declare
   v_code text := app.licence_issue(p_booking, p_driver) ->> 'code';
   v_admin boolean := app.user_is_admin(p_by);
 begin
-  if p_driver is null or coalesce(v_code, '') not in ('', 'unread', 'front_photo', 'back_photo') then return 0; end if;
+  if p_driver is null or coalesce(v_code, '') not in ('', 'waiting', 'unread', 'front_photo', 'back_photo') then return 0; end if;
   if not v_admin then
     perform set_config('app.field_as_cs', p_by::text, true);
     perform set_config('app.review_role', 'field', true);
