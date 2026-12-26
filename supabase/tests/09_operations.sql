@@ -221,10 +221,14 @@ select test.throws('H a booking with a card asks to see it',
            'deposit_payment_id', test.op_deposit_payment('opA')), null, test.at('2031-05-01 10:00'))$$, test.b('opA'), test.id('op_field')), 'Card on File was not seen');
 create table test.op_card as select card_on_file_id as id from bookings where id = test.b('opA');
 update bookings set card_on_file_id = null where id = test.b('opA');
+create table test.op_pay as select id, method, card_last4 from payments where booking_id = test.b('opA');
+update payments set method = 'e_transfer', card_last4 = null where booking_id = test.b('opA');
 select test.eq('H no saved card and no card payment: nothing to see', app.booking_has_card(test.b('opA')), false);
 select test.throws('H a booking without a card does not ask to see one',
   format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', false,
-           'tracker_reporting', false, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup')), null, test.at('2031-05-01 10:00'))$$, test.b('opA'), test.id('op_field')), 'Tracker is not in place');
+           'tracker_reporting', false, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup')), null, test.at('2031-05-01 10:00'))$$, test.b('opA'), test.id('op_field')), 'Deposit is taken at pickup');
+update payments p set method = o.method, card_last4 = o.card_last4 from test.op_pay o where o.id = p.id;
+drop table test.op_pay;
 select test.throws('H a card payment with no saved card still asks to see it',
   format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', false,
            'tracker_reporting', false, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup'),
