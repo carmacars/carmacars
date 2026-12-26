@@ -1,4 +1,5 @@
 'use server';
+import { refundRefused } from '@/server/card-settle';
 import { cardStarted } from '@/server/portal/intent-key';
 import type { ExtendOutcome } from '@/features/mobile-api/renter-views';
 import { CARD_OFF_RENTER, cardOffMessage, cardPaymentsOn, cardStartFailed, checkCardProcessor } from '@/server/card-provider';
@@ -390,8 +391,8 @@ async function chargeExtension(number: string, bookingId: string, userId: string
   const off = await cardOffMessage('the extension'); if (off) return fail(off, 'card_off');
   const i = await (await payments()).chargeOffSession({ customerId: f.card_on_file.customer_id, paymentMethodId: f.card_on_file.method_id, amountCents: f.total_cents, description: `Extension of ${number}`, metadata: { booking_id: bookingId, extension_id: extensionId, purpose: 'extension' }, idempotencyKey: `extension:${extensionId}` });
   if (i.status !== 'succeeded') return fail(i.lastError ?? 'The card was declined. Nothing was charged.');
-  const r = (await rpc('server_confirm_extension_payment', { p_extension: extensionId, p_processor: { processor: 'stripe', payment_id: i.id, charge_id: i.chargeId, customer_id: i.customerId, method_id: i.paymentMethodId }, p_amount_cents: i.amountCents, p_by: userId }, SR)) as unknown as { ok?: boolean; message?: string };
-  if (r && r.ok === false) return fail(r.message ?? 'The extension could not be confirmed.');
+  const r = (await rpc('server_confirm_extension_payment', { p_extension: extensionId, p_processor: { processor: 'stripe', payment_id: i.id, charge_id: i.chargeId, customer_id: i.customerId, method_id: i.paymentMethodId }, p_amount_cents: i.amountCents, p_by: userId }, SR)) as unknown as { ok?: boolean; message?: string; action?: string };
+  if (r && r.ok === false) return fail(r.action === 'refund_payment' ? await refundRefused(i, r.message, { booking_id: bookingId, extension_id: extensionId, purpose: 'extension_refused' }) : r.message ?? 'The extension could not be confirmed.');
   return { ok: true, data: null };
 }
 

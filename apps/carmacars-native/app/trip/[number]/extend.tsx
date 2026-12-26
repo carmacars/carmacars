@@ -37,7 +37,7 @@ export default function Extend() {
       <P>{e.discount}Your return: {when(e.return_at)}</P>
       <Section title={e.status === 'approved' ? 'Pay for your extension' : open ? 'Your request' : 'How much longer do you need?'} testID="extend-panel">
         {open && e.status === 'requested' ? <><P>Your request to return on {when(open.new_return_at)} ({money(open.total_cents)}) is with our team. Once approved, you pay here.</P><Again number={e.number} id={open.id} asked onDone={again} /></>
-          : open && e.status === 'approved' && e.offline ? <><PayOffline email={e.offline.email} directDeposit={null} reference={e.number} amount={e.offline.amount} title="Pay for your extension by e-Transfer or direct deposit" testID="extend-pay-offline" /><Again number={e.number} id={open.id} onDone={again} /></>
+          : open && e.status === 'approved' && e.offline ? <><PayOffline email={e.offline.email} directDeposit={null} reference={e.number} amount={e.offline.amount} title="Pay for your extension by e-Transfer or direct deposit" testID="extend-pay-offline" />{open.rolling ? null : <Again number={e.number} id={open.id} onDone={again} />}</>
           : open && e.status === 'approved' ? <PayApproved number={e.number} approved={open} hasCard={e.has_card} onDone={again} />
           : e.offers ? <Offers data={e.offers} onDone={again}><Custom e={e} onDone={again} folded /></Offers>
           : <>{e.message ? <Small>{e.message}</Small> : null}<Custom e={e} onDone={again} /></>}
@@ -59,7 +59,7 @@ function Again({ number, id, asked = false, disabled = false, onDone }: { number
   );
 }
 
-function PayApproved({ number, approved, hasCard, onDone }: { number: string; approved: { id: string; total_cents: number; new_return_at: string }; hasCard: boolean; onDone: () => void }) {
+function PayApproved({ number, approved, hasCard, onDone }: { number: string; approved: { id: string; total_cents: number; new_return_at: string; rolling?: boolean }; hasCard: boolean; onDone: () => void }) {
   const { api } = useApp();
   const go = useGo();
   const a = useAct();
@@ -73,7 +73,7 @@ function PayApproved({ number, approved, hasCard, onDone }: { number: string; ap
       {paid ? <Notice tone="ok">Paid. Your new return time is confirmed.</Notice> : (<>
         {hasCard ? <Button label={a.busy === 'pay' ? 'Paying' : `Pay ${money(approved.total_cents)} with your card on file`} busy={a.busy === 'pay'} disabled={!!a.busy} onPress={() => void pay()} testID="pay-extension" /> : null}
         <Button label={a.busy === 'link' ? 'Opening' : hasCard ? 'Pay with another card' : `Pay ${money(approved.total_cents)} by card`} variant={hasCard ? 'ghost' : 'primary'} busy={a.busy === 'link'} disabled={!!a.busy} onPress={() => void link()} testID="extend-pay-link" />
-        <Again number={number} id={approved.id} disabled={!!a.busy} onDone={onDone} />
+        {approved.rolling ? null : <Again number={number} id={approved.id} disabled={!!a.busy} onDone={onDone} />}
       </>)}
     </View>
   );
