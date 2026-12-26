@@ -27,7 +27,7 @@ export function stillNeededOf(b: { still_needed?: Partial<StillNeeded> | null; s
   const payAfter = b?.status === 'on_rent' && b.sign_pay?.pay_after === true;
   if (!s || !Array.isArray(s.items) || s.items.length === 0) return null;
   const items = s.items.filter((i): i is NeedItem => !!i && typeof i.key === 'string' && typeof i.label === 'string' && i.status in NEED_STATUS)
-    // REQ-1428: a licence or selfie the renter sent is their step done, not one still open
+    // REQ-1436: a licence or selfie the renter sent is their step done, not one still open
     .map((i) => (i.status === 'review' && SENT.test(i.key) ? { ...i, status: 'done' as const, sent: true, reason: null, action: null } : i))
     .map((i) => (payAfter && i.key === 'payment' && i.status === 'done' ? { ...i, status: 'missing' as const, action: { label: 'Pay', path: 'checkout' } } : i))
     // "Needed: Still needed: X" under the label "X": the label says it. What is with us needs no button.

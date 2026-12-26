@@ -261,6 +261,16 @@ rollback;
 select test.eq('and emails nothing to a renter with no account', :'drquiet', '0');
 select test.eq('Sign now on this device makes a later period''s agreement', :'drhand', 't:open:true');
 select test.eq('a website rental''s later period is countersigned and its signed PDF queued', :'drsign', 't:queued');
+-- 7798: an agreement the site makes again after its own correction emails nobody; the renter's next real change does
+begin;
+update booking_staff_edits set edited_at = edited_at - interval '30 days' where booking_id = test.drgap();
+update booking_offers set sent_at = sent_at - interval '30 days' where booking_id = test.drgap();
+select id as dragr from rental_agreements where booking_id = test.drgap() order by opened_at desc limit 1 \gset
+select app.agreement_kept_quiet(test.drgap(), gen_random_uuid()) as drq1 \gset
+select app.log_booking_event(test.drgap(), 'adjusted', null, null, null, 'test', null, 'system', '{"remade_quietly": true}'::jsonb);
+select :'drq1' || ':' || app.agreement_kept_quiet(test.drgap(), gen_random_uuid()) as drq1 \gset
+rollback;
+select test.eq('made again after our own correction: no email', :'drq1', 'f:true');
 -- MONEY: a period paid or signed keeps its price; 30 days more for $4,500 are all on the new period
 begin;
 delete from booking_periods where booking_id = test.drgap();

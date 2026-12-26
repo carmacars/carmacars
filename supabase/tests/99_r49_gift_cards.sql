@@ -155,9 +155,9 @@ select test.ok('never the deposit: what was applied is at most what is due at bo
 select test.ok('the holder is told what was used', test.gx_events('g1') like '%renter_gift_card_used%');
 
 -- ================================================================ 5. a refund goes back to the gift card first
-insert into refunds (booking_id, payment_id, reason, refund_bps, amount_cents, status, requested_by, note)
-select b.id, (select p.id from payments p where p.booking_id = b.id and p.method = 'card' and p.kind = 'charge'), 'goodwill', null, 20000, 'pending_approval', test.id('gcx_admin'), 'gx goodwill'
-  from bookings b where b.id = (test.gxb('b1')).id;
+-- asked as on the screen; 7799 (REQ-1428): its two parts are one refund, and the same again is refused
+select public.door(test.id('gcx_admin'), 'aal2', 'admin_do', 'request_refund', jsonb_build_object('booking', (test.gxb('b1')).id, 'amount_cents', 20000, 'reason', 'goodwill', 'note', 'gx goodwill'));
+select test.throws('7799: a refund in two parts asked again is refused', format($$select public.door(%L, 'aal2', 'admin_do', 'request_refund', %L)$$, test.id('gcx_admin'), jsonb_build_object('booking', (test.gxb('b1')).id, 'amount_cents', 20000, 'reason', 'goodwill')), 'A refund of $200.00 on this booking is already asked for');
 select test.eq('split: the gift card part and the card part',
   (select string_agg(p.method || ':' || r.amount_cents || ':' || r.status, ',' order by p.method) from refunds r join payments p on p.id = r.payment_id where r.booking_id = (test.gxb('b1')).id),
   'card:5000:pending_approval,gift_card:15000:pending_approval');
