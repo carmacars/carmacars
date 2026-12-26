@@ -12,7 +12,7 @@ begin
 end $$;
 
 create function public.renter_withdraw_extension(p_extension uuid, p_by uuid) returns void
-language plpgsql set search_path = public, app, pg_temp as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare e booking_extensions;
 begin
   -- the pay link first, as a payment on it does: the two never wait for each other

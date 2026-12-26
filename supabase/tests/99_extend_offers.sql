@@ -320,7 +320,10 @@ update booking_extensions set rolling = true where id = current_setting('app.ex_
 select test.throws('take back: not the next week of a long-term rental',
   format('select public.renter_withdraw_extension(%L, %L)', current_setting('app.ex_link_ext'), test.id('ex_ivan')), 'long-term rental');
 update booking_extensions set rolling = false where id = current_setting('app.ex_link_ext')::uuid;
-select public.renter_withdraw_extension(current_setting('app.ex_link_ext')::uuid, test.id('ex_ivan'));
+select set_config('app.ex_ivan', test.id('ex_ivan')::text, false);
+set role service_role;   -- as the site calls it
+select public.renter_withdraw_extension(current_setting('app.ex_link_ext')::uuid, current_setting('app.ex_ivan')::uuid);
+reset role;
 select test.eq('take back: a card on file charged at that moment is to be refunded',
   (select r ->> 'action' from app.confirm_extension_payment(current_setting('app.ex_link_ext')::uuid, '{"processor": "stripe", "payment_id": "pi_test_ex_race"}',
      (select total_cents from booking_extensions where id = current_setting('app.ex_link_ext')::uuid), now(), test.id('ex_ivan')) r), 'refund_payment');
