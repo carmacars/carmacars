@@ -56,6 +56,7 @@ create index money_auto_sends_payment_id_idx on public.money_auto_sends (payment
 
 -- an Admin lets one item pass the two amount limits (every other item still has to pass)
 create table public.money_auto_allow (
+  id uuid not null default gen_random_uuid(),
   kind text not null check (kind in ('deposit', 'refund', 'payout')),
   item_id uuid not null,
   -- the amount that was allowed: a changed amount needs a new allowance
@@ -71,6 +72,16 @@ alter table public.money_auto_log enable row level security;
 alter table public.money_auto_sends enable row level security;
 alter table public.money_auto_allow enable row level security;
 revoke all on public.money_auto, public.money_auto_log, public.money_auto_sends, public.money_auto_allow from public, anon, authenticated;
+do $$
+declare t text;
+begin
+  foreach t in array array['money_auto', 'money_auto_log', 'money_auto_sends', 'money_auto_allow'] loop
+    execute format('create policy admin_all on public.%I for select to authenticated using (app.is_admin())', t);
+    execute format('grant select on public.%I to authenticated', t);
+    execute format('grant all on public.%I to service_role', t);
+    execute format('create trigger audit_%s after insert or update or delete on public.%I for each row execute function app.audit_row()', t, t);
+  end loop;
+end $$;
 
 create function app.money_auto_log_kept() returns trigger language plpgsql set search_path = public, app, pg_temp as $$
 begin
