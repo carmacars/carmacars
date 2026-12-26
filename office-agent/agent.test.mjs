@@ -188,6 +188,14 @@ test('REQ-1409: after a stopped promise the run sends the customer nothing more,
   for (const t of ['reply_message', 'send_text', 'send_offer']) assert.match((await call(t, 'other words')).error.message, /hand back to a person now/);
   assert.ok((await call('get_booking', '')).result, 'reading still works');
   assert.deepEqual(calls, ['reply_message', 'reply_message', 'get_booking']);
+  // a booking note keeps the renter with a person
+  for (const note of ['Only a person writes to this renter (Dec 25).', 'DO NOT REPLY TO THIS RENTER: an Admin decides', 'Key on the tire']) {
+    const run = { held: false };
+    const g = async () => ({ text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify({ notes: note }) }] } }) });
+    const ask = (name) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: {} } }, { ...opts, f: g, run });
+    await ask('get_booking');
+    assert.equal(Boolean((await ask('reply_message')).error), note !== 'Key on the tire', note);
+  }
 });
 
 test('REQ-1230: the browser is the installed Chromium, and a downloaded 407 file reaches read_toll_notice as bytes, never a path', async () => {
