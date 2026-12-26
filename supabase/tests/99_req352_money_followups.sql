@@ -366,7 +366,7 @@ select test.ok('an empty list of places holds it, never passes it', test.failed(
 update program_settings s set deposit_review_ticket_places = m.p from mc_places m where m.id = s.id;
 delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key not in ('toronto', 'burlington', 'richmond_hill');
 select test.ok('a city with no search is clear when no notice has come', app.tickets_clear(test.id('booking:MC-3')), null);
-select test.ok('Richmond Hill is searched by plate, so it needs its own check (REQ-1231, 7852)', test.stops($b$delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key = 'richmond_hill'$b$, $e$select jsonb_build_object('checks', jsonb_build_array(jsonb_build_object('k', 'tickets', 'ok', app.tickets_clear(test.id('booking:MC-3')))))$e$, 'tickets'), null);
+select test.ok('Richmond Hill is searched by plate, so it needs its own check (REQ-1231, 7854)', test.stops($b$delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key = 'richmond_hill'$b$, $e$select jsonb_build_object('checks', jsonb_build_array(jsonb_build_object('k', 'tickets', 'ok', app.tickets_clear(test.id('booking:MC-3')))))$e$, 'tickets'), null);
 delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key = 'toronto';
 select test.ok('Toronto needs its own check', not app.tickets_clear(test.id('booking:MC-3')), null);
 insert into deposit_review_ticket_checks (booking_id, place_key, place_name, result, checked_by) values (test.id('booking:MC-3'), 'toronto', 'Toronto', 'none_found', test.id('mc_fin'));
