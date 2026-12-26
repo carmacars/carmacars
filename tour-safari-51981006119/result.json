@@ -1,0 +1,7 @@
+[
+ {
+  "way": "now",
+  "ours": true,
+  "saw": "pointerdown:SELECT touchstart:SELECT touchend:SELECT focus:INPUT(!c) OPENED:DIALOG"
+ }
+]
