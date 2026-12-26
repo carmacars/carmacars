@@ -16,7 +16,7 @@ on:
       platform:
         description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; wallet-cert = Apple's Wallet certificate, made and kept in the server's vault, so the next website deploy shows Add to Apple Wallet; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; store-status = where each App Store version, its pictures and its review stand, read only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = version's newest build to App Review with the listing texts and, with apps_run set, that screenshots run's pictures; a version still waiting in line is withdrawn first)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, store-status, store-hold, sim-tour, sim-devices, sim-video, sim-sign, web-video, sim-widgets, android-widgets, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, store-status, store-hold, sim-tour, sim-devices, sim-video, sim-sign, web-video, sim-widgets, android-widgets, submit, ask-again]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -48,7 +48,7 @@ on:
         type: boolean
         default: false
       apps_run:
-        description: sim-widgets, sim-devices, sim-video and android-test, the run whose built apps (and kept answers) to use again (one day), so a change to the check itself needs no new build; submit, the screenshots run whose pictures go to the App Store
+        description: sim-widgets, sim-devices, sim-video and android-test, the run whose built apps (and kept answers) to use again (one day), so a change to the check itself needs no new build; ask-again, the runs of this workflow to ask for again (with spaces between); submit, the screenshots run whose pictures go to the App Store
         default: ''
       who:
         description: sim-video and web-video, the portals to film, sim-devices, the portals to walk (a JSON list)
@@ -78,6 +78,34 @@ env:
   FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: '60'
 
 jobs:
+  # GitHub drops a job that waited 15 minutes for a Mac (Dec 26: the store build seven times). This asks for it again until it
+  # has one. Only a job that never got a machine: a run somebody stopped, or one that failed, is left alone.
+  ask-again:
+    if: inputs.platform == 'ask-again'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ inputs.apps_run }}
+          R: repos/${{ github.repository }}/actions/runs
+        run: |
+          [[ "$RUNS" =~ ^[0-9]+(\ [0-9]+)*$ ]] || { echo "::error::apps_run must be run numbers"; exit 1; }
+          end=$((SECONDS + 20000)); left="$RUNS"
+          while [ -n "${left// /}" ] && [ $SECONDS -lt $end ]; do
+            next=''
+            for r in $left; do
+              state=$(gh api "$R/$r" -q .status || echo unknown)
+              if [ "$state" = completed ]; then
+                dropped=$(gh api "$R/$r/jobs?per_page=100" -q '[.jobs[] | select(.conclusion == "cancelled" and (.runner_id // 0) == 0)] | length')
+                if [ "$dropped" -gt 0 ]; then echo "$(date -u +%T) $r again"; gh api -X POST "$R/$r/rerun-failed-jobs" || true; next="$next $r"; else echo "$(date -u +%T) $r done"; fi
+              else next="$next $r"; fi
+            done
+            left="${next# }"; sleep 45
+          done
+
   android:
     if: inputs.platform == 'both' || inputs.platform == 'android'
     runs-on: ubuntu-24.04
