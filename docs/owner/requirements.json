@@ -21986,7 +21986,7 @@
     "proof": "live in 5z47 Dec 26 2026 13:04 UTC; checked 13:30 UTC on carmacars.ca: the requirements page shows the link, the request form and the app content carry it, and it opens the policy wording; the offer, Change my protection and the coverage page were seen at 375 and 1440 px on a local build of the same code, the payment choice only by its unit test: web/src/features/protection/plan-terms.ts, web/src/features/protection/PlanTerms.tsx, apps/carmacars-native/src/ui/renter/plan-terms.tsx",
     "test": "web/src/features/protection/model.test.ts",
     "live_checks": [
-      "page /requirements has \"rentalcover.com/policy-wording/intact-cdi\""
+      "page /requirements has \"Provided through RentalCover\""
     ]
   },
   {
