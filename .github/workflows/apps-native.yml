@@ -35,9 +35,9 @@ on:
         type: string
         default: ''
       mac:
-        description: every job on a Mac except the store build, the Mac to use (GitHub is often out of xcode-27 Macs; the store build stays on Xcode 27)
+        description: every job on a Mac except the store build, the Mac to use (GitHub is often out of xcode-27 Macs; the store build stays on Xcode 27); ubuntu-24.04 only for listing and submit, which need no Mac
         type: choice
-        options: [xcode-27, macos-26]
+        options: [xcode-27, macos-26, ubuntu-24.04]
         default: xcode-27
       devices:
         description: 'screenshots: only these devices, for a trial (iphone ipad duo-closed duo-open); sim-devices: a JSON list out of ["duo","phone","pad"]'
@@ -463,8 +463,10 @@ jobs:
             mkdir -p build/shots
             cp -R "$RUNNER_TEMP/shots/$SHOTS_RUN/." build/shots/
           fi
+          command -v bundle > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ruby-full ruby-bundler build-essential > /dev/null; }   # not a Mac
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
+          bundle exec fastlane lanes > /dev/null   # it starts on this machine
           scripts/review-signin.sh
           node scripts/store-withdraw.mjs
           bundle exec fastlane ios submit
