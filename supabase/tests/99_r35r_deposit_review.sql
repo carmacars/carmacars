@@ -185,6 +185,9 @@ select test.eq('sweep: the list for the page groups by plate', (select jsonb_typ
 -- REQ-1231 (7410): the agent checks the sweep with two tools, no portal page; what is left, what is refused, what is kept
 create temp table rr_pl as select id, deposit_review_ticket_places p from program_settings;
 create temp table rr_ar as select role, user_id, enabled from agent_roles where role = 'finance';
+-- one place that is searched by plate (7829: Burlington itself needs the notice number now)
+update program_settings s set deposit_review_ticket_places = (select jsonb_agg(case when x.v ->> 'key' = 'burlington' then x.v || '{"lookup": "plate"}' else x.v end order by x.o)
+  from jsonb_array_elements(s.deposit_review_ticket_places) with ordinality x(v, o));
 create function test.rr_plates() returns jsonb language sql as $$ select jsonb_agg(y ->> 'plate') from (select plates from deposit_review_sweeps order by run_on desc limit 1) w, jsonb_array_elements(w.plates) y where y ->> 'plate' <> '(no plate)' $$;
 create function test.rr_check(p jsonb, p_user text default 'rr_fin') returns jsonb language sql as $$ select test.rr_do(p_user, 'ticket_sweep_record', p) $$;
 select test.eq('ticket sweep: a place searched by plate and one not known yet are left, one that needs the ticket number is not',
@@ -231,8 +234,21 @@ do $$ declare k text; begin
   end loop; end $$;
 select test.eq('ticket sweep: with no place left every open sweep To do is done, with a result per place',
   (select count(*) from tasks where task_type = 'deposit_review_sweep' and status in ('open', 'in_progress', 'waiting')) || ' ' ||
-  (select (t.completion_note like 'Searched by plate: %Burlington (nothing)%' and t.completion_note like '%Ajax (1 found)%' and t.completion_note like '%only the mailed notice%Vaughan%' and t.completion_note like '%next sweep: Hamilton.%')::text
+  (select (t.completion_note like 'NOT COMPLETE. Not checked,%Hamilton. Searched by plate: %Burlington (nothing)%' and t.completion_note like '%Ajax (1 found)%' and t.completion_note like '%only the mailed notice%Vaughan%' and t.completion_note like '%next sweep: Hamilton.%')::text
      from tasks t where t.task_type = 'deposit_review_sweep' and t.status = 'done' order by t.completed_at desc limit 1), '0 true');
+-- REQ-1231 (7829): an Admin hears of a place that could not be checked, once, with what its page showed; it closes when the page works
+select test.eq('ticket sweep: a blocked place is one Admin To do with the reason, said once, closed when nothing is blocked',
+  (select count(*) || (bool_and(queue = 'admin' and detail like '%Hamilton: The page is down%'))::text from tasks where task_type = 'ticket_places_blocked' and status = 'open')
+  || '/' || (select (app.ticket_sweep_state(test.id('rr_fin')) #>> '{not_checked,0,why}')), '1true/The page is down');
+update tasks set status = 'done', completed_at = now() where task_type = 'ticket_places_blocked';
+select app.ticket_sweep_close((select id from deposit_review_sweeps order by run_on desc, created_at desc limit 1), test.id('rr_fin'));
+select test.eq('ticket sweep: the same blocked place is not said again', (select count(*) from tasks where task_type = 'ticket_places_blocked'), 1::bigint);
+update deposit_review_sweeps set place_results = place_results || '{"hamilton": {"name": "Hamilton", "result": "blocked", "note": "x"}, "ajax": {"name": "Ajax", "result": "blocked", "note": "Down"}}' where run_on = (select max(run_on) from deposit_review_sweeps);
+select app.ticket_sweep_close((select id from deposit_review_sweeps order by run_on desc, created_at desc limit 1), test.id('rr_fin'));
+update deposit_review_sweeps set place_results = place_results - 'hamilton' - 'ajax' where run_on = (select max(run_on) from deposit_review_sweeps);
+select app.ticket_sweep_close((select id from deposit_review_sweeps order by run_on desc, created_at desc limit 1), test.id('rr_fin'));
+select test.eq('ticket sweep: another blocked place is a new To do, and with nothing blocked none is open', (select count(*) || '/' || count(*) filter (where status = 'open') from tasks where task_type = 'ticket_places_blocked'), '2/0');
+delete from tasks where task_type = 'ticket_places_blocked';
 update program_settings s set deposit_review_ticket_places = x.p from rr_pl x where x.id = s.id;
 update agent_roles a set user_id = r.user_id, enabled = r.enabled from rr_ar r where r.role = a.role;
 delete from deposit_review_sweeps where run_on >= app.local_date(test.base(1));

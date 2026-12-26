@@ -618,3 +618,42 @@ select app.job_recover_charges(test.dgl(8, '10:40')::timestamp at time zone 'Ame
 select test.eq('chase: and it is not asked again and nothing is charged',
   (select count(*) from tasks where booking_id = test.dgb('A0-CH') and task_type = 'return_reading_missing') || '/' ||
   (select count(*) from booking_line_items where booking_id = test.dgb('A0-CH') and charge_type in ('mileage_overage', 'fuel') and voided_at is null), '0/0');
+
+-- REQ-1447 (7830): a deposit waits until 407 trips are known up to the return day; booking by booking; a bill's own date proves nothing
+delete from tasks where task_type = 'toll_statement_missing';
+delete from toll_account_checks;
+create temp table rt7_c as select app.tolls_checked_until() u;
+create function test.held407(p text) returns text language sql stable as $$ select coalesce(string_agg(x ->> 'label', '|'), '-') from jsonb_array_elements(app.deposit_blockers(test.dgb(p))) x where x ->> 'kind' = 'toll_data' $$;
+create function test.acct407(p jsonb, p_user text default 'rt7_fin') returns jsonb language sql as $$ select app.toll_account_check(test.id(p_user), p) $$;
+create function test.back407(p text, p_on date) returns void language sql as $$ update bookings set checked_in_at = (p_on + time '15:00') at time zone 'America/Toronto', status = 'returned' where booking_number = p $$;
+select test.eq('407 hold: the last checked day is the day before the newest trip', (select u from rt7_c),
+  (select app.local_date(max(occurred_at)) - 1 from toll_tickets where kind = 'toll_invoice' and authority like '407%' and (import_batch_id is not null or statement_number is not null) and occurred_at < now()));
+select test.back407('A0-C3', (select u from rt7_c));
+select test.eq('407 hold: back on the last checked day: not held for tolls', test.held407('A0-C3'), '-');
+select test.back407('A0-C3', (select u + 1 from rt7_c));
+select test.ok('407 hold: back a day later: held, with both days', test.held407('A0-C3') like '407 tolls are checked up to % and the car came back %');
+select test.throws('407 hold: Finance cannot release it', $$select app.deposit_release_ask_check(test.dgb('A0-C3'), 100)$$, 'cannot be released yet');
+select test.throws('407 check: not by other staff', $$select test.acct407('{"result": "complete"}', 'rt7_fld')$$, 'Finance or an Admin');
+select test.throws('407 check: not without what was read', $$select test.acct407('{"result": "complete", "checked_through": "2026-11-01"}')$$, 'newest_trip_on');
+select test.throws('407 check: not up to yesterday: trips show late', $$select test.acct407(jsonb_build_object('result', 'complete', 'checked_through', app.today() - 2, 'newest_trip_on', '2026-11-01', 'note', 'x'))$$, 'three days');
+select test.throws('407 check: not while the account shows a trip we do not have', $$select test.acct407(jsonb_build_object('result', 'complete', 'checked_through', app.today() - 3, 'newest_trip_on',
+  (select app.local_date(max(occurred_at)) + 1 from toll_tickets where kind = 'toll_invoice' and authority like '407%' and occurred_at < now()), 'note', 'x'))$$, 'newest on file');
+insert into toll_account_checks (checked_through, note) values ((select u + 1 from rt7_c), 'read');
+select test.eq('407 hold: lifts by itself when that day is checked', test.held407('A0-C3'), '-');
+select test.back407('A0-C3', (select u + 2 from rt7_c));
+select test.ok('407 hold: ...and only for the cars back by then', test.held407('A0-C3') <> '-');
+update deposits set status = 'failed' where booking_id = test.dgb('A0-C3');
+select test.eq('407 hold: no money held, nothing to hold', test.held407('A0-C3'), '-');
+
+-- REQ-1230 (7829): an Admin hears once that 407 tolls are not checked; it closes by itself when newer trips are on file
+update deposits set status = 'failed' where booking_id in (select id from bookings where status in ('returned', 'closed'));
+update bookings set checked_in_at = (select u from rt7_c) + interval '5 days' where booking_number = 'RT7-2';
+select app.ticket_watch((select u from rt7_c) + interval '30 days');
+select test.eq('407 missing: not said inside a month', (select count(*) from tasks where task_type = 'toll_statement_missing'), 0::bigint);
+update deposits set status = 'captured' where booking_id = test.dgb('A0-C3');
+select app.ticket_watch((select u from rt7_c) + interval '30 days');
+select app.ticket_watch((select u from rt7_c) + interval '31 days');
+select test.eq('407 missing: sooner when a deposit waits, one Admin To do', (select string_agg(queue || ':' || status, ',') from tasks where task_type = 'toll_statement_missing'), 'admin:open');
+insert into toll_account_checks (checked_through, note) values ((select u + 29 from rt7_c), 'read');
+select app.ticket_watch((select u from rt7_c) + interval '32 days');
+select test.eq('407 missing: closed when the account was read', (select string_agg(status, ',') from tasks where task_type = 'toll_statement_missing'), 'done');
