@@ -58,7 +58,7 @@ test('status in the owner\'s words; a booking not shown to them only says Booked
   assert.deepEqual(statusOf(b('1', -1, 2, { status: 'on_rent' })), { label: 'On rent now', tone: 'live' });
   assert.deepEqual(statusOf(b('2', 1, 2, { status: 'closed' })), { label: 'Completed', tone: 'ready' });
   assert.deepEqual(statusOf(b('3', 1, 2, { status: 'on_rent', owner_view: 'unavailable' })), { label: 'Booked', tone: 'muted' });
-  assert.equal(statusOf(b('4', 1, 2, { status: 'pending_payment' })).label, 'Booked, payment due');
+  assert.equal(statusOf(b('4', 1, 2, { status: 'pending_payment' })).label, 'Accepted, payment due');
 });
 
 test('the timeline: a row a car, a bar a booking by percent of the six weeks, cut at the edges, today marked', () => {
