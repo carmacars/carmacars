@@ -948,6 +948,7 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 @media (max-width: 600px) {
   .lm .lm-kpis li { min-width: 0; padding: 0 .8em; }
   .lm .lm-kpis li:first-child { padding-left: 0; }
+  .lm .lm-kpis .lm-delta { white-space: normal; }
   .lm .lm-kpis .lm-kpi__k { white-space: normal; letter-spacing: .04em; }
   .lm, .lm--page { min-width: 0; max-width: 100%; }
   .lm-legend__item, .lm-layers label { min-width: 0; max-width: 100%; }
