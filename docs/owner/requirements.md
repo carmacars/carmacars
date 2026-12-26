@@ -16185,3 +16185,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req487_foreign_licence.sql
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'in_person_face_match')
 - Done when: live, after an in-person signing the check-in shows the ID matched with no further press.
+
+### REQ-1444 The Protection Plan is offered on all of our own cars (Dec 26 2026)
+- Status: waiting on the owner
+- Asked: Dec 26 2026 11:21 UTC (the owner)
+- Owner: "The AMG GTC that we have should offer protection plan, and I think there's still quite a lot of other cars that should also be offered for protection plan. At the minimum, all of our own cars should be available with protection plan."
+- Found: only two of our own cars lack it (2019 AMG GT C, 2026 Lincoln Navigator), both over the $90,000 cap. RentalCover's restricted vehicle types page excludes luxury, exotic and high-performance cars and several makes, and its terms cover drivers 19 to 75. Nothing is changed until the owner answers.
+- Done when: every car of ours (not a partner's) that RentalCover will insure offers the plan in the request form, and any it will not insure is named to the owner.
