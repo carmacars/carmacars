@@ -289,8 +289,8 @@ insert into test.rq6 select 'req', test.rq6req(jsonb_build_object('insurer', ' R
 select test.eq('REQ-1171: the request is in without a coverage choice from the renter, the claim fields cleaned, still a website request',
   (select (b.request_details -> 'insurance_replacement', b.coverage_option, b.request_details ->> 'source')::text from bookings b where b.id = (test.rq6v('req') ->> 'booking_id')::uuid),
   ('{"insurer": "RQ6 Mutual", "at_fault": "no", "drivable": "no", "claim_number": "RQ6-REQ", "adjuster_email": "adj@example.test"}', 1, 'web')::text);
-select test.ok('REQ-1171: customer service gets one To do to call the insurer',
-  (select count(*) = 1 from tasks t where t.booking_id = (test.rq6v('req') ->> 'booking_id')::uuid and t.task_type = 'insurer_replacement_request'));
+select test.ok('REQ-1171, REQ-1458: an Admin gets one To do to call the insurer',
+  (select count(*) = 1 and bool_and(t.queue = 'admin') from tasks t where t.booking_id = (test.rq6v('req') ->> 'booking_id')::uuid and t.task_type = 'insurer_replacement_request'));
 select test.eq('REQ-1171: the request email shows no estimate',
   (select (x ->> 'insurance_replacement', x ->> 'estimate_amount')::text from app.notification_payload('renter_request_received', jsonb_populate_record(null::app_events, jsonb_build_object('id', 1, 'code', 'renter_request_received', 'entity', 'booking', 'entity_id', test.rq6v('req') ->> 'booking_id', 'payload', '{}'::jsonb)), '{}'::jsonb) x),
   ('true', null)::text);
