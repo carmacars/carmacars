@@ -474,6 +474,15 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select 'payout', p.id from payouts p where p.status in ('draft', 'pending_approval', 'approved') and p.call_approved_at is null and p.awx_request_id is null
 $$;
 
+-- A payout the checklist approved and never asked Airwallex for does not go when the switch is off, or was turned on again
+-- since: it may have been paid from the bank in between.
+create function app.money_auto_approval_lapsed(p_payout uuid) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select coalesce((select p.awx_request_id is null and a.at is not null and (m.mode <> 'on' or a.at < m.on_since)
+    from payouts p, money_auto m,
+         lateral (select max(l.at) at from money_auto_log l where l.kind = 'payout' and l.item_id = p.id and l.outcome = 'approved') a
+   where p.id = p_payout), false) $$;
+
 -- ------------------------------------------------------------------ the job
 -- every candidate checked and written down; what passed is returned for the server to confirm at the processor
 create function public.server_money_auto_plan() returns jsonb
@@ -750,6 +759,12 @@ begin
   update money_auto set mode = p_mode, set_by = p_by, set_at = now(),
          on_since = case when p_mode <> 'on' then null when m.mode = 'on' then m.on_since else now() end
    where id;
+  -- what was approved before an off goes to a person, by name
+  if p_mode = 'on' then
+    perform app.money_auto_todo(jsonb_build_object('kind', 'payout', 'id', p.id, 'booking_id', null, 'amount_cents', p.amount_cents),
+        'Failed: the checklist approved this payout before it was switched off. Check the bank, then pay it by hand.')
+      from payouts p where p.status = 'approved' and app.money_auto_approval_lapsed(p.id);
+  end if;
   insert into audit_log (actor_user_id, action, entity_table, entity_id, before, after)
   values (p_by, 'money_auto_switch', 'money_auto', null, jsonb_build_object('mode', m.mode), jsonb_build_object('mode', p_mode, 'req', 'REQ-1446'));
   return jsonb_build_object('mode', p_mode);
@@ -800,10 +815,8 @@ language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   r payouts; v jsonb; e jsonb; v_why text;
 begin
-  -- switched off or back to report: what the checklist approved and has not asked Airwallex for yet does not go
-  if (select mode from money_auto) <> 'on' and exists (select 1 from money_auto_log l join payouts p on p.id = l.item_id
-      where l.kind = 'payout' and l.item_id = p_id and l.outcome = 'approved' and p.awx_request_id is null) then
-    return jsonb_build_object('ok', false, 'reason', 'The checklist approved it and is switched off: switch it on, or pay it by hand');
+  if app.money_auto_approval_lapsed(p_id) then
+    return jsonb_build_object('ok', false, 'reason', 'The checklist approved it and was switched off since: pay it by hand');
   end if;
   if (select mode from money_auto) = 'on' then
     perform pg_advisory_xact_lock(hashtext('money_auto'));
@@ -838,7 +851,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
       select jsonb_agg(x.id order by x.n) from jsonb_array_elements_text(d -> 'send') with ordinality x(id, n)
         join payouts p on p.id = x.id::uuid, money_auto m
        where p.awx_request_id is not null
-          or not ((m.mode <> 'on' and exists (select 1 from money_auto_log l where l.kind = 'payout' and l.item_id = p.id and l.outcome = 'approved'))
+          or not (app.money_auto_approval_lapsed(p.id)
                or (m.mode = 'on' and p.amount_cents > m.payout_item_cap_cents
                    and not exists (select 1 from money_auto_allow a where a.kind = 'payout' and a.item_id = p.id and a.amount_cents >= p.amount_cents)))), '[]'::jsonb))
     from app.server_payouts_due_pre7846() d $$;
@@ -859,14 +872,14 @@ begin
 end $$;
 
 revoke all on function app.money_auto_log_kept(), app.mc(text, text, boolean, boolean), app.money_auto_failed(jsonb, boolean), app.money_auto_same_name(text, text),
-  app.money_auto_bank_seen(uuid, text), app.money_auto_interac_checks(uuid, uuid, timestamptz), app.money_auto_new(timestamptz), app.money_auto_on_its_way(), app.money_auto_no_agent(uuid), app.money_auto_nothing_owed(uuid),
+  app.money_auto_bank_seen(uuid, text), app.money_auto_interac_checks(uuid, uuid, timestamptz), app.money_auto_new(timestamptz), app.money_auto_approval_lapsed(uuid), app.money_auto_on_its_way(), app.money_auto_no_agent(uuid), app.money_auto_nothing_owed(uuid),
   app.money_auto_limits(text, uuid, bigint), app.money_auto_deposit_checks(uuid), app.money_auto_refund_checks(uuid), app.money_auto_payout_checks(uuid),
   app.money_auto_record(jsonb, text), app.money_auto_todo(jsonb, text), app.money_auto_eval(text, uuid), app.money_auto_candidates(),
   app.deposit_blockers(uuid), app.deposit_blockers_pre7846(uuid), app.server_payout_claim(uuid), app.server_payout_claim_pre7846(uuid),
   app.server_jobs_due(), app.server_jobs_due_pre7846(),
   app.tickets_clear(uuid), app.money_auto_tolls_known(timestamptz) from public, anon, authenticated;
 grant execute on function app.money_auto_log_kept(), app.mc(text, text, boolean, boolean), app.money_auto_failed(jsonb, boolean), app.money_auto_same_name(text, text),
-  app.money_auto_bank_seen(uuid, text), app.money_auto_interac_checks(uuid, uuid, timestamptz), app.money_auto_new(timestamptz), app.money_auto_on_its_way(), app.money_auto_no_agent(uuid), app.money_auto_nothing_owed(uuid),
+  app.money_auto_bank_seen(uuid, text), app.money_auto_interac_checks(uuid, uuid, timestamptz), app.money_auto_new(timestamptz), app.money_auto_approval_lapsed(uuid), app.money_auto_on_its_way(), app.money_auto_no_agent(uuid), app.money_auto_nothing_owed(uuid),
   app.money_auto_limits(text, uuid, bigint), app.money_auto_deposit_checks(uuid), app.money_auto_refund_checks(uuid), app.money_auto_payout_checks(uuid),
   app.money_auto_record(jsonb, text), app.money_auto_todo(jsonb, text), app.money_auto_eval(text, uuid), app.money_auto_candidates(),
   app.deposit_blockers(uuid), app.deposit_blockers_pre7846(uuid), app.server_payout_claim(uuid), app.server_payout_claim_pre7846(uuid),

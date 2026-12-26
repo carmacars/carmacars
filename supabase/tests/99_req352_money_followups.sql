@@ -468,6 +468,11 @@ insert into payouts (id, owner_id, payee_type, kind, amount_cents, status, metho
 values (test.id('po:off'), test.id('owner:mc_bf'), 'owner', 'owner_statement', 100, 'draft', 'bank_transfer', '2026-11-10');
 insert into money_auto_log (mode, kind, item_id, amount_cents, rail, passed, outcome, checks) values ('on', 'payout', test.id('po:off'), 100, 'payout', true, 'approved', '[]');
 select test.ok('switched off, a checklist approval does not send', (public.server_payout_claim(test.id('po:off')) ->> 'reason') like '%switched off%', null);
+select public.server_money_auto_set(test.id('mc_admin'), 'aal2', 'on');
+update money_auto set on_since = now() + interval '1 minute';
+select test.ok('nor does it after the switch is turned on again', (public.server_payout_claim(test.id('po:off')) ->> 'reason') like '%switched off since%', null);
+select test.ok('and the payouts job is not offered it', not (app.server_payouts_due() -> 'send') ? test.id('po:off')::text, null);
+select public.server_money_auto_set(test.id('mc_admin'), 'aal1', 'off');
 -- an e-Transfer that comes back after it was recorded is heard once; an allowance is for that amount only
 insert into money_auto_sends (id, kind, item_id, booking_id, amount_cents, rail, status)
 values (test.id('mas:back'), 'refund', test.id('refund:bf-back'), test.id('booking:MC-1'), 100, 'interac', 'done');
