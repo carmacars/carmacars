@@ -24,3 +24,55 @@ PID    COMMAND          %CPU MEM
 1720   backboardd       0.0  61M 
 163    WindowServer     0.0  55M 
 3023   MercuryPosterExt 0.0  50M 
+Sat Dec 26 17:30:25 UTC 2026
+17:30  up 16 mins, 1 user, load averages: 26.92 44.89 50.78
+Load Avg: 26.92, 44.89, 50.78 
+CPU usage: 30.61% user, 41.83% sys, 27.55% idle 
+SharedLibs: 128M resident, 25M data, 36M linkedit.
+MemRegions: 102515 total, 462M resident, 82M private, 1131M shared.
+PhysMem: 7005M used (2242M wired, 2835M compressor), 147M unused.
+VM: 335T vsize, 6144M framework vsize, 1333(0) swapins, 35976(0) swapouts.
+Networks: packets: 2159345/2812M in, 178313/32M out.
+Disks: 1206259/32G read, 312299/12G written.
+
+PID    COMMAND          %CPU MEM 
+1687   SimRenderServer  0.0  341M
+1690   SimMetalHost     0.0  195M
+1699   SpringBoard      0.0  162M
+1692   SimMetalHost     0.0  102M
+29491  xcodebuild       0.0  92M 
+27245  MobileSafari     0.0  87M 
+1036   Runner.Worker    0.0  85M 
+1031   Runner.Listener  0.0  76M 
+385    Spotlight        0.0  75M 
+1848   PosterBoard      0.0  71M 
+3023   MercuryPosterExt 0.0  69M 
+3024   Spotlight        0.0  67M 
+31014  Gestures-Runner  0.0  64M 
+3020   Family           0.0  64M 
+Sat Dec 26 17:33:37 UTC 2026
+17:33  up 20 mins, 1 user, load averages: 21.71 30.47 43.28
+Load Avg: 21.71, 30.47, 43.28 
+CPU usage: 28.72% user, 53.19% sys, 18.8% idle 
+SharedLibs: 70M resident, 23M data, 35M linkedit.
+MemRegions: 103619 total, 413M resident, 53M private, 1530M shared.
+PhysMem: 7023M used (2241M wired, 2869M compressor), 130M unused.
+VM: 337T vsize, 6144M framework vsize, 1877(0) swapins, 44824(0) swapouts.
+Networks: packets: 3579730/4661M in, 251062/42M out.
+Disks: 1285403/34G read, 320518/15G written.
+
+PID    COMMAND          %CPU MEM 
+1687   SimRenderServer  0.0  384M
+1690   SimMetalHost     0.0  195M
+1699   SpringBoard      0.0  162M
+43340  git              0.0  116M
+1692   SimMetalHost     0.0  102M
+29491  xcodebuild       0.0  93M 
+27245  MobileSafari     0.0  89M 
+1036   Runner.Worker    0.0  85M 
+385    Spotlight        0.0  75M 
+1031   Runner.Listener  0.0  73M 
+1848   PosterBoard      0.0  71M 
+3023   MercuryPosterExt 0.0  69M 
+3024   Spotlight        0.0  67M 
+31014  Gestures-Runner  0.0  65M 

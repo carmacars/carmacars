@@ -3,5 +3,15 @@
   "way": "now",
   "ours": true,
   "saw": "pointerdown:SELECT touchstart:SELECT touchend:SELECT focus:INPUT(!c) OPENED:DIALOG"
+ },
+ {
+  "way": "nopointer",
+  "ours": false,
+  "saw": "pointerdown:LABEL touchstart:LABEL touchend:LABEL focus:INPUT(!c)"
+ },
+ {
+  "way": "touchstart",
+  "ours": true,
+  "saw": "pointerdown:SELECT touchstart:SELECT touchend:SELECT focus:INPUT(!c) OPENED:DIALOG"
  }
 ]
