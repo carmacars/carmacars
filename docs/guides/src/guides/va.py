@@ -459,7 +459,7 @@ def build():
 
     g.task('Sign the deposit review in time', 'Each returned car has a deposit review, and its deposit cannot go back until Fleet has signed. The To do gets the day the deposit is due back, and you get one notice a day for all of them.')
     g.steps([
-        f'Open {B("Deposit reviews")}, open the booking and compare the pickup and return photos. Press {B("Sign")} on each item.',
+        f'Open {B("Deposit reviews")}, open the booking and compare the pickup and return photos. One button at the top signs every item the site read and found fine; press {B("Sign")} on the damage and on anything left.',
         f'{B("Damage in the messages")} shows the words of a text, call, email or chat since the pickup that mention damage. They hold the deposit until somebody checks them.',
         f'It is not damage to charge: press {B("Not damage to charge")} and say why. It is damage: open an incident on the booking, which holds the deposit instead.',
     ])

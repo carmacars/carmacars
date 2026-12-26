@@ -22061,15 +22061,28 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1454",
+    "title": "After the return: fewer taps, nothing left open, nothing held up (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 24 2026 20:14 UTC (the owner); the findings came from walking one whole rental as every role on Dec 26 (REQ-1438)",
+    "owner_quote": "\"Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it.\"",
+    "rule": "closing a return closes its unpaid extension and pay link. One tap signs only what the site has read and found fine, both people still sign (REQ-616), and damage is always looked at. A check that could not be done never reads as \"None found\". A To do is shown to somebody who may do it.",
+    "done_when": "it is live, a returned booking has no unpaid extension or pay link open, and a deposit review can be signed with the one button.",
+    "proof": "supabase/migrations/7842_req1454_after_the_return.sql, web/src/features/deposit-review/ReviewPage.tsx, web/src/app/staff/page.tsx, web/src/features/guides/GuideClient.tsx",
+    "test": "supabase/tests/99_extend_offers.sql, supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_r49_etransfer_reports.sql",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1453",
     "title": "Nothing automatic is texted to an insurance company (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 26 2026 13:17 UTC (the coordinator, from the owner's standing rule that only a person writes to an insurer)",
     "owner_quote": null,
     "rule": "no automatic text of any kind (missed call, reminder, automatic answer, role agent) goes to an insurance company's number: a number on file for a company or an adjuster, or an adjuster's number typed on an insurance rental. A person still gets the To do and the notice, and a person's own text still goes. The phone app's own fixed missed-call text is set inside that app, so this rule cannot stop it.",
     "done_when": "live, the number rule is in the database and no role agent has an open item for an insurance company's number.",
-    "proof": "built, waits for the release: supabase/migrations/7840_req1453_no_automatic_text_to_insurers.sql",
+    "proof": "supabase/migrations/7840_req1453_no_automatic_text_to_insurers.sql; live in 5z51 Dec 26 2026 14:53 UTC, live check passed 14:56 UTC (req-live-audit run 51964279516)",
     "test": "supabase/tests/99_req556_manager_invite_door.sql",
     "live_checks": [
       "sql select to_regprocedure('app.insurer_number(text)') is not null and not exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status in ('queued', 'running') and app.convo_insurer(split_part(e.source_ref, '@', 1)))"

@@ -16345,12 +16345,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req352_money_followups.sql, web/src/server/payout-steps.test.ts
 - Done when: live, the report lists the real open items with their checklists, the owner has turned it on, and a passing item has been sent once with no Admin press.
 
-### REQ-1453 Nothing automatic is texted to an insurance company (Dec 26 2026)
+### REQ-1454 After the return: fewer taps, nothing left open, nothing held up (Dec 26 2026)
 - Status: in progress
+- Asked: Dec 24 2026 20:14 UTC (the owner); the findings came from walking one whole rental as every role on Dec 26 (REQ-1438)
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
+- Found: a car returned early kept its unpaid extension and an open pay link; the deposit review took about 32 taps; 8 of 20 ticket places can only be searched with a ticket number but were recorded as "None found"; "Review done" on a photo review was always refused, so the statement waited for the night job; the site's own note of the return held the deposit as a message about damage; e-Transfer To dos were shown to a person whose limit does not let them confirm; Sales read "6 things need you" beside "0 Open"; the guide banner had to be closed on every page.
+- Rule: closing a return closes its unpaid extension and pay link. One tap signs only what the site has read and found fine, both people still sign (REQ-616), and damage is always looked at. A check that could not be done never reads as "None found". A To do is shown to somebody who may do it.
+- Proof: supabase/migrations/7842_req1454_after_the_return.sql, web/src/features/deposit-review/ReviewPage.tsx, web/src/app/staff/page.tsx, web/src/features/guides/GuideClient.tsx
+- Test: supabase/tests/99_extend_offers.sql, supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_r49_etransfer_reports.sql
+- Done when: it is live, a returned booking has no unpaid extension or pay link open, and a deposit review can be signed with the one button.
+
+### REQ-1453 Nothing automatic is texted to an insurance company (Dec 26 2026)
+- Status: done
 - Asked: Dec 26 2026 13:17 UTC (the coordinator, from the owner's standing rule that only a person writes to an insurer)
 - Owner (project rule, Dec 4 2026): "Insurer emails go only from the Blind Spot address and never mention CarmaCars."
 - Rule: no automatic text of any kind (missed call, reminder, automatic answer, role agent) goes to an insurance company's number: a number on file for a company or an adjuster, or an adjuster's number typed on an insurance rental. A person still gets the To do and the notice, and a person's own text still goes. The phone app's own fixed missed-call text is set inside that app, so this rule cannot stop it.
-- Proof: built, waits for the release: supabase/migrations/7840_req1453_no_automatic_text_to_insurers.sql
+- Proof: supabase/migrations/7840_req1453_no_automatic_text_to_insurers.sql; live in 5z51 Dec 26 2026 14:53 UTC, live check passed 14:56 UTC (req-live-audit run 51964279516)
 - Test: supabase/tests/99_req556_manager_invite_door.sql
 - Done when: live, the number rule is in the database and no role agent has an open item for an insurance company's number.
 - Live check: sql select to_regprocedure('app.insurer_number(text)') is not null and not exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status in ('queued', 'running') and app.convo_insurer(split_part(e.source_ref, '@', 1)))

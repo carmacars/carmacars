@@ -74,7 +74,7 @@ export function CleanCheck({ c, onDone }: { c: Card; onDone?: () => void }) {
         <input id={`cn-${c.key}`} className="input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} /></div>}
       <PhotoPick file={file} set={setFile} label="Take a photo of the car" testId="clean-photo" />
       <><button type="button" className="btn btn--primary fd-wide" disabled={pending || !file} data-testid="clean-save"
-        onClick={() => run(() => sendWork('clean_check', job ? { job, clean, note } : { vehicle: c.vehicle.id, clean, note }, file), 'Clean check saved.', onDone)} aria-describedby="why-steps-75">{pending ? 'Saving' : 'Save the clean check'}</button><WhyDisabled id="why-steps-75" why={((!file)) ? 'Choose the file first' : null} /></>
+        onClick={() => run(() => sendWork('clean_check', job ? { job, clean, note } : { vehicle: c.vehicle.id, clean, note }, file), 'Clean check saved.', onDone)} aria-describedby="why-steps-75">{pending ? 'Saving' : 'Save the clean check'}</button><WhyDisabled id="why-steps-75" why={((!file)) ? 'Take the photo first' : null} /></>
       <Msg m={msg} />
     </div>
   );

@@ -77,7 +77,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, server-backup-copy, drive-backup-run, drive-backup-restore-test, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, app-push-check, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit]
+        options: [backup-report, greeting-check, server-backup-copy, drive-backup-run, drive-backup-restore-test, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, app-push-check, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -1127,6 +1127,29 @@ jobs:
           REMOTE
           echo "::notice title=agent-runs::done"
 
+  greeting-check:
+    # REQ-1406: how many people a holiday email reached. Counts only, read only (public logs).
+    if: inputs.action == 'greeting-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Holiday email counts (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 40 | sed -E 's/[^ ]+@[^ ]+/#/g; s/[0-9]{6,}/#/g'; }
+          L="(select * from marketing_campaigns where kind = 'greeting' order by greeting_on desc limit 1)"
+          echo "== the last greeting (holiday, day, status, audience, created)"
+          P "select m.greeting_code, m.greeting_on, m.status, m.audience, m.created_at from $L m"
+          echo "== people by state (queued row, email state, reason, n)"
+          P "select w.status, o.status, coalesce(o.status_reason, w.reason, ''), count(*) from $L m join marketing_campaign_sends w on w.campaign_id = m.id left join notification_outbox o on o.event_id = w.event_id group by 1, 2, 3 order by 4 desc"
+          echo "== sent to someone who had unsubscribed before it went (must be 0)"
+          P "select count(*) from $L m join marketing_campaign_sends w on w.campaign_id = m.id join notification_outbox o on o.event_id = w.event_id where o.status = 'sent' and exists (select 1 from email_suppressions s where lower(s.email) = lower(w.email) and s.lifted_at is null and s.created_at < o.sent_at)"
+          echo "== sent to a renter whose booking says do not email (must be 0)"
+          P "select count(*) from $L m join marketing_campaign_sends w on w.campaign_id = m.id join notification_outbox o on o.event_id = w.event_id where o.status = 'sent' and exists (select 1 from renters r left join users u on u.id = r.user_id join bookings b on b.renter_id = r.id where b.do_not_email and lower(w.email) in (lower(r.email), lower(u.email)))"
+          REMOTE
   texts-check:
     # REQ-1228: why queued texts are not going out (heal incident 698). Counts, statuses and masked errors only (public logs).
     if: inputs.action == 'texts-check'
