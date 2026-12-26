@@ -53,6 +53,7 @@ async function returnedYesterday(sql: Sql, renter: { id: string; email: string }
   const [car] = await sql`select v.id from vehicles v join vehicle_listings l on l.vehicle_id = v.id
     where l.status = 'published' and app.vehicle_bookable(v.id) and exists (select 1 from public_vehicle_listings pv where pv.vehicle_id = v.id) and v.partner_id is null and (not v.is_sample or v.sample_bookable) and app.vehicle_on_policy(v.id)
       and app.vehicle_is_available(v.id, ${`${from}T10:00:00-04:00`}::timestamptz - interval '1 day', ${`${to}T10:00:00-04:00`}::timestamptz + interval '1 day', null)
+      and not exists (select 1 from toll_tickets t where t.vehicle_id = v.id and t.matched_to = 'unmatched')   -- the run at the other width leaves an open toll on its car
     order by random() limit 1`;
   if (!car) throw new Error('no free car');
   const req = {
