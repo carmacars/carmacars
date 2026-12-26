@@ -78,6 +78,18 @@ select test.eq('a car of the owner: ok; of 01 Motors: no', app.vehicle_instant_o
 update vehicles set is_sample = true where id = test.id('vehicle:H2FB');
 select test.eq('a sample car: no', app.vehicle_instant_ok(test.id('vehicle:H2FB')), false);
 update vehicles set is_sample = false where id = test.id('vehicle:H2FB');
+-- REQ-1420 (7862): a car still onboarding is not ours to hand over yet, unless a renter already had it
+select test.mk_vehicle('H2FO', 'h2f');
+select test.eq('a new car we have: yes', app.vehicle_instant_ok(test.id('vehicle:H2FO')), true);
+set session_replication_role = replica;
+update vehicles set status = 'onboarding' where id in (test.id('vehicle:H2FO'), test.id('vehicle:H2FB'));
+set session_replication_role = origin;
+select test.eq('still onboarding: no; still onboarding but already rented out: yes', app.vehicle_instant_ok(test.id('vehicle:H2FO')) || ':' || app.vehicle_instant_ok(test.id('vehicle:H2FB')), 'false:true');
+select test.mk_booking('H2F-ONB', 'H2FO', 'h2f_r', test.h2ft(interval '120 days'), test.h2ft(interval '122 days'), 'requested');
+select test.eq('...and Book instantly on it stays a request', public.server_instant_book('H2F-ONB', test.id('h2f_r')) ->> 'reason', 'This car is booked by request');
+set session_replication_role = replica;
+update vehicles set status = 'available' where id = test.id('vehicle:H2FB');
+set session_replication_role = origin;
 select test.mk_booking('H2F-REQ', 'H2FM', 'h2f_r', test.h2ft(interval '5 days'), test.h2ft(interval '7 days'), 'requested');
 select test.eq('Book instantly on a 01 Motors car stays a request', public.server_instant_book('H2F-REQ', test.id('h2f_r')) ->> 'reason', 'This car is booked by request');
 -- every instant path reads vehicle_instant_ok: Book instantly (3900 book_choice) and the fleet and booking form reads (2430 Book now)
@@ -213,6 +225,8 @@ select test.eq('...nor for a car that leaves before the return', app.request_to_
 update vehicles set exit_date = null where id = (select vehicle_id from bookings where booking_number = 'H2F-RQ9');
 select test.mk_booking('H2F-RQ7', 'H2FA', 'h2f_r3', test.h2ft(interval '80 days'), test.h2ft(interval '82 days'), 'requested');
 select test.eq('a complete profile that chose Request: nothing left, one press', test.h2f_left('H2F-RQ7') || ':' || (select status from bookings where booking_number = 'H2F-RQ7'), 'ready::requested');
+select test.mk_booking('H2F-ONC', 'H2FO', 'h2f_r3', test.h2ft(interval '80 days'), test.h2ft(interval '82 days'), 'requested');
+select test.eq('...but nothing is promised, and no offer goes by itself, for a car still onboarding', test.h2f_left('H2F-ONC') || '/' || split_part(test.h2f_say('H2F-ONC'), '|', 1) || '/' || (app.request_to_instant(test.id('booking:H2F-ONC')) ->> 'reason'), 'no:/false/This car is booked by request');
 select public.renter_request_book_now(test.id('booking:H2F-RQ7'), (select user_id from renters where id = test.id('renter:h2f_r3')));
 select test.eq('...the press makes the offer; nothing is accepted for them', (select status::text || ':' || (offer_approved_version is null) from bookings where booking_number = 'H2F-RQ7'), 'offered:true');
 select test.mk_booking('H2F-RQ8', 'H2FA', 'h2f_r3', test.h2ft(interval '90 days'), test.h2ft(interval '92 days'), 'requested');
