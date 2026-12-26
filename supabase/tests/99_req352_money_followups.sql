@@ -189,3 +189,16 @@ select test.throws('nor a guest through the site', $q$select app.holiday_greetin
 select app.holiday_greetings_do(test.id('mf_admin'), 'holiday_greeting_test', '{"code": "christmas"}');
 select test.eq('a test goes to the Admin who asks, and makes no code', (select payload ->> '_to_email' from app_events where dedupe_key like 'greeting_test:%'), 'mf_admin@example.test');
 select test.ok('no code from a test', not exists (select 1 from promo_codes where code like 'CHRISTMASGIFT%'));
+
+-- REQ-1406 (7782): a text STOP holds marketing email, by the renter's own mark, by the number of a thread, and by the number of a lead
+create function test.hg_mail() returns text language sql as $$
+  select app.marketing_can_email('hg_guest@example.test')::text || ' ' || app.greeting_may_email('hg_guest@example.test')::text || ' ' || app.email_suppressed('hg_guest@example.test', false)::text $$;
+select test.eq('before STOP the guest may get a greeting', test.hg_mail(), 'true true false');
+insert into leads (kind, name, email, phone, source) values ('contact', 'Hg Guest', 'hg_guest@example.test', '(416) 555-0177', 'website');
+insert into phone_threads (number, opted_out_at, opt_out_source) values ('+14165550177', now(), 'stop')
+  on conflict (number) do update set opted_out_at = now(), opt_out_source = 'stop';
+select test.eq('after STOP no marketing email and no greeting, and booking emails still go', test.hg_mail(), 'false false false');
+update phone_threads set opted_out_at = null where number = '+14165550177';
+select test.eq('START brings them back', test.hg_mail(), 'true true false');
+update renters set sms_opt_out_at = now() where lower(email) = 'hg_guest@example.test' or user_id = (select id from users where lower(email) = 'hg_guest@example.test');
+select test.eq('the renter''s own mark counts too', test.hg_mail(), 'false false false');
