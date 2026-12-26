@@ -98,7 +98,7 @@ function ReasonFields({ id, code, note, set }: { id: string; code: string; note:
 }
 
 export function BookingMoney({ m, lines = [], totalCents, waived = false, rentalExtras, depositExtras, depositSettle, reasons = null, lineAdmin = false, expiredSettle = false, returnAt = null }: {
-  /** Mahad doc 2 edit 5: the booking's return, to warn when it is after the hold expires */ returnAt?: string | null;
+  /** the co-owner doc 2 edit 5: the booking's return, to warn when it is after the hold expires */ returnAt?: string | null;
   /** 1063: an Admin's Change amount and Waive on a line not issued yet; Mark settled (released by expiry) */ lineAdmin?: boolean; expiredSettle?: boolean;
   m: Money; lines?: PanelLine[]; totalCents?: number | null; waived?: boolean;
   /** r33 (0750): the reason of each charge, and the card fee of a debit deposit */ reasons?: ChargeReasons | null;

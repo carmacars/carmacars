@@ -7,6 +7,7 @@ import { ENROLLMENT_ARTICLES, ENROLLMENT_SCHEDULE_B } from './owner-agreement/so
 import { FORM_D } from './owner-agreement/forms.generated.ts';
 import { oneTimeText, mandateText } from './owner/mandate.ts';
 import type { DebitTerms } from './owner/types.ts';
+import { BASELINE_SQL } from '../lib/db/baseline-sql.ts';
 
 // The owner's legal review ("CarmaCars: legal text changes before launch", October 16, 2026): every approved string,
 // word for word, where the web app carries it; and the string search of the review's section 6.
@@ -71,7 +72,7 @@ test('signatures: the owner statement, the amendment section 4 and refund line, 
   assert.ok(am.includes('(HST included) to ${f.card_on_file?.last4 ? `the card ending ${f.card_on_file.last4}` : \'the card on this booking\'} within 10 business days after this amendment is signed.'));
   assert.match(am, /CarmaCars refunds \*\*\$\{money/);
   assert.ok(read('web/src/features/owner-agreement/witnessed.ts').includes('`I witnessed ${owner} sign in my presence.`'));
-  assert.ok(read('supabase/migrations/0053_legal_review.sql').includes("'Read and sign your rental agreement; your card is charged when you sign.'"));
+  assert.ok(BASELINE_SQL.includes("'Read and sign your rental agreement; your card is charged when you sign.'"));
   assert.match(read('web/src/app/account/bookings/[number]/checkout/page.tsx'), /'Accept and sign'/);
   // the Sign and pay page's note for a rental added with the saved card keeps the reviewed sentence of the email
   assert.ok(read('web/src/app/account/bookings/[number]/checkout/page.tsx').includes('Read and sign your rental agreement; your card is charged when you sign.'));
@@ -103,7 +104,7 @@ function files(dir: string, out: string[] = []): string[] {
 }
 
 test('string search: no bare "CarmaCars" payee in the PAD agreement, the confirmation or the Stripe fields', () => {
-  const sql = read('supabase/migrations/0053_legal_review.sql');
+  const sql = BASELINE_SQL;
   assert.ok(sql.includes("then s.company_legal_name || ', operating as ' || s.company_trade_name"), 'the payee name');
   assert.ok(sql.includes("format('%s o/a %s: fees on your %s invoices on the %s of each month, with notice %s days before.'"), 'the Stripe mandate description');
   assert.match(read('web/src/features/owner/mandate.ts'), /`I authorize \$\{t\.payee\.name\}/);

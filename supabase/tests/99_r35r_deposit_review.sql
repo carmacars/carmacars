@@ -3,6 +3,7 @@
 -- the Finance sweep, the Finance countdowns with their alerts and digest lines, Finance staff opting in to Sales, and the plan
 -- policy number on the accident card. Uses the helpers of 97 (test.dg_hold, test.dg_settle, test.dgl). Fixtures start with
 -- "rr" and "RR-".
+-- needs: 97_deposit_guard.sql
 select test.suite('99 r35r deposit review');
 alter table program_settings alter column deposit_review_required set default true;   -- off for the older suites (helpers.sql)
 update program_settings set deposit_review_required = true;
@@ -350,6 +351,15 @@ select test.eq('chase: one notice each for Fleet and (3 business days late) Fina
   'rr_admin:0 rr_cs:0 rr_fin:1 rr_fleet:1');
 select app.deposit_review_chase();
 select test.eq('chase: again the same day: no second notice or To do', (select count(*) from notifications where code = 'staff_deposit_review_due' and user_id = test.id('rr_fleet')) || '/' || test.rr_tasks('RR-7', 'deposit_review_fleet'), '1/1:fleet:high');
+-- 7744: nobody has the Fleet function: the Admins sign, so each Admin gets the one notice
+begin;
+update staff_profiles set is_active = false where functions && array['fleet'];
+delete from notifications where code = 'staff_deposit_review_due';
+select app.deposit_review_chase();
+select app.deposit_review_chase();
+select count(*) || ':' || min(url) as rr_no_fleet from notifications where code = 'staff_deposit_review_due' and user_id = test.id('rr_admin') \gset
+rollback;
+select test.ok('chase: with nobody in Fleet an Admin gets one notice a day, to the Admin page', :'rr_no_fleet' like '1:%/admin/deposit-reviews', :'rr_no_fleet');
 update deposit_reviews set fleet_done_at = now() where booking_id = test.dgb('RR-8');
 select app.deposit_review_chase();
 select test.eq('chase: signed, but a message mentions damage: its own To do for Fleet', test.rr_tasks('RR-8', 'deposit_message_check'), '1:fleet:high');

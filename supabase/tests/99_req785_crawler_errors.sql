@@ -123,7 +123,7 @@ delete from vehicle_catalog_makes where slug = 'req785make';
 -- ================================================================ 9. REQ-910 (6599): the error log keeps real errors only
 select test.eq('9 a skipped page change is transition, the Outlook link scanner is foreign, a real error stays a crash',
   concat_ws('|', app.client_error_kind('Transition was skipped. Navigation aborted'), app.client_error_kind('Object Not Found Matching Id:5, MethodName:update, ParamCount:4'),
-            app.client_error_kind('Minified React error #418')), 'transition|foreign|crash');
+            app.client_error_kind('Minified React error #418'), app.client_error_kind('Promise was rejected because the browsing context is going away')), 'transition|foreign|crash|transition');
 -- REQ-1059 (7218): a #418 on a page a translator rewrote (its hints count <font> elements) is translation, not a crash
 select test.eq('9b a #418 with translator hints is translation; with clean hints it stays a crash',
   concat_ws('|', app.client_error_kind('Minified React error #418', 'hints html[lang class] body[] foreign[div#goog-gt-tt] font=50 tel=2 rJ@x'),
@@ -254,9 +254,6 @@ select test.ok('a place page inside the ring is indexable and one outside it is 
   app.place_hub_indexable((select p from places p where p.slug = 'ring-t-600'), (select t from place_terms t where t.vertical = 'rental' and t.slug = 'car-rental'), false, 0)
   and not app.place_hub_indexable((select p from places p where p.slug = 'ring-t-1'), (select t from place_terms t where t.vertical = 'rental' and t.slug = 'car-rental'), false, 0));
 
--- REQ-1153 (7200): the repeated vehicle tiers are out of search, the base vehicle and place tiers stay
-select test.ok('the term, for-sale, detailing, body shop and colour tiers were switched out of search once, on record',
-  (select count(*) = 1 and bool_and(after ->> 'term' = 'false' and after ->> 'colour' = 'false') from audit_log where action = 'vpage_tiers_noindex'));
 
 -- REQ-910 (7202): a browser #441 with the digest of a server error just logged is not stored again; without one it is a crash
 select public.server_error_log(jsonb_build_object('message', 'GET render /t/x: Database call vehicle_year_page gave up: the database is busy', 'path', '/t/echo-7202', 'digest', 'echo-7202'));

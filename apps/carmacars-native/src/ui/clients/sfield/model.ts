@@ -1,10 +1,10 @@
-// The field portal's pure rules, copied from the website because those files import other modules (shared.ts reads only
-// files with no imports): web/src/features/field-portal/model.ts (cards, money, SIN, words) and
-// web/src/features/field-portal/shift-picker.ts (the availability grid; it has no imports and could move to shared.ts).
-// Keep both copies the same.
+// The field portal's rules, read from the website's own files. What stays here differs from the website's.
+import { type CardType, type Addon } from '../../../../../../web/src/features/field-portal/model.ts';
+export { type OpenMust, toCents, SPEND_KINDS, CAR_UPDATES } from '../../../../../../web/src/features/field-portal/model.ts';
+export { type CardType, type Addon };
+import { dayRange } from '../../../../../../web/src/features/field-portal/shift-picker.ts';
+export { WEEKDAYS, WEEKDAYS_SHORT } from '../../../../../../web/src/features/field-portal/shift-picker.ts';
 
-export type CardType = 'job' | 'prep' | 'clean' | 'service' | 'photos';
-export interface Addon { id: string; name: string; quantity: number; note: string | null; ticked: boolean; ticked_at: string | null; ticked_by: string | null }
 export interface Card {
   type: CardType; key: string; must: boolean; done: boolean;
   id?: string; kind?: string; leg?: 'pickup' | 'return' | null; status?: string; at?: string; place?: string | null; instructions?: string | null;
@@ -18,7 +18,6 @@ export interface Today {
   day: string; on_shift: boolean; shift: { id: string; starts_at: string; ends_at: string; note: string | null } | null;
   clock: { id: string; started_at: string } | null; cards: Card[]; counts: { must: number; done: number };
 }
-export interface OpenMust { key: string; label: string }
 
 const JOB_WORDS: Record<string, string> = {
   handover: 'Pickup', delivery: 'Delivery to the renter', return_check_in: 'Return', pickup_from_renter: 'Collection from the renter', detail: 'Cleaning',
@@ -59,12 +58,6 @@ export function validSin(v: string): boolean {
   for (let i = 0; i < 9; i++) { let n = Number(d[i]); if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; } sum += n; }
   return sum % 10 === 0;
 }
-export function toCents(s: string): number | null {
-  const t = s.replace(/[$,\s]/g, '');
-  if (!t) return null;
-  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
-  return Math.round(Number(t) * 100);
-}
 const TZ = 'America/Toronto';
 /** "9:05 AM" in Toronto (the site's own words, not Intl's "a.m."). */
 export const clockText = (iso: string) => {
@@ -78,12 +71,8 @@ export function elapsedClock(startedAt: string, now: number): string {
   const m = Math.floor(Math.max(0, now - new Date(startedAt).getTime()) / 60_000);
   return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 }
-export const SPEND_KINDS: Array<[string, string]> = [['gas', 'Gas'], ['wash', 'Car wash or cleaning'], ['parts', 'Parts or supplies'], ['parking', 'Parking or transit'], ['other', 'Something else']];
-export const CAR_UPDATES: Array<[string, string]> = [['taken_in', 'Taken in for service'], ['at_shop', 'Left at the shop'], ['waiting_parts', 'Waiting for parts'], ['sorted', 'Sorted, back on the road'], ['note', 'Just a note']];
 
 // ---------------------------------------------------------------- the availability grid (shift-picker.ts)
-export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
-export const WEEKDAYS_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 export const PARTS = [
   { key: 'am', label: 'Morning', short: 'AM', hours: '6 AM to noon' },
   { key: 'pm', label: 'Afternoon', short: 'PM', hours: 'Noon to 5 PM' },
@@ -106,11 +95,6 @@ export function toggleMany(slots: string[], cells: string[]): string[] {
 }
 export const dayCells = (dow: number) => PARTS.map((p) => cell(dow, p.key));
 export const partCells = (part: PartKey) => [1, 2, 3, 4, 5, 6, 7].map((d) => cell(d, part));
-function dayRange(days: number[]): string {
-  if (days.length === 7) return 'Every day';
-  if (days.length >= 3 && days.every((d, i) => i === 0 || d === days[i - 1]! + 1)) return `${WEEKDAYS_SHORT[days[0]! - 1]} to ${WEEKDAYS_SHORT[days[days.length - 1]! - 1]}`;
-  return days.map((d) => WEEKDAYS_SHORT[d - 1]).join(', ');
-}
 export function availabilityWords(slots: string[] | null | undefined): string {
   if (!slots?.length) return 'Not given';
   if (slots.length === ALL_CELLS.length) return 'Any time';
@@ -127,4 +111,4 @@ export function availabilityWords(slots: string[] | null | undefined): string {
 }
 
 // REQ-1116: the field portal's tabs come from the website's own model (build once; the copy here had lost Camera)
-export { activeTab, fieldTabs, lateDay, officeNote, type Tab } from '../../../../../../web/src/features/field-portal/model.ts';
+export { lateDay, officeNote } from '../../../../../../web/src/features/field-portal/model.ts';

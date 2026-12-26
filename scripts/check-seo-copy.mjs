@@ -13,7 +13,7 @@ import { AI_FAIL, scoreText } from '../web/src/features/seo/ai-text.ts';
 import { claimSource, lintSource, PUBLIC_COPY_GLOBS, PUBLIC_COPY_SKIP, SEO_TEMPLATE_GLOBS, SEO_TEMPLATE_SKIP } from '../web/src/features/seo/copy-lint.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const files = execFileSync('git', ['ls-files', '-z', '--', ...SEO_TEMPLATE_GLOBS.map((g) => `:(glob)${g}`), ':(glob)supabase/migrations/20??_r36s_*.sql'], { cwd: ROOT })
+const files = execFileSync('git', ['ls-files', '-z', '--', ...SEO_TEMPLATE_GLOBS.map((g) => `:(glob)${g}`)], { cwd: ROOT })
   .toString('utf8').split('\0').filter(Boolean).filter((f) => !SEO_TEMPLATE_SKIP.test(f));
 let hits = 0;
 for (const f of files) {

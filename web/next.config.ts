@@ -38,7 +38,8 @@ const config: NextConfig = {
   // render-blocking stylesheet request was the longest chain before the hero image on a phone).
   // Server actions take uploads up to 15 MB (the default is 1 MB): the Blind Spot blank agreement and the official
   // ServiceOntario forms are 2 to 3 MB PDFs, and an upload above the limit failed the whole page.
-  experimental: { inlineCss: true, serverActions: { bodySizeLimit: '15mb' } },
+  // the build's own cache is never read again (every build starts clean, REQ-1387); writing it took 20 seconds of each
+  experimental: { inlineCss: true, turbopackFileSystemCacheForBuild: false, serverActions: { bodySizeLimit: '15mb' } },
   // r48: `SKIP_BUILD_TYPECHECK=1 npm run build` leaves the type check to `npm run typecheck` (CI always runs both): on a
   // small machine the check inside the build is what runs out of memory, after the compile has already succeeded
   // The server image is built from web/ alone: unit tests that import ../supabase are type-checked by CI, not here.

@@ -1,4 +1,5 @@
 -- 99: a renter who may book at once chooses Send request or Book now (migration 2430, release 40). Fixtures start with "r40b".
+-- needs: 82_handover_signing_licence.sql
 select test.suite('99 r40 book now choice');
 select test.mk_owner('r40b_o');
 select test.mk_renter('r40b_gold');

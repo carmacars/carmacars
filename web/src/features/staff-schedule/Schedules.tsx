@@ -1,3 +1,4 @@
+import { clockTo } from '@/lib/clock';
 import { Act } from '@/features/admin/Act';
 import { Card, Table, t } from '@/features/admin/ui';
 import { door } from '@/server/door';
@@ -14,7 +15,7 @@ type View = { admin: boolean; today: string; late_grace_minutes: number; default
 
 const fnLabel = (f: string) => STAFF_FN_LABEL[f as StaffFn] ?? f;
 const day = (s: string) => new Date(`${s}T12:00:00Z`).toLocaleDateString('en-CA', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
-const hm = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' });
+const hm = (iso: string) => clockTo(iso);
 
 function fields(s?: Partial<Schedule>) {
   return [

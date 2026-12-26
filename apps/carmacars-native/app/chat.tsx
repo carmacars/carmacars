@@ -1,12 +1,13 @@
 import { useNewest } from '@/ui/modal';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SYSTEM_BAR } from '@/ui/system-bar';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PullActions } from '@/ui/screen/pull-actions';
 import { Stack, useIsFocused } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { useApp } from '@/app-state';
+import { AI_NO, mayUseAi } from '@/ai-permission';
 import { getFlag, setFlag } from '@/native';
 import { aiWriting, CHAT, chatStatus, contactAsk, type ChatConv, type ChatMsg } from '@/shared';
 import { color, font, space, textSize, type } from '@/theme';
@@ -88,7 +89,9 @@ export default function ChatScreen() {
   const send = async (ask?: string) => {
     const body = (ask ?? text).trim();
     if (!body || busy) return;
-    setBusy(true); setError('');
+    setError('');
+    if (!(await mayUseAi('chat'))) { setError(AI_NO.chat); return; }
+    setBusy(true);
     try {
       const c = conv && conv.status !== 'closed' ? conv : await start();
       if (!c) return;
@@ -103,7 +106,7 @@ export default function ChatScreen() {
   const { ask, offer, must } = contactAsk(conv, msgs, skipped, opened);
   const writing = !typing && aiWriting(conv?.status, msgs);
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: PAGE }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={SYSTEM_BAR ? 0 : 90}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: PAGE }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} low={insets.bottom}>
       <Stack.Screen options={{ title: CHAT.title }} />
       {msgs.length ? <View style={s.status}>
         <View style={[s.live, conv?.status === 'closed' && { backgroundColor: color.mark }]} />

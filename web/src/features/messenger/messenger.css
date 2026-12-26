@@ -91,3 +91,5 @@
   .msg:not(.msg--open) .msg__chat { display: none; }
   .msg__back { display: inline-flex; }
 }
+/* shown before the server has it (reel DhUZ49IRRj7) */
+.msg__b--sending { opacity: 0.6; }

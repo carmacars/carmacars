@@ -100,7 +100,7 @@ export default async function FieldToday({ searchParams }: { searchParams: Promi
       {!tomorrow && <MissingHandovers userId={user.id} mode="field" base="/staff" />}
       {/* 2590: the weekly townhall, from the day before until it ends */}
       <TownhallCard userId={user.id} />
-      {/* Mahad doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
+      {/* the co-owner doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
       <MeetingsCard userId={user.id} /></PhoneSlot>
       <PhoneSlot at={6}>{(t.mates?.length ?? 0) > 0 && <PhoneWork title="Also today" count={t.mates!.length} testId="shift-mates" rows={t.mates!.map((m) => ({ id: m.id, icon: 'key', pic: others[m.booking ?? ''] ?? null, title: `${cardTitle({ type: 'job', kind: m.kind })}: ${m.vehicle}`, sub: [m.booking, m.who ?? 'Nobody yet'].filter(Boolean).join(' · '), right: clockText(m.at),
         act: ['scheduled', 'acknowledged'].includes(m.status) ? <FieldButton action="job_take" payload={{ job: m.id }} label="Take it" testId={`take-job-${m.id}`} /> : null }))}><section aria-labelledby="mates-t" className="fp-stack" data-testid="shift-mates">

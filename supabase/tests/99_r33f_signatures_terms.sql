@@ -1,7 +1,6 @@
 -- 99: no paper signatures, Form D on screen (the fleet supplier's included) and updated terms to accept (migrations 0720,
 -- 0721; docs/changes/2026-11-07-r33-signatures-terms.md). Fixtures "q3f"; the supplier of 99_r33_fleet_supplier.sql.
--- slice-with: 99_r33_fleet_supplier.sql (it reads that file's supplier: scripts/test-slices.mjs keeps the two in one slice)
--- the fleet supplier of 99_r33_fleet_supplier.sql is this file's fixture: made here when that file did not run in this slice
+-- the fleet supplier of 99_r33_fleet_supplier.sql is this file's fixture: made here when that file did not run before
 select to_regprocedure('test.q33owner()') is null as q33_missing \gset
 \if :q33_missing
 \ir 99_r33_fleet_supplier.sql
@@ -19,18 +18,23 @@ update program_settings set esign_strict = false;
 create function test.q3f_sha(p text) returns text language sql immutable as $$ select md5(p) || md5(p || 'x') $$;
 
 -- ---------------------------------------------------------------- 1. the database refuses a new paper signature
+-- its own document, signing request and booking: a refusal over no row would pass nothing
+select test.mk_owner('q3f_o'); select test.mk_vehicle('Q3FV', 'q3f_o'); select test.mk_renter('q3f_r');
+select test.mk_booking('Q3F-1', 'Q3FV', 'q3f_r', '2026-03-02 10:00', '2026-03-05 10:00', 'closed');
+insert into documents (id, kind, title, storage_bucket, storage_path, sha256) values (test.id('doc:q3f'), 'rental_agreement', 'RA', 'agreements', 'bookings/q3f/ra.pdf', repeat('3', 64));
+insert into signature_requests (id, document_id, provider, status) values (test.id('sr:q3f'), test.id('doc:q3f'), 'builtin', 'completed');
 select test.throws('a staff agreement signed on paper: refused', format($$insert into paper_signatures (doc_type, target_id, staff_user_id, document_id, signer_name, signed_on, recorded_by)
-  select 'staff_agreement', %L, %L, id, 'Casey Example', current_date, %L from documents limit 1$$, test.id('q3f_cs'), test.id('q3f_cs'), test.id('q3f_admin')), 'signed in the portal only');
+  select 'staff_agreement', %L, %L, id, 'Casey Example', current_date, %L from documents where id = test.id('doc:q3f')$$, test.id('q3f_cs'), test.id('q3f_cs'), test.id('q3f_admin')), 'signed in the portal only');
 select test.throws('an investment agreement on paper: refused', format($$insert into paper_signatures (doc_type, target_id, document_id, signer_name, signed_on, recorded_by)
-  select 'investment_agreement', %L, id, 'Casey Example', current_date, %L from documents limit 1$$, gen_random_uuid(), test.id('q3f_admin')), 'signed in the portal only');
+  select 'investment_agreement', %L, id, 'Casey Example', current_date, %L from documents where id = test.id('doc:q3f')$$, gen_random_uuid(), test.id('q3f_admin')), 'signed in the portal only');
 select test.throws('a signature record "paper": refused', $$insert into signature_records (signature_request_id, signer_role, signer_name, status, signed_on, method)
-  select id, 'renter', 'Casey Example', 'signed', current_date, 'paper' from signature_requests limit 1$$, 'signed in the portal only');
-select test.throws('a signing request on paper: refused', $$insert into signature_requests (document_id, provider, status) select id, 'paper', 'completed' from documents limit 1$$, 'signed in the portal only');
+  select id, 'renter', 'Casey Example', 'signed', current_date, 'paper' from signature_requests where id = test.id('sr:q3f')$$, 'signed in the portal only');
+select test.throws('a signing request on paper: refused', $$insert into signature_requests (document_id, provider, status) select id, 'paper', 'completed' from documents where id = test.id('doc:q3f')$$, 'signed in the portal only');
 select test.throws('staff add an owner "signs on paper": refused', $$select app.staff_add_owner_car(test.id('q3f_cs'), jsonb_build_object('signing', 'paper',
   'owner', jsonb_build_object('legal_name', 'Casey Example', 'email', 'q3f-casey@example.test')))$$, 'owner portal only');
-select test.throws('a rental marked signed on paper: refused', $$update bookings set agreement_on_paper = true where id = (select id from bookings where not agreement_on_paper limit 1)$$, 'portal only');
+select test.throws('a rental marked signed on paper: refused', $$update bookings set agreement_on_paper = true where id = test.id('booking:Q3F-1')$$, 'portal only');
 select test.throws('a Form D photo of a paper copy: refused', format($$insert into owner_agreement_forms (owner_id, form_code, document_id, status, signed_method, uploaded_by)
-  select %L, 'D1', id, 'uploaded', 'upload', %L from documents limit 1$$, test.q33owner(), test.id('q3f_admin')), 'signed on screen');
+  select %L, 'D1', id, 'uploaded', 'upload', %L from documents where id = test.id('doc:q3f')$$, test.q33owner(), test.id('q3f_admin')), 'signed on screen');
 select test.ok('the records signed on paper before stay readable', (select count(*) from paper_signatures) >= 0);
 select test.eq('the ServiceOntario forms signed in ink are still recorded (the guard lets registry_form through)',
   (select pg_get_functiondef('app.no_paper_guard()'::regprocedure) like '%registry_form%'), true);

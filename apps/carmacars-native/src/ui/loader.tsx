@@ -6,7 +6,7 @@ import { COLOR, LAUNCH, LOADER, MARK_SVG } from '@/shared';
 import { useReducedMotion } from '@/ui/motion';
 import { color } from '@/theme';
 
-// REQ-1039 (Abbas Dec 12: "Website has way better loading screen and animations than app. They should be the same"):
+// REQ-1039 (owner Dec 12: "Website has way better loading screen and animations than app. They should be the same"):
 // the website's loader (web/src/components/loader/BrandLoader.tsx) and launch screen (features/app-shell/LaunchScreen.tsx)
 // drawn natively from the same numbers (tokens.ts LOADER, LAUNCH; check-app.mjs keeps them equal to the site's CSS).
 // The mark is the brand kit's square mark (design/mark.ts = public/favicon.svg). With Reduce Motion nothing moves.
@@ -64,7 +64,7 @@ export function Shimmer({ w = '100%', h = 14, r = 6, dark = false }: { w?: Dimen
   );
 }
 
-// Dec 12 (Abbas: "it shows a black screen with the logo, then it flashes the actual app, then it shows the loading
+// Dec 12 (owner: "it shows a black screen with the logo, then it flashes the actual app, then it shows the loading
 // animation. It should just show the loading animation when it's loading"): one loader from the phone's splash until the
 // first screen has its content. Every page skeleton (kit Busy) counts itself here; the launch screen stays while any is
 // on screen (at most LAUNCH_HOLD_MS), and the phone's splash is hidden only once the launch screen is painted.

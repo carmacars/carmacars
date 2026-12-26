@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { forgetLoaded, useApp, useLoad } from '@/app-state';
+import { AI_NO, mayUseAi } from '@/ai-permission';
 import { API_URL, fileBlob, photoProblem, takePhoto, type Shot } from '@/native';
 import { ID_TARGET_BYTES, putWithProgress } from '@/shared';
 import { loadTrip, type TripData } from '@/trip-data';
@@ -49,11 +50,12 @@ export default function Verify() {
   const drivers = b.drivers.filter((d) => !early || d.role === 'renter');
   const stateOf = (k: Kind, id: string) => b.uploads.filter((u) => u.kind === k && u.status !== 'replaced' && u.driver_id === id).at(-1) ?? null;
 
-  // REQ-1047 (Mahad doc 2 edit 3, "Make the driver's licence upload faster"): the photo is made about 900 KB on the phone,
+  // REQ-1047 (the co-owner doc 2 edit 3, "Make the driver's licence upload faster"): the photo is made about 900 KB on the phone,
   // shown at once, sent with a progress bar, saved, and only then read in the background; a photo the read cannot use
   // comes back as "take it again" while the renter carries on (the website's UploadCard does the same)
   const capture = async (k: Kind, driverId: string, o: { front?: boolean; library?: boolean }) => {
     setError(null);
+    if (!(await mayUseAi('licence'))) { setError(AI_NO.licence); return; }
     const key = `${driverId}:${k}`;
     const shot = await takePhoto({ ...o, target: ID_TARGET_BYTES });
     if (!shot.ok) { setError(photoProblem(shot)); return; }

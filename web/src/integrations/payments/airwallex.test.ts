@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { airwallexApi, requestId, signAirwallexWebhook, verifyAirwallexWebhook, type AwxIntent } from './airwallex-api.ts';
 import { cardStarted, payLinkSpent, payRefusal, renewPayLink } from '../../server/portal/intent-key.ts';
 import { renterCustomer } from './renter-customer.ts';
-import { dropInLapsed } from './airwallex-token.ts';
+import { dropInLapsed, dropInShown } from './airwallex-token.ts';
 import { airwallexAdapter, cardOf, consentOf, readDropInToken, refundOf, riskParts, statusOf, toIntent } from './airwallex.ts';
 import { cardProvider, holdWindowDays } from './provider.ts';
 import { bankProblem, debitErrorCode, debitSetupRefusal, permanentRefusal } from '../../features/owner/debit-rules.ts';
@@ -737,4 +737,11 @@ test('REQ-1237 (Dec 21): airwallex_account says why attempts did not pay and whe
     : new Response(JSON.stringify({ code: 'forbidden', message: 'No permission' }), { status: 403 })) as unknown as typeof fetch;
   await assert.rejects(airwallexIssuingApi({ clientId: 'x', apiKey: 'y', env: 'demo' }, f, () => T0).probe(), /No permission/);
   assert.deepEqual(await fakeIssuingApi().probe(), { cards_seen: 0 });
+});
+
+test('REQ-1309: a card window is called empty only with no event and nobody typing in a form that is there', () => {
+  assert.ok(dropInShown({ event: true, frameHeight: 0, typing: false }), 'Airwallex said something: the form is there');
+  assert.ok(dropInShown({ event: false, frameHeight: 420, typing: true }), 'no ready event, but the person types in it');
+  assert.ok(!dropInShown({ event: false, frameHeight: 420, typing: false }), 'a frame alone proves nothing');
+  assert.ok(!dropInShown({ event: false, frameHeight: 20, typing: true }), 'a tap on an empty frame is not a form');
 });

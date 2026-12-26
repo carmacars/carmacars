@@ -19,7 +19,7 @@ test('trip activity: a return clock shows all rental, a distant pickup does not'
   assert.equal(glanceView({ ...r, trip: { number: 'CC-1', car: 'Civic', label: 'Pickup in', until: '2026-12-18T14:00:00Z' } }).trip, null);
 });
 
-// REQ-1364 (Abbas, Dec 24: "You never built out the dynamic island stuff"): one card per person, the most pressing clock first
+// REQ-1364 (the owner, Dec 24: "You never built out the dynamic island stuff"): one card per person, the most pressing clock first
 test('REQ-1364: the Dynamic Island card of every kind of person, and none all day for an Admin', () => {
   const none = { shift: null, job: null, claim: null, offer: null, pay: null };
   const row = (n: string, kind: 'pickup' | 'return', at: string, late = false) => ({ booking_number: n, kind, at, vehicle: 'Honda Civic', late });

@@ -1,3 +1,4 @@
+import { publicRead, tooOld } from './renew.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ownMessages, sitePath, targetFor } from './links.ts';
@@ -196,6 +197,15 @@ test('REQ-1123: the app and its widget share one keychain group, and the sign-in
   const factory = readFileSync(join(lib, 'LiveActivityFactory.swift'), 'utf8');
   assert.equal(factory.split('Self.clearEnded()').length - 1, 2, 'an activity iOS ended is taken away when the app starts and each time it looks');
   assert.match(factory, /where activity\.activityState == \.ended \{\n\s+Task \{ await activity\.end\(nil, dismissalPolicy: \.immediate\) \}/);
+  // REQ-1323: the changes to the screens library too: a page at its top stays clear of the iPhone's bar when a keyboard is spoken of
+  const { barFollows } = createRequire(import.meta.url)('../../plugins/with-carmacars.js') as { barFollows(lib: string): void };
+  const screens = mkdtempSync(join(tmpdir(), 'screens-'));
+  cpSync(join(root, 'node_modules/react-native-screens/ios'), screens, { recursive: true });
+  barFollows(screens); barFollows(screens);
+  const screen = readFileSync(join(screens, 'RNSScreen.mm'), 'utf8');
+  assert.equal(screen.split('@implementation CarmaListTop').length, 2);
+  assert.equal(screen.split('#import <objc/runtime.h>').length, 2);
+  assert.match(screen, /fmax\(y, -bar\)/);
   // REQ-084: the Control Center button is in the extension once, is told of new figures, and never says an amount
   const control = withControl(withControl('struct X: WidgetBundle {\n    WidgetLiveActivity()\n}'));
   assert.equal(control.split('struct CarmaCarsControl').length, 2);
@@ -307,4 +317,16 @@ test('REQ-1356: a list whose page set no limit keeps its rows (the limit arrives
   const { readFileSync } = await import('node:fs');
   const s = readFileSync(new URL('../ui/screen/c/features/admin/SortTable.tsx', import.meta.url).pathname, 'utf8');
   assert.ok(s.includes('.slice(0, p.max ?? undefined)') && s.includes('fold == null'), 'null read as 0 left every car list empty');
+});
+test('REQ-1323: back in the app after 10 minutes the cars are read again, a portal page with a form never', () => {
+  for (const k of ['book.fleet', 'cars', 'book.car:2020-audi-a5', 'content:home']) assert.ok(publicRead(k), k);
+  for (const k of [null, 'screen:/admin/fleet', 'book.wizard:x', 'book.quote:x', 'trips']) assert.ok(!publicRead(k), String(k));
+  assert.deepEqual([tooOld(undefined, 9e6), tooOld(0, 9 * 60_000), tooOld(0, 11 * 60_000)], [false, false, true]);
+});
+test("REQ-1323: the app's own TextInput still knows which field is typed in (a chat did not open on an iPhone Duo without it)", async () => {
+  const { createRequire } = await import('node:module'); const need = createRequire(import.meta.url);
+  const State = { currentlyFocusedInput: () => null };
+  const at = need.resolve('react-native'); const kept = need.cache[at];
+  need.cache[at] = { id: at, filename: at, loaded: true, exports: { Text: () => null, TextInput: Object.assign(() => null, { State }) } } as never;
+  try { assert.equal(need('../rn.js').TextInput.State, State); assert.equal(typeof need('../rn.js').ScrollView, 'function', 'a page makes room for the keyboard'); } finally { if (kept) need.cache[at] = kept; else delete need.cache[at]; }
 });

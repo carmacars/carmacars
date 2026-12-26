@@ -7,13 +7,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { poller } from '@/lib/poll/poll';
 import { fileUrl, msgDo, msgRead, msgUpload } from './client';
 import { countsChanged } from '@/features/alerts/counts';
-import {
+import { EMAIL_ANYWAY_WORDS, EMAIL_HELD_WORDS, emailHeld, NOT_EMAILED_WORDS,
   channelLabel, chatHeading, clockWhen, customerRows, customerThread, dayOf, FILTERS, typingWords, fillReply, KIND_WORDS, REPLY_WORDS, replyBy, replyChoices, shortWhen, sortRows, TICK_WORDS, ticks, waitWords,
   type Context, type CustomerRow, type CustomerThread, type Filter, type Item, type List, type Person, type QuickReply, type ReplyBy, type Row, type Side, type Thread
 } from './model';
 
 // Messages (REQ-982, REQ-983; migration 6490): one screen like iMessage and WhatsApp for Admin, every staff role, the
-// renter and the owner (Mahad doc 2, edit 30). The list beside the chat on a desktop; on a phone the list, and a chat
+// renter and the owner (the co-owner doc 2, edit 30). The list beside the chat on a desktop; on a phone the list, and a chat
 // opens full screen with a back button. Bubbles, ticks, typing, photos, files and voice notes; for staff also pin, mute,
 // search, filters, staff-only notes, hand over, quick replies and the person's bookings beside the chat. The list
 // refreshes every 5 seconds and an open chat every 2.5 (lib/poll slows both when nobody touches the page).
@@ -131,6 +131,8 @@ function MessengerChat({ side, convo, row, base, field, onBack, onChange, info, 
   const log = useRef<HTMLDivElement>(null);
   const count = useRef(0);
   const [handover, setHandover] = useState(false);
+  // reel DhUZ49IRRj7 (optimistic UI): the words show the moment Send is pressed, marked until the server has them
+  const [sending, setSending] = useState<{ convo: string; body: string } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -148,6 +150,7 @@ function MessengerChat({ side, convo, row, base, field, onBack, onChange, info, 
     const i = setInterval(() => { if (due()) void load(); }, 2500);
     return () => { clearTimeout(first); clearInterval(i); };
   }, [load]);
+  useEffect(() => { if (sending) log.current?.scrollTo({ top: log.current.scrollHeight }); }, [sending]);
   useEffect(() => {
     const n = t?.items.length ?? 0;
     if (n !== count.current) { count.current = n; log.current?.scrollTo({ top: log.current.scrollHeight }); }
@@ -180,10 +183,15 @@ function MessengerChat({ side, convo, row, base, field, onBack, onChange, info, 
         <div className="msg__log" ref={log} role="log" aria-live="polite" aria-label="Messages" tabIndex={0} data-testid="msg-log">
           {!t ? <p className="msg__empty">Loading</p> : !t.items.length ? <p className="msg__empty">No messages yet. Say hello.</p> : t.items.map((m, i) => (
             <Bubble key={m.id} m={m} prev={t.items[i - 1]} side={side} convo={convo} theirRead={t.their_read} />))}
+          {sending?.convo === convo && (
+            <div className="msg__b msg__b--out msg__b--sending" data-testid="msg-sending">
+              <p className="msg__text">{sending.body}</p><span className="msg__meta">Sending</span>
+            </div>)}
         </div>
         <p className="msg__typing" aria-live="polite">{typingWords(t?.typing ?? [])}</p>
         {err && <p className="msg__err" role="alert">{err}</p>}
-        {t && <Composer side={side} convo={convo} t={t} field={field} onSent={async () => { await load(); onChange(); }} onErr={setErr} />}
+        {t && <Composer side={side} convo={convo} t={t} field={field} onSent={async () => { await load(); onChange(); }} onErr={setErr}
+          onSending={(body) => setSending(body === null ? null : { convo, body })} />}
       </section>
       {side === 'staff' && (
         <aside className="msg__info" aria-label="Details" data-testid="msg-info">
@@ -224,11 +232,14 @@ function FileView({ side, convo, f }: { side: Side; convo: string; f: NonNullabl
   return <a className="link" href={url} data-testid="msg-file">{f.name} ({Math.max(1, Math.round(f.bytes / 1024))} KB)</a>;
 }
 
-function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo: string; t: Thread; field: boolean; onSent: () => Promise<void>; onErr: (s: string) => void }) {
+function Composer({ side, convo, t, field, onSent, onErr, onSending }: { side: Side; convo: string; t: Thread; field: boolean; onSent: () => Promise<void>; onErr: (s: string) => void; onSending: (body: string | null) => void }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(false);
   const [choice, setChoice] = useState<ReplyBy | null>(null);
+  const [anyway, setAnywayState] = useState(false);
+  const anywayNow = useRef(false); // a voice note is sent from the moment recording began: the tick is read when it goes
+  const setAnyway = (on: boolean) => { anywayNow.current = on; setAnywayState(on); };
   const [quick, setQuick] = useState<QuickReply[] | null>(null);
   const [rec, setRec] = useState<MediaRecorder | null>(null);
   const typed = useRef(0);
@@ -237,25 +248,40 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
   const stopped = !!(ctx?.texts_stopped || ctx?.opted_out);
   const choices = side === 'staff' ? replyChoices(t.kind, { textsStopped: stopped, field }) : [];
   const by = side === 'staff' ? replyBy(t.kind, t.items, { textsStopped: stopped, field, choice }) : 'portal';
+  const held = side === 'staff' && !note && emailHeld(t.kind, by, ctx);
   const target = side === 'renter' ? { booking: convo } : side === 'staff' ? { key: convo } : {};
 
-  const send = async (body: string, fileId?: string) => {
+  const send = async (body: string, fileId?: string, last = true) => {
     if (!body.trim() && !fileId) return;
     setBusy(true); onErr('');
+    let unsent = false;
+    const shown = !note && !fileId; // a note is not a message and a file has no words to show yet
+    if (shown) { onSending(body); setText(''); }
     try {
       if (side !== 'staff') await msgDo(side, 'send', { ...target, body, file_id: fileId });
       else if (note) await msgDo('staff', 'note', { key: convo, body });
-      else await msgDo('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number });
-      setText('');
+      else {
+        // several files are several messages: the choice emails the last one, the renter opens the rest in their account
+        const email = held && last && anywayNow.current;
+        const r = await msgDo<{ emailed?: boolean }>('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number, email_anyway: email });
+        unsent = r?.emailed === false && (!held || email);
+      }
+      if (!shown) setText('');
+      if (last) setAnyway(false);
       await onSent();
-    } catch (e) { onErr(e instanceof Error ? e.message : 'Not sent'); }
+      if (unsent) onErr(NOT_EMAILED_WORDS);
+    } catch (e) {
+      if (shown) setText((typed) => (typed ? `${body}\n${typed}` : body)); // the words come back, ahead of anything typed since
+      onErr(e instanceof Error ? e.message : 'Not sent');
+    }
+    if (shown) onSending(null);
     setBusy(false);
   };
   // several go one after another, the typed words with the last one
   const attach = async (f: File | Blob, name: string, last = true) => {
     if (side === 'staff' && (by === 'sms' || by === 'chat')) { onErr('Files go in the portal or a staff chat: choose Portal and email to send it.'); return; }
     setBusy(true); onErr('');
-    try { const r = await msgUpload(side, side === 'staff' ? convo : '', f, name); setBusy(false); await send(last ? text : '', r.id); }
+    try { const r = await msgUpload(side, side === 'staff' ? convo : '', f, name); setBusy(false); await send(last ? text : '', r.id, last); }
     catch (e) { onErr(e instanceof Error ? e.message : 'Not sent'); setBusy(false); }
   };
   const record = async () => {
@@ -275,7 +301,7 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
   };
   const canFile = side !== 'staff' || by === 'portal' || by === 'post';
   return (
-    <form className={`msg__compose${note ? ' msg__compose--note' : ''}`} data-testid="msg-compose" onSubmit={(e) => { e.preventDefault(); void send(text); }}>
+    <form className={`msg__compose${note ? ' msg__compose--note' : ''}`} data-testid="msg-compose" onSubmit={(e) => { e.preventDefault(); if (!busy) void send(text); }}>
       {side === 'staff' && t.kind !== 'g' && (
         <div className="msg__bar">
           <label className="check small"><input type="checkbox" checked={note} onChange={(e) => setNote(e.target.checked)} data-testid="msg-note-mode" /><span>Staff note (not sent)</span></label>
@@ -284,6 +310,9 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
           {!note && choices.length <= 1 && <span>Reply by {REPLY_WORDS[by].toLowerCase()}</span>}
           {!note && stopped && <span>Texts stopped by the customer</span>}
         </div>)}
+      {held && (
+        <div className="msg__bar" data-testid="msg-held"><span>{EMAIL_HELD_WORDS}</span>
+          <label className="check small"><input type="checkbox" checked={anyway} onChange={(e) => setAnyway(e.target.checked)} data-testid="msg-email-anyway" /><span>{EMAIL_ANYWAY_WORDS}</span></label></div>)}
       <div className="msg__row2">
         {side === 'staff' && !note && (
           <div className="msg__pop">

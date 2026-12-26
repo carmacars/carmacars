@@ -1,4 +1,4 @@
-// REQ-979 (Abbas Dec 11: "Photos should cycle back to the beginning once you swipe on the last photo"): the one rule every
+// REQ-979 (owner Dec 11: "Photos should cycle back to the beginning once you swipe on the last photo"): the one rule every
 // photo carousel on the website shares. After the last photo comes the first, before the first comes the last, for the swipe,
 // the arrow keys and the buttons. The phone app has the same rule in apps/carmacars-native/src/ui/loopPaging.ts.
 

@@ -1,4 +1,4 @@
-# REQ-989 and REQ-997: partner portal, and partner cars bought per booking (Mahad edit 31)
+# REQ-989 and REQ-997: partner portal, and partner cars bought per booking (co-owner edit 31)
 
 Rental companies we work with get their own portal (6433): an Admin invite link, a Partner desk in the owner portal with their cars (one at a time or a CSV), price requests Admin approves or declines, days they block, their insurance policy with an expiry warning, an agreement per booking they sign, and their own rules (minimum driver age, deposit, km) applied to every booking of their cars. Renters see who owns the car and the redacted policy on the car page, the agreement and the booking page. Web and app together.
 

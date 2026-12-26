@@ -6,7 +6,7 @@ import { TOUCH, color, space, textSize, type } from '@/theme';
 import { Button, Notice, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { useCall, usePhotoUrls, type Res } from './parts';
-import { ALERT, STATE, ago, circle, sorted, stateLine, stateOf, when, withDemo, type CarPhoto, type Fleet, type TrackedCar, type TrackerAlert } from './tracking-model';
+import { ALERT, STATE, ago, circle, sorted, stateLine, stateOf, when, withDemo, type CarPhoto, type Fleet, type TrackedCar, type TrackerAlert } from '../../../../../../web/src/features/tracking/model.ts';
 import { Icon } from '@/ui/icons';
 import { CarStage, Figures, IconTile, ItemRow, Nothing, Pill, RAISED, SectionHead } from '@/ui/look';
 import { CarList, useCarList } from '../common/car-filter';

@@ -1,4 +1,5 @@
 'use client';
+import { weekdayDateClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { useEffect, useRef, useState, useTransition } from 'react';
@@ -34,7 +35,7 @@ export interface TuroData {
   guest_note?: string; candidates?: Array<{ id: string; name: string; colour: string | null; plate_end: string | null }>; learned?: number;
 }
 
-const at = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' }) : 'never');
+const at = (iso: string | null) => (iso ? weekdayDateClockTo(iso) : 'never');
 const STATUS: Record<string, string> = { applied: 'Done', review: 'To check', ignored: 'Ignored', notice: 'Gmail', resolved: 'Checked', dismissed: 'Dismissed' };
 const METHOD: Record<string, string> = { ai: ' (with the assistant)', learned: ' (by what an earlier email taught)', staff: ' (by staff)' };
 const phoneWords = (p: string | null | undefined) => (p && /^\+1\d{10}$/.test(p) ? `${p.slice(2, 5)}-${p.slice(5, 8)}-${p.slice(8)}` : p ?? '');

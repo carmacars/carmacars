@@ -148,7 +148,7 @@ export function NextPanel({ a, extra, car, onCar, testID = 'next-step' }: { a: N
   const rest = a.actions.slice(a.in_view);
   const d = a.deadline;
   return (
-    // REQ-998 (Dec 12 02:00Z, Abbas: "gradients and black are ok in some places"): the trip's one black panel with the
+    // REQ-998 (Dec 12 02:00Z, the owner: "gradients and black are ok in some places"): the trip's one black panel with the
     // red corner glow; white words, white outline buttons (they were black on black before), the red button stays red
     <Appear><View style={s.now} testID={testID}>
       {car ? (

@@ -13,8 +13,8 @@ Checked live through the Admin connector, then against the code on train4z33.
 - Checked live Dec 24: Airwallex answers "Insufficient permissions" to the Issuing read (`issuing`), so no card can be issued. The owner step is the Airwallex dashboard (Issuing on, key with the Issuing permission); then Admin turns `field_cards_on` on and issues one card first.
 - Spend appears in Expenses as a vendor invoice to file, with a Finance To do for the receipt. Of the 20 newest expenses on Dec 21, 2 were automatic subscription renewals and 18 were back-entries (company debit cards, staff own money); none came from an Airwallex card.
 
-## Mahad's list
-Abbas's link (claude.ai artifact NTDP1z7qkxL6YXC3gVqrRd) is outside this organization and returns no text, so the list could not be compared line by line. Needed: the list pasted or exported. Conflicts to look for: a second webhook (ours is /api/webhooks/airwallex), a key edit that drops Payouts, Issuing or Balances permissions, a changed trading name or descriptor, a payment method switched off.
+## the co-owner's list
+The owner's link (claude.ai artifact NTDP1z7qkxL6YXC3gVqrRd) is outside this organization and returns no text, so the list could not be compared line by line. Needed: the list pasted or exported. Conflicts to look for: a second webhook (ours is /api/webhooks/airwallex), a key edit that drops Payouts, Issuing or Balances permissions, a changed trading name or descriptor, a payment method switched off.
 
 ## Changed
 - airwallex_account: `not_paid` and `issuing` (read only).

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ACTIVITY_TYPES, TYPE_LABEL, activityQuery, byDay, hiddenFields, itemAction, itemMeta, logHref, readParams, type ActivityItem } from './model.ts';
+import { BASELINE_SQL } from '../../lib/db/baseline-sql.ts';
 
 // The renter's Activity log (migration 0850, release 35): the query from the URL, the links of the chips, search and
 // Older, the action of each item, and that every staff page that shows a renter uses the one log.
@@ -11,7 +12,7 @@ const item = (over: Partial<ActivityItem> = {}): ActivityItem => ({ k: 'email:1'
 test('every type has its chip, in the order of the database (app.activity_types)', () => {
   assert.deepEqual([...ACTIVITY_TYPES], ['email', 'text', 'chat', 'call', 'note', 'booking', 'payment', 'document', 'visit']);
   for (const t of ACTIVITY_TYPES) assert.ok(TYPE_LABEL[t]);
-  const sql = readFileSync(new URL('../../../../supabase/migrations/0850_r35r_activity_log.sql', import.meta.url), 'utf8');
+  const sql = BASELINE_SQL;
   assert.match(sql, new RegExp(`array\\[${ACTIVITY_TYPES.map((t) => `'${t}'`).join(', ')}\\]`));
 });
 

@@ -8,8 +8,8 @@ unpaid balance if it hasn't been paid out, and it includes the insurance if the 
   is left is a "Still owed" line and the "Still owed on invoices" total, taken from the next statement. Every draft is
   rebuilt every 10 minutes by `app.job_statements_refresh` (a build that changes nothing is rolled back), so the Rebuild
   button is no longer needed.
-- 6606: the six one-day leftover November invoices stay voided without giving back the prepaid month; Salah's Yukon
-  December is billed in full; the $1,400 cash Mahad kept for CC-10004 comes off his balance (new deduction kind
+- 6606: the six one-day leftover November invoices stay voided without giving back the prepaid month; [person 56]'s Yukon
+  December is billed in full; the $1,400 cash the co-owner kept for CC-10004 comes off his balance (new deduction kind
   owner_kept_cash).
 
 ## Guides

@@ -27,7 +27,7 @@ export interface PackSigner {
 }
 export interface PackAgreement { kind: 'rental_agreement' | 'version'; number: string; status: string; completed_at: string | null; document_sha256: string | null; signed_document: PackDoc | null; companion_document: PackDoc | null; signers: PackSigner[] }
 export interface CommItem {
-  kind: 'call' | 'sms' | 'chat' | 'email'; at: string; direction?: string | null; from?: string | null; to?: string | null; sender?: string | null; staff?: string | null;
+  kind: 'call' | 'sms' | 'chat' | 'email' | 'portal'; at: string; direction?: string | null; from?: string | null; to?: string | null; sender?: string | null; staff?: string | null;
   outcome?: string | null; duration_seconds?: number | null; transcript_text?: string | null; summary?: string | null; voicemail_text?: string | null; has_recording?: boolean;
   body?: string | null; subject?: string | null; template?: string | null; status?: string | null; channel?: string | null; conversation?: string | null;
 }
@@ -406,9 +406,9 @@ export async function renderDisputePack(ev: PackEvidence, io: PackIO): Promise<P
 
   // ---------------------------------------------------------------- 10. every call, text, chat and email
   const cut = ev.comms?.cut_at ?? null;
-  const cmSec = start('comms', 'Communications: calls with transcripts, texts, chats and emails', comms.length + ev.messages.length > 0, 'no call, text, chat or email on record');
+  const cmSec = start('comms', 'Communications: calls with transcripts, texts, chats, portal messages and emails', comms.length + ev.messages.length > 0, 'no call, text, chat, portal message or email on record');
   if (comms.length || ev.messages.length) {
-    w.line(ev.comms?.full ? 'Every call, text, chat and email between CarmaCars and the customer, from the platform\'s own records (phone system, messages log, website chat), oldest first. Card and ID numbers are taken out.'
+    w.line(ev.comms?.full ? 'Every call, text, chat, portal message and email between CarmaCars and the customer, from the platform\'s own records (phone system, messages log, website chat), oldest first. Card and ID numbers are taken out.'
       : `The communications up to the car being received (${stamp(cut) || 'not handed over yet'}), from the platform's own records, oldest first. Card and ID numbers are taken out.`, 8.5, false, 4);
     for (const c of comms) {
       if (c.kind === 'call') {
@@ -417,7 +417,7 @@ export async function renderDisputePack(ev: PackEvidence, io: PackIO): Promise<P
         if (c.transcript_text) w.line(`Transcript: ${c.transcript_text.replace(/\n/g, ' / ')}`, 7.5);
         if (c.voicemail_text) w.line(`Voicemail: ${c.voicemail_text}`, 7.5);
       } else {
-        const what = c.kind === 'email' ? `Email${c.subject ? ` "${c.subject}"` : ''}` : c.kind === 'chat' ? `Chat${c.conversation ? ` ${c.conversation}` : ''}` : (c.channel === 'whatsapp' ? 'WhatsApp' : 'Text');
+        const what = c.kind === 'email' ? `Email${c.subject ? ` "${c.subject}"` : ''}` : c.kind === 'chat' ? `Chat${c.conversation ? ` ${c.conversation}` : ''}` : c.kind === 'portal' ? 'Portal message' : (c.channel === 'whatsapp' ? 'WhatsApp' : 'Text');
         w.line(`${stamp(c.at)}  ${what} ${c.direction === 'in' ? 'from the customer' : `to the customer${c.sender ? ` (${c.sender})` : ''}`}${c.status ? `, ${c.status}` : ''}: ${c.body ?? ''}`, 7.5);
       }
     }

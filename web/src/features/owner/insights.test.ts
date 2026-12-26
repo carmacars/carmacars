@@ -47,7 +47,7 @@ test('live status, next payout and what is coming up', () => {
   assert.deepEqual(nextPayout({ statements: [{ id: 's', statement_number: 'ST-1', statement_month: '2026-09-01', payout_date: '2026-10-30', status: 'approved', payout_cents: 7 }], next_payout_date: '2026-11-15' }, '2026-10-24'), { date: '2026-10-30', cents: 7, statement_id: 's' });
   // an approved statement whose date has passed is still the next payout, marked overdue
   assert.deepEqual(nextPayout({ statements: [{ id: 'o', statement_number: 'ST-0', statement_month: '2026-09-01', payout_date: '2026-10-10', status: 'approved', payout_cents: 5 }], next_payout_date: '2026-11-15' }, '2026-10-24'), { date: '2026-10-10', cents: 5, statement_id: 'o', overdue: true });
-  // REQ-1147: a statement merged into a later payout is never the next payout (Karan's October showed as overdue)
+  // REQ-1147: a statement merged into a later payout is never the next payout ([person 4]'s October showed as overdue)
   assert.deepEqual(nextPayout({ statements: [{ id: 'o', statement_number: 'ST-0', statement_month: '2026-09-01', payout_date: '2026-10-10', status: 'approved', payout_cents: 5, merged_into: 'October' }, { id: 'n', statement_number: 'ST-1', statement_month: '2026-10-01', payout_date: '2026-11-10', status: 'approved', payout_cents: 9 }], next_payout_date: '2026-12-10' }, '2026-10-24'), { date: '2026-11-10', cents: 9, statement_id: 'n' });
   assert.deepEqual(nextPayout({ statements: [], next_payout_date: '2026-11-15' }, '2026-10-24'), { date: '2026-11-15', cents: null, statement_id: null });
 });

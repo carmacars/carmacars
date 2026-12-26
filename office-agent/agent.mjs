@@ -26,12 +26,20 @@ const MAX_TURNS = Number(process.env.CARMA_MAX_TURNS ?? 20);
 export const runLimits = (role) => role === 'finance' ? { budget: Math.max(1, RUN_BUDGET), turns: Math.max(40, MAX_TURNS) } : { budget: RUN_BUDGET, turns: MAX_TURNS };
 /** Near the daily cap Finance still runs its high items (the deposit check sweep) until it has used this much of the day. */
 export const FINANCE_RESERVE_USD = 1;
+/** CARMA_DAY_USD=2026-12-25:6.5 : another cap for that one Toronto day; anything else is ignored. */
+export function dayCaps(v) {
+  const m = /^(\d{4}-\d{2}-\d{2}):(\d+(?:\.\d+)?)$/.exec(v ?? '');
+  return m ? { [m[1]]: Number(m[2]) } : {};
+}
 const LEDGER = new Ledger(join(process.env.CARMA_STATE_DIR || HERE, 'spend.json'), { creditUsd: Number(process.env.CARMA_CREDIT_USD ?? 200), pausePercent: Number(process.env.CARMA_PAUSE_PERCENT ?? 90), resetDay: Number(process.env.CARMA_CREDIT_RESET_DAY ?? 1),
-  dailyUsd: Number(process.env.CARMA_DAILY_USD ?? 6) }); // REQ-1276: about $6 a day, so $200 lasts the month
+  dailyUsd: Number(process.env.CARMA_DAILY_USD ?? 6), dayUsd: dayCaps(process.env.CARMA_DAY_USD) }); // REQ-1276: about $6 a day, so $200 lasts the month
 /** REQ-1276: the roles that answer customers; near the daily cap only they run, and only customer items (priority 1 to 3: chats and
  *  leads are 2, renters, owners and unknown numbers 3, urgent To dos 2, high To dos 3). */
 export const CUSTOMER_ROLES = ['cs', 'sales'];
 export const URGENT_PRIORITY = 3;
+/** REQ-1399: the last dollar of the day is for customers waiting now and the "keeping the car?" questions (priority 1 and 2). */
+export const KEPT_USD = 1;
+export const KEPT_PRIORITY = 2;
 // REQ-1276: the academy lessons (45,000 to 71,000 characters a role) were sent with every run and were most of its cost. The agents
 // passed the academy; the briefs carry the rules. CARMA_HANDBOOK=1 sends the lessons again.
 const HANDBOOK = process.env.CARMA_HANDBOOK === '1';
@@ -206,6 +214,7 @@ async function work(role) {
 /** REQ-1276: what the next step asks for under the daily cap: null (no work now), { max_priority } (urgent only) or {} (anything). */
 export function dayStep(role, st) {
   if (st.dayOver) return null;
+  if (st.dailyCap > 0 && st.dailyCap - st.today <= KEPT_USD) return CUSTOMER_ROLES.includes(role) ? { max_priority: KEPT_PRIORITY } : null;
   if (st.dayNear) return CUSTOMER_ROLES.includes(role) || (role === 'finance' && (st.roles?.finance?.usd ?? 0) < FINANCE_RESERVE_USD) ? { max_priority: URGENT_PRIORITY } : null;
   return {};
 }

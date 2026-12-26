@@ -1,4 +1,5 @@
 'use client';
+import { dayClockTo } from '@/lib/clock';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import Link from '@/components/Link';
@@ -275,11 +276,11 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
           {ready && !ready.drivers_accepted && <Link prefetch={false} className="btn btn--ghost fd-wide" href={at.signNow} data-testid="fix-driver-sign">Sign now on this device (additional driver)</Link>}</Row>
         <Row ok={ready?.calendar} text="The booking holds the calendar">
           {ready && !ready.calendar && <p className="fd-office small">The office turns the calendar on for this booking. Call CarmaCars.</p>}</Row>
-        <Row ok={depositOk} text={`Deposit: ${ready?.deposit === 'taken' ? 'taken' : ready?.deposit === 'waived' ? 'waived by an Admin' : ready?.deposit === 'declined' ? 'declined' : ready?.deposit === 'none' ? 'none on this booking' : ready?.deposit === 'pending' ? `still owed${res ? ` (${money(res.deposit_cents)})` : ''}: the car may go, the renter is asked for it each morning` : 'not taken yet'}`}>
+        <Row ok={depositOk} text={`Deposit: ${ready?.deposit === 'taken' ? 'taken' : ready?.deposit === 'waived' ? 'waived by an Admin' : ready?.deposit === 'declined' ? 'declined' : ready?.deposit === 'none' ? 'none on this booking' : ready?.deposit === 'pending' ? `still owed${j.money ? ` (${money(j.money.deposit_cents)})` : ''}: the car may go, the renter is asked for it each morning` : 'not taken yet'}`}>
           {ready && !depositOk && <strong className="small" data-testid="ready-deposit-missing">{' '}No deposit yet: take it now.</strong>}
-          {ready && ready.deposit_auto && depositAutoText(ready.deposit_auto, linkWhen, (c) => money(c)) && <span className="small muted" data-testid="ready-deposit-auto">{' '}{depositAutoText(ready.deposit_auto, linkWhen, (c) => money(c))}</span>}
+          {ready && ready.deposit_auto && depositAutoText(ready.deposit_auto, dayClockTo, (c) => money(c)) && <span className="small muted" data-testid="ready-deposit-auto">{' '}{depositAutoText(ready.deposit_auto, dayClockTo, (c) => money(c))}</span>}
           {ready && !depositOk && ready.deposit_link && <span className="small muted" data-testid="ready-deposit-link">{' '}{(ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)
-            ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${linkWhen((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${linkWhen(ready.deposit_link.opened_at)}` : ', not opened yet'}.`
+            ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${dayClockTo((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${dayClockTo(ready.deposit_link.opened_at)}` : ', not opened yet'}.`
             : ready.deposit_link.error ? `The deposit link was not sent: ${ready.deposit_link.error}.` : ''}</span>}
           {ready && !depositOk && res && j.job.status === 'in_progress' && <ResolveDeposit j={j} r={res} back={at.self} />}</Row>
         <li><button className="btn btn--ghost fd-wide" type="button" onClick={() => router.refresh()} data-testid="ready-refresh"><FdIcon name="retry" />Check again</button></li>
@@ -365,7 +366,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
       <div className="stack" data-testid="tracker">
         <ul className="fd-checks"><ChecklistLine ok={j.tracker.reporting}>{j.tracker.reporting ? 'Tracker in place and reporting' : j.tracker.installed ? 'Tracker not reporting' : 'No tracker installed'}</ChecklistLine></ul>
         {!j.tracker.reporting && <>
-          <p className="small">Last reading: {j.tracker.reported_at ? new Date(j.tracker.reported_at).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto' }) : 'none'}</p>
+          <p className="small">Last reading: {j.tracker.reported_at ? dayClockTo(j.tracker.reported_at) : 'none'}</p>
           <button className="btn btn--ghost fd-wide" type="button" onClick={() => router.refresh()}><FdIcon name="retry" />Check again</button>
           {res && <TrackerOverride j={j} r={res} />}
           {!j.tracker.override && <button className="btn btn--primary fd-stop" type="button" onClick={() => block('The Tracker is not reporting')}>Stop: do not release the car</button>}
@@ -607,9 +608,4 @@ function Sign({ who, label, done, sign }: { who: 'renter' | 'staff'; label: stri
       {err && <p className="error" role="alert">{err}</p>}
     </div>
   );
-}
-
-// 0213: when the deposit link was texted or opened, in Toronto time
-function linkWhen(iso: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 }

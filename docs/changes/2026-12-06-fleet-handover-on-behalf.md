@@ -1,6 +1,6 @@
 # Fleet checks a car in or out for a field person (REQ-804, migration 6090)
 
-Abbas, Dec 6: "fleet staff, like a VA or an agent, should be able to upload the check-in or check-out photos and do the
+The owner, Dec 6: "fleet staff, like a VA or an agent, should be able to upload the check-in or check-out photos and do the
 check-in, check-out process for a field staff member for them."
 
 Pickup (car handed to the renter) is the check-in. Return is the check-out.

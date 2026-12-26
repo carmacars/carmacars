@@ -1,6 +1,7 @@
 -- 99: discounts on the rental charge only; e-sign initials that can be cleared; e-sign without the one-time code
 -- (migration 0186, docs/changes/2026-10-28-esign-no-code-discount-scope.md). Uses the fixtures of 87 (the car AGV,
 -- test.ag_req, test.ag_signer, test.ag_consents); its own bookings start with "ds" (discounts) and "nc" (no code).
+-- needs: 87_agreement_accuracy.sql
 select test.suite('99 e-sign without the code, discounts on the rental charge');
 
 -- ---------------------------------------------------------------- 1. discounts come off the rental charge only

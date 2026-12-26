@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The plan of the walkthrough films (Abbas, Dec 24: "actually go through everything ... record a video for me of all of it").
+// The plan of the walkthrough films (the owner, Dec 24: "actually go through everything ... record a video for me of all of it").
 // On Linux, in the app's web export: opens every screen each portal can reach, presses its buttons, and keeps what the site
 // answered (answers.mjs) with the presses that worked. sim-video.mjs then does the same on the Simulator, where neither the site
 // nor its database has to run. A press that does nothing or breaks the page goes to the list of problems.

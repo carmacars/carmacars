@@ -22,7 +22,7 @@ function server(answer: (r: Sent, n: number) => { status?: number; json?: unknow
   return { fetch: f, sent };
 }
 const make = (s: SessionStore, srv: { fetch: typeof fetch }, extra: Partial<Parameters<typeof createClient>[0]> = {}) =>
-  createClient({ baseUrl: 'https://carmacars.ca/', fetch: srv.fetch, session: s, appVersion: '1.0.0', platform: 'ios', now: () => T0, ...extra });
+  createClient({ baseUrl: 'https://carmacars.ca/', fetch: srv.fetch, session: s, appVersion: '1.0.0', platform: 'ios', readFile: async () => new Uint8Array(), now: () => T0, ...extra });
 
 test('a call goes to the route with its parameters, the token and the app version; a GET sends no body', async () => {
   const srv = server(() => ({ json: { ok: true, data: { booking: { booking_number: 'CC-1042' } } } }));

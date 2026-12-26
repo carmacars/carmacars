@@ -133,7 +133,7 @@ select test.eq('only the server runs the finance functions', (select count(*) fr
   where n.nspname = 'app' and p.proname in ('bank_import', 'bank_line_match', 'finance_dashboard', 'bank_lines_view', 'bank_unmatched_scan')
     and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 0::bigint);
 
--- ================================================================ REQ-976/977/978 (6460-6462, Mahad doc 2 edits 19, 20, 25-28). Fixtures "x49m".
+-- ================================================================ REQ-976/977/978 (6460-6462, the co-owner doc 2 edits 19, 20, 25-28). Fixtures "x49m".
 select test.mk_user('x49m_fld', 'field');
 update staff_profiles set single_limit_cents = 5000000 where user_id = test.id('x49_fin');
 select test.mk_user('x49m_fleet', 'va', 'fleet');

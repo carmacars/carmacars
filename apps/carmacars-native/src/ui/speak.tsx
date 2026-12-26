@@ -5,6 +5,7 @@
 import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
+import { AI_NO, mayUseAi } from '@/ai-permission';
 import { useAppOrNull } from '@/app-state';
 import { extractSpoken, invoiceFinds, noticeFinds, spokenFinds, spokenInvoice, spokenNotice, type Spoken, type SpokenInvoice, type SpokenNotice } from '@/shared';
 import { color, space, type } from '@/theme';
@@ -40,6 +41,7 @@ function useSpeech(onWords: (t: string) => void) {
         if (words) onWords(words); else setNote('No words were heard. Speak closer to the phone, or type it.');
         return;
       }
+      if (!(await mayUseAi('voice'))) { setNote(AI_NO.voice); return; }
       const g = await requestRecordingPermissionsAsync();
       if (!g.granted) { setNote('CarmaCars cannot use the microphone. Allow it in the phone\'s Settings, then try again.'); return; }
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });

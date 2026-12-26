@@ -1,3 +1,4 @@
+import { dayClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { door } from '@/server/door';
 
@@ -5,7 +6,7 @@ import { door } from '@/server/door';
 // reach it, what to say on a voicemail when a call is not answered, and the voicemails left for them. No number is shown.
 type Vm = { id: string; at: string; seconds: number | null; has_audio: boolean; from: string };
 type Line = { extension: string | null; active: boolean; how: string | null; script: string | null; voicemails: Vm[] };
-const when = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const when = (iso: string) => dayClockTo(iso);
 
 export async function MyLine({ userId, call, className }: { userId: string; call: 'va_read' | 'field_read'; className: string }) {
   const l = await door<Line>(userId, call, 'my_line').catch(() => null);

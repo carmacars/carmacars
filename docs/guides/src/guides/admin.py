@@ -587,6 +587,9 @@ def build():
     g.task('Say what each photo shows', f'{P("Cars", "Vehicles")}, a car, then the {B("Listing")} tab.')
     g.para(f'{B("What each photo shows")} lists the car\'s own photos in the site\'s order. Choose the view each one shows. The side and front views come first, '
            'so an inside photo never leads the page. A view has one photo: the photo that had it moves down.')
+    g.para(f'A photo that should not be seen: press {B("Hide from the site")} under it. It leaves the car\'s page, the cards and every other public place at once and is kept here. '
+           f'{B("Show on the site")} puts it back. A photo of another car: press {B("Move to another car")}, choose the car, then {B("Move the photo")}. '
+           'An outside photo that was edited is made again for its new car first.')
 
     g.task('Cover the licence plate', f'On each public photo press {B("Cover the plate")}. The editor opens.')
     g.steps([
@@ -608,6 +611,7 @@ def build():
     ])
     g.warn('The plate check never holds a car back: a real photo whose plate is not checked stays private (the other photos, or the sample photos, '
            'show instead) and goes public by itself once its plate is covered or marked not visible. Listings already live show "Plate not checked" on such photos.')
+    g.para('Each new photo is checked automatically within a few minutes and any plate found is blurred, a partner car\'s photos included. Check the ones that still show "Plate not checked". Covered where there is no plate? Press Undo.')
 
     g.task('A listing without photos yet: sample photos', 'A car can be listed before its photos are taken. Until then the site shows a sample photo.')
     g.steps([
@@ -1149,7 +1153,7 @@ def build():
     g.steps([
         'A receipt records who spent the money, how it was paid (company card, own money or cash) and whether to pay it back. Own money becomes a reimbursement at once.',
         f'A receipt can also be sent in: forward the photo from your own email to receipts@in.carmacars.ca, or by text or WhatsApp to the CarmaCars number. It waits under Receipts sent in on Expenses: press {B("Log it")} to read it and save, or {B("Discard")}.',
-        f'Vendor invoices we paid (Mahad\'s Claude through the connector, a photo or PDF sent by WhatsApp to the CarmaCars number with the total and the plate in the caption, or a receipt logged as the owner pays) are sorted to the car and its owner by VIN, plate or make and model. CarmaCars pays the vendor; a program owner is charged on the car\'s draft {B("Car costs")} owner invoice with the markup (Program settings, 15% by default; government fees, tolls and fines and a shareholder\'s own car at cost). Owners never see the vendor\'s invoice and nothing is sent until you issue the draft.',
+        f'Vendor invoices we paid (the co-owner\'s Claude through the connector, a photo or PDF sent by WhatsApp to the CarmaCars number with the total and the plate in the caption, or a receipt logged as the owner pays) are sorted to the car and its owner by VIN, plate or make and model. CarmaCars pays the vendor; a program owner is charged on the car\'s draft {B("Car costs")} owner invoice with the markup (Program settings, 15% by default; government fees, tolls and fines and a shareholder\'s own car at cost). Owners never see the vendor\'s invoice and nothing is sent until you issue the draft.',
         f'An invoice with no single car or no amount waits under {B("Vendor invoices to sort")} on Expenses: press {B("File")}, pick the car and check the amount, or {B("Set aside")}. A filed one can be moved to another car with {B("Move")} while its owner invoice is still a draft.',
         f'A receipt read wrong: press {B("Correct")} on its line. The first reading and the photo are kept.',
         f'{B("This month by person, category and car")} on Expenses lists the month with what is owed to each person.',

@@ -1,6 +1,6 @@
 'use client';
 
-// Mahad doc 2 edit 3: a PUT to the short-lived storage link that reports how much is sent (fetch cannot report upload
+// co-owner doc 2 edit 3: a PUT to the short-lived storage link that reports how much is sent (fetch cannot report upload
 // progress). REQ-1312: it also says why it failed, and gives up on a connection that stopped moving.
 export type PutFailure = 'network' | 'timeout' | 'refused';
 export type PutResult = { ok: true } | { ok: false; why: PutFailure; status: number };

@@ -311,7 +311,7 @@ function Block({ n }: { n: SNode }) {
   // and a page head with nothing else in it leaves no empty space
   if (el && cls.some((c) => PAGE_HEADS.includes(c)) && bare(el, parent.chain, ctx.title)) return null;
   // CSS resolves a percentage height (or min-height) against a parent of no set height as auto; Yoga resolves it against the scroll
-  // view and drew the To do tiles thousands of points tall and blank (Abbas Dec 12 19:24Z). Kept only where the parent
+  // view and drew the To do tiles thousands of points tall and blank (the owner Dec 12 19:24Z). Kept only where the parent
   // has a fixed height (a bar's fill) or the part is placed absolutely.
   const pct = (x: unknown) => typeof x === 'string' && x.endsWith('%');
   const loose = !!m && !parent.fixedH && m.v.position !== 'absolute' && (pct(m.v.height) || pct(m.v.minHeight));
@@ -810,7 +810,7 @@ const partsOf = (ns: SNode[]): string => {
 const linkWords = (ns: SNode[]): string => { for (const k of ns) { const h = asHost(k); if (h.t === 'el' && h.tag === 'a') return partsOf(h.kids); if (h.t !== 'text') { const t = linkWords(h.kids ?? []); if (t) return t; } } return ''; };
 /** The nodes with the first link's words left out, a space between the parts. */
 const noLink = (n: SNode): SNode => { const h = asHost(n); return h.t === 'text' ? h : h.t === 'el' && h.tag === 'a' ? { t: 'text', v: ' ' } : h.t === 'el' ? { ...h, kids: [...h.kids.map(noLink), { t: 'text', v: ' ' }] } : h; };
-/** REQ-1253 (Abbas, Dec 16: "the admin car tab and bookings tab look like shit"): a row of a table is an iOS list card: its
+/** REQ-1253 (the owner, Dec 16: "the admin car tab and bookings tab look like shit"): a row of a table is an iOS list card: its
  *  title in 17 pt semibold with a chevron when it opens something (the whole card opens it), then its details as quiet
  *  label and value lines under hairlines, the rest behind "All details". */
 function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {

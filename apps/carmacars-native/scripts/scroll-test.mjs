@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-1323 (Abbas, Dec 24: "It like forces you to refresh instead of letting you scroll down"): real touches on the web export.
+// REQ-1323 (the owner, Dec 24: "It like forces you to refresh instead of letting you scroll down"): real touches on the web export.
 // 1. in a long conversation: a drag down reads back up; the conversation stays open, the page is not read again, and a new
 //    message does not throw the reader to the end
 // 2. in a sheet opened from a page: a drag down leaves the page behind it alone

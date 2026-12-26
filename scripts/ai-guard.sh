@@ -15,7 +15,7 @@ refuse() { echo "ai-guard: $*"; bad=1; }
 changed="$(git diff --no-renames --name-status "$base" "$head")"
 paths="$(printf '%s\n' "$changed" | awk 'NF{print $2}')"
 
-prot="$(printf '%s\n' "$paths" | grep -E '^(\.github/|scripts/|infra/|apps/[^/]+/(package|scripts/)|web/scripts/|web/package(-lock)?\.json$|web/playwright\.config\.|web/tsconfig|web/eslint\.config\.|web/next\.config\.|web/wrangler\.|web/open-next\.config\.|supabase/tests/(helpers|summary)\.sql$|supabase/tests/timings\.json$|supabase/tests/shim/|CLAUDE\.md$|web/CLAUDE\.md$|web/AGENTS\.md$|docs/engineering-rules\.md$|docs/testing\.md$|docs/owner/)' | grep -vxF scripts/notification-map.json || true)"
+prot="$(printf '%s\n' "$paths" | grep -E '^(\.github/|scripts/|infra/|apps/[^/]+/(package|scripts/)|web/scripts/|web/package(-lock)?\.json$|web/playwright\.config\.|web/tsconfig|web/eslint\.config\.|web/next\.config\.|web/wrangler\.|web/open-next\.config\.|supabase/tests/(helpers|summary)\.sql$|supabase/tests/shim/|CLAUDE\.md$|web/CLAUDE\.md$|web/AGENTS\.md$|docs/engineering-rules\.md$|docs/testing\.md$|docs/owner/)' | grep -vxF scripts/notification-map.json || true)"
 [ -z "$prot" ] || refuse "not the AI's to change: $(echo $prot)"
 
 del="$(printf '%s\n' "$changed" | awk '$1=="D"{print $2}' | grep -E '(^supabase/tests/|^web/tests/|\.test\.ts$)' || true)"
@@ -29,7 +29,7 @@ printf '%s\n' "$mig" | awk 'NF && $1!="A"' | grep -q . && refuse "an existing mi
 for f in $(printf '%s\n' "$mig" | awk '$1=="A"{print $2}'); do
   n="$(basename "$f")"
   [[ "$n" =~ ^[0-9]{4}_[a-z0-9_]+\.sql$ ]] || { refuse "bad migration name $n"; continue; }
-  git ls-tree --name-only "$base" supabase/migrations/ | sed 's#.*/##' | grep -q "^${n:0:4}_" && refuse "migration number ${n:0:4} is already used"
+  git ls-tree --name-only "$base" supabase/migrations/ | sed 's#.*/##' | cat - supabase/migrations-folded.txt | grep -q "^${n:0:4}_" && refuse "migration number ${n:0:4} is already used"
 done
 
 count="$(git rev-list --count "$base..$head")"

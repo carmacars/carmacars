@@ -1,4 +1,5 @@
 'use client';
+import { dateClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { ProblemMsg } from '@/components/ui/Alerts';
 import '@/styles/guide.css';
@@ -18,7 +19,7 @@ export interface EditorSection { id: string; kind: 'start' | 'chapter' | 'refere
 export interface EditorGuide { portal: string; title: string; version: number; published_at: string | null; published_by_name: string | null; sections: EditorSection[];
   pdf: { generated_at: string; source: string; bytes: number; guide_version: number | null } | null; images: Array<{ id: string; url: string; alt: string | null; created_at: string }> }
 
-const when = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '');
+const when = (iso: string | null) => (iso ? dateClockTo(iso) : '');
 const KIND: Record<string, string> = { start: 'Start page', chapter: 'Chapter', reference: 'Quick reference' };
 
 const HELP: Array<[string, string]> = [

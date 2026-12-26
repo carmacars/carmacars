@@ -1,3 +1,4 @@
+import { clockTo } from '@/lib/clock';
 import { Card } from '@/features/admin/ui';
 import { door } from '@/server/door';
 
@@ -5,7 +6,7 @@ import { door } from '@/server/door';
 // phone and whether they are on now. On the Schedule page and the staff home (Today).
 export type FieldTodayRow = { user_id: string; name: string; phone: string | null; starts_at: string; ends_at: string; shifts: number; state: 'on' | 'later' | 'done' };
 
-const hm = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' });
+const hm = (iso: string) => clockTo(iso);
 const STATE: Record<FieldTodayRow['state'], string> = { on: 'On shift now', later: 'Later today', done: 'Done for today' };
 
 export function FieldTodayCard({ rows }: { rows: FieldTodayRow[] }) {

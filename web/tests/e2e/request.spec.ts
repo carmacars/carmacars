@@ -73,6 +73,7 @@ test('request to book creates a requested booking and its event', async ({ page 
   await noOverflow(page);
   await page.getByRole('button', { name: 'Send request' }).click();
   await expect(page.getByText('Tick this box to send your request.')).toBeVisible();
+  await expect(page.locator('input[name="agree"]')).toBeFocused();   // the page has scrolled to the box
   await page.locator('input[name="agree"]').check();
   // r41 (2490): no "send me deals" box
   await expect(page.locator('input[name="marketing"]')).toHaveCount(0);

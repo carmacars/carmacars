@@ -1,4 +1,4 @@
-// REQ-1323 (Abbas, Dec 24: "Make sure that every single app is working for iPhone Duo"): the iPhone Duo keeps its clock,
+// REQ-1323 (the owner, Dec 24: "Make sure that every single app is working for iPhone Duo"): the iPhone Duo keeps its clock,
 // signal and camera in a strip down one side of the screen, folded and open. The app makes that strip its own black bar,
 // with the tabs in it, as Apple's own apps do, and the page has the rest.
 export type Rail = { side: 'left' | 'right'; width: number };

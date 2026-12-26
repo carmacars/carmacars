@@ -58,7 +58,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
     if (!photoCache.has(c.slug)) photoCache.set(c.slug, api.call('book.photos', { params: { slug: c.slug } }).then((r) => (r.ok ? r.data : [])));
     void photoCache.get(c.slug)!.then((list) => setSlides((s) => [...s.slice(0, 1), ...list.slice(0, n - 1)]));
   };
-  // REQ-1252 (Abbas, Dec 16: "the car drive off from the cutout sometimes has the entire image move ... if u go back and then click it again, the cutoff moves"):
+  // REQ-1252 (the owner, Dec 16: "the car drive off from the cutout sometimes has the entire image move ... if u go back and then click it again, the cutoff moves"):
   // only the cutout ever moves. Never the whole photo (a card with no cutout, or one that is not loaded in time, just opens),
   // and the drive is put back at once whenever the screen is left or comes back, so a second tap starts from the same place.
   const kiosk = useKiosk();
@@ -163,7 +163,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   );
 }
 
-/** REQ-1032 (Abbas, Dec 7: "only the cut out moves and it drives off"): the empty studio stays, and only the car (the render's
+/** REQ-1032 (the owner, Dec 7: "only the cut out moves and it drives off"): the empty studio stays, and only the car (the render's
  *  matte over the photo, drawn by Skia) travels with the card's drive value. Shown only while the drive plays and once both
  *  pictures have loaded; before that the whole photo drives, as before. */
 function CutDrive({ render, matte, width, ratio, tx, show, onReady }: { render: string; matte: { url: string; plate: string }; width: number; ratio: number; tx: Animated.AnimatedInterpolation<number>; show: boolean; onReady: (r: boolean) => void }) {

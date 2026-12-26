@@ -1,6 +1,6 @@
 # REQ-571: an offer with delivery removed shows our address (migration 7010, Dec 13)
 
-Abbas, Dec 3: "on the offer it still showed the delivery address instead of our address".
+The owner, Dec 3: "on the offer it still showed the delivery address instead of our address".
 
 - Cause: when a leg changed to Our location, the database kept the old delivery address as the place, so the offer page, the app, the offer email and the staff previews printed it.
 - 7010: a leg at Our location keeps no address of its own; every reader shows the CarmaCars address. Open requests, offers and bookings that still carried an old delivery address are cleared once, with a line on each booking's history.

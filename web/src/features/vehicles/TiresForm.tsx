@@ -2,7 +2,7 @@
 import { useState, useTransition } from 'react';
 import { setVehicleTires } from '@/server/actions/self-handover';
 
-// 6415: the tire size and season of a car (Abbas, Dec 11: "log all of the tire sizes for each of the cars ... see if they're
+// 6415: the tire size and season of a car (owner, Dec 11: "log all of the tire sizes for each of the cars ... see if they're
 // winter tires or summer tires"). Admin and Fleet; the same two facts are asked when a car is added for an owner.
 export const SEASONS: Array<[string, string]> = [['summer', 'Summer'], ['winter', 'Winter'], ['all_season', 'All-season'], ['all_weather', 'All-weather (snowflake)']];
 export function TiresForm({ vehicleId, size, season }: { vehicleId: string; size: string | null; season: string | null }) {

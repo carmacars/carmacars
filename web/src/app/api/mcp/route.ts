@@ -37,7 +37,7 @@ interface PayLinkRow { id: string; covers: string; amount_cents: number; booking
   renter: { id: string; legal_name: string; email: string | null; mobile: string | null; customer_id: string | null } }
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
-const PUBLIC_TOOLS = new Set(['set_setting', 'publish_car', 'unlist_car', 'set_car_rates', 'set_car_fee', 'set_car_status', 'approve_owner_car']);
+const PUBLIC_TOOLS = new Set(['set_setting', 'publish_car', 'unlist_car', 'photo_hide', 'photo_move', 'set_car_rates', 'set_car_fee', 'set_car_status', 'approve_owner_car']);
 const BOOK_NOW_TOOLS = ['send_offer', 'create_offer', 'book_offer_now', 'revive_booking'];
 
 type Rpc = { jsonrpc: '2.0'; id?: string | number | null; method?: string; params?: Record<string, unknown> };
@@ -431,7 +431,7 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
       return { ok: true, result: { done: true, ...out, marked_submitted: true } };
     }
     if (run === 'airwallex_link') {
-      // Abbas Dec 9: the link is the website's own pay page (/pay/<token>), never the raw Airwallex link. It is made as an Admin
+      // the owner Dec 9: the link is the website's own pay page (/pay/<token>), never the raw Airwallex link. It is made as an Admin
       // makes a card request on the booking (payreq_create, the Airwallex payment started behind it), so paying it records itself.
       const amount = Number(p.amount_cents);
       const actor = String(res.actor ?? '');

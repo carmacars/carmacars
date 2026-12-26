@@ -202,7 +202,7 @@ function RequestRow({ r, c, target, at, base, admin, refresh }: { r: Req; c: Car
         {!requested && r.assigned ? <span className="rq__claim" data-testid="rq-handler">Handled by {r.assigned}</span> : null}
         <span className="rq__btns">
           <Link prefetch={false} className={`btn btn--sm btn--${primary.kind}`} href={primary.href} data-testid={`rq-go-${r.booking_number}`} data-guide="rq-go">{primary.label}</Link>
-          {/* REQ-879 (Mahad edit 13): the licence never blocks the offer; Verify licence sits beside Turn into offer, in either order */}
+          {/* REQ-879 (the co-owner edit 13): the licence never blocks the offer; Verify licence sits beside Turn into offer, in either order */}
           {requested && lic !== 'verified' && <Link prefetch={false} className="btn btn--sm btn--ghost" href={`${href}#booking-doc-review`} data-testid={`rq-verify-${r.booking_number}`}>Verify licence</Link>}
           {admin && free && <Decline r={r} refresh={refresh} />}
           {r.status === 'expired' && <ReopenOffer booking={r.id} pickupAt={r.pickup_at} returnAt={r.return_at} refresh={refresh} testId={`rq-reopen-${r.booking_number}`} />}

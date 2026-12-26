@@ -1,3 +1,4 @@
+import { clockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
 import { getSettings } from '@/lib/site';
@@ -177,7 +178,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   const arranging = ARRANGING.includes(b.status) && can.offer;
   // the six sections (features/booking-sections); the old tab names open the section that holds them now
   const section = bookingSection(sp.tab);
-  // Mahad doc 2 edit 33: ?edit=1 opens the edit form, ?edit=extend opens it on the new return
+  // the co-owner doc 2 edit 33: ?edit=1 opens the edit form, ?edit=extend opens it on the new return
   const editStart: 'edit' | 'extend' | null = sp.edit === 'extend' ? 'extend' : sp.edit === '1' ? 'edit' : null;
   // staff keep the overview's tools under the review while an offer is arranged (the Protection card, the e-Transfer line);
   // REQ-818: only the trip cards are left out there, since the summary at the top holds those facts
@@ -347,7 +348,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   // REQ-1323: the same facts for the app's top of a booking (PhoneBooking), with the car's picture
   const pic = b.vehicle_id ? (await carPics([{ vehicle_id: b.vehicle_id }]))[b.vehicle_id] ?? null : null;
   const dayOf = (at: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(at)).replace(/[.,]/g, '');
-  const timeOf = (at: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(new Date(at)).replace(/\.m\./, 'm');
+  const timeOf = (at: string) => clockTo(at).replace(/\.m\./, 'm');
   const TONE: Record<string, PhonePill['tone']> = { requested: 'warn', offered: 'warn', pending_payment: 'warn', confirmed: 'ok', on_rent: 'ok', returned: 'grey', closed: 'grey' };
   const phonePills: PhonePill[] = [{ label: label(b.status), tone: TONE[String(b.status)] ?? 'grey' }, ...(depChip ? [{ label: depChip.text, tone: /red|late|fail/.test(String(depChip.tone)) ? 'red' as const : 'grey' as const }] : []),
     ...(etOpen ? [{ label: 'e-Transfer reported, waiting for Finance', tone: 'warn' as const }] : []), ...(!notOwner ? [{ label: 'Owner trip', tone: 'warn' as const }] : []), ...(instantBooking ? [{ label: 'Instant booking' }] : hist?.book_choice === 'instant' ? [{ label: hist.book_choice_note ?? 'Asked to book instantly' }] : []),
@@ -378,7 +379,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {!can.admin && notOwner && b.renter?.mobile && ['requested', 'offered', 'pending_payment'].includes(b.status) && <ContactButtons phone={b.renter.mobile} name={b.renter.legal_name} booking={b.booking_number} only="call" inbox={inbox} testId="renter-call-top">Call the renter</ContactButtons>}
         {renterHref && <Link prefetch={false} className="btn btn--ghost btn--sm" href={renterHref} data-testid="renter-profile-link">Renter profile</Link>}
         {b.renter && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=messages`} data-testid="email-renter-link">Email the renter</Link>}
-        {/* Mahad doc 2 edit 33: Edit, Extend and the deposit one tap from the top of a booking (the form shows the effect before saving) */}
+        {/* the co-owner doc 2 edit 33: Edit, Extend and the deposit one tap from the top of a booking (the form shows the effect before saving) */}
         {showEdit && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=overview&edit=1#booking-edit`} data-testid="edit-top">Edit</Link>}
         {showExtend && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=overview&edit=extend#booking-edit`} data-testid="extend-top">Extend</Link>}
         {showDeposit && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=money#bm-deposit-h`} data-testid="deposit-top">Deposit</Link>}

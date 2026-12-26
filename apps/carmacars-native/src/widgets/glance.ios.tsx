@@ -4,7 +4,7 @@ import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 import type { GlanceCar, GlanceFace, GlanceStat } from '@/shared';
 import type { GlanceProps } from './props';
 
-// REQ-1123, REQ-1369 (Abbas Dec 24: "It should be 3D with the same design kit as our website, along with the actual images"):
+// REQ-1123, REQ-1369 (the owner Dec 24: "It should be 3D with the same design kit as our website, along with the actual images"):
 // the CarmaCars widget on the home screen (small, medium, large), in StandBy and on the lock screen (circular, rectangular,
 // inline). It draws one of the server's faces (web features/glance/model.ts facesOf): one large figure, the real car on a round
 // stage beside or under it (never over it), one raised chip for what needs attention; the large one adds three figures and the next check-ins and

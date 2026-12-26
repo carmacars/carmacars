@@ -485,6 +485,7 @@ create temp table r1076 as select v.id as vid from vehicles v order by v.id limi
 insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, processed_path, status, sort_order, is_cover, alt_text, byte_size, mime_type, variants, background_status, is_public, approved_at)
 select vid, 'other', 'other', 'partners/r1076/' || n || '.jpg', 'partners/r1076/' || n || '.jpg', 'approved', 900 + n, false, 'r1076', b, 'image/jpeg', '[]'::jsonb, 'done', true, now()
   from r1076, (values (1, 4887000), (2, 1000000), (3, 200000)) as t(n, b);
+update vehicle_photos set plate_auto = null where alt_text = 'r1076';   -- their plates are checked: a photo still waiting for that is left alone (7722, REQ-1393)
 
 select test.eq('lists the big photo with its width unknown and not the 200 KB one, biggest first',
   (select string_agg(x ->> 'path', ',' order by (x ->> 'bytes')::bigint desc) from jsonb_array_elements(public.server_partner_photos_oversized(10)) x where x ->> 'path' like 'partners/r1076/%'),

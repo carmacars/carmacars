@@ -119,7 +119,7 @@ without change). Schema marker 3112.
   commission moving with the handler and to nobody for Admin, the money view, a payment recorded by the salesperson; Sales allows a
   debit deposit (logged); the deposit hold tapped twice; 30 days; speeding charges (evidence, the limit, once per reading); named fees.
 - Unit: `web/src/features/agreement/speeding.test.ts`.
-- The data migrations were run on a copy with the same owner ids and made-up names: Max's approved statement went from a 70% to a 60%
+- The data migrations were run on a copy with the same owner ids and made-up names: [person 71]'s approved statement went from a 70% to a 60%
   payout, the shareholder's from 90% of the rental to 90% of rental and fees, CC-10478 got its smoking fee, and a second run changed
   nothing.
 

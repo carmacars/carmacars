@@ -1,6 +1,6 @@
 # REQ-982, REQ-983, REQ-984: Messages inbox, team chats and simpler navigation (Dec 11)
 
-Mahad's doc 2, edits 30 (messaging like iMessage and WhatsApp) and 36 (easy navigation for everyone).
+The co-owner's doc 2, edits 30 (messaging like iMessage and WhatsApp) and 36 (easy navigation for everyone).
 
 ## What it does
 - One Messages screen (web/src/features/messenger/Messenger.tsx, native counterpart apps/carmacars-native/src/ui/clients/msg/Messenger.tsx) for Admin, every staff role, renters (/account/messages) and owners (/owner/messages). List left with name, last message, time and unread count; chat right; full screen with Back on a phone. Bubbles, Sent/Delivered/Read ticks, typing, live arrival (poll), photos, files, voice notes, pin, mute, search by person, booking number, car or word.

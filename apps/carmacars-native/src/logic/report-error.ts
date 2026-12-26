@@ -1,4 +1,4 @@
-// REQ-1281 (Abbas, Dec 22: "A bunch of the stuff on the Karma Cars app results in the app crashing"): an error in the app is
+// REQ-1281 (owner, Dec 22: "A bunch of the stuff on the Karma Cars app results in the app crashing"): an error in the app is
 // sent to the site's error list (/api/client-error, Admin > the crash To do), as a browser's are, so a crash on a phone is
 // seen without anyone reporting it. The same error is sent once per run of the app, and at most ten.
 export interface ErrorReport { message: string; path: string; stack: string }

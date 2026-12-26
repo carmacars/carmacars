@@ -1,4 +1,4 @@
-// REQ-1303 (Abbas, Dec 24: "staff have to scroll through the what's new in order to move forward so they can see the changes"):
+// REQ-1303 (the owner, Dec 24: "staff have to scroll through the what's new in order to move forward so they can see the changes"):
 // the rules of the What's new pop-up, for the website (WhatsNewClient.tsx) and the phone app (clients/sframe/WhatsNew.tsx).
 // Pure: no DOM, no React.
 import { opensWhileOnboarding } from '../academy/gate.ts';

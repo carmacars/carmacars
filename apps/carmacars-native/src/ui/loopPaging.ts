@@ -1,6 +1,6 @@
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
-// REQ-979 (Abbas Dec 11: "Photos should cycle back to the beginning once you swipe on the last photo"): the one rule every
+// REQ-979 (owner Dec 11: "Photos should cycle back to the beginning once you swipe on the last photo"): the one rule every
 // photo carousel in the app shares, the same as the website's (web/src/lib/carousel-loop.ts). A swipe pushed past the last
 // photo goes to the first, past the first to the last. Use as onScrollEndDrag on a horizontal paging FlatList.
 type Jump = (index: number) => void;

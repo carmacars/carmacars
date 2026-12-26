@@ -8,6 +8,7 @@ import { IconTile, Nothing, Pill, RAISED } from '@/ui/look';
 import { hhmm, useCall } from './_ui';
 import { color, font, textSize } from '@/theme';
 import type { ClientComp } from '../types';
+import { ago } from '../../../../../../web/src/features/alerts/types.ts';
 import { hotTone, kindWords, lineText, reasonsOf, scoreOf, TONE_WORDS, urgentIds } from '../../../../../../web/src/features/alerts/person.ts';
 import type { AlertItem } from '../../../../../../web/src/features/alerts/types.ts';
 
@@ -19,13 +20,6 @@ const TIER_LABEL: Record<Tier, string> = { urgent: 'Urgent', normal: 'Alert', di
 /** What an alert is about, as a picture before its words. */
 const ICONS: Array<[RegExp, IconName]> = [[/lead|visitor/i, 'spark'], [/message|text|chat/i, 'chat'], [/call|phone/i, 'phone'], [/pay|money|refund|deposit|invoice|toll/i, 'money'], [/pickup|return|field|job|car|fleet/i, 'car'], [/request|booking|offer|trip/i, 'calendar'], [/document|licen|sign/i, 'file'], [/owner|customer|renter|staff/i, 'user'], [/win|review/i, 'heart']];
 const iconOf = (x: Item): IconName => (ICONS.find(([r]) => r.test(x.title)) ?? ICONS.find(([r]) => r.test(`${x.code} ${x.group}`)))?.[1] ?? 'bell';
-function ago(iso: string, now = Date.now()): string {
-  const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86_400) return `${Math.floor(s / 3600)} h ago`;
-  return new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'America/Toronto' });
-}
 
 export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: string }> = ({ p, ctx }) => {
   const [items, setItems] = useState(p.initial);

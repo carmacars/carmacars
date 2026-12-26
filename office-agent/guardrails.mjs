@@ -11,7 +11,7 @@ export function guardCall(role, tool, input) {
   return null;
 }
 
-// REQ-1277 (Abbas Dec 22: "Check the dates urself don't just trust what renters say ever. Make sure that rule is followed."):
+// REQ-1277 (the owner Dec 22: "Check the dates urself don't just trust what renters say ever. Make sure that rule is followed."):
 // an agent never confirms or changes a date, price or payment on a renter's word alone. In one run, before such a step, it must
 // have read the booking or request, and our own side of it: our messages and calls for a date or price, the payments for money.
 const BOOKING_READS = ['get_booking', 'get_booking_invoice', 'list_bookings', 'list_requests', 'car_calendar', 'get_agreement', 'get_insurer_rental'];

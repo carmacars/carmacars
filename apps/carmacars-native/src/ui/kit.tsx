@@ -100,7 +100,7 @@ export function Screen({ children, onRefresh, refreshing = false, footer, padded
   const l = useLayout();
   const view = useViewport();
   const frame: ViewStyle | false = padded && l.tablet && { width: '100%', maxWidth: l.frame, alignSelf: 'center', paddingHorizontal: l.gutter };
-  // REQ-1251 (Abbas, Dec 16: "the refresh thing isn't working on every page"): every screen takes the branded pull-down
+  // REQ-1251 (the owner, Dec 16: "the refresh thing isn't working on every page"): every screen takes the branded pull-down
   // (screen/pull-actions.tsx). A screen with no reload of its own reloads every read now on screen.
   const [pulled, setPulled] = useState(false);
   const own = !!onRefresh;
@@ -265,7 +265,7 @@ export function Glow({ id = 'glow', tone = 'corner' }: { id?: string; tone?: 'co
 
 /** The portal hero (portal-ui PortalHero), one for every portal home the app draws itself (owner, investor): a black
  *  panel with the red corner glow, the kicker, the name or greeting, the lead, then the figures as glass tiles and any
- *  chart (Abbas Dec 12 02:00Z: "gradients and black are ok in some places"). */
+ *  chart (the owner Dec 12 02:00Z: "gradients and black are ok in some places"). */
 export function PortalHero({ kicker, title, lead, stats, media, children, testID, mark = false }: { kicker: string; title: string; lead?: string | null; stats?: ReactNode; media?: ReactNode; children?: ReactNode; testID?: string; mark?: boolean }) {
   return (
     <Appear style={s.hero}>

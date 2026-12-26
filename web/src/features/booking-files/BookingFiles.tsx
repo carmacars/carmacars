@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- private signed photos, not optimised */
 'use client';
+import { dateClockTo } from '@/lib/clock';
 import { isNetworkError, LOST_CONNECTION } from '@/lib/client-error/network';
 import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -9,11 +10,11 @@ import { attachBookingFile, bookingFileTargets, removeBookingFile, type FileTarg
 import { FILE_KINDS, type BookingFileRow } from './types';
 import './booking-files.css';
 
-// REQ-987 (Mahad edit 17): the files on a booking, one component for the renter's page and the Admin and staff pages.
+// REQ-987 (the co-owner edit 17): the files on a booking, one component for the renter's page and the Admin and staff pages.
 // Add: pick what it is, one or many photos or PDFs at once (camera or library), an amount and a note. The gallery shows the
 // check-in and check-out photos under their stage next to what was added. Staff can tie a file to a toll, claim or cost line.
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
-const day = (s: string) => new Date(s).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Toronto' });
+const day = (s: string) => dateClockTo(s);
 const ATTACH: Record<string, string> = { toll_tickets: 'Toll', claims: 'Claim', expense_entries: 'Cost line' };
 
 export function BookingFiles({ booking, files, staff }: { booking: string; files: BookingFileRow[]; staff: boolean }) {

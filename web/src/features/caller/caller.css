@@ -91,7 +91,7 @@
    - (Dec 11: it no longer moves the page over, it floats;)
    - between a phone and that, the panel takes at most a little over half the height, so the top of the page (its heading
      and action buttons) stays free; the first press there minimizes the panel as before. */
-/* Abbas Dec 7 (outage group 3): the panel is a popup that floats over the page, it never moves the page over. */
+/* owner Dec 7 (outage group 3): the panel is a popup that floats over the page, it never moves the page over. */
 @media (min-width: 37.5rem) {
   .cpop-panel { max-height: 56vh; max-height: 56dvh; }
 }

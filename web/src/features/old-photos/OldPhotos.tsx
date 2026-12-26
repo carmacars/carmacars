@@ -1,3 +1,4 @@
+import { dayClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import './old-photos.css';
 import Link from '@/components/Link';
@@ -19,7 +20,7 @@ interface Tagged { rows: Array<{ booking_id: string; booking_number: string; kin
 
 // app.old_photo_bookings returns at most this many rows (5185)
 const SHOWN = 60;
-const at = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const at = (iso: string) => dayClockTo(iso);
 
 export async function OldPhotos({ userId, aal, base, sp, lead = false }: { userId: string; aal?: 'aal1' | 'aal2' | null; base: string; sp: Record<string, string | undefined>; lead?: boolean }) {
   const bulk = sp.mode === 'bulk';

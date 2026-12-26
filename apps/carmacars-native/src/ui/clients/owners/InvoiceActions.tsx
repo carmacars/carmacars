@@ -62,6 +62,7 @@ export const InvoiceActions: ClientComp<{ id: string; number: string; status?: s
       {mode === 'credit' ? <Appear><Sheet>
         <Field label="Amount to credit, before HST ($)" value={amount} onChangeText={setAmount} error={a.err('amount')} keyboardType="decimal-pad" />
         <Field label="Reason (the owner reads it)" value={reason} onChangeText={setReason} error={a.err('reason')} />
+        <Small>It is added to the owner&apos;s next payout.</Small>
         <Row><Button label="Issue the credit note" busy={a.pending} onPress={() => void a.fn('creditNote', { id, amountCents: toCents(amount), reason, paths: all }, (r) => { if (r.ok) { setMode(''); ctx.open(`/admin/invoices/${(r.data as { invoice_number: string }).invoice_number}`); } })} /></Row>
       </Sheet></Appear> : null}
       <Problem res={a.res} />

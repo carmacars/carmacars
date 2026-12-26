@@ -36,7 +36,7 @@ const app = postgres(process.env.DATABASE_URL ?? env.DATABASE_URL ?? 'postgresql
 const test = TEST_DB ? postgres(TEST_DB, { max: 2, onnotice: () => {} }) : null;
 
 // The routes the build serves, to tell a page behind sign-in from a missing one.
-const rm = JSON.parse(fs.readFileSync('.next/routes-manifest.json', 'utf8'));
+const rm = JSON.parse(fs.readFileSync(`${process.env.NEXT_STANDALONE_DIR ?? '.'}/.next/routes-manifest.json`, 'utf8'));
 const routes = [...rm.staticRoutes, ...rm.dynamicRoutes].map((r) => new RegExp(r.regex));
 const redirects = rm.redirects.filter((r) => !r.internal).map((r) => ({ re: new RegExp(r.regex), r }));
 const isRoute = (p) => routes.some((re) => re.test(p)) || redirects.some((x) => x.re.test(p));

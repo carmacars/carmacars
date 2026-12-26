@@ -1,3 +1,4 @@
+import { publicRead, tooOld } from '@/logic/renew';
 import { draftsAs, wipeDrafts } from '@/ui/drafts';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import * as Notifications from 'expo-notifications';
@@ -6,12 +7,12 @@ import NetInfo from '@react-native-community/netinfo';
 import { useRouter } from 'expo-router';
 import { createClient, type Client, type Result } from '@/api/client';
 import { DEMOS, STATE_MS, type AppConfig, type Me, type MobileSession, type Portal, type RouteId } from '@/shared';
-import { API_URL, APP_VERSION, canLock, deviceSecure, getFlag, openSite, PLATFORM, sessionStore, setFlag, SITE_HOSTS, unlockWithDevice } from '@/native';
+import { API_URL, APP_VERSION, canLock, deviceSecure, getFlag, openSite, PLATFORM, readFile, sessionStore, setFlag, SITE_HOSTS, unlockWithDevice } from '@/native';
 import { LOCK_FLAG, onBackground, onForeground, onUnlocked, type LockState } from '@/logic/lock';
 import { ownMessages, targetFor } from '@/logic/links';
 import { homeTab } from '@/logic/roles';
 import { packSnapshot, readSnapshot } from '@/logic/snapshot';
-import { forgetPushOnSignOut, watchPush } from '@/push';
+import { forgetPushOnSignOut, keepPushOn, watchPush } from '@/push';
 import { setQuiet } from '@/push/quiet';
 import { saved } from '@/saved';
 import { photosAs, sendWaitingPhotos } from '@/photo-queue';
@@ -78,7 +79,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   previewRef.current = preview;
   const endRef = useRef<() => void>(() => undefined);
 
-  const api = useMemo(() => createClient({ baseUrl: API_URL, fetch: (...a) => fetch(...a), session: sessionStore, appVersion: APP_VERSION, platform: PLATFORM,
+  const api = useMemo(() => createClient({ baseUrl: API_URL, fetch: (...a) => fetch(...a), readFile, session: sessionStore, appVersion: APP_VERSION, platform: PLATFORM,
     onReachable: setReachable, onSignedOut: () => { setMe(null); },
     preview: () => { const p = previewRef.current; return !p ? null : p.kind === 'as' ? { as: p.token } : 'public'; },
     onPreviewEnded: () => endRef.current() }), []);
@@ -176,6 +177,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => (session ? watchPush(api, () => portalRef.current, (u) => openRef.current(u)) : undefined), [api, !!session]); // eslint-disable-line react-hooks/exhaustive-deps
   // Location on the live map (src/location): asked again when the account loads, when the app comes back, and every 5 minutes
   const meId = preview ? null : me?.user.id ?? null;
+  useEffect(() => { if (meId) void keepPushOn(api, portalRef.current).catch(() => undefined); }, [api, meId]);
   useEffect(() => {
     if (!meId) return;
     setLocationClient(api);
@@ -322,6 +324,12 @@ export function useLoad<T>(key: string | null, load: () => Promise<{ ok: true; d
   useEffect(() => { run(false); }, [run]);
   // REQ-1251: a pull on a screen with no reload of its own reloads every read on screen (reloadAllLoaded)
   useEffect(() => { const f = () => run(true); mounted.add(f); return () => { mounted.delete(f); }; }, [run]);
+  // back in the app after a while: what a public page shows is read again, out of sight (logic/renew.ts)
+  useEffect(() => {
+    if (!key || !publicRead(key)) return;
+    const sub = PhoneState.addEventListener('change', (st) => { if (st === 'active' && tooOld(lastGood.get(key)?.at, Date.now())) run(false, true); });
+    return () => sub.remove();
+  }, [key, run]);
   const missed = unreached(state.code);
   useEffect(() => { if (!missed) return; const f = () => run(true); unanswered.add(f); return () => { unanswered.delete(f); }; }, [missed, run]);
   // a kept copy on screen: the server is asked again every 20 seconds, out of sight

@@ -1,6 +1,6 @@
 # REQ-1189: a lower total cuts the fees before the daily rate (Dec 18)
 
-Abbas, Dec 15: "the daily rates are just dropping too low where the owners are unhappy ... the first priority should be
+The owner, Dec 15: "the daily rates are just dropping too low where the owners are unhappy ... the first priority should be
 that the short notice fee goes down ... then young driver fee ... then protection plan, and then it's daily rate."
 
 Before: typing the Total the renter pays took the whole cut from the rental charge; the fees stayed.

@@ -6,7 +6,7 @@ import { color, font, lift, radius, space, textSize, type } from '@/theme';
 import { Icon, type IconName } from '@/ui/icons';
 import { useWindow } from '@/ui/layout';
 
-// REQ-1323 (Abbas, Dec 24: "there's still so many parts of the app that look unfinished and not polished", "Almost every
+// REQ-1323 (the owner, Dec 24: "there's still so many parts of the app that look unfinished and not polished", "Almost every
 // screen is bothering me"): the parts every screen is built from. One idea holds them together, the same as on the
 // widgets: a car stands on a lit stage, and what matters is raised from the page. Black, white, true greys, and red only
 // for what needs the person.

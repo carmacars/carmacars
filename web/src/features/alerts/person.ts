@@ -1,6 +1,6 @@
 import type { AlertItem, AlertLine, AlertReason } from './types';
 
-// REQ-1247 and REQ-1248 (Abbas Dec 16): alerts about one person that come back to back are one card with a line for each
+// REQ-1247 and REQ-1248 (owner Dec 16): alerts about one person that come back to back are one card with a line for each
 // (time, what), not separate blobs; a hot visitor alert shows the score out of 100 with a colour band and the reasons.
 // Pure functions with no imports, so the unit tests run them as they are.
 const WITHIN_MS = 30 * 60 * 1000;

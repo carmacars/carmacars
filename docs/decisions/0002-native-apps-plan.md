@@ -1,6 +1,6 @@
 # Decision 0002: native apps after the web build is finished
 
-Date: 2026-10-19. Decided by: Abbas. Status: planned, start when the web build is finished.
+Date: 2026-10-19. Decided by: the owner. Status: planned, start when the web build is finished.
 
 ## Decision
 
