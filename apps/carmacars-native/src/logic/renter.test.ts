@@ -122,4 +122,7 @@ test('initials are sent as a drawing: the server refuses typed ones (REQ-1428)',
   const files = readdirSync(new URL('../', import.meta.url).pathname, { recursive: true }).map(String).filter((f) => f.endsWith('.tsx'));
   const typed = files.filter((f) => /kind: 'initial',[^}]*typed/.test(readFileSync(new URL(`../${f}`, import.meta.url).pathname, 'utf8')));
   assert.deepEqual(typed, []);
+  // REQ-1435: what the agreement still needs is asked before the first step (scripts/sign-live-test.mjs signs for real)
+  const sign = readFileSync(new URL('../../app/trip/[number]/sign.tsx', import.meta.url).pathname.replaceAll('%5B', '[').replaceAll('%5D', ']'), 'utf8');
+  assert.ok(sign.indexOf('<DetailsForm') > 0 && sign.indexOf('<DetailsForm') < sign.indexOf('<EsignSteps'));
 });

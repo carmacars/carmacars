@@ -23,6 +23,7 @@ config.resolver.resolveRequest = (ctx, name, platform) => {
   if (platform === 'web' && process.env.IOS_BAR && /(^|\/)ui\/system-bar$/.test(name)) return { type: 'sourceFile', filePath: path.resolve(__dirname, 'src/ui/system-bar.ios.tsx') };
   if (platform === 'web' && WEB_EMPTY.test(name)) return { type: 'empty' };
   if (platform === 'web' && name === 'expo-file-system') return { type: 'sourceFile', filePath: path.resolve(__dirname, 'scripts/web-preview/file-system.js') };
+  if (platform === 'web' && name === 'react-native-view-shot') return { type: 'sourceFile', filePath: path.resolve(__dirname, 'scripts/web-preview/view-shot.js') };
   if (platform === 'web' && name === 'expo-secure-store') return { type: 'sourceFile', filePath: path.resolve(__dirname, 'scripts/web-preview/secure-store.js') };
   return resolveDefault ? resolveDefault(ctx, name, platform) : ctx.resolveRequest(ctx, name, platform);
 };

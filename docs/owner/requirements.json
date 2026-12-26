@@ -21721,8 +21721,8 @@
     "owner_quote": "\"Overlapping text and also the signing isn't working\" and \"Make sure to fix those issues across the whole app, not just in this one section, because I'm sure they appear in other places as well.\"",
     "rule": "in the app a box the site scrolls takes its full height, so no words run under other words. In every signature box each stroke stays and the page holds still while the finger draws.",
     "done_when": "on a phone with the next build, the agreement reads cleanly and a signature of several strokes is kept.",
-    "proof": "built, waits for the next app build: apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx",
-    "test": "GAP",
+    "proof": "built, waits for the next app build: apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx, apps/carmacars-native/app/trip/[number]/sign.tsx",
+    "test": "apps/carmacars-native/scripts/sign-live-test.mjs",
     "live_checks": []
   },
   {
