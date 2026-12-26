@@ -77,7 +77,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, greeting-check, server-backup-copy, drive-backup-run, drive-backup-restore-test, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, app-push-check, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit]
+        options: [backup-report, greeting-check, update-rehearsal, server-backup-copy, drive-backup-run, drive-backup-restore-test, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, app-push-check, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -1150,6 +1150,36 @@ jobs:
           echo "== sent to a renter whose booking says do not email (must be 0)"
           P "select count(*) from $L m join marketing_campaign_sends w on w.campaign_id = m.id join notification_outbox o on o.event_id = w.event_id where o.status = 'sent' and exists (select 1 from renters r left join users u on u.id = r.user_id join bookings b on b.renter_id = r.id where b.do_not_email and lower(w.email) in (lower(r.email), lower(u.email)))"
           REMOTE
+  update-rehearsal:
+    # REQ-1457: a routine software update is tried on a restored copy first. Yes, no and counts only (public logs).
+    if: inputs.action == 'update-rehearsal'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: What runs is what this repository names, and the system's own updates
+        run: |
+          source scripts/deploy/vps.sh
+          vps_scp infra/vps/bin/walg-restore-test /tmp/carmacars-rehearsal
+          grep -hoE '^ +image: [a-z/-]+:[A-Za-z0-9._-]+$' infra/vps/supabase/docker-compose.yml infra/vps/web/docker-compose.yml | awk '{print $2}' > "$RUNNER_TEMP/pins"
+          sed -n 's/^PG_IMAGE=//p' infra/vps/supabase/defaults.env >> "$RUNNER_TEMP/pins"
+          vps_scp "$RUNNER_TEMP/pins" /tmp/carmacars-pins
+          vps_ssh 'sudo bash -s' <<'REMOTE'
+          set -uo pipefail
+          docker ps --format '{{.Names}} {{.Image}}' | while read -r n i; do
+            case "$i" in carmacars-*|livekit/*) ;; *) grep -qxF "$i" /tmp/carmacars-pins && echo "$n: as named" || echo "$n: OTHER THAN NAMED" ;; esac
+          done
+          rm -f /tmp/carmacars-pins
+          n=$(apt-get -s upgrade 2>/dev/null | grep -c '^Inst .*-security' || true)
+          echo "security updates of the system waiting: $([ "$n" -gt 0 ] && echo yes || echo no)"
+          echo "restart waiting: $([ -f /var/run/reboot-required ] && echo yes || echo no)"
+          echo "automatic security updates on: $(systemctl is-enabled unattended-upgrades 2>/dev/null)"
+          df -BG --output=avail /opt/carmacars | tail -n 1 | sed 's/^/free disk: /'
+          REMOTE
+      - name: Restore onto a copy, open it with the next version, and go back
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash /tmp/carmacars-rehearsal update; r=$?; rm -f /tmp/carmacars-rehearsal; exit $r'
   texts-check:
     # REQ-1228: why queued texts are not going out (heal incident 698). Counts, statuses and masked errors only (public logs).
     if: inputs.action == 'texts-check'

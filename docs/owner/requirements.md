@@ -16337,6 +16337,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35h_rentalcover.sql (REQ-1452)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7839')
 
+### REQ-1457 The server's software is kept up to date, each update tried on a copy first (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 17:05 UTC (the coordinator, from the card processor's security form; the owner has not approved the live step yet)
+- Rule: a fresh backup, a restored copy opened with the next version, the way back tried on the same copy, then the live update in a quiet hour (3 to 5 am Toronto), one item at a time, a live check after each. Nothing on the live server changes without the owner's yes. What is open stays out of commits and logs until it is live.
+- Proof: infra/vps/bin/walg-restore-test (update), .github/workflows/vps-ops.yml (update-rehearsal)
+- Test: GAP (tried on a stand-in server Dec 26)
+- Done when: live, each item runs its newest version of the same line, and the site, sign-in, calls and backups are checked after it.
+
 ### REQ-1446 Refunds, deposit releases and payouts happen by checklist (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 11:47, 12:06 and 12:27 UTC (the owner)
