@@ -196,7 +196,7 @@ function StandardApprove({ p, ctx }: { p: { plan: Plan; owner: string; isTest: b
                 <InvoiceChoice label="First and last month" v={s.first_last} hstBps={hstBps} testId="approve-inv-first-last" allowNone noHst={!insuranceHst} set={(x) => upd(c.vehicle_id, { first_last: x, fl: x.action === 'none' ? s.fl : x.amount })} />
                 {!s.first_last.on ? <View testID="approve-first-last-later"><Small>First and last month: nothing is invoiced until you decide (Admin &gt; Today asks for it).</Small></View> : null}
                 <InvoiceChoice label="Registration fee" v={s.registration} hstBps={hstBps} testId="approve-inv-registration" noHst={!insuranceHst} set={(x) => upd(c.vehicle_id, { registration: x })}>
-                  {insuranceHst ? <Check label="Add HST" on={s.registration.hst} onChange={(v) => upd(c.vehicle_id, { registration: { ...s.registration, hst: v } })} /> : null}
+                  {insuranceHst ? <Check sw label="Add HST" on={s.registration.hst} onChange={(v) => upd(c.vehicle_id, { registration: { ...s.registration, hst: v } })} /> : null}
                 </InvoiceChoice>
                 {plan.trackers_available
                   ? <InvoiceChoice label="Tracker install (its own invoice)" v={s.tracker} hstBps={hstBps} testId="approve-inv-tracker" set={(x) => upd(c.vehicle_id, { tracker: x })} />

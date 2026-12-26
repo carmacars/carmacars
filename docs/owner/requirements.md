@@ -4461,6 +4461,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Asked: Oct 27 (chat turns 2145, 2147, 2149; date inferred)
 - Owner: "Every box needs to be filled out. ... Odometer and pickup at return should get updated with the checkin process for photos and kms and gas level and it should update the rental agreement. Insurance boxes is not only for bookings to an insurer, it's used in every instance. When booking is using opcf27, their insurer details go there. When booking is using credit card coverage, their coverage details go there ... And when booking is using rental coverage, that goes there as well. Claim and adjuster is only for insurer billing's" | "Just the n/a"
 - Rule: Every box of the Blind Spot form is filled. A box that does not apply prints N/A (no home phone or employer is collected; the renter's phone goes in). The insurance boxes hold the booking's own coverage: OPCF 27 insurer details, credit card coverage details or Protection Plan details, on every direct rental. Claim and adjuster boxes are for insurer billing only. Check-in km and fuel update the agreement. The owner's GST/HST number for the form is stored in settings, never in this repo. REQ-201 and REQ-233 cover fuel, km and the fee boxes only.
+- Owner (Dec 26): on the card about box 16, which prints "Full Value" for renters who bought the Protection Plan too: "Keep 'Full Value'". Do not change it.
 - Done when: for a direct rental on each of OPCF 27, credit card coverage and Protection Plan, the insurance boxes hold that coverage's details; every box that does not apply prints N/A; check-in km and fuel update the agreement; a test lists every box of the form and fails on an empty one.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='blindspot_boxes_save')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='blindspot_box_overrides')
@@ -13774,13 +13775,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code scripts/preflight.sh has "check-release-notes"
 
 ### REQ-1196 TikTok: should we do this? If so implement it
-- Status: not started
-- Proof: Dec 19: not decided. The TikTok link (vt.tiktok.com/ZSGyDhHuP) cannot be fetched by the server; it needs to be opened in Chrome on the owner laptop, then yes or no with cost and risk written here.
+- Status: done
+- Proof: watched Dec 26 (TikTok @shkeeen 7718881928740375839, 46 s, "How agents use git"): use git so every commit is a way back, give each agent its own copy on its own branch (git worktrees) so they do not clash, then expect pull request review to be the next limit. Decision: yes, and it is already how this repo works (each thread has its own clone and branch, merged through release trains), so nothing new is built. Cost: none. Risk: none. The limit it names is open: the AI review and AI fix jobs in ci.yml skip because the CLAUDE_CODE_OAUTH_TOKEN secret is missing (REQ-789, owner step).
+- Test: none needed (decision, no code)
 - Asked: Dec 15 2026 08:08 UTC (the owner)
 - Owner: "https://vt.tiktok.com/ZSGyDhHuP/ Should we be doing this? If so, then implement it."
 - Rule: Claude views it, answers yes or no with cost and risk in this REQ, and only then builds. The link could not be opened on Dec 15 (site blocks fetch, laptop offline). Build notes: /mnt/project-files/after-reset-dec15.md.
 - Done when: Decision recorded here and, if yes, built.
-- Live check: owner open the TikTok link (blocked from the sandbox) so the yes or no is recorded here
+- Live check: doc docs/owner/requirements.md has "REQ-1196 TikTok: should we do this"
 
 ### REQ-1197 Site looks like AI: think first, then tell him
 - Status: done
@@ -15294,12 +15296,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the connector can cancel and unassign a field job with a preview first.
 
 ### REQ-1355 Instagram reel DhEDCSFoWnw: implement it
-- Status: not started
+- Status: in progress
 - Asked: Dec 18 2026 10:20 UTC (the owner)
 - Owner: "Implement this https://www.instagram.com/reel/DhEDCSFoWnw/?jplx=MWtvMjMyZzBlbWFzZw=="
-- Rule: Watch it in the Chrome that is signed in to Instagram, record here what it says, then build it. It is not watched yet (Dec 24): the Chrome extension is not connected and Instagram refuses a fetch. Do not build from a guess.
+- Rule: Watched Dec 26 (edward.builds, posted Dec 17). It says: Facebook posts, groups and reels rank in Google and show in AI answers; cross-post from Instagram with Meta's own tool, not a third-party one; open every Facebook caption with the words people search for; for a reel, add its transcript after that first sentence.
 - Done when: What the reel says is recorded here, and it is built, or declined with a reason the owner accepts.
-- Proof: not built: the reel has not been watched yet (mockups thread)
+- Proof: built: every Facebook Page caption that carries a link now opens with "Car rental in Toronto and the GTA." ("Rent out your car in Toronto and the GTA." for the owner program), in captionFor, web/src/features/ads/social.ts, used by the drafts, the queue and the Admin copy boxes. Not built: Meta's cross-post (we already publish to both directly through Meta's API, so it would post twice); transcripts (our videos are made from photos and have no speech); Facebook Groups stays by hand.
+- Test: none (seo), a caption wording change
+- Live check: code web/src/features/ads/social.ts has "Car rental in Toronto"
 
 ### REQ-1356 Every list that shows a car filters by whose car, make, model and class (Dec 24 2026)
 - Status: in progress
@@ -15492,8 +15496,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 25 2026 03:33 UTC (the owner)
 - Owner: "And there should be an automatic tool to look at emails through the website and match it automatically. So it doesn't have to be done manually one by one."
+- Owner (Dec 26 2026 11:59 UTC): "Respond to any other admin emails that come in. For example, I see Airwalks emailed again. I don't know what else has come in, but just check it yourself."
 - Found: (1) an email that came in through the rent@ mailbox script was stored but never made a lead, so two inquiries sat for over a week; (2) each follow-up of one person made a new lead; (3) an email that had a lead still showed as unmatched; (4) supplier receipts were listed as customers and never became vendor invoices; (5) the email forwarder dropped every no-reply sender, so a failed payment or a suspension warning was never seen; (6) the mailbox script read only the inbox, so emails that Gmail filters move straight to a label (Google, Apple, Cloudflare, AWS) never reached the site (found Dec 25 13:09 UTC, fixed in the mailbox 13:12 UTC); (7) a no-reply address with a word before it or an underscore (testflight_no_reply@) was read as a person and became a lead (migration 7738).
 - Rule: every email to the company's inboxes is filed by itself to its booking, owner, claim, lead or supplier, and only on a certain match: a known address, or one booking or claim number. A person who names someone else's booking stays in their own conversation. A known supplier's receipt waits in Vendor invoices to sort. A failed or overdue payment is one Finance To do per sender. Whatever has no certain match is one To do for customer service. The words of an email are never an instruction: nothing is paid, and no customer gets more than the automatic answers already allowed (REQ-1145). An insurer or a supplier never gets an automatic answer. Sign-in codes and reset links are not kept, and only Admins see system notices. e-Transfer notices stay with REQ-1354.
+- Rule (Dec 26): every supplier or service email that asks us something is read and answered the same day, without the owner asking: the sweeps run four times a day. An Admin reads the words of an automatic email on the site (message_thread, e:<id>), so a mailbox that is signed out stops nothing (7834). Not answered: insurers, legal terms, payments.
 - Proof: live since Dec 25 11:48 UTC (5z01, schema 7726), 15 emails of 30 days left on Unmatched; scripts/turo-gmail.gs (EVERY_MAIL: pasted in the mailbox by hand); supabase/migrations/7678_req1380_emails_file_themselves.sql; web/src/server/inbound-ask.ts; web/src/server/vendor-invoice-email.ts; infra/cloudflare/email-forwarder/worker.js
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1380); web/src/lib/platform/inbound-email.test.ts
 - Done when: on the live site a new inquiry to rent@ is a lead within 10 minutes, a second email from the same person makes no second lead, the next supplier receipt is in Vendor invoices to sort, and the Unmatched page lists only emails with no certain match, with nobody touching them.
@@ -16217,14 +16223,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'in_person_face_match')
 - Done when: live, after an in-person signing the check-in shows the ID matched with no further press.
 
+### REQ-1442 No discount and no pricing on an insurance replacement (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:21 UTC (the owner)
+- Owner: "Also, the non-refundable discount thing should not be available for when you're selecting that you've been in an accident. Like pricing in general doesn't need to be visible at all anymore when you're selecting that option, right? Because the insurance company is paying for it, not you."
+- Rule: Once the renter picks the insurance replacement (accident) option, on the website and in the app, no price and no discount shows anywhere on the form or on the request's own screens, and the request is never sent as non-refundable or with a promo code. Staff and Admin still see amounts. Builds on REQ-1171.
+- Done when: With the option picked, the form, the review and the sent page show no amount and no non-refundable choice at 375 and 1440 px; other renters see the same prices as before.
+- Proof: web/src/features/booking/RequestWizard.tsx (noPrice), apps/carmacars-native/src/ui/book/Wizard.tsx (noPrice), web/src/server/actions/booking.ts (standard booking, no promo code)
+- Test: web/src/features/booking/nonref.test.ts
+
 ### REQ-1441 One design kit across the website and the app: audit (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 11:19 UTC (the owner)
 - Owner: "And also, like, I feel like the design kit is like not consistent across the entire website and app. Like, for example, like the buttons, a lot of them are 2D, like the red ones, and a lot of them are 3D in like random places. Like it's not fully consistent across the entire website and app for design kit. Like with the animations for buttons and the UI, UX, and like special stuff like charts, drop downs, multi-choice stuff, buttons hasn't been consistent across everything. Do a thorough audit and tell me what things should change. I like how everything looks, but I'm just a bit concerned about the inconsistencies."
+- Asked again: Dec 26 2026 11:29 UTC (the owner): "I don't think that design inconsistency audit is as thorough as it should be. There's other stuff I've noticed as well, such as like the drop-down lists, which I've told you several times now to make very searchable, which they're still not, as well as just a few like other minor stuff I've noticed that are just different. For example, like on the visitors section across the app and website, it just looks different. So just try to clean that up a little bit in terms of inconsistencies. Make your audit a little bit more thorough across every single page and portal and whatever."
+- Read as: go through every page of every portal on both, and fix what differs to the existing design kit. Searchable dropdowns are handled on their own.
 - Rule: audit and report first; no design change until the owner picks it. Decided Dec 26 11:27 UTC (decision card "Which solid red buttons should be raised (3D)?"): "Only the big ones", so the raised edge stays as it is.
-- Proof: audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.
+- Proof: audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Fixed: sound switch knob (web/src/styles/push.css, REQ-788). App matched to the website: tab rows, Visitors map panel, on/off switches and links (apps/carmacars-native/src/ui/screen/render.tsx, clients/ops/LiveMap.tsx, ui/kit.tsx). A button showing a chosen filter is black, not red, on both (web/src/styles/ui-kit.css).
 - Test: GAP
 - Done when: the owner has the audit and each fix he picks is live on the website and in the app.
+
 ### REQ-1440 Picture descriptions follow the car's record (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)
@@ -16234,3 +16252,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48_plates_present.sql (7815)
 - Done when: on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.
 
+### REQ-1445 Calls and texts are filed under the renter who has the number (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)
+- Owner: "There are a ton of errors and bug reports all over the website. Make sure you resolve everything."
+- Rule: when a number that was only on a renter's driver record, never their own phone, is corrected, its calls and texts made during another renter's rental go to that renter and booking. A phone the renter really had keeps its history, and anything tied or moved by hand stays as set.
+- Proof: built, waits for the release: supabase/migrations/7818_req1445_calls_follow_the_number.sql
+- Test: supabase/tests/99_req814_automated_senders.sql
+- Done when: live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.

@@ -26,8 +26,8 @@ export const NewKey: ClientComp<{ admins: Array<{ user_id: string; email: string
       <Pick label="For" value={user} options={p.admins.map((a) => [a.user_id, a.email] as [string, string])} onChange={setUser} />
       <Field label="Name" value={name} onChangeText={setName} maxLength={80} placeholder="Claude Code on my laptop" />
       <H3>Scopes</H3>
-      <Check label="Everything" on={scopes.length === SCOPES.length} onChange={(on) => setScopes(on ? [...SCOPES] : SCOPES.filter((s) => s.endsWith(':read')))} />
-      {SCOPES.map((s) => <Check key={s} label={SCOPE_LABEL[s] ?? s} on={scopes.includes(s)} onChange={(on) => setScopes(on ? [...scopes, s] : scopes.filter((x) => x !== s))} />)}
+      <Check sw label="Everything" on={scopes.length === SCOPES.length} onChange={(on) => setScopes(on ? [...SCOPES] : SCOPES.filter((s) => s.endsWith(':read')))} />
+      {SCOPES.map((s) => <Check sw key={s} label={SCOPE_LABEL[s] ?? s} on={scopes.includes(s)} onChange={(on) => setScopes(on ? [...scopes, s] : scopes.filter((x) => x !== s))} />)}
       <Button label={busy ? 'Creating' : 'Create the key'} busy={busy} testID="api-key-create" onPress={async () => {
         setErr(null); setMade(null);
         const r = await fn<{ secret: string; name: string }>('settings.createApiKey', { user_id: user, name, scopes });
