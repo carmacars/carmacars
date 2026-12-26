@@ -7,6 +7,7 @@ create function app.email_has_secret_words(p_subject text, p_body text) returns 
     from (select concat_ws(' ', p_subject, p_body) as t) x
 $$;
 revoke all on function app.email_has_secret_words(text, text) from public;
+grant execute on function app.email_has_secret_words(text, text) to service_role;
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
