@@ -16346,6 +16346,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7842_req1454_after_the_return.sql, web/src/features/deposit-review/ReviewPage.tsx, web/src/app/staff/page.tsx, web/src/features/guides/GuideClient.tsx
 - Test: supabase/tests/99_extend_offers.sql, supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_r49_etransfer_reports.sql
 - Done when: it is live, a returned booking has no unpaid extension or pay link open, and a deposit review can be signed with the one button.
+- Live check: sql select to_regprocedure('app.extensions_close_at_return(uuid)') is not null and not exists (select 1 from booking_extensions e join bookings b on b.id = e.booking_id where b.status in ('returned', 'closed') and e.status in ('requested', 'approved'))
 
 ### REQ-1453 Nothing automatic is texted to an insurance company (Dec 26 2026)
 - Status: done
