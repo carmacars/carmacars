@@ -347,6 +347,8 @@ test('the licence is uploaded from the request before the offer can be accepted'
   const car = await freeCar(sql, 30, 3);
   await sql`update vehicles set is_sample = false where id = ${car.id}`; // an example car never books instantly; put back below
   const req = await seedRequest(sql, renter, car.id, car.from, car.to);
+  // every test renter has one name and birth date, and another one's claim sends the same person to our team: a birth date of their own
+  await sql`update renters set date_of_birth = '1991-07-23' where user_id = ${renter.id}`;
   const page = await ctx(browser, phone);
   await signIn(page, renter.email, '/account');
   await page.goto(`/book/sent/${req.booking_number}`, { waitUntil: 'networkidle' });
