@@ -35,10 +35,11 @@ const first = next(); await hand.start({ url: 'http://localhost:4604' }); await 
 const { w, h } = await hand.size(); const res = waiting; waiting = null; clearTimeout(holding); const open = next(); res.end(JSON.stringify({ path: 'app:/link/sign/document/sample' })); await open; await sleep(1500);
 await hand.shot(`${out}/1-open.jpg`);
 const PAD = 'Draw your signature. Draw your signature with a finger.';
+// a page glides on about as far again as the finger moved it, so the finger goes half way (it passed the field by, each time)
 // the page is moved at its right edge: a finger at the left edge is the iPhone's own way back
-const reach = async (label, id) => { for (let i = 0; i < 8; i++) { const f = await hand.place(label, id); say(`     ${label}: ${f.ok ? Math.round(f.y) : 'not there'} of ${Math.round(h)}`); if (!f.ok) return f; if (f.y > 150 && f.y < h * 0.55) return f; const by = Math.max(-h * 0.35, Math.min(h * 0.35, f.y - h * 0.42)); await hand.swipe(w - 24, h * 0.42 + by / 2, w - 24, h * 0.42 - by / 2); await sleep(900); } return hand.place(label, id); };
+const reach = async (label, id) => { for (let i = 0; i < 12; i++) { const f = await hand.place(label, id); say(`     ${label}: ${f.ok ? Math.round(f.y) : 'not there'} of ${Math.round(h)}`); if (!f.ok) return f; if (f.y > 150 && f.y < h * 0.55) return f; const by = Math.max(-h * 0.35, Math.min(h * 0.35, f.y - h * 0.42)) * 0.45; await hand.swipe(w - 24, h * 0.42 + by / 2, w - 24, h * 0.42 - by / 2); await sleep(900); } return hand.place(label, id); };
 for (const [label, text] of [['Street address', '1 Sample Street'], ['City', 'Toronto'], ['Postal code', 'M5V 1A1'], ['Emergency contact', 'Alex Sample'], ['Your full legal name', 'Sam Sample']]) {
-  const f = await reach(label); check(f.ok, `the field "${label}" is there`); if (!f.ok) continue;
+  const f = await reach(label); const seen = f.ok && f.y > 130 && f.y < h * 0.6; check(seen, `the field "${label}" is there, clear of the title and the keyboard`); if (!seen) continue;
   await hand.tap(f.x, f.y); await sleep(900); await hand.type(text); await sleep(500);
 }
 await hand.shot(`${out}/2-typed.jpg`); await hand.type('\n'); await sleep(900);
