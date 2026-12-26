@@ -52,15 +52,20 @@ begin
                          and (o.rank < w.rank or o.rank = w.rank and (o.since > w.since or o.since = w.since and o.other > w.convo)))
        and not exists (select 1 from who o where o.convo = w.convo and o.rank < w.rank)
        and not app.convo_person_only(w.convo)
-  ), never as materialized (   -- blocked, spam or do not contact: nothing is ever sent
+  ), never as materialized (   -- blocked, spam, STOP or do not contact: nothing is ever sent
     select distinct k.key from leads l cross join lateral (values ('e:' || lower(btrim(l.email))), ('t:' || app.phone_e164(l.phone))) k(key)
      where k.key is not null and (l.do_not_contact_at is not null or l.status = 'spam')
-    union select k.key from renters r cross join lateral (values ('e:' || lower(btrim(r.email))), ('t:' || app.phone_e164(r.mobile))) k(key) where r.is_blocked and k.key is not null
+    union select k.key from renters r cross join lateral (values ('e:' || lower(btrim(r.email))), ('t:' || app.phone_e164(r.mobile))) k(key) where k.key is not null
+     and (r.is_blocked or r.sms_opt_out_at is not null
+          -- they say they paid and we are checking it, or the booking says no email
+          or exists (select 1 from etransfer_reports e join bookings b on b.id = e.booking_id where b.renter_id = r.id and e.status = 'open')
+          or exists (select 1 from bookings b where b.renter_id = r.id and b.do_not_email and b.status in ('requested', 'offered', 'tentative', 'pending_payment')))
   ), other as materialized (   -- no sale to look for, unless they have an open request or offer with us
-    -- a car from us now or until lately (their messages are customer service), or a request we declined
+    -- a car from us now or until lately (their messages are customer service), a request we declined, or a rental their insurer pays
     select k.key from bookings b join renters r on r.id = b.renter_id cross join lateral (values ('e:' || app.person_email(r.email)), ('t:' || app.person_phone(r.mobile))) k(key)
      where k.key is not null and (b.status in ('confirmed', 'on_rent') or b.status in ('returned', 'closed') and b.return_at > p_now - interval '21 days'
-                                  or b.status = 'declined' and b.created_at > p_now - interval '30 days')
+                                  or b.status = 'declined' and b.created_at > p_now - interval '30 days'
+                                  or b.bill_to <> 'renter' and b.status in ('requested', 'offered', 'tentative', 'pending_payment'))
     -- a car owner, a supplier
     union select k.key from owners o cross join lateral (values ('e:' || lower(btrim(o.email))), ('t:' || app.phone_e164(o.phone))) k(key) where k.key is not null
     union select k.key from suppliers x cross join lateral (values ('e:' || lower(btrim(x.contact_email))), ('t:' || app.phone_e164(x.contact_phone))) k(key) where k.key is not null
@@ -92,7 +97,7 @@ begin
                coalesce(bool_or(e.created_at >= v_day), false) as ran_today
           from agent_escalations e
          where e.source = 'routine' and e.source_ref like 'chase:%' and split_part(substr(e.source_ref, 7), '@', 1) = any (o.convos)
-           and e.status <> 'cancelled' and e.created_at > p_now - interval '14 days') g
+           and e.status <> 'cancelled' and e.created_at > p_now - interval '45 days') g
       cross join lateral (
         select max(i.at) filter (where i.talks) as last_out,
                count(*) filter (where i.talks and i.at > p_now - interval '24 hours' and i.at > coalesce(i.last_in, '-infinity')) as outs,
