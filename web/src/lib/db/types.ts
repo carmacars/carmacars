@@ -19803,8 +19803,8 @@ export type Database = {
       vehicle_stock_photo: { Args: { p_make: string; p_model?: string; p_year?: number }; Returns: Json };
       vehicle_takes_debit: { Args: { p_vehicle: string }; Returns: boolean };
       vehicle_tier_files_count: { Args: never; Returns: number };
+      vehicle_tier_lists: { Args: never; Returns: Json };
       vehicle_tier_page: { Args: { p_make: string; p_model: string; p_year: number; p_trim: string; p_place: string; p_colour: string }; Returns: Json };
-      vehicle_tier_sitemap: { Args: { p_file: number; p_after: number; p_limit: number }; Returns: Json };
       vehicle_tiers: { Args: never; Returns: Json };
       vehicle_trim_page: { Args: { p_make: string; p_model: string; p_year: number; p_trim: string }; Returns: Json };
       vehicle_year_page: { Args: { p_make: string; p_model: string; p_year: number }; Returns: Json };

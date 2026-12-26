@@ -201,11 +201,32 @@ test('REQ-858: a removed page moves in one hop to its closest live page, never t
 });
 
 import { listedPlaceNames, unlistedSitemap } from './scraper-guard.ts';
-test('REQ-851: sitemap files the focused index does not list answer 404 before the gate', () => {
+test('BR-488, REQ-1422: a place sitemap file the index does not list answers 404 before the gate; every vehicle file passes', () => {
   const names = listedPlaceNames([{ file: 'bodyshop.collision-repair.1' }, { file: 'rental.car-rental.1' }]);
-  for (const p of ['/sitemap-vehicles-tiers-99.xml', '/sitemap-vehicles-buy-tiers-44892.xml', '/sitemap-vehicles-t-used-cars-toyota-years.xml',
-    '/sitemap-places-bodyshop.collision-centre.9.xml', '/sitemap-places-bodyshop.collision-repair.4.xml']) assert.ok(unlistedSitemap(p, names), p);
-  for (const p of ['/sitemap-vehicles-makes.xml', '/sitemap-vehicles-toyota-years.xml', '/sitemap-places-bodyshop.collision-repair.1.xml', '/sitemap.xml', '/sitemap-priority-1.xml']) assert.equal(unlistedSitemap(p, names), false, p);
+  for (const p of ['/sitemap-places-bodyshop.collision-centre.9.xml', '/sitemap-places-bodyshop.collision-repair.4.xml']) assert.ok(unlistedSitemap(p, names), p);
+  for (const p of ['/sitemap-vehicles-tiers-99.xml', '/sitemap-vehicles-buy-tiers-4.xml', '/sitemap-vehicles-t-used-cars-toyota-years.xml', '/sitemap-vehicles-makes.xml', '/sitemap-vehicles-toyota-years.xml', '/sitemap-places-bodyshop.collision-repair.1.xml', '/sitemap.xml', '/sitemap-priority-1.xml']) assert.equal(unlistedSitemap(p, names), false, p);
   // before the list is read, place files go to the app (it checks them itself)
   assert.equal(unlistedSitemap('/sitemap-places-bodyshop.collision-centre.9.xml', null), false);
+});
+
+import { familiesOf, ownFileCount, ownFileRows, PAIRS_PER_FILE, tierFileCount, tierFileRows, type TierLists } from '../../features/seo/sitemap-paths.ts';
+test('REQ-1422: the big sitemap files hold every page once, 50,000 at most, and no file past the last', () => {
+  const l: TierLists = {
+    years: Array.from({ length: 301 }, (_, i) => [`/cars/m/x${i}/2020`, '2026-01-02T00:00:00+00:00']),
+    places: Array.from({ length: 401 }, (_, i) => [`p${i}`, i ? '2026-01-01T00:00:00+00:00' : '2026-03-01T00:00:00+00:00', i < 3]),
+    own: Array.from({ length: 20_001 }, (_, i) => `m/x${i}/2020`),
+    installs: true
+  };
+  for (const [count, rows, total] of [[tierFileCount(l), tierFileRows, 301 * 401], [ownFileCount(l), ownFileRows, 20_001 * 4]] as const) {
+    assert.equal(count, Math.ceil(total / PAIRS_PER_FILE));
+    const files = Array.from({ length: count }, (_, i) => rows(l, i + 1)!);
+    assert.ok(files.every((f) => f.length > 0 && f.length <= PAIRS_PER_FILE));
+    assert.equal(new Set(files.flat().map((r) => r.path)).size, total);
+    for (const n of [0, count + 1, 1.5]) assert.equal(rows(l, n), null);
+  }
+  assert.deepEqual(tierFileRows(l, 1)!.slice(0, 2), [{ path: '/cars/m/x0/2020/p0', lastmod: '2026-03-01T00:00:00+00:00' }, { path: '/cars/m/x0/2020/p1', lastmod: '2026-01-02T00:00:00+00:00' }]);
+  assert.deepEqual(ownFileRows(l, 1)!.slice(0, 2).map((r) => r.path), ['/rent-vs-own/m/x0/2020', '/rent-vs-own/m/x0/2020/p0']);
+  assert.equal(tierFileCount({ years: [], places: l.places, own: [], installs: true }), 0);
+  // the families file leaves the renting and owning pages of a car to those files
+  assert.deepEqual(familiesOf([{ path: '/rent-vs-own', lastmod: null }, { path: '/rent-vs-own/m/x/2020', lastmod: null }], [{ slug: 'p0' }]).map((r) => r.path), ['/rent-vs-own', '/trackers/install/p0']);
 });
