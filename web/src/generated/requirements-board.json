@@ -13245,7 +13245,7 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 26 2026 05:58 UTC (the owner)",
-  "done_when": "live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline.",
+  "done_when": "live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline with the whole hero car showing above it.",
   "reason": "web/src/styles/pages.css and portal-mobile.css (REQ-1432 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/sr...",
   "test": ""
  },
@@ -13358,5 +13358,25 @@
   "done_when": "live, after an in-person signing the check-in shows the ID matched with no further press.",
   "reason": "app.in_person_face_match in migrations/7810_req1434_one_person_listed_once.sql. Live in 5z38 Dec 26 2026 (7810).",
   "test": "supabase/tests/99_req487_foreign_licence.sql"
+ },
+ {
+  "id": "REQ-1441",
+  "title": "One design kit across the website and the app: audit (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:19 UTC (the owner)",
+  "done_when": "the owner has the audit and each fix he picks is live on the website and in the app.",
+  "reason": "audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.",
+  "test": ""
+ },
+ {
+  "id": "REQ-1440",
+  "title": "Picture descriptions follow the car's record (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)",
+  "done_when": "on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.",
+  "reason": "migrations/7815_req1440_photo_words_follow_the_record.sql",
+  "test": "supabase/tests/99_r48_plates_present.sql (7815)"
  }
 ]
