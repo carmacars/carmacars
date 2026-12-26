@@ -13387,7 +13387,7 @@
   "asked": "Dec 26 2026 11:21 UTC (the owner)",
   "done_when": "With the option picked, the form, the review and the sent page show no amount and no non-refundable choice at 375 and 1440 px; other renters see the same prices as before.",
   "reason": "",
-  "test": "web/src/features/booking/nonref.test.ts, web/tests/e2e/request.spec.ts"
+  "test": "web/src/features/booking/nonref.test.ts"
  },
  {
   "id": "REQ-1441",
