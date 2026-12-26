@@ -43,5 +43,5 @@ if (av?.data) {
 const cur = versions?.data?.[0];
 if (cur) {
   const r = (await get(`/v1/appStoreVersions/${cur.id}/appStoreReviewDetail`))?.data?.attributes ?? {};
-  console.log(`review contact ${['contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail'].every((k) => r[k])}, demo sign-in ${!!(r.demoAccountRequired && r.demoAccountName && r.demoAccountPassword)}, notes ${r.notes?.length ?? 0} characters`);
+  console.log(`review contact ${['contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail'].every((k) => r[k])}, notes ${r.notes?.length ?? 0} characters`);
 }

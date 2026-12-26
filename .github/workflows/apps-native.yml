@@ -16,7 +16,7 @@ on:
       platform:
         description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; wallet-cert = Apple's Wallet certificate, made and kept in the server's vault, so the next website deploy shows Add to Apple Wallet; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; store-status = where each App Store version, its pictures and its review stand, read only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; submit = version's newest build to App Review with the listing texts and, with apps_run set, that screenshots run's pictures; a version still waiting in line is withdrawn first)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, store-status, store-hold, sim-tour, sim-devices, sim-video, web-video, sim-widgets, android-widgets, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, store-status, store-hold, store-demo, sim-tour, sim-devices, sim-video, web-video, sim-widgets, android-widgets, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -467,9 +467,13 @@ jobs:
           bundle config set --local path "$RUNNER_TEMP/gems"
           bundle install --jobs 4 --quiet
           bundle exec fastlane lanes > /dev/null   # it starts on this machine
-          scripts/review-signin.sh
+          ASC_KEY_ID='' scripts/review-signin.sh
           node scripts/store-withdraw.mjs
+          APP_REVIEW_PASSWORD=$(cd ../.. && . scripts/deploy/lib.sh && sb_keys > /dev/null && vault_get app_review_password)
+          echo "::add-mask::$APP_REVIEW_PASSWORD"
+          export APP_REVIEW_PASSWORD
           bundle exec fastlane ios submit
+          node scripts/store-demo.mjs   # Apple has the sign-in
 
 
   voip:
@@ -668,7 +672,7 @@ jobs:
   # REQ-1281 (the owner Dec 22: "A bunch of the stuff on the Karma Cars app results in the app crashing"): what crashed on the
   # testers' phones, from App Store Connect. Logs are public: only the version, the iOS version and the stack are printed.
   crash-reports:
-    if: inputs.platform == 'crash-reports' || inputs.platform == 'store-status' || inputs.platform == 'store-hold'
+    if: inputs.platform == 'crash-reports' || inputs.platform == 'store-status' || inputs.platform == 'store-hold' || inputs.platform == 'store-demo'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -680,10 +684,14 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: node apps/carmacars-native/scripts/${{ inputs.platform }}.mjs   # the platform is a choice: crash-reports, store-status or store-hold
+        run: node apps/carmacars-native/scripts/${{ inputs.platform == 'store-demo' && 'store-status' || inputs.platform }}.mjs   # the platform is a choice: crash-reports, store-status or store-hold
       - name: Apple's demo sign-in works
-        if: inputs.platform == 'store-status'
+        if: inputs.platform == 'store-status' || inputs.platform == 'store-demo'
         env:
+          SEND: ${{ inputs.platform == 'store-demo' && '1' || '' }}   # Apple gets the password again
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           DB_BACKEND: ${{ vars.DB_BACKEND }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

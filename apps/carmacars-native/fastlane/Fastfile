@@ -130,9 +130,11 @@ platform :ios do
   lane :submit do
     key.call
     need.call('APP_VERSION_NAME')
+    need.call('APP_REVIEW_PASSWORD')   # without it deliver switches "Sign-in required" off
     Dir.mktmpdir do |dir|
       shots = shots_in.call(dir)
       upload_to_app_store(app_version: ENV['APP_VERSION_NAME'], skip_binary_upload: true, metadata_path: File.join(STORE, 'ios'), force: true,
+                          app_review_information: { demo_password: ENV['APP_REVIEW_PASSWORD'] },
                           skip_screenshots: !shots, screenshots_path: dir, overwrite_screenshots: shots,
                           submit_for_review: true, automatic_release: true, run_precheck_before_submit: false, precheck_include_in_app_purchases: false,
                           submission_information: { add_id_info_uses_idfa: false, export_compliance_uses_encryption: false })

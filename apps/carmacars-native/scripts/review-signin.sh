@@ -30,3 +30,6 @@ see me me; see trips trips; see notices notices; see 'alert choices' me/notifica
 see widget glance; see cars cars
 for p in /account /account/rewards /account/profile /account/messages; do see "$p" screen "$p"; done
 [ "$bad" = 0 ] || echo "::warning::a screen of Apple's demo account does not answer"
+
+# what Apple has: with SEND=1 it gets our password
+[ -z "${ASC_KEY_ID:-}" ] || APP_REVIEW_PASSWORD="${SEND:+$PW}" node apps/carmacars-native/scripts/store-demo.mjs
