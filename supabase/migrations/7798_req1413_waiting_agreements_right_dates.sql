@@ -1,4 +1,4 @@
--- 7795 (REQ-1413, Dec 26 2026): before 7786 a period kept its dates once its agreement was sent. A rental made longer after
+-- 7798 (REQ-1413, Dec 26 2026): before 7786 a period kept its dates once its agreement was sent. A rental made longer after
 -- that has an agreement waiting for a signature that ends too early (CC-10293: Dec 14, the car is out until Dec 28). The
 -- last period gets the return of the booking, and an agreement nobody signed yet is made again with those dates. Nobody is
 -- emailed: staff send it from the booking, and its To do is there.
@@ -41,7 +41,7 @@ begin
     elsif not exists (select 1 from rental_agreement_signers g where g.agreement_id = r.open_agreement and g.signed_at is not null) then
       perform app.log_booking_event(r.id, 'adjusted', null, null, null,
         'The agreement waiting for a signature will be made again: it ended before the return of the booking. Not emailed: send it from the booking when the renter should sign', null, 'system',
-        jsonb_build_object('remade_quietly', true, 'agreement_id', r.open_agreement, 'migration', 7795));
+        jsonb_build_object('remade_quietly', true, 'agreement_id', r.open_agreement, 'migration', 7798));
       perform app.agreement_job_put('version', r.id);
     end if;
   end loop;

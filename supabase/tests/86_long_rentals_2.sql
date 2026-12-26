@@ -261,7 +261,7 @@ rollback;
 select test.eq('and emails nothing to a renter with no account', :'drquiet', '0');
 select test.eq('Sign now on this device makes a later period''s agreement', :'drhand', 't:open:true');
 select test.eq('a website rental''s later period is countersigned and its signed PDF queued', :'drsign', 't:queued');
--- 7795: an agreement the site makes again after its own correction emails nobody; the renter's next real change does
+-- 7798: an agreement the site makes again after its own correction emails nobody; the renter's next real change does
 begin;
 update booking_staff_edits set edited_at = edited_at - interval '30 days' where booking_id = test.drgap();
 update booking_offers set sent_at = sent_at - interval '30 days' where booking_id = test.drgap();

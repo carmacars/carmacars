@@ -13166,7 +13166,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 00:57 UTC (from the project's coordinator, after the refund work found cars on rent with no signed terms)",
   "done_when": "it is live, CC-10293's renter-signed agreement counts again, every car on rent with nothing signed for today has a To do or a person's decision, and CC-10864 and CC-10293 have the right agreement to sign.",
-  "reason": "live and checked Dec 26: migrations/7786_req1413_an_agreement_for_every_day_out.sql; waits for its release: migrations/7795_req1413_waiting_agreements_right_dates.sql (agreements that waited with an old return date), web/src/features/agreement/model.ts",
+  "reason": "live and checked Dec 26: migrations/7786_req1413_an_agreement_for_every_day_out.sql; waits for its release: migrations/7798_req1413_waiting_agreements_right_dates.sql (agreements that waited with an old return date), web/src/features/agreement/model.ts",
   "test": "supabase/tests/86_long_rentals_2.sql, web/src/features/agreement/accuracy.test.ts"
  },
  {
