@@ -46,6 +46,27 @@ create function app.renter_details_done(r renters) returns boolean language sql 
      and nullif(btrim(coalesce(r.email, '')), '') is not null
 $$;
 
+-- what a person must look at before an offer goes out by itself: a selfie the face check doubts, a selfie a person refused
+-- (until the ID is approved), or the licence, or the name and birth date, of another renter who may not book instantly
+create function app.request_id_doubt(p_booking uuid, p_driver uuid) returns boolean
+  language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  with me as (
+    select r.id, r.identity_status::text = 'verified' as verified, lower(btrim(r.legal_name)) as who, r.date_of_birth as born,
+           array(select distinct n from (
+             select regexp_replace(upper(d.licence_number), '[^A-Z0-9]', '', 'g') as n from drivers d where d.id = p_driver
+             union all select regexp_replace(upper(bd.licence_number), '[^A-Z0-9]', '', 'g') from booking_drivers bd where bd.booking_id = b.id and bd.driver_id = p_driver) x where n <> '') as nums
+      from bookings b join renters r on r.id = b.renter_id where b.id = p_booking)
+  select exists (select 1 from me where not me.verified and (
+      exists (select 1 from verification_uploads u join id_reviews i on i.selfie_upload = u.id
+               where u.booking_id = p_booking and u.driver_id = p_driver and u.kind = 'selfie' and u.status = 'submitted' and i.face in ('different', 'unsure'))
+      or exists (select 1 from verification_uploads u join bookings x on x.id = u.booking_id
+                  where x.renter_id = me.id and u.kind = 'selfie' and u.reject_reason is not null and u.reviewed_by is not null)))
+    or exists (select 1 from me join renters o on o.id <> me.id
+                where ((lower(btrim(o.legal_name)) = me.who and o.date_of_birth = me.born)
+                    or exists (select 1 from drivers d where d.renter_id = o.id and d.is_account_holder and regexp_replace(upper(d.licence_number), '[^A-Z0-9]', '', 'g') = any (me.nums)))
+                  and app.instant_stop_reason(o.id) is not null)
+$$;
+
 -- ---------------------------------------------------------------- 2. can this request become an instant booking, and what is left
 -- state: no (a person answers it; reason, for staff), todo (items not done), checking (all sent, the licence is being checked), ready.
 -- p_price: also price the booking again, as sending does (it writes and rolls back: left out where a read only call asks).
@@ -83,6 +104,7 @@ begin
   v_why := coalesce(v_why, app.instant_stop_reason(b.renter_id), case
     when app.primary_ontario_needed(b.id) or (v_driver is null and r.identity_status::text <> 'verified') then 'A main driver is needed'
     when nullif(btrim(r.legal_name), '') is null or r.date_of_birth is null or nullif(btrim(coalesce(r.email, '')), '') is null then 'The name, birth date or email is missing'
+    when app.request_id_doubt(b.id, v_driver) then 'A person has to look at the ID first'
     when not app.vehicle_is_available(b.vehicle_id, b.pickup_at, b.return_at, b.id) then 'The car is not free' end);
   if v_why is null then
     -- price unchanged: the rate card the request was priced on is still the one in force
@@ -229,7 +251,7 @@ end $$;
 do $$
 declare f regprocedure;
 begin
-  foreach f in array array['app.instant_stop_reason(uuid)', 'app.renter_details_done(renters)', 'app.request_instant_path(uuid, boolean)', 'app.uploads_request_to_instant()',
+  foreach f in array array['app.instant_stop_reason(uuid)', 'app.request_id_doubt(uuid, uuid)', 'app.renter_details_done(renters)', 'app.request_instant_path(uuid, boolean)', 'app.uploads_request_to_instant()',
     'public.server_request_instant_path(text, uuid, text, uuid)', 'public.renter_request_book_now(uuid, uuid)']::regprocedure[] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);

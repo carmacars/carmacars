@@ -180,6 +180,26 @@ select test.h2f_photo('H2F-RQ6', 'selfie');
 select test.eq('all sent: the licence is being checked, and it stays a request', test.h2f_left('H2F-RQ6') || '/' || split_part(test.h2f_say('H2F-RQ6'), '.', 1) || '/' || (select status from bookings where booking_number = 'H2F-RQ6'), 'checking:licence=checking/false|We are checking your licence/requested');
 select test.eq('another person reads nothing about it, and cannot turn it', coalesce(public.server_request_instant_path('H2F-RQ6', (select user_id from renters where id = test.id('renter:h2f_r3')))::text, 'nothing'), 'nothing');
 select test.throws('...the button is for the renter of the booking', format('select public.renter_request_book_now(%L, %L)', test.id('booking:H2F-RQ6'), (select user_id from renters where id = test.id('renter:h2f_r3'))), '%for the renter of the booking%');
+-- the ID a person must look at first: no offer by itself, and nothing promised (each is put back)
+insert into id_reviews (booking_id, driver_id, front_upload, back_upload, selfie_upload, face, decision)
+select u.booking_id, u.driver_id, u.id, u.id, u.id, 'different', 'person' from verification_uploads u where u.booking_id = test.id('booking:H2F-RQ6') and u.kind = 'selfie' and u.status = 'submitted';
+create temp table h2f_doubt as select test.h2f_left('H2F-RQ6') as face;
+delete from id_reviews where booking_id = test.id('booking:H2F-RQ6');
+select test.mk_booking('H2F-RQA', 'H2FA', 'h2f_r4', test.h2ft(interval '110 days'), test.h2ft(interval '112 days'), 'requested');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, licence_expiry, age_at_pickup, age_band) values (test.id('booking:H2F-RQA'), test.id('driver:h2f_r4'), 'renter', 'H2f R4', date '1990-05-05', date '2035-01-01', 36, '26_plus');
+select test.h2f_photo('H2F-RQA', 'selfie');
+update verification_uploads set status = 'rejected', reject_reason = 'Another person', reviewed_by = test.id('h2f_admin'), reviewed_at = now() where booking_id = test.id('booking:H2F-RQA') and kind = 'selfie';
+alter table h2f_doubt add refused text, add other text;
+update h2f_doubt set refused = test.h2f_left('H2F-RQ6');
+update verification_uploads set status = 'submitted', reject_reason = null, reviewed_by = null, reviewed_at = null where booking_id = test.id('booking:H2F-RQA') and kind = 'selfie';
+update drivers set licence_number = 'A1234-56789-01234' where id = test.id('driver:h2f_r4');
+update drivers set licence_number = 'a1234 56789 01234', is_account_holder = true where id = test.id('driver:h2f_r2');
+update renters set is_blocked = true where id = test.id('renter:h2f_r2');
+update h2f_doubt set other = test.h2f_left('H2F-RQ6');
+update renters set is_blocked = false where id = test.id('renter:h2f_r2');
+select test.eq('a selfie the face check doubts, one a person refused on another request, or the licence of a blocked renter: a person looks first',
+  (select concat_ws('|', face, refused, other) from h2f_doubt), 'no:|no:|no:');
+select test.ok('...and with the doubt gone the request goes on as before', test.h2f_left('H2F-RQ6') like 'checking:%');
 update verification_uploads set status = 'approved', auto_approved_at = now(), reviewed_at = now() where booking_id = test.id('booking:H2F-RQ6') and kind <> 'selfie';
 select test.eq('the website approved the licence: the request is an instant booking to approve, no person needed; the ID stays unverified for the handover',
   (select b.status::text || ':' || b.instant_book || ':' || r.identity_status from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'H2F-RQ6'), 'offered:true:not_started');
