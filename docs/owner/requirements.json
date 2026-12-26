@@ -21696,8 +21696,8 @@
     "asked": "Dec 26 2026 05:58 UTC (the owner)",
     "owner_quote": "\"The app apparently has like better flow and design than the website actually in a lot of places. So make sure to edit that website where relevant to\"",
     "rule": "where the app's screen is clearly better than the phone website, the website takes the app's layout and flow. Buttons, colours and motion stay the design kit's. Booking and check-in screens belong to their own threads.",
-    "done_when": "live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline.",
-    "proof": "web/src/styles/pages.css and portal-mobile.css (REQ-1432 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/src/features/owner-path/OwnerPath.tsx. Not live yet. Live in 5z36 Dec 26 2026 08:43Z: public pages checked at 375 and 1440. Not yet seen live: the renter bottom bar, renter messages and owner Money (checked on the release build with test accounts).",
+    "done_when": "live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline with the whole hero car showing above it.",
+    "proof": "web/src/styles/pages.css and portal-mobile.css (REQ-1432 blocks), web/src/features/fleet/FleetBrowser.tsx (the Trip dates row), web/src/features/car-picker/CarFilter.tsx, web/src/app/account/layout.tsx (the renter's bottom bar), web/src/features/messenger/Messenger.tsx, web/src/features/owner-path/OwnerPath.tsx. Not live yet. Live in 5z36 Dec 26 2026 08:43Z: public pages checked at 375 and 1440. Not yet seen live: the renter bottom bar, renter messages and owner Money (checked on the release build with test accounts). Live in 5z43 Dec 26 2026 11:42Z: the home page checked on the live site at 375, 393, 430, 600 and 767 px, the whole car shows between the headline and the search card; at 320 px there is no car by design.",
     "test": "GAP (layout only; docs/testing.md gives layout no test)",
     "live_checks": []
   },
@@ -21795,7 +21795,7 @@
     "owner_quote": "\"we'll always just use the previous bookings checkout as the check-in by default, or ask the renter to do so by default through prompts on their screens.\" and \"maybe it should show like the previous checkout or check-in, whatever photos or that are stored to the renter, and the renter has a button to click, yes, this is accurate, or no, upload my own check-in. And when they upload their own check-in, then that counts as a check-in instead.\" and \"And the field staff can obviously also upload a check-in.\"",
     "rule": "the renter's check-in page shows the car's last photos, km and fuel with their date; \"Yes, this is accurate\" records them as the check-in, \"No, upload my own check-in\" opens the form. Staff can upload or use the same. An unconfirmed earlier reading is written on the report and never charged against. A licence and selfie already given are not asked for again there.",
     "done_when": "live, a renter with no check-in of their own sees the last check-out with its date and can accept it in one tap.",
-    "proof": "supabase/migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx. Live in 5z38 Dec 26 2026 (7806, 7814, the web check-in page); the app part waits for its next build. Dec 26 2026: the one tap was refused when the last check-out had no photo tagged as the dashboard; corrected in web/src/features/handover/reading.ts (5z42).",
+    "proof": "supabase/migrations/7806_req1433_checkin_starts_from_last_checkout.sql, web/src/features/handover/HandoverOneScreen.tsx, apps/carmacars-native/src/ui/renter/pickup.tsx. Live in 5z38 Dec 26 2026 (7806, 7814, the web check-in page); the app part waits for its next build. Dec 26 2026: the one tap was refused when the last check-out had no photo tagged as the dashboard; corrected in web/src/features/handover/reading.ts (5z42). A held check-in is not asked for again: supabase/migrations/7816_req1433_one_checkin_from_the_renter.sql.",
     "test": "supabase/tests/99_r48ops_checkin_id.sql",
     "live_checks": [
       "sql select exists (select 1 from pg_trigger where tgname = 'condition_report_carried_note' and not tgisinternal) and exists (select 1 from pg_proc where proname = 'server_renter_carry_source')"
@@ -21858,7 +21858,33 @@
     ]
   },
   {
-    "id": "REQ-1444",
+    "id": "REQ-1441",
+    "title": "One design kit across the website and the app: audit (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 11:19 UTC (the owner)",
+    "owner_quote": "\"And also, like, I feel like the design kit is like not consistent across the entire website and app. Like, for example, like the buttons, a lot of them are 2D, like the red ones, and a lot of them are 3D in like random places. Like it's not fully consistent across the entire website and app for design kit. Like with the animations for buttons and the UI, UX, and like special stuff like charts, drop downs, multi-choice stuff, buttons hasn't been consistent across everything. Do a thorough audit and tell me what things should change. I like how everything looks, but I'm just a bit concerned about the inconsistencies.\"",
+    "rule": "audit and report first; no design change until the owner picks it. Decided Dec 26 11:27 UTC (decision card \"Which solid red buttons should be raised (3D)?\"): \"Only the big ones\", so the raised edge stays as it is.",
+    "done_when": "the owner has the audit and each fix he picks is live on the website and in the app.",
+    "proof": "audit https://claude.ai/artifact/C8F6BWAPvWvYFabBxf1WbL . Found and fixed (REQ-788): sound switch knob off its track, web/src/styles/push.css. Open: the other fixes in the audit wait for the owner's pick.",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1440",
+    "title": "Picture descriptions follow the car's record (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)",
+    "owner_quote": "\"every single new cutout or photo is automatically getting metadata... make sure you go back and you do all the previous ones too.\"",
+    "rule": "a corrected car colour reaches stored alt texts, the page copy's alt texts, waiting studio jobs and the descriptions inside the public files. A placeholder year is not left inside an already published file.",
+    "done_when": "on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.",
+    "proof": "supabase/migrations/7815_req1440_photo_words_follow_the_record.sql",
+    "test": "supabase/tests/99_r48_plates_present.sql (7815)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1446",
     "title": "The Protection Plan is offered on all of our own cars (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -21866,8 +21892,8 @@
     "owner_quote": "\"The AMG GTC that we have should offer protection plan, and I think there's still quite a lot of other cars that should also be offered for protection plan. At the minimum, all of our own cars should be available with protection plan.\"",
     "rule": null,
     "done_when": "every car of ours (not a partner's) that RentalCover will insure offers the plan in the request form, and any it will not insure is named to the owner.",
-    "proof": "supabase/migrations/7816_req1444_own_cars_always_offered_the_plan.sql",
-    "test": "supabase/tests/99_r35h_rentalcover.sql (REQ-1444)",
+    "proof": "supabase/migrations/7819_req1446_own_cars_always_offered_the_plan.sql",
+    "test": "supabase/tests/99_r35h_rentalcover.sql (REQ-1446)",
     "live_checks": []
   }
 ]

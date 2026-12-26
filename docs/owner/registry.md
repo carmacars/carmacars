@@ -5,8 +5,8 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 ## Next free (Dec 26 2026 11:50Z, REQ-1444 claim; the copy on branch release/registry is the fuller one)
-- REQ: 1445 (1444 claude/project-thread-h3qq2f, Protection Plan on all our own cars)
-- Migration: 7817 (7816 the same thread)
+- REQ: 1447 (1446 claude/project-thread-h3qq2f, Protection Plan on all our own cars; 1443 and 1444 uhma6p, 1445 p8pf5n)
+- Migration: 7820 (7819 REQ-1446; 7817 uhma6p, 7818 p8pf5n)
 
 ## Next free (Dec 22 2026 20:30Z, m64vna claim)
 - REQ: 1281 (1280 m64vna staff Email sends from CarmaCars; 1279 icwgxw)
