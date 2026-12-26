@@ -13230,6 +13230,16 @@
   "test": "web/src/lib/edge/scraper-guard.test.ts, web/src/lib/edge/page-cache.test.ts, supabase/tests/00_owner_settings.sql, supabase/tests/55_vehicle_pages.sql, supabase/tests/99_req785_crawler_errors.sql (REQ-1422)"
  },
  {
+  "id": "REQ-1430",
+  "title": "The booking is simple to follow for the renter and for staff (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026",
+  "done_when": "it is live, and a test booking walked from request to return, as the renter and as staff, shows no step twice and asks for nothing already given.",
+  "reason": "web/src/features/portal/next-action.ts, web/src/app/account/bookings/[number]/page.tsx, web/src/features/admin/BookingReview.tsx, web/src/features/booking/sent-copy.ts, web/src/features/portal/after-trip.ts",
+  "test": "web/src/features/portal/next-action.test.ts"
+ },
+ {
   "id": "REQ-1434",
   "title": "One person is one signer (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

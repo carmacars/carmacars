@@ -2,32 +2,39 @@
 -- it the day before: nothing on the request looked at the refunds already there. The money itself was guarded only by the
 -- card processor and by refund_issue_begin once the first refund is paid.
 -- p_new: the request just made (its call is undone when this refuses); without it, one about to be prepared as a To do.
+-- A refund with a gift card part is two rows (gift_split_of): they count as one.
 create function app.refund_ask_check(p_booking uuid, p_amount bigint, p_new uuid default null) returns void
-language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare
-  n refunds;
   v_deposit boolean;
+  v_new bigint := p_amount;
   v_before bigint;
   v_paid bigint;
 begin
-  select * into n from refunds where id = p_new;
-  v_deposit := coalesce((select purpose = 'deposit' from payments where id = n.payment_id), false);
-  if exists (select 1 from refunds r where r.booking_id = p_booking and r.id is distinct from p_new and r.amount_cents = p_amount
-               and (p_new is null or r.gift_split_of is distinct from p_new)  -- the gift card's half of this same refund
-               and r.status in ('pending_approval', 'approved', 'processing')) then
-    raise exception 'A refund of % on this booking is already asked for and not finished: look at the refunds on its Money tab', app.fmt_money(p_amount) using errcode = '23514';
+  if p_booking is null then return; end if;
+  perform 1 from bookings where id = p_booking for no key update; -- two asked at the same moment: one after the other
+  if p_new is not null then
+    select sum(amount_cents) into v_new from refunds where p_new in (id, gift_split_of);
   end if;
+  if exists (select 1 from refunds r where r.booking_id = p_booking and p_new is distinct from coalesce(r.gift_split_of, r.id)
+               and r.status not in ('rejected', 'failed')
+             group by coalesce(r.gift_split_of, r.id) having sum(r.amount_cents) = v_new and bool_or(r.status <> 'paid'))
+     or (p_new is null and exists (select 1 from tasks t where t.task_type = 'api_prepared_money' and t.related_table = 'bookings' and t.related_id = p_booking
+               and t.status in ('open', 'in_progress', 'waiting') and t.title like '%: refund of ' || app.fmt_money(v_new) || ' on %')) then
+    raise exception 'A refund of % on this booking is already asked for and not finished: look at the refunds on its Money tab', app.fmt_money(v_new) using errcode = '23514';
+  end if;
+  -- a deposit and the rental are two purses: what was paid for one is no room for a second refund of the other
+  v_deposit := coalesce((select x.purpose = 'deposit' from refunds r join payments x on x.id = r.payment_id where r.id = p_new), false);
   -- what was given back: the site's refunds, and the ones made in the processor's own dashboard (a payment line only)
   select coalesce(sum(r.amount_cents), 0) into v_before from refunds r left join payments o on o.id = r.payment_id
-   where r.booking_id = p_booking and r.id is distinct from p_new and r.status not in ('rejected', 'failed')
-     and (v_deposit or o.purpose is distinct from 'deposit');
-  v_before := v_before + coalesce((select sum(x.amount_cents) from payments x where x.booking_id = p_booking and x.kind = 'refund' and x.status = 'succeeded'
-     and (v_deposit or x.purpose <> 'deposit') and not exists (select 1 from refunds r where r.refund_payment_id = x.id)), 0);
+   where r.booking_id = p_booking and p_new is distinct from coalesce(r.gift_split_of, r.id) and r.status not in ('rejected', 'failed')
+     and coalesce(o.purpose = 'deposit', false) = v_deposit;
+  v_before := v_before + coalesce((select sum(x.amount_cents) from payments x where x.booking_id = p_booking and x.kind = 'refund' and x.status in ('pending', 'succeeded')
+     and (x.purpose = 'deposit') = v_deposit and not exists (select 1 from refunds r where r.refund_payment_id = x.id)), 0);
   if v_before = 0 then return; end if;
-  -- a deposit still held is given back as a deposit, not as a refund: it is no room for a second refund of the rental
   select coalesce(sum(x.amount_cents), 0) into v_paid from payments x
-   where x.booking_id = p_booking and x.status = 'succeeded' and x.kind in ('charge', 'capture') and (v_deposit or x.kind = 'capture' or x.purpose <> 'deposit');
-  if v_paid > 0 and v_before + p_amount > v_paid then
+   where x.booking_id = p_booking and x.status = 'succeeded' and x.kind in ('charge', 'capture') and (x.purpose = 'deposit') = v_deposit;
+  if v_paid > 0 and v_before + v_new > v_paid then
     raise exception 'This booking already has refunds of %, and % was paid: % is left to refund. Look at the refunds on its Money tab first',
       app.fmt_money(v_before), app.fmt_money(v_paid), app.fmt_money(greatest(v_paid - v_before, 0)) using errcode = '23514';
   end if;
