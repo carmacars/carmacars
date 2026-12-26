@@ -76,7 +76,7 @@ export function fit(name, args, state) {
   }
   // "by email" only exists for a lead or an email sender: a renter's own portal answer goes by email too
   if (name === 'reply_message' && a.by && (a.by === 'email' ? /^[^le]:|^(?:CC|LC)-/i.test(a.convo ?? '') : /^[es]:/i.test(a.convo ?? ''))) delete a.by;
-  if (name === 'reply_message' && seen) { a.convo = seen.convo; if (seen.by) a.by = seen.by; else delete a.by; }
+  if (name === 'reply_message' && seen && (!a.convo || a.convo.toLowerCase() === String(seen.convo).toLowerCase())) { a.convo = seen.convo; if (seen.by) a.by = seen.by; else delete a.by; }
   // the note of a To do was written again in other words between the preview and the confirm: the previewed one counts
   if (name === 'complete_todo' && seen && seen.id === a.id) return { ...seen, confirm: a.confirm, preview_id: a.preview_id };
   if (name === 'list_comms' && !a.booking && !a.renter) {
@@ -102,6 +102,7 @@ const refusal = (r) => r?.error?.message ?? (r?.result?.isError ? r.result.conte
 /** The other way to the same person, when the one asked for does not exist. */
 function otherWay(a, why) {
   if (/has no booking to write about/.test(why) && a.by !== 'sms') return 'sms';
+  if (/stopped our texts/.test(why) && a.by !== 'portal') return 'portal';
   if (/No phone number to text/.test(why)) return /^l:/i.test(a.convo ?? '') ? 'email' : /^(?:[ro]:|CC-)/i.test(a.convo ?? '') && a.by !== 'portal' ? 'portal' : null;
   return null;
 }

@@ -795,6 +795,10 @@ update agent_escalations set status = 'cancelled' where role = 'cs' and status =
 select test.eq('message_thread reads a chat by its number',
   (select jsonb_array_length(j #> '{result,items}') from (select app.api_call(test.ag1217_h('ag1217-cs'), 'message_thread', '{"convo": "LC-917201"}', 'test') j) x), 1);
 select test.eq('message_thread: a chat is answered in the chat', app.api_call(test.ag1217_h('ag1217-cs'), 'message_thread', '{"convo": "LC-917201"}', 'test') #>> '{result,reply_by}', 'chat');
+select test.mk_renter('rq1449_r');   -- 7835 (REQ-1449): stopped our texts in the account
+update renters set sms_opt_out_at = now() where id = test.id('renter:rq1449_r');
+select test.eq('reply_message: no text to a renter who stopped them (REQ-1449)',
+  app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 'r:' || test.id('renter:rq1449_r'), 'body', 'Hello', 'by', 'sms'), 'test') ->> 'error', 'This renter stopped our texts: reply in the portal');
 select test.eq('reply_message refuses a phone number in the answer (REQ-613)',
   app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', '{"convo": "LC-917201", "body": "Call us at 416-555-0000"}', 'test') ->> 'ok', 'false');
 create table test.ag1217_p as select app.api_call(test.ag1217_h('ag1217-cs'), 'reply_message', '{"convo": "LC-917201", "body": "Yes: at 18 you can rent the cars marked for young drivers, with the protection plan."}', 'test') j;

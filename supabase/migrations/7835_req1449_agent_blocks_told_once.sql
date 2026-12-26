@@ -50,30 +50,31 @@ $$;
 revoke all on function app.agent_block_code(text, text) from public, anon, authenticated;
 grant execute on function app.agent_block_code(text, text) to service_role;
 
-/* The new kinds of block of the day as text, each told once; null when there is none. At most 8: the rest stay untold for tomorrow. */
-create function app.agent_blocks_new(p_from timestamptz, p_now timestamptz) returns text
+/* The new kinds of block as text, each told once; null when there is none. At most 8: the rest are told the next evening. Two days are
+   read, so what came after yesterday's summary counts too. */
+create function app.agent_blocks_new(p_now timestamptz) returns text
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare v text;
 begin
   insert into agent_blocks as b (role, code, first_at, last_at)
   select e.role, app.agent_block_code(e.block, e.outcome), min(e.finished_at), max(e.finished_at)
-    from agent_escalations e where e.status in ('handed_back', 'failed') and e.finished_at >= p_from group by 1, 2
+    from agent_escalations e where e.status in ('handed_back', 'failed') and e.finished_at >= p_now - interval '2 days' group by 1, 2
   on conflict (role, code) do update set
     told_at = case when b.last_at < excluded.first_at - interval '7 days' then null else b.told_at end,
     last_at = greatest(b.last_at, excluded.last_at);
   with fresh as (
     select b.role, b.code, k.label, k.doing, k.sort,
-           (select count(*) from agent_escalations e where e.role = b.role and e.status in ('handed_back', 'failed') and e.finished_at >= p_from
+           (select greatest(count(*), 1) from agent_escalations e where e.role = b.role and e.status in ('handed_back', 'failed') and e.finished_at >= p_now - interval '2 days'
                and app.agent_block_code(e.block, e.outcome) = b.code) as n
       from agent_blocks b join app.agent_block_kinds() k on k.code = b.code
-     where b.told_at is null and b.last_at >= p_from order by k.sort, b.role limit 8),
+     where b.told_at is null and b.last_at >= p_now - interval '7 days' order by k.sort, b.role limit 8),
   told as (update agent_blocks b set told_at = p_now from fresh f where b.role = f.role and b.code = f.code returning b.role)
   select string_agg(format('- %s, %s: %s time%s. %s', (select r.label from agent_roles r where r.role = f.role), f.label, f.n, case when f.n = 1 then '' else 's' end, f.doing), E'\n' order by f.sort, f.role)
     into v from fresh f where (select count(*) from told) >= 0;
   return v;
 end $$;
-revoke all on function app.agent_blocks_new(timestamptz, timestamptz) from public, anon, authenticated;
-grant execute on function app.agent_blocks_new(timestamptz, timestamptz) to service_role;
+revoke all on function app.agent_blocks_new(timestamptz) from public, anon, authenticated;
+grant execute on function app.agent_blocks_new(timestamptz) to service_role;
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
@@ -104,7 +105,7 @@ begin
            count(*) filter (where status = 'failed' and finished_at >= v_from),
            count(*) filter (where status in ('queued', 'running')))
     into v_body from agent_escalations where created_at >= v_from - interval '14 days';
-  v_new := app.agent_blocks_new(v_from, p_now);
+  v_new := app.agent_blocks_new(p_now);
   v_body := v_body || case when v_new is null then E'\nNo new kind of block today.' else E'\nNew blocks:\n' || v_new end
             || E'\nEach one is on the Agent desk: carmacars.ca/admin/agents';
   for c in select * from agent_wa_contacts where active loop
@@ -126,3 +127,11 @@ select pg_temp.patch_fn('app.api_booking_row(uuid)'::regprocedure,
   $q$'main_driver_needed', app.primary_ontario_needed(p_id))$q$,
   $q$'main_driver_needed', app.primary_ontario_needed(p_id),
            'deposit_recorded', (select jsonb_build_object('status', x.status, 'amount_cents', x.amount_cents, 'method', x.method) from deposits x where x.booking_id = p_id))$q$);
+
+-- 4. a renter who stopped our texts in their account gets none from a reply either (the number's own STOP was the only check)
+select pg_temp.patch_fn('app.api_msg_reply_pre7333(uuid,jsonb)'::regprocedure,
+  $q$    if v_number is null then raise exception 'No phone number to text$q$,
+  $q$    if k = 'r' and exists (select 1 from renters x where x.id = v_id and x.sms_opt_out_at is not null) then
+      raise exception 'This renter stopped our texts: reply in the portal' using errcode = '23514';
+    end if;
+    if v_number is null then raise exception 'No phone number to text$q$);

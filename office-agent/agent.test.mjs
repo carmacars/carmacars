@@ -223,6 +223,8 @@ test('REQ-1449: a slip in how a call is written is put right, never what it says
   // no booking: the preview goes by text, and so does its confirm, with the words of the call
   assert.equal((await call('reply_message', { convo: R, body: 'Hi', by: 'email' }))[1].by, 'sms');
   assert.deepEqual((await call('reply_message', { convo: R, body: 'Hi', by: 'email', confirm: true, preview_id: 'p1' }))[1], { convo: R, body: 'Hi', by: 'sms', confirm: true, preview_id: 'p1' });
+  const B = 'r:22222222-2222-4222-8222-222222222222';
+  assert.equal((await call('reply_message', { convo: B, body: 'Hi', confirm: true, preview_id: 'p1' }))[1].convo, B, 'a confirm never changes who it goes to: the site refuses it');
   assert.equal((await call('reply_message', { convo: 'l:11111111-1111-4111-8111-111111111111', body: 'Hi' }))[1].by, 'email');
   assert.deepEqual((await call('message_thread', { booking: 'booking CC-10482' }))[1], { convo: 'CC-10482' });
   assert.deepEqual((await call('list_comms', { convo: R }))[1], { renter: R.slice(2) });
