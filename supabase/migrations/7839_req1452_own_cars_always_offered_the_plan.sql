@@ -1,4 +1,4 @@
--- 7819: REQ-1446. Every car of our own (not a partner's) is offered the Protection Plan, whatever its value and also with
+-- 7839: REQ-1452. Every car of our own (not a partner's) is offered the Protection Plan, whatever its value and also with
 -- no value on file (the owner confirmed on Dec 26 2026 that RentalCover covers these). The car's own switch set to off
 -- still wins. Partner cars keep the value cap and their switches; eight that were on file above it get market values.
 create or replace function app.rentalcover_check(p_vehicle uuid) returns jsonb
@@ -35,7 +35,7 @@ done as (
   returning v.id, x.cents)
 insert into audit_log (action, entity_table, entity_id, before, after)
 select 'vehicle_cover_value_set', 'vehicles', id, jsonb_build_object('replacement_value_cents', null),
-       jsonb_build_object('replacement_value_cents', cents, 'reason', 'market listings, Dec 26 2026 (REQ-1446)')
+       jsonb_build_object('replacement_value_cents', cents, 'reason', 'market listings, Dec 26 2026 (REQ-1452)')
   from done;
 
 -- Data Health: our own cars are offered it with or without a value
@@ -52,6 +52,6 @@ begin
   end loop;
   if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                   where n.nspname = 'app' and p.prosrc like '%our own cars are offered the Protection Plan. For a partner%') then
-    raise exception '7819: the Data Health line was not found';
+    raise exception '7839: the Data Health line was not found';
   end if;
 end $$;

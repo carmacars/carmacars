@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { SearchList } from '@/ui/search-list';
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { KeyboardAvoidingView } from '@/ui/keyboard';
 import { Modal } from '@/ui/modal';
@@ -102,13 +103,13 @@ export function Picker({ label, value, options, onChange, error, placeholder, te
         <Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       <Sheet open={open} title={label} onClose={() => setOpen(false)}>
-        {options.map(([v, l]) => (
-          <Pressable key={v} accessibilityRole="radio" accessibilityState={{ selected: v === value }} accessibilityLabel={l} onPress={() => { onChange(v); setOpen(false); }}
+        <SearchList items={options} find={([, l]) => l}>{([v, l]) => (
+          <Pressable accessibilityRole="radio" accessibilityState={{ selected: v === value }} accessibilityLabel={l} onPress={() => { onChange(v); setOpen(false); }}
             style={[s.opt, v === value && { backgroundColor: color.field }]}>
             <Text style={[type.body, { flex: 1, color: color.ink, fontFamily: v === value ? font.semi : font.text }]}>{l}</Text>
             {v === value ? <Text style={[type.body, { color: color.red }]}>{'✓'}</Text> : null}
           </Pressable>
-        ))}
+        )}</SearchList>
       </Sheet>
     </>
   );

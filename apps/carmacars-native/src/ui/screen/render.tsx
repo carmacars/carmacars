@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutCh
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
 import { TOUCH, btn, color, font, radius, space, textSize, type } from '@/theme';
-import { Badge, Button, Check, Chip, FlatCards, Glow, Notice, Small, Wrap } from '@/ui/kit';
+import { Badge, Button, Check, Chip, FlatCards, Glow, Notice, Small, Wrap, SegTabs } from '@/ui/kit';
 import { useLayout, useWindow } from '@/ui/layout';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
 import { FadeRow, FocusItem } from '@/ui/fade-row';
@@ -699,16 +699,7 @@ function Chips({ n }: { n: SNode }) {
   };
   n.t === 'el' && n.kids.forEach(visit);
   if (!items.length) return null;
-  if (tabs) return (
-    <View style={[s.segTabs, { marginBottom: tail }]} accessibilityRole="tablist">
-      {items.map((i) => (
-        <Pressable key={i.href + i.label} accessibilityRole="tab" accessibilityState={{ selected: i.on }} accessibilityLabel={i.count ? `${i.label}, ${i.count} waiting` : i.label}
-          onPress={() => ctx.open(i.href)} style={[s.segTab, i.on && s.segTabOn]}>
-          <Text style={[type.label, { color: i.on ? color.white : color.muted }]}>{i.label}</Text>
-          {i.count ? <View style={s.segCount}><Text style={[type.small, { color: color.white, fontSize: textSize.cap }]}>{i.count}</Text></View> : null}
-        </Pressable>))}
-    </View>
-  );
+  if (tabs) return <SegTabs style={{ marginBottom: tail }} current={items.find((i) => i.on)?.href ?? null} onPick={(href) => ctx.open(href)} items={items.map((i) => ({ key: i.href, label: i.label, count: i.count }))} />;
   return (
     <FadeRow contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }} style={{ marginBottom: tail, flexGrow: 0 }}
       accessibilityLabel={typeof n.t === 'string' && n.t === 'el' ? String(n.a?.['aria-label'] ?? '') : undefined}>
@@ -996,8 +987,10 @@ function LinkBlock({ href, kids, cls, css }: { href: string; kids: SNode[]; cls:
   if (cls.some((c) => c === 'btn' || c.startsWith('btn--'))) return <ScreenButton label={textOf(kids)} cls={cls} onPress={() => ctx.open(href)} style={s.smallBtn} />;
   return <Pressable accessibilityRole="link" onPress={() => ctx.open(href)} style={({ pressed }) => [s.loneLink, ...(css ? [css as ViewStyle] : boxStyle(cls)), pressed && { opacity: 0.7 }]}><Nodes nodes={kids} /></Pressable>;
 }
+const CHOSEN = /^\[aria-(current=page|pressed=true|selected=true|checked=true)\]$/;
 export const variantOf = (cls: string[]): 'primary' | 'dark' | 'outline' | 'ghost' | 'danger' =>
-  cls.includes('btn--primary') || cls.includes('btn--red') ? 'primary' : cls.includes('btn--dark') || cls.includes('btn--black') ? 'dark' : cls.includes('btn--danger') ? 'danger' : cls.includes('btn--link') ? 'ghost' : 'outline';
+  // a button that shows the choice already made is black, as on the site (ui-kit.css, REQ-1441): red is for the next action
+  (cls.includes('btn--primary') || cls.includes('btn--red')) && cls.some((c) => CHOSEN.test(c)) ? 'dark' : cls.includes('btn--primary') || cls.includes('btn--red') ? 'primary' : cls.includes('btn--dark') || cls.includes('btn--black') ? 'dark' : cls.includes('btn--danger') ? 'danger' : cls.includes('btn--link') ? 'ghost' : 'outline';
 /** The kit's small buttons sit in a row and keep their width. */
 export const smallBtnStyle: ViewStyle = { minHeight: TOUCH, alignSelf: 'flex-start', marginBottom: 0 };
 
@@ -1214,10 +1207,6 @@ export function ScreenNodes({ nodes, ctx, page = false }: { nodes: SNode[]; ctx:
 export { Notice };
 
 const s = StyleSheet.create({
-  segTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 2, padding: 4, borderRadius: radius.lg, backgroundColor: color.track, alignSelf: 'flex-start', maxWidth: '100%' },
-  segTab: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 9, borderRadius: radius.pill, borderBottomWidth: 3, borderBottomColor: 'transparent' },
-  segTabOn: { backgroundColor: color.black, borderBottomColor: color.red },
-  segCount: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: radius.pill, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' },
   anchorMark: { position: 'absolute', top: 0, left: 0, width: 0, height: 0 },
   tightLink: { maxWidth: '100%', justifyContent: 'center' },
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4 },

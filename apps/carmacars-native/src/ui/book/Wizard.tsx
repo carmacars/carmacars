@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { SearchList } from '@/ui/search-list';
 import { KIOSK } from '@/logic/book/web';
 import { Animated, Easing, Linking, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,6 +27,7 @@ import { Over } from '../kiosk/Over';
 import { AddressField } from './AddressField';
 import { clearDraft, readDraft, writeDraft } from './draft';
 import { keepLast } from './last';
+import { PlanTerms } from '@/ui/renter/plan-terms';
 import { useBookingGame } from './games/BookingGame';
 import { memory as gameMemory } from './games/memory';
 
@@ -312,7 +314,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
           <Select label={WIZ.airportLabel} value={airportName(d[apKey]) || WIZ.chooseAirport} onPress={() => setSheet(apKey)} error={err(apKey)} />
           <Text style={[type.small, { marginTop: -space.sm, marginBottom: space.sm }]}>{WIZ.flight}</Text>
           <Sheet open={sheet === apKey} onClose={() => setSheet('')} title={WIZ.airportLabel}>
-            {w.airports.map((a) => <Choice key={a.code} label={a.name} on={d[apKey] === a.code} onPress={() => { set(apKey, a.code); setSheet(''); }} />)}
+            <SearchList items={w.airports} find={(a) => `${a.name} ${a.code}`}>{(a) => <Choice label={a.name} on={d[apKey] === a.code} onPress={() => { set(apKey, a.code); setSheet(''); }} />}</SearchList>
           </Sheet>
         </>) : null}
       </View>
@@ -328,7 +330,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       </View>
       {err(k) ? <ErrorText text={err(k)!} /> : null}
       <Sheet open={sheet === id} onClose={() => setSheet('')} title={WIZ.month}>
-        {MONTHS.map((m, i) => <Choice key={m} label={m} on={v.dobM === String(i + 1)} onPress={() => { onChange('dobM', String(i + 1)); setSheet(''); }} />)}
+        <SearchList items={MONTHS} find={(m) => `${m} ${MONTHS.indexOf(m) + 1}`}>{(m) => { const i = MONTHS.indexOf(m); return <Choice label={m} on={v.dobM === String(i + 1)} onPress={() => { onChange('dobM', String(i + 1)); setSheet(''); }} />; }}</SearchList>
       </Sheet>
     </View>
   );
@@ -428,7 +430,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
             {err('car') ? <ErrorText text={err('car')!} /> : null}
             {!instant ? <RequestNotice insurer={noPrice} /> : null}
             <Sheet open={sheet === 'car'} onClose={() => setSheet('')} title={WIZ.car}>
-              {w.options.map((o) => <Choice key={o.slug} label={noPrice ? unpricedLabel(o.label) : o.label} on={d.car === o.slug} onPress={() => { set('car', o.slug); setSheet(''); }} />)}
+              <SearchList items={w.options} find={(o) => o.label}>{(o) => <Choice label={noPrice ? unpricedLabel(o.label) : o.label} on={d.car === o.slug} onPress={() => { set('car', o.slug); setSheet(''); }} />}</SearchList>
             </Sheet>
             {car?.isSample && q?.match ? (
               <Notice tone="ok" title={q.match.title}><Text style={type.body}>{q.match.body} <Text style={s.link} onPress={() => set('car', q.match!.slug)}>{q.match.name}</Text></Text></Notice>) : null}
@@ -493,7 +495,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
             <View style={s.box}>
             <Select label={`${WIZ.heard} (${WIZ.optional})`} value={w.heard.find(([v]) => v === d.heardAbout)?.[1] ?? WIZ.chooseOne} onPress={() => setSheet('heard')} testID="rq-heard" />
             <Sheet open={sheet === 'heard'} onClose={() => setSheet('')} title={WIZ.heard}>
-              {w.heard.map(([v, l]) => <Choice key={v} label={l} on={d.heardAbout === v} onPress={() => { set('heardAbout', v); setSheet(''); }} />)}
+              <SearchList items={w.heard} find={([, l]) => l}>{([v, l]) => <Choice label={l} on={d.heardAbout === v} onPress={() => { set('heardAbout', v); setSheet(''); }} />}</SearchList>
             </Sheet>
             <Field label={`${WIZ.referrer} (${WIZ.optional})`} value={d.referrer} onChangeText={typedRef} help={d.referrerKey ? WIZ.referrerChosen : WIZ.referrerHint} autoCorrect={false} testID="rq-referrer" />
             {refs.length ? <View style={s.list}>{refs.map((o) => (
@@ -532,6 +534,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                   <View key={v}>
                     <Choice label={v === '5' ? WIZ.insTitle : covText[v]!.replace(', priced in your offer', '')} body={v === '5' ? WIZ.insBody : WIZ.covBody[v]} on={d.coverage === v} onPress={() => set('coverage', v)} testID={`rq-coverage-${v}`} />
                     {v === '2' ? <Text style={[type.small, s.link, { marginTop: -space.xs, marginBottom: space.sm }]} accessibilityRole="link" onPress={() => open('/credit-card-rental-coverage')}>{WIZ.whichCards}</Text> : null}
+                    {v === '3' ? <PlanTerms link={!kiosk} /> : null}
                   </View>))}
                 {car?.planOffered === false ? <Text style={type.small}>{WIZ.planNot}</Text> : null}
                 {err('coverage') ? <ErrorText text={err('coverage')!} /> : null}
@@ -539,7 +542,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                   <Select label={WIZ.whichCard} value={cards.data?.find((c) => c.id === d.coverageCard)?.label ?? (cards.data ? WIZ.chooseCard : WIZ.loadingCards)} onPress={() => setSheet('card')} error={err('coverageCard')} testID="coverage-card-select" />
                   <Text style={[type.small, { marginTop: -space.sm, marginBottom: space.sm }]}>{WIZ.notOnList}</Text>
                   <Sheet open={sheet === 'card'} onClose={() => setSheet('')} title={WIZ.whichCard}>
-                    {(cards.data ?? []).map((c) => <Choice key={c.id} label={c.label} on={d.coverageCard === c.id} onPress={() => { set('coverageCard', c.id); setSheet(''); }} />)}
+                    <SearchList items={cards.data ?? []} find={(c) => c.label}>{(c) => <Choice label={c.label} on={d.coverageCard === c.id} onPress={() => { set('coverageCard', c.id); setSheet(''); }} />}</SearchList>
                   </Sheet>
                   {cardCheck.data ? <Notice tone={cardCheck.data.result === 'covered' ? 'ok' : 'bad'}>{cardCheck.data.result === 'covered' ? cardCheck.data.message : WIZ.cardNo(cardCheck.data.message)}{(cardCheck.data.lines ?? []).map((l) => `\n${l}`).join('')}</Notice> : null}
                   <Check label={w.acks.card} on={d.coverageCardAck} onChange={(v) => set('coverageCardAck', v)} error={err('coverageCardAck')} testID="coverage-card-ack" />
