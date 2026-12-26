@@ -318,8 +318,8 @@ export function PayoutForm({ onSaved, save }: { onSaved: () => void; /** an Admi
   return (
     <View style={{ marginTop: space.md }} accessibilityLabel={PAYOUT_FORM.label}>
       <Wrap style={{ marginBottom: space.md }} >
-        <Chip label={PAYOUT_FORM.bank} on={p.method === 'bank_transfer'} onPress={() => setP({ ...p, method: 'bank_transfer' })} />
-        <Chip label={PAYOUT_FORM.etransfer} on={p.method === 'e_transfer'} onPress={() => setP({ ...p, method: 'e_transfer' })} />
+        <Chip label={PAYOUT_FORM.bank} on={p.method === 'bank_transfer'} onPress={() => { setP({ ...p, method: 'bank_transfer' }); setDone(false); }} />
+        <Chip label={PAYOUT_FORM.etransfer} on={p.method === 'e_transfer'} onPress={() => { setP({ ...p, method: 'e_transfer' }); setDone(false); }} />
       </Wrap>
       {p.method === 'bank_transfer' ? (
         <>
@@ -331,9 +331,9 @@ export function PayoutForm({ onSaved, save }: { onSaved: () => void; /** an Admi
           <Field label={PAYOUT_FORM.account} value={p.account_no} onChangeText={set('account_no')} error={fe.account_no} keyboardType="number-pad" autoComplete="off" help={PAYOUT_FORM.accountHint} />
         </>
       ) : <Field label={PAYOUT_FORM.email} value={p.e_transfer_email} onChangeText={set('e_transfer_email')} error={fe.e_transfer_email} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />}
-      <Small style={{ marginBottom: space.sm }}>{PAYOUT_FORM.security}</Small>
+      <Small style={{ marginBottom: space.sm }}>{p.method === 'e_transfer' ? PAYOUT_FORM.securityEtransfer : PAYOUT_FORM.security}</Small>
       {a.error && !Object.keys(fe).length ? <Notice tone="bad">{a.error}</Notice> : null}
-      {done ? <Appear><Notice tone="ok" title={PAYOUT_FORM.receivedTitle}>{PAYOUT_FORM.received}</Notice></Appear> : null}
+      {done ? <Appear><Notice tone="ok" title={PAYOUT_FORM.receivedTitle}>{p.method === 'e_transfer' ? PAYOUT_FORM.receivedEtransfer : PAYOUT_FORM.received}</Notice></Appear> : null}
       <Button label={a.busy ? PAYOUT_FORM.saving : PAYOUT_FORM.submit} busy={!!a.busy} onPress={() => void send()} testID="payout-submit" />
     </View>
   );

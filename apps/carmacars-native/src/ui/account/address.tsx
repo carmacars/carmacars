@@ -59,7 +59,9 @@ export function AddressFields({ value, onChange, errors = {}, streetLabel = 'Str
   );
   return (
     <View testID={`${idp}-address`}>
-      <Field label={lookupLabel} value={q} onChangeText={search} placeholder="Street address" autoComplete="off" autoCorrect={false} testID={`${idp}-lookup`}
+      <Field label={lookupLabel} value={q} onChangeText={search} placeholder="Start typing your address" autoComplete="off" autoCorrect={false} testID={`${idp}-lookup`}
+        /* typed in full and not chosen from the list: it is the street, not lost words */
+        onBlur={() => { if (!value.address_line1 && /\d+\s+\S{2,}/.test(q)) onChange({ address_line1: q.trim() }); }}
         help="Start typing and choose it: the lines below fill in. Check them, or type them yourself." />
       {items.length > 0 ? (
         <View accessibilityLabel="Address suggestions" style={{ borderWidth: 1, borderColor: color.line, borderRadius: radius.md, marginTop: -space.sm, marginBottom: space.md, overflow: 'hidden' }}>

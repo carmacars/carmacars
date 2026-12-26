@@ -1,7 +1,7 @@
 // REQ-1435: a document sent for signature, with made-up answers, for the two finger tests (sim-sign.mjs on the iPhone Simulator,
 // android-widgets.mjs on the Android emulator). What the app sends is kept: the drawing in it is the proof.
 export const PATH = 'app:/link/sign/document/sample';
-export const PAD = 'Draw your signature. Draw your signature with a finger.';
+export const PAD = 'Draw your signature. Draw with a finger.';
 export const AGREE = 'I agree to sign this document electronically.';
 export const FIELDS = [['Street address', '1 Sample Street'], ['City', 'Toronto'], ['Postal code', 'M5V 1A1'], ['Emergency contact', 'Alex Sample'], ['Your full legal name', 'Sam Sample']];
 /** from and to, as parts of the box: up, down, up, and sideways (iOS 26 took that one as "go back" and closed the page) */

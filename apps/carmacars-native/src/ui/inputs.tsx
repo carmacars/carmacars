@@ -73,7 +73,7 @@ export function SignaturePad({ label, hint = 'Sign here', onSigned, height = 170
     <View style={{ marginBottom: space.md }}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <ViewShot ref={shot as never} options={{ format: 'png', result: as === 'file' ? 'tmpfile' : 'base64', quality: 1 }} style={{ backgroundColor: color.white }}>
-        <View ref={box} accessible accessibilityLabel={`${label}. Draw your signature with a finger.`} style={[s.pad, { height, backgroundColor: color.white }]} nativeID={OWN_DRAG} {...pan.panHandlers}>
+        <View ref={box} accessible accessibilityLabel={`${label}. Draw with a finger.`} style={[s.pad, { height, backgroundColor: color.white }]} nativeID={OWN_DRAG} {...pan.panHandlers}>
           {/* the touch is measured from the pad itself, never from a line already drawn */}
           <Svg width="100%" height="100%" pointerEvents="none">
             {[...strokes, live.current].filter((p) => p.length > 1).map((p, i) => <Path key={i} d={pathOf(p)} stroke={color.black} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
