@@ -12976,7 +12976,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 07:49 UTC (the owner; the gap was found Dec 25 while the live photos were covered by hand)",
   "done_when": "on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.",
-  "reason": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; migrations/7722_req1393_plates_on_our_server.sql; migrations/7756_req1393_plate_checks_get_a_turn.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left...",
+  "reason": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; migrations/7722_req1393_plates_on_our_server.sql; migrations/7756_req1393_plate_checks_get_a_turn.sql; migrations/7836_req1393_plate_check_again_after_a_...",
   "test": "web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block; a full queue of studio steps); web/src/features/listing/r48.test.ts (REQ-1393: a pasted render is covered on the car before the reflection)"
  },
  {
@@ -13393,10 +13393,10 @@
   "id": "REQ-1442",
   "title": "No discount and no pricing on an insurance replacement (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 11:21 UTC (the owner)",
   "done_when": "With the option picked, the form, the review and the sent page show no amount and no non-refundable choice at 375 and 1440 px; other renters see the same prices as before.",
-  "reason": "web/src/features/booking/RequestWizard.tsx (noPrice), apps/carmacars-native/src/ui/book/Wizard.tsx (noPrice), web/src/server/actions/booking.ts (standard booking, no promo code)",
+  "reason": "",
   "test": "web/src/features/booking/nonref.test.ts"
  },
  {
@@ -13423,10 +13423,30 @@
   "id": "REQ-1445",
   "title": "Calls and texts are filed under the renter who has the number (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)",
   "done_when": "live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.",
-  "reason": "built, waits for the release: migrations/7818_req1445_calls_follow_the_number.sql",
+  "reason": "",
   "test": "supabase/tests/99_req814_automated_senders.sql"
+ },
+ {
+  "id": "REQ-1448",
+  "title": "The Protection Plan's terms are linked wherever it is offered (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:40 UTC (the owner)",
+  "done_when": "live, the request form, the offer, the payment choice, Change my protection, the coverage page and the requirements page link the plan's terms, and the link opens them. The app has it from its next build.",
+  "reason": "built, waits for the release: web/src/features/protection/plan-terms.ts, web/src/features/protection/PlanTerms.tsx, apps/carmacars-native/src/ui/renter/plan-terms.tsx",
+  "test": "web/src/features/protection/model.test.ts"
+ },
+ {
+  "id": "REQ-1450",
+  "title": "Every drop-down list is searchable (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 11:29 UTC (the owner; he says he asked several times before)",
+  "done_when": "live, any list with more than five choices has a search box on every page of the website and portals, and in the app build that carries it.",
+  "reason": "web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx",
+  "test": "web/src/lib/forms/guard.test.ts"
  }
 ]

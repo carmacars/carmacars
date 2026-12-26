@@ -15312,10 +15312,10 @@
     "owner_quote": "\"The filters for cars that are ours or letting staff search isn’t working. When swapping cars or putting somebody into a car, or any interaction where they have to select through a car as a staff or as any admin, then they should be able to filter through the cars or search for a car.\"",
     "rule": "owned by Group 3 portal and site bugs.",
     "done_when": "every car picker has filter and search.",
-    "proof": "components/FilterSelect.tsx in features/admin/Act.tsx; car-picker/CarPicker.tsx (REQ-1078). Dec 13 (w08): the invoice, expense and outside review car fields use CarPicker. Dec 19: the partner portal Block days and Policy forms use CarPicker (docs/changes/2026-12-19-req911-partner-car-pickers.md); the owner portal keeps a plain select on purpose (owner pages may not use the staff car index) Dec 22, proven live: live audit run 51198327682; the car change form has its own search box (CarChange.tsx)",
+    "proof": "components/searchable-select.ts (REQ-1450, took over from FilterSelect); car-picker/CarPicker.tsx (REQ-1078). Dec 13 (w08): the invoice, expense and outside review car fields use CarPicker. Dec 19: the partner portal Block days and Policy forms use CarPicker (docs/changes/2026-12-19-req911-partner-car-pickers.md); the owner portal keeps a plain select on purpose (owner pages may not use the staff car index) Dec 22, proven live: live audit run 51198327682; the car change form has its own search box (CarChange.tsx)",
     "test": "web/src/features/partner/supply.test.ts",
     "live_checks": [
-      "code web/src/components/FilterSelect.tsx has \"search\"",
+      "code web/src/components/searchable-select.ts has \"Type to search\"",
       "code web/src/features/expenses/ExpenseCapture.tsx has \"CarPicker\"",
       "code web/src/features/partner-portal/PartnerForms.tsx has \"<CarPicker \""
     ]
@@ -21298,13 +21298,15 @@
     "owner_quote": "\"Are the photos being done as cutouts in the exact angles that the sample photos are in with the license plates being removed?\"",
     "rule": "a phone photo is stored upright, or keeps its turn, on every way in.",
     "done_when": "on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.",
-    "proof": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql; supabase/migrations/7756_req1393_plate_checks_get_a_turn.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)",
+    "proof": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql; supabase/migrations/7756_req1393_plate_checks_get_a_turn.sql; supabase/migrations/7836_req1393_plate_check_again_after_a_change.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)",
     "test": "web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block; a full queue of studio steps); web/src/features/listing/r48.test.ts (REQ-1393: a pasted render is covered on the car before the reflection)",
     "live_checks": [
       "sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder')",
       "sql select not exists (select 1 from vehicle_photos where plate_auto ->> 'decision' = 'waiting' and replaced_at is null and processed_path is not null and status in ('processed', 'approved') and created_at < now() - interval '6 hours')",
       "sql select not exists (select 1 from listing_jobs where kind = 'plate_auto' and status in ('queued', 'running') and next_attempt_at < now() - interval '1 hour')",
-      "sql select exists (select 1 from vehicle_photos where created_at > '2026-12-25 16:30+00' and original_path like 'partners/%')"
+      "sql select exists (select 1 from vehicle_photos where created_at > '2026-12-25 16:30+00' and original_path like 'partners/%' and not ai_generated)",
+      "sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder' and plate_status = 'covered')",
+      "sql select not exists (select 1 from vehicle_photos ph where app.plate_auto_due(ph) and ph.created_at between '2026-12-25 16:30+00' and now() - interval '6 hours' and not exists (select 1 from listing_jobs j where j.vehicle_photo_id = ph.id and j.kind = 'plate_auto' and j.status in ('queued', 'running')))"
     ]
   },
   {
@@ -21902,14 +21904,16 @@
     "id": "REQ-1442",
     "title": "No discount and no pricing on an insurance replacement (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 26 2026 11:21 UTC (the owner)",
     "owner_quote": "\"Also, the non-refundable discount thing should not be available for when you're selecting that you've been in an accident. Like pricing in general doesn't need to be visible at all anymore when you're selecting that option, right? Because the insurance company is paying for it, not you.\"",
     "rule": "Once the renter picks the insurance replacement (accident) option, on the website and in the app, no price and no discount shows anywhere on the form or on the request's own screens, and the request is never sent as non-refundable or with a promo code. Staff and Admin still see amounts. Builds on REQ-1171.",
     "done_when": "With the option picked, the form, the review and the sent page show no amount and no non-refundable choice at 375 and 1440 px; other renters see the same prices as before.",
-    "proof": "web/src/features/booking/RequestWizard.tsx (noPrice), apps/carmacars-native/src/ui/book/Wizard.tsx (noPrice), web/src/server/actions/booking.ts (standard booking, no promo code)",
+    "proof": "web/src/features/booking/RequestWizard.tsx (noPrice), apps/carmacars-native/src/ui/book/Wizard.tsx (noPrice), web/src/server/actions/booking.ts (standard booking, no promo code) Live 5z45, checked Dec 26 7:35 AM Toronto on the AMG GT C request form with the accident option (375 and 1440 px): step 1 shows no dollar amount and no non-refundable wording and says the insurer sets the rate; without the option the prices show as before. Steps 2 to 5 and the sent page: walked locally on the same code, not live (a live walk would save a draft request).",
     "test": "web/src/features/booking/nonref.test.ts",
-    "live_checks": []
+    "live_checks": [
+      "code web/src/features/booking/RequestWizard.tsx has \"noPrice\""
+    ]
   },
   {
     "id": "REQ-1441",
@@ -21941,13 +21945,43 @@
     "id": "REQ-1445",
     "title": "Calls and texts are filed under the renter who has the number (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 26 2026 11:24 UTC (from the owner's Dec 25 ask to resolve every error on the website)",
     "owner_quote": "\"There are a ton of errors and bug reports all over the website. Make sure you resolve everything.\"",
     "rule": "when a number that was only on a renter's driver record, never their own phone, is corrected, its calls and texts made during another renter's rental go to that renter and booking. A phone the renter really had keeps its history, and anything tied or moved by hand stays as set.",
     "done_when": "live, the calls and texts of the CC-10293 renter show under that renter, and none of them under the other renter.",
-    "proof": "built, waits for the release: supabase/migrations/7818_req1445_calls_follow_the_number.sql",
+    "proof": "supabase/migrations/7818_req1445_calls_follow_the_number.sql; live in 5z45 Dec 26 2026 12:30 UTC, checked through the Admin connector: the calls and texts show under the CC-10293 renter; one automatic notice the migration leaves alone was moved by hand",
     "test": "supabase/tests/99_req814_automated_senders.sql",
+    "live_checks": [
+      "sql select exists (select 1 from phone_activity a where a.renter_id = (select renter_id from bookings where booking_number = 'CC-10293')) and not exists (select 1 from phone_activity a join phone_threads t on t.id = a.thread_id join renters r on r.id = (select renter_id from bookings where booking_number = 'CC-10293') where t.number = app.phone_e164(r.mobile) and a.renter_id = (select renter_id from bookings where booking_number = 'CC-10849'))"
+    ]
+  },
+  {
+    "id": "REQ-1448",
+    "title": "The Protection Plan's terms are linked wherever it is offered (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 11:40 UTC (the owner)",
+    "owner_quote": "\"Just use Google for figuring out the policy information, or straight up tell them that we outsource it through rental cover.\"",
+    "rule": "renters may be told that the plan is provided through RentalCover (newer than REQ-097's rule against naming the provider), and can read the provider's public terms before they buy: https://rentalcover.com/policy-wording/intact-cdi. The link is one constant, PLAN_TERMS. The plan is still called \"Protection Plan\", never insurance. We never tell a renter something is covered that those terms do not say.",
+    "done_when": "live, the request form, the offer, the payment choice, Change my protection, the coverage page and the requirements page link the plan's terms, and the link opens them. The app has it from its next build.",
+    "proof": "built, waits for the release: web/src/features/protection/plan-terms.ts, web/src/features/protection/PlanTerms.tsx, apps/carmacars-native/src/ui/renter/plan-terms.tsx",
+    "test": "web/src/features/protection/model.test.ts",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1450",
+    "title": "Every drop-down list is searchable (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 26 2026 11:29 UTC (the owner; he says he asked several times before)",
+    "owner_quote": "\"There's other stuff I've noticed as well, such as like the drop-down lists, which I've told you several times now to make very searchable, which they're still not\"",
+    "rule": "one searchable drop-down for the website and every portal (it takes over every <select>) and one for the app (SearchList in every sheet of choices). A list with five or fewer choices opens as before: everything is already in view. `npm run lint` (ui-kit-rules) refuses a way around it. Why the earlier asks did not stick: only car lists were written down (REQ-882, 911, 1078), and REQ-1078 left renter, owner, partner and public pages out.",
+    "done_when": "live, any list with more than five choices has a search box on every page of the website and portals, and in the app build that carries it.",
+    "proof": "web/src/components/searchable-select.ts (mounted in app/layout.tsx), web/src/lib/search-words.ts, apps/carmacars-native/src/ui/search-list.tsx",
+    "test": "web/src/lib/forms/guard.test.ts",
+    "live_checks": [
+      "code web/src/app/layout.tsx has \"<SearchableSelects />\""
+    ]
   }
 ]
