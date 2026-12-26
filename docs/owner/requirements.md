@@ -15483,8 +15483,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "You're supposed to pair all incoming e-transfers to bookings yourself. So just do it for me right now and make sure that in the future, every single time it gets done automatically," ... "We have a recurring problem with recording e-transfers. Fix it. Don't make me have to go through this again. So fix it permanently."
 - Found: matching ran once, on arrival, before the renter's "Done" text or screenshot; then only after 3 days. It knew only the exact amounts owed, not the amount agreed by text; a good match still waited for a person; a second transfer on an open report was not added to it; a transfer recorded by hand could be recorded again from its receipt (two bookings held a doubled deposit).
 - Rule: an e-Transfer whose sender is checked and whose booking is certain is recorded by itself, within minutes. The evidence is the booking number in its message, the name, the amount owed, the amount in the renter's texts and a picture sent around then; it looks again every minute. Two transfers are two payments. One bank reference is recorded once, whoever records it. Anything not certain is one To do with the best guess. Owner and partner money is never put on a rental. A report that a deposit was sent is confirmed only by money recorded as the deposit, never by rental money (Dec 25: a reviewer's find, 7731).
-- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; supabase/migrations/7731_req1354_report_waits_for_its_part.sql; web/src/features/money/interac-dkim.ts
+- Proof: supabase/migrations/7548_req1354_etransfer_pairs_itself.sql; supabase/migrations/7731_req1354_report_waits_for_its_part.sql; supabase/migrations/7795_req1354_text_twin_sender.sql (another sender's text of the same amount is not a copy); web/src/features/money/interac-dkim.ts
 - Test: supabase/tests/99_h57e_money.sql (REQ-1354); web/src/features/money/etransfer-notice.test.ts
+- Live check: sql select exists (select 1 from etransfer_receipts r where r.source = 'bank_email' and r.status = 'recorded' and r.match_how like 'Recorded by the site:%' and exists (select 1 from manual_payments m where m.payment_id = any (r.recorded_payment_ids) and m.recorded_at between r.created_at and r.created_at + interval '5 minutes')) and not exists (select 1 from etransfer_receipts r where r.status = 'recorded' and r.created_at > '2026-12-25' and (select sum(m.amount_cents) from manual_payments m where m.voided_at is null and m.reference = r.bank_reference) > r.amount_cents)
 - Done when: on the live site the next e-Transfer from a renter with one booking is on that booking within 5 minutes with nobody touching it, and no bank reference is on two payments beyond its amount.
 
 ### REQ-1380 Every email that reaches the company is read and filed by itself (Dec 25 2026)
@@ -15819,7 +15820,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 25 2026 21:49 UTC (the owner)
 - Owner: "The staff assistant tool is nowhere near good enough. Improve it."
 - Rule: a staff member asks in their own words, on the website or in the app, and gets the answer from live data: pickups and returns, one booking, one car, what is out, overdue or free, money owed, leads, who works, and how something is done (the guide). Common questions are understood in plain code; the model (Cloudflare Workers AI only) reads what was looked up and may say no number that is not in it. Nobody sees more than their own portal shows. A change is a card with Confirm; money out is only prepared. Every question is kept 90 days with whether it had an answer (Admins only).
-- Proof: supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), supabase/migrations/7764_req1403_assistant_live_check.sql (the other 3, live Dec 26). Second live check, Dec 26: 19 of 20 right, counts of cars out and overdue the same as the bookings list; an extend card opened right and was cancelled (Confirm is covered by the tests and a local run, not pressed live). The 20th ("how do I extend a rental") read the wrong guide part: fixed in answers.ts, ships with the next release; web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts
+- Proof: supabase/migrations/7762_req1403_assistant_answers.sql, supabase/migrations/7763_req1403_assistant_actions.sql (live Dec 25: 17 of 20 everyday questions right), supabase/migrations/7764_req1403_assistant_live_check.sql (the other 3, live Dec 26). Second live check, Dec 26: 19 of 20 right (the 20th, how to extend a rental, asked again after 5z25: right), counts of cars out and overdue the same as the bookings list; an extend card opened right and was cancelled (Confirm is covered by the tests and a local run, not pressed live). The 20th ("how do I extend a rental") read the wrong guide part: fixed in answers.ts, ships with the next release; web/src/features/assistant/route.ts, web/src/features/assistant/answers.ts, web/src/features/assistant/agent.ts
 - Test: web/src/features/assistant/assistant.test.ts, supabase/tests/60_usage_guard_assistant.sql
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7764')
 - Done when: the 20 questions tried live on Dec 25 (2 answered then) are asked again live and at least 18 are answered right, each role gets its own answers and no more, and staff can extend a rental, answer a renter and close a task from the assistant with a card to confirm.
@@ -15837,11 +15838,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from payment_page_checks where unread <> '[]' and created_at > now() - interval '2 days')
 
 ### REQ-1405 The errors and false alarms the alerts showed (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 21:51 UTC (the owner)
 - Owner: "There are a ton of errors and bug reports all over the website. Make sure you resolve everything. Look through the alerts as well so you can get a good idea."
 - Rule: every alert is fixed at its cause or, when it is a false alarm, the check that raises it is corrected. An offer reopened with new dates is priced for those dates. A coverage proof is asked only from a renter who has one to send. A page closed while it loads is not a crash. A rollback's incident closes once a newer build runs. A To do with nothing left to do closes by itself with its reason (the car went out again, the renter has the car, the wanted dates are over, the request was sent, a second To do says the same); one about money, a claim or a car that is not back stays for a person. Live checks of REQ-464, 886, 888, 985, 1082 and 1112 follow the live texts and settings.
-- Proof: live and checked Dec 26 (the last one waits for its release): supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, supabase/migrations/7779_req1405_return_without_pickup.sql (BR-506), supabase/migrations/7781_req1405_rollback_incident_closes.sql, supabase/migrations/7785_req1405_licence_photos_read_again.sql, supabase/migrations/7791_req1405_campaign_audience_fast.sql and supabase/migrations/7794_req1405_campaign_report_fast.sql (Email campaigns timed out), web/src/features/booking/retry.ts, web/src/lib/client-error/noise.ts
+- Proof: live and checked Dec 26 (Email campaigns: 2 to 3 seconds, before 8 to 12): supabase/migrations/7766_req1405_alerts_and_reopened_price.sql, supabase/migrations/7767_req1405_todos_close_themselves.sql, supabase/migrations/7779_req1405_return_without_pickup.sql (BR-506), supabase/migrations/7781_req1405_rollback_incident_closes.sql, supabase/migrations/7785_req1405_licence_photos_read_again.sql, supabase/migrations/7791_req1405_campaign_audience_fast.sql and supabase/migrations/7794_req1405_campaign_report_fast.sql (Email campaigns timed out), web/src/features/booking/retry.ts, web/src/lib/client-error/noise.ts
 - Test: supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/99_offer_claims.sql, supabase/tests/99_r50_heal.sql, supabase/tests/99_r48ops_checkin_id.sql, supabase/tests/99_req814_automated_senders.sql, web/src/lib/client-error/noise.test.ts, web/src/features/booking/book-choice.test.ts
 - Done when: live, the connector shows no open bug report and no new server error or crash without a named cause, and an offer reopened with new dates carries the charge of those dates. The hourly sweep closes finished and duplicate To dos of these kinds.
 - Live check: sql select (with t as materialized (select clock_timestamp() as t0), r as materialized (select t0, public.server_marketing_emails((select ur.user_id from user_roles ur where ur.role::text = 'admin' order by ur.user_id limit 1)) as d from t) select (d ->> 'audience')::integer > 0 and clock_timestamp() - t0 < interval '5 seconds' from r)
@@ -15910,25 +15911,51 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: everyone who owes rent or damage (current and past) has had a breakdown and a way to pay, is followed up until paid or decided, and it is known where the Cadillac CTS is.
 
 ### REQ-1414 A renter who is with a person gets nothing automatic (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 00:15 UTC (the owner, about CC-10023)
 - Owner: "And no, don't respond to [the renter] anymore. Let me handle that."
 - Found: "Do not email" on a booking holds that booking's emails, texts and notices. It did not hold the "we got your message" replies, the automatic answers, the rewards and marketing emails, or a role agent's answer.
 - Rule: the words "Only a person writes to this renter" (or "Do not reply to this renter") in the notes of any booking of the renter hold every automatic message to them and keep the role agents away. Sign-in and signing codes still go. A message a person types still goes; offers, agreements and receipts are emails the site writes, so they do not. The connector refuses an agent's message, offer or decline to that renter, WhatsApp gets no automatic reply and the website chat waits for a person. The phone company's own auto-reply is one setting for every customer and stays on.
-- Proof: supabase/migrations/7787_req1414_only_a_person_writes.sql, office-agent/mcp-relay.mjs (ONLY_A_PERSON)
+- Proof: supabase/migrations/7787_req1414_only_a_person_writes.sql, office-agent/mcp-relay.mjs (ONLY_A_PERSON). Live since Dec 26 03:12 UTC (5z26): req-live-audit run 51889200152 passed all five live checks
 - Test: supabase/tests/99_req556_manager_invite_door.sql (7787 lines), office-agent/agent.test.mjs
 - Done when: it is live, and the renter of CC-10023 gets no automatic message.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7787')
+- Live check: sql select bool_and(app.person_only(r.email, null) and app.person_only(null, r.mobile)) from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'CC-10023'
+- Live check: sql select bool_and(public.server_auto_reply_gate(jsonb_build_object('channel', 'sms', 'sender', app.phone_e164(r.mobile))) ->> 'allowed' = 'false' and app.contact_confirm_internal(r.email, null)) from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'CC-10023'
+- Live check: sql select bool_and(public.server_agent_person_only((select k.key_hash from api_keys k join agent_roles ar on ar.user_id = k.user_id where ar.role = 'cs' and k.revoked_at is null limit 1), jsonb_build_object('to', r.mobile)) is not null) from bookings b join renters r on r.id = b.renter_id where b.booking_number = 'CC-10023'
+- Live check: sql select not app.person_only('nobody@people.example', '+14165550199')
+
+### REQ-1423 An agent never tells a customer that nobody is here, and never brings up a refund (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 02:19 UTC (the owner, about CC-11009)
+- Owner: "Why would you tell them that we're not here and we can't accommodate something when we are here? ... You shouldn't be so quick to try to offer refunds and stuff like that, and you should be careful with how you're wording things"
+- Found: the Sales agent's instructions of Dec 25 told it to hold every offer for a pickup within 24 hours, to say that no time was confirmed and to ask for another time.
+- Rule: every paid or offered pickup is on. A doubt about who hands the car over goes to a person inside, never to the customer. No agent raises a refund or a cancellation.
+- Proof: office-agent/briefs/common.md, office-agent/briefs/sales.md
+- Test: office-agent/agent.test.mjs
+- Done when: the agents on the server run with these instructions.
+
+### REQ-1428 A refund is asked for once, and agents do not text at night what can wait (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 05:44 UTC (found while checking the agents' first night; the owner on Dec 25: agents make no mistakes with renters)
+- Owner: "I need you to do everything ... with no fuck-ups whatsoever"
+- Found: the Finance agent asked for a full refund that an Admin had sent the day before. The Sales agent texted a person about an unfinished request after midnight, and a renter was thanked twice.
+- Rule: a refund request is refused when the refunds on the booking and the new one are more than what was paid. From 10 pm to 8 am an agent texts only a person who just wrote or has a pickup or return at that time.
+- Proof: supabase/migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md
+- Test: supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs
+- Done when: the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.
 
 ### REQ-1409 No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 23:31 UTC and 23:32 UTC (the owner, about CC-10023)
 - Owner: "She has to pay for those dates. ... The 2-day credit is the most that we can do for her." and "But you can't be promising like [that]. That can never, ever, ever, ever happen again."
 - Found: "nothing more is charged until the new tires are on" went to the renter twice from the Admin connector and once from the Customer service agent, which repeated our earlier message. Nothing in the code looked at what a message promised.
 - Rule: no agent and no thread promises or repeats free days, a paused, stopped or waived charge, a credit or a refund unless the owner or the co-owner approved that exact thing. When a car has a fault, the message says that a person will confirm any adjustment. The connector refuses any other message: an agent hands it back to a person, and an Admin's key sends one only with promise_approved (who approved it, when and in what words), which stays in the connector's log. After one stopped message an agent sends that customer nothing more in the run. The live chat's model answers pass the same check, and a person answers instead.
-- Proof: web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md
+- Proof: web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md. Live since Dec 26 00:33 UTC (5z22), wider wording since 03:12 UTC (5z26): previews of the CC-10023 words and of both sentences found later were refused at 03:15 UTC with the reason shown, an ordinary answer passed; the agents started at 03:19 UTC, after it
 - Test: web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts
 - Found Dec 26: the live check refused the three messages of CC-10023, but let "do not worry about further payments or outstanding balances" through (typed by hand that evening), and a refusal came back as "blocked by a firewall" without its reason. Both fixed. A booking note "Only a person writes to this renter" now stops every agent message to that renter.
 - Done when: it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.
+- Live check: doc office-agent/briefs/common.md has "Never promise free days"
 
 ### REQ-1411 Everything that is built is checked, tried and reviewed before it is called done (Dec 25 2026)
 - Status: in progress
@@ -15949,6 +15976,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7775_req1407_ai_spends_on_new_work.sql, web/src/integrations/ai/links.ts (shareUsed), web/src/features/seo/worker.ts, web/src/app/api/jobs/guide-rewrite/route.ts, web/src/app/admin/settings/usage/page.tsx
 - Test: supabase/tests/60_usage_guard_assistant.sql (7775 lines), web/src/integrations/ai/chain.test.ts
 - Done when: it is live, a full day passes with no car text asked more than 3 runs on the same facts, and Settings > Usage shows the month's cost by job.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7775')
+- Live check: sql select coalesce((app.ai_spend(now()) ->> 'day_usd_used') is not null, false)
 
 ### REQ-1410 A second copy of the backups on the company's Google Drive (Dec 26 2026)
 - Status: in progress
@@ -15976,7 +16005,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 26 2026 00:57 UTC (from the project's coordinator, after the refund work found cars on rent with no signed terms)
 - Found: a rental over 30 days has an agreement for each period. Starting the next period cancelled the one before it when the renter had not signed it yet, or had signed and CarmaCars had not countersigned; the new agreement covered only the later days (CC-10653, CC-10293, CC-10023, CC-10022). CC-10653 went out unsigned through an Admin override with a reason, not through a gap.
 - Rule: no period cancels an agreement the renter signed: it is kept for its own days. An unsigned one stays open until the new one is made, and the new one covers its days too. A period already sent follows the booking's return; the price of a period signed, charged or paid never moves, the difference goes on the periods after it. A rental brought back early keeps an agreement to sign until the days left are signed for. A later period's signature is countersigned and gets its signed PDF, for website rentals too. A renter the site sends nothing to signs a later period with Sign now on this device. A car on rent for 2 hours or more with nothing signed for today raises a Fleet To do once for each period, insurance rentals included (marked done, it does not come back; before, 2 days and never for a later period). "Resend an agreement" also sends a first agreement. A signature keeps the day it was made: nothing is backdated.
-- Proof: supabase/migrations/7786_req1413_an_agreement_for_every_day_out.sql, web/src/features/agreement/model.ts
+- Proof: live and checked Dec 26: supabase/migrations/7786_req1413_an_agreement_for_every_day_out.sql; waits for its release: supabase/migrations/7798_req1413_waiting_agreements_right_dates.sql (agreements that waited with an old return date), web/src/features/agreement/model.ts
 - Test: supabase/tests/86_long_rentals_2.sql, web/src/features/agreement/accuracy.test.ts
 - Done when: it is live, CC-10293's renter-signed agreement counts again, every car on rent with nothing signed for today has a To do or a person's decision, and CC-10864 and CC-10293 have the right agreement to sign.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7786') and not exists (select 1 from rental_agreements where status = 'voided' and renter_signed_at is not null and void_reason like 'Replaced by the agreement for period %')
@@ -15989,6 +16018,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the sender of an email is who it is from. Services, bank notices, sales pitches and job mail make no lead and get no automatic answer; the email is still stored for a person. Code texts and code voicemails make no lead. A customer is never dropped: when it is unclear, it stays a lead. Leads already there that are clearly not customers are set aside (status spam, "Open again" undoes it), never deleted.
 - Proof: supabase/migrations/7782_req1412_only_customers_become_leads.sql, 7783_req1412_set_aside_what_is_there.sql, web/src/app/api/inbound/ask/route.ts, web/src/features/auto-reply/faq.ts (notACustomer), web/src/features/phone/automated.ts
 - Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/auto-reply/faq.test.ts, web/src/features/phone/automated.test.ts
+- Live proof (Dec 25 9:55 pm Toronto, release 5z25): the Stripe, Stripe help desk, Quo, company mailbox and sales pitch leads show as spam on the live Admin, and the three new email leads left are all customers. Not yet seen live: a service email or a code text arriving after the release and making no lead.
 - Done when: on the live site the Stripe and Quo mail leads are set aside, and new mail from them and new code texts make no lead.
 ### REQ-1415 Staff can add photos to a live car whose listing review is Approved (Dec 26 2026)
 - Status: in progress
@@ -15998,6 +16028,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7788_req1415_approved_listing_takes_photos.sql. Live check Dec 25 11 pm Toronto: staff uploaded inside photos to two live cars whose review is Approved (Palisade, Tucson); each was accepted, processed and public, and both cars stayed on the site. The photos are hidden again until the outside views are public
 - Test: supabase/tests/49_listing_no_roadblocks.sql (REQ-1415 section)
 - Done when: it is live and the inside photos of the Palisade and the Tucson are on their listings.
+
+### REQ-1426 A changed car photo reaches the car's page at once (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 25 2026 (the owner, listing photos live for all cars); Dec 26 2026 (the coordinator: the 2016 Macan page kept the old pictures for over 30 minutes after the uploads)
+- Owner: "Basically, every single car should have photos."
+- Rule: when the listing worker makes or changes a public picture, the car pages, the fleet page and the home page are made again in that run, not when their saved copies run out.
+- Proof: web/src/server/listing-worker.ts (revalidateCarPages)
+- Test: web/src/features/listing/worker.test.ts (the run test)
+- Done when: on the live site a photo uploaded in Admin shows on its car page within five minutes.
 
 ### REQ-1421 A clear, valid licence passes by itself and never holds up a pickup (Dec 25 2026)
 - Status: in progress

@@ -10,7 +10,7 @@ import { coverName } from '@/features/car/studio';
 import { linkSecret } from '@/server/links';
 import { runListingWorker, type Claim, type RunSummary } from '@/features/listing/worker';
 import { ownCutouts } from '@/server/site-cutouts';
-import { findPlates, photoFiles, plateAutoApply } from '@/server/plates';
+import { findPlates, photoFiles, plateAutoApply, revalidateCarPages } from '@/server/plates';
 import { visionModel } from '@/integrations/vision';
 import { providerOrder } from '@/integrations/ai/chain';
 import { MARK_PROMPT, MARK_SYSTEM, parseMarks, type MarkBox } from '@/features/listing/photo-sort';
@@ -74,7 +74,7 @@ export async function runListingWorkerNow(o: { maxJobs?: number; deadlineMs?: nu
   const issued = new Map<string, { bucket: Bucket; path: string }>();
   const read = async (url: string) => { const f = issued.get(url); return f ? s.get(f.bucket, f.path) : null; };
   const worker = `web-${crypto.randomUUID().slice(0, 8)}`;
-  return runListingWorker({
+  const run = await runListingWorker({
     claim: async (n) => {
       const c = (await rpc('server_listing_claim', { p_worker: worker, p_limit: n }, SR)) as unknown as Claim;
       // the usage guard (0080): photos keep their original while the month's included transformations are used
@@ -118,4 +118,7 @@ export async function runListingWorkerNow(o: { maxJobs?: number; deadlineMs?: nu
       getCondition: (path) => s.get('condition-photos', path)
     }
   }, o);
+  // REQ-1426: a new or changed public picture reaches the car's page now, not when its kept copies run out
+  if (run.photos_changed) { try { revalidateCarPages(); } catch { /* no request to revalidate from: the pages' own times apply */ } }
+  return run;
 }
