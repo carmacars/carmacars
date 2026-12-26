@@ -15900,12 +15900,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: everyone who owes rent or damage (current and past) has had a breakdown and a way to pay, is followed up until paid or decided, and it is known where the Cadillac CTS is.
 
 ### REQ-1414 A renter who is with a person gets nothing automatic (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 00:15 UTC (the owner, about CC-10023)
 - Owner: "And no, don't respond to [the renter] anymore. Let me handle that."
 - Found: "Do not email" on a booking holds that booking's emails, texts and notices. It did not hold the "we got your message" replies, the automatic answers, the rewards and marketing emails, or a role agent's answer.
 - Rule: the words "Only a person writes to this renter" (or "Do not reply to this renter") in the notes of any booking of the renter hold every automatic message to them and keep the role agents away. Sign-in and signing codes still go. A message a person types still goes; offers, agreements and receipts are emails the site writes, so they do not. The connector refuses an agent's message, offer or decline to that renter, WhatsApp gets no automatic reply and the website chat waits for a person. The phone company's own auto-reply is one setting for every customer and stays on.
-- Proof: supabase/migrations/7787_req1414_only_a_person_writes.sql, office-agent/mcp-relay.mjs (ONLY_A_PERSON)
+- Proof: supabase/migrations/7787_req1414_only_a_person_writes.sql, office-agent/mcp-relay.mjs (ONLY_A_PERSON). Live since Dec 26 03:12 UTC (5z26): req-live-audit run 51889200152 passed all five live checks
 - Test: supabase/tests/99_req556_manager_invite_door.sql (7787 lines), office-agent/agent.test.mjs
 - Done when: it is live, and the renter of CC-10023 gets no automatic message.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7787')
@@ -15915,12 +15915,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not app.person_only('nobody@people.example', '+14165550199')
 
 ### REQ-1409 No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 23:31 UTC and 23:32 UTC (the owner, about CC-10023)
 - Owner: "She has to pay for those dates. ... The 2-day credit is the most that we can do for her." and "But you can't be promising like [that]. That can never, ever, ever, ever happen again."
 - Found: "nothing more is charged until the new tires are on" went to the renter twice from the Admin connector and once from the Customer service agent, which repeated our earlier message. Nothing in the code looked at what a message promised.
 - Rule: no agent and no thread promises or repeats free days, a paused, stopped or waived charge, a credit or a refund unless the owner or the co-owner approved that exact thing. When a car has a fault, the message says that a person will confirm any adjustment. The connector refuses any other message: an agent hands it back to a person, and an Admin's key sends one only with promise_approved (who approved it, when and in what words), which stays in the connector's log. After one stopped message an agent sends that customer nothing more in the run. The live chat's model answers pass the same check, and a person answers instead.
-- Proof: web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md
+- Proof: web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md. Live since Dec 26 00:33 UTC (5z22), wider wording since 03:12 UTC (5z26): previews of the CC-10023 words and of both sentences found later were refused at 03:15 UTC with the reason shown, an ordinary answer passed; the agents started at 03:19 UTC, after it
 - Test: web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts
 - Found Dec 26: the live check refused the three messages of CC-10023, but let "do not worry about further payments or outstanding balances" through (typed by hand that evening), and a refusal came back as "blocked by a firewall" without its reason. Both fixed. A booking note "Only a person writes to this renter" now stops every agent message to that renter.
 - Done when: it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.
