@@ -355,6 +355,11 @@ select count(app.marketing_can_email('rq1405-' || g || '@example.test')) as rqn 
 select coalesce(sum(seq_tup_read + coalesce(idx_tup_fetch, 0)), 0) - :rq0 as rq1 from pg_stat_xact_all_tables where relid = 'public.bookings'::regclass \gset
 rollback;
 select test.eq('REQ-1405 a contact who never rented is checked without reading a booking', :'rq1', '0');
+-- 7794 (REQ-1405): the report on the same page counts each email once, and no longer once for each code and figure
+select test.ok('REQ-1405 the report reads the emails in one pass', (select prosrc from pg_proc where oid = 'app.marketing_email_report(timestamptz)'::regprocedure) not like '%from o where o.code = c.code%');
+select test.eq('REQ-1405 and counts every one of the last 7 days', (select coalesce(sum((x ->> 'made_7d')::integer), 0) from jsonb_array_elements(app.marketing_email_report(now())) x)::bigint,
+  (select count(*) from notification_outbox o join notification_catalogue c on c.code = o.code where c.has_email and (c.category = 'marketing' or c.in_marketing_report)
+     and coalesce(o.channel, 'email') = 'email' and o.created_at > now() - interval '7 days'));
 
 -- REQ-1051 (7317): mail from known systems and vendors is not a customer: flagged, off the Unmatched list; a person's mail stays
 insert into inbound_emails (message_id, from_address, subject, body) values
