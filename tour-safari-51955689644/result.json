@@ -1,0 +1,36 @@
+[
+ {
+  "who": "public",
+  "where": "https://carmacars.ca/list-your-car/apply",
+  "tapped": true,
+  "ourList": false
+ },
+ {
+  "who": "sales",
+  "where": "",
+  "tapped": false,
+  "ourList": false,
+  "note": "no page with a long list was reached"
+ },
+ {
+  "who": "field",
+  "where": "",
+  "tapped": false,
+  "ourList": false,
+  "note": "no page with a long list was reached"
+ },
+ {
+  "who": "owner",
+  "where": "",
+  "tapped": false,
+  "ourList": false,
+  "note": "no page with a long list was reached"
+ },
+ {
+  "who": "renter",
+  "where": "",
+  "tapped": false,
+  "ourList": false,
+  "note": "no page with a long list was reached"
+ }
+]
