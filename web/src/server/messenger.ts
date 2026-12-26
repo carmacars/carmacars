@@ -43,7 +43,7 @@ async function bookingsSeen(w: Who, p: Record<string, unknown>): Promise<string[
   return (w.side === 'renter' ? ((await call(w, 'list', {})).rows as Array<{ booking: string }> | undefined)?.map((r) => r.booking)
     : w.side === 'staff' ? ((await call(w, 'thread', { key: p.key })).context as { bookings?: Array<{ number: string }> } | null)?.bookings?.map((b) => b.number) : []) ?? [];
 }
-/** REQ-1323: the cars beside those bookings, by booking number, for an app before 1.0.39: it draws a side cutout only. */
+/** REQ-1323: the cars beside those bookings, by booking number, for an app before 1.0.40: it draws a side cutout only. */
 async function carPictures(w: Who, p: Record<string, unknown>): Promise<Record<string, string>> {
   const seen = await bookingsSeen(w, p);
   if (!seen.length) return {};

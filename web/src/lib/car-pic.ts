@@ -6,6 +6,6 @@ export function onePic(cut: string | null, photo: string | null, site: string): 
   if (!cut && !photo) return null;
   return { cut: photo ? null : cut, photo: photo ? new URL(photo, site).href : null, big: cut };
 }
-/** The picture of a car shown large (a page's top, the first thing to do). An app before 1.0.39 gives it a low, wide frame that
- *  cuts a photo at the wheels, so it gets the cutout as before; from 1.0.39 the photo leads (ui/look.tsx CarStage). */
+/** The picture of a car shown large (a page's top, the first thing to do). An app before 1.0.40 gives it a low, wide frame that
+ *  cuts a photo at the wheels, so it gets the cutout as before; from 1.0.40 the photo leads (ui/look.tsx CarStage). */
 export const bigPic = <P extends CarPic | null | undefined>(p: P): P => (p ? { ...p, cut: p.big ?? p.cut } : p);
