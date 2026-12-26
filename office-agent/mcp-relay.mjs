@@ -227,6 +227,7 @@ export async function handle(msg, opts) {
     if ([a.booking, a.booking_number, a.convo].some((x) => handsOff(x))) return no('REQ-1459: another thread has this customer today. Send nothing and change nothing on this booking: finish as done.');
     const why = typeof words === 'string' ? plainWords(words, { text: false }) : null;
     if (why) return no(`REQ-1459: not sent. ${why}`);
+    if (typeof words === 'string' && promisesCall(words)) return no('REQ-1459: not sent. Leave the call out of this message: a call is promised only in reply_message or send_text, which open the To do for it.');
   }
   if (state.person && msg.method === 'tools/call' && TO_CUSTOMER.includes(msg.params?.name)) {
     return { jsonrpc: '2.0', id: msg.id, error: { code: -32001, message: 'REQ-1409: the note on this booking says that only a person writes to this renter. Send nothing: hand back to a person now, with what they asked for.' } };

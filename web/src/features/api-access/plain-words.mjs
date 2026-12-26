@@ -149,16 +149,21 @@ const MONTH = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?
 /** What a message says about when: words for the return, words for the pickup, "to", a weekday, today or tomorrow, a date, a clock time, noon, the end of a sentence. */
 const WHEN = new RegExp(`\\b(?:(return|bring (?:it|the car) back|drop(?:ped)? ?-?off|due back|back by|back on)|(pick ?-?up|pick (?:it|the car) up|collect|delivery|deliver|yours from|starts?)|(until|till?|to)\\b|(sundays?|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|(?:sun|mon|tues?|wed|thur?s?|fri|sat)(?![a-z']))|(today|tonight|tomorrow)|${MONTH} (\\d{1,2})(?:st|nd|rd|th)?(?!\\d|:|%)|(\\d{1,2})(?:st|nd|rd|th)? (?:of )?${MONTH}(?![a-z])|(\\d{1,2})(?::(\\d{2}))? ?([ap])\\.?m\\b\\.?|(noon|midnight))|([.!?])(?=\\s|$)`, 'gi');
 
+/** A sentence about something else than their handover: when a car is free, our hours, an extension, how long an offer stays open. */
+const OTHER_WHEN = /\b(?:free|available|open|extend\w*|extension|extra|instead|another|offer)\b/i;
 /** The first day, date or time in a message that is not the pickup or the return of one of these bookings, or null. */
 export function strangeWhen(body, bookings, now = Date.now()) {
   const own = (bookings ?? []).map((b) => ({ pickup: moment(b.pickup_at), back: moment(b.return_at) }));
   if (!own.length) return null;
   const all = (side) => own.flatMap((b) => (side ? [b[side]] : [b.pickup, b.back])).filter(Boolean);
+  const text = tidy(body);
+  const sentence = (i) => { const a = Math.max(...['. ', '! ', '? '].map((s) => text.lastIndexOf(s, i))) + 1, b = text.slice(i).search(/[.!?](\s|$)/); return text.slice(a, b < 0 ? undefined : i + b); };
   let side = null, last = null;
-  for (const m of tidy(body).matchAll(WHEN)) {
+  for (const m of text.matchAll(WHEN)) {
     const [, back, out, to, week, rel, mon, d1, d2, mon2, h, mm, ap, word, stop] = m;
     if (stop || back || out) { side = back ? 'back' : out ? 'pickup' : null; last = null; continue; }
     if (to) { if (side === 'pickup' || last) { side = 'back'; last = null; } continue; }
+    if (!side && !last && OTHER_WHEN.test(sentence(m.index))) continue;
     // "Sun" the weekday, never "sun" in a sentence: a short name counts only with a capital
     if (week && week.length < 6 && !/^[A-Z]/.test(week)) continue;
     let fits;
@@ -196,7 +201,10 @@ export function differs(body, { bookings = [], cents = new Set(), deposits = new
   for (const part of x.split(/(?<=[.!?])\s+(?=[A-Z])/)) {
     const about = /\bdeposits?\b/i.test(part);
     // beside the word deposit only the booking's own amounts count: a car's listed deposit is not the one that was agreed
-    const odd = amountsIn(part).find((c) => !(cents.has(c) || (about ? !bookings.length && seen.has(c) : FIXED.includes(c) || seen.has(c))));
+    // a listed daily rate times the days the message names, before or with tax
+    const days = [...part.matchAll(/\b(\d{1,2})[ -](days?|nights?|weeks?)\b/gi)].map((m) => Number(m[1]) * (/^w/i.test(m[2]) ? 7 : 1));
+    const worked = (c) => !about && [...seen].some((r) => days.some((n) => c === r * n || c === Math.round(r * n * 1.13)));
+    const odd = amountsIn(part).find((c) => !(worked(c) || cents.has(c) || (about ? !bookings.length && seen.has(c) : FIXED.includes(c) || seen.has(c))));
     if (odd !== undefined) return `${show(odd)} is not on ${bookings.length ? 'their booking now' : 'any record you read in this run'}${about && are ? `: the deposit is ${are}` : ''}.`;
     for (const m of part.matchAll(/\bdeposit(?: is| of| would be| will be|:)?(?: now| only| just)? \$ ?([\d,.]*\d)|\$ ?([\d,.]*\d) (?:security )?deposit\b/gi)) {
       const c = Math.round(Number((m[1] ?? m[2]).replace(/,/g, '')) * 100);

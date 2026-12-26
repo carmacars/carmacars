@@ -129,7 +129,7 @@ export async function plainHeld(tool: string, args: unknown, facts: () => Promis
   if (!keys.length) return null;
   const f = await facts();
   // an offer's message and a chosen or usual email are read as an email; a car owner reads about their own agreement
-  const text = APPROVABLE.includes(tool) && !f.owner && !(a.by === 'email' || (!a.by && tool === 'reply_message' && f.by === 'email'));
+  const text = APPROVABLE.includes(tool) && !f.owner && !/^e:/i.test(String(a.convo ?? '')) && !(a.by === 'email' || (!a.by && tool === 'reply_message' && f.by === 'email'));
   const turn = text ? notYourTurn(f.items) : null;
   const why = (turn && !(/^\s*(?:sorry|correction)\b/i.test(String(a.body)) && !(await agent())) ? turn : null)
     ?? keys.map((k) => plainWords(a[k], { places: f.places, owner: f.owner, text, sent: text ? sentToday(f.items) : [] })).find(Boolean);

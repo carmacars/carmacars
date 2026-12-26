@@ -27,3 +27,6 @@ select pg_temp.patch_fn('app.server_missed_call_due(integer)'::regprocedure,
   $o$      when not v_vm and v_calls >= 3 and exists (select 1 from missed_call_replies x$o$,
   $n$      when app.we_wrote_or_called(t.id, a.started_at) then 'we had just texted or called them' /* REQ-1462 */
       when not v_vm and v_calls >= 3 and exists (select 1 from missed_call_replies x$n$);
+-- the immediate text of the same kind (a switch in Program settings) keeps the same rule
+select pg_temp.patch_fn('app.phone_missed(uuid)'::regprocedure,
+  'if ps.phone_missed_call_text_enabled and t.opted_out_at is null', 'if ps.phone_missed_call_text_enabled and not app.we_wrote_or_called(t.id, a.started_at) and t.opted_out_at is null');

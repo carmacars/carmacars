@@ -441,6 +441,9 @@ test('REQ-1459: the text of Dec 26, 1:04 pm (old deposit, a fee, an old return d
   ]) assert.match(why(body) ?? 'sent', reason, body);
   for (const body of ['Hey Eric, your deposit is now $300 on credit or $600 by debit. Pay $239.16 to lock in the Sonata.', 'The Sonata is yours 3 pm today to Sunday 9 pm once you pay.', 'Pickup today at 3:00 p.m., return Sunday, December 27 at 9 PM.',
     'You may owe up to $2,500. HST is 13%.', 'We are open 24 hours. Are you coming today?', 'The Outlander is $129 a day. Want it?', 'Enjoy the sun! You sat in it already.', 'From Saturday to Sunday, 24 hours a day.']) assert.equal(why(body), null, body);
+  // about another day, our hours or a listed rate times the days: right, so it goes (review of Dec 26)
+  for (const body of ['The Civic is free Jan 2 to Jan 5. Want it?', 'We are open 9 am to 9 pm.', 'You can extend to Wednesday.', 'The Outlander is $387 plus HST for 3 days.', 'The Outlander is $437.31 for 3 days.']) assert.equal(why(body), null, body);
+  for (const [body, reason] of [['It is free, pick it up Monday.', /Monday/], ['The Outlander is $400 for 3 days.', /\$400/]]) assert.match(why(body) ?? 'sent', reason, body);
   assert.equal(strangeWhen('Free Monday at 9 am?', []), null, 'no booking yet: any day may be asked');
   for (const s of ['Our team confirms the exact deposit for the way you pay and will reply here.', 'We have alerted our team about your call.', 'They will reply here.', 'We cannot confirm a handover time from this message.']) assert.ok(plainWords(s), s);
   for (const s of ['Your check-in is at 3 pm.', 'Want to check it out? The A35 is $360.69.', 'Reply here with your dates.', 'We are on it.']) assert.equal(plainWords(s), null, s);

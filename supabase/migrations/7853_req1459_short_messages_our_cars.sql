@@ -51,7 +51,7 @@ update sms_templates t set body = x.body from (values
   ('renter_offer_expired', 'Hi {{first_name}}, still want the {{vehicle_name}}? Get a fresh offer here: {{link}} CarmaCars'),
   ('renter_request_received', 'Hi {{first_name}}, CarmaCars got your request for the {{vehicle_name}}, {{pickup_date}}. It is a request, not a booking, and the price is an estimate. {{next_step}} {{link}}'),
   ('renter_request_needs_info', 'Hi {{first_name}}, one quick question and your offer is on its way: {{link}} CarmaCars'),
-  ('renter_request_declined', 'Hi {{first_name}}, that car is not free {{pickup_date}}, but others are. Pick yours: {{link}} CarmaCars'),
+  ('renter_request_declined', 'Hi {{first_name}}, we could not do that one for {{pickup_date}}. Pick another car here: {{link}} CarmaCars'),
   ('renter_change_request_received', 'CarmaCars: we have your change request for booking {{booking_number}}. Track it: {{link}}')
 ) x(code, body) where t.code = x.code;
 do $do$
