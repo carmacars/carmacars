@@ -1857,7 +1857,8 @@
      "Every car on rent with nothing signed for today shows as a To do, once for each 30-day period.",
      "Write Only a person writes to this renter in a booking's notes to stop every automatic message and every agent for that renter.",
      "You can add photos to a car that is already on the site. They show after the plate check.",
-     "Every page is in search and in the sitemaps again. Settings > Vehicle pages shows the counts, and one switch per kind takes it out."
+     "Every page is in search and in the sitemaps again. Settings > Vehicle pages shows the counts, and one switch per kind takes it out.",
+     "Agents no longer tell a customer that a time is not confirmed or that nobody is at the shop. They ask you who hands over the car."
     ]
    }
   }

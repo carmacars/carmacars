@@ -251,3 +251,9 @@ test('REQ-1330: a key made for one role leaves the keys of the other roles as th
     assert.doesNotMatch(out + asked, /cc_live_\S{20,}/, 'no key is printed or sent');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+test('REQ-1423: no role is told to say that nobody is at the shop or that a time is not confirmed', () => {
+  const brief = (n) => readFileSync(new URL(`./briefs/${n}.md`, import.meta.url), 'utf8');
+  assert.match(brief('common'), /Never tell a customer that nobody is at the shop/);
+  assert.match(brief('common'), /Never bring up a refund/);
+  assert.doesNotMatch(brief('sales'), /say that no time is confirmed yet/);
+});

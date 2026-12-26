@@ -13093,20 +13093,30 @@
   "id": "REQ-1414",
   "title": "A renter who is with a person gets nothing automatic (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 00:15 UTC (the owner, about CC-10023)",
   "done_when": "it is live, and the renter of CC-10023 gets no automatic message.",
-  "reason": "migrations/7787_req1414_only_a_person_writes.sql, office-agent/mcp-relay.mjs (ONLY_A_PERSON)",
+  "reason": "",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (7787 lines), office-agent/agent.test.mjs"
+ },
+ {
+  "id": "REQ-1423",
+  "title": "An agent never tells a customer that nobody is here, and never brings up a refund (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 26 2026 02:19 UTC (the owner, about CC-11009)",
+  "done_when": "the agents on the server run with these instructions.",
+  "reason": "office-agent/briefs/common.md, office-agent/briefs/sales.md",
+  "test": "office-agent/agent.test.mjs"
  },
  {
   "id": "REQ-1409",
   "title": "No message promises a customer free days, a paused charge, a credit or a refund (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 23:31 UTC and 23:32 UTC (the owner, about CC-10023)",
   "done_when": "it is live, a connector preview of the CC-10023 words is refused on the live site, and the agents start again only after that.",
-  "reason": "web/src/features/api-access/promises.ts, web/src/app/api/mcp/route.ts, office-agent/mcp-relay.mjs, web/src/features/chat/agent.ts (aiAnswer), office-agent/briefs/common.md",
+  "reason": "",
   "test": "web/src/features/api-access/tools.test.ts (the words sent on CC-10023 with other amounts, more than 100 other promises, and ordinary answers that must go through), office-agent/agent.test.mjs, web/src/features/chat/rules.test.ts"
  },
  {
