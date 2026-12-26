@@ -1896,7 +1896,8 @@
      "Extend and Edit say when an extension already waits for payment, so nobody makes a second one by mistake.",
      "Everything that needs a call to an insurance company is now on your To do list, including their missed calls.",
      "Texts to customers are now short: the car, the price and one link. A message with an old price, deposit, day or address is stopped before it goes.",
-     "When a customer asks an agent for a call, you get an urgent To do \"Call a customer\" with the number."
+     "When a customer asks an agent for a call, you get an urgent To do \"Call a customer\" with the number.",
+     "Calls you make no longer send the customer a \"Sorry we missed your call\" text, and they show as calls you made."
     ],
     "staff": [
      "Finance: a deposit that says 407 tolls are not checked yet waits for the 407 trips. It opens by itself when the 407 account is recorded as checked.",
@@ -1948,6 +1949,7 @@
      "Deposit reviews: the one tap signs tickets and tolls only after they were checked.",
      "Calls to insurance companies are no longer on the customer service list: an Admin makes them.",
      "An agent answers when the customer writes back, even right after your own message. Read the newest message before you write.",
+     "Calls you make no longer send the customer a \"Sorry we missed your call\" text, and they show as calls you made.",
      "Notification settings: the sound switches look right again when they are on."
     ],
     "renters": [

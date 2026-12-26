@@ -13160,6 +13160,16 @@
   "test": "office-agent/agent.test.mjs, web/src/features/api-access/tools.test.ts, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_req613_contact_guard.sql"
  },
  {
+  "id": "REQ-1462",
+  "title": "A call we made is never a missed call (Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "",
+  "done_when": "a call we make that reaches a voicemail stays an outgoing call and sends nothing, live, and the text a caller gets follows the wording above.",
+  "reason": "web/src/features/phone/webhook.ts, web/src/features/phone/missed-reply.ts, migrations/7859_req1462_our_own_call_is_not_a_missed_call.sql",
+  "test": "web/src/features/phone/phone.test.ts, web/src/features/phone/rules.test.ts, supabase/tests/99_req600_insurer_rental_edits.sql"
+ },
+ {
   "id": "REQ-1455",
   "title": "The agents state the car, price and offer of this moment, never an old one (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

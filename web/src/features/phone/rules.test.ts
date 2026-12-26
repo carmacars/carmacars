@@ -23,10 +23,14 @@ test('missed call: a renter with a pickup today who says they paid gets their bo
   const p = planReply(missed('Hi, I sent the e-transfer of 400 dollars this morning and I am still stuck, can someone call me', { booking: bk }));
   assert.equal(p.topic, 'payment');
   assert.ok(p.person && p.urgent && !p.ask);
-  assert.match(p.answer!, /^Hi Sample, it's CarmaCars\. We got your voicemail\. Your booking CC-10001 \(2024 Toyota RAV4\) has its pickup Thu Dec 24 at 3:00 pm\./);
+  assert.match(p.answer!, /^Hi Sample, it's CarmaCars\. We got your voicemail\. Your Toyota RAV4 pickup is Thu Dec 24 at 3:00 pm\./);
   assert.doesNotMatch(p.answer!, /400|received|you paid/i);
   const n = planReply(missed(null, { booking: bk, texted: true }));
-  assert.ok(n.person && n.urgent && /CC-10001/.test(n.answer!), 'no voicemail: the pickup today is enough');
+  assert.ok(n.person && n.urgent && /RAV4 pickup/.test(n.answer!), 'no voicemail: the pickup today is enough');
+  const r = planReply(missed(null, { booking: { ...bk, status: 'requested', pickup_today: false } }));
+  assert.equal(r.answer, "Hi Sample, it's CarmaCars. Sorry we missed your call. Is it about the Toyota RAV4?");
+  for (const v of ['where do I pick it up', 'my payment did not go through', 'this is terrible', null]) for (const status of ['requested', 'confirmed', 'on_rent'])
+    assert.doesNotMatch(planReply(missed(v, { booking: { ...bk, status } })).answer!, /CC-\d|assistant|get back to you|call you/i, `REQ-1462: ${v}`);
 });
 test('missed call: an insurance company and a sales call get no message; the insurer goes to a person', () => {
   for (const v of ['Hi this is Jane, an adjuster with Example Mutual', 'My name is Sam calling from Example Insurance about a claim', 'This is the claims department']) {

@@ -618,6 +618,16 @@ select test.eq('REQ-1357: the call-back To do stays after a silent pick-up and c
 insert into phone_activity (thread_id, kind, direction, quo_user_id, body, started_at)
 select id, 'text', 'out', 'USrq6', 'Hey! Thanks for messaging CarmaCars, we''ll get back to you shortly.', now() from phone_threads where number = '+16475558197';
 select test.eq('REQ-1357: the phone line''s own greeting is not a person', (select app.missed_call_person_since(id, now() - interval '1 hour') from phone_threads where number = '+16475558197'), false);
+-- REQ-1462: the transcript of a call we made never makes it theirs, and who we just texted or called gets no automatic text
+select app.server_phone_event(jsonb_build_object('event_id', 'rq1462a', 'type', 'call.completed', 'call_id', 'ACrq1462a', 'quo_id', 'ACrq1462a', 'direction', 'out', 'their_number', '+16475558201', 'status', 'completed', 'at', now() - interval '2 minutes', 'answered_at', now() - interval '2 minutes', 'duration', 10));
+select app.server_phone_event(jsonb_build_object('event_id', 'rq1462' || d, 'type', 'call.transcript.completed', 'call_id', 'ACrq1462a', 'quo_id', 'ACrq1462a', 'direction', nullif(d, 'none'), 'their_number', '+16475558201', 'transcript', '[{"who":"them","text":"Your call has been forwarded to voice mail"}]'::jsonb)) from unnest(array['none', 'in']) d;
+select test.eq('REQ-1462: a call we made stays ours and gets no missed-call reply', (select direction from phone_activity where quo_id = 'ACrq1462a') || '/' || (select count(*) from missed_call_replies where activity_id = test.rq6mid('ACrq1462a')), 'out/0');
+insert into phone_threads (number, match_kind) values ('+16475558202', 'unknown'), ('+16475558203', 'unknown');
+insert into phone_activity (thread_id, kind, direction, body, started_at) select id, 'text', 'out', case number when '+16475558202' then 'Your offer is ready' else 'Sorry, we missed your call.' end, now() - interval '20 minutes' from phone_threads where number in ('+16475558202', '+16475558203');
+select test.rq6miss('ACrq1462b', '+16475558202', null), test.rq6miss('ACrq1462c', '+16475558203', null);
+update missed_call_replies set due_at = now() where activity_id in (test.rq6mid('ACrq1462b'), test.rq6mid('ACrq1462c'));
+select test.eq('REQ-1462: they call right after our text: no automatic text; the phone line''s own text does not count',
+  (select string_agg(coalesce(e ->> 'hold', 'none'), ' / ' order by e ->> 'hold') from jsonb_array_elements(public.server_missed_call_due(50)) e where e ->> 'id' in (test.rq6mid('ACrq1462b')::text, test.rq6mid('ACrq1462c')::text)), 'we had just texted or called them / none');
 select test.ok('REQ-1357: the replies are read by the server only', not has_table_privilege('authenticated', 'missed_call_replies', 'select') and not has_function_privilege('anon', 'public.server_missed_call_due(integer)', 'execute'));
 update program_settings s set auto_reply_sms = x.r, auto_reply_quiet_from_hour = x.f, auto_reply_quiet_until_hour = x.u from rq6_mc x where s.id = x.id;
 update program_settings s set phone_enabled = x.e from rq6_ps2 x where s.id = x.id;

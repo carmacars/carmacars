@@ -21577,6 +21577,18 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1462",
+    "title": "A call we made is never a missed call (Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "owner_quote": null,
+    "rule": "Only an incoming call that nobody answered gets the automatic missed-call text. A call we made never does, answered or not. Nobody we texted or called in the last hour gets it: a voicemail, a third try or a pickup today goes to a person instead. The text is short: no \"assistant\", no booking number, no \"we will get back to you\"; a call back is promised only to who asked for one. Quo's own missed-call text stays on.",
+    "done_when": "a call we make that reaches a voicemail stays an outgoing call and sends nothing, live, and the text a caller gets follows the wording above.",
+    "proof": "web/src/features/phone/webhook.ts, web/src/features/phone/missed-reply.ts, supabase/migrations/7859_req1462_our_own_call_is_not_a_missed_call.sql",
+    "test": "web/src/features/phone/phone.test.ts, web/src/features/phone/rules.test.ts, supabase/tests/99_req600_insurer_rental_edits.sql",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1455",
     "title": "The agents state the car, price and offer of this moment, never an old one (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

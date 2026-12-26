@@ -54,11 +54,12 @@ export function topicOf(voicemail: string, b: MissedBooking | null = null): stri
 }
 
 const LIVE = new Set(['on_rent', 'confirmed']);
+/** The car as people say it: no year, and never a booking number in a text (REQ-1462). */
+const carOf = (b: MissedBooking) => b.car?.replace(/^\d{4} /, '') || 'car';
 function aboutBooking(b: MissedBooking): string {
-  const car = b.car ? ` (${b.car})` : '';
-  if (b.status === 'on_rent') return `Your booking ${b.number}${car} is due back ${b.return}.`;
-  if (b.status === 'confirmed') return `Your booking ${b.number}${car} has its pickup ${b.pickup}.`;
-  return `We have your request ${b.number}${car} for ${b.pickup}.`;
+  if (b.status === 'on_rent') return `The ${carOf(b)} is due back ${b.return}.`;
+  if (b.status === 'confirmed') return `Your ${carOf(b)} pickup is ${b.pickup}.`;
+  return `We have your request for the ${carOf(b)}.`;
 }
 /** The words around an answer: the caller's first name when it is one, who is writing, and where to go on. */
 export function dress(c: Pick<MissedCall, 'name' | 'voicemail'>, body: string): string {
@@ -99,8 +100,8 @@ function plan(c: MissedCall, vm: string): MissedPlan {
   const say = (body: string | null, o: Partial<MissedPlan> = {}): MissedPlan => ({ topic, answer: body ? dress(c, body) : null, ask: false, person: false, urgent: false, callBack, why: null, ...o });
   const day = b?.pickup_today ? 'Their pickup is today' : b?.return_today ? 'Their return is due' : null;
   const facts = b ? `${aboutBooking(b)} ` : '';
-  const back = NO_CALL.test(vm) || (!callBack && vm.search(NO_NEED) >= 0) ? 'get back to you' : 'call you back';
-  const soon = today ? `We are on it and will ${back} right away.` : `We will ${back}.`;
+  // a call is promised only to who asked for one: a person has it as a To do
+  const soon = callBack ? (today ? 'We will call you back right away.' : 'We will call you back.') : 'We are on it.';
   switch (topic) {
     case 'spam': return say(null, { why: 'a sales or machine call' });
     // nothing automatic is sent to an insurance company
@@ -123,8 +124,8 @@ function plan(c: MissedCall, vm: string): MissedPlan {
       return say(`${called}Pick your car and book it at carmacars.ca/cars, or reply with ${SAID_WHEN.test(vm) ? '' : 'your dates and '}the kind of car you want.`,
         { ask: true, person: callBack, why: callBack ? 'They want to rent a car and asked for a call' : null });
     case 'none':
-      if (today) return say(`${facts}We are on it and will call you back right away. What do you need?`, { person: true, urgent: true, why: day });
-      if (b) return say(`${facts}Is it about that?`);
+      if (today) return say(`${facts}What do you need?`, { person: true, urgent: true, why: day });
+      if (b) return say(LIVE.has(b.status) ? `${facts}What do you need?` : `Is it about the ${carOf(b)}?`);
       // the phone line's own "Sorry we missed your call" text says as much as we know
       return c.texted ? say(null, { why: 'the phone line texted them already' }) : say('Which car and dates do you want? See them all at carmacars.ca/cars.');
     // a renter's own case is a person's: the FAQ and the assistant answer new callers only
