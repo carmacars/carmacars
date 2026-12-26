@@ -239,6 +239,25 @@ insert into h2f_turn (got) values (test.h2f_chase('15:10'));
 select test.eq('REQ-1470: an unpaid offer is followed up once, three hours after our last words, never at night, not when they wrote last, and never where only a person writes',
   (select string_agg(got, ' / ' order by n) from h2f_turn), 'offer:due / offer:resting / offer:due / 0 / 1 / offer:waits for our answer / nobody');
 delete from agent_escalations where source_ref like 'chase:%';
+-- a lead with two lines is one person; their question in one conversation stops the follow-up in all of them; a hand-back stays; nothing left runs at night
+insert into leads (kind, name, email, phone, message, source, created_at) values
+  ('other', 'h2f lead', 'h2f.chase@gmail.com', '+14165550171', 'Typed into the booking request and not sent yet.', 'unfinished_form', '2027-02-02 12:00+00'),
+  ('other', 'h2f lead', 'h2f.chase@gmail.com', '+14165550171', 'Discount game: claimed 5% off', 'discount_game', '2027-02-02 12:05+00'),
+  ('contact', 'h2f supplier', 'h2f@supplier-example.com', null, 'Your quote', 'email', '2027-02-02 12:00+00');
+create function test.h2f_leads() returns text language sql as $f$ select coalesce(string_agg(c.grp || ':' || c.state, ','), 'nobody') from app.chase_rows('2027-02-03 12:00 America/Toronto') c
+  where c.convo in (select 'l:' || l.id from leads l where l.name in ('h2f lead', 'h2f supplier')) $f$;
+create temp table h2f_two (n serial, got text);
+insert into h2f_two (got) values (test.h2f_leads());
+select app.agent_chase('2027-02-03 19:00 America/Toronto'); select app.agent_chase('2027-02-03 21:00 America/Toronto');
+insert into h2f_two (got) select string_agg(distinct status, ',') from agent_escalations where source_ref like 'chase:%';
+insert into phone_threads (number, last_at) values ('+14165550171', '2027-02-03 11:50 America/Toronto');
+insert into phone_activity (thread_id, kind, direction, body, started_at) select id, 'text', 'in', 'Is the Malibu free?', '2027-02-03 11:50 America/Toronto' from phone_threads where number = '+14165550171';
+insert into h2f_two (got) values (test.h2f_leads());
+update leads set do_not_contact_at = now() where email = 'h2f.chase@gmail.com';
+insert into h2f_two (got) values (test.h2f_leads());
+select test.eq('REQ-1470: one line for a lead with two forms and none for a supplier; what did not run by 9 pm is dropped; a text of theirs waits for an answer instead; and do not contact is nobody',
+  (select string_agg(got, ' / ' order by n) from h2f_two), 'lead:due / cancelled / lead:waits for our answer / nobody');
+delete from agent_escalations where source_ref like 'chase:%';
 update bookings set status = 'expired', notes = null where booking_number = 'H2F-A3';
 update agent_roles r set user_id = s.user_id, enabled = s.enabled from h2f_sales s where r.role = 'sales';
 

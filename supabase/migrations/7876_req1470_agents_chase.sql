@@ -14,7 +14,10 @@ begin
   select r.user_id into v_viewer from agent_roles r where r.role = 'sales' and r.user_id is not null;
   if v_viewer is null then return; end if;
   return query
-  with cand as materialized (
+  with list as materialized (   -- every conversation of the last 30 days, with the email and phone it is with
+    select x.convo, x.kind, x.ref, x.last_at, x.last_dir, x.waiting_since, app.convo_person(x.convo) as keys
+      from app.msg_list_rows(v_viewer) x where x.kind in ('r', 'o', 'l', 'p', 'c')
+  ), cand as materialized (
     select 'r:' || b.renter_id as convo, case when bool_or(b.status <> 'requested') then 'offer' else 'request' end as grp,
            string_agg(b.booking_number, ', ' order by b.pickup_at) as ref, min(b.created_at) as since
       from bookings b
@@ -22,59 +25,97 @@ begin
        and b.return_at > p_now and b.created_at > p_now - interval '45 days' and not app.booking_is_test(b.id)
      group by b.renter_id
     union all
-    -- they wrote, we answered, nothing since
-    select x.convo, 'quiet', x.ref, x.last_at from app.msg_list_rows(v_viewer) x
-     where x.kind in ('r', 'l', 'p', 'c') and x.last_dir = 'out' and x.last_at > p_now - interval '14 days'
+    -- they wrote, we answered, nothing since ("ok thanks" asks nothing)
+    select x.convo, 'quiet', x.ref, x.last_at from list x
+     where x.kind <> 'o' and (x.last_dir = 'out' or x.last_dir = 'in' and x.waiting_since is null) and x.last_at > p_now - interval '14 days'
        and exists (select 1 from app.msg_items_raw(x.convo, 60) i where i.dir = 'in' and i.at > p_now - interval '14 days')
     union all
     select 'l:' || l.id, 'lead', null, l.created_at from leads l
      where l.status in ('new', 'contacted', 'qualified') and l.merged_into is null and l.created_at > p_now - interval '7 days'
        and l.kind in ('contact', 'chat', 'phone', 'other', 'chauffeur') and l.source not in ('email', 'expiring_booking')
   ), who as materialized (
-    select c.*, app.convo_person(c.convo) as keys, position(left(c.grp, 1) in 'orql') as rank from cand c
-     -- a supplier or a bank that wrote by email is no customer: an email counts from a private address
-     where not (left(c.convo, 2) = 'l:' and exists (select 1 from leads l where l.id = split_part(c.convo, ':', 2)::uuid
-                  and (l.source = 'email' and l.email !~* '@(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|proton|protonmail|rogers|bell|sympatico)\.'
-                       or l.kind in ('owner_program', 'owner_recruit', 'insurer', 'finance', 'bodyshop', 'auto_service', 'detailing', 'sample_car') or app.email_is_test(l.email))))
+    select c.*, coalesce(l.keys, app.convo_person(c.convo)) as keys, position(left(c.grp, 1) in 'orql') as rank from cand c left join list l on l.convo = c.convo
+  ), whok as materialized (select distinct w.convo, w.keys, w.rank, w.since, k.key from who w cross join lateral unnest(w.keys) k(key)
+  ), peer as materialized (   -- everything of the same person: joined on one email or phone, then the rule of app.same_person
+    select distinct a.convo, b.convo as other, b.kind, b.rank, b.since
+      from whok a join (select l.convo, l.kind, l.keys, null::integer as rank, null::timestamptz as since, k.key from list l cross join lateral unnest(l.keys) k(key)
+                        union all select w.convo, 'w', w.keys, w.rank, w.since, w.key from whok w) b on b.key = a.key
+     where app.same_person(a.keys, b.keys)
   ), one as materialized (   -- one line per person: the nearest to a sale, then the newest
     select w.* from who w
      where cardinality(w.keys) > 0
-       and not exists (select 1 from who o where o.convo <> w.convo and app.same_person(o.keys, w.keys)
-                         and (o.rank < w.rank or o.rank = w.rank and (o.since > w.since or o.since = w.since and o.convo > w.convo)))
+       and not exists (select 1 from peer o where o.convo = w.convo and o.kind = 'w' and o.other <> w.convo
+                         and (o.rank < w.rank or o.rank = w.rank and (o.since > w.since or o.since = w.since and o.other > w.convo)))
        and not exists (select 1 from who o where o.convo = w.convo and o.rank < w.rank)
        and not app.convo_person_only(w.convo)
-       -- they have a car from us, or had one until lately: their messages are customer service, not a sale
-       and (w.rank = 1 or not exists (
-             select 1 from bookings b join renters r on r.id = b.renter_id
-              where app.same_person(w.keys, array_remove(array['e:' || app.person_email(r.email), 't:' || app.person_phone(r.mobile)], null))
-                and (b.status in ('confirmed', 'on_rent') or b.status in ('returned', 'closed') and b.return_at > p_now - interval '21 days')))
-  ), seen as materialized (
-    select o.*, s.*, (select count(*)::integer from agent_escalations e where e.source = 'routine' and e.source_ref like 'chase:' || o.convo || '@%'
-                        and e.created_at > p_now - interval '7 days') as runs,
-           exists (select 1 from agent_escalations e where e.source = 'routine' and e.source_ref like 'chase:' || o.convo || '@%' and e.created_at >= v_day) as ran_today
+  ), cust as materialized (   -- they have a car from us, or had one until lately: their messages are customer service, not a sale
+    select distinct array_remove(array['e:' || app.person_email(r.email), 't:' || app.person_phone(r.mobile)], null) as keys
+      from bookings b join renters r on r.id = b.renter_id
+     where b.status in ('confirmed', 'on_rent') or b.status in ('returned', 'closed') and b.return_at > p_now - interval '21 days'
+  ), no as materialized (   -- told us no, or a supplier, a bank, an insurer, somebody with a car for us: an email makes a customer only from a private address
+    select distinct k.key from leads l cross join lateral (values ('e:' || lower(btrim(l.email))), ('t:' || app.phone_e164(l.phone))) k(key)
+     where k.key is not null
+       and (l.do_not_contact_at is not null or l.status = 'spam' or l.sales_outcome = 'lost' and l.sales_outcome_at > p_now - interval '60 days'
+            or l.kind in ('owner_program', 'owner_recruit', 'insurer', 'finance', 'bodyshop', 'auto_service', 'detailing') or app.email_is_test(l.email)
+            or l.source = 'email' and l.email !~* '@(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|proton|protonmail|rogers|bell|sympatico)\.')
+  ), kept as materialized (
+    select o.*, array(select distinct p.other from peer p where p.convo = o.convo) as convos
       from one o
+     where (o.rank <= 2 or not exists (select 1 from cust c where app.same_person(c.keys, o.keys)))
+       -- a car owner is not a customer
+       and not exists (select 1 from peer p where p.convo = o.convo and p.kind = 'o')
+       -- said STOP, or is an insurer or a machine
+       and not exists (select 1 from phone_threads t where 't:' || t.number = any (o.keys) and (t.opted_out_at is not null or t.insurer_id is not null or t.adjuster_id is not null or t.automated))
+       and not exists (select 1 from no n where n.key = any (o.keys))
+  ), seen as materialized (
+    select o.*, s.*, g.runs, g.ran_today,
+           -- another item of the agents, or a To do they take next, is about the same person
+           exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status in ('queued', 'running') and split_part(e.source_ref, '@', 1) = any (o.convos))
+             or exists (select 1 from tasks t left join bookings b on b.id = t.booking_id
+                         where t.status in ('open', 'in_progress', 'waiting') and app.agent_lead_todo(t.task_type) and t.created_at > p_now - interval '3 days'
+                           and ('r:' || b.renter_id = any (o.convos) or t.related_table = 'leads' and 'l:' || t.related_id = any (o.convos))
+                           and not exists (select 1 from agent_escalations e where e.source = 'todo' and e.source_ref = t.id::text and e.status not in ('queued', 'running'))) as busy
+      from kept o
+      cross join lateral (
+        select count(*)::integer as runs, coalesce(bool_or(e.created_at >= v_day), false) as ran_today
+          from agent_escalations e
+         where e.source = 'routine' and e.source_ref like 'chase:%' and split_part(substr(e.source_ref, 7), '@', 1) = any (o.convos)
+           and e.status not in ('failed', 'cancelled') and coalesce(e.outcome, '') not like 'Agents are paused%' and e.created_at > p_now - interval '14 days') g
       cross join lateral (
         select max(i.at) filter (where i.talks) as last_out,
                count(*) filter (where i.talks and i.at > p_now - interval '24 hours' and i.at > coalesce(i.last_in, '-infinity')) as outs,
                (array_agg(i.by_whom order by i.at desc) filter (where i.talks and i.at >= v_day))[1] as by_today,
-               coalesce(max(i.last_in) > coalesce(max(i.at) filter (where i.talks), '-infinity'), false) as theirs
+               -- an agent that read their last words and found nothing to answer has answered them
+               coalesce(max(i.last_in) > coalesce(max(i.at) filter (where i.talks), '-infinity')
+                 and not exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status = 'done' and split_part(e.source_ref, '@', 1) = any (o.convos)
+                                   and e.created_at >= max(i.last_in)), false) as theirs
           from (select q.at, app.msg_talks(q.id, q.dir, q.channel, q.body) as talks,
                        max(q.at) filter (where q.dir = 'in' and not app.msg_closer(q.body)) over () as last_in,
                        case when exists (select 1 from agent_roles r where r.user_id = coalesce(q.name_of, a.sent_by, x.sent_by)) then 'agent'
                             when coalesce(q.name_of, a.sent_by, x.sent_by) is not null or (a.id is not null and a.sms_kind is null and a.outbox_id is null) then 'person'
                             else 'code' end as by_whom
-                  from app.msg_items_raw(o.convo, 60) q
+                  from unnest(o.convos) v(c)
+                  cross join lateral app.msg_items_raw(v.c, 60) q
                   left join phone_activity a on 't' || a.id::text = q.id
                   left join phone_outbox x on x.id = a.outbox_id) i) s
   )
   select n.convo, n.grp, n.ref, n.last_out, n.by_today, n.runs,
          case when n.theirs then 'waits for our answer'
               when n.ran_today or n.outs >= 2 then 'done today'
+              when n.busy then 'with an agent'
               when n.runs >= 3 then 'chased three times'
               -- an offer: once more after three hours. Anybody else: the next day. A new lead has its own To do first.
               when coalesce(n.last_out, n.since) > p_now - case when n.grp = 'offer' or n.last_out is null then interval '3 hours' else interval '20 hours' end then 'resting'
               else 'due' end
     from seen n;
+end $$;
+
+-- a hand-back about one customer is not folded into the next one as a daily round is
+do $$
+declare d text := pg_get_functiondef('app.agent_round_fold(text)'::regprocedure); v_old text := $q$and e.source = 'routine' and e.role = p_role$q$;
+begin
+  if (length(d) - length(replace(d, v_old, ''))) / length(v_old) <> 1 then raise exception '7876: app.agent_round_fold has changed'; end if;
+  execute replace(d, v_old, v_old || $q$ and e.source_ref not like 'chase:%'   -- 7876$q$);
 end $$;
 
 -- the Sales agent's queue: at most 6 waiting and 60 a day, by day only
@@ -85,7 +126,12 @@ declare
   v_hour integer := extract(hour from p_now at time zone 'America/Toronto');
   v_date text := to_char(p_now at time zone 'America/Toronto', 'YYYY-MM-DD');
 begin
-  if v_hour < 9 or v_hour >= 21 or app.quo_paused(p_now) then return 0; end if;
+  -- what did not run by 9 pm is not run at night: it is due again tomorrow
+  if v_hour < 9 or v_hour >= 21 then
+    update agent_escalations set status = 'cancelled', finished_at = now(), outcome = 'Not run by 9 pm: due again tomorrow' where source = 'routine' and source_ref like 'chase:%' and status = 'queued';
+    return 0;
+  end if;
+  if v_hour >= 20 or app.quo_paused(p_now) then return 0; end if;
   perform pg_advisory_xact_lock(7876);
   select least(6 - count(*) filter (where e.status in ('queued', 'running')), 60 - count(*) filter (where e.source_ref like '%@' || v_date)) into v_room
     from agent_escalations e where e.source = 'routine' and e.source_ref like 'chase:%' and e.created_at > p_now - interval '2 days';
@@ -105,7 +151,7 @@ create function app.chase_count(p_now timestamptz default now())
 returns table(grp text, everyone bigint, by_agent bigint, by_person bigint, by_code bigint, waits bigint, due bigint, resting bigint, finished bigint)
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
   select c.grp, count(*), count(*) filter (where c.by_today = 'agent'), count(*) filter (where c.by_today = 'person'), count(*) filter (where c.by_today = 'code'),
-         count(*) filter (where c.state = 'waits for our answer'), count(*) filter (where c.state = 'due'), count(*) filter (where c.state in ('resting', 'done today')),
+         count(*) filter (where c.state = 'waits for our answer'), count(*) filter (where c.state = 'due'), count(*) filter (where c.state in ('resting', 'done today', 'with an agent')),
          count(*) filter (where c.state = 'chased three times')
     from app.chase_rows(p_now) c group by c.grp
 $$;
