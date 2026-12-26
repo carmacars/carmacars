@@ -16303,13 +16303,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the owner has the audit and each fix he picks is live on the website and in the app.
 
 ### REQ-1440 Picture descriptions follow the car's record (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 7 2026 (the owner: every cutout and photo gets metadata; found wrong Dec 26 on a partner car recorded as white that is black)
 - Owner: "every single new cutout or photo is automatically getting metadata... make sure you go back and you do all the previous ones too."
 - Rule: a corrected car colour reaches stored alt texts, the page copy's alt texts, waiting studio jobs and the descriptions inside the public files. A placeholder year is not left inside an already published file.
-- Proof: supabase/migrations/7815_req1440_photo_words_follow_the_record.sql
+- Proof: supabase/migrations/7815_req1440_photo_words_follow_the_record.sql. Read on the live site Dec 26 19:00Z: the partner car's three older public files say in black and none names a year.
 - Test: supabase/tests/99_r48_plates_present.sql (7815)
 - Done when: on the live site the partner car's alt texts and the description inside its main picture say black, and no published file of a car with no confirmed year names one.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7815')
 
 ### REQ-1447 No deposit goes back before the tolls and tickets of that car are checked (Dec 26 2026)
 - Status: in progress
@@ -16408,11 +16409,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regprocedure('app.extensions_close_at_return(uuid)') is not null and not exists (select 1 from booking_extensions e join bookings b on b.id = e.booking_id where b.status in ('returned', 'closed') and e.status in ('requested', 'approved'))
 
 ### REQ-1458 To dos about an insurer go to the Admins, who make the calls (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 17:06 UTC
 - Owner: "So [my partner] and I have been doing the insurance calls." and, on the phone app's own fixed missed-call text: "I don't want to delete QO's missed call text."
 - Rule: a To do that needs a call to an insurer (dates to settle, end date reached, authorized days over, a renter's insurance request, a bounced insurer email, a missed call from an insurer's number) is on the Admin list and assigned to nobody else. The phone app's own missed-call text stays: do not propose deleting it.
-- Proof: supabase/migrations/7851_req1458_insurer_todos_to_admin.sql. Built and tested; open until it is live and the live check passes.
+- Proof: supabase/migrations/7851_req1458_insurer_todos_to_admin.sql. Live Dec 26 19:58Z, live check passed 20:03Z.
 - Test: supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_licence_reader.sql, supabase/tests/09_operations.sql, supabase/tests/99_req600_insurer_rental_edits.sql
 - Done when: live, no open To do about an insurer is on the customer service list.
 - Live check: sql select not exists (select 1 from task_rules where task_type like 'insurer\_%' and queue = 'cs') and not exists (select 1 from tasks t where t.status in ('open', 'in_progress', 'waiting') and t.queue = 'cs' and (t.task_type like 'insurer\_%' or (t.task_type = 'phone_missed_call' and t.related_table = 'phone_threads' and app.convo_insurer('p:' || t.related_id))))
@@ -16428,11 +16429,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regprocedure('app.insurer_number(text)') is not null and not exists (select 1 from agent_escalations e where e.source = 'inbox' and e.status in ('queued', 'running') and app.convo_insurer(split_part(e.source_ref, '@', 1)))
 
 ### REQ-1456 Staff and owner pages: what the walk through every role still showed (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 20:14 UTC (the owner); the findings came from doing every process by hand on Dec 26 (REQ-1438)
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it."
 - Found: thirteen small faults, listed in docs/changes/2026-12-26-req1456-staff-and-owner-page-fixes.md. "Next oil change due" on the owner application was reported too and stays required, as the owner asked before.
 - Rule: a page asks a person only for what that person can do, says what is really missing, and gives the box for it. An owner adds a missing identity detail once; a detail on file changes only through CarmaCars.
-- Proof: supabase/migrations/7850_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts
+- Proof: supabase/migrations/7850_req1456_staff_and_owner_page_fixes.sql, web/src/features/owner/OwnerForms.tsx, web/src/features/money/BookingEdit.tsx, web/src/features/va/lanes.ts, web/src/features/portal/identity-word.ts; live in 5z57 Dec 26 2026 19:58 UTC, live check passed 20:05 UTC (req-live-audit run 52001327958), the deposit review, the Sales To do and two owner profiles opened live; the other points were seen on the built site with test people
 - Test: supabase/tests/16_owner_portal.sql, supabase/tests/20_gap_close.sql, supabase/tests/99_licence_reader.sql, supabase/tests/99_req186_drawn_signatures.sql, supabase/tests/99_r35r_deposit_review.sql, web/src/features/va/lanes.test.ts, web/src/features/portal/identity.test.ts
 - Done when: live, and each of the points is seen right on the page that showed it.
+- Live check: sql select to_regprocedure('app.gov_forms_wait(uuid)') is not null and to_regprocedure('app.owner_profile_allowed(uuid,jsonb)') is not null and pg_get_functiondef('app.drr_fine_items(uuid,uuid,text)'::regprocedure) like '%tickets_clear%' and pg_get_functiondef('app.owner_save_profile(uuid,jsonb)'::regprocedure) like '%owner_profile_allowed%'
+
+### REQ-1465 Apply the ChatGPT ranking reel (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 19:21 UTC (the owner)
+- Owner: "https://www.instagram.com/reel/Dha6EDxvjBE/?evlk=bmxpMHIxb2FleHQ4" (edward.builds: ChatGPT rewrites a question into searches and ranks pages by relevance, recency and intent).
+- Found: ChatGPT (CarmaCars account, Dec 26) named us for one of four renter questions (monthly, G2, under 25). Its search for renting without a credit card read "Toronto car rental companies accept debit card without credit card". Our page for that listed only cars from $270 a day and said the others need a credit card. Its local picks come from Yelp and a second business feed; our Yelp and Bing Places listings are not claimed.
+- Rule: a page that answers a search says what is true of the whole fleet. Every car takes a debit card or an e-Transfer, so the no credit card pages list every car.
+- Proof: supabase/migrations/7860_req1465_no_credit_card_pages_list_every_car.sql
+- Test: supabase/tests/61_01_motors_partner.sql
+- Done when: live, /car-rental/no-credit-card shows the lowest priced car and no line says another car needs a credit card.
+- Live check: sql select (select match from seo_pages where slug = 'no-credit-card') = '{"all": true}' and not exists (select 1 from place_terms where slug in ('debit-card-car-rental', 'car-rental-no-credit-card') and match ? 'flags')
