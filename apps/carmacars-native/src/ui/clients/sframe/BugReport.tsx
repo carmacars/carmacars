@@ -101,7 +101,6 @@ export const BugReportButton: ClientComp<{ portal: 'admin' | 'staff' | 'field'; 
       const f = new FormData();
       f.append('action', 'sframe.bugReport');
       f.append('p', JSON.stringify({ report }));
-      // React Native's FormData takes a file as { uri, name, type }
       pics.forEach((x, i) => f.append(`shot${i}`, { uri: x.uri, name: `shot-${i + 1}.jpg`, type: x.type } as unknown as Blob));
       return f;
     })) as unknown as ActResult<{ number?: string }>;

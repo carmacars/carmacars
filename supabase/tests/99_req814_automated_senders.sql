@@ -429,3 +429,28 @@ select test.eq('one To do for what matches nobody', (select count(*) from tasks 
 update inbound_emails set filed_as = 'system', automated = true where id in (select id from app.inbound_unmatched(now() - interval '14 days'));
 select app.email_unmatched_sync();
 select test.eq('it closes when the list is empty', (select count(*) from tasks where dedupe_key = 'email_unmatched' and status = 'open'), 0::bigint);
+
+-- REQ-1412 (7782): services, the company mailbox and more code wordings make no lead; a person still does
+select test.ok('an OTP is a code text', app.sender_is_automated(null, '123456 is your OTP for Example Pay'));
+select test.ok('use-to-verify is a code text', app.sender_is_automated(null, 'Use 482910 to verify your account'));
+select test.ok('a French code is a code text', app.sender_is_automated(null, 'Votre code de vérification : 482910'));
+select test.ok('a booking message is not', not app.sender_is_automated('+14165550123', 'Use 4829 to confirm CC-10482 please'));
+select test.ok('a budget is not', not app.sender_is_automated('+14165550123', 'My budget is 1500 and I want to use it to book a car'));
+
+insert into email_senders (pattern, name, kind) values ('services.example', 'A service', 'service');
+select test.eq('a billing service makes no lead', app.email_lead_capture('{"from":"billing@services.example","inbox":"info","subject":"Receipt","body":"Your receipt","ref":"<r1412-1@x>"}') ->> 'quiet', 'true');
+select test.eq('a person is a lead', app.email_lead_capture('{"from":"renter.r1412@people.example","inbox":"info","subject":"Rent a car","body":"I need a car Friday","ref":"<r1412-2@x>"}') ->> 'ok', 'true');
+select test.eq('one lead for the person', (select count(*) from leads where email = 'renter.r1412@people.example'), 1::bigint);
+select test.eq('none for the service', (select count(*) from leads where email = 'billing@services.example'), 0::bigint);
+
+insert into leads (kind, phone, message, source) values ('contact', '+14165551412', 'Missed call on Dec 1. Voicemail: your verification code is 482910', 'missed_call');
+insert into leads (kind, phone, message, source) values ('contact', '+14165551413', 'Missed call on Dec 1. Voicemail: I want to rent a car', 'missed_call');
+select test.eq('no lead for a code voicemail', (select count(*) from leads where phone = '+14165551412'), 0::bigint);
+select test.eq('a voicemail from a person is a lead', (select count(*) from leads where phone = '+14165551413'), 1::bigint);
+
+insert into leads (kind, email, message, source) values ('contact', regexp_replace(lower((app.settings()).company_legal_name), '[^a-z0-9]', '', 'g') || '@people.example', 'x', 'email');
+select test.eq('no lead for the company mailbox', (select count(*) from leads where email like '%@people.example' and message = 'x'), 0::bigint);
+-- a set-aside lead comes back as it was with "Open again"
+update leads set status = 'spam', handled_at = now(), payload = coalesce(payload, '{}') || '{"set_aside":{"was":"contacted"}}' where email = 'renter.r1412@people.example';
+update leads set handled_at = null where email = 'renter.r1412@people.example';
+select test.eq('set aside is undone', (select status from leads where email = 'renter.r1412@people.example'), 'contacted');

@@ -8,6 +8,7 @@ import { SURE_MS } from '@/logic/lock';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as Location from 'expo-location';
+import { File } from 'expo-file-system';
 import * as WebBrowser from 'expo-web-browser';
 import * as Device from 'expo-device';
 import { Passkey } from 'react-native-passkey';
@@ -97,6 +98,8 @@ export async function takePhoto(o: { front?: boolean; library?: boolean; target?
 }
 export const photoProblem = (r: Exclude<ShotResult, { ok: true }>): string | null =>
   r.reason === 'cancelled' ? null : r.reason === 'denied' ? 'CarmaCars cannot use the camera. Allow it in the phone\'s Settings, then try again.' : 'The photo could not be taken. Try again.';
+/** A file of the phone, for a form (api/form-files.ts). A screen picture's address can come without its scheme. */
+export const readFile = (uri: string): Promise<Uint8Array> => new File(uri.startsWith('/') ? `file://${uri}` : uri).bytes();
 /** How many bytes a local file is (a presigned upload must say its size first). */
 export async function fileBlob(uri: string): Promise<Blob> { return (await fetch(uri)).blob(); }
 
