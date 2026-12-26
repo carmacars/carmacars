@@ -45,3 +45,19 @@ ca.carmacars.app: 58405
 the app: signed in, a photo was sent, a licence picture was answered 200
 UPLOAD photo arrived: upload-check.jpg image/jpeg 76693 bytes, shot front, seq 1
 UPLOAD licence picture arrived: image/jpeg 108924 bytes
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' started.
+SEEN lock: Check-in S-00024
+Test Case '-[WidgetCheck.WidgetCheck test2LockScreen]' passed (16.373 seconds).
+** TEST SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' started.
+SEEN 8-left-behind: Check-in S-00024
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' passed (10.545 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' started.
+SEEN 8-opened-before-1.0.36: Check-in S-00024
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' passed (14.812 seconds).
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' started.
+SEEN 8-opened-now: 
+Test Case '-[WidgetCheck.WidgetCheck test5Leftover]' passed (11.320 seconds).
+** TEST EXECUTE SUCCEEDED **
