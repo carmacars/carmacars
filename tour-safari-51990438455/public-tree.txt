@@ -1,0 +1,452 @@
+Attributes: Application, 0x11616df40, pid: 37841, label: 'Safari'
+Element subtree:
+ →Application, 0x11616df40, pid: 37841, label: 'Safari'
+    Window (Main), 0x11616e080, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11616e1c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11616e300, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11616e440, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11616e580, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11616e6c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11616e800, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11616e940, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x11616ea80, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x11616ebc0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x11616ed00, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=C1DC3BBA-1A0B-4D4A-8E8C-26887BBA723F&UsingLoweredBar=true&IsSecure=true&IsTabBarAvailable=false'
+                        Other, 0x11616ee40, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x11616ef80, {{0.0, 0.0}, {402.0, 874.0}}
+                            Other, 0x11616f0c0, {{0.0, 0.0}, {402.0, 49.0}}
+                              Other, 0x11616f200, {{0.0, 0.0}, {402.0, 49.0}}
+                              Other, 0x11616f340, {{0.0, 0.0}, {402.0, 49.0}}
+                            Other, 0x11616f480, {{0.0, 0.0}, {402.0, 62.0}}
+                            ScrollView, 0x11616f5c0, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x11616f700, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=7021AD0C-7681-4342-9451-1DE62EDCD6B9&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=46141'
+                                WebView, 0x11616f840, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'WebView'
+                                  WebView, 0x11616f980, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Other, 0x11616fac0, {{0.0, 0.0}, {402.0, 62.0}}
+                                    Other, 0x11616fc00, {{0.0, 0.0}, {402.0, 874.0}}
+                                    WebView, 0x11616fd40, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x11616fe80, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x115e7fc00, {{0.0, 0.0}, {402.0, 874.0}}
+                                          Other, 0x115e7fac0, {{0.0, 62.0}, {402.0, 874.0}}
+                                            Other, 0x115e7f840, {{0.0, 62.0}, {402.0, 6219.0}}, label: 'Apply to list your car'
+                                              Link, 0x115e7f980, {{32.0, 12.0}, {117.0, 20.0}}, label: 'Skip to content'
+                                                StaticText, 0x115e7f700, {{32.0, 12.0}, {117.0, 20.0}}, label: 'Skip to content', value: Skip to content
+                                              Other, 0x115e7f5c0, {{0.0, 62.0}, {402.0, 60.0}}, label: 'banner'
+                                                Link, 0x115e7c3c0, {{20.0, 80.0}, {128.0, 24.0}}, label: 'CarmaCars home'
+                                                  Image, 0x115e7c780, {{20.0, 80.0}, {128.0, 24.0}}, label: 'CarmaCars home'
+                                                Other, 0x115e7f200, {{192.0, 70.0}, {41.0, 44.0}}, label: 'Search'
+                                                Link, 0x115e7f340, {{253.0, 82.0}, {68.0, 19.0}}, label: 'Find a car'
+                                                  StaticText, 0x115e7f480, {{253.0, 82.0}, {68.0, 19.0}}, label: 'Find a car', value: Find a car
+                                                Button, 0x115e7ee40, {{341.0, 70.0}, {41.0, 44.0}}, label: 'Menu'
+                                              Other, 0x115e7ef80, {{0.0, 122.0}, {402.0, 2961.0}}, label: 'main'
+                                                Other, 0x115e7f0c0, {{20.0, 147.0}, {362.0, 21.0}}, label: 'Breadcrumb, navigation'
+                                                  Other, 0x115e7ea80, {{20.0, 147.0}, {362.0, 21.0}}
+                                                    Other, 0x115e7ebc0, {{20.0, 147.0}, {38.0, 21.0}}
+                                                      Link, 0x115e7ed00, {{20.0, 148.0}, {38.0, 18.0}}, label: 'Home'
+                                                        StaticText, 0x115e7e6c0, {{20.0, 148.0}, {38.0, 18.0}}, label: 'Home', value: Home
+                                                    Other, 0x115e7e800, {{63.0, 147.0}, {89.0, 21.0}}, label: '/'
+                                                      StaticText, 0x115e7e940, {{63.0, 148.0}, {6.0, 18.0}}, label: '/'
+                                                      Link, 0x115e7e300, {{74.0, 148.0}, {78.0, 18.0}}, label: 'List your car'
+                                                        StaticText, 0x115e7e440, {{74.0, 148.0}, {78.0, 18.0}}, label: 'List your car', value: List your car
+                                                    Other, 0x115e7e580, {{157.0, 147.0}, {49.0, 21.0}}, label: '/Apply'
+                                                      StaticText, 0x115e7df40, {{157.0, 148.0}, {6.0, 18.0}}, label: '/'
+                                                      Other, 0x115e7e080, {{168.0, 148.0}, {38.0, 18.0}}
+                                                        StaticText, 0x115e7e1c0, {{168.0, 148.0}, {37.0, 18.0}}, label: 'Apply', value: Apply
+                                                Other, 0x115e7db80, {{20.0, 188.0}, {362.0, 190.0}}, label: 'section header'
+                                                  Other, 0x115e7dcc0, {{20.0, 188.0}, {362.0, 36.0}}, label: 'Apply to list your car', value: 1
+                                                    StaticText, 0x115e7de00, {{20.0, 188.0}, {256.0, 36.0}}, label: 'Apply to list your car', value: Apply to list your...
+                                                  Other, 0x115e7d7c0, {{287.0, 221.0}, {95.0, 45.0}}, label: 'Guide'
+                                                  Other, 0x115e7d900, {{20.0, 281.0}, {362.0, 97.0}}
+                                                    StaticText, 0x115e7da40, {{20.0, 283.0}, {347.0, 93.0}}, label: 'About 10 minutes. Have your ownership permit and driver's licence at hand. Add every vehicle you want to enrol; we reply within 1 business day with the terms for each.', value: About 10 minutes. ...
+                                                Other, 0x115e7d400, {{20.0, 401.0}, {362.0, 1319.0}}, label: 'What your car could earn, region'
+                                                  Other, 0x115e7d540, {{37.0, 417.0}, {328.0, 24.0}}, label: 'What your car could earn', value: 2
+                                                    StaticText, 0x115e7d680, {{37.0, 417.0}, {203.0, 24.0}}, label: 'What your car could earn', value: What your car coul...
+                                                  Other, 0x115e7d040, {{37.0, 456.0}, {291.0, 51.0}}, label: 'Your car by'
+                                                    Other, 0x115e7d180, {{40.0, 459.0}, {142.0, 45.0}}
+                                                      Other, 0x115e7d2c0, {{40.0, 459.0}, {142.0, 45.0}}, label: 'Make and model', value: 1
+                                                      StaticText, 0x115e7cc80, {{54.0, 471.0}, {114.0, 19.0}}, label: 'Make and model', value: Make and model
+                                                    Other, 0x115e7cdc0, {{184.0, 459.0}, {141.0, 45.0}}
+                                                      Other, 0x115e7cf00, {{184.0, 459.0}, {141.0, 45.0}}, label: 'VIN', value: 0
+                                                      StaticText, 0x115e7c8c0, {{241.0, 471.0}, {26.0, 19.0}}, label: 'VIN', value: VIN
+                                                  Button, 0x115e7ca00, {{340.0, 470.0}, {25.0, 25.0}}, label: 'About VIN'
+                                                  Other, 0x115e7cb40, {{37.0, 522.0}, {132.0, 22.0}}, label: 'Year'
+                                                    StaticText, 0x115e7c500, {{37.0, 523.0}, {33.0, 19.0}}, label: 'Year', value: Year
+                                                  Other, 0x115e7c640, {{37.0, 549.0}, {132.0, 51.0}}, label: 'Year', value: Choose
+                                                  Other, 0x115e7c000, {{180.0, 522.0}, {185.0, 22.0}}, label: 'Make'
+                                                    StaticText, 0x115e7c140, {{180.0, 523.0}, {39.0, 19.0}}, label: 'Make', value: Make
+                                                  Other, 0x115e7c280, {{180.0, 549.0}, {185.0, 51.0}}, label: 'Make', value: Choose, Focused
+                                                  Other, 0x115e18500, {{37.0, 607.0}, {328.0, 22.0}}, label: 'Model'
+                                                    StaticText, 0x115e183c0, {{37.0, 608.0}, {43.0, 19.0}}, label: 'Model', value: Model
+                                                  Other, 0x115e18640, {{37.0, 635.0}, {328.0, 51.0}}, label: 'Model', value: Year and make first, Disabled
+                                                  Other, 0x115e19e00, {{37.0, 701.0}, {226.0, 22.0}}, label: 'Days rented in an average month'
+                                                    StaticText, 0x115e18280, {{37.0, 702.0}, {226.0, 19.0}}, label: 'Days rented in an average month', value: Days rented in an ...
+                                                  Other, 0x115e1a6c0, {{296.0, 698.0}, {69.0, 24.0}}, label: '24 days, application status'
+                                                    StaticText, 0x115e1a440, {{296.0, 698.0}, {69.0, 24.0}}, label: '24 days', value: 24 days
+                                                  Slider, 0x115e1a580, {{37.0, 734.0}, {328.0, 29.0}}, label: 'Days rented in an average month', value: 24 days
+                                                  Other, 0x115e1b340, {{37.0, 768.0}, {328.0, 61.0}}
+                                                    StaticText, 0x115e1aa80, {{37.0, 769.0}, {308.0, 58.0}}, label: '24 days is 80% of a month. Summer months run above this, winter under it, and spring and fall are the slowest. A new car takes a few months to fill.', value: 24 days is 80% of ...
+                                                  Other, 0x115e1ad00, {{37.0, 844.0}, {223.0, 22.0}}, label: 'Your share set in your agreement'
+                                                    StaticText, 0x115e1abc0, {{37.0, 845.0}, {75.0, 19.0}}, label: 'Your share', value: Your share
+                                                    StaticText, 0x115e1ae40, {{114.0, 845.0}, {146.0, 19.0}}, label: 'set in your agreement', value: set in your agreem...
+                                                  Other, 0x115e1b5c0, {{324.0, 841.0}, {41.0, 24.0}}, label: '70%, application status'
+                                                    StaticText, 0x115e1b480, {{324.0, 841.0}, {24.0, 24.0}}, label: '70', value: 70
+                                                    StaticText, 0x115e1b840, {{347.0, 841.0}, {18.0, 24.0}}, label: '%', value: %
+                                                  Slider, 0x115e1b980, {{37.0, 877.0}, {328.0, 29.0}}, label: 'Your share set in your agreement', value: 70 percent
+                                                  Other, 0x115e1bac0, {{37.0, 921.0}, {328.0, 581.0}}, label: 'Your costs of owning the car a month, optional'
+                                                    Other, 0x115e1be80, {{37.0, 921.0}, {314.0, 22.0}}
+                                                      StaticText, 0x115e1bd40, {{37.0, 922.0}, {195.0, 19.0}}, label: 'Your costs of owning the car', value: Your costs of owni...
+                                                      StaticText, 0x115e1bc00, {{235.0, 922.0}, {116.0, 19.0}}, label: 'a month, optional', value: a month, optional
+                                                    Other, 0x115e1b0c0, {{37.0, 950.0}, {328.0, 22.0}}, label: 'Maintenance'
+                                                      StaticText, 0x115e19540, {{37.0, 951.0}, {91.0, 19.0}}, label: 'Maintenance', value: Maintenance
+                                                    TextField, 0x115e1a940, {{37.0, 977.0}, {328.0, 51.0}}, label: 'Maintenance', placeholderValue: '0', value: 0
+                                                    Other, 0x115e1a800, {{37.0, 1034.0}, {328.0, 21.0}}
+                                                      StaticText, 0x115e18f00, {{37.0, 1035.0}, {314.0, 18.0}}, label: 'Oil, tires, brakes and repairs, averaged over a year', value: Oil, tires, brakes...
+                                                    Other, 0x115e19680, {{37.0, 1062.0}, {328.0, 22.0}}, label: 'Insurance'
+                                                      StaticText, 0x115e19b80, {{37.0, 1063.0}, {69.0, 19.0}}, label: 'Insurance', value: Insurance
+                                                    TextField, 0x115e18a00, {{37.0, 1089.0}, {328.0, 51.0}}, label: 'Insurance', placeholderValue: '0', value: 0
+                                                    Other, 0x115e192c0, {{37.0, 1146.0}, {328.0, 21.0}}
+                                                      StaticText, 0x115e18780, {{37.0, 1147.0}, {201.0, 18.0}}, label: 'Your own policy, if you keep one', value: Your own policy, i...
+                                                    Other, 0x115e188c0, {{37.0, 1174.0}, {328.0, 22.0}}, label: 'Parking'
+                                                      StaticText, 0x115e18dc0, {{37.0, 1175.0}, {54.0, 19.0}}, label: 'Parking', value: Parking
+                                                    TextField, 0x115e18b40, {{37.0, 1201.0}, {328.0, 51.0}}, label: 'Parking', placeholderValue: '0', value: 0
+                                                    Other, 0x115e18c80, {{37.0, 1257.0}, {328.0, 21.0}}
+                                                      StaticText, 0x115e19040, {{37.0, 1258.0}, {174.0, 18.0}}, label: 'A spot or permit you pay for', value: A spot or permit y...
+                                                    Other, 0x115e19400, {{37.0, 1285.0}, {328.0, 22.0}}, label: 'Cleaning'
+                                                      StaticText, 0x115e19180, {{37.0, 1286.0}, {62.0, 19.0}}, label: 'Cleaning', value: Cleaning
+                                                    TextField, 0x115e197c0, {{37.0, 1313.0}, {328.0, 51.0}}, label: 'Cleaning', placeholderValue: '0', value: 0
+                                                    Other, 0x115e1a1c0, {{37.0, 1369.0}, {328.0, 21.0}}
+                                                      StaticText, 0x115e1a080, {{37.0, 1370.0}, {261.0, 18.0}}, label: 'Washes and detailing you pay for yourself', value: Washes and detaili...
+                                                    Other, 0x115e19900, {{37.0, 1397.0}, {328.0, 22.0}}, label: 'Financing'
+                                                      StaticText, 0x115e19f40, {{37.0, 1398.0}, {68.0, 19.0}}, label: 'Financing', value: Financing
+                                                    TextField, 0x115e1af80, {{37.0, 1424.0}, {328.0, 51.0}}, label: 'Financing', placeholderValue: '0', value: 0
+                                                    Other, 0x115e19a40, {{37.0, 1481.0}, {328.0, 21.0}}
+                                                      StaticText, 0x115e1a300, {{37.0, 1482.0}, {171.0, 18.0}}, label: 'Your loan or lease payment', value: Your loan or lease...
+                                                  Other, 0x115e1b200, {{37.0, 1509.0}, {216.0, 27.0}}
+                                                    Switch, 0x115e19cc0, {{37.0, 1509.0}, {216.0, 27.0}}, label: 'Just cheaper insurance', value: 0
+                                                    StaticText, 0x115e18000, {{93.0, 1512.0}, {160.0, 19.0}}, label: 'Just cheaper insurance', value: Just cheaper insur...
+                                                  Other, 0x115e8f340, {{37.0, 1565.0}, {328.0, 138.0}}
+                                                    Other, 0x115e8e440, {{61.0, 1589.0}, {280.0, 21.0}}
+                                                      StaticText, 0x115e8d540, {{61.0, 1590.0}, {89.0, 18.0}}, label: 'Your estimate', value: Your estimate
+                                                    StaticText, 0x115e8ca00, {{61.0, 1619.0}, {134.0, 29.0}}, label: 'Pick your car', value: Pick your car
+                                                    Other, 0x115e8cb40, {{61.0, 1657.0}, {280.0, 22.0}}
+                                                      StaticText, 0x115e8da40, {{61.0, 1658.0}, {228.0, 19.0}}, label: 'Year, make and model, or the VIN.', value: Year, make and mod...
+                                                Other, 0x115e8c280, {{20.0, 1743.0}, {362.0, 102.0}}
+                                                  Other, 0x115e8df40, {{20.0, 1743.0}, {362.0, 29.0}}, label: 'Steps'
+                                                    Other, 0x115e8cc80, {{20.0, 1743.0}, {67.0, 29.0}}
+                                                      Other, 0x115e8c3c0, {{20.0, 1752.0}, {67.0, 19.0}}
+                                                        StaticText, 0x115e8c8c0, {{20.0, 1753.0}, {6.0, 16.0}}, label: '1', value: 1
+                                                    Other, 0x115e8d400, {{94.0, 1743.0}, {67.0, 29.0}}
+                                                      Other, 0x115e8f200, {{94.0, 1752.0}, {67.0, 19.0}}
+                                                        StaticText, 0x115e8fac0, {{94.0, 1753.0}, {8.0, 16.0}}, label: '2', value: 2
+                                                    Other, 0x115e8e6c0, {{168.0, 1743.0}, {66.0, 29.0}}
+                                                      Other, 0x115e8e800, {{168.0, 1752.0}, {66.0, 19.0}}
+                                                        StaticText, 0x115e8e580, {{168.0, 1753.0}, {8.0, 16.0}}, label: '3', value: 3
+                                                    Other, 0x115e8f980, {{241.0, 1743.0}, {67.0, 29.0}}
+                                                      Other, 0x115e8fe80, {{241.0, 1752.0}, {67.0, 19.0}}
+                                                        StaticText, 0x115e8fc00, {{241.0, 1753.0}, {9.0, 16.0}}, label: '4', value: 4
+                                                    Other, 0x115e8ed00, {{315.0, 1743.0}, {67.0, 29.0}}
+                                                      Other, 0x115e8ea80, {{315.0, 1752.0}, {67.0, 19.0}}
+                                                        StaticText, 0x115e8fd40, {{315.0, 1753.0}, {9.0, 16.0}}, label: '5', value: 5
+                                                  Other, 0x115e8ef80, {{20.0, 1784.0}, {264.0, 29.0}}, label: 'Start with you and your car', value: 2
+                                                    StaticText, 0x115e8f5c0, {{20.0, 1784.0}, {264.0, 29.0}}, label: 'Start with you and your car', value: Start with you and...
+                                                  Other, 0x115e8e940, {{20.0, 1823.0}, {119.0, 21.0}}, label: 'application status'
+                                                    StaticText, 0x115e8f0c0, {{35.0, 1824.0}, {104.0, 18.0}}, label: 'Saved as you go', value: Saved as you go
+                                                Other, 0x115e8ee40, {{20.0, 1889.0}, {362.0, 1024.0}}, label: 'So we can save your progress and send your quote. We keep your details private., region'
+                                                  Other, 0x115e8c140, {{44.0, 1913.0}, {314.0, 49.0}}
+                                                    StaticText, 0x115e8f840, {{44.0, 1915.0}, {313.0, 45.0}}, label: 'So we can save your progress and send your quote. We keep your details private.', value: So we can save you...
+                                                  Other, 0x115e8f480, {{44.0, 1993.0}, {314.0, 22.0}}, label: 'First name'
+                                                    StaticText, 0x115e8c780, {{44.0, 1994.0}, {73.0, 19.0}}, label: 'First name', value: First name
+                                                  TextField, 0x115e8e080, {{44.0, 2021.0}, {314.0, 51.0}}, label: 'First name'
+                                                  Other, 0x115e8d7c0, {{44.0, 2087.0}, {314.0, 22.0}}, label: 'Last name'
+                                                    StaticText, 0x115e8d040, {{44.0, 2088.0}, {72.0, 19.0}}, label: 'Last name', value: Last name
+                                                  TextField, 0x115e8ebc0, {{44.0, 2114.0}, {314.0, 51.0}}, label: 'Last name'
+                                                  Other, 0x115e8e1c0, {{44.0, 2196.0}, {314.0, 22.0}}, label: 'Mobile'
+                                                    StaticText, 0x115e8cdc0, {{44.0, 2197.0}, {47.0, 19.0}}, label: 'Mobile', value: Mobile
+                                                  TextField, 0x115e8c000, {{44.0, 2224.0}, {314.0, 51.0}}, label: 'Mobile'
+                                                  Other, 0x115e8d680, {{44.0, 2290.0}, {314.0, 22.0}}, label: 'Email'
+                                                    StaticText, 0x115e8f700, {{44.0, 2291.0}, {38.0, 19.0}}, label: 'Email', value: Email
+                                                  TextField, 0x115e8de00, {{44.0, 2317.0}, {314.0, 51.0}}, label: 'Email'
+                                                  Other, 0x115e8db80, {{44.0, 2383.0}, {314.0, 364.0}}, label: 'Your car'
+                                                    Other, 0x115e8d180, {{44.0, 2383.0}, {59.0, 22.0}}
+                                                      StaticText, 0x115e8dcc0, {{44.0, 2384.0}, {59.0, 19.0}}, label: 'Your car', value: Your car
+                                                    Other, 0x115e8d2c0, {{47.0, 2431.0}, {153.0, 56.0}}
+                                                      Other, 0x115e8c500, {{47.0, 2431.0}, {153.0, 56.0}}, label: 'I have the VIN', value: 1
+                                                      StaticText, 0x115e8c640, {{76.0, 2449.0}, {95.0, 19.0}}, label: 'I have the VIN', value: I have the VIN
+                                                    Other, 0x115e8cf00, {{202.0, 2431.0}, {153.0, 56.0}}
+                                                      Other, 0x115e8d900, {{202.0, 2431.0}, {153.0, 56.0}}, label: 'Year, make and model', value: 0
+                                                      StaticText, 0x104e37e80, {{225.0, 2438.0}, {106.0, 40.0}}, label: 'Year, make and model', value: Year, make and model
+                                                    Other, 0x104e37c00, {{44.0, 2507.0}, {26.0, 22.0}}, label: 'VIN'
+                                                      StaticText, 0x104e375c0, {{44.0, 2508.0}, {26.0, 19.0}}, label: 'VIN', value: VIN
+                                                    Button, 0x104e37ac0, {{75.0, 2507.0}, {25.0, 25.0}}, label: 'About VIN'
+                                                    TextField, 0x104e37700, {{44.0, 2537.0}, {314.0, 51.0}}, label: 'VIN'
+                                                    Button, 0x104e37d40, {{44.0, 2594.0}, {165.0, 45.0}}, label: 'Scan the barcode'
+                                                    Button, 0x104e37480, {{44.0, 2642.0}, {155.0, 45.0}}, label: 'Photo of the VIN'
+                                                    Button, 0x104e37840, {{44.0, 2594.0}, {2.0, 2.0}}, label: 'Photo of the VIN'
+                                                    Other, 0x104e37980, {{44.0, 2692.0}, {314.0, 41.0}}
+                                                      StaticText, 0x116119180, {{44.0, 2693.0}, {234.0, 38.0}}, label: '17 letters and digits, on the ownership permit and the driver's door frame.', value: 17 letters and dig...
+                                                  Button, 0x11611aa80, {{44.0, 2776.0}, {305.0, 45.0}}, label: 'Add my car later'
+                                                  Button, 0x11611a440, {{44.0, 2832.0}, {305.0, 57.0}}, label: 'Continue'
+                                                Other, 0x116118b40, {{20.0, 2944.0}, {362.0, 89.0}}
+                                                  Button, 0x116118dc0, {{44.0, 2968.0}, {314.0, 25.0}}, label: 'Continue on another device, Continue on another device'
+                                                    Button, 0x11611b200, {{61.0, 2970.0}, {211.0, 21.0}}, label: 'Continue on another device', value: ▶ Continue on anot...
+                                              Other, 0x11611a940, {{0.0, 3082.0}, {402.0, 3198.0}}, label: 'content information'
+                                                Other, 0x116118640, {{20.0, 3146.0}, {362.0, 270.0}}, label: 'Accident help, region'
+                                                  Other, 0x11611a800, {{20.0, 3170.0}, {362.0, 25.0}}
+                                                    StaticText, 0x11611b480, {{20.0, 3172.0}, {217.0, 21.0}}, label: 'In an accident? Call us first.', value: In an accident? Ca...
+                                                  StaticText, 0x11611bac0, {{20.0, 3198.0}, {310.0, 67.0}}, label: 'We bring a rental car to where the accident happened, tow yours to the shop, repair it and help with your claim, often billed to the insurer.', value: We bring a rental ...
+                                                  Link, 0x11611b0c0, {{20.0, 3282.0}, {189.0, 49.0}}, label: 'Call 289-312-5991'
+                                                  Link, 0x11611bd40, {{43.0, 3356.0}, {223.0, 21.0}}, label: 'What to do after an accident'
+                                                    StaticText, 0x11611bc00, {{43.0, 3356.0}, {223.0, 21.0}}, label: 'What to do after an accident', value: What to do after a...
+                                                Other, 0x11611a300, {{20.0, 3437.0}, {362.0, 29.0}}
+                                                  StaticText, 0x11611b5c0, {{20.0, 3437.0}, {328.0, 29.0}}, label: 'What goes around, drives around.', value: What goes around, ...
+                                                Other, 0x11611a1c0, {{20.0, 3480.0}, {362.0, 43.0}}
+                                                  StaticText, 0x11611af80, {{20.0, 3481.0}, {348.0, 40.0}}, label: 'Car rental in Toronto, picked up or delivered. Bring it back the way you got it, and so does your deposit.', value: Car rental in Toro...
+                                                Other, 0x11611a080, {{20.0, 3538.0}, {362.0, 49.0}}
+                                                  Link, 0x11611a6c0, {{43.0, 3553.0}, {69.0, 19.0}}, label: 'Find a car'
+                                                    StaticText, 0x11611b340, {{43.0, 3553.0}, {69.0, 19.0}}, label: 'Find a car', value: Find a car
+                                                Other, 0x11611b700, {{20.0, 3618.0}, {362.0, 1756.0}}, label: 'Rent, navigation'
+                                                  Other, 0x11611b980, {{20.0, 3618.0}, {362.0, 21.0}}, label: 'Rent', value: 2
+                                                    StaticText, 0x116119540, {{20.0, 3619.0}, {29.0, 18.0}}, label: 'Rent', value: Rent
+                                                  Other, 0x116119900, {{20.0, 3650.0}, {362.0, 1724.0}}
+                                                    Other, 0x11611ae40, {{20.0, 3650.0}, {169.0, 41.0}}
+                                                      Link, 0x116119f40, {{20.0, 3661.0}, {34.0, 19.0}}, label: 'Fleet'
+                                                        StaticText, 0x11611ad00, {{20.0, 3661.0}, {34.0, 19.0}}, label: 'Fleet', value: Fleet
+                                                    Other, 0x116119cc0, {{20.0, 3690.0}, {169.0, 42.0}}
+                                                      Link, 0x11611abc0, {{20.0, 3701.0}, {87.0, 19.0}}, label: 'How it works'
+                                                        StaticText, 0x116119b80, {{20.0, 3701.0}, {87.0, 19.0}}, label: 'How it works', value: How it works
+                                                    Other, 0x1161197c0, {{20.0, 3730.0}, {169.0, 63.0}}
+                                                      Link, 0x116119e00, {{20.0, 3741.0}, {93.0, 40.0}}, label: 'Requirements and coverage'
+                                                        StaticText, 0x116119680, {{20.0, 3741.0}, {93.0, 40.0}}, label: 'Requirements and coverage', value: Requirements and c...
+                                                    Other, 0x116119400, {{20.0, 3792.0}, {169.0, 41.0}}
+                                                      Link, 0x116118780, {{20.0, 3802.0}, {56.0, 19.0}}, label: 'Delivery'
+                                                        StaticText, 0x1161192c0, {{20.0, 3802.0}, {56.0, 19.0}}, label: 'Delivery', value: Delivery
+                                                    Other, 0x116118a00, {{20.0, 3832.0}, {169.0, 41.0}}
+                                                      Link, 0x1161183c0, {{20.0, 3842.0}, {109.0, 19.0}}, label: 'Request to book'
+                                                        StaticText, 0x116118500, {{20.0, 3842.0}, {109.0, 19.0}}, label: 'Request to book', value: Request to book
+                                                    Other, 0x1161188c0, {{20.0, 3872.0}, {169.0, 41.0}}
+                                                      Link, 0x116118000, {{20.0, 3883.0}, {115.0, 19.0}}, label: 'Airport car rental'
+                                                        StaticText, 0x11611be80, {{20.0, 3883.0}, {115.0, 19.0}}, label: 'Airport car rental', value: Airport car rental
+                                                    Other, 0x116119040, {{20.0, 3912.0}, {169.0, 63.0}}
+                                                      Link, 0x116118c80, {{20.0, 3923.0}, {123.0, 40.0}}, label: 'Monthly and long-term car rental'
+                                                        StaticText, 0x11611a580, {{20.0, 3923.0}, {123.0, 40.0}}, label: 'Monthly and long-term car rental', value: Monthly and long-t...
+                                                    Other, 0x11611b840, {{20.0, 3973.0}, {169.0, 42.0}}
+                                                      Link, 0x116118f00, {{20.0, 3984.0}, {117.0, 19.0}}, label: 'Weekly car rental'
+                                                        StaticText, 0x116119a40, {{20.0, 3984.0}, {117.0, 19.0}}, label: 'Weekly car rental', value: Weekly car rental
+                                                    Other, 0x1161775c0, {{20.0, 4014.0}, {169.0, 41.0}}
+                                                      Link, 0x1161770c0, {{20.0, 4024.0}, {131.0, 19.0}}, label: 'Weekend car rental'
+                                                        StaticText, 0x1161761c0, {{20.0, 4024.0}, {131.0, 19.0}}, label: 'Weekend car rental', value: Weekend car rental
+                                                    Other, 0x116176d00, {{20.0, 4054.0}, {169.0, 41.0}}
+                                                      Link, 0x116176580, {{20.0, 4064.0}, {131.0, 19.0}}, label: 'Car rental under 25'
+                                                        StaticText, 0x116176a80, {{20.0, 4064.0}, {131.0, 19.0}}, label: 'Car rental under 25', value: Car rental under 25
+                                                    Other, 0x116176f80, {{20.0, 4094.0}, {169.0, 62.0}}
+                                                      Link, 0x116174dc0, {{20.0, 4105.0}, {99.0, 40.0}}, label: 'Car rental with a G2 licence'
+                                                        StaticText, 0x116175400, {{20.0, 4105.0}, {99.0, 40.0}}, label: 'Car rental with a G2 licence', value: Car rental with a ...
+                                                    Other, 0x116176940, {{20.0, 4155.0}, {169.0, 41.0}}
+                                                      Link, 0x116175040, {{20.0, 4166.0}, {141.0, 19.0}}, label: 'Car rental at 18 to 20'
+                                                        StaticText, 0x116174b40, {{20.0, 4166.0}, {141.0, 19.0}}, label: 'Car rental at 18 to 20', value: Car rental at 18 t...
+                                                    Other, 0x116175e00, {{20.0, 4195.0}, {169.0, 63.0}}
+                                                      Link, 0x116175f40, {{20.0, 4206.0}, {114.0, 40.0}}, label: 'Car rental for rideshare drivers'
+                                                        StaticText, 0x116177200, {{20.0, 4206.0}, {114.0, 40.0}}, label: 'Car rental for rideshare drivers', value: Car rental for rid...
+                                                    Other, 0x116176300, {{20.0, 4257.0}, {169.0, 62.0}}
+                                                      Link, 0x116176440, {{20.0, 4267.0}, {99.0, 40.0}}, label: 'Car rental with no credit card'
+                                                        StaticText, 0x116176bc0, {{20.0, 4267.0}, {99.0, 40.0}}, label: 'Car rental with no credit card', value: Car rental with no...
+                                                    Other, 0x116176e40, {{20.0, 4318.0}, {169.0, 62.0}}
+                                                      Link, 0x1161766c0, {{20.0, 4328.0}, {164.0, 40.0}}, label: 'Car rental with your own insurance (OPCF 27)'
+                                                        StaticText, 0x116174000, {{20.0, 4328.0}, {164.0, 40.0}}, label: 'Car rental with your own insurance (OPCF 27)', value: Car rental with yo...
+                                                    Other, 0x116176800, {{20.0, 4379.0}, {169.0, 62.0}}
+                                                      Link, 0x116175900, {{20.0, 4390.0}, {127.0, 39.0}}, label: 'Car rental with insurance included'
+                                                        StaticText, 0x116175680, {{20.0, 4390.0}, {127.0, 39.0}}, label: 'Car rental with insurance included', value: Car rental with in...
+                                                    Other, 0x1161752c0, {{20.0, 4440.0}, {169.0, 41.0}}
+                                                      Link, 0x1161757c0, {{20.0, 4451.0}, {124.0, 19.0}}, label: 'Car rental delivery'
+                                                        StaticText, 0x116175cc0, {{20.0, 4451.0}, {124.0, 19.0}}, label: 'Car rental delivery', value: Car rental delivery
+                                                    Other, 0x116174140, {{20.0, 4480.0}, {169.0, 63.0}}
+                                                      Link, 0x116175a40, {{20.0, 4491.0}, {154.0, 40.0}}, label: 'Insurance replacement car rental'
+                                                        StaticText, 0x116174c80, {{20.0, 4491.0}, {154.0, 40.0}}, label: 'Insurance replacement car rental', value: Insurance replacem...
+                                                    Other, 0x116174780, {{213.0, 3650.0}, {168.0, 41.0}}
+                                                      Link, 0x116174280, {{213.0, 3661.0}, {71.0, 19.0}}, label: 'SUV rental'
+                                                        StaticText, 0x116174f00, {{213.0, 3661.0}, {71.0, 19.0}}, label: 'SUV rental', value: SUV rental
+                                                    Other, 0x116177700, {{213.0, 3690.0}, {168.0, 42.0}}
+                                                      Link, 0x116175b80, {{213.0, 3701.0}, {118.0, 19.0}}, label: 'Convertible rental'
+                                                        StaticText, 0x116175540, {{213.0, 3701.0}, {118.0, 19.0}}, label: 'Convertible rental', value: Convertible rental
+                                                    Other, 0x116174640, {{213.0, 3730.0}, {168.0, 42.0}}
+                                                      Link, 0x116176080, {{213.0, 3741.0}, {114.0, 19.0}}, label: 'Luxury car rental'
+                                                        StaticText, 0x1161748c0, {{213.0, 3741.0}, {114.0, 19.0}}, label: 'Luxury car rental', value: Luxury car rental
+                                                    Other, 0x116174a00, {{213.0, 3771.0}, {168.0, 41.0}}
+                                                      Link, 0x1161743c0, {{213.0, 3781.0}, {108.0, 19.0}}, label: 'Exotic car rental'
+                                                        StaticText, 0x116174500, {{213.0, 3781.0}, {108.0, 19.0}}, label: 'Exotic car rental', value: Exotic car rental
+                                                    Other, 0x116177840, {{213.0, 3811.0}, {168.0, 41.0}}
+                                                      Link, 0x116175180, {{213.0, 3821.0}, {153.0, 19.0}}, label: 'Van and minivan rental'
+                                                        StaticText, 0x116177480, {{213.0, 3821.0}, {153.0, 19.0}}, label: 'Van and minivan rental', value: Van and minivan re...
+                                                    Other, 0x116177c00, {{213.0, 3851.0}, {168.0, 62.0}}
+                                                      Link, 0x116177d40, {{213.0, 3862.0}, {110.0, 40.0}}, label: 'Electric and hybrid car rental'
+                                                        StaticText, 0x116177e80, {{213.0, 3862.0}, {110.0, 40.0}}, label: 'Electric and hybrid car rental', value: Electric and hybri...
+                                                    Other, 0x116177ac0, {{213.0, 3912.0}, {168.0, 63.0}}
+                                                      Link, 0x1160c8000, {{213.0, 3923.0}, {139.0, 40.0}}, label: 'Cheap and economy car rental'
+                                                        StaticText, 0x1160c8140, {{213.0, 3923.0}, {139.0, 40.0}}, label: 'Cheap and economy car rental', value: Cheap and economy ...
+                                                    Other, 0x1160c8280, {{213.0, 3973.0}, {168.0, 63.0}}
+                                                      Link, 0x1160c83c0, {{213.0, 3984.0}, {132.0, 40.0}}, label: 'Turo trip cancelled? Rent a car'
+                                                        StaticText, 0x1160c8500, {{213.0, 3984.0}, {132.0, 40.0}}, label: 'Turo trip cancelled? Rent a car', value: Turo trip cancelle...
+                                                    Other, 0x1160c8640, {{213.0, 4035.0}, {168.0, 62.0}}
+                                                      Link, 0x1160c8780, {{213.0, 4045.0}, {118.0, 40.0}}, label: 'Car rental deposit explained'
+                                                        StaticText, 0x1160c88c0, {{213.0, 4045.0}, {118.0, 40.0}}, label: 'Car rental deposit explained', value: Car rental deposit...
+                                                    Other, 0x1160c8a00, {{213.0, 4096.0}, {168.0, 62.0}}
+                                                      Link, 0x1160c8b40, {{213.0, 4106.0}, {111.0, 40.0}}, label: 'Car rental with a phone charger'
+                                                        StaticText, 0x1160c8c80, {{213.0, 4106.0}, {111.0, 40.0}}, label: 'Car rental with a phone charger', value: Car rental with a ...
+                                                    Other, 0x1160c8dc0, {{213.0, 4157.0}, {168.0, 62.0}}
+                                                      Link, 0x1160c8f00, {{213.0, 4168.0}, {119.0, 40.0}}, label: 'Car rental with every fee up front'
+                                                        StaticText, 0x1160c9040, {{213.0, 4168.0}, {119.0, 40.0}}, label: 'Car rental with every fee up front', value: Car rental with ev...
+                                                    Other, 0x1160c9180, {{213.0, 4218.0}, {168.0, 41.0}}
+                                                      Link, 0x1160c92c0, {{213.0, 4229.0}, {151.0, 19.0}}, label: 'Car rental with flowers'
+                                                        StaticText, 0x1160c9400, {{213.0, 4229.0}, {151.0, 19.0}}, label: 'Car rental with flowers', value: Car rental with fl...
+                                                    Other, 0x1160c9540, {{213.0, 4258.0}, {168.0, 63.0}}
+                                                      Link, 0x1160c9680, {{213.0, 4269.0}, {98.0, 40.0}}, label: 'Car rental with a child seat'
+                                                        StaticText, 0x1160c97c0, {{213.0, 4269.0}, {98.0, 40.0}}, label: 'Car rental with a child seat', value: Car rental with a ...
+                                                    Other, 0x1160c9900, {{213.0, 4320.0}, {168.0, 62.0}}
+                                                      Link, 0x1160c9a40, {{213.0, 4330.0}, {143.0, 40.0}}, label: 'Car rental damage process, step by step'
+                                                        StaticText, 0x1160c9b80, {{213.0, 4330.0}, {143.0, 40.0}}, label: 'Car rental damage process, step by step', value: Car rental damage ...
+                                                    Other, 0x1160c9cc0, {{213.0, 4381.0}, {168.0, 62.0}}
+                                                      Link, 0x1160c9e00, {{213.0, 4391.0}, {138.0, 40.0}}, label: 'Host did not show up? Rent a car today'
+                                                        StaticText, 0x1160c9f40, {{213.0, 4391.0}, {138.0, 40.0}}, label: 'Host did not show up? Rent a car today', value: Host did not show ...
+                                                    Other, 0x1160ca080, {{213.0, 4442.0}, {168.0, 41.0}}
+                                                      Link, 0x1160ca1c0, {{213.0, 4453.0}, {47.0, 18.0}}, label: 'Guides'
+                                                        StaticText, 0x1160ca300, {{213.0, 4453.0}, {47.0, 18.0}}, label: 'Guides', value: Guides
+                                                Other, 0x1160ca440, {{20.0, 4573.0}, {362.0, 21.0}}, label: 'Talk to us', value: 2
+                                                  StaticText, 0x1160ca580, {{20.0, 4574.0}, {61.0, 18.0}}, label: 'Talk to us', value: Talk to us
+                                                Other, 0x1160ca6c0, {{20.0, 4605.0}, {362.0, 349.0}}
+                                                  Other, 0x1160ca800, {{20.0, 4605.0}, {169.0, 93.0}}, label: 'Phone and 24-hour roadside line'
+                                                    Link, 0x1160ca940, {{20.0, 4621.0}, {93.0, 19.0}}, label: '289-312-5991'
+                                                      StaticText, 0x1160caa80, {{20.0, 4621.0}, {93.0, 19.0}}, label: '289-312-5991', value: 289-312-5991
+                                                    StaticText, 0x1160cabc0, {{20.0, 4653.0}, {112.0, 38.0}}, label: 'Phone and 24-hour roadside line', value: Phone and 24-hour ...
+                                                  Other, 0x1160cad00, {{20.0, 4697.0}, {169.0, 51.0}}
+                                                    Link, 0x1160cae40, {{20.0, 4713.0}, {71.0, 19.0}}, label: 'WhatsApp'
+                                                      StaticText, 0x1160caf80, {{20.0, 4713.0}, {71.0, 19.0}}, label: 'WhatsApp', value: WhatsApp
+                                                  Other, 0x1160cb0c0, {{213.0, 4605.0}, {168.0, 51.0}}
+                                                    Link, 0x1160cb200, {{213.0, 4621.0}, {157.0, 19.0}}, label: 'contact@carmacars.ca'
+                                                      StaticText, 0x1160cb340, {{213.0, 4621.0}, {157.0, 19.0}}, label: 'contact@carmacars.ca', value: contact@carmacars.ca
+                                                  Other, 0x1160cb480, {{213.0, 4655.0}, {168.0, 53.0}}, label: 'Open 24 hours. We reply within 2 hours.'
+                                                    StaticText, 0x1160cb5c0, {{213.0, 4661.0}, {131.0, 40.0}}, label: 'Open 24 hours. We reply within 2 hours', value: Open 24 hours. We ...
+                                                    StaticText, 0x1160cb700, {{343.0, 4682.0}, {5.0, 19.0}}, label: '.', value: .
+                                                  Other, 0x1160cb840, {{213.0, 4707.0}, {168.0, 74.0}}, label: '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8'
+                                                    StaticText, 0x1160cb980, {{213.0, 4713.0}, {144.0, 61.0}}, label: '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8', value: 1571 The Queensway...
+                                                Other, 0x1160cbac0, {{20.0, 4811.0}, {362.0, 676.0}}, label: 'Company, navigation'
+                                                  Other, 0x1160cbc00, {{20.0, 4811.0}, {362.0, 21.0}}, label: 'CarmaCars', value: 2
+                                                    StaticText, 0x1160cbd40, {{20.0, 4812.0}, {73.0, 18.0}}, label: 'CarmaCars', value: CarmaCars
+                                                  Other, 0x1160cbe80, {{20.0, 4843.0}, {362.0, 644.0}}
+                                                    Other, 0x115e20000, {{20.0, 4843.0}, {169.0, 42.0}}
+                                                      Link, 0x115e20140, {{20.0, 4854.0}, {84.0, 19.0}}, label: 'List your car'
+                                                        StaticText, 0x115e20280, {{20.0, 4854.0}, {84.0, 19.0}}, label: 'List your car', value: List your car
+                                                    Other, 0x115e203c0, {{20.0, 4884.0}, {169.0, 41.0}}
+                                                      Link, 0x115e20500, {{20.0, 4894.0}, {59.0, 19.0}}, label: 'Services'
+                                                        StaticText, 0x115e20640, {{20.0, 4894.0}, {59.0, 19.0}}, label: 'Services', value: Services
+                                                    Other, 0x115e20780, {{20.0, 4924.0}, {169.0, 62.0}}
+                                                      Link, 0x115e208c0, {{20.0, 4934.0}, {95.0, 40.0}}, label: 'GPS tracker and kill switch'
+                                                        StaticText, 0x115e20a00, {{20.0, 4934.0}, {95.0, 40.0}}, label: 'GPS tracker and kill switch', value: GPS tracker and ki...
+                                                    Other, 0x115e20b40, {{20.0, 4985.0}, {169.0, 41.0}}
+                                                      Link, 0x115e20c80, {{20.0, 4996.0}, {66.0, 19.0}}, label: 'Gift cards'
+                                                        StaticText, 0x115e20dc0, {{20.0, 4996.0}, {66.0, 19.0}}, label: 'Gift cards', value: Gift cards
+                                                    Other, 0x115e20f00, {{20.0, 5025.0}, {169.0, 42.0}}
+                                                      Link, 0x115e21040, {{20.0, 5036.0}, {132.0, 19.0}}, label: 'Body shop partners'
+                                                        StaticText, 0x115e21180, {{20.0, 5036.0}, {132.0, 19.0}}, label: 'Body shop partners', value: Body shop partners
+                                                    Other, 0x115e212c0, {{20.0, 5065.0}, {169.0, 42.0}}
+                                                      Link, 0x115e21400, {{20.0, 5076.0}, {127.0, 19.0}}, label: 'Tow truck partners'
+                                                        StaticText, 0x115e21540, {{20.0, 5076.0}, {127.0, 19.0}}, label: 'Tow truck partners', value: Tow truck partners
+                                                    Other, 0x115e21680, {{20.0, 5106.0}, {169.0, 41.0}}
+                                                      Link, 0x115e217c0, {{20.0, 5116.0}, {169.0, 19.0}}, label: 'Rental company partners'
+                                                        StaticText, 0x115e21900, {{20.0, 5116.0}, {169.0, 19.0}}, label: 'Rental company partners', value: Rental company par...
+                                                    Other, 0x115e21a40, {{213.0, 4843.0}, {168.0, 42.0}}
+                                                      Link, 0x115e21b80, {{213.0, 4854.0}, {104.0, 19.0}}, label: 'Rental software'
+                                                        StaticText, 0x115e21cc0, {{213.0, 4854.0}, {104.0, 19.0}}, label: 'Rental software', value: Rental software
+                                                    Other, 0x115e21e00, {{213.0, 4884.0}, {168.0, 41.0}}
+                                                      Link, 0x115e21f40, {{213.0, 4894.0}, {27.0, 19.0}}, label: 'FAQ'
+                                                        StaticText, 0x115e22080, {{213.0, 4894.0}, {27.0, 19.0}}, label: 'FAQ', value: FAQ
+                                                    Other, 0x115e221c0, {{213.0, 4924.0}, {168.0, 41.0}}
+                                                      Link, 0x115e22300, {{213.0, 4934.0}, {40.0, 19.0}}, label: 'About'
+                                                        StaticText, 0x115e22440, {{213.0, 4934.0}, {40.0, 19.0}}, label: 'About', value: About
+                                                    Other, 0x115e22580, {{213.0, 4964.0}, {168.0, 41.0}}
+                                                      Link, 0x115e226c0, {{213.0, 4975.0}, {53.0, 19.0}}, label: 'Careers'
+                                                        StaticText, 0x115e22800, {{213.0, 4975.0}, {53.0, 19.0}}, label: 'Careers', value: Careers
+                                                    Other, 0x115e22940, {{213.0, 5004.0}, {168.0, 42.0}}
+                                                      Link, 0x115e22a80, {{213.0, 5015.0}, {53.0, 19.0}}, label: 'Contact'
+                                                        StaticText, 0x115e22bc0, {{213.0, 5015.0}, {53.0, 19.0}}, label: 'Contact', value: Contact
+                                                    Other, 0x115e22d00, {{213.0, 5044.0}, {168.0, 42.0}}
+                                                      Link, 0x115e22e40, {{213.0, 5055.0}, {45.0, 19.0}}, label: 'Sign in'
+                                                        StaticText, 0x115e22f80, {{213.0, 5055.0}, {45.0, 19.0}}, label: 'Sign in', value: Sign in
+                                                    Other, 0x115e230c0, {{213.0, 5085.0}, {168.0, 41.0}}
+                                                      Link, 0x115e23200, {{213.0, 5095.0}, {44.0, 19.0}}, label: 'TikTok'
+                                                        StaticText, 0x115e23340, {{213.0, 5095.0}, {44.0, 19.0}}, label: 'TikTok', value: TikTok
+                                                    Other, 0x115e23480, {{213.0, 5125.0}, {168.0, 41.0}}
+                                                      Link, 0x115e235c0, {{213.0, 5135.0}, {67.0, 19.0}}, label: 'Instagram'
+                                                        StaticText, 0x115e23700, {{213.0, 5135.0}, {67.0, 19.0}}, label: 'Instagram', value: Instagram
+                                                Other, 0x115e23840, {{20.0, 5197.0}, {362.0, 274.0}}, label: 'Legal, navigation'
+                                                  Other, 0x115e23980, {{20.0, 5197.0}, {362.0, 21.0}}, label: 'Legal', value: 2
+                                                    StaticText, 0x115e23ac0, {{20.0, 5198.0}, {36.0, 18.0}}, label: 'Legal', value: Legal
+                                                  Other, 0x115e23c00, {{20.0, 5229.0}, {362.0, 242.0}}
+                                                    Other, 0x115e23d40, {{20.0, 5229.0}, {169.0, 41.0}}
+                                                      Link, 0x115e23e80, {{20.0, 5240.0}, {88.0, 19.0}}, label: 'Terms of use'
+                                                        StaticText, 0x115e44000, {{20.0, 5240.0}, {88.0, 19.0}}, label: 'Terms of use', value: Terms of use
+                                                    Other, 0x115e44140, {{20.0, 5269.0}, {169.0, 41.0}}
+                                                      Link, 0x115e44280, {{20.0, 5280.0}, {94.0, 19.0}}, label: 'Privacy policy'
+                                                        StaticText, 0x115e443c0, {{20.0, 5280.0}, {94.0, 19.0}}, label: 'Privacy policy', value: Privacy policy
+                                                    Other, 0x115e44500, {{20.0, 5309.0}, {169.0, 42.0}}
+                                                      Link, 0x115e44640, {{20.0, 5320.0}, {40.0, 19.0}}, label: 'Notes'
+                                                        StaticText, 0x115e44780, {{20.0, 5320.0}, {40.0, 19.0}}, label: 'Notes', value: Notes
+                                                    Other, 0x115e448c0, {{20.0, 5350.0}, {169.0, 41.0}}
+                                                      Link, 0x115e44a00, {{20.0, 5360.0}, {128.0, 19.0}}, label: 'Cancellation policy'
+                                                        StaticText, 0x115e44b40, {{20.0, 5360.0}, {128.0, 19.0}}, label: 'Cancellation policy', value: Cancellation policy
+                                                    Other, 0x115e44c80, {{213.0, 5229.0}, {168.0, 41.0}}
+                                                      Button, 0x115e44dc0, {{213.0, 5229.0}, {102.0, 41.0}}, label: 'Cookie choices'
+                                                    Other, 0x115e44f00, {{213.0, 5269.0}, {168.0, 41.0}}
+                                                      Switch, 0x115e45040, {{213.0, 5269.0}, {119.0, 41.0}}, label: 'Pause animations', value: 0
+                                                Other, 0x115e45180, {{20.0, 5438.0}, {362.0, 221.0}}, label: 'Browse, navigation'
+                                                  Other, 0x115e452c0, {{20.0, 5438.0}, {48.0, 21.0}}, label: 'Browse', value: 2
+                                                    StaticText, 0x115e45400, {{20.0, 5439.0}, {48.0, 18.0}}, label: 'Browse', value: Browse
+                                                  Other, 0x115e45540, {{20.0, 5462.0}, {362.0, 197.0}}
+                                                    Other, 0x115e45680, {{20.0, 5462.0}, {128.0, 37.0}}
+                                                      Link, 0x115e457c0, {{20.0, 5471.0}, {128.0, 18.0}}, label: 'Car rental in Toronto'
+                                                        StaticText, 0x115e45900, {{20.0, 5471.0}, {128.0, 18.0}}, label: 'Car rental in Toronto', value: Car rental in Toro...
+                                                    Other, 0x115e45a40, {{163.0, 5462.0}, {160.0, 37.0}}
+                                                      Link, 0x115e45b80, {{163.0, 5471.0}, {160.0, 18.0}}, label: 'Car rental across the GTA'
+                                                        StaticText, 0x115e45cc0, {{163.0, 5471.0}, {160.0, 18.0}}, label: 'Car rental across the GTA', value: Car rental across ...
+                                                    Other, 0x115e45e00, {{20.0, 5502.0}, {160.0, 37.0}}
+                                                      Link, 0x115e45f40, {{20.0, 5511.0}, {160.0, 18.0}}, label: 'All rental areas and terms'
+                                                        StaticText, 0x115e46080, {{20.0, 5511.0}, {160.0, 18.0}}, label: 'All rental areas and terms', value: All rental areas a...
+                                                    Other, 0x115e461c0, {{195.0, 5502.0}, {80.0, 37.0}}
+                                                      Link, 0x115e46300, {{195.0, 5511.0}, {80.0, 18.0}}, label: 'Car detailing'
+                                                        StaticText, 0x115e46440, {{195.0, 5511.0}, {80.0, 18.0}}, label: 'Car detailing', value: Car detailing
+                                                    Other, 0x115e46580, {{20.0, 5542.0}, {99.0, 37.0}}
+                                                      Link, 0x115e466c0, {{20.0, 5551.0}, {99.0, 18.0}}, label: 'Auto body shop'
+                                                        StaticText, 0x115e46800, {{20.0, 5551.0}, {99.0, 18.0}}, label: 'Auto body shop', value: Auto body shop
+                                                    Other, 0x115e46940, {{134.0, 5542.0}, {194.0, 37.0}}
+                                                      Link, 0x115e46a80, {{134.0, 5551.0}, {194.0, 18.0}}, label: 'What to do after a car accident'
+                                                        StaticText, 0x115e46bc0, {{134.0, 5551.0}, {194.0, 18.0}}, label: 'What to do after a car accident', value: What to do after a...
+                                                    Other, 0x115e46d00, {{20.0, 5582.0}, {194.0, 37.0}}
+                                                      Link, 0x115e46e40, {{20.0, 5591.0}, {194.0, 18.0}}, label: 'Turo problems and alternatives'
+                                                        StaticText, 0x115e46f80, {{20.0, 5591.0}, {194.0, 18.0}}, label: 'Turo problems and alternatives', value: Turo problems and ...
+                                                    Other, 0x115e470c0, {{229.0, 5582.0}, {79.0, 37.0}}
+                                                      Link, 0x115e47200, {{229.0, 5591.0}, {78.0, 18.0}}, label: 'Buying a car'
+                                                        StaticText, 0x115e47340, {{229.0, 5591.0}, {78.0, 18.0}}, label: 'Buying a car', value: Buying a car
+                                                    Other, 0x115e47480, {{20.0, 5622.0}, {134.0, 37.0}}
+                                                      Link, 0x115e475c0, {{20.0, 5631.0}, {134.0, 18.0}}, label: 'Every place we cover'
+                                                        StaticText, 0x115e47700, {{20.0, 5631.0}, {134.0, 18.0}}, label: 'Every place we cover', value: Every place we cover
+                                                    Other, 0x115e47840, {{169.0, 5622.0}, {142.0, 37.0}}
+                                                      Link, 0x115e47980, {{169.0, 5631.0}, {142.0, 18.0}}, label: 'Every make and model'
+                                                        StaticText, 0x115e47ac0, {{169.0, 5631.0}, {142.0, 18.0}}, label: 'Every make and model', value: Every make and model
+                                                Other, 0x115e47c00, {{20.0, 5666.0}, {362.0, 101.0}}, label: 'Popular makes, navigation'
+                                                  Other, 0x115e47d40, {{20.0, 5666.0}, {94.0, 21.0}}, label: 'Popular makes', value: 2
+                                                    StaticText, 0x115e47e80, {{20.0, 5667.0}, {94.0, 18.0}}, label: 'Popular makes', value: Popular makes
+                                                  Other, 0x115e24000, {{20.0, 5690.0}, {362.0, 77.0}}
+                                                    Other, 0x115e24140, {{20.0, 5690.0}, {29.0, 37.0}}
+                                                      Link, 0x115e24280, {{20.0, 5699.0}, {29.0, 18.0}}, label: 'Ford'
+                                                        StaticText, 0x115e243c0, {{20.0, 5699.0}, {29.0, 18.0}}, label: 'Ford', value: Ford
+                                                    Other, 0x115e24500, {{64.0, 5690.0}, {29.0, 37.0}}
+                                                      Link, 0x115e24640, {{64.0, 5699.0}, {28.0, 18.0}}, label: 'Ram'
+                                                        StaticText, 0x115e24780, {{64.0, 5699.0}, {28.0, 18.0}}, label: 'Ram', value: Ram
+                                                    Other, 0x115e248c0, {{107.0, 5690.0}, {61.0, 37.0}}
+                                                      Link, 0x115e24a00, {{107.0, 5699.0}, {61.0, 18.0}}, label: 'Chevrolet'
+                                                        StaticText, 0x115e24b40, {{107.0, 5699.0}, {61.0, 18.0}}, label: 'Chevrolet', value: Chevrolet
+                                                    Other, 0x115e24c80, {{183.0, 5690.0}, {32.0, 37.0}}
+                                                      Link, 0x115e24dc0, {{183.0, 5699.0}, {32.0, 18.0}}, label: 'GMC'
+                                                        StaticText, 0x115e24f00, {{183.0, 5699.0}, {32.0, 18.0}}, label: 'GMC', value: GMC
+                                                    Other, 0x115e25040, {{230.0, 5690.0}, {43.0, 37.0}}
+                                                      Link, 0x115e25180, {{230.0, 5699.0}, {43.0, 18.0}}, label: 'Toyota'
+                                                        StaticText, 0x115e252c0, {{230.0, 5699.0}, {43.0, 18.0}}, label: 'Toyota', value: T
