@@ -10239,8 +10239,6 @@ export type Database = {
           server_action: string | null;
           server_attempts: number;
           server_last_error: string | null;
-          server_unclear: boolean;
-          server_put_back: boolean;
           server_attempted_at: string | null;
           card_funding: string | null;
           reason_code: string | null;
@@ -10248,8 +10246,10 @@ export type Database = {
           card_fee_cents: number;
           provider: string | null;
           server_asked_at: string | null;
+          server_unclear: boolean;
+          server_put_back: boolean;
         };
-        Insert: Insert<Database['public']['Tables']['payments']['Row'], 'id' | 'booking_id' | 'renter_id' | 'owner_id' | 'owner_invoice_id' | 'method' | 'currency' | 'status' | 'parent_payment_id' | 'payment_method_id' | 'card_brand' | 'card_last4' | 'decline_count' | 'last_decline_code' | 'next_retry_at' | 'dispute_status' | 'statement_sent_at' | 'processed_at' | 'created_by' | 'created_at' | 'updated_at' | 'server_action' | 'server_attempts' | 'server_last_error' | 'server_attempted_at' | 'card_funding' | 'reason_code' | 'reason_note' | 'card_fee_cents' | 'provider' | 'server_asked_at'>;
+        Insert: Insert<Database['public']['Tables']['payments']['Row'], 'id' | 'booking_id' | 'renter_id' | 'owner_id' | 'owner_invoice_id' | 'method' | 'currency' | 'status' | 'parent_payment_id' | 'payment_method_id' | 'card_brand' | 'card_last4' | 'decline_count' | 'last_decline_code' | 'next_retry_at' | 'dispute_status' | 'statement_sent_at' | 'processed_at' | 'created_by' | 'created_at' | 'updated_at' | 'server_action' | 'server_attempts' | 'server_last_error' | 'server_attempted_at' | 'card_funding' | 'reason_code' | 'reason_note' | 'card_fee_cents' | 'provider' | 'server_asked_at' | 'server_unclear' | 'server_put_back'>;
         Update: Partial<Database['public']['Tables']['payments']['Row']>;
         Relationships: [];
       };

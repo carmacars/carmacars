@@ -82,7 +82,7 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
       then jsonb_build_object('who', 'owner', 'label', 'Add the plate: the government forms need it', 'button', 'Add the plate', 'href', '/owner/vehicles/' || v.id || '#plate')
     when g.n > 0 then jsonb_build_object('who', 'carmacars', 'label', 'CarmaCars completes the government forms' || coalesce(': ' || g.labels, ''))
     else jsonb_build_object('who', 'carmacars', 'label', 'CarmaCars makes the government forms') end
-    from vehicles v, lateral (select app.owner_missing_fields(v.owner_id) as missing) m,
+    from vehicles v, lateral (select app.owner_missing_fields(v.owner_id) as missing offset 0) m,
          lateral (select count(*) as n, coalesce(bool_or(x = 'Plate'), false) as plate, string_agg(distinct x, ', ') filter (where x not like 'PDF field%') as labels
                     from government_form_fills f left join lateral unnest(f.missing) x on true
                    where f.vehicle_id = v.id and f.superseded_at is null and f.status = 'draft') g
