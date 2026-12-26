@@ -19,5 +19,28 @@
   "tapped": true,
   "ourList": true,
   "saw": "touchstart:SELECT(cannot stop) focusin:DIALOG(cannot stop) touchend:SELECT(stopped) focusin:BUTTON(cannot stop)"
+ },
+ {
+  "who": "sales",
+  "where": "/staff/offers/new",
+  "tapped": true,
+  "ourList": true,
+  "saw": "touchstart:ASIDE(cannot stop) click:SELECT(stopped) touchend:ASIDE focusin:SELECT(cannot stop) mousedown:SELECT(stopped) focusin:BUTTON(cannot stop) focusin:DIALOG(cannot stop)"
+ },
+ {
+  "who": "field",
+  "where": "/",
+  "tapped": false,
+  "ourList": false,
+  "noList": true,
+  "note": "no page of this portal showed a long list"
+ },
+ {
+  "who": "owner",
+  "where": "/owner /owner/vehicles/add /owner/profile /owner/account /owner/documents /owner/send-to-sign /owner/rewards /owner/vehicles /owner/money /owner/messages /owner/guide /owner/documents/screen/a /owner/documents/form-d /owner/vehicles/32d37609-00ed-4d39-ae12-9284421fb969 /owner/vehicles/d27e87cf-4725-4d1f-aacc-4156c1f1756f /owner/vehicles/32d4624a-5132-4f2a-ac84-aee942793e0a /owner/vehicles/d952d62f-6f9b-4d7f-ab87-7cf6586327cf /owner/vehicles/d953bf88-eea6-4508-ab26-663b58bb9288 /owner/vehicles/2c6006dc-52e6-4a1c-a8e9-76afd062995c /owner/vehicles/a683b771-8a0d-4e21-a343-1afc17e881d1 /owner/vehicles/6678e4ae-830e-4a4e-a57c-41add3cea5ee /owner/vehicles/79ac3329-d00c-4059-a60a-06641a3f6289 /owner/vehicles/32056366-709e-4f86-aa6b-d435f40aa9a6 /owner/vehicles/1d16f740-967e-4340-a9cf-15c305b3af40 /owner/vehicles/6247df50-466e-4650-a513-5a533d3b9d50 /owner/vehicles/ec910f7d-9a78-4a6d-ad74-cbd8a2f6de5d /owner/vehicles/bb06b79a-fa82-4b7a-aa52-7739dd8b915a /owner/vehicles/da03ff54-537e-4d14-ae2e-01779b83bed4 /owner/vehicles/684daacf-47e7-401f-a824-0456856db86f /owner/vehicles/3b438ca6-92d8-44c6-a9e9-37f574984ae6 /owner/vehicles/e6258c8d-17af-427d-a5e6-8828343a416d",
+  "tapped": false,
+  "ourList": false,
+  "noList": true,
+  "note": "no page of this portal showed a long list"
  }
 ]

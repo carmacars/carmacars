@@ -76,3 +76,81 @@ PID    COMMAND          %CPU MEM
 68959  com.apple.WebKit 0.0  77M 
 1038   Runner.Listener  0.0  76M 
 424    Spotlight        0.0  75M 
+Sat Dec 26 21:40:47 UTC 2026
+21:40  up 41 mins, 1 user, load averages: 188.25 93.92 79.67
+Load Avg: 188.25, 93.92, 79.67 
+CPU usage: 48.76% user, 51.23% sys, 0.0% idle 
+SharedLibs: 159M resident, 42M data, 39M linkedit.
+MemRegions: 109229 total, 973M resident, 91M private, 1210M shared.
+PhysMem: 7006M used (2522M wired, 2317M compressor), 144M unused.
+VM: 321T vsize, 6144M framework vsize, 15195(0) swapins, 112780(0) swapouts.
+Networks: packets: 5760418/7311M in, 614800/188M out.
+Disks: 1825020/48G read, 523177/27G written.
+
+PID    COMMAND          %CPU MEM 
+4365   SimRenderServer  0.0  733M
+3180   node             0.0  285M
+4392   SimMetalHost     0.0  196M
+93459  com.apple.WebKit 0.0  185M
+4415   SpringBoard      0.0  162M
+9762   postgres         0.0  120M
+9750   postgres         0.0  119M
+9764   postgres         0.0  115M
+9759   postgres         0.0  115M
+9761   postgres         0.0  114M
+9747   postgres         0.0  114M
+9763   postgres         0.0  114M
+2170   postgres         0.0  110M
+49149  xcodebuild       0.0  108M
+Sat Dec 26 21:45:02 UTC 2026
+21:45  up 45 mins, 1 user, load averages: 138.11 88.39 78.71
+Load Avg: 157.45, 95.11, 81.27 
+CPU usage: 56.22% user, 43.77% sys, 0.0% idle 
+SharedLibs: 96M resident, 26M data, 13M linkedit.
+MemRegions: 109937 total, 1333M resident, 73M private, 1748M shared.
+PhysMem: 6583M used (2579M wired, 539M compressor), 568M unused.
+VM: 317T vsize, 6144M framework vsize, 22236(0) swapins, 221532(0) swapouts.
+Networks: packets: 7148620/9181M in, 681085/212M out.
+Disks: 1968872/52G read, 559604/32G written.
+
+PID    COMMAND          %CPU MEM  
+4365   SimRenderServer  0.0  1775M
+3180   node             0.0  322M 
+4392   SimMetalHost     0.0  197M 
+4415   SpringBoard      0.0  162M 
+9747   postgres         0.0  160M 
+93459  com.apple.WebKit 0.0  148M 
+9764   postgres         0.0  139M 
+9759   postgres         0.0  138M 
+96005  git              0.0  137M 
+9750   postgres         0.0  136M 
+9762   postgres         0.0  133M 
+9761   postgres         0.0  131M 
+68863  postgres         0.0  128M 
+9763   postgres         0.0  124M 
+Sat Dec 26 21:50:27 UTC 2026
+21:50  up 51 mins, 1 user, load averages: 107.62 124.91 101.24
+Load Avg: 107.62, 124.91, 101.24 
+CPU usage: 41.9% user, 47.26% sys, 11.64% idle 
+SharedLibs: 104M resident, 22M data, 11M linkedit.
+MemRegions: 112648 total, 1893M resident, 94M private, 1618M shared.
+PhysMem: 7045M used (2741M wired, 743M compressor), 105M unused.
+VM: 318T vsize, 6144M framework vsize, 33664(0) swapins, 221532(0) swapouts.
+Networks: packets: 8539407/11G in, 782931/312M out.
+Disks: 2111141/57G read, 582844/38G written.
+
+PID    COMMAND          %CPU MEM 
+4365   SimRenderServer  0.0  946M
+3180   node             0.0  545M
+4392   SimMetalHost     0.0  200M
+9764   postgres         0.0  188M
+9761   postgres         0.0  185M
+9763   postgres         0.0  177M
+68863  postgres         0.0  164M
+4415   SpringBoard      0.0  162M
+13153  postgres         0.0  158M
+13154  postgres         0.0  156M
+13166  com.apple.WebKit 0.0  151M
+14024  postgres         0.0  148M
+17002  postgres         0.0  143M
+93459  com.apple.WebKit 0.0  126M
