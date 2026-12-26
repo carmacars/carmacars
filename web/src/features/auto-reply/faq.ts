@@ -68,9 +68,10 @@ export function robotEmail(h: Record<string, string>, from: string, ownDomains: 
 
 // REQ-1412: mail nobody renting or offering a car writes. Deliberately narrow: a customer must never be lost, so only a first
 // message (not a reply) with a sales pitch's own words counts, and never one that speaks of renting or of the writer's own car.
-const PITCH = /\bpartnerships? (team|manager|opportunity|proposal)\b|\bpartnership with (carma\s?cars|your (company|business|team))\b|\baffiliate (program|programme|partner)|\bdonation (collection|request)\b|\b(guest post|backlinks?|link[- ]building|seo services)\b|\bbook a (quick |short )?demo\b|\bfree (gift|trial) for your (passengers|customers|renters|guests|business)\b/i;
-const WANTS_US = /\b(i|we)(['’](m|d|re)| am| are| would| want| need| have been)?\b[^.?!\n]{0,40}\b(rent|renting|book|booking|reserve|hire|lease)\b|\bmy (own )?(car|vehicle|suv|truck|van)\b/i;
-const JOB_SUBJECT = /\bjob application\b|\bapplying for\b|\bapplication\b.{0,40}\b(supervisor|coordinator|representative|assistant|manager|agent|position|role)\b|\bemployee portal\b|\btraining module\b/i;
+const PITCH = /\bpartnerships team\b|\bpartnership with carma\s?cars\b|\baffiliate (program|programme|partner)|\bdonation (collection|request)\b|\b(guest post|backlinks?|link[- ]building|seo services)\b|\bbook a (quick |short )?demo\b|\bfree (gift|trial) for your (passengers|customers|renters|guests|business)\b/i;
+// anyone who may want to rent, or has a car for us: kept
+const WANTS_US = /\b(i|we)\b[^.?!\n]{0,40}\b(rent|renting|need|book|reserve|hire|lease|list|looking for)\b|\blooking (to rent|for \d+ cars)\b|\b(my|our)( own)?( \w+)? (car|vehicle|suv|truck|van|tesla|fleet)s?\b|\bi (own|have)\b/i;
+const JOB_SUBJECT = /\bjob application\b|\bemployee portal\b|\btraining module\b|\bapplication\b.{0,40}\b(sales supervisor|coordinator|representative)\b/i;
 export function isColdPitch(subject: string, body: string): boolean {
   if (/^\s*(re|fwd?|aw)\s*:/i.test(subject)) return false;
   const t = `${subject}\n${body.slice(0, 3000)}`;
@@ -80,7 +81,7 @@ export function isColdPitch(subject: string, body: string): boolean {
 /** REQ-1295: a real sender who is not a customer (a government office, a marketing desk, a reply to our own hiring
  *  emails): no lead is made. The email itself is still stored and listed under Unmatched. */
 export function notACustomer(from: string, subject: string, body = ''): boolean {
-  if (isColdPitch(subject, body) || JOB_SUBJECT.test(subject)) return true;
+  if (isColdPitch(subject, body) || (JOB_SUBJECT.test(subject) && !WANTS_US.test(`${subject}\n${body}`))) return true;
   const a = from.trim().toLowerCase();
   if (/@([a-z0-9-]+\.)*(gc\.ca|ontario\.ca|interac\.ca)>?$/.test(a)) return true;
   if (/(^|<)(affiliates?|newsletter|marketing)@/.test(a)) return true;

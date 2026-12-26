@@ -109,6 +109,8 @@ test('REQ-1412: pitches, job mail and bank notices are not customers', () => {
 });
 test('REQ-1412: a customer is never dropped by the pitch rules', () => {
   for (const [s, b] of [['Car rental', 'I am from the partnerships team at Example and we need to rent two SUVs'], ['My Tesla', 'Is there a partnership opportunity for my car?'],
-    ['Re: your question', 'Our partnerships team will pay'], ['Quote request', 'What is the deposit and the weekly price?'], ['Luxury SUV, insurance replacement', 'I am exploring an extended rental']] as const)
+    ['Re: your question', 'Our partnerships team will pay'], ['Quote request', 'What is the deposit and the weekly price?'], ['Luxury SUV, insurance replacement', 'I am exploring an extended rental'],
+    ['Partnership opportunity', 'I have 3 Teslas and would like to list them'], ['Cars', 'We are the partnerships team at Example. Looking for 5 cars to rent'],
+    ['Applying for a G licence, need a car', 'Hello'], ['Rental application for manager position', 'Hello'], ['Insurance application, rental car for my sales manager position', 'Hello']] as const)
     assert.equal(notACustomer('p@people.example', s, b), false, s);
 });

@@ -8,10 +8,29 @@
 set local check_function_bodies = off;
 
 insert into email_senders (pattern, name, kind)
-select v.pattern, v.name, 'service'
-  from (values ('stripe.com', 'Stripe'), ('bnc.salesforce.com', 'Help desk mail'), ('nfp.com', 'NFP'), ('nfp.ca', 'NFP'),
-               ('interac.ca', 'Interac'), ('18122211canadainc@gmail.com', 'CarmaCars company mailbox')) v(pattern, name)
- where not exists (select 1 from email_senders s where s.pattern = v.pattern);
+select 'stripe.com', 'Stripe', 'service' where not exists (select 1 from email_senders s where s.pattern = 'stripe.com');
+insert into email_senders (pattern, name, kind)
+select 'bnc.salesforce.com', 'Help desk mail', 'service' where not exists (select 1 from email_senders s where s.pattern = 'bnc.salesforce.com');
+
+-- the company's own mailbox elsewhere: its address is the legal name written together
+create or replace function app.email_is_our_company(p_email text) returns boolean
+    language sql stable security definer
+    set search_path to 'public', 'app', 'pg_temp'
+    as $$
+  select regexp_replace(lower((app.settings()).company_legal_name), '[^a-z0-9]', '', 'g') = lower(split_part(btrim(coalesce(p_email, '')), '@', 1))
+$$;
+revoke all on function app.email_is_our_company(text) from public;
+
+-- a text that is a code beyond doubt: for what is judged after the fact (voicemails, what is already there)
+create or replace function app.text_surely_code(p_body text) returns boolean
+    language sql immutable
+    set search_path to 'public', 'app'
+    as $_$
+  select coalesce(p_body, '') ~* '^\W*([a-z]{1,3}-)?[0-9]{4,8}\W*$'
+      or (coalesce(p_body, '') ~* '\m(verification|security|one[- ]time|otp)\M' and coalesce(p_body, '') !~* '\mCC-?[0-9]{4,6}\M'
+          and p_body ~ '(^|[^0-9])([0-9]{4,8}|[0-9]{3}[- ][0-9]{3})($|[^0-9])')
+$_$;
+revoke all on function app.text_surely_code(text) from public;
 
 create or replace function app.sender_is_automated(p_sender text, p_body text) returns boolean
     language sql immutable
@@ -37,10 +56,9 @@ create or replace function app.sender_is_automated(p_sender text, p_body text) r
                     p_body ~* '\m[0-9]{4,8} is your\M[^\n]{0,30}\m(code|otp|passcode|pin)\M'
                  or p_body ~* '\myour otp\M'
                  or p_body ~* '\motp\M[^\n]{0,20}[0-9]{4,8}'
-                 or p_body ~* '\m(use|enter|type|input)\M[^\n]{0,20}\m[0-9]{4,8}\M[^\n]{0,30}\m(verify|confirm|log ?in|sign ?in|authenticate|reset)\M'
-                 or p_body ~* '\mcode (for|to) [^.\n]{0,40}(\mis\M|:)'
-                 or p_body ~* '\mcode de (v[ée]rification|s[ée]curit[ée])'
-                 or p_body ~* '\mG-[0-9]{4,8}\M')))
+                 or p_body ~* '\m(use|enter|type|input)\s+(code\s+)?[0-9]{4,8}\s+to\s+(verify|log ?in|sign ?in|authenticate)\M'
+                 or p_body ~* '\mcode (for|to) (your )?[^.\n]{0,30}\m(log ?in|account|verification|sign[- ]?in)\M[^.\n]{0,20}(\mis\M|:)'
+                 or p_body ~* '\mcode de (v[ée]rification|s[ée]curit[ée])')))
             and p_body ~ '(^|[^0-9])([0-9]{4,8}|[0-9]{3}[- ][0-9]{3})($|[^0-9])'))
 $_$;
 
@@ -52,8 +70,9 @@ begin
   if new.source is distinct from 'manual' and (
        (new.email is not null and app.sender_is_automated(new.email, null))
        or (new.phone is not null and exists (select 1 from phone_threads t where t.number = app.phone_e164(new.phone) and t.automated and t.match_kind in ('unknown', 'lead')))
-       -- 7782: the words of a missed call's voicemail are a code, from a number of nobody we know
-       or (new.source = 'missed_call' and app.sender_is_automated(new.phone, new.message)
+       -- 7782: the company's own mailbox, and a missed call whose voicemail reads out a code, from nobody we know
+       or (new.email is not null and app.email_is_our_company(new.email))
+       or (new.source = 'missed_call' and app.text_surely_code(new.message)
            and not exists (select 1 from phone_threads t where t.number = app.phone_e164(new.phone) and (t.renter_id is not null or t.owner_id is not null)))
      ) then
     return null;
@@ -61,16 +80,33 @@ begin
   return new;
 end $$;
 
+-- "Open again" (or any reopening) puts a lead that was set aside back as it was
+create or replace function app.lead_set_aside_back() returns trigger
+    language plpgsql
+    set search_path to 'public', 'app'
+    as $$
+begin
+  new.status := coalesce(old.payload -> 'set_aside' ->> 'was', 'new');
+  new.payload := new.payload - 'set_aside';
+  return new;
+end $$;
+drop trigger if exists leads_set_aside_back on public.leads;
+create trigger leads_set_aside_back before update of handled_at on public.leads for each row
+  when (old.handled_at is not null and new.handled_at is null and old.payload ? 'set_aside')
+  execute function app.lead_set_aside_back();
+
 update phone_threads t set automated = true
  where not t.automated and t.match_kind in ('unknown', 'lead') and t.renter_id is null and t.owner_id is null
-   and t.staff_user_id is null and t.booking_id is null and t.last_direction = 'in' and app.sender_is_automated(null, t.last_preview);
+   and t.staff_user_id is null and t.booking_id is null and t.last_direction = 'in' and app.text_surely_code(t.last_preview);
 
 update leads l
    set status = 'spam', handled_at = coalesce(l.handled_at, now()),
        payload = coalesce(l.payload, '{}'::jsonb) || jsonb_build_object('set_aside',
-         jsonb_build_object('by', 'REQ-1412', 'was', l.status, 'was_handled_at', l.handled_at, 'at', now()))
- where l.status in ('new', 'contacted')
-   and ((l.source = 'email' and ((app.email_sender_known(l.email)).id is not null
-                                 or lower(split_part(l.email, '@', 2)) in ('sworld.co.uk')))
-     or (l.source in ('text_in', 'missed_call') and app.sender_is_automated(null, l.message)
+         jsonb_build_object('by', 'REQ-1412', 'was', l.status, 'at', now()))
+ where l.status in ('new', 'contacted') and l.kind <> 'owner_program'
+   and not exists (select 1 from renters r where lower(r.email) = lower(l.email))
+   and not exists (select 1 from owners o where lower(o.email) = lower(l.email))
+   and ((l.source = 'email' and ((app.email_sender_known(l.email)).id is not null or app.email_is_our_company(l.email)
+                                 or lower(split_part(l.email, '@', 2)) = 'sworld.co.uk'))
+     or (l.source in ('text_in', 'missed_call') and app.text_surely_code(l.message)
          and not exists (select 1 from phone_threads t where t.number = app.phone_e164(l.phone) and (t.renter_id is not null or t.owner_id is not null))));

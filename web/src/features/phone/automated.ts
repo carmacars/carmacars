@@ -4,7 +4,7 @@
 
 const CODE_WORD = /\b(verification|verify|security|login|log-?in|sign-?in|one[- ]time|otp|2fa|passcode|auth(?:entication)?|confirmation|access)\s+(?:code|pin|number)\b|\b(?:code|pin|passcode)\s*(?:is|:)|\byour\s+\S+\s+code\b|\bis your [\w' ]{0,25}code\b|\bdon'?t share\b|\bdo not share (?:this|the|your) (?:code|pin)\b|\bnever share (?:this|the|your) (?:code|pin)\b|\bexpires? in \d+ ?(?:min|minutes|mins|seconds)\b/i;
 // REQ-1412: codes worded without "code is" (an OTP, "use 123456 to verify", G-123456, French)
-const CODE_MORE = /\b\d{4,8} is your\b[^\n]{0,30}\b(code|otp|passcode|pin)\b|\byour otp\b|\botp\b[^\n]{0,20}\d{4,8}|\b(use|enter|type|input)\b[^\n]{0,20}\b\d{4,8}\b[^\n]{0,30}\b(verify|confirm|log ?in|sign ?in|authenticate|reset)\b|\bcode (for|to) [^.\n]{0,40}(\bis\b|:)|\bcode de (v[ée]rification|s[ée]curit[ée])|\bG-\d{4,8}\b/i;
+const CODE_MORE = /\b\d{4,8} is your\b[^\n]{0,30}\b(code|otp|passcode|pin)\b|\byour otp\b|\botp\b[^\n]{0,20}\d{4,8}|\b(use|enter|type|input)\s+(code\s+)?\d{4,8}\s+to\s+(verify|log ?in|sign ?in|authenticate)\b|\bcode (for|to) (your )?[^.\n]{0,30}\b(log ?in|account|verification|sign[- ]?in)\b[^.\n]{0,20}(\bis\b|:)|\bcode de (v[ée]rification|s[ée]curit[ée])/i;
 const BOOKING_NO = /\bCC-?\d{4,6}\b/i;
 const DIGITS = /(?<![\d])(?:\d{4,8}|\d{3}[- ]\d{3})(?![\d])/;
 const CODE_ONLY = /^\W*(?:[A-Z]{1,3}-)?\d{4,8}\W*$/i;
