@@ -656,3 +656,19 @@ test('REQ-1459: the connector holds every message of an agent or a thread to our
   assert.equal(await go('send_text', { body: 'Sorry, we are at 1571 The Queensway, Unit D.' }, answered), null, 'a mistake is put right at once');
   assert.ok(await go('send_text', { body: 'Sorry, we are at 1571 The Queensway, Unit D.' }, answered, true), 'not by an agent');
 });
+
+test('REQ-1469: money is chased once a day, unless the amount is new or they have written since', async () => {
+  const { chasedToday } = await import('./plain-words.mjs');
+  const now = Date.parse('2026-12-01T15:00:00Z'), at = (h: number) => new Date(now - h * 3_600_000).toISOString();
+  const sent = { dir: 'out', channel: 'email', at: at(3), body: 'Your balance of $400.00 is due today.' };
+  assert.match(chasedToday('Reminder: $400 is still owing.', [sent], now)!, /once a day|One money reminder a day/);
+  assert.equal(chasedToday('Reminder: $450 is now owing.', [sent], now), null, 'a new amount may go');
+  assert.equal(chasedToday('Reminder: $400 is still owing.', [sent, { dir: 'in', at: at(1), body: 'which booking?' }], now), null, 'they wrote since');
+  assert.equal(chasedToday('Reminder: $400 is still owing.', [{ ...sent, at: at(25) }], now), null, 'a day later');
+  assert.equal(chasedToday('Your total is $400. See you at 3 pm.', [sent], now), null, 'not a chase');
+  assert.equal(chasedToday('We got your $400, nothing is owing.', [sent], now), null, 'a receipt');
+  const { plainHeld } = await import('./promises.ts');
+  const chased = await plainHeld('send_text', { body: 'Your $400 balance is due.' },
+    async () => ({ places: [], by: 'sms', owner: false, items: [], emails: [{ dir: 'out', channel: 'email', at: new Date().toISOString(), body: 'Balance $400 is due.' }] }), async () => true);
+  assert.match(chased!, /One money reminder a day/, 'an email already asked');
+});

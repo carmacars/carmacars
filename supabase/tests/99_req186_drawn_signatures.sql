@@ -78,7 +78,7 @@ select test.eq('ready: a drawing without the full name is not ready to sign',
 select test.eq('full name: a name that differs is kept (the session is ready)',
   (select (public.server_esign_step((select v::uuid from h67_x where k = 's'), 'full_name', '{"full_name":"Jane Doe"}') ->> 'ready')), 'true');
 select test.eq('full name: a name that differs raises one To do for staff',
-  (select count(*) from tasks where task_type = 'signature_name_review' and booking_id = test.h67b()), 1::bigint);
+  (select count(*) from tasks where task_type like 'signature%' and booking_id = test.h67b() and detail like '%Jane Doe%'), 1::bigint);
 select test.eq('full name: the right name makes the session ready',
   (public.server_esign_step((select v::uuid from h67_x where k = 's'), 'full_name', '{"full_name":"Hana Signer"}') ->> 'ready'), 'true');
 select test.eq('full name: kept on the session',

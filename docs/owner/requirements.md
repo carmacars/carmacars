@@ -16327,11 +16327,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 26 2026 12:06 UTC (the owner)
 - Owner: "We can't be returning a single deposit until you have checked tickets and tools across all cars." (tools = tolls)
 - Owner (Dec 26 2026, 12:27 UTC): "Every single city has an online way to check tickets by plate or by RIN. And once tickets and tolls have been checked, and it's been like 4 or 5 business days so that we can check damage as well, then yes, we should return the deposit."
+- Owner (Dec 26 2026, 20:49 UTC): "Let's keep the automatic releases off for now because you haven't fully checked all of the tickets and tools yet. I want you to make sure that you nail that process down." (tools = tolls)
+- Owner (Dec 26 2026, 20:54 UTC), on Toronto showing a ticket by company number from day 16: "They give that long of a timeline just to be safe, but in reality it actually shows up much faster than that."
+- Rule (Dec 26 2026, 7871): a check counts only for what it could show. 407: each read of the account names the plates the account listed, and a car that was not among them stays held. Tickets: every city that can be searched (Toronto too) is searched on or after the 5th business day after the return; a search before it does not count; a city that has not been looked up yet never clears by waiting; one that needs the ticket number clears when no notice came in 5 business days. The sweep goes on for 30 days after the return, so a later ticket is still found and billed. ticket_sweep view coverage lists, for each rental of the last 120 days, what was checked and what is open.
+- Rule (Dec 26 2026): automatic releases stay off until that list shows every held deposit checked. No Toronto ticket is on file yet, so how fast they show up there cannot be measured from our own records; the first ones are to be compared (ticket date against the first search that shows it).
 - Rule: a deposit is held until 407 trips are on file up to the day the car came back, and lifts booking by booking, not for the whole fleet at once. The last checked day is app.tolls_checked_until(): only a recorded read of the 407 account moves it, and only when the number of trips the account shows equals the number on file. The date printed on a bill is never used (the Nov 18 bill stops at Nov 14). An Admin can release with a reason, as for every other hold.
 - Rule: a ticket on file that is not charged yet already holds the deposit. The 5 business days, tickets and damage are REQ-1446's checklist. Read in a browser Dec 26: only Toronto searches without the ticket number (by RIN or owner's name, day 16 to 30), Richmond Hill hides its form behind a robot check, every other place asks for the ticket number. There "no notice received" is recorded, never "checked with the city".
 - Known: the rental agreement (5.2) promises the rest of the deposit within 7 business days; told to the owner Dec 26.
 - Proof: supabase/migrations/7830_req1447_deposits_wait_for_the_407_check.sql; web/src/features/api-access/tools.ts (record_ticket_check, place 407); live Dec 26 2026 (5z50): the preview of a release on a December return is refused (407 checked up to Nov 13), a return before that day is not held for tolls, and one To do names the 25 deposits waiting. Not seen yet: a release after a newer 407 check
-- Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1447 block)
+- Proof: supabase/migrations/7871_req1447_checked_means_it_could_be_seen.sql and 7872_req1447_plates_of_earlier_checks.sql (built, not live)
+- Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1447 block); supabase/tests/99_r35r_deposit_review.sql (coverage); supabase/tests/99_req352_money_followups.sql
 - Done when: live, a deposit of a car that came back after the last checked day cannot be released without an Admin's reason, and it can be once the 407 trips of that day are on file.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7830')
 
@@ -16493,3 +16498,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1466 part)
 - Done when: it is live and a car marked as keeping is not counted in "cars late back".
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7863')
+
+### REQ-1469 Fewer repeated messages and To dos (Dec 26 2026)
+- Status: in progress
+- Asked: Dec 26 2026 20:29 UTC (the owner)
+- Owner: "A lot of notifications and alerts are kind of repetitive and redundant. Do a review of that across all businesses."
+- Rule: one event, one message and one To do. The confirmation of something typed on the site waits 15 minutes and is dropped when another message reaches the person first. An agent or a thread chases the same amount at most once a day. A signature flagged for the name and the drawing is one check, and "job not acknowledged" ends when the handover or return is recorded. A visitor is one alert a day, and a phone alert that only repeats another one becomes a digest line. Payment, agreement, safety, legal and late-return notices stay.
+- Proof: built and tested on the branch, waiting for its release: supabase/migrations/7869_req1469_one_confirmation.sql, supabase/migrations/7870_req1469_fewer_todos.sql, web/src/features/api-access/plain-words.mjs
+- Test: supabase/tests/99_phone_gate.sql, web/src/features/api-access/tools.test.ts
+- Done when: live, a form on the site followed by our own message sends no "We have your details", and no booking has two open signature checks.
+- Live check: sql select to_regprocedure('app.contact_confirm_drop(text,text)') is not null and to_regprocedure('app.tg_one_signature_check()') is not null
