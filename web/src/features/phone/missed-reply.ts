@@ -107,10 +107,10 @@ function plan(c: MissedCall, vm: string): MissedPlan {
     case 'insurer': return say(null, { person: true, urgent: today || (ACCIDENT.test(vm) && !c.hold && !IS_INSURER.test(vm)), why: 'The voicemail is about an insurance claim, so nothing automatic was sent' });
     case 'accident': return say('If anyone is hurt or in danger, call 911 first. We are on it and will call you right away. Reply here with where you are and what happened.',
       { person: true, urgent: true, why: 'An accident, a breakdown or the police' });
-    case 'payment': return say(`${facts}We are checking the payment now and will answer you here. A screenshot of it helps.`,
+    case 'payment': return say(`${facts}We are on it. A screenshot of it helps.`,
       { person: true, urgent: today || STUCK.test(vm), why: [STUCK.test(vm) ? 'A payment that is stuck' : 'A payment question', day].filter(Boolean).join('. ') });
     case 'complaint': return say(`We are sorry about this. ${soon}`, { person: true, urgent: today, why: 'A complaint' });
-    case 'change': if (/\bcancel/i.test(vm)) return say(`${facts}We will answer you here about cancelling. ${b ? '' : 'Reply here with your booking number.'}`, { person: true, urgent: today, why: ['They want to cancel', day].filter(Boolean).join('. ') });
+    case 'change': if (/\bcancel/i.test(vm)) return say(`${facts}We have what you said about cancelling and are on it. ${b ? '' : 'Reply here with your booking number.'}`, { person: true, urgent: today, why: ['They want to cancel', day].filter(Boolean).join('. ') });
       return say(b ? `${facts}Reply here with the new day and time you need and we will confirm it.` : `Reply here with your booking number and what you would like to change. ${soon}`,
       { person: true, urgent: today, why: day ? `They want to change something. ${day}` : 'They want to change something' });
     case 'handover': if (b && LIVE.has(b.status)) return say(`${facts}${soon}`, { person: true, urgent: today || WAITING.test(vm), why: day ?? 'About a pickup or a return' });

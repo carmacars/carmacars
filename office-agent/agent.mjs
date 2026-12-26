@@ -205,8 +205,8 @@ export async function answerAnyway(item, tool, paused = PAUSED) {
   const said = (th.items ?? []).filter((i) => (i.dir === 'in' || i.dir === 'out') && i.channel !== 'call');
   const last = said[said.length - 1];
   if (last?.dir !== 'in') return false;
-  // somebody else here has the conversation: nothing is written over it (REQ-1459)
-  if (notYourTurn(th.items, Date.now(), true) || (th.context?.bookings ?? []).some((b) => handsOff(b.number))) return false;
+  // we wrote or spoke after their last message (REQ-1459)
+  if (notYourTurn(th.items) || (th.context?.bookings ?? []).some((b) => handsOff(b.number))) return false;
   // the same words never go out twice in six hours
   if (said.some((i) => i.dir === 'out' && String(i.body ?? '').includes(HOLDING) && Date.now() - Date.parse(i.at) < 6 * 3_600_000)) return false;
   for (const b of (th.context?.bookings ?? []).slice(0, 5)) {

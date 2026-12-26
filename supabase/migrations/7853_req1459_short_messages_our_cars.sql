@@ -52,11 +52,8 @@ update sms_templates t set body = x.body from (values
   ('renter_request_received', 'Hi {{first_name}}, CarmaCars got your request for the {{vehicle_name}}, {{pickup_date}}. It is a request, not a booking, and the price is an estimate. {{next_step}} {{link}}'),
   ('renter_request_needs_info', 'Hi {{first_name}}, one quick question and your offer is on its way: {{link}} CarmaCars'),
   ('renter_request_declined', 'Hi {{first_name}}, that car is not free {{pickup_date}}, but others are. Pick yours: {{link}} CarmaCars'),
-  ('renter_change_request_received', 'CarmaCars: we have your change request for booking {{booking_number}} and will answer you soon. Track it: {{link}}')
+  ('renter_change_request_received', 'CarmaCars: we have your change request for booking {{booking_number}}. Track it: {{link}}')
 ) x(code, body) where t.code = x.code;
-alter table program_settings alter column phone_sms_offer_sent_text set default 'Hi {first_name}, the {car} is yours from {pickup} for {amount}. First to pay gets it: {link} CarmaCars';
-update program_settings set phone_sms_offer_sent_text = 'Hi {first_name}, the {car} is yours from {pickup} for {amount}. First to pay gets it: {link} CarmaCars'
- where phone_sms_offer_sent_text = 'Hi {first_name}, your CarmaCars offer {booking} for the {car} is ready. Review and pay: {link}';
 do $do$
 declare f regprocedure;
 begin
@@ -71,20 +68,20 @@ end $do$;
 select pg_temp.patch_fn('app.contact_confirm(text,text,text,text,text)'::regprocedure,
   $q$'. A real person is on it and will be in touch if you asked us something. Save us$q$, $q$'. Any question? Just reply here. Save us$q$);
 select pg_temp.patch_fn('app.lead_first_touch()'::regprocedure,
-  $q$Thanks for reaching out, we got your message and a real person is on it now. Just reply here if you want to add anything. Save us$q$, $q$We got your message and will answer you here. Which car and dates do you want? Save us$q$);
+  $q$Thanks for reaching out, we got your message and a real person is on it now. Just reply here if you want to add anything. Save us$q$, $q$We got your message. Which car and dates do you want? Save us$q$);
 select pg_temp.patch_fn('app.request_first_touch()'::regprocedure,
   $q$We got your booking request and a real person is on it now. Just reply here if you have any questions. Save us$q$, $q$We got your booking request and your offer is next. Any question? Just reply here. Save us$q$);
 select pg_temp.patch_fn('app.inbound_ack(jsonb)'::regprocedure,
   $q$Thanks for your message, we got it. A real person on our team will reply here shortly. You can also see every car and send a booking request at carmacars.ca.$q$,
-  $q$We got your message and will answer you here. See every car and book at carmacars.ca.$q$);
-select pg_temp.patch_fn('app.server_chat_handoff(text,text,text,boolean)'::regprocedure, $q$'A person will reply shortly.'$q$, $q$'We will answer you here shortly.'$q$);
+  $q$We got your message. See every car and book at carmacars.ca.$q$);
+select pg_temp.patch_fn('app.server_chat_handoff(text,text,text,boolean)'::regprocedure, $q$'A person will reply shortly.'$q$, $q$'We are on it.'$q$);
 select pg_temp.patch_fn('app.server_chat_handoff(text,text,text,boolean)'::regprocedure,
   $q$'Our team is away right now, and a person will follow up as soon as we are back. Leave your name and email or phone so they can reach you. We can also email you a copy of this chat.'$q$,
-  $q$'We will answer you here. Leave your name and email or phone so we can reach you if you close the chat.'$q$);
-select pg_temp.patch_fn('app.server_chat_handoff_pre0370(text,text,text)'::regprocedure, $q$'A person will reply shortly.'$q$, $q$'We will answer you here shortly.'$q$);
+  $q$'We are on it. Leave your name and email or phone so we can reach you if you close the chat.'$q$);
+select pg_temp.patch_fn('app.server_chat_handoff_pre0370(text,text,text)'::regprocedure, $q$'A person will reply shortly.'$q$, $q$'We are on it.'$q$);
 select pg_temp.patch_fn('app.server_chat_handoff_pre0370(text,text,text)'::regprocedure,
   $q$'Our team is away right now. Leave your name and email or phone and we will get back to you as soon as we are back. We can also email you a copy of this chat.'$q$,
-  $q$'We will answer you here. Leave your name and email or phone so we can reach you if you close the chat.'$q$);
+  $q$'We are on it. Leave your name and email or phone so we can reach you if you close the chat.'$q$);
 
 -- 4. an automatic sales reminder never goes by text on top of another text: after a text of ours in the last hour, or two since the
 --    customer's own last text today, only its email goes
@@ -110,3 +107,43 @@ select pg_temp.patch_fn('app.notify_route_text()'::regprocedure,
     return new;
   end if;
   v_body := v_text ->> 'body';$q$);
+
+-- 5. "We'll give you a call": the site opens that call for an Admin, with the number, before an agent may say it (urgent: the Admins are
+--    emailed at once). check: only whether it can. The agent must be on a running item, and the number is the one on file.
+insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, description, auto_close, auto_close_note, admin_only) values
+  ('agent_call', 'admin', 'Call a customer', 'urgent', 'opening_minutes', 60,
+   'REQ-1459: they asked for a call and an agent told them that we will give them one.', 'person', 'A person closes it after the call', 'The owner asked that he or the co-owner makes these calls.');
+create function app.agent_call(p_hash text, p_args jsonb, p_client text) returns jsonb
+language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+declare
+  chk jsonb := app.api_key_check(p_hash, 'admin:write', 'agent_call', jsonb_build_object('convo', p_args ->> 'convo'), p_client);
+  k api_keys; r agent_roles; e agent_escalations;
+  v_key text := app.agent_convo_key(p_args ->> 'convo');
+  v_phone text; v_name text; v_id uuid;
+begin
+  if not (chk ->> 'ok')::boolean then return chk; end if;
+  k := jsonb_populate_record(null::api_keys, chk -> 'key');
+  select * into r from agent_roles where user_id = k.user_id and enabled;
+  select * into e from agent_escalations where claimed_by = k.user_id and status = 'running' order by claimed_at desc limit 1;
+  if r.role is null or e.id is null then return jsonb_build_object('ok', false, 'status', 403, 'error', 'Only a role agent with a running item asks for a call.'); end if;
+  if v_key is null or app.convo_person_only(v_key) then return jsonb_build_object('ok', false, 'status', 404, 'error', 'No conversation to call about, or a note keeps this customer with a person.'); end if;
+  select substr(x, 3) into v_phone from unnest(app.convo_person(v_key)) x where x like 't:%' limit 1;
+  if v_phone is null then return jsonb_build_object('ok', false, 'status', 409, 'no_number', true, 'error', 'There is no phone number on file.'); end if;
+  if coalesce((p_args ->> 'check')::boolean, false) then return jsonb_build_object('ok', true, 'call', 'can'); end if;
+  v_name := case left(v_key, 1) when 'r' then (select full_name from renters where id = substr(v_key, 3)::uuid)
+                                when 'l' then (select name from leads where id = substr(v_key, 3)::uuid) end;
+  v_id := app.raise_task('agent_call', left(format('Call %s: %s', coalesce(nullif(btrim(v_name), ''), 'the customer'), v_phone), 200),
+    left(format(E'They asked for a call, and %s told them we will give them one (%s).\nNumber: %s\nThey wrote: %s', r.label, e.number, v_phone, coalesce(nullif(btrim(p_args ->> 'about'), ''), 'see Messages')), 2000),
+    null, null, null, case when v_key like 'r:%' then substr(v_key, 3)::uuid end, 'agent_escalations', e.id, null, null, 'agent_call:' || v_phone);
+  return jsonb_build_object('ok', v_id is not null, 'call', v_id);
+end $$;
+revoke all on function app.agent_call(text, jsonb, text) from public, anon, authenticated;
+grant execute on function app.agent_call(text, jsonb, text) to service_role;
+create or replace function public.server_agent_op(p_hash text, p_op text, p_args jsonb, p_client text default null) returns jsonb
+language sql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select case when p_op = 'call' then app.agent_call(p_hash, p_args, p_client) else app.agent_op(p_hash, p_op, p_args, p_client) end $$;
+
+-- last: the settings row is read by everything
+update program_settings set phone_sms_offer_sent_text = 'Hi {first_name}, the {car} is yours from {pickup} for {amount}. First to pay gets it: {link} CarmaCars'
+ where phone_sms_offer_sent_text = 'Hi {first_name}, your CarmaCars offer {booking} for the {car} is ready. Review and pay: {link}';
+alter table program_settings alter column phone_sms_offer_sent_text set default 'Hi {first_name}, the {car} is yours from {pickup} for {amount}. First to pay gets it: {link} CarmaCars';

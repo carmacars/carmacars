@@ -336,7 +336,7 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
     return { action: 'reply', reply: `The ${st.quoteFailed.car.name} cannot be booked for those dates${st.quoteFailed.message ? `: ${st.quoteFailed.message.replace(/\.$/, '').slice(0, 160)}` : ''}. Tell me other dates or another car and I will check again.` };
   }
 
-  if (needsPerson(text) && !policyExtra(f, text)) return { action: 'handoff', reason: 'a question the rules do not cover', retry: true, reply: 'We are checking that and will answer you here.' };
+  if (needsPerson(text) && !policyExtra(f, text)) return { action: 'handoff', reason: 'a question the rules do not cover', retry: true, reply: 'We are on it.' };
   const lastBody = lastAi(input.history)?.body ?? '';
   const contact = contactIn(text);
   const dated = datesIn(text, f.today).length > 0 || (!!lengthIn(text) && !!(slots.range || slots.pickup));
@@ -440,7 +440,7 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
   if (INSULT.test(text)) return { action: 'reply', reply: 'Sorry this has been frustrating. Give me your dates and the car or size you need and I will price it now, or tap Talk to a person.' };
   if (FRENCH.test(text)) return { action: 'reply', reply: 'Bonjour! I answer in English here. Write your pickup and return dates and the car or number of seats you need, and I will give you the price.' };
   // nothing we understand: the small model tries, then a person answers. A car list is never the answer to a question we did not read.
-  return { action: 'handoff', reason: 'no rule matched the question', retry: true, reply: 'We are checking that and will answer you here.' };
+  return { action: 'handoff', reason: 'no rule matched the question', retry: true, reply: 'We are on it.' };
 }
 
 /** REQ-1158: never say the same thing twice in a row. A visitor who would read the assistant's last answer again gets an

@@ -48,11 +48,11 @@ export const ESCALATION_WORDS: Record<Escalation, string> = {
 export const ESCALATION_HOLD: Partial<Record<Escalation, string>> = {
   callback: 'Yes, a salesperson can call you back. Add your phone number in the form that just opened and we will call you.',
   insurance: 'You do not need your own plan to book. You can add the Protection Plan, and its price shows in your offer. Which car and dates do you want?',
-  pickup: 'Sorry you are waiting. We are on it right now and will answer you here.',
-  own: 'We are looking up your booking now and will answer you here. Your account shows its status too.',
-  repeat: 'Sorry, I did not get that right. We will answer you here. Leave your phone number or email so we can reach you if you close the chat.',
-  damage: 'If anyone is hurt, call 911 first. We will answer you here right away.',
-  payment: 'We are checking the payment now and will answer you here.'
+  pickup: 'Sorry you are waiting. We are on it right now.',
+  own: 'We are on it. Your account shows its status too.',
+  repeat: 'Sorry, I did not get that right. We are on it. Leave your phone number or email so we can reach you if you close the chat.',
+  damage: 'If anyone is hurt, call 911 first. We are on it.',
+  payment: 'We are on it.'
 };
 
 /** The same for a callback when we have the number already. */

@@ -194,8 +194,8 @@ test('REQ-1409, REQ-1443: after a stopped promise the customer still gets an ans
   // the promise in other words is stopped here, the plain answer goes out
   assert.match((await call('reply_message', 'You will not have to pay for Sunday.')).error.message, /because of the words/);
   opts.run.seen = new Set([113000, 30000]);
-  assert.ok((await call('reply_message', 'The total of your offer is $1,130.00 with tax, and the $300 deposit is a refundable hold on your credit card. We are checking the rest and will answer you here.')).result);
-  assert.ok((await call('reply_message', 'The deductible is not refundable. We are checking the rest and will answer you here.')).result, 'the words the refusal asks for');
+  assert.ok((await call('reply_message', 'The total of your offer is $1,130.00 with tax, and the $300 deposit is a refundable hold on your credit card.')).result);
+  assert.ok((await call('reply_message', 'The deductible is not refundable.')).result, 'the words the refusal asks for');
   // when the tries are used, the holding words still go, and only those
   for (const body of ['We waive it.', 'The day is on us.']) await call('send_text', body);
   assert.match((await call('reply_message', 'Your pickup is at 7 pm.')).error.message, /Send exactly these words/);
@@ -360,7 +360,7 @@ test('REQ-1443: a run that leaves the customer without an answer sends the holdi
   const waiting = world(['out', 'in', 'sys']);
   assert.equal(await answerAnyway(item, waiting.tool, true), false, 'nothing goes out while messages wait');
   assert.equal(await answerAnyway(item, waiting.tool, false), true);
-  assert.equal(await answerAnyway(item, async (n, a) => n === 'message_thread' ? { items: [{ dir: 'out', by: 'CarmaCars Admin, Admin', channel: 'sms', body: 'Want it?', at: new Date().toISOString() }, { dir: 'in', channel: 'sms', at: new Date().toISOString() }] } : waiting.tool(n, a), false), false, 'a person here has the conversation');
+  assert.equal(await answerAnyway(item, async (n, a) => n === 'message_thread' ? { items: [{ dir: 'in', channel: 'sms', at: new Date(Date.now() - 600_000).toISOString() }, { dir: 'in', channel: 'call', body: 'Call, 1 min.', at: new Date(Date.now() - 300_000).toISOString() }] } : waiting.tool(n, a), false), false, 'somebody spoke with them after their text');
   assert.deepEqual(waiting.sent, [{ convo: `r:${id}`, body: HOLDING }, { convo: `r:${id}`, body: HOLDING, confirm: true, preview_id: 'p1' }]);
   const held = world([]);
   assert.equal(await answerAnyway(item, async (n, a) => n === 'message_thread' ? { items: [{ dir: 'in' }, { dir: 'out', body: HOLDING, at: new Date().toISOString() }, { dir: 'in' }] } : held.tool(n, a), false), false, 'never twice in six hours');
@@ -392,7 +392,8 @@ test('REQ-1459: the two conversations of Dec 26: our own address, our cars, a sh
     ['We cannot confirm a set time for anyone to be there today.', /We are there/i], ['Nothing is booked until you approve, sign and pay.', /leave that out/],
     ['The Protection Plan has no deductible for you.', /Protection Plan/], ["If you crash, you don't pay anything.", /deductible/],
     ['You can pay by card, Apple Pay, Google Pay or e-Transfer.', /ways to pay/],
-    ['Hi Eric, sorry the call dropped. We have your request for the Hyundai Elantra N, pickup today at 3:00 pm. We are checking the car and your dates now. To accept the offer, upload the front and back of your licence and a selfie holding it here: carmacars.ca/account/bookings/CC-1/verify.', /too long/]
+    ['We are checking that.', /leaves them waiting/], ['Got it, we\'re still looking into this.', /leaves them waiting/], ['Your deposit is safe and we will answer you here.', /leaves them waiting/], ['Hey, passed on that you want a call.', /leaves them waiting/],
+    ['Hi Eric, sorry the call dropped. We have your request for the Hyundai Elantra N, pickup today at 3:00 pm. The car and your dates are set aside for now. To accept the offer, upload the front and back of your licence and a selfie holding it here: carmacars.ca/account/bookings/CC-1/verify.', /too long/]
   ]) assert.match(why(body) ?? 'sent', reason, body);
   // the owner's own answers, and plain facts
   for (const body of ["Hey, yes you can pay in person. However, the rates do change slightly and the car is not confirmed until you have paid, so there\u2019s a chance somebody else books it.",
@@ -442,22 +443,23 @@ test('REQ-1459: the text of Dec 26, 1:04 pm (old deposit, a fee, an old return d
     'You may owe up to $2,500. HST is 13%.', 'We are open 24 hours. Are you coming today?', 'The Outlander is $129 a day. Want it?', 'Enjoy the sun! You sat in it already.', 'From Saturday to Sunday, 24 hours a day.']) assert.equal(why(body), null, body);
   assert.equal(strangeWhen('Free Monday at 9 am?', []), null, 'no booking yet: any day may be asked');
   for (const s of ['Our team confirms the exact deposit for the way you pay and will reply here.', 'We have alerted our team about your call.', 'They will reply here.', 'We cannot confirm a handover time from this message.']) assert.ok(plainWords(s), s);
-  assert.equal(plainWords('We are checking that and will answer you here.'), null);
-  // whose turn it is for an agent: a thread or the owner wrote, or somebody spoke with them, within the hour
+  for (const s of ['Your check-in is at 3 pm.', 'Want to check it out? The A35 is $360.69.', 'Reply here with your dates.', 'We are on it.']) assert.equal(plainWords(s), null, s);
+  // whose turn it is: they wrote after us, so the answer goes at once; the hour is for somebody who has not replied
   const at = (m, dir, body, o = {}) => ({ at: new Date(now - m * 60_000).toISOString(), dir, body, channel: 'sms', by: null, ...o });
-  const turn = (...items) => notYourTurn(items, now, true);
-  assert.match(turn(at(14, 'out', 'Want it?', { by: 'CarmaCars Admin, Admin' }), at(9, 'in', 'Is the deposit 1k?')), /wrote to them 14 minutes ago/);
-  assert.match(turn(at(9, 'in', 'Call me'), at(4, 'in', 'Call, 1 min. They spoke about the deposit.', { channel: 'call' }), at(3, 'in', 'ok')), /spoke with them/);
+  const turn = (...items) => notYourTurn(items, now);
+  assert.equal(turn(at(14, 'out', 'Want it?', { by: 'CarmaCars Admin, Admin' }), at(1, 'in', 'Is the deposit 1k?')), null, 'a reply is answered at once, whoever wrote before');
+  assert.match(turn(at(9, 'in', 'Call me'), at(4, 'in', 'Call, 1 min. They spoke about the deposit.', { channel: 'call' })), /spoke with them 4 minutes ago/);
+  assert.equal(turn(at(9, 'in', 'Call me'), at(4, 'in', 'Call, 1 min. They spoke.', { channel: 'call' }), at(3, 'in', 'And the deposit?')), null);
   assert.equal(turn(at(14, 'out', 'Yes you can.', { by: 'Agent Customer service, Admin' }), at(9, 'in', 'Great, where?')), null, 'the agent goes on with its own conversation');
   assert.equal(turn(at(9, 'in', 'Missed call', { channel: 'call' }), at(8, 'out', 'Sorry we missed your call! We will call you back.')), null);
-  assert.match(turn(at(200, 'in', 'Hi'), at(90, 'out', 'Yes.', { by: 'Agent Sales, Admin' })), /not written since/);
+  assert.match(turn(at(200, 'in', 'Hi'), at(50, 'out', 'Yes.', { by: 'Agent Sales, Admin' })), /50 minutes ago/);
   // the relay: with no record nothing goes out, a passed draft waits while messages are paused, and the send reads everything again
-  let up = false, dep = 30000;
+  let up = false, dep = 30000; const asked = new Date().toISOString();
   const sent = [];
   const f = async (url, init) => { const { name, arguments: a } = JSON.parse(init.body).params;
     if (name === 'message_thread' && !up) throw new Error('down');
     if (name === 'reply_message') sent.push(a);
-    const out = { message_thread: { items: [{ at: new Date().toISOString(), dir: 'in', channel: 'sms', body: 'Deposit?' }], context: { bookings: [{ number: 'CC-1', status: 'pending_payment' }] } }, get_booking: { ...b, booking_number: 'CC-1', deposit_cents: dep, total_due_cents: 23916 }, get_settings: RECORD.get_settings }[name] ?? { preview_id: 'p1' };
+    const out = { message_thread: { items: [{ at: asked, dir: 'in', channel: 'sms', body: 'Deposit?' }], context: { bookings: [{ number: 'CC-1', status: 'pending_payment' }] } }, get_booking: { ...b, booking_number: 'CC-1', deposit_cents: dep, total_due_cents: 23916 }, get_settings: RECORD.get_settings }[name] ?? { preview_id: 'p1' };
     return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
   const opts = { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } };
   const say = (a, o = opts) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo: 'CC-1', body: 'The deposit is $300 by credit card.', ...a } } }, o);
@@ -466,6 +468,21 @@ test('REQ-1459: the text of Dec 26, 1:04 pm (old deposit, a fee, an old return d
   assert.match((await say({}, { ...opts, paused: true })).error.message, /passed every check and was NOT sent/);
   assert.match((await say({ confirm: true, preview_id: 'p1' })).error.message, /Preview the message in this run first/);
   assert.equal(sent.length, 0);
+  assert.ok((await say({})).result);
+  // "We'll give you a call" goes only when the site really opened that call for an Admin, and never with a time
+  const opened = [];
+  let can = { ok: false, status: 400 };
+  const g = async (url, init) => { if (!url.endsWith('/api/agent')) return f(url, init); const { op, args: a } = JSON.parse(init.body); if (can.ok) opened.push([op, a.check, a.about]); return { json: async () => can }; };
+  const ring = (a) => say({ body: "We'll give you a call. The deposit is $300.", ...a }, { ...opts, f: g });
+  assert.match((await ring({})).error.message, /No call To do could be opened/);
+  can = { ok: false, no_number: true };
+  assert.match((await ring({})).error.message, /ask for it/);
+  can = { ok: true, call: 'x' };
+  assert.match((await ring({ body: "We'll call you in 10 minutes." })).error.message, /Name no time/);
+  assert.ok((await ring({})).result);
+  assert.ok((await ring({ confirm: true, preview_id: 'p1' })).result);
+  assert.deepEqual(opened, [['call', true, 'Deposit?'], ['call', false, 'Deposit?']]);
+  sent.length = 0;
   assert.ok((await say({})).result);
   dep = 50000;
   assert.match((await say({ confirm: true, preview_id: 'p1' })).error.message, /changed after your preview/);

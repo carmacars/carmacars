@@ -4,7 +4,7 @@
 // while the runner's plain fetch to the same /api/mcp worked. This relay speaks MCP over stdio (one JSON-RPC message per line)
 // and forwards every request to the site with the agent's key, through that same fetch, with the same retries.
 //   env: CARMA_SITE, CARMA_RELAY_KEY (this agent's key), CARMA_RELAY_LOG (optional file for one line per failure)
-import { differs, notYourTurn, plainWords, sentToday } from './plain-words.mjs';
+import { differs, notYourTurn, plainWords, promisesCall, sentToday } from './plain-words.mjs';
 import { appendFileSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -60,8 +60,8 @@ const GIVES = /\bfree\b|\brefund(?!able)|\bcredit(?!\s+card)|\bwaiv|\bdiscount|\
 /** Plain clauses the rewritten answer needs. Whole clauses only: what is added to them is still read. */
 const PLAIN = /\ba person (?:on our team )?will (?:confirm|review|check|look at) (?:(?:any|the|your|about|a|or|and|credit|refund|charge|fee|adjustment|balance|question)s?\b[ ,]*)+(?:here)?(?=\s*(?:[.!?]|$))|\b(?:is|are) not (?:be )?charged until you (?:approve|accept)|\bwill not be charged until you (?:approve|accept)|\ba hold, not a charge\b|\bdeductible is not refund(?:ed|able)(?=\s*(?:[.!?]|$))/gi;
 /** Always allowed after a stopped message, so that nobody is left without a word. */
-export const HOLDING = 'Thanks for your message. We are checking that now and will answer you here.';
-const REWRITE = 'Answer the parts that the records show (prices on the offer, dates, what they need to do) and say "we are checking the rest and will answer you here".';
+export const HOLDING = 'Got your message, thanks! We are on it.';
+const REWRITE = 'Answer the parts that the records show (prices on the offer, dates, what they need to do) and give the price and the link. Leave the rest for your hand-back.';
 /** true: no agent writes to a customer. The message goes through every check and is then handed back as a draft (REQ-1459, Dec 26). */
 export const PAUSED = false;
 /** Bookings that only a person or their own thread writes to, on one Toronto day. */
@@ -183,7 +183,20 @@ async function record(convo, opts) {
   // REQ-1459: the places a message may name (our office, this person's own pickup and return places), and what we already wrote
   const office = (await ask('get_settings', { section: 'site' })).site?.street_address;
   if (!office) throw new Error('our address could not be read');
-  return { now, cents, last, deposits, percents, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: notYourTurn(th.items, Date.now(), true), hands: open.some((b) => handsOff(b.number)) };
+  const asked = String((th.items ?? []).filter((i) => i.dir === 'in' && i.body).at(-1)?.body ?? '').slice(0, 400);
+  return { asked, now, cents, last, deposits, percents, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: notYourTurn(th.items), hands: open.some((b) => handsOff(b.number)) };
+}
+/** REQ-1459: "We'll give you a call" is true only when an Admin has that call as a To do with the number. The site opens it (check: only says
+ * whether it can). Returns why the words may not go, or null. */
+const CALL_TIME = /\b(?:today|tonight|tomorrow|soon|shortly|right away|now|minutes?|hours?|asap|morning|afternoon|evening|\d{1,2}(?::\d{2})? ?[ap]\.?m)\b/i;
+async function call(convo, body, check, about, { site = SITE, key = KEY, f = fetch } = {}) {
+  const line = body.split(/(?<=[.!?])\s+/).find((x) => promisesCall(x)) ?? body;
+  if (CALL_TIME.test(line)) return 'Name no time for the call: say only "We\'ll give you a call".';
+  let r;
+  try {
+    r = await (await f(`${site}/api/agent`, { method: 'POST', signal: AbortSignal.timeout(60_000), headers: { 'content-type': 'application/json', authorization: `Bearer ${key}`, 'user-agent': 'office-agent/relay' }, body: JSON.stringify({ op: 'call', args: { convo, check, about } }) })).json();
+  } catch (e) { note(`call: ${e?.message ?? e}`); }
+  return r?.ok && r.call ? null : `No call To do could be opened${r?.no_number ? ', because we have no phone number of theirs: ask for it' : ''}. Leave the call out of the message and write "CALL" and what they want in your hand-back.`;
 }
 /** REQ-1459: why a message may not go to this person now, or null. Read with the record of this second. */
 function wrong(body, rec, state, { owner = false, text = true } = {}) {
@@ -245,6 +258,10 @@ export async function handle(msg, opts) {
     // the holding line is plain, so only whose turn it is counts
     const owner = /^o:/i.test(convo), why = body === HOLDING ? (rec.hands ? 'Another thread has this customer today.' : owner ? null : rec.turn) : wrong(body, rec, state, { owner, text: !(a.by === 'email' || /^e:/i.test(convo)) });
     if (why) { note('REQ-1459: stopped'); return no(`REQ-1459: not sent. ${why}\n${rec.text}`); }
+    if (promisesCall(body)) {
+      const no2 = await call(convo, body, paused || !a.confirm, rec.asked, opts);
+      if (no2) return no(`REQ-1459: not sent. ${no2}`);
+    }
     if (paused) { note('REQ-1459: draft'); return no('REQ-1459: this draft passed every check and was NOT sent: messages to customers wait today. Send nothing and try no other way. Finish the rest of your item, then hand back, and put "DRAFT: " and these exact words in your summary.'); }
   }
   try {

@@ -13,7 +13,7 @@ export interface ServiceState {
 
 /** What a visitor or a staff member reads while a feature waits for its allowance. One sentence each, no error words. */
 export const PAUSE = {
-  chat: 'We are checking that and will answer you here.',
+  chat: 'We are on it.',
   assistant: 'Today\'s free AI allowance is used up. The assistant is back at midnight, Toronto time. Everything still works from the screens and pop-ups.',
   assistantClaude: 'The assistant is paused: its Claude budget for today is used (or not allowed yet). An Admin can allow it in Settings > Usage. Everything still works from the screens and pop-ups.',
   copy: 'AI copy waits for tomorrow (daily included usage reached). The template text stays on the page until then.',

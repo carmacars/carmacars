@@ -13,9 +13,9 @@ const tidy = (x) => String(x ?? '').replace(HIDDEN, '').replace(QUOTES, '\'').no
 
 const TYPE = '(?:street|st|avenue|ave|road|rd|drive|dr|way|boulevard|blvd|crescent|cres|court|ct|lane|ln|place|pl|parkway|pkwy|highway|hwy|terrace|circle|trail|line|gate|square|sq|queensway|kingsway|esplanade|concession)';
 const NAME = '(?:St\\. )?[A-Z][A-Za-z\'-]*';
-/** "1571 McLean's Way", "1940 Eglinton Ave East": a number, up to four capitalised words and a kind of street. */
+/** "1571 McLean's Way", "25 Main Street North": a number, up to four capitalised words and a kind of street. */
 const STREET = new RegExp(`(?<![\\d$,.:/#-])\\b(\\d{1,5})[A-Za-z]?,? ((?:(?:the|The|${NAME}) ){0,4}?)((?:${TYPE.replace(/(^|\||:)([a-z])/g, (_, a, b) => `${a}[${b}${b.toUpperCase()}]`)}))\\b(?!')`, 'g');
-/** "at 1940 Eglinton": where something is, with no kind of street. A year, a time or an amount is not one. */
+/** "at 25 Main": where something is, with no kind of street. A year, a time or an amount is not one. */
 const AT = new RegExp(`\\b(?:at|to|near|address is|located on|office is) (\\d{3,5}) ((?:the |The )?${NAME})`, 'g');
 const NOT_A_STREET = /^(?:am|pm|km|cad|usd|hst|mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i;
 const isYear = (n) => Number(n) >= 1980 && Number(n) <= 2035;
@@ -52,6 +52,11 @@ const NOBODY = /\b(?:cannot|can't|can not|could not|couldn't|unable to|not able 
 const PAY_WAYS = /\b(?:apple pay|google pay|e-?transfer|interac|credit(?: cards?)?|debit(?: cards?)?|cash|by card)\b/gi;
 /** The agreement (section 9.2) has the renter pay for damage up to the deductible: no message says they would owe nothing. */
 const OWES_NOTHING = /\b(?:no|zero|\$0|without (?:a |any )?|0) ?deductibles?\b|\b(?:owe|pay|paying|cost you) (?:us )?(?:nothing|zero|\$0)\b[^.!?]{0,60}\b(?:damage|crash|accident|claim|stolen|theft)|\b(?:damage|crash|accident|claim|stolen|theft)\b[^.!?]{0,60}\b(?:(?:owe|pay|cost you) (?:us )?(?:nothing|zero|\$0)|(?:won't|don't|will not|do not) (?:owe|pay|have to pay))\b|\bfully covered\b/i;
+/** Words that leave the customer waiting (the owner's side, Dec 26: "still a stall"). The answer, the price and the link go out instead. */
+const STALL = /\b(?:we(?:'re| are)|i(?:'m| am)) (?:\w+ )?(?:checking|looking into)\b(?! (?:you )?(?:in|out)\b)|\bchecking (?:on )?(?:that|this|it|the rest)\b|\b(?:will|'ll) (?:\w+ )?(?:answer|reply|respond|get back)(?: to)?(?: you)?(?: right)? (?:here|shortly|soon)\b|\bpassed on\b[^.!?]{0,30}\bcall\b/i;
+const CALLS = /\b(?:we|i|someone|somebody|he|she|they)(?:'ll| will|'re going to| are going to| can)(?: \w+){0,2} (?:call|phone|ring)\b|\b(?:give|giving) you a (?:\w+ )?(?:call|ring|shout)\b|\b(?:call|calling) you (?:back|today|tonight|tomorrow|soon|shortly|now|in)\b|\bexpect (?:a|our) call\b/i;
+/** true: the message says that we call them. An agent may say so only when the call To do exists (mcp-relay.mjs opens it). */
+export const promisesCall = (body) => CALLS.test(tidy(body));
 const NOT_BOOKED = /\bnothing is (?:booked|confirmed|held|reserved)\b/i;
 
 /** The links of a message, as they are compared: no https, no tail. */
@@ -77,7 +82,9 @@ export function plainWords(body, { places = null, text = true, owner = false, se
   let w = owner ? null : found(PARTNER);
   if (w) return `"${w}": every car is one of our cars. Never name a partner or another company to a customer.`;
   w = found(PERSON);
-  if (w) return `"${w}": never leave the answer to somebody else. Answer it yourself from the rules and the records, or say "we are checking that and will answer you here".`;
+  if (w) return `"${w}": never leave the answer to somebody else. Answer it yourself from the rules and the records.`;
+  w = found(STALL);
+  if (w) return `"${w}": that leaves them waiting. Answer from the records, then the price and the link. What no record shows goes in your hand-back, not in the message.`;
   w = found(NOBODY);
   if (w) return `"${w}": we are there. Never say that a time or somebody at the shop is not confirmed.`;
   w = owner ? null : found(OWES_NOTHING);
@@ -95,7 +102,7 @@ export function plainWords(body, { places = null, text = true, owner = false, se
 }
 
 /** What our phone line or the site answers by itself the moment somebody writes: the person still waits for an answer. */
-const ACK = /save us as a contact|thanks for messaging carmacars|sorry we missed your call|a real person is on it|we got your (?:voicemail|message)|^thanks for your message\. we are checking/i;
+const ACK = /save us as a contact|thanks for messaging carmacars|sorry we missed your call|a real person is on it|we got your (?:voicemail|message)|^thanks for your message\. we are checking|^got your message, thanks/i;
 const DAY = 86_400_000;
 const live = (i) => i?.channel !== 'email' && i?.channel !== 'call';
 /** Our texts and chat messages of the last day, newest last, without the automatic hello. */
@@ -103,23 +110,21 @@ const ours = (items, now) => (items ?? []).filter((i) => i.dir === 'out' && live
 /** Our own texts of the last day: a link in one of them is not sent again. */
 export const sentToday = (items, now = Date.now()) => ours(items, now).map((i) => String(i.body ?? ''));
 
-/** Somebody of ours has this customer: a message typed by hand, by a thread or sent by the site, or a call that was answered. */
-const byHand = (i) => !/^agent\b/i.test(i.by ?? '') && (i.channel === 'call' ? /^call\b/i.test(tidy(i.body)) : i.dir === 'out' && (i.channel !== 'email' || !!i.by) && !ACK.test(tidy(i.body)));
+/** A call that somebody had with them: it counts as our last word, as a text does. */
+const spoke = (i) => i.channel === 'call' && /^call\b/i.test(tidy(i.body));
 
-/** One text at a time (the owner, Dec 26: "too long and spammy"): why nothing may be written now, or null. After an answer of ours the next
- *  message waits for theirs. One short follow-up may go an hour later. Whoever wrote counts: a person, an agent, a thread or the site.
- *  agent (Dec 26, 1 pm: an agent wrote over the deposit that the owner had just given): a role agent sends no follow-up, and stays away for
- *  an hour from a customer that somebody else here writes to or spoke with. */
-export function notYourTurn(items, now = Date.now(), agent = false) {
-  const hand = agent ? (items ?? []).filter((i) => byHand(i) && now - Date.parse(i.at) < 3_600_000).pop() : null;
-  if (hand) return `Somebody here ${hand.channel === 'call' ? 'spoke with' : 'wrote to'} them ${Math.max(0, Math.floor((now - Date.parse(hand.at)) / 60_000))} minutes ago and has the conversation. Send nothing now: finish as done if they are answered. If their last message is not, hand back and say what they asked.`;
-  const theirs = Math.max(0, ...(items ?? []).filter((i) => i.dir === 'in').map((i) => Date.parse(i.at) || 0));
-  const after = ours(items, now).filter((i) => Date.parse(i.at) > theirs);
-  if (!after.length) return null;
-  if (agent) return 'They have not written since our last message. Send nothing until they do: finish as done.';
+/** One text at a time (the owner, Dec 26: "too long and spammy"): why nothing may be written now, or null. When the customer wrote after our
+ *  last message the answer may go at once, minutes later too. The hour only stops a second text to somebody who has not replied: one short
+ *  follow-up may go after it. Whoever wrote or called counts: a person, an agent, a thread or the site. */
+export function notYourTurn(items, now = Date.now()) {
+  const at = (i) => Date.parse(i.at) || 0, newest = (list) => Math.max(0, ...list.map(at));
+  const theirs = (items ?? []).filter((i) => i.dir === 'in');
+  const after = ours(items, now).filter((i) => at(i) > newest(theirs));
   if (after.length > 1) return 'We already wrote to them twice today with no answer. Send nothing more until they reply: finish as done.';
-  const min = Math.floor((now - Date.parse(after[0].at)) / 60_000);
-  return min < 60 ? `Somebody here wrote to them ${min} minutes ago, after their last message. Send nothing now: finish as done, and say who answered.` : null;
+  const wrote = newest(theirs.filter((i) => !spoke(i)));
+  const last = Math.max(newest(after), newest((items ?? []).filter((i) => spoke(i) && at(i) > wrote)));
+  const min = Math.floor((now - last) / 60_000);
+  return last && min < 60 ? `Somebody here wrote to them or spoke with them ${Math.max(0, min)} minutes ago, after their last message. Send nothing now: finish as done, and say who answered.` : null;
 }
 
 /** The first whole sentences of an automatic answer that fit a text: a long answer is cut where a sentence ends, never in a word. */
