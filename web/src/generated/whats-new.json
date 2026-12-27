@@ -2039,6 +2039,19 @@
      "A signature you drew stays for two hours when you leave the page and come back."
     ]
    }
+  },
+  "u20261227": {
+   "date": "2026-12-27",
+   "seq": 0,
+   "summary": "What went live on December 27, 2026.",
+   "sections": {
+    "admins": [
+     "New requests: when the asked car can't be offered, the renter now gets an offer on another car that is with us, within about two minutes."
+    ],
+    "staff": [
+     "New requests: when the asked car can't be offered, the renter now gets an offer on another car that is with us, within about two minutes."
+    ]
+   }
   }
  }
 }
