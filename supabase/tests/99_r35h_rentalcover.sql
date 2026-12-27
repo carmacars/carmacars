@@ -252,7 +252,7 @@ select test.eq('stale claim: nothing bought again', public.server_cover_sweep('{
 select test.eq('stale claim: by hand', (select status from cover_policies where booking_id = (select id from c1445)), 'manual');
 
 update vehicles set make = 'Porsche', model = '911' where id = test.s1202v('cheap');
-select test.ok('an excluded car is never bought', (select app.cover_excluded(b) like '%exclude this car%' from bookings b where b.id = (select id from c1445)));
+select test.eq('a Porsche is covered (the owner, Dec 26)', (select app.cover_excluded(b) from bookings b where b.id = (select id from c1445)), null::text);
 update vehicles set make = 'Kia', model = 'K5' where id = test.s1202v('cheap');
 update renters set date_of_birth = (now() - interval '18 years 1 month')::date where id = test.id('renter:hw_cov');
 select test.ok('nor an 18 year old driver', (select app.cover_excluded(b) like '%19 to 75%' from bookings b where b.id = (select id from c1445)));
@@ -282,4 +282,13 @@ select public.server_cover_sweep('{"connected": true}');
 select public.server_cover_sweep('{"connected": true}');
 select test.eq('one open To do, urgent', (select count(*) || '/' || min(priority::text) || '/' || bool_and(title like '%no RentalCover policy')::text from tasks
    where task_type in ('cover_buy', 'cover_missing') and booking_id = (select id from c1445) and status in ('open', 'in_progress', 'waiting')), '1/urgent/true');
+-- handed over: the open To do no longer says to buy, and nothing can be bought
+set session_replication_role = replica;
+update bookings set status = 'on_rent' where id = (select id from c1445);
+set session_replication_role = origin;
+select public.server_cover_sweep('{"connected": true}');
+select test.eq('car out: the To do says it cannot be bought', (select count(*) || '/' || bool_and(title like '%handed over and we have recorded no RentalCover policy' and detail like 'The car is handed over%' and detail not like '%After buying%' and detail like '%Renter: %')::text from tasks
+   where task_type in ('cover_buy', 'cover_missing') and booking_id = (select id from c1445) and status in ('open', 'in_progress', 'waiting')), '1/true');
+select test.ok('car out after a sent purchase: look before refunding', (select app.cover_excluded(b) like '%look in RentalCover first%' from bookings b where b.id = (select id from c1445)));
+select test.ok('car out: refused', (select app.cover_excluded(b) like 'The car is handed over%' from bookings b where b.id = (select id from c1445)));
 update cover_autobuy set connected_at = null;
