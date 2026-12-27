@@ -245,8 +245,10 @@ select app.job_request_offers(); select app.job_request_offers();
 select test.eq('REQ-1470: the asked car is late: one offer goes out on the car that came back, at that car''s own price, and the To do closes', test.h2f_car('H2F-O1') || ':' || test.h2f_got('H2F-O1')
   || ':' || (select (b.daily_rate_cents = rc.daily_rate_cents) || ':' || (o.message like 'The % is not available for your dates. The %') from bookings b join booking_offers o on o.booking_id = b.id join rate_cards rc on rc.vehicle_id = b.vehicle_id and rc.effective_to is null where b.booking_number = 'H2F-O1'),
   'D:offered:offered:false:1:done:true:true');
+update renters set address_line1 = '3 Example Street', city = 'Toronto', postal_code = 'M5V 1A1' where id = test.id('renter:h2f_r72');   -- a complete profile
 select test.mk_booking('H2F-O2', 'H2FM', 'h2f_r72', test.h2ft(interval '90 days'), test.h2ft(interval '92 days'), 'requested');
 update bookings set created_at = now() - interval '2 minutes' where booking_number = 'H2F-O2';
+select test.eq('REQ-1470: the choice of car reads the renter''s age at the pickup', (select app.booking_young(id) from bookings where booking_number = 'H2F-O2')::text, ((select date_of_birth from renters where id = test.id('renter:h2f_r72')) > now() + interval '90 days' - interval '21 years')::text);
 insert into tasks (queue, task_type, title, booking_id) values ('cs', 'booking_request', 'H2F-O2', test.id('booking:H2F-O2'));
 select app.job_request_offers();
 select test.eq('REQ-1470: code offers a car whose instant booking is off, as an offer, never as an instant booking', test.h2f_car('H2F-O2') || ':' || test.h2f_got('H2F-O2'), 'M:offered:offered:false:1:done');
