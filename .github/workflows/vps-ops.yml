@@ -492,15 +492,8 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          echo "-- cancelled since Dec 26 17:50: time, reason, functions"
-          docker logs -t --since 2026-12-26T17:50:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|canceling statement due to (statement|lock) timeout|PL/pgSQL function [a-z_0-9.]+|SQL function "[a-z_0-9]+"|"public"\."[a-z_]+"' | awk '/^2026/{t=substr($0,9,11);on=0;next}/^cancel/{printf "\n%s %s ",t,$5;on=1;n=0;next}on&&n++<7{gsub(/PL\/pgSQL function|SQL function/,"");printf "%s ",$0}' | tail -30
-          echo; echo "-- money functions over 2 s since 17:50: hour, name, count, longest ms"
-          docker logs -t --since 2026-12-26T17:50:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."[a-z_]+"' | awk '/^2026/{t=substr($0,9,5);next}/^dur/{d=$2;next}d!=""{k=t" "$0;c[k]++;if(d>m[k])m[k]=d;d=""}END{for(k in c)if(k~/money/||c[k]>9)print k,c[k],int(m[k])}' | sort | tail -60
-          echo "-- jobs over 8 s since 23:00"
-          P "select j.jobname, count(*), round(max(extract(epoch from d.end_time-d.start_time))::numeric,1) from cron.job_run_details d join cron.job j using (jobid) where d.start_time > '2026-12-26 23:00+00' and d.end_time-d.start_time > interval '8 seconds' group by 1 order by 3 desc"
-          echo "-- give-up log lines"
-          docker logs carmacars-web 2>&1 | grep -oE '\[db\] gave up: [a-z_]+ turn [0-9]+ ms, answer [0-9]+ ms, [0-9]+ in use, [0-9]+ in line' | tail -8
-          uptime
+          echo "-- 23:59:50 to 00:01:00: slow and cancelled, name, ms"
+          docker logs -t --since 2026-12-26T23:59:50Z --until 2026-12-27T00:01:10Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|canceling statement due to [a-z ]+|still waiting for [A-Za-z]+Lock|"public"\."[a-z_]+"|select app\.[a-z_]+|(create|alter|drop|refresh) [a-z_$.]+' -i | awk '/^2026/{t=substr($0,12);n=0;next}/^duration|^cancel|^still/{printf "\n%s %s ",t,$0;n=0;on=1;next}on&&n++<2{printf "| %s ",$0}' | tail -50
           echo "== done"
           REMOTE
   db-explain:
