@@ -25,12 +25,22 @@ select pg_temp.patch_fn('app.vehicle_blocker(uuid,timestamptz,timestamptz,uuid)'
 -- 2.
 create function app.car_with_us(p_vehicle uuid, p_pickup timestamptz) returns boolean
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
-  select p_pickup > now() + interval '7 days'
-      or exists (select 1 from vehicles v where v.id = p_vehicle and v.status <> 'out_of_service')
-         and app.car_out_blocker(p_vehicle) is null
+  select exists (select 1 from vehicles v where v.id = p_vehicle and v.status <> 'out_of_service')
+     and (p_pickup > now() + interval '7 days'
+      or app.car_out_blocker(p_vehicle) is null
          and exists (select 1 from bookings b where b.vehicle_id = p_vehicle and not coalesce(b.is_placeholder, false)
                and (b.status = 'on_rent' and b.return_at between now() and p_pickup
-                    or b.status in ('returned', 'closed') and b.checked_in_at between now() - interval '30 days' and now()))
+                    or b.status in ('returned', 'closed') and b.checked_in_at between now() - interval '30 days' and now())))
+$$;
+
+-- 18 to 20 at the pickup, the renter or a driver on the booking
+create function app.booking_young(p_booking uuid) returns boolean
+language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select coalesce(bool_or(coalesce(x.dob > (app.local_date(b.pickup_at) - interval '21 years')::date, true)), true)
+    from bookings b cross join lateral (
+      select r.date_of_birth as dob from renters r where r.id = b.renter_id
+      union all select d.date_of_birth from booking_drivers bd join drivers d on d.id = bd.driver_id where bd.booking_id = b.id) x
+   where b.id = p_booking
 $$;
 
 create function app.cars_to_offer(p_pickup timestamptz, p_return timestamptz, p_seats integer default null, p_young boolean default false)
@@ -49,7 +59,7 @@ $$;
 select pg_temp.patch_fn('app.send_offer(uuid,uuid,text,timestamptz)'::regprocedure, $q$  if b.booking_type <> 'owner' and b.bill_to = 'renter' and exists$q$, $q$  -- 7889
   if exists (select 1 from agent_roles r where r.user_id = p_sent_by) and not app.car_with_us(b.vehicle_id, b.pickup_at) then
     raise exception 'We cannot see that this car is with us for the pickup. Offer one of these: %', coalesce((select string_agg(app.vehicle_name(c.vehicle_id), ', ')
-      from app.cars_to_offer(b.pickup_at, b.return_at) c), 'none is free, hand back') using errcode = '23514';
+      from app.cars_to_offer(b.pickup_at, b.return_at, (select l.seats from vehicle_listings l where l.vehicle_id = b.vehicle_id limit 1), app.booking_young(b.id)) c), 'none is free, hand back') using errcode = '23514';
   end if;
   if b.booking_type <> 'owner' and b.bill_to = 'renter' and exists$q$);
 
@@ -62,16 +72,15 @@ select pg_temp.patch_fn('app.request_instant_path(uuid,boolean)'::regprocedure, 
 -- 3.
 create function app.request_other_car(p_booking uuid) returns jsonb
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
-declare b bookings; r renters; v_asked vehicles; v_total bigint; v_car uuid; v_by uuid; w jsonb; v_version integer;
+declare b bookings; v_asked vehicles; v_total bigint; v_car uuid; v_by uuid; w jsonb; v_version integer;
 begin
   select * into b from bookings where id = p_booking;
-  select * into r from renters where id = b.renter_id;
   select * into v_asked from vehicles where id = b.vehicle_id;
   select user_id into v_by from agent_roles where role = 'sales';
   v_total := (app.price_quote(b.vehicle_id, b.pickup_at, b.return_at, '{}'::jsonb) ->> 'total_cents')::bigint;
   select c.vehicle_id into v_car
     from app.cars_to_offer(b.pickup_at, b.return_at, (select l.seats from vehicle_listings l where l.vehicle_id = b.vehicle_id limit 1),
-           coalesce(r.date_of_birth > (app.local_date(b.pickup_at) - interval '21 years')::date, true)) c
+           app.booking_young(b.id)) c
    where c.vehicle_id <> b.vehicle_id and c.total_cents <= v_total * 1.15
    order by (c.class = v_asked.class::text) desc, abs(c.total_cents - v_total), c.vehicle_id limit 1;
   if v_car is null or v_by is null then return jsonb_build_object('offered', false, 'reason', 'No other car fits'); end if;
@@ -98,16 +107,14 @@ begin
      and exists (select 1 from vehicles v where v.id = b.vehicle_id and v.rentalcover_mode = 'off') then
     return jsonb_build_object('offered', false, 'reason', 'This car needs the renter''s own insurance or card coverage');
   end if;
-  perform set_config('app.auto_offer', b.id::text, true);
   if app.offer_held(b.vehicle_id) or not app.car_with_us(b.vehicle_id, b.pickup_at) or not coalesce(app.vehicle_bookable(b.vehicle_id), false)
      or not app.vehicle_is_available(b.vehicle_id, b.pickup_at, b.return_at, b.id) then
+    perform set_config('app.auto_offer', b.id::text, true);
     w := app.request_other_car(b.id);
   else
     w := app.request_to_instant(b.id);   -- the profile is complete: an instant booking, as before
-    if (w ->> 'instant')::boolean then
-      perform set_config('app.auto_offer', '', true);
-      return jsonb_build_object('offered', true, 'offer_version', w -> 'offer_version');
-    end if;
+    if (w ->> 'instant')::boolean then return jsonb_build_object('offered', true, 'offer_version', w -> 'offer_version'); end if;
+    perform set_config('app.auto_offer', b.id::text, true);   -- after it: a car whose instant booking is off stays an offer
     w := app.request_instant_path(b.id);
     if coalesce(w ->> 'state', '') not in ('ready', 'todo', 'checking') then
       w := jsonb_build_object('offered', false, 'reason', w ->> 'reason');
@@ -128,5 +135,5 @@ begin
   return w;
 end $$;
 
-revoke all on function app.car_with_us(uuid, timestamptz), app.cars_to_offer(timestamptz, timestamptz, integer, boolean), app.request_other_car(uuid) from public, anon, authenticated;
-grant execute on function app.car_with_us(uuid, timestamptz), app.cars_to_offer(timestamptz, timestamptz, integer, boolean), app.request_other_car(uuid) to service_role;
+revoke all on function app.car_with_us(uuid, timestamptz), app.booking_young(uuid), app.cars_to_offer(timestamptz, timestamptz, integer, boolean), app.request_other_car(uuid) from public, anon, authenticated;
+grant execute on function app.car_with_us(uuid, timestamptz), app.booking_young(uuid), app.cars_to_offer(timestamptz, timestamptz, integer, boolean), app.request_other_car(uuid) to service_role;
