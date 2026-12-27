@@ -222,6 +222,7 @@ create temp table h2f_sales as select user_id, enabled from agent_roles where ro
 update agent_roles set user_id = test.id('h2f_admin'), enabled = true where role = 'sales';
 create function test.h2f_chase(t text) returns text language sql as $f$ select coalesce(string_agg(c.grp || ':' || c.state, ','), 'nobody') from app.chase_rows(('2027-02-03 ' || t)::timestamp at time zone 'America/Toronto') c where c.convo = 'r:' || test.id('renter:h2f_r71') $f$;
 select test.mk_renter('h2f_r71');
+update renters set mobile = '+14165550176' where id = test.id('renter:h2f_r71');   -- their own number: another test renter's booking must not decide for them
 select test.h2f_new('H2F-A3', 'h2f_r71', interval '130 days');
 select app.send_offer(test.id('booking:H2F-A3'), test.id('h2f_admin'), null, null);
 update bookings set created_at = '2027-02-02 12:00+00' where booking_number = 'H2F-A3';
