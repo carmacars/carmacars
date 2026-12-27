@@ -217,6 +217,44 @@ update bookings set coverage_option = null where booking_number = 'H2F-A2';
 select app.job_request_offers();
 select test.eq('REQ-1470: once the hold is closed the offer goes', test.h2f_got('H2F-A2'), 'offered:false:1:done');
 
+-- the asked car cannot be offered: code offers another car; near dates only a car we can see (7889, REQ-1470)
+create temp table h2f_s0 as select user_id, enabled from agent_roles where role = 'sales';
+update agent_roles set user_id = test.id('h2f_admin') where role = 'sales';
+create function test.h2f_car(b text) returns text language sql as $f$ select case b1.vehicle_id when test.id('vehicle:H2FA') then 'A' when test.id('vehicle:H2FD') then 'D' when test.id('vehicle:H2FM') then 'M' else 'other' end || ':' || b1.status from bookings b1 where b1.booking_number = b $f$;
+select test.mk_vehicle('H2FD', 'h2f');
+insert into vehicle_listings (vehicle_id, slug, headline, status, home_area) values (test.id('vehicle:H2FD'), 'h2f-other-car', 'Other car', 'published', 'Leslieville');
+select test.mk_booking('H2F-LATE', 'H2FA', 'h2f_r2', test.h2ft(interval '-6 days'), test.h2ft(interval '3 hours'), 'confirmed');
+set session_replication_role = replica;
+update vehicles set status = 'available' where id in (test.id('vehicle:H2FA'), test.id('vehicle:H2FD'), test.id('vehicle:H2FM'));
+update bookings set status = 'on_rent', handed_over_at = pickup_at, pickup_at = pickup_at - interval '9 hours', return_at = return_at - interval '9 hours' where booking_number = 'H2F-LATE';
+set session_replication_role = origin;
+select test.eq('REQ-1470: a car late coming back blocks near pickups, not a pickup in months', app.vehicle_is_available(test.id('vehicle:H2FA'), now() + interval '6 days', now() + interval '7 days') || ':' || app.vehicle_is_available(test.id('vehicle:H2FA'), now() + interval '300 days', now() + interval '302 days')
+  || ':' || (app.vehicle_blocker(test.id('vehicle:H2FA'), now() + interval '300 days', now() + interval '302 days') is null), 'false:true:true');
+select test.mk_renter('h2f_r72');
+select test.h2f_new('H2F-O1', 'h2f_r72', interval '6 days');
+select app.job_request_offers();
+select test.eq('REQ-1470: ...no other car is known to be with us: the request waits as it was', test.h2f_car('H2F-O1') || ':' || test.h2f_got('H2F-O1'), 'A:requested:requested:false:0:open');
+update agent_roles set user_id = test.id('h2f_fin') where role = 'growth';
+select test.throws('REQ-1470: ...and an agent cannot offer a car we cannot see', format('select app.send_offer(%L, test.id(''h2f_fin''), null, null)', test.id('booking:H2F-O1')), '%with us for the pickup%hand back%');
+update agent_roles set user_id = (select user_id from h2f_role) where role = 'growth';
+select test.mk_booking('H2F-BACK', 'H2FD', 'h2f_r2', test.h2ft(interval '-9 days'), test.h2ft(interval '-3 days'), 'returned');
+set session_replication_role = replica;
+update bookings set checked_in_at = now() - interval '3 days' where booking_number = 'H2F-BACK';
+set session_replication_role = origin;
+select app.job_request_offers(); select app.job_request_offers();
+select test.eq('REQ-1470: the asked car is late: one offer goes out on the car that came back, at that car''s own price, and the To do closes', test.h2f_car('H2F-O1') || ':' || test.h2f_got('H2F-O1')
+  || ':' || (select (b.daily_rate_cents = rc.daily_rate_cents) || ':' || (o.message like 'The % is not available for your dates. The %') from bookings b join booking_offers o on o.booking_id = b.id join rate_cards rc on rc.vehicle_id = b.vehicle_id and rc.effective_to is null where b.booking_number = 'H2F-O1'),
+  'D:offered:offered:false:1:done:true:true');
+select test.mk_booking('H2F-O2', 'H2FM', 'h2f_r72', test.h2ft(interval '90 days'), test.h2ft(interval '92 days'), 'requested');
+update bookings set created_at = now() - interval '2 minutes' where booking_number = 'H2F-O2';
+insert into tasks (queue, task_type, title, booking_id) values ('cs', 'booking_request', 'H2F-O2', test.id('booking:H2F-O2'));
+select app.job_request_offers();
+select test.eq('REQ-1470: code offers a car whose instant booking is off, as an offer, never as an instant booking', test.h2f_car('H2F-O2') || ':' || test.h2f_got('H2F-O2'), 'M:offered:offered:false:1:done');
+set session_replication_role = replica;
+delete from bookings where booking_number = 'H2F-LATE';
+set session_replication_role = origin;
+update agent_roles set user_id = (select user_id from h2f_s0) where role = 'sales';
+
 -- who the Sales agent follows up, once a day, by day (7876)
 create temp table h2f_sales as select user_id, enabled from agent_roles where role = 'sales';
 update agent_roles set user_id = test.id('h2f_admin'), enabled = true where role = 'sales';
