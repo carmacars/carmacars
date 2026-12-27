@@ -282,4 +282,13 @@ select public.server_cover_sweep('{"connected": true}');
 select public.server_cover_sweep('{"connected": true}');
 select test.eq('one open To do, urgent', (select count(*) || '/' || min(priority::text) || '/' || bool_and(title like '%no RentalCover policy')::text from tasks
    where task_type in ('cover_buy', 'cover_missing') and booking_id = (select id from c1445) and status in ('open', 'in_progress', 'waiting')), '1/urgent/true');
+-- handed over: the open To do no longer says to buy, and nothing can be bought
+set session_replication_role = replica;
+update bookings set status = 'on_rent' where id = (select id from c1445);
+set session_replication_role = origin;
+select public.server_cover_sweep('{"connected": true}');
+select test.eq('car out: the To do says it cannot be bought', (select count(*) || '/' || bool_and(title like '%handed over and we have recorded no RentalCover policy' and detail like 'The car is handed over%' and detail not like '%After buying%' and detail like '%Renter: %')::text from tasks
+   where task_type in ('cover_buy', 'cover_missing') and booking_id = (select id from c1445) and status in ('open', 'in_progress', 'waiting')), '1/true');
+select test.ok('car out after a sent purchase: look before refunding', (select app.cover_excluded(b) like '%look in RentalCover first%' from bookings b where b.id = (select id from c1445)));
+select test.ok('car out: refused', (select app.cover_excluded(b) like 'The car is handed over%' from bookings b where b.id = (select id from c1445)));
 update cover_autobuy set connected_at = null;
