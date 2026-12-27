@@ -16544,7 +16544,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'carmacars-request-offers' and d.status = 'succeeded') and not exists (select 1 from api_keys k join agent_roles r on r.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and not k.scopes @> array['bookings:read'])
 
 ### REQ-1471 One To do when texts to a staff member stop arriving (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 22:50 UTC (found while fixing a field person's reminders: at least ten in a row went to a number they no longer use, and nobody was told)
 - Rule: three texts in a row that the phone company did not deliver to a staff member's number raise one Admin To do that says how to fix it; one is enough when the phone company says that the number does not exist or is a landline. It closes by itself when a text arrives there or the number changes. When no text arrives anywhere, nothing is raised. A verified number is changed only by the person, on their Profile with a texted code, because it also signs in.
 - Proof: supabase/migrations/7884_req1471_staff_texts_not_arriving.sql
