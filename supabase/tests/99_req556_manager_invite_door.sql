@@ -1812,6 +1812,8 @@ insert into auto_replies (channel, sender, question, answer, status, created_at)
 select pg_temp.ow_mail('outbound', E'CarmaCars\n\nHi there,\nWe are open 24 hours,\nevery day.', 'renter_auto_reply_email', '7 minutes');
 insert into ow_seen (got) values (pg_temp.ow_open());
 select test.eq('REQ-1463: an email waits until code really answered it, and an answered one gets no second answer', (select string_agg(got, ' ' order by n) from ow_seen), 'true/true true/true false/false');
+update messages set occurred_at = occurred_at - interval '2 days' where renter_id = test.id('renter:ow1463e');   -- date-safe: a wait
+select test.eq('REQ-1463: a new email that is not on file, after an earlier one was answered, still gets its answer', app.one_message_waits('email', 'ow1463e@ow1463e.test'), true);
 update phone_threads set renter_id = null where id = test.id('ow1463_t');
 select test.eq('REQ-1463: a number that is not that renter''s any more hears nothing of the booking', public.server_own_booking('{"channel": "sms", "sender": "+14165551471"}'), '{"live": true}'::jsonb);
 update phone_threads set renter_id = test.id('renter:ow1463') where id = test.id('ow1463_t');

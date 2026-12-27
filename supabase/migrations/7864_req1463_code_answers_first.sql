@@ -75,7 +75,7 @@ $$ select app.own_booking_facts(p ->> 'channel', p ->> 'sender') $$;
 -- "What time is it due back?", and the date answer took the renter off every list).
 create function app.one_message_waits(p_channel text, p_sender text) returns boolean
 language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
-declare v_convo text; v_said timestamptz; v_all integer; v_open integer; v_mail text := case when p_channel = 'email' then app.person_email(p_sender) end;
+declare v_convo text; v_last timestamptz; v_all integer; v_open integer; v_mail text := case when p_channel = 'email' then app.person_email(p_sender) end;
 begin
   if p_channel = 'sms' then
     select case when t.renter_id is not null then 'r:' || t.renter_id when t.owner_id is not null then 'o:' || t.owner_id when t.lead_id is not null then 'l:' || t.lead_id else 'p:' || t.id end
@@ -92,9 +92,10 @@ begin
        n as (select i.at from i where i.dir = 'in' and not app.msg_closer(i.body) 
               -- a missed call before their text is what the text is about; one after it is a new ask
               and (i.channel <> 'call' or i.body like '%Voicemail:%' or i.at > (select max(j.at) from i j where j.dir = 'in' and j.channel <> 'call')))
-  select (select s.at from s), (select count(*) from n), (select count(*) from n, s where n.at > coalesce(s.at, '-infinity'::timestamptz)) into v_said, v_all, v_open;
-  -- a text and an email are both on file before they are answered: nothing open and something on file means that somebody answered it
-  return v_open = 1 or (v_open = 0 and v_all = 0);
+  select (select max(n.at) from n), (select count(*) from n), (select count(*) from n, s where n.at > coalesce(s.at, '-infinity'::timestamptz)) into v_last, v_all, v_open;
+  -- a text is on file before it is answered: nothing open and something on file means that somebody answered it. An email to help@ is not
+  -- always on file (/api/inbound/ask): with nothing of theirs from the last 15 minutes on file, this is a new email that waits.
+  return v_open = 1 or (v_open = 0 and (v_all = 0 or (p_channel = 'email' and v_last < now() - interval '15 minutes')));
 end $$;
 -- the site's own answer by email is an answer, as its text is: the notice that carries the words of an answer that was sent. The one that only
 -- says that a person will answer (a hand-off) has no such row, and they keep waiting.
