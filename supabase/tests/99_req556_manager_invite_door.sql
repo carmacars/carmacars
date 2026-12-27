@@ -1196,7 +1196,8 @@ create table test.ag1217_ans as select public.server_agent_wa_inbound('141655512
   (select number from agent_escalations where status = 'handed_back' and role = 'sales' limit 1) || ' yes, go ahead', false) as r;
 select test.eq('wa: an answer naming an item goes back to its agent',
   (select role || '/' || (detail like '%Their answer: AG-%') from agent_escalations where number = (select r ->> 'number' from test.ag1217_ans)), 'sales/true');
--- the day's summary: once, from 8 pm Toronto
+-- the day's summary: once, from 8 pm Toronto. The poster above makes the real day's summary when the clock is past 8 pm: forget what it told
+update agent_blocks set told_at = null;
 select app.agent_wa_digest((date '2026-03-10' + time '19:00') at time zone 'America/Toronto');
 select app.agent_wa_digest((date '2026-03-10' + time '20:30') at time zone 'America/Toronto');
 select app.agent_wa_digest((date '2026-03-10' + time '21:30') at time zone 'America/Toronto');
