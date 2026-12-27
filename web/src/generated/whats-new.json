@@ -2046,9 +2046,11 @@
    "summary": "What went live on December 27, 2026.",
    "sections": {
     "admins": [
+     "Renters at a pickup or return are now answered first, and a car that the renter says is here no longer shows as \"not back\".",
      "New requests: when the asked car can't be offered, the renter now gets an offer on another car that is with us, within about two minutes."
     ],
     "staff": [
+     "When a renter says the car is here, your text now asks you to check it and record the return.",
      "New requests: when the asked car can't be offered, the renter now gets an offer on another car that is with us, within about two minutes."
     ]
    }

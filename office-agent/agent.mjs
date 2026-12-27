@@ -69,7 +69,7 @@ const ROLES = JSON.parse(readFileSync(join(HERE, 'roles.json'), 'utf8'));
 const KEYS = Object.fromEntries(Object.keys(ROLES).map((r) => [r, process.env[`CARMA_KEY_${r.toUpperCase()}`]]).filter(([, k]) => k));
 const ONCE = process.argv.includes('--once');
 const ACADEMY = process.argv.includes('--academy');
-const SWEEP_MS = Number(process.env.CARMA_SWEEP_MINUTES ?? 3) * 60_000;
+const SWEEP_MS = Number(process.env.CARMA_SWEEP_MINUTES ?? 1) * 60_000;
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 /** REQ-1217: a call to the site that dropped on the way ("fetch failed", 20 a day on Dec 18) is tried again twice, after 3 and 10 seconds. */

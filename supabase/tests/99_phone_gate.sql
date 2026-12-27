@@ -167,8 +167,8 @@ select test.eq('a text: the instant "we got it" text, the answer may follow',
   'true/true/1/true');
 select test.eq('a second text the same day: no second "we got it"', app.inbound_ack('{"channel": "sms", "sender": "+16475550194", "body": "Hello?"}') ->> 'sent', 'false');
 select app.phone_thread_for('+16475550195');
-insert into phone_activity (thread_id, kind, direction, body, started_at) select id, 'text', 'out', 'Hey! Thanks for messaging', now() from phone_threads where number = '+16475550195';
-select test.eq('Quo or a person texted them a moment ago: ours is not sent, the answer still may be',
+insert into phone_activity (thread_id, kind, direction, body, started_at) select id, 'text', 'out', 'Hey! Thanks for messaging', now() - interval '12 minutes' from phone_threads where number = '+16475550195';
+select test.eq('Quo or a person texted them in the last day (REQ-1464): ours is not sent, the answer still may be',
   (select (r ->> 'sent') || '/' || (r ->> 'answer') from (select app.inbound_ack('{"channel": "sms", "sender": "+16475550195", "body": "What cars do you have?"}') r) x), 'false/true');
 select test.eq('a code text gets nothing (REQ-814)', app.inbound_ack('{"channel": "sms", "sender": "+16475550196", "body": "482913"}')::text, '{"why": "staff, owner, opted out or a machine", "sent": false, "answer": false}');
 select test.eq('an Interac notice to rent@ gets nothing', app.inbound_ack('{"channel": "email", "sender": "notify@payments.interac.ca", "body": "INTERAC e-Transfer"}') ->> 'why', 'a machine sender');
