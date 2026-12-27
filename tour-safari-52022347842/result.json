@@ -27,5 +27,13 @@
   "ourList": false,
   "noList": true,
   "note": "no page of this portal showed a long list"
+ },
+ {
+  "who": "field",
+  "where": "/",
+  "tapped": false,
+  "ourList": false,
+  "noList": true,
+  "note": "no page of this portal showed a long list"
  }
 ]
