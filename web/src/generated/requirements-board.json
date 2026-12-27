@@ -11306,7 +11306,7 @@
   "status": "in progress",
   "asked": "Dec 21 2026 20:29 UTC (the owner)",
   "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person. From Dec 26: and a place that could not be checked is on an Admin To do.",
-  "reason": "migrations/7877_req1231_every_rental_is_searched.sql (built, not live)",
+  "reason": "migrations/7877_req1231_every_rental_is_searched.sql, live Dec 26 2026 23:51 UTC (5z67)",
   "test": "office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines); supabase/tests/99_r50_return_gate.sql (undone return)"
  },
  {
@@ -13633,10 +13633,10 @@
   "id": "REQ-1469",
   "title": "Fewer repeated messages and To dos (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 20:29 UTC (the owner)",
   "done_when": "live, a form on the site followed by our own message sends no \"We have your details\", and no booking has two open signature checks.",
-  "reason": "7869 and 7870 live in 5z63 Dec 26 2026 21:18 UTC (schema 7872), live check passed (req-live-audit run 52017145288): migrations/7869_req1469_one_confirmation.sql, migrations/7870_req1469_fewer_todos.sql, web/src/features/api-access/plain-words.mjs. The one-tim...",
+  "reason": "",
   "test": "supabase/tests/99_phone_gate.sql, web/src/features/api-access/tools.test.ts"
  },
  {
