@@ -26,3 +26,9 @@ begin
 end $$;
 revoke all on function public.server_money_auto_run(integer, text) from public, anon, authenticated;
 grant execute on function public.server_money_auto_run(integer, text) to service_role;
+
+-- One item a call. Live calls took 6 to 7 seconds with a 3 second loop budget, against the database's 8 second limit:
+-- 3 to 4 seconds came on top of the budget. With no budget a call is that overhead and one item. The job asks again
+-- until the round is done, and the cursor carries an unfinished round to the next run.
+alter table public.money_auto alter column plan_budget_ms set default 0;
+update public.money_auto set plan_budget_ms = 0;

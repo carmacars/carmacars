@@ -273,6 +273,7 @@ select test.eq('report mode: nothing claimed', (public.server_money_auto_claim('
 set session_replication_role = replica;
 insert into refunds select (jsonb_populate_record(r, jsonb_build_object('id', test.id('mc_r2')))).* from refunds r where r.id = test.id('refund:r1');
 set session_replication_role = default;
+select test.eq('the plan takes one item a call (7887)', (select plan_budget_ms from money_auto), 0);
 update money_auto set plan_budget_ms = 0, plan_cursor = null where id;
 create temp table mb as select public.server_money_auto_plan() v;
 select test.eq('budget: one item, more to do', (select (v ->> 'more') from mb) || ':' || ((select plan_cursor from money_auto) is not null)::text, 'true:true');
