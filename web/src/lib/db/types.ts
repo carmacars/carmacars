@@ -19553,6 +19553,7 @@ export type Database = {
       server_outbox_note_ses_fallback: { Args: { p_id: string; p_error: string }; Returns: undefined };
       server_outbox_record_bounce: { Args: { p_provider_id: string; p_kind: string; p_detail?: string; p_email?: string }; Returns: string };
       server_outbox_stale_report: { Args: { p_since?: string }; Returns: Json };
+      server_own_booking: { Args: { p: Json }; Returns: Json };
       server_owner_agreement_extras: { Args: { p_owner: string }; Returns: Json };
       server_owner_agreement_facts: { Args: { p_owner: string; p_by: string }; Returns: Json };
       server_owner_agreement_preview_facts: { Args: { p_owner: string; p_by: string }; Returns: Json };

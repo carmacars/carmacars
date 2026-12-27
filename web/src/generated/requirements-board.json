@@ -13186,8 +13186,8 @@
   "status": "in progress",
   "asked": "Dec 26 2026 19:02 UTC (the owner)",
   "done_when": "for each channel the share answered at each step is measured on the live site, every channel goes through the four steps in order, and a day of replies shows no simple question (price, dates, address, hours, deposit, documents) answered by an agent.",
-  "reason": "office-agent/mcp-relay.mjs (onlyUsable)",
-  "test": "office-agent/agent.test.mjs"
+  "reason": "office-agent/mcp-relay.mjs (onlyUsable), migrations/7864_req1463_code_answers_first.sql, web/src/features/auto-reply/own-booking.ts",
+  "test": "office-agent/agent.test.mjs, web/src/features/auto-reply/faq.test.ts, supabase/tests/99_req556_manager_invite_door.sql"
  },
  {
   "id": "REQ-1462",

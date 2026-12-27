@@ -69,7 +69,7 @@ test('REQ-1145: a message that asks for something is answered, not only a questi
 
 test('REQ-266: a booking, payment or complaint never gets an automatic answer; a basic question can', async () => {
   const { needsPerson } = await import('./faq.ts');
-  for (const q of ['Can I extend my booking to Sunday?', 'When will my deposit come back?', 'Do you take credit cards?', 'Why was I charged twice?',
+  for (const q of ['Can I extend my booking to Sunday?', 'When will my deposit come back?', 'Did you take my credit card?', 'Why was I charged twice?',
     'I want to complain about the car', 'What is the status of CC-10677?', 'How do I cancel?']) assert.equal(needsPerson(q), true, q);
   for (const q of ['What age do I need to be to rent?', 'Do you deliver to the airport?', 'Is insurance included in the price?']) assert.equal(needsPerson(q), false, q);
 });
@@ -121,4 +121,40 @@ test('REQ-1412: a customer is never dropped by the pitch rules', () => {
     ['Partnership opportunity', 'I have 3 Teslas and would like to list them'], ['Cars', 'We are the partnerships team at Example. Looking for 5 cars to rent'],
     ['Applying for a G licence, need a car', 'Hello'], ['Rental application for manager position', 'Hello'], ['Insurance application, rental car for my sales manager position', 'Hello']] as const)
     assert.equal(notACustomer('p@people.example', s, b), false, s);
+});
+
+test('REQ-1463: a plain question about their own booking is answered in code, anything more goes on', async () => {
+  const { ownAnswer } = await import('./own-booking.ts');
+  const b = { live: true as const, number: 'CC-1', status: 'confirmed' as const, car: 'Honda Civic', pickup: 'Sat Dec 26 at 4:00 pm', return: 'Wed Dec 30 at 10:00 am', pickup_place: '1571 The Queensway, Unit D', return_place: '1571 The Queensway, Unit D',
+    owed_cents: 12050, deposit_card_cents: 30000, deposit_debit_cents: 60000 };
+  const out = { ...b, status: 'on_rent' as const, deposit_card_cents: null, deposit_debit_cents: null }, offer = { ...b, status: 'offered' as const };
+  const say = (t: string, x: Parameters<typeof ownAnswer>[1] = b) => ownAnswer(t, x);
+  for (const t of ['Hi, what is the address?', 'Address?', 'Where do I pick it up', 'Can you send me the location please', 'whats the address']) assert.equal(say(t), 'Pickup is at 1571 The Queensway, Unit D, Sat Dec 26 at 4:00 pm.', t);
+  assert.equal(say('What time is pickup?', offer), 'The Honda Civic is offered to you from Sat Dec 26 at 4:00 pm. First to pay gets it: carmacars.ca/account/bookings/CC-1/offer');
+  for (const q of ['Where do I return it?', 'What time is it due back?']) assert.equal(say(q, offer), null, q);
+  assert.equal(say('Where do I drop it off?', out), 'Bring the Honda Civic back to 1571 The Queensway, Unit D, Wed Dec 30 at 10:00 am.');
+  assert.equal(say('when is it due back', out), 'The Honda Civic is due back Wed Dec 30 at 10:00 am.');
+  for (const t of ['Can I extend it till Friday?', 'can i keep the car for 2 more days', 'I want to extend']) assert.match(say(t, out)!, /CC-1\/extend$/, t);
+  assert.match(say('How do I pay?', offer)!, /CC-1\/offer$/);
+  assert.equal(say('How much do I owe?'), '$120.50 is left to pay for the rental. Pay it here: carmacars.ca/account/bookings/CC-1');
+  assert.equal(say('How much is the deposit?'), 'The deposit for the Honda Civic is $300 on a credit card, or $600 by debit. It is separate from the rental price.');
+  assert.doesNotMatch(say('How much is the deposit?', { ...b, deposit_debit_cents: null })!, /debit/);
+  for (const t of ['How much is the deposit and can my wife drive?', 'I already paid the deposit, how much is it', 'What is the address? Also can I come at 5?', 'Where is my refund?', 'Can I return it late?', 'Ok thanks', 'What is the address, I am outside',
+    'how do i pay for the ticket', 'when can I get my deposit back', 'Where do I send the e-transfer?', 'Where do I park the car?', 'What is your address for mail?', 'How much do I owe for the gas?', 'How do I pay with cash?', 'When is the pickup location open?',
+    'Where do I return the car it smells like smoke', 'How much is the deposit for the Tesla?', 'Can I extend without paying?', 'When do I get the car back from the shop?']) for (const x of [b, out, offer]) assert.equal(say(t, x), null, t);
+  assert.equal(say('Can I extend?'), null, 'only a car that is out');
+  assert.equal(say('How much do I owe?', out), null, 'a car that is out may owe more than the rental');
+  assert.equal(say('What is the address?', { ...b, pickup_place: null }), null, 'we bring the car');
+  assert.equal(say('What is the address?', { live: true }), null);
+  assert.equal(say('What is the address?', null), null);
+});
+
+test('REQ-1463: a question about our rules may be answered from the FAQ; their own case never', async () => {
+  const { needsPerson } = await import('./faq.ts');
+  for (const t of ['Is there a security deposit?', 'Do you take debit cards?', 'Can I pay by e-transfer?']) assert.equal(needsPerson(t), false, t);
+  for (const t of ['Where is my deposit?', 'I paid the deposit', 'Why was I charged a deposit?', 'Do you refund the deposit?', 'Can I cancel my booking?', 'I want to book a car', 'Why is the deposit so high?', 'Can you waive the deposit?', 'Can we pay the deposit later?']) assert.equal(needsPerson(t), true, t);
+  assert.equal(needsPerson('How much is the deposit?', true), true, 'a renter asks about their own');
+  const { notRenting } = await import('./faq.ts');
+  for (const t of ['I am not comfortable transferring ownership of my vehicle or adding your company as a co-owner.', 'Owner rental program inquiry, 2024 SUV', 'I want to rent out my car with you', 'Once we have these details, we will be able to provide you with an accurate quote.']) assert.equal(notRenting(t), true, t);
+  for (const t of ['I need a car while my car is in the shop', 'Do you have an SUV this weekend?', 'Can you send me a quote for a 7 seater?', 'We need a car for a week, can you give us your rates?', 'Can I rent my car from Friday to Sunday?', 'What car can I get for $60 a day?']) assert.equal(notRenting(t), false, t);
 });
