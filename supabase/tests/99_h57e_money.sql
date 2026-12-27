@@ -631,6 +631,10 @@ select test.eq('REQ-1468: remembered: as it is / placed by the site on a text / 
   || '/' || test.h57_mem($$insert into refunds (booking_id, payment_id, reason, amount_cents, status) select booking_id, payment_id, 'other', 100, 'pending_approval' from h57_f$$)
   || '/' || test.h57_mem($$update etransfer_receipts set status = 'recorded', match_how = 'Recorded by the site: the exact amount is in its texts', booking_id = (select other from h57_f), sender_name = 'Aurel Minibank'
                              where id = (test.h57v('f18in') ->> 'id')::uuid$$), 'yes/no/no/no/no');
+-- the second renter's payment is voided and the job puts it back on the list: that renter still counts, for that e-Transfer and any other
+select test.eq('REQ-1468: a payment for a second renter that was voided still makes the sender unsure', test.h57_mem($$with x as (
+    update etransfer_receipts set status = 'unmatched', booking_id = null, sender_name = 'Aurel Minibank', not_on = array[(select other from h57_f)] where id = (test.h57v('f18in') ->> 'id')::uuid returning 1) select 1 from x$$)
+  || '/' || test.h57_mem($$update etransfer_receipts set not_on = array[(select other from h57_f)] where id = (test.h57v('f14odd') ->> 'id')::uuid$$), 'no/no');
 -- another renter's open report of that amount stops it too
 select test.eq('REQ-1468: a sender we know, and another renter reported this amount: not by memory', (select test.h57_known20() ), 'yes/no');
 -- a notice that is not proven, on a booking with a payment typed by hand: its To do says so as well

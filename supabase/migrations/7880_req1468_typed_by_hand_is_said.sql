@@ -43,16 +43,17 @@ select pg_temp.patch_fn('app.etransfer_receive(jsonb)', '  return app.etransfer_
 create function app.etransfer_payer(p_receipt uuid) returns uuid
 language sql stable security definer set search_path = public, app, pg_temp as $$
   with e as (select id, sender_name n, app.name_words(sender_name) w from etransfer_receipts where id = p_receipt),
-  -- every renter this name ever paid for counts, also one whose payment teaches nothing
-  h as (select case when count(distinct b.renter_id) = 1 and bool_or(
+  -- every renter this name ever paid for counts, also one whose payment teaches nothing, and one it was taken off again (not_on)
+  h as (select case when count(distinct b.renter_id) = 1 and bool_or(p.status = 'recorded' and b.id = p.booking_id and
              (upper(coalesce(p.memo, '')) ~ ('CC[^0-9A-Z]{0,2}' || substring(b.booking_number from '[0-9]+') || '([^0-9]|$)') or p.match_how like 'matched by %')
              and exists (select 1 from manual_payments m where m.payment_id = any (y.ids))
              and not exists (select 1 from manual_payments m where m.payment_id = any (y.ids) and m.voided_at is not null)
              and not exists (select 1 from refunds f where f.payment_id = any (y.ids) and f.status <> 'rejected')) then min(b.renter_id::text)::uuid end renter
-          from e join etransfer_receipts p on p.id <> e.id and app.name_words(p.sender_name) = e.w join bookings b on b.id = p.booking_id
+          from e join etransfer_receipts p on app.name_words(p.sender_name) = e.w
+          join bookings b on (p.id <> e.id and p.status = 'recorded' and b.id = p.booking_id) or b.id = any (p.not_on)
           left join etransfer_reports q on q.id = p.report_id
           cross join lateral (select coalesce(nullif(p.recorded_payment_ids, '{}'), q.payment_ids) ids) y
-         where p.source = 'bank_email' and p.status = 'recorded' and cardinality(e.w) >= 2)
+         where p.source = 'bank_email' and cardinality(e.w) >= 2)
   select h.renter from h, e where h.renter is not null and app.etransfer_sender_known(e.n) is null
      and not exists (select 1 from renters o left join users u on u.id = o.user_id where o.id <> h.renter and o.merged_into is null
                        and (app.etransfer_names_close(e.n, o.legal_name) or app.etransfer_names_close(e.n, u.full_name)))
