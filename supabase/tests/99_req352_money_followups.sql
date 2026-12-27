@@ -389,6 +389,14 @@ select test.ok('a city with no search is clear when no notice has come', app.tic
 select test.ok('Richmond Hill is searched by plate, so it needs its own check (REQ-1231, 7854)', test.stops($b$delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key = 'richmond_hill'$b$, $e$select jsonb_build_object('checks', jsonb_build_array(jsonb_build_object('k', 'tickets', 'ok', app.tickets_clear(test.id('booking:MC-3')))))$e$, 'tickets'), null);
 delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key = 'toronto';
 select test.ok('Toronto needs its own check', not app.tickets_clear(test.id('booking:MC-3')), null);
+-- 7887: a run that keeps failing tells an Admin once, and the next good run closes it
+select public.server_money_auto_run(100, 'canceling statement due to statement timeout');
+select test.ok('one failed run raises nothing', not exists (select 1 from tasks where dedupe_key = 'money_auto_run'), null);
+select public.server_money_auto_run(100, 'canceling statement due to statement timeout');
+select public.server_money_auto_run(100, 'canceling statement due to statement timeout');
+select test.eq('two in a row raise one To do', (select count(*)::int from tasks where dedupe_key = 'money_auto_run' and status = 'open'), 1);
+select public.server_money_auto_run(100);
+select test.eq('a good run closes it', (select count(*)::int from tasks where dedupe_key = 'money_auto_run' and status = 'open'), 0);
 -- 7881: a person cannot release it either, and money held makes the review even with the deposit waived on the booking
 do $$
 declare v_kind boolean; v_review boolean;

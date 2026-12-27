@@ -91,6 +91,20 @@ async function sendCard(c: AutoClaim, card: () => Promise<Card>, settle: NonNull
   }
 }
 
+/** One run of the job, with how it ended kept: two failures in a row raise an Admin To do (7887). */
+export async function recordedMoneyAuto(): Promise<MoneyAutoRun> {
+  const from = Date.now();
+  const note = (p_error?: string) => call('server_money_auto_run', { p_ms: Date.now() - from, ...(p_error ? { p_error } : {}) }).catch(() => undefined);
+  try {
+    const out = await runMoneyAuto();
+    await note();
+    return out;
+  } catch (e) {
+    await note(errorText(e));
+    throw e;
+  }
+}
+
 export async function runMoneyAuto(io: MoneyAutoIo = {}, limit = 25): Promise<MoneyAutoRun> {
   const bank = io.bank !== undefined ? io.bank : payoutsApi();
   const card = io.card ?? (() => payments() as Promise<Card>);
