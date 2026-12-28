@@ -643,6 +643,10 @@ select test.ok('not back: no email says that the car is ready',
 select app.notify_reminders_pre0970(test.or_noon() + interval '4 hours');
 select test.ok('not back: and none that says "you are all set" after the pickup time',
   not exists (select 1 from app_events where entity_id = test.id('booking:OR-NEXT') and code = 'renter_trip_started'));
+select app.notify_booking_staff_pre0540(test.or_noon() + interval '4 hours');
+select app.job_presumed_out(test.or_noon() + interval '4 hours');
+select test.ok('not back (7893): nobody is asked to record this pickup or mark a no-show',
+  not exists (select 1 from tasks where booking_id = test.id('booking:OR-NEXT') and task_type like 'pickup_unrecorded%'));
 select test.ok('not back: a pickup days away is not touched', app.car_still_out(test.id('booking:OR-NEXT'), test.or_noon() - interval '9 hours') is null);
 -- a To do for customer service, once for a pickup time, in the hours that we write to renters
 select app.next_renter_waits_sweep(test.or_noon());
@@ -673,6 +677,9 @@ select app.next_renter_waits_sweep(test.or_noon());
 select test.ok('back: nobody waits and the To do closes',
   app.car_still_out(test.id('booking:OR-NEXT'), test.or_noon()) is null
   and not exists (select 1 from tasks where booking_id = test.id('booking:OR-NEXT') and task_type = 'next_renter_waits' and status = 'open'));
+select app.job_presumed_out(test.or_noon() + interval '4 hours');
+select test.ok('back (7893): then the pickup is asked for as always',
+  exists (select 1 from tasks where booking_id = test.id('booking:OR-NEXT') and task_type = 'pickup_unrecorded'));
 -- the pickup emails say what we have
 select test.mk_booking('OR-DEP', 'ORNB', 'or_next', test.or_t(interval '9 days'), test.or_t(interval '11 days'), 'confirmed');
 update bookings set deposit_cents = 100000, deposit_pay_method = 'e_transfer' where id = test.id('booking:OR-DEP');

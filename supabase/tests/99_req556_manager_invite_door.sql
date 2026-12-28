@@ -149,6 +149,8 @@ select test.eq('REQ-1464 (7891): answers to customers do not use up the cap', pu
 update agent_escalations set source_ref = 'r:rq7891@' || title where title like 'rq6150 answered %';
 insert into agent_escalations (role, source, source_ref, title, priority) values ('cs', 'inbox', 'r:rq7891@21', 'rq6150 the 21st message', 1), ('cs', 'inbox', 'r:other@1', 'rq6150 another customer', 2);
 select test.eq('REQ-1464 (7891): a conversation with 20 runs today rests, the next customer goes first', public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'next', '{}', 'test') #>> '{item,title}', 'rq6150 another customer');
+update agent_escalations set claimed_at = now() - interval '2 minutes' where role = 'cs' and title = 'rq6150 another customer';
+select test.eq('REQ-1464 (7893): an item lost in a restart goes to the agent again at once', public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'next', '{}', 'test') #>> '{item,title}', 'rq6150 another customer');
 rollback;
 
 -- the live chat: an escalation lands in the role the reason names
