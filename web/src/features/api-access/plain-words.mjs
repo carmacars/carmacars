@@ -136,7 +136,7 @@ export function notYourTurn(items, now = Date.now()) {
 
 /** REQ-1478 (the owner, Dec 28: "make sure the agents don't make the mistakes again"): the renter before still has the car. */
 const NOT_BACK = /\b(?:isn't|is not|not|hasn't|has not|hasn't been|has not been) (?:\w+ )?(?:back|come back|returned|been returned)\b|\bstill (?:out|with|on the road)\b/i;
-const PICKUP = /\bpick(?:ing|ed)?[ -]?(?:it |the car |her |him )?up\b|\bhand-?over\b|\b(?:is|are|it's|all|still|you're) (?:ready|set|on|booked|confirmed|good to go)\b|\bsee you\b|\bmeets? you\b|\bcome (?:in|by|over|at|now|any ?time)\b|\bready for you\b|\b\d{1,2}(?::\d{2})? ?[ap]\.?m\b/i;
+const PICKUP = /\bpick(?:ing|ed)?[ -]?(?:it |the car |her |him )?up\b|\bhand-?over\b|\b(?:is|are|it's|all|still|you're) (?:ready|set|on|booked|confirmed|good to go)\b|\bsee you\b|\bmeets? you\b|\bcome (?:in|by|over|at|now|any ?time)\b|\bready for you\b|\b\d{1,2}(?::\d{2})? ?[ap]\.?m\b|\b\d{1,2}:\d{2}\b/i;
 /** Why a message about a pickup is wrong while the car is still out, or null. out: this person's bookings whose car is not back. */
 export function carNotBack(body, out = []) {
   const x = tidy(body);

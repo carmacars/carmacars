@@ -668,7 +668,7 @@ test('REQ-1478: while the car is still out no message confirms a pickup, and the
   const go = (body: string, o = {}) => plainHeld('send_text', { body }, async () => ({ places: ['1571 The Queensway, Unit D, Toronto, ON M8Z 1T8'], by: 'sms', owner: false, items: [], ...o }), async () => true);
   const out = { cars_out: ['CC-2'] };
   // the three answers of Dec 28
-  for (const body of ['Yes, your Sonata is still booked for 10:30 am today.', 'We cannot move it earlier, your pickup is at 10:30 am.', 'Moosa meets you at 10:30.']) {
+  for (const body of ['Yes, your Sonata is still booked for 10:30 am today.', 'We cannot move it earlier, your pickup is at 10:30 am.', 'Moosa meets you at 10:30.', 'Yes, 10:30 works.']) {
     assert.match((await go(body, out)) ?? 'sent', /is not back/, body);
     assert.equal(await go(body), null, 'the car is here');
   }

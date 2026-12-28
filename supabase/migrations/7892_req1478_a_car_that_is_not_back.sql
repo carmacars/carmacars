@@ -54,7 +54,8 @@ select pg_temp.patch_fn('app.keeping_state(uuid,uuid)'::regprocedure,
 select pg_temp.patch_fn('app.renter_chase_paused(uuid,timestamptz)'::regprocedure,
   $o$if b.id is null then return false; end if;$o$,
   $n$if b.id is null then return false; end if;
-  if app.agreed_return(b.id) is not null then return true; end if;   -- 7892$n$);
+  -- 7892: these emails name the old return time and count a fee from it, so for half a day after the agreed time only staff hear about it
+  if app.agreed_return(b.id) > p_now - interval '12 hours' then return true; end if;$n$);
 select pg_temp.patch_fn('app.ntf_emit_pre2898(text,text,uuid,text,jsonb)'::regprocedure,
   $o$  if p_entity = 'booking' and p_code = any (app.overdue_codes())$o$,
   $n$  if p_entity = 'booking' and p_code = 'staff_late_return_alert'   -- 7892
@@ -66,17 +67,22 @@ select pg_temp.patch_fn('app.not_back_alerts(timestamptz)'::regprocedure,
   $o$continue when app.email_is_test(r.email);$o$,
   $n$continue when app.email_is_test(r.email);
     continue when app.agreed_return(r.id) > p_now - make_interval(mins => s.notify_not_back_minutes);   -- 7892$n$);
+select pg_temp.patch_fn('app.not_back_alerts(timestamptz)'::regprocedure,
+  $o$and b.return_at > p_now - interval '24 hours' loop$o$, $n$and greatest(b.return_at, app.agreed_return(b.id)) > p_now - interval '24 hours' loop$n$);
+select pg_temp.patch_fn('app.not_back_alerts(timestamptz)'::regprocedure,
+  $o$v_epoch := extract(epoch from r.return_at)::bigint;$o$, $n$v_epoch := extract(epoch from greatest(r.return_at, app.agreed_return(r.id)))::bigint;$n$);
 select pg_temp.patch_fn('app.late_action(uuid,uuid,text,jsonb)'::regprocedure,
   $o$    if p_action = 't14' and b.return_at$o$,
-  $n$    if app.agreed_return(b.id) is not null then   -- 7892
+  $n$    if app.agreed_return(b.id) > now() then   -- 7892
       raise exception 'We agreed a later return time (%) with this renter: call them, or take that time off first', app.fmt_at(app.agreed_return(b.id)) using errcode = '23514';
     end if;
     if p_action = 't14' and b.return_at$n$);
 
 -- ---------------------------------------------------------------- 2. the car of the next renter is still out
 -- The rental before this one that still has the car, when it is late or comes back after this pickup; null when the car is back, is due
--- back in time, or its renter wrote that they left it with us.
-create function app.car_still_out(p_booking uuid, p_now timestamptz default now()) returns jsonb
+-- back in time, or its renter wrote or reported that they left it with us. Only for a pickup within p_within: a car that is late today says
+-- nothing about next week.
+create function app.car_still_out(p_booking uuid, p_now timestamptz default now(), p_within interval default '6 hours') returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select jsonb_build_object('booking_number', o.booking_number, 'due_at', o.return_at, 'agreed_at', a.at)
     from bookings b
@@ -84,8 +90,10 @@ language sql stable security definer set search_path = public, app, pg_temp as $
     cross join lateral (select app.agreed_return(o.id) as at) a
     left join renters r on r.id = o.renter_id
    where b.id = p_booking and b.status = 'confirmed' and b.handed_over_at is null and not coalesce(b.is_placeholder, false)
-     and b.pickup_at > p_now - interval '1 day'
-     and o.status in ('on_rent', 'confirmed') and o.checked_in_at is null and o.pickup_at <= p_now and not coalesce(o.is_placeholder, false)
+     and b.pickup_at > p_now - interval '1 day' and b.pickup_at <= p_now + p_within
+     and o.return_state is distinct from 'returned_pending_confirmation'
+     -- a pickup that was never recorded and is long over is a no-show, not a car that is out
+     and (o.status = 'on_rent' or (o.status = 'confirmed' and greatest(o.return_at, a.at) > p_now - interval '1 day')) and o.checked_in_at is null and o.pickup_at <= p_now and not coalesce(o.is_placeholder, false)
      and (greatest(o.return_at, a.at) <= p_now or greatest(o.return_at, a.at) > b.pickup_at)
      -- a rental that was never closed: the car went out again after it
      and not exists (select 1 from bookings n where n.vehicle_id = b.vehicle_id and n.id not in (b.id, o.id) and not coalesce(n.is_placeholder, false)
@@ -98,7 +106,7 @@ insert into task_rules (task_type, queue, title, priority, due_kind, due_amount,
   ('next_renter_waits', 'cs', 'The car is not back: tell the next renter', 'urgent', 'none', null,
    'REQ-1478: the renter before still has the car when the next pickup is near.', 'person', 'Closes by itself when the car is back or the pickup moves', null);
 
--- once for each pickup time: customer service tells the next renter before they set off
+-- once for each pickup time and each time the car is expected: customer service tells the next renter before they set off
 create function app.next_renter_waits_sweep(p_now timestamptz default now()) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -110,14 +118,14 @@ begin
   update tasks t set status = 'done', completed_at = p_now, completion_note = 'The car is back, or the pickup moved (7892)'
     from bookings b
    where t.task_type = 'next_renter_waits' and t.status in ('open', 'in_progress', 'waiting') and b.id = t.booking_id
-     and (app.car_still_out(b.id, p_now) is null or t.dedupe_key <> 'next_renter_waits:' || b.id || ':' || extract(epoch from b.pickup_at)::bigint);
+     and (app.car_still_out(b.id, p_now) is null or t.dedupe_key not like 'next_renter_waits:' || b.id || ':' || extract(epoch from b.pickup_at)::bigint || ':%');
   if not app.renter_notice_hours(p_now) then return 0; end if;
   for r in select b.id, b.booking_number, b.pickup_at, b.vehicle_id, b.renter_id, app.car_still_out(b.id, p_now) as o
              from bookings b
             where b.status = 'confirmed' and b.booking_type <> 'owner' and b.handed_over_at is null and b.pickup_at > p_now
-              and b.pickup_at <= p_now + make_interval(hours => greatest(s.notify_pickup_details_hours, 3)) loop
+              and b.pickup_at <= p_now + make_interval(hours => 3) loop
     continue when r.o is null;
-    v_key := 'next_renter_waits:' || r.id || ':' || extract(epoch from r.pickup_at)::bigint;
+    v_key := 'next_renter_waits:' || r.id || ':' || extract(epoch from r.pickup_at)::bigint || ':' || extract(epoch from greatest((r.o ->> 'due_at')::timestamptz, (r.o ->> 'agreed_at')::timestamptz))::bigint;
     continue when exists (select 1 from tasks t where t.dedupe_key = v_key);
     perform app.raise_task('next_renter_waits', format('%s: the car is not back for the %s pickup', r.booking_number, app.fmt_time(r.pickup_at)),
       format('%s is recorded as still out on %s (due back %s%s). First ask the renter of %s when it comes back. Then tell the renter of %s, before they set off: the car is not back yet, we are confirming the time, and their booking stays. Never say that their pickup time is certain. Name no other car, price, refund or credit, and never repeat what we agreed with the other renter. If the car is here, record its return: this closes by itself.',
@@ -129,8 +137,8 @@ begin
   return v_n;
 end $$;
 
-revoke all on function app.agreed_return(uuid), app.car_still_out(uuid, timestamptz), app.next_renter_waits_sweep(timestamptz) from public, anon, authenticated;
-grant execute on function app.agreed_return(uuid), app.car_still_out(uuid, timestamptz), app.next_renter_waits_sweep(timestamptz) to service_role;
+revoke all on function app.agreed_return(uuid), app.car_still_out(uuid, timestamptz, interval), app.next_renter_waits_sweep(timestamptz) from public, anon, authenticated;
+grant execute on function app.agreed_return(uuid), app.car_still_out(uuid, timestamptz, interval), app.next_renter_waits_sweep(timestamptz) to service_role;
 
 select pg_temp.patch_fn('app.notify_reminders(timestamptz)'::regprocedure,
   $o$  perform set_config('app.chase_now', '', true);$o$,
@@ -146,6 +154,18 @@ select pg_temp.patch_fn('app.notify_reminders_pre0970(timestamptz)'::regprocedur
   $o$and b.pickup_at > p_now and b.pickup_at <= p_now + make_interval(hours => s.notify_pickup_soon_hours) loop$o$,
   $n$and b.pickup_at > p_now and b.pickup_at <= p_now + make_interval(hours => s.notify_pickup_soon_hours)
                 and app.car_still_out(b.id, p_now) is null loop   -- 7892$n$);
+-- the day before: "clean, fuelled and ready" waits too
+select pg_temp.patch_fn('app.notify_reminders_pre0970(timestamptz)'::regprocedure,
+  $o$              and not app.ntf_confirmation_covers(b.id, b.pickup_at - make_interval(hours => s.notify_booking_reminder_hours)) loop$o$,
+  $n$              and app.car_still_out(b.id, p_now, make_interval(hours => s.notify_booking_reminder_hours)) is null   -- 7892
+              and not app.ntf_confirmation_covers(b.id, b.pickup_at - make_interval(hours => s.notify_booking_reminder_hours)) loop$n$);
+-- "you're all set" after the pickup time is not for somebody whose car never came
+select pg_temp.patch_fn('app.notify_reminders_pre0970(timestamptz)'::regprocedure,
+  $o$and b.pickup_at > p_now - interval '24 hours' and b.return_at > p_now
+$o$,
+  $n$and b.pickup_at > p_now - interval '24 hours' and b.return_at > p_now
+                and app.car_still_out(b.id, p_now) is null   -- 7892
+$n$);
 select pg_temp.patch_fn('app.ntf_field_job_details(field_jobs,timestamptz)'::regprocedure,
   $o$and b.pickup_at > p_now and b.pickup_at <= p_now + make_interval(hours => s.notify_pickup_details_hours) then$o$,
   $n$and b.pickup_at > p_now and b.pickup_at <= p_now + make_interval(hours => s.notify_pickup_details_hours) then
@@ -155,7 +175,7 @@ select pg_temp.patch_fn('app.ntf_field_job_details(field_jobs,timestamptz)'::reg
 select pg_temp.patch_fn('app.api_booking_row(uuid)'::regprocedure,
   $o$'main_driver_needed', app.primary_ontario_needed(p_id),$o$,
   $n$'main_driver_needed', app.primary_ontario_needed(p_id), 'car_still_out', app.car_still_out(p_id),
-           'agreed_return_at', app.agreed_return(p_id),$n$);
+           'agreed_return_at', (select a from app.agreed_return(p_id) a where a > now()),$n$);
 select pg_temp.patch_fn('public.server_message_facts(jsonb)'::regprocedure,
   $o$    'by', case when v_key is not null$o$,
   $n$    'cars_out', coalesce((select jsonb_agg(b.booking_number) from bookings b join renters r on r.id = b.renter_id
@@ -167,7 +187,7 @@ select pg_temp.patch_fn('public.server_message_facts(jsonb)'::regprocedure,
 -- ---------------------------------------------------------------- 3. what the pickup emails ask for
 select pg_temp.patch_fn('app.ntf_payload_pre0460(text,app_events,jsonb)'::regprocedure,
   $o$  return x;$o$,
-  $n$  if p_code in ('renter_pickup_soon', 'renter_pickup_details') and x ? 'booking_number' then   -- 7892
+  $n$  if p_code in ('renter_pickup_soon', 'renter_pickup_details', 'renter_booking_reminder') and x ? 'booking_number' then   -- 7892
     x := x || (select jsonb_build_object('bring_card', k.card,
           'bring_line', case when k.card then 'Bring your original licence and the physical card ending ' || (x ->> 'card_last4') || '.' else 'Bring your original licence.' end,
           'deposit_step', case when d.paid then k.line || '. We have it, thank you.'
@@ -185,6 +205,9 @@ update notification_catalogue
 update notification_catalogue
    set variables = variables || '[{"name": "bring_line", "type": "string"}, {"name": "deposit_step", "type": "string"}]'::jsonb
  where code = 'renter_pickup_details' and not variables @> '[{"name": "bring_line"}]'::jsonb;
+update notification_catalogue
+   set variables = variables || '[{"name": "bring_card", "type": "boolean"}, {"name": "deposit_step", "type": "string"}]'::jsonb, preheader = 'Bring your original driver''s licence.'
+ where code = 'renter_booking_reminder' and not variables @> '[{"name": "bring_card"}]'::jsonb;
 
 -- ---------------------------------------------------------------- 4. an agent may write when the car of the next renter is at stake
 -- Dec 28: the agent's question to the renter with the car was refused (one text in 24 hours), and so was the correction to the next renter.
@@ -194,14 +217,14 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select jsonb_build_object('booking_number', n.booking_number, 'pickup_at', n.pickup_at)
     from bookings o join bookings n on n.vehicle_id = o.vehicle_id and n.id <> o.id and n.pickup_at > o.pickup_at
    where o.id = p_booking and o.checked_in_at is null and n.status = 'confirmed' and n.pickup_at <= p_now + interval '1 day'
-     and app.car_still_out(n.id, p_now) ->> 'booking_number' = o.booking_number
+     and app.car_still_out(n.id, p_now, interval '1 day') ->> 'booking_number' = o.booking_number
    order by n.pickup_at limit 1
 $$;
 revoke all on function app.next_renter_of(uuid, timestamptz) from public, anon, authenticated;
 grant execute on function app.next_renter_of(uuid, timestamptz) to service_role;
 
 select pg_temp.patch_fn('app.api_booking_row(uuid)'::regprocedure,
-  $o$'agreed_return_at', app.agreed_return(p_id),$o$, $n$'agreed_return_at', app.agreed_return(p_id), 'next_renter_waits', app.next_renter_of(p_id),$n$);
+  $o$where a > now()),$o$, $n$where a > now()), 'next_renter_waits', app.next_renter_of(p_id),$n$);
 select pg_temp.patch_fn('public.server_message_facts(jsonb)'::regprocedure,
   $o$    'by', case when v_key is not null$o$,
   $n$    'holds_next', v_key like 'r:%' and exists (select 1 from bookings b where 'r:' || b.renter_id = v_key and b.status in ('on_rent', 'confirmed') and b.checked_in_at is null
@@ -214,5 +237,6 @@ select pg_temp.patch_fn('app.api_text_send(uuid,jsonb)'::regprocedure,
        and not ((select count(*) from phone_outbox o where o.to_number = v_number and o.created_at > now() - interval '24 hours' and o.status <> 'skipped'
                     and exists (select 1 from agent_roles r where r.user_id = o.sent_by)) < 3
                 and exists (select 1 from bookings b join renters r on r.id = b.renter_id where app.phone_e164(r.mobile) = v_number and b.status in ('on_rent', 'confirmed')
-                               and (app.next_renter_of(b.id) is not null or (b.handed_over_at is null and b.pickup_at between now() - interval '6 hours' and now() + interval '1 day'))))   -- 7892
+                               and (app.next_renter_of(b.id) is not null or app.car_still_out(b.id) is not null
+                                    or exists (select 1 from tasks t where t.booking_id = b.id and t.task_type = 'next_renter_waits' and t.created_at > now() - interval '1 day'))))   -- 7892
        and exists ($n$);
