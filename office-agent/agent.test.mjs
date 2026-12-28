@@ -522,3 +522,23 @@ test('REQ-1464: a message never says that no money is needed while the booking a
   for (const s of ['The Outlander is yours. First to pay gets it.', 'The 2023 Cadillac is yours.']) assert.equal(offerNote(s), null, s);
   assert.deepEqual([4.7, 4.81, 6].map((today) => dayAlmostUsed({ dailyCap: 6, today })), [false, true, true]);
 });
+
+test('REQ-1478: the relay reads from the booking that the car is not back, and holds back a confirmed pickup', async () => {
+  const { handle } = await import('./mcp-relay.mjs');
+  const at = (m) => new Date(Date.now() - m * 60_000).toISOString();
+  const book = { booking_number: 'CC-2', car: 'Sonata', status: 'confirmed', pickup_at: '2026-12-28T15:30:00Z', return_at: '2027-01-02T15:30:00Z', total_due_cents: 100, owed_cents: 0, paid_cents: 100, deposit_cents: 50000, price_lines: [] };
+  let extra = {};
+  const f = async (url, init) => { const { name } = JSON.parse(init.body).params;
+    const out = { message_thread: { items: [{ at: at(20), dir: 'in', channel: 'sms', body: 'Is it ready?' }, { at: at(9), dir: 'out', channel: 'sms', body: 'Yes, at 10:30 am.' }], context: { bookings: [{ number: 'CC-2', status: 'confirmed' }] } },
+      get_booking: { ...book, ...extra }, get_settings: { site: { street_address: '1571 The Queensway, Unit D, Toronto' } }, reply_message: { preview_id: 'p' } }[name];
+    return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
+  const say = (body) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo: 'CC-2', body } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
+  const news = "Sorry, the Sonata isn't back yet, so 10:30 am may move. Your booking is safe.";
+  assert.match((await say(news)).error.message, /Send nothing now/, 'with the car here nothing changes');
+  extra = { car_still_out: { booking_number: 'CC-1', due_at: '2026-12-28T02:00:00Z', agreed_at: null } };
+  const ok = await say(news);
+  assert.ok(ok.result, ok.error?.message);
+  assert.match(ok.result.content[0].text, /THE CAR IS NOT BACK/);
+  extra = { next_renter_waits: { booking_number: 'CC-3', pickup_at: '2026-12-28T17:00:00Z' } };
+  assert.ok((await say('Another renter has it at 12 pm. What time can you bring the Sonata back?')).result, 'the renter with the car is asked');
+});

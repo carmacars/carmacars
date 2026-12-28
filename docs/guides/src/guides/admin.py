@@ -329,7 +329,7 @@ def build():
         f'Not charging one? Press {B("Waive")} beside it and give the reason: it stays waived if the charges are worked out again.',
         f'The time was wrong? Press {B("Correct the check-in time")} (or the check-out time) with the reason: lateness and the late charges follow, and the history keeps both times. The odometer or fuel is missing or wrong? Press {B("Correct the readings")}, type what the dashboard photo shows and where it comes from. The km and fuel are worked out again and billed by themselves a day after the return.',
         f'Marked returned by mistake while the renter still has the car? An Admin presses {B("Undo the return")} with the reason: the booking is back on rent, the check-out is cleared and its deposit release To dos are cancelled. Nothing is sent to the renter.',
-        f'The renter is keeping the car but has not paid yet? On the booking press {B("Keeping the car: waiting for payment")} and give the pay-by time. It then shows as Extending, waiting for payment, not late, until that time. {B("Not keeping it")} takes the mark off. Late notices still go.',
+        f'The renter is keeping the car but has not paid yet? On the booking press {B("Keeping the car: waiting for payment")} and give the pay-by time. It then shows as Extending, waiting for payment, not late, until that time. {B("Not keeping it")} takes the mark off. Late notices still go. Did you agree a later return? Press {B("Agreed a later return time")} and give the time: no late emails go to the renter.',
         'The renter gets the same report (without these buttons) by email and in their Documents. Late by shows on the booking and in the Bookings list.',
     ])
 

@@ -16568,3 +16568,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_texts_recover.sql
 - Done when: live, and the check has a rule and both triggers on the live database.
 - Live check: sql select (select count(*) from pg_trigger where tgname = 'staff_phone_fate') = 2 and exists (select 1 from task_rules where task_type = 'staff_phone_dead')
+
+### REQ-1478 No agent or email confirms a pickup while the car is still out, and an agreed return time counts (Dec 28 2026)
+- Status: in progress
+- Asked: Dec 28 2026 14:33 and 14:37 UTC (the owner)
+- Owner: "No don't bring up the phone call. U need to say that they didn't update the timing on their booking so the availability didn't change and don't offer [the next renter] the rav4... and make sure the agents don't make the mistakes again."
+- Owner: "OK great but make sure that almashdev sends the chats and is a bit more reassuring to [the next renter]"
+- Found: staff told a renter that they may bring the car back later, but only a note said so. The site emailed that renter "late" and a final notice. Two agents and three emails told the next renter that the pickup was on while the car was out. The pickup email asked for a deposit that was already paid. The agent's correction and its question to the first renter were refused by the limits on messages.
+- Rule (agreed return): "Agreed a later return time" on the booking (and mark_keeping_car with agreed: true) saves the time. No late email goes to that renter, staff hear about it only after that time, dates and money do not change, and the answer names the next renter whose pickup comes first.
+- Rule (car still out): while the renter before still has the car, late or due back after the pickup, no pickup email goes out, no message of an agent or a thread confirms the pickup, and customer service gets one To do to tell the next renter. It closes by itself when the car is back. The emails go out then.
+- Rule (words): the car isn't back yet because the return time on the booking before was not updated; the booking is safe; the time may move; we write as soon as we know. Never a phone call or an agreement with the other renter, another car, a refund or a credit.
+- Rule (limits): the news that the car is not back, and the news after it, may go at once. The renter who has the car may be asked once in three hours when it comes back. At most three agent texts in 24 hours without an answer.
+- Rule (pickup emails): a deposit that is in is not asked for again, and a card is named only when there is one on file.
+- Proof: built and tested on the branch, waiting for its release: supabase/migrations/7892_req1478_a_car_that_is_not_back.sql, web/src/features/api-access/plain-words.mjs, office-agent/mcp-relay.mjs, office-agent/briefs/common.md
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1478 part), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs
+- Done when: it is live, and the next pickup whose car is late gets no pickup email and no message that confirms it.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7892') and exists (select 1 from task_rules where task_type = 'next_renter_waits')
