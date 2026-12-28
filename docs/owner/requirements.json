@@ -22413,7 +22413,7 @@
     "owner_quote": "\"OK great but make sure that almashdev sends the chats and is a bit more reassuring to [the next renter]\"",
     "rule": null,
     "done_when": "it is live, and the next pickup whose car is late gets no pickup email and no message that confirms it.",
-    "proof": "built and tested on the branch, waiting for its release: supabase/migrations/7892_req1478_a_car_that_is_not_back.sql, web/src/features/api-access/plain-words.mjs, office-agent/mcp-relay.mjs, office-agent/briefs/common.md",
+    "proof": "live in 5z73 since Dec 28 2026 11:11 am Toronto. Checked there at 11:14 am on the booking that caused this: it shows the car as still out and names the booking that has it, the booking before names the next renter who waits, and \"Agreed a later return time\" saved the time without changing dates or money. Not seen yet on a new pickup: the To do, the held emails and a refused message: supabase/migrations/7892_req1478_a_car_that_is_not_back.sql, web/src/features/api-access/plain-words.mjs, office-agent/mcp-relay.mjs, office-agent/briefs/common.md",
     "test": "supabase/tests/99_overdue_returns.sql (REQ-1478 part), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7892') and exists (select 1 from task_rules where task_type = 'next_renter_waits')"
