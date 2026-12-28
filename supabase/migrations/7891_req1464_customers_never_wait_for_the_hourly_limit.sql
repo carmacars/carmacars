@@ -50,12 +50,3 @@ select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure,
   $q$when x.kind = 'l' or app.agent_role_for(coalesce(x.said, '')) = 'sales' then 'sales'$q$,
   $q$when x.kind = 'l' or app.agent_role_for(coalesce(x.said, '')) = 'sales' then 'sales'
                    when x.kind = 'r' and app.renter_wants_offer(split_part(x.convo, ':', 2)::uuid) then 'sales' /* 7891 */$q$);
-
--- 3. The owner, Dec 28: "I want you to get the agents to do it." One message that he asked for today, written by the agent from the booking's notes.
-do $$
-begin
-  if exists (select 1 from bookings where booking_number = 'CC-10741') and exists (select 1 from agent_roles where role = 'cs' and enabled) then
-    perform app.agent_enqueue('cs', 'staff', 'owner-ask:CC-10741', 'Write to the renter of CC-10741, as the owner asked today',
-      'Read the notes of booking CC-10741 (get_booking): the first lines are what the owner wants now. Read the conversation, then send the renter one short, friendly text that asks exactly that. Name no amount again: our last text did. Agree no schedule and promise nothing.', null, 2);
-  end if;
-end $$;
