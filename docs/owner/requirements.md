@@ -16583,7 +16583,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: asked to extend a car that only an unpaid offer or unpaid booking follows, the agent says yes and gives the extend link; a test or a replayed case shows it; a request that cannot get an offer is answered within 10 minutes with what is needed.
 
 ### REQ-1474 An extension charges one-time fees again (pricing fault, Dec 27 2026)
-- Status: not started (the owner decides)
+- Status: not started
+- Waits on: the owner's choice below
 - Asked: Dec 28 2026 00:04 UTC (the owner: "you at least document these issues for the future")
 - What happens: an extension costs the booking's whole total divided by its days, times the added days (app.extension_all_in, supabase/migrations/0001_baseline_schema.sql:64306). One-time fees such as delivery are part of that total.
 - Example: CC-10993 paid $736.08 for 4 days, so 2 added days cost $368.04. That includes $56.50 of the $113 delivery fee, and the booking note says the car was picked up at the shop. The booking has not been changed.
