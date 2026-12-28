@@ -4,7 +4,7 @@
 - While the renter before still has the car, nobody is asked to record the next pickup or to mark a no-show.
 
 ## Guides
-No screen changes.
+No guide change: no screen changes.
 
 ## For Admin
 - A new release no longer leaves a customer without an answer.
