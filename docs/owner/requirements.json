@@ -22325,5 +22325,83 @@
     "live_checks": [
       "sql select (select count(*) from pg_trigger where tgname = 'staff_phone_fate') = 2 and exists (select 1 from task_rules where task_type = 'staff_phone_dead')"
     ]
+  },
+  {
+    "id": "REQ-1472",
+    "title": "Agents write to customers, threads never do (Dec 27 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 28 2026 00:04 UTC (the owner)",
+    "owner_quote": "\"I don't want you messaging these people yourself. I want you to get the agents to do it.\" Same message: \"But just make sure you fix, or you at least document these issues for the future.\" and \"I'm not saying you do all of these changes now, I'm just saying that you at least document them.\"",
+    "rule": "a message to a customer is written and sent by the site's agents (or code, or the website AI: REQ-1463). A thread hands the agent the facts and checks that the message went out.",
+    "done_when": "every text and email to a customer that follows a thread's finding shows an agent, code or the website AI as its author.",
+    "proof": null,
+    "test": null,
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1473",
+    "title": "The customer service agent must not refuse an extension over an unpaid offer (CC-10993, Dec 27 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 28 2026 00:04 UTC (the owner)",
+    "owner_quote": "\"you told them that the car is not available, when in reality, I think it might be, I'm not too sure. But just make sure you fix, or you at least document these issues for the future.\"",
+    "rule": null,
+    "done_when": "asked to extend a car that only an unpaid offer or unpaid booking follows, the agent says yes and gives the extend link; a test or a replayed case shows it; a request that cannot get an offer is answered within 10 minutes with what is needed.",
+    "proof": null,
+    "test": null,
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1474",
+    "title": "An extension charges one-time fees again (pricing fault, Dec 27 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 28 2026 00:04 UTC (the owner: \"you at least document these issues for the future\")",
+    "owner_quote": null,
+    "rule": null,
+    "done_when": "the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.",
+    "proof": null,
+    "test": null,
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1475",
+    "title": "Changes customers asked for about the AI and the site's wording (Dec 27 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 28 2026 00:04 UTC (the owner)",
+    "owner_quote": "\"We've also had some complaints about the AI with different customers, so you should listen to those calls and, apply the changes that they're asking.\"",
+    "rule": null,
+    "done_when": "each line above is changed or the owner has declined it, and a new call or test for that case shows the change.",
+    "proof": null,
+    "test": null,
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1476",
+    "title": "Car switches and cash payments are written down when they happen (Dec 27 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 28 2026 00:04 UTC (the owner)",
+    "owner_quote": "\"for [renter A], you can just ignore that, I guess. Or mark it as paid in cash. And for [renter B] You can ignore that as well because it seems like they have switched cars a bunch of times and not all of it has been properly documented.\"",
+    "rule": null,
+    "done_when": "a car switch cannot be done without the booking recording it, and cash taken by staff is recorded the same day with who took it, or a To do says it is missing.",
+    "proof": null,
+    "test": null,
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1477",
+    "title": "Check-in screen is zoomed and unusable on iPhone (BR-510, BR-511, Dec 26 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 28 2026 00:04 UTC (the owner: \"There's also been bug reports.\")",
+    "owner_quote": null,
+    "rule": null,
+    "done_when": "check-in completes on a 390 wide iPhone Safari screen without sideways scrolling or zoom, and both reports are closed in Admin.",
+    "proof": null,
+    "test": null,
+    "live_checks": []
   }
 ]
