@@ -16574,6 +16574,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 28 2026 00:04 UTC (the owner)
 - Owner: "I don't want you messaging these people yourself. I want you to get the agents to do it." Same message: "But just make sure you fix, or you at least document these issues for the future." and "I'm not saying you do all of these changes now, I'm just saying that you at least document them."
 - Rule: a message to a customer is written and sent by the site's agents (or code, or the website AI: REQ-1463). A thread hands the agent the facts and checks that the message went out.
+- Proof: in force since Dec 27 2026; no check in code refuses a thread's own message to a customer yet.
 - Done when: every text and email to a customer that follows a thread's finding shows an agent, code or the website AI as its author.
 
 ### REQ-1473 The customer service agent must not refuse an extension over an unpaid offer (CC-10993, Dec 27 2026)
@@ -16583,6 +16584,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - What happened: the customer service agent refused the same extension twice on Dec 27 (2:22 pm and 7:01 pm Toronto). The car was free: its calendar held only this booking. The one other claim on it was the unpaid offer CC-11045. A person corrected it at 7:03 pm and the booking was extended.
 - Likely cause (not proven): office-agent/briefs/cs.md line 6 says "Another booking follows on that car: say when it must be back", with no exception for an unpaid offer. office-agent/briefs/common.md line 45 says an unpaid offer never takes a car (REQ-1460).
 - Related, same evening: request CC-11050 had no email on file, the Sales agent reported that no offer could be sent (not checked in code), and nobody told the renter for 1 hour 40 minutes. The hourly job limit and the offer link that customer service cannot send are being handled in separate work.
+- Proof: not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.
 - Done when: asked to extend a car that only an unpaid offer or unpaid booking follows, the agent says yes and gives the extend link; a test or a replayed case shows it; a request that cannot get an offer is answered within 10 minutes with what is needed.
 
 ### REQ-1474 An extension charges one-time fees again (pricing fault, Dec 27 2026)
@@ -16592,6 +16594,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - What happens: an extension costs the booking's whole total divided by its days, times the added days (app.extension_all_in, supabase/migrations/0001_baseline_schema.sql:64306). One-time fees such as delivery are part of that total.
 - Example: CC-10993 paid $736.08 for 4 days, so 2 added days cost $368.04. That includes $56.50 of the $113 delivery fee, and the booking note says the car was picked up at the shop. The booking has not been changed.
 - Choice for the owner: price added days without one-time fees (recommended), or keep the all-in price.
+- Proof: not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.
 - Done when: the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.
 
 ### REQ-1475 Changes customers asked for about the AI and the site's wording (Dec 27 2026)
@@ -16605,6 +16608,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - CC-11018: was told a return time that did not match the days they paid for. Show one return date and time that matches the days paid, and say when another day is charged.
 - CC-10991: the licence upload keeps asking for another photo. Fix the loop. Also wants a call if an earlier date opens.
 - CC-11050 caller: wants to extend by 2 days (only 1 day, 3 days or a week were offered) and wants to hear back about requests.
+- Proof: not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.
 - Done when: each line above is changed or the owner has declined it, and a new call or test for that case shows the change.
 
 ### REQ-1476 Car switches and cash payments are written down when they happen (Dec 27 2026)
@@ -16612,12 +16616,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 28 2026 00:04 UTC (the owner)
 - Owner: "for [renter A], you can just ignore that, I guess. Or mark it as paid in cash. And for [renter B] You can ignore that as well because it seems like they have switched cars a bunch of times and not all of it has been properly documented."
 - What it covers: CC-10654 (cash said to be paid to staff with no record) and CC-10739 (several car switches, not all recorded). Neither balance is to be chased.
+- Proof: not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.
 - Done when: a car switch cannot be done without the booking recording it, and cash taken by staff is recorded the same day with who took it, or a To do says it is missing.
 
 ### REQ-1477 Check-in screen is zoomed and unusable on iPhone (BR-510, BR-511, Dec 26 2026)
 - Status: not started
 - Asked: Dec 28 2026 00:04 UTC (the owner: "There's also been bug reports.")
 - What happens: two staff bug reports, severity blocks work. On iPhone Safari (390 wide) the check-in (handover) page of CC-11030 is oversized and check-in cannot be done. BR-511 also logged "Load failed" on the staff home page.
+- Proof: not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.
 - Done when: check-in completes on a 390 wide iPhone Safari screen without sideways scrolling or zoom, and both reports are closed in Admin.
 
 ### REQ-1478 No agent or email confirms a pickup while the car is still out, and an agreed return time counts (Dec 28 2026)

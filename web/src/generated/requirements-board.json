@@ -13686,7 +13686,7 @@
   "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner)",
   "done_when": "every text and email to a customer that follows a thread's finding shows an agent, code or the website AI as its author.",
-  "reason": "",
+  "reason": "in force since Dec 27 2026; no check in code refuses a thread's own message to a customer yet.",
   "test": ""
  },
  {
@@ -13696,7 +13696,7 @@
   "status": "not started",
   "asked": "Dec 28 2026 00:04 UTC (the owner)",
   "done_when": "asked to extend a car that only an unpaid offer or unpaid booking follows, the agent says yes and gives the extend link; a test or a replayed case shows it; a request that cannot get an offer is answered within 10 minutes with what is needed.",
-  "reason": "",
+  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
   "test": ""
  },
  {
@@ -13706,7 +13706,7 @@
   "status": "not started",
   "asked": "Dec 28 2026 00:04 UTC (the owner: \"you at least document these issues for the future\")",
   "done_when": "the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.",
-  "reason": "",
+  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
   "test": ""
  },
  {
@@ -13716,7 +13716,7 @@
   "status": "not started",
   "asked": "Dec 28 2026 00:04 UTC (the owner)",
   "done_when": "each line above is changed or the owner has declined it, and a new call or test for that case shows the change.",
-  "reason": "",
+  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
   "test": ""
  },
  {
@@ -13726,7 +13726,7 @@
   "status": "not started",
   "asked": "Dec 28 2026 00:04 UTC (the owner)",
   "done_when": "a car switch cannot be done without the booking recording it, and cash taken by staff is recorded the same day with who took it, or a To do says it is missing.",
-  "reason": "",
+  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
   "test": ""
  },
  {
@@ -13736,7 +13736,7 @@
   "status": "not started",
   "asked": "Dec 28 2026 00:04 UTC (the owner: \"There's also been bug reports.\")",
   "done_when": "check-in completes on a 390 wide iPhone Safari screen without sideways scrolling or zoom, and both reports are closed in Admin.",
-  "reason": "",
+  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
   "test": ""
  },
  {
