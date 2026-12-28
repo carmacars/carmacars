@@ -15,7 +15,7 @@ language sql immutable as $$ select p_local::timestamp at time zone 'America/Tor
 
 -- an instant so far from the top of the current hour (pickups must be in the future)
 create function test.soon(p_offset interval) returns timestamptz
-language sql stable as $$ select date_trunc('hour', now()) + p_offset $$;
+language sql stable as $$ select ((date_trunc('hour', now()) at time zone 'America/Toronto') + p_offset) at time zone 'America/Toronto' $$;   -- the same clock time in Toronto: a rental over the March clock change is no hour longer
 
 -- the extension examples price days at the daily and the weekend rates: they were worked out from a Monday, so their
 -- dates start from the next Monday (today when it is one) and the amounts do not depend on the day the suite runs
