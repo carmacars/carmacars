@@ -2054,6 +2054,16 @@
      "New requests: when the asked car can't be offered, the renter now gets an offer on another car that is with us, within about two minutes."
     ]
    }
+  },
+  "u20261228": {
+   "date": "2026-12-28",
+   "seq": 0,
+   "summary": "What went live on December 28, 2026.",
+   "sections": {
+    "admins": [
+     "\"Runs an hour at most\" on the agents page no longer holds back answers to customers, only the agents' other work."
+    ]
+   }
   }
  }
 }

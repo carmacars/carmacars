@@ -409,6 +409,9 @@ test('REQ-1459: the two conversations of Dec 26: our own address, our cars, a sh
   assert.match(notYourTurn([at(10, 'in', 'Hi'), at(5, 'out', 'Yes you can.')], now), /5 minutes ago/);
   assert.equal(notYourTurn([at(200, 'in', 'Hi'), at(90, 'out', 'Yes you can.')], now), null, 'one follow-up');
   assert.match(notYourTurn([at(400, 'in', 'Hi'), at(200, 'out', 'Yes.'), at(90, 'out', 'Still want it?')], now), /twice/);
+  const code = "CarmaCars code: 123456. It expires in 5 minutes. Don't share it.", asked = 'Hi Sam, CarmaCars got your request for the Hyundai Elantra, Sun, Dec 27, 2026. It is a request, not a booking.';
+  assert.equal(notYourTurn([at(200, 'in', 'Hi'), at(90, 'out', 'Yes you can.'), at(9, 'out', code), at(4, 'out', asked)], now), null, 'REQ-1464 (7891): a new request after our answer may be answered at once');
+  assert.match(notYourTurn([at(9, 'out', code), at(4, 'out', asked), at(2, 'out', 'Your offer is ready.')], now), /2 minutes ago/, 'and once only');
   assert.equal(notYourTurn([at(10, 'in', 'Winter tires?'), { ...at(9, 'out', 'On request.', 'chat'), by: 'Assistant' }], now), null, 'REQ-1470: the website answered, an agent may follow at once');
   // the relay: the saved places of the booking and the office count, and nothing goes out over somebody's answer
   let items = [{ ...at(0, 'in', 'Where are you?'), at: new Date().toISOString() }];

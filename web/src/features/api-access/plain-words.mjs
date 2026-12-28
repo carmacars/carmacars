@@ -107,6 +107,9 @@ const DAY = 86_400_000;
 const live = (i) => i?.channel !== 'email' && i?.channel !== 'call';
 /** Words of ours that only say that somebody will answer, with no price or time: no answer either (REQ-1464, as app.msg_stall reads them). */
 const WAITS = /\bback to you\b|\b(?:person|someone|somebody|team|we)\b[^.!?]{0,40}(?:\bwill|'ll) (?:reply|respond|follow up|be in touch|be with you)\b|\bwe(?:'re| are) on it\b/i;
+/** Texts of ours that the person's own click caused (7891, REQ-1464): a sign-in code is nobody's answer, and "got your request" means that they
+ *  just asked us for a car. Both counted as two messages of ours with no answer, and the renter's new request got none. */
+const CODE = /^carmacars code: \d/i, ASKED = /\bcarmacars got your request for\b/i;
 const noAnswer = (body) => ACK.test(tidy(body)) || (WAITS.test(tidy(body)) && !/\$\s?\d|\d ?[ap]\.?m\b/i.test(tidy(body)));
 /** Our texts and chat messages of the last day, newest last, without the automatic hello. */
 const ours = (items, now) => (items ?? []).filter((i) => i.dir === 'out' && live(i) && !noAnswer(i.body) && now - Date.parse(i.at) < DAY);
@@ -121,9 +124,9 @@ const spoke = (i) => i.channel === 'call' && /^call, [1-9]/i.test(tidy(i.body));
  *  follow-up may go after it. Whoever wrote or called counts: a person, an agent, a thread or the site. */
 export function notYourTurn(items, now = Date.now()) {
   const at = (i) => Date.parse(i.at) || 0, newest = (list) => Math.max(0, ...list.map(at));
-  const theirs = (items ?? []).filter((i) => i.dir === 'in');
+  const theirs = (items ?? []).filter((i) => i.dir === 'in' || (live(i) && ASKED.test(tidy(i.body))));
   // REQ-1470: the website's own answer in a chat stops nobody: an agent or a person may follow it at once
-  const after = ours(items, now).filter((i) => i.by !== 'Assistant' && at(i) > newest(theirs));
+  const after = ours(items, now).filter((i) => i.by !== 'Assistant' && !CODE.test(tidy(i.body)) && !ASKED.test(tidy(i.body)) && at(i) > newest(theirs));
   if (after.length > 1) return 'We already wrote to them twice today with no answer. Send nothing more until they reply: finish as done.';
   const wrote = newest(theirs.filter((i) => !spoke(i)));
   const last = Math.max(newest(after), newest((items ?? []).filter((i) => spoke(i) && at(i) > wrote)));

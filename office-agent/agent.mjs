@@ -70,6 +70,7 @@ const KEYS = Object.fromEntries(Object.keys(ROLES).map((r) => [r, process.env[`C
 const ONCE = process.argv.includes('--once');
 const ACADEMY = process.argv.includes('--academy');
 const SWEEP_MS = Number(process.env.CARMA_SWEEP_MINUTES ?? 1) * 60_000;
+const capSaid = {};
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 /** REQ-1217: a call to the site that dropped on the way ("fetch failed", 20 a day on Dec 18) is tried again twice, after 3 and 10 seconds. */
@@ -256,7 +257,13 @@ async function work(role) {
   const step = dayStep(role, st);
   if (!step) return false;
   const n = await site(role, 'next', step);
-  if (!n.item) return false;
+  if (!n.item) {
+    if (n.why && Date.now() - (capSaid[role] ?? 0) > 3_600_000) {   // said once an hour
+      capSaid[role] = Date.now();
+      log(role, 'the hourly limit holds its other work');
+    }
+    return false;
+  }
   log(role, 'takes', n.item.number);   // the number only: the log is read in a public CI run, a title names the customer
   const dir = mkdtempSync(join(tmpdir(), `agent-${role}-`));
   try {

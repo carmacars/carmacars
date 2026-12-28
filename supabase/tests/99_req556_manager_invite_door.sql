@@ -132,8 +132,24 @@ select test.throws('staff may not retry', format($$ select public.server_agent_c
 
 -- the hourly cap (5 for cs): claims in the last hour count
 update agent_escalations set claimed_at = now() where role = 'cs' and claimed_at is not null;
-insert into agent_escalations (role, source, title, status, claimed_at) select 'cs', 'staff', 'rq6150 cap ' || g, 'done', now() from generate_series(1, 5) g;
-select test.eq('the hourly cap holds the agent back', public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'next', '{}', 'test') ->> 'why', 'hourly cap reached');
+insert into agent_escalations (role, source, title, status, claimed_at) select 'cs', 'todo', 'rq6150 cap ' || g, 'done', now() from generate_series(1, 5) g;
+begin;
+savepoint cap7891;
+update agent_escalations set status = 'cancelled' where role = 'cs' and status = 'queued';
+insert into agent_escalations (role, source, title, priority) values ('cs', 'todo', 'rq6150 capped to do', 1);
+select test.eq('the hourly cap holds the agent''s own work back', public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'next', '{}', 'test') ->> 'why', 'hourly cap reached');
+insert into agent_escalations (role, source, title, priority) values ('cs', 'inbox', 'rq6150 customer waits', 2);
+select test.eq('REQ-1464 (7891): a customer who waits never waits for the hourly cap', public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'next', '{}', 'test') #>> '{item,title}', 'rq6150 customer waits');
+rollback to savepoint cap7891;
+update agent_escalations set claimed_at = now() - interval '2 hours' where role = 'cs' and title like 'rq6150 cap %';
+insert into agent_escalations (role, source, title, status, claimed_at) select 'cs', 'inbox', 'rq6150 answered ' || g, 'done', now() from generate_series(1, 20) g;
+update agent_escalations set status = 'cancelled' where role = 'cs' and status = 'queued';
+insert into agent_escalations (role, source, title, priority) values ('cs', 'todo', 'rq6150 a to do after 20 answers', 1);
+select test.eq('REQ-1464 (7891): answers to customers do not use up the cap', public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'next', '{}', 'test') #>> '{item,title}', 'rq6150 a to do after 20 answers');
+update agent_escalations set source_ref = 'r:rq7891@' || title where title like 'rq6150 answered %';
+insert into agent_escalations (role, source, source_ref, title, priority) values ('cs', 'inbox', 'r:rq7891@21', 'rq6150 the 21st message', 1), ('cs', 'inbox', 'r:other@1', 'rq6150 another customer', 2);
+select test.eq('REQ-1464 (7891): a conversation with 20 runs today rests, the next customer goes first', public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'next', '{}', 'test') #>> '{item,title}', 'rq6150 another customer');
+rollback;
 
 -- the live chat: an escalation lands in the role the reason names
 do $$
@@ -1071,6 +1087,16 @@ rollback to savepoint ag7817;
 select test.eq('REQ-1464 (7890): due today, a new message does not start the wait again: only the last 30 seconds must be quiet',
   coalesce(pg_temp.w1396(now() - interval '225 seconds'), 'nobody') || '/' || coalesce(pg_temp.w1396(now() - interval '3 minutes'), 'nobody'), 'nobody/soon ag1396 are you there');
 select test.ok('REQ-1464 (7890): a pickup in 3 hours is at the door, one in 5 days is not', app.renter_at_door(test.id('renter:ag1396_soon'), now()) and not app.renter_at_door(test.id('renter:ag1396_later'), now()));
+-- 7891 (REQ-1464): an open request and no rental: Sales, who can send the offer
+savepoint ag7891;
+set local session_replication_role = replica;   -- a paid booking may not go back to a request
+update bookings set status = 'requested' where booking_number = 'CC-139601';
+select test.eq('REQ-1464 (7891): a renter with an open request and no rental is for Sales, one with a paid booking is not',
+  app.renter_wants_offer(test.id('renter:ag1396_soon')) || '/' || app.renter_wants_offer(test.id('renter:ag1396_later')), 'true/false');
+set local session_replication_role = origin;
+select app.agent_sweep();
+select test.ok('REQ-1464 (7891): and the sweep gives it to Sales', exists (select 1 from agent_escalations e where e.role = 'sales' and e.source_ref like 'r:' || test.id('renter:ag1396_soon') || '@%' and e.status = 'queued'));
+rollback to savepoint ag7891;
 select app.agent_sweep();
 select test.ok('7750: it is first in the queue and names the booking', (select e.priority = 1 and e.detail like '%Due within a day: CC-139601, pickup %' from agent_escalations e
   where e.source_ref like 'r:' || test.id('renter:ag1396_soon') || '@%' and e.status = 'queued'));
