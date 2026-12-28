@@ -2061,7 +2061,13 @@
    "summary": "What went live on December 28, 2026.",
    "sections": {
     "admins": [
-     "\"Runs an hour at most\" on the agents page no longer holds back answers to customers, only the agents' other work."
+     "\"Runs an hour at most\" on the agents page no longer holds back answers to customers, only the agents' other work.",
+     "Agreed a later return time on a booking that is out: no late emails go to that renter, and you see at once if another renter has the car next.",
+     "When a car is not back for the next pickup, that renter is told, and no email says that the car is ready."
+    ],
+    "staff": [
+     "Press Agreed a later return time when you tell a renter that they may come back later. A note alone does not stop the late emails.",
+     "A new To do, \"The car is not back for the pickup\", asks you to tell the next renter before they set off."
     ]
    }
   }

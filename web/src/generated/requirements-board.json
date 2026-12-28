@@ -13680,6 +13680,66 @@
   "test": "supabase/tests/99_r50h2_texts_recover.sql"
  },
  {
+  "id": "REQ-1472",
+  "title": "Agents write to customers, threads never do (Dec 27 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 28 2026 00:04 UTC (the owner)",
+  "done_when": "every text and email to a customer that follows a thread's finding shows an agent, code or the website AI as its author.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1473",
+  "title": "The customer service agent must not refuse an extension over an unpaid offer (CC-10993, Dec 27 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 28 2026 00:04 UTC (the owner)",
+  "done_when": "asked to extend a car that only an unpaid offer or unpaid booking follows, the agent says yes and gives the extend link; a test or a replayed case shows it; a request that cannot get an offer is answered within 10 minutes with what is needed.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1474",
+  "title": "An extension charges one-time fees again (pricing fault, Dec 27 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 28 2026 00:04 UTC (the owner: \"you at least document these issues for the future\")",
+  "done_when": "the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1475",
+  "title": "Changes customers asked for about the AI and the site's wording (Dec 27 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 28 2026 00:04 UTC (the owner)",
+  "done_when": "each line above is changed or the owner has declined it, and a new call or test for that case shows the change.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1476",
+  "title": "Car switches and cash payments are written down when they happen (Dec 27 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 28 2026 00:04 UTC (the owner)",
+  "done_when": "a car switch cannot be done without the booking recording it, and cash taken by staff is recorded the same day with who took it, or a To do says it is missing.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1477",
+  "title": "Check-in screen is zoomed and unusable on iPhone (BR-510, BR-511, Dec 26 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Dec 28 2026 00:04 UTC (the owner: \"There's also been bug reports.\")",
+  "done_when": "check-in completes on a 390 wide iPhone Safari screen without sideways scrolling or zoom, and both reports are closed in Admin.",
+  "reason": "",
+  "test": ""
+ },
+ {
   "id": "REQ-1478",
   "title": "No agent or email confirms a pickup while the car is still out, and an agreed return time counts (Dec 28 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

@@ -16619,6 +16619,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 28 2026 00:04 UTC (the owner: "There's also been bug reports.")
 - What happens: two staff bug reports, severity blocks work. On iPhone Safari (390 wide) the check-in (handover) page of CC-11030 is oversized and check-in cannot be done. BR-511 also logged "Load failed" on the staff home page.
 - Done when: check-in completes on a 390 wide iPhone Safari screen without sideways scrolling or zoom, and both reports are closed in Admin.
+
 ### REQ-1478 No agent or email confirms a pickup while the car is still out, and an agreed return time counts (Dec 28 2026)
 - Status: in progress
 - Asked: Dec 28 2026 14:33 and 14:37 UTC (the owner)

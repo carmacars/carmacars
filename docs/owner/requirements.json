@@ -22403,5 +22403,20 @@
     "proof": null,
     "test": null,
     "live_checks": []
+  },
+  {
+    "id": "REQ-1478",
+    "title": "No agent or email confirms a pickup while the car is still out, and an agreed return time counts (Dec 28 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 28 2026 14:33 and 14:37 UTC (the owner)",
+    "owner_quote": "\"OK great but make sure that almashdev sends the chats and is a bit more reassuring to [the next renter]\"",
+    "rule": null,
+    "done_when": "it is live, and the next pickup whose car is late gets no pickup email and no message that confirms it.",
+    "proof": "built and tested on the branch, waiting for its release: supabase/migrations/7892_req1478_a_car_that_is_not_back.sql, web/src/features/api-access/plain-words.mjs, office-agent/mcp-relay.mjs, office-agent/briefs/common.md",
+    "test": "supabase/tests/99_overdue_returns.sql (REQ-1478 part), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7892') and exists (select 1 from task_rules where task_type = 'next_renter_waits')"
+    ]
   }
 ]

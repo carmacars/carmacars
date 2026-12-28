@@ -1545,8 +1545,9 @@ export type Database = {
           note: string | null;
           set_by: string | null;
           set_at: string;
+          agreed: boolean;
         };
-        Insert: Insert<Database['public']['Tables']['booking_keeping']['Row'], 'note' | 'set_by' | 'set_at'>;
+        Insert: Insert<Database['public']['Tables']['booking_keeping']['Row'], 'note' | 'set_by' | 'set_at' | 'agreed'>;
         Update: Partial<Database['public']['Tables']['booking_keeping']['Row']>;
         Relationships: [];
       };

@@ -84,7 +84,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select jsonb_build_object('booking_number', o.booking_number, 'due_at', o.return_at, 'agreed_at', a.at)
     from bookings b
     join bookings o on o.vehicle_id = b.vehicle_id and o.id <> b.id and o.pickup_at < b.pickup_at
-    cross join lateral (select app.agreed_return(o.id) as at) a
+    cross join lateral (select app.agreed_return(o.id) as at offset 0) a
     left join renters r on r.id = o.renter_id
    where b.id = p_booking and b.status = 'confirmed' and b.handed_over_at is null and not coalesce(b.is_placeholder, false)
      and b.pickup_at > p_now - interval '1 day' and b.pickup_at <= p_now + p_within
