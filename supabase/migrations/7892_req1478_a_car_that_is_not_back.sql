@@ -20,9 +20,6 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------- 1. an agreed return time
-alter table public.booking_keeping add column agreed boolean not null default false;
-comment on column public.booking_keeping.agreed is 'REQ-1478: true: staff agreed with the renter that the car comes back at pay_by. false: the renter is extending and pays by pay_by (REQ-1466).';
-
 -- the time staff agreed for this return, also once it has passed; null when nothing was agreed, or an extension moved the return since
 create function app.agreed_return(p_booking uuid) returns timestamptz
 language sql stable security definer set search_path = public, app, pg_temp as $$
@@ -240,3 +237,7 @@ select pg_temp.patch_fn('app.api_text_send(uuid,jsonb)'::regprocedure,
                                and (app.next_renter_of(b.id) is not null or app.car_still_out(b.id) is not null
                                     or exists (select 1 from tasks t where t.booking_id = b.id and t.task_type = 'next_renter_waits' and t.created_at > now() - interval '1 day'))))   -- 7892
        and exists ($n$);
+
+-- the column goes last: it locks the table until the file ends
+alter table public.booking_keeping add column agreed boolean not null default false;
+comment on column public.booking_keeping.agreed is 'REQ-1478: true: staff agreed with the renter that the car comes back at pay_by. false: the renter is extending and pays by pay_by (REQ-1466).';

@@ -6,7 +6,7 @@
 - An agent can tell the next renter at once that the car is not back, and can ask the renter who has it for a time.
 
 ## Guides
-Admin guide, late returns: the new button.
+`admin/requests-offers-and-bookings`: the new button. No academy section names a changed screen.
 
 ## For Admin
 - **Agreed a later return time** on a booking that is out: no late emails go to that renter, and you see at once if another renter has the car next.
