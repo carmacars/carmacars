@@ -8,6 +8,8 @@ export declare function plainWords(body: unknown, opts?: { places?: string[] | n
 export type ThreadItem = { dir?: string | null; channel?: string | null; at: string; body?: string | null; by?: string | null };
 export declare function sentToday(items: ThreadItem[] | null | undefined, now?: number): string[];
 export declare function chasedToday(body: unknown, items: ThreadItem[] | null | undefined, now?: number): string | null;
+export declare function carNotBack(body: unknown, out?: string[]): string | null;
+export declare function urgentNow(body: unknown, items: ThreadItem[] | null | undefined, about?: { out?: string[]; holds?: boolean }, now?: number): boolean;
 export declare function notYourTurn(items: ThreadItem[] | null | undefined, now?: number): string | null;
 export declare function promisesCall(body: unknown): boolean;
 export declare function strangeWhen(body: unknown, bookings: { pickup_at: string; return_at: string }[] | null | undefined, now?: number): string | null;

@@ -134,6 +134,24 @@ export function notYourTurn(items, now = Date.now()) {
   return last && min < 60 ? `Somebody here wrote to them or spoke with them ${Math.max(0, min)} minutes ago, after their last message. Send nothing now: finish as done, and say who answered.` : null;
 }
 
+/** REQ-1478 (the owner, Dec 28: "make sure the agents don't make the mistakes again"): the renter before still has the car. */
+const NOT_BACK = /\b(?:isn't|is not|not|hasn't|has not|hasn't been|has not been) (?:\w+ )?(?:back|come back|returned|been returned)\b|\bstill (?:out|with|on the road)\b/i;
+const PICKUP = /\bpick(?:ing|ed)?[ -]?(?:it |the car |her |him )?up\b|\bhand-?over\b|\b(?:is|are|it's|all|still|you're) (?:ready|set|on|booked|confirmed|good to go)\b|\bsee you\b|\bmeets? you\b|\bcome (?:in|by|over|at|now|any ?time)\b|\bready for you\b|\b\d{1,2}(?::\d{2})? ?[ap]\.?m\b|\b\d{1,2}:\d{2}\b/i;
+/** Why a message about a pickup is wrong while the car is still out, or null. out: this person's bookings whose car is not back. */
+export function carNotBack(body, out = []) {
+  const x = tidy(body);
+  return out?.length && PICKUP.test(x) && !NOT_BACK.test(x) ? `The car of ${out[0]} is not back from the renter before, so no pickup time is certain. Say so first, for example: "The car isn't back yet, so your pickup time may move. Your booking is safe, and we'll write as soon as we know the time."` : null;
+}
+const ASKS_BACK = /\b(?:bring(?:ing)?|return(?:ing)?|drop(?:ping)?|back)\b[^!]{0,160}\?/i;
+/** true: this message may go although we wrote last. Telling the next renter that the car is not back, once a day; or asking the renter who
+ *  has the car when it comes back, once in three hours. After "the car isn't back" the next news may go at once too, three times a day. */
+export function urgentNow(body, items, { out = [], holds = false } = {}, now = Date.now()) {
+  const x = tidy(body), said = (re, h) => (items ?? []).some((i) => i.dir === 'out' && now - Date.parse(i.at) < h * 3_600_000 && re.test(tidy(i.body)));
+  const mine = (items ?? []).filter((i) => i.dir === 'out' && live(i) && !noAnswer(i.body) && now - Date.parse(i.at) < DAY).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const news = NOT_BACK.test(tidy(mine.at(-1)?.body)) && mine.filter((i) => NOT_BACK.test(tidy(i.body))).length < 3;
+  return Boolean(news || (out?.length && NOT_BACK.test(x) && !said(NOT_BACK, 24)) || (holds && ASKS_BACK.test(x) && !said(ASKS_BACK, 3)));
+}
+
 const AMOUNT = /\$\s?\d[\d,]*(?:\.\d\d)?/g;
 const CHASING = /\b(?:due|owe[ds]?|owing|overdue|balance|outstanding|reminder)\b/i;
 const RECEIPT = /\b(?:received|we got|paid in full|thanks? (?:you )?for (?:your |the )?payment|nothing (?:is )?(?:due|owing|owed)|no (?:balance|amount) (?:is )?(?:due|owing))\b/i;

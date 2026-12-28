@@ -616,3 +616,69 @@ select test.ok('weekly: after notice the car is late', app.keeping_until(test.id
 select app.job_r49_notices(now());
 select test.ok('weekly: and then the owner is told',
   exists (select 1 from app_events where code = 'owner_late_return' and entity_id = test.id('booking:OR-KEEP')));
+
+-- ---------------------------------------------------------------- REQ-1478 (7892): an agreed later return, and the next renter whose car is not back
+select test.mk_vehicle('ORNB', 'or_o');
+select test.mk_renter('or_next');
+update renters set mobile = '+14165550187' where id = test.id('renter:or_next');
+create function test.or_noon() returns timestamptz language sql stable as $$ select ((date_trunc('day', now() at time zone 'America/Toronto')
+  + case when extract(hour from now() at time zone 'America/Toronto') < 12 then interval '12 hours' else interval '36 hours' end) at time zone 'America/Toronto') $$;
+-- the next booking is made while the car is still in time, then its return passes
+select test.mk_booking('OR-OUT', 'ORNB', 'or_r', test.or_t(- interval '47 hours'), test.or_t(interval '5 minutes'), 'on_rent');
+select test.mk_booking('OR-NEXT', 'ORNB', 'or_next', to_char((test.or_noon() + interval '2 hours') at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), test.or_t(interval '4 days'), 'confirmed');
+update bookings set return_at = now() - interval '3 hours' where id = test.id('booking:OR-OUT');
+select test.eq('not back: the next booking names the rental that has the car',
+  app.car_still_out(test.id('booking:OR-NEXT'), test.or_noon()) ->> 'booking_number', 'OR-OUT');
+select test.eq('not back: the renter with the car is known as the one the next waits for',
+  app.next_renter_of(test.id('booking:OR-OUT'), test.or_noon()) ->> 'booking_number', 'OR-NEXT');
+select test.ok('not back: the booking an agent reads shows it on both sides',
+  app.api_booking_row(test.id('booking:OR-NEXT')) -> 'car_still_out' is not distinct from coalesce(app.car_still_out(test.id('booking:OR-NEXT')), 'null')
+  and app.api_booking_row(test.id('booking:OR-OUT')) ? 'next_renter_waits');
+select test.ok('not back: the message check knows both renters',
+  (select (n -> 'cars_out' = '["OR-NEXT"]') = (app.car_still_out(test.id('booking:OR-NEXT')) is not null) and not (n ->> 'holds_next')::boolean and (o ->> 'holds_next')::boolean = (app.next_renter_of(test.id('booking:OR-OUT')) is not null)
+     from public.server_message_facts(jsonb_build_object('convo', 'r:' || test.id('renter:or_next'))) n, public.server_message_facts(jsonb_build_object('convo', 'r:' || test.id('renter:or_r'))) o));
+select app.notify_reminders_pre0970(test.or_noon());
+select test.ok('not back: no email says that the car is ready',
+  not exists (select 1 from app_events where entity_id = test.id('booking:OR-NEXT') and code in ('renter_pickup_soon', 'renter_booking_reminder')));
+select app.notify_reminders_pre0970(test.or_noon() + interval '4 hours');
+select test.ok('not back: and none that says "you are all set" after the pickup time',
+  not exists (select 1 from app_events where entity_id = test.id('booking:OR-NEXT') and code = 'renter_trip_started'));
+select test.ok('not back: a pickup days away is not touched', app.car_still_out(test.id('booking:OR-NEXT'), test.or_noon() - interval '9 hours') is null);
+-- a To do for customer service, once for a pickup time, in the hours that we write to renters
+select app.next_renter_waits_sweep(test.or_noon());
+select app.next_renter_waits_sweep(test.or_noon());
+select test.eq('not back: one To do to tell the next renter',
+  (select count(*) from tasks where booking_id = test.id('booking:OR-NEXT') and task_type = 'next_renter_waits' and status = 'open')::integer, 1);
+-- a later return that staff agreed: nothing late goes to the renter, dates and money stay
+create temp table or_was as select return_at, (select count(*) from booking_line_items l where l.booking_id = b.id) n from bookings b where id = test.id('booking:OR-OUT');
+create temp table or_said as select public.door(test.id('or_fleet'), null, 'ops_do', 'keeping_set',
+  jsonb_build_object('booking', test.id('booking:OR-OUT'), 'agreed', true, 'pay_by', test.or_noon() + interval '6 hours')) r;
+select test.eq('agreed: the answer names the next renter whose pickup comes first',
+  (select r #>> '{next_renter_waits,booking_number}' from or_said), 'OR-NEXT');
+select test.ok('agreed: the dates and the money do not change',
+  (select b.return_at = w.return_at and (select count(*) from booking_line_items l where l.booking_id = b.id) = w.n from bookings b, or_was w where b.id = test.id('booking:OR-OUT')));
+select test.ok('agreed: no late email to this renter, and the mark ends half a day after that time',
+  app.renter_chase_paused(test.id('booking:OR-OUT'), now()) and not app.renter_chase_paused(test.id('booking:OR-OUT'), now() + interval '3 days'));
+select test.throws('agreed: the final notice is refused',
+  $$select app.late_action(test.id('or_fleet'), test.id('booking:OR-OUT'), 't14', '{}')$$, 'later return time');
+select test.eq('agreed: the next renter still waits', app.car_still_out(test.id('booking:OR-NEXT'), test.or_noon()) ->> 'booking_number', 'OR-OUT');
+-- back in time for the next pickup: nobody waits
+select public.door(test.id('or_fleet'), null, 'ops_do', 'keeping_set', jsonb_build_object('booking', test.id('booking:OR-OUT'), 'agreed', true, 'pay_by', test.or_noon() + interval '1 hour'));
+select test.ok('agreed before the next pickup: nobody waits', app.car_still_out(test.id('booking:OR-NEXT'), test.or_noon()) is null);
+delete from booking_keeping where booking_id = test.id('booking:OR-OUT');
+set session_replication_role = replica;
+update bookings set status = 'returned', checked_in_at = now() where id = test.id('booking:OR-OUT');
+set session_replication_role = default;
+select app.next_renter_waits_sweep(test.or_noon());
+select test.ok('back: nobody waits and the To do closes',
+  app.car_still_out(test.id('booking:OR-NEXT'), test.or_noon()) is null
+  and not exists (select 1 from tasks where booking_id = test.id('booking:OR-NEXT') and task_type = 'next_renter_waits' and status = 'open'));
+-- the pickup emails say what we have
+select test.mk_booking('OR-DEP', 'ORNB', 'or_next', test.or_t(interval '9 days'), test.or_t(interval '11 days'), 'confirmed');
+update bookings set deposit_cents = 100000, deposit_pay_method = 'e_transfer' where id = test.id('booking:OR-DEP');
+create function test.or_step() returns text language sql stable as $$
+  select app.ntf_payload_pre0460('renter_pickup_details', e, '{}'::jsonb) ->> 'deposit_step' from app_events e where e.entity_id = test.id('booking:OR-DEP') limit 1 $$;
+select app.ntf_emit('renter_pickup_details', 'booking', test.id('booking:OR-DEP'), 'or-dep', jsonb_build_object('booking_id', test.id('booking:OR-DEP')));
+select test.ok('deposit: asked for while it is not in: ' || coalesce(test.or_step(), 'none'), test.or_step() like '%before the keys change hands%');
+insert into deposits (booking_id, amount_cents, method, paid_method, status) values (test.id('booking:OR-DEP'), 100000, 'offline', 'e_transfer', 'held');
+select test.ok('deposit: never asked for again: ' || coalesce(test.or_step(), 'none'), test.or_step() like '%paid by e-Transfer. We have it%');

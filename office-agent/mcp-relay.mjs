@@ -4,7 +4,7 @@
 // while the runner's plain fetch to the same /api/mcp worked. This relay speaks MCP over stdio (one JSON-RPC message per line)
 // and forwards every request to the site with the agent's key, through that same fetch, with the same retries.
 //   env: CARMA_SITE, CARMA_RELAY_KEY (this agent's key), CARMA_RELAY_LOG (optional file for one line per failure)
-import { deniesMoney, differs, notYourTurn, offerNote, plainWords, promisesCall, sentToday } from './plain-words.mjs';
+import { carNotBack, deniesMoney, differs, notYourTurn, offerNote, plainWords, promisesCall, sentToday, urgentNow } from './plain-words.mjs';
 import { appendFileSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -167,26 +167,30 @@ async function record(convo, opts) {
   const ask = async (name, args) => { const r = await forward({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, opts); if (refusal(r)) throw new Error(refusal(r)); return JSON.parse(r.result.content[0].text); };
   const th = await ask('message_thread', { convo });
   const books = th.context?.bookings ?? (th.same_person?.length ? (await ask('message_thread', { convo: th.same_person[0] })).context?.bookings : null) ?? [];
-  const now = [], cents = new Set(), places = [], deposits = new Set(), open = [], due = [], percents = new Set();
+  const now = [], cents = new Set(), places = [], deposits = new Set(), open = [], due = [], percents = new Set(), out = [];
+  let holds = false;
   for (const b of books.filter((x) => OPEN.includes(x.status)).slice(0, 4)) {
     const g = await ask('get_booking', { booking_number: b.number });
     const all = [g.total_due_cents, g.owed_cents, g.paid_cents, g.deposit_cents, g.deposit_recorded?.amount_cents, ...(g.price_lines ?? []).map((l) => l.cents)].filter(Number.isFinite);
     for (const c of [...all, g.deposit_cents * 2, g.owed_cents + g.deposit_cents, g.owed_cents + g.deposit_cents * 2]) if (Number.isFinite(c)) cents.add(Math.abs(c));
     open.push({ number: g.booking_number, pickup_at: g.pickup_at, return_at: g.return_at });
+    // REQ-1478: the renter before still has the car, or the next renter waits for the car this renter has
+    if (g.car_still_out) { out.push(g.booking_number); open.push({ number: g.booking_number, pickup_at: g.pickup_at, return_at: g.car_still_out.agreed_at ?? g.car_still_out.due_at }); }
+    if (g.next_renter_waits) { holds = true; open.push({ number: g.booking_number, pickup_at: g.next_renter_waits.pickup_at, return_at: g.next_renter_waits.pickup_at }); }
     // REQ-1464: what a booking still asks for. A deposit that is held or paid is not asked for.
     if (['pending_payment', 'confirmed', 'on_rent'].includes(g.status)) due.push({ number: g.booking_number, owed_cents: g.owed_cents ?? 0, deposit_cents: g.deposit_waived || g.deposit_recorded && !['pending', 'failed'].includes(g.deposit_recorded.status) ? 0 : g.deposit_cents ?? 0 });
     if (Number.isFinite(g.deposit_cents)) for (const c of [g.deposit_cents, g.deposit_cents * 2]) deposits.add(c);
     for (const l of g.price_lines ?? []) for (const m of String(l.label ?? '').matchAll(/(\d+(?:\.\d+)?) ?%/g)) percents.add(Number(m[1]));
     if (ONLY_A_PERSON.test(JSON.stringify(g))) throw new Error('a note keeps this renter with a person');
     places.push(...[g.pickup_place, g.return_place].filter(Boolean));
-    now.push(`${g.booking_number}: ${g.car}, status ${g.status}, pickup ${g.pickup_at}, return ${g.return_at}, total ${money(g.total_due_cents ?? 0)} with tax, paid ${money(g.paid_cents ?? 0)}, still owed ${money(g.owed_cents ?? 0)}, deposit ${money(g.deposit_cents ?? 0)} by credit card, ${money((g.deposit_cents ?? 0) * 2)} by debit or e-Transfer`);
+    now.push(`${g.booking_number}: ${g.car}, status ${g.status}, pickup ${g.pickup_at}, return ${g.return_at}, total ${money(g.total_due_cents ?? 0)} with tax, paid ${money(g.paid_cents ?? 0)}, still owed ${money(g.owed_cents ?? 0)}, deposit ${money(g.deposit_cents ?? 0)} by credit card, ${money((g.deposit_cents ?? 0) * 2)} by debit or e-Transfer${g.deposit_recorded && !['pending', 'failed'].includes(g.deposit_recorded.status) ? ' (we have it)' : ''}${g.car_still_out ? '. THE CAR IS NOT BACK from the renter before: the pickup time is not certain' : ''}${g.next_renter_waits ? `. THE NEXT RENTER WAITS for this car at ${g.next_renter_waits.pickup_at}` : ''}`);
   }
   const last = (th.items ?? []).filter((i) => i.dir === 'in' || (i.dir === 'out' && i.by)).slice(-2).map((i) => `${i.at} ${i.dir === 'in' ? 'from them' : 'from us'}: ${String(i.body ?? '').slice(0, 400)}`);
   // REQ-1459: the places a message may name (our office, this person's own pickup and return places), and what we already wrote
   const office = (await ask('get_settings', { section: 'site' })).site?.street_address;
   if (!office) throw new Error('our address could not be read');
   const asked = String((th.items ?? []).filter((i) => i.dir === 'in' && i.body).at(-1)?.body ?? '').slice(0, 400);
-  return { asked, now, cents, last, deposits, percents, due, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: notYourTurn(th.items), hands: open.some((b) => handsOff(b.number)) };
+  return { asked, now, cents, last, deposits, percents, due, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: notYourTurn(th.items), items: th.items, out, holds, hands: open.some((b) => handsOff(b.number)) };
 }
 /** REQ-1459: "We'll give you a call" is true only when an Admin has that call as a To do with the number. The site opens it (check: only says
  * whether it can). Returns why the words may not go, or null. */
@@ -203,7 +207,7 @@ async function call(convo, body, check, about, { site = SITE, key = KEY, f = fet
 /** REQ-1459: why a message may not go to this person now, or null. Read with the record of this second. */
 function wrong(body, rec, state, { owner = false, text = true } = {}) {
   if (rec.hands) return 'Another thread has this customer today. Send nothing: finish as done.';
-  return (owner ? null : rec.turn) ?? plainWords(body, { places: rec.places, sent: rec.sent, owner, text })
+  return (owner || urgentNow(body, rec.items, rec) ? null : rec.turn) ?? (owner ? null : carNotBack(body, rec.out)) ?? plainWords(body, { places: rec.places, sent: rec.sent, owner, text })
     ?? (owner ? null : deniesMoney(body, rec.due) ?? differs(body, { bookings: rec.bookings, cents: rec.cents, deposits: rec.deposits, seen: state.seen, percents: new Set([...rec.percents, ...(state.percents ?? [])]) }));
 }
 

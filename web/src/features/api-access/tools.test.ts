@@ -661,6 +661,29 @@ test('REQ-1459: the connector holds every message of an agent or a thread to our
   assert.match((await go('send_text', { body: "Go to 1571 McLean's Way." }, { staff: true }))!, /not an address of ours/);
 });
 
+test('REQ-1478: while the car is still out no message confirms a pickup, and the news that it is not back may go at once', async () => {
+  const { plainHeld } = await import('./promises.ts');
+  const min = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+  const ours = (m: number, body: string) => ({ dir: 'out', channel: 'sms', at: min(m), body });
+  const go = (body: string, o = {}) => plainHeld('send_text', { body }, async () => ({ places: ['1571 The Queensway, Unit D, Toronto, ON M8Z 1T8'], by: 'sms', owner: false, items: [], ...o }), async () => true);
+  const out = { cars_out: ['CC-2'] };
+  // the three answers of Dec 28
+  for (const body of ['Yes, your Sonata is still booked for 10:30 am today.', 'We cannot move it earlier, your pickup is at 10:30 am.', 'Moosa meets you at 10:30.', 'Yes, 10:30 works.']) {
+    assert.match((await go(body, out)) ?? 'sent', /is not back/, body);
+    assert.equal(await go(body), null, 'the car is here');
+  }
+  const news = "Sorry Junze, the Sonata isn't back yet, so 10:30 am may move. Your booking is safe.";
+  assert.equal(await go(news, { ...out, items: [ours(10, 'Yes, 10:30 am.'), ours(5, 'Pickup is at 10:30 am.')] }), null, 'our own wrong answer is put right at once');
+  assert.equal(await go('The Sonata is here now. Come at 11:30 am.', { items: [ours(10, news)] }), null, 'the next news may go at once');
+  assert.match((await go('Are you on your way?', { items: [ours(10, 'The Sonata is here now. Come at 11:30 am.')] }))!, /Send nothing now/, 'then it is their turn');
+  assert.match((await go(news, { ...out, items: [ours(50, news), ours(40, news), ours(30, news)] }))!, /twice today/);
+  // the renter who has the car is asked when it comes back, once in three hours
+  const ask = 'Could you bring the Sonata back before 10:30 am, and what time can you be here?';
+  assert.equal(await go(ask, { holds_next: true, items: [ours(700, 'What time can you bring it back?'), ours(20, 'Your booking is on.')] }), null);
+  assert.ok(await go(ask, { holds_next: true, items: [ours(100, 'What time can you bring it back?'), ours(20, 'Hello there.')] }));
+  assert.ok(await go(ask, { items: [ours(20, 'Hello there.')] }), 'only when somebody waits for the car');
+});
+
 test('REQ-1469: money is chased once a day, unless the amount is new or they have written since', async () => {
   const { chasedToday } = await import('./plain-words.mjs');
   const now = Date.parse('2026-12-01T15:00:00Z'), at = (h: number) => new Date(now - h * 3_600_000).toISOString();
