@@ -196,6 +196,46 @@ language sql security definer set search_path = public, app, pg_temp as $$
   select count(*)::integer from made
 $$;
 
+-- Something unsafe (brakes, steering, smoke, an airbag, a wheel): a person hears of it within 5 minutes, day or night (an urgent To do that no
+-- agent may close, with its email to the Admins), and the check is due before the next pickup. The car stays on offer.
+create function app.unsafe_checks(p_now timestamptz default now()) returns integer
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare r record; v_key text; v_next record; v_due timestamptz; n integer := 0;
+begin
+  for r in
+    select b.id, b.booking_number, b.vehicle_id, b.renter_id, b.status, b.pickup_at, max(w.at) as at
+      from bookings b join vehicles v on v.id = b.vehicle_id join renters x on x.id = b.renter_id
+      cross join lateral (
+        select a.body, a.started_at as at from phone_threads t join phone_activity a on a.thread_id = t.id
+         where (t.renter_id = x.id or t.number = app.phone_e164(x.mobile)) and a.kind = 'text' and a.direction = 'in' and a.started_at > p_now - interval '3 days'
+        union all select m.body, m.occurred_at from messages m where m.renter_id = x.id and m.direction = 'inbound' and m.occurred_at > p_now - interval '3 days') w
+     where (b.status = 'on_rent' or b.status = 'returned' and b.return_at > p_now - interval '3 days')
+       and not v.is_sample and not coalesce(b.is_placeholder, false) and not app.booking_is_test(b.id) and w.at >= b.pickup_at
+       -- the car they had when they wrote
+       and not exists (select 1 from bookings o where o.renter_id = b.renter_id and o.id <> b.id and o.status in ('on_rent', 'returned') and (o.pickup_at, o.id) > (b.pickup_at, b.id) and o.pickup_at <= w.at)
+       and w.body ~* '\m(brak(e|es|ing)|steering|air ?bags?|smoke (is |was )?(coming|from|out)|(engine|hood|car)( is|.s)? (smoking|on fire)|(wheels?|t[iy]res?)( is| are|.s)? (loose|wobbl\w*|shak\w*|(coming|came|fell|falling) off|blew|blown)|loose (wheel|t[iy]re)|blow ?out|pull(s|ing|ed)? to (the|one) (left|right|side))\M'
+     group by b.id, b.booking_number, b.vehicle_id, b.renter_id, b.status, b.pickup_at loop
+    v_key := 'incident:unsafe:' || r.id;
+    continue when exists (select 1 from tasks t where t.dedupe_key = v_key);
+    select o.booking_number, o.pickup_at into v_next from bookings o
+     where o.vehicle_id = r.vehicle_id and o.id <> r.id and o.status = 'confirmed' and o.pickup_at > p_now order by o.pickup_at limit 1;
+    v_due := greatest(p_now, least(p_now + interval '2 hours', v_next.pickup_at - interval '1 hour'));
+    perform app.raise_task(p_type => 'incident', p_title => format('Unsafe? %s, %s: call the renter and check the car', app.vehicle_name(r.vehicle_id), r.booking_number),
+      p_detail => concat_ws(' ', 'The renter wrote about something that can be unsafe (brakes, steering, smoke, an airbag or a wheel). Read their messages on the booking',
+        case when r.status = 'on_rent' then 'and call them now: they may be driving it.' else 'now.' end,
+        case when v_next.pickup_at is not null then format('Next pickup: %s, %s.', v_next.booking_number, app.fmt_at(v_next.pickup_at)) end,
+        'Do not hand the car to anyone before somebody has checked it. It stays on offer.'),
+      p_booking => r.id, p_vehicle => r.vehicle_id, p_renter => r.renter_id, p_due_at => v_due, p_priority => 'urgent', p_dedupe => v_key);
+    update field_jobs j set scheduled_at = least(j.scheduled_at, v_due) where j.booking_id = r.id and j.kind = 'other' and j.instructions like 'The renter wrote about a problem%' and j.completed_at is null;
+    if not exists (select 1 from field_jobs j where j.booking_id = r.id and j.kind = 'other' and j.instructions like 'The renter wrote about a problem%') then
+      insert into field_jobs (kind, booking_id, vehicle_id, scheduled_at, instructions, auto_created)
+      values ('other', r.id, r.vehicle_id, v_due, 'The renter wrote about a problem with this car that can be unsafe (read their messages on the booking). Check it before anyone drives it and write what you found.', true);
+    end if;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
 create or replace function app.job_next_rental(p_now timestamptz default now()) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare r record; l tasks; v_n integer := 0; v_round integer; v_car text; v_answer text;
@@ -333,6 +373,7 @@ create function app.offers_on_cars_out(p_now timestamptz default now()) returns 
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare r record; v_key text; n integer := 0;
 begin
+  perform app.unsafe_checks(p_now);
   update tasks t set status = 'done', completed_at = now(), completion_note = 'The offer is on a car that is there, or it is over (7896)'
     from bookings b
    where t.task_type = 'reoffer_booking' and t.dedupe_key like 'reoffer_booking:%:out:%' and t.status in ('open', 'in_progress', 'waiting') and b.id = t.booking_id
@@ -373,9 +414,9 @@ select pg_temp.patch_fn('app.agent_wa_digest(timestamptz)'::regprocedure, $o$|| 
             || E'\nEach one is on the Agent desk$n$);
 
 revoke all on function app.cars_to_fill(timestamptz), app.car_to_fill_words(uuid, timestamptz, timestamptz, timestamptz), app.cars_to_fill_words(timestamptz), app.people_without_a_car(timestamptz), app.renter_says_fault(uuid), app.back_by_word(uuid, timestamptz, uuid),
-  app.other_cars_words(uuid), app.offers_on_cars_out(timestamptz), app.cars_to_fill_line(timestamptz), app.complaint_checks(timestamptz), app.job_next_rental(timestamptz) from public, anon, authenticated;
+  app.other_cars_words(uuid), app.offers_on_cars_out(timestamptz), app.cars_to_fill_line(timestamptz), app.complaint_checks(timestamptz), app.unsafe_checks(timestamptz), app.job_next_rental(timestamptz) from public, anon, authenticated;
 grant execute on function app.cars_to_fill(timestamptz), app.car_to_fill_words(uuid, timestamptz, timestamptz, timestamptz), app.cars_to_fill_words(timestamptz), app.people_without_a_car(timestamptz), app.renter_says_fault(uuid), app.back_by_word(uuid, timestamptz, uuid),
-  app.other_cars_words(uuid), app.offers_on_cars_out(timestamptz), app.cars_to_fill_line(timestamptz), app.complaint_checks(timestamptz), app.job_next_rental(timestamptz) to service_role;
+  app.other_cars_words(uuid), app.offers_on_cars_out(timestamptz), app.cars_to_fill_line(timestamptz), app.complaint_checks(timestamptz), app.unsafe_checks(timestamptz), app.job_next_rental(timestamptz) to service_role;
 
 do $$
 begin
