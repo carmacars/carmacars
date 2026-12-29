@@ -1868,3 +1868,4 @@ select test.eq('REQ-1480: a text names its conversation', app.agent_sender_convo
 select test.eq('REQ-1480: a sender nobody knows names none', app.agent_sender_convo('sms', '+14165550000', null) || app.agent_sender_convo('email', 'nobody@nowhere.test', null), null::text);
 select test.eq('REQ-1482: a car is comparable to itself, and nothing is to a car nobody has',
   (select app.car_comparable(vehicle_id, vehicle_id)::text || '/' || app.car_comparable(vehicle_id, gen_random_uuid())::text from rate_cards where effective_from <= now() and (effective_to is null or effective_to > now()) order by vehicle_id limit 1), 'true/false');
+select test.ok('REQ-1484: a note that says nobody should write starts no run', pg_get_functiondef('app.agent_help_is_in()'::regprocedure) like '%nobody (should|needs to)%');

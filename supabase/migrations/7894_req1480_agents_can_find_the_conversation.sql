@@ -78,3 +78,14 @@ begin
   end if;
 $n$ || o);
 end $$;
+
+-- 5. REQ-1484: closing a hand-back with a note that nobody should write starts no new agent run (about 40 runs in one clear-up).
+do $$
+declare
+  d text := pg_get_functiondef('app.agent_help_is_in()'::regprocedure);
+  o text := $o$  select * into e from agent_escalations where id = new.related_id;$o$;
+begin
+  if (length(d) - length(replace(d, o, ''))) / length(o) <> 1 then raise exception '7894: the help-is-in step is not where it was'; end if;
+  execute replace(d, o, $n$  if new.completion_note ~* '(do not|don''t|no need to|nobody (should|needs to)|no one (should|needs to)) (write|reply|message|contact|text|answer)|nothing (more )?(to (do|tell)|is needed|needed)' then return null; end if;
+$n$ || o);
+end $$;

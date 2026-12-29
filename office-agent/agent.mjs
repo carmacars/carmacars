@@ -173,7 +173,7 @@ async function runClaude(role, sys, text, dir) {
 }
 
 /** REQ-1484: what a summary says when a person has nothing to do: we already wrote, the To do is closed, or somebody else answered. */
-const NOTHING_LEFT = /(?:already (?:texted|wrote|sent|answered|replied) (?:them|this|to them)?[^.]{0,40}(?:today|24 hours|hour|minutes)|already texted this number|to do is already (?:done|cancelled|closed)|somebody here wrote to them|nothing (?:more )?(?:is )?(?:needed|to do))(?![^]*(?:refund|deposit|lawyer|police|injur|damage|safety|unsafe|call))/i;
+const NOTHING_LEFT = /(?:already (?:texted|wrote|sent|answered|replied) (?:them|this|to them)?[^.]{0,40}(?:today|24 hours|hour|minutes)|already texted this number|one text (?:a|per) (?:day|24 hours)|two (?:texts|messages) a day|to do is already (?:done|cancelled|closed)|somebody here wrote to them|nothing (?:more )?(?:is )?(?:needed|to do))(?![^]*(?:refund|deposit|lawyer|police|injur|damage|safety|unsafe|call))/i;
 
 /** The agent's last line: RESULT {...}. Anything else is a failure, never a silent success. */
 export function parseResult(out) {
@@ -277,6 +277,8 @@ async function work(role) {
     const run = await runClaude(role, system(role, n.label, n.note, hb.text), prompt(n.item, role), dir);
     const { noAnswer, ...res } = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `The agent stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
     if (!noAnswer) await holding(role, n.item);
+    // REQ-1484: a daily round's summary asks nobody: each thing in it has its own To do
+    if (n.item.source === 'routine' && res.result === 'hand_back') { res.result = 'done'; delete res.block; }
     await site(role, 'finish', { id: n.item.id, ...res });
     log(role, 'finished', n.item.number, res.result);
   } finally { rmSync(dir, { recursive: true, force: true }); }
