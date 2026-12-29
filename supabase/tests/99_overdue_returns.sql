@@ -159,7 +159,12 @@ select test.eq('self report: the booking is still on rent', (select status::text
 select test.eq('self report (7896): the car stays refused today, and is free from the next day',
   app.vehicle_is_available(test.id('vehicle:OQX'), now() + interval '1 second', now() + interval '1 day') || ':' || app.vehicle_is_available(test.id('vehicle:OQX'), now() + interval '2 days', now() + interval '3 days'), 'false:true');
 insert into messages (renter_id, channel, direction, body, occurred_at) values (test.id('renter:or_r'), 'portal', 'inbound', 'It was jerking and says low oil', now());
-select test.ok('self report (7896): a fault that the renter wrote about', not app.vehicle_is_available(test.id('vehicle:OQX'), now() + interval '2 days', now() + interval '3 days'));
+create table or_checks as select app.complaint_checks() as first;
+select test.eq('self report (7896): a fault that the renter wrote about does not take the car off, and staff get one job to check a car',
+  app.vehicle_is_available(test.id('vehicle:OQX'), now() + interval '2 days', now() + interval '3 days') || ':' || (select first from or_checks) || ':' || app.complaint_checks()
+    || ':' || (select count(*) from field_jobs j join bookings b on b.id = j.booking_id where b.renter_id = test.id('renter:or_r') and j.kind = 'other' and j.auto_created), 'true:1:0:1');
+drop table or_checks;
+delete from field_jobs j using bookings b where b.id = j.booking_id and b.renter_id = test.id('renter:or_r') and j.kind = 'other';
 set session_replication_role = replica;
 delete from messages where renter_id = test.id('renter:or_r') and body like 'It was jerking%';
 set session_replication_role = default;

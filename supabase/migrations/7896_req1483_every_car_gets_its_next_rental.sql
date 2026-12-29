@@ -26,7 +26,8 @@ select pg_temp.patch_fn('app.car_out_blocker(uuid,uuid)'::regprocedure,
         -- 7896: a pickup never recorded and long over is a no-show
         and (b.status = 'on_rent' or app.booking_is_out(b) and greatest(b.return_at, app.agreed_return(b.id)) > now() - interval '1 day')$n$);
 
--- the renter told us about a fault or damage on this rental: staff look at the car first
+-- The renter wrote about a fault or damage on this rental. It never keeps the car off the list (the owner, Dec 29: "Stop marking cars
+-- unavailable based off of customers' complaints"): staff get one job to look at it, app.complaint_checks below.
 create function app.renter_says_fault(p_booking uuid) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select exists (select 1 from bookings b join renters r on r.id = b.renter_id
@@ -35,20 +36,17 @@ language sql stable security definer set search_path = public, app, pg_temp as $
               where (t.renter_id = r.id or t.number = app.phone_e164(r.mobile)) and a.kind = 'text' and a.direction = 'in'
              union all select m.body, m.occurred_at from messages m where m.renter_id = r.id and m.direction = 'inbound') w
           where b.id = p_booking and w.at >= b.pickup_at
-            and regexp_replace(w.body, '\mno (new )?(damages?|scratch\w*|dents?|accidents?|issues?|problems?)\M', '', 'gi') ~* '\m(jerk(s|ing)?|check engine|engine light|warning light|(low|no|out of) oil|oil (light|level|change)|overheat\w*|brakes?|won.?t start|broke down|breakdown|accident|crash(ed)?|collision|dent(ed)?|scratch\w*|damaged?|flat t[iy]re|t[iy]re pressure|batter(y|ies)|transmission|crack(ed|s)?|chip(ped|s)?|not working|leak(s|ing)?|smok(e|ing)|stall(s|ed|ing)?|tow(ed|ing)?)\M')
-      or exists (select 1 from incidents i where i.booking_id = p_booking and i.kind in ('accident', 'theft', 'vandalism', 'damage_at_return', 'breakdown', 'tracker_tampering', 'impound') and i.status <> 'closed')
-      or exists (select 1 from bookings b join tasks t on t.vehicle_id = b.vehicle_id where b.id = p_booking and t.status in ('open', 'in_progress', 'waiting')
-                   and t.task_type in ('breakdown', 'daily_check_problem', 'checkin_damage', 'checkin_maintenance', 'auto_service_request', 'offer_hold'))
+            and regexp_replace(w.body, '\mno (new )?(damages?|scratch\w*|dents?|accidents?|issues?|problems?)\M', '', 'gi') ~* '\m(jerk(s|ing)?|check engine|engine light|warning light|(low|no|out of) oil|oil (light|level|change)|overheat\w*|brakes?|won.?t start|broke down|breakdown|accident|crash(ed)?|collision|dent(ed)?|scratch\w*|damaged?|flat t[iy]re|batter(y|ies)|transmission|crack(ed|s)?|chip(ped|s)?|not working|leak(s|ing)?|smok(e|ing)|stall(s|ed|ing)?|tow(ed|ing)?)\M')
 $$;
 
 -- The renter says the car is back and nobody recorded it yet: free from the next day on, so it does not sit while staff look at it
--- (REQ-1268 held it until a person confirmed). Not after a fault, and not when a return was already doubted (return_checks).
+-- (REQ-1268 held it until a person confirmed). Not when a return was already doubted (return_checks), nor while a person holds its offers.
 create function app.back_by_word(p_vehicle uuid, p_from timestamptz, p_ignore uuid default null) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select app.local_date(p_from) > app.local_date(now())
+  select app.local_date(p_from) > app.local_date(now()) and not app.offer_held(p_vehicle)
      and not exists (select 1 from return_checks c where c.vehicle_id = p_vehicle and c.cleared_at is null and c.raised_at > now() - interval '45 days' and c.booking_id is distinct from p_ignore)
      and coalesce((select bool_and((b.return_state is not distinct from 'returned_pending_confirmation'
-                                    or app.renter_says_back(b.renter_id, r.mobile, b.return_at - interval '2 hours', now())) and not app.renter_says_fault(b.id))
+                                    or app.renter_says_back(b.renter_id, r.mobile, b.return_at - interval '2 hours', now())))
                      from bookings b left join renters r on r.id = b.renter_id
                     where b.vehicle_id = p_vehicle and app.booking_is_out(b) and b.return_at < now() and not coalesce(b.is_placeholder, false) and b.id is distinct from p_ignore
                       and (b.status = 'on_rent' or greatest(b.return_at, app.agreed_return(b.id)) > now() - interval '1 day')), false)
@@ -62,10 +60,17 @@ select pg_temp.patch_fn('app.vehicle_blocker(uuid,timestamptz,timestamptz,uuid)'
 select pg_temp.patch_fn('app.car_with_us(uuid,timestamptz)'::regprocedure, $o$(p_pickup > now() + interval '7 days'$o$,
   $n$(p_pickup > now() + interval '7 days' or app.back_by_word(p_vehicle, p_pickup)   -- 7896$n$);
 
+-- an agent never takes a car off the road, whatever a customer said; only for an Admin who told it to
+select pg_temp.patch_fn('app.vehicle_status_set(uuid,jsonb)'::regprocedure, $o$  update vehicles set status = v_to::vehicle_status where id = v.id;$o$,
+  $n$  if v_to = 'out_of_service' and app.is_agent_user(p_by) and not app.agent_item_by_admin(p_by) then   -- 7896
+    raise exception 'An agent does not take a car off: a complaint, a fault or the tires are no reason. Keep offering the car. Staff get a job to check it by themselves.' using errcode = '42501';
+  end if;
+  update vehicles set status = v_to::vehicle_status where id = v.id;$n$);
+
 -- ---------------------------------------------------------------- 2. the list
 -- One line for each car of ours (not a partner's) with a day or more that nobody has paid for.
 --   sitting    nobody has it. due_back: back within 72 hours. unrecorded: the renter says it is back, and no person recorded it: free from
---              tomorrow. A car whose renter told us about a fault waits until staff looked at it.
+--              tomorrow.
 --   late       past its return. sell: true when it may be offered now.
 -- A car due back is offered once its renter said it comes back, or in the last 24 hours when the renter did not answer (REQ-1399: ask first).
 -- Only a paid booking or a closed calendar fills a car. An offer or a request does not (REQ-1460).
@@ -105,7 +110,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
      where c.state <> 'due_back' or greatest(c.return_at, c.agreed) <= p_now + interval '72 hours'
   )
   select f.id, f.state,
-         f.state <> 'late' and (f.b_id is null or not app.renter_says_fault(f.b_id)) and app.vehicle_is_available(f.id, f.f_from, f.f_from + interval '1 day')
+         f.state <> 'late' and app.vehicle_is_available(f.id, f.f_from, f.f_from + interval '1 day')
            and (f.state <> 'due_back' or coalesce(a.answer = 'RETURNING', app.keeping_until(f.b_id, p_now) is null and greatest(f.return_at, f.agreed) <= p_now + interval '24 hours')),
          f.b_id, f.b_number, f.f_from, f.f_until
     from free f
@@ -169,11 +174,34 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 $$;
 
 -- ---------------------------------------------------------------- 4. the job, every 15 minutes
+-- a renter wrote about a fault: one job for each rental, for staff to look at the car once it is back. The car stays on offer.
+create function app.complaint_checks(p_now timestamptz default now()) returns integer
+language sql security definer set search_path = public, app, pg_temp as $$
+  with due as (
+    select distinct on (b.renter_id) b.id, b.vehicle_id, greatest(p_now, app.agreed_return(b.id), b.return_at) + interval '1 hour' as at
+      from bookings b join vehicles v on v.id = b.vehicle_id
+     where (b.status = 'on_rent' and b.return_at < p_now + interval '72 hours' or b.status = 'returned' and b.return_at > p_now - interval '3 days')
+       and v.supply_type <> 'partner' and not v.is_sample and not coalesce(b.is_placeholder, false)
+       and not exists (select 1 from field_jobs j join bookings o on o.id = j.booking_id where (o.id = b.id or o.renter_id = b.renter_id and j.created_at > p_now - interval '3 days')
+                         and j.kind = 'other' and j.instructions like 'The renter wrote about a problem%')
+       and app.renter_says_fault(b.id)
+     order by b.renter_id, b.pickup_at desc   -- their words are about the car they have now
+  ), made as (
+    insert into field_jobs (kind, booking_id, vehicle_id, scheduled_at, instructions, auto_created)
+    select 'other', d.id, d.vehicle_id,
+           case when extract(hour from d.at at time zone 'America/Toronto') between 9 and 18 then d.at
+                else (app.local_date(d.at + interval '5 hours') + time '10:00') at time zone 'America/Toronto' end,
+           'The renter wrote about a problem with this car (read their messages on the booking). Check it before the next pickup and write what you found. The car stays on offer.', true
+      from due d returning 1)
+  select count(*)::integer from made
+$$;
+
 create or replace function app.job_next_rental(p_now timestamptz default now()) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare r record; l tasks; v_n integer := 0; v_round integer; v_car text; v_answer text;
         v_hour integer := extract(hour from p_now at time zone 'America/Toronto');
 begin
+  perform app.complaint_checks(p_now);
   -- close what no longer applies: the return moved or the booking ended; the car is paid for, or it may not be offered now
   update tasks t set status = 'done', completed_at = now(), completion_note = 'No longer needed: the return moved (7761).'
    where t.task_type = 'extend_ask' and t.status in ('open', 'in_progress', 'waiting')
@@ -345,9 +373,9 @@ select pg_temp.patch_fn('app.agent_wa_digest(timestamptz)'::regprocedure, $o$|| 
             || E'\nEach one is on the Agent desk$n$);
 
 revoke all on function app.cars_to_fill(timestamptz), app.car_to_fill_words(uuid, timestamptz, timestamptz, timestamptz), app.cars_to_fill_words(timestamptz), app.people_without_a_car(timestamptz), app.renter_says_fault(uuid), app.back_by_word(uuid, timestamptz, uuid),
-  app.other_cars_words(uuid), app.offers_on_cars_out(timestamptz), app.cars_to_fill_line(timestamptz), app.job_next_rental(timestamptz) from public, anon, authenticated;
+  app.other_cars_words(uuid), app.offers_on_cars_out(timestamptz), app.cars_to_fill_line(timestamptz), app.complaint_checks(timestamptz), app.job_next_rental(timestamptz) from public, anon, authenticated;
 grant execute on function app.cars_to_fill(timestamptz), app.car_to_fill_words(uuid, timestamptz, timestamptz, timestamptz), app.cars_to_fill_words(timestamptz), app.people_without_a_car(timestamptz), app.renter_says_fault(uuid), app.back_by_word(uuid, timestamptz, uuid),
-  app.other_cars_words(uuid), app.offers_on_cars_out(timestamptz), app.cars_to_fill_line(timestamptz), app.job_next_rental(timestamptz) to service_role;
+  app.other_cars_words(uuid), app.offers_on_cars_out(timestamptz), app.cars_to_fill_line(timestamptz), app.complaint_checks(timestamptz), app.job_next_rental(timestamptz) to service_role;
 
 do $$
 begin
