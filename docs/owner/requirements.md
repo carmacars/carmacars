@@ -16712,6 +16712,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "the agent shouldn't be telling the guy not to come. Instead, it should be offering him a different vehicle. The goal should always be to have the agents get paid from customers and get bookings confirmed from customers. Don't ever create any hesitation or any friction. There are cars coming back from rentals very soon that don't have confirmed bookings afterwards, which is an issue. And there are cars sitting, which is also an issue. Get everything rented out and make sure the agents are working as hard as they can to make sure that happens. Don't do the work yourself, get the agents to do the work."
 - Owner: "When you're doing switches, try to move them to similar price points or similar classes, and make that as a permanent lesson that is engraved in all of the agents' brain."
 - Found: the build of Dec 25 (REQ-1399) ran, but it never looked at a car that sits, dropped a car once its return was late, stopped as soon as one unpaid offer existed, and tried once. A car whose pickup was never recorded did not count as out, so the same car was offered to three people. A follow-up on one expiring offer came back many times a day.
+- Rule: cars that sit and cars coming back with nobody paid after are Sales work every day, without being asked. Work each "Get this car booked and paid" To do at once: write to the people it names with that car, price and link, then matching requests and leads. An unpaid offer does not fill a car. Tires not swapped yet do not hold a car.
 - Rule (list): every car of ours, not a partner's, with a day or more that nobody has paid for is on one list: sitting, due back within 72 hours, back by the renter's word, or late. Only a paid booking or a closed calendar takes it off. Left out: a car on hold for a person, out of service, on its owner's own use or on a rolling weekly rental.
 - Rule (work): by day, Sales gets a To do for each car on the list, once a day until it is paid for, with up to three people who asked before, never got a car and wanted a similar class or price. At most 12 a day, because each is a paid agent run. Every follow-up of the agents names the same cars. A hand-back does not stop it.
 - Rule (ask first): a car due back is offered once its renter said it comes back, or in the last 24 hours when they did not answer. This changes REQ-1399, where no answer meant no offer.
@@ -16722,3 +16723,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1483 parts)
 - Done when: on the live site a car that sits and a car due back each got their To do with nobody asking, the Sales agent wrote to a matching person for each, and the summary named them.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7896')
+
+### REQ-1486 The Finance agent handles deposits and bank disputes (Dec 29 2026)
+- Status: in progress
+- Asked: Dec 29 2026 22:33 UTC (the owner)
+- Owner: "Which bank dispute is there? and the finance agent should be able to handle deposits and bank disputes."
+- Rule: the Finance agent does the whole job (ticket, toll and damage check, deposit review, preparing the release, dispute evidence and its submission). Customer service still writes to the renter (REQ-1217). Money going out is still only prepared for approval. No deposit goes back before tickets, tolls and damage are checked.
+- Proof: built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Blocked part: no tool records a partner cost, so those To dos still need a person.
+- Test: office-agent/agent.test.mjs (roles)
+- Done when: it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.

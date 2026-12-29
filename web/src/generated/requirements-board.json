@@ -13818,5 +13818,15 @@
   "done_when": "on the live site a car that sits and a car due back each got their To do with nobody asking, the Sales agent wrote to a matching person for each, and the summary named them.",
   "reason": "migrations/7896_req1483_every_car_gets_its_next_rental.sql, office-agent/briefs/sales.md \"NEXT RENTAL\"",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1483 parts)"
+ },
+ {
+  "id": "REQ-1486",
+  "title": "The Finance agent handles deposits and bank disputes (Dec 29 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 29 2026 22:33 UTC (the owner)",
+  "done_when": "it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.",
+  "reason": "built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Blocked part: no tool records a partner cost, so those To dos still need a person.",
+  "test": "office-agent/agent.test.mjs (roles)"
  }
 ]

@@ -22504,12 +22504,25 @@
     "status": "in progress",
     "asked": "Dec 29 2026 21:42, 21:45, 21:47, 21:50 and 21:59 UTC (the owner)",
     "owner_quote": "\"When you're doing switches, try to move them to similar price points or similar classes, and make that as a permanent lesson that is engraved in all of the agents' brain.\"",
-    "rule": null,
+    "rule": "cars that sit and cars coming back with nobody paid after are Sales work every day, without being asked. Work each \"Get this car booked and paid\" To do at once: write to the people it names with that car, price and link, then matching requests and leads. An unpaid offer does not fill a car. Tires not swapped yet do not hold a car.",
     "done_when": "on the live site a car that sits and a car due back each got their To do with nobody asking, the Sales agent wrote to a matching person for each, and the summary named them.",
     "proof": "supabase/migrations/7896_req1483_every_car_gets_its_next_rental.sql, office-agent/briefs/sales.md \"NEXT RENTAL\"",
     "test": "supabase/tests/99_overdue_returns.sql (REQ-1483 parts)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7896')"
     ]
+  },
+  {
+    "id": "REQ-1486",
+    "title": "The Finance agent handles deposits and bank disputes (Dec 29 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 29 2026 22:33 UTC (the owner)",
+    "owner_quote": "\"Which bank dispute is there? and the finance agent should be able to handle deposits and bank disputes.\"",
+    "rule": "the Finance agent does the whole job (ticket, toll and damage check, deposit review, preparing the release, dispute evidence and its submission). Customer service still writes to the renter (REQ-1217). Money going out is still only prepared for approval. No deposit goes back before tickets, tolls and damage are checked.",
+    "done_when": "it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.",
+    "proof": "built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Blocked part: no tool records a partner cost, so those To dos still need a person.",
+    "test": "office-agent/agent.test.mjs (roles)",
+    "live_checks": []
   }
 ]
