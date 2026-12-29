@@ -16644,3 +16644,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1478 part), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs
 - Done when: it is live, and the next pickup whose car is late gets no pickup email and no message that confirms it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7892') and exists (select 1 from task_rules where task_type = 'next_renter_waits')
+
+### REQ-1479 Free cars are offered, and a switch is to a similar car (Dec 29 2026)
+- Status: in progress
+- Asked: Dec 29 2026 21:47 and 21:59 UTC (the owner)
+- Owner: "The goal should always be to have the agents get paid from customers and get bookings confirmed from customers. Don't ever create any hesitation or any friction. There are cars coming back from rentals very soon that don't have confirmed bookings afterwards, which is an issue. And there are cars sitting, which is also an issue. Get everything rented out and make sure the agents are working as hard as they can to make sure that happens."
+- Owner: "When you're doing switches, try to move them to similar price points or similar classes, and make that as a permanent lesson that is engraved in all of the agents' brain."
+- Found: for a pickup within 7 days the site let code and agents offer only a car that came back in the last 30 days or is due back (7889). A car nobody rented for a month was refused, so it stayed unrented. On Dec 29 three free cars were refused and the agent took a car at almost five times the price from the refusal's list.
+- Rule (free car): a car of our own fleet marked available, with nothing on rent, may be offered by code and the agents. A partner's car still needs a return in the last 30 days or one due before the pickup. A car in repair is set out of service, or has an open "offer_hold" To do: it is never offered.
+- Rule (switch): the refusal names the cars an agent can offer with their totals, nearest in price to the booking first. The agents' own rule is in office-agent/briefs/sales.md (the audit thread writes it).
+- Proof: built, waiting for its release: supabase/migrations/7895_req1479_a_free_car_is_offered.sql
+- Test: supabase/tests/99_r50h2_hotfix.sql
+- Done when: live, and an agent has offered a car of ours that nobody rented in the last 30 days.

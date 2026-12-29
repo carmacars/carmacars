@@ -230,10 +230,37 @@ update bookings set status = 'on_rent', handed_over_at = pickup_at, pickup_at = 
 set session_replication_role = origin;
 select test.eq('REQ-1470: a car late coming back blocks near pickups, not a pickup in months', app.vehicle_is_available(test.id('vehicle:H2FA'), now() + interval '6 days', now() + interval '7 days') || ':' || app.vehicle_is_available(test.id('vehicle:H2FA'), now() + interval '300 days', now() + interval '302 days')
   || ':' || (app.vehicle_blocker(test.id('vehicle:H2FA'), now() + interval '300 days', now() + interval '302 days') is null), 'false:true:true');
+select test.eq('REQ-1479: a free car of our own that nobody rented lately is offered', app.car_with_us(test.id('vehicle:H2FD'), now() + interval '1 day')::text, 'true');
+-- ...one of our own still on rent and due back after the pickup is not
+select test.mk_booking('H2F-79', 'H2FD', 'h2f_r2', test.h2ft(interval '-6 days'), test.h2ft(interval '2 days'), 'confirmed');
+set session_replication_role = replica;
+update bookings set status = 'on_rent', handed_over_at = pickup_at where booking_number = 'H2F-79';
+set session_replication_role = origin;
+select test.eq('REQ-1479: ...while it is on rent past the pickup it is not', app.car_with_us(test.id('vehicle:H2FD'), now() + interval '1 day')::text, 'false');
+set session_replication_role = replica;
+delete from bookings where booking_number = 'H2F-79';
+set session_replication_role = origin;
+-- an agent refused a car is told the free cars with their prices, the nearest price first
 select test.mk_renter('h2f_r72');
 select test.h2f_new('H2F-O1', 'h2f_r72', interval '6 days');
+create temp table h2f_rate as select id, daily_rate_cents d, weekend_rate_cents w from rate_cards where vehicle_id = test.id('vehicle:H2FM') and effective_to is null;
+create function test.h2f_said() returns text language plpgsql as $f$ begin perform app.send_offer(test.id('booking:H2F-O1'), test.id('h2f_fin'), null, null); return 'sent'; exception when others then return sqlerrm; end $f$;
+set session_replication_role = replica;
+update rate_cards set daily_rate_cents = 90000, weekend_rate_cents = 90000 where id = (select id from h2f_rate);
+set session_replication_role = origin;
+update agent_roles set user_id = test.id('h2f_fin') where role = 'growth';
+select test.eq('REQ-1479: the refusal names the free cars with prices, a similar price before a far one', (select (m like '%with us for the pickup%') || ':' || (position(d in m) > 0) || ':' || (position(d in m) < position(x in m)) from (select test.h2f_said() m, (select '(' || app.fmt_money(c.total_cents) || ')' from bookings b, app.cars_to_offer(b.pickup_at, b.return_at) c where b.booking_number = 'H2F-O1' and c.vehicle_id = test.id('vehicle:H2FD')) d,
+  (select '(' || app.fmt_money(c.total_cents) || ')' from bookings b, app.cars_to_offer(b.pickup_at, b.return_at) c where b.booking_number = 'H2F-O1' and c.vehicle_id = test.id('vehicle:H2FM')) x) t), 'true:true:true');
+update agent_roles set user_id = (select user_id from h2f_role) where role = 'growth';
+set session_replication_role = replica;
+update rate_cards r set daily_rate_cents = h.d, weekend_rate_cents = h.w from h2f_rate h where r.id = h.id;
+set session_replication_role = origin;
+insert into partners (owner_id, business_name) select owner_id, 'H2F Partner' from vehicles where id = test.id('vehicle:H2FD');
+set session_replication_role = replica;
+update vehicles set supply_type = 'partner', partner_id = (select id from partners where business_name = 'H2F Partner') where id in (test.id('vehicle:H2FD'), test.id('vehicle:H2FM'));
+set session_replication_role = origin;
 select app.job_request_offers();
-select test.eq('REQ-1470: ...no other car is known to be with us: the request waits as it was', test.h2f_car('H2F-O1') || ':' || test.h2f_got('H2F-O1'), 'A:requested:requested:false:0:open');
+select test.eq('REQ-1470: ...a partner car nobody saw lately is not offered: the request waits as it was', test.h2f_car('H2F-O1') || ':' || test.h2f_got('H2F-O1'), 'A:requested:requested:false:0:open');
 update agent_roles set user_id = test.id('h2f_fin') where role = 'growth';
 select test.throws('REQ-1470: ...and an agent cannot offer a car we cannot see', format('select app.send_offer(%L, test.id(''h2f_fin''), null, null)', test.id('booking:H2F-O1')), '%with us for the pickup%hand back%');
 update agent_roles set user_id = (select user_id from h2f_role) where role = 'growth';
@@ -254,6 +281,7 @@ select app.job_request_offers();
 select test.eq('REQ-1470: code offers a car whose instant booking is off, as an offer, never as an instant booking', test.h2f_car('H2F-O2') || ':' || test.h2f_got('H2F-O2'), 'M:offered:offered:false:1:done');
 set session_replication_role = replica;
 delete from bookings where booking_number = 'H2F-LATE';
+update vehicles set supply_type = 'program_owner', partner_id = null where id in (test.id('vehicle:H2FD'), test.id('vehicle:H2FM'));
 set session_replication_role = origin;
 update agent_roles set user_id = (select user_id from h2f_s0) where role = 'sales';
 
