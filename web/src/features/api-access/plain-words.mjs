@@ -216,6 +216,13 @@ export function comparable(a, b) {
   const x = a?.rates?.daily_cents, y = b?.rates?.daily_cents;
   return Boolean(x && y) && ((a.class === b.class && y >= x * 0.6 && y <= x * 1.5) || (y >= x * 0.7 && y <= x * 1.3));
 }
+const MONEY_ASK = /(?=.*\$\s?\d)(?=.*\b(?:pay|send|e-?transfer|owed?|owing|unpaid|outstanding|still due)\b)/is;
+/** REQ-1488: money asked of somebody who cannot tell what it is for (Dec 29: $192.10 asked, the reason never said). */
+export function noContext(body, fleet = []) {
+  const x = tidy(body);
+  if (!MONEY_ASK.test(x) || /\b(?:CC-\d+|rental|booking|rent|trip|deposit|offer|invoice|ticket|toll|extension|extra day)\b/i.test(x) || fleet.some((c) => names(x, c.car))) return null;
+  return 'Say what this money is for: the car, the dates and why we ask (they do not have our background), then the one thing to do (REQ-1488).';
+}
 const GENERIC = /^(?:class|series|sport|convertible|sedan|coupe|package|amg|edition|competition|premium|preferred|base|limited|white|black|sel|se|le|xl|sle|line|hybrid|plug|in|the)$/i;
 /** The words a message names a car by: its model ("Escalade", "C300", "Elantra"), never its make or its year. */
 export function carWords(name) {
