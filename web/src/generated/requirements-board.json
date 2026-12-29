@@ -13826,7 +13826,7 @@
   "status": "in progress",
   "asked": "Dec 29 2026 22:33 UTC (the owner)",
   "done_when": "it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.",
-  "reason": "built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Blocked part: no tool records a partner cost, so those To dos still need a person.",
+  "reason": "built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Also blocked: the database still refuses airwallex_dispute_submit to every agent (app.agent_guard_pre7411), so a person sends the evidence. Blocked part: no tool records a partner cost, so those To dos s...",
   "test": "office-agent/agent.test.mjs (roles)"
  }
 ]

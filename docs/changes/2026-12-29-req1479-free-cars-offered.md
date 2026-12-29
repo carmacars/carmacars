@@ -6,5 +6,8 @@ Migration `7895_req1479_a_free_car_is_offered.sql`.
 - When the site refuses a car to an agent, it names the free cars with their totals, nearest in price first.
 - A car in repair must be set out of service, or it can be offered.
 
+## Guides
+No guide change: no screen changes.
+
 ## For Admin
 - The agents now offer every free car of ours, also one that nobody rented for a month. Set a car in repair to **Out of service** so that it is not offered.

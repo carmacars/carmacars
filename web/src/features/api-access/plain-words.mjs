@@ -58,7 +58,7 @@ const CALLS = /\b(?:we|i|someone|somebody|he|she|they)(?:'ll| will|'re going to|
 /** true: the message says that we call them. An agent may say so only when the call To do exists (mcp-relay.mjs opens it). */
 export const promisesCall = (body) => CALLS.test(tidy(body));
 /** REQ-1481 (the owner, Dec 29: "the agent shouldn't be telling the guy not to come. Instead, it should be offering him a different vehicle."). */
-const TURN_AWAY = /(?<!\bif you )\b(?:(?:please )?(?:don't|do not) (?:come|head|drive) (?:in|by|down|yet|today|now|out)|hold off (?:on )?coming|(?:please )?(?:don't|do not) come(?=[.!,]|$))/i;
+const TURN_AWAY = /(?<!\bif you )\b(?:(?:please )?(?:don't|do not) (?:(?:come|head) (?:in|by|down|yet|today|now|out)|drive (?:in|by|down|over here|out here)\b)|hold off (?:on )?coming|(?:please )?(?:don't|do not) come(?=[.!,]|$))/i;
 const NOT_BOOKED = /\bnothing is (?:booked|confirmed|held|reserved)\b/i;
 
 /** The links of a message, as they are compared: no https, no tail. */
@@ -225,7 +225,7 @@ export function carWords(name) {
   const own = rest.split(/[\s()]+/).filter((w) => w.length > 2 && !/^\d+$/.test(w) && !GENERIC.test(w) && !/^[A-Z]-Class$/i.test(w));
   return own.length ? own : [/^\d$/.test(rest.split(/\s+/)[0]) && !/series/i.test(rest) ? String(name).replace(/^\d{4}\s+/, '') : rest.split(/\s+/).slice(0, 2).join(' ')];
 }
-const OFFERS = /\b(?:free|instead|offer(?:ed|ing)?|available|we have|we've got|take|switch|swap|how about|would you)\b/i;
+const OFFERS = /\b(?:put you in|yours|free|instead|offer(?:ed|ing)?|available|we have|we've got|take|switch|swap|how about|would you)\b/i;
 const names = (text, car) => carWords(car).some((w) => new RegExp(`(?<![\\w-])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'i').test(text));
 /** Why a message offers a car that is no match for the one they wanted, or null. mine: the cars of their open bookings and requests; fleet:
  *  list_cars. A car they named themselves may be answered. */

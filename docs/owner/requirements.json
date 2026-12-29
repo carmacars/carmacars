@@ -22521,7 +22521,7 @@
     "owner_quote": "\"Which bank dispute is there? and the finance agent should be able to handle deposits and bank disputes.\"",
     "rule": "the Finance agent does the whole job (ticket, toll and damage check, deposit review, preparing the release, dispute evidence and its submission). Customer service still writes to the renter (REQ-1217). Money going out is still only prepared for approval. No deposit goes back before tickets, tolls and damage are checked.",
     "done_when": "it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.",
-    "proof": "built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Blocked part: no tool records a partner cost, so those To dos still need a person.",
+    "proof": "built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Also blocked: the database still refuses airwallex_dispute_submit to every agent (app.agent_guard_pre7411), so a person sends the evidence. Blocked part: no tool records a partner cost, so those To dos still need a person.",
     "test": "office-agent/agent.test.mjs (roles)",
     "live_checks": []
   }

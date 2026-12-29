@@ -672,7 +672,7 @@ test('REQ-1478: while the car is still out no message confirms a pickup, and the
     assert.match((await go(body, out)) ?? 'sent', /is not back/, body);
     assert.equal(await go(body), null, 'the car is here');
   }
-  const news = "Sorry Junze, the Sonata isn't back yet, so 10:30 am may move. Your booking is safe.";
+  const news = "Sorry Sam, the Sonata isn't back yet, so 10:30 am may move. Your booking is safe.";
   assert.equal(await go(news, { ...out, items: [ours(10, 'Yes, 10:30 am.'), ours(5, 'Pickup is at 10:30 am.')] }), null, 'our own wrong answer is put right at once');
   assert.equal(await go('The Sonata is here now. Come at 11:30 am.', { items: [ours(10, news)] }), null, 'the next news may go at once');
   assert.match((await go('Are you on your way?', { items: [ours(10, 'The Sonata is here now. Come at 11:30 am.')] }))!, /Send nothing now/, 'then it is their turn');

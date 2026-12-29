@@ -172,8 +172,17 @@ async function record(convo, opts) {
   const th = await ask('message_thread', { convo });
   const books = th.context?.bookings ?? (th.same_person?.length ? (await ask('message_thread', { convo: th.same_person[0] })).context?.bookings : null) ?? [];
   // REQ-1482: the fleet's classes and prices; with no list the message is still checked for everything else
-  const fleet = books.some((x) => OPEN.includes(x.status)) ? (await ask('list_cars', { limit: 200 }).catch(() => null))?.items ?? [] : [];
-  const mine = [];
+  // With nothing open, what they asked for is the lead's car, or else the car of their newest booking (Dec 29: asked for an Elantra N, texted a Cayenne).
+  const had = books.some((x) => OPEN.includes(x.status)) ? null : th.context?.car ?? books[0]?.car ?? null;
+  const fleet = had || books.some((x) => OPEN.includes(x.status)) ? (await ask('list_cars', { limit: 200 }).catch(() => null))?.items ?? [] : [];
+  const theirCar = had ? fleet.find((c) => c.car === had || c.car.endsWith(` ${had}`))?.car : null;
+  const mine = theirCar ? [theirCar] : [];
+  // REQ-1480: message_thread leaves out some texts (Dec 29: two to one person), so the calls and texts are read by the renter too
+  const renter = th.context?.kind === 'renter' ? th.context.id : th.same_person?.[0]?.slice(2);
+  const phone = renter ? (await ask('list_comms', { renter, kinds: ['sms', 'call'], limit: 200, from: new Date(Date.now() - 8 * 86_400_000).toISOString() }).catch(() => null))?.items ?? [] : [];
+  const seen = new Set((th.items ?? []).filter((i) => i.channel === 'sms' || i.channel === 'call').map((i) => Date.parse(i.at)));
+  const extraItems = phone.filter((i) => !seen.has(Date.parse(i.at))).map((i) => ({ at: i.at, dir: i.direction === 'in' ? 'in' : 'out', channel: i.kind === 'call' ? 'call' : 'sms', body: i.body ?? i.summary ?? 'Call', by: i.direction === 'in' ? null : i.sender ?? null }));
+  if (extraItems.length) th.items = [...(th.items ?? []), ...extraItems].sort((x, y) => Date.parse(x.at) - Date.parse(y.at));
   const now = [], cents = new Set(), places = [], deposits = new Set(), open = [], due = [], percents = new Set(), out = [];
   let holds = false;
   for (const b of books.filter((x) => OPEN.includes(x.status)).slice(0, 4)) {
