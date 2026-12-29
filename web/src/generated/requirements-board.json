@@ -13798,5 +13798,15 @@
   "done_when": "it is live, and hand-backs per day are a small part of what they were, with no more customers left unanswered.",
   "reason": "built, not live: office-agent/briefs/common.md, office-agent/agent.mjs, migrations/7894_req1480_agents_can_find_the_conversation.sql",
   "test": "office-agent/agent.test.mjs (REQ-1484), supabase/tests/99_req556_manager_invite_door.sql (REQ-1484)"
+ },
+ {
+  "id": "REQ-1486",
+  "title": "The Finance agent handles deposits and bank disputes (Dec 29 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 29 2026 22:33 UTC (the owner)",
+  "done_when": "it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.",
+  "reason": "built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Blocked part: no tool records a partner cost, so those To dos still need a person.",
+  "test": "office-agent/agent.test.mjs (roles)"
  }
 ]

@@ -16689,3 +16689,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, not live: office-agent/briefs/common.md, office-agent/agent.mjs, supabase/migrations/7894_req1480_agents_can_find_the_conversation.sql
 - Test: office-agent/agent.test.mjs (REQ-1484), supabase/tests/99_req556_manager_invite_door.sql (REQ-1484)
 - Done when: it is live, and hand-backs per day are a small part of what they were, with no more customers left unanswered.
+
+### REQ-1486 The Finance agent handles deposits and bank disputes (Dec 29 2026)
+- Status: in progress
+- Asked: Dec 29 2026 22:33 UTC (the owner)
+- Owner: "Which bank dispute is there? and the finance agent should be able to handle deposits and bank disputes."
+- Rule: the Finance agent does the whole job (ticket, toll and damage check, deposit review, preparing the release, dispute evidence and its submission, answers to the renter). Money going out is still only prepared for approval. No deposit goes back before tickets, tolls and damage are checked.
+- Proof: built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Blocked part: no tool records a partner cost, so those To dos still need a person.
+- Test: office-agent/agent.test.mjs (roles)
+- Done when: it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.
