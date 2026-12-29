@@ -225,7 +225,7 @@ export function carWords(name) {
   const own = rest.split(/[\s()]+/).filter((w) => w.length > 2 && !/^\d+$/.test(w) && !GENERIC.test(w) && !/^[A-Z]-Class$/i.test(w));
   return own.length ? own : [/^\d$/.test(rest.split(/\s+/)[0]) && !/series/i.test(rest) ? String(name).replace(/^\d{4}\s+/, '') : rest.split(/\s+/).slice(0, 2).join(' ')];
 }
-const OFFERS = /\b(?:free|instead|offer(?:ed|ing)?|available|we have|we've got|take|switch|swap|how about|would you)\b/i;
+const OFFERS = /\b(?:put you in|yours|free|instead|offer(?:ed|ing)?|available|we have|we've got|take|switch|swap|how about|would you)\b/i;
 const names = (text, car) => carWords(car).some((w) => new RegExp(`(?<![\\w-])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'i').test(text));
 /** Why a message offers a car that is no match for the one they wanted, or null. mine: the cars of their open bookings and requests; fleet:
  *  list_cars. A car they named themselves may be answered. */

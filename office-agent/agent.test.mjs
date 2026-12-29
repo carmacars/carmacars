@@ -590,3 +590,25 @@ test('REQ-1485, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sol
   const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo: 'l:00000000-0000-0000-0000-000000000000', body: 'Thanks! What dates would you like?' } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
   assert.match(r.error.message, /never as a renter/);
 });
+
+// REQ-1482: the two cases the audit missed (Dec 29)
+test('REQ-1482: the Escalade offered for a Sonata and the Cayenne texted for an Elantra N are refused', async () => {
+  const { badSwitch } = await import('./plain-words.mjs');
+  const car = (name, cls, day) => ({ car: name, class: cls, status: 'available', rates: { daily_cents: day * 100 } });
+  const fleet = [car('2021 Hyundai Sonata N Line', 'standard', 75), car('2023 Cadillac Escalade', 'suv', 270), car('Hyundai Elantra N', 'economy', 63), car('2018 Porsche Cayenne Platinum', 'suv', 186), car('2015 Cadillac CTS Luxury', 'premium', 50), car('2022 Chevrolet Malibu LS', 'standard', 60)];
+  assert.match(badSwitch("Hey, the Sonata isn't back tonight, so we've put you in the 2023 Cadillac Escalade for 5:30 pm today. Total $827.16.", { mine: ['2021 Hyundai Sonata N Line'], fleet }), /no match/);
+  assert.match(badSwitch('Hey Sam, our 2018 Porsche Cayenne Platinum is free now at $186 a day before HST.', { mine: ['Hyundai Elantra N'], fleet }), /no match/);
+  assert.equal(badSwitch('The 2022 Chevrolet Malibu is yours from 7 pm tonight.', { mine: ['2021 Hyundai Sonata N Line'], fleet }), null);
+});
+
+test('REQ-1480: a text that message_thread leaves out still counts before the next one goes', async () => {
+  const { handle } = await import('./mcp-relay.mjs');
+  const at = (m) => new Date(Date.now() - m * 60_000).toISOString();
+  const f = async (url, init) => { const { name } = JSON.parse(init.body).params;
+    const out = { message_thread: { items: [{ at: at(30), dir: 'in', channel: 'sms', body: 'Anything today?' }], context: { kind: 'renter', id: 'r1', bookings: [] } },
+      list_comms: { items: [{ at: at(9), direction: 'out', kind: 'sms', body: 'Yes, the Forte is free tonight.', sender: 'Agent Sales' }] },
+      get_settings: { site: { street_address: '1571 The Queensway, Unit D, Toronto' } }, reply_message: { preview_id: 'p' } }[name];
+    return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
+  const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo: 'r:r1', body: 'Hi, the Jetta is free too. Want it?' } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
+  assert.match(r.error?.message ?? '', /Send nothing now/);
+});
