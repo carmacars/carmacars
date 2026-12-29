@@ -612,3 +612,18 @@ test('REQ-1480: a text that message_thread leaves out still counts before the ne
   const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo: 'r:r1', body: 'Hi, the Jetta is free too. Want it?' } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
   assert.match(r.error?.message ?? '', /Send nothing now/);
 });
+
+test('REQ-1488: an agent asks an agent first, tires raise nobody, and money is asked with its reason', async () => {
+  const end = (o) => parseResult(`RESULT ${JSON.stringify({ result: 'hand_back', ...o })}`);
+  assert.equal(end({ block: 'tool_missing', summary: 'The renter wants an offer for a second day.' }).to, 'sales');
+  assert.equal(end({ block: 'car_not_recorded', summary: 'The return of the car is not on the booking.' }).to, 'fleet');
+  assert.equal(end({ summary: 'The winter tires are not swapped yet, so I did not offer the car.' }).result, 'done');
+  for (const summary of ['SAFETY: the steering is loose, do not drive it.', 'They ask for a refund of the offer.', 'The police have the car.', 'They were injured; the return is not recorded.', 'A flat tire, they need a tow.']) {
+    const r = end({ summary });
+    assert.deepEqual([r.result, r.to], ['hand_back', undefined], summary);
+  }
+  assert.equal(end({ block: 'money_out', summary: 'The payment has to be sent back to them.' }).to, undefined);
+  const { noContext } = await import('./plain-words.mjs');
+  assert.match(noContext('Hi Sam, please e-Transfer $192.10 to us today.'), /what this money is for/);
+  assert.equal(noContext('Hi Sam, your $192.10 for the Forte rental of Nov 23 came back to you. Please e-Transfer it.'), null);
+});
