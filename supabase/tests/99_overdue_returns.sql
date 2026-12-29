@@ -164,9 +164,18 @@ select test.eq('self report (7896): a fault that the renter wrote about does not
   app.vehicle_is_available(test.id('vehicle:OQX'), now() + interval '2 days', now() + interval '3 days') || ':' || (select first from or_checks) || ':' || app.complaint_checks()
     || ':' || (select count(*) from field_jobs j join bookings b on b.id = j.booking_id where b.renter_id = test.id('renter:or_r') and j.kind = 'other' and j.auto_created), 'true:1:0:1');
 drop table or_checks;
+-- something unsafe reaches a person at once, and the check is due before the next pickup
+insert into messages (renter_id, channel, direction, body, occurred_at) values (test.id('renter:or_r'), 'portal', 'inbound', 'The steering is loose and it pulls to one side', now());
+select app.offers_on_cars_out();
+select app.offers_on_cars_out();
+select test.eq('unsafe report (7896): one urgent To do that a person closes, one email to the Admins, the check due within 2 hours, and the car stays on offer',
+  (select count(*) || ':' || min(t.priority::text) || ':' || min(k.auto_close::text) || ':' || bool_and(exists (select 1 from notification_outbox o where o.dedupe_key like 'admin_now|task:' || t.id || '|%')) || ':' || bool_and(t.due_at <= now() + interval '2 hours') from tasks t join task_rules k on k.task_type = t.task_type where t.dedupe_key like 'incident:unsafe:%' and t.renter_id = test.id('renter:or_r') and t.status = 'open')
+    || ':' || (select count(*) || ':' || bool_and(j.scheduled_at <= now() + interval '2 hours') from field_jobs j join bookings b on b.id = j.booking_id where b.renter_id = test.id('renter:or_r') and j.kind = 'other' and j.auto_created)
+    || ':' || app.vehicle_is_available(test.id('vehicle:OQX'), now() + interval '2 days', now() + interval '3 days'), '1:urgent:person:true:true:1:true:true');
+delete from tasks where dedupe_key like 'incident:unsafe:%' and renter_id = test.id('renter:or_r');
 delete from field_jobs j using bookings b where b.id = j.booking_id and b.renter_id = test.id('renter:or_r') and j.kind = 'other';
 set session_replication_role = replica;
-delete from messages where renter_id = test.id('renter:or_r') and body like 'It was jerking%';
+delete from messages where renter_id = test.id('renter:or_r') and (body like 'It was jerking%' or body like 'The steering is loose%');
 set session_replication_role = default;
 select test.mk_booking('OR-4', 'OQY', 'or_r', test.or_t(- interval '5 days'), test.or_t(- interval '1 day'), 'returned');
 select app.return_check_open(test.id('booking:OR-4'), 'message_evidence', 'or: closed on a message');
