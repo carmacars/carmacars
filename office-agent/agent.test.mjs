@@ -541,6 +541,11 @@ test('REQ-1478: the relay reads from the booking that the car is not back, and h
   assert.match(ok.result.content[0].text, /THE CAR IS NOT BACK/);
   extra = { next_renter_waits: { booking_number: 'CC-3', pickup_at: '2026-12-28T17:00:00Z' } };
   assert.ok((await say('Another renter has it at 12 pm. What time can you bring the Sonata back?')).result, 'the renter with the car is asked');
+  // REQ-1480 (CC-11068): after somebody told them the car is not back, saying it again is not news; a new offer is
+  const told = [{ at: at(20), dir: 'in', channel: 'sms', body: 'Today please' }, { at: at(9), dir: 'out', by: 'Agent', channel: 'sms', body: news }];
+  const { urgentNow } = await import('./plain-words.mjs');
+  assert.equal(urgentNow("Hi Saeman, the Sonata is not back yet. Which days do you want?", told, {}), false);
+  assert.equal(urgentNow('The Malibu is free tonight, total $180.01.', told, {}), true);
 });
 
 test('REQ-1485, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sold a rental, no offer is promised that was not sent, and nothing is said twice', async () => {

@@ -152,7 +152,8 @@ const ASKS_BACK = /\b(?:bring(?:ing)?|return(?:ing)?|drop(?:ping)?|back)\b[^!]{0
 export function urgentNow(body, items, { out = [], holds = false } = {}, now = Date.now()) {
   const x = tidy(body), said = (re, h) => (items ?? []).some((i) => i.dir === 'out' && now - Date.parse(i.at) < h * 3_600_000 && re.test(tidy(i.body)));
   const mine = (items ?? []).filter((i) => i.dir === 'out' && live(i) && !noAnswer(i.body) && now - Date.parse(i.at) < DAY).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  const news = NOT_BACK.test(tidy(mine.at(-1)?.body)) && mine.filter((i) => NOT_BACK.test(tidy(i.body))).length < 3;
+  // REQ-1480: news is something new. Saying again that the car is not back is not (CC-11068, Dec 29: two agents, 9 minutes apart).
+  const news = !NOT_BACK.test(x) && NOT_BACK.test(tidy(mine.at(-1)?.body)) && mine.filter((i) => NOT_BACK.test(tidy(i.body))).length < 3;
   return Boolean(news || (out?.length && NOT_BACK.test(x) && !said(NOT_BACK, 24)) || (holds && ASKS_BACK.test(x) && !said(ASKS_BACK, 3)));
 }
 
