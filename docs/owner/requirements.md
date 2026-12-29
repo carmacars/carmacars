@@ -16591,11 +16591,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1474 An extension charges one-time fees again (pricing fault, Dec 27 2026)
 - Status: not started
-- Waits on: the owner's choice below
+- Owner (Dec 29 2026 23:28 UTC, the answer): "obviously don't charge delivery again"
+- Decided: an extension never includes the delivery fee. The short-notice fee stays (the owner did not mention it). CC-10879 was priced by hand this way.
 - Asked: Dec 28 2026 00:04 UTC (the owner: "you at least document these issues for the future")
 - What happens: an extension costs the booking's whole total divided by its days, times the added days (app.extension_all_in, supabase/migrations/0001_baseline_schema.sql:64306). One-time fees such as delivery are part of that total.
 - Example: CC-10993 paid $736.08 for 4 days, so 2 added days cost $368.04. That includes $56.50 of the $113 delivery fee, and the booking note says the car was picked up at the shop. The booking has not been changed.
-- Choice for the owner: price added days without one-time fees (recommended), or keep the all-in price.
 - Proof: not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.
 - Done when: the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.
 
