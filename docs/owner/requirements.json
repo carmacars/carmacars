@@ -22431,5 +22431,20 @@
     "proof": "built, waiting for its release: supabase/migrations/7895_req1479_a_free_car_is_offered.sql",
     "test": "supabase/tests/99_r50h2_hotfix.sql",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1483",
+    "title": "The agents know by themselves which cars sit or come back unbooked, and work on each until it is paid for (Dec 29 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 29 2026 21:42, 21:45, 21:47, 21:50 and 21:59 UTC (the owner)",
+    "owner_quote": "\"When you're doing switches, try to move them to similar price points or similar classes, and make that as a permanent lesson that is engraved in all of the agents' brain.\"",
+    "rule": null,
+    "done_when": "on the live site a car that sits and a car due back each got their To do with nobody asking, the Sales agent wrote to a matching person for each, and the summary named them.",
+    "proof": "supabase/migrations/7896_req1483_every_car_gets_its_next_rental.sql, office-agent/briefs/sales.md \"NEXT RENTAL\"",
+    "test": "supabase/tests/99_overdue_returns.sql (REQ-1483 parts)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7896')"
+    ]
   }
 ]
