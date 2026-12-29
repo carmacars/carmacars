@@ -174,15 +174,20 @@ async function runClaude(role, sys, text, dir) {
 
 /** REQ-1484: what a summary says when a person has nothing to do: we already wrote, the To do is closed, or somebody else answered. */
 const NOTHING_LEFT = /(?:already (?:texted|wrote|sent|answered|replied) (?:them|this|to them)?[^.]{0,40}(?:today|24 hours|hour|minutes)|already texted this number|one text (?:a|per) (?:day|24 hours)|two (?:texts|messages) a day|to do is already (?:done|cancelled|closed)|somebody here wrote to them|nothing (?:more )?(?:is )?(?:needed|to do))/i;
-const FOR_A_PERSON = /refund|money back|deposit|charg|waiv|lawyer|police|injur|accident|damage|safety|unsafe|brake|call/i;
+const FOR_A_PERSON = /refund|money back|(?:send|sent|give)[^.]{0,30}\bback\b|collision|crash|smoke|deposit|charg|waiv|lawyer|police|injur|accident|damage|safety|unsafe|brake|call/i;
 /** REQ-1488: tires are changed before the booking, so a swap is nobody's alert. A flat or a tire that is a fault still is. */
-const TIRE_SWAP = /winter tires?|tires?[^.]{0,30}(?:swap|chang)|(?:swap|chang)[^.]{0,30}tires?/i;
+const TIRE_SWAP = /winter t[iy]res?|t[iy]res?[^.]{0,30}(?:swap|chang)|(?:swap|chang)[^.]{0,30}t[iy]res?/i;
 const TIRE_FAULT = /flat|puncture|blow|tow|bald|licen[cs]e|payment|insur/i;
 /** REQ-1488: what only a person decides. Everything else goes to the agent whose work it is, when the run named none. */
 const PERSON_BLOCKS = ['money_out', 'money_off', 'owner_account', 'licence', 'damage', 'upset', 'records_differ'];
 const WHOSE = [['finance', /e-?transfer|receipt|dispute|payment/i], ['fleet', /hand-?over|return|condition|photos?|plate|car (?:is )?(?:not (?:back|recorded)|still out)/i], ['sales', /offer|quote|price/i]];
-const otherAgent = (r) => (['cs', 'sales', 'fleet', 'finance'].includes(r.to) ? r.to
-  : !PERSON_BLOCKS.includes(r.block) && !FOR_A_PERSON.test(String(r.summary ?? '')) ? WHOSE.find(([, re]) => re.test(String(r.summary ?? '')))?.[0] : undefined);
+// what no other agent may take over either, whatever the run named
+const NEVER_PASSED = /refund|money back|(?:send|sent|give)[^.]{0,30}\bback\b|waiv|lawyer|police|injur|accident|collision|crash|smoke|damage|safety|unsafe|brake/i;
+const otherAgent = (r) => {
+  if (['money_out', 'money_off', 'owner_account', 'licence', 'damage'].includes(r.block) || NEVER_PASSED.test(String(r.summary ?? ''))) return undefined;
+  if (['cs', 'sales', 'fleet', 'finance'].includes(r.to)) return r.to;
+  return PERSON_BLOCKS.includes(r.block) || FOR_A_PERSON.test(String(r.summary ?? '')) ? undefined : WHOSE.find(([, re]) => re.test(String(r.summary ?? '')))?.[0];
+};
 
 /** The agent's last line: RESULT {...}. Anything else is a failure, never a silent success. */
 export function parseResult(out) {

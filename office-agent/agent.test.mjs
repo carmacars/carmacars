@@ -623,6 +623,9 @@ test('REQ-1488: an agent asks an agent first, tires raise nobody, and money is a
     assert.deepEqual([r.result, r.to], ['hand_back', undefined], summary);
   }
   assert.equal(end({ block: 'money_out', summary: 'The payment has to be sent back to them.' }).to, undefined);
+  assert.equal(end({ block: 'money_out', to: 'finance', summary: 'Refund the $50 deposit to the renter.' }).to, undefined);
+  assert.equal(end({ block: 'other', summary: 'Send their e-transfer back to them.' }).to, undefined);
+  assert.equal(end({ summary: 'Winter tires swapped; the car was in a collision on the way back.' }).result, 'hand_back');
   const { noContext } = await import('./plain-words.mjs');
   assert.match(noContext('Hi Sam, please e-Transfer $192.10 to us today.'), /what this money is for/);
   assert.equal(noContext('Hi Sam, your $192.10 for the Forte rental of Nov 23 came back to you. Please e-Transfer it.'), null);
