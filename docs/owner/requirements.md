@@ -16645,13 +16645,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: it is live, and the next pickup whose car is late gets no pickup email and no message that confirms it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7892') and exists (select 1 from task_rules where task_type = 'next_renter_waits')
 
-### REQ-1479 Agents treat owner leads as owners, never as renters (Dec 29 2026)
+### REQ-1485 Agents treat owner leads as owners, never as renters (Dec 29 2026)
 - Status: in progress
 - Asked: Dec 29 2026 21:29 UTC (the owner)
 - Owner: "I know they have also been contacting owner leads as well, which is not right." Then: "They can contact owner leads, but they have to treat them as owners, not as renters."
 - Rule: a car owner and a lead about listing their own car get answers about listing and their one next step. No pickup or return dates, daily price or rental offer, unless their own words ask to rent one of our cars. An unfinished owner application gets no agent message.
 - Proof: built, not live: office-agent/briefs/common.md, office-agent/mcp-relay.mjs, web/src/features/api-access/plain-words.mjs
-- Test: office-agent/agent.test.mjs (REQ-1479)
+- Test: office-agent/agent.test.mjs (REQ-1485)
 - Done when: it is live, and no agent message to an owner or owner lead sells a rental.
 
 ### REQ-1480 Audit what the agents said and did, and fix what it shows (Dec 29 2026)

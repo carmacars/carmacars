@@ -543,7 +543,7 @@ test('REQ-1478: the relay reads from the booking that the car is not back, and h
   assert.ok((await say('Another renter has it at 12 pm. What time can you bring the Sonata back?')).result, 'the renter with the car is asked');
 });
 
-test('REQ-1479, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sold a rental, no offer is promised that was not sent, and nothing is said twice', async () => {
+test('REQ-1485, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sold a rental, no offer is promised that was not sent, and nothing is said twice', async () => {
   const { rentalPitch, emptyPromise, saidBefore } = await import('./plain-words.mjs');
   const { handle } = await import('./mcp-relay.mjs');
   assert.match(rentalPitch('Hi! What dates would you like to pick up and return?', 'Saw your program'), /car owner/);
@@ -564,6 +564,10 @@ test('REQ-1479, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sol
   assert.equal(line({ result: 'hand_back', to: 'sales', summary: 'Send the offer.' }).to, 'sales');
   assert.equal(line({ result: 'hand_back', summary: 'The text was refused: already texted this number in 24 hours.' }).result, 'done');
   assert.equal(line({ result: 'hand_back', summary: 'Already texted this number today. They ask for a refund.' }).result, 'hand_back');
+  assert.equal(line({ result: 'hand_back', summary: 'The brakes may be failing; somebody here wrote to them.' }).result, 'hand_back');
+  assert.equal(rentalPitch('Similar cars earn about $50 a day.', ''), null);
+  assert.equal(emptyPromise("Once you confirm the dates, we'll send you the offer."), null);
+  assert.equal(plainWords("Please don't drive over the 200 km a day limit."), null);
   // REQ-1482: a car that is offered instead is of a similar class or price
   const { badSwitch } = await import('./plain-words.mjs');
   const car = (name, cls, daily) => ({ car: name, class: cls, status: 'available', vehicle_id: name, rates: { daily_cents: daily } });
@@ -572,6 +576,8 @@ test('REQ-1479, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sol
   assert.match(badSwitch('The Malibu is free instead.', who), /no match for the 2026 Cadillac Escalade.*Range Rover LWB/s);
   assert.equal(badSwitch('The Range Rover LWB is free instead.', who), null);
   assert.equal(badSwitch('Yes, the Malibu is free.', { ...who, asked: 'How much is the Malibu?' }), null);
+  const c300 = car('Mercedes-Benz C-Class C300', 'luxury', 18000);
+  assert.equal(badSwitch('The deposit is $300, would you like the link?', { mine: ['2019 Chevrolet Malibu'], fleet: [...fleet, c300] }), null);
   // the relay: a lead about listing their own car
   const out = { message_thread: { items: [{ at: '2026-12-27T15:00:00Z', dir: 'in', channel: 'sms', body: 'I have a Civic' }], context: { kind: 'lead', lead_kind: 'owner_program' } }, get_settings: { site: { street_address: '1571 The Queensway, Unit D, Toronto' } } };
   const f = async (_u, o) => { const name = JSON.parse(o.body).params.name; return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out[name] ?? { preview_id: 'p' }) }] } }) }; };

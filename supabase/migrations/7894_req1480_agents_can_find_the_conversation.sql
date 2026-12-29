@@ -86,6 +86,6 @@ declare
   o text := $o$  select * into e from agent_escalations where id = new.related_id;$o$;
 begin
   if (length(d) - length(replace(d, o, ''))) / length(o) <> 1 then raise exception '7894: the help-is-in step is not where it was'; end if;
-  execute replace(d, o, $n$  if new.completion_note ~* '(do not|don''t|no need to|nobody (should|needs to)|no one (should|needs to)) (write|reply|message|contact|text|answer)|nothing (more )?(to (do|tell)|is needed|needed)' then return null; end if;
+  execute replace(d, o, $n$  if new.completion_note ~* '(do not|don''t|no need to|nobody (should|needs to)|no one (should|needs to)) (write|reply|message|contact|text|answer)( back)?( to)?( (them|the customer|the renter|him|her)\y|[.,;]|$)|nothing (more )?(to (do|tell)|is needed|needed)' then return null; end if;
 $n$ || o);
 end $$;

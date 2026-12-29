@@ -13750,14 +13750,14 @@
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1478 part), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs"
  },
  {
-  "id": "REQ-1479",
+  "id": "REQ-1485",
   "title": "Agents treat owner leads as owners, never as renters (Dec 29 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 29 2026 21:29 UTC (the owner)",
   "done_when": "it is live, and no agent message to an owner or owner lead sells a rental.",
   "reason": "built, not live: office-agent/briefs/common.md, office-agent/mcp-relay.mjs, web/src/features/api-access/plain-words.mjs",
-  "test": "office-agent/agent.test.mjs (REQ-1479)"
+  "test": "office-agent/agent.test.mjs (REQ-1485)"
  },
  {
   "id": "REQ-1480",

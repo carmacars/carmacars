@@ -102,7 +102,7 @@ const pageOf = (name, { cursor: _c, limit: _l, ...rest }) => `${name} ${JSON.str
 function remember(name, a, r, state) {
   let out;
   try { out = JSON.parse(r?.result?.content?.[0]?.text ?? ''); } catch { return; }
-  if (name === 'send_offer' && a.confirm && !refusal(r)) state.offered = true;
+  if (['send_offer', 'create_offer', 'revise_offer', 'reopen_offer'].includes(name) && a.confirm && !refusal(r)) state.offered = true;
   if (out?.preview_id && !a.confirm) { const { confirm: _x, preview_id: _y, ...sent } = a; (state.previews ??= new Map()).set(out.preview_id, sent); }
   learn(name, out, state);
   if (typeof out?.next_cursor === 'string') { (state.pages ??= new Map()).set(pageOf(name, a), out.next_cursor); (state.marks ??= new Set()).add(out.next_cursor); }
@@ -198,7 +198,7 @@ async function record(convo, opts) {
   const office = (await ask('get_settings', { section: 'site' })).site?.street_address;
   if (!office) throw new Error('our address could not be read');
   const asked = String((th.items ?? []).filter((i) => i.dir === 'in' && i.body).at(-1)?.body ?? '').slice(0, 400);
-  // REQ-1479: a car owner, or a lead about listing their own car
+  // REQ-1485: a car owner, or a lead about listing their own car
   const carOwner = th.context?.kind === 'owner' || /^owner_/.test(th.context?.lead_kind ?? '');
   return { carOwner, fleet, mine, asked, now, cents, last, deposits, percents, due, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: notYourTurn(th.items), items: th.items, out, holds, hands: open.some((b) => handsOff(b.number)) };
 }
@@ -275,7 +275,8 @@ export async function handle(msg, opts) {
     let why = null;
     try {
       const rec2 = await record(a.booking ?? a.booking_number, opts);
-      const next = rec2.fleet.find((c) => c.vehicle_id === a.vehicle_id), had = rec2.fleet.find((c) => c.car === rec2.mine[0]);
+      const theirs = rec2.bookings.findIndex((b) => b.number === String(a.booking ?? a.booking_number).toUpperCase());
+      const next = rec2.fleet.find((c) => c.vehicle_id === a.vehicle_id), had = rec2.fleet.find((c) => c.car === rec2.mine[Math.max(0, theirs)]);
       if (next && had && next.car !== had.car && !comparable(had, next) && !badSwitchAsked(rec2.asked, next.car)) why = `${next.car} is no match for the ${had.car} they wanted. ${switchList(had, rec2.fleet)}`;
     } catch (e) { note(`switch: ${e?.message ?? e}`); }
     if (why) return no(`REQ-1482: not sent. ${why}`);

@@ -58,7 +58,7 @@ const CALLS = /\b(?:we|i|someone|somebody|he|she|they)(?:'ll| will|'re going to|
 /** true: the message says that we call them. An agent may say so only when the call To do exists (mcp-relay.mjs opens it). */
 export const promisesCall = (body) => CALLS.test(tidy(body));
 /** REQ-1481 (the owner, Dec 29: "the agent shouldn't be telling the guy not to come. Instead, it should be offering him a different vehicle."). */
-const TURN_AWAY = /\b(?:(?:please )?(?:don't|do not) (?:come|head|drive) (?:in|by|over|down|yet|today|now|out)|hold off (?:on )?coming|(?:please )?(?:don't|do not) come(?=[.!,]|$))/i;
+const TURN_AWAY = /(?<!\bif you )\b(?:(?:please )?(?:don't|do not) (?:come|head|drive) (?:in|by|down|yet|today|now|out)|hold off (?:on )?coming|(?:please )?(?:don't|do not) come(?=[.!,]|$))/i;
 const NOT_BOOKED = /\bnothing is (?:booked|confirmed|held|reserved)\b/i;
 
 /** The links of a message, as they are compared: no https, no tail. */
@@ -171,12 +171,14 @@ export function chasedToday(body, items, now = Date.now()) {
   return said ? `They were already asked for this amount ${Math.floor((now - at(said)) / 3_600_000)} hours ago and have not replied. One money reminder a day: finish as done.` : null;
 }
 
-/** REQ-1479 (the owner, Dec 29: agents "can contact owner leads, but they have to treat them as owners, not as renters."): words that sell
+/** REQ-1485 (the owner, Dec 29: agents "can contact owner leads, but they have to treat them as owners, not as renters."): words that sell
  *  a rental. Refused to a car owner or an owner lead, unless their own message asks to rent one of our cars. */
-const RENTER_PITCH = /\b(?:pick[ -]?up|return) (?:date|day|time)s?\b|\b(?:what|which) (?:dates|days)\b|\byour (?:rental|trip) dates\b|\$\s?\d[\d,.]*\s*(?:a|per|\/)\s?day\b|\b(?:which|what) car\b[^.!?]{0,40}\b(?:rent|book|need|looking)\b|\b(?:rent|book) (?:a|our|one of our|one of these) (?:car|vehicle|suv|sedan|van|truck)\b|carmacars\.ca\/(?:cars|book)\b/i;
+const RENTER_PITCH = /\b(?:pick[ -]?up|return) (?:date|day|time)s?\b|\b(?:what|which) (?:dates|days) (?:would|do) you (?:like|want|need)\b(?! (?:for )?(?:the )?(?:inspection|photos?|meeting|call|drop))|\byour (?:rental|trip) dates\b|\$\s?\d[\d,.]*\s*(?:a|per|\/)\s?day\b|\b(?:which|what) car\b[^.!?]{0,40}\b(?:rent|book)\b|\b(?:rent|book) (?:a|our|one of our|one of these) (?:car|vehicle|suv|sedan|van|truck)\b|carmacars\.ca\/(?:cars|book)\b/i;
 const WANTS_TO_RENT = /\b(?:want|need|like|looking|wanting|trying) (?:to )?(?:rent|book|borrow)\b(?!\s+(?:out|my|mine))|\b(?:can|could) i (?:rent|book|borrow)\b(?!\s+(?:out|my))|\bi need a (?:car|rental|vehicle)\b/i;
 export function rentalPitch(body, asked = '') {
-  const w = RENTER_PITCH.exec(tidy(body))?.[0];
+  // "similar cars earn about $50 a day" is owner talk
+  const x = tidy(body).replace(/\b(?:earn|make|pays?|income)\w*\b[^.!?]{0,40}\$\s?\d[\d,.]*\s*(?:a|per|\/)\s?day/gi, ' ');
+  const w = RENTER_PITCH.exec(x)?.[0];
   return w && !WANTS_TO_RENT.test(tidy(asked))
     ? `"${w}": this person has a car to put on CarmaCars. Treat them as a car owner, never as a renter: answer about listing their car and give the one next step (carmacars.ca/list-your-car, or what owner_next_step says).` : null;
 }
@@ -184,7 +186,9 @@ export function rentalPitch(body, asked = '') {
 /** REQ-1480 (the agent audit, Dec 29): customer service told a renter that an offer was being set up, and no offer was ever sent. */
 const OFFER_PROMISE = /\b(?:we(?:'re| are|'ll| will)|i(?:'m| am|'ll| will)) (?:now )?(?:setting|set|preparing|prepare|lining|line|sending|send|putting|put)(?: up| together)?\b[^.!?]{0,40}\b(?:offer|another (?:car|sedan|suv|one))\b/i;
 export function emptyPromise(body, offered = false) {
-  const w = !offered && OFFER_PROMISE.exec(tidy(body))?.[0];
+  // "once you confirm the dates, we'll send the offer" promises nothing yet
+  const x = tidy(body).split(/(?<=[.!?])\s+/).filter((l) => !/\b(?:once|when|after|if) you\b/i.test(l)).join(' ');
+  const w = !offered && OFFER_PROMISE.exec(x)?.[0];
   return w ? `"${w}": no offer was sent in this item. Send it first (send_offer), or leave that out and write what they want in your hand-back.` : null;
 }
 
@@ -193,10 +197,12 @@ const bag = (s) => new Set(tidy(s).toLowerCase().replace(/^(?:hi|hey|hello)\b[^,
 export function saidBefore(body, items, now = Date.now()) {
   const mine = bag(body);
   if (mine.size < 6) return null;
+  // another time, day or price is news, not the same message
+  const figures = (s) => (tidy(s).toLowerCase().match(/\d+|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\btoday\b|\btomorrow\b/g) ?? []).sort().join();
   const wrote = Math.max(0, ...(items ?? []).filter((i) => i.dir === 'in').map((i) => Date.parse(i.at) || 0));
   const old = (items ?? []).find((i) => {
     const at = Date.parse(i.at) || 0;
-    if (i.dir !== 'out' || !live(i) || at <= wrote || now - at > 7 * DAY) return false;
+    if (i.dir !== 'out' || !live(i) || at <= wrote || now - at > 7 * DAY || figures(i.body) !== figures(body)) return false;
     const theirs = bag(i.body), both = [...mine].filter((x) => theirs.has(x)).length;
     return both / (mine.size + theirs.size - both) >= 0.85;
   });
@@ -212,9 +218,11 @@ export function comparable(a, b) {
 const GENERIC = /^(?:class|series|sport|convertible|sedan|coupe|package|amg|edition|competition|premium|preferred|base|limited|white|black|sel|se|le|xl|sle|line|hybrid|plug|in|the)$/i;
 /** The words a message names a car by: its model ("Escalade", "C300", "Elantra"), never its make or its year. */
 export function carWords(name) {
-  const words = String(name ?? '').replace(/^\d{4}\s+/, '').replace(/^(?:Mercedes-Benz|Land Rover|Rolls-Royce|[A-Za-z]+)\s+/, '').split(/[\s()]+/);
-  const own = words.filter((w) => w.length > 2 && !GENERIC.test(w) && !/^[A-Z]-Class$/i.test(w));
-  return own.length ? own : words.slice(0, 1);
+  const rest = String(name ?? '').replace(/^\d{4}\s+/, '').replace(/^(?:Mercedes-Benz|Land Rover|Rolls-Royce|[A-Za-z]+)\s+/, '');
+  if (/^Range Rover/i.test(rest)) return ['Range Rover'];
+  // a bare number ("300", "3") is a price or a day, not a car
+  const own = rest.split(/[\s()]+/).filter((w) => w.length > 2 && !/^\d+$/.test(w) && !GENERIC.test(w) && !/^[A-Z]-Class$/i.test(w));
+  return own.length ? own : [/^\d$/.test(rest.split(/\s+/)[0]) && !/series/i.test(rest) ? String(name).replace(/^\d{4}\s+/, '') : rest.split(/\s+/).slice(0, 2).join(' ')];
 }
 const OFFERS = /\b(?:free|instead|offer(?:ed|ing)?|available|we have|we've got|take|switch|swap|how about|would you)\b/i;
 const names = (text, car) => carWords(car).some((w) => new RegExp(`(?<![\\w-])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'i').test(text));
