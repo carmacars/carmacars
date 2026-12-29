@@ -159,7 +159,7 @@ declare c uuid;
 begin
   insert into chat_conversations (name, status) values ('rq6150 visitor', 'waiting') returning id into c;
   update chat_conversations set escalated = true, human_reason = 'asked about a refund of the deposit' where id = c;
-  perform test.ok('a refund chat goes to the finance agent', exists (select 1 from agent_escalations where role = 'finance' and source = 'chat' and source_ref = c::text and status = 'queued'));
+  perform test.ok('REQ-1480: a refund chat goes to customer service, which can answer it', exists (select 1 from agent_escalations where role = 'cs' and source = 'chat' and source_ref = c::text and status = 'queued'));
   update chat_conversations set escalated = false where id = c;
   update chat_conversations set escalated = true where id = c;
   perform test.eq('one open item for the same chat', (select count(*)::integer from agent_escalations where source = 'chat' and source_ref = c::text), 1);
@@ -606,6 +606,18 @@ select test.eq('hand-back of a To do: the note is on that To do, no second To do
      || '/' || (select count(*) from tasks x where x.task_type = 'agent_handback' and x.related_id = e.id)::text
      from agent_escalations e join tasks t on t.id = test.id('ag1217_task') where e.source = 'todo' and e.source_ref = test.id('ag1217_task')::text),
   'true/true/0');
+-- 7894 (REQ-1484): what another agent can do is passed to it, with no person asked
+select app.agent_enqueue('cs', 'inbox', 'l:00000000-0000-0000-0000-000000001484@1', 'ag1484 wants an offer', 'ag1484 read it', null, 1);
+do $$
+declare r jsonb; h text := test.ag1217_h('ag1217-cs');
+begin
+  r := public.server_agent_op(h, 'next', '{}', 'test');
+  perform public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'hand_back', 'to', 'sales', 'summary', 'Send the offer for the Civic.'), 'test');
+end $$;
+select test.eq('REQ-1484: passed to Sales, and no person asked', (select string_agg(e.role || ':' || e.status || ':' || (e.task_id is null)::text, ' ' order by e.role) from agent_escalations e
+  where e.source_ref = 'l:00000000-0000-0000-0000-000000001484@1'), 'cs:done:true sales:queued:true');
+update agent_escalations set status = 'cancelled' where source_ref = 'l:00000000-0000-0000-0000-000000001484@1';
+
 -- 7320: a copy made before 7309 is cancelled and its note kept on the open To do
 insert into tasks (id, queue, task_type, title, detail, related_table, related_id)
 select test.id('ag1217_copy'), 'cs', 'agent_handback', 'An agent needs a person: copy', 'ag1217 old copy', 'agent_escalations', e.id
@@ -1363,7 +1375,8 @@ select test.eq('REQ-1174: an Admin''s booking words go to Sales, also when they 
   public.server_agent_tell(test.id('ag1217_admin'), 'Book the ag1174 Corolla for Zed, pickup Friday 10 am, 3 days, $150, deposit paid') ->> 'role', 'sales');
 select test.eq('REQ-1174: which words are a booking to enter', (select string_agg(app.agent_books(w)::text, ',' order by n) from unnest(array['Please enter this booking: Zed, Corolla', 'add a rental for Zed',
   'There is a booking that has to be input', 'book a detail for the Corolla', 'add a payment to the booking', 'Refund the deposit for CC-1']) with ordinality x(w, n)), 'true,true,true,false,false,false');
-select test.eq('REQ-1174: a customer''s words are routed as before', app.agent_role_from('Book me a car, is the deposit refunded?', true), 'finance');
+select test.eq('REQ-1480: a customer''s money words go to customer service, which can answer; our own To do words still go to Finance',
+  app.agent_role_from('Book me a car, is the deposit refunded?', true) || '/' || app.agent_role_from('Refund the deposit for CC-1', false), 'cs/finance');
 select test.mk_owner('ag1174_owner');
 select test.mk_vehicle('AG1174', 'ag1174_owner');
 select test.mk_renter('ag1174_renter');
@@ -1849,3 +1862,10 @@ select test.eq('REQ-1463: a number that is not that renter''s any more hears not
 update phone_threads set renter_id = test.id('renter:ow1463') where id = test.id('ow1463_t');
 select test.mk_booking('OW-1464', 'OW1463', 'ow1463', '2031-10-04 10:00', '2031-10-06 10:00', 'confirmed', 20000);
 select test.eq('REQ-1463: with two bookings code does not guess', public.server_own_booking('{"channel": "sms", "sender": "+14165551471"}'), '{"live": true}'::jsonb);
+
+-- 7894 (REQ-1480): the hand-over to an agent names the conversation, so it can read and answer it
+select test.eq('REQ-1480: a text names its conversation', app.agent_sender_convo('sms', '+14165551471', null), 'r:' || test.id('renter:ow1463'));
+select test.eq('REQ-1480: a sender nobody knows names none', app.agent_sender_convo('sms', '+14165550000', null) || app.agent_sender_convo('email', 'nobody@nowhere.test', null), null::text);
+select test.eq('REQ-1482: a car is comparable to itself, and nothing is to a car nobody has',
+  (select app.car_comparable(vehicle_id, vehicle_id)::text || '/' || app.car_comparable(vehicle_id, gen_random_uuid())::text from rate_cards where effective_from <= now() and (effective_to is null or effective_to > now()) order by vehicle_id limit 1), 'true/false');
+select test.ok('REQ-1484: a note that says nobody should write starts no run', pg_get_functiondef('app.agent_help_is_in()'::regprocedure) like '%nobody (should|needs to)%');

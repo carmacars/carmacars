@@ -118,7 +118,7 @@ export function signin407(role, state = STATE, read = readFileSync) {
 function prompt(item, role) {
   return [`ESCALATION ${item.number} (${item.source}, attempt ${item.attempt})\nTitle: ${item.title}\n${item.detail ?? ''}`,
     signin407(role),
-    'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","customer":"answered|no_answer_needed|not_answered","block":"only when you hand back: money_out|money_off|owner_account|records_differ|tool_missing|car_not_recorded|nobody_on_shift|licence|damage|upset|texts_off|other","summary":"what you did and found, or what a person must do, in plain words"}. customer: no_answer_needed only for a receipt, spam, an automatic message, someone who said stop, or someone a note keeps with a person.'].filter(Boolean).join('\n\n');
+    'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","customer":"answered|no_answer_needed|not_answered","to":"only when another agent can do it: cs|sales|fleet","block":"only when you hand back: money_out|money_off|owner_account|records_differ|tool_missing|car_not_recorded|nobody_on_shift|licence|damage|upset|texts_off|other","summary":"what you did and found, or what a person must do, in plain words"}. customer: no_answer_needed only for a receipt, spam, an automatic message, someone who said stop, or someone a note keeps with a person.'].filter(Boolean).join('\n\n');
 }
 
 /** One agent call on the API key, counted in the month's ledger. A run may not spend more than the credit that is left. */
@@ -172,6 +172,10 @@ async function runClaude(role, sys, text, dir) {
   return missing && parseResult(first.out).result === 'failed' ? go() : first;
 }
 
+/** REQ-1484: what a summary says when a person has nothing to do: we already wrote, the To do is closed, or somebody else answered. */
+const NOTHING_LEFT = /(?:already (?:texted|wrote|sent|answered|replied) (?:them|this|to them)?[^.]{0,40}(?:today|24 hours|hour|minutes)|already texted this number|one text (?:a|per) (?:day|24 hours)|two (?:texts|messages) a day|to do is already (?:done|cancelled|closed)|somebody here wrote to them|nothing (?:more )?(?:is )?(?:needed|to do))/i;
+const FOR_A_PERSON = /refund|money back|deposit|charg|waiv|lawyer|police|injur|accident|damage|safety|unsafe|brake|call/i;
+
 /** The agent's last line: RESULT {...}. Anything else is a failure, never a silent success. */
 export function parseResult(out) {
   let text = out;
@@ -181,7 +185,10 @@ export function parseResult(out) {
   try {
     const r = JSON.parse(m[1]);
     if (!['done', 'hand_back', 'failed'].includes(r.result)) throw new Error('bad result');
-    return { result: r.result, summary: String(r.summary ?? '').slice(0, 3900) || 'No summary given.', ...(typeof r.block === 'string' && r.result !== 'done' ? { block: r.block.slice(0, 40) } : {}), ...(r.customer === 'no_answer_needed' ? { noAnswer: true } : {}) };
+    return { result: r.result, summary: String(r.summary ?? '').slice(0, 3900) || 'No summary given.', ...(typeof r.block === 'string' && r.result !== 'done' ? { block: r.block.slice(0, 40) } : {}), ...(r.customer === 'no_answer_needed' ? { noAnswer: true } : {}),
+      // REQ-1484: another agent can do it, or nothing is left for anybody: no person is asked
+      ...(r.result === 'hand_back' && ['cs', 'sales', 'fleet'].includes(r.to) ? { to: r.to } : {}),
+      ...(r.result === 'hand_back' && [undefined, 'texts_off', 'other'].includes(r.block) && NOTHING_LEFT.test(String(r.summary ?? '')) && !FOR_A_PERSON.test(String(r.summary ?? '')) ? { result: 'done', block: undefined } : {}) };
   } catch { return { result: 'failed', summary: `The agent's RESULT line could not be read: ${m[1].slice(0, 400)}` }; }
 }
 
@@ -271,6 +278,8 @@ async function work(role) {
     const run = await runClaude(role, system(role, n.label, n.note, hb.text), prompt(n.item, role), dir);
     const { noAnswer, ...res } = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `The agent stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
     if (!noAnswer) await holding(role, n.item);
+    // REQ-1484: a daily round's summary asks nobody: each thing in it has its own To do
+    if (n.item.source === 'routine' && res.result === 'hand_back') { res.result = 'done'; delete res.block; }
     await site(role, 'finish', { id: n.item.id, ...res });
     log(role, 'finished', n.item.number, res.result);
   } finally { rmSync(dir, { recursive: true, force: true }); }

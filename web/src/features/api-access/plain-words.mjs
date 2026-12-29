@@ -57,6 +57,8 @@ const STALL = /\b(?:we(?:'re| are)|i(?:'m| am)) (?:\w+ )?(?:checking|looking int
 const CALLS = /\b(?:we|i|someone|somebody|he|she|they)(?:'ll| will|'re going to| are going to| can)(?: \w+){0,2} (?:call|phone|ring)\b|\b(?:give|giving) you a (?:\w+ )?(?:call|ring|shout)\b|\b(?:call|calling) you (?:back|today|tonight|tomorrow|soon|shortly|now|in)\b|\bexpect (?:a|our) call\b/i;
 /** true: the message says that we call them. An agent may say so only when the call To do exists (mcp-relay.mjs opens it). */
 export const promisesCall = (body) => CALLS.test(tidy(body));
+/** REQ-1481 (the owner, Dec 29: "the agent shouldn't be telling the guy not to come. Instead, it should be offering him a different vehicle."). */
+const TURN_AWAY = /(?<!\bif you )\b(?:(?:please )?(?:don't|do not) (?:come|head|drive) (?:in|by|down|yet|today|now|out)|hold off (?:on )?coming|(?:please )?(?:don't|do not) come(?=[.!,]|$))/i;
 const NOT_BOOKED = /\bnothing is (?:booked|confirmed|held|reserved)\b/i;
 
 /** The links of a message, as they are compared: no https, no tail. */
@@ -87,6 +89,8 @@ export function plainWords(body, { places = null, text = true, owner = false, se
   if (w) return `"${w}": that leaves them waiting. Answer from the records, then the price and the link. What no record shows goes in your hand-back, not in the message.`;
   w = found(NOBODY);
   if (w) return `"${w}": we are there. Never say that a time or somebody at the shop is not confirmed.`;
+  w = owner ? null : found(TURN_AWAY);
+  if (w) return `"${w}": never turn a customer away. Offer one named car that is free for their time (car_calendar) and what to do to take it.`;
   w = owner ? null : found(OWES_NOTHING);
   if (w) return `"${w}": never say that damage costs the renter nothing. The rental agreement has them pay it up to the $2,500 deductible, and they claim it from the Protection Plan.`;
   if (text) {
@@ -165,6 +169,79 @@ export function chasedToday(body, items, now = Date.now()) {
   const wrote = Math.max(0, ...(items ?? []).filter((i) => i.dir === 'in').map(at));
   const said = (items ?? []).find((i) => i.dir === 'out' && at(i) > wrote && now - at(i) < DAY && CHASING.test(String(i.body ?? '')) && amounts(i.body).some((a) => mine.includes(a)));
   return said ? `They were already asked for this amount ${Math.floor((now - at(said)) / 3_600_000)} hours ago and have not replied. One money reminder a day: finish as done.` : null;
+}
+
+/** REQ-1485 (the owner, Dec 29: agents "can contact owner leads, but they have to treat them as owners, not as renters."): words that sell
+ *  a rental. Refused to a car owner or an owner lead, unless their own message asks to rent one of our cars. */
+const RENTER_PITCH = /\b(?:pick[ -]?up|return) (?:date|day|time)s?\b|\b(?:what|which) (?:dates|days) (?:would|do) you (?:like|want|need)\b(?! (?:for )?(?:the )?(?:inspection|photos?|meeting|call|drop))|\byour (?:rental|trip) dates\b|\$\s?\d[\d,.]*\s*(?:a|per|\/)\s?day\b|\b(?:which|what) car\b[^.!?]{0,40}\b(?:rent|book)\b|\b(?:rent|book) (?:a|our|one of our|one of these) (?:car|vehicle|suv|sedan|van|truck)\b|carmacars\.ca\/(?:cars|book)\b/i;
+const WANTS_TO_RENT = /\b(?:want|need|like|looking|wanting|trying) (?:to )?(?:rent|book|borrow)\b(?!\s+(?:out|my|mine))|\b(?:can|could) i (?:rent|book|borrow)\b(?!\s+(?:out|my))|\bi need a (?:car|rental|vehicle)\b/i;
+export function rentalPitch(body, asked = '') {
+  // "similar cars earn about $50 a day" is owner talk
+  const x = tidy(body).replace(/\b(?:earn|make|pays?|income)\w*\b[^.!?]{0,40}\$\s?\d[\d,.]*\s*(?:a|per|\/)\s?day/gi, ' ');
+  const w = RENTER_PITCH.exec(x)?.[0];
+  return w && !WANTS_TO_RENT.test(tidy(asked))
+    ? `"${w}": this person has a car to put on CarmaCars. Treat them as a car owner, never as a renter: answer about listing their car and give the one next step (carmacars.ca/list-your-car, or what owner_next_step says).` : null;
+}
+
+/** REQ-1480 (the agent audit, Dec 29): customer service told a renter that an offer was being set up, and no offer was ever sent. */
+const OFFER_PROMISE = /\b(?:we(?:'re| are|'ll| will)|i(?:'m| am|'ll| will)) (?:now )?(?:setting|set|preparing|prepare|lining|line|sending|send|putting|put)(?: up| together)?\b[^.!?]{0,40}\b(?:offer|another (?:car|sedan|suv|one))\b/i;
+export function emptyPromise(body, offered = false) {
+  // "once you confirm the dates, we'll send the offer" promises nothing yet
+  const x = tidy(body).split(/(?<=[.!?])\s+/).filter((l) => !/\b(?:once|when|after|if) you\b/i.test(l)).join(' ');
+  const w = !offered && OFFER_PROMISE.exec(x)?.[0];
+  return w ? `"${w}": no offer was sent in this item. Send it first (send_offer), or leave that out and write what they want in your hand-back.` : null;
+}
+
+/** REQ-1480: the same message again, to somebody who did not answer it (the audit: one renter got 18 almost the same). */
+const bag = (s) => new Set(tidy(s).toLowerCase().replace(/^(?:hi|hey|hello)\b[^,.!]{0,20}[,.!]\s*/, '').split(/[^a-z0-9$]+/).filter(Boolean));
+export function saidBefore(body, items, now = Date.now()) {
+  const mine = bag(body);
+  if (mine.size < 6) return null;
+  // another time, day or price is news, not the same message
+  const figures = (s) => (tidy(s).toLowerCase().match(/\d+|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\btoday\b|\btomorrow\b/g) ?? []).sort().join();
+  const wrote = Math.max(0, ...(items ?? []).filter((i) => i.dir === 'in').map((i) => Date.parse(i.at) || 0));
+  const old = (items ?? []).find((i) => {
+    const at = Date.parse(i.at) || 0;
+    if (i.dir !== 'out' || !live(i) || at <= wrote || now - at > 7 * DAY || figures(i.body) !== figures(body)) return false;
+    const theirs = bag(i.body), both = [...mine].filter((x) => theirs.has(x)).length;
+    return both / (mine.size + theirs.size - both) >= 0.85;
+  });
+  return old ? `We already sent them nearly these words ${Math.max(1, Math.round((now - Date.parse(old.at)) / 3_600_000))} hours ago and they did not answer. Do not send it again: finish as done.` : null;
+}
+
+/** REQ-1482 (the owner, Dec 29: "It doesn't make sense to have an agent move somebody from an Escalade to a Malibu... move them to similar price
+ *  points or similar classes"). The same limits as app.car_comparable (7894), without the seats, which list_cars does not give. */
+export function comparable(a, b) {
+  const x = a?.rates?.daily_cents, y = b?.rates?.daily_cents;
+  return Boolean(x && y) && ((a.class === b.class && y >= x * 0.6 && y <= x * 1.5) || (y >= x * 0.7 && y <= x * 1.3));
+}
+const GENERIC = /^(?:class|series|sport|convertible|sedan|coupe|package|amg|edition|competition|premium|preferred|base|limited|white|black|sel|se|le|xl|sle|line|hybrid|plug|in|the)$/i;
+/** The words a message names a car by: its model ("Escalade", "C300", "Elantra"), never its make or its year. */
+export function carWords(name) {
+  const rest = String(name ?? '').replace(/^\d{4}\s+/, '').replace(/^(?:Mercedes-Benz|Land Rover|Rolls-Royce|[A-Za-z]+)\s+/, '');
+  if (/^Range Rover/i.test(rest)) return ['Range Rover'];
+  // a bare number ("300", "3") is a price or a day, not a car
+  const own = rest.split(/[\s()]+/).filter((w) => w.length > 2 && !/^\d+$/.test(w) && !GENERIC.test(w) && !/^[A-Z]-Class$/i.test(w));
+  return own.length ? own : [/^\d$/.test(rest.split(/\s+/)[0]) && !/series/i.test(rest) ? String(name).replace(/^\d{4}\s+/, '') : rest.split(/\s+/).slice(0, 2).join(' ')];
+}
+const OFFERS = /\b(?:free|instead|offer(?:ed|ing)?|available|we have|we've got|take|switch|swap|how about|would you)\b/i;
+const names = (text, car) => carWords(car).some((w) => new RegExp(`(?<![\\w-])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'i').test(text));
+/** Why a message offers a car that is no match for the one they wanted, or null. mine: the cars of their open bookings and requests; fleet:
+ *  list_cars. A car they named themselves may be answered. */
+export function badSwitch(body, { mine = [], fleet = [], asked = '' } = {}) {
+  const x = tidy(body);
+  const wanted = fleet.filter((c) => mine.includes(c.car));
+  if (!wanted.length || !OFFERS.test(x)) return null;
+  const theirs = new Set(wanted.flatMap((c) => carWords(c.car).map((w) => w.toLowerCase())));
+  const odd = fleet.find((c) => !carWords(c.car).some((w) => theirs.has(w.toLowerCase())) && names(x, c.car) && !names(tidy(asked), c.car)
+    && !wanted.some((m) => comparable(m, c)) && !fleet.some((d) => d !== c && names(x, d.car) && wanted.some((m) => comparable(m, d)) && carWords(d.car).some((w) => carWords(c.car).includes(w))));
+  return odd ? `${odd.car} is no match for the ${wanted[0].car} they wanted (REQ-1482). ${switchList(wanted[0], fleet)}` : null;
+}
+export function switchList(wanted, fleet) {
+  const near = fleet.filter((c) => c.status === 'available' && c.car !== wanted.car && comparable(wanted, c))
+    .sort((a, b) => (a.class === wanted.class ? 0 : 1) - (b.class === wanted.class ? 0 : 1) || Math.abs(a.rates.daily_cents - wanted.rates.daily_cents) - Math.abs(b.rates.daily_cents - wanted.rates.daily_cents));
+  return near.length ? `Offer one of these, after checking its calendar: ${near.slice(0, 4).map((c) => `${c.car} ($${c.rates.daily_cents / 100}/day)`).join(', ')}.`
+    : 'No comparable car is free: still answer them, say when their car can be had, and hand back.';
 }
 
 /** The first whole sentences of an automatic answer that fit a text: a long answer is cut where a sentence ends, never in a word. */

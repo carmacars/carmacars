@@ -16647,6 +16647,51 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: it is live, and the next pickup whose car is late gets no pickup email and no message that confirms it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7892') and exists (select 1 from task_rules where task_type = 'next_renter_waits')
 
+### REQ-1485 Agents treat owner leads as owners, never as renters (Dec 29 2026)
+- Status: in progress
+- Asked: Dec 29 2026 21:29 UTC (the owner)
+- Owner: "I know they have also been contacting owner leads as well, which is not right." Then: "They can contact owner leads, but they have to treat them as owners, not as renters."
+- Rule: a car owner and a lead about listing their own car get answers about listing and their one next step. No pickup or return dates, daily price or rental offer, unless their own words ask to rent one of our cars. An unfinished owner application gets no agent message.
+- Proof: built, not live: office-agent/briefs/common.md, office-agent/mcp-relay.mjs, web/src/features/api-access/plain-words.mjs
+- Test: office-agent/agent.test.mjs (REQ-1485)
+- Done when: it is live, and no agent message to an owner or owner lead sells a rental.
+
+### REQ-1480 Audit what the agents said and did, and fix what it shows (Dec 29 2026)
+- Status: in progress
+- Asked: Dec 29 2026 21:29 UTC (the owner)
+- Owner: "begin an audit on every single thing the agents have said, and the customer's interactions with them, and the calls regarding the agents, and anything the calls that say with AI, so that you can figure out the feedback about the agents and implement the feedback if necessary, because the agents are obviously not perfect."
+- Rule: an offer is not promised unless it was sent; the same words are not sent again to somebody who did not answer; a question is answered before anything is sold; a safety or fault complaint is handed to a person as SAFETY; an unpaid offer does not stop an extension (REQ-1473); a question handed to an agent names its conversation; a customer's money question goes to customer service, which can answer.
+- Proof: built, not live: office-agent/briefs, office-agent/mcp-relay.mjs, web/src/features/api-access/plain-words.mjs, supabase/migrations/7894_req1480_agents_can_find_the_conversation.sql
+- Test: office-agent/agent.test.mjs (REQ-1480), supabase/tests/99_req556_manager_invite_door.sql (REQ-1480)
+- Done when: it is live, and a week of agent activity shows none of these faults.
+
+### REQ-1481 Agents never turn a customer away, and work to get every car rented and paid (Dec 29 2026)
+- Status: in progress
+- Asked: Dec 29 2026 21:47 UTC (the owner)
+- Owner: "the agent shouldn't be telling the guy not to come. Instead, it should be offering him a different vehicle. The goal should always be to have the agents get paid from customers and get bookings confirmed from customers. Don't ever create any hesitation or any friction. There are cars coming back from rentals very soon that don't have confirmed bookings afterwards, which is an issue. And there are cars sitting, which is also an issue. Get everything rented out and make sure the agents are working as hard as they can to make sure that happens. Don't do the work yourself, get the agents to do the work."
+- Rule: this replaces "name no other car" of REQ-1478: when the booked car is not there, the agent offers one named free car in the same message. The daily Sales round puts idle and returning cars first in every follow-up.
+- Proof: built, not live: office-agent/briefs/common.md, office-agent/briefs/sales.md, web/src/features/api-access/plain-words.mjs
+- Test: office-agent/agent.test.mjs (REQ-1481)
+- Done when: it is live, no agent message tells a customer not to come, and the Sales round reports the cars still idle each day.
+
+### REQ-1482 A different car is offered only when it is a similar class or price (Dec 29 2026)
+- Status: in progress
+- Asked: Dec 29 2026 21:59 UTC (the owner)
+- Owner: "It doesn't make sense to have an agent move somebody from an Escalade to a Malibu. That's not a comparable switch at all. When you're doing switches, try to move them to similar price points or similar classes, and make that as a permanent lesson that is engraved in all of the agents' brain. Like, I shouldn't be finding these things. You should be spotting them, then changing the rule book for what the agents do."
+- Rule: a comparable car keeps the seats when the asked car has 7 or more, and is the same class at 60% to 150% of the daily price, or any class within 30% of it. The offer tools and agent messages are held to it. A car the renter named may be answered. With no comparable car the renter is still answered and a person is told.
+- Proof: built, not live: office-agent/mcp-relay.mjs, web/src/features/api-access/plain-words.mjs, supabase/migrations/7894_req1480_agents_can_find_the_conversation.sql (app.car_comparable)
+- Test: office-agent/agent.test.mjs (REQ-1482), supabase/tests/99_req556_manager_invite_door.sql (REQ-1482)
+- Done when: it is live and seen on a real case: an agent's switch is to a car of a similar class or price.
+
+### REQ-1484 Agents ask for a person far less (Dec 29 2026)
+- Status: in progress
+- Asked: Dec 29 2026 22:04 UTC (the owner)
+- Owner: "There are way too many alerts that say that an agent needs a person. Just figure all that out for me. And make sure the agents in the future are requesting people way less, because that's just ridiculous."
+- Rule: a person is asked only for money out or a waiver, a payment that does not match, law, injury, damage or safety, a licence or price decision, or a missing tool with a customer waiting. Work another agent can do is passed to it once, with no alert. A refusal that leaves nothing to do ends as done.
+- Proof: built, not live: office-agent/briefs/common.md, office-agent/agent.mjs, supabase/migrations/7894_req1480_agents_can_find_the_conversation.sql
+- Test: office-agent/agent.test.mjs (REQ-1484), supabase/tests/99_req556_manager_invite_door.sql (REQ-1484)
+- Done when: it is live, and hand-backs per day are a small part of what they were, with no more customers left unanswered.
+
 ### REQ-1479 Free cars are offered, and a switch is to a similar car (Dec 29 2026)
 - Status: in progress
 - Asked: Dec 29 2026 21:47 and 21:59 UTC (the owner)
