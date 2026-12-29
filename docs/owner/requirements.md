@@ -16734,3 +16734,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Also blocked: the database still refuses airwallex_dispute_submit to every agent (app.agent_guard_pre7411), so a person sends the evidence. Blocked part: no tool records a partner cost, so those To dos still need a person.
 - Test: office-agent/agent.test.mjs (roles)
 - Done when: it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.
+
+### REQ-1487 The renter who has the car keeps it, and the next renter moves to a similar car (Dec 29 2026)
+- Status: in progress
+- Asked: Dec 29 2026 23:12 UTC (the owner)
+- Owner: "if a customer has a car and they want to extend it, but somebody else is booking in it, the priority should be to swap out the person that does not already have the car. The person who already has the car, you should try to make their life easier and keep them in the car and make their life as easy as possible. But you also just have to reduce friction for people trying to book cars. So whatever has to be done to reduce friction and make sure that bookings get confirmed and booked in ASAP should be done."
+- Found: the extend page refused the added time as soon as a confirmed booking followed, and the customer service brief told the renter to bring the car back.
+- Rule: a renter who has the car keeps it when they want to extend. The next renter is offered a similar car for the same days at the same price, and moves when they say yes. Never tell the renter who has the car to bring it back because somebody is booked next.
+- Rule (how): the extend page takes the request when one booking of another renter is the only thing in the way. Customer service gets one urgent To do with the similar cars that are free. When the booking has moved, the site approves the extension by itself. A closed calendar, an insurer's rental or two bookings in the way are refused as before.
+- Proof: supabase/migrations/7900_req1487_the_renter_with_the_car_keeps_it.sql, office-agent/briefs/cs.md
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1487 part)
+- Done when: live, and a renter extended a car that somebody else had booked next, with that person moved to a similar car.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7900')

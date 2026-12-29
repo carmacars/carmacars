@@ -13828,5 +13828,15 @@
   "done_when": "it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.",
   "reason": "built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Also blocked: the database still refuses airwallex_dispute_submit to every agent (app.agent_guard_pre7411), so a person sends the evidence. Blocked part: no tool records a partner cost, so those To dos s...",
   "test": "office-agent/agent.test.mjs (roles)"
+ },
+ {
+  "id": "REQ-1487",
+  "title": "The renter who has the car keeps it, and the next renter moves to a similar car (Dec 29 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 29 2026 23:12 UTC (the owner)",
+  "done_when": "live, and a renter extended a car that somebody else had booked next, with that person moved to a similar car.",
+  "reason": "migrations/7900_req1487_the_renter_with_the_car_keeps_it.sql, office-agent/briefs/cs.md",
+  "test": "supabase/tests/99_overdue_returns.sql (REQ-1487 part)"
  }
 ]

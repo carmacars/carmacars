@@ -758,3 +758,29 @@ select app.ntf_emit('renter_pickup_details', 'booking', test.id('booking:OR-DEP'
 select test.ok('deposit: asked for while it is not in: ' || coalesce(test.or_step(), 'none'), test.or_step() like '%before the keys change hands%');
 insert into deposits (booking_id, amount_cents, method, paid_method, status) values (test.id('booking:OR-DEP'), 100000, 'offline', 'e_transfer', 'held');
 select test.ok('deposit: never asked for again: ' || coalesce(test.or_step(), 'none'), test.or_step() like '%paid by e-Transfer. We have it%');
+
+-- REQ-1487: the renter who has the car keeps it, and the next one moves to a similar car (7900)
+select test.mk_user('or_cs', 'va', 'cs');
+update agent_roles set user_id = test.id('or_cs') where role = 'cs';
+select test.mk_vehicle('ORZA', 'or_o');
+select test.mk_vehicle('ORZB', 'or_o');
+select test.mk_renter('or_stay');
+select test.mk_renter('or_second');
+select test.mk_booking('OR-STAY', 'ORZA', 'or_stay', test.or_t(- interval '2 days'), test.or_t(interval '2 days'), 'on_rent');
+select test.mk_booking('OR-SECOND', 'ORZA', 'or_second', test.or_t(interval '3 days'), test.or_t(interval '5 days'), 'confirmed');
+select test.ok('keeps the car: the plain check still names the car as booked', not (app.preview_extension(test.id('booking:OR-STAY'), test.or_t(interval '4 days')::timestamptz) ->> 'ok')::boolean);
+select test.ok('keeps the car: the one-tap offer is open too', (select (x ->> 'available')::boolean from jsonb_array_elements(app.extension_offers(test.id('booking:OR-STAY')) -> 'options') x where x ->> 'code' = '3d'));
+create table or_ext as select app.request_extension(test.id('booking:OR-STAY'), test.id('or_fleet'), test.or_t(interval '4 days')::timestamptz) as id;
+select test.eq('keeps the car: the request is taken, not approved yet, with one urgent To do to move the next renter',
+  (select e.status || '/' || t.priority || '/' || (t.title like 'Move OR-SECOND to a similar car, so that OR-STAY keeps%') || '/' || (select count(*) from tasks x where x.booking_id = e.booking_id and x.task_type = 'review_extension')
+     from or_ext o join booking_extensions e on e.id = o.id join tasks t on t.dedupe_key = 'review_extension:' || e.id), 'requested/urgent/true/1');
+select test.eq('keeps the car: nothing is approved while the next renter is still on it', app.extensions_after_move() || '/' || (select e.status from booking_extensions e join or_ext o on o.id = e.id), '0/requested');
+create table or_total as select total_due_at_booking_cents as c from bookings where booking_number = 'OR-SECOND';
+select app.booking_staff_edit(test.id('or_cs'), jsonb_build_object('booking', 'OR-SECOND', 'changes', jsonb_build_object('vehicle_id', test.id('vehicle:ORZB')), 'reason', 'They agreed to a similar car'));
+select test.eq('keeps the car: the next renter moves at the price they had', (select (b.vehicle_id = test.id('vehicle:ORZB')) || '/' || (b.total_due_at_booking_cents = o.c) from bookings b, or_total o where b.booking_number = 'OR-SECOND'), 'true/true');
+select app.extensions_after_move();
+select test.ok('keeps the car: then the extension is approved, or the To do says what is still to check: ' || (select e.status || ' ' || t.status || ' ' || t.detail from or_ext o join booking_extensions e on e.id = o.id join tasks t on t.dedupe_key = 'review_extension:' || e.id),
+  exists (select 1 from or_ext o join booking_extensions e on e.id = o.id join tasks t on t.dedupe_key = 'review_extension:' || e.id
+           where e.status = 'approved' and t.status = 'done' or t.status = 'open' and t.detail like 'The next renter moved. Still to check:%'));
+-- a closed calendar is never moved
+select test.eq('keeps the car: two bookings after, or a closed calendar, is refused as before', app.next_renter_in_way(test.id('booking:OR-STAY'), test.or_t(interval '4 days')::timestamptz), null::uuid);
