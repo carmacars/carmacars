@@ -31,6 +31,8 @@ export function strangeAddress(body, places) {
     // "2024 Drive", "5 minute drive": no name of a street; "2018 Honda ... Way" is a car's year only with a make after it, so years are read too
     if (!name.length && !/^(?:queensway|kingsway|esplanade)$/i.test(m[3])) continue;
     if (/^(?:minutes?|hours?|days?|weeks?|km)$/i.test(name[0] ?? '')) continue;
+    // REQ-1487: "2021 Hyundai Sonata N Line" is a car: a renter was not told of their new car for it (Dec 29)
+    if (isYear(m[1]) && /\b(?:N|R|S|GT|ST)[- ]Line$/i.test(m[0])) continue;
     found.push([m[0], m[1], name[0] ?? m[3].toLowerCase()]);
   }
   for (const m of text.matchAll(AT)) if (!isYear(m[1]) && !NOT_A_STREET.test(words(m[2])[0] ?? '')) found.push([m[0].replace(/^.*?(?=\d)/, ''), m[1], words(m[2])[0]]);

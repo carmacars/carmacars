@@ -636,6 +636,7 @@ test('REQ-1409: the connector asks before the call runs, and an agent\'s key is 
   assert.match(route, /if \(held\) return json\(fail\(msg\.id, -32001, held\)\);/);
   assert.ok(route.indexOf('await promiseHeld(') > 0 && route.indexOf('await promiseHeld(') < route.indexOf('await callTool(hash, name'));
   assert.ok(route.indexOf("rpc('server_agent_person_only'") > 0 && route.indexOf("rpc('server_agent_person_only'") < route.indexOf('await callTool(hash, name'));   // REQ-1414
+  assert.ok(route.indexOf("rpc('server_agent_insurer_hold'") > 0 && route.indexOf("rpc('server_agent_insurer_hold'") < route.indexOf('await callTool(hash, name'));   // REQ-1487
   const brief = readFileSync(new URL('../../../../office-agent/briefs/common.md', import.meta.url), 'utf8');
   assert.match(brief, /Never promise free days/);
 });
@@ -647,6 +648,7 @@ test('REQ-1459: the connector holds every message of an agent or a thread to our
   const go = (tool: string, args: Record<string, unknown>, o = {}, agent = false) => plainHeld(tool, args, facts(o), async () => agent);
   assert.equal(await go('get_booking', {}), null);
   assert.match((await go('send_text', { to: '416-555-0100', body: "We are at 1571 McLean's Way." }))!, /not an address of ours/);
+  assert.equal(await go('send_text', { body: 'You now have the 2021 Hyundai Sonata N Line.' }), null, 'REQ-1487: a car, not a street');
   assert.match((await go('send_offer', { message: 'We have a BMW through our partner.' }))!, /our cars/);
   assert.match((await go('reply_message', { body: 'a '.repeat(200) }))!, /too long/);
   assert.equal(await go('reply_message', { body: 'The agreement is long. '.repeat(20), by: 'email' }), null, 'an email may explain more');

@@ -16710,3 +16710,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Also blocked: the database still refuses airwallex_dispute_submit to every agent (app.agent_guard_pre7411), so a person sends the evidence. Blocked part: no tool records a partner cost, so those To dos still need a person.
 - Test: office-agent/agent.test.mjs (roles)
 - Done when: it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.
+
+### REQ-1487 No price or pay link while the renter's insurer is asked (Dec 29 2026)
+- Status: in progress
+- Asked: Dec 29 2026 21:29 UTC (the owner, the audit of what the agents said)
+- Owner: "begin an audit on every single thing the agents have said"
+- Finding: an agent sent a price and a pay link to a renter whose rental their insurer pays, while the To do "Insurance replacement request" (send the renter no price) was open.
+- Rule: while that To do is open, an agent's offer, pay link or message with a price is refused and the agent is told what to write instead. The site sends no automatic offer for the request. Closing the To do lets prices go again. An Admin is not held.
+- Proof: built, not live: supabase/migrations/7897_req1487_no_price_while_the_insurer_is_asked.sql, web/src/app/api/mcp/route.ts
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1487), web/src/features/api-access/tools.test.ts (REQ-1409, the order of the checks)
+- Done when: it is live, and an agent's price to such a renter is refused with the words to send instead.
