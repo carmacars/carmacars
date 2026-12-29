@@ -58,7 +58,7 @@ const CALLS = /\b(?:we|i|someone|somebody|he|she|they)(?:'ll| will|'re going to|
 /** true: the message says that we call them. An agent may say so only when the call To do exists (mcp-relay.mjs opens it). */
 export const promisesCall = (body) => CALLS.test(tidy(body));
 /** REQ-1481 (the owner, Dec 29: "the agent shouldn't be telling the guy not to come. Instead, it should be offering him a different vehicle."). */
-const TURN_AWAY = /(?<!\bif you )\b(?:(?:please )?(?:don't|do not) (?:come|head|drive) (?:in|by|down|yet|today|now|out)|hold off (?:on )?coming|(?:please )?(?:don't|do not) come(?=[.!,]|$))/i;
+const TURN_AWAY = /(?<!\bif you )\b(?:(?:please )?(?:don't|do not) (?:(?:come|head) (?:in|by|down|yet|today|now|out)|drive (?:in|by|down|over here|out here)\b)|hold off (?:on )?coming|(?:please )?(?:don't|do not) come(?=[.!,]|$))/i;
 const NOT_BOOKED = /\bnothing is (?:booked|confirmed|held|reserved)\b/i;
 
 /** The links of a message, as they are compared: no https, no tail. */

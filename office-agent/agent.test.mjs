@@ -544,7 +544,7 @@ test('REQ-1478: the relay reads from the booking that the car is not back, and h
   // REQ-1480 (CC-11068): after somebody told them the car is not back, saying it again is not news; a new offer is
   const told = [{ at: at(20), dir: 'in', channel: 'sms', body: 'Today please' }, { at: at(9), dir: 'out', by: 'Agent', channel: 'sms', body: news }];
   const { urgentNow } = await import('./plain-words.mjs');
-  assert.equal(urgentNow("Hi Saeman, the Sonata is not back yet. Which days do you want?", told, {}), false);
+  assert.equal(urgentNow("Hi Sam, the Sonata is not back yet. Which days do you want?", told, {}), false);
   assert.equal(urgentNow('The Malibu is free tonight, total $180.01.', told, {}), true);
 });
 
@@ -564,6 +564,7 @@ test('REQ-1485, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sol
   const { plainWords } = await import('./plain-words.mjs');
   assert.match(plainWords("Sorry, please don't come yet."), /never turn a customer away/);
   assert.equal(plainWords("The Elantra is free: come at 5:30 pm."), null);
+  assert.equal(plainWords("Please don't drive now: the brakes need a check first."), null, 'a safety message goes out');
   // REQ-1484: another agent is named, and nothing left to do is not a person's job
   const line = (r) => parseResult(`x\nRESULT ${JSON.stringify(r)}`);
   assert.equal(line({ result: 'hand_back', to: 'sales', summary: 'Send the offer.' }).to, 'sales');
