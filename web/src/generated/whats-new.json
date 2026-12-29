@@ -2062,12 +2062,30 @@
    "sections": {
     "admins": [
      "\"Runs an hour at most\" on the agents page no longer holds back answers to customers, only the agents' other work.",
+     "A new release no longer leaves a customer without an answer.",
      "Agreed a later return time on a booking that is out: no late emails go to that renter, and you see at once if another renter has the car next.",
      "When a car is not back for the next pickup, that renter is told, and no email says that the car is ready."
     ],
     "staff": [
+     "You are no longer asked to record a pickup, or to mark a no-show, while the car is still with the renter before.",
      "Press Agreed a later return time when you tell a renter that they may come back later. A note alone does not stop the late emails.",
      "A new To do, \"The car is not back for the pickup\", asks you to tell the next renter before they set off."
+    ]
+   }
+  },
+  "u20261229": {
+   "date": "2026-12-29",
+   "seq": 0,
+   "summary": "What went live on December 29, 2026.",
+   "sections": {
+    "admins": [
+     "The agents now offer every free car of ours, also one that nobody rented for a month. Set a car in repair to Out of service so that it is not offered.",
+     "Agents ask for a person only when one is needed: money out, a claim, safety or a decision.",
+     "A switch to another car stays near the class and price that the renter wanted."
+    ],
+    "staff": [
+     "An agent passes an offer to Sales by itself, with no alert to you.",
+     "Agents put cars that sit, or come back with nothing after, first in their follow-ups."
     ]
    }
   }
