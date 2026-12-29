@@ -13748,5 +13748,55 @@
   "done_when": "it is live, and the next pickup whose car is late gets no pickup email and no message that confirms it.",
   "reason": "live in 5z73 since Dec 28 2026 11:11 am Toronto. Checked there at 11:14 am on the booking that caused this: it shows the car as still out and names the booking that has it, the booking before names the next renter who waits, and \"Agreed a later return time\" saved the time with...",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1478 part), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs"
+ },
+ {
+  "id": "REQ-1479",
+  "title": "Agents treat owner leads as owners, never as renters (Dec 29 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 29 2026 21:29 UTC (the owner)",
+  "done_when": "it is live, and no agent message to an owner or owner lead sells a rental.",
+  "reason": "built, not live: office-agent/briefs/common.md, office-agent/mcp-relay.mjs, web/src/features/api-access/plain-words.mjs",
+  "test": "office-agent/agent.test.mjs (REQ-1479)"
+ },
+ {
+  "id": "REQ-1480",
+  "title": "Audit what the agents said and did, and fix what it shows (Dec 29 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 29 2026 21:29 UTC (the owner)",
+  "done_when": "it is live, and a week of agent activity shows none of these faults.",
+  "reason": "built, not live: office-agent/briefs, office-agent/mcp-relay.mjs, web/src/features/api-access/plain-words.mjs, migrations/7894_req1480_agents_can_find_the_conversation.sql",
+  "test": "office-agent/agent.test.mjs (REQ-1480), supabase/tests/99_req556_manager_invite_door.sql (REQ-1480)"
+ },
+ {
+  "id": "REQ-1481",
+  "title": "Agents never turn a customer away, and work to get every car rented and paid (Dec 29 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 29 2026 21:47 UTC (the owner)",
+  "done_when": "it is live, no agent message tells a customer not to come, and the Sales round reports the cars still idle each day.",
+  "reason": "built, not live: office-agent/briefs/common.md, office-agent/briefs/sales.md, web/src/features/api-access/plain-words.mjs",
+  "test": "office-agent/agent.test.mjs (REQ-1481)"
+ },
+ {
+  "id": "REQ-1482",
+  "title": "A different car is offered only when it is a similar class or price (Dec 29 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 29 2026 21:59 UTC (the owner)",
+  "done_when": "it is live and seen on a real case: an agent's switch is to a car of a similar class or price.",
+  "reason": "built, not live: office-agent/mcp-relay.mjs, web/src/features/api-access/plain-words.mjs, migrations/7894_req1480_agents_can_find_the_conversation.sql (app.car_comparable)",
+  "test": "office-agent/agent.test.mjs (REQ-1482), supabase/tests/99_req556_manager_invite_door.sql (REQ-1482)"
+ },
+ {
+  "id": "REQ-1484",
+  "title": "Agents ask for a person far less (Dec 29 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 29 2026 22:04 UTC (the owner)",
+  "done_when": "it is live, and hand-backs per day are a small part of what they were, with no more customers left unanswered.",
+  "reason": "built, not live: office-agent/briefs/common.md, office-agent/agent.mjs, migrations/7894_req1480_agents_can_find_the_conversation.sql",
+  "test": "office-agent/agent.test.mjs (REQ-1484), supabase/tests/99_req556_manager_invite_door.sql (REQ-1484)"
  }
 ]

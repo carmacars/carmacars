@@ -542,3 +542,39 @@ test('REQ-1478: the relay reads from the booking that the car is not back, and h
   extra = { next_renter_waits: { booking_number: 'CC-3', pickup_at: '2026-12-28T17:00:00Z' } };
   assert.ok((await say('Another renter has it at 12 pm. What time can you bring the Sonata back?')).result, 'the renter with the car is asked');
 });
+
+test('REQ-1479, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sold a rental, no offer is promised that was not sent, and nothing is said twice', async () => {
+  const { rentalPitch, emptyPromise, saidBefore } = await import('./plain-words.mjs');
+  const { handle } = await import('./mcp-relay.mjs');
+  assert.match(rentalPitch('Hi! What dates would you like to pick up and return?', 'Saw your program'), /car owner/);
+  assert.match(rentalPitch('We have a Civic for $60/day, carmacars.ca/cars', ''), /car owner/);
+  assert.equal(rentalPitch('You can list your Civic at carmacars.ca/list-your-car.', ''), null);
+  assert.equal(rentalPitch('The Civic is $60 a day. What dates?', 'I also want to rent a car next week'), null);
+  assert.match(rentalPitch('What dates would you like?', 'I want to rent my car to you'), /car owner/);
+  assert.match(emptyPromise("Yes, we're setting up that offer and link now."), /no offer was sent/);
+  assert.equal(emptyPromise("We're sending the offer now.", true), null);
+  const now = Date.parse('2026-12-28T15:00:00Z'), old = { at: '2026-12-27T15:00:00Z', dir: 'out', channel: 'sms', body: 'Hi Sam, the Venue is still free for your dates. Want it?' };
+  assert.match(saidBefore('Hey Sam, the Venue is still free for your dates. Want it?', [old], now), /Do not send it again/);
+  assert.equal(saidBefore('Hey Sam, the Venue is still free for your dates. Want it?', [old, { at: '2026-12-27T16:00:00Z', dir: 'in', body: 'Is it?' }], now), null);
+  const { plainWords } = await import('./plain-words.mjs');
+  assert.match(plainWords("Sorry, please don't come yet."), /never turn a customer away/);
+  assert.equal(plainWords("The Elantra is free: come at 5:30 pm."), null);
+  // REQ-1484: another agent is named, and nothing left to do is not a person's job
+  const line = (r) => parseResult(`x\nRESULT ${JSON.stringify(r)}`);
+  assert.equal(line({ result: 'hand_back', to: 'sales', summary: 'Send the offer.' }).to, 'sales');
+  assert.equal(line({ result: 'hand_back', summary: 'The text was refused: already texted this number in 24 hours.' }).result, 'done');
+  assert.equal(line({ result: 'hand_back', summary: 'Already texted this number today. They ask for a refund.' }).result, 'hand_back');
+  // REQ-1482: a car that is offered instead is of a similar class or price
+  const { badSwitch } = await import('./plain-words.mjs');
+  const car = (name, cls, daily) => ({ car: name, class: cls, status: 'available', vehicle_id: name, rates: { daily_cents: daily } });
+  const fleet = [car('2026 Cadillac Escalade', 'luxury', 75000), car('2019 Chevrolet Malibu', 'economy', 6000), car('Land Rover Range Rover LWB', 'luxury', 75000)];
+  const who = { mine: ['2026 Cadillac Escalade'], fleet, asked: 'Is my car ready?' };
+  assert.match(badSwitch('The Malibu is free instead.', who), /no match for the 2026 Cadillac Escalade.*Range Rover LWB/s);
+  assert.equal(badSwitch('The Range Rover LWB is free instead.', who), null);
+  assert.equal(badSwitch('Yes, the Malibu is free.', { ...who, asked: 'How much is the Malibu?' }), null);
+  // the relay: a lead about listing their own car
+  const out = { message_thread: { items: [{ at: '2026-12-27T15:00:00Z', dir: 'in', channel: 'sms', body: 'I have a Civic' }], context: { kind: 'lead', lead_kind: 'owner_program' } }, get_settings: { site: { street_address: '1571 The Queensway, Unit D, Toronto' } } };
+  const f = async (_u, o) => { const name = JSON.parse(o.body).params.name; return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out[name] ?? { preview_id: 'p' }) }] } }) }; };
+  const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo: 'l:00000000-0000-0000-0000-000000000000', body: 'Thanks! What dates would you like?' } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
+  assert.match(r.error.message, /never as a renter/);
+});

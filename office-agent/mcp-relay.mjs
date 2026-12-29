@@ -4,7 +4,7 @@
 // while the runner's plain fetch to the same /api/mcp worked. This relay speaks MCP over stdio (one JSON-RPC message per line)
 // and forwards every request to the site with the agent's key, through that same fetch, with the same retries.
 //   env: CARMA_SITE, CARMA_RELAY_KEY (this agent's key), CARMA_RELAY_LOG (optional file for one line per failure)
-import { carNotBack, deniesMoney, differs, notYourTurn, offerNote, plainWords, promisesCall, sentToday, urgentNow } from './plain-words.mjs';
+import { badSwitch, carNotBack, carWords, comparable, switchList, deniesMoney, differs, emptyPromise, notYourTurn, offerNote, plainWords, promisesCall, rentalPitch, saidBefore, sentToday, urgentNow } from './plain-words.mjs';
 import { appendFileSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -102,6 +102,7 @@ const pageOf = (name, { cursor: _c, limit: _l, ...rest }) => `${name} ${JSON.str
 function remember(name, a, r, state) {
   let out;
   try { out = JSON.parse(r?.result?.content?.[0]?.text ?? ''); } catch { return; }
+  if (name === 'send_offer' && a.confirm && !refusal(r)) state.offered = true;
   if (out?.preview_id && !a.confirm) { const { confirm: _x, preview_id: _y, ...sent } = a; (state.previews ??= new Map()).set(out.preview_id, sent); }
   learn(name, out, state);
   if (typeof out?.next_cursor === 'string') { (state.pages ??= new Map()).set(pageOf(name, a), out.next_cursor); (state.marks ??= new Set()).add(out.next_cursor); }
@@ -160,6 +161,9 @@ export function shorten(name, r) {
   return put({ ...short, items: short.items.slice(0, n), ...(n < short.items.length ? { left_out: `Only the first ${n} of ${short.items.length} are shown. Ask again with limit ${n} and go on with its next_cursor.`, next_cursor: null } : {}) });
 }
 
+/** true: their own message names this car. */
+const badSwitchAsked = (asked, car) => carWords(car).some((w) => String(asked ?? '').toLowerCase().includes(w.toLowerCase()));
+
 /** REQ-1455: what the site shows for this person at this moment, read by code when a message to them is previewed and again when it is sent. */
 const OPEN = ['requested', 'offered', 'tentative', 'pending_payment', 'confirmed', 'on_rent'];
 const money = (c) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -167,6 +171,9 @@ async function record(convo, opts) {
   const ask = async (name, args) => { const r = await forward({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, opts); if (refusal(r)) throw new Error(refusal(r)); return JSON.parse(r.result.content[0].text); };
   const th = await ask('message_thread', { convo });
   const books = th.context?.bookings ?? (th.same_person?.length ? (await ask('message_thread', { convo: th.same_person[0] })).context?.bookings : null) ?? [];
+  // REQ-1482: the fleet's classes and prices; with no list the message is still checked for everything else
+  const fleet = books.some((x) => OPEN.includes(x.status)) ? (await ask('list_cars', { limit: 200 }).catch(() => null))?.items ?? [] : [];
+  const mine = [];
   const now = [], cents = new Set(), places = [], deposits = new Set(), open = [], due = [], percents = new Set(), out = [];
   let holds = false;
   for (const b of books.filter((x) => OPEN.includes(x.status)).slice(0, 4)) {
@@ -174,6 +181,7 @@ async function record(convo, opts) {
     const all = [g.total_due_cents, g.owed_cents, g.paid_cents, g.deposit_cents, g.deposit_recorded?.amount_cents, ...(g.price_lines ?? []).map((l) => l.cents)].filter(Number.isFinite);
     for (const c of [...all, g.deposit_cents * 2, g.owed_cents + g.deposit_cents, g.owed_cents + g.deposit_cents * 2]) if (Number.isFinite(c)) cents.add(Math.abs(c));
     open.push({ number: g.booking_number, pickup_at: g.pickup_at, return_at: g.return_at });
+    mine.push(g.car);
     // REQ-1478: the renter before still has the car, or the next renter waits for the car this renter has
     if (g.car_still_out) { out.push(g.booking_number); open.push({ number: g.booking_number, pickup_at: g.pickup_at, return_at: g.car_still_out.agreed_at ?? g.car_still_out.due_at }); }
     if (g.next_renter_waits) { holds = true; open.push({ number: g.booking_number, pickup_at: g.next_renter_waits.pickup_at, return_at: g.next_renter_waits.pickup_at }); }
@@ -190,7 +198,9 @@ async function record(convo, opts) {
   const office = (await ask('get_settings', { section: 'site' })).site?.street_address;
   if (!office) throw new Error('our address could not be read');
   const asked = String((th.items ?? []).filter((i) => i.dir === 'in' && i.body).at(-1)?.body ?? '').slice(0, 400);
-  return { asked, now, cents, last, deposits, percents, due, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: notYourTurn(th.items), items: th.items, out, holds, hands: open.some((b) => handsOff(b.number)) };
+  // REQ-1479: a car owner, or a lead about listing their own car
+  const carOwner = th.context?.kind === 'owner' || /^owner_/.test(th.context?.lead_kind ?? '');
+  return { carOwner, fleet, mine, asked, now, cents, last, deposits, percents, due, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: notYourTurn(th.items), items: th.items, out, holds, hands: open.some((b) => handsOff(b.number)) };
 }
 /** REQ-1459: "We'll give you a call" is true only when an Admin has that call as a To do with the number. The site opens it (check: only says
  * whether it can). Returns why the words may not go, or null. */
@@ -207,7 +217,9 @@ async function call(convo, body, check, about, { site = SITE, key = KEY, f = fet
 /** REQ-1459: why a message may not go to this person now, or null. Read with the record of this second. */
 function wrong(body, rec, state, { owner = false, text = true } = {}) {
   if (rec.hands) return 'Another thread has this customer today. Send nothing: finish as done.';
-  return (owner || urgentNow(body, rec.items, rec) ? null : rec.turn) ?? (owner ? null : carNotBack(body, rec.out)) ?? plainWords(body, { places: rec.places, sent: rec.sent, owner, text })
+  const urgent = urgentNow(body, rec.items, rec);
+  return (owner || urgent ? null : rec.turn) ?? (rec.carOwner ? rentalPitch(body, rec.asked) : null) ?? (urgent ? null : saidBefore(body, rec.items)) ?? emptyPromise(body, state.offered) ?? (owner ? null : badSwitch(body, rec))
+    ?? (owner ? null : carNotBack(body, rec.out)) ?? plainWords(body, { places: rec.places, sent: rec.sent, owner, text })
     ?? (owner ? null : deniesMoney(body, rec.due) ?? differs(body, { bookings: rec.bookings, cents: rec.cents, deposits: rec.deposits, seen: state.seen, percents: new Set([...rec.percents, ...(state.percents ?? [])]) }));
 }
 
@@ -256,6 +268,17 @@ export async function handle(msg, opts) {
       const word = [a.subject, a.body].map((x) => GIVES.exec(String(x ?? '').replace(PLAIN, ' '))?.[0]).find(Boolean);
       if (word) { state.held += 1; return stop(`REQ-1443: not sent, because of the words "${word}". Leave out everything about money given back or time given away. ${REWRITE}`); }
     }
+  }
+  // REQ-1482: an agent does not move somebody to a car that is no match, unless they named it
+  if (['send_offer', 'revise_offer'].includes(tool) && msg.params.arguments.vehicle_id) {
+    const a = msg.params.arguments;
+    let why = null;
+    try {
+      const rec2 = await record(a.booking ?? a.booking_number, opts);
+      const next = rec2.fleet.find((c) => c.vehicle_id === a.vehicle_id), had = rec2.fleet.find((c) => c.car === rec2.mine[0]);
+      if (next && had && next.car !== had.car && !comparable(had, next) && !badSwitchAsked(rec2.asked, next.car)) why = `${next.car} is no match for the ${had.car} they wanted. ${switchList(had, rec2.fleet)}`;
+    } catch (e) { note(`switch: ${e?.message ?? e}`); }
+    if (why) return no(`REQ-1482: not sent. ${why}`);
   }
   // REQ-1455, REQ-1459: a message is held to the record of this moment, when it is previewed and again in the second it is sent. With no
   // record nothing goes out (Dec 26: a check that could not read its record let every message through)
