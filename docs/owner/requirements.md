@@ -16778,6 +16778,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1496), office-agent/agent.test.mjs (REQ-1496)
 - Done when: live, and an insurance rental changed with no agreement email to the renter and one text with the new last day.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')
+
 ### REQ-1497 Every agent run knows which cars are free, coming back and between bookings (Dec 30 2026)
 - Status: in progress
 - Asked: Dec 30 2026 22:09 UTC (the owner)

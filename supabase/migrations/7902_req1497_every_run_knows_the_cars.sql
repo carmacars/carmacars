@@ -135,7 +135,7 @@ select pg_temp.patch_fn('app.agent_op(text,text,jsonb,text)'::regprocedure, $o$ 
       if exists (select 1 from api_keys k join agent_roles r on r.user_id = k.user_id where k.key_hash = p_hash and k.revoked_at is null and r.role in ('cs', 'sales', 'fleet')) then
         v_out := v_out || jsonb_build_object('cars', app.cars_now_words(now(), exists (select 1 from api_keys k join agent_roles r on r.user_id = k.user_id where k.key_hash = p_hash and r.role = 'fleet')));
       end if;
-    exception when others then raise warning 'the list of cars for an agent: %', sqlerrm;
+    exception when query_canceled or others then raise warning 'the list of cars for an agent: %', sqlerrm;   -- others alone lets the statement timeout through
     end;
   end if;
   return v_out;$n$);

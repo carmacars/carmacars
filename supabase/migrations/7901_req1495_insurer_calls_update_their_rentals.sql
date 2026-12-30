@@ -62,7 +62,7 @@ select pg_temp.patch_fn('app.insurer_auth_record(uuid,uuid,text,jsonb)'::regproc
   $n$coalesce(nullif(p ->> 'authorized_through', '')::date, (select case when z.days is not distinct from b.insurer_authorized_days then z.covered_to end from insurer_authorizations z where z.booking_id = b.id order by z.seq desc limit 1)))$n$);
 select pg_temp.patch_fn('app.insurer_days_over(bookings,timestamptz)'::regprocedure,
   $o$greatest(b.insurer_authorized_until,
-                          (b.pickup_at at time zone 'America/Toronto')::date + b.insurer_authorized_days)$o$, 'app.insurer_covered_to(b)');
+                          (b.pickup_at at time zone 'America/Toronto')::date + b.insurer_authorized_days) as last_day) l$o$, 'app.insurer_covered_to(b) as last_day offset 0) l');   -- offset 0: looked up once a row (REQ-288)
 -- the agents may tell the renter this day, also when it is before the return on the booking (REQ-1496)
 select pg_temp.patch_fn('app.api_booking_row(uuid)'::regprocedure, $o$'car_still_out', app.car_still_out(p_id),$o$,
   $n$'car_still_out', app.car_still_out(p_id), 'insurer_covered_to', (select app.insurer_covered_to(b) from bookings b where b.id = p_id and b.insurer_id is not null),$n$);
