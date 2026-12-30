@@ -20,3 +20,4 @@ No guide change: no screen changed.
 ## For Fleet
 - Record each return at once. A car is offered from the next day when the renter says it is back, so look at it before the next pickup.
 - When a renter writes about a problem with a car, you get one job to check it. Only take a car off when you looked at it and it can't go out.
+- When it can be unsafe (brakes, steering, smoke, an airbag, a wheel), you get an urgent To do within 5 minutes. Call the renter, and check the car before anyone drives it.
