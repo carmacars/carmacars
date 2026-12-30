@@ -642,5 +642,34 @@ test('REQ-1483: an agent is told the Toronto day, also in the evening when the s
   const { torontoNow } = await import('./agent.mjs');
   assert.match(torontoNow(new Date('2026-12-30T00:56:00Z')), /Today is Tuesday,? December 29, 2026; tomorrow is Wednesday,? December 30, 2026/);
   assert.match(torontoNow(new Date('2026-12-30T16:00:00Z')), /Today is Wednesday,? December 30, 2026; tomorrow is Thursday,? December 31, 2026/);
-  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /return \[torontoNow\(\), `ESCALATION/);
+  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /return \[torontoNow\(\), /);
+});
+
+test('REQ-1497: every run starts with our cars, and "that car is not free" never goes out alone', async () => {
+  const { deadEnd } = await import('./plain-words.mjs');
+  const cars = ['FREE NOW:', '- 2018 GMC Yukon XL SLE (free now, $89.00 a day, carmacars.ca/cars/2018-gmc-yukon-xl), suv, 8 seats', 'COMING BACK:',
+    '- 2021 Volkswagen Jetta (free from Thu, Dec 31 at 2:30 pm, $60.00 a day, carmacars.ca/cars/2021-volkswagen-jetta) [CC-10001], economy, 5 seats',
+    'NOT FREE in these 14 days: 2021 Hyundai Tucson (until Sun, Jan 10 at 9:00 pm).'].join('\n');
+  // the words that went out on Dec 30
+  assert.match(deadEnd('Hi Sam, the Tucson is not available for rent right now. Send us a request with your dates at carmacars.ca and we will find you a similar car at a similar price.', cars), /REQ-1497.*Yukon.*Jetta/s);
+  assert.equal(deadEnd('Hi Sam, the Tucson is not available right now. Our 2018 GMC Yukon is free now at $89 a day.', cars), null);
+  assert.equal(deadEnd("The Jetta isn't free today. The Jetta is free from Thursday at 2:30 pm.", cars), null);
+  assert.equal(deadEnd('Card payments are not available right now.', cars), null);
+  assert.equal(deadEnd('The Tucson is not available.', ''), null);
+  for (const good of ['Your payment came in and the Jetta is booked for you from Friday.', 'Delivery of the car is not free: it is $40 each way.', 'The Tucson is not available, but you can book it from Jan 11.',
+    'The Jetta is not available today, it is free from Thursday at 2:30 pm.', 'You can keep the car, it is not booked by us: carmacars.ca/account/bookings/CC-10001/extend']) assert.equal(deadEnd(good, cars), null, good);
+  for (const bare of ['The Tucson is out on another rental.', 'We do not have the Tucson right now.', 'Sorry, that one is not available.', 'The Tucson is not available from Dec 31 to Jan 3.']) assert.match(deadEnd(bare, cars) ?? '', /REQ-1497/, bare);
+  // the relay: refused once with the cars, and the second try of the run goes
+  const { handle } = await import('./mcp-relay.mjs');
+  process.env.CARMA_CARS = cars;
+  try {
+    const f = async (url, init) => reads(JSON.parse(init.body).params.name) ?? { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: {} }) };
+    const opts = { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } };
+    const say = () => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo: 'CC-1', body: 'Hi Sam, the Tucson is not available for rent right now.' } } }, opts);
+    assert.match((await say()).error.message, /Yukon/);
+    assert.ok((await say()).result);
+  } finally { delete process.env.CARMA_CARS; }
+  const src = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8');
+  assert.match(src, /return \[torontoNow\(\), cars, `ESCALATION/);
+  assert.match(src, /prompt\(n\.item, role, n\.cars\), dir, n\.cars\)/);
 });

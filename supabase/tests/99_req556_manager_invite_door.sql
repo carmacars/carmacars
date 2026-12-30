@@ -84,6 +84,7 @@ declare r jsonb; h text := encode(sha256('rq6150-secret-cs'::bytea), 'hex'); f t
 begin
   r := public.server_agent_op(h, 'next', '{}', 'test');
   perform test.eq('next claims the first request', r #>> '{item,title}', 'Find the renter who called about CC-1');
+  perform test.ok('REQ-1497: the item comes with the list of our cars', r ->> 'cars' like 'OUR CARS, from the site''s records of %');
   perform test.eq('the finance agent gets nothing from the cs queue', public.server_agent_op(f, 'next', '{}', 'test') -> 'item', 'null'::jsonb);
   -- a call the agent made through the connector during the run is in the log
   insert into api_calls (key_id, user_id, tool, target, args, before, after, ok, client)
@@ -629,6 +630,19 @@ end $$;
 select test.eq('REQ-1488: a To do is passed to another agent, and no person asked', (select string_agg(e.role || ':' || e.status || ':' || (e.task_id is null)::text, ' ' order by e.role) from agent_escalations e
   where e.source_ref = '00000000-0000-0000-0000-000000001488'), 'cs:done:true sales:queued:true');
 update agent_escalations set status = 'cancelled' where source_ref = '00000000-0000-0000-0000-000000001488';
+
+-- 7902 (REQ-1497): a car to fill is never passed on: it stays with the agent that has it and is tried again (99_overdue_returns)
+insert into tasks (id, queue, task_type, title, status) values ('00000000-0000-0000-0000-000000001497', 'sales', 'next_rental', 'ag1497 a car is sitting', 'open');
+select app.agent_enqueue('cs', 'todo', '00000000-0000-0000-0000-000000001497', 'ag1497 a car is sitting', 'ag1497 read it', null, 1);
+do $$
+declare r jsonb; h text := test.ag1217_h('ag1217-cs');
+begin
+  r := public.server_agent_op(h, 'next', '{}', 'test');
+  perform public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'hand_back', 'to', 'fleet', 'summary', 'Is it back?'), 'test');
+end $$;
+select test.eq('REQ-1497: a car to fill is not passed to another agent', (select string_agg(e.role || ':' || e.status, ' ' order by e.role) from agent_escalations e
+  where e.source_ref = '00000000-0000-0000-0000-000000001497'), 'cs:handed_back'::text);
+delete from tasks where id = '00000000-0000-0000-0000-000000001497';
 
 -- 7320: a copy made before 7309 is cancelled and its note kept on the open To do
 insert into tasks (id, queue, task_type, title, detail, related_table, related_id)

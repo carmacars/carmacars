@@ -554,7 +554,7 @@ create function test.nr_t(p interval) returns text language sql stable as $$
 select test.mk_booking('NR-1', 'NRA', 'nr_r', test.nr_t(- interval '3 days'), test.nr_t(interval '2 days'), 'on_rent');
 select test.mk_booking('NR-2', 'NRB', 'nr_r', test.nr_t(- interval '2 days'), test.nr_t(interval '1 day'), 'on_rent');
 create function test.nr_types(p text) returns text language sql stable as $$
-  select coalesce(string_agg(t.task_type || '/' || t.status, ',' order by t.task_type, t.dedupe_key, t.created_at), '') from tasks t
+  select coalesce(string_agg(t.task_type || '/' || t.status, ',' order by t.task_type, t.dedupe_key, t.status::text), '') from tasks t
    where t.booking_id = test.id('booking:' || p) and t.task_type in ('extend_ask', 'next_rental') $$;
 create function test.nr_car(p text) returns text language sql stable as $$
   select coalesce(string_agg(t.task_type || ':' || t.status, ',' order by t.created_at, t.id), '') from tasks t where t.vehicle_id = test.id('vehicle:' || p) and t.task_type = 'next_rental' $$;
@@ -618,6 +618,56 @@ select test.eq('REQ-1483: it names who asked for a similar car, once; never who 
      from tasks where task_type = 'next_rental' and status = 'open'), '1:0:0'::text);
 select test.ok('REQ-1483: the 8 pm summary and the follow-ups name the car that sits', app.cars_to_fill_line(test.nr_now() + interval '24 hours') like '%NRC%' and app.cars_to_fill_words(test.nr_now() + interval '24 hours') like '%carmacars.ca/cars/nr-nrc%');
 select test.eq('the Sales agent gets the next rental To do', app.agent_todo_role('next_rental', 'sales'), 'sales'::text);
+-- REQ-1497: the list that every run starts with, and a car's To do that comes back when its days change or an offer on it ends
+update tasks set status = 'done', completed_at = test.nr_now() + interval '24 hours', completion_note = 'Nobody yet' where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+update tasks set created_at = test.nr_now() + interval '24 hours' where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and completion_note = 'Nobody yet';
+create function test.nr_open() returns integer language sql stable as $$ select count(*)::integer from tasks where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open' $$;
+create temp table nr_seen (n serial, open integer);
+select app.job_next_rental(test.nr_now() + interval '28 hours'); insert into nr_seen (open) select test.nr_open();
+select test.mk_booking('NR-P1', 'NRC', 'nr_dear', test.nr_t(interval '6 days'), test.nr_t(interval '8 days'), 'confirmed');
+select app.job_next_rental(test.nr_now() + interval '26 hours'); insert into nr_seen (open) select test.nr_open();   -- 3 hours apart
+select app.job_next_rental(test.nr_now() + interval '28 hours'); insert into nr_seen (open) select test.nr_open();
+update tasks set status = 'done', completed_at = test.nr_now() + interval '28 hours', completion_note = 'Nobody yet', created_at = test.nr_now() + interval '28 hours' where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+select app.job_next_rental(test.nr_now() + interval '32 hours'); insert into nr_seen (open) select test.nr_open();
+select test.mk_booking('NR-P2', 'NRC', 'nr_ask', test.nr_t(interval '3 days'), test.nr_t(interval '4 days'), 'expired');
+update bookings set offer_expires_at = test.nr_now() + interval '31 hours' where booking_number = 'NR-P2';
+select app.job_next_rental(test.nr_now() + interval '32 hours'); insert into nr_seen (open) select test.nr_open();
+select test.eq('REQ-1497: a car is asked for again when its days change or an offer on it ended, 3 hours apart, and not when nothing changed',
+  (select string_agg(open::text, ',' order by n) from nr_seen), '0,0,1,0,1'::text);
+select test.mk_vehicle(v, 'nr_o') from unnest(array['NRL', 'NRU', 'NRK', 'NRZ']) v;
+insert into vehicle_listings (vehicle_id, slug, headline, status, home_area, seats) select test.id('vehicle:' || v), 'nr-' || lower(v), 'nr ' || v, 'published', 'Leslieville', 5 from unnest(array['NRL', 'NRU', 'NRK', 'NRZ']) v;
+select test.mk_booking('NR-L', 'NRL', 'nr_r', test.nr_t(- interval '3 days'), test.nr_t(interval '20 hours'), 'on_rent');
+select test.mk_booking('NR-L2', 'NRL', 'nr_dear', test.nr_t(interval '40 hours'), test.nr_t(interval '5 days'), 'confirmed');   -- late, and somebody waits
+select test.mk_booking('NR-U', 'NRU', 'nr_stop', test.nr_t(- interval '6 days'), test.nr_t(- interval '3 days'), 'confirmed');
+insert into vehicle_calendar_blocks (vehicle_id, starts_at, ends_at, reason, source) values (test.id('vehicle:NRK'), test.nr_now(), test.nr_now() + interval '6 days', 'repair', 'staff');
+update vehicles set exit_date = app.local_date(test.nr_now()) + 10 where id = test.id('vehicle:NRZ');
+create temp table nr_list as select app.cars_now_words(test.nr_now() + interval '24 hours') as w, app.cars_now_words(test.nr_now() + interval '24 hours', true) as fleet;
+create function test.nr_part(p_from text, p_to text) returns text language sql as $$ select split_part(split_part(w, p_from, 2), p_to, 1) from nr_list $$;
+select test.eq('REQ-1497: free until the next paid rental, the days after it and after a repair, a late car with a next renter, one never recorded only from tomorrow, a car that leaves only until then',
+  concat_ws(':', test.nr_part('FREE NOW:', 'COMING BACK') ilike '%NRC (free now until%', test.nr_part('GAPS AND LATER', 'NOT SURE') ilike '%NRC (free from%', test.nr_part('GAPS AND LATER', 'NOT SURE') ilike '%NRK (free from%',
+    test.nr_part('NOT SURE (', 'NOT FREE in') ilike '%NRL (past its return)%', test.nr_part('FREE NOW:', 'NOT SURE (') ilike '%NRU (free from%never recorded%', test.nr_part('FREE NOW:', 'COMING BACK') ilike '%NRZ (free now until%'), 't:t:t:t:t:t'::text);
+select test.eq('REQ-1497: the list has no renter and no booking number; Fleet gets the number of a car to settle',
+  (select (w ~ 'NR-')::text || ':' || (fleet ilike '%NRL (past its return, NR-L)%')::text || ':' || (select count(*) from renters r where r.id in (test.id('renter:nr_r'), test.id('renter:nr_dear'), test.id('renter:nr_stop')) and position(r.legal_name in w || fleet) > 0) from nr_list), 'false:true:0'::text);
+select app.job_next_rental(test.nr_now() + interval '32 hours');
+select test.eq('REQ-1497: a late car with a next renter gets no next rental To do', test.nr_car('NRL'), ''::text);
+-- a To do that an agent run left open is tried again after 3 hours, the same day, although nothing changed
+update tasks set status = 'done', completed_at = test.nr_now() + interval '48 hours', completion_note = 'No longer needed: test', created_at = test.nr_now() where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental';
+select app.job_next_rental(test.nr_now() + interval '48 hours');
+update tasks set created_at = test.nr_now() + interval '48 hours' where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+insert into agent_escalations (role, source, source_ref, title, detail, status, finished_at)
+select 'sales', 'todo', id::text, 'x', 'x', 'handed_back', test.nr_now() + interval '48 hours 5 minutes' from tasks where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+create temp table nr_left as select test.nr_open() as before, id from tasks where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+select app.job_next_rental(test.nr_now() + interval '50 hours');
+create temp table nr_left2 as select count(*) as same from tasks t join nr_left l on l.id = t.id where t.status = 'open';
+select app.job_next_rental(test.nr_now() + interval '52 hours');
+select test.eq('REQ-1497: a car task that a run left open waits 3 hours, then a new one comes the same day',
+  (select before from nr_left) || ':' || (select same from nr_left2) || ':' || (select t.status from tasks t join nr_left l on l.id = t.id) || ':' || test.nr_open(), '1:1:done:1'::text);
+-- a run that failed has told a person: that car waits for the next day
+update tasks set created_at = test.nr_now() + interval '52 hours' where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+insert into agent_escalations (role, source, source_ref, title, detail, status, finished_at)
+select 'sales', 'todo', id::text, 'x', 'x', 'failed', test.nr_now() + interval '52 hours 5 minutes' from tasks where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+select app.job_next_rental(test.nr_now() + interval '56 hours');
+select test.eq('REQ-1497: after a failed run the car is not tried again the same day', test.nr_open(), 0);
 
 -- ---------------------------------------------------------------- REQ-1466: a renter keeping the car is not late
 select test.mk_vehicle('ORKP', 'or_o');

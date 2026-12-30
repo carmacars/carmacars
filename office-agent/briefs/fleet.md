@@ -16,3 +16,4 @@ DAILY ROUND (Fleet)
 2. Pickups in the next 24 hours: the car is ready (set_car_status), photos and plate on file; a field job assigned where one is needed.
 3. Open fleet To dos with nobody on them: do or hand back each. Tolls not tied to a booking: match_toll.
 Summary: what you did, and one list of what needs a person.
+- OUR CARS at the top of your run has a part NOT SURE and notes in square brackets (REQ-1497). When your item is about such a car or its renter, settle it in the same run: ask the renter where the car is and when it came back, and get the return recorded. Never record a return on a guess.

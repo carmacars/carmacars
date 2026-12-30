@@ -252,6 +252,25 @@ export function switchList(wanted, fleet) {
     : 'No comparable car is free: still answer them, say when their car can be had, and hand back.';
 }
 
+/** REQ-1497 (Dec 30: "Can I rent the Tucson again?" got "not available", and no other car). Why a message that says a car is not free may not
+ *  go, or null. cars: the list the run started with. The words may stay when they name another car of the list, or a link to a car or to the
+ *  renter's extend page. */
+const DENIES = /(?:\bnot|n't|\bno longer)\b[^.!?]{0,20}\b(?:available|free|for rent)\b|\bunavailable\b|\b(?:is|are|already) (?:fully |already )?(?:booked|taken|rented)\b|\bout on (?:a|another) rental\b|(?:\bdo not|\bdon't|\bno longer) have (?:the|that|this)\b/i;
+const OTHER_THING = /\bfor you\b|\byour (?:booking|payment|rental|offer|deposit)\b|\b(?:delivery|parking|fees?|tolls?|charge|cost|cards?)\b/i;
+/** "it is free from Thursday", "book it from Jan 11", "back on Friday": the day their car can be had is an answer too. */
+const FROM_DAY = /(?<!(?:\bnot|n't|\blonger|\bbe) )\b(?:free|available|book it|have it|back)\b(?: again)?(?: (?:from|on|after|by|as of|starting))? (?:on )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:mon|tue|wed|thu|fri|sat|sun)\b|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d|tomorrow|tonight)/i;
+export function deadEnd(body, cars = '') {
+  const x = tidy(body);
+  const lines = String(cars).split('\n').filter((l) => /^- .*\(free /.test(l)).map((l) => ({ car: l.slice(2, l.indexOf(' (free ')), text: l.slice(2) }));
+  if (!lines.length || !DENIES.test(x) || FROM_DAY.test(x) || /carmacars\.ca\/(?:cars\/|account\/bookings\/[\w-]+\/extend)/i.test(x)) return null;
+  const rest = x.split(/(?<=[.!?])\s+/), no = rest.filter((s) => DENIES.test(s) && !OTHER_THING.test(s));
+  const all = [...lines.map((l) => l.car), ...(String(cars).split('NOT FREE in these 14 days: ')[1] ?? '').split('; ').map((c) => c.split(' (until')[0])].filter(Boolean);
+  if (!no.some((s) => /\b(?:car|vehicle|suv|van|truck|that one|this one)\b/i.test(s) || all.some((c) => names(s, c)))) return null;
+  const denied = new Set(all.filter((c) => names(no.join(' '), c)));
+  if (lines.some((l) => names(x, l.car) && (!denied.has(l.car) || rest.some((s) => !DENIES.test(s) && names(s, l.car))))) return null;
+  return `Do not end on "not free" (REQ-1497): in the same message name one or two of our free cars of a similar class or price, with the days, the price and the link, or say from when the car they asked for is free. Our cars: ${lines.map((l) => l.text).join('; ')}`;
+}
+
 /** The first whole sentences of an automatic answer that fit a text: a long answer is cut where a sentence ends, never in a word. */
 export function brief(text, max = TEXT_MAX) {
   const x = String(text ?? '').trim();
