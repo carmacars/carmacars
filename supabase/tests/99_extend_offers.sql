@@ -217,9 +217,10 @@ select test.mk_booking('EX-B1', 'ex_h', 'ex_rita', test.ext('-1 day'), test.ext(
 select test.ex_rates('EX-B1', 10000);
 select test.mk_booking('EX-B2', 'ex_h', 'ex_ivan', test.ext('3 days'), test.ext('5 days'), 'confirmed');
 update bookings set blocks_calendar = true where booking_number in ('EX-B1', 'EX-B2');
-select test.eq('reasons: 1 week clashes with the next booking ("Booked from ..."), 1 day is free',
-  test.ex_opt('EX-B1', '1w', 'available') || '/' || (test.ex_opt('EX-B1', '1w', 'reason') like 'Booked from %') || '/' || test.ex_opt('EX-B1', '1d', 'available'),
-  'false/true/true');
+-- REQ-1489 (7900): one renter booked next does not refuse the week (that renter moves to a similar car); two in the way do (below, EX-B3)
+select test.eq('reasons: 1 week is offered with one renter booked next, and 1 day is free',
+  test.ex_opt('EX-B1', '1w', 'available') || '/' || coalesce(test.ex_opt('EX-B1', '1w', 'reason'), '') || '/' || test.ex_opt('EX-B1', '1d', 'available'),
+  'true//true');
 select test.eq('reasons: available until 90 minutes before the next pickup',
   ((app.extension_offers(test.id('booking:EX-B1')) ->> 'available_until')::timestamptz = (select pickup_at - interval '90 minutes' from bookings where booking_number = 'EX-B2'))::text
   || '/' || (app.extension_offers(test.id('booking:EX-B1')) ->> 'available_until_text' like 'Available until %'), 'true/true');
@@ -249,6 +250,9 @@ update program_settings set booking_buffer_minutes = 90 where id = (app.settings
 -- an existing booking closer than the buffer is not changed, the calendar rings it
 select test.mk_booking('EX-B3', 'ex_h', 'ex_lena', test.ext('5 days 1 hour'), test.ext('6 days'), 'confirmed');
 update bookings set blocks_calendar = true where booking_number = 'EX-B3';
+select test.eq('reasons: 1 week clashes with two bookings ("Booked from ..."), 1 day is free',
+  test.ex_opt('EX-B1', '1w', 'available') || '/' || (test.ex_opt('EX-B1', '1w', 'reason') like 'Booked from %') || '/' || test.ex_opt('EX-B1', '1d', 'available'),
+  'false/true/true');
 delete from vehicle_calendar_blocks where vehicle_id = test.id('vehicle:ex_h') and source = 'turnaround';
 select set_config('request.jwt.claim.sub', test.id('ex_admin')::text, false);
 select test.eq('clash ring: a booking 60 minutes after another rings, both stay as they were',
