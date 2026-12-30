@@ -13838,5 +13838,15 @@
   "done_when": "it is live, alerts a day are far below the 73 of Dec 29, and no car is off or message unclear for these reasons.",
   "reason": "built, not live: office-agent/agent.mjs, office-agent/mcp-relay.mjs, office-agent/briefs, migrations/7898_req1488_agents_ask_each_other.sql",
   "test": "office-agent/agent.test.mjs (REQ-1488), supabase/tests/99_req556_manager_invite_door.sql (REQ-1488)"
+ },
+ {
+  "id": "REQ-1489",
+  "title": "The renter who has the car keeps it, and the next renter moves to a similar car (Dec 29 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 29 2026 23:12 UTC (the owner)",
+  "done_when": "live, and a renter extended a car that somebody else had booked next, with that person moved to a similar car.",
+  "reason": "migrations/7900_req1489_the_renter_with_the_car_keeps_it.sql, office-agent/briefs/cs.md",
+  "test": "supabase/tests/99_overdue_returns.sql (REQ-1489 part)"
  }
 ]
