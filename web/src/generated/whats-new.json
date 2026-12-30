@@ -2083,7 +2083,8 @@
      "Agents ask for a person only when one is needed: money out, a claim, safety or a decision.",
      "A switch to another car stays near the class and price that the renter wanted.",
      "The agents now work every day on each car that sits or comes back with nothing booked. The 8 pm summary lists those cars.",
-     "Fewer \"An agent needs a person\" alerts. A tire swap raises none."
+     "Fewer \"An agent needs a person\" alerts. A tire swap raises none.",
+     "A renter who has the car keeps it when they extend. The next renter is moved to a similar car at the same price."
     ],
     "staff": [
      "An agent passes an offer to Sales by itself, with no alert to you.",
@@ -2091,7 +2092,18 @@
      "\"Get this car booked and paid\" is a To do for each car that nobody has paid for. It comes back every day until the car is paid for.",
      "Record each return at once. A car is offered from the next day when the renter says it is back, so look at it before the next pickup.",
      "When a renter writes about a problem with a car, you get one job to check it. Only take a car off when you looked at it and it can't go out.",
-     "When it can be unsafe (brakes, steering, smoke, an airbag, a wheel), you get an urgent To do within 5 minutes. Call the renter, and check the car before anyone drives it."
+     "When it can be unsafe (brakes, steering, smoke, an airbag, a wheel), you get an urgent To do within 5 minutes. Call the renter, and check the car before anyone drives it.",
+     "\"Move CC-... to a similar car\" is a new To do. Offer the next renter a similar car, change the booking when they say yes, and the extension follows by itself."
+    ]
+   }
+  },
+  "u20261230": {
+   "date": "2026-12-30",
+   "seq": 0,
+   "summary": "What went live on December 30, 2026.",
+   "sections": {
+    "admins": [
+     "The agents no longer mix up today and tomorrow in messages they write in the evening."
     ]
    }
   }
