@@ -639,7 +639,7 @@ insert into vehicle_listings (vehicle_id, slug, headline, status, home_area, sea
 select test.mk_booking('NR-L', 'NRL', 'nr_r', test.nr_t(- interval '3 days'), test.nr_t(interval '20 hours'), 'on_rent');
 select test.mk_booking('NR-L2', 'NRL', 'nr_dear', test.nr_t(interval '40 hours'), test.nr_t(interval '5 days'), 'confirmed');   -- late, and somebody waits
 select test.mk_booking('NR-U', 'NRU', 'nr_stop', test.nr_t(- interval '6 days'), test.nr_t(- interval '3 days'), 'confirmed');
-insert into vehicle_calendar_blocks (vehicle_id, starts_at, ends_at, reason, source) values (test.id('vehicle:NRK'), test.nr_now(), test.nr_now() + interval '6 days', 'repair', 'admin');
+insert into vehicle_calendar_blocks (vehicle_id, starts_at, ends_at, reason, source) values (test.id('vehicle:NRK'), test.nr_now(), test.nr_now() + interval '6 days', 'repair', 'staff');
 update vehicles set exit_date = app.local_date(test.nr_now()) + 10 where id = test.id('vehicle:NRZ');
 create temp table nr_list as select app.cars_now_words(test.nr_now() + interval '24 hours') as w, app.cars_now_words(test.nr_now() + interval '24 hours', true) as fleet;
 create function test.nr_part(p_from text, p_to text) returns text language sql as $$ select split_part(split_part(w, p_from, 2), p_to, 1) from nr_list $$;
