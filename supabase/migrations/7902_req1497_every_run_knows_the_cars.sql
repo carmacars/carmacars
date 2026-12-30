@@ -147,6 +147,16 @@ select pg_temp.patch_fn('app.job_next_rental(timestamptz)'::regprocedure, $o$and
                       and (t.created_at > p_now - interval '3 hours'   -- 7902
                         or position(coalesce(app.car_to_fill_words(c.vehicle_id, c.free_from, c.free_until, p_now), app.vehicle_name(c.vehicle_id), '') in coalesce(t.detail, '')) > 0
                            and not exists (select 1 from bookings x where x.vehicle_id = c.vehicle_id and x.status = 'expired' and x.offer_expires_at > t.created_at and x.offer_expires_at <= p_now))))$n$);
+-- 4b. A car's To do stays with Sales, and one that ended with the car still open is tried again after 3 hours, not the next day (Dec 30: Sales
+-- passed one to Fleet after 4 tool calls, Fleet handed it back, and nobody tried that car again until the evening).
+select pg_temp.patch_fn('app.agent_op_pre7293(text,text,jsonb,text)'::regprocedure, $o$and e.title not like 'Passed on: %' then$o$,
+  $n$and e.title not like 'Passed on: %'
+     and not (e.source = 'todo' and exists (select 1 from tasks t where t.id::text = e.source_ref and t.task_type = 'next_rental'))   -- 7902
+  then$n$);
+select pg_temp.patch_fn('app.job_next_rental(timestamptz)'::regprocedure, $o$and e.finished_at < p_now - interval '6 hours');$o$,
+  $n$and e.finished_at < p_now - case when t.task_type = 'next_rental' then interval '3 hours' else interval '6 hours' end);   -- 7902$n$);
+select pg_temp.patch_fn('app.job_next_rental(timestamptz)'::regprocedure, $o$                        or position(coalesce(app.car_to_fill_words($o$,
+  $n$                        or coalesce(t.completion_note, '') not like 'The agent run ended without%' and position(coalesce(app.car_to_fill_words($n$);
 select pg_temp.patch_fn('app.job_next_rental(timestamptz)'::regprocedure, $o$        from due d order by d.free_from$o$,
   $n$        from due d order by exists (select 1 from tasks t where t.dedupe_key = 'next_rental:' || d.vehicle_id and t.created_at > p_now - interval '23 hours'), d.free_from$n$);
 select pg_temp.patch_fn('app.job_next_rental(timestamptz)'::regprocedure, $o$limit greatest(0, 12 - ($o$, $n$limit greatest(0, 16 - ($n$);

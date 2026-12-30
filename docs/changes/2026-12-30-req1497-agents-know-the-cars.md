@@ -4,6 +4,8 @@ Sales, Customer service and Fleet agents now start each run with the site's own 
 
 A message that only says "that car is not free" is refused once and the agent gets the cars to name. A car's To do comes back within 15 minutes when its days change or an unpaid offer on it ends.
 
+The Sales agent keeps a car's To do: it can't pass it to Fleet, and one that a run leaves open is tried again after 3 hours, not the next day.
+
 ## Guides
 No guide change: no screen changes.
 
