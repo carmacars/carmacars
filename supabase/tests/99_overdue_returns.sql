@@ -554,7 +554,7 @@ create function test.nr_t(p interval) returns text language sql stable as $$
 select test.mk_booking('NR-1', 'NRA', 'nr_r', test.nr_t(- interval '3 days'), test.nr_t(interval '2 days'), 'on_rent');
 select test.mk_booking('NR-2', 'NRB', 'nr_r', test.nr_t(- interval '2 days'), test.nr_t(interval '1 day'), 'on_rent');
 create function test.nr_types(p text) returns text language sql stable as $$
-  select coalesce(string_agg(t.task_type || '/' || t.status, ',' order by t.task_type, t.dedupe_key), '') from tasks t
+  select coalesce(string_agg(t.task_type || '/' || t.status, ',' order by t.task_type, t.dedupe_key, t.created_at), '') from tasks t
    where t.booking_id = test.id('booking:' || p) and t.task_type in ('extend_ask', 'next_rental') $$;
 create function test.nr_car(p text) returns text language sql stable as $$
   select coalesce(string_agg(t.task_type || ':' || t.status, ',' order by t.created_at, t.id), '') from tasks t where t.vehicle_id = test.id('vehicle:' || p) and t.task_type = 'next_rental' $$;
