@@ -1,4 +1,4 @@
--- REQ-1487 (the owner, Dec 29 2026: "if a customer has a car and they want to extend it, but somebody else is booking in it, the priority should
+-- REQ-1489 (the owner, Dec 29 2026: "if a customer has a car and they want to extend it, but somebody else is booking in it, the priority should
 -- be to swap out the person that does not already have the car"). An extension was refused as soon as another booking followed. Now the site
 -- takes the request, customer service moves the next renter to a similar car at the same price, and the extension is approved by itself.
 

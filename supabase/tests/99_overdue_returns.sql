@@ -768,7 +768,7 @@ select test.ok('deposit: asked for while it is not in: ' || coalesce(test.or_ste
 insert into deposits (booking_id, amount_cents, method, paid_method, status) values (test.id('booking:OR-DEP'), 100000, 'offline', 'e_transfer', 'held');
 select test.ok('deposit: never asked for again: ' || coalesce(test.or_step(), 'none'), test.or_step() like '%paid by e-Transfer. We have it%');
 
--- REQ-1487: the renter who has the car keeps it, and the next one moves to a similar car (7900)
+-- REQ-1489: the renter who has the car keeps it, and the next one moves to a similar car (7900)
 select test.mk_user('or_cs', 'va', 'cs');
 update agent_roles set user_id = test.id('or_cs') where role = 'cs';
 select test.mk_vehicle('ORZA', 'or_o');

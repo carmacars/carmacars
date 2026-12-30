@@ -1,4 +1,4 @@
-# REQ-1487: the renter who has the car keeps it
+# REQ-1489: the renter who has the car keeps it
 
 - A renter can ask to extend even when somebody else is booked on the car next. The site used to refuse.
 - Customer service gets one urgent To do: offer the next renter a similar car for the same days at the same price.

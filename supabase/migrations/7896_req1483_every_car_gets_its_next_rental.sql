@@ -213,7 +213,7 @@ begin
        and not v.is_sample and not coalesce(b.is_placeholder, false) and not app.booking_is_test(b.id) and w.at >= b.pickup_at
        -- the car they had when they wrote
        and not exists (select 1 from bookings o where o.renter_id = b.renter_id and o.id <> b.id and o.status in ('on_rent', 'returned') and (o.pickup_at, o.id) > (b.pickup_at, b.id) and o.pickup_at <= w.at)
-       and w.body ~* '\m(brak(e|es|ing)|steering|air ?bags?|smoke (is |was )?(coming|from|out)|(engine|hood|car)( is|.s)? (smoking|on fire)|(wheels?|t[iy]res?)( is| are|.s)? (loose|wobbl\w*|shak\w*|(coming|came|fell|falling) off|blew|blown)|loose (wheel|t[iy]re)|blow ?out|pull(s|ing|ed)? to (the|one) (left|right|side))\M'
+       and w.body ~* '\m(brak(e|es|ing)|breaks|steering|air ?bags?|smoke (is |was )?(coming|from|out)|(engine|hood|car)( is|.s)? (smoking|on fire)|(wheels?|t[iy]res?)( is| are|.s)? (loose|wobbl\w*|shak\w*|(coming|came|fell|falling) off|blew|blown)|loose (wheel|t[iy]re)|blow ?out|pull(s|ing|ed)? to (the|one) (left|right|side))\M'
      group by b.id, b.booking_number, b.vehicle_id, b.renter_id, b.status, b.pickup_at loop
     v_key := 'incident:unsafe:' || r.id;
     continue when exists (select 1 from tasks t where t.dedupe_key = v_key);
