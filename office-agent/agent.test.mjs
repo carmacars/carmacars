@@ -630,3 +630,10 @@ test('REQ-1488: an agent asks an agent first, tires raise nobody, and money is a
   assert.match(noContext('Hi Sam, please e-Transfer $192.10 to us today.'), /what this money is for/);
   assert.equal(noContext('Hi Sam, your $192.10 for the Forte rental of Nov 23 came back to you. Please e-Transfer it.'), null);
 });
+
+test('REQ-1483: an agent is told the Toronto day, also in the evening when the server is a day ahead', async () => {
+  const { torontoNow } = await import('./agent.mjs');
+  assert.match(torontoNow(new Date('2026-12-30T00:56:00Z')), /Today is Tuesday,? December 29, 2026; tomorrow is Wednesday,? December 30, 2026/);
+  assert.match(torontoNow(new Date('2026-12-30T16:00:00Z')), /Today is Wednesday,? December 30, 2026; tomorrow is Thursday,? December 31, 2026/);
+  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /return \[torontoNow\(\), `ESCALATION/);
+});

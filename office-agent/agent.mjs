@@ -115,8 +115,16 @@ export function signin407(role, state = STATE, read = readFileSync) {
   return ['CARMA_407_USER', 'CARMA_407_PASSWORD'].every((n) => new RegExp(`^${n}=["']?[^"'\\s]`, 'm').test(env))
     ? 'The 407 sign-in is set up on this server.' : 'The 407 sign-in is NOT set up on this server: do not open the 407 account; do the rest.';
 }
+/** Now, in Toronto. The server's own date is UTC, a day ahead from 7 or 8 pm (Dec 29: "tomorrow, Thu Dec 31" was written on Tuesday evening). */
+export function torontoNow(now = new Date()) {
+  const day = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(d);
+  const time = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(now);
+  // midday of the Toronto date plus one: the next calendar day, also when the clocks change
+  const next = new Date(new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)}T17:00:00Z`).getTime() + 86400000);
+  return `NOW in Toronto: ${day(now)}, ${time.replace(/\.$/, "")}. Today is ${day(now)}; tomorrow is ${day(next)}. Use these for "today" and "tomorrow", never another date you were given: those are UTC.`;
+}
 function prompt(item, role) {
-  return [`ESCALATION ${item.number} (${item.source}, attempt ${item.attempt})\nTitle: ${item.title}\n${item.detail ?? ''}`,
+  return [torontoNow(), `ESCALATION ${item.number} (${item.source}, attempt ${item.attempt})\nTitle: ${item.title}\n${item.detail ?? ''}`,
     signin407(role),
     'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","customer":"answered|no_answer_needed|not_answered","to":"only when another agent can do it: cs|sales|fleet|finance","block":"only when you hand back: money_out|money_off|owner_account|records_differ|tool_missing|car_not_recorded|nobody_on_shift|licence|damage|upset|texts_off|other","summary":"what you did and found, or what a person must do, in plain words"}. customer: no_answer_needed only for a receipt, spam, an automatic message, someone who said stop, or someone a note keeps with a person.'].filter(Boolean).join('\n\n');
 }
