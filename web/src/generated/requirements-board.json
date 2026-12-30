@@ -13848,5 +13848,25 @@
   "done_when": "live, and a renter extended a car that somebody else had booked next, with that person moved to a similar car.",
   "reason": "migrations/7900_req1489_the_renter_with_the_car_keeps_it.sql, office-agent/briefs/cs.md",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1489 part)"
+ },
+ {
+  "id": "REQ-1495",
+  "title": "Every call with an insurer updates its rentals by itself (Dec 30 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 30 2026 22:06 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURFZvhRQ4EPdC7r9w98K4hYd)",
+  "done_when": "live, and the next real call with an insurer changed its rentals with nobody asking.",
+  "reason": "built, not live: migrations/7901_req1495_insurer_calls_update_their_rentals.sql, office-agent/briefs/cs.md \"INSURER CALLS\", web/src/features/api-access/tools.ts (insurer_call_record)",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1495)"
+ },
+ {
+  "id": "REQ-1496",
+  "title": "The renter of an insurance rental hears only the last day authorized (Dec 30 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 30 2026 22:18 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURHJ4pYtvwpG8kuoS7w4UfYH, and 22:19 UTC, cmsg_01VfHNze1tXFscE8wFFwjMURT6KtmFBoH5EJNXef79Tu8X)",
+  "done_when": "live, and an insurance rental changed with no agreement email to the renter and one text with the new last day.",
+  "reason": "built, not live: migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md \"LAST DAY AUTHORIZED\"",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1496), office-agent/agent.test.mjs (REQ-1496)"
  }
 ]

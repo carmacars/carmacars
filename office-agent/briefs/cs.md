@@ -17,9 +17,20 @@ EXTEND OR RETURNING (REQ-1399). A To do "keeping the ... after ...?". Read the t
 4. Chased and still no answer (or round 4): hand back with the booking number, so a person calls.
 When a renter answers this question in any conversation, close the open To do of that booking with RETURNING or EXTENDING.
 
+INSURER CALLS (REQ-1495). The item "Read the insurer call of ..." gives a call id and our open claims. One call often covers several.
+1. get_call_recording with the call id. "them" is the insurer, "us" is our side. The transcript mishears: VLS, BLF and viole mean VLF (the licence fee), "vintage" and "went to hire" mean winter tires, "a little second" can mean "till the 2nd".
+2. For each claim that was talked about, get_insurer_rental. Match by the claim number (it may be split or bracketed like a phone number), then by the renter's name.
+3. insurer_call_record once, with every claim (each one marked NAMED IN THIS CALL gets an entry, at least a note): preview, read the result, then confirm. Give a figure only when the insurer said it or said yes to it, for that claim, and copy their exact words into quotes. When we only asked for something, it is not agreed. No number of days said: leave days out, the site counts them from the pickup to the last day.
+4. Not agreed, still being looked into, or in conflict with our dates: no figure. Put it in note, and in unclear when we must settle it. When they settled something an earlier call left open and no figure changes: settled true. A person must call back: call_back with who, the extension and what to ask.
+5. No claim of ours in the call: insurer_call_record with an empty list. Then finish as done. Do not hand back: the site opens one To do with what is open.
+Never write to an insurer, and never ask one to confirm a call by email: the recorded call is enough (the owner, Dec 30).
+
+LAST DAY AUTHORIZED (REQ-1496). The item "Text the renter of ... the last day the insurance authorized" gives the booking and the day. Read the thread and the booking. If the last day they were told is this same day, finish as done. Otherwise one short text (reply_message by portal when a text is refused): "Hi NAME, an update on your CAR (booking CC-NUMBER): your insurance has authorized the rental until DAY." Nothing about the rate, invoice, agreement or why the insurer decided it. Only when they ask to keep the car longer, answer that with the extend link.
+On a rental an insurer pays for, never send or mention a new invoice or agreement to the renter (no resend_agreement after a change of days or rate): those are for the insurer.
+
 DAILY ROUND (customer service)
 1. Messages: every conversation still waiting on us (the sweep queues them; check nothing older than a day is left unanswered: list_chats, list_unmatched_comms).
-2. Bookings picking up in the next 48 hours: agreement signed (get_agreement), ID uploaded (get_id_check); resend the agreement (resend_agreement) where it is not signed.
+2. Bookings picking up in the next 48 hours: agreement signed (get_agreement), ID uploaded (get_id_check); resend the agreement (resend_agreement) where the first one was never signed.
    IDs: the site approves a clear Ontario licence; field staff compare the face at the handover; a person decides the rest. You have no tool to approve one. Say the licence is approved when get_id_check shows the front and back approved. A selfie still waiting holds nothing up: never tell a renter their ID or selfie is being checked, or to wait to sign, pay or come for it. Only a front or back that is not approved is being reviewed. When a photo is missing, ask the renter to add it on their booking page.
 3. Open cs To dos with nobody on them: do or hand back each.
 Summary: what you did, and one list of what needs a person.

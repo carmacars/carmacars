@@ -495,6 +495,13 @@ test('REQ-1459: the text of Dec 26, 1:04 pm (old deposit, a fee, an old return d
   dep = 50000;
   assert.match((await say({ confirm: true, preview_id: 'p1' })).error.message, /changed after your preview/);
   assert.equal(sent.length, 1, 'only the preview reached the site');
+  // REQ-1496: the insurer authorized the rental to a day before the return on the booking: that day may be said, no other one
+  const until = (day) => say({ body: `Your insurance has authorized the rental until ${day}.` });
+  assert.ok((await until('Sunday, December 27')).result);
+  assert.match((await until('Saturday, January 2')).error.message, /January 2|Saturday/);
+  b.return_at = '2027-01-08T02:00:00+00:00'; b.insurer_covered_to = '2027-01-02';
+  assert.ok((await until('Saturday, January 2')).result);
+  assert.match((await until('Sunday, January 3')).error.message, /January 3|Sunday/);
 });
 
 test('REQ-1276: an agent is sent only the tools it may use, and every tool its role names is still there', async () => {

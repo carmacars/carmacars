@@ -10,6 +10,7 @@
       "withdraw_offer",
       "decline_request",
       "complete_todo",
+      "insurer_call_record",
       "reply_message",
       "send_text"
     ]

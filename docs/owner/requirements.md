@@ -16755,3 +16755,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1489 part)
 - Done when: live, and a renter extended a car that somebody else had booked next, with that person moved to a similar car.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7900')
+
+### REQ-1495 Every call with an insurer updates its rentals by itself (Dec 30 2026)
+- Status: in progress
+- Asked: Dec 30 2026 22:06 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURFZvhRQ4EPdC7r9w98K4hYd)
+- Owner: "Go ahead and do all of those for me. Make sure the agents are always able to do this stuff without me having to ask, and make sure that there's some sort of workflow inputted so that the insurance calls are already pulling out information and updating the insurance bookings when possible."
+- Owner (Dec 30 22:18 UTC, about written approvals and call backs asked of him): "All of these things that you're telling me to do are unnecessary. Just go ahead and update the bookings."
+- Rule: after each call with an insurer the customer service agent reads it and records, for each claim, the last day, days, rate, fees and fault on the rental and its draft invoice, with the insurer's words and the call as the source. The recorded call is enough: no email asks the insurer to confirm it.
+- Rule: a figure is saved only when the insurer's own words hold it. Unclear, conflicting, or with the invoice already sent: one To do for the call. A sent invoice never changes by itself. CC-10737 and the stand-in bookings are left alone.
+- Proof: built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql, office-agent/briefs/cs.md "INSURER CALLS", web/src/features/api-access/tools.ts (insurer_call_record)
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1495)
+- Done when: live, and the next real call with an insurer changed its rentals with nobody asking.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')
+
+### REQ-1496 The renter of an insurance rental hears only the last day authorized (Dec 30 2026)
+- Status: in progress
+- Asked: Dec 30 2026 22:18 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURHJ4pYtvwpG8kuoS7w4UfYH, and 22:19 UTC, cmsg_01VfHNze1tXFscE8wFFwjMURT6KtmFBoH5EJNXef79Tu8X)
+- Owner: "And we've been over this. You don't have to email renters their new invoices and agreements and stuff on insurance replacement rentals. You just have to send it to insurance." and "The only thing you have to update renters on the transport rentals is the final date that they're authorized for."
+- Found: a change of the authorized days or rate made a new agreement version, and its email (renter_agreement_version) went to the renter even when the change was made silently.
+- Rule: on a rental an insurer pays for, the site writes nothing to the renter by itself about a changed agreement, price, fee or cover, whoever changes the booking. The first agreement to sign still goes out, and a person can still send a version again. When the last day authorized changes, the customer service agent texts it to the renter once. How invoices go to the insurer stays as it is. An agent may tell the renter the authorized day also when it is before the return on the booking, and a shorter authorization never moves the return or charges the renter by itself.
+- Proof: built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md "LAST DAY AUTHORIZED"
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1496), office-agent/agent.test.mjs (REQ-1496)
+- Done when: live, and an insurance rental changed with no agreement email to the renter and one text with the new last day.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')

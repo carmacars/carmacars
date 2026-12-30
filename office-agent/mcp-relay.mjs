@@ -167,6 +167,7 @@ const badSwitchAsked = (asked, car) => carWords(car).some((w) => String(asked ??
 /** REQ-1455: what the site shows for this person at this moment, read by code when a message to them is previewed and again when it is sent. */
 const OPEN = ['requested', 'offered', 'tentative', 'pending_payment', 'confirmed', 'on_rent'];
 const money = (c) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const lastDay = (day, at) => { const local = new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); return new Date(Date.parse(at) + Date.parse(day) - Date.parse(local)).toISOString(); };
 async function record(convo, opts) {
   const ask = async (name, args) => { const r = await forward({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, opts); if (refusal(r)) throw new Error(refusal(r)); return JSON.parse(r.result.content[0].text); };
   const th = await ask('message_thread', { convo });
@@ -194,13 +195,15 @@ async function record(convo, opts) {
     // REQ-1478: the renter before still has the car, or the next renter waits for the car this renter has
     if (g.car_still_out) { out.push(g.booking_number); open.push({ number: g.booking_number, pickup_at: g.pickup_at, return_at: g.car_still_out.agreed_at ?? g.car_still_out.due_at }); }
     if (g.next_renter_waits) { holds = true; open.push({ number: g.booking_number, pickup_at: g.next_renter_waits.pickup_at, return_at: g.next_renter_waits.pickup_at }); }
+    // REQ-1496: the last day the insurer authorized, at the return's hour; it can be before the return on the booking
+    if (g.insurer_covered_to) open.push({ number: g.booking_number, pickup_at: g.pickup_at, return_at: lastDay(g.insurer_covered_to, g.return_at) });
     // REQ-1464: what a booking still asks for. A deposit that is held or paid is not asked for.
     if (['pending_payment', 'confirmed', 'on_rent'].includes(g.status)) due.push({ number: g.booking_number, owed_cents: g.owed_cents ?? 0, deposit_cents: g.deposit_waived || g.deposit_recorded && !['pending', 'failed'].includes(g.deposit_recorded.status) ? 0 : g.deposit_cents ?? 0 });
     if (Number.isFinite(g.deposit_cents)) for (const c of [g.deposit_cents, g.deposit_cents * 2]) deposits.add(c);
     for (const l of g.price_lines ?? []) for (const m of String(l.label ?? '').matchAll(/(\d+(?:\.\d+)?) ?%/g)) percents.add(Number(m[1]));
     if (ONLY_A_PERSON.test(JSON.stringify(g))) throw new Error('a note keeps this renter with a person');
     places.push(...[g.pickup_place, g.return_place].filter(Boolean));
-    now.push(`${g.booking_number}: ${g.car}, status ${g.status}, pickup ${g.pickup_at}, return ${g.return_at}, total ${money(g.total_due_cents ?? 0)} with tax, paid ${money(g.paid_cents ?? 0)}, still owed ${money(g.owed_cents ?? 0)}, deposit ${money(g.deposit_cents ?? 0)} by credit card, ${money((g.deposit_cents ?? 0) * 2)} by debit or e-Transfer${g.deposit_recorded && !['pending', 'failed'].includes(g.deposit_recorded.status) ? ' (we have it)' : ''}${g.car_still_out ? '. THE CAR IS NOT BACK from the renter before: the pickup time is not certain' : ''}${g.next_renter_waits ? `. THE NEXT RENTER WAITS for this car at ${g.next_renter_waits.pickup_at}` : ''}`);
+    now.push(`${g.booking_number}: ${g.car}, status ${g.status}, pickup ${g.pickup_at}, return ${g.return_at},${g.insurer_covered_to ? ` insurance authorized to ${g.insurer_covered_to},` : ''} total ${money(g.total_due_cents ?? 0)} with tax, paid ${money(g.paid_cents ?? 0)}, still owed ${money(g.owed_cents ?? 0)}, deposit ${money(g.deposit_cents ?? 0)} by credit card, ${money((g.deposit_cents ?? 0) * 2)} by debit or e-Transfer${g.deposit_recorded && !['pending', 'failed'].includes(g.deposit_recorded.status) ? ' (we have it)' : ''}${g.car_still_out ? '. THE CAR IS NOT BACK from the renter before: the pickup time is not certain' : ''}${g.next_renter_waits ? `. THE NEXT RENTER WAITS for this car at ${g.next_renter_waits.pickup_at}` : ''}`);
   }
   const last = (th.items ?? []).filter((i) => i.dir === 'in' || (i.dir === 'out' && i.by)).slice(-2).map((i) => `${i.at} ${i.dir === 'in' ? 'from them' : 'from us'}: ${String(i.body ?? '').slice(0, 400)}`);
   // REQ-1459: the places a message may name (our office, this person's own pickup and return places), and what we already wrote

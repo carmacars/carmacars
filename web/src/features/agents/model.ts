@@ -2,7 +2,7 @@
 export type AgentStatus = 'queued' | 'running' | 'done' | 'handed_back' | 'failed' | 'cancelled';
 export interface AgentAction { at: string; tool: string; target: string | null; ok: boolean; error: string | null; before: unknown; after: unknown }
 export interface AgentItem {
-  id: string; number: string; role: string; source: 'chat' | 'auto_reply' | 'staff' | 'undo' | 'inbox' | 'todo' | 'routine' | 'whatsapp' | 'etransfer'; title: string; detail: string | null; status: AgentStatus; priority: number;
+  id: string; number: string; role: string; source: 'chat' | 'auto_reply' | 'staff' | 'undo' | 'inbox' | 'todo' | 'routine' | 'whatsapp' | 'etransfer' | 'insurer_call'; title: string; detail: string | null; status: AgentStatus; priority: number;
   attempts: number; outcome: string | null; created_at: string; claimed_at: string | null; finished_at: string | null; asked_by: string | null; task_id: string | null;
   actions: AgentAction[]; action_count: number;
 }
@@ -16,7 +16,7 @@ export interface AgentOverview { admin: boolean; admins: Array<{ id: string; nam
 
 export const AGENT_ROLES = ['cs', 'sales', 'fleet', 'finance', 'growth', 'admin', 'field'] as const;
 export const STATUS_LABEL: Record<AgentStatus, string> = { queued: 'Waiting', running: 'Working', done: 'Done', handed_back: 'Needs a person', failed: 'Failed', cancelled: 'Cancelled' };
-export const SOURCE_LABEL: Record<AgentItem['source'], string> = { chat: 'Live chat', auto_reply: 'Auto reply', staff: 'Asked by staff', undo: 'Undo', inbox: 'Waiting message', todo: 'Open To do', routine: 'Daily round', whatsapp: 'WhatsApp', etransfer: 'e-Transfer' };
+export const SOURCE_LABEL: Record<AgentItem['source'], string> = { chat: 'Live chat', auto_reply: 'Auto reply', staff: 'Asked by staff', undo: 'Undo', inbox: 'Waiting message', todo: 'Open To do', routine: 'Daily round', whatsapp: 'WhatsApp', etransfer: 'e-Transfer', insurer_call: 'Insurer call' };
 /** The Badge key (features/admin/ui.tsx) that gives each status its colour. */
 export const STATUS_TONE: Record<AgentStatus, string> = { queued: 'open', running: 'sent', done: 'approved', handed_back: 'needs_review', failed: 'failed', cancelled: 'cancelled' };
 
