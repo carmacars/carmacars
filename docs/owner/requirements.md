@@ -16740,3 +16740,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: live since Dec 29 2026 as extra instructions of the agents (Admin > Agent desk); in the code, not live: office-agent/briefs/field.md
 - Test: GAP (after the usage reset: the site refuses an agent's assign_field_job to anyone but the default person)
 - Done when: on the live site an agent's assign_field_job to anyone but the default field person is refused, and a job nobody acknowledged stays with that person.
+
+### REQ-1492 The agents never tell a renter to stop driving a car they are paying for (Dec 30 2026)
+- Status: in progress
+- Asked: Dec 30 2026 21:36 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURG6gxZUx7VrRWx3pRG9LEGj)
+- Owner: "Stop telling people they can't drive their cars that they're parking for" (voice typing: "paying for")
+- Finding: the agents' common instructions (REQ-1480) told them to say "not drive it if it is unsafe". A renter who reported lights that were out got that text twice, with no shop and no other car.
+- Rule: a renter reports a fault: the agent says what we are doing about it and works to get the car fixed or swapped the same day; it never tells the renter to stop driving. Brakes, brake lights, steering, smoke, an airbag or a wheel: the urgent To do for a person stays, the agent never says or implies that the car is safe to drive, and it leaves the driving question to that person, who calls. (This second part is the coordinator's reading, not the owner's words.)
+- Proof: live since Dec 30 2026 as extra instructions of Customer service, Sales and Fleet (Admin > Agent desk); in the code, not live: office-agent/briefs/common.md
+- Test: GAP (after the usage reset: the message guard refuses an agent's "don't drive" text and a "safe to drive" text; the fixture in office-agent/agent.test.mjs that lets "Please don't drive now" out changes with it)
+- Done when: on the live site an agent's message that tells a renter not to drive their car is refused, and a fault report gets a message with the next step the same day.

@@ -22550,5 +22550,18 @@
     "proof": "live since Dec 29 2026 as extra instructions of the agents (Admin > Agent desk); in the code, not live: office-agent/briefs/field.md",
     "test": "GAP (after the usage reset: the site refuses an agent's assign_field_job to anyone but the default person)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1492",
+    "title": "The agents never tell a renter to stop driving a car they are paying for (Dec 30 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 30 2026 21:36 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURG6gxZUx7VrRWx3pRG9LEGj)",
+    "owner_quote": "\"Stop telling people they can't drive their cars that they're parking for\" (voice typing: \"paying for\")",
+    "rule": "a renter reports a fault: the agent says what we are doing about it and works to get the car fixed or swapped the same day; it never tells the renter to stop driving. Brakes, brake lights, steering, smoke, an airbag or a wheel: the urgent To do for a person stays, the agent never says or implies that the car is safe to drive, and it leaves the driving question to that person, who calls. (This second part is the coordinator's reading, not the owner's words.)",
+    "done_when": "on the live site an agent's message that tells a renter not to drive their car is refused, and a fault report gets a message with the next step the same day.",
+    "proof": "live since Dec 30 2026 as extra instructions of Customer service, Sales and Fleet (Admin > Agent desk); in the code, not live: office-agent/briefs/common.md",
+    "test": "GAP (after the usage reset: the message guard refuses an agent's \"don't drive\" text and a \"safe to drive\" text; the fixture in office-agent/agent.test.mjs that lets \"Please don't drive now\" out changes with it)",
+    "live_checks": []
   }
 ]
