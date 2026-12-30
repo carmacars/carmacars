@@ -22563,5 +22563,31 @@
     "proof": "live since Dec 30 2026 as extra instructions of Customer service, Sales and Fleet (Admin > Agent desk); in the code, not live: office-agent/briefs/common.md",
     "test": "GAP (after the usage reset: the message guard refuses an agent's \"don't drive\" text and a \"safe to drive\" text; the fixture in office-agent/agent.test.mjs that lets \"Please don't drive now\" out changes with it)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1493",
+    "title": "The agents never ask a renter for updates about a problem with their car (Dec 30 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)",
+    "owner_quote": "\"Stop asking customers for updates regarding issues with their cars. That's just problematic.\"",
+    "rule": "no message asks a renter if a fault still happens, what is wrong or for a photo of it. A renter who reports a fault themselves is told what we are doing about it, and the facts they gave go to a person inside. A safety report still opens the urgent To do.",
+    "done_when": "on the live site an agent's message that asks a renter about a fault of their car is refused.",
+    "proof": "live since Dec 30 2026 as extra instructions of all seven agents (Admin > Agent desk, read back after the save); in the code, not live: office-agent/briefs/common.md",
+    "test": "GAP (with the message guard of REQ-1492)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1494",
+    "title": "The Lincoln Navigator is never priced under $160 a day (Dec 30 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)",
+    "owner_quote": "\"The minimum price on the Navigator is $160 a day.\"",
+    "rule": null,
+    "done_when": "an offer for this car under $160 a day before tax is refused without an owner's yes.",
+    "proof": "live since Dec 30 2026 as an extra instruction of Sales and Customer service (Admin > Agent desk)",
+    "test": "GAP",
+    "live_checks": []
   }
 ]

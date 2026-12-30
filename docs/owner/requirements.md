@@ -16750,3 +16750,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: live since Dec 30 2026 as extra instructions of Customer service, Sales and Fleet (Admin > Agent desk); in the code, not live: office-agent/briefs/common.md
 - Test: GAP (after the usage reset: the message guard refuses an agent's "don't drive" text and a "safe to drive" text; the fixture in office-agent/agent.test.mjs that lets "Please don't drive now" out changes with it)
 - Done when: on the live site an agent's message that tells a renter not to drive their car is refused, and a fault report gets a message with the next step the same day.
+
+### REQ-1493 The agents never ask a renter for updates about a problem with their car (Dec 30 2026)
+- Status: in progress
+- Asked: Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)
+- Owner: "Stop asking customers for updates regarding issues with their cars. That's just problematic."
+- Rule: no message asks a renter if a fault still happens, what is wrong or for a photo of it. A renter who reports a fault themselves is told what we are doing about it, and the facts they gave go to a person inside. A safety report still opens the urgent To do.
+- Proof: live since Dec 30 2026 as extra instructions of all seven agents (Admin > Agent desk, read back after the save); in the code, not live: office-agent/briefs/common.md
+- Test: GAP (with the message guard of REQ-1492)
+- Done when: on the live site an agent's message that asks a renter about a fault of their car is refused.
+
+### REQ-1494 The Lincoln Navigator is never priced under $160 a day (Dec 30 2026)
+- Status: in progress
+- Asked: Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)
+- Owner: "The minimum price on the Navigator is $160 a day."
+- Finding: the car record shows no lowest price field, only its rates ($360 a day, $5,000 a month).
+- Proof: live since Dec 30 2026 as an extra instruction of Sales and Customer service (Admin > Agent desk)
+- Test: GAP
+- Done when: an offer for this car under $160 a day before tax is refused without an owner's yes.
+
