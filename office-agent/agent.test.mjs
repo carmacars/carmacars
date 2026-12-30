@@ -649,6 +649,19 @@ test('REQ-1490: every run starts with our cars, and "that car is not free" never
   assert.equal(deadEnd("The Jetta isn't free today. The Jetta is free from Thursday at 2:30 pm.", cars), null);
   assert.equal(deadEnd('Card payments are not available right now.', cars), null);
   assert.equal(deadEnd('The Tucson is not available.', ''), null);
+  for (const good of ['Your payment came in and the Jetta is booked for you from Friday.', 'Delivery of the car is not free: it is $40 each way.', 'The Tucson is not available, but you can book it from Jan 11.',
+    'The Jetta is not available today, it is free from Thursday at 2:30 pm.', 'You can keep the car, it is not booked by us: carmacars.ca/account/bookings/CC-10001/extend']) assert.equal(deadEnd(good, cars), null, good);
+  for (const bare of ['The Tucson is out on another rental.', 'We do not have the Tucson right now.', 'Sorry, that one is not available.', 'The Tucson is not available from Dec 31 to Jan 3.']) assert.match(deadEnd(bare, cars) ?? '', /REQ-1490/, bare);
+  // the relay: refused once with the cars, and the second try of the run goes
+  const { handle } = await import('./mcp-relay.mjs');
+  process.env.CARMA_CARS = cars;
+  try {
+    const f = async (url, init) => reads(JSON.parse(init.body).params.name) ?? { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: {} }) };
+    const opts = { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } };
+    const say = () => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo: 'CC-1', body: 'Hi Sam, the Tucson is not available for rent right now.' } } }, opts);
+    assert.match((await say()).error.message, /Yukon/);
+    assert.ok((await say()).result);
+  } finally { delete process.env.CARMA_CARS; }
   const src = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8');
   assert.match(src, /return \[torontoNow\(\), cars, `ESCALATION/);
   assert.match(src, /prompt\(n\.item, role, n\.cars\), dir, n\.cars\)/);

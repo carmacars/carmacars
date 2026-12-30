@@ -634,16 +634,22 @@ update bookings set offer_expires_at = test.nr_now() + interval '31 hours' where
 select app.job_next_rental(test.nr_now() + interval '32 hours'); insert into nr_seen (open) select test.nr_open();
 select test.eq('REQ-1490: a car is asked for again when its days change or an offer on it ended, 3 hours apart, and not when nothing changed',
   (select string_agg(open::text, ',' order by n) from nr_seen), '0,0,1,0,1'::text);
-select test.mk_vehicle('NRL', 'nr_o'), test.mk_vehicle('NRU', 'nr_o');
-insert into vehicle_listings (vehicle_id, slug, headline, status, home_area, seats) select test.id('vehicle:' || v), 'nr-' || lower(v), 'nr ' || v, 'published', 'Leslieville', 5 from unnest(array['NRL', 'NRU']) v;
+select test.mk_vehicle(v, 'nr_o') from unnest(array['NRL', 'NRU', 'NRK', 'NRZ']) v;
+insert into vehicle_listings (vehicle_id, slug, headline, status, home_area, seats) select test.id('vehicle:' || v), 'nr-' || lower(v), 'nr ' || v, 'published', 'Leslieville', 5 from unnest(array['NRL', 'NRU', 'NRK', 'NRZ']) v;
 select test.mk_booking('NR-L', 'NRL', 'nr_r', test.nr_t(- interval '3 days'), test.nr_t(interval '20 hours'), 'on_rent');
+select test.mk_booking('NR-L2', 'NRL', 'nr_dear', test.nr_t(interval '40 hours'), test.nr_t(interval '5 days'), 'confirmed');   -- late, and somebody waits
 select test.mk_booking('NR-U', 'NRU', 'nr_stop', test.nr_t(- interval '6 days'), test.nr_t(- interval '3 days'), 'confirmed');
-create temp table nr_list as select app.cars_now_words(test.nr_now() + interval '24 hours') as w;
+insert into vehicle_calendar_blocks (vehicle_id, starts_at, ends_at, reason, source) values (test.id('vehicle:NRK'), test.nr_now(), test.nr_now() + interval '6 days', 'repair', 'admin');
+update vehicles set exit_date = app.local_date(test.nr_now()) + 10 where id = test.id('vehicle:NRZ');
+create temp table nr_list as select app.cars_now_words(test.nr_now() + interval '24 hours') as w, app.cars_now_words(test.nr_now() + interval '24 hours', true) as fleet;
 create function test.nr_part(p_from text, p_to text) returns text language sql as $$ select split_part(split_part(w, p_from, 2), p_to, 1) from nr_list $$;
-select test.eq('REQ-1490: the list names a free car until its next paid rental, the days after it, a car that is late and one that nobody recorded, and no renter',
-  concat_ws(':', test.nr_part('FREE NOW:', 'COMING BACK') like '%NRC (free now until%', test.nr_part('GAPS AND LATER', 'NOT SURE') like '%NRC (free from%', test.nr_part('NOT SURE (', 'NOT FREE in') like '%NRL (NR-L is past its return)%',
-    test.nr_part('FREE NOW:', 'COMING BACK') ilike '%NRU%NR-U was paid and never recorded%', test.nr_part('FREE NOW:', 'NOT SURE (') like '%NRL%',
-    (select count(*) from renters r, nr_list where r.id in (test.id('renter:nr_r'), test.id('renter:nr_dear'), test.id('renter:nr_stop')) and position(r.legal_name in w) > 0)), 't:t:t:t:f:0'::text);
+select test.eq('REQ-1490: free until the next paid rental, the days after it and after a repair, a late car with a next renter, one never recorded only from tomorrow, a car that leaves only until then',
+  concat_ws(':', test.nr_part('FREE NOW:', 'COMING BACK') ilike '%NRC (free now until%', test.nr_part('GAPS AND LATER', 'NOT SURE') ilike '%NRC (free from%', test.nr_part('GAPS AND LATER', 'NOT SURE') ilike '%NRK (free from%',
+    test.nr_part('NOT SURE (', 'NOT FREE in') ilike '%NRL (past its return)%', test.nr_part('FREE NOW:', 'NOT SURE (') ilike '%NRU (free from%never recorded%', test.nr_part('FREE NOW:', 'COMING BACK') ilike '%NRZ (free now until%'), 't:t:t:t:t:t'::text);
+select test.eq('REQ-1490: the list has no renter and no booking number; Fleet gets the number of a car to settle',
+  (select (w ~ 'NR-')::text || ':' || (fleet ilike '%NRL (past its return, NR-L)%')::text || ':' || (select count(*) from renters r where r.id in (test.id('renter:nr_r'), test.id('renter:nr_dear'), test.id('renter:nr_stop')) and position(r.legal_name in w || fleet) > 0) from nr_list), 'false:true:0'::text);
+select app.job_next_rental(test.nr_now() + interval '32 hours');
+select test.eq('REQ-1490: a late car with a next renter gets no next rental To do', test.nr_car('NRL'), ''::text);
 
 -- ---------------------------------------------------------------- REQ-1466: a renter keeping the car is not late
 select test.mk_vehicle('ORKP', 'or_o');

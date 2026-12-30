@@ -59,59 +59,70 @@ language sql stable security definer set search_path = public, app, pg_temp as $
        where t.dedupe_key like 'extend_ask:' || f.b_id || ':' || floor(extract(epoch from f.return_at))::bigint || ':%' and t.status = 'done'
          and btrim(t.completion_note) ~* '^(returning|extending)' order by t.completed_at desc limit 1) a on true
     cross join lateral (select app.vehicle_is_available(f.id, f.f_from, f.f_from + interval '1 day') as yes offset 0) av
-   where f.f_until is null or f.f_until >= f.f_from + interval '1 day'
+   where f.f_until is null or f.f_until >= f.f_from + interval '1 day' or f.state in ('late', 'unrecorded')   -- 7901: a car nobody can place is never dropped
 $$;
 
 create or replace function app.cars_to_fill(p_now timestamptz default now())
 returns table (vehicle_id uuid, state text, sell boolean, booking_id uuid, booking_number text, free_from timestamptz, free_until timestamptz)
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select c.vehicle_id, c.state, c.sell, c.booking_id, c.booking_number, c.free_from, c.free_until from app.cars_free(p_now, interval '72 hours') c
+   where c.free_until is null or c.free_until >= c.free_from + interval '1 day'
 $$;
 
--- 2. What an agent reads at the start of a run. No renter is named in it.
-create function app.cars_now_words(p_now timestamptz default now()) returns text
+-- 2. What an agent reads at the start of a run. No renter is named; booking numbers (p_numbers) only for Fleet, which settles where a car is.
+create function app.cars_now_words(p_now timestamptz default now(), p_numbers boolean default false) returns text
 language sql stable security definer set search_path = public, app, pg_temp as $$
   with first as materialized (select * from app.cars_free(p_now, interval '14 days')),
   ours as materialized (
-    select v.id, app.vehicle_name(v.id) as name from vehicles v
+    select v.id, app.vehicle_name(v.id) as name, (v.exit_date::timestamp at time zone 'America/Toronto') as leaves,
+           exists (select 1 from bookings b where b.vehicle_id = v.id and b.status = 'on_rent' and (b.booking_type = 'owner'
+             or exists (select 1 from rolling_rentals r where r.booking_id = b.id and r.stopped_at is null and r.end_at is null))) as kept   -- the owner's use, or no end yet
+      from vehicles v
      where v.supply_type <> 'partner' and not v.is_sample and v.status in ('available', 'on_rent', 'cleaning') and app.vehicle_bookable(v.id) and not app.offer_held(v.id)
+       and (v.exit_date is null or v.exit_date > app.local_date(p_now) + 3)
        and exists (select 1 from vehicle_listings l where l.vehicle_id = v.id and l.status = 'published')),
-  later as materialized (   -- a day or more between two paid bookings, or after the last one
-    select b.vehicle_id, w.f_from, w.f_until
-      from bookings b join ours o on o.id = b.vehicle_id
-      cross join lateral (select greatest(b.return_at, app.agreed_return(b.id)) + make_interval(mins => app.turnaround_minutes(b.vehicle_id)) as f_from) s
-      cross join lateral (select s.f_from, (select min(x.at) from (
-             select n.pickup_at from bookings n where n.vehicle_id = b.vehicle_id and n.id <> b.id and n.status in ('confirmed', 'on_rent') and n.blocks_calendar and n.return_at > s.f_from
-             union all select k.starts_at from vehicle_calendar_blocks k where k.vehicle_id = b.vehicle_id and k.removed_at is null and (k.ends_at is null or k.ends_at > s.f_from)) x(at)) as f_until) w
-     where b.status = 'confirmed' and b.blocks_calendar and not coalesce(b.is_placeholder, false) and b.pickup_at > p_now and w.f_from <= p_now + interval '14 days'
-       and (w.f_until is null or w.f_until >= w.f_from + interval '1 day')
-       and not exists (select 1 from first f where f.vehicle_id = b.vehicle_id and f.free_from = w.f_from)
-       and app.vehicle_is_available(b.vehicle_id, w.f_from, w.f_from + interval '1 day')),
-  -- paid, ended in the last 14 days, and nobody recorded the pickup or the return: the record cannot say that the car is here
+  starts as (   -- where a gap can begin: after a paid booking and its cleaning, or after a closed calendar
+    select b.vehicle_id, greatest(b.return_at, app.agreed_return(b.id)) + make_interval(mins => app.turnaround_minutes(b.vehicle_id)) as at
+      from bookings b join ours o on o.id = b.vehicle_id where b.status = 'confirmed' and b.blocks_calendar and not coalesce(b.is_placeholder, false) and b.pickup_at > p_now
+    union select k.vehicle_id, k.ends_at from vehicle_calendar_blocks k join ours o on o.id = k.vehicle_id where k.removed_at is null and k.source is distinct from 'turnaround' and k.ends_at > p_now),
+  later as materialized (
+    select distinct on (s.vehicle_id, w.til) s.vehicle_id, s.at as f_from, w.til as f_until
+      from starts s join ours o on o.id = s.vehicle_id and not o.kept
+      cross join lateral (select min(x.at) as til from (
+             select n.pickup_at from bookings n where n.vehicle_id = s.vehicle_id and n.status in ('confirmed', 'on_rent') and n.blocks_calendar and greatest(n.return_at, app.agreed_return(n.id)) > s.at
+             union all select k.starts_at from vehicle_calendar_blocks k where k.vehicle_id = s.vehicle_id and k.removed_at is null and (k.ends_at is null or k.ends_at > s.at)
+             union all select o.leaves) x(at)) w
+     where s.at <= p_now + interval '14 days' and (w.til is null or w.til >= s.at + interval '1 day')
+       and not exists (select 1 from first f where f.vehicle_id = s.vehicle_id and f.bookable and least(f.free_until, o.leaves) is not distinct from w.til)
+       and app.vehicle_is_available(s.vehicle_id, s.at, s.at + interval '1 day')
+     order by s.vehicle_id, w.til, s.at desc),
+  -- paid, ended in the last 14 days, and nobody recorded the pickup or the return: the record cannot say that the car is here today
   unsure as materialized (
     select distinct on (b.vehicle_id) b.vehicle_id, b.booking_number from bookings b join ours o on o.id = b.vehicle_id
      where b.status = 'confirmed' and b.return_at between p_now - interval '14 days' and p_now and app.booking_is_out(b, p_now) order by b.vehicle_id, b.return_at desc),
+  open_l as (
+    select case when f.state = 'due_back' then 2 when f.free_from > p_now + interval '1 day' then 3 else 1 end as part, f.vehicle_id, o.leaves,
+           case when u.vehicle_id is null then f.free_from else greatest(f.free_from, (app.local_date(p_now) + 1 + time '10:00') at time zone 'America/Toronto') end as at, f.free_until as til,
+           case when u.vehicle_id is not null then format(' [its last booking%s was never recorded as picked up or returned: no pickup today, Fleet checks that it is here]', case when p_numbers then ' ' || u.booking_number else '' end)
+                when f.keeping then format(' [its renter%s may keep it longer: name it only when no other car fits]', case when p_numbers then ' (' || f.booking_number || ')' else '' end)
+                when f.state = 'due_back' and p_numbers then format(' [%s]', f.booking_number) else '' end as note
+      from first f join ours o on o.id = f.vehicle_id left join unsure u on u.vehicle_id = f.vehicle_id where f.bookable
+    union all select 3, l.vehicle_id, o.leaves, l.f_from, l.f_until, '' from later l join ours o on o.id = l.vehicle_id),
   lines as (
-    select case when f.state in ('late', 'unrecorded') or not f.bookable then 4 when f.state = 'due_back' then 2 when f.free_from > p_now + interval '1 day' then 3 else 1 end as part, f.free_from as at, f.vehicle_id,
-           case when f.state in ('late', 'unrecorded') or not f.bookable then app.vehicle_name(f.vehicle_id) || case when f.state = 'late' then format(' (%s is past its return)', f.booking_number)
-                                                                          when f.state = 'unrecorded' then format(' (the renter of %s says it is back, nobody recorded it)', f.booking_number) else ' (the site does not take a booking for it now)' end
-                else app.car_to_fill_words(f.vehicle_id, f.free_from, f.free_until, p_now)
-                  || case when u.booking_number is not null then format(' [%s was paid and never recorded as picked up or returned: pickups from tomorrow only, Fleet checks that it is here]', u.booking_number)
-                          when f.keeping then format(' [the renter of %s wants to keep it: name it only when no other car fits]', f.booking_number)
-                          when f.state = 'due_back' then format(' [%s]', f.booking_number) else '' end end as words
-      from first f left join unsure u on u.vehicle_id = f.vehicle_id
-    union all select 3, l.f_from, l.vehicle_id, app.car_to_fill_words(l.vehicle_id, l.f_from, l.f_until, p_now) from later l),
+    select l.part, l.at, l.vehicle_id, coalesce(app.car_to_fill_words(l.vehicle_id, l.at, least(l.til, l.leaves), p_now), app.vehicle_name(l.vehicle_id) || ' (no price on record: do not offer it)') || l.note
+           || coalesce((select format(', %s, %s seats%s', p.class, p.seats, case when p.allows_18_to_20 then '' else ', 21 and over only' end) from public_vehicle_listings p where p.vehicle_id = l.vehicle_id limit 1), '') as words
+      from open_l l
+    union all
+    select 4, f.free_from, f.vehicle_id, o.name || case when f.state = 'late' then ' (past its return' else ' (its renter says it is back, nobody recorded it' end || case when p_numbers then ', ' || f.booking_number else '' end || ')'
+      from first f join ours o on o.id = f.vehicle_id where f.state in ('late', 'unrecorded')),
   full_l as (
     select o.name || coalesce(' (until ' || app.fmt_at((select max(b.return_at) from bookings b where b.vehicle_id = o.id and b.status in ('confirmed', 'on_rent') and b.pickup_at <= p_now + interval '14 days' and b.return_at > p_now)) || ')', '') as words
       from ours o where not exists (select 1 from lines l where l.vehicle_id = o.id)),
-  told as (
-    select l.part, string_agg('- ' || l.words || case when l.part < 4 then coalesce((select format(', %s, %s seats%s', p.class, p.seats, case when p.allows_18_to_20 then '' else ', 21 and over only' end)
-                                  from public_vehicle_listings p where p.vehicle_id = l.vehicle_id limit 1), '') else '' end, E'\n' order by l.at, l.words) as words
-      from lines l where l.words is not null group by l.part)
+  told as (select l.part, string_agg('- ' || l.words, E'\n' order by l.at, l.words) as words from lines l group by l.part)
   select concat_ws(E'\n', format('OUR CARS, from the site''s records of %s, for the next 14 days. An unpaid offer holds nothing: the first to pay gets the car.', app.fmt_at(p_now)),
     'FREE NOW:', coalesce((select words from told where part = 1), '- none'),
     'COMING BACK (offer them for after that time; the renter who has the car may still extend it):', coalesce((select words from told where part = 2), '- none'),
-    'GAPS AND LATER DAYS (free between or after paid bookings):', coalesce((select words from told where part = 3), '- none'),
+    'GAPS AND LATER DAYS (free between or after paid bookings and closed days):', coalesce((select words from told where part = 3), '- none'),
     'NOT SURE (do not offer before the return is recorded; Fleet asks the renter where the car is and has the return recorded):', coalesce((select words from told where part = 4), '- none'),
     'NOT FREE in these 14 days: ' || coalesce((select string_agg(words, '; ' order by words) from full_l), 'none') || '.')
 $$;
@@ -122,7 +133,7 @@ select pg_temp.patch_fn('app.agent_op(text,text,jsonb,text)'::regprocedure, $o$ 
   if p_op = 'next' and jsonb_typeof(v_out -> 'item') = 'object' then   -- 7901
     begin
       if exists (select 1 from api_keys k join agent_roles r on r.user_id = k.user_id where k.key_hash = p_hash and k.revoked_at is null and r.role in ('cs', 'sales', 'fleet')) then
-        v_out := v_out || jsonb_build_object('cars', app.cars_now_words());
+        v_out := v_out || jsonb_build_object('cars', app.cars_now_words(now(), exists (select 1 from api_keys k join agent_roles r on r.user_id = k.user_id where k.key_hash = p_hash and r.role = 'fleet')));
       end if;
     exception when others then raise warning 'the list of cars for an agent: %', sqlerrm;
     end;
@@ -134,11 +145,11 @@ select pg_temp.patch_fn('app.agent_op(text,text,jsonb,text)'::regprocedure, $o$ 
 select pg_temp.patch_fn('app.job_next_rental(timestamptz)'::regprocedure, $o$and t.created_at > p_now - interval '23 hours'))$o$,
   $n$and t.created_at > p_now - interval '23 hours'
                       and (t.created_at > p_now - interval '3 hours'   -- 7901
-                        or position(app.car_to_fill_words(c.vehicle_id, c.free_from, c.free_until, p_now) in t.detail) > 0
+                        or position(coalesce(app.car_to_fill_words(c.vehicle_id, c.free_from, c.free_until, p_now), app.vehicle_name(c.vehicle_id), '') in coalesce(t.detail, '')) > 0
                            and not exists (select 1 from bookings x where x.vehicle_id = c.vehicle_id and x.status = 'expired' and x.offer_expires_at > t.created_at and x.offer_expires_at <= p_now))))$n$);
 select pg_temp.patch_fn('app.job_next_rental(timestamptz)'::regprocedure, $o$        from due d order by d.free_from$o$,
   $n$        from due d order by exists (select 1 from tasks t where t.dedupe_key = 'next_rental:' || d.vehicle_id and t.created_at > p_now - interval '23 hours'), d.free_from$n$);
 select pg_temp.patch_fn('app.job_next_rental(timestamptz)'::regprocedure, $o$limit greatest(0, 12 - ($o$, $n$limit greatest(0, 16 - ($n$);
 
-revoke all on function app.cars_free(timestamptz, interval), app.cars_now_words(timestamptz) from public, anon, authenticated;
-grant execute on function app.cars_free(timestamptz, interval), app.cars_now_words(timestamptz) to service_role;
+revoke all on function app.cars_free(timestamptz, interval), app.cars_now_words(timestamptz, boolean) from public, anon, authenticated;
+grant execute on function app.cars_free(timestamptz, interval), app.cars_now_words(timestamptz, boolean) to service_role;
