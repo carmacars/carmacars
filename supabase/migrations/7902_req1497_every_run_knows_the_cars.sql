@@ -1,4 +1,4 @@
--- REQ-1490 (the owner, Dec 30): "It seems like the agents keep forgetting about the cars that are returning soon and the gaps in their
+-- REQ-1497 (the owner, Dec 30): "It seems like the agents keep forgetting about the cars that are returning soon and the gaps in their
 -- schedules, so make sure that doesn't happen again."
 -- Cause: only the once-a-day To do for a car (7896) and the follow-ups named the cars. An agent that answered a customer had no list, and it
 -- had to think of looking: a renter who asked for the Tucson was told it is not free, and no other car was named.
@@ -8,7 +8,7 @@
 create or replace function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare v text := pg_get_functiondef(p_fn);
 begin
-  if (length(v) - length(replace(v, p_old, ''))) / length(p_old) <> 1 then raise exception '7901: % does not hold the text once: %', p_fn, left(p_old, 80); end if;
+  if (length(v) - length(replace(v, p_old, ''))) / length(p_old) <> 1 then raise exception '7902: % does not hold the text once: %', p_fn, left(p_old, 80); end if;
   execute replace(v, p_old, p_new);
 end $$;
 
@@ -49,7 +49,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
      where c.state <> 'due_back' or greatest(c.return_at, c.agreed) <= p_now + p_ahead
   )
   select f.id, f.state,
-         f.state not in ('late', 'unrecorded') and av.yes   -- 7901: "it is back" is not enough (Dec 29: a Palisade that was out again was offered)
+         f.state not in ('late', 'unrecorded') and av.yes   -- 7902: "it is back" is not enough (Dec 29: a Palisade that was out again was offered)
            and (f.state <> 'due_back' or coalesce(a.answer = 'RETURNING', app.keeping_until(f.b_id, p_now) is null and greatest(f.return_at, f.agreed) <= p_now + interval '24 hours')),
          f.state <> 'late' and av.yes, coalesce(a.answer = 'EXTENDING', false) or app.keeping_until(f.b_id, p_now) is not null,
          f.b_id, f.b_number, f.f_from, f.f_until
@@ -59,7 +59,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
        where t.dedupe_key like 'extend_ask:' || f.b_id || ':' || floor(extract(epoch from f.return_at))::bigint || ':%' and t.status = 'done'
          and btrim(t.completion_note) ~* '^(returning|extending)' order by t.completed_at desc limit 1) a on true
     cross join lateral (select app.vehicle_is_available(f.id, f.f_from, f.f_from + interval '1 day') as yes offset 0) av
-   where f.f_until is null or f.f_until >= f.f_from + interval '1 day' or f.state in ('late', 'unrecorded')   -- 7901: a car nobody can place is never dropped
+   where f.f_until is null or f.f_until >= f.f_from + interval '1 day' or f.state in ('late', 'unrecorded')   -- 7902: a car nobody can place is never dropped
 $$;
 
 create or replace function app.cars_to_fill(p_now timestamptz default now())
@@ -130,7 +130,7 @@ $$;
 -- 3. Handed out with each item. A fault in the list never stops the agent.
 select pg_temp.patch_fn('app.agent_op(text,text,jsonb,text)'::regprocedure, $o$v_role text;$o$, $n$v_role text; v_out jsonb;$n$);
 select pg_temp.patch_fn('app.agent_op(text,text,jsonb,text)'::regprocedure, $o$  return app.agent_op_pre7393(p_hash, p_op, p_args, p_client);$o$, $n$  v_out := app.agent_op_pre7393(p_hash, p_op, p_args, p_client);
-  if p_op = 'next' and jsonb_typeof(v_out -> 'item') = 'object' then   -- 7901
+  if p_op = 'next' and jsonb_typeof(v_out -> 'item') = 'object' then   -- 7902
     begin
       if exists (select 1 from api_keys k join agent_roles r on r.user_id = k.user_id where k.key_hash = p_hash and k.revoked_at is null and r.role in ('cs', 'sales', 'fleet')) then
         v_out := v_out || jsonb_build_object('cars', app.cars_now_words(now(), exists (select 1 from api_keys k join agent_roles r on r.user_id = k.user_id where k.key_hash = p_hash and r.role = 'fleet')));
@@ -144,7 +144,7 @@ select pg_temp.patch_fn('app.agent_op(text,text,jsonb,text)'::regprocedure, $o$ 
 -- apart at least, and the next day as before. Cars without a To do today come first; 16 a day at most (12 before).
 select pg_temp.patch_fn('app.job_next_rental(timestamptz)'::regprocedure, $o$and t.created_at > p_now - interval '23 hours'))$o$,
   $n$and t.created_at > p_now - interval '23 hours'
-                      and (t.created_at > p_now - interval '3 hours'   -- 7901
+                      and (t.created_at > p_now - interval '3 hours'   -- 7902
                         or position(coalesce(app.car_to_fill_words(c.vehicle_id, c.free_from, c.free_until, p_now), app.vehicle_name(c.vehicle_id), '') in coalesce(t.detail, '')) > 0
                            and not exists (select 1 from bookings x where x.vehicle_id = c.vehicle_id and x.status = 'expired' and x.offer_expires_at > t.created_at and x.offer_expires_at <= p_now))))$n$);
 select pg_temp.patch_fn('app.job_next_rental(timestamptz)'::regprocedure, $o$        from due d order by d.free_from$o$,

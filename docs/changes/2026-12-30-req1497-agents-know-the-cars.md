@@ -1,4 +1,4 @@
-# REQ-1490: every agent run knows the cars
+# REQ-1497: every agent run knows the cars
 
 Sales, Customer service and Fleet agents now start each run with the site's own list of our cars: free now, coming back, gaps between bookings, not sure where it is, and not free. Before, only the once-a-day To do named the cars, so an agent that answered a customer could forget them.
 

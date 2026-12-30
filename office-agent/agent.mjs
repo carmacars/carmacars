@@ -124,7 +124,7 @@ export function torontoNow(now = new Date()) {
   return `NOW in Toronto: ${day(now)}, ${time.replace(/\.$/, "")}. Today is ${day(now)}; tomorrow is ${day(next)}. Use these for "today" and "tomorrow", never another date you were given: those are UTC.`;
 }
 function prompt(item, role, cars = '') {
-  // REQ-1490: the site's own list of our cars, of this minute (app.cars_now_words, 7901)
+  // REQ-1497: the site's own list of our cars, of this minute (app.cars_now_words, 7902)
   return [torontoNow(), cars, `ESCALATION ${item.number} (${item.source}, attempt ${item.attempt})\nTitle: ${item.title}\n${item.detail ?? ''}`,
     signin407(role),
     'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","customer":"answered|no_answer_needed|not_answered","to":"only when another agent can do it: cs|sales|fleet|finance","block":"only when you hand back: money_out|money_off|owner_account|records_differ|tool_missing|car_not_recorded|nobody_on_shift|licence|damage|upset|texts_off|other","summary":"what you did and found, or what a person must do, in plain words"}. customer: no_answer_needed only for a receipt, spam, an automatic message, someone who said stop, or someone a note keeps with a person.'].filter(Boolean).join('\n\n');
