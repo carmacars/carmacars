@@ -618,6 +618,32 @@ select test.eq('REQ-1483: it names who asked for a similar car, once; never who 
      from tasks where task_type = 'next_rental' and status = 'open'), '1:0:0'::text);
 select test.ok('REQ-1483: the 8 pm summary and the follow-ups name the car that sits', app.cars_to_fill_line(test.nr_now() + interval '24 hours') like '%NRC%' and app.cars_to_fill_words(test.nr_now() + interval '24 hours') like '%carmacars.ca/cars/nr-nrc%');
 select test.eq('the Sales agent gets the next rental To do', app.agent_todo_role('next_rental', 'sales'), 'sales'::text);
+-- REQ-1490: the list that every run starts with, and a car's To do that comes back when its days change or an offer on it ends
+update tasks set status = 'done', completed_at = test.nr_now() + interval '24 hours', completion_note = 'Nobody yet' where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+update tasks set created_at = test.nr_now() + interval '24 hours' where id = (select id from tasks where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' order by created_at desc, completed_at desc limit 1);
+create function test.nr_open() returns integer language sql stable as $$ select count(*)::integer from tasks where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open' $$;
+create temp table nr_seen (n serial, open integer);
+select app.job_next_rental(test.nr_now() + interval '28 hours'); insert into nr_seen (open) select test.nr_open();
+select test.mk_booking('NR-P1', 'NRC', 'nr_dear', test.nr_t(interval '6 days'), test.nr_t(interval '8 days'), 'confirmed');
+select app.job_next_rental(test.nr_now() + interval '26 hours'); insert into nr_seen (open) select test.nr_open();   -- 3 hours apart
+select app.job_next_rental(test.nr_now() + interval '28 hours'); insert into nr_seen (open) select test.nr_open();
+update tasks set status = 'done', completed_at = test.nr_now() + interval '28 hours', completion_note = 'Nobody yet', created_at = test.nr_now() + interval '28 hours' where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+select app.job_next_rental(test.nr_now() + interval '32 hours'); insert into nr_seen (open) select test.nr_open();
+select test.mk_booking('NR-P2', 'NRC', 'nr_ask', test.nr_t(interval '3 days'), test.nr_t(interval '4 days'), 'expired');
+update bookings set offer_expires_at = test.nr_now() + interval '31 hours' where booking_number = 'NR-P2';
+select app.job_next_rental(test.nr_now() + interval '32 hours'); insert into nr_seen (open) select test.nr_open();
+select test.eq('REQ-1490: a car is asked for again when its days change or an offer on it ended, 3 hours apart, and not when nothing changed',
+  (select string_agg(open::text, ',' order by n) from nr_seen), '0,0,1,0,1'::text);
+select test.mk_vehicle('NRL', 'nr_o'), test.mk_vehicle('NRU', 'nr_o');
+insert into vehicle_listings (vehicle_id, slug, headline, status, home_area, seats) select test.id('vehicle:' || v), 'nr-' || lower(v), 'nr ' || v, 'published', 'Leslieville', 5 from unnest(array['NRL', 'NRU']) v;
+select test.mk_booking('NR-L', 'NRL', 'nr_r', test.nr_t(- interval '3 days'), test.nr_t(interval '20 hours'), 'on_rent');
+select test.mk_booking('NR-U', 'NRU', 'nr_stop', test.nr_t(- interval '6 days'), test.nr_t(- interval '3 days'), 'confirmed');
+create temp table nr_list as select app.cars_now_words(test.nr_now() + interval '24 hours') as w;
+create function test.nr_part(p_from text, p_to text) returns text language sql as $$ select split_part(split_part(w, p_from, 2), p_to, 1) from nr_list $$;
+select test.eq('REQ-1490: the list names a free car until its next paid rental, the days after it, a car that is late and one that nobody recorded, and no renter',
+  concat_ws(':', test.nr_part('FREE NOW:', 'COMING BACK') like '%NRC (free now until%', test.nr_part('GAPS AND LATER', 'NOT SURE') like '%NRC (free from%', test.nr_part('NOT SURE (', 'NOT FREE in') like '%NRL (NR-L is past its return)%',
+    test.nr_part('FREE NOW:', 'COMING BACK') ilike '%NRU%NR-U was paid and never recorded%', test.nr_part('FREE NOW:', 'NOT SURE (') like '%NRL%',
+    (select count(*) from renters r, nr_list where r.id in (test.id('renter:nr_r'), test.id('renter:nr_dear'), test.id('renter:nr_stop')) and position(r.legal_name in w) > 0)), 't:t:t:t:f:0'::text);
 
 -- ---------------------------------------------------------------- REQ-1466: a renter keeping the car is not late
 select test.mk_vehicle('ORKP', 'or_o');

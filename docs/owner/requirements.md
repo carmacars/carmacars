@@ -16755,3 +16755,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1489 part)
 - Done when: live, and a renter extended a car that somebody else had booked next, with that person moved to a similar car.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7900')
+
+### REQ-1490 Every agent run knows which cars are free, coming back and between bookings (Dec 30 2026)
+- Status: in progress
+- Asked: Dec 30 2026 22:09 UTC (the owner)
+- Owner: "Well, there's also cars coming back, right?" "It seems like the agents keep forgetting about the cars that are returning soon and the gaps in their schedules, so make sure that doesn't happen again."
+- Found: only the once-a-day To do for a car and the follow-ups named the cars (7896). An agent that answered a customer got no list. On Dec 30 a renter who asked for the Tucson was told it is not available, and no other car was named. On Dec 29 a Palisade was offered on the word that it was back, and it was out again.
+- Rule: every Sales, Customer service and Fleet run starts with the site's own list of that minute: free now, coming back within 14 days, gaps of a day or more, not sure where it is, not free. A message that only says "that car is not free" is refused once, with the cars to name. A car's To do comes back within 15 minutes when its days change or an unpaid offer on it ends, 3 hours apart at least. A car whose return nobody recorded is not offered by the lists until it is recorded.
+- Proof: supabase/migrations/7901_req1490_every_run_knows_the_cars.sql, office-agent/agent.mjs, office-agent/plain-words.mjs (deadEnd), office-agent/mcp-relay.mjs
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1490 part), supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs (REQ-1490)
+- Done when: live, and a customer who asked for a car that is out was offered another one of the list in the first answer.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')
