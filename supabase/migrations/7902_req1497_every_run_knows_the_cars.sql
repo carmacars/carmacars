@@ -155,6 +155,10 @@ select pg_temp.patch_fn('app.agent_op_pre7293(text,text,jsonb,text)'::regprocedu
   then$n$);
 select pg_temp.patch_fn('app.job_next_rental(timestamptz)'::regprocedure, $o$and e.finished_at < p_now - interval '6 hours');$o$,
   $n$and e.finished_at < p_now - case when t.task_type = 'next_rental' then interval '3 hours' else interval '6 hours' end);   -- 7902$n$);
+-- a run that failed already told a person: that car waits for the next day, so nobody gets the same alert several times a day
+select pg_temp.patch_fn('app.job_next_rental(timestamptz)'::regprocedure, $o$completion_note = 'The agent run ended without an answer (7761).',$o$,
+  $n$completion_note = case when exists (select 1 from agent_escalations e where e.source = 'todo' and e.source_ref = t.id::text and e.status = 'failed')
+                                               then 'The agent run failed (7902).' else 'The agent run ended without an answer (7761).' end,$n$);
 select pg_temp.patch_fn('app.job_next_rental(timestamptz)'::regprocedure, $o$                        or position(coalesce(app.car_to_fill_words($o$,
   $n$                        or coalesce(t.completion_note, '') not like 'The agent run ended without%' and position(coalesce(app.car_to_fill_words($n$);
 select pg_temp.patch_fn('app.job_next_rental(timestamptz)'::regprocedure, $o$        from due d order by d.free_from$o$,

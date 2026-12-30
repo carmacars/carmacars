@@ -662,6 +662,12 @@ create temp table nr_left2 as select count(*) as same from tasks t join nr_left 
 select app.job_next_rental(test.nr_now() + interval '52 hours');
 select test.eq('REQ-1497: a car task that a run left open waits 3 hours, then a new one comes the same day',
   (select before from nr_left) || ':' || (select same from nr_left2) || ':' || (select t.status from tasks t join nr_left l on l.id = t.id) || ':' || test.nr_open(), '1:1:done:1'::text);
+-- a run that failed has told a person: that car waits for the next day
+update tasks set created_at = test.nr_now() + interval '52 hours' where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+insert into agent_escalations (role, source, source_ref, title, detail, status, finished_at)
+select 'sales', 'todo', id::text, 'x', 'x', 'failed', test.nr_now() + interval '52 hours 5 minutes' from tasks where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+select app.job_next_rental(test.nr_now() + interval '56 hours');
+select test.eq('REQ-1497: after a failed run the car is not tried again the same day', test.nr_open(), 0);
 
 -- ---------------------------------------------------------------- REQ-1466: a renter keeping the car is not late
 select test.mk_vehicle('ORKP', 'or_o');
