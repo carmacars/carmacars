@@ -16765,7 +16765,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)
 - Owner: "The minimum price on the Navigator is $160 a day."
 - Finding: the car record shows no lowest price field, only its rates ($360 a day, $5,000 a month).
+- Rule: with the public 10% code NEWYEAR27 (to Jan 10 2027) an agreed price before the code is at least $178 a day, so that the code never takes it under $160.
 - Proof: live since Dec 30 2026 as an extra instruction of Sales and Customer service (Admin > Agent desk)
 - Test: GAP
 - Done when: an offer for this car under $160 a day before tax is refused without an owner's yes.
+
+### REQ-1495 A past renter is welcome back (Dec 30 2026)
+- Status: in progress
+- Asked: Dec 30 2026 22:09 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR3aS9rcZWb5L8FPVq6Sg5Se)
+- Owner: "In fact, we're almost always okay with people renting again."
+- Rule: an old late return or a kept deposit is no reason to hold or question a new request. The site's own blocks and unpaid balances still apply.
+- Proof: live since Dec 30 2026 as an extra instruction of Sales, Customer service and General Admin tasks (Admin > Agent desk, read back after the save)
+- Test: GAP
+- Done when: a past renter's new request gets its offer without a hold for an old late return or kept deposit.
 
