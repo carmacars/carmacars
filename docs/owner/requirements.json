@@ -22602,5 +22602,18 @@
     "proof": "live since Dec 30 2026 as an extra instruction of Sales, Customer service and General Admin tasks (Admin > Agent desk, read back after the save)",
     "test": "GAP",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1498",
+    "title": "An Admin can correct a staff member's phone, and failing job texts raise one alert (Dec 30 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Dec 31 2026 03:04 UTC (the project's coordinator, not the owner's own words). The owner confirmed the right number of a field person on Dec 26 2026 (cmsg_01VfHNze1tXFscE8wFFwjMURXYZ27YXpNNZro6ieQxnSN1); it could not be corrected on the site.",
+    "owner_quote": "\"Yes, he's on site and working. Just assume he's always there.\"",
+    "rule": "when job texts to a staff member keep failing, Admins get one alert, not one for each text. It closes by itself when a text to that person is delivered.",
+    "done_when": "an Admin corrects the number on the staff page and the next job text goes to the new number and is delivered, and three undelivered job texts in a row to one person give the Admins exactly one alert.",
+    "proof": "none yet",
+    "test": "GAP",
+    "live_checks": []
   }
 ]

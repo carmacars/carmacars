@@ -16779,3 +16779,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP
 - Done when: a past renter's new request gets its offer without a hold for an old late return or kept deposit.
 
+
+### REQ-1498 An Admin can correct a staff member's phone, and failing job texts raise one alert (Dec 30 2026)
+- Status: not started
+- Asked: Dec 31 2026 03:04 UTC (the project's coordinator, not the owner's own words). The owner confirmed the right number of a field person on Dec 26 2026 (cmsg_01VfHNze1tXFscE8wFFwjMURXYZ27YXpNNZro6ieQxnSN1); it could not be corrected on the site.
+- Owner: "Yes, he's on site and working. Just assume he's always there."
+- Finding: only the staff member can change the number (app.staff_set_call_phone, or the profile with a texted code once verified). The staff page has no field, and app.renter_contact_update skips staff. All 11 job texts to one field person on Dec 29 and 30 were undelivered and nobody was told.
+- Rule: a changed number is a security change: Admins only, with a reason, an audit row with before and after, and a notice to the staff member at the old and the new contact. A changed number is never marked verified by an Admin.
+- Rule: when job texts to a staff member keep failing, Admins get one alert, not one for each text. It closes by itself when a text to that person is delivered.
+- Build: migration 7904, on the newest live release after the usage reset, with a separate security review.
+- Proof: none yet
+- Test: GAP
+- Done when: an Admin corrects the number on the staff page and the next job text goes to the new number and is delivered, and three undelivered job texts in a row to one person give the Admins exactly one alert.
