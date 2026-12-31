@@ -1071,6 +1071,28 @@ select app.agent_sweep();
 select test.eq('REQ-1470: the request and the renter whose car was taken first, then the lead',
   (select string_agg(t.title || ':' || e.role || ':' || e.priority, ',' order by t.title) from agent_escalations e join tasks t on t.id::text = e.source_ref where e.source = 'todo' and t.title like 'ag1470 %'),
   'ag1470 car taken:sales:2,ag1470 done by service:cs:3,ag1470 lead:sales:3,ag1470 request:sales:2');   -- the one service did keeps its one run
+-- 7903 (REQ-1497): a run that ended as done, with the To do open and nothing sent, is not the last one; one that wrote to the renter is
+create function test.ag1497_runs(p_actions jsonb, p_minutes integer) returns integer language plpgsql as $$
+begin
+  update agent_escalations set status = 'done', actions = p_actions, finished_at = now() - make_interval(mins => p_minutes)
+   where source = 'todo' and source_ref = test.id('ag1470_t8')::text and status = 'queued';
+  perform app.agent_sweep();
+  return (select count(*) from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t8')::text);
+end $$;
+create temp table ag1497_n (i integer generated always as identity, n integer);
+insert into ag1497_n (n) select test.ag1497_runs('[]', 5);                                                      -- too soon
+update agent_escalations set status = 'queued' where source = 'todo' and source_ref = test.id('ag1470_t8')::text;
+insert into ag1497_n (n) select test.ag1497_runs('[{"tool": "reply_message", "ok": true}]', 20);                -- it wrote
+update agent_escalations set status = 'queued' where source = 'todo' and source_ref = test.id('ag1470_t8')::text;
+insert into ag1497_n (n) select test.ag1497_runs('[{"tool": "reply_message:preview", "ok": true}, {"tool": "send_offer", "ok": false}]', 20);   -- nothing went out
+insert into ag1497_n (n) select test.ag1497_runs('[]', 20);
+insert into ag1497_n (n) select test.ag1497_runs('[]', 20);                                                     -- three at most
+delete from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t8')::text;
+update tasks set created_at = now() - interval '2 days' where id = test.id('ag1470_t8');
+insert into agent_escalations (role, source, source_ref, title, status, finished_at) values ('sales', 'todo', test.id('ag1470_t8')::text, 'x', 'done', now() - interval '1 hour');
+select app.agent_sweep();
+insert into ag1497_n (n) select count(*) filter (where status = 'queued') from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t8')::text;   -- an old one is left alone
+select test.eq('REQ-1497: a renter who lost their car gets another run when nothing was sent, three at most, and an old one none', (select string_agg(n::text, ',' order by i) from ag1497_n), '1,1,2,3,3,0'::text);
 select test.eq('REQ-1330: a customer''s words never go to the field agent', app.agent_role_from('I want to talk to field staff', true) || '/' || app.agent_role_from('who is on shift', false), 'fleet/field');
 -- schedule_detail: once for a car, never in the past, through the connector with a preview
 create table test.ag1330_car as select v.id from vehicles v where v.retired_at is null
