@@ -12,7 +12,15 @@ end $$;
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure,
   $o$or app.agent_lead_todo(t.task_type) and t.task_type <> 'booking_request' /* 7876 */)$o$,
   $n$or app.agent_lead_todo(t.task_type) and t.task_type <> 'booking_request' /* 7876 */)
-                         and not (t.task_type in ('booking_request', 'reoffer_booking') and t.created_at > p_now - interval '1 day' and e.status = 'done' and e.finished_at < p_now - interval '15 minutes'   -- 7903
-                                  and not exists (select 1 from jsonb_array_elements(coalesce(e.actions, '[]'::jsonb)) a where a ->> 'ok' = 'true'
-                                                   and a ->> 'tool' in ('reply_message', 'send_text', 'create_offer', 'send_offer', 'revise_offer', 'decline_request'))
+                         and not (t.task_type in ('booking_request', 'reoffer_booking') and t.created_at > p_now - interval '1 day'   -- 7903
+                                  -- every run of this To do, of any agent: all ended as done, none in the last 15 minutes, none sent anything
+                                  and not exists (select 1 from agent_escalations n where n.source = 'todo' and n.source_ref = t.id::text
+                                                   and (n.status <> 'done' or n.finished_at is null or n.finished_at > p_now - interval '15 minutes'
+                                                        or exists (select 1 from jsonb_array_elements(coalesce(n.actions, '[]'::jsonb)) a where a ->> 'ok' = 'true'
+                                                                    and a ->> 'tool' in ('reply_message', 'send_text', 'create_offer', 'send_offer', 'revise_offer', 'decline_request'))))
+                                  -- and nobody wrote to this renter since, in another run or by hand; a message that waits or is held counts as written
+                                  and not exists (select 1 from messages m where m.renter_id = b.renter_id and m.direction = 'outbound' and m.sent_by is not null
+                                                   and m.status <> 'failed' and m.created_at >= t.created_at)
+                                  and not exists (select 1 from phone_outbox o where o.renter_id = b.renter_id and o.sent_by is not null
+                                                   and o.status in ('queued', 'sending', 'sent', 'merged') and o.created_at >= t.created_at)
                                   and (select count(*) from agent_escalations n where n.source = 'todo' and n.source_ref = t.id::text) < 3)$n$);

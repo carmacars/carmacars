@@ -1092,7 +1092,34 @@ update tasks set created_at = now() - interval '2 days' where id = test.id('ag14
 insert into agent_escalations (role, source, source_ref, title, status, finished_at) values ('sales', 'todo', test.id('ag1470_t8')::text, 'x', 'done', now() - interval '1 hour');
 select app.agent_sweep();
 insert into ag1497_n (n) select count(*) filter (where status = 'queued') from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t8')::text;   -- an old one is left alone
-select test.eq('REQ-1497: a renter who lost their car gets another run when nothing was sent, three at most, and an old one none', (select string_agg(n::text, ',' order by i) from ag1497_n), '1,1,2,3,3,0'::text);
+-- the renter was written to since, by another run or a person: also a text that is held for the morning; before that, the To do goes out again
+create temp table ag1497_b as select b.id, b.renter_id from bookings b join renters r on r.id = b.renter_id where not app.booking_is_test(b.id) and not app.person_only(r.email, r.mobile) order by b.id limit 1;
+create function test.ag1497_again() returns integer language plpgsql as $$
+begin
+  delete from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t8')::text;
+  update tasks set created_at = now() - interval '2 hours', booking_id = (select id from ag1497_b) where id = test.id('ag1470_t8');
+  insert into agent_escalations (role, source, source_ref, title, status, finished_at) values ('sales', 'todo', test.id('ag1470_t8')::text, 'x', 'done', now() - interval '1 hour');
+  perform app.agent_sweep();
+  return (select count(*) from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t8')::text and status = 'queued');
+end $$;
+insert into ag1497_n (n) select test.ag1497_again();
+begin;
+insert into phone_threads (id, number, renter_id) select test.id('ag1497_thread'), '+14165550197', renter_id from ag1497_b on conflict do nothing;
+insert into phone_outbox (thread_id, to_number, body, kind, renter_id, sent_by, status, hold_until)
+select (select id from phone_threads where renter_id = b.renter_id or number = '+14165550197' limit 1), '+14165550197', 'x', 'staff', b.renter_id, test.id('ag1217_admin'), 'queued', now() + interval '8 hours' from ag1497_b b;
+create temp table ag1497_held on commit drop as select test.ag1497_again() as n;
+insert into ag1497_n (n) select n from ag1497_held;
+delete from phone_outbox where to_number = '+14165550197' and body = 'x';
+insert into messages (channel, direction, renter_id, sent_by, status, body) select 'portal', 'outbound', renter_id, test.id('ag1217_admin'), 'queued', 'x' from ag1497_b;
+insert into ag1497_n (n) select test.ag1497_again();
+commit;
+-- passed on to Customer service, which gave it to a person: Sales does not get it again (a booking request, where the two are kept apart)
+delete from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t1')::text;
+insert into agent_escalations (role, source, source_ref, title, status, finished_at) values
+  ('sales', 'todo', test.id('ag1470_t1')::text, 'x', 'done', now() - interval '1 hour'), ('cs', 'todo', test.id('ag1470_t1')::text, 'Passed on: x', 'handed_back', now() - interval '40 minutes');
+select app.agent_sweep();
+insert into ag1497_n (n) select count(*) filter (where status = 'queued') from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t1')::text;
+select test.eq('REQ-1497: a renter who lost their car gets another run when nothing was sent, three at most, and an old one none', (select string_agg(n::text, ',' order by i) from ag1497_n), '1,1,2,3,3,0,1,0,0,0'::text);
 select test.eq('REQ-1330: a customer''s words never go to the field agent', app.agent_role_from('I want to talk to field staff', true) || '/' || app.agent_role_from('who is on shift', false), 'fleet/field');
 -- schedule_detail: once for a car, never in the past, through the connector with a preview
 create table test.ag1330_car as select v.id from vehicles v where v.retired_at is null
