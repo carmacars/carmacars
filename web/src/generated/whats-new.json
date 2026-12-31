@@ -2114,7 +2114,8 @@
     "staff": [
      "The agent texts a renter on an insurance rental when their last authorized day changes. You do not need to.",
      "\"Get this car booked and paid\" comes back during the day when a car's free days change or an unpaid offer on it ends.",
-     "A car whose return nobody recorded is no longer in the agents' offers. Record each return at once, so the car can be rented again."
+     "A car whose return nobody recorded is no longer in the agents' offers. Record each return at once, so the car can be rented again.",
+     "A renter who lost their car to somebody else gets another offer or a plain answer, also when the first try sent nothing."
     ]
    }
   }
