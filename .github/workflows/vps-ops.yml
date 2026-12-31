@@ -1058,6 +1058,14 @@ jobs:
           T "email_waits" "select count(*) from app.email_waits(now())"
           T "agent_waits" "select count(*) from app.agent_waits($V, now())"
           T "agent_waits again" "select count(*) from app.agent_waits($V, now())"
+          # REQ-1497: the list of cars every Sales, Customer service and Fleet run starts with. Times and counts only.
+          T "cars_now_words, twice: characters, time" "select length(app.cars_now_words(now(), true)); select length(app.cars_now_words(now(), false))"
+          Q() { echo "== $1"; docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $2; rollback;" 2>&1 | grep -vE '^(BEGIN|SET|ROLLBACK)$' | cut -c1-160; }
+          Q "cars_now_words: does each section exist, and how many cars it lists" "with w as (select app.cars_now_words(now(), false) t) select k, position(k in t) > 0, (select count(*) from regexp_split_to_table(split_part(split_part(t, k, 2), E'\n' || n, 1), E'\n') l where l like '- %' and l <> '- none') from w, (values ('FREE NOW', 'COMING BACK'), ('COMING BACK', 'GAPS AND'), ('GAPS AND', 'NOT SURE'), ('NOT SURE', 'NOT FREE')) v(k, n)"
+          Q "agent runs claimed since 7902 went live, by role and result" "select e.role, e.status, count(*), min(to_char(e.claimed_at at time zone 'America/Toronto', 'HH24:MI')) from agent_escalations e where e.claimed_at > '2026-12-31 00:25+00' group by 1, 2 order by 1, 2"
+          Q "the time limit of the role that asks for the next item" "select rolname, array_to_string(rolconfig, ', ') from pg_roles where rolname in ('service_role', 'authenticator')"
+          Q "tonight's tasks for cars: result, runs with a message sent, messages sent, refused writes" "select e.role, e.status, count(*), count(*) filter (where s.sent > 0), coalesce(sum(s.sent), 0), coalesce(sum(s.refused), 0) from agent_escalations e join tasks t on t.id::text = e.source_ref and t.task_type = 'next_rental' cross join lateral (select count(*) filter (where a ->> 'ok' = 'true' and a #>> '{args,confirm}' = 'true' and a ->> 'tool' in ('send_text', 'reply_message', 'create_offer', 'send_offer', 'revise_offer')) sent, count(*) filter (where a ->> 'ok' = 'false') refused from jsonb_array_elements(coalesce(e.actions, '[]'::jsonb)) a) s where e.source = 'todo' and e.created_at > '2026-12-30 23:00+00' group by 1, 2"
+          echo "== warnings that the list was left out, last 3 hours"; docker logs --since 3h supabase-db 2>&1 | grep -c 'the list of cars for an agent' || true
           echo "== the To do part of agent_sweep: now, then with the two per-row counts read once"
           docker exec supabase-db psql -U supabase_admin -d postgres -XAt -c "select pg_get_functiondef('app.agent_sweep(timestamptz)'::regprocedure)" > /tmp/sweep.txt
           python3 - <<'PY'
