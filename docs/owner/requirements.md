@@ -16653,11 +16653,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: each line above is changed or the owner has declined it, and a new call or test for that case shows the change.
 
 ### REQ-1476 Car switches and cash payments are written down when they happen (Dec 27 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 28 2026 00:04 UTC (the owner)
 - Owner: "for [renter A], you can just ignore that, I guess. Or mark it as paid in cash. And for [renter B] You can ignore that as well because it seems like they have switched cars a bunch of times and not all of it has been properly documented."
 - What it covers: CC-10654 (cash said to be paid to staff with no record) and CC-10739 (several car switches, not all recorded). Neither balance is to be chased.
-- Proof: not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.
+- Found: every screen that switches a car during a rental writes the switch down, but nothing stopped a step that does not, and nobody noticed a switch or cash that was only said in a text or a call. A cash payment kept who recorded it, not who took it.
+- Rule: no change of the car during a rental is saved without its switch row. Cash says who took it (a tool or an agent must name them; on a screen it is the person who records it unless another name is written). Every hour the site reads texts, calls, emails and notes: cash or a switch that somebody says happened and nothing records is one To do, for Finance or Fleet, and the renter is not asked for money while it is open. An agent never records cash.
+- Proof: built and tested in 7964 on Jan 1 2027; waits for its release, then the check on the live site
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7964')
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1476)
 - Done when: a car switch cannot be done without the booking recording it, and cash taken by staff is recorded the same day with who took it, or a To do says it is missing.
 
 ### REQ-1477 Check-in screen is zoomed and unusable on iPhone (BR-510, BR-511, Dec 26 2026)

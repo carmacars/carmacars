@@ -760,3 +760,39 @@ insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents
 select b.id, b.renter_id, 'booking_total', 'refund', 'card', 5000, 'succeeded', now(), (select p.id from payments p where p.booking_id = b.id and p.kind = 'charge' and p.status = 'succeeded' limit 1) from bookings b where b.booking_number = 'MF-O1';
 select app.collect_watch();
 select test.eq('REQ-1539: money we gave back is not asked for again: one To do for Finance', (select o.rental_cents || ':' || o.hold from app.collect_owed() o where o.booking_number = 'MF-O1') || ':' || (select count(*) from tasks t where t.task_type = 'collect_check' and t.status = 'open' and t.detail like '%MF-O1%'), '5000:we gave money back: the total may be too high:1');
+
+-- ================================================================ REQ-1476 (7964): cash and a switched car are written down
+select test.eq('REQ-1476: a sentence that says it happened, not a question, a wish, a condition or a not', (select string_agg(case when app.says_it_happened(b, w) is null then '0' else '1' end, '' order by n) from (values
+  (1, 'cash', 'Hi. I gave Jamal the cash on Friday'), (2, 'cash', 'paid $320 cash when I picked it up'), (3, 'cash', 'J''ai payé comptant hier'), (4, 'cash', 'Can I pay cash?'), (5, 'cash', 'He didn''t pay cash'), (6, 'cash', 'if paid by cash the deposit is doubled'),
+  (7, 'switch', 'We swapped the car to the Jetta'), (8, 'switch', 'The car was switched on Monday'), (9, 'switch', 'Can we switch cars?')) v(n, w, b)), '111000110');
+insert into phone_threads (number, match_kind, renter_id) values ('+14165551304', 'renter', test.id('renter:mf_o4')) on conflict (number) do update set renter_id = excluded.renter_id;
+insert into phone_activity (thread_id, renter_id, kind, direction, body, started_at)
+select t.id, test.id('renter:mf_o4'), 'text', 'in', 'Hello. I already paid cash to the guy at the lot', '2031-06-07 10:00 America/Toronto' from phone_threads t where t.number = '+14165551304';
+update bookings set notes = null where booking_number = 'MF-O4';
+update deposits set status = 'released' where booking_id = test.id('booking:MF-O4') and status::text in ('held', 'captured');
+select app.unrecorded_watch('2031-06-07 11:00 America/Toronto'), app.unrecorded_watch('2031-06-07 12:00 America/Toronto');
+select test.eq('REQ-1476: cash that was said and not recorded is one To do for Finance, once',
+  (select string_agg(t.queue || ' ' || t.title, ',') from tasks t where t.task_type = 'cash_not_recorded'), 'finance MF-O4: cash was paid and is not recorded');
+select test.eq('REQ-1476: nobody asks for the money meanwhile', (select o.hold from app.collect_owed('2031-06-07 12:00 America/Toronto') o where o.booking_number = 'MF-O4'), 'they say they paid cash: being checked');
+select test.mk_user('mf_field', 'field');
+update users set full_name = 'Zoltan Taker' where id = test.id('mf_field');
+select test.throws('REQ-1476: cash taken by a name that is nobody of ours is refused', format($$select app.record_booking_payment(%L, '{"booking": "MF-O4", "covers": "rental", "method": "cash", "amount_cents": 1000, "taken_by": "Nobody Here"}')$$, test.id('mf_agent')), 'no member of staff');
+select app.record_booking_payment(test.id('mf_agent'), jsonb_build_object('booking', 'MF-O4', 'covers', 'rental', 'method', 'cash', 'amount_cents', 1000, 'taken_by', 'zoltan'));
+select app.record_booking_payment(test.id('mf_agent'), jsonb_build_object('booking', 'MF-O5', 'covers', 'rental', 'method', 'cash', 'amount_cents', 1000));
+select test.eq('REQ-1476: the payment keeps who took it, and who recorded it when nobody else is named', (select string_agg(b.booking_number || ' ' || u.id, ',' order by b.booking_number) from manual_payments m join bookings b on b.id = m.booking_id join users u on u.id = m.taken_by where b.booking_number in ('MF-O4', 'MF-O5')),
+  'MF-O4 ' || test.id('mf_field') || ',MF-O5 ' || test.id('mf_agent'));
+select test.ok('REQ-1476: a tool that records cash must say who took it', (app.api_call('none', 'record_payment', '{"booking": "MF-O4", "method": "cash", "amount_cents": 1000}') ->> 'error') like 'Cash: say who took it%');
+select app.unrecorded_watch('2031-06-07 13:00 America/Toronto');
+select test.eq('REQ-1476: recorded: the To do closes', (select string_agg(t.status, ',') from tasks t where t.task_type = 'cash_not_recorded'), 'done');
+-- the car
+insert into phone_threads (number, match_kind, renter_id) values ('+14165551301', 'renter', test.id('renter:mf_o1')) on conflict (number) do update set renter_id = excluded.renter_id;
+insert into phone_activity (thread_id, renter_id, kind, direction, body, started_at)
+select t.id, test.id('renter:mf_o1'), 'text', 'in', 'They switched the car yesterday and this one is fine', '2031-06-04 10:00 America/Toronto' from phone_threads t where t.number = '+14165551301';
+select app.unrecorded_watch('2031-06-04 11:00 America/Toronto');
+select test.eq('REQ-1476: a switch that was said and not recorded is a To do for Fleet', (select string_agg(t.queue || ':' || t.status || ':' || t.booking_id, ',') from tasks t where t.task_type = 'switch_not_recorded'), 'fleet:open:' || test.id('booking:MF-O1'));
+update bookings set vehicle_id = test.id('vehicle:car_mf_o7') where booking_number = 'MF-O1';
+set constraints all immediate;
+set constraints all deferred;
+select test.eq('REQ-1476: a car changed during a rental is written down, whatever changed it', (select string_agg(s.from_vehicle_id || '>' || s.to_vehicle_id, ',') from booking_vehicle_swaps s where s.booking_id = test.id('booking:MF-O1')), test.id('vehicle:car_mf_o1') || '>' || test.id('vehicle:car_mf_o7'));
+select app.unrecorded_watch('2031-06-04 12:00 America/Toronto');
+select test.eq('REQ-1476: recorded: that To do closes too', (select string_agg(t.status, ',') from tasks t where t.task_type = 'switch_not_recorded'), 'done');

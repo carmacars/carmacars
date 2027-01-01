@@ -65,7 +65,7 @@ export function ManualPaymentForm({ invoice, booking, number, balance, today, re
   );
 }
 
-export interface ManualRow { id: string; method: string; method_label: string; amount_cents: number; received_on: string; reference: string | null; voided_at: string | null; void_reason?: string | null; note?: string | null; proof_document_id?: string | null; recorded_by_name?: string | null; settles_payment_id?: string | null }
+export interface ManualRow { id: string; taken_by_name?: string | null; method: string; method_label: string; amount_cents: number; received_on: string; reference: string | null; voided_at: string | null; void_reason?: string | null; note?: string | null; proof_document_id?: string | null; recorded_by_name?: string | null; settles_payment_id?: string | null }
 
 /** The payments recorded by hand on one invoice or booking, with Void (Admins). */
 export function ManualPaymentList({ rows, canVoid, docBase = '/admin/documents', refresh = [] }: { rows: ManualRow[]; canVoid: boolean; docBase?: string; refresh?: string[] }) {
@@ -74,7 +74,7 @@ export function ManualPaymentList({ rows, canVoid, docBase = '/admin/documents',
     <ul className="mr-list" data-testid="manual-payments">
       {newestFirst(rows, 'received_on').map((m) => (
         <li key={m.id} className={m.voided_at ? 'is-void' : undefined}>
-          <span><b>{money(m.amount_cents, { cents: true })}</b> by {m.method_label} on {day(m.received_on)}{m.reference ? `, ref. ${m.reference}` : ''}{m.recorded_by_name ? `. Recorded by ${m.recorded_by_name}` : ''}{m.note ? `. ${m.note}` : ''}</span>
+          <span><b>{money(m.amount_cents, { cents: true })}</b> by {m.method_label} on {day(m.received_on)}{m.reference ? `, ref. ${m.reference}` : ''}{m.taken_by_name ? `. Cash taken by ${m.taken_by_name}` : ''}{m.recorded_by_name ? `. Recorded by ${m.recorded_by_name}` : ''}{m.note ? `. ${m.note}` : ''}</span>
           {m.proof_document_id && <a className="link small" href={`${docBase}/${m.proof_document_id}`} target="_blank" rel="noreferrer">Proof</a>}
           {m.voided_at ? <span className="badge badge--outline">Voided{m.void_reason ? `: ${m.void_reason}` : ''}</span> : canVoid ? <VoidButton what="payment" onVoid={(r) => voidManualPayment(m.id, r, refresh)} /> : null}
         </li>

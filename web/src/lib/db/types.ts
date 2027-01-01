@@ -7696,6 +7696,7 @@ export type Database = {
           proof_document_id: string | null;
           note: string | null;
           recorded_by: string;
+          taken_by: string | null;
           recorded_at: string;
           invoice_status_before: string | null;
           invoice_status_after: string | null;
@@ -7707,7 +7708,7 @@ export type Database = {
           card_source: string | null;
           stripe_verified: boolean;
         };
-        Insert: Insert<Database['public']['Tables']['manual_payments']['Row'], 'id' | 'owner_invoice_id' | 'booking_id' | 'owner_id' | 'renter_id' | 'settles_payment_id' | 'reference' | 'proof_document_id' | 'note' | 'recorded_at' | 'invoice_status_before' | 'invoice_status_after' | 'voided_at' | 'voided_by' | 'void_reason' | 'covers' | 'card_last4' | 'card_source' | 'stripe_verified'>;
+        Insert: Insert<Database['public']['Tables']['manual_payments']['Row'], 'id' | 'owner_invoice_id' | 'booking_id' | 'owner_id' | 'renter_id' | 'settles_payment_id' | 'reference' | 'proof_document_id' | 'note' | 'taken_by' | 'recorded_at' | 'invoice_status_before' | 'invoice_status_after' | 'voided_at' | 'voided_by' | 'void_reason' | 'covers' | 'card_last4' | 'card_source' | 'stripe_verified'>;
         Update: Partial<Database['public']['Tables']['manual_payments']['Row']>;
         Relationships: [];
       };
