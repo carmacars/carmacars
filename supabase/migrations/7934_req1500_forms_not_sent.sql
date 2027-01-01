@@ -10,6 +10,15 @@ begin
   execute replace(v, p_old, p_new);
 end $$;
 
+-- a layer (name_preNNNN) has another name on the live database than on a new one: it is found by the text it holds
+create or replace function pg_temp.patch_layer(p_name text, p_old text, p_new text) returns void language plpgsql as $$
+declare f regprocedure[] := array(select p.oid::regprocedure from pg_proc p
+    where p.pronamespace = 'app'::regnamespace and p.prokind = 'f' and starts_with(p.proname, p_name) and position(p_old in p.prosrc) > 0);
+begin
+  if cardinality(f) <> 1 then raise exception '7934: % layers of % hold the text, not one: %', cardinality(f), p_name, left(p_old, 80); end if;
+  perform pg_temp.patch_fn(f[1], p_old, p_new);
+end $$;
+
 -- 1. The forms that count. An owner's forms have the owners' own follow-ups, a discount game counts once it is claimed, and the phone
 -- number box only with its "send me offers" box ticked.
 create or replace function app.form_not_sent(l leads) returns boolean language sql immutable as $$
@@ -88,8 +97,8 @@ $n$  -- 7934: they asked us nothing: our offer email, with the unsubscribe link,
     return v_id;
   end if;
   perform app.emit_event('sales_lead_reply', 'lead_reply', v_id,$n$);
-select pg_temp.patch_fn('app.notification_recipients_pre7233(app_events,notification_catalogue)'::regprocedure, $o$p_c.code = 'sales_lead_reply'$o$, $n$p_c.code in ('sales_lead_reply', 'sales_form_follow_up')$n$);
-select pg_temp.patch_fn('app.ntf_payload_pre6552(text,app_events,jsonb)'::regprocedure, $o$p_code = 'sales_lead_reply'$o$, $n$p_code in ('sales_lead_reply', 'sales_form_follow_up')$n$);
+select pg_temp.patch_layer('notification_recipients', $o$p_c.code = 'sales_lead_reply'$o$, $n$p_c.code in ('sales_lead_reply', 'sales_form_follow_up')$n$);
+select pg_temp.patch_layer('ntf_payload', $o$p_code = 'sales_lead_reply'$o$, $n$p_code in ('sales_lead_reply', 'sales_form_follow_up')$n$);
 -- it shows in the conversation, and so counts as a follow-up
 select pg_temp.patch_fn('app.msg_items_raw(text,integer)'::regprocedure, $o$v.code = 'sales_lead_reply'$o$, $n$v.code in ('sales_lead_reply', 'sales_form_follow_up')$n$);
 select pg_temp.patch_fn('app.msg_items_raw(text,integer)'::regprocedure, $o$  union all
@@ -104,7 +113,7 @@ $o$, $n$  union all
 $n$);
 
 -- an agent writes to an account that never asked us anything (a visit, 7906): the same email, not a portal notice without a way to stop
-select pg_temp.patch_fn('app.api_msg_reply_pre7333(uuid,jsonb)'::regprocedure, $o$  else
+select pg_temp.patch_layer('api_msg_reply', $o$  else
     v_out := public.server_msg(p_by, 'portal_reply',$o$, $n$  elsif k = 'r' and exists (select 1 from agent_roles r where r.user_id = p_by) and app.asked_us_nothing('e:' || (select r.email from renters r where r.id = v_id)) then   -- 7934
     perform app.email_answer_send(p_by, r.email, r.legal_name, null, v_body) from renters r where r.id = v_id;
     v_by := 'email';

@@ -14133,10 +14133,10 @@
   "id": "REQ-1503",
   "title": "The check-in screen fits a phone (Dec 31 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 31 2026 17:47 UTC (the coordinator for the owner), from BR-510 and BR-511",
   "done_when": "live, and the check-in screen at 375 and 390 px is not wider than the phone.",
-  "reason": "built, not live: web/src/styles/field.css",
+  "reason": "",
   "test": "web/tests/e2e/handover-signing-licence.spec.ts"
  },
  {
