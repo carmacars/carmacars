@@ -52,3 +52,7 @@ cs: signed in
 14:23:16 cs 3/12 /s?path=%2Fstaff%2Fmessages
 14:24:45 cs 4/12 /s?path=%2Fstaff%2Fbookings
 14:25:39 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
+14:27:15 cs 6/12 /s?path=%2Fstaff%2Frequests
+14:28:15 cs 7/12 /s?path=%2Fstaff%2Fcalendar
+14:29:49 cs 8/12 /s?path=%2Fstaff%2Frenters
+14:30:37 cs 9/12 /s?path=%2Fstaff%2Fhandovers

@@ -295,3 +295,30 @@ PID    COMMAND          %CPU MEM
 11086  MobileCal        0.0  35M 
 17502  node             0.0  33M 
 20397  ExpoWidgetsTarge 0.0  32M 
+Fri Jan  1 14:30:56 UTC 2027
+14:30  up  1:06, 1 user, load averages: 52.52 60.74 68.61
+/dev/disk2s5   190Gi   125Gi    39Gi    77%    1.5M  407M    0%   /System/Volumes/Data
+Load Avg: 52.52, 60.74, 68.61 
+CPU usage: 36.0% user, 42.0% sys, 22.0% idle 
+SharedLibs: 141M resident, 37M data, 52M linkedit.
+MemRegions: 94271 total, 1257M resident, 193M private, 648M shared.
+PhysMem: 6941M used (2281M wired, 1779M compressor), 217M unused.
+VM: 418T vsize, 57G framework vsize, 17059(0) swapins, 26672(0) swapouts.
+Networks: packets: 17132916/22G in, 567933/123M out.
+Disks: 1648403/113G read, 387340/29G written.
+
+PID    COMMAND          %CPU MEM 
+61828  CarmaCars        0.0  601M
+1672   SimRenderServer  0.0  385M
+1698   SimMetalHost     0.0  304M
+1754   SpringBoard      0.0  111M
+1061   Runner.Worker    0.0  94M 
+1775   backboardd       0.0  85M 
+1054   Runner.Listener  0.0  84M 
+166    WindowServer     0.0  57M 
+245    syspolicyd       0.0  54M 
+403    Siri AI          0.0  52M 
+11086  MobileCal        0.0  35M 
+17502  node             0.0  34M 
+20397  ExpoWidgetsTarge 0.0  32M 
+2034   sirittsd         0.0  32M 
