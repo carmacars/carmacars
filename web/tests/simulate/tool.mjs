@@ -53,7 +53,7 @@ const FILL = (k) => {
   const put = (e, v) => { const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value'); d.set.call(e, v); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); n++; };
   const day = (d) => new Date(Date.now() + d * 864e5).toLocaleDateString('sv-SE'); let dates = 0;
   for (const e of form.elements) {
-    if (e.disabled || e.readOnly || !e.checkVisibility?.()) continue; const hint = `${e.name} ${e.id} ${e.placeholder ?? ''} ${e.getAttribute('aria-label') ?? ''} ${e.labels?.[0]?.textContent ?? ''} ${e.autocomplete ?? ''}`.toLowerCase();
+    if (e.disabled || e.readOnly || e.tabIndex < 0 || e.closest('[aria-hidden=true]') || !e.checkVisibility?.()) continue; const hint = `${e.name} ${e.id} ${e.placeholder ?? ''} ${e.getAttribute('aria-label') ?? ''} ${e.labels?.[0]?.textContent ?? ''} ${e.autocomplete ?? ''}`.toLowerCase();
     if (e.type === 'checkbox') { if (e.required && !e.checked) { e.click(); n++; } continue; } if (e.type === 'radio') { if (e.required && ![...form.elements].some((x) => x.name === e.name && x.checked)) { e.click(); n++; } continue; }
     if (e.value || /^(hidden|submit|button|file|reset|image|color|range)$/.test(e.type)) continue;
     if (e.tagName === 'SELECT') { const o = [...e.options].find((x) => x.value && !x.disabled); if (o) put(e, o.value); continue; }
@@ -168,6 +168,8 @@ export async function simulate(o) {
         if (!i && signIn) { const to = new URL(page.url()).pathname; if (!within.test(to) || openSignIn()) { res.stopped = `could not sign in: ${start} leads to ${to}`; break; } } // never a quiet run that looked at the sign-in page only
         if (soft.has(path) && (r.status >= 400 || r.status === 0 || openSignIn())) { res.refused.push({ p: path, s: r.status, from: soft.get(path) }); continue; }
         if (soft.has(path) && NOT_THEIRS.test(await page.evaluate(() => [...document.querySelectorAll('h1,h2')].filter((h) => h.checkVisibility?.() ?? true).slice(0, 2).map((h) => h.innerText).join(' ')).catch(() => ''))) { res.refused.push({ p: path, s: 'not this person\'s', from: soft.get(path) }); continue; }
+        // sent on to another page (a role without this page lands on Today): that page is looked at under its own address, this one was not opened
+        if (i && soft.has(path)) { const to = new URL(page.url()).pathname; if (typeOf(to, routes) !== typeOf(path, routes)) { res.refused.push({ p: path, s: `sent to ${kind(to)}`, from: soft.get(path) }); continue; } }
         const type = typeOf(path, routes); const first = own && !!type && !res.types[type]; if (own && type) res.types[type] = (res.types[type] ?? 0) + 1;
         if (own) { res.pages.push(path); res.kinds[kind(path)] = (res.kinds[kind(path)] ?? 0) + 1; } else if (r.status >= 400 || r.status === 0) continue;
         if (r.status >= 400 || r.status === 0) { await add(res.faults, { k: 'the page answers with an error', t: `${r.status} ${r.why ?? ''}`.slice(0, 90), at: 'page' }); continue; } if (r.file || new URL(page.url()).origin !== origin) continue; // a file, or an address that sends people on to another website: nothing there is ours to judge or press
