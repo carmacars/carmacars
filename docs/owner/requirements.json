@@ -23018,7 +23018,7 @@
     "proof": "live since Jan 1: supabase/migrations/7906_req1500_two_to_four_follow_ups.sql (5z85), supabase/migrations/7934_req1500_forms_not_sent.sql (5z90). Built, not live: supabase/migrations/7945_req1500_one_line_per_phone.sql. Also emails/src/emails/sales_form_follow_up.mjs, office-agent/briefs/sales.md \"CHASE\", web/src/server/social-outbox-send.ts",
     "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1500), office-agent/agent.test.mjs, web/src/features/phone/phone.test.ts",
     "live_checks": [
-      "sql select count(*) = 4 from supabase_migrations.schema_migrations where version in ('7906', '7934', '7945', '7968')"
+      "sql select count(*) = 5 from supabase_migrations.schema_migrations where version in ('7906', '7934', '7945', '7968', '7995')"
     ]
   },
   {
