@@ -265,7 +265,7 @@ const LABELS: Record<string, string> = {
   maint_winter_off_from: 'Winter tires: may come off from, reminder starts (MM-DD)', maint_winter_off_by: 'Winter tires: overdue to come off after (MM-DD)',
   maint_tire_replace_mm: 'Tires: overdue at this tread depth (mm)', maint_tire_soon_mm: 'Tires: due soon at this tread depth (mm)',
   maint_tasks_enabled: 'Maintenance: a Fleet task per car with what is due', maint_digest_enabled: 'Maintenance: one line in the morning digest',
-  maint_winter_addon_link: 'Offer the Winter tires add-on only on cars with a winter set (or no tire record yet)',
+  maint_winter_addon_link: 'Offer the Winter tires add-on only on cars with a winter set on record',
   chat_ai_total_daily_neurons: 'Live chat: stop the AI when all Workers AI use of the day reaches (neurons)', chat_ai_max_replies: 'Live chat: AI replies in one chat before a person takes it',
   chat_greeting_seconds: 'Live chat: greet visitors after this many seconds on the site (0 is off)', chat_greeting_text: 'Live chat: the greeting',
   chat_greeting_topic_text: 'Live chat: the greeting on a car or service page ({topic} becomes the car or the service)',

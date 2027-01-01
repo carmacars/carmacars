@@ -489,6 +489,24 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['agent_escalations']['Row']>;
         Relationships: [];
       };
+      agent_findings: {
+        Row: {
+          id: string;
+          kind: string;
+          role: string;
+          convo: string | null;
+          source_key: string;
+          said: string | null;
+          detail: string;
+          at: string;
+          state: string;
+          settled_at: string | null;
+          created_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['agent_findings']['Row'], 'id' | 'convo' | 'said' | 'state' | 'settled_at' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['agent_findings']['Row']>;
+        Relationships: [];
+      };
       agent_lessons: {
         Row: {
           id: string;
@@ -19181,6 +19199,7 @@ export type Database = {
       server_agent_overview: { Args: { p_user: string }; Returns: Json };
       server_agent_partner_hold: { Args: { p_hash: string; p_tool: string; p_args: Json }; Returns: string };
       server_agent_person_only: { Args: { p_hash: string; p_args: Json }; Returns: string };
+      server_agent_review: { Args: { p_admin: string; p?: Json }; Returns: Json };
       server_agent_set_role: { Args: { p_admin: string; p_role: string; p_user: string; p_enabled: boolean; p_note?: string; p_max?: number }; Returns: Json };
       server_agent_setup_make: { Args: { p_admin: string; p_hashes: Json }; Returns: Json };
       server_agent_tell: { Args: { p_user: string; p_text: string; p_role?: string }; Returns: Json };

@@ -17,6 +17,7 @@ import { ask, Ledger, DEFAULT_MODEL } from './sdk-runner.mjs';
 import { runGuard } from './guardrails.mjs';
 import { forward, handsOff, holdingFor, isHolding, PAUSED } from './mcp-relay.mjs';
 import { notYourTurn } from './plain-words.mjs';
+import { review } from './review.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = (process.env.CARMA_SITE ?? 'https://carmacars.ca').replace(/\/$/, '');
@@ -402,7 +403,7 @@ async function main() {
   for (const r of roles) { try { const a = await site(r, 'alive'); log(r, 'signed in as the', a.label, 'agent;', a.enabled ? 'switched on' : 'switched off', `; academy ${a.academy.passed} of ${a.academy.sections}`); } catch (e) { log(r, 'cannot sign in:', e.message); } }
   { const st = LEDGER.status(); log(`model ${MODEL}; credit used this period $${st.spent.toFixed(2)} of $${st.credit}, pause at $${st.limit.toFixed(2)}; today $${st.today.toFixed(2)} of the $${st.dailyCap} daily cap`); }
   if (ACADEMY) { for (const r of roles) { try { await academy(r); } catch (e) { log(r, 'academy error:', e.message); } } return; }
-  let swept = 0;
+  let swept = 0; let reading = null;
   for (;;) {
     let busy = false;
     if (Date.now() - swept >= SWEEP_MS) {
@@ -413,6 +414,13 @@ async function main() {
       }
     }
     for (const r of roles) { try { await learn(r, LEDGER.status()); } catch (e) { if (!/switched off/.test(e.message)) log(r, 'learning failed:', e.message); } }
+    // REQ-1530: beside the work, so no customer waits for it; one role after the other, so each sees what the one before it cost
+    reading ??= (async () => {
+      for (const r of roles) {
+        try { const d = await review(r, LEDGER.status(), { call: site, run: claude }); if (d) log(r, `second reader: ${d.read} conversations read, ${d.found} with a fault`); }
+        catch (e) { if (!/switched off/.test(e.message)) log(r, 'second reader failed:', e.message); }
+      }
+    })().finally(() => { reading = null; });
     for (const r of roles) { try { busy = (await work(r)) || busy; } catch (e) { log(r, 'error:', e.message, e.cause ? `(${e.cause.code ?? e.cause.message ?? e.cause})` : ''); } }
     if (ONCE) return;
     if (!busy) await new Promise((ok) => setTimeout(ok, POLL_MS));

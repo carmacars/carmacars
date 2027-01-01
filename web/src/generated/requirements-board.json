@@ -14250,6 +14250,26 @@
   "test": "supabase/tests/99_r35w_booking_ops.sql (REQ-1537), web/tests/e2e/staff.spec.ts (both legs on the job screen)"
  },
  {
+  "id": "REQ-1530",
+  "title": "The agents keep their word, and a fresh reader checks their work every day (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 11:43 am Toronto (the owner, in the project chat)",
+  "done_when": "a promise in an agent's message that is not kept in time gets one agent run, three hours later a second run by another agent, and only what both could not settle stands on one Admin list that closes itself (the owner, Jan 1, 12:19 pm: \"The agents should be trying to solve everything on their own. They shouldn't be giving me more homework.\"); every morning the messages and the work of the day before are checked (written over a person, the same link again and again, the standard line in place of an answer, work only said), and a second reader on a stronger model goes through the conversations; Admin, Agent desk, Review shows what was found; its rules reach the agents, and an Admin can strike one out.",
+  "reason": "built and tested in 7953 on Jan 1 2027; waits for its release, then the check on the live site",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1530), office-agent/review.test.mjs"
+ },
+ {
+  "id": "REQ-1531",
+  "title": "We do what we say and sell what we have: replace a driver, winter tires only where there are some (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 12:19 pm Toronto (the owner, in the project chat)",
+  "done_when": "an Admin, customer service and the Customer service and Sales agents replace an additional driver before the pickup with a name, date of birth, email and mobile; the new driver gets their own signing link and is checked at the handover; the total stays the same unless the new age changes the young driver fee, and a higher total waits for the renter's yes; a signature already given stays in the record; an agent says it is changed only after it is; winter tires are offered only on a car with a winter set on record, on the car or stored.",
+  "reason": "built and tested in 7954 on Jan 1 2027; waits for its release, then the check on the live site",
+  "test": "supabase/tests/99_licence_reader.sql, supabase/tests/99_r50h2_winter_tire.sql (REQ-1531)"
+ },
+ {
   "id": "REQ-1540",
   "title": "Every page is offered to every search engine, and search recovers (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
