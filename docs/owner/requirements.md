@@ -14405,6 +14405,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 21 2026 23:40 UTC (the owner: "Make sure you implement a fix that doesn't happen again ... how are agents sending offers on their own? ... that's good that it's doing that, but it's bad that it didn't check if the car's on a booking.")
 - Owner: "Are the agents sending offers at this point? Or how did this person get an offer? I'm kind of confused because his car is literally on a booking with [person 42]." CC-10023 (2018 Yukon XL) was marked returned on Dec 15 on the renter's own report while she still had the car; CC-10952 then got an offer for Jan 1 to 4.
 - Owner (Dec 22 18:30 UTC, CC-10856): "the renter already has the car. It was when the agreements couldn't be signed, so he got the last step of signing. Don't make him sign it again." That booking raises no signature To do (7367).
+- Changed Dec 29 2026 by REQ-1483 (a car back by the renter's word: pickups from the next day).
 - Rule: One shared database check (app.car_out_blocker, read by app.vehicle_is_available and app.vehicle_blocker) refuses every offer, approval, car change, confirmation and booking on a car that is on rent past its return time, or marked returned with no person having seen it back (return_checks), for any window ending in the future, until a person extends the rental or marks the Fleet To do "Is the car really back?" done. A renter's own return report no longer completes a trip by itself (program setting self_return_auto_complete, off). A booking closed from a message opens a return check. A returned booking whose renter then writes or calls as if she still has the car opens one (hourly job). A rental on rent 2 days with no renter signature raises a Fleet To do once (hourly job; marked done, it does not come back). Agents keep sending offers; they go through the same check.
 - Proof: supabase/migrations/7366_req1268_car_still_out_guard.sql, 7367_req1268_unsigned_todo_once.sql (live Dec 22 in train 4z41: an offer preview on a car that is out was refused naming CC-10048; the 11:37 UTC run raised 6 unsigned To dos; no open or accepted offer is on a car on rent)
 - Test: supabase/tests/99_overdue_returns.sql (section 10)
@@ -15936,6 +15937,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 25 2026 19:08 and 19:18 UTC (the owner)
 - Owner: "But also get the outlander and palisade rented and make sure that any car coming back has lined up rentals. That should be a thing that the agents are doing all the time." / "Well, before assuming that cards are coming back, you should be messaging renters, asking them if they want to extend first. And then once they confirm that it's coming back, then you look for someone else to book that car and make that a standing thing for agents." / "it's not about you working that way. The agents should be working that way."
+- Changed Dec 29 2026 by REQ-1483 (cars that sit, no answer in the last 24 hours, unpaid offers).
 - Rule: a rental ending within 72 hours: the Customer service agent asks the renter whether they keep the car, reads the answer, chases once, then tells a person. Only a confirmed return with nothing in the 3 days after gets a Sales agent To do to offer the car. No offer for a car whose renter has not answered. Nothing is accepted or charged; owner use and rolling weekly rentals are left alone.
 - Proof: supabase/migrations/7761_req1399_next_rental.sql, office-agent/briefs/cs.md "EXTEND OR RETURNING", sales.md "NEXT RENTAL"
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1399 part)
@@ -16702,6 +16704,28 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: office-agent/agent.test.mjs (REQ-1484), supabase/tests/99_req556_manager_invite_door.sql (REQ-1484)
 - Done when: it is live, and hand-backs per day are a small part of what they were, with no more customers left unanswered.
 
+### REQ-1483 The agents know by themselves which cars sit or come back unbooked, and work on each until it is paid for (Dec 29 2026)
+- Status: in progress
+- Asked: Dec 29 2026 21:42, 21:45, 21:47, 21:50, 21:59 and 23:08 UTC (the owner)
+- Owner: "Make sure the things I've just instructed you and I've just told you are being implemented so that I don't have to tell you these things manually ever again, and that you're implementing workflows so that there are instructions automatically somehow to instruct the agents to do this stuff on their own. I shouldn't be reminding you every couple of days of what cars are coming back and need to get booked in, or cars that came back and they have to get booked in. The agents should just know on their own that cars are coming back, they have to get booked in. Cars are sitting, they have to get booked in. This shouldn't be like me motivating you every time."
+- Owner: "The agents should definitely be offering the car even if the tires haven't been swapped yet, because we can sort that out very easily."
+- Owner: "the agent shouldn't be telling the guy not to come. Instead, it should be offering him a different vehicle. The goal should always be to have the agents get paid from customers and get bookings confirmed from customers. Don't ever create any hesitation or any friction. There are cars coming back from rentals very soon that don't have confirmed bookings afterwards, which is an issue. And there are cars sitting, which is also an issue. Get everything rented out and make sure the agents are working as hard as they can to make sure that happens. Don't do the work yourself, get the agents to do the work."
+- Owner: "When you're doing switches, try to move them to similar price points or similar classes, and make that as a permanent lesson that is engraved in all of the agents' brain."
+- Found: the build of Dec 25 (REQ-1399) ran, but it never looked at a car that sits, dropped a car once its return was late, stopped as soon as one unpaid offer existed, and tried once. A car whose pickup was never recorded did not count as out, so the same car was offered to three people. A follow-up on one expiring offer came back many times a day.
+- Rule: cars that sit and cars coming back with nobody paid after are Sales work every day, without being asked. Work each "Get this car booked and paid" To do at once: write to the people it names with that car, price and link, then matching requests and leads. An unpaid offer does not fill a car. Tires not swapped yet or a customer's complaint do not hold a car.
+- Rule (list): every car of ours, not a partner's, with a day or more that nobody has paid for is on one list: sitting, due back within 72 hours, back by the renter's word, or late. Only a paid booking or a closed calendar takes it off. Left out: a car on hold for a person, out of service, on its owner's own use or on a rolling weekly rental.
+- Rule (work): by day, Sales gets a To do for each car on the list, once a day until it is paid for, with up to three people who asked before, never got a car and wanted a similar class or price. At most 12 a day, because each is a paid agent run. Every follow-up of the agents names the same cars. A hand-back does not stop it.
+- Rule (ask first): a car due back is offered once its renter said it comes back, or in the last 24 hours when they did not answer. This changes REQ-1399, where no answer meant no offer.
+- Rule (back by the renter's word): when the renter says that the car is back and nobody recorded it, it may be offered for pickups from the next day. Not while a return is in doubt. This changes REQ-1268, which waited for a person. Chosen by the project coordinator on Dec 29, not by the owner: he may turn it back.
+- Owner (Dec 29 23:08 UTC): "Stop marking cars is unavailable based off of customers' complaints. That's not the right workflow." and "like the tire situation with the GMC, as we've said numerous times that we have tires, we'll change the tires before the booking. There's no need for you to mark off a car."
+- Rule (complaints): a renter's complaint or the tires never take a car off the list. Staff get one job to check the car before its next pickup, and it stays on offer. When the renter writes about something unsafe (brakes, steering, smoke, an airbag, a wheel), an urgent To do that only a person can close is raised within 5 minutes, with its email to the Admins, and the check is due before the next pickup (asked by the release review, not the owner). An agent cannot set a car out of service unless an Admin told it to. Only a person's "out of service" or offer hold keeps a car off.
+- Rule (not back): an unpaid offer on a car that is not back goes to Sales at once for a comparable car that is there. A renter who paid keeps the booking and is offered a comparable car in the same message. Nobody is told not to come. This changes the words of REQ-1478.
+- Rule (summary): the 8 pm WhatsApp summary names the cars nobody paid for, the returns to record and the late cars with nothing after.
+- Proof: supabase/migrations/7896_req1483_every_car_gets_its_next_rental.sql, office-agent/briefs/sales.md "NEXT RENTAL"
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1483 parts)
+- Done when: on the live site a car that sits and a car due back each got their To do with nobody asking, the Sales agent wrote to a matching person for each, and the summary named them.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7896')
+
 ### REQ-1486 The Finance agent handles deposits and bank disputes (Dec 29 2026)
 - Status: in progress
 - Asked: Dec 29 2026 22:33 UTC (the owner)
@@ -16746,9 +16770,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 30 2026 21:36 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURG6gxZUx7VrRWx3pRG9LEGj)
 - Owner: "Stop telling people they can't drive their cars that they're parking for" (voice typing: "paying for")
 - Finding: the agents' common instructions (REQ-1480) told them to say "not drive it if it is unsafe". A renter who reported lights that were out got that text twice, with no shop and no other car.
+- Finding (Dec 31): the written rule alone did not hold. Customer service told the renter of a truck twice not to drive it, the second time minutes after a person had told them to bring it, and the renter had to call. So the site refuses the words.
 - Rule: a renter reports a fault: the agent says what we are doing about it and works to get the car fixed or swapped the same day; it never tells the renter to stop driving. Brakes, brake lights, steering, smoke, an airbag or a wheel: the urgent To do for a person stays, the agent never says or implies that the car is safe to drive, and it leaves the driving question to that person, who calls. (This second part is the coordinator's reading, not the owner's words.)
-- Proof: live since Dec 30 2026 as extra instructions of Customer service, Sales and Fleet (Admin > Agent desk); in the code, not live: office-agent/briefs/common.md
-- Test: GAP (after the usage reset: the message guard refuses an agent's "don't drive" text and a "safe to drive" text; the fixture in office-agent/agent.test.mjs that lets "Please don't drive now" out changes with it)
+- Proof: live since Dec 30 2026 as extra instructions of Customer service, Sales and Fleet (Admin > Agent desk); in the code, not live: web/src/features/api-access/plain-words.mjs, office-agent/briefs/common.md
+- Test: web/src/features/api-access/tools.test.ts (REQ-1492, REQ-1493)
 - Done when: on the live site an agent's message that tells a renter not to drive their car is refused, and a fault report gets a message with the next step the same day.
 
 ### REQ-1493 The agents never ask a renter for updates about a problem with their car (Dec 30 2026)
@@ -16756,8 +16781,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)
 - Owner: "Stop asking customers for updates regarding issues with their cars. That's just problematic."
 - Rule: no message asks a renter if a fault still happens, what is wrong or for a photo of it. A renter who reports a fault themselves is told what we are doing about it, and the facts they gave go to a person inside. A safety report still opens the urgent To do.
-- Proof: live since Dec 30 2026 as extra instructions of all seven agents (Admin > Agent desk, read back after the save); in the code, not live: office-agent/briefs/common.md
-- Test: GAP (with the message guard of REQ-1492)
+- Proof: live since Dec 30 2026 as extra instructions of all seven agents (Admin > Agent desk, read back after the save); in the code, not live: web/src/features/api-access/plain-words.mjs, office-agent/briefs/common.md
+- Test: web/src/features/api-access/tools.test.ts (REQ-1492, REQ-1493)
 - Done when: on the live site an agent's message that asks a renter about a fault of their car is refused.
 
 ### REQ-1494 The Lincoln Navigator is never priced under $160 a day (Dec 30 2026)
@@ -16770,7 +16795,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP
 - Done when: an offer for this car under $160 a day before tax is refused without an owner's yes.
 
-### REQ-1495 A past renter is welcome back (Dec 30 2026)
+### REQ-1499 A past renter is welcome back (Dec 30 2026)
 - Status: in progress
 - Asked: Dec 30 2026 22:09 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR3aS9rcZWb5L8FPVq6Sg5Se)
 - Owner: "In fact, we're almost always okay with people renting again."
@@ -16791,3 +16816,57 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: none yet
 - Test: GAP
 - Done when: an Admin corrects the number on the staff page and the next job text goes to the new number and is delivered, and three undelivered job texts in a row to one person give the Admins exactly one alert.
+### REQ-1488 Agents ask each other first, a complaint or tires never take a car off, and every message carries its context (Dec 29 2026)
+- Status: in progress
+- Asked: Dec 29 2026 23:08 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR7j1xpeEK799jY8QdfZpZiw)
+- Owner: "Stop marking cars is unavailable based off of customers' complaints. That's not the right workflow. And also, Mark Evans is trying to extend a rental, but you keep giving him issues. And Hussein is confused about what you're asking him, because you're asking for the payment, but you're not being clear that it's because of the card processor refund thing. So clear that up with them. But your just messages in general are just not descriptive enough, and they're lacking context. Like I know that you have context, but the customers don't. Right? I have way too many notifications that say agent needs human. Most of the stuff can be figured out by the agents themselves or by them asking other agents. For example, like the tire situation with the GMC, as we've said numerous times that we have tires, we'll change the tires before the booking. There's no need for you to mark off a car. And same thing with AMG-GC, that car is available and it can be rented out. Stop making me repeat this shit and just make sure that agents are getting their cars booked in ASAP."
+- Rule: a customer's complaint never makes a car unavailable (it is a check before handover, and the car keeps being offered); tires never hold a car or raise an alert; an agent asks another agent before a person, To do and staff items too; every message says which car and dates, why, and the one thing to do. Money out, safety, injury, damage, law and licence questions still reach a person.
+- Proof: built, not live: office-agent/agent.mjs, office-agent/mcp-relay.mjs, office-agent/briefs, supabase/migrations/7898_req1488_agents_ask_each_other.sql
+- Test: office-agent/agent.test.mjs (REQ-1488), supabase/tests/99_req556_manager_invite_door.sql (REQ-1488)
+- Done when: it is live, alerts a day are far below the 73 of Dec 29, and no car is off or message unclear for these reasons.
+
+### REQ-1489 The renter who has the car keeps it, and the next renter moves to a similar car (Dec 29 2026)
+- Status: in progress
+- Asked: Dec 29 2026 23:12 UTC (the owner)
+- Owner: "if a customer has a car and they want to extend it, but somebody else is booking in it, the priority should be to swap out the person that does not already have the car. The person who already has the car, you should try to make their life easier and keep them in the car and make their life as easy as possible. But you also just have to reduce friction for people trying to book cars. So whatever has to be done to reduce friction and make sure that bookings get confirmed and booked in ASAP should be done."
+- Found: the extend page refused the added time as soon as a confirmed booking followed, and the customer service brief told the renter to bring the car back.
+- Rule: a renter who has the car keeps it when they want to extend. The next renter is offered a similar car for the same days at the same price, and moves when they say yes. Never tell the renter who has the car to bring it back because somebody is booked next.
+- Rule (how): the extend page takes the request when one booking of another renter is the only thing in the way. Customer service gets one urgent To do with the similar cars that are free. When the booking has moved, the site approves the extension by itself. A closed calendar, an insurer's rental or two bookings in the way are refused as before.
+- Proof: supabase/migrations/7900_req1489_the_renter_with_the_car_keeps_it.sql, office-agent/briefs/cs.md
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1489 part)
+- Done when: live, and a renter extended a car that somebody else had booked next, with that person moved to a similar car.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7900')
+
+### REQ-1495 Every call with an insurer updates its rentals by itself (Dec 30 2026)
+- Status: in progress
+- Asked: Dec 30 2026 22:06 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURFZvhRQ4EPdC7r9w98K4hYd)
+- Owner: "Go ahead and do all of those for me. Make sure the agents are always able to do this stuff without me having to ask, and make sure that there's some sort of workflow inputted so that the insurance calls are already pulling out information and updating the insurance bookings when possible."
+- Owner (Dec 30 22:18 UTC, about written approvals and call backs asked of him): "All of these things that you're telling me to do are unnecessary. Just go ahead and update the bookings."
+- Rule: after each call with an insurer the customer service agent reads it and records, for each claim, the last day, days, rate, fees and fault on the rental and its draft invoice, with the insurer's words and the call as the source. The recorded call is enough: no email asks the insurer to confirm it.
+- Rule: a figure is saved only when the insurer's own words hold it. Unclear, conflicting, or with the invoice already sent: one To do for the call. A sent invoice never changes by itself. CC-10737 and the stand-in bookings are left alone.
+- Proof: built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql, office-agent/briefs/cs.md "INSURER CALLS", web/src/features/api-access/tools.ts (insurer_call_record)
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1495)
+- Done when: live, and the next real call with an insurer changed its rentals with nobody asking.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')
+
+### REQ-1496 The renter of an insurance rental hears only the last day authorized (Dec 30 2026)
+- Status: in progress
+- Asked: Dec 30 2026 22:18 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURHJ4pYtvwpG8kuoS7w4UfYH, and 22:19 UTC, cmsg_01VfHNze1tXFscE8wFFwjMURT6KtmFBoH5EJNXef79Tu8X)
+- Owner: "And we've been over this. You don't have to email renters their new invoices and agreements and stuff on insurance replacement rentals. You just have to send it to insurance." and "The only thing you have to update renters on the transport rentals is the final date that they're authorized for."
+- Found: a change of the authorized days or rate made a new agreement version, and its email (renter_agreement_version) went to the renter even when the change was made silently.
+- Rule: on a rental an insurer pays for, the site writes nothing to the renter by itself about a changed agreement, price, fee or cover, whoever changes the booking. The first agreement to sign still goes out, and a person can still send a version again. When the last day authorized changes, the customer service agent texts it to the renter once. How invoices go to the insurer stays as it is. An agent may tell the renter the authorized day also when it is before the return on the booking, and a shorter authorization never moves the return or charges the renter by itself.
+- Proof: built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md "LAST DAY AUTHORIZED"
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1496), office-agent/agent.test.mjs (REQ-1496)
+- Done when: live, and an insurance rental changed with no agreement email to the renter and one text with the new last day.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')
+
+### REQ-1497 Every agent run knows which cars are free, coming back and between bookings (Dec 30 2026)
+- Status: in progress
+- Asked: Dec 30 2026 22:09 UTC (the owner)
+- Owner: "Well, there's also cars coming back, right?" "It seems like the agents keep forgetting about the cars that are returning soon and the gaps in their schedules, so make sure that doesn't happen again."
+- Found: only the once-a-day To do for a car and the follow-ups named the cars (7896). An agent that answered a customer got no list. On Dec 30 a renter who asked for the Tucson was told it is not available, and no other car was named. On Dec 29 a Palisade was offered on the word that it was back, and it was out again.
+- Rule: every Sales, Customer service and Fleet run starts with the site's own list of that minute: free now, coming back within 14 days, gaps of a day or more, not sure where it is, not free. A message that only says "that car is not free" is refused once, with the cars to name. A car's To do comes back within 15 minutes when its days change or an unpaid offer on it ends, 3 hours apart at least. Sales keeps a car's To do: it is never passed to another agent, and one that a run leaves open is tried again after 3 hours, not the next day (on Dec 30 one went from Sales to Fleet and back, and the car's To do stayed open from 2 pm). A renter who asked for a car, or lost it to somebody who paid first, gets another agent run when the first one ended without writing to them: 15 minutes later, three runs at most, and never when anybody wrote to them since, a held message included (Dec 30: a renter who lost the Yukon at 7:22 pm got an answer only at 8:19 pm). A car whose renter says it is back is not offered by the lists until the return is recorded. A car whose last booking was never recorded at all is listed from the next day, with that warning. Booking numbers are only in the Fleet list.
+- Proof: supabase/migrations/7902_req1497_every_run_knows_the_cars.sql, supabase/migrations/7903_req1497_nobody_who_lost_a_car_waits.sql, office-agent/agent.mjs, office-agent/plain-words.mjs (deadEnd), office-agent/mcp-relay.mjs
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1497 part), supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs (REQ-1497)
+- Done when: live, and a customer who asked for a car that is out was offered another one of the list in the first answer.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7903')

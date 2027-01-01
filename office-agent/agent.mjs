@@ -115,10 +115,19 @@ export function signin407(role, state = STATE, read = readFileSync) {
   return ['CARMA_407_USER', 'CARMA_407_PASSWORD'].every((n) => new RegExp(`^${n}=["']?[^"'\\s]`, 'm').test(env))
     ? 'The 407 sign-in is set up on this server.' : 'The 407 sign-in is NOT set up on this server: do not open the 407 account; do the rest.';
 }
-function prompt(item, role) {
-  return [`ESCALATION ${item.number} (${item.source}, attempt ${item.attempt})\nTitle: ${item.title}\n${item.detail ?? ''}`,
+/** Now, in Toronto. The server's own date is UTC, a day ahead from 7 or 8 pm (Dec 29: "tomorrow, Thu Dec 31" was written on Tuesday evening). */
+export function torontoNow(now = new Date()) {
+  const day = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(d);
+  const time = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' }).format(now);
+  // midday of the Toronto date plus one: the next calendar day, also when the clocks change
+  const next = new Date(new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)}T17:00:00Z`).getTime() + 86400000);
+  return `NOW in Toronto: ${day(now)}, ${time.replace(/\.$/, "")}. Today is ${day(now)}; tomorrow is ${day(next)}. Use these for "today" and "tomorrow", never another date you were given: those are UTC.`;
+}
+function prompt(item, role, cars = '') {
+  // REQ-1497: the site's own list of our cars, of this minute (app.cars_now_words, 7902)
+  return [torontoNow(), cars, `ESCALATION ${item.number} (${item.source}, attempt ${item.attempt})\nTitle: ${item.title}\n${item.detail ?? ''}`,
     signin407(role),
-    'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","customer":"answered|no_answer_needed|not_answered","to":"only when another agent can do it: cs|sales|fleet","block":"only when you hand back: money_out|money_off|owner_account|records_differ|tool_missing|car_not_recorded|nobody_on_shift|licence|damage|upset|texts_off|other","summary":"what you did and found, or what a person must do, in plain words"}. customer: no_answer_needed only for a receipt, spam, an automatic message, someone who said stop, or someone a note keeps with a person.'].filter(Boolean).join('\n\n');
+    'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","customer":"answered|no_answer_needed|not_answered","to":"only when another agent can do it: cs|sales|fleet|finance","block":"only when you hand back: money_out|money_off|owner_account|records_differ|tool_missing|car_not_recorded|nobody_on_shift|licence|damage|upset|texts_off|other","summary":"what you did and found, or what a person must do, in plain words"}. customer: no_answer_needed only for a receipt, spam, an automatic message, someone who said stop, or someone a note keeps with a person.'].filter(Boolean).join('\n\n');
 }
 
 /** One agent call on the API key, counted in the month's ledger. A run may not spend more than the credit that is left. */
@@ -145,10 +154,10 @@ async function alertSpend(role, level) {
   catch (e) { log(role, 'spend alert failed:', e.message); }
 }
 
-async function runClaude(role, sys, text, dir) {
+async function runClaude(role, sys, text, dir, cars = '') {
   // REQ-1217: the connector through the local stdio relay (the SDK's HTTP client did not connect from the server container)
   const mcpServers = { carmacars: { type: 'stdio', command: process.execPath, args: [join(HERE, 'mcp-relay.mjs')],
-    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '/tmp', CARMA_SITE: SITE, CARMA_RELAY_KEY: KEYS[role], CARMA_RELAY_WRITE: ['-', ...(ROLES[role].write ?? [])].join(','), CARMA_RELAY_LOG: join(process.env.CARMA_STATE_DIR || HERE, 'relay.log'),
+    env: { CARMA_CARS: cars, PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '/tmp', CARMA_SITE: SITE, CARMA_RELAY_KEY: KEYS[role], CARMA_RELAY_WRITE: ['-', ...(ROLES[role].write ?? [])].join(','), CARMA_RELAY_LOG: join(process.env.CARMA_STATE_DIR || HERE, 'relay.log'),
       CARMA_DOWNLOADS: join(STATE, role === 'finance' ? 'downloads' : `downloads-${role}`) } } };
   let reads;
   try { reads = await readTools(role); } catch (e) { return { code: -1, out: '', err: `tools/list: ${e}` }; }
@@ -174,7 +183,20 @@ async function runClaude(role, sys, text, dir) {
 
 /** REQ-1484: what a summary says when a person has nothing to do: we already wrote, the To do is closed, or somebody else answered. */
 const NOTHING_LEFT = /(?:already (?:texted|wrote|sent|answered|replied) (?:them|this|to them)?[^.]{0,40}(?:today|24 hours|hour|minutes)|already texted this number|one text (?:a|per) (?:day|24 hours)|two (?:texts|messages) a day|to do is already (?:done|cancelled|closed)|somebody here wrote to them|nothing (?:more )?(?:is )?(?:needed|to do))/i;
-const FOR_A_PERSON = /refund|money back|deposit|charg|waiv|lawyer|police|injur|accident|damage|safety|unsafe|brake|call/i;
+const FOR_A_PERSON = /refund|money back|(?:send|sent|give)[^.]{0,30}\bback\b|collision|crash|smoke|deposit|charg|waiv|lawyer|police|injur|accident|damage|safety|unsafe|brake|call/i;
+/** REQ-1488: tires are changed before the booking, so a swap is nobody's alert. A flat or a tire that is a fault still is. */
+const TIRE_SWAP = /winter t[iy]res?|t[iy]res?[^.]{0,30}(?:swap|chang)|(?:swap|chang)[^.]{0,30}t[iy]res?/i;
+const TIRE_FAULT = /flat|puncture|blow|tow|bald|licen[cs]e|payment|insur/i;
+/** REQ-1488: what only a person decides. Everything else goes to the agent whose work it is, when the run named none. */
+const PERSON_BLOCKS = ['money_out', 'money_off', 'owner_account', 'licence', 'damage', 'upset', 'records_differ'];
+const WHOSE = [['finance', /e-?transfer|receipt|dispute|payment/i], ['fleet', /hand-?over|return|condition|photos?|plate|car (?:is )?(?:not (?:back|recorded)|still out)/i], ['sales', /offer|quote|price/i]];
+// what no other agent may take over either, whatever the run named
+const NEVER_PASSED = /refund|money back|(?:send|sent|give)[^.]{0,30}\bback\b|waiv|lawyer|police|injur|accident|collision|crash|smoke|damage|safety|unsafe|brake/i;
+const otherAgent = (r) => {
+  if (['money_out', 'money_off', 'owner_account', 'licence', 'damage'].includes(r.block) || NEVER_PASSED.test(String(r.summary ?? ''))) return undefined;
+  if (['cs', 'sales', 'fleet', 'finance'].includes(r.to)) return r.to;
+  return PERSON_BLOCKS.includes(r.block) || FOR_A_PERSON.test(String(r.summary ?? '')) ? undefined : WHOSE.find(([, re]) => re.test(String(r.summary ?? '')))?.[0];
+};
 
 /** The agent's last line: RESULT {...}. Anything else is a failure, never a silent success. */
 export function parseResult(out) {
@@ -187,8 +209,9 @@ export function parseResult(out) {
     if (!['done', 'hand_back', 'failed'].includes(r.result)) throw new Error('bad result');
     return { result: r.result, summary: String(r.summary ?? '').slice(0, 3900) || 'No summary given.', ...(typeof r.block === 'string' && r.result !== 'done' ? { block: r.block.slice(0, 40) } : {}), ...(r.customer === 'no_answer_needed' ? { noAnswer: true } : {}),
       // REQ-1484: another agent can do it, or nothing is left for anybody: no person is asked
-      ...(r.result === 'hand_back' && ['cs', 'sales', 'fleet'].includes(r.to) ? { to: r.to } : {}),
-      ...(r.result === 'hand_back' && [undefined, 'texts_off', 'other'].includes(r.block) && NOTHING_LEFT.test(String(r.summary ?? '')) && !FOR_A_PERSON.test(String(r.summary ?? '')) ? { result: 'done', block: undefined } : {}) };
+      ...(r.result === 'hand_back' && otherAgent(r) ? { to: otherAgent(r) } : {}),
+      ...(r.result === 'hand_back' && [undefined, 'texts_off', 'other'].includes(r.block) && NOTHING_LEFT.test(String(r.summary ?? '')) && !FOR_A_PERSON.test(String(r.summary ?? '')) ? { result: 'done', block: undefined } : {}),
+      ...(r.result === 'hand_back' && TIRE_SWAP.test(String(r.summary ?? '')) && !TIRE_FAULT.test(String(r.summary ?? '')) && !FOR_A_PERSON.test(String(r.summary ?? '')) && !PERSON_BLOCKS.includes(r.block) ? { result: 'done', block: undefined, to: undefined } : {}) };
   } catch { return { result: 'failed', summary: `The agent's RESULT line could not be read: ${m[1].slice(0, 400)}` }; }
 }
 
@@ -275,7 +298,7 @@ async function work(role) {
   const dir = mkdtempSync(join(tmpdir(), `agent-${role}-`));
   try {
     const hb = HANDBOOK ? await site(role, 'handbook').catch(() => ({ text: '' })) : { text: '' };
-    const run = await runClaude(role, system(role, n.label, n.note, hb.text), prompt(n.item, role), dir);
+    const run = await runClaude(role, system(role, n.label, n.note, hb.text), prompt(n.item, role, n.cars), dir, n.cars);
     const { noAnswer, ...res } = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `The agent stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
     if (!noAnswer) await holding(role, n.item);
     // REQ-1484: a daily round's summary asks nobody: each thing in it has its own To do

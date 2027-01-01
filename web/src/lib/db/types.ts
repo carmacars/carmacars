@@ -6400,9 +6400,26 @@ export type Database = {
           created_at: string;
           vehicle: string | null;
           class_code: string | null;
+          covered_to: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['insurer_authorizations']['Row'], 'id' | 'seq' | 'daily_rate_cents' | 'days' | 'total_cents' | 'return_at' | 'authorized_on' | 'reference' | 'note' | 'created_by' | 'created_at' | 'vehicle' | 'class_code'>;
+        Insert: Insert<Database['public']['Tables']['insurer_authorizations']['Row'], 'id' | 'seq' | 'daily_rate_cents' | 'days' | 'total_cents' | 'return_at' | 'authorized_on' | 'reference' | 'note' | 'created_by' | 'created_at' | 'vehicle' | 'class_code' | 'covered_to'>;
         Update: Partial<Database['public']['Tables']['insurer_authorizations']['Row']>;
+        Relationships: [];
+      };
+      insurer_call_reads: {
+        Row: {
+          id: string;
+          activity_id: string;
+          status: string;
+          agent_item: string | null;
+          heard: string[];
+          claims: Json;
+          waits: string[];
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['insurer_call_reads']['Row'], 'id' | 'status' | 'agent_item' | 'heard' | 'claims' | 'waits' | 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['insurer_call_reads']['Row']>;
         Relationships: [];
       };
       insurer_contact_log: {

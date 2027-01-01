@@ -61,6 +61,15 @@ const CALLS = /\b(?:we|i|someone|somebody|he|she|they)(?:'ll| will|'re going to|
 export const promisesCall = (body) => CALLS.test(tidy(body));
 /** REQ-1481 (the owner, Dec 29: "the agent shouldn't be telling the guy not to come. Instead, it should be offering him a different vehicle."). */
 const TURN_AWAY = /(?<!\bif you )\b(?:(?:please )?(?:don't|do not) (?:(?:come|head) (?:in|by|down|yet|today|now|out)|drive (?:in|by|down|over here|out here)\b)|hold off (?:on )?coming|(?:please )?(?:don't|do not) come(?=[.!,]|$))/i;
+/** REQ-1492 (the owner, Dec 30: "Stop telling people they can't drive their cars"): no message tells a renter to leave the car they pay for.
+ *  A rule of the rental (not over the km, not off road, not out of the country, not without a licence) is no such message. */
+const THE_CAR = '(?: (?:it|(?:the|your|this|that) (?:[\\w-]+ )?[\\w-]+))?';
+const DONT_DRIVE = new RegExp(`\\b(?:(?:don't|do not|never|shouldn't|should not|better not|best not|please not|not to|stop|avoid|hold off on)(?: (?:be|keep|please|yet|continue|continue to|to|even))? driv(?:e|ing)\\b(?!${THE_CAR} (?:over|past|more|off|out|outside|across|into|in|to|by|down|after|drunk|impaired|under|without|with|for(?! now| the moment| today| tonight)|unless|faster|above|beyond|uninsured)\\b)|(?:leave|keep) (?:it|(?:the|your) (?:[\\w-]+ )?[\\w-]+) parked\\b)`, 'i');
+/** The other half of REQ-1492: nobody who has not seen the car says that it is safe. "Fine to drive to Ottawa" is about a place. */
+const SAFE_DRIVE = /\b(?:safe|fine|okay|ok|good) (?:for you )?to (?:keep |still )?driv(?:e|ing)\b(?!(?: (?:it|(?:the|your) [\w-]+))? (?:to|out|into|in|across|up|with|at|from|there)\b)|\bdriv(?:e|ing) (?:it |the car )?safely (?:for now|until|till|as is)\b/i;
+/** REQ-1493 (the owner, Dec 30: "Stop asking customers for updates regarding issues with their cars."). */
+const FAULT = '(?:warning|(?:brake|check engine|tire|low|dash|head|tail)?[ -]?lights?|headlights?|taillights?|brakes?|(?:tire )?pressure|noise|squeal\\w*|leak\\w*|smoke|steering|vibrat\\w*|coolant|overheat\\w*)';
+const ASKS_FAULT = new RegExp(`\\b(?:is|are|does|do|did|has|have)\\b[^.!?]{0,50}\\b${FAULT}\\b[^.!?]{0,40}\\b(?:still|again|now|back|gone|on|off|better|worse|working|fixed|happening)\\b[^.!?]*\\?|\\bstill\\b(?! (?:want|need|like))[^.!?]{0,40}\\b${FAULT}\\b[^.!?]*\\?|\\bhow(?:'s| is| are) (?:the|your) ${FAULT}\\b[^.!?]*\\?|\\bwhat(?:'s| is)? (?:exactly )?(?:is )?wrong with (?:it|the|your)\\b(?! (?:payment|link|page|card|licence|photo|site|code|upload))|\\bwhat (?:kind of |exact )?(?:noise|warning|light)\\b[^.!?]*\\?|\\b(?:send|share|text|take|get)\\b[^.!?]{0,30}\\b(?:photos?|pictures?|pics?|videos?)\\b[^.!?]{0,30}\\b(?:${FAULT}|tires?|dashboard|fault)\\b|\\b(?:tell us|let us know|text us|message us)\\b[^.!?]{0,20}\\bif\\b[^.!?]{0,30}\\b${FAULT}\\b`, 'i');
 const NOT_BOOKED = /\bnothing is (?:booked|confirmed|held|reserved)\b/i;
 
 /** The links of a message, as they are compared: no https, no tail. */
@@ -74,8 +83,8 @@ export function sentences(body) {
 
 /** Why a message to a customer may not go out, in words its writer can act on, or null.
  *  places: our office and the booking's own places. text: false for an email. owner: a car owner reads it (a partner agreement may be named).
- *  sent: our earlier messages in this conversation. length false: only the words are checked. */
-export function plainWords(body, { places = null, text = true, owner = false, sent = [], length = true } = {}) {
+ *  staff: one of our own people reads it. sent: our earlier messages in this conversation. length false: only the words are checked. */
+export function plainWords(body, { places = null, text = true, owner = false, staff = false, sent = [], length = true } = {}) {
   const x = tidy(body);
   if (!x) return null;
   if (places?.length) {
@@ -93,6 +102,12 @@ export function plainWords(body, { places = null, text = true, owner = false, se
   if (w) return `"${w}": we are there. Never say that a time or somebody at the shop is not confirmed.`;
   w = owner ? null : found(TURN_AWAY);
   if (w) return `"${w}": never turn a customer away. Offer one named car that is free for their time (car_calendar) and what to do to take it.`;
+  w = owner || staff ? null : found(DONT_DRIVE);
+  if (w) return `"${w}": never tell a renter to stop driving a car they pay for (REQ-1492). Say what we do about it and when it is fixed or swapped. Brakes, lights, steering, smoke, an airbag or a wheel: hand back with "SAFETY" first, and a person calls them.`;
+  w = owner || staff ? null : found(SAFE_DRIVE);
+  if (w) return `"${w}": never say that a car is safe to drive (REQ-1492). Say what we do about it; a person who knows the car answers that question.`;
+  w = owner || staff ? null : found(ASKS_FAULT);
+  if (w) return `"${w}": never ask a renter about a problem with their car, and no photo of it (REQ-1493). Say what we do about it, and put the facts they gave in your hand-back.`;
   w = owner ? null : found(OWES_NOTHING);
   if (w) return `"${w}": never say that damage costs the renter nothing. The rental agreement has them pay it up to the $2,500 deductible, and they claim it from the Protection Plan.`;
   if (text) {
@@ -218,6 +233,13 @@ export function comparable(a, b) {
   const x = a?.rates?.daily_cents, y = b?.rates?.daily_cents;
   return Boolean(x && y) && ((a.class === b.class && y >= x * 0.6 && y <= x * 1.5) || (y >= x * 0.7 && y <= x * 1.3));
 }
+const MONEY_ASK = /(?=.*\$\s?\d)(?=.*\b(?:pay|send|e-?transfer|owed?|owing|unpaid|outstanding|still due)\b)/is;
+/** REQ-1488: money asked of somebody who cannot tell what it is for (Dec 29: $192.10 asked, the reason never said). */
+export function noContext(body, fleet = []) {
+  const x = tidy(body);
+  if (!MONEY_ASK.test(x) || /\b(?:CC-\d+|rental|booking|rent|trip|deposit|offer|invoice|ticket|toll|extension|extra day)\b/i.test(x) || fleet.some((c) => names(x, c.car))) return null;
+  return 'Say what this money is for: the car, the dates and why we ask (they do not have our background), then the one thing to do (REQ-1488).';
+}
 const GENERIC = /^(?:class|series|sport|convertible|sedan|coupe|package|amg|edition|competition|premium|preferred|base|limited|white|black|sel|se|le|xl|sle|line|hybrid|plug|in|the)$/i;
 /** The words a message names a car by: its model ("Escalade", "C300", "Elantra"), never its make or its year. */
 export function carWords(name) {
@@ -227,7 +249,7 @@ export function carWords(name) {
   const own = rest.split(/[\s()]+/).filter((w) => w.length > 2 && !/^\d+$/.test(w) && !GENERIC.test(w) && !/^[A-Z]-Class$/i.test(w));
   return own.length ? own : [/^\d$/.test(rest.split(/\s+/)[0]) && !/series/i.test(rest) ? String(name).replace(/^\d{4}\s+/, '') : rest.split(/\s+/).slice(0, 2).join(' ')];
 }
-const OFFERS = /\b(?:free|instead|offer(?:ed|ing)?|available|we have|we've got|take|switch|swap|how about|would you)\b/i;
+const OFFERS = /\b(?:put you in|yours|free|instead|offer(?:ed|ing)?|available|we have|we've got|take|switch|swap|how about|would you)\b/i;
 const names = (text, car) => carWords(car).some((w) => new RegExp(`(?<![\\w-])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'i').test(text));
 /** Why a message offers a car that is no match for the one they wanted, or null. mine: the cars of their open bookings and requests; fleet:
  *  list_cars. A car they named themselves may be answered. */
@@ -245,6 +267,25 @@ export function switchList(wanted, fleet) {
     .sort((a, b) => (a.class === wanted.class ? 0 : 1) - (b.class === wanted.class ? 0 : 1) || Math.abs(a.rates.daily_cents - wanted.rates.daily_cents) - Math.abs(b.rates.daily_cents - wanted.rates.daily_cents));
   return near.length ? `Offer one of these, after checking its calendar: ${near.slice(0, 4).map((c) => `${c.car} ($${c.rates.daily_cents / 100}/day)`).join(', ')}.`
     : 'No comparable car is free: still answer them, say when their car can be had, and hand back.';
+}
+
+/** REQ-1497 (Dec 30: "Can I rent the Tucson again?" got "not available", and no other car). Why a message that says a car is not free may not
+ *  go, or null. cars: the list the run started with. The words may stay when they name another car of the list, or a link to a car or to the
+ *  renter's extend page. */
+const DENIES = /(?:\bnot|n't|\bno longer)\b[^.!?]{0,20}\b(?:available|free|for rent)\b|\bunavailable\b|\b(?:is|are|already) (?:fully |already )?(?:booked|taken|rented)\b|\bout on (?:a|another) rental\b|(?:\bdo not|\bdon't|\bno longer) have (?:the|that|this)\b/i;
+const OTHER_THING = /\bfor you\b|\byour (?:booking|payment|rental|offer|deposit)\b|\b(?:delivery|parking|fees?|tolls?|charge|cost|cards?)\b/i;
+/** "it is free from Thursday", "book it from Jan 11", "back on Friday": the day their car can be had is an answer too. */
+const FROM_DAY = /(?<!(?:\bnot|n't|\blonger|\bbe) )\b(?:free|available|book it|have it|back)\b(?: again)?(?: (?:from|on|after|by|as of|starting))? (?:on )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:mon|tue|wed|thu|fri|sat|sun)\b|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d|tomorrow|tonight)/i;
+export function deadEnd(body, cars = '') {
+  const x = tidy(body);
+  const lines = String(cars).split('\n').filter((l) => /^- .*\(free /.test(l)).map((l) => ({ car: l.slice(2, l.indexOf(' (free ')), text: l.slice(2) }));
+  if (!lines.length || !DENIES.test(x) || FROM_DAY.test(x) || /carmacars\.ca\/(?:cars\/|account\/bookings\/[\w-]+\/extend)/i.test(x)) return null;
+  const rest = x.split(/(?<=[.!?])\s+/), no = rest.filter((s) => DENIES.test(s) && !OTHER_THING.test(s));
+  const all = [...lines.map((l) => l.car), ...(String(cars).split('NOT FREE in these 14 days: ')[1] ?? '').split('; ').map((c) => c.split(' (until')[0])].filter(Boolean);
+  if (!no.some((s) => /\b(?:car|vehicle|suv|van|truck|that one|this one)\b/i.test(s) || all.some((c) => names(s, c)))) return null;
+  const denied = new Set(all.filter((c) => names(no.join(' '), c)));
+  if (lines.some((l) => names(x, l.car) && (!denied.has(l.car) || rest.some((s) => !DENIES.test(s) && names(s, l.car))))) return null;
+  return `Do not end on "not free" (REQ-1497): in the same message name one or two of our free cars of a similar class or price, with the days, the price and the link, or say from when the car they asked for is free. Our cars: ${lines.map((l) => l.text).join('; ')}`;
 }
 
 /** The first whole sentences of an automatic answer that fit a text: a long answer is cut where a sentence ends, never in a word. */

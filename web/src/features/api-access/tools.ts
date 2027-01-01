@@ -704,7 +704,18 @@ export const INSURANCE_TOOLS: Tool[] = [
       method: { type: 'string', enum: ['cheque', 'e_transfer', 'direct_deposit'] }, reference: str('Cheque or transfer number'), received_on: { type: 'string', format: 'date' },
       note: str('A note (negotiating: what is disputed)'), reason: str('Why it is written off'), negotiating: { type: 'boolean' },
       settle_draft: { type: 'boolean', description: 'The invoice was never sent: freeze the draft as the invoice without emailing it, then record the payment' },
-      client_id: str('Optional: any id of 8 to 120 characters for this one request; the same id again records nothing more and returns the first result') })
+      client_id: str('Optional: any id of 8 to 120 characters for this one request; the same id again records nothing more and returns the first result') }),
+  // REQ-1495 (7901): the customer service agent after each call with an insurer; the database looks every quote up in the transcript
+  write('insurer_call_record', 'Record a call with an insurer', 'After a call with an insurer (get_call_recording): one entry in claims for each claim talked about, with only what the insurer clearly said and its exact words from the transcript in quotes. The database looks each quote up in what the insurer said, then saves the days, rate and fees on the rental and its draft invoice, with the call as the source. A quote that is not there, a sent invoice, a newer authorization or anything in unclear goes on one To do for the call. Nothing is sent to the insurer or the renter by this tool.',
+    ['call', 'claims'], { call: { type: 'string', format: 'uuid', description: 'The call id' }, unclear: str('Something on the call that belongs to no claim of ours and needs a person'),
+      claims: { type: 'array', maxItems: 20, description: 'Empty when no claim of ours was talked about', items: { type: 'object', additionalProperties: false, required: ['booking'], properties: { ...insBooking,
+        daily_rate_cents: cents('The rate a day the insurer authorized'), vlf_cents: cents('The licence fee (VLF) a day'), winter_cents: cents('Winter tires a day'), ldw_cents: cents('LDW or CDW a day'),
+        through: { type: 'string', format: 'date', description: 'The last day the insurer authorized' }, days: { type: 'integer', minimum: 1, maximum: 200, description: 'The days in all, only when a number of days was said' },
+        delivery_covered: { type: 'boolean', description: 'false: the insurer does not pay for delivery' }, at_fault: { type: 'string', enum: ['yes', 'no', 'unknown'] },
+        stated_total_cents: cents('The total with HST, when one was agreed on the call'),
+        quotes: { type: 'object', additionalProperties: false, description: 'The exact words from the transcript for each figure given', properties: { rate: str('For daily_rate_cents'), vlf: str('For vlf_cents'), winter: str('For winter_cents'),
+          ldw: str('For ldw_cents'), through: str('For through'), days: str('For days'), delivery: str('Our question and their answer about delivery'), at_fault: str('For at_fault') } },
+        note: str('What else they said about this claim, for the rental\'s notes'), call_back: str('Who has to be called back, the extension, and what to ask'), unclear: str('What was unclear or conflicts with our records, as one question'), settled: { type: 'boolean', description: 'true: the insurer settled on this call what an earlier call left open, and no figure changes' } } } } })
 ];
 TOOLS.push(...INSURANCE_TOOLS);
 

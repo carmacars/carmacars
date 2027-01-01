@@ -84,6 +84,7 @@ declare r jsonb; h text := encode(sha256('rq6150-secret-cs'::bytea), 'hex'); f t
 begin
   r := public.server_agent_op(h, 'next', '{}', 'test');
   perform test.eq('next claims the first request', r #>> '{item,title}', 'Find the renter who called about CC-1');
+  perform test.ok('REQ-1497: the item comes with the list of our cars', r ->> 'cars' like 'OUR CARS, from the site''s records of %');
   perform test.eq('the finance agent gets nothing from the cs queue', public.server_agent_op(f, 'next', '{}', 'test') -> 'item', 'null'::jsonb);
   -- a call the agent made through the connector during the run is in the log
   insert into api_calls (key_id, user_id, tool, target, args, before, after, ok, client)
@@ -618,6 +619,31 @@ select test.eq('REQ-1484: passed to Sales, and no person asked', (select string_
   where e.source_ref = 'l:00000000-0000-0000-0000-000000001484@1'), 'cs:done:true sales:queued:true');
 update agent_escalations set status = 'cancelled' where source_ref = 'l:00000000-0000-0000-0000-000000001484@1';
 
+-- 7898 (REQ-1488): a To do is passed on too, and Finance can be asked
+select app.agent_enqueue('cs', 'todo', '00000000-0000-0000-0000-000000001488', 'ag1488 a payment to match', 'ag1488 read it', null, 1);
+do $$
+declare r jsonb; h text := test.ag1217_h('ag1217-cs');
+begin
+  r := public.server_agent_op(h, 'next', '{}', 'test');
+  perform public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'hand_back', 'to', 'sales', 'summary', 'Send the offer.'), 'test');
+end $$;
+select test.eq('REQ-1488: a To do is passed to another agent, and no person asked', (select string_agg(e.role || ':' || e.status || ':' || (e.task_id is null)::text, ' ' order by e.role) from agent_escalations e
+  where e.source_ref = '00000000-0000-0000-0000-000000001488'), 'cs:done:true sales:queued:true');
+update agent_escalations set status = 'cancelled' where source_ref = '00000000-0000-0000-0000-000000001488';
+
+-- 7902 (REQ-1497): a car to fill is never passed on: it stays with the agent that has it and is tried again (99_overdue_returns)
+insert into tasks (id, queue, task_type, title, status) values ('00000000-0000-0000-0000-000000001497', 'sales', 'next_rental', 'ag1497 a car is sitting', 'open');
+select app.agent_enqueue('cs', 'todo', '00000000-0000-0000-0000-000000001497', 'ag1497 a car is sitting', 'ag1497 read it', null, 1);
+do $$
+declare r jsonb; h text := test.ag1217_h('ag1217-cs');
+begin
+  r := public.server_agent_op(h, 'next', '{}', 'test');
+  perform public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'hand_back', 'to', 'fleet', 'summary', 'Is it back?'), 'test');
+end $$;
+select test.eq('REQ-1497: a car to fill is not passed to another agent', (select string_agg(e.role || ':' || e.status, ' ' order by e.role) from agent_escalations e
+  where e.source_ref = '00000000-0000-0000-0000-000000001497'), 'cs:handed_back'::text);
+delete from tasks where id = '00000000-0000-0000-0000-000000001497';
+
 -- 7320: a copy made before 7309 is cancelled and its note kept on the open To do
 insert into tasks (id, queue, task_type, title, detail, related_table, related_id)
 select test.id('ag1217_copy'), 'cs', 'agent_handback', 'An agent needs a person: copy', 'ag1217 old copy', 'agent_escalations', e.id
@@ -1045,6 +1071,55 @@ select app.agent_sweep();
 select test.eq('REQ-1470: the request and the renter whose car was taken first, then the lead',
   (select string_agg(t.title || ':' || e.role || ':' || e.priority, ',' order by t.title) from agent_escalations e join tasks t on t.id::text = e.source_ref where e.source = 'todo' and t.title like 'ag1470 %'),
   'ag1470 car taken:sales:2,ag1470 done by service:cs:3,ag1470 lead:sales:3,ag1470 request:sales:2');   -- the one service did keeps its one run
+-- 7903 (REQ-1497): a run that ended as done, with the To do open and nothing sent, is not the last one; one that wrote to the renter is
+create function test.ag1497_runs(p_actions jsonb, p_minutes integer) returns integer language plpgsql as $$
+begin
+  update agent_escalations set status = 'done', actions = p_actions, finished_at = now() - make_interval(mins => p_minutes)
+   where source = 'todo' and source_ref = test.id('ag1470_t8')::text and status = 'queued';
+  perform app.agent_sweep();
+  return (select count(*) from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t8')::text);
+end $$;
+create temp table ag1497_n (i integer generated always as identity, n integer);
+insert into ag1497_n (n) select test.ag1497_runs('[]', 5);                                                      -- too soon
+update agent_escalations set status = 'queued' where source = 'todo' and source_ref = test.id('ag1470_t8')::text;
+insert into ag1497_n (n) select test.ag1497_runs('[{"tool": "reply_message", "ok": true}]', 20);                -- it wrote
+update agent_escalations set status = 'queued' where source = 'todo' and source_ref = test.id('ag1470_t8')::text;
+insert into ag1497_n (n) select test.ag1497_runs('[{"tool": "reply_message:preview", "ok": true}, {"tool": "send_offer", "ok": false}]', 20);   -- nothing went out
+insert into ag1497_n (n) select test.ag1497_runs('[]', 20);
+insert into ag1497_n (n) select test.ag1497_runs('[]', 20);                                                     -- three at most
+delete from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t8')::text;
+update tasks set created_at = now() - interval '2 days' where id = test.id('ag1470_t8');
+insert into agent_escalations (role, source, source_ref, title, status, finished_at) values ('sales', 'todo', test.id('ag1470_t8')::text, 'x', 'done', now() - interval '1 hour');
+select app.agent_sweep();
+insert into ag1497_n (n) select count(*) filter (where status = 'queued') from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t8')::text;   -- an old one is left alone
+-- the renter was written to since, by another run or a person: also a text that is held for the morning; before that, the To do goes out again
+create temp table ag1497_b as select b.id, b.renter_id from bookings b join renters r on r.id = b.renter_id where not app.booking_is_test(b.id) and not app.person_only(r.email, r.mobile) order by b.id limit 1;
+create function test.ag1497_again() returns integer language plpgsql as $$
+begin
+  delete from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t8')::text;
+  update tasks set created_at = now() - interval '2 hours', booking_id = (select id from ag1497_b) where id = test.id('ag1470_t8');
+  insert into agent_escalations (role, source, source_ref, title, status, finished_at) values ('sales', 'todo', test.id('ag1470_t8')::text, 'x', 'done', now() - interval '1 hour');
+  perform app.agent_sweep();
+  return (select count(*) from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t8')::text and status = 'queued');
+end $$;
+insert into ag1497_n (n) select test.ag1497_again();
+begin;
+insert into phone_threads (id, number, renter_id) select test.id('ag1497_thread'), '+14165550197', renter_id from ag1497_b on conflict do nothing;
+insert into phone_outbox (thread_id, to_number, body, kind, renter_id, sent_by, status, hold_until)
+select (select id from phone_threads where renter_id = b.renter_id or number = '+14165550197' limit 1), '+14165550197', 'x', 'staff', b.renter_id, test.id('ag1217_admin'), 'queued', now() + interval '8 hours' from ag1497_b b;
+create temp table ag1497_held on commit drop as select test.ag1497_again() as n;
+insert into ag1497_n (n) select n from ag1497_held;
+delete from phone_outbox where to_number = '+14165550197' and body = 'x';
+insert into messages (channel, direction, renter_id, sent_by, status, body) select 'portal', 'outbound', renter_id, test.id('ag1217_admin'), 'queued', 'x' from ag1497_b;
+insert into ag1497_n (n) select test.ag1497_again();
+commit;
+-- passed on to Customer service, which gave it to a person: Sales does not get it again (a booking request, where the two are kept apart)
+delete from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t1')::text;
+insert into agent_escalations (role, source, source_ref, title, status, finished_at) values
+  ('sales', 'todo', test.id('ag1470_t1')::text, 'x', 'done', now() - interval '1 hour'), ('cs', 'todo', test.id('ag1470_t1')::text, 'Passed on: x', 'handed_back', now() - interval '40 minutes');
+select app.agent_sweep();
+insert into ag1497_n (n) select count(*) filter (where status = 'queued') from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t1')::text;
+select test.eq('REQ-1497: a renter who lost their car gets another run when nothing was sent, three at most, and an old one none', (select string_agg(n::text, ',' order by i) from ag1497_n), '1,1,2,3,3,0,1,0,0,0'::text);
 select test.eq('REQ-1330: a customer''s words never go to the field agent', app.agent_role_from('I want to talk to field staff', true) || '/' || app.agent_role_from('who is on shift', false), 'fleet/field');
 -- schedule_detail: once for a car, never in the past, through the connector with a preview
 create table test.ag1330_car as select v.id from vehicles v where v.retired_at is null
@@ -1289,7 +1364,9 @@ create function test.rq1341_row(p_k text) returns jsonb language sql as $$
 
 select test.rq1341_do('note', 'update_booking', '{"booking_number": "CC-9913410", "changes": {"notes": "Agent note", "pickup_place": "Agent place"}}');
 select test.rq1341_do('note2', 'update_booking', '{"booking_number": "CC-9913410", "changes": {"notes": "Agent note two"}}');
-select test.rq1341_do('car', 'set_car_status', jsonb_build_object('vehicle', test.id('vehicle:rq1341_car'), 'status', 'out_of_service', 'reason', 'Noise at the front'));
+select test.rq1341_do('car', 'set_car_status', jsonb_build_object('vehicle', test.id('vehicle:rq1341_car'), 'status', 'cleaning', 'reason', 'Back from a rental'));
+select test.throws('REQ-1483: an agent does not take a car off over a complaint', format($$ select app.vehicle_status_set(%L, %L) $$, (select user_id from api_keys where key_hash = test.ag1217_h('ag1217-cs')),
+  jsonb_build_object('vehicle', test.id('vehicle:rq1341_car'), 'status', 'out_of_service', 'reason', 'Noise at the front')), 'does not take a car off');
 select test.rq1341_do('lead', 'update_lead', jsonb_build_object('lead_id', test.id('rq1341_lead'), 'status', 'closed', 'reason', 'Wrong number'));
 select test.rq1341_do('todo', 'complete_todo', jsonb_build_object('id', test.id('rq1341_todo'), 'note', 'Called'));
 select test.rq1341_do('ad', 'complete_todo', jsonb_build_object('id', test.id('rq1341_ad'), 'note', 'Done'));

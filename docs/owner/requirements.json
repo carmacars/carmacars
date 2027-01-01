@@ -22500,6 +22500,21 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1483",
+    "title": "The agents know by themselves which cars sit or come back unbooked, and work on each until it is paid for (Dec 29 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 29 2026 21:42, 21:45, 21:47, 21:50, 21:59 and 23:08 UTC (the owner)",
+    "owner_quote": "\"When you're doing switches, try to move them to similar price points or similar classes, and make that as a permanent lesson that is engraved in all of the agents' brain.\"",
+    "rule": "cars that sit and cars coming back with nobody paid after are Sales work every day, without being asked. Work each \"Get this car booked and paid\" To do at once: write to the people it names with that car, price and link, then matching requests and leads. An unpaid offer does not fill a car. Tires not swapped yet or a customer's complaint do not hold a car.",
+    "done_when": "on the live site a car that sits and a car due back each got their To do with nobody asking, the Sales agent wrote to a matching person for each, and the summary named them.",
+    "proof": "supabase/migrations/7896_req1483_every_car_gets_its_next_rental.sql, office-agent/briefs/sales.md \"NEXT RENTAL\"",
+    "test": "supabase/tests/99_overdue_returns.sql (REQ-1483 parts)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7896')"
+    ]
+  },
+  {
     "id": "REQ-1486",
     "title": "The Finance agent handles deposits and bank disputes (Dec 29 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -22560,8 +22575,8 @@
     "owner_quote": "\"Stop telling people they can't drive their cars that they're parking for\" (voice typing: \"paying for\")",
     "rule": "a renter reports a fault: the agent says what we are doing about it and works to get the car fixed or swapped the same day; it never tells the renter to stop driving. Brakes, brake lights, steering, smoke, an airbag or a wheel: the urgent To do for a person stays, the agent never says or implies that the car is safe to drive, and it leaves the driving question to that person, who calls. (This second part is the coordinator's reading, not the owner's words.)",
     "done_when": "on the live site an agent's message that tells a renter not to drive their car is refused, and a fault report gets a message with the next step the same day.",
-    "proof": "live since Dec 30 2026 as extra instructions of Customer service, Sales and Fleet (Admin > Agent desk); in the code, not live: office-agent/briefs/common.md",
-    "test": "GAP (after the usage reset: the message guard refuses an agent's \"don't drive\" text and a \"safe to drive\" text; the fixture in office-agent/agent.test.mjs that lets \"Please don't drive now\" out changes with it)",
+    "proof": "live since Dec 30 2026 as extra instructions of Customer service, Sales and Fleet (Admin > Agent desk); in the code, not live: web/src/features/api-access/plain-words.mjs, office-agent/briefs/common.md",
+    "test": "web/src/features/api-access/tools.test.ts (REQ-1492, REQ-1493)",
     "live_checks": []
   },
   {
@@ -22573,8 +22588,8 @@
     "owner_quote": "\"Stop asking customers for updates regarding issues with their cars. That's just problematic.\"",
     "rule": "no message asks a renter if a fault still happens, what is wrong or for a photo of it. A renter who reports a fault themselves is told what we are doing about it, and the facts they gave go to a person inside. A safety report still opens the urgent To do.",
     "done_when": "on the live site an agent's message that asks a renter about a fault of their car is refused.",
-    "proof": "live since Dec 30 2026 as extra instructions of all seven agents (Admin > Agent desk, read back after the save); in the code, not live: office-agent/briefs/common.md",
-    "test": "GAP (with the message guard of REQ-1492)",
+    "proof": "live since Dec 30 2026 as extra instructions of all seven agents (Admin > Agent desk, read back after the save); in the code, not live: web/src/features/api-access/plain-words.mjs, office-agent/briefs/common.md",
+    "test": "web/src/features/api-access/tools.test.ts (REQ-1492, REQ-1493)",
     "live_checks": []
   },
   {
@@ -22591,7 +22606,7 @@
     "live_checks": []
   },
   {
-    "id": "REQ-1495",
+    "id": "REQ-1499",
     "title": "A past renter is welcome back (Dec 30 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -22615,5 +22630,78 @@
     "proof": "none yet",
     "test": "GAP",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1488",
+    "title": "Agents ask each other first, a complaint or tires never take a car off, and every message carries its context (Dec 29 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 29 2026 23:08 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR7j1xpeEK799jY8QdfZpZiw)",
+    "owner_quote": "\"Stop marking cars is unavailable based off of customers' complaints. That's not the right workflow. And also, Mark Evans is trying to extend a rental, but you keep giving him issues. And Hussein is confused about what you're asking him, because you're asking for the payment, but you're not being clear that it's because of the card processor refund thing. So clear that up with them. But your just messages in general are just not descriptive enough, and they're lacking context. Like I know that you have context, but the customers don't. Right? I have way too many notifications that say agent needs human. Most of the stuff can be figured out by the agents themselves or by them asking other agents. For example, like the tire situation with the GMC, as we've said numerous times that we have tires, we'll change the tires before the booking. There's no need for you to mark off a car. And same thing with AMG-GC, that car is available and it can be rented out. Stop making me repeat this shit and just make sure that agents are getting their cars booked in ASAP.\"",
+    "rule": "a customer's complaint never makes a car unavailable (it is a check before handover, and the car keeps being offered); tires never hold a car or raise an alert; an agent asks another agent before a person, To do and staff items too; every message says which car and dates, why, and the one thing to do. Money out, safety, injury, damage, law and licence questions still reach a person.",
+    "done_when": "it is live, alerts a day are far below the 73 of Dec 29, and no car is off or message unclear for these reasons.",
+    "proof": "built, not live: office-agent/agent.mjs, office-agent/mcp-relay.mjs, office-agent/briefs, supabase/migrations/7898_req1488_agents_ask_each_other.sql",
+    "test": "office-agent/agent.test.mjs (REQ-1488), supabase/tests/99_req556_manager_invite_door.sql (REQ-1488)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1489",
+    "title": "The renter who has the car keeps it, and the next renter moves to a similar car (Dec 29 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 29 2026 23:12 UTC (the owner)",
+    "owner_quote": "\"if a customer has a car and they want to extend it, but somebody else is booking in it, the priority should be to swap out the person that does not already have the car. The person who already has the car, you should try to make their life easier and keep them in the car and make their life as easy as possible. But you also just have to reduce friction for people trying to book cars. So whatever has to be done to reduce friction and make sure that bookings get confirmed and booked in ASAP should be done.\"",
+    "rule": "a renter who has the car keeps it when they want to extend. The next renter is offered a similar car for the same days at the same price, and moves when they say yes. Never tell the renter who has the car to bring it back because somebody is booked next.",
+    "done_when": "live, and a renter extended a car that somebody else had booked next, with that person moved to a similar car.",
+    "proof": "supabase/migrations/7900_req1489_the_renter_with_the_car_keeps_it.sql, office-agent/briefs/cs.md",
+    "test": "supabase/tests/99_overdue_returns.sql (REQ-1489 part)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7900')"
+    ]
+  },
+  {
+    "id": "REQ-1495",
+    "title": "Every call with an insurer updates its rentals by itself (Dec 30 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 30 2026 22:06 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURFZvhRQ4EPdC7r9w98K4hYd)",
+    "owner_quote": "\"Go ahead and do all of those for me. Make sure the agents are always able to do this stuff without me having to ask, and make sure that there's some sort of workflow inputted so that the insurance calls are already pulling out information and updating the insurance bookings when possible.\"",
+    "rule": "a figure is saved only when the insurer's own words hold it. Unclear, conflicting, or with the invoice already sent: one To do for the call. A sent invoice never changes by itself. CC-10737 and the stand-in bookings are left alone.",
+    "done_when": "live, and the next real call with an insurer changed its rentals with nobody asking.",
+    "proof": "built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql, office-agent/briefs/cs.md \"INSURER CALLS\", web/src/features/api-access/tools.ts (insurer_call_record)",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1495)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')"
+    ]
+  },
+  {
+    "id": "REQ-1496",
+    "title": "The renter of an insurance rental hears only the last day authorized (Dec 30 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 30 2026 22:18 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURHJ4pYtvwpG8kuoS7w4UfYH, and 22:19 UTC, cmsg_01VfHNze1tXFscE8wFFwjMURT6KtmFBoH5EJNXef79Tu8X)",
+    "owner_quote": "\"And we've been over this. You don't have to email renters their new invoices and agreements and stuff on insurance replacement rentals. You just have to send it to insurance.\" and \"The only thing you have to update renters on the transport rentals is the final date that they're authorized for.\"",
+    "rule": "on a rental an insurer pays for, the site writes nothing to the renter by itself about a changed agreement, price, fee or cover, whoever changes the booking. The first agreement to sign still goes out, and a person can still send a version again. When the last day authorized changes, the customer service agent texts it to the renter once. How invoices go to the insurer stays as it is. An agent may tell the renter the authorized day also when it is before the return on the booking, and a shorter authorization never moves the return or charges the renter by itself.",
+    "done_when": "live, and an insurance rental changed with no agreement email to the renter and one text with the new last day.",
+    "proof": "built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md \"LAST DAY AUTHORIZED\"",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1496), office-agent/agent.test.mjs (REQ-1496)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')"
+    ]
+  },
+  {
+    "id": "REQ-1497",
+    "title": "Every agent run knows which cars are free, coming back and between bookings (Dec 30 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 30 2026 22:09 UTC (the owner)",
+    "owner_quote": "\"Well, there's also cars coming back, right?\" \"It seems like the agents keep forgetting about the cars that are returning soon and the gaps in their schedules, so make sure that doesn't happen again.\"",
+    "rule": "every Sales, Customer service and Fleet run starts with the site's own list of that minute: free now, coming back within 14 days, gaps of a day or more, not sure where it is, not free. A message that only says \"that car is not free\" is refused once, with the cars to name. A car's To do comes back within 15 minutes when its days change or an unpaid offer on it ends, 3 hours apart at least. Sales keeps a car's To do: it is never passed to another agent, and one that a run leaves open is tried again after 3 hours, not the next day (on Dec 30 one went from Sales to Fleet and back, and the car's To do stayed open from 2 pm). A renter who asked for a car, or lost it to somebody who paid first, gets another agent run when the first one ended without writing to them: 15 minutes later, three runs at most, and never when anybody wrote to them since, a held message included (Dec 30: a renter who lost the Yukon at 7:22 pm got an answer only at 8:19 pm). A car whose renter says it is back is not offered by the lists until the return is recorded. A car whose last booking was never recorded at all is listed from the next day, with that warning. Booking numbers are only in the Fleet list.",
+    "done_when": "live, and a customer who asked for a car that is out was offered another one of the list in the first answer.",
+    "proof": "supabase/migrations/7902_req1497_every_run_knows_the_cars.sql, supabase/migrations/7903_req1497_nobody_who_lost_a_car_waits.sql, office-agent/agent.mjs, office-agent/plain-words.mjs (deadEnd), office-agent/mcp-relay.mjs",
+    "test": "supabase/tests/99_overdue_returns.sql (REQ-1497 part), supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs (REQ-1497)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7903')"
+    ]
   }
 ]

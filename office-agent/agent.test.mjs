@@ -495,6 +495,13 @@ test('REQ-1459: the text of Dec 26, 1:04 pm (old deposit, a fee, an old return d
   dep = 50000;
   assert.match((await say({ confirm: true, preview_id: 'p1' })).error.message, /changed after your preview/);
   assert.equal(sent.length, 1, 'only the preview reached the site');
+  // REQ-1496: the insurer authorized the rental to a day before the return on the booking: that day may be said, no other one
+  const until = (day) => say({ body: `Your insurance has authorized the rental until ${day}.` });
+  assert.ok((await until('Sunday, December 27')).result);
+  assert.match((await until('Saturday, January 2')).error.message, /January 2|Saturday/);
+  b.return_at = '2027-01-08T02:00:00+00:00'; b.insurer_covered_to = '2027-01-02';
+  assert.ok((await until('Saturday, January 2')).result);
+  assert.match((await until('Sunday, January 3')).error.message, /January 3|Sunday/);
 });
 
 test('REQ-1276: an agent is sent only the tools it may use, and every tool its role names is still there', async () => {
@@ -564,7 +571,7 @@ test('REQ-1485, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sol
   const { plainWords } = await import('./plain-words.mjs');
   assert.match(plainWords("Sorry, please don't come yet."), /never turn a customer away/);
   assert.equal(plainWords("The Elantra is free: come at 5:30 pm."), null);
-  assert.equal(plainWords("Please don't drive now: the brakes need a check first."), null, 'a safety message goes out');
+  assert.match(plainWords("Please don't drive now: the brakes need a check first."), /REQ-1492/, 'a person answers that, not an agent');
   // REQ-1484: another agent is named, and nothing left to do is not a person's job
   const line = (r) => parseResult(`x\nRESULT ${JSON.stringify(r)}`);
   assert.equal(line({ result: 'hand_back', to: 'sales', summary: 'Send the offer.' }).to, 'sales');
@@ -589,4 +596,80 @@ test('REQ-1485, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sol
   const f = async (_u, o) => { const name = JSON.parse(o.body).params.name; return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out[name] ?? { preview_id: 'p' }) }] } }) }; };
   const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo: 'l:00000000-0000-0000-0000-000000000000', body: 'Thanks! What dates would you like?' } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
   assert.match(r.error.message, /never as a renter/);
+});
+
+// REQ-1482: the two cases the audit missed (Dec 29)
+test('REQ-1482: the Escalade offered for a Sonata and the Cayenne texted for an Elantra N are refused', async () => {
+  const { badSwitch } = await import('./plain-words.mjs');
+  const car = (name, cls, day) => ({ car: name, class: cls, status: 'available', rates: { daily_cents: day * 100 } });
+  const fleet = [car('2021 Hyundai Sonata N Line', 'standard', 75), car('2023 Cadillac Escalade', 'suv', 270), car('Hyundai Elantra N', 'economy', 63), car('2018 Porsche Cayenne Platinum', 'suv', 186), car('2015 Cadillac CTS Luxury', 'premium', 50), car('2022 Chevrolet Malibu LS', 'standard', 60)];
+  assert.match(badSwitch("Hey, the Sonata isn't back tonight, so we've put you in the 2023 Cadillac Escalade for 5:30 pm today. Total $827.16.", { mine: ['2021 Hyundai Sonata N Line'], fleet }), /no match/);
+  assert.match(badSwitch('Hey Sam, our 2018 Porsche Cayenne Platinum is free now at $186 a day before HST.', { mine: ['Hyundai Elantra N'], fleet }), /no match/);
+  assert.equal(badSwitch('The 2022 Chevrolet Malibu is yours from 7 pm tonight.', { mine: ['2021 Hyundai Sonata N Line'], fleet }), null);
+});
+
+test('REQ-1480: a text that message_thread leaves out still counts before the next one goes', async () => {
+  const { handle } = await import('./mcp-relay.mjs');
+  const at = (m) => new Date(Date.now() - m * 60_000).toISOString();
+  const f = async (url, init) => { const { name } = JSON.parse(init.body).params;
+    const out = { message_thread: { items: [{ at: at(30), dir: 'in', channel: 'sms', body: 'Anything today?' }], context: { kind: 'renter', id: 'r1', bookings: [] } },
+      list_comms: { items: [{ at: at(9), direction: 'out', kind: 'sms', body: 'Yes, the Forte is free tonight.', sender: 'Agent Sales' }] },
+      get_settings: { site: { street_address: '1571 The Queensway, Unit D, Toronto' } }, reply_message: { preview_id: 'p' } }[name];
+    return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
+  const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo: 'r:r1', body: 'Hi, the Jetta is free too. Want it?' } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
+  assert.match(r.error?.message ?? '', /Send nothing now/);
+});
+
+test('REQ-1488: an agent asks an agent first, tires raise nobody, and money is asked with its reason', async () => {
+  const end = (o) => parseResult(`RESULT ${JSON.stringify({ result: 'hand_back', ...o })}`);
+  assert.equal(end({ block: 'tool_missing', summary: 'The renter wants an offer for a second day.' }).to, 'sales');
+  assert.equal(end({ block: 'car_not_recorded', summary: 'The return of the car is not on the booking.' }).to, 'fleet');
+  assert.equal(end({ summary: 'The winter tires are not swapped yet, so I did not offer the car.' }).result, 'done');
+  for (const summary of ['SAFETY: the steering is loose, do not drive it.', 'They ask for a refund of the offer.', 'The police have the car.', 'They were injured; the return is not recorded.', 'A flat tire, they need a tow.']) {
+    const r = end({ summary });
+    assert.deepEqual([r.result, r.to], ['hand_back', undefined], summary);
+  }
+  assert.equal(end({ block: 'money_out', summary: 'The payment has to be sent back to them.' }).to, undefined);
+  assert.equal(end({ block: 'money_out', to: 'finance', summary: 'Refund the $50 deposit to the renter.' }).to, undefined);
+  assert.equal(end({ block: 'other', summary: 'Send their e-transfer back to them.' }).to, undefined);
+  assert.equal(end({ summary: 'Winter tires swapped; the car was in a collision on the way back.' }).result, 'hand_back');
+  const { noContext } = await import('./plain-words.mjs');
+  assert.match(noContext('Hi Sam, please e-Transfer $192.10 to us today.'), /what this money is for/);
+  assert.equal(noContext('Hi Sam, your $192.10 for the Forte rental of Nov 23 came back to you. Please e-Transfer it.'), null);
+});
+
+test('REQ-1483: an agent is told the Toronto day, also in the evening when the server is a day ahead', async () => {
+  const { torontoNow } = await import('./agent.mjs');
+  assert.match(torontoNow(new Date('2026-12-30T00:56:00Z')), /Today is Tuesday,? December 29, 2026; tomorrow is Wednesday,? December 30, 2026/);
+  assert.match(torontoNow(new Date('2026-12-30T16:00:00Z')), /Today is Wednesday,? December 30, 2026; tomorrow is Thursday,? December 31, 2026/);
+  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /return \[torontoNow\(\), /);
+});
+
+test('REQ-1497: every run starts with our cars, and "that car is not free" never goes out alone', async () => {
+  const { deadEnd } = await import('./plain-words.mjs');
+  const cars = ['FREE NOW:', '- 2018 GMC Yukon XL SLE (free now, $89.00 a day, carmacars.ca/cars/2018-gmc-yukon-xl), suv, 8 seats', 'COMING BACK:',
+    '- 2021 Volkswagen Jetta (free from Thu, Dec 31 at 2:30 pm, $60.00 a day, carmacars.ca/cars/2021-volkswagen-jetta) [CC-10001], economy, 5 seats',
+    'NOT FREE in these 14 days: 2021 Hyundai Tucson (until Sun, Jan 10 at 9:00 pm).'].join('\n');
+  // the words that went out on Dec 30
+  assert.match(deadEnd('Hi Sam, the Tucson is not available for rent right now. Send us a request with your dates at carmacars.ca and we will find you a similar car at a similar price.', cars), /REQ-1497.*Yukon.*Jetta/s);
+  assert.equal(deadEnd('Hi Sam, the Tucson is not available right now. Our 2018 GMC Yukon is free now at $89 a day.', cars), null);
+  assert.equal(deadEnd("The Jetta isn't free today. The Jetta is free from Thursday at 2:30 pm.", cars), null);
+  assert.equal(deadEnd('Card payments are not available right now.', cars), null);
+  assert.equal(deadEnd('The Tucson is not available.', ''), null);
+  for (const good of ['Your payment came in and the Jetta is booked for you from Friday.', 'Delivery of the car is not free: it is $40 each way.', 'The Tucson is not available, but you can book it from Jan 11.',
+    'The Jetta is not available today, it is free from Thursday at 2:30 pm.', 'You can keep the car, it is not booked by us: carmacars.ca/account/bookings/CC-10001/extend']) assert.equal(deadEnd(good, cars), null, good);
+  for (const bare of ['The Tucson is out on another rental.', 'We do not have the Tucson right now.', 'Sorry, that one is not available.', 'The Tucson is not available from Dec 31 to Jan 3.']) assert.match(deadEnd(bare, cars) ?? '', /REQ-1497/, bare);
+  // the relay: refused once with the cars, and the second try of the run goes
+  const { handle } = await import('./mcp-relay.mjs');
+  process.env.CARMA_CARS = cars;
+  try {
+    const f = async (url, init) => reads(JSON.parse(init.body).params.name) ?? { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: {} }) };
+    const opts = { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } };
+    const say = () => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo: 'CC-1', body: 'Hi Sam, the Tucson is not available for rent right now.' } } }, opts);
+    assert.match((await say()).error.message, /Yukon/);
+    assert.ok((await say()).result);
+  } finally { delete process.env.CARMA_CARS; }
+  const src = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8');
+  assert.match(src, /return \[torontoNow\(\), cars, `ESCALATION/);
+  assert.match(src, /prompt\(n\.item, role, n\.cars\), dir, n\.cars\)/);
 });

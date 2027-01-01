@@ -249,8 +249,8 @@ set session_replication_role = replica;
 update rate_cards set daily_rate_cents = 90000, weekend_rate_cents = 90000 where id = (select id from h2f_rate);
 set session_replication_role = origin;
 update agent_roles set user_id = test.id('h2f_fin') where role = 'growth';
-select test.eq('REQ-1479: the refusal names the free cars with prices, a similar price before a far one', (select (m like '%with us for the pickup%') || ':' || (position(d in m) > 0) || ':' || (position(d in m) < position(x in m)) from (select test.h2f_said() m, (select '(' || app.fmt_money(c.total_cents) || ')' from bookings b, app.cars_to_offer(b.pickup_at, b.return_at) c where b.booking_number = 'H2F-O1' and c.vehicle_id = test.id('vehicle:H2FD')) d,
-  (select '(' || app.fmt_money(c.total_cents) || ')' from bookings b, app.cars_to_offer(b.pickup_at, b.return_at) c where b.booking_number = 'H2F-O1' and c.vehicle_id = test.id('vehicle:H2FM')) x) t), 'true:true:true');
+select test.eq('REQ-1479: the refusal names the free cars with prices, one of a similar price, never a far one (REQ-1483)', (select (m like '%with us for the pickup%') || ':' || (position(d in m) > 0) || ':' || (position(x in m) = 0) from (select test.h2f_said() m, (select app.fmt_money(c.total_cents) || ' in total' from bookings b, app.cars_to_offer(b.pickup_at, b.return_at) c where b.booking_number = 'H2F-O1' and c.vehicle_id = test.id('vehicle:H2FD')) d,
+  (select app.fmt_money(c.total_cents) || ' in total' from bookings b, app.cars_to_offer(b.pickup_at, b.return_at) c where b.booking_number = 'H2F-O1' and c.vehicle_id = test.id('vehicle:H2FM')) x) t), 'true:true:true');
 update agent_roles set user_id = (select user_id from h2f_role) where role = 'growth';
 set session_replication_role = replica;
 update rate_cards r set daily_rate_cents = h.d, weekend_rate_cents = h.w from h2f_rate h where r.id = h.id;
