@@ -16955,8 +16955,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
   5. The 3-hourly Search Console job runs the old code of main, so server errors that were fixed on Dec 5 stay on the list.
 - Rule: one search has one page. A place or a way of renting with a written page (Admin > Settings > Search) uses that page; its other addresses move to it with one permanent redirect, leave the sitemaps, and our links point straight at it. This follows from the list of written pages by itself when a page is added, renamed or switched off. REQ-1422 stays: every other page is offered to Google.
 - Rule: every Monday the site stores the week: clicks from our name and from other searches, how many of those other searches show us on page one, how many main pages are indexed, and how many AI answers name us. A drop, or a week with no figures, makes an Admin To do that says what fell.
+- Rule: the addresses offered to Google are counted four times a day. A family of pages more than a tenth under its best of 7 days makes one Admin To do (Jan 1: a fault of this work dropped most place pages from the sitemaps and was seen by chance).
 - Rule: rankings take weeks. Nobody reports a ranking as better before the weekly figures show it.
-- Proof: built, not live: supabase/migrations/7916_req1512_one_page_for_one_search.sql, supabase/migrations/7917_req1512_the_search_week.sql, web/src/features/places/data.ts
+- Proof: live Jan 1 (train 5z81): supabase/migrations/7916_req1512_one_page_for_one_search.sql, supabase/migrations/7917_req1512_the_search_week.sql; not live: supabase/migrations/7933_req1512_the_lists_keep_every_place.sql, web/src/features/places/data.ts
 - Test: supabase/tests/99_req785_crawler_errors.sql (section 15)
 - Done when: live, each pair above answers with one page, every pair's second address redirects, a weekly row is stored, and clicks from searches without our name are higher in two weekly rows in a row than in the 28 days to Dec 28.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7917')

@@ -511,6 +511,19 @@ select test.eq('15 no sitemap lists a second address, and the other pages of the
        jsonb_array_elements(public.place_sitemap('rental', t, g)) e) x
     where path in ('/car-rental/toronto-on', '/car-rental/suv-rental/toronto-on', '/car-rental/yzq-airport', '/car-rental/car-subscription/toronto-on', '/car-rental/suv-rental/yzq-airport')),
   '/car-rental/car-subscription/toronto-on /car-rental/suv-rental/yzq-airport');
+select test.eq('15 a place with no landing page keeps all its rental pages in both lists (7933)',
+  (select string_agg(path, ' ' order by path) from app.sitemap_priority_cache where path in ('/car-rental/r1512-town-on', '/car-rental/suv-rental/r1512-town-on')) || ' | ' ||
+  (select string_agg(distinct e ->> 'path', ' ' order by e ->> 'path') from generate_series(1, 1 + (select max(id) from places) / (select place_sitemap_file_urls from app.settings())) g, unnest(array['car-rental', 'suv-rental']) t,
+     jsonb_array_elements(public.place_sitemap('rental', t, g)) e where e ->> 'path' like '%/r1512-town-on'),
+  '/car-rental/r1512-town-on /car-rental/suv-rental/r1512-town-on | /car-rental/r1512-town-on /car-rental/suv-rental/r1512-town-on');
+
+-- 7933: fewer pages offered to Google is one To do, told once
+select test.ok('15 both kinds of list are counted', (select count(*) filter (where family like 'main list: /%') > 0 and count(*) filter (where family = 'place lists: rental' and urls > 0) = 1 from app.sitemap_counts_now()));
+insert into app.sitemap_counts values ('2031-02-10', 'main list: /r1512-gone', 1000), ('2031-02-10', 'main list: /r1512-small', 150);
+select test.eq('15 a family of pages gone from the lists is told, a small one is not', app.job_sitemap_counts('2031-02-11 15:00+00'), 'fell: main list: /r1512-gone went from 1000 to 0.');
+select app.job_sitemap_counts('2031-02-11 21:00+00');
+select test.eq('15 and it is one To do, however often it is checked', (select count(*) from tasks where dedupe_key like 'sitemap_fall:%'), 1::bigint);
+select test.eq('15 a list that holds is no fall', app.job_sitemap_counts('2031-02-20 15:00+00'), 'no fall');
 
 -- the week: no figures is a fault; then a good week, a fall, and a second run on the same Monday
 delete from app.gsc_page_query; delete from app.gsc_url_inspection; delete from web_phrase_answers; delete from app.ai_answer_checks;

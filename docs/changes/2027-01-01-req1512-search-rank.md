@@ -6,9 +6,11 @@
 - 7917: `app.job_seo_week`, Mondays 14:40 UTC, stores the week in `seo_weeks` and makes one Admin To do when a figure falls or does not arrive. Shown on Settings > Search > Status and in the connector's search_console_issues (`weeks`).
 - The Search Console sample asks the main pages (landing pages, cars, guides, site pages) in turn, 4 in 10 of each run, so each is asked about once a day.
 - The Growth agent asks the 20 renter searches before the accident questions every week.
+- 7933 (hotfix, the same day): 7916 compared `landing_slug = 'toronto'`, which is null for a place with no landing page, so the sitemaps lost nearly every rental page of smaller places for two hours (the pages stayed open). The compare is never null now, a test has a place with no landing page, and `app.job_sitemap_counts` counts the offered addresses by family four times a day: more than a tenth under the best of 7 days makes one Admin To do.
 
 ## Guides
 - `admin/search-car-pages-landing-pages-and-guides`
 
 ## For Admin
 - Settings > Search now shows one line a week: clicks from searches, searches on page one, main pages in Google and AI answers that name us. If one falls, you get a To do on Monday.
+- If the number of pages we offer to Google falls by more than a tenth, you get a To do the same day.
