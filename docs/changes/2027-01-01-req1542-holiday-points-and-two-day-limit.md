@@ -5,7 +5,7 @@ Migration 7978.
 - Renter holiday emails use the ten lines the owner approved. Good Friday is added.
 - On those ten holidays each current owner and active staff member gets the holiday points on a rewards account under their own login. A record that did not exist is created; a record made only for an owner's own bookings now shows the Rewards page.
 - get_renter_rewards returns holiday_points_on.
-- One address gets at most one marketing email in 48 hours. A campaign waits; any other marketing email waits.
+- One address gets at most one marketing email in 48 hours. A campaign waits; any other marketing email waits. The follow-up to somebody who asked for a car and the last-day notice of a code do not wait.
 
 ## For admins
 - Holiday greetings add the holiday points for owners and staff too, and no address gets two marketing emails within two days.
