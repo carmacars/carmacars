@@ -13656,7 +13656,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 20:27 UTC (the owner)",
   "done_when": "on the live site an e-Transfer up to $1 over what is owed is recorded by itself within minutes, and every new To do \"Match e-Transfer\" from a proven bank email shows that the AI and the agent looked first.",
-  "reason": "migrations/7866_req1468_etransfer_slightly_over.sql; migrations/7867_req1468_etransfer_ai_then_agent.sql; web/src/server/etransfer-judge.ts",
+  "reason": "migrations/7866_req1468_etransfer_slightly_over.sql; migrations/7867_req1468_etransfer_ai_then_agent.sql; migrations/7880_req1468_typed_by_hand_is_said.sql; web/src/server/etransfer-judge.ts",
   "test": "supabase/tests/99_h57e_money.sql (REQ-1468)"
  },
  {
@@ -13693,17 +13693,17 @@
   "id": "REQ-1473",
   "title": "The customer service agent must not refuse an extension over an unpaid offer (CC-10993, Dec 27 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner)",
   "done_when": "asked to extend a car that only an unpaid offer or unpaid booking follows, the agent says yes and gives the extend link; a test or a replayed case shows it; a request that cannot get an offer is answered within 10 minutes with what is needed.",
-  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
+  "reason": "the rule is live in the agents' instructions since REQ-1489 and REQ-1518 (office-agent/briefs/cs.md, office-agent/briefs/common.md: the renter who has the car keeps it, whoever is booked next, paid or not), and an extension approves itself. Not seen yet: a real renter asking w...",
   "test": ""
  },
  {
   "id": "REQ-1474",
   "title": "An extension charges one-time fees again (pricing fault, Dec 27 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner: \"you at least document these issues for the future\")",
   "done_when": "the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.",
   "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
@@ -13733,11 +13733,11 @@
   "id": "REQ-1477",
   "title": "Check-in screen is zoomed and unusable on iPhone (BR-510, BR-511, Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 28 2026 00:04 UTC (the owner: \"There's also been bug reports.\")",
   "done_when": "check-in completes on a 390 wide iPhone Safari screen without sideways scrolling or zoom, and both reports are closed in Admin.",
-  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
-  "test": ""
+  "reason": "",
+  "test": "web/tests/e2e/handover-signing-licence.spec.ts"
  },
  {
   "id": "REQ-1478",
@@ -13885,9 +13885,9 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)",
-  "done_when": "an offer for this car under $160 a day before tax is refused without an owner's yes.",
-  "reason": "live since Dec 30 2026 as an extra instruction of Sales and Customer service (Admin > Agent desk)",
-  "test": ""
+  "done_when": "an offer for this car under $160 a day before tax is brought back to $160 a day, unless an Admin allows a lower price on that booking and says why.",
+  "reason": "migrations/7956_req1494_lowest_price_of_one_car.sql; since Dec 30 2026 also an extra instruction of Sales and Customer service (Admin > Agent desk)",
+  "test": "supabase/tests/99_r35h_price_limits.sql"
  },
  {
   "id": "REQ-1510",
