@@ -845,8 +845,8 @@ select test.ok('keeps the car: then the extension is approved, or the To do says
 select test.eq('keeps the car: two bookings after, or a closed calendar, is refused as before', app.next_renter_in_way(test.id('booking:OR-STAY'), test.or_t(interval '4 days')::timestamptz), null::uuid);
 
 -- ================================================================ REQ-1520 (7930): an extension approves itself and is paid at once
-select test.mk_user('xa_cs', 'va', 'cs');
-update agent_roles set user_id = test.id('xa_cs') where role = 'cs';
+select test.mk_user('xo_cs', 'va', 'cs');
+update agent_roles set user_id = test.id('xo_cs') where role = 'cs';
 select test.mk_vehicle('XAA', 'or_o');
 select test.mk_vehicle('XAB', 'or_o');
 select test.mk_renter('xa_has'); select test.mk_renter('xa_wants');
