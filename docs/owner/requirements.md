@@ -16654,6 +16654,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: live since Jan 1 2027 with REQ-1503 (5z85): web/src/styles/field.css; both reports are closed in Admin
 - Test: web/tests/e2e/handover-signing-licence.spec.ts
 - Done when: check-in completes on a 390 wide iPhone Safari screen without sideways scrolling or zoom, and both reports are closed in Admin.
+- Live check: code web/src/styles/field.css has "REQ-1503 (BR-510, BR-511)"
 
 ### REQ-1478 No agent or email confirms a pickup while the car is still out, and an agreed return time counts (Dec 28 2026)
 - Status: in progress

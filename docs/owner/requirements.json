@@ -22402,7 +22402,9 @@
     "done_when": "check-in completes on a 390 wide iPhone Safari screen without sideways scrolling or zoom, and both reports are closed in Admin.",
     "proof": "live since Jan 1 2027 with REQ-1503 (5z85): web/src/styles/field.css; both reports are closed in Admin",
     "test": "web/tests/e2e/handover-signing-licence.spec.ts",
-    "live_checks": []
+    "live_checks": [
+      "code web/src/styles/field.css has \"REQ-1503 (BR-510, BR-511)\""
+    ]
   },
   {
     "id": "REQ-1478",
