@@ -16814,12 +16814,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site an agent's message that asks a renter about a fault of their car is refused.
 
 ### REQ-1494 The Lincoln Navigator is never priced under $160 a day (Dec 30 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)
 - Owner: "The minimum price on the Navigator is $160 a day."
 - Finding (corrected Jan 1 2027): every car has its own lowest price a day (vehicles.price_min_daily_cents, migration 1205), and the quote holds weekly, monthly, promo and typed prices to it. It was empty for this car.
 - Rule: with the public 10% code NEWYEAR27 (to Jan 10 2027) an agreed price before the code is at least $178 a day, so that the code never takes it under $160.
-- Proof: supabase/migrations/7956_req1494_lowest_price_of_one_car.sql; since Dec 30 2026 also an extra instruction of Sales and Customer service (Admin > Agent desk)
+- Proof: supabase/migrations/7956_req1494_lowest_price_of_one_car.sql; live in 6z03 Jan 1 2027, live check passed 19:14 UTC (req-live-audit run 53186198059), and an offer previewed there at $100 a day for a week came back at $160 a day; since Dec 30 2026 also an extra instruction of Sales and Customer service (Admin > Agent desk)
 - Test: supabase/tests/99_r35h_price_limits.sql
 - Live check: sql select exists (select 1 from vehicles where id = '8baf094e-da21-4d8f-9182-8f43417e6f0b' and price_min_daily_cents = 16000)
 - Done when: an offer for this car under $160 a day before tax is brought back to $160 a day, unless an Admin allows a lower price on that booking and says why.
