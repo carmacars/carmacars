@@ -127,7 +127,7 @@ async function ctx(browser: Browser, phone: boolean) {
   const page = await c.newPage();
   // phone.spec.ts runs beside this file: its call shows on every signed-in office page and covers the buttons on a phone
   const call = page.getByTestId('caller-close').first();
-  await page.addLocatorHandler(call, () => call.click());
+  await page.addLocatorHandler(call, () => call.click(), { noWaitAfter: true }); // there can be more than one
   return page;
 }
 async function draw(page: Page, testId: string) {
