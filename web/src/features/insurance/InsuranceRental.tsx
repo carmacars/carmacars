@@ -142,11 +142,11 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [], 
       {x.car.outside_fleet && <Act ops action="insurer_rental_update" payload={{ booking: n }} nest="car" label="Edit the car" title="The car not in the fleet" testId="ins-edit-car" refresh={R} done="Saved."
         fields={[{ name: 'year', label: 'Year', type: 'number', value: x.car.year, required: true }, { name: 'make', label: 'Make', value: x.car.make, required: true },
           { name: 'model', label: 'Model', value: x.car.model, required: true }, { name: 'plate', label: 'Plate', value: x.car.plate }]} />}</span>}>
-      {x.car_check?.open ? <div className="alert alert--warn" role="status" data-testid="ins-car-differs">
+      {x.car_check?.open ? <div className="alert alert--warn" role="status" data-testid="ins-car-differs"><div className="stack">
         <span><b>The insurer has another car:</b> {x.car_check.named.join(', ')}. Nothing with that car is sent until they know it was the {x.car_check.driven.join(', then the ')}.</span>
-        <Act ops action="insurer_rental_update" payload={{ booking: n, car_told: x.car_check.driven.join(', ') }} label="They were told" title={`The insurer was told the car driven: ${x.car_check.driven.join(', ')}`} testId="ins-car-told" refresh={R} done="Saved. The invoice can be sent."
-          fields={[{ name: 'car_told_on', label: 'Told on', type: 'date', required: true, value: today() }, { name: 'car_told_how', label: 'How, and who was told', required: true, hint: 'For example: email to the adjuster, or a call and the name. Being asked to bill another car does not count.' }]} />
-      </div> : null}
+        <span className="ins-actions"><Act ops action="insurer_rental_update" payload={{ booking: n, car_told: x.car_check.driven.join(', ') }} label="They were told" title={`The insurer was told the car driven: ${x.car_check.driven.join(', ')}`} testId="ins-car-told" refresh={R} done="Saved. The invoice can be sent."
+          fields={[{ name: 'car_told_on', label: 'Told on', type: 'date', required: true, value: today() }, { name: 'car_told_how', label: 'How, and who was told', required: true, hint: 'For example: email to the adjuster, or a call and the name. Being asked to bill another car does not count.' }]} /></span>
+      </div></div> : null}
       <Kv rows={[x.cars_driven && x.cars_driven.length > 1
         ? ['Cars driven', <span key="cd" className="stack" data-testid="ins-cars-driven">{/* order: the cars of one rental in turn */ /* cars: one rental */ x.cars_driven.map((c) => <span key={c.from}>{c.car}, from {d(c.from)}: {c.days} day{c.days === 1 ? '' : 's'}</span>)}</span>] as [string, ReactNode]
         : ['Car driven', `${x.car.name}${x.car.plate ? `, ${x.car.plate}` : ''}${x.car.outside_fleet ? ' (not in the fleet)' : ''}`] as [string, ReactNode],
