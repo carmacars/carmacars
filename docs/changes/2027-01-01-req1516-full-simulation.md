@@ -5,6 +5,8 @@
 - Found and fixed: on a car page the phone number box could not be closed: the gallery slid back past a held photo and opened it again. Two pairs of buttons touched (accident card, the "Rent the ..." block on the car buying pages).
 - Found and fixed: the day names and figures under the visitor bars of a staff home page stood on each other on a tablet and a small laptop.
 
+The bar with the next step on a renter's phone no longer lies over the last footer line (Cookie choices).
+
 ## Guides
 
 No guide names anything that changed.

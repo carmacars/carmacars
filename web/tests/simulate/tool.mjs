@@ -18,7 +18,7 @@ const norm = (t) => String(t ?? '').replace(UUID, 'x').replace(/[\w-]*\d[\w-]*/g
 export const keyOf = (f) => [f.page, f.k, norm(f.at), /error|answers|dead link/.test(f.k) ? norm(f.t) : ''].join(' | ');
 
 const SEL = 'button,[role=button],[role=tab],[role=switch],[role=menuitem],[role=menuitemradio],[role=option],[role=combobox],[role=radio],summary,input[type=checkbox],input[type=radio],input[type=submit],select';
-const BROKE = /something went wrong|application error|could not load|unexpected error|page isn.t available|internal server error|this page could not be/i;
+const BROKE = /something went wrong(?! ?\?)|application error|could not load|unexpected error|page isn.t available|internal server error|this page could not be/i;
 const SKIP = /sign out|log out|sign-out/i; const LATE = /delete|remove|suspend|deactivate|revoke|erase|archive|end access|close (my|the|this) account|cancel (the )?(booking|rental|order|job|request|plan)|turn off|switch off|pause|reset/i;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC', 'base64');
 
@@ -96,16 +96,17 @@ export async function simulate(o) {
       for (let i = 0; i < 2; i++) { const x = page.locator('[data-testid=whats-new-dismiss],[data-testid=whats-new] button').last(); if (!await x.isVisible().catch(() => false)) break; await page.locator('[data-testid=whats-new-body]').evaluate((e) => { e.scrollTop = e.scrollHeight; }).catch(() => {}); await wait(250); await x.click({ timeout: 1500 }).catch(() => {}); await wait(250); }
       await page.evaluate(() => { const e = [...document.querySelectorAll('button')].find((x) => /^(accept all|accept|ok|okay|got it|only needed|necessary only|essential only|only essential|decline|reject all|no thanks)$/i.test(x.textContent.trim()) && x.checkVisibility() && x.closest('[class*=cookie i],[id*=cookie i],[data-testid*=cookie i],[class*=consent i],[aria-label*=cookie i]')); e?.click(); }).catch(() => {});
     };
-    const open = async (p) => { const r = await page.goto(site + p, { timeout: 45000 }).catch((e) => (/Download is starting/.test(e.message) ? { status: () => 200, file: true } : { status: () => 0, why: e.message })); await settle(); await news(); await noTour(); return { status: r?.status() ?? 200, why: r?.why, file: r?.file || (r?.headers && !/html/.test(r.headers()['content-type'] ?? 'html')) }; };
+    const open = async (p) => { const r = await page.goto(site + p, { timeout: 45000 }).catch((e) => (/Download is starting/.test(e.message) ? { status: () => 200, file: true } : { status: () => 0, why: e.message })); await settle(); await news(); await noTour(); await noTray(); return { status: r?.status() ?? 200, why: r?.why, file: r?.file || (r?.headers && !/html/.test(r.headers()['content-type'] ?? 'html')) }; };
     const list = () => page.evaluate(LIST, SEL).catch(() => []); const at = (k) => page.locator(`[data-zz=${JSON.stringify(k)}]`).first(); const sees = async (k) => { if (await at(k).isVisible().catch(() => false)) return true; await list(); return at(k).isVisible().catch(() => false); };
     const words = () => page.evaluate(() => document.body.innerText).catch(() => ''); const box = () => page.locator('dialog[open]:not(.gm-card),[role=dialog]:not(.gm-card):visible').last();
     const noTour = async () => { const x = page.locator('.gm-card__x').first(); if (await x.isVisible().catch(() => false)) await x.click({ timeout: 1000 }).catch(() => {}); }; // the guide's card stays on every page until it is closed
+    const noTray = async () => { for (const t of ['.akup-tray', '[data-upload-tray]']) { const r = page.locator(`${t} button`).filter({ hasText: /^(remove|discard|dismiss|close)/i }); for (let i = 0; i < 4 && await r.first().isVisible().catch(() => false); i++) await r.first().click({ timeout: 1000 }).catch(() => {}); } }; // a refused upload stays until a person answers it
     const closeBox = async () => { // true when nothing is open any more
-      for (const t of ['.akup-tray', '[data-upload-tray]']) { const r = page.locator(`${t} button`).filter({ hasText: /^(remove|discard|dismiss|close)/i }); for (let i = 0; i < 4 && await r.first().isVisible().catch(() => false); i++) await r.first().click({ timeout: 1000 }).catch(() => {}); }
+      await noTray();
       await noTour(); for (let i = 0; i < 3; i++) { const d = box(); if (!await d.isVisible().catch(() => false)) return true; await page.keyboard.press('Escape').catch(() => {}); await wait(250); if (!await d.isVisible().catch(() => false)) continue; const c = d.getByRole('button', { name: /close|cancel|not now|done|skip|×|back|dismiss|no thanks|keep/i }).first(); if (await c.isVisible().catch(() => false)) { await c.click({ timeout: 1500 }).catch(() => {}); await wait(300); } }
       return !await box().isVisible().catch(() => false);
     };
-    const signAgain = async () => { if (signIn) await signIn(page, ctx); };
+    const signAgain = async () => { if (signIn) await signIn(page, ctx).catch(async () => { await wait(3000); await signIn(page, ctx); }); }; // a slow test copy gets a second try
     /** Presses one control that can be seen now, and says what a person would complain about. */
     const press = async (it, filled) => {
       const found = []; const el = at(it.k); errors = []; const a0 = acts; const url0 = page.url(); await page.evaluate(() => { window.__act = 0; }).catch(() => {});
@@ -114,7 +115,7 @@ export async function simulate(o) {
       // a person scrolls a control out from under a bar that stays on the screen, and closes an open menu: only what is still covered then is a fault.
       // A page that somebody else's work just refreshed (three people are at it) has no such control any more: no fault either
       const again = async (e) => { if (!/intercepts pointer events/.test(e.message)) { if (/Timeout/.test(e.message) && !await sees(it.k)) return; await wait(400); await act(); return; } await page.keyboard.press('Escape').catch(() => {}); await el.evaluate((x) => x.scrollIntoView({ block: 'center' })).catch(() => {}); await wait(300); await act(); };
-      try { await act().catch(again); } catch (e) { const m = /<([^>]{0,160})[^\n]*intercepts pointer events/.exec(e.message); return { found: [{ k: m ? 'covered by another part' : 'cannot be pressed', t: m ? m[1].slice(0, 110) : e.message.split('\n')[0].slice(0, 90) }], stuck: true }; }
+      try { await act().catch(again); } catch (e) { const m = /<([^>]{0,160})[^\n]*intercepts pointer events/.exec(e.message); if (!m && /Timeout/.test(e.message) && !/resolved to/.test(e.message)) return { found, gone: true }; return { found: [{ k: m ? 'covered by another part' : 'cannot be pressed', t: m ? m[1].slice(0, 110) : `${e.message.split('\n')[0].slice(0, 60)} ${/- (element [^\n]*(?:not|outside)[^\n]*|waiting for locator[^\n]*)/.exec(e.message)?.[1] ?? ''}`.trim().slice(0, 120) }], stuck: true }; }
       await wait(120); await settle(1600);
       const moved = page.url() !== url0; let quiet = false; if (!moved && acts === a0 && it.tag !== 'SELECT' && !it.chosen) { await wait(500); quiet = acts === a0 && !(await page.evaluate(() => window.__act).catch(() => 1)); }
       if (quiet) found.push({ k: 'nothing happens when it is pressed', t: '' }); for (const e of errors.splice(0)) found.push(e);
@@ -134,7 +135,7 @@ export async function simulate(o) {
         if (mix && i) { const j = i + Math.floor(Math.random() * (queue.length - i)); [queue[i], queue[j]] = [queue[j], queue[i]]; } if (i && !mine(queue[i])) { const j = queue.findIndex((p, n) => n > i && mine(p)); if (j > 0) [queue[i], queue[j]] = [queue[j], queue[i]]; } const path = queue[i]; const own = mine(path); current = path; errors = []; let r = await open(path); if (openSignIn()) { await signAgain(); r = await open(path); }
         if (!i && signIn) { const to = new URL(page.url()).pathname; if (!within.test(to) || openSignIn()) { res.stopped = `could not sign in: ${start} leads to ${to}`; break; } } // never a quiet run that looked at the sign-in page only
         if (own) { res.pages.push(path); res.kinds[kind(path)] = (res.kinds[kind(path)] ?? 0) + 1; } else if (r.status >= 400 || r.status === 0) continue;
-        if (r.status >= 400 || r.status === 0) { await add(res.faults, { k: 'the page answers with an error', t: `${r.status} ${r.why ?? ''}`.slice(0, 90), at: 'page' }); continue; } if (r.file) continue;
+        if (r.status >= 400 || r.status === 0) { await add(res.faults, { k: 'the page answers with an error', t: `${r.status} ${r.why ?? ''}`.slice(0, 90), at: 'page' }); continue; } if (r.file || new URL(page.url()).origin !== origin) continue; // a file, or an address that sends people on to another website: nothing there is ours to judge or press
         let opened = own ? errors.splice(0) : []; const body = await words(); if (own && BROKE.test(body)) opened.push({ k: 'the page says it broke', t: BROKE.exec(body)[0], at: 'page' });
         if (opened.length) { const a = opened.map((x) => x.k + norm(x.t)); errors = []; await open(path); const again = errors.splice(0).map((x) => x.k + norm(x.t)); if (BROKE.test(await words())) again.push(`the page says it broke${norm(BROKE.exec(await words())?.[0])}`); for (const [n, x] of opened.entries()) await add(again.includes(a[n]) ? res.faults : res.once, { ...x, at: x.at ?? 'opening' }); opened = []; }
         // what it links to
