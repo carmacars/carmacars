@@ -10,11 +10,6 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------- when each message is over
-alter table notification_catalogue add column if not exists over_when text;
-alter table staff_alert_rules add column if not exists over_when text;
-comment on column notification_catalogue.over_when is 'When this message is no longer worth sending (app.alert_over): never, by_rule, job, pickup, pickup_time, return, return_time, offer, ... or hours:N. Every row says (REQ-1502)';
-comment on column staff_alert_rules.over_when is 'The same as notification_catalogue.over_when, for one staff alert rule (REQ-1502)';
-
 update notification_catalogue c set over_when = m.w from (values
   ('by_rule', array['staff_alert_normal', 'staff_alert_urgent']),
   -- a field job: done, taken off, or its pickup or return already recorded

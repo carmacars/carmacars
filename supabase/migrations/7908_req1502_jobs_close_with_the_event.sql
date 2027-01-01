@@ -315,3 +315,9 @@ begin
     execute format('grant execute on function app.%s to service_role', f);
   end loop;
 end $$;
+
+-- ---------------------------------------------------------------- for 7909: when each message is over (its own file fills it)
+alter table notification_catalogue add column if not exists over_when text;
+alter table staff_alert_rules add column if not exists over_when text;
+comment on column notification_catalogue.over_when is 'When this message is no longer worth sending (app.alert_over): never, by_rule, job, pickup, pickup_time, return, return_time, offer, ... or hours:N. Every row says (REQ-1502)';
+comment on column staff_alert_rules.over_when is 'The same as notification_catalogue.over_when, for one staff alert rule (REQ-1502)';
