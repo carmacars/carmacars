@@ -6,7 +6,7 @@
 //   node --experimental-strip-types .github/self-heal/heal.mjs
 import { execFileSync } from 'node:child_process';
 import { readFileSync, appendFileSync } from 'node:fs';
-import { decide } from '../../web/src/lib/self-heal/decide.ts';
+import { decide, saidBefore } from '../../web/src/lib/self-heal/decide.ts';
 
 const REPO = process.env.GITHUB_REPOSITORY;
 const RUN = `${process.env.GITHUB_SERVER_URL}/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}`;
@@ -112,12 +112,13 @@ for (const a of plan.actions) {
     notice(`${a.signature}: ${a.action} (${a.why})`);
   } catch (e) { console.log(`::warning title=self-heal::${a.signature}: ${a.action} could not start: ${String(e.stderr ?? e).slice(0, 200)}`); }
 }
-const issues = ghj('issue', 'list', '-R', REPO, '--label', 'self-heal', '--state', 'open', '--json', 'number,title') ?? [];
+const issues = ghj('issue', 'list', '-R', REPO, '--label', 'self-heal', '--state', 'open', '--json', 'number,title,body,comments') ?? [];
 for (const i of plan.issues) {
   const found = issues.find((x) => x.title.includes(`"${i.signature}"`) || x.title.endsWith(`[${i.signature}]`));
   const body = `${i.body}\n\nRun: ${RUN}`;
   const outage = i.signature === 'site_down' || i.signature === 'api_down' || i.signature === 'site_db_down';
-  if (found) gh('issue', 'comment', String(found.number), '-R', REPO, '--body', body);
+  // REQ-1526: every comment is an email to the owner. The same run that still stands there is not said again.
+  if (found) { if (!saidBefore(i.body, [found.body, ...(found.comments ?? []).map((c) => c.body)])) gh('issue', 'comment', String(found.number), '-R', REPO, '--body', body); }
   else gh('issue', 'create', '-R', REPO, '--label', outage ? 'self-heal,outage' : 'self-heal', '--title', `${i.title} [${i.signature}]`, '--body', body);
 }
 for (const s of plan.ended) {
