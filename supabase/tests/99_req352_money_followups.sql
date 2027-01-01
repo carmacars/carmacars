@@ -755,3 +755,8 @@ insert into booking_line_items (booking_id, charge_type, description, quantity, 
 select test.id('booking:MF-O7'), f.code, 'Deep cleaning', 1, 20000, 20000, true, 2600, f.revenue_class, f.stage, test.id('mf_st7') from fee_types f where f.stage <> 'booking' order by f.code limit 1;
 set session_replication_role = origin;
 select test.eq('REQ-1539: a closed rental with a charge after it is asked for that charge alone', (select o.rental_cents || ':' || o.later_cents || ':' || o.pay_max || ':' || coalesce(o.hold, 'ask') from app.collect_owed('2031-06-08 12:00 America/Toronto') o where o.booking_number = 'MF-O7'), '0:22600:22600:ask');
+-- rental money that we gave back is no debt until a person has looked
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at, parent_payment_id)
+select b.id, b.renter_id, 'booking_total', 'refund', 'card', 5000, 'succeeded', now(), (select p.id from payments p where p.booking_id = b.id and p.kind = 'charge' and p.status = 'succeeded' limit 1) from bookings b where b.booking_number = 'MF-O1';
+select app.collect_watch();
+select test.eq('REQ-1539: money we gave back is not asked for again: one To do for Finance', (select o.rental_cents || ':' || o.hold from app.collect_owed() o where o.booking_number = 'MF-O1') || ':' || (select count(*) from tasks t where t.task_type = 'collect_check' and t.status = 'open' and t.detail like '%MF-O1%'), '5000:we gave money back: the total may be too high:1');

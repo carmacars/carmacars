@@ -46,6 +46,9 @@ language sql stable security definer set search_path = public, app, pg_temp as $
               when exists (select 1 from bookings y join etransfer_reports e on e.booking_id = y.id where y.renter_id = b.renter_id and e.status = 'open') then 'they say they paid: being checked'
               when exists (select 1 from bookings y join refunds f on f.booking_id = y.id where y.renter_id = b.renter_id and f.status in ('pending_approval', 'approved', 'processing')) then 'a refund is open'
               when exists (select 1 from bookings y join disputes d on d.booking_id = y.id where y.renter_id = b.renter_id and d.status in ('open', 'evidence_submitted')) then 'a card dispute is open'
+              -- rental money that we gave back counts as owed again, and is often no debt (a cancelled extension, a price put right): a person lowers the total or takes the refund's word away
+              when m.rental > 0 and exists (select 1 from payments q join payments g on g.parent_payment_id = q.id and g.kind = 'refund' and g.status = 'succeeded' where q.booking_id = b.id and q.purpose = 'booking_total')
+                then 'we gave money back: the total may be too high'
               -- the car is back and we still hold a deposit: what is owed comes off it first
               when b.status::text = 'returned' and exists (select 1 from deposits d where d.booking_id = b.id and d.status in ('held', 'captured')) then 'the deposit is not settled yet'
          end
@@ -225,11 +228,14 @@ $o$, $n$    -- 7963: they owe us money: Finance asks for it, one line a person
     -- unsubscribed from our offers by email
 $n$);
 select pg_temp.patch_fn(pg_temp.layer('agent_sweep%', $o$and t.task_type not in ('verify_renter', 'capture_follow_up' /* 7876 */)$o$), $o$and t.task_type not in ('verify_renter', 'capture_follow_up' /* 7876 */)$o$,
-  $n$and t.task_type not in ('verify_renter', 'capture_follow_up' /* 7876 */, 'collect_balance', 'collect_no_answer' /* 7963 */)$n$);
+  $n$and t.task_type not in ('verify_renter', 'capture_follow_up' /* 7876 */, 'collect_balance', 'collect_no_answer', 'collect_check' /* 7963 */)$n$);
 
 -- 6. who does not answer, and whether the round runs at all ----------------------------------------------------------------------------------
 insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, description, auto_close, auto_close_note) values
   ('collect_no_answer', 'cs', 'Call about money owed', 'high', 'business_days', 1, 'REQ-1539: renters who were asked 3 times or more for what they owe and did not answer. The agents go on writing; a call comes next.', 'person', 'Closes by itself when they answer or pay')
+on conflict (task_type) do nothing;
+insert into task_rules (task_type, queue, title, priority, due_kind, description, auto_close, auto_close_note) values
+  ('collect_check', 'finance', 'Is this money really owed?', 'normal', 'none', 'REQ-1539: rental money was given back and the total was not lowered.', 'person', 'Closes by itself when the totals are right')
 on conflict (task_type) do nothing;
 insert into task_rules (task_type, queue, title, priority, due_kind, description, auto_close, auto_close_note, admin_only) values
   ('collect_late', 'admin', 'Nobody asks for money owed', 'high', 'none', 'REQ-1539: renters who are due for a request for more than a day.', 'person', 'Closes by itself when nobody is late', 'The agents'' limits and switches are handled by an Admin.')
@@ -237,8 +243,16 @@ on conflict (task_type) do nothing;
 
 create function app.collect_watch(p_now timestamptz default now()) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
-declare v_silent text; n_silent integer; v_late integer; v_late_cents bigint;
+declare v_silent text; n_silent integer; v_late integer; v_late_cents bigint; v_check text; n_check integer;
 begin
+  select count(*), string_agg(format('%s: %s', o.booking_number, app.fmt_money(o.rental_cents)), E'\n' order by o.booking_number) into n_check, v_check from app.collect_owed(p_now) o where o.hold like 'we gave money back%';
+  if n_check = 0 then
+    update tasks set status = 'done', completed_at = now(), completion_note = 'Every total is right' where task_type = 'collect_check' and status in ('open', 'in_progress', 'waiting');
+  else
+    perform app.raise_task('collect_check', 'Is this money really owed?', left(E'We gave money back on these bookings and the total stayed, so the site says that it is owed again. Lower the total when it is no debt. Nobody asks the renter until then.\n' || v_check, 3000), p_dedupe => 'collect_check');
+    update tasks set detail = left(E'We gave money back on these bookings and the total stayed, so the site says that it is owed again. Lower the total when it is no debt. Nobody asks the renter until then.\n' || v_check, 3000)
+     where task_type = 'collect_check' and status in ('open', 'in_progress', 'waiting');
+  end if;
   select count(*), string_agg(format('%s: %s, asked %s times%s%s', r.refs, app.fmt_money(r.cents), r.asks, coalesce(', last on ' || to_char(r.last_ask at time zone 'America/Toronto', 'Mon FMDD'), ''), case r.state when 'no way to write' then ' (no phone or email that works)' when 'not sent' then ' (the agent could not send it: see its items on the Agent desk)' else '' end), E'\n' order by r.cents desc)
     into n_silent, v_silent from app.collect_rows(p_now) r where r.asks >= 3 and r.state not in ('promised', 'waits for our answer') or r.state in ('no way to write', 'not sent');
   if n_silent = 0 then
