@@ -17256,3 +17256,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7948_req1527_licence_checked_with_the_province.sql holds the answer and acts on it. Open: the service that is asked (the owner's choice), then the job that asks it and the Fleet agent's line.
 - Test: supabase/tests/99_licence_reader.sql (REQ-1527)
 - Done when: live, every driver on a booking has an answer from their province before the car goes out, with nobody typing a number, and a licence the province calls not valid cannot go out.
+### REQ-1537 One early message before each pickup, and both legs on the job screen (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:17 pm Toronto (the owner, in the team's WhatsApp group, answering a field staff member; passed on by the project coordinator)
+- Owner: "do it"
+- The field staff member (12:14 pm): "When car goes on rent I wanna be able to get a message early before. It should have the booking number renters name, and if it's getting delivered somewhere I would like an address as well. With a section the show the check in and check out for the car"
+- Rule: about 3 hours before a pickup or a delivery of a rental, the person who holds the job gets one message: the booking number, the renter's name, the address when the car is delivered, the car, and the check-in and check-out times. When that moment is before 8 am or after 9 pm it goes at 7 pm before it. Not sent when a message about the job went out in the last hour before, since that one says the same. It goes to that person alone, never to a group.
+- Rule: the messages about a new or a changed job carry the same facts. The job screen shows the check-in and the check-out of the rental, each with its time and place, and opens the other job when it is theirs and near.
+- Proof: built in supabase/migrations/7961_req1537_an_early_message_before_each_pickup.sql, web/src/app/staff/field/jobs/[id]/page.tsx and the phone app's job screen; waits for its release, then the check on the live site
+- Test: supabase/tests/99_r35w_booking_ops.sql (REQ-1537), web/tests/e2e/staff.spec.ts (both legs on the job screen)
+- Live check: sql select exists (select 1 from notification_catalogue where code = 'staff_field_job_soon' and is_enabled and over_when = 'job') and app.field_job_soon_at('2027-03-10T20:00Z') = '2027-03-10T17:00Z'
+- Done when: live, the next pickup sends its person one message with these facts before its time, and the job screen shows both legs.
