@@ -22210,12 +22210,12 @@
     "id": "REQ-1460",
     "title": "A car is unavailable only once the payment comes in (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 26 2026 18:27 UTC (the owner)",
     "owner_quote": "\"Never mark a car as unavailable if it just has an offer out. Only mark it as unavailable once the payment comes in.\"",
     "rule": "a request, an offer or an accepted booking with no money in never takes a car: not on the site, the calendars, the linked calendars or an owner's own booking. Money in (a card authorized or charged, a payment recorded) takes it, and so do a confirmed booking and a car on rent. A renter saying an e-Transfer is sent is not money. Money that lands where there is no car raises an urgent Admin To do. The first to pay gets it; the others are told and offered another car.",
     "done_when": "live, and a car with an accepted, unpaid booking shows free for those dates and can be offered and paid by somebody else.",
-    "proof": "supabase/migrations/7856_keep_cars_available_until_paid.sql, web/src/features/admin/calendar-label.ts",
+    "proof": "supabase/migrations/7856_keep_cars_available_until_paid.sql, web/src/features/admin/calendar-label.ts. Seen live Jan 1 2027 18:21 UTC: a booking accepted and not paid (nothing of its total in) for Jan 10 to 12 holds nothing, its car reads free on those days on the public site.",
     "test": "supabase/tests/99_r48_offer_holds.sql, supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/06_request_to_book.sql, supabase/tests/08_booking_app.sql, web/src/features/admin/calendar-label.test.ts",
     "live_checks": [
       "sql select to_regprocedure('app.booking_money_in(public.bookings)') is not null and to_regprocedure('app.booking_accepted_takes_car()') is null"
@@ -23117,5 +23117,20 @@
     "proof": "supabase/migrations/7948_req1527_licence_checked_with_the_province.sql holds the answer and acts on it. Open: the service that is asked (the owner's choice), then the job that asks it and the Fleet agent's line.",
     "test": "supabase/tests/99_licence_reader.sql (REQ-1527)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1537",
+    "title": "One early message before each pickup, and both legs on the job screen (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 12:17 pm Toronto (the owner, in the team's WhatsApp group, answering a field staff member; passed on by the project coordinator)",
+    "owner_quote": "\"do it\"",
+    "rule": "the messages about a new or a changed job carry the same facts. The job screen shows the check-in and the check-out of the rental, each with its time and place, and opens the other job when it is theirs and near.",
+    "done_when": "live, the next pickup sends its person one message with these facts before its time, and the job screen shows both legs.",
+    "proof": "built in supabase/migrations/7961_req1537_an_early_message_before_each_pickup.sql, web/src/app/staff/field/jobs/[id]/page.tsx and the phone app's job screen; waits for its release, then the check on the live site",
+    "test": "supabase/tests/99_r35w_booking_ops.sql (REQ-1537), web/tests/e2e/staff.spec.ts (both legs on the job screen)",
+    "live_checks": [
+      "sql select exists (select 1 from notification_catalogue where code = 'staff_field_job_soon' and is_enabled and over_when = 'job') and app.field_job_soon_at('2027-03-10T20:00Z') = '2027-03-10T17:00Z'"
+    ]
   }
 ]

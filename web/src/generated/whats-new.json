@@ -2215,7 +2215,9 @@
      "Messages puts who has waited in the last two weeks on top. Older waits sit by their date.",
      "Messages puts who has waited in the last two weeks on top. Older waits sit by their date.",
      "The Sales agent offers a partner's car only after an Admin has confirmed it for those dates. Your own offer still goes at once: check with the partner before you send it.",
-     "Finance: an invoice for a booking can take the held deposit off. Save the draft and nobody is told until you send it."
+     "Finance: an invoice for a booking can take the held deposit off. Save the draft and nobody is told until you send it.",
+     "You get one message about 3 hours before each pickup: booking number, renter's name, delivery address, and the check-in and check-out times.",
+     "The job screen shows the check-in and the check-out of the rental together."
     ],
     "renters": [
      "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first.",

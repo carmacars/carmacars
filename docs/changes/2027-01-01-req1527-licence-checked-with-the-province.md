@@ -7,4 +7,5 @@ The site can now hold the province's answer for a driver's licence and act on it
 The service that gives the answers is not chosen yet, so nothing changes for a booking until it is connected.
 
 ## Guides
+No guide change.
 None yet: no screen changes until the service is connected.

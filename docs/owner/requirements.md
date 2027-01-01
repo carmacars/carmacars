@@ -17256,6 +17256,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7948_req1527_licence_checked_with_the_province.sql holds the answer and acts on it. Open: the service that is asked (the owner's choice), then the job that asks it and the Fleet agent's line.
 - Test: supabase/tests/99_licence_reader.sql (REQ-1527)
 - Done when: live, every driver on a booking has an answer from their province before the car goes out, with nobody typing a number, and a licence the province calls not valid cannot go out.
+
 ### REQ-1537 One early message before each pickup, and both legs on the job screen (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 12:17 pm Toronto (the owner, in the team's WhatsApp group, answering a field staff member; passed on by the project coordinator)
