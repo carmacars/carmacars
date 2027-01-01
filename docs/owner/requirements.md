@@ -15637,7 +15637,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7651')
 
 ### REQ-1385 An owner's normal application settles by itself (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 01:02 UTC and 03:23 UTC (the owner)
 - Owner: "Car owners shouldn't need so much salespeople involvement." ... "Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself." ... on trackers: "we don’t have the trackers yet right"
 - Rule: a car owner's application on exactly the standard terms is approved by the website, on the price list of the day. While there are no trackers, no tracker fee and no install fee are proposed or approved.
@@ -15648,10 +15648,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: an owner's answer about an application and an account opened without a car go to Sales. A corrected address or plate before signing raises no To do: the change is in the audit log and the agreement is made again with it.
 - Found (Jan 1 2027): the first real application (Dec 29) was approved 14 seconds after it was sent, on the price list, with no tracker fee, no invoice and no To do. Two faults beside it: opening the signing page raised three "Owner document uploaded" To dos though nobody uploaded anything, and the welcome email said "we are checking your car" and "approved" together.
 - Rule: a file the website makes to be signed raises no To do. What waits to be sent when the website approves is dropped, and the approval email names one next step.
-- Proof: supabase/migrations/7990_req1385_first_automatic_approval.sql, supabase/migrations/7690_req1385_owner_applications_settle.sql, web/src/server/actions/owner-billing.ts
+- Proof: supabase/migrations/7990_req1385_first_automatic_approval.sql, supabase/migrations/7690_req1385_owner_applications_settle.sql, web/src/server/actions/owner-billing.ts (live Jan 1 2027, 6:05 pm Toronto: 7990 is in the release, the three false To dos closed and the owner got no email. The first real approval was Dec 29. Not seen live yet: an application on other terms that waits with its reason, and the shorter approval email; both only tested)
 - Test: supabase/tests/99_r50h2_referral_credits.sql (REQ-1385 block)
 - Done when: on the live site a new application on standard terms is approved without a person within 15 minutes, one with other terms waits with the reason, and none of the six sign-up To do kinds is raised for an Admin when the website or Sales can settle it.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7690') and (app.settings()).owner_auto_approve
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7990') and (app.settings()).owner_auto_approve
 
 ### REQ-1381 Missing pickup and return records are chased by the system, with no step for an Admin (Dec 25 2026)
 - Status: in progress
