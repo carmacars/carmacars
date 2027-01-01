@@ -6,5 +6,8 @@ Fix: `fromCentsOf` in `web/src/features/booking/category.ts` is the one rule for
 
 Test: `web/src/features/booking/wizard-car.test.ts`.
 
+## Guides
+No guide change: no button, menu or step changed, only the amount shown.
+
 ## For renters
 - When you book by type, the day price beside your request is the same as in the list of types.
