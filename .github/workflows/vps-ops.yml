@@ -492,12 +492,14 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          for w in "2026-12-27T22:56:05 2026-12-27T22:56:20" "2026-12-30T02:18:52 2026-12-30T02:19:10" "2026-12-31T06:03:12 2026-12-31T06:03:32" "2026-12-31T17:30:08 2026-12-31T17:30:26" "2026-12-31T18:25:03 2026-12-31T18:25:22" "2027-01-01T08:45:28 2027-01-01T08:45:45"; do set -- $w; echo "== $1"
-          docker logs -t --since $1Z --until $2Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."[a-z_0-9]+"|canceling statement due to [a-z]+|still waiting for [A-Za-z]+|acquired [A-Za-z]+Lock|cron job [0-9]+ starting' | awk '/^202/{t=substr($0,12);next}/^dur/{d=int($2);next}/^"pub/{if(d){print t,d,$0;d=""};next}{print t,$0}' | head -22
-          P "select j.jobname, to_char(d.start_time,'HH24:MI:SS'), round(extract(epoch from d.end_time-d.start_time)::numeric,1) s from cron.job_run_details d join cron.job j using (jobid) where d.start_time < '$2+00' and d.end_time > '$1+00' and d.start_time > '$1+00'::timestamptz - interval '10 min' order by 3 desc limit 8"
+          echo "-- sign-in POST errors: browser-like, decoder in stack, how many public page views by same browser words that hour (counts)"
+          P "select to_char(created_at,'MM-DD HH24:MI'), ua ~ '^Mozilla/' b, stack ~ 'decode(Reply|Action)|react-server' d, stack ~ 'initializeModelChunk|resolveField|reviveModel|parseModelString|getChunk|reportGlobalError|(^|[^a-z])close([^a-z]|$)' f, length(stack)>100 l from client_errors where kind='server' and path='/sign-in' and created_at > '2026-12-29' order by 1"
+          echo "-- rest-web: started, lines, words by count"
+          docker inspect -f '{{.State.StartedAt}} {{.RestartCount}}' carmacars-rest-web
+          docker logs -t --since 2026-12-29T00:00:00Z carmacars-rest-web 2>&1 | grep -oE 'Timed out acquiring connection|Schema cache (loaded|queried)|Connection pool|504|503|Failed to|Listener|reconnect|Config reloaded' | sort | uniq -c
+          for w in "2026-12-27T22:56:05 2026-12-27T22:56:20" "2026-12-30T02:18:52 2026-12-30T02:19:06" "2026-12-31T06:03:12 2026-12-31T06:03:28" "2026-12-31T17:30:08 2026-12-31T17:30:22" "2026-12-31T18:25:03 2026-12-31T18:25:18"; do set -- $w; echo "== $1 rest-web by status, per second count"
+          docker logs -t --since $1Z --until $2Z carmacars-rest-web 2>&1 | grep -oE '^[^ ]{19}|HTTP/1.1" [0-9]{3}' | awk '/^2/{t=substr($0,12);next}{c[t" "$2]++}END{for(k in c)print k,c[k]}' | sort | head -30
           done
-          echo "-- public reads over 2 s since Dec 31: name, count, longest"
-          docker logs -t --since 2026-12-31T00:00:00Z supabase-db 2>&1 | grep -oE 'duration: [0-9.]+ ms|"public"\."(vehicle|place|landing|hub|public|seo|t_)[a-z_0-9]*"' | awk '/^dur/{d=$2;next}d!=""{c[$0]++;if(d>m[$0])m[$0]=d;d=""}END{for(k in c)print k,c[k],int(m[k])}' | sort -k2 -nr | head -20
           echo "== done"
           REMOTE
   db-explain:
