@@ -70,6 +70,8 @@ select pg_temp.patch_fn('app.field_jobs_tidy(timestamptz)'::regprocedure,
      and j.status = 'in_progress' and coalesce(j.started_at, j.scheduled_at) < now() - interval '12 hours' and j.updated_at < now() - interval '12 hours'
      and not exists (select 1 from condition_reports c where c.booking_id = b.id and c.kind = 'return' and greatest(c.created_at, c.performed_at) > now() - interval '12 hours')
      and app.local_date(j.scheduled_at) < app.local_date(b.return_at);
+  -- a job that waits again is no longer being driven
+  update vehicle_moves m set ended_at = greatest(now(), m.started_at) from field_jobs j where j.id = m.field_job_id and m.ended_at is null and j.status = 'scheduled' and j.started_at is null;
   update field_jobs j set scheduled_at = d.at, auto_at = d.at, acknowledged_at = null, status = 'scheduled'
     from (select b.id, app.detail_time(b.vehicle_id, b.return_at, b.id) at from bookings b
            where b.status in ('on_rent', 'confirmed') and b.pickup_at < now() and b.return_at > now() and app.booking_is_out(b, now())
@@ -83,6 +85,10 @@ select pg_temp.patch_fn('app.field_jobs_tidy(timestamptz)'::regprocedure,
      and not exists (select 1 from field_jobs y where y.booking_id = b.id and y.kind in ('return_check_in', 'pickup_from_renter') and y.status <> 'cancelled');
   perform set_config('app.silent', v_was, true); perform set_config('app.jobs_quiet', v_quiet, true);
   -- photos owed for over two days stay$n$);
+
+-- the ID of a trip that is over is not asked for again
+select pg_temp.patch_fn('app.field_job_gives_id_back()'::regprocedure,
+  $o$if not app.id_at_door(new.booking_id) and$o$, $n$if not app.trip_passed(new.booking_id) and not app.id_at_door(new.booking_id) and$n$);
 
 -- what is open today, without a message
 do $$
