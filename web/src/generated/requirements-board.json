@@ -14136,7 +14136,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 12:35 pm Toronto (the owner)",
   "done_when": "live, a real lead and a real unpaid offer got a second message on another channel, a form not sent got one with its way to stop, and no follow-up is more than a day late.",
-  "reason": "live since Jan 1 (5z85): migrations/7906_req1500_two_to_four_follow_ups.sql. Built, not live: migrations/7934_req1500_forms_not_sent.sql, emails/src/emails/sales_form_follow_up.mjs, office-agent/briefs/sales.md \"CHASE\", web/src/server/social-outbox-send.ts",
+  "reason": "live since Jan 1: migrations/7906_req1500_two_to_four_follow_ups.sql (5z85), migrations/7934_req1500_forms_not_sent.sql (5z90). Built, not live: migrations/7945_req1500_one_line_per_phone.sql. Also emails/src/emails/sales_form_follow_up.mjs, office-a...",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1500), office-agent/agent.test.mjs, web/src/features/phone/phone.test.ts"
  },
  {
@@ -14146,7 +14146,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 12:35 pm Toronto (the owner, the same message as REQ-1500)",
   "done_when": "live, and a visitor who stays five minutes sees a second message.",
-  "reason": "built, not live: migrations/7907_req1501_chat_writes_again.sql, web/src/features/live/ChatWidget.tsx, web/src/features/live/greeting.ts",
+  "reason": "live since Jan 1 (5z85): migrations/7907_req1501_chat_writes_again.sql, web/src/features/live/ChatWidget.tsx, web/src/features/live/greeting.ts",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1501)"
  },
  {
@@ -14188,5 +14188,25 @@
   "done_when": "live, a request for a partner's car gets one To do, no agent offer goes out before its answer, and the offer goes out after \"It's free\".",
   "reason": "migrations/7935_req1521_partner_car_confirmed_first.sql, web/src/app/api/mcp/route.ts, web/src/features/admin/todo/registry.tsx, office-agent/briefs/sales.md",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1521)"
+ },
+ {
+  "id": "REQ-1524",
+  "title": "An agent's answer to a customer gets past the message limits (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 10:49 am Toronto (the project coordinator, for the owner)",
+  "done_when": "an agent that works on a task a person gave it about a customer may send that customer one message past \"one text in 24 hours\" and \"twice today\", once for each task; the news that a car is not back goes once by text when it went only in the portal; the renter with a late car, and the one who waits for it, can be answered 5 minutes after a person wrote, not 30. The stop list, paused phone provider, wording checks and the pause after a person wrote stay. An agent that gets exact words sends those or hands back.",
+  "reason": "built and tested in 7943 on Jan 1 2027; waits for its release, then the check on the live site",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql and 99_overdue_returns.sql (REQ-1524), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs"
+ },
+ {
+  "id": "REQ-1525",
+  "title": "A day count says the return time (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 10:49 am Toronto (the project coordinator, for the owner)",
+  "done_when": "wherever a renter reads the days of a rental whose booked time is shorter than those days (receipt, confirmation, offer, trip page, estimate, app), it says \"2 rental days\" with the return date and time beside it. No price changes. The agreement and staff screens stay: the return time is in the row above.",
+  "reason": "built and tested in 7944 on Jan 1 2027; waits for its release, then the check on the live site",
+  "test": "supabase/tests/09_operations.sql (REQ-1525)"
  }
 ]
