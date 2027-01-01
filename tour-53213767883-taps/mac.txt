@@ -24,3 +24,55 @@ PID    COMMAND         %CPU MEM
 1780   backboardd      0.0  58M 
 158    WindowServer    0.0  55M 
 1504   diskimagesiod   0.0  48M 
+Fri Jan  1 23:56:01 UTC 2027
+23:56  up 22 mins, 1 user, load averages: 98.74 97.23 95.44
+Load Avg: 103.41, 98.22, 95.80 
+CPU usage: 34.93% user, 65.6% sys, 0.0% idle 
+SharedLibs: 137M resident, 34M data, 43M linkedit.
+MemRegions: 89926 total, 694M resident, 110M private, 511M shared.
+PhysMem: 6985M used (2037M wired, 2958M compressor), 164M unused.
+VM: 316T vsize, 6144M framework vsize, 1023(0) swapins, 9012(0) swapouts.
+Networks: packets: 2209637/2924M in, 141577/32M out.
+Disks: 1269876/34G read, 327621/12G written.
+
+PID    COMMAND          %CPU MEM 
+1745   SimRenderServer  0.0  214M
+42920  CarmaCars        0.0  211M
+1748   SimMetalHost     0.0  190M
+1759   SpringBoard      0.0  170M
+1750   SimMetalHost     0.0  100M
+28727  xcodebuild       0.0  95M 
+1017   Runner.Worker    0.0  94M 
+29460  Gestures-Runner  0.0  87M 
+163    trustd           0.0  83M 
+1004   Runner.Listener  0.0  75M 
+462    Spotlight        0.0  74M 
+1780   backboardd       0.0  63M 
+2583   Family           0.0  60M 
+2665   MercuryPosterExt 0.0  58M 
+Fri Jan  1 23:58:00 UTC 2027
+23:58  up 24 mins, 1 user, load averages: 113.50 104.24 98.53
+Load Avg: 113.50, 104.24, 98.53 
+CPU usage: 45.3% user, 54.96% sys, 0.0% idle 
+SharedLibs: 111M resident, 29M data, 39M linkedit.
+MemRegions: 90300 total, 750M resident, 128M private, 426M shared.
+PhysMem: 6940M used (1913M wired, 2784M compressor), 211M unused.
+VM: 317T vsize, 6144M framework vsize, 1063(0) swapins, 11068(0) swapouts.
+Networks: packets: 3681521/4905M in, 164094/36M out.
+Disks: 1338227/36G read, 337657/15G written.
+
+PID    COMMAND          %CPU MEM 
+1748   SimMetalHost     0.0  190M
+48383  CarmaCars        0.0  174M
+1759   SpringBoard      0.0  170M
+1745   SimRenderServer  0.0  165M
+1017   Runner.Worker    0.0  94M 
+1004   Runner.Listener  0.0  75M 
+462    Spotlight        0.0  74M 
+2665   MercuryPosterExt 0.0  70M 
+1750   SimMetalHost     0.0  66M 
+1780   backboardd       0.0  61M 
+2583   Family           0.0  60M 
+158    WindowServer     0.0  55M 
+2582   WidgetRenderer_D 0.0  52M 
+1885   PosterBoard      0.0  49M 
