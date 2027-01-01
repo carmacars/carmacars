@@ -16913,6 +16913,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, not live: this section and the tests of REQ-1504 to 1507
 - Test: GAP
 - Done when: every fix of the Dec 31 asks above has its cause, its test or monitor, and says so.
+
 ### REQ-1515 Book by category: pick a type of car and we pick the car (Dec 31 2026)
 - Status: in progress
 - Asked: Dec 31 2026 17:10 UTC (the owner)

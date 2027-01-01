@@ -2145,14 +2145,21 @@
      "Data health has a new line: Instant bookings on partner or sample cars.",
      "The site check \"Scheduled jobs\" stays red until a failed job has run well again.",
      "The fleet report To do names each insured car with no VIN on file.",
+     "Renters can book by type of car. The request says \"Booked by type\". If its car is taken, the site moves them to a similar one at the same price.",
+     "A new To do says when a type has no car left to offer.",
      "A booking paid more than its bill is reported the same day, and its later charges use that money before the card."
     ],
     "staff": [
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
      "A request for a partner car always waits for you or the Sales agent: check that the car is there, then send the offer.",
      "The fleet report To do names each insured car with no VIN on file. Add the VIN before the report goes out.",
+     "A request can say \"Booked by type\": the site picked the car. Change it only to a similar car at the same price.",
+     "A renter who only wants \"a sedan\" or \"an SUV\" can pick a type on the Cars page, and the site picks the car.",
      "New To do \"paid more than it was billed\": compare the payments with the charges, then prepare the refund or add the missing charge. It closes by itself once they agree.",
      "A charge you take right after a return is no longer taken again by the automatic charge."
+    ],
+    "renters": [
+     "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first."
     ]
    }
   }
