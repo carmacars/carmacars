@@ -78,15 +78,28 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
    where b.id = p_booking
 $$;
 
+-- REQ-1482's one rule, now with an SUV for an SUV whatever its price class (the site files the Santa Fe under economy, the Outlander under suv)
+create or replace function app.car_comparable(p_asked uuid, p_other uuid) returns boolean
+language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  with c as (
+    select v.id, v.class::text as class, v.body_type::text as body, (select l.seats from vehicle_listings l where l.vehicle_id = v.id limit 1) as seats,
+           (select r.daily_rate_cents from rate_cards r where r.vehicle_id = v.id and r.effective_from <= now() and (r.effective_to is null or r.effective_to > now())
+             order by r.effective_from desc limit 1) as daily
+      from vehicles v where v.id in (p_asked, p_other))
+  select coalesce((select (coalesce(a.seats, 0) < 7 or coalesce(b.seats, 0) >= 7)
+      and ((a.class = b.class or a.body = 'SUV' and b.body = 'SUV') and b.daily between a.daily * 0.6 and a.daily * 1.5 or b.daily between a.daily * 0.7 and a.daily * 1.3)
+    from c a, c b where a.id = p_asked and b.id = p_other), false)
+$$;
+
 -- every car of ours for a partner's car and dates: fits or not, and why, the best first. A car due back the same day, at most 6 hours after the
--- pickup, fits from then. A dearer car fits at the asked rate when its lowest price (Admin > the car > Price limits) allows it.
+-- pickup, fits from then. Only a comparable car fits (app.car_comparable, on list prices); a lowest price (Admin > the car > Price limits) can bring such a car down to the asked rate.
 create function app.own_car_search(p_vehicle uuid, p_pickup timestamptz, p_return timestamptz, p_booking uuid default null, p_renter uuid default null) returns jsonb
 language plpgsql volatile security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare b bookings; r record; v_out jsonb := '[]'::jsonb; v_asked record; v_why text; v_at timestamptz; v_back timestamptz; v_price bigint; v_low bigint; v_list bigint; v_q jsonb;
   v_young boolean; v_same boolean; v_tried boolean;
 begin
   select * into b from bookings where id = p_booking;
-  select v.class::text as class, (select l.seats from vehicle_listings l where l.vehicle_id = v.id limit 1) as seats,
+  select v.class::text as class, v.body_type::text as body, (select l.seats from vehicle_listings l where l.vehicle_id = v.id limit 1) as seats,
          (select rc.daily_rate_cents from rate_cards rc where rc.vehicle_id = v.id and rc.effective_from <= now() and (rc.effective_to is null or rc.effective_to > now()) order by rc.effective_from desc limit 1) as daily
     into v_asked from vehicles v where v.id = p_vehicle;
   v_young := case when b.id is null then false else app.booking_young(b.id) end;
@@ -95,13 +108,14 @@ begin
              from vehicles v where v.supply_type is distinct from 'partner' and not coalesce(v.is_sample, false) and v.retired_at is null
               and v.status not in ('exited', 'total_loss', 'declined') loop
     v_at := p_pickup; v_why := null; v_price := null;
-    v_same := r.class::text = v_asked.class;
+    v_same := coalesce(r.body_type::text = v_asked.body, false);
     v_low := coalesce((app.price_limits_for(r.id) ->> 'min_daily_cents')::bigint, r.daily);
     v_tried := exists (select 1 from booking_offers o join bookings x on x.id = o.booking_id
                  where x.renter_id = coalesce(b.renter_id, p_renter) and o.vehicle_id = r.id and o.pickup_at < p_return and o.return_at > p_pickup);
     if r.daily is null or v_asked.daily is null then v_why := 'has no price';
     elsif app.offer_held(r.id) then v_why := 'on hold, not to be offered';
     elsif r.status = 'out_of_service' then v_why := 'out of service';
+    elsif r.status in ('onboarding', 'ready_to_list') then v_why := 'not in the fleet yet';
     elsif not coalesce(app.vehicle_bookable(r.id), false) then v_why := 'not open for bookings';
     elsif r.exit_date is not null and app.local_date(p_return) > r.exit_date then v_why := 'leaves the program before the return';
     else
@@ -109,7 +123,7 @@ begin
         -- out now and due back later that day
         select max(x.return_at) into v_back from bookings x where x.vehicle_id = r.id and not coalesce(x.is_placeholder, false)
            and x.status in ('confirmed', 'on_rent') and x.pickup_at <= p_pickup and x.return_at > p_pickup - interval '1 hour';
-        v_at := date_bin(interval '30 minutes', v_back + interval '89 minutes', timestamptz '2020-01-01 00:00+00');
+        v_at := date_bin(interval '30 minutes', v_back + make_interval(mins => app.turnaround_minutes(r.id)) + interval '29 minutes 59 seconds', timestamptz '2020-01-01 00:00+00');
         if v_back is null or v_at > p_pickup + interval '6 hours' or app.local_date(v_at) <> app.local_date(p_pickup) or v_at >= p_return
            or not app.vehicle_is_available(r.id, v_at, p_return) or v_back < now() then
           v_why := case when app.vehicle_is_available(r.id, p_pickup, p_return) then 'not with us for the pickup' else 'booked on those days' end;
@@ -124,16 +138,20 @@ begin
       else
         v_price := greatest(v_low, least(r.daily, v_asked.daily));
         if r.daily <= v_asked.daily * 1.15 then v_price := r.daily; end if;
-        if not v_same and r.daily < v_asked.daily * 0.8 then v_why := 'a simpler car than they asked for';
-        elsif v_same and r.daily < v_asked.daily * 0.5 then v_why := 'a simpler car than they asked for';
-        elsif b.request_details ->> 'category' is null and v_price > v_asked.daily * (case when v_same then 1.5 else 1.3 end) then v_why := 'costs more than they asked for';
+        -- booked by type: "if it has to change, you get a similar one at the same price" (our request email), unless a person set a lowest price above it
+        if b.request_details ->> 'category' is not null and r.daily > v_asked.daily then
+          v_price := case when r.price_min_daily_cents > v_asked.daily then r.daily else v_asked.daily end;
+        end if;
+        -- the one rule for a comparable car (REQ-1482), on our list prices: a lowest price never makes a far dearer car a match
+        if not app.car_comparable(p_vehicle, r.id) then v_why := case when r.daily > v_asked.daily then 'costs more than they asked for' else 'a simpler car than they asked for' end;
+        elsif not v_same and r.daily > v_asked.daily * 1.3 then v_why := 'another kind of car and dearer';
         elsif v_tried then v_why := 'offered to them already, they still want this car';
         end if;
       end if;
     end if;
     v_out := v_out || jsonb_build_object('vehicle_id', r.id, 'car', app.vehicle_name(r.id), 'fits', v_why is null, 'why', coalesce(v_why, case when v_at > p_pickup then 'fits, from a later pickup the same day' else 'fits' end),
       'pickup_at', v_at, 'list_daily_cents', r.daily, 'daily_cents', coalesce(v_price, r.daily),
-      'rank', (case when v_at > p_pickup then 1000000 else 0 end) + (case when v_same then 0 else 100000 end) + abs(coalesce(v_price, r.daily, 0) - coalesce(v_asked.daily, 0)) / 100);
+      'rank', (case when v_at > p_pickup then 1000000 else 0 end) + (case when v_same then 0 when r.class::text = v_asked.class then 50000 else 100000 end) + abs(coalesce(v_price, r.daily, 0) - coalesce(v_asked.daily, 0)) / 100);
   end loop;
   return coalesce((select jsonb_agg(x order by (x ->> 'fits')::boolean desc, (x ->> 'rank')::numeric, x ->> 'vehicle_id') from jsonb_array_elements(v_out) x), '[]'::jsonb);
 end $$;
@@ -303,7 +321,7 @@ begin
         format('%s asked for the %s. Our own %s fits and comes first. Read the conversation, then send the renter one offer for it with create_offer: vehicle_id %s, pickup %s Toronto, return %s Toronto%s, with the coverage they asked for. '
           'One short line in message: this car is ready for them, and first to pay gets it. They refuse it and still want the %s: call send_offer on %s; the site then checks that car. Never say partner and never have two open offers for the same days.',
           b.booking_number, app.vehicle_name(p_vehicle), v_pick ->> 'car', l.own_pick, to_char((v_pick ->> 'pickup_at')::timestamptz at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'),
-          to_char(p_return at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), coalesce(format(', rental_charge_cents %s (the rate of the car they asked for, agreed)', v_rental), ''), app.vehicle_name(p_vehicle), b.booking_number), null, 2);
+          to_char(p_return at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), case when v_rental is null then '' else format(', rental_charge_cents %s (the rate of the car they asked for, agreed)', v_rental) end, app.vehicle_name(p_vehicle), b.booking_number), null, 2);
     end if;
   end if;
   return l;

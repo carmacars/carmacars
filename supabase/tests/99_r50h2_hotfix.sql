@@ -440,10 +440,32 @@ update bookings set coverage_option = 3 where booking_number like 'H2F-%';
 set session_replication_role = origin;
 -- our own car fits: no partner is asked, no To do, the Sales agent offers ours; an agent's offer on the partner's car is held for it
 select test.mk_booking('H2F-W1', 'H2FM', 'h2f_r', test.h2fx(interval '210 days'), test.h2fx(interval '212 days'), 'requested');
-select test.eq('REQ-1532: a car of ours fits: it is offered and nobody is asked', (test.h2w_lead('H2F-W1')).state || ':' || ((test.h2w_lead('H2F-W1')).own_pick is not null) || ':' || (select count(*) from partner_car_checks where lead_id = (test.h2w_lead('H2F-W1')).id) || ':' || coalesce(test.h2w_posts('H2F-W1'), 'none') || ':' || test.h2f_given('H2F-W1: offer our %', '%create_offer%'), 'ours:true:0:none:1');
+select test.eq('REQ-1532: a car of ours fits: it is offered and nobody is asked', (test.h2w_lead('H2F-W1')).state || ':' || ((test.h2w_lead('H2F-W1')).own_pick is not null) || ':' || (select count(*) from partner_car_checks where lead_id = (test.h2w_lead('H2F-W1')).id) || ':' || coalesce(test.h2w_posts('H2F-W1'), 'none') || ':' || test.h2f_given('H2F-W1: offer our %', '%create_offer%Toronto, with the coverage%'), 'ours:true:0:none:1');
 select test.eq('REQ-1532: ...every car of ours is on the booking with its reason', (select (jsonb_array_length(details -> 'own_cars') = (select count(*) from vehicles where supply_type is distinct from 'partner' and not coalesce(is_sample, false) and retired_at is null and status not in ('exited', 'total_loss', 'declined')))::text from booking_events where booking_id = test.id('booking:H2F-W1') and details ? 'own_cars' limit 1), 'true');
 select test.eq('REQ-1532: ...and the connector names it', test.h2f_hold('cc_live_h2f_fin', 'send_offer', '{"booking": "H2F-W1"}'), 'REQ-1532: not sent');
 select test.eq('REQ-1532: ...no code can write to a partner while one of ours fits', app.partner_lead_send((test.h2w_lead('H2F-W1')).id) || ':' || coalesce(test.h2w_posts('H2F-W1'), 'none'), 'false:none');
+-- booked by type: the price we wrote to them stays
+set session_replication_role = replica;
+update rate_cards set daily_rate_cents = 12500 where vehicle_id = test.id('vehicle:H2FB');
+update bookings set request_details = coalesce(request_details, '{}'::jsonb) || '{"category": "luxury_sedan"}' where booking_number = 'H2F-W1';
+insert into vehicle_class_links (vehicle_id, class_code) values (test.id('vehicle:H2FB'), 'sedan') on conflict do nothing;
+set session_replication_role = origin;
+select test.eq('REQ-1532: booked by type, a dearer car of ours comes at the price they saw', (select x ->> 'fits' || ':' || (x ->> 'daily_cents') from jsonb_array_elements(app.own_car_search(test.id('vehicle:H2FM'), test.h2fz(interval '210 days'), test.h2fz(interval '212 days'), test.id('booking:H2F-W1'))) x where (x ->> 'vehicle_id')::uuid = test.id('vehicle:H2FB')), 'true:10000');
+-- a far dearer car is no match, whatever its lowest price (the dry run of Jan 1 offered a $360 SUV at $160 for a $135 convertible)
+set session_replication_role = replica;
+update rate_cards set daily_rate_cents = 30000 where vehicle_id = test.id('vehicle:H2FB');
+update vehicles set price_min_daily_cents = 9000 where id = test.id('vehicle:H2FB');
+set session_replication_role = origin;
+select test.eq('REQ-1532: a far dearer car does not fit, even when its lowest price is low enough', (select x ->> 'fits' || ':' || (x ->> 'why') from jsonb_array_elements(app.own_car_search(test.id('vehicle:H2FM'), test.h2fz(interval '210 days'), test.h2fz(interval '212 days'))) x where (x ->> 'vehicle_id')::uuid = test.id('vehicle:H2FB')), 'false:costs more than they asked for');
+set session_replication_role = replica;
+update vehicles set price_min_daily_cents = null where id = test.id('vehicle:H2FB');
+update rate_cards set daily_rate_cents = 10000 where vehicle_id = test.id('vehicle:H2FB');
+insert into vehicle_calendar_blocks (vehicle_id, starts_at, ends_at, reason, note) values (test.id('vehicle:H2FB'), now(), null, 'repair', 'req1532');
+set session_replication_role = origin;
+select test.eq('REQ-1532: an open-ended block on its calendar keeps a car out', (select x ->> 'fits' || ':' || (x ->> 'why') from jsonb_array_elements(app.own_car_search(test.id('vehicle:H2FM'), test.h2fz(interval '210 days'), test.h2fz(interval '212 days'))) x where (x ->> 'vehicle_id')::uuid = test.id('vehicle:H2FB')), 'false:booked on those days');
+set session_replication_role = replica;
+delete from vehicle_calendar_blocks where vehicle_id = test.id('vehicle:H2FB') and note = 'req1532';
+set session_replication_role = origin;
 -- none of ours: coverage first. Turned off (as it ships): the To do at once and no message
 set session_replication_role = replica;
 update vehicles set status = 'out_of_service' where id in (select id from h2f_own_cars);
