@@ -21314,12 +21314,12 @@
     "id": "REQ-1393",
     "title": "Plates covered automatically on every new photo, by our own server (Dec 25 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 7 2026 07:49 UTC (the owner; the gap was found Dec 25 while the live photos were covered by hand)",
     "owner_quote": "\"Are the photos being done as cutouts in the exact angles that the sample photos are in with the license plates being removed?\"",
     "rule": "a phone photo is stored upright, or keeps its turn, on every way in.",
     "done_when": "on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.",
-    "proof": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql; supabase/migrations/7756_req1393_plate_checks_get_a_turn.sql; supabase/migrations/7836_req1393_plate_check_again_after_a_change.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)",
+    "proof": "live audit run 53190600631 (Jan 1 2027) passes every live check; 6 partner photos new since Dec 26, all 6 covered by our finder; 64 looked at, no readable plate; infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; supabase/migrations/7722_req1393_plates_on_our_server.sql; supabase/migrations/7756_req1393_plate_checks_get_a_turn.sql; supabase/migrations/7836_req1393_plate_check_again_after_a_change.sql (rule set on 285 live photos: 105 boxes, 93 covered, 12 left for a person, all 12 of them dashboards or switches)",
     "test": "web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block; a full queue of studio steps); web/src/features/listing/r48.test.ts (REQ-1393: a pasted render is covered on the car before the reflection)",
     "live_checks": [
       "sql select exists (select 1 from vehicle_photos where plate_auto ->> 'model' = 'own plate finder')",
@@ -23202,7 +23202,7 @@
     "owner_quote": "\"there's an insane amount of errors and issues in the emails and in the alerts and notifications for each business, which has to be fixed ASAP\" and \"there's a lot of alerts that I click on and it just doesn't go anywhere in the app. Like, you have to do a full audit of all of the automated texts, emails, alerts. There's also just a lot of repetitive alerts that are just kind of weird.\"",
     "rule": "an alert opens its own record for the person who gets it, or is not pointed there. An offer for a renter with an open request or unpaid offer for about those dates changes it, keeps its number and history, and is never announced as new; a second rental is said (separate_rental). A finished agent task alerts nobody; one that needs a person makes its To do, which is the one alert.",
     "done_when": "live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.",
-    "proof": "supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts",
+    "proof": "supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts",
     "test": "supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, web/src/features/alerts/types.test.ts",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')"
