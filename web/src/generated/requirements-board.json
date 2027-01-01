@@ -13750,6 +13750,16 @@
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1478 part), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs"
  },
  {
+  "id": "REQ-1479",
+  "title": "Free cars are offered, and a switch is to a similar car (Dec 29 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "done",
+  "asked": "Dec 29 2026 21:47 and 21:59 UTC (the owner)",
+  "done_when": "live, and an agent has offered a car of ours that nobody rented in the last 30 days.",
+  "reason": "",
+  "test": "supabase/tests/99_r50h2_hotfix.sql"
+ },
+ {
   "id": "REQ-1485",
   "title": "Agents treat owner leads as owners, never as renters (Dec 29 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -13800,16 +13810,6 @@
   "test": "office-agent/agent.test.mjs (REQ-1484), supabase/tests/99_req556_manager_invite_door.sql (REQ-1484)"
  },
  {
-  "id": "REQ-1479",
-  "title": "Free cars are offered, and a switch is to a similar car (Dec 29 2026)",
-  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
-  "asked": "Dec 29 2026 21:47 and 21:59 UTC (the owner)",
-  "done_when": "live, and an agent has offered a car of ours that nobody rented in the last 30 days.",
-  "reason": "built, waiting for its release: migrations/7895_req1479_a_free_car_is_offered.sql",
-  "test": "supabase/tests/99_r50h2_hotfix.sql"
- },
- {
   "id": "REQ-1483",
   "title": "The agents know by themselves which cars sit or come back unbooked, and work on each until it is paid for (Dec 29 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -13828,6 +13828,86 @@
   "done_when": "it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.",
   "reason": "built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Also blocked: the database still refuses airwallex_dispute_submit to every agent (app.agent_guard_pre7411), so a person sends the evidence. Blocked part: no tool records a partner cost, so those To dos s...",
   "test": "office-agent/agent.test.mjs (roles)"
+ },
+ {
+  "id": "REQ-1487",
+  "title": "No price or pay link while the renter's insurer is asked (Dec 29 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 29 2026 21:29 UTC (the owner, the audit of what the agents said)",
+  "done_when": "it is live, and an agent's price to such a renter is refused with the words to send instead.",
+  "reason": "built, not live: migrations/7897_req1487_no_price_while_the_insurer_is_asked.sql, web/src/app/api/mcp/route.ts",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1487), web/src/features/api-access/tools.test.ts (REQ-1409, the order of the checks)"
+ },
+ {
+  "id": "REQ-1490",
+  "title": "A confirmation never goes out with a wrong place or deposit, and our own mistake is corrected at once (Dec 29 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 30 2026 02:16 and 02:22 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURCjFJ16RNFr2SbdWZSu8o43 and cmsg_01VfHNze1tXFscE8wFFwjMUR33JzmAL7ezZTjiSvqVbJbZ)",
+  "done_when": "on the live site a booking marked for delivery sends no confirmation without its address and deposit, an agent's correction is not refused, closing an offer sends the renter one message, and a deposit edit leaves the other lines alone; the automatic offer picks one of our own free cars before a 01 Motors car.",
+  "reason": "live since Dec 29 2026 as extra instructions of the agents (Admin > Agent desk); in the code, not live: office-agent/briefs/common.md",
+  "test": ""
+ },
+ {
+  "id": "REQ-1491",
+  "title": "The agents never move a field job away from the default field person (Dec 29 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 30 2026 02:24 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURWqxiSsq86eKQeXhoMZbb1C)",
+  "done_when": "on the live site an agent's assign_field_job to anyone but the default field person is refused, and a job nobody acknowledged stays with that person.",
+  "reason": "live since Dec 29 2026 as extra instructions of the agents (Admin > Agent desk); in the code, not live: office-agent/briefs/field.md",
+  "test": ""
+ },
+ {
+  "id": "REQ-1492",
+  "title": "The agents never tell a renter to stop driving a car they are paying for (Dec 30 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 30 2026 21:36 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURG6gxZUx7VrRWx3pRG9LEGj)",
+  "done_when": "on the live site an agent's message that tells a renter not to drive their car is refused, and a fault report gets a message with the next step the same day.",
+  "reason": "live since Dec 30 2026 as extra instructions of Customer service, Sales and Fleet (Admin > Agent desk); in the code, not live: web/src/features/api-access/plain-words.mjs, office-agent/briefs/common.md",
+  "test": "web/src/features/api-access/tools.test.ts (REQ-1492, REQ-1493)"
+ },
+ {
+  "id": "REQ-1493",
+  "title": "The agents never ask a renter for updates about a problem with their car (Dec 30 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)",
+  "done_when": "on the live site an agent's message that asks a renter about a fault of their car is refused.",
+  "reason": "live since Dec 30 2026 as extra instructions of all seven agents (Admin > Agent desk, read back after the save); in the code, not live: web/src/features/api-access/plain-words.mjs, office-agent/briefs/common.md",
+  "test": "web/src/features/api-access/tools.test.ts (REQ-1492, REQ-1493)"
+ },
+ {
+  "id": "REQ-1494",
+  "title": "The Lincoln Navigator is never priced under $160 a day (Dec 30 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)",
+  "done_when": "an offer for this car under $160 a day before tax is refused without an owner's yes.",
+  "reason": "live since Dec 30 2026 as an extra instruction of Sales and Customer service (Admin > Agent desk)",
+  "test": ""
+ },
+ {
+  "id": "REQ-1510",
+  "title": "A past renter is welcome back (Dec 30 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 30 2026 22:09 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR3aS9rcZWb5L8FPVq6Sg5Se)",
+  "done_when": "a past renter's new request gets its offer without a hold for an old late return or kept deposit.",
+  "reason": "live since Dec 30 2026 as an extra instruction of Sales, Customer service and General Admin tasks (Admin > Agent desk, read back after the save)",
+  "test": ""
+ },
+ {
+  "id": "REQ-1498",
+  "title": "An Admin can correct a staff member's phone, and failing job texts raise one alert (Dec 30 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 03:04 UTC (the project's coordinator, not the owner's own words). The owner confirmed the right number of a field person on Dec 26 2026 (cmsg_01VfHNze1tXFscE8wFFwjMURXYZ27YXpNNZro6ieQxnSN1); it could not be corrected on the site.",
+  "done_when": "an Admin corrects the number on the staff page and the next job text goes to the new number and is delivered, and three undelivered job texts in a row to one person give the Admins exactly one alert.",
+  "reason": "built, not live: migrations/7904_req1498_admin_changes_a_staff_phone.sql, web/src/app/admin/settings/[section]/page.tsx (Change phone number), web/src/features/api-access/tools.ts (set_staff_phone)",
+  "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1498, REQ-1471)"
  },
  {
   "id": "REQ-1488",
@@ -13878,5 +13958,15 @@
   "done_when": "live, and a customer who asked for a car that is out was offered another one of the list in the first answer.",
   "reason": "migrations/7902_req1497_every_run_knows_the_cars.sql, migrations/7903_req1497_nobody_who_lost_a_car_waits.sql, office-agent/agent.mjs, office-agent/plain-words.mjs (deadEnd), office-agent/mcp-relay.mjs",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1497 part), supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs (REQ-1497)"
+ },
+ {
+  "id": "REQ-1511",
+  "title": "Size up a car problem: a car that still drives is not a big issue (Dec 31 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026, 11:18 am Toronto (the owner, in his other project, passed on by the coordinator)",
+  "done_when": "a report about a car that still drives raises no owner alert and no swap, and the renter gets one calm answer.",
+  "reason": "office-agent/briefs/common.md (the car problem line)",
+  "test": ""
  }
 ]
