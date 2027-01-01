@@ -147,7 +147,7 @@ select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$and (m.s
        and f.created_at > greatest(app.chase_from(), p_now - interval '10 days')
        -- the form was sent after all (the phone number box is done when it is filled in)
        and not exists (select 1 from contact_captures c where c.id::text = f.payload ->> 'capture_id' and c.done_at is not null and c.form <> 'phone_gate')
-       and (nullif(btrim(k.email), '') is null or app.marketing_inquiry_ok(lower(btrim(k.email)))) 
+       and (nullif(btrim(k.email), '') is null or app.marketing_inquiry_ok(lower(btrim(k.email)))) and not coalesce(app.staff_number(k.phone), false)
        and not exists (select 1 from users u join user_roles r on r.user_id = u.id where app.phone_e164(u.phone) = app.phone_e164(k.phone) and r.role::text <> 'renter')
        and not coalesce(app.marketing_hold_renter(k.email), false)   -- money owed: that talk comes first
      group by k.id
