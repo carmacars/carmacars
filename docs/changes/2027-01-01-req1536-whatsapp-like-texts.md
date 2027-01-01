@@ -4,3 +4,6 @@ Off until the CarmaCars number is connected. Then a WhatsApp message joins the p
 
 ## Guides
 No guide change: the conversation only says "WhatsApp" next to a message that came that way.
+
+## For staff
+- No change for staff
