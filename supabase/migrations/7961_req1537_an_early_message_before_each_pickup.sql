@@ -54,12 +54,14 @@ update notification_catalogue c set over_when = 'job', emitted_by = 'app.field_j
   from notification_catalogue a where c.code = 'staff_field_job_soon' and a.code = 'staff_field_job_assigned';
 
 select pg_temp.patch_layer('ntf_payload', $o$when 'staff_field_job_assigned', 'staff_field_job_changed' then$o$, $n$when 'staff_field_job_assigned', 'staff_field_job_changed', 'staff_field_job_soon' then$n$);
-select pg_temp.patch_layer('ntf_payload', $o$    x := jsonb_build_object('job_id', fj.id::text, 'job_type',$o$, $n$    -- 7961: the renter and the address go only to the person who holds the job now
-    x := case when fj.status <> 'cancelled' and not coalesce((p ->> 'job_cancelled')::boolean, false) and coalesce(p ->> 'recipient_user_id', fj.assigned_to::text) is not distinct from fj.assigned_to::text
-              then app.field_job_facts(fj.id)
-              else jsonb_build_object('job_facts', app.vehicle_name(fj.vehicle_id) || ', ' || to_char(fj.scheduled_at at time zone 'America/Toronto', 'Dy, Mon FMDD, ') || app.fmt_time(fj.scheduled_at) || '.',
-                                      'job_booking', '', 'job_renter', '', 'job_check_in', '', 'job_check_out', '', 'job_day', '') end
-         || jsonb_build_object('job_id', fj.id::text, 'job_type',$n$);
+select pg_temp.patch_layer('ntf_payload', $o$    x := jsonb_build_object('job_id', fj.id::text, 'job_type',$o$, $n$    x := app.field_job_facts(fj.id) || jsonb_build_object('job_id', fj.id::text, 'job_type',$n$);
+-- the renter and the address go only to the person who holds the job now: who lost it reads that it is off their list
+select pg_temp.patch_layer('ntf_payload', $o$'_url', app.ntf_link('field_job', jsonb_build_object('job_id', fj.id)));$o$, $n$'_url', app.ntf_link('field_job', jsonb_build_object('job_id', fj.id)));
+    if fj.status = 'cancelled' or coalesce((p ->> 'job_cancelled')::boolean, false) or p ->> 'recipient_user_id' is distinct from fj.assigned_to::text then
+      x := x || jsonb_build_object('job_cancelled', true, 'job_place', '', 'job_note', '', 'job_changes', '[]'::jsonb, 'customer_first_name', '',
+        'job_facts', app.vehicle_name(fj.vehicle_id) || ', ' || to_char(fj.scheduled_at at time zone 'America/Toronto', 'Dy, Mon FMDD, ') || app.fmt_time(fj.scheduled_at) || '.',
+        'job_booking', '', 'job_renter', '', 'job_check_in', '', 'job_check_out', '', 'job_day', '');
+    end if;$n$);
 select pg_temp.patch_layer('ntf_payload', $o$then 'This job is cancelled' else 'This job has changed' end,$o$, $n$then 'This job is cancelled' else coalesce(nullif(p ->> 'job_change_headline', ''), 'This job has changed') end,$n$);
 select pg_temp.patch_layer('ntf_payload', $o$'job_change_summary', coalesce(p ->> 'change_summary', 'See the changes below.'),$o$,
   $n$'job_change_summary', coalesce(p ->> 'change_summary', case when coalesce((p ->> 'job_cancelled')::boolean, false) or p ->> 'recipient_user_id' is distinct from fj.assigned_to::text then 'This job is off your list.'
@@ -70,6 +72,8 @@ select pg_temp.patch_fn('app.alert_over(app_events,timestamptz)'::regprocedure, 
       if j.scheduled_at <= v_now then return 'the pickup time has passed'; end if;
       if (e.payload ->> 'at')::timestamptz is distinct from j.scheduled_at then return 'the pickup has another time'; end if;
     end if;
+    if e.code = 'staff_field_job_changed' and v_who is not null and j.assigned_to is distinct from v_who
+       and e.payload ->> 'job_change_headline' is distinct from 'This job is no longer yours' then return 'the job went to someone else'; end if;
     if e.code in ('staff_field_job_assigned', 'staff_field_job_soon') or$n$);
 
 -- when it goes: 3 hours before. Before 8 am or after 9 pm is somebody's night: then at 7 pm before it

@@ -472,6 +472,10 @@ select test.eq('changed: who lost the job does not read the renter or the addres
     where b.id = test.b('rwEarly') and j.kind = 'delivery' and ((n.code = 'staff_field_job_changed' and n.user_id = test.id('rw_jam') and n.body like '%off your list%') or (n.code = 'staff_field_job_assigned' and n.user_id = test.id('rw_ann')))),
   'staff_field_job_assigned:true:true,staff_field_job_changed:false:false');
 update app_events set created_at = now() - interval '2 days' where entity_id in (select id from field_jobs where booking_id = test.b('rwEarly')) and code like 'staff_field_job_%d';
+select test.eq('changed: no part of what the one who lost the job is sent holds the address or the renter',
+  (select count(*) || '/' || bool_or(to_jsonb(o)::text like '%12 Test Street%' or to_jsonb(o)::text like '%' || r.legal_name || '%') || '/' || bool_and((o.payload ->> 'job_cancelled')::boolean)
+     from notification_outbox o join field_jobs j on j.id = o.entity_id join bookings b on b.id = j.booking_id join renters r on r.id = b.renter_id
+    where b.id = test.b('rwEarly') and j.kind = 'delivery' and o.code = 'staff_field_job_changed' and to_jsonb(o)::text like '%off your list%'), '1/false/true');
 -- a new time is a new message; a car that is out already is not
 update field_jobs set scheduled_at = scheduled_at + interval '5 minutes' where booking_id = test.b('rwEarly') and kind = 'delivery';
 update app_events set created_at = now() - interval '2 days' where code = 'staff_field_job_changed' and entity_id in (select id from field_jobs where booking_id = test.b('rwEarly'));
