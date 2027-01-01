@@ -95,6 +95,14 @@ test('REQ-1277: no date, price or payment step on a renter\'s word: the booking 
   w('mcp__carmacars__find_promo_code', {}); w('mcp__carmacars__message_thread', {});
   assert.equal(w('mcp__carmacars__reply_message', { body: 'Your code takes 5% off the rental charge, up to $75, until Dec 31.' }), null);
   assert.match(w('mcp__carmacars__send_offer', {}) ?? '', /booking or request/, 'an offer still needs the booking or request');
+  // Jan 1: a quiet lead has no booking; a follow-up that offered a free car at its own price was refused twice and given up
+  const l = runGuard('sales'), offer = { convo: 'l:0', body: 'Our Outlander is free from 8 pm today at $89 a day.' };
+  l('mcp__carmacars__message_thread', {});
+  assert.match(l('mcp__carmacars__reply_message', offer) ?? '', /get_car/, 'the refusal says which record to read');
+  l('mcp__carmacars__get_car', {});
+  assert.equal(l('mcp__carmacars__reply_message', offer), null);
+  assert.match(l('mcp__carmacars__reply_message', { ...offer, convo: 'r:0' }) ?? '', /get_booking/, 'a renter still needs the booking');
+  assert.match(l('mcp__carmacars__send_offer', {}) ?? '', /booking or request/);
   // REQ-1374: an owner's next step rests on the owner's own record, no booking
   const o = runGuard('cs');
   o('mcp__carmacars__message_thread', {}); o('mcp__carmacars__owner_next_step', {});
