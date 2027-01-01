@@ -736,6 +736,8 @@ select test.eq('not back: the next booking names the rental that has the car',
   app.car_still_out(test.id('booking:OR-NEXT'), test.or_noon()) ->> 'booking_number', 'OR-OUT');
 select test.eq('not back: the renter with the car is known as the one the next waits for',
   app.next_renter_of(test.id('booking:OR-OUT'), test.or_noon()) ->> 'booking_number', 'OR-NEXT');
+select test.ok('REQ-1524: both renters count as waiting for this car, for a shorter pause after a staff call',
+  app.car_waits_now('+14165550187', test.or_noon()) and app.car_waits_now(app.phone_e164((select mobile from renters where id = test.id('renter:or_r'))), test.or_noon()) and not app.car_waits_now('+14165550999', test.or_noon()));
 select test.ok('not back: the booking an agent reads shows it on both sides',
   app.api_booking_row(test.id('booking:OR-NEXT')) -> 'car_still_out' is not distinct from coalesce(app.car_still_out(test.id('booking:OR-NEXT')), 'null')
   and app.api_booking_row(test.id('booking:OR-OUT')) ? 'next_renter_waits');
