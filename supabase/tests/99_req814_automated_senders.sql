@@ -443,6 +443,14 @@ select test.ok('a paid or empty bill waits for nobody', not app.email_bill_waits
   and not app.email_payment_problem('How to prevent payment failure', 'Five tips') and not app.email_payment_problem('Avoid suspension of your licence', 'Renew it online')
   and (select (e).filed_as = 'system' from test.mail('24', 'no-reply@supabase.com', 'Your receipt', 'Total paid $20.00. We retry a failed payment after 3 days.') e)
   and not app.email_bill_waits('Invoice for CC-10001 is pending payment', '') and not app.email_payment_problem('Your receipt', 'Thanks for your payment of $20.00.'));
+-- 7996: every service we pay is known by the address it bills from, its subdomains too, and a look-alike is not
+select test.ok('a bill of $0.00 from a service files itself, and nobody is asked', (select (e).automated and (e).filed_as = 'system' from test.mail('30', 'invoicing@aws.com', 'Billing Statement Available', 'Your account will be charged the following: Total in CAD: $0.00') e)
+  and not exists (select 1 from tasks where dedupe_key like 'email_%:invoicing@aws.com'));
+select test.ok('a declined payment from its new address, and from a subdomain, is a Finance To do',
+  (select (e).filed_as = 'payment_problem' from test.mail('31', 'payment@aws.com', 'Your account', 'Your payment was declined.') e) and (select (e).filed_as = 'payment_problem' from test.mail('32', 'billing@mail.anthropic.com', 'Your account', 'Your payment was declined.') e)
+  and (select count(*) = 2 and bool_and(queue = 'finance') from tasks where status = 'open' and dedupe_key in ('email_payment_problem:payment@aws.com', 'email_payment_problem:billing@mail.anthropic.com')));
+select test.ok('a look-alike, and a renter at a phone company''s mailbox, are people',
+  (select (e).filed_as is null and not (e).automated from test.mail('33', 'billing@notaws.com', 'Your account', 'Hello') e) and (select (e).filed_as is null and not (e).automated from test.mail('34', 'renter.m1380@rogers.com', 'A car', 'Hello') e));
 select test.ok('a sign-in code is not kept, in the subject either', (select (e).subject || (e).body not like '%482910%' and (e).filed_as = 'system' from test.mail('13', 'account@tools1380.test', '482910 is your verification code', 'Your verification code is 482910') e));
 select test.ok('small print is no unpaid bill and wipes no receipt', not app.email_payment_problem('Your bill', 'If your payment is declined we will tell you. Past due amount: $0.00') and not app.email_payment_problem('Payment failed for CC-10001', '')
   and (select (e).filed_as = 'vendor' and (e).body like '%Sold to%' from test.mail('17', 'orders@order.homedepot.com', 'Your receipt', 'Sold to CarmaCars. Reset your password any time.') e));
