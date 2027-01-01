@@ -5,7 +5,7 @@ When an agent tells a customer "we'll send your offer" or "we'll call you", the 
 ## Guides
 `admin/role-agents`: the new Review tab.
 
-## For admin
+## For Admin
 - Agent desk has a Review tab: what was wrong in the agents' messages and work, with the conversation one tap away.
 - "Promises to customers that nobody kept" is one To do with every open promise. It closes itself when they are kept.
 - "An agent wrote over a person" now names the customers and the words.

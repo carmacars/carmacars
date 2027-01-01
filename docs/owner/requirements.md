@@ -17205,3 +17205,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built and tested in 7953 on Jan 1 2027; waits for its release, then the check on the live site
 - Live check: sql select exists (select 1 from agent_findings where kind = 'review' and at > now() - interval '2 days') and not app.quo_fixed_text('CarmaCars here') and app.quo_fixed_text('CarmaCars code: 123456')
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1530), office-agent/review.test.mjs
+
+### REQ-1531 An additional driver can be replaced before the pickup (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:19 pm Toronto (the owner, in the project chat)
+- Owner: "The agents should be trying to solve everything on their own. They shouldn't be giving me more homework. They're trying to make my life easier, not harder."
+- Found: a renter asked on a call to change the additional driver and we said yes. The agents then said five times that it was being done, but the site had no button and no tool for it, for anybody, so the booking still showed the old driver at the pickup.
+- Done when: an Admin, customer service and the Customer service and Sales agents replace an additional driver before the pickup with a name, date of birth, email and mobile; the new driver gets their own signing link and is checked at the handover; the total stays the same unless the new age changes the young driver fee, and a higher total waits for the renter's yes; a signature already given stays in the record; an agent says it is changed only after it is.
+- Proof: built and tested in 7954 on Jan 1 2027; waits for its release, then the check on the live site
+- Live check: sql select app.api_action('replace_driver') ->> 'name' = 'booking_driver_replace' and to_regprocedure('app.booking_driver_replace(uuid,jsonb)') is not null
+- Test: supabase/tests/99_licence_reader.sql (REQ-1531)

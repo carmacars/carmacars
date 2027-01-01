@@ -334,7 +334,7 @@ def build():
         'The renter gets the same report (without these buttons) by email and in their Documents. Late by shows on the booking and in the Bookings list.',
     ])
 
-    g.task('Signatures on the spot, or by link', 'The renter or an additional driver signs the rental agreement on your device, or on their own phone.')
+    g.task('Signatures on the spot, or by link', 'The renter or an additional driver signs the rental agreement on your device, or on their own phone. The renter brings another person before the pickup? On **Documents**, press **Replace driver** beside the additional driver; the new one signs from their email.')
     g.steps([
         f'While a signature is missing, the booking shows {B("Sign now on this device")}, {B("Email the signing link")} and {B("Text the signing link")}.',
         f'No agreement made yet (the renter has not saved their details at home)? {B("Sign now on this device")} still shows: press {B("Prepare the agreement to sign now")} and it is made on the spot.',
