@@ -2158,7 +2158,9 @@
      "New To do \"paid more than it was billed\": compare the payments with the charges, then prepare the refund or add the missing charge. It closes by itself once they agree.",
      "A charge you take right after a return is no longer taken again by the automatic charge.",
      "A renter's extension is approved and payable at once. You are asked only when something stands in the way, and the To do says what.",
-     "A car whose renter asked to keep it is not free until their new return. Unpaid offers on those days move to another car."
+     "A car whose renter asked to keep it is not free until their new return. Unpaid offers on those days move to another car.",
+     "Messages opens in about a second again.",
+     "Messages opens in about a second again."
     ],
     "admins": [
      "Agents no longer tell a renter to stop driving, call a car safe, or ask for updates about a fault.",
@@ -2177,7 +2179,9 @@
      "A new To do says when a type has no car left to offer.",
      "A booking paid more than its bill is reported the same day, and its later charges use that money before the card.",
      "Extensions are approved by the site at once. You get an urgent To do only when one is stuck or a renter could not pay.",
-     "An added day no longer includes the delivery or pickup fee."
+     "An added day no longer includes the delivery or pickup fee.",
+     "Messages opens in about a second again.",
+     "If it ever fails to load, you get a To do the same day."
     ],
     "renters": [
      "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first.",
