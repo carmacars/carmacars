@@ -14,6 +14,7 @@ import { Icon } from '@/ui/icons';
 import { FadeRow } from '@/ui/fade-row';
 import { Busy, Button, Check, Chip, Failed, Notice, Wrap } from '@/ui/kit';
 import { CarCard } from '@/ui/book/CarCard';
+import { TypeRow } from '@/ui/book/TypeRow';
 import { Chevron, Choice, DateRange, Sheet, TimeSelect } from '@/ui/book/parts';
 import { useCarList } from '@/ui/book/lists';
 import { PullActions } from '@/ui/screen/pull-actions';
@@ -128,6 +129,7 @@ export default function Cars() {
         {d.used.map((c) => <Pressable hitSlop={4} key={c} accessibilityRole="button" accessibilityState={{ selected: cls.includes(c) }} onPress={() => setCls(toggle(cls, c))} style={[s.pill, cls.includes(c) && s.pillOn]}>
           <Text style={[type.label, { color: cls.includes(c) ? color.white : color.ink }]}>{labels[c] ?? c}</Text></Pressable>)}
       </FadeRow>
+      {kiosk ? null : <TypeRow tint={color.grouped} dates={hasDates ? { from: dates.from, to: dates.to, tf, tt } : null} />}
       <View style={{ paddingHorizontal: space.lg }}>
         <Text accessibilityLiveRegion="polite" style={[type.h3, { marginTop: space.lg, paddingBottom: space.sm }]}>{heading}</Text>
         {chips.length ? <Wrap style={{ marginVertical: space.sm }}>{chips.map(([k, l]) => <Chip key={k} label={`${l} ×`} on={false} onPress={() => removeChip(k)} />)}{chips.length > 1 ? <Chip label={W.clearAll} on={false} onPress={clearAll} /> : null}</Wrap> : null}

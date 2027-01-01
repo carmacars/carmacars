@@ -18880,6 +18880,7 @@ export type Database = {
       calendar_export_ics: { Args: { p_token: string; p_for?: string }; Returns: string };
       car_page: { Args: { p_slug: string }; Returns: Json };
       car_refs: { Args: { p_user: string; p_refs: string[] }; Returns: Json };
+      car_type_prices: { Args: { p_pickup?: string; p_return?: string; p_options?: Json; p_type?: string }; Returns: Json };
       card_coverage_public: { Args: never; Returns: Json };
       channel_api: { Args: { p_key: string; p_call: string; p?: Json }; Returns: Json };
       chat_greeting: { Args: { p_page: string }; Returns: Json };

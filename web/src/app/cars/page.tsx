@@ -4,6 +4,9 @@ import { Crumbs } from '@/components/Crumbs';
 import { JsonLd } from '@/components/JsonLd';
 import { SlotCars } from '@/components/SlotCars';
 import { FleetBrowser } from '@/features/fleet/FleetBrowser';
+import { TypeRail } from '@/features/booking/TypeRail';
+import { TYPE } from '@/features/booking/category';
+import { carTypes } from '@/features/booking/wizard-props';
 import { ListsBar } from '@/features/car-lists/CarLists';
 import { listCar } from '@/features/fleet/list-car';
 import { FLEET } from '@/features/fleet/fleet-copy';
@@ -23,7 +26,7 @@ export async function generateMetadata() {
 }
 
 export default async function Fleet() {
-  const [s, f, t, fleet, classes, band, catalogMakes, fleetMakes] = await Promise.all([getSettings(), getFacts(), getTokens(), getFleet(), getClasses(), slotPhoto('fleet.band'),
+  const [types, s, f, t, fleet, classes, band, catalogMakes, fleetMakes] = await Promise.all([carTypes(), getSettings(), getFacts(), getTokens(), getFleet(), getClasses(), slotPhoto('fleet.band'),
     rpc('vehicle_makes', {}) as unknown as Promise<Array<{ slug: string; name: string; path: string; models: number }> | null>,
     // 0128: and the make pages of our cars' makes the catalog does not cover (/cars/bmw lists our BMW cars)
     (rpc('vehicle_fleet_makes', {}) as unknown as Promise<Array<{ slug: string; name: string; path: string; models: number }> | null>).catch(() => null)]);
@@ -40,6 +43,7 @@ export default async function Fleet() {
           <p className="lead muted">{FLEET.lead}</p>
         </div>
       </section>
+      {types.some((x) => x.state !== 'none') && <section className="wrap type-pick" aria-labelledby="h-types"><h2 className="d4" id="h-types">{TYPE.h}</h2><TypeRail types={types} chips /></section>}
       <Suspense fallback={<div className="wrap section--tight"><ul className="fleet-grid fleet-grid--skeleton" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <li key={i}><div className="skeleton sk-img"></div></li>)}</ul></div>}>
         <FleetBrowser cars={fleet.map(listCar)} labels={labels} classes={used} maxDays={f.max_rental_days} gate={f.phone_gate ?? null} />
       </Suspense>
