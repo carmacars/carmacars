@@ -425,10 +425,21 @@ select test.ok('an Admin reads an automatic email on the site, and cannot answer
   (select t #>> '{items,0,body}' = 'Sold to CarmaCars. Total $113.00' and jsonb_array_length(t -> 'items') = 1 and t ->> 'no_reply' like '%automatic%'
      from app.api_msg_thread(test.id('c999_admin'), jsonb_build_object('convo', 'e:' || (select id from inbound_emails where message_id = '<m1380-9@x>'))) t));
 select test.mail('11', 'no-reply@supabase.com', 'Your payment failed', 'Pay here now');
-select test.mail('12', 'billing@supabase.com', 'Payment failed again');
+select test.mail('12', 'no-reply@supabase.com', 'Payment failed again');
 select test.ok('a failed payment is one Finance To do a sender, and nothing is paid',
   (select count(*) = 2 from inbound_emails where message_id in ('<m1380-11@x>', '<m1380-12@x>') and filed_as = 'payment_problem')
-  and (select count(*) = 1 and bool_and(queue = 'finance') from tasks where dedupe_key = 'email_payment_problem:supabase.com' and status = 'open'));
+  and (select count(*) = 1 and bool_and(queue = 'finance') from tasks where dedupe_key = 'email_payment_problem:no-reply@supabase.com' and status = 'open'));
+-- Jan 1 2027: these two, word for word, were filed as plain notices
+select test.mail('20', 'workspace-noreply@google.com', 'Payment failure: Google Workspace Business Starter for example.test', E'Update payment method to avoid suspension\n\nThe last payment for your subscription failed.');
+select test.mail('21', 'cloudplatform-noreply@google.com', 'Your Project: Example is at risk of suspension', 'The billing account is past due.');
+select test.mail('22', 'support@services.ovhcloud.com', 'Invoice available in the OVH Control Panel', E'Dear Customer,\n\nA renewal invoice with the reference ID X1, which totals an amount of CA$42.83, is pending payment in the OVH Control Panel. You have 7 days to settle the payment.');
+select test.mail('23', 'contactus@torontohydro.com', 'Your bill is ready', E'Total amount due\n\n\n$39.55\n\nDue date\n\n2027/01/22');
+select test.ok('a payment failure, a suspension warning and two waiting bills are four Finance To dos, two of them of one company',
+  (select count(*) = 4 from inbound_emails where message_id in ('<m1380-20@x>', '<m1380-21@x>', '<m1380-22@x>', '<m1380-23@x>') and filed_as = 'payment_problem')
+  and (select count(*) = 4 and bool_and(queue = 'finance') from tasks where status = 'open' and dedupe_key in ('email_payment_problem:workspace-noreply@google.com', 'email_payment_problem:cloudplatform-noreply@google.com',
+       'email_bill_waits:support@services.ovhcloud.com', 'email_bill_waits:contactus@torontohydro.com')));
+select test.ok('a paid or empty bill waits for nobody', not app.email_bill_waits('Your bill is ready', 'Total amount due $0.00 Due date 2027/01/22') and not app.email_bill_waits('Your invoice is available', 'We charged your card $20.00. Nothing to do.')
+  and not app.email_bill_waits('Invoice for CC-10001 is pending payment', '') and not app.email_payment_problem('Your receipt', 'Thanks for your payment of $20.00.'));
 select test.ok('a sign-in code is not kept, in the subject either', (select (e).subject || (e).body not like '%482910%' and (e).filed_as = 'system' from test.mail('13', 'account@tools1380.test', '482910 is your verification code', 'Your verification code is 482910') e));
 select test.ok('small print is no unpaid bill and wipes no receipt', not app.email_payment_problem('Your bill', 'If your payment is declined we will tell you. Past due amount: $0.00') and not app.email_payment_problem('Payment failed for CC-10001', '')
   and (select (e).filed_as = 'vendor' and (e).body like '%Sold to%' from test.mail('17', 'orders@order.homedepot.com', 'Your receipt', 'Sold to CarmaCars. Reset your password any time.') e));
