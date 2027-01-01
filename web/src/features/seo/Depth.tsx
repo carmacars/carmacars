@@ -58,7 +58,7 @@ function DepthCard({ c }: { c: BoardCard }) {
         <h2 id={id}>{head}</h2>
       </header>
       {s.gauge && <VizGauge {...s.gauge} />}
-      {s.stats && <VizStats items={s.stats} />}
+      {s.stats && !s.glanceOnly && <VizStats items={s.stats} />}
       {c.specs.length > 0 && <VizSpecs rows={c.specs} />}
       {s.chart && <VizChart c={s.chart} />}
       {s.swatches && <VizSwatches items={s.swatches} />}
