@@ -12,6 +12,7 @@ import { CHARGE_REASONS, cardOn, depositAutoText, depositDue, depositNext, depos
 import { B, Btn, DateBox, Kv, Panel, Pick, Radios, refusal, slot, Small, Tone, useMoneyAct, useRun } from './parts';
 import { CardPausedNote } from './balance';
 import { linkChannel } from '@/shared';
+import { depositOnInvoice } from '../../../../../../web/src/features/money/deposit-state.ts';
 import { BookingTips, CardTools, OwnerUseCharges, type CardRule } from './money-tools';
 
 // REQ-842: web/src/features/money/BookingMoney.tsx#BookingMoney, the money of a booking in two panels (Rental charges and
@@ -36,6 +37,7 @@ export interface Money {
   may: { record: boolean; collect: boolean; charge: boolean; hold: boolean; confirm: boolean; return_deposit: boolean };
   can_confirm: boolean;
   deposit_state?: DepositState | null;
+  deposit_on_draft_cents?: number; deposit_on_invoice_cents?: number;
   tips?: TipRow[]; tips_on?: boolean;
   tip_pledged?: { id: string; amount_cents: number; method: 'e_transfer' | 'cash'; created_at: string } | null;
   owner_use?: OwnerUse | null;
@@ -238,6 +240,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
   });
   const goLabel = (busy: string, x: string) => (pending ? busy : x);
   const stateLine = depositStateLine(m.deposit_state ?? null, fmt);
+  const onInvoice = depositOnInvoice(m.deposit_on_draft_cents, m.deposit_on_invoice_cents, fmt);
   const autoLine = depositAutoText(m.deposit_auto, (iso) => when(iso), fmt);
 
   return (
@@ -337,6 +340,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
         <Kv k="Amount" v={fmt(depAmount)} testID="bm-deposit" />
         <Kv k="Method" v={depMethod} />
         {stateLine ? <Kv k="By method" v={stateLine} testID="bm-deposit-state" /> : null}
+        {onInvoice ? <Kv k="On an invoice" v={onInvoice} testID="bm-deposit-invoice" /> : null}
         {m.deposit_state?.over_cents ? <Kv k="Over" v={`over, to return ${fmt(m.deposit_state.over_cents)}`} testID="bm-deposit-over" /> : null}
         {m.deposit_state?.owed_cents ? <Kv k="Under" v={`under, still owed ${fmt(m.deposit_state.owed_cents)}`} testID="bm-deposit-under" /> : null}
         {dep?.held_as_charge ? <Kv k="Why charged" v="The card processor's hold lasts 7 days, shorter than this rental, so the deposit was charged. Release refunds it; Capture keeps what is owed and refunds the rest." testID="bm-held-as-charge" /> : null}

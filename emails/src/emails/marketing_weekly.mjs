@@ -13,14 +13,14 @@ export default {
   preheader: '{{preheader_text}}',
   ref: 'This week',
   body: [
-    hero('This week', '{{headline}}', 'Hi {{first_name}}, here are cars ready to rent this week, with their prices. Send a request in two minutes: we reply with a firm offer, and nothing is charged until you approve, sign and pay.'),
+    hero('This week', '{{headline}}', 'Hi {{first_name}}, here are some of our cars, with their prices. Send a request in two minutes: we reply with a firm offer, and nothing is charged until you approve, sign and pay.'),
     rows('cars', '{{name}}', '{{meta}}', '{{url}}'),
     when('has_deals', [h('Deals'), rows('deals', '{{label}}', '{{detail}}', '{{url}}')]),
     button('See every car', '@cars'),
     small('Questions about a car or your dates? Reply to this email.'),
   ],
   sample: {
-    headline: '12 cars ready to rent this week',
+    headline: '12 cars to choose from this week',
     preheader_text: 'From $59 a day. Delivery across the GTA.',
     cars: [
       { name: '2024 Mercedes-Benz C 300', meta: 'From $129 a day. 5 seats, automatic.', url: 'https://carmacars.ca/cars/mercedes-benz-c300' },

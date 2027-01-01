@@ -19,8 +19,8 @@ export function EventsAdmin({ rows, refresh }: { rows: EventRow[]; refresh: stri
       <p className="small muted">Each event has a &quot;Rent a car for&quot; page at /events/&lt;name&gt;. Set the dates only once the organiser announces them, with the organiser&apos;s page as the source.</p>
       <Act action="seo_event_save" label="Add an event" variant="primary" fields={NEW} refresh={refresh} />
       <Table<EventRow> order="the events of the year, the next first" testId="events-list" rows={rows} rowKey={(r) => r.slug} empty="No events yet."
-        cols={[{ key: 'name', label: 'Event', render: (r) => <Link prefetch={false} className="link" href={`/events/${r.slug}`}>{r.name}</Link> }, { key: 'venue', label: 'Venue' },
-          { key: 'usual_months', label: 'Usually' }, { key: 'starts_on', label: 'Dates', render: (r) => (r.starts_on ? `${r.starts_on}${r.ends_on && r.ends_on !== r.starts_on ? ` to ${r.ends_on}` : ''}` : 'To be announced') },
+        cols={[{ key: 'name', label: 'Event', className: 'wrap', render: (r) => <Link prefetch={false} className="link" href={`/events/${r.slug}`}>{r.name}</Link> }, { key: 'venue', label: 'Venue', className: 'wrap' },
+          { key: 'usual_months', label: 'Usually', className: 'wrap' }, { key: 'starts_on', label: 'Dates', render: (r) => (r.starts_on ? `${r.starts_on}${r.ends_on && r.ends_on !== r.starts_on ? ` to ${r.ends_on}` : ''}` : 'To be announced') },
           { key: 'is_active', label: 'Page', render: (r) => <Badge s={r.is_active ? 'published' : 'hidden'} /> },
           { key: 'act', label: 'Actions', render: (r) => <Act action="seo_event_save" payload={{ slug: r.slug }} label="Edit" refresh={refresh}
             fields={[{ name: 'starts_on', label: 'Starts', type: 'date', value: r.starts_on }, { name: 'ends_on', label: 'Ends', type: 'date', value: r.ends_on }, { name: 'usual_months', label: 'Usually held', value: r.usual_months },
