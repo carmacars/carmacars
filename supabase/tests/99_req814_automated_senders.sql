@@ -439,6 +439,9 @@ select test.ok('a payment failure, a suspension warning and two waiting bills ar
   and (select count(*) = 4 and bool_and(queue = 'finance') from tasks where status = 'open' and dedupe_key in ('email_payment_problem:workspace-noreply@google.com', 'email_payment_problem:cloudplatform-noreply@google.com',
        'email_bill_waits:support@services.ovhcloud.com', 'email_bill_waits:contactus@torontohydro.com')));
 select test.ok('a paid or empty bill waits for nobody', not app.email_bill_waits('Your bill is ready', 'Total amount due $0.00 Due date 2027/01/22') and not app.email_bill_waits('Your invoice is available', 'We charged your card $20.00. Nothing to do.')
+  and not app.email_bill_waits('Your bill is ready', 'Amount due $20.00 Due date Jan 22. It will be automatically withdrawn.') and not app.email_bill_waits('News', 'We pause a service when an invoice is pending payment.')
+  and not app.email_payment_problem('How to prevent payment failure', 'Five tips') and not app.email_payment_problem('Avoid suspension of your licence', 'Renew it online')
+  and (select (e).filed_as = 'system' from test.mail('24', 'no-reply@supabase.com', 'Your receipt', 'Total paid $20.00. We retry a failed payment after 3 days.') e)
   and not app.email_bill_waits('Invoice for CC-10001 is pending payment', '') and not app.email_payment_problem('Your receipt', 'Thanks for your payment of $20.00.'));
 select test.ok('a sign-in code is not kept, in the subject either', (select (e).subject || (e).body not like '%482910%' and (e).filed_as = 'system' from test.mail('13', 'account@tools1380.test', '482910 is your verification code', 'Your verification code is 482910') e));
 select test.ok('small print is no unpaid bill and wipes no receipt', not app.email_payment_problem('Your bill', 'If your payment is declined we will tell you. Past due amount: $0.00') and not app.email_payment_problem('Payment failed for CC-10001', '')
