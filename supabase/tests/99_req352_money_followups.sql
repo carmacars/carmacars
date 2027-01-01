@@ -219,15 +219,15 @@ select test.ok('the renter rewards read says the day they were given', (app.comm
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, status, sent_at)
 values ('marketing_promo', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2a', 'sent', test.hg_at('2032-06-01 10:00'));
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
+values ('renter_recovery_request', 'marketing', 5, 'renter', 'hg_three@example.test', 'hg2r', test.hg_at('2032-06-02 10:00'));
+insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, status, sent_at)
+values ('marketing_promo', 'marketing', 5, 'renter', 'hg_three@example.test', 'hg3a', 'sent', test.hg_at('2032-06-01 10:00'));
+insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
 values ('marketing_promo', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2b', test.hg_at('2032-06-02 10:00'));
 select count(*) from app.outbox_claim(200, test.hg_at('2032-06-02 11:00'));
+select test.ok('an answer to somebody who asked us for a car does not wait', (select status from notification_outbox where dedupe_key = 'hg2r') = 'sending');
 select test.eq('a second marketing email within two days waits',
   (select status || ' ' || status_reason from notification_outbox where dedupe_key = 'hg2b'), 'delayed another marketing email in the last 2 days');
-insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
-values ('renter_recovery_request', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2d', test.hg_at('2032-06-02 10:00'));
-select count(*) from app.outbox_claim(200, test.hg_at('2032-06-02 11:05'));
-select test.eq('the follow-up to a request does not wait', (select status from notification_outbox where dedupe_key = 'hg2d'), 'sending');
-update notification_outbox set status = 'skipped' where dedupe_key = 'hg2d';
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
 values ('renter_promo_expiry_1d', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2e', test.hg_at('2032-06-02 10:00'));
 select count(*) from app.outbox_claim(200, test.hg_at('2032-06-02 11:10'));
@@ -694,7 +694,7 @@ update agent_roles set user_id = test.id('mf_agent'), enabled = true where role 
 update agent_roles set user_id = test.id('mf_cs'), enabled = true where role = 'cs';
 update agent_roles set user_id = test.id('mf_sales'), enabled = true where role = 'sales';
 select test.mk_renter(n) from unnest(array['mf_o1', 'mf_o2', 'mf_o3', 'mf_o4', 'mf_o5', 'mf_o6', 'mf_o7', 'mf_o8']) n;
-update renters set mobile = '+1416555' || (1300 + substr(email, 5, 1)::integer) where email ~ '^mf_o[0-9]@';   -- not mf_owner, who has a record from the holiday points
+update renters set mobile = '+1416555' || (1300 + substr(email, 5, 1)::integer) where email ~ '^mf_o[0-9]';
 -- nothing paid: the rental is owed in full
 create function test.mf_open(p_n text, p_r text, p_status booking_status) returns void language plpgsql as $$
 begin

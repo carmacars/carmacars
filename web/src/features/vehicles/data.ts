@@ -83,6 +83,11 @@ async function steered<T extends { inventory: Inventory }>(p: T): Promise<T> {
 }
 const ok = (...s: string[]) => s.every((x) => SLUG.test(x) && x.length <= 60);
 
+/** REQ-1540: the bigger towns we deliver to, each with its page, distance and fee (public.delivery_towns); a failed read shows none. */
+export type DeliveryTown = { name: string; path: string; km: string | number; fee_cents: number | null };
+export const deliveryTowns = cache(async (): Promise<DeliveryTown[]> => {
+  try { return ((await rpc('delivery_towns', {}, { role: 'service_role' })) ?? []) as unknown as DeliveryTown[]; } catch { return []; }
+});
 export const makePage = cache(async (make: string): Promise<MakePage | null> => {
   if (!ok(make)) return null;
   const p = (await rpc('vehicle_make_page', { p_make: make })) as unknown as MakePage | null;

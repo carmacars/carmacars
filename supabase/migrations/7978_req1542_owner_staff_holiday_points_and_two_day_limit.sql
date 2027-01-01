@@ -124,19 +124,16 @@ select pg_temp.patch_fn('app.job_marketing(timestamptz)'::regprocedure,
 
 -- every other marketing email (rewards, come back, reviews) is checked when it is about to be sent, and waits when one went
 -- to that address in the two days before. Admins are left out: their tests.
--- The follow-up to somebody who asked for a car does not wait. A code's ending warning is skipped, never sent late.
 select pg_temp.patch_fn('app.outbox_claim_0018(integer, timestamptz)'::regprocedure,
   $o$    elsif (not app.cf_email_available(p_now)$o$,
   $n$    elsif r.category = 'marketing' and r.audience = 'renter'
-          and r.code not in ('sales_form_follow_up', 'renter_recovery_request')   -- answers to somebody who asked for a car
+          and r.code not in ('sales_form_follow_up', 'renter_recovery_request', 'renter_promo_expiry_1d')   -- they asked us for a car, or the code ends tomorrow
           and exists (select 1 from notification_outbox y
               where y.category = 'marketing' and lower(y.to_address) = lower(r.to_address) and y.id <> r.id and y.status in ('sent', 'sending')
                 and coalesce(y.sent_at, y.locked_at) > p_now - interval '48 hours')
           and not exists (select 1 from users u where lower(u.email) = lower(r.to_address) and app.user_is_admin(u.id)) then
-      -- a code's ending warning is no use late: it is dropped, the rest wait
-      update notification_outbox o set status = case when r.code like 'renter_promo_expiry%' then 'skipped' else 'delayed' end,
-             status_reason = 'another marketing email in the last 2 days',
-             send_after = case when r.code like 'renter_promo_expiry%' then o.send_after else p_now + interval '12 hours' end where o.id = r.id;
+      update notification_outbox o set status = 'delayed', status_reason = 'another marketing email in the last 2 days',
+             send_after = p_now + interval '12 hours' where o.id = r.id;
     elsif (not app.cf_email_available(p_now)$n$);
 
 revoke all on function app.holiday_team_day(text), app.holiday_team_points(text, date), app.marketing_emailed_since(text, timestamptz) from public, anon, authenticated;

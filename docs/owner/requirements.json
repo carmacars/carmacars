@@ -22371,14 +22371,16 @@
     "id": "REQ-1475",
     "title": "Changes customers asked for about the AI and the site's wording (Dec 27 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 28 2026 00:04 UTC (the owner)",
     "owner_quote": "\"We've also had some complaints about the AI with different customers, so you should listen to those calls and, apply the changes that they're asking.\"",
     "rule": null,
     "done_when": "each line above is changed or the owner has declined it, and a new call or test for that case shows the change.",
-    "proof": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
-    "test": null,
-    "live_checks": []
+    "proof": "supabase/migrations/7952_req1475_texts_say_where_what_and_when.sql, web/src/features/portal/PickupSteps.tsx, web/src/server/licence-read.ts",
+    "test": "supabase/tests/99_booking_moments.sql (REQ-1475), supabase/tests/99_extend_offers.sql",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7952') and app.sms_text_for('renter_pickup_soon', '{}', 'renter', null) ->> 'body' like 'CarmaCars automatic message:%'"
+    ]
   },
   {
     "id": "REQ-1476",
@@ -23106,6 +23108,21 @@
     ]
   },
   {
+    "id": "REQ-1539",
+    "title": "The Finance agent collects what renters owe (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 12:24 pm Toronto",
+    "owner_quote": "\"Also, the finance agent is doing a horrible job with collecting the funds that are outstanding.\"",
+    "rule": "the amount is the one sum of REQ-1517, never a new one, and an insurer's share is never asked of a renter. The agent asks each renter who owes $5 or more once a day at most, up to six times in about three weeks, by text and by portal in turn, with the website's own pay link, from 9 am to 8 pm, inside the message limits of REQ-1459, 1500 and 1524. It takes any part they offer and asks for the rest. It waits for a day they named. Paid stops it at once. Nobody is asked while a note says \"do not chase\", only a person writes to them, they say they paid, a refund or a dispute is open, rental money was given back and the total was not lowered (one To do for Finance), or a returned rental still has a deposit to settle. Two accounts with one phone or email are one person. What the agent can't settle, such as a question about the amount, goes to a person once, and the requests wait. It agrees no plan, discount or refund, charges no card and threatens with nothing: that needs the owner's yes.",
+    "done_when": "live, every renter who owes and is not on hold was asked within a day, the first payments came in through the agent's links, nobody on hold was asked, and no To do \"Nobody asks for money owed\" is open for a week.",
+    "proof": "built and tested in 7963 on Jan 1 2027; waits for its release, then the check on the live site. Five renters were asked by the customer service agent the same day, before the release.",
+    "test": "supabase/tests/99_req352_money_followups.sql (REQ-1539), office-agent/agent.test.mjs (REQ-1539)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7963')"
+    ]
+  },
+  {
     "id": "REQ-1533",
     "title": "A New Year message to vehicle owners on WhatsApp (Jan 1 2027)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -23166,23 +23183,23 @@
     "owner_quote": "\"Yeah, don't send 2 emails in 2 days. That's stupid, I agree.\"",
     "rule": "one address gets at most one marketing email in any 48 hours. Booking, payment and pickup messages are not marketing and are not affected.",
     "done_when": "live, no address has two marketing emails sent within 48 hours.",
-    "proof": "built in 7978; waits for its release",
+    "proof": "7978 live since Jan 1 3:48 pm Toronto (6z06). 7984 puts the code ending warning back inside the limit; waits for its release",
     "test": "supabase/tests/99_req352_money_followups.sql (REQ-1544)",
     "live_checks": []
   },
   {
-    "id": "REQ-1539",
-    "title": "The Finance agent collects what renters owe (Jan 1 2027)",
+    "id": "REQ-1529",
+    "title": "Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
-    "asked": "Jan 1 2027, 12:24 pm Toronto",
-    "owner_quote": "\"Also, the finance agent is doing a horrible job with collecting the funds that are outstanding.\"",
-    "rule": "the amount is the one sum of REQ-1517, never a new one, and an insurer's share is never asked of a renter. The agent asks each renter who owes $5 or more once a day at most, up to six times in about three weeks, by text and by portal in turn, with the website's own pay link, from 9 am to 8 pm, inside the message limits of REQ-1459, 1500 and 1524. It takes any part they offer and asks for the rest. It waits for a day they named. Paid stops it at once. Nobody is asked while a note says \"do not chase\", only a person writes to them, they say they paid, a refund or a dispute is open, rental money was given back and the total was not lowered (one To do for Finance), or a returned rental still has a deposit to settle. Two accounts with one phone or email are one person. What the agent can't settle, such as a question about the amount, goes to a person once, and the requests wait. It agrees no plan, discount or refund, charges no card and threatens with nothing: that needs the owner's yes.",
-    "done_when": "live, every renter who owes and is not on hold was asked within a day, the first payments came in through the agent's links, nobody on hold was asked, and no To do \"Nobody asks for money owed\" is open for a week.",
-    "proof": "built and tested in 7963 on Jan 1 2027; waits for its release, then the check on the live site. Five renters were asked by the customer service agent the same day, before the release.",
-    "test": "supabase/tests/99_req352_money_followups.sql (REQ-1539), office-agent/agent.test.mjs (REQ-1539)",
+    "asked": "Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)",
+    "owner_quote": "\"there's an insane amount of errors and issues in the emails and in the alerts and notifications for each business, which has to be fixed ASAP\" and \"there's a lot of alerts that I click on and it just doesn't go anywhere in the app. Like, you have to do a full audit of all of the automated texts, emails, alerts. There's also just a lot of repetitive alerts that are just kind of weird.\"",
+    "rule": "an alert opens its own record for the person who gets it, or is not pointed there. An offer for a renter with an open request or unpaid offer for about those dates changes it, keeps its number and history, and is never announced as new; a second rental is said (separate_rental). A finished agent task alerts nobody; one that needs a person makes its To do, which is the one alert.",
+    "done_when": "live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.",
+    "proof": "supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, supabase/migrations/7972_req1529_one_alert_per_matter.sql, supabase/migrations/7973_req1529_right_message_at_the_right_time.sql, supabase/migrations/7974_req1529_how_often_each_alert_repeats.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts",
+    "test": "supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts",
     "live_checks": [
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7963')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')"
     ]
   },
   {
@@ -23256,21 +23273,6 @@
     "test": "supabase/tests/00_owner_settings.sql (REQ-1540), supabase/tests/99_req785_crawler_errors.sql (sections 15 and 16), web/src/features/accident-help/content.test.ts (the indexes), web/src/lib/platform/node-edge.test.ts (Brave)",
     "live_checks": [
       "sql select s.search_scope = 'full' and s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.sitemap_place_ring is null from app.settings() s"
-    ]
-  },
-  {
-    "id": "REQ-1529",
-    "title": "Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)",
-    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
-    "asked": "Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)",
-    "owner_quote": "\"there's an insane amount of errors and issues in the emails and in the alerts and notifications for each business, which has to be fixed ASAP\" and \"there's a lot of alerts that I click on and it just doesn't go anywhere in the app. Like, you have to do a full audit of all of the automated texts, emails, alerts. There's also just a lot of repetitive alerts that are just kind of weird.\"",
-    "rule": "an alert opens its own record for the person who gets it, or is not pointed there. An offer for a renter with an open request or unpaid offer for about those dates changes it, keeps its number and history, and is never announced as new; a second rental is said (separate_rental). A finished agent task alerts nobody; one that needs a person makes its To do, which is the one alert.",
-    "done_when": "live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.",
-    "proof": "supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts",
-    "test": "supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, web/src/features/alerts/types.test.ts",
-    "live_checks": [
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')"
     ]
   },
   {

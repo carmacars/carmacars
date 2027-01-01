@@ -13713,11 +13713,11 @@
   "id": "REQ-1475",
   "title": "Changes customers asked for about the AI and the site's wording (Dec 27 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner)",
   "done_when": "each line above is changed or the owner has declined it, and a new call or test for that case shows the change.",
-  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
-  "test": ""
+  "reason": "migrations/7952_req1475_texts_say_where_what_and_when.sql, web/src/features/portal/PickupSteps.tsx, web/src/server/licence-read.ts",
+  "test": "supabase/tests/99_booking_moments.sql (REQ-1475), supabase/tests/99_extend_offers.sql"
  },
  {
   "id": "REQ-1476",
@@ -14230,6 +14230,16 @@
   "test": "supabase/tests/09_operations.sql (REQ-1525)"
  },
  {
+  "id": "REQ-1539",
+  "title": "The Finance agent collects what renters owe (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 12:24 pm Toronto",
+  "done_when": "live, every renter who owes and is not on hold was asked within a day, the first payments came in through the agent's links, nobody on hold was asked, and no To do \"Nobody asks for money owed\" is open for a week.",
+  "reason": "built and tested in 7963 on Jan 1 2027; waits for its release, then the check on the live site. Five renters were asked by the customer service agent the same day, before the release.",
+  "test": "supabase/tests/99_req352_money_followups.sql (REQ-1539), office-agent/agent.test.mjs (REQ-1539)"
+ },
+ {
   "id": "REQ-1533",
   "title": "A New Year message to vehicle owners on WhatsApp (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -14276,18 +14286,18 @@
   "status": "in progress",
   "asked": "Jan 1 2027, 12:06 pm Toronto (the owner)",
   "done_when": "live, no address has two marketing emails sent within 48 hours.",
-  "reason": "built in 7978; waits for its release",
+  "reason": "7978 live since Jan 1 3:48 pm Toronto (6z06). 7984 puts the code ending warning back inside the limit; waits for its release",
   "test": "supabase/tests/99_req352_money_followups.sql (REQ-1544)"
  },
  {
-  "id": "REQ-1539",
-  "title": "The Finance agent collects what renters owe (Jan 1 2027)",
+  "id": "REQ-1529",
+  "title": "Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
-  "asked": "Jan 1 2027, 12:24 pm Toronto",
-  "done_when": "live, every renter who owes and is not on hold was asked within a day, the first payments came in through the agent's links, nobody on hold was asked, and no To do \"Nobody asks for money owed\" is open for a week.",
-  "reason": "built and tested in 7963 on Jan 1 2027; waits for its release, then the check on the live site. Five renters were asked by the customer service agent the same day, before the release.",
-  "test": "supabase/tests/99_req352_money_followups.sql (REQ-1539), office-agent/agent.test.mjs (REQ-1539)"
+  "asked": "Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)",
+  "done_when": "live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.",
+  "reason": "migrations/7950_req1529_alerts_open_their_own_record.sql, migrations/7951_req1529_a_changed_request_stays_one.sql, migrations/7958_req1529_finance_opens_the_owner_invoice.sql, migrations/7972_req1529_one_alert_per_matter.sql, migrat...",
+  "test": "supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts"
  },
  {
   "id": "REQ-1527",
@@ -14338,16 +14348,6 @@
   "done_when": "live, a page of each kind REQ-1522 left out says index and is in a sitemap, search engine and Bing are sent the lists again, the sitemaps are checked from end to end and what is wrong is fixed, the causes of the fall are written here in order with what was done about each, and two weekly rows by page type are stored.",
   "reason": "built Jan 1: migrations/7965_req1540_every_page_in_search_again.sql, migrations/7966_req1540_indexed_by_kind_of_page.sql, web/src/features/seo/sitemap.ts, web/src/lib/edge/bot-shield.ts; waits for its release, then the check on the live site",
   "test": "supabase/tests/00_owner_settings.sql (REQ-1540), supabase/tests/99_req785_crawler_errors.sql (sections 15 and 16), web/src/features/accident-help/content.test.ts (the indexes), web/src/lib/platform/node-edge.test.ts (Brave)"
- },
- {
-  "id": "REQ-1529",
-  "title": "Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)",
-  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
-  "asked": "Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)",
-  "done_when": "live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.",
-  "reason": "migrations/7950_req1529_alerts_open_their_own_record.sql, migrations/7951_req1529_a_changed_request_stays_one.sql, migrations/7958_req1529_finance_opens_the_owner_invoice.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts",
-  "test": "supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, web/src/features/alerts/types.test.ts"
  },
  {
   "id": "REQ-1535",
