@@ -433,7 +433,7 @@ test('field staff open a check-out from their job card in one tap', async ({ bro
   const office = await ctx(browser, true);
   await signIn(office, fleet.email, '/staff');
   for (const [p, path] of [[page, `/staff/field/jobs/${job!.id}`], [office, '']] as const) {
-    let at = path;
+    let at: string = path;
     if (p === office) {
       await sql`update booking_drivers set identity_method = null, identity_verified_on = null where booking_id = ${req.booking_id}`;
       const [o] = await sql`select app.handover_open(${fleet.id}::uuid, ${req.booking_id}::uuid, 'pickup') id`;

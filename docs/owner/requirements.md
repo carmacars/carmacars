@@ -16816,6 +16816,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1518 part), supabase/tests/99_extend_offers.sql, supabase/tests/99_r35h_extension_all_in.sql, office-agent/agent.test.mjs (REQ-1518)
 - Done when: live, and a real renter's extension was approved without a person and paid on the page.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7925')
+
 ### REQ-1509 The Sales inbox gets only renters and owners, and a customer is never hidden (Dec 31 2026)
 - Status: in progress
 - Asked: Dec 31 2026 12:11 pm and 12:47 pm Toronto (the owner)

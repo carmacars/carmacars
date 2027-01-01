@@ -22616,6 +22616,19 @@
     ]
   },
   {
+    "id": "REQ-1509",
+    "title": "The Sales inbox gets only renters and owners, and a customer is never hidden (Dec 31 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 31 2026 12:11 pm and 12:47 pm Toronto (the owner)",
+    "owner_quote": "\"Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type.\"",
+    "rule": "a stranger's email is a lead only when it asks to rent or offers a car (writing to owners@ counts). Everything else waits on Unmatched for a person, and one about a deposit, refund or legal step is its own high To do. An e-Transfer notice is read only from a bank or Interac. A person's email filed as automatic raises a To do. Messages shows who is waiting first, with chips for renters, owners and leads. Nothing is deleted; set-aside leads come back with \"Open again\".",
+    "done_when": "on the live site a supplier, telecom or sales email makes no lead, a rental or owner ask still does, the Dec 30 demand shows to customer service with a To do, its false receipt is set aside, and Messages puts who is waiting on top.",
+    "proof": "built on claude/project-thread-8awv0s (migrations 7913, 7914); waiting for its release and the live checks in Done when.",
+    "test": "supabase/tests/99_req814_automated_senders.sql, web/src/features/money/etransfer-notice.test.ts",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1514",
     "title": "A job that fails is fixed for good, and a failed job is never hidden (Jan 1 2027)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
