@@ -14,6 +14,13 @@ begin
   execute replace(v, p_old, p_new);
 end $$;
 
+-- the words of the To dos first: what locks a table comes after
+update task_rules set title = 'An insurer call or email needs a person', auto_close_note = 'Closes by itself when a later call or email settles its claims (7901, 7979)',
+  description = 'Something an insurer said on a call or wrote was unclear, or a call back is owed.' where task_type = 'insurer_call_check';
+insert into task_rules (task_type, queue, title, priority, auto_close, auto_close_note, admin_only, description) values
+  ('insurer_car_differs', 'admin', 'The insurer may not know the car driven', 'high', 'person', 'Closes by itself when the cars match or the insurer was told (7979)',
+   'only an Admin can decide what an insurer is told', 'The insurer''s paperwork names another car than the one the renter drove.');
+
 -- ---------------------------------------------------------------- 1. one reading, of a call or of an email
 alter table insurer_call_reads alter column activity_id drop not null,
   add column email_id uuid unique references inbound_emails (id) on delete cascade,
@@ -74,8 +81,6 @@ begin
     p_title => left(format('Insurer call of %s: check what is open', to_char(a.started_at at time zone 'America/Toronto', 'Mon FMDD, FMHH12:MI am')), 200),
     p_detail => left(format(E'Number: %s\n%s', t.number, p_lines), 6000), p_related_table => 'phone_threads', p_related_id => t.id, p_dedupe => v_key);
 end $$;
-update task_rules set title = 'An insurer call or email needs a person', auto_close_note = 'Closes by itself when a later call or email settles its claims (7901, 7979)',
-  description = 'Something an insurer said on a call or wrote was unclear, or a call back is owed.' where task_type = 'insurer_call_check';
 
 -- the tool takes an email in place of a call: only the words the insurer wrote this time are theirs, never what it quotes from us
 select pg_temp.patch_fn('app.insurer_call_record(uuid,jsonb)'::regprocedure, E'  a phone_activity;\n', E'  a phone_activity;\n  em inbound_emails; v_mail boolean := false; v_what text := ''call'';\n');
@@ -321,9 +326,6 @@ begin
   x := x || jsonb_build_object('car_check', app.insurer_car_check((x #>> '{booking,id}')::uuid));   -- 7979$n$);
 
 -- one To do for each difference: an email written in the mailbox itself passes no check here
-insert into task_rules (task_type, queue, title, priority, auto_close, auto_close_note, admin_only, description) values
-  ('insurer_car_differs', 'admin', 'The insurer may not know the car driven', 'high', 'person', 'Closes by itself when the cars match or the insurer was told (7979)',
-   'only an Admin can decide what an insurer is told', 'The insurer''s paperwork names another car than the one the renter drove.');
 create function app.insurer_cars_sweep(p_now timestamptz default now()) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare b bookings; t record; c jsonb; v_key text; n integer := 0;
