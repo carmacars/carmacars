@@ -229,6 +229,10 @@ select count(*) from app.outbox_claim(200, test.hg_at('2032-06-02 11:05'));
 select test.eq('the follow-up to a request does not wait', (select status from notification_outbox where dedupe_key = 'hg2d'), 'sending');
 update notification_outbox set status = 'skipped' where dedupe_key = 'hg2d';
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
+values ('renter_promo_expiry_1d', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2e', test.hg_at('2032-06-02 10:00'));
+select count(*) from app.outbox_claim(200, test.hg_at('2032-06-02 11:10'));
+select test.eq('a code''s ending warning inside the two days is dropped', (select status from notification_outbox where dedupe_key = 'hg2e'), 'skipped');
+insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
 values ('marketing_promo', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2c', test.hg_at('2032-06-03 11:00'));
 update notification_outbox set status = 'skipped' where dedupe_key = 'hg2b';
 select count(*) from app.outbox_claim(200, test.hg_at('2032-06-03 11:00'));
