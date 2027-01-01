@@ -17207,4 +17207,4 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "make sure this gets automated in the future for all holidays that are major."
 - Rule: extends REQ-1406 (no second system). Words only, short: one or two clever lines and one wish. No code, points or sales talk. Off until he approves the texts.
 - Done when: on each major holiday every current owner gets one greeting with no person doing anything, the texts are the ones he approved, and an owner who also rents gets one, not two.
-- Proof: not built; the way it is sent (WhatsApp groups from the laptop, or email and text by the site) waits for his choice
+- Proof: not built. He chose WhatsApp groups from the laptop (card, Jan 1 2027, 12:00 pm Toronto); texts wait for his OK (https://claude.ai/artifact/SXwmNqq66Ydz2Zg62iKo1v)
