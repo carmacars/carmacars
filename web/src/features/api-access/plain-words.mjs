@@ -369,8 +369,9 @@ export function offerNote(words) {
 export function deniesExtension(body, ext = []) {
   const x = tidy(body), e = ext?.find((i) => i.open) ?? ext?.[0];
   if (!e) return null;
-  const noPrice = /\b(?:price|amount|cost|total)\b[^.!?]{0,60}\b(?:(?:is|has)(?: not|n't)(?: been)?(?: yet)?|not(?: yet)?) (?:set|confirmed|ready|available|calculated|finali[sz]ed)\b|\bno (?:price|amount) (?:is |has been )?(?:set|yet)\b|\b(?:don't|do not) have (?:a|the|an|your)(?: \w+)? (?:price|amount)\b/i.test(x);
-  const noPay = !!e.open && /\b(?:don't|do not|please don't|hold off (?:on )?)\s*(?:send|sending|pay|paying|make|making)\b[^.!?]{0,40}\b(?:e-?transfer|payment|yet|now|anything|money)\b/i.test(x);
+  const noPrice = /\b(?:price|amount|cost|total)\b(?: (?:for|of) [^.!?$]{1,50}?)? (?:(?:is|has|was)(?: not|n't)(?: been)?|not)(?: yet)? (?:set|confirmed|ready|available|calculated|finali[sz]ed)\b|\bno (?:price|amount) (?:is |has been )?(?:set|yet)\b|\b(?:don't|do not) have (?:a|the|an|your)(?: \w+)? (?:price|amount)\b/i.test(x);
+  // an order not to pay, not "you don't pay delivery again" or "don't send a second e-Transfer"
+  const noPay = !!e.open && /(?:^|[.!?,:;] ?|\bplease |\bso |\bbut |\band )(?:please )?(?:(?:don't|do not) (?:send|pay|make)|hold off on (?:sending|paying|making))(?: (?:the|an?|any|your|us))*(?: (?:e-?transfer|payment|money|anything|it|yet|now|until))\b(?! (?:extra|again|twice|more))/i.test(x);
   return noPrice || noPay ? `The extension of ${e.number} has a price on their page. Read get_booking (extension), say that price and the new return, and send ${e.page}. Never tell them that no price is set or not to pay.` : null;
 }
 

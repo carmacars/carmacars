@@ -866,6 +866,16 @@ select test.eq('REQ-1500: the agent reads the price of the page, and that it is 
   'true/approved: the renter pays this amount on the page now/carmacars.ca/account/bookings/XA-HAS/extend');
 select test.eq('REQ-1500: the car is kept for them: not free for somebody else, free for their own booking', test.xa_free() || '/' || test.xa_free('XA-HAS'), 'false/true');
 select test.ok('REQ-1500: and the reason says why', app.vehicle_blocker(test.id('vehicle:XAA'), test.or_t(interval '1 day')::timestamptz, test.or_t(interval '2 days')::timestamptz) is not null);
+update bookings set overlap_override_at = now(), overlap_override_by = test.id('or_cs'), overlap_override_reason = 'The Admin allowed it' where booking_number = 'XA-OFFER';
+select test.ok('REQ-1500: an overlap an Admin allowed goes on', test.xa_free('XA-OFFER'));
+update bookings set overlap_override_at = null, overlap_override_by = null, overlap_override_reason = null where booking_number = 'XA-OFFER';
+select test.mk_booking('XA-OTHER', 'XAB', 'xa_wants', test.or_t(interval '10 days'), test.or_t(interval '11 days'), 'confirmed');
+select test.ok('REQ-1500: a paid booking of another car is not moved onto it', not test.xa_free('XA-OTHER'));
+create table xa_hold as select app.extension_asked_until(e.booking_id, e.previous_return_at - interval '30 hours') = e.new_return_at as fresh, null::boolean as old from booking_extensions e join xa_ext x on x.id = e.id;
+update booking_extensions set requested_at = now() - interval '4 days' where id = (select id from xa_ext);
+update xa_hold set old = (select app.extension_asked_until(e.booking_id, e.previous_return_at - interval '30 hours') = e.new_return_at from booking_extensions e join xa_ext x on x.id = e.id);
+select test.eq('REQ-1500: a new request holds the later days; one that stays unpaid for a day does not while the return is more than a day away', (select fresh || '/' || old from xa_hold), 'true/false');
+update booking_extensions set requested_at = now() where id = (select id from xa_ext);
 select test.ok('REQ-1500: after the new return it is on offer again', app.vehicle_is_available(test.id('vehicle:XAA'), test.or_t(interval '4 days')::timestamptz, test.or_t(interval '6 days')::timestamptz));
 select app.offers_on_cars_out();
 select test.ok('REQ-1500: the unpaid offer on those days is made again on another car', exists (select 1 from tasks t where t.booking_id = test.id('booking:XA-OFFER') and t.status = 'open' and t.title like 'Offer another car for XA-OFFER: the renter of % keeps it'));

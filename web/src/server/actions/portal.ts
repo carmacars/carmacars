@@ -442,11 +442,13 @@ export async function extensionPayLink(number: string, extensionId: string): Pro
 export type { ExtendOutcome };
 export async function extendWithOption(number: string, option: string): Promise<R<ExtendOutcome>> {
   if (!['1h', '3h', '6h', '1d', '3d', '1w', '1m'].includes(option)) return fail('Choose how long to extend.');
+  let step: 'request' | 'pay' = 'request';
   try {
     const { userId, b } = await mine(number);
     const r = (await rpc('renter_extend_option', { p_booking: b.id, p_by: userId, p_option: option }, SR)) as unknown as { extension_id: string; status: string; new_return_at: string; total_cents: number };
     const base = { newReturnAt: r.new_return_at, totalCents: Number(r.total_cents ?? 0) };
     if (r.status !== 'approved') { refresh(number); return { ok: true, data: { state: 'requested', ...base } }; }
+    step = 'pay';
     const facts = (await rpc('server_extension_payment_facts', { p_extension: r.extension_id, p_by: userId }, SR)) as unknown as { card_on_file: { method_id: string; customer_id: string } | null };
     if (!facts.card_on_file?.method_id || !facts.card_on_file.customer_id) {
       refresh(number);
@@ -456,7 +458,7 @@ export async function extendWithOption(number: string, option: string): Promise<
     if (!paid.ok) await extensionFailed(number, 'pay', paid);
     refresh(number);
     return { ok: true, data: paid.ok ? { state: 'paid', ...base } : { state: 'approved', ...base, extensionId: r.extension_id, message: paid.message } };
-  } catch (e) { return extensionFailed(number, 'pay', fail(dbMessage(e))); }
+  } catch (e) { return extensionFailed(number, step, fail(dbMessage(e))); }
 }
 
 /** An extension that is not paid yet is taken back: its pay link closes and the renter picks another length. */

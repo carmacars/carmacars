@@ -69,10 +69,12 @@ end $$;
 
 -- ================================================================ 3. the car of a renter who asks to keep it is not offered to somebody else
 -- until when the renter who has the car asked to keep it: the new return of the open request, else the day of the return. Null once the answer is over.
+-- A request holds the days after the return for a day, and again in the last day before the return: an unpaid one from long before does not (first to pay gets the car).
 create function app.extension_asked_until(p_booking uuid, p_now timestamptz default now()) returns timestamptz
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select case when k.until is not null then greatest(b.return_at, coalesce((select max(e.new_return_at) from booking_extensions e
-                 where e.booking_id = b.id and e.status in ('requested', 'approved') and not coalesce(e.rolling, false) and e.previous_return_at = b.return_at), k.until)) end
+                 where e.booking_id = b.id and e.status in ('requested', 'approved') and not coalesce(e.rolling, false) and e.previous_return_at = b.return_at
+                   and (e.requested_at > p_now - interval '1 day' or b.return_at < p_now + interval '1 day')), k.until)) end
     from bookings b cross join lateral (select app.keeping_until(b.id, p_now) as until) k where b.id = p_booking
 $$;
 create function app.car_kept_by(p_vehicle uuid, p_from timestamptz, p_to timestamptz, p_ignore uuid default null) returns text
@@ -81,8 +83,9 @@ language sql stable security definer set search_path = public, app, pg_temp as $
     from bookings b cross join lateral (select app.extension_asked_until(b.id) as until offset 0) x
    where b.vehicle_id = p_vehicle and b.status in ('on_rent', 'confirmed') and b.pickup_at <= now() and b.checked_in_at is null and not coalesce(b.is_placeholder, false)
      and b.id is distinct from p_ignore and p_to > b.return_at and x.until + make_interval(mins => coalesce(app.turnaround_minutes(p_vehicle), 0)) > p_from
-     -- a booking that is paid already is moved with its renter's yes (REQ-1489), not refused here
-     and not exists (select 1 from bookings p where p.id = p_ignore and p.status in ('confirmed', 'on_rent'))
+     -- a booking on this car that is paid already is moved with its renter's yes (REQ-1489), not refused here; an Admin's overlap is the Admin's word
+     and not exists (select 1 from bookings p where p.id = p_ignore and (p.overlap_override_at is not null
+                       or p.vehicle_id = p_vehicle and p.status in ('confirmed', 'on_rent') and p.pickup_at < p_to and p.return_at > p_from))
    order by x.until desc limit 1
 $$;
 select pg_temp.patch_fn('app.vehicle_is_available(uuid,timestamptz,timestamptz,uuid)'::regprocedure, $o$  return app.vehicle_is_available_pre7366($o$,
@@ -163,6 +166,25 @@ select pg_temp.patch_fn('app.extension_offers(uuid,timestamptz)'::regprocedure, 
 select pg_temp.patch_fn('app.preview_booking_change(uuid,jsonb)'::regprocedure, 'jsonb_build_object(''per_day_cents'', (a ->> ''per_day_cents'')::bigint', 'jsonb_build_object(''per_day_cents'', (app.booking_day_price(p_booking) ->> ''per_day_cents'')::bigint');
 select pg_temp.patch_fn('app.booking_staff_edit_pre2370(uuid,jsonb)'::regprocedure, '(app.booking_all_in(b.id) ->> ''per_day_cents'')', '(app.booking_day_price(b.id) ->> ''per_day_cents'')');
 
+-- an extension that is approved and not paid yet gets the price without the delivery; a pay link that is open keeps its amount
+do $$
+declare r record; v jsonb;
+begin
+  for r in select e.id, e.booking_id, e.new_return_at, e.total_cents from booking_extensions e join bookings b on b.id = e.booking_id
+            where e.status = 'approved' and not coalesce(e.rolling, false) and b.bill_to = 'renter' and b.status in ('confirmed', 'on_rent') and b.return_at = e.previous_return_at
+              and exists (select 1 from booking_line_items x where x.booking_id = b.id and x.charge_type in ('delivery', 'pickup') and x.stage = 'booking' and x.voided_at is null and x.charged_to_renter and x.amount_cents > 0)
+              and not exists (select 1 from payment_requests p where p.extension_id = e.id and p.status = 'open') loop
+    begin
+      v := app.preview_extension(r.booking_id, r.new_return_at);
+      if coalesce((v ->> 'total_cents')::bigint, 0) between 1 and r.total_cents - 1 then
+        update booking_extensions set new_rental_charge_cents = (v ->> 'new_rental_charge_cents')::bigint, rental_difference_cents = (v ->> 'rental_difference_cents')::bigint, fees_difference_cents = (v ->> 'fees_difference_cents')::bigint,
+          hst_cents = (v ->> 'hst_cents')::bigint, total_cents = (v ->> 'total_cents')::bigint, lines = v -> 'lines', regular_total_cents = (v ->> 'regular_total_cents')::bigint where id = r.id;
+      end if;
+    exception when others then raise warning '7906: an approved extension kept its price: %', sqlerrm;
+    end;
+  end loop;
+end $$;
+
 -- ================================================================ 5. a request left waiting, or one nobody can pay, is an error somebody sees
 create function app.extension_watch(p_now timestamptz default now()) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
@@ -171,14 +193,18 @@ begin
   update tasks t set status = 'done', completed_at = now(), completion_note = 'The extension is approved, paid or over (7906)'
     from booking_extensions e
    where t.dedupe_key = 'extension_stuck:' || e.id and t.status in ('open', 'in_progress', 'waiting') and not (e.status = 'requested' or e.status = 'approved' and coalesce(e.total_cents, 0) <= 0);
-  for r in select e.id, e.booking_id, b.booking_number, b.vehicle_id, b.renter_id, e.status, e.requested_by, app.extension_wait_words(b.id) as waits
+  for r in select e.id, e.booking_id, b.booking_number, b.vehicle_id, b.renter_id, e.status, e.requested_by, e.requested_at, null::text as waits
              from booking_extensions e join bookings b on b.id = e.booking_id
             where not coalesce(e.rolling, false) and b.bill_to = 'renter' and b.booking_type <> 'owner' and not app.booking_is_test(b.id)
               and (e.status = 'requested' and e.requested_at < p_now - interval '10 minutes' or e.status = 'approved' and coalesce(e.total_cents, 0) <= 0)
               and not exists (select 1 from tasks t where t.dedupe_key = 'extension_stuck:' || e.id) loop
+    begin
+      r.waits := app.extension_wait_words(r.booking_id);
+    exception when others then raise warning 'extension %: its reason could not be read: %', r.id, sqlerrm;
+    end;
     -- the next renter is being moved, or the renter has to upload a paper: an hour
     continue when r.waits like any (array['You keep the car.%', 'The driver''s licence%', 'The insurance proof%'])
-              and exists (select 1 from booking_extensions e where e.id = r.id and e.requested_at > p_now - interval '1 hour');
+              and r.requested_at > p_now - interval '1 hour';
     perform app.raise_task(p_type => 'site_alert', p_title => format('%s cannot pay for its extension', r.booking_number),
       p_detail => case when r.status = 'approved' then 'It is approved with no price, so the page has nothing to pay. Approve it again with a price on the booking.'
                        else format('The request still waits for approval. The page tells the renter: "%s" Approve it on the booking, or settle what it names.', coalesce(r.waits, 'We are approving it now.')) end,
@@ -188,17 +214,20 @@ begin
             (select u.id from users u where u.id = r.requested_by), 'server');
     n := n + 1;
   end loop;
-  -- approved, a payment or the pay page failed, and 10 minutes later it is still not paid: a person helps (the website logged the failure)
+  -- approved, a payment failed (the website logged it) and 10 minutes later it is still not paid, or the card page was opened and half an hour later
+  -- nothing was paid: a person helps
   update tasks t set status = 'done', completed_at = now(), completion_note = 'The extension is paid or over (7906)'
     from booking_extensions e where t.dedupe_key = 'extension_pay:' || e.id and t.status in ('open', 'in_progress', 'waiting') and e.status <> 'approved';
   for r in select e.id, e.booking_id, b.booking_number, b.vehicle_id, b.renter_id, f.message
              from booking_extensions e join bookings b on b.id = e.booking_id
-             cross join lateral (select c.message, c.created_at from client_errors c where c.path = '/account/bookings/' || b.booking_number || '/extend' and c.message like 'extension pay failed: %'
-                                    and c.created_at >= e.requested_at and c.created_at > p_now - interval '1 day' order by c.created_at desc limit 1) f
+             cross join lateral (select * from (select substr(c.message, 23) as message, c.created_at from client_errors c where c.path = '/account/bookings/' || b.booking_number || '/extend' and c.message like 'extension pay failed: %'
+                                    and c.created_at >= e.requested_at and c.created_at > p_now - interval '1 day'
+                                  union all select 'The card page was opened and not finished.', p.created_at + interval '20 minutes' from payment_requests p
+                                    where p.extension_id = e.id and p.completed_at is null and p.created_at > p_now - interval '1 day') y order by y.created_at limit 1) f
             where e.status = 'approved' and not app.booking_is_test(b.id) and f.created_at < p_now - interval '10 minutes'
               and not exists (select 1 from tasks t where t.dedupe_key = 'extension_pay:' || e.id) loop
     perform app.raise_task(p_type => 'site_alert', p_title => format('%s tried to pay for its extension and could not', r.booking_number),
-      p_detail => format('The extension is approved and still unpaid. The page said: "%s" Send the renter a pay link or take an e-Transfer.', left(substr(r.message, 23), 200)),
+      p_detail => format('The extension is approved and still unpaid. What happened: "%s" Send the renter a pay link or take an e-Transfer.', left(r.message, 200)),
       p_booking => r.booking_id, p_vehicle => r.vehicle_id, p_renter => r.renter_id, p_due_at => p_now, p_priority => 'urgent', p_dedupe => 'extension_pay:' || r.id);
     n := n + 1;
   end loop;

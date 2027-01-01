@@ -165,6 +165,7 @@ export function shorten(name, r) {
 const badSwitchAsked = (asked, car) => carWords(car).some((w) => String(asked ?? '').toLowerCase().includes(w.toLowerCase()));
 
 /** REQ-1455: what the site shows for this person at this moment, read by code when a message to them is previewed and again when it is sent. */
+const MORE_TIME = /\b(?:extend|extension|longer|keep|more (?:days?|time)|extra (?:days?|week)|another (?:days?|week)|price|cost|how much)\b/i;
 const OPEN = ['requested', 'offered', 'tentative', 'pending_payment', 'confirmed', 'on_rent'];
 const money = (c) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const lastDay = (day, at) => { const local = new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); return new Date(Date.parse(at) + Date.parse(day) - Date.parse(local)).toISOString(); };
@@ -186,6 +187,7 @@ async function record(convo, opts) {
   if (extraItems.length) th.items = [...(th.items ?? []), ...extraItems].sort((x, y) => Date.parse(x.at) - Date.parse(y.at));
   const now = [], cents = new Set(), places = [], deposits = new Set(), open = [], due = [], percents = new Set(), out = [], ext = [];
   let holds = false;
+  const lastIn = (th.items ?? []).filter((i) => i.dir === 'in' && i.body).slice(-3).map((i) => i.body).join(' ');
   for (const b of books.filter((x) => OPEN.includes(x.status)).slice(0, 4)) {
     const g = await ask('get_booking', { booking_number: b.number });
     const all = [g.total_due_cents, g.owed_cents, g.paid_cents, g.deposit_cents, g.deposit_recorded?.amount_cents, ...(g.price_lines ?? []).map((l) => l.cents)].filter(Number.isFinite);
@@ -195,7 +197,8 @@ async function record(convo, opts) {
     // REQ-1500: the extension they asked for and the price of each length, as their extend page shows them
     const x = g.extension, asks = [x?.open, ...(x?.prices ?? [])].filter(Boolean);
     for (const c of [x?.per_day_cents, ...asks.map((p) => p.total_cents)]) if (c > 0) cents.add(c);
-    for (const p of asks) open.push({ number: g.booking_number, pickup_at: g.pickup_at, return_at: p.new_return_at });
+    // the dates of the other lengths only when they ask about more time
+    for (const p of MORE_TIME.test(lastIn) ? asks : x?.open ? [x.open] : []) open.push({ number: g.booking_number, pickup_at: g.pickup_at, return_at: p.new_return_at });
     if (asks.some((p) => p.total_cents > 0)) ext.push({ number: g.booking_number, page: x.page, open: x.open ?? null });
     // REQ-1478: the renter before still has the car, or the next renter waits for the car this renter has
     if (g.car_still_out) { out.push(g.booking_number); open.push({ number: g.booking_number, pickup_at: g.pickup_at, return_at: g.car_still_out.agreed_at ?? g.car_still_out.due_at }); }
