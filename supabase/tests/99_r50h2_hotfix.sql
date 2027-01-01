@@ -464,6 +464,46 @@ insert into h2f_turn (got) values (test.h2f_chase('15:10'));
 select test.eq('REQ-1470: an unpaid offer is followed up once, three hours after our last words, never at night, not when they wrote last, never who says they paid, sent STOP or has an insurer paying, and never where only a person writes',
   (select string_agg(got, ' / ' order by n) from h2f_turn), 'offer:due / offer:resting / offer:due / 0 / 1 / offer:waits for our answer / nobody / nobody / nobody / nobody');
 delete from agent_escalations where source_ref like 'chase:%';
+-- REQ-1500 (7945): two accounts with one phone are one line, the nearest to a sale; a staff number joins nobody; unsubscribed with one stops both; old leads cost no check
+select test.mk_renter('h2f_p1'); select test.mk_renter('h2f_p2');
+update renters set mobile = '+14165550191' where id in (test.id('renter:h2f_p1'), test.id('renter:h2f_p2'));
+select test.h2f_new('H2F-P1', 'h2f_p1', interval '133 days');
+select app.send_offer(test.id('booking:H2F-P1'), test.id('h2f_admin'), null, null);
+update bookings set created_at = '2027-02-02 12:00+00' where booking_number = 'H2F-P1';
+insert into messages (renter_id, channel, direction, body, sent_by, occurred_at) values
+  (test.id('renter:h2f_p2'), 'portal', 'inbound', 'They said I get a discount', null, '2027-02-02 13:00+00'),
+  (test.id('renter:h2f_p2'), 'portal', 'outbound', 'It is on your offer.', test.id('h2f_admin'), '2027-02-02 13:05+00');
+create function test.h2f_p() returns text language sql as $f$ select coalesce(string_agg(c.grp || ':' || c.state, ',' order by c.grp), 'nobody') from app.chase_rows('2027-02-03 12:00 America/Toronto') c
+  where c.convo in ('r:' || test.id('renter:h2f_p1'), 'r:' || test.id('renter:h2f_p2')) $f$;
+create temp table h2f_ph (n serial, got text);
+insert into h2f_ph (got) values (test.h2f_p());
+create temp table h2f_ph_was as select phone from users where id = test.id('h2f_admin');
+update users set phone = '+14165550191' where id = test.id('h2f_admin');
+insert into h2f_ph (got) values (test.h2f_p());
+update users set phone = (select phone from h2f_ph_was) where id = test.id('h2f_admin');
+-- a message to one account is a message to the other
+insert into messages (renter_id, channel, direction, body, sent_by, occurred_at) values (test.id('renter:h2f_p2'), 'portal', 'outbound', 'Still free.', test.id('h2f_admin'), '2027-02-03 11:00 America/Toronto');
+insert into h2f_ph (got) values (test.h2f_p());
+insert into email_suppressions (email, scope, reason) select lower(btrim(email)), 'marketing', 'unsubscribe' from renters where id = test.id('renter:h2f_p2');
+insert into h2f_ph (got) values (test.h2f_p());
+select test.eq('REQ-1500: two accounts with one phone get one follow-up, a message to one counts for both, unsubscribed with one stops both, and a number of our staff joins nobody',
+  (select string_agg(got, ' / ' order by n) from h2f_ph), 'offer:due / offer:due,quiet:due / offer:resting / nobody');
+update renters set sms_opt_out_at = now() where id in (test.id('renter:h2f_p1'), test.id('renter:h2f_p2'));   -- no longer in any list
+-- under the plan that reads whole tables, which the live database chose: one visit of one account may cost one check, not one for every account or lead
+create function test.h2f_checks() returns bigint language plpgsql set enable_nestloop = off set enable_indexscan = off set enable_bitmapscan = off as $f$
+declare f oid := 'app.marketing_inquiry_ok(text)'::regprocedure; a bigint;
+begin
+  perform set_config('track_functions', 'all', true); a := coalesce(pg_stat_get_xact_function_calls(f), 0);
+  perform count(*) from app.chase_rows('2027-02-03 12:00 America/Toronto'); return coalesce(pg_stat_get_xact_function_calls(f), 0) - a;
+end $f$;
+select test.mk_renter('h2f_looks');
+insert into visitor_sessions (id, visitor_id, renter_id, started_at, last_seen_at) values (gen_random_uuid(), gen_random_uuid(), test.id('renter:h2f_looks'), '2027-02-03 09:00 America/Toronto', '2027-02-03 09:10 America/Toronto');
+insert into leads (kind, name, email, source, status, created_at) select 'contact', 'h2f old lead', 'h2f.old' || i || '@gmail.example.test', 'web', 'new', '2026-11-02 12:00+00' from generate_series(1, 40) i;
+analyze leads;
+create temp table h2f_ck as select test.h2f_checks() as n;
+select test.eq('REQ-1500: the list checks the email of who visited, never of every account or every open lead', (select case when n <= 2 then 'few' else n || ' checks' end from h2f_ck), 'few');
+delete from visitor_sessions where renter_id = test.id('renter:h2f_looks');
+delete from leads where name = 'h2f old lead';
 -- a lead with two lines is one person; their question in one conversation stops the follow-up in all of them; a hand-back stays; nothing left runs at night
 insert into leads (kind, name, email, phone, message, source, created_at) values
   ('other', 'h2f lead', 'h2f.chase@gmail.example.test', '+14165550171', 'Typed into the booking request and not sent yet.', 'unfinished_form', '2027-02-02 12:00+00'),
