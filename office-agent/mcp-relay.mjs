@@ -4,7 +4,7 @@
 // while the runner's plain fetch to the same /api/mcp worked. This relay speaks MCP over stdio (one JSON-RPC message per line)
 // and forwards every request to the site with the agent's key, through that same fetch, with the same retries.
 //   env: CARMA_SITE, CARMA_RELAY_KEY (this agent's key), CARMA_RELAY_LOG (optional file for one line per failure)
-import { badSwitch, falseConfirmed, promisesAgain, carTalk, givenWords, NOT_THE_WORDS, noContext, personHasThem, carNotBack, carWords, comparable, deadEnd, switchList, deniesMoney, deniesExtension, differs, emptyPromise, notYourTurn, offerNote, plainWords, promisesCall, rentalPitch, saidBefore, sentToday, urgentNow } from './plain-words.mjs';
+import { badSwitch, callPromised, falseConfirmed, promisesAgain, carTalk, givenWords, NOT_THE_WORDS, noContext, personHasThem, carNotBack, carWords, comparable, deadEnd, switchList, deniesMoney, deniesExtension, differs, emptyPromise, notYourTurn, offerNote, plainWords, promisesCall, rentalPitch, saidBefore, sentToday, urgentNow } from './plain-words.mjs';
 import { appendFileSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -261,7 +261,7 @@ function wrong(body, rec, state, { owner = false, text = true, sms = false } = {
   // once in a run: when nothing fits them, the second try goes
   const no = owner || rec.carOwner || state.deadEnd ? null : deadEnd(body, process.env.CARMA_CARS, rec.asked);
   if (no) { state.deadEnd = true; return no; }
-  return (owner ? null : (rec.after ? null : personHasThem(rec.items, Date.now(), { waits: rec.holds || rec.out.length > 0 })) ?? carTalk(body)) ?? (owner || urgent ? null : rec.turn) ?? (rec.carOwner ? rentalPitch(body, rec.asked) : null) ?? (urgent ? null : saidBefore(body, rec.items)) ?? emptyPromise(body, state.offered) ?? (state.promised ?? process.env.CARMA_PROMISED ? promisesAgain(body) : null) ?? (owner || rec.carOwner ? null : falseConfirmed(body, rec.held)) ?? (owner ? null : noContext(body, rec.fleet) ?? badSwitch(body, rec))
+  return (owner ? null : (rec.after ? null : personHasThem(rec.items, Date.now(), { waits: rec.holds || rec.out.length > 0 })) ?? carTalk(body)) ?? (owner || urgent ? null : rec.turn) ?? (rec.carOwner ? rentalPitch(body, rec.asked) : null) ?? (urgent ? null : saidBefore(body, rec.items)) ?? callPromised(body, rec.items) ?? emptyPromise(body, state.offered) ?? (state.promised ?? process.env.CARMA_PROMISED ? promisesAgain(body) : null) ?? (owner || rec.carOwner ? null : falseConfirmed(body, rec.held)) ?? (owner ? null : noContext(body, rec.fleet) ?? badSwitch(body, rec))
     ?? (owner ? null : carNotBack(body, rec.out)) ?? plainWords(body, { places: rec.places, sent: rec.sent, owner, text })
     ?? (owner ? null : deniesMoney(body, rec.due) ?? deniesExtension(body, rec.ext) ?? differs(body, { bookings: rec.bookings, cents: rec.cents, deposits: rec.deposits, seen: state.seen, percents: new Set([...rec.percents, ...(state.percents ?? [])]) }));
 }

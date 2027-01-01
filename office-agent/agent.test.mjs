@@ -617,6 +617,17 @@ test('REQ-1478: the relay reads from the booking that the car is not back, and h
   assert.equal(urgentNow('The Malibu is free tonight, total $180.01.', told, {}), true);
 });
 
+test('REQ-1524: a call is promised once until we spoke with them, and a missed call does not count', async () => {
+  const { callPromised } = await import('./plain-words.mjs');
+  const at = (m) => new Date(Date.parse('2027-01-01T19:00:00Z') + m * 60_000).toISOString(), now = Date.parse(at(12));
+  const told = { at: at(1), dir: 'out', channel: 'sms', body: "Hi, it's CarmaCars. We got your voicemail. We will call you back." };
+  const again = "We'll give you a call. Tell us your dates.";
+  assert.equal(callPromised(again, [], now), null);
+  assert.match(callPromised(again, [told, { at: at(2), dir: 'in', channel: 'sms', body: 'Call me now' }], now), /Do not promise it again/);
+  assert.match(callPromised(again, [told, { at: at(8), dir: 'in', channel: 'call', body: 'Missed call' }], now), /nobody has called/);
+  assert.equal(callPromised(again, [told, { at: at(8), dir: 'out', channel: 'call', body: 'Call, 2 min.' }], now), null, 'we spoke: a new promise may be needed');
+  assert.equal(callPromised('The RAV4 is $76 a day.', [told], now), null);
+});
 test('REQ-1485, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sold a rental, no offer is promised that was not sent, and nothing is said twice', async () => {
   const { rentalPitch, emptyPromise, saidBefore } = await import('./plain-words.mjs');
   const { handle } = await import('./mcp-relay.mjs');
