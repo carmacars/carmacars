@@ -1,6 +1,7 @@
 // Mirrors web/src/features/offers/OfferComposer.tsx: send an offer without a request (migration 0129), the whole flow:
 // 1 car and dates, 2 price, 3 review and send, with the live price from the database. The native sales offer screen
 // (app/sales/offer.tsx) keeps its simple path; this is the Admin and staff composer of the website.
+import { stop } from '@/logic/stop';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useAct } from './act';
@@ -94,7 +95,7 @@ function RenterOnFile({ renterId, returnIso, call, separate, onSeparate }: { sep
   const flags = profileFlags(p, { todayIso: torontoDay(), returnIso: returnIso.slice(0, 10) || null, staff: true });
   return (
     <View testID="oc-on-file">
-      {open.map((o) => <Small key={o.booking_number} style={{ color: color.red }}>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {when(o.return_at)}.</Small>)}
+      {open.map((o) => <Small key={o.booking_number} style={{ color: color.red }}>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {stop(when(o.return_at))}</Small>)}
       {open.length > 0 ? <Check label="A second rental. Leave this off to change the request they have." on={separate} onChange={onSeparate} testID="oc-on-file-separate" /> : null}
       {p.licence ? <Small>Licence on file: {licenceWords(p.licence, true)}</Small> : null}
       {p.address ? <Small>Home address: {addressWords(p.address)}</Small> : null}

@@ -1,4 +1,5 @@
 'use client';
+import { stop } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import '@/styles/alerts.css';
 import Link from '@/components/Link';
@@ -51,7 +52,7 @@ export function AlertsFeed({ initial, filter, base }: { initial: AlertItem[]; fi
     if (!r.ok) { setMsg(r.message); return; }
     const until = r.data;
     setItems((xs) => xs.map((x) => (x.id === card.id ? { ...x, snoozed_until: until } : x)));
-    setMsg(r.data ? `Snoozed until ${hhmm(r.data)}. It comes again then.` : 'Already read.');
+    setMsg(r.data ? `Snoozed until ${stop(hhmm(r.data))} It comes again then.` : 'Already read.');
   });
 
   return (
