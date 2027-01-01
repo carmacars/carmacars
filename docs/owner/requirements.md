@@ -16816,6 +16816,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1518 part), supabase/tests/99_extend_offers.sql, supabase/tests/99_r35h_extension_all_in.sql, office-agent/agent.test.mjs (REQ-1518)
 - Done when: live, and a real renter's extension was approved without a person and paid on the page.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7925')
+### REQ-1509 The Sales inbox gets only renters and owners, and a customer is never hidden (Dec 31 2026)
+- Status: in progress
+- Asked: Dec 31 2026 12:11 pm and 12:47 pm Toronto (the owner)
+- Owner: "Also, every single email is landing in the salespeople's inbox, which is not the right workflow. It should be just the emails that are owners or renters. It shouldn't be every single email. That's just ridiculous. And the email sorting and the email filtering in the inbox is not that great either. That has to be improved as well."
+- Owner: "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: (1) every email from a stranger to a lead inbox was a sales lead unless a list of pitches caught it; (2) a renter's email demanding their deposit was read as a bank's e-Transfer notice, filed as automatic, seen by nobody, and made a false e-Transfer receipt.
+- Rule: a stranger's email is a lead only when it asks to rent or offers a car (writing to owners@ counts). Everything else waits on Unmatched for a person, and one about a deposit, refund or legal step is its own high To do. An e-Transfer notice is read only from a bank or Interac. A person's email filed as automatic raises a To do. Messages shows who is waiting first, with chips for renters, owners and leads. Nothing is deleted; set-aside leads come back with "Open again".
+- Done when: on the live site a supplier, telecom or sales email makes no lead, a rental or owner ask still does, the Dec 30 demand shows to customer service with a To do, its false receipt is set aside, and Messages puts who is waiting on top.
+- Proof: built on claude/project-thread-8awv0s (migrations 7913, 7914); waiting for its release and the live checks in Done when.
+- Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/money/etransfer-notice.test.ts
 
 ### REQ-1514 A job that fails is fixed for good, and a failed job is never hidden (Jan 1 2027)
 - Status: in progress
