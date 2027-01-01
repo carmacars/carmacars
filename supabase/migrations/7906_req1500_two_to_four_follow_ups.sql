@@ -78,7 +78,7 @@ begin
      where x.kind <> 'o' and (x.last_dir <> 'in' or x.waiting_since is null) and x.last_at > p_now - interval '14 days'
        and exists (select 1 from app.msg_items_raw(x.convo, 60) i where i.dir = 'in' and i.at > p_now - interval '14 days')
     union all
-    -- somebody who rented from us, sent a request or wrote to us, and looked at the site again (an account alone asked us nothing: CASL)
+    -- somebody who rented from us, sent a request or wrote to us, and looked at the site again; with only an account, whoever our offers by email may go to
     (select distinct on (c.convo) c.convo, 'visit',
            (select string_agg(app.vehicle_name(k.id), ', ') from (select u.id from unnest(array_remove(v.current_vehicle_id || coalesce(v.cars_viewed, '{}'), null)) with ordinality u(id, n) group by u.id order by min(u.n) limit 3) k),
            v.started_at, v.last_seen_at
@@ -89,7 +89,8 @@ begin
       cross join lateral (select coalesce('r:' || v.renter_id, 'l:' || l.id) as convo) c
      where v.last_seen_at > p_now - interval '5 days' and v.last_seen_at <= p_now and v.exclude_reason is null and v.audience is distinct from 'owner' and c.convo is not null
        and (v.renter_id is null or exists (select 1 from bookings b where b.renter_id = v.renter_id and not app.booking_is_test(b.id)
-                                              and (b.created_at > p_now - interval '6 months' or b.status in ('returned', 'closed') and b.return_at > p_now - interval '24 months')))
+                                              and (b.created_at > p_now - interval '6 months' or b.status in ('returned', 'closed') and b.return_at > p_now - interval '24 months'))
+            or exists (select 1 from renters r where r.id = v.renter_id and app.marketing_can_email(r.email) and app.marketing_inquiry_ok(lower(btrim(r.email)))))
      order by c.convo, v.last_seen_at desc)
     union all
     select 'l:' || l.id, 'lead', null, l.created_at, l.created_at from leads l
@@ -149,7 +150,7 @@ begin
        -- said STOP, or is an insurer or a machine
        and not exists (select 1 from phone_threads t where 't:' || t.number = any (o.keys) and (t.opted_out_at is not null or t.insurer_id is not null or t.adjuster_id is not null or t.automated))
   ), seen as materialized (
-    select o.*, s.*, g.ran_today, v.visit_at, greatest(o.anchor, v.visit_at) as from_at, greatest(s.last_in, o.since, v.visit_start) as round_at,
+    select o.*, s.*, g.ran_today, v.visit_at, greatest(o.anchor, v.visit_at) as from_at, greatest(s.last_in, case when o.grp <> 'quiet' then o.since end, v.visit_start) as round_at,   -- for a quiet one since is the last message, which is ours
            exists (select 1 from unnest(o.keys) k(key) where k.key like 't:%') as has_phone,
            exists (select 1 from unnest(o.keys) k(key) where k.key like 'e:%' and not app.email_suppressed(substr(k.key, 3), false)) as has_mail,
            -- another item of the agents, or a To do they take next, is about the same person
@@ -194,7 +195,9 @@ begin
                                    where w.channel = 'whatsapp' and w.created_at > p_now - interval '45 days' and 't:+' || ltrim(w.sender, '+') = any (o.keys)) z
                  where z.at <= p_now) i) s
   ), counted as materialized (
-    select n.*, app.chase_gaps(n.grp) as gaps,
+    select n.*,
+           -- an account that never asked us anything: by email only, as our offers
+           n.grp = 'visit' and n.last_in is null and not exists (select 1 from bookings b where 'r:' || b.renter_id = any (n.convos)) as mail_only, app.chase_gaps(n.grp) as gaps,
            -- two messages within the hour are one; after words of theirs, our first message is the answer
            greatest(0, app.chase_touches(n.touches, n.round_at) - case when n.round_at = n.last_in then 1 else 0 end) as sent,
            app.chase_touches(n.touches, greatest(n.last_in, p_now - interval '30 days')) as in_month,
@@ -221,7 +224,7 @@ begin
               when n.due_at > p_now then 'resting'
               else 'due' end,
          n.due_at, cardinality(n.gaps),
-         case when n.has_phone and (n.last_channel is distinct from 'sms' or not n.has_mail) then 'sms' when n.has_mail then 'email' else 'chat' end,
+         case when n.has_phone and not n.mail_only and (n.last_channel is distinct from 'sms' or not n.has_mail) then 'sms' when n.has_mail then 'email' else 'chat' end,
          n.visit_at
     from timed n;
 end $$;
@@ -283,7 +286,7 @@ select pg_temp.patch_fn('app.agent_chase(timestamptz)'::regprocedure, $q$when 'q
 select pg_temp.patch_fn('app.agent_chase(timestamptz)'::regprocedure, $q$This is follow-up %s of 3.',$q$, $q$This is follow-up %s of %s. Send it with by: %s.%s',$q$);
 select pg_temp.patch_fn('app.agent_chase(timestamptz)'::regprocedure, $q$case when x.grp = 'quiet' then 'Latest booking: ' else 'Bookings: ' end || x.ref || '.', ''), x.runs + 1)$q$,
   $q$case x.grp when 'quiet' then 'Latest booking: ' when 'visit' then 'Cars they looked at: ' else 'Bookings: ' end || x.ref || '.', ''), x.runs + 1, x.of_runs,
-                case when x.via = 'email' and left(x.convo, 1) = 'r' then 'portal (they get it by email)' else x.via end,
+                case when x.via = 'email' and left(x.convo, 1) = 'r' then 'portal (they get it by email), never as a text' else x.via end,
                 case when x.visit_at > coalesce(x.last_out, '-infinity') then ' They were on our site ' || to_char(x.visit_at at time zone 'America/Toronto', 'FMDay "at" FMHH12:MI am') || ', after our last message.' else '' end)$q$);
 
 -- REQ-1459 lets an agent text a number once in 24 hours without an answer. A follow-up that the list above found due goes out: three hours after the text

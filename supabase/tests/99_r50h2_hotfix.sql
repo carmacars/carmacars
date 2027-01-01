@@ -363,6 +363,25 @@ select test.h2f_out('2027-02-08 10:00 America/Toronto');
 insert into h2f_plan (got) values (test.h2f_next('2027-02-12 10:00 America/Toronto'));
 insert into visitor_sessions (id, visitor_id, renter_id, started_at, last_seen_at, consent) values (test.id('vs:h2f'), test.id('vis:h2f'), test.id('renter:h2f_r71'), '2027-02-12 10:00 America/Toronto', '2027-02-12 10:30 America/Toronto', 'analytics');
 insert into h2f_plan (got) values (test.h2f_next('2027-02-12 11:00 America/Toronto')), (test.h2f_next('2027-02-12 12:00 America/Toronto'));
+-- REQ-1500: somebody who went quiet after our answer: the answer is none of the three, and our own message starts nothing again
+insert into leads (kind, name, email, message, source, created_at) values ('contact', 'h2f quiet', 'h2f.quiet@gmail.example.test', 'Do you have a van?', 'website', '2027-02-02 10:00 America/Toronto');
+create function test.h2f_q(t timestamptz) returns text language sql as $f$ select coalesce(string_agg(concat_ws(':', c.grp, c.state, c.runs), ','), 'nobody') from app.chase_rows(t) c where c.convo = (select 'l:' || id from leads where name = 'h2f quiet') $f$;
+create function test.h2f_mail(t timestamptz) returns void language sql as $f$ insert into app_events (code, entity, payload, created_at) values ('sales_lead_reply', 'leads', jsonb_build_object('to', 'h2f.quiet@gmail.example.test', 'answer', 'The van is free for $90 a day.', 'by', test.id('h2f_admin')), t) $f$;
+select test.h2f_mail('2027-02-02 11:00 America/Toronto'), test.h2f_mail('2027-02-03 11:00 America/Toronto');
+create temp table h2f_ql (n serial, got text);
+insert into h2f_ql (got) values (test.h2f_q('2027-02-04 12:00 America/Toronto')), (test.h2f_q('2027-02-06 12:00 America/Toronto'));
+select test.h2f_mail('2027-02-06 13:00 America/Toronto'), test.h2f_mail('2027-02-11 13:00 America/Toronto');
+insert into h2f_ql (got) values (test.h2f_q('2027-02-14 12:00 America/Toronto'));
+select test.eq('REQ-1500: a customer who went quiet gets three and then no more', (select string_agg(got, ' / ' order by n) from h2f_ql), 'quiet:resting:1 / quiet:due:1 / quiet:followed up:3');
+update leads set status = 'spam' where name = 'h2f quiet';
+-- an account that never asked us anything and looked at the cars: by email only, and not when our offers may not go to them
+select test.mk_renter('h2f_r73');
+update renters set mobile = '+14165550173' where id = test.id('renter:h2f_r73');
+create function test.h2f_v() returns text language sql as $f$ select coalesce(string_agg(concat_ws(':', c.grp, c.state, c.via), ','), 'nobody') from app.chase_rows('2027-02-12 12:00 America/Toronto') c where c.convo = 'r:' || test.id('renter:h2f_r73') $f$;
+insert into visitor_sessions (id, visitor_id, renter_id, started_at, last_seen_at, consent) values (test.id('vs:h2f73'), test.id('vis:h2f73'), test.id('renter:h2f_r73'), '2027-02-12 09:00 America/Toronto', '2027-02-12 09:30 America/Toronto', 'analytics');
+select test.eq('REQ-1500: a visit by somebody with only an account is followed up by email only', test.h2f_v(), 'visit:due:email');
+update users set marketing_unsubscribed_at = now() where id = (select user_id from renters where id = test.id('renter:h2f_r73'));
+select test.eq('REQ-1500: and not when our offers may not go to them', test.h2f_v(), 'nobody');
 -- the offer ran out: they stay on the list, and a day late is one To do for an Admin
 update bookings set status = 'expired' where booking_number = 'H2F-A3';
 insert into booking_events (booking_id, kind, actor_type, created_at) values (test.id('booking:H2F-A3'), 'offer_expired', 'system', '2027-02-12 09:00 America/Toronto');

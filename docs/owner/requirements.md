@@ -16799,6 +16799,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule (how many): counted per person, over all their leads, requests and conversations, from the last thing they did (wrote, sent a request, came back to the site). Unpaid offer 4, expired offer 4 in all, request without an offer 3, customer who went quiet 3, lead 4, visit of a known customer 2. Only a message that was sent counts. Never more than 6 to one person in 30 days without an answer.
 - Rule (when): the first 3 hours after an offer, a request, a lead or an expired offer and 1 hour after a visit, then about 1, 2 to 3 and 3 to 5 days later, by day only. After a person of ours wrote or called, the agents wait two days.
 - Rule (channels): text and email take turns. Live chat is REQ-1501. WhatsApp takes the third one once the number is linked and Meta approved the two messages (docs/runbooks/social-connections.md); until then it is off.
+- Rule (a visit by somebody who only has an account): by email only, and only to whom our offers by email may go.
 - Rule (stop): at once when they answer, book, pay, say no, send STOP, unsubscribe, or a person takes over. Never an owner, an insurer, a supplier, or a renter only a person writes to. A form that was typed and never sent gets live chat only, unless the owner decides otherwise.
 - Rule (limits): replaces "an agent texts a number only once in 24 hours without an answer" of REQ-1459 for a follow-up that is due: then 3 hours apart at least, and two in 24 hours at most. The other limits stay.
 - Rule (monitor): a follow-up a day late raises one Admin To do that says how many and why. It closes by itself.
@@ -16814,6 +16815,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found: the chat greeted a visitor once per visit, after 45 seconds, and never again.
 - Rule: while a visitor stays on the site the chat writes up to four times: at 45 seconds, then 2, 4 and 6 minutes after the one before. Each one is different and is about the page they are on; somebody who comes back is welcomed back. It stops when they chat or press No thanks. Never over a discount game, in a portal, or on a booking, signing or payment page. Somebody we do not know can be reached in no other way.
 - Proof: built, not live: supabase/migrations/7907_req1501_chat_writes_again.sql, web/src/features/live/ChatWidget.tsx, web/src/features/live/greeting.ts
-- Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1501), web/src/features/live/greeting.test.ts
+- Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1501)
 - Done when: live, and a visitor who stays five minutes sees a second message.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7907')
