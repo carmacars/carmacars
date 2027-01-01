@@ -14218,5 +14218,55 @@
   "done_when": "wherever a renter reads the days of a rental whose booked time is shorter than those days (receipt, confirmation, offer, trip page, estimate, app), it says \"2 rental days\" with the return date and time beside it. No price changes. The agreement and staff screens stay: the return time is in the row above.",
   "reason": "built and tested in 7944 on Jan 1 2027; waits for its release, then the check on the live site",
   "test": "supabase/tests/09_operations.sql (REQ-1525)"
+ },
+ {
+  "id": "REQ-1533",
+  "title": "A New Year message to vehicle owners on WhatsApp (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 11:54 am to 11:59 am Toronto (the owner)",
+  "done_when": "the wording he approved is posted once in each current owner's own WhatsApp group from the CarmaCars number, and he has the list of owners with no group.",
+  "reason": "not sent; waits for his OK on the wording",
+  "test": ""
+ },
+ {
+  "id": "REQ-1534",
+  "title": "Owners get a greeting by itself on every major holiday (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 11:54 am Toronto (the owner)",
+  "done_when": "on each major holiday every current owner gets one greeting with no person doing anything, the texts are the ones he approved, and an owner who also rents gets one, not two.",
+  "reason": "not built. He chose WhatsApp groups from the laptop (card, Jan 1 2027, 12:00 pm Toronto); texts wait for his OK (https://claude.ai/artifact/SXwmNqq66Ydz2Zg62iKo1v)",
+  "test": ""
+ },
+ {
+  "id": "REQ-1541",
+  "title": "Owners and staff get holiday reward points too (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 12:05 pm Toronto (the owner)",
+  "done_when": "live, on Family Day every current owner and active staff member has the points and their greeting says so.",
+  "reason": "built in 7971; waits for its release",
+  "test": "supabase/tests/99_req352_money_followups.sql (REQ-1541)"
+ },
+ {
+  "id": "REQ-1542",
+  "title": "The approved holiday lines are in the renter holiday emails (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 12:05 pm Toronto (the owner, on the ten holiday texts)",
+  "done_when": "live, the Family Day email reads with the approved line.",
+  "reason": "built in 7971; waits for its release",
+  "test": "Test: GAP (words)"
+ },
+ {
+  "id": "REQ-1543",
+  "title": "No two marketing emails within two days (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 12:06 pm Toronto (the owner)",
+  "done_when": "live, no address has two marketing emails sent within 48 hours.",
+  "reason": "built in 7971; waits for its release",
+  "test": "supabase/tests/99_req352_money_followups.sql (REQ-1543)"
  }
 ]
