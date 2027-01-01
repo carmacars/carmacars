@@ -127,7 +127,7 @@ select test.ok('staff alerts never use the email limit: no email row for them',
 select test.ok('the renter''s "ends at" email is queued to the renter',
   exists (select 1 from notification_outbox where code = 'renter_return_soon' and booking_id = test.id('booking:BM-END') and to_address = 'bm_rita@example.test'));
 select test.eq('the text of "ends at": the time, the place and the Extend link',
-  (select (app.sms_text_for(o.code, o.payload, 'renter', o.booking_id) ->> 'body') ~ '^CarmaCars: booking BM-END ends at 2:30 pm\. .*/account/bookings/BM-END/extend$'
+  (select (app.sms_text_for(o.code, o.payload, 'renter', o.booking_id) ->> 'body') ~ '^CarmaCars automatic message: booking BM-END ends at 2:30 pm\. .*/account/bookings/BM-END/extend$'
      from notification_outbox o where o.code = 'renter_return_soon' and o.booking_id = test.id('booking:BM-END') limit 1), true);
 
 -- ================================================================ at the return time, then late
@@ -198,6 +198,16 @@ select test.eq('a moment switched off in Settings is not sent', test.bm_events('
 update program_settings set notify_return_soon = true where id = (app.settings()).id;
 select test.ok('every new moment has its text, on, in Settings > Text alerts',
   (select count(*) from sms_templates where enabled and code in ('renter_pickup_soon', 'renter_trip_started', 'renter_return_soon', 'renter_return_due')) = 4);
+
+-- ================================================================ REQ-1475 (7952): a pickup text says it is automatic, the exact place, the car and one return time
+select test.ok('REQ-1475: ' || c.code || ' says it is automatic, where, which car and when', t.body like '%CarmaCars automatic message%' and position(app.booking_leg_place(b.id, 'pickup') in t.body) > 0
+    and position(app.vehicle_name(b.vehicle_id) in t.body) > 0 and t.body !~ '[{}]', t.body)
+  from bookings b, unnest(array['renter_booking_confirmed', 'renter_booking_reminder', 'renter_pickup_soon', 'renter_pickup_details']) c(code),
+       lateral (select app.sms_text_for(c.code, app.ntf_booking(b.id), 'renter', b.id) ->> 'body' as body) t where b.id = test.id('booking:BM-OFF');
+select test.ok('REQ-1475: an extension is priced as the extra time only, with the new return',
+  (app.sms_text_for('renter_extension_approved', '{"new_return_date": "Mon, Jan 11", "new_return_time": "2:00 pm", "extension_amount": "$120.00"}', 'renter', test.id('booking:BM-OFF')) ->> 'body')
+    like '%until Mon, Jan 11 at 2:00 pm. To pay now, for the extra time only: $120.00%');
+select test.ok('REQ-1475: a message a person wrote is not called automatic', (app.sms_text_for('renter_staff_message', '{}', 'renter', test.id('booking:BM-OFF')) ->> 'body') not like '%automatic%');
 
 -- ================================================================ REQ-1134 (6557): due-back reminders by text as well as email
 -- Ivan has a mobile on his renter record and never verified a phone: the urgent due-back text still goes, to that mobile

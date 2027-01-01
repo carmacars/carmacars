@@ -524,7 +524,8 @@
      "The Academy: pass the basics and your portal opens; finish the rest before your payouts",
      "Check-in visits (Fleet: Checks; customer service: Renters; field work: Today): do the monthly visit of a long rental with the checklist; you are told when a renter picks a time and the morning of a visit. Guide me: Do a check-in visit walks you through it",
      "Record pickup at the booked time on a booking whose pickup was never recorded, and a renter's return report records it by itself: Admin and Fleet are told, and Fleet gets a To do with what is still owed and the documents to review. Approving a licence on one booking now approves it on the renter's other bookings",
-     "Alerts open the exact booking, message or task, in the app and on the website. Changing a renter's open request with Make an offer keeps its number and sends no New request alert; tick A second rental when they want another car as well. A finished agent task is on the Agent desk and sends no alert"
+     "Alerts open the exact booking, message or task, in the app and on the website. Changing a renter's open request with Make an offer keeps its number and sends no New request alert; tick A second rental when they want another car as well. A finished agent task is on the Agent desk and sends no alert",
+     "Automatic texts to renters say they are automatic, with the exact pickup place, the car's plate and one return time, and a renter can extend by 2 days"
     ],
     "investors": [
      "Business documents under Documents: the CarmaCars business plan, financial forecast, pitch deck and feature decks, each at its latest version with the date it was updated. We email you, and show a notice in your portal, when one is added or updated",
@@ -2142,6 +2143,8 @@
    "sections": {
     "admins": [
      "Tickets: the notice page now says when a photo or PDF of the notice is missing. The renter is charged once it is attached and the car is back.",
+     "Automatic texts to renters say so, with the exact pickup place, the car's plate and one return time.",
+     "Extensions have a 2 days choice.",
      "Agents no longer tell a renter to stop driving, call a car safe, or ask for updates about a fault.",
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
      "Staff list, Actions: Change phone number. Job texts and calls go to the new number at once, and the person is emailed.",
@@ -2180,6 +2183,7 @@
     ],
     "staff": [
      "Ticket checks: a ticket that came by mail no longer counts as a search of that city. The car is still checked there before its deposit goes back.",
+     "Renters see How pickup works on their booking: the place, the car and its plate, and how to check in.",
      "A renter who waits for their insurer's approval gets no price, offer or pay link from an agent.",
      "A renter who reports a fault hears what we do about it. Agents no longer ask them for updates or photos of it.",
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
@@ -2216,6 +2220,9 @@
      "Make an offer for a renter with an open request changes that request. Tick \"A second rental\" for another car as well."
     ],
     "renters": [
+     "Your booking page says where to go, which car to look for, how to check in and when to return.",
+     "You can extend by 2 days.",
+     "Automatic texts say they are automatic.",
      "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first.",
      "When you book by type, the day price beside your request is the same as in the list of types.",
      "The phone number box in a car's photos closes with one press.",

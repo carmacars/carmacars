@@ -13713,11 +13713,11 @@
   "id": "REQ-1475",
   "title": "Changes customers asked for about the AI and the site's wording (Dec 27 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner)",
   "done_when": "each line above is changed or the owner has declined it, and a new call or test for that case shows the change.",
-  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
-  "test": ""
+  "reason": "migrations/7952_req1475_texts_say_where_what_and_when.sql, web/src/features/portal/PickupSteps.tsx, web/src/server/licence-read.ts",
+  "test": "supabase/tests/99_booking_moments.sql (REQ-1475), supabase/tests/99_extend_offers.sql"
  },
  {
   "id": "REQ-1476",

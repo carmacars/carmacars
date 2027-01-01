@@ -160,7 +160,7 @@ select test.eq('an offer email: a text to the renter''s verified phone, with the
   '+14165550101|queued|t');
 select test.qmail('renter_payment_receipt', 'qp-mail-2');
 select test.eq('the next text has no STOP line; the amount comes from the email', (select body from phone_outbox where dedupe_key = 'sms:qp-mail-2'),
-  format('CarmaCars: payment of $113.00 received for booking QP-1. Receipt: %s/account/bookings/QP-1', (app.settings()).notify_base_url));
+  format('CarmaCars automatic message: payment of $113.00 received for booking QP-1. Receipt: %s/account/bookings/QP-1', (app.settings()).notify_base_url));
 select test.qmail('account_password_reset', 'qp-mail-3');
 select test.eq('an email with no text (a sign-in email) makes none', (select count(*) from phone_outbox where dedupe_key = 'sms:qp-mail-3'), 0::bigint);
 select test.qmail('renter_offer_ready', 'qp-mail-4', 'marketing');
