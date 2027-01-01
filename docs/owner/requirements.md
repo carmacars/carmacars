@@ -16010,7 +16010,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a refund request is refused when the refunds on the booking and the new one are more than what was paid. From 10 pm to 8 am an agent texts only a person who just wrote or has a pickup or return at that time.
 - Proof: supabase/migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md. Live since 5z32 (Dec 26 07:08 UTC): the preview of a second full refund on the booking where it happened was refused with the reason
 - Found Jan 1 2027: a booking paid in two payments needs two refunds and a hold release. The sweep closed the second and the third prepared To do as duplicates, twice. Fixed in 7982: only the same kind and amount on the same booking is a duplicate.
-- Test: supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs
+- Found Jan 1 2027 (2): a booking cancelled while its refunds are on their way to the card would ask for the same money again, and "Cancel by CarmaCars" on the booking page was always refused (it sent a reason the database does not take). Fixed in 7982 and BookingPage.tsx.
+- Test: supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs, supabase/tests/08_booking_app.sql (a refund on its way)
 - Done when: the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.
 
 ### REQ-1443 The agents always reply; needing help never leaves a customer waiting (Dec 26 2026)
@@ -16686,6 +16687,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule (pickup emails): a deposit that is in is not asked for again, and a card is named only when there is one on file.
 - Proof: live in 5z73 since Dec 28 2026 11:11 am Toronto. Checked there at 11:14 am on the booking that caused this: it shows the car as still out and names the booking that has it, the booking before names the next renter who waits, and "Agreed a later return time" saved the time without changing dates or money. Not seen yet on a new pickup: the To do, the held emails and a refused message: supabase/migrations/7892_req1478_a_car_that_is_not_back.sql, web/src/features/api-access/plain-words.mjs, office-agent/mcp-relay.mjs, office-agent/briefs/common.md
 - Rule (no-show, 7893): while the car is out, nobody is asked to "record the pickup or mark a no-show" for the next renter (seen Dec 28 11:04 am). Built on the branch, not live.
+- Found Jan 1 2027: a late car with an agreed later return still blocked every offer after it, so nobody could be offered the car for the next day. Fixed in 7982: app.car_out_blocker counts the agreed time.
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1478 part), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs
 - Done when: it is live, and the next pickup whose car is late gets no pickup email and no message that confirms it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7892') and exists (select 1 from task_rules where task_type = 'next_renter_waits')

@@ -811,6 +811,8 @@ select test.eq('agreed: the answer names the next renter whose pickup comes firs
   (select r #>> '{next_renter_waits,booking_number}' from or_said), 'OR-NEXT');
 select test.ok('agreed: the dates and the money do not change',
   (select b.return_at = w.return_at and (select count(*) from booking_line_items l where l.booking_id = b.id) = w.n from bookings b, or_was w where b.id = test.id('booking:OR-OUT')));
+-- before this, an offer for a day after the agreed time was refused (Jan 1 2027)
+select test.ok('agreed: the car can be offered from after that time', app.car_out_blocker(test.id('vehicle:ORNB')) is null);
 select test.ok('agreed: no late email to this renter, and the mark ends half a day after that time',
   app.renter_chase_paused(test.id('booking:OR-OUT'), now()) and not app.renter_chase_paused(test.id('booking:OR-OUT'), now() + interval '3 days'));
 select test.throws('agreed: the final notice is refused',

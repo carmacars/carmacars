@@ -55,3 +55,20 @@ select pg_temp.patch_fn('app.dh_duplicate_tasks()'::regprocedure, $o$partition b
   $n$partition by t.task_type, case when t.task_type = 'api_prepared_money' then t.title end, t.booking_id, t.vehicle_id, t.owner_id, t.renter_id, t.related_table, t.related_id) n$n$);
 select pg_temp.patch_fn('app.dh_duplicate_tasks()'::regprocedure, $o$partition by task_type, booking_id, vehicle_id$o$,
   $n$partition by task_type, case when task_type = 'api_prepared_money' then title end, booking_id, vehicle_id$n$);
+
+-- REQ-1478: a car that is out past its return blocked every later offer, also when we had agreed a later return time or collect the car ourselves
+-- (Jan 1 2027: no offer for the next morning could go out). The agreed time counts here as it does for the late notices.
+select pg_temp.patch_fn('app.car_out_blocker(uuid,uuid)'::regprocedure, $o$b.status in ('on_rent', 'confirmed') and b.return_at < now()$o$,
+  $n$b.status in ('on_rent', 'confirmed') and greatest(b.return_at, app.agreed_return(b.id)) < now()$n$);
+
+-- REQ-1428: a booking cancelled while its refunds are on their way to the card asked for the same money a second time (Jan 1 2027: $1,000 already
+-- sent, and the cancellation would have asked for $1,000 more). A refund that is approved or on its way counts as given back.
+do $$
+declare v regprocedure[];
+begin
+  select array_agg(p.oid::regprocedure) into v from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname like 'preview_cancellation%'
+     and position($o$and rf.refund_of = 'booking_change' and rf.status in$o$ in p.prosrc) > 0;
+  if coalesce(cardinality(v), 0) <> 1 then raise exception '7982: % layers of preview_cancellation hold the text', coalesce(cardinality(v), 0); end if;
+  perform pg_temp.patch_fn(v[1], $o$and rf.refund_of = 'booking_change' and rf.status in$o$,
+    $n$and (rf.refund_of = 'booking_change' or rf.status in ('approved', 'processing') and not exists (select 1 from payments x where x.id = rf.payment_id and x.purpose = 'deposit')) and rf.status in$n$);
+end $$;
