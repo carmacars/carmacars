@@ -2140,7 +2140,9 @@
    "summary": "What went live on January 1, 2027.",
    "sections": {
     "admins": [
+     "Tickets: the pay link on a Toronto parking ticket now opens the city's parking page.",
      "Tickets: the notice page now says when a photo or PDF of the notice is missing. The renter is charged once it is attached and the car is back.",
+     "If the automatic release check fails twice in a row, a To do says so. It closes when the check works again.",
      "Agents no longer tell a renter to stop driving, call a car safe, or ask for updates about a fault.",
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
      "Staff list, Actions: Change phone number. Job texts and calls go to the new number at once, and the person is emailed.",
@@ -2167,11 +2169,14 @@
      "If it ever fails to load, you get a To do the same day.",
      "Messages puts who has waited in the last two weeks on top. Older waits sit by their date, and stay under \"Needs answer\".",
      "A request for a partner's car gives you one To do: ask the partner, then press It's free or It's taken. The Sales agent does the rest.",
+     "The morning's limit to the strong pages was taken back the same day: every page is offered to search engines.",
      "Viewing as someone now opens their Messages and shows every part of their pages.",
      "What you open stays unread for them, and nothing can be sent or changed.",
      "A task you give an agent about a customer goes out: one message for each task is no longer stopped by the daily text limits.",
      "Give an agent the exact words in quotes and it sends those, or tells you why it can't.",
-     "Every page is offered to search engines again. The limit to the strong pages of this morning is off."
+     "Fewer false error alerts: a failure is reported once, and only when something is broken.",
+     "Every page is offered to search engines again. The limit to the strong pages of this morning is off.",
+     "Settings > Search shows what Google has and has not by kind of page, with its reason, and how it was last Monday."
     ],
     "staff": [
      "Ticket checks: a ticket that came by mail no longer counts as a search of that city. The car is still checked there before its deposit goes back.",

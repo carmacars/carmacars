@@ -94,3 +94,5 @@ test('REQ-1302: a hydration report says where the page differs, with shapes and 
   // #419: without a digest the answer was cut off, with one the server failed
   assert.deepEqual([cutOff('Minified React error #419; visit', undefined), cutOff('Minified React error #419; visit', '385313'), cutOff('Minified React error #418; visit')], [true, false, false]);
 });
+
+test('REQ-1526: an iPhone that cannot read its own storage is no crash of the page', () => assert.ok(NOISE.test('The I/O read operation failed.') && !NOISE.test('Cannot read properties of undefined')));

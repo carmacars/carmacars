@@ -243,7 +243,7 @@ export async function partnerSitemapFile(n: number): Promise<Response> {
 }
 const lastOf = (e: Array<{ lastmod: string | null }>) => e.map((x) => x.lastmod).filter(Boolean).sort().pop();
 const sm = (loc: string, last: string | null | undefined) => `<sitemap><loc>${esc(loc)}</loc>${last ? `<lastmod>${last}</lastmod>` : ''}</sitemap>`;
-/** The site's own sitemaps (the priority list in files of PRIORITY_CHUNK) and the place files (at most 49,000), first in
+/** The site's own sitemaps (the priority list in files of PRIORITY_CHUNK) and the place files (at most 45,000), first in
  *  the index. */
 async function siteEntries(): Promise<string[]> {
   // R23, Core: no place files (the place pages are out of the crawl scope; the landing pages have their own file)
@@ -255,7 +255,7 @@ async function siteEntries(): Promise<string[]> {
     if (name === 'languages' && !e.length) return [];
     if (name === 'priority') return chunk(e, PRIORITY_CHUNK).map((c, i) => sm(sitemapUrl.priority(i + 1), lastOf(c)));
     return [sm(`${siteUrl()}/sitemap-${name}.xml`, lastOf(e))];
-  }), ...places.slice(0, 49_000).map((f) => sm(sitemapUrl.places(f.file), iso(f.lastmod))),
+  }), ...places.slice(0, 45_000).map((f) => sm(sitemapUrl.places(f.file), iso(f.lastmod))),
     ...Array.from({ length: Math.min(partners, 1000) }, (_, i) => sm(sitemapUrl.partners(i + 1), null))];
 }
 /** The list in parts of n (at least one part, so an empty priority list is still one valid, empty file). */
@@ -268,7 +268,7 @@ export function chunk<T>(list: T[], n: number): T[][] {
 /** robots.txt (0102): every index file, then each child sitemap of the first index (the site's own files and the place
  *  files, at most 1,000 lines), so a crawler reading robots.txt alone finds them too. */
 export async function robotsSitemaps(): Promise<string[]> {
-  const [site, n] = await Promise.all([siteEntries(), indexCount()]);
+  const [site, n] = await Promise.all([siteEntries(), indexCount().catch(() => 2)]);
   const children = site.map((x) => /<loc>([^<]+)<\/loc>/.exec(x)?.[1]?.replace(/&amp;/g, '&') ?? '').filter(Boolean).slice(0, 1000);
   return [sitemapUrl.index(1), ...Array.from({ length: n - 1 }, (_, i) => sitemapUrl.index(i + 2)), ...children];
 }
@@ -276,7 +276,9 @@ export async function robotsSitemaps(): Promise<string[]> {
 /** What the indexes after /sitemap.xml hold: the renting and owning files, then the vehicle files past the renting tree's makes, models and years. */
 async function laterFiles(): Promise<{ own: number; head: number; total: number }> {
   const [sh, scoped] = await Promise.all([shape(), Promise.all([coreScope(), strongScope()])]);
-  const lists = scoped.some(Boolean) ? null : await tierLists();
+  const limited = scoped.some(Boolean), lists = limited ? null : await tierLists();
+  // a list that cannot be read is a 503 (guarded), never an index without its files that is kept for hours
+  if (!limited && !lists) throw new Error('vehicle_tier_lists is not stored');
   return { own: lists ? ownFileCount(lists) : 0, head: sh.trees.length ? sh.base.length : 0, total: numberFiles(sh, 0, 0).total };
 }
 /** How many index files there are (robots.txt names each). */
@@ -287,9 +289,10 @@ export async function indexCount(): Promise<number> {
 /** Index file n (1 is /sitemap.xml): the site's sitemaps, the place files and the renting tree's makes, models and years; the rest in the
  *  later ones (laterIndex). */
 export async function sitemapIndex(n = 1): Promise<Response> {
-  const l = await laterFiles();
   const site = n === 1 ? await siteEntries() : [];
-  const at = n === 1 ? { own: [0, 0], offset: 0, limit: l.head } : laterIndex(n, { own: l.own, head: l.head, size: INDEX_SIZE });
+  let at = { own: [0, 0], offset: 0, limit: 0 };
+  if (n === 1) { const sh = await shape(); at.limit = sh.trees.length ? sh.base.length : 0; }
+  else { const l = await laterFiles(); at = laterIndex(n, { own: l.own, head: l.head, size: INDEX_SIZE }); }
   for (let i = at.own[0]!; i < at.own[1]!; i++) site.push(sm(sitemapUrl.vehicles(`own-${i + 1}`), null));
   const files = (await vIndex(at.offset, at.limit)).files.map((f) => sm(sitemapUrl.vehicles(f.file), iso(f.lastmod)));
   if (!site.length && !files.length) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });

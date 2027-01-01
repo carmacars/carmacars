@@ -10,4 +10,6 @@
 
 ## Guides
 - `admin/search-car-pages-landing-pages-and-guides`
-- Taken back the same day by REQ-1540 (7965).
+
+## For Admin
+- The morning's limit to the strong pages was taken back the same day: every page is offered to search engines.
