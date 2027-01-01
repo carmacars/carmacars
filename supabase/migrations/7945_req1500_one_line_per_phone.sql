@@ -14,22 +14,46 @@ begin
   execute replace(v, p_old, p_new);
 end $$;
 
--- one person = the same renter, the same email or the same phone, whatever the other one is
-select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$   -- everything of the same person: joined on one email or phone, then the rule of app.same_person
-    select$o$, $n$   -- everything of the same person: one email or one phone is enough (7945), but not a phone of our staff
-    select$n$);
+-- one person = the same renter, the same email or the same phone, whatever the other one is. near: the keys, and the phone typed in the lead itself
+-- (app.convo_person leaves it out when leads with other emails hold it too). It joins and it stops; it is no number to text.
+select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$coalesce(l.keys, app.convo_person(c.convo)) as keys, app.chase_rank(c.grp) as rank from cand c left join list l on l.convo = c.convo
+  ), whok as materialized (select distinct w.convo, w.keys, w.rank, w.since, k.key from who w cross join lateral unnest(w.keys) k(key)
+  ), peer as materialized (   -- everything of the same person: joined on one email or phone, then the rule of app.same_person
+$o$,
+  $n$k.keys, k.keys || n.more as near, app.chase_rank(c.grp) as rank from cand c left join list l on l.convo = c.convo
+      cross join lateral (select coalesce(l.keys, app.convo_person(c.convo)) as keys) k
+      cross join lateral (select array(select 't:' || app.person_phone(d.phone) from leads d where left(c.convo, 2) = 'l:' and d.id = substr(c.convo, 3)::uuid and app.person_phone(d.phone) is not null) as more) n
+  ), whok as materialized (select distinct w.convo, w.keys, w.rank, w.since, k.key from who w cross join lateral unnest(w.near) k(key)
+  ), staff as materialized (   -- 7945: a number of our staff, typed in for a customer, joins nobody
+    select 't:' || app.phone_e164(x.phone) as key
+      from users u left join renters r on r.user_id = u.id cross join lateral (values (u.phone), (r.mobile)) x(phone)
+     where app.phone_e164(x.phone) is not null and exists (select 1 from user_roles o where o.user_id = u.id and o.role::text in ('admin', 'va', 'field'))
+  ), peer as materialized (   -- everything of the same person: one email or one phone is enough (7945)
+$n$);
+select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$from list l cross join lateral unnest(l.keys) k(key)
+                        union all select w.convo, 'w', w.keys,$o$,
+  $n$from list l cross join lateral (select unnest(l.keys) union select 't:' || app.person_phone(d.phone) from leads d
+                                                                                where l.kind = 'l' and d.id = substr(l.convo, 3)::uuid) k(key)
+                        union all select w.convo, 'w', w.keys,$n$);
 select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$     where app.same_person(a.keys, b.keys)
-$o$, $n$     where app.same_person(a.keys, b.keys)
-        or left(a.key, 2) = 't:' and a.key not in (select 't:' || app.phone_e164(u.phone) from users u where app.phone_e164(u.phone) is not null
-                            and exists (select 1 from user_roles r where r.user_id = u.id and r.role::text in ('admin', 'va', 'field')))
+$o$,
+  $n$     where app.same_person(a.keys, b.keys) or left(a.key, 2) = 't:' and a.key not in (select f.key from staff f)
 $n$);
 -- unsubscribed from our emails with one of the two accounts: the phone of that account gets nothing either (STOP, blocked, turned off in the account
 -- and a car from us now already went by the phone)
 select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$    union select 'e:' || s.email from email_suppressions s where s.lifted_at is null and s.reason <> 'bounce'
-$o$, $n$    union select 'e:' || s.email from email_suppressions s where s.lifted_at is null and s.reason <> 'bounce'
-    union select 't:' || app.phone_e164(x.phone) from email_suppressions s join (select r.email, r.mobile as phone from renters r union all select l.email, l.phone from leads l) x
+$o$,
+  $n$    union select 'e:' || s.email from email_suppressions s where s.lifted_at is null and s.reason <> 'bounce'
+    union (select 't:' || app.phone_e164(x.phone) from email_suppressions s join (select r.email, r.mobile as phone from renters r union all select l.email, l.phone from leads l) x
       on lower(btrim(x.email)) = s.email where s.lifted_at is null and s.reason <> 'bounce' and app.phone_e164(x.phone) is not null
+           except select f.key from staff f)
 $n$);
+select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$where not exists (select 1 from never n where n.key = any (o.keys))
+       and (o.rank <= 2 or not exists (select 1 from other n where n.key = any (o.keys)))$o$,
+  $n$where not exists (select 1 from never n where n.key = any (o.near))
+       and (o.rank <= 2 or not exists (select 1 from other n where n.key = any (o.near)))$n$);
+select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$where 't:' || t.number = any (o.keys) and (t.opted_out_at$o$,
+  $n$where 't:' || t.number = any (o.near) and (t.opted_out_at$n$);
 
 -- the lead of a visitor was looked for once for every visit, in all the leads of six months: now only for a visit that has an email and no account
 select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$(select l.id from leads l where lower(btrim(l.email)) = lower(btrim(v.known_email)) and$o$,
