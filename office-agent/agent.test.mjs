@@ -673,3 +673,33 @@ test('REQ-1497: every run starts with our cars, and "that car is not free" never
   assert.match(src, /return \[torontoNow\(\), cars, `ESCALATION/);
   assert.match(src, /prompt\(n\.item, role, n\.cars\), dir, n\.cars\)/);
 });
+
+test('REQ-1505: a person who wrote keeps the customer for two hours; their newer question opens it after 30 minutes', async () => {
+  const { personHasThem } = await import('./plain-words.mjs');
+  const now = Date.parse('2031-12-31T21:58:00Z'), at = (min, dir, body, by) => ({ at: new Date(now - min * 60_000).toISOString(), dir, channel: 'sms', body, by });
+  const staff = at(4, 'out', 'You can bring the car at 5:30.', 'Staff (typed in Quo)');
+  assert.match(personHasThem([staff, at(3, 'in', 'Ok')], now), /What they said stands/);
+  assert.equal(personHasThem([at(4, 'out', 'Your return is 4:30.', 'Agent Customer service'), at(4, 'out', 'Hey! Thanks', 'CarmaCars (automatic)')], now), null, 'our own agents and the line are no person');
+  assert.equal(personHasThem([at(60, 'out', 'See you then.', 'Sam (typed in Quo)'), at(40, 'in', 'Where do I park?')], now), null, 'an open question of 30 minutes');
+  assert.match(personHasThem([at(60, 'out', 'See you then.', 'Sam'), at(40, 'in', 'Thanks!')], now), /stands/);
+  assert.equal(personHasThem([at(130, 'out', 'See you then.', 'Sam')], now), null);
+});
+
+test('REQ-1506: no message tells a renter to stop driving or calls a brake problem safe', async () => {
+  const { carTalk } = await import('./plain-words.mjs');
+  for (const no of ['Please do not drive it until the brake lights are checked.', 'Do not drive the Ram until we look.', "Don't worry about the brake light.", 'The brakes are fine, carry on.', 'It is safe to drive.', 'The smoke is normal, it is fine to drive.', 'You can keep driving.']) assert.ok(carTalk(no), no);
+  for (const yes of ['Thanks for letting us know, we will check it at the return.', 'A person is looking at the brake light now.', "You can't drive it into the United States."]) assert.equal(carTalk(yes), null, yes);
+});
+
+test('REQ-1504: once a day an agent turns staff corrections into rules, and they travel with its work', async () => {
+  const { learn, parseLessons } = await import('./agent.mjs');
+  assert.deepEqual(parseLessons('x\nLESSONS [{"key":"a","lesson":"Agree what staff can."},{"key":"zz","lesson":"made up"}]', [{ key: 'a' }]), [{ key: 'a', lesson: 'Agree what staff can.' }]);
+  const calls = [], call = async (role, op, args) => { calls.push(op); return op === 'lesson_pairs' ? { pairs: [{ key: 'a' }] } : { saved: args.lessons.length }; };
+  const run = async () => ({ code: 0, out: 'LESSONS [{"key":"a","lesson":"Agree what staff can."}]' });
+  const opts = { now: new Date('2031-12-31T15:00:00Z'), call, run };
+  assert.equal(await learn('cs', {}, opts), true);
+  assert.equal(await learn('cs', {}, opts), false, 'once a day');
+  assert.equal(await learn('finance', {}, opts), false, 'only the customer agents');
+  assert.deepEqual(calls, ['lesson_pairs', 'lesson_save']);
+  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /system\(role, n\.label, n\.note, hb\.text, n\.lessons\)/);
+});
