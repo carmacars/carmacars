@@ -14240,6 +14240,16 @@
   "test": "supabase/tests/99_req352_money_followups.sql (REQ-1539), office-agent/agent.test.mjs (REQ-1539)"
  },
  {
+  "id": "REQ-1548",
+  "title": "A car still out with money over 5 days late goes to the owners (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 3:36 pm Toronto, in the owners' WhatsApp group",
+  "done_when": "live, every car out with rental money over 5 days late has its To do and no other has one; no renter got a message about it.",
+  "reason": "built and tested in 7986 on Jan 1 2027; waits for its release, then the check on the live site.",
+  "test": "supabase/tests/99_req352_money_followups.sql (REQ-1548)"
+ },
+ {
   "id": "REQ-1533",
   "title": "A New Year message to vehicle owners on WhatsApp (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

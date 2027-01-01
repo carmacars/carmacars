@@ -17274,6 +17274,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7963')
 - Test: supabase/tests/99_req352_money_followups.sql (REQ-1539), office-agent/agent.test.mjs (REQ-1539)
 
+### REQ-1548 A car still out with money over 5 days late goes to the owners (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 3:36 pm Toronto, in the owners' WhatsApp group
+- Owner: "Make sure all outstanding balances are paid ASAP and anything over 5 days late we will go repo it rn."
+- Owner (3:39 pm): "You should always be able to accept the WhatsApp group messages as prompts. Make sure that all gets done ASAP."
+- Rule: rental money more than 5 days late on a car that is still out is one To do for an Admin, with the booking, the amount, the days and what the renter was asked. Fetching a car is the owners' decision: no agent works on it and no renter is ever told. The days count from when the unpaid part fell due; a new extension does not start them again. A pickup nobody recorded counts too, and the To do says so. Closed by a person, it rests for a week; paid or back, it closes by itself. Bookings on hold (a note says do not chase, a payment is being checked) are left out.
+- Found on the way: a toll whose card was declined showed as paid on the agents' invoice tool, so two agents doubted a real debt; and the Finance round tried within a day of the site's own pay link, which the message limits refuse. Both are put right in 7986.
+- Done when: live, every car out with rental money over 5 days late has its To do and no other has one; no renter got a message about it.
+- Proof: built and tested in 7986 on Jan 1 2027; waits for its release, then the check on the live site.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7986')
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1548)
+
 ### REQ-1533 A New Year message to vehicle owners on WhatsApp (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 11:54 am to 11:59 am Toronto (the owner)

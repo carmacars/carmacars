@@ -23125,6 +23125,21 @@
     ]
   },
   {
+    "id": "REQ-1548",
+    "title": "A car still out with money over 5 days late goes to the owners (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 3:36 pm Toronto, in the owners' WhatsApp group",
+    "owner_quote": "\"Make sure all outstanding balances are paid ASAP and anything over 5 days late we will go repo it rn.\"",
+    "rule": "rental money more than 5 days late on a car that is still out is one To do for an Admin, with the booking, the amount, the days and what the renter was asked. Fetching a car is the owners' decision: no agent works on it and no renter is ever told. The days count from when the unpaid part fell due; a new extension does not start them again. A pickup nobody recorded counts too, and the To do says so. Closed by a person, it rests for a week; paid or back, it closes by itself. Bookings on hold (a note says do not chase, a payment is being checked) are left out.",
+    "done_when": "live, every car out with rental money over 5 days late has its To do and no other has one; no renter got a message about it.",
+    "proof": "built and tested in 7986 on Jan 1 2027; waits for its release, then the check on the live site.",
+    "test": "supabase/tests/99_req352_money_followups.sql (REQ-1548)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7986')"
+    ]
+  },
+  {
     "id": "REQ-1533",
     "title": "A New Year message to vehicle owners on WhatsApp (Jan 1 2027)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
