@@ -42,6 +42,7 @@ begin
   return new;
 end $$;
 revoke all on function app.dispute_reopened() from public, anon, authenticated;
+grant execute on function app.dispute_reopened() to service_role;
 create trigger disputes_reopened before update of status on disputes for each row when (old.status = 'evidence_submitted' and new.status = 'open') execute function app.dispute_reopened();
 
 -- The renter's own licence and selfie on this booking: what an agent may send to the card company. Never another driver's or a partner's.

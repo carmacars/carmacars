@@ -194,7 +194,7 @@ select pg_temp.patch_fn('app.unpaid_pickup_sweep(timestamptz)'::regprocedure, $o
                or exists (select 1 from etransfer_reports e where e.booking_id = r.id and e.status = 'open')$n$);
 
 revoke all on function app.staff_named(text), app.manual_payment_taken_by(), app.switch_on_record(), app.says_it_happened(text, text), app.unrecorded_said(timestamptz), app.unrecorded_watch(timestamptz) from public, anon, authenticated;
-grant execute on function app.staff_named(text), app.says_it_happened(text, text), app.unrecorded_said(timestamptz), app.unrecorded_watch(timestamptz) to service_role;
+grant execute on function app.staff_named(text), app.manual_payment_taken_by(), app.switch_on_record(), app.says_it_happened(text, text), app.unrecorded_said(timestamptz), app.unrecorded_watch(timestamptz) to service_role;
 
 do $$ begin
   if to_regclass('cron.job') is not null then
