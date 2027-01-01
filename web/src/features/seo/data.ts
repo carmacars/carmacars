@@ -9,7 +9,9 @@ import { withStudio } from '@/lib/studio-covers';
 import type { Faq } from './copy';
 
 // The public reads of migration 0061: landing pages, articles and the footer's links.
-export interface SeoLink { slug: string; kind: 'location' | 'use'; name: string; path: string }
+export interface SeoLink { slug: string; kind: 'location' | 'use'; name: string; path: string;
+  /** REQ-1512: the place this landing page is about */
+  place_slug?: string | null }
 export interface Counts { car_count: number; real_cars: number; min_daily_cents: number | null; min_weekly_cents: number | null; min_monthly_cents: number | null; min_delivery_cents: number | null }
 export interface SeoPageRow extends SeoLink, Counts { h1: string; summary: string; indexable: boolean; lastmod: string }
 export interface SeoPage extends SeoLink, Counts {

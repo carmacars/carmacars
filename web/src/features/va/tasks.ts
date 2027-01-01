@@ -26,6 +26,7 @@ export function taskHref(t: Task): string {
   // REQ-1186 (the owner Dec 18: "maybe just implement like a mass registration upload tool"): the bulk permit upload
   if (t.task_type === 'registration_needed') return '/staff/ownership-documents';
   if (t.task_type === 'web_presence_work') return '/staff/marketing/presence';
+  if (t.task_type === 'seo_week') return '/admin/settings/search';
   if (t.task_type === 'match_toll') return '/staff/tolls';
   if (['reconcile', 'unmatched_payment'].includes(t.task_type)) return '/staff/money?tab=reconciliation';
   if (['debit_failed', 'arrears', 'collect_upfront', 'review_statements', 'fleet_report'].includes(t.task_type)) return '/staff/money';
