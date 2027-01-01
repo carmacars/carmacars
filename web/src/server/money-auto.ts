@@ -141,7 +141,7 @@ export async function runMoneyAuto(io: MoneyAutoIo = {}, limit = 25): Promise<Mo
     } catch (e) {
       out.held.push(`${name}: ${errorText(e)}`);
       // a database time-out on one item is still a failed run
-      if (errorText(e).includes('statement timeout')) out.timedOut = errorText(e);
+      if (/statement timeout|gave up/.test(errorText(e))) out.timedOut = errorText(e);
       await call('server_money_auto_report', { p_kind: item.kind, p_item: item.id, p_ok: false, p_detail: 'Airwallex could not be asked' }).catch(() => undefined);
     }
   }
