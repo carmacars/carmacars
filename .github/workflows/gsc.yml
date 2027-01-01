@@ -36,8 +36,7 @@ on:
         description: IndexNow batches (Program settings indexnow_sweep_batch each, 1,000 by default) to send from here (0 for none)
         type: string
         default: '30'
-  schedule:
-    - cron: '17 */3 * * *'
+  # REQ-1512: no schedule here. This copy is old; on-live.yml starts gsc.yml on the live branch every three hours.
 
 # The workflow's token only reads the repository (a job that needs more says so itself).
 permissions:

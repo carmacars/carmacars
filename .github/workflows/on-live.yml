@@ -13,12 +13,13 @@ on:
     - cron: '41 */3 * * *'  # academy-videos
     - cron: '30 7 * * *'    # audits, 02:30 Toronto (main's own copy tested release/registry, a notes branch with old code)
     - cron: '10 8 * * *'    # pagespeed, 03:10 Toronto (REQ-913: main's own copy measured with old scripts)
+    - cron: '17 */3 * * *'  # gsc, Search Console (REQ-1512: main's own copy never asked the stored server errors again)
   workflow_dispatch:
     inputs:
       workflow:
         description: Workflow file to start on the live branch
         type: choice
-        options: [req-live-audit.yml, nightly.yml, academy-videos.yml, pagespeed.yml, audits.yml]
+        options: [req-live-audit.yml, nightly.yml, academy-videos.yml, pagespeed.yml, audits.yml, gsc.yml]
         default: req-live-audit.yml
 
 permissions:
@@ -41,9 +42,12 @@ jobs:
             '41 */3 * * *') wf=academy-videos.yml ;;
             '30 7 * * *') wf=audits.yml ;;
             '10 8 * * *') wf=pagespeed.yml ;;
+            '17 */3 * * *') wf=gsc.yml ;;
             *) wf='${{ inputs.workflow }}' ;;
           esac
           branch="$(gh api "repos/$GH_REPO/actions/workflows/deploy-vps.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].head_branch')"
           if [ -z "$branch" ] || [ "$branch" = null ]; then echo "::error::no successful deploy-vps run found"; exit 1; fi
+          args=()
+          if [ "$wf" = gsc.yml ]; then args=(-f 'inputs[submit]=false'); fi  # only missing and errored sitemaps, as its schedule did
           echo "::notice title=on-live::starting $wf on $branch"
-          gh api -X POST "repos/$GH_REPO/actions/workflows/$wf/dispatches" -f ref="$branch"
+          gh api -X POST "repos/$GH_REPO/actions/workflows/$wf/dispatches" -f ref="$branch" "${args[@]}"
