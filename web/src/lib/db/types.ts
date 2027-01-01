@@ -12865,8 +12865,10 @@ export type Database = {
           created_at: string;
           refund_of: string | null;
           gift_split_of: string | null;
+          deposit_id: string | null;
+          deposit_taken_cents: number;
         };
-        Insert: Insert<Database['public']['Tables']['refunds']['Row'], 'id' | 'payment_id' | 'refund_payment_id' | 'refund_bps' | 'status' | 'requested_by' | 'approved_by' | 'approved_at' | 'due_by' | 'paid_at' | 'note' | 'created_at' | 'refund_of' | 'gift_split_of'>;
+        Insert: Insert<Database['public']['Tables']['refunds']['Row'], 'id' | 'payment_id' | 'refund_payment_id' | 'refund_bps' | 'status' | 'requested_by' | 'approved_by' | 'approved_at' | 'due_by' | 'paid_at' | 'note' | 'created_at' | 'refund_of' | 'gift_split_of' | 'deposit_id' | 'deposit_taken_cents'>;
         Update: Partial<Database['public']['Tables']['refunds']['Row']>;
         Relationships: [];
       };

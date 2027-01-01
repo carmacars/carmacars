@@ -1,3 +1,4 @@
+import { stop } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { Card } from '@/features/admin/ui';
@@ -50,7 +51,7 @@ export async function AgreementPanel({ b, base, userId, aal, docBase, finance, o
     <Card title="Rental agreements" testId="agreement-panel" tone={s.waiting || required.length ? 'warn' : undefined}>
       <ToolsProvider><div className="stack">
         {s.versions.length === 0 ? <p className="small muted">Versions start once the agreement is signed; until then it follows the booking.</p> : <>
-          {current && <p data-testid="agreement-current">Current: <b>version {current.version_no}</b> ({KIND[current.kind] ?? current.kind}), {STATUS[current.status] ?? current.status} {when(current.signed_at ?? current.created_at)}.
+          {current && <p data-testid="agreement-current">Current: <b>version {current.version_no}</b> ({KIND[current.kind] ?? current.kind}), {STATUS[current.status] ?? current.status} {stop(when(current.signed_at ?? current.created_at))}
             {openDocs && current.carmacars && <> <a className="link" href={`${docBase}/${current.carmacars}`} target="_blank" rel="noreferrer">CarmaCars PDF</a></>}
             {openDocs && current.blindspot && <> · <a className="link" href={`${docBase}/${current.blindspot}`} target="_blank" rel="noreferrer">Blind Spot PDF</a></>}</p>}
           {s.waiting && <div className="alert alert--warn" role="status" data-testid="agreement-waiting"><span className="alert__title">Agreement v{s.waiting.version_no} waiting for signature</span>

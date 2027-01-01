@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; wallet-cert = Apple's Wallet certificate, made and kept in the server's vault, so the next website deploy shows Add to Apple Wallet; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; store-status = where each App Store version, its pictures and its review stand, read only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; sim-safari = the website in Safari on the iPhone Simulator, where a finger taps a drop-down on the live car application page and on one screen of each portal of a local site, pictures only; submit = version's newest build to App Review with the listing texts and, with apps_run set, that screenshots run's pictures; a version still waiting in line is withdrawn first)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build; review-account = a fresh password for the App Review demo renter, set on the site and in App Store Connect; push-key = the repository secret FCM_SERVICE_ACCOUNT into the server's vault, so the next website deploy sends app alerts; wallet-cert = Apple's Wallet certificate, made and kept in the server's vault, so the next website deploy shows Add to Apple Wallet; voip-csr = a new key (kept in the vault) and its certificate request for Apple's VoIP Services certificate; voip-push = with cert set, the Twilio push credentials for incoming calls; crash-reports = the crashes testers sent from TestFlight, stack only; store-status = where each App Store version, its pictures and its review stand, read only; sim-widgets = the real app on the iPhone Simulator with its widget and Live Activity on the Home and Lock Screen, pictures only; sim-tour = the real app on the iPhone Simulator opens every portal screen against a local site and fails when it closes; sim-taps = only the start of sim-tour, a finger taps alerts on that Simulator with the app open, behind and closed, and each must open its own booking, job, conversation or car; sim-safari = the website in Safari on the iPhone Simulator, where a finger taps a drop-down on the live car application page and on one screen of each portal of a local site, pictures only; submit = version's newest build to App Review with the listing texts and, with apps_run set, that screenshots run's pictures; a version still waiting in line is withdrawn first)
         type: choice
-        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, store-status, store-hold, store-demo, sim-tour, sim-safari, sim-devices, sim-video, web-video, sim-widgets, android-widgets, submit]
+        options: [both, android, ios, android-test, screenshots, listing, review-account, push-key, wallet-cert, voip-csr, voip-push, crash-reports, store-status, store-hold, store-demo, sim-tour, sim-taps, sim-safari, sim-devices, sim-video, web-video, sim-widgets, android-widgets, submit]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -702,7 +702,7 @@ jobs:
   # Mac, opens the screens of each portal; it fails on every screen that closes the app. No secrets, no real data.
   # the site is built on Linux: next dev beside a Simulator took all the Mac's memory and the runner dropped out twice (Dec 22)
   tour-site:
-    if: inputs.platform == 'sim-tour' || inputs.platform == 'sim-safari'
+    if: inputs.platform == 'sim-tour' || inputs.platform == 'sim-taps' || inputs.platform == 'sim-safari'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -714,9 +714,9 @@ jobs:
         with: { name: tour-site, retention-days: 1, path: "${{ runner.temp }}/site.tgz" }
 
   sim-tour:
-    if: inputs.platform == 'sim-tour'
+    if: inputs.platform == 'sim-tour' || inputs.platform == 'sim-taps'
     needs: tour-site
-    runs-on: xcode-27
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 100
     permissions:
       contents: write   # the pictures of the seeded screens go to the app-shots branch
@@ -757,7 +757,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: tour-site, path: "${{ runner.temp }}/site" }
       # the first look has its result out before the long part starts
-      - name: First look, renter
+      - name: The site and the iPhone
         timeout-minutes: 30
         env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
         run: |
@@ -773,13 +773,22 @@ jobs:
           echo "SIM=$id" >> "$GITHUB_ENV"
           # what the Mac is doing, sent every minute: when it drops out, its own log is lost
           (while sleep 60; do bash scripts/tour-shots.sh "${{ github.run_id }}" || true; done) > /dev/null 2>&1 &
-          node scripts/sim-tour.mjs --udid "$id" --out build/tour --who renter --max 12 --minutes 6
+      # REQ-1529: an alert that opens nothing fails the run before the long walk
+      - name: Alerts are tapped
+        timeout-minutes: 25
+        run: |
+          which xcodegen || brew install -q xcodegen
+          node scripts/sim-taps.mjs --udid "$SIM" --out build/tour
+      - name: First look, renter
+        if: always() && env.SIM != '' && inputs.platform == 'sim-tour'
+        timeout-minutes: 10
+        run: node scripts/sim-tour.mjs --udid "$SIM" --out build/tour --who renter --max 12 --minutes 6
       - name: Its pictures
         if: always()
         env: { REPO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
         run: bash scripts/tour-shots.sh "${{ github.run_id }}"
       - name: Tour
-        if: always() && env.SIM != ''
+        if: always() && env.SIM != '' && inputs.platform == 'sim-tour'
         timeout-minutes: 40
         run: node scripts/sim-tour.mjs --udid "$SIM" --out build/tour --who renter,sales,admin,owner,field --minutes 30
       - name: Pictures and result to the app-shots branch
