@@ -321,6 +321,91 @@ select test.eq('the old balance: reviewed, never charged or chased by itself', (
 select test.eq('and it stays by hand', public.server_balance_next(test.dgb('DG-15')) ->> 'action', 'review');
 select test.eq('a lapse found long after is never charged by itself', (select count(*) from payments where booking_id = test.dgb('DG-16') and server_action = 'deposit_charge'), 0::bigint);
 
+-- ================================================================ 8c. REQ-1517: money already paid is never charged again
+create function test.dg_paid(p text, p_cents bigint, p_purpose text default 'post_rental', p_by text default 'dgx_fin', p_status text default 'succeeded') returns uuid language sql as $$
+  insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at, created_by, created_at)
+  select id, renter_id, p_purpose, 'charge', 'card', p_cents, p_status, now(), test.id(p_by), now() - interval '2 hours' from bookings where id = test.dgb(p) returning id $$;
+create function test.dg_auto(p text) returns payments language sql stable as $$ select * from payments where booking_id = test.dgb(p) and server_action in ('charge_card', 'balance_charge') order by created_at desc limit 1 $$;
+select test.mk_vehicle('DGM', 'dgx_o'); select test.mk_vehicle('DGN', 'dgx_o'); select test.mk_vehicle('DGO', 'dgx_o'); select test.mk_vehicle('DGP', 'dgx_o'); select test.mk_vehicle('DGQ', 'dgx_o');
+-- DG-20: staff took the late charge ($282.50) the moment the car came back; the statement goes out the day after, with a deposit held
+select test.mk_booking('DG-20', 'DGM', 'dgx_r', test.dgl(-9), test.dgl(-3), 'returned', null, 'standard', null, null, test.dgl(-3));
+select test.dg_hold('DG-20', now() + interval '1 day');
+insert into test.dg select 'p20', to_jsonb(test.dg_paid('DG-20', 28250));
+select test.dg_statement('DG-20', 'smoking', 25000);
+select app.settle_deposit(test.dgb('DG-20'), test.id('dgx_fin'), '{"mode": "apply_only"}');
+select test.eq('REQ-1517 paid before the statement: no second charge, the deposit untouched, the line paid by the first payment, nothing owed',
+  (select count(*) from payments where booking_id = test.dgb('DG-20') and server_action is not null) || '/' || (select applied_cents || '/' || released_cents || '/' || status from test.dgd('DG-20')) || '/' ||
+  (select payment_id = (test.dgv('p20') #>> '{}')::uuid from booking_line_items where booking_id = test.dgb('DG-20') and charge_type = 'smoking') || '/' || app.booking_balance_open(test.dgb('DG-20')) || '/' ||
+  (select charged_to_card_cents || '/' || (paid_at is not null) from booking_statements where booking_id = test.dgb('DG-20')), '0/0/0/held/true/0/0/true');
+-- DG-21: the charge is waiting when staff take the money by hand: stopped right before it runs, twice the same
+select test.mk_booking('DG-21', 'DGN', 'dgx_r', test.dgl(-9), test.dgl(-3), 'returned', null, 'standard', null, null, test.dgl(-3));
+select test.dg_statement('DG-21', 'smoking', 25000);
+select test.dg_settle('dgx_fin', 'DG-21');
+insert into test.dg select 'a21', to_jsonb((test.dg_auto('DG-21')).id);
+select test.dg_paid('DG-21', 28250);
+update payments set status = 'pending' where booking_id = test.dgb('DG-21') and server_action is null;
+update payments set created_at = now() where booking_id = test.dgb('DG-21') and server_action is null;
+select test.eq('REQ-1517 a person is charging the card at this moment: the automatic charge waits', public.server_money_action((test.dgv('a21') #>> '{}')::uuid) ->> 'status', 'waiting');
+update payments set status = 'succeeded' where booking_id = test.dgb('DG-21') and server_action is null;
+select public.server_money_action((test.dgv('a21') #>> '{}')::uuid);
+select test.eq('REQ-1517 paid meanwhile: the automatic charge is ended, not run; asked again, the same; the line is paid by the other payment',
+  (select status from test.dg_auto('DG-21')) || '/' || (public.server_money_action((test.dgv('a21') #>> '{}')::uuid) ->> 'status') || '/' ||
+  (select count(*) from booking_line_items l join payments p on p.id = l.payment_id where l.booking_id = test.dgb('DG-21') and l.stage <> 'booking' and p.status = 'succeeded') || '/' || app.booking_balance_open(test.dgb('DG-21')) || '/' ||
+  (select charged_to_card_cents from booking_statements where booking_id = test.dgb('DG-21')) || '/' ||
+  (select count(*) from booking_events where booking_id = test.dgb('DG-21') and note like '%was not made: the renter already paid%'), 'cancelled/cancelled/1/0/0/1');
+select test.eq('REQ-1517 nothing is left to follow up', public.server_balance_next(test.dgb('DG-21')) ->> 'action', 'none');
+-- DG-22: part was paid before: only the rest is charged, and that money pays nothing else later
+select test.mk_booking('DG-22', 'DGO', 'dgx_r', test.dgl(-9), test.dgl(-3), 'returned', null, 'standard', null, null, test.dgl(-3));
+select test.dg_paid('DG-22', 10000);
+select test.dg_statement('DG-22', 'smoking', 25000);
+select test.dg_settle('dgx_fin', 'DG-22');
+select test.eq('REQ-1517 $100 of $282.50 paid before: the card is charged $182.50', (select amount_cents from test.dg_auto('DG-22')) || '/' || (select charged_to_card_cents from booking_statements where booking_id = test.dgb('DG-22')), '18250/18250');
+select test.eq('REQ-1517 still owed: the charge goes ahead', (public.server_money_action((test.dg_auto('DG-22')).id) ->> 'status') || '/' || (public.server_money_action((test.dg_auto('DG-22')).id) ->> 'lookup_only'), 'pending/false');
+-- the answer is lost: it stays waiting (it was marked refused and a pay link followed), and nothing else starts
+select public.server_money_action_finish((test.dg_auto('DG-22')).id, '{"ok": false, "unclear": true, "error": "timed out"}');
+select test.eq('REQ-1517 no answer is not a refusal: it waits, and no pay link or second charge starts', (select status || '/' || server_attempts from test.dg_auto('DG-22')) || '/' || coalesce(public.server_balance_next(test.dgb('DG-22')) ->> 'action', ''), 'pending/1/none');
+-- the renter pays the rest another way: the earlier ask is looked up first, never simply dropped
+select test.dg_paid('DG-22', 18250);
+select test.eq('REQ-1517 asked before and not owed any more: look it up, charge nothing', (select (x ->> 'status') || '/' || (x ->> 'lookup_only') from public.server_money_action((test.dg_auto('DG-22')).id) x), 'pending/true');
+select public.server_money_action_finish((test.dg_auto('DG-22')).id, '{"ok": false, "not_made": true}');
+select test.eq('REQ-1517 the bank has no such charge: ended; all paid', (select status from test.dg_auto('DG-22')) || '/' || app.booking_balance_open(test.dgb('DG-22')) || '/' || app.later_money_spare(test.dgb('DG-22')), 'cancelled/0/28250');
+insert into booking_statements (id, booking_id, statement_number, kind, issued_at) values (test.id('st:DG-22b'), test.dgb('DG-22'), 'RS-DG-22b', 'later_charge', now());
+insert into booking_line_items (booking_id, charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, statement_id, supporting_refs)
+values (test.dgb('DG-22'), 'toll_amount', '407 ETR trip', 1, 1250, 1250, false, 0, 'pass_through', 'after_return', test.id('st:DG-22b'), '{"note": "test"}');
+select test.eq('REQ-1517 a toll after it is owed in full: the same money is never used twice', app.booking_balance_open(test.dgb('DG-22')), 1250::bigint);
+-- DG-23: charged twice before this fix: a To do with the amount, no automatic charge, and the refund of either payment settles it
+select test.mk_booking('DG-23', 'DGP', 'dgx_r', test.dgl(-9), test.dgl(-3), 'returned', null, 'standard', null, null, test.dgl(-3));
+select test.dg_statement('DG-23', 'smoking', 25000);
+insert into test.dg select 'p23', to_jsonb(test.dg_paid('DG-23', 28250));
+select app.use_later_money(test.dgb('DG-23'));
+select test.eq('REQ-1517 paid once: nothing to report', app.booking_over_cents(test.dgb('DG-23')), 0::bigint);
+select test.dg_paid('DG-23', 28250);
+select app.overpaid_watch(now() + interval '2 hours'); select app.overpaid_watch(now() + interval '2 hours');
+select test.eq('REQ-1517 paid twice: one To do for Finance with the amount', (select string_agg(queue || '/' || status || '/' || (title like '%paid $282.50 more than it was billed')::text, ',') from tasks where booking_id = test.dgb('DG-23') and task_type = 'booking_overpaid'), 'finance/open/true');
+insert into booking_statements (id, booking_id, statement_number, kind, issued_at) values (test.id('st:DG-23b'), test.dgb('DG-23'), 'RS-DG-23b', 'later_charge', now());
+insert into booking_line_items (booking_id, charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage, statement_id, supporting_refs)
+values (test.dgb('DG-23'), 'damage_at_cost', 'Shop invoice', 1, 50000, 50000, false, 0, 'company_only', 'after_return', test.id('st:DG-23b'), '{"note": "test"}');
+select test.eq('REQ-1517 a new charge above it asks only for the difference', app.booking_balance_open(test.dgb('DG-23')), 21750::bigint);
+insert into refunds (booking_id, payment_id, reason, amount_cents, status, requested_by) values (test.dgb('DG-23'), (test.dgv('p23') #>> '{}')::uuid, 'duplicate', 28250, 'pending_approval', test.id('dgx_fin'));
+select test.eq('REQ-1517 the refund prepared on the payment that held the charge: the charge moves to the other one, and the new charge is owed in full',
+  (select count(*) from booking_line_items where booking_id = test.dgb('DG-23') and payment_id = (test.dgv('p23') #>> '{}')::uuid) || '/' || app.booking_balance_open(test.dgb('DG-23')) || '/' || app.booking_over_cents(test.dgb('DG-23')), '0/50000/0');
+select app.overpaid_watch(now() + interval '2 hours');
+select test.eq('REQ-1517 settled: the To do closes by itself', (select string_agg(status, ',') from tasks where booking_id = test.dgb('DG-23') and task_type = 'booking_overpaid'), 'done');
+-- DG-24: the rental itself is paid twice: no automatic charge and no pay link for a later charge until a person looks
+select test.mk_booking('DG-24', 'DGQ', 'dgx_r', test.dgl(-9), test.dgl(-3), 'returned', null, 'standard', null, null, test.dgl(-3));
+select test.dg_paid('DG-24', 50000, 'booking_total');   -- (the booking itself is paid by its fixture)
+select test.dg_statement('DG-24', 'smoking', 25000);
+select test.dg_settle('dgx_fin', 'DG-24');
+select public.server_money_action((test.dg_auto('DG-24')).id);
+select test.eq('REQ-1517 more paid than billed on the whole booking: the charge is stopped, a To do says so, and no pay link follows',
+  (select status from test.dg_auto('DG-24')) || '/' || (public.server_balance_next(test.dgb('DG-24')) ->> 'action') || '/' ||
+  (select count(*) from tasks where booking_id = test.dgb('DG-24') and task_type = 'booking_overpaid' and status = 'open' and detail like 'An automatic card charge of $282.50 was stopped%') || '/' ||
+  (select count(*) from payment_requests where booking_id = test.dgb('DG-24')), 'cancelled/review/1/0');
+-- a pay link staff sent before the statement: once the same charge is billed and paid, it takes nothing
+insert into payment_requests (id, booking_id, renter_id, kind, covers, channel, amount_cents, reason, status, token_sha256, expires_at, created_by, created_at)
+select test.id('q:DG-21'), id, renter_id, 'charge', 'later', 'email', 28250, 'Smoking', 'open', repeat('e', 64), now() + interval '2 days', test.id('dgx_fin'), now() - interval '1 day' from bookings where id = test.dgb('DG-21');
+select test.eq('REQ-1517 an older pay link for the same charge takes nothing once it is paid', public.server_payreq_still_owed(test.id('q:DG-21')) ->> 'ok', 'false');
+
 -- ================================================================ 9. pay links and privileges
 select test.lives('a pay link for a later charge on a closed booking (tickets arrive weeks later)',
   format($$select app.door(%L, 'aal2', 'ops_do', 'payreq_create', jsonb_build_object('booking', 'DG-12', 'kind', 'charge', 'covers', 'later', 'amount_cents', 4000, 'reason', 'Parking ticket', 'channel', 'email', 'token_sha256', repeat('c', 64)))$$, test.id('dgx_admin')));

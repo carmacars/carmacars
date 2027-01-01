@@ -2,6 +2,10 @@ import { hero, p, small, h, rule, vehicle, keyfacts, figure, facts, price, compa
 import { FROM } from '../brand.mjs';
 import { trip, places, bookingPrice } from '../snippets.mjs';
 
+const CHECK = ['We check the car', 'If we find damage that was not visible at hand-back, we tell you within 48 hours, with photos.'];
+const STATEMENT = ['You get an itemized statement', 'Within 7 business days, with the record for every line. Tolls and tickets can arrive later and are billed with a copy of the notice.'];
+
+// REQ-1517: the deposit is named only when one is held, with the amount held (it once promised back a deposit nobody took)
 export default {
   code: 'renter_return_complete',
   audience: 'renter',
@@ -22,11 +26,9 @@ export default {
       ['Noted at return', '{{return_findings}}', 'has_return_check'],
     )),
     h('What happens next'),
-    steps(
-      ['We check the car', 'If we find damage that was not visible at hand-back, we tell you within 48 hours, with photos.'],
-      ['You get an itemized statement', 'Within 7 business days, with the record for every line.'],
-      ['Your deposit is released', 'The {{deposit_amount}} deposit comes back within {{deposit_release_days}} business days of check-out, less any charges. Tolls and tickets can arrive later and are billed with a copy of the notice.'],
-    ),
+    when('has_deposit_held', steps(CHECK, STATEMENT,
+      ['Your deposit is released', 'The {{deposit_amount}} deposit comes back within {{deposit_release_days}} business days of check-out, less any charges.'],
+    ), steps(CHECK, STATEMENT)),
     button('View my booking', '@booking'),
     when('has_return_report', link('View the check-out report', '@booking_condition_report')),
     // r48 part 2 (3053): a tip for the team, optional
@@ -41,6 +43,6 @@ export default {
   sample: {
     checkin_date: 'Mon, Oct 26, 2026', checkin_time: '9:52 am', odometer_out: '18,240 km', odometer_in: '18,702 km',
     km_driven: '462 km', fuel_out: 'Full', fuel_in: 'Full', return_findings: 'Nothing to report',
-    return_saved: 'Your signed return report and the return photos are saved to your booking.', has_return_report: true, has_return_check: true, has_return_facts: true, has_trip_km: true, has_trip_fuel: true,
+    return_saved: 'Your signed return report and the return photos are saved to your booking.', has_return_report: true, has_deposit_held: true, has_return_check: true, has_return_facts: true, has_trip_km: true, has_trip_fuel: true,
   },
 };
