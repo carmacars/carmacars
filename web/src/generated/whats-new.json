@@ -2172,7 +2172,8 @@
      "Viewing as someone now opens their Messages and shows every part of their pages.",
      "What you open stays unread for them, and nothing can be sent or changed.",
      "A task you give an agent about a customer goes out: one message for each task is no longer stopped by the daily text limits.",
-     "Give an agent the exact words in quotes and it sends those, or tells you why it can't."
+     "Give an agent the exact words in quotes and it sends those, or tells you why it can't.",
+     "Holiday greetings add the holiday points for owners and staff too, and no address gets two marketing emails within two days."
     ],
     "staff": [
      "Ticket checks: a ticket that came by mail no longer counts as a search of that city. The car is still checked there before its deposit goes back.",
@@ -2207,7 +2208,8 @@
      "Messages opens in about a second again.",
      "Messages puts who has waited in the last two weeks on top. Older waits sit by their date.",
      "Messages puts who has waited in the last two weeks on top. Older waits sit by their date.",
-     "The Sales agent offers a partner's car only after an Admin has confirmed it for those dates. Your own offer still goes at once: check with the partner before you send it."
+     "The Sales agent offers a partner's car only after an Admin has confirmed it for those dates. Your own offer still goes at once: check with the partner before you send it.",
+     "You now get reward points on major holidays. See them under Rewards."
     ],
     "renters": [
      "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first.",
@@ -2217,7 +2219,8 @@
      "When your price counts a part of a day as a day, your receipt and your trip page say when the car is due back."
     ],
     "owners": [
-     "\"Speak instead of typing\" works in the chat and in pop-up windows."
+     "\"Speak instead of typing\" works in the chat and in pop-up windows.",
+     "You now get reward points on major holidays. See them under Rewards."
     ]
    }
   }

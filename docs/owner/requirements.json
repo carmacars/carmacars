@@ -23070,5 +23070,70 @@
     "live_checks": [
       "sql select app.rental_days_words(2, '2026-12-31T00:00Z', '2027-01-01T15:00Z') like '2 rental days, return by %'"
     ]
+  },
+  {
+    "id": "REQ-1533",
+    "title": "A New Year message to vehicle owners on WhatsApp (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 11:54 am to 11:59 am Toronto (the owner)",
+    "owner_quote": "\"send out a message to all of the vehicle owners saying Happy New Year. And tell them that we opened up a new location which is currently undergoing improvements or renovations, and encourage them to visit us. don't make it seem like we have a ton of money. Make sure that it's a modest message and not flashy.\" Then: \"This should be a WhatsApp message in all of its groups, not an email. And you should have some sort of like inspiring or clever quote for New Year's.\" Then: \"Make the New Year's part longer and more inspiring. But I really like that quote. Maybe something along the lines of karma would be good.\" Then: \"That paragraph about like what believe whatever is just way too long. Just put in another like clever quote along like that has something to do with karma and cars.\"",
+    "rule": null,
+    "done_when": "the wording he approved is posted once in each current owner's own WhatsApp group from the CarmaCars number, and he has the list of owners with no group.",
+    "proof": "not sent; waits for his OK on the wording",
+    "test": null,
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1534",
+    "title": "Owners get a greeting by itself on every major holiday (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 11:54 am Toronto (the owner)",
+    "owner_quote": "\"make sure this gets automated in the future for all holidays that are major.\"",
+    "rule": "extends REQ-1406 (no second system). Words only, short: one or two clever lines and one wish. No code, points or sales talk. Off until he approves the texts.",
+    "done_when": "on each major holiday every current owner gets one greeting with no person doing anything, the texts are the ones he approved, and an owner who also rents gets one, not two.",
+    "proof": "not built. He chose WhatsApp groups from the laptop (card, Jan 1 2027, 12:00 pm Toronto); texts wait for his OK (https://claude.ai/artifact/SXwmNqq66Ydz2Zg62iKo1v)",
+    "test": null,
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1541",
+    "title": "Owners and staff get holiday reward points too (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 12:05 pm Toronto (the owner)",
+    "owner_quote": "\"But I think you should like mention like points to their account, like for rewards for renters and staff and owners.\"",
+    "rule": "on each of the ten holidays owners and staff are greeted, each current owner and active staff member gets the renter holiday points (100, changed in the same Admin setting) on a rewards account under their own login, once per person per holiday. Points are added before any greeting goes, and a message names them only to somebody who has them. Admins get none.",
+    "done_when": "live, on Family Day every current owner and active staff member has the points and their greeting says so.",
+    "proof": "built in 7971; waits for its release",
+    "test": "supabase/tests/99_req352_money_followups.sql (REQ-1541)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1542",
+    "title": "The approved holiday lines are in the renter holiday emails (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 12:05 pm Toronto (the owner, on the ten holiday texts)",
+    "owner_quote": "\"Those are all great, and in fact, you should probably send it to all renters too.\" and \"Yeah, don't send 2 emails in 2 days.\"",
+    "rule": "the ten approved lines are the renter greeting words; code and points stay. Good Friday is added. No second New Year email on Jan 1 2027.",
+    "done_when": "live, the Family Day email reads with the approved line.",
+    "proof": "built in 7971; waits for its release",
+    "test": "Test: GAP (words)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1543",
+    "title": "No two marketing emails within two days (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 12:06 pm Toronto (the owner)",
+    "owner_quote": "\"Yeah, don't send 2 emails in 2 days. That's stupid, I agree.\"",
+    "rule": "one address gets at most one marketing email in any 48 hours. Booking, payment and pickup messages are not marketing and are not affected.",
+    "done_when": "live, no address has two marketing emails sent within 48 hours.",
+    "proof": "built in 7971; waits for its release",
+    "test": "supabase/tests/99_req352_money_followups.sql (REQ-1543)",
+    "live_checks": []
   }
 ]
