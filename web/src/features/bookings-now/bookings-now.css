@@ -287,6 +287,12 @@
   .bk-row:last-child { border-bottom: 0; }
   .bk-row.is-late { box-shadow: inset 4px 0 0 var(--red-600); border-color: var(--grey-100); }
 }
+/* REQ-1516: beside the menu these six columns need 84rem; below that the dates, the total and the bill were cut off at the edge */
+@media (min-width: 64rem) and (max-width: 83.99rem) {
+  .bk-rows__head, .bk-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.95fr) minmax(0, 0.7fr); }
+  .bk-row > div { min-width: 0; overflow-wrap: break-word; }
+  .bk-row__car .bn-carline > :not(.bn-carline__text) { display: none; } /* the name needs the picture's place here */
+}
 
 /* the filter bar of All bookings and Requests */
 .bk-filters { display: grid; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--grey-200); border-radius: var(--ui-r-card); background: var(--grey-50); }

@@ -63,7 +63,7 @@ export function Messenger({ side, base = '', initialKey = null, initialQ = '', i
       window.history.replaceState(null, '', u.toString());
     }
   };
-  const sorted = sortRows(rows ?? [], filter);
+  const sorted = sortRows(rows ?? [], filter, now);
   const sel = sorted.find((r) => r.convo === key) ?? null;
 
   return (

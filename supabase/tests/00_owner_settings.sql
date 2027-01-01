@@ -12,8 +12,12 @@ select test.eq('settings: the email footer address is the mailing address', app.
 select test.eq('settings: Program settings hold the mailing address for CarmaCars'' documents (0079)', (app.settings()).company_address,
   '1571 The Queensway, Unit D, Toronto, ON M8Z 1T8');
 
--- REQ-1422 (7792): every page is in search as the migrations leave it, and no ring holds a place back
-select test.ok('the place, term, for-sale, detailing and body shop pages are in search, and every place is',
+-- REQ-1522 (7936): the migrations leave only the strong pages in search; the one switch back to Full offers every page again (REQ-1422), and
+-- the files after this one read the site with every page offered
+select test.ok('REQ-1522: only the strong pages are in search: the trees of thin pages are out and the cities are counted',
+  (select search_scope = 'strong' and not (vpage_place_index or vpage_term_index or vpage_buy_index or vpage_detailing_index or vpage_bodyshop_index) and sitemap_place_ring = 100 and search_scope_since is not null from app.settings()));
+update program_settings set search_scope = 'full' where id = (app.settings()).id;
+select test.ok('REQ-1422: switched back, the place, term, for-sale, detailing and body shop pages are in search, and every place is',
   (select vpage_place_index and vpage_term_index and vpage_buy_index and vpage_detailing_index and vpage_bodyshop_index and sitemap_place_ring is null from app.settings()));
 
 -- moved from 13_owner_answers.sql (12): earlier files edit these settings, so they are read here, as the migrations leave them

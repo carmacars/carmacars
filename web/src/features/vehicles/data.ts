@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { cache } from 'react';
 import { seoMeta } from '@/features/seo/meta';
+import { inSearch } from '@/features/seo/scope';
 import { rpc } from '@/lib/db/repo';
 import { getFleet, siteUrl } from '@/lib/site';
 import { pinnedFirst } from '@/features/fleet/pinned';
@@ -140,7 +141,9 @@ export const yearPlacePage = cache(async (make: string, model: string, year: str
 export const tiers = cache(async (): Promise<Tiers> => ((await rpc('vehicle_tiers', {})) as unknown as Tiers | null) ?? { settings: {}, places: [], colours: [], terms: [] });
 
 /** Metadata: the page's own canonical when it is indexed; noindex,follow with the canonical at the parent when not. */
-export async function vehicleMeta(o: { title: string; description: string; path: string; indexable: boolean; canonical: string; image: string; imageAlt: string; photo?: StockPhoto | null }): Promise<Metadata> {
+export async function vehicleMeta(x: { title: string; description: string; path: string; indexable: boolean; canonical: string; image: string; imageAlt: string; photo?: StockPhoto | null }): Promise<Metadata> {
+  // REQ-1522: a page people found in Google stays in search while only the strong pages are
+  const o = !x.indexable && (await inSearch(x.path, () => false)) ? { ...x, indexable: true, canonical: x.path } : x;
   // 0149: the page's licensed stock photo is its sharing image when it has one
   const share = o.photo ? photoShare(o.photo) : null;
   const m = await seoMeta({ title: o.title, description: o.description, path: o.path, image: share ? share.url : siteUrl() + o.image, imageSize: share ? share.size : [1800, 1200],

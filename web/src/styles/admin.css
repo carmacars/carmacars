@@ -99,7 +99,7 @@
 /* four figures fill the band: no empty third on a wide screen */
 @media (min-width: 90rem) { .adm-tiles:has(> :nth-child(4)):not(:has(> :nth-child(5))) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* REQ-1307: five figures: one row, and on a phone the last one takes the row (they left a black hole beside the fifth) */
-@media (min-width: 48rem) { .adm-tiles:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 48rem) { .adm-tiles:where(:not(.adm-card *)):has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (min-width: 22.51rem) and (max-width: 47.99rem) { .adm-tiles > :nth-child(odd):last-child { grid-column: 1 / -1; } }
 /* REQ-1298: inside a card six columns are too narrow for $25,000.00: as many as fit whole */
 @media (min-width: 48rem) { .adm-card .adm-tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr)); } }
@@ -154,6 +154,8 @@ a.adm-tile:hover { border-color: var(--black); }
 .dc.is-holding .dc__kind { border-color: var(--red-600); background: var(--red-600); }
 .dc--placeholder { color: var(--text-2); }
 .adm-late { color: var(--red-700); font-weight: 700; }
+.et-all { justify-self: start; }
+@media (min-width: 48rem) { .et-all { display: none; } }
 
 /* forms */
 .adm-form { display: grid; gap: var(--s-3); }

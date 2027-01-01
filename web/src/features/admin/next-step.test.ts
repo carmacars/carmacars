@@ -74,6 +74,7 @@ test('on_rent: return due, check out; late says so', () => {
   assert.equal(s.step, 'checkin');
   assert.match(s.text, /Return due Sun, Nov 8, 9:00/);
   assert.equal(s.action?.label, 'Check out the car');
+  assert.match(s.action?.href ?? '', /\?tab=overview#c-check-in/); // REQ-1516: on the other tabs the panel is not on the page, and the button did nothing
   assert.match(nextStep(x({ status: 'on_rent', returnAt: '2026-10-29T14:00:00Z' })).text, /^The return was due/);
 });
 

@@ -23,7 +23,7 @@ export default async function StaffMessages({ searchParams }: { searchParams: Pr
   const cs = !!roles.va && (roles.va === 'cs' || (roles.va_functions ?? []).includes('cs'));
   return (
     <>
-      <PageHead title="Messages" purpose="Every conversation that is yours, newest first." />
+      <PageHead title="Messages" purpose="Who is waiting for an answer comes first." />
       <Messenger side="staff" base="/staff" initialKey={sp.c ?? null} initialQ={(sp.q ?? '').slice(0, 80)} initialNew={sp.new === '1'} field={!roles.va} />
       {/* REQ-524: the staff playbook line for a call on WhatsApp (the site also answers it by itself) */}
       {roles.va ? <p className="pt-note small" data-testid="whatsapp-call-playbook">If somebody calls us on WhatsApp, tell them to call us back on the regular phone line. The site sends that reply by itself when the call comes in; if it did not, send it by hand.</p> : null}

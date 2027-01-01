@@ -22,7 +22,7 @@ import { toWizardCar, type BookingCarRow, type WizardCarShape } from './wizard-c
 import { SampleMatch } from './SampleMatch';
 import { FreeInstead } from './FreeInstead';
 import { useNow } from '@/lib/use-toronto-now';
-import { TYPE, TYPE_CODE, typeLine, typeProblem, type TypePrice } from './category';
+import { fromCentsOf, TYPE, TYPE_CODE, typeLine, typeProblem, type TypePrice } from './category';
 import { useTypePick } from './useTypePick';
 import { addDays, clock, longDate, MONTHS, torontoMinutesNow, torontoToday, validIso, validTime } from '@/lib/dates';
 import { money } from '@/lib/format';
@@ -252,6 +252,7 @@ export function RequestWizard(p: WizardProps) {
   // REQ-1515: with a type every day is open: the car is picked for the dates
   const type = (d.category && p.types?.find((t) => t.code === d.category)) || null;
   const blocks = type ? NO_BLOCKS : carBlocks;
+  const fromCents = fromCentsOf(type, car ?? option);
   // 2541: the card checker (our list and its rules) for credit card coverage
   const [cardList, setCardList] = useState<Array<{ id: string; label: string }> | null>(null);
   const [checked, setChecked] = useState<{ key: string; r: CoverageCardCheck | null } | null>(null);
@@ -732,7 +733,7 @@ export function RequestWizard(p: WizardProps) {
 
         <aside className="req__side" aria-label="Your request">
           <details className="req__sum" open={sumOpen} onToggle={(e) => setSumOpen((e.target as HTMLDetailsElement).open)}>
-            <summary><span className="d4">{WIZ.summary} {!noPrice && <small className="muted">{WIZ.estimate}</small>}</span><b className="num">{d.coverage === '5' ? '' : q && haveDates ? money(q.total_cents, { cents: true }) : car ? WIZ.fromADay(money(car.from)) : option ? WIZ.fromADay(money(option.from)) : ''}</b></summary>
+            <summary><span className="d4">{WIZ.summary} {!noPrice && <small className="muted">{WIZ.estimate}</small>}</span><b className="num">{d.coverage === '5' ? '' : q && haveDates ? money(q.total_cents, { cents: true }) : fromCents ? WIZ.fromADay(money(fromCents)) : ''}</b></summary>
             <div className="req__car">
               {car ? (
                 <>

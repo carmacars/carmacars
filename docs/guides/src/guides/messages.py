@@ -10,14 +10,14 @@ def staff(g, admin=False, field=False):
     where = 'Messages, at the top of every page' if not field else 'Messages, in your menu and at the top of every page'
     g.chapter('Messages',
               'Every conversation that is yours in one place, like a phone\'s messages: renters, owners, leads, numbers we do not '
-              'know yet, live chats, and chats with your team. The list is on the left with the newest first; the chat is on the '
+              'know yet, live chats, and chats with your team. The list is on the left; the chat is on the '
               'right. On a phone the list opens a chat full screen, with Back.',
               blurb='Read and answer every conversation, staff notes, hand over, quick replies, team and direct chats.')
     g.task('Find a conversation')
     g.steps([
         f'Open {B("Messages")} ({where}). The number on it is how many conversations have something you have not read.',
         'Type a name, a booking number, a car or a word in the search box at the top of the list.'
-        + ('' if field else f' Whoever is waiting for an answer is on top. The chips narrow the list: {B("Needs answer")} (the customer wrote last, with how long), {B("Unread")}, {B("Handed to me")}, {B("Renters")}, {B("Owners")}, {B("Leads")} and {B("Staff chats")}.'),
+        + ('' if field else f' Whoever has waited for an answer in the last two weeks is on top, then the newest. The chips narrow the list: {B("Needs answer")} (the customer wrote last, with how long), {B("Unread")}, {B("Handed to me")}, {B("Renters")}, {B("Owners")}, {B("Leads")} and {B("Staff chats")}.'),
         f'Press {B("Pin")} to keep a conversation at the top, {B("Mute")} to stop its alerts.',
         ('You see the conversations about the bookings of your jobs.' if field else
          'An Admin sees every conversation. Customer service, Fleet and Finance see every customer; Sales see their leads and their bookings; field staff the bookings of their jobs.'),

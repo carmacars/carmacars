@@ -1,4 +1,5 @@
 import { seoMeta } from '@/features/seo/meta';
+import { inSearch } from '@/features/seo/scope';
 import { permanentRedirect } from 'next/navigation';
 import { TermIndex, TwinView, termRedirect, termTree, twinMeta, twinPage } from '@/features/vehicles/twin';
 import { fill, getTokens } from '@/lib/site';
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: Params) {
   if (rest.length >= 4) return matrixMeta(...await matrix(tree, rest));
   if (!rest.length) {
     const t = await getTokens();
-    return seoMeta({ title: fill(`${tree.term!.name}: every make, model and year | {{brand}}`, t), path: tree.base,
+    return seoMeta({ title: fill(`${tree.term!.name}: every make, model and year | {{brand}}`, t), path: tree.base, noindex: !(await inSearch(tree.base, (strong) => !strong)),
       description: fill(`${tree.term!.name} for every car, by make, model, year and Ontario place, with its EPA and NHTSA figures, in every place {{brand}} serves.`, t) });
   }
   return twinMeta(await twinPage(tree, rest));

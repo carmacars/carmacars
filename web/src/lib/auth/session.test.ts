@@ -104,6 +104,11 @@ test('view as: every write outside the Admin portal is refused while the cookie 
   assert.equal(viewAsWriteRefused('GET', '/owner', c), false, 'reads go through');
   assert.equal(viewAsWriteRefused('POST', '/admin/settings/staff', c), false, 'the Admin portal is the Admin');
   assert.equal(viewAsWriteRefused('POST', '/administrator', c), true, 'only the Admin portal itself');
+  // REQ-1516: a call an Admin page makes is the Admin too; the same call from another portal, another website or nowhere is not
+  const api = (from?: string) => viewAsWriteRefused('POST', '/api/messages', c, from, 'carmacars.ca');
+  assert.equal(api('https://carmacars.ca/admin/messages'), false);
+  for (const from of ['https://carmacars.ca/owner', 'https://carmacars.ca/administrator', 'https://example.test/admin', 'nonsense', undefined]) assert.equal(api(from), true, String(from));
+  assert.equal(viewAsWriteRefused('POST', '/owner/profile', c, 'https://carmacars.ca/admin', 'carmacars.ca'), true, 'a page of another portal stays read only');
   assert.equal(viewAsWriteRefused('POST', '/api/view-as/exit', c), false, 'exit');
   assert.equal(viewAsWriteRefused('POST', '/owner/profile', 'a=1; cc-view-as='), false, 'an emptied cookie');
   assert.equal(viewAsWriteRefused('POST', '/owner/profile', 'a=1; cc-view-as-ui=Name'), false, 'the banner cookie alone');
