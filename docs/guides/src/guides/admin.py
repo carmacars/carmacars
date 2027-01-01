@@ -1141,6 +1141,8 @@ def build():
     g.task('Invoices to anyone', f'{B("Create")} in the top bar, then {B("New invoice")}, or Finance, the Invoices tab. No booking is needed. {B("New invoice")} at the top of a booking or a car, and {B("New invoice for this claim")} on a claim, open the form with who it is for and the car filled in.')
     g.steps([
         f'Type who it is for, the lines (description, quantity, price, HST), the due date and notes. Link a booking, car, owner or claim if it belongs to one. On a returned, cancelled or expired booking, {B("Charge with an invoice")} on the Money tab opens it with the renter filled in; the renter also finds it on Your trips.',
+        f'The booking has a deposit we hold: type how much to take off under {B("Take off the deposit")}, or press {B("Use all of it")}. The form shows what is left to pay. It comes off when you send the invoice, after the return; a hold on a card has to be captured first. To undo it, press {B("Void")} beside it on the sent invoice.',
+        f'Not ready to send? {B("Save the draft")}. Nothing is sent, no money moves, and that part of the deposit is not given back meanwhile.',
         f'{B("Save and send by email")} emails the pay page; {B("Save and get the link")} gives the link to share. The PDF names 18122211 Canada Inc. with the CarmaCars brand.',
         f'The customer pays on the pay page by card when cards are on, or by e-Transfer. A card payment records itself. Record another payment on the invoice, or {B("Void")} it. An invoice with a payment recorded on it: void the payment first.',
     ])
