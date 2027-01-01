@@ -22622,14 +22622,16 @@
     "id": "REQ-1498",
     "title": "An Admin can correct a staff member's phone, and failing job texts raise one alert (Dec 30 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 31 2026 03:04 UTC (the project's coordinator, not the owner's own words). The owner confirmed the right number of a field person on Dec 26 2026 (cmsg_01VfHNze1tXFscE8wFFwjMURXYZ27YXpNNZro6ieQxnSN1); it could not be corrected on the site.",
     "owner_quote": "\"Yes, he's on site and working. Just assume he's always there.\"",
     "rule": "when job texts to a staff member keep failing, Admins get one alert, not one for each text. It closes by itself when a text to that person is delivered.",
     "done_when": "an Admin corrects the number on the staff page and the next job text goes to the new number and is delivered, and three undelivered job texts in a row to one person give the Admins exactly one alert.",
-    "proof": "built, not live: supabase/migrations/7904_req1498_admin_changes_a_staff_phone.sql, web/src/app/admin/settings/[section]/page.tsx (Change phone number), web/src/features/api-access/tools.ts (set_staff_phone)",
+    "proof": "live in 5z85 (Jan 1 2027): the number was changed on the Admin page, the next automatic job text went to the new number and was delivered (9:52 am Toronto), and the staff member got the email. The one alert after three undelivered texts is proven by the test, not seen live. supabase/migrations/7904_req1498_admin_changes_a_staff_phone.sql, web/src/app/admin/settings/[section]/page.tsx (Change phone number), web/src/features/api-access/tools.ts (set_staff_phone)",
     "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1498, REQ-1471)",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7904')"
+    ]
   },
   {
     "id": "REQ-1488",
