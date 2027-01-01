@@ -36,8 +36,8 @@ export async function askInbound(m: Mime, to: string, from: string,
       quiet = !!l?.quiet;
     } catch (e) { console.error('inbound email lead', e instanceof Error ? e.message.slice(0, 200) : 'failed'); }
   }
-  // REQ-1380: an insurer or a supplier gets no automatic email
-  if (quiet) return { skipped: 'insurer or supplier' };
+  // REQ-1380, REQ-1509: an insurer, a supplier or mail a person has to sort gets no automatic email
+  if (quiet) return { skipped: 'no automatic email' };
   // REQ-1145: every inbox that makes a lead is answered too (it was help@ only): 1. the instant "we got it" email (the REQ-1104
   // confirmation, once a day), 2. the answer below, 3. the lead above and the 6780 watch. A message seen before gets nothing.
   if (duplicate) return { status: 'duplicate' };
