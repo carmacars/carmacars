@@ -14138,5 +14138,15 @@
   "done_when": "live, and the check-in screen at 375 and 390 px is not wider than the phone.",
   "reason": "built, not live: web/src/styles/field.css",
   "test": "web/tests/e2e/handover-signing-licence.spec.ts"
+ },
+ {
+  "id": "REQ-1519",
+  "title": "Messages opens fast and never fails quietly (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 12:11 pm and 12:47 pm Toronto (the owner, with REQ-1509)",
+  "done_when": "on the live site the Messages list loads in under 3 seconds, five times in a row with no timeout, and a failed load raises a To do.",
+  "reason": "built on claude/project-thread-8awv0s-1519 (migration 7931); 23.5 s to 0.6 s on made-up data; waiting for its release.",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (the list never reads the whole sent-text log; a failed load is a To do)"
  }
 ]
