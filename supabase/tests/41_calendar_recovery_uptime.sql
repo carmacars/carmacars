@@ -252,7 +252,7 @@ update program_settings set recovery_emails_enabled = true;
 -- ================================================================ 6. the site check
 -- the earlier suites' failed emails, jobs and webhooks are not this suite's
 update notification_outbox set status = 'skipped', status_reason = 'suite 41: cleared' where status in ('failed', 'queued', 'delayed');
-update job_runs set finished_at = coalesce(finished_at, started_at) - interval '2 hours', started_at = started_at - interval '2 hours' where status = 'failed';
+update job_runs set status = 'succeeded', error = null where status = 'failed';
 update webhook_events set error = null where error is not null;
 -- the alert and recovery emails changed in 0063 (a real outage only, the daily limit, the quiet hours): suite 42
 select test.eq('pages: two failures in a row are not a problem yet', app.uptime_record('home', false, 503, 900, 'Answered 503 with Error 1102 (the web host stopped the page)') || ' / '

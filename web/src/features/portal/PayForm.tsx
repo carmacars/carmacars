@@ -33,7 +33,8 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
     if (!live()) return null;
     if (!r.ok) {
       // REQ-1271: the exact reason a Pay is refused goes to the error log (a driver's name never does)
-      reportClientError(new Error(`pay refused: ${r.code}: ${r.code === 'unsigned' ? '' : r.message.slice(0, 160)}`));
+      // (REQ-1499: somebody else paid first is an answer, not a fault)
+      if (!r.message.startsWith('Someone else confirmed')) reportClientError(new Error(`pay refused: ${r.code}: ${r.code === 'unsigned' ? '' : r.message.slice(0, 160)}`));
       setFatal({ code: r.code, message: r.message }); return null;
     }
     setP(r.data);

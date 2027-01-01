@@ -22,7 +22,8 @@ const AIRWALLEX = 'https://static.airwallex.com https://checkout.airwallex.com h
 // Dec 22 2026: Airwallex.js (v3.0.0, read from the live bundle) also posts its logs to o11y.airwallex.com and its device
 // risk check to bluewhale.airwallex.com from our page; both were blocked (a local Chromium run under this policy showed
 // each as a violation). The Apple Pay script (SRI-pinned by Airwallex.js) loads from applepay.cdn-apple.com; blocked, the
-// Drop-in turns Apple Pay off.
+// Drop-in turns Apple Pay off. On Chrome and Edge that script shows its scan-with-your-iPhone window in a frame of the same host
+// (REQ-1499, Dec 31 2026: a renter's Apple Pay was blocked by frame-src).
 const AIRWALLEX_PAGE_CONNECT = 'https://o11y.airwallex.com https://bluewhale.airwallex.com';
 const APPLE_PAY_JS = 'https://applepay.cdn-apple.com';
 
@@ -91,7 +92,7 @@ export function cspHeader(nonce: string, o: CspOptions = {}): string {
     // the investor deck's narrated video, its poster and captions: short-lived signed links to Supabase Storage
     `media-src 'self' blob: ${['https://*.supabase.co', ...(o.connectOrigins ?? []), ...(o.voice ? [TWILIO_VOICE_MEDIA] : [])].join(' ')}`,
     `connect-src ${connect}${turnstile}`,
-    `frame-src blob:${turnstile} ${AIRWALLEX}`,
+    `frame-src blob:${turnstile} ${AIRWALLEX} ${APPLE_PAY_JS}`,
     `frame-ancestors ${o.frameAncestors ?? "'none'"}`,
     // phone alerts (migration 0300): the alerts service worker (/push-sw.js) and the web app manifest come from this
     // origin only. Both were already allowed (worker-src falls back to script-src, manifest-src to default-src); naming

@@ -63,12 +63,41 @@ select test.eq('J fleet-report: Friday April 28 from 08:00 prepares May', app.jo
 select test.eq('J fleet-report: the May report is prepared, as of the 1st',
   (select status || '/' || as_of || '/' || (vehicle_count = app.fleet_count(date '2028-05-01')) from fleet_reports where report_month = date '2028-05-01'), 'prepared/2028-05-01/true');
 select test.eq('J fleet-report: it does not run twice for one month', app.job_fleet_report_prepare(test.at('2028-04-28 10:00')), 'already_run');
+-- REQ-1499: a car insured with its plate only (no VIN) is listed, and the To do of the report names it
+create temp table r1499 as select id, vin, plate, fleet_policy_removed_on from vehicles where id = test.id('vehicle:R1');
+update vehicles set vin = null, plate = coalesce(nullif(plate, ''), 'T1499'), fleet_policy_removed_on = null where id = test.id('vehicle:R1');
+select app.raise_task(p_type => 'fleet_report', p_title => 'Fleet report for July 2028', p_dedupe => 'fleet_report:2028-07');
+select test.eq('J fleet-report: a car with no VIN does not stop the report', app.job_fleet_report_prepare(test.at('2028-06-30 09:00')), 'succeeded');
+select test.eq('J fleet-report: it is on the list, and the To do names it',
+  (select count(*) from fleet_report_vehicles f join fleet_reports r on r.id = f.fleet_report_id where r.report_month = date '2028-07-01' and f.vehicle_id = test.id('vehicle:R1') and f.vin is null)
+  || '/' || (select detail like '%No VIN on file%' || app.vehicle_name(test.id('vehicle:R1')) || '%' from tasks where dedupe_key = 'fleet_report:2028-07'), '1/true');
+update vehicles v set vin = k.vin, plate = k.plate, fleet_policy_removed_on = k.fleet_policy_removed_on from r1499 k where v.id = k.id;
+-- a report that failed on its day is made in its month, once
+insert into job_runs (job_name, run_key, status, started_at, finished_at, error) values ('fleet-report-prepare', '2028-08', 'failed', now() - interval '20 hours', now() - interval '20 hours', 'test');
+select test.eq('J fleet-report: the failed August report is made on August 1, once', app.job_fleet_report_prepare(test.at('2028-08-01 00:04')) || '/' || app.job_fleet_report_prepare(test.at('2028-08-01 01:04')), 'succeeded/not_due');
+-- a report that still fails never holds back the next month's; one made and sent by hand is not made again
+insert into job_runs (job_name, run_key, status, started_at, finished_at, error) values ('fleet-report-prepare', '2028-10', 'failed', now() - interval '20 hours', now() - interval '20 hours', 'test');
+select app.build_fleet_report(date '2028-10-01');
+update fleet_reports set status = 'sent', sent_at = now() where report_month = date '2028-10-01';
+select test.eq('J fleet-report: on October 31 the November report goes first, the failed October one the hour after midnight of another day',
+  app.job_fleet_report_prepare(test.at('2028-10-31 08:04')) || '/' || app.job_fleet_report_prepare(test.at('2028-10-30 09:04')) || '/' ||
+  (select string_agg(to_char(report_month, 'MM') || status, ',' order by report_month) from fleet_reports where report_month in (date '2028-10-01', date '2028-11-01')), 'succeeded/succeeded/10sent,11prepared');
+-- a job that failed and was not made good stays on the site check, not only for an hour
+insert into job_runs (job_name, run_key, status, started_at, finished_at, error) values ('test-monthly', 'r1499', 'failed', now() - interval '20 hours', now() - interval '20 hours', 'test');
+select app.uptime_internal(now());
+select test.ok('J a job that failed 20 hours ago and did not run since is still on the site check', (select last_detail like '%test-monthly%' from uptime_checks where key = 'jobs'));
+insert into job_runs (job_name, run_key, status, started_at, finished_at) values ('test-monthly', 'r1499b', 'succeeded', now(), now());
+select app.uptime_internal(now());
+select test.ok('J and a good run since takes it off', (select last_detail not like '%test-monthly%' from uptime_checks where key = 'jobs'));
+-- this file's other failed runs are not a site problem for the files after it
+update site_alerts set resolved_at = now() where resolved_at is null;
+update uptime_checks set status = 'ok', consecutive_failures = 0 where status <> 'unknown';
 -- June 1, 2028 is a Thursday. With Wednesday May 31 a holiday, the business day before is Tuesday May 30.
 insert into holidays (holiday_on, name) values (date '2028-05-31', 'Test holiday');
 select test.eq('J fleet-report: a holiday is not a business day', app.job_fleet_report_prepare(test.at('2028-05-31 09:00')), 'not_due');
 select test.eq('J fleet-report: so the report is prepared the day before the holiday', app.job_fleet_report_prepare(test.at('2028-05-30 09:00')), 'succeeded');
 select test.eq('J fleet-report: keyed by the report month',
-  (select string_agg(run_key, ',' order by run_key) from job_runs where job_name = 'fleet-report-prepare' and status = 'succeeded'), '2028-05,2028-06');
+  (select string_agg(run_key, ',' order by run_key) from job_runs where job_name = 'fleet-report-prepare' and status = 'succeeded'), '2028-05,2028-06,2028-07,2028-08,2028-10,2028-11');
 
 -- ------------------------------------------------------------------ returns-accrue: the 1st from 06:00
 -- Ian's investment (03 flows) has July 2027 accrued; August 2027 is next.

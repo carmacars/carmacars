@@ -2118,6 +2118,20 @@
      "A renter who lost their car to somebody else gets another offer or a plain answer, also when the first try sent nothing."
     ]
    }
+  },
+  "u20270101": {
+   "date": "2027-01-01",
+   "seq": 0,
+   "summary": "What went live on January 1, 2027.",
+   "sections": {
+    "admins": [
+     "The site check \"Scheduled jobs\" stays red until a failed job has run well again.",
+     "The fleet report To do names each insured car with no VIN on file."
+    ],
+    "staff": [
+     "The fleet report To do names each insured car with no VIN on file. Add the VIN before the report goes out."
+    ]
+   }
   }
  }
 }
