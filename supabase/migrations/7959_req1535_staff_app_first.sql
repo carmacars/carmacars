@@ -122,3 +122,7 @@ update push_preferences p set topics = p.topics || array['handovers'], updated_a
  where app.push_role(p.user_id) = 'staff' and not 'handovers' = any (p.topics) and exists (select 1 from user_roles r where r.user_id = p.user_id and r.role::text = 'field');
 update push_subscriptions p set topics = p.topics || array['handovers']
  where p.topics is not null and app.push_role(p.user_id) = 'staff' and not 'handovers' = any (p.topics) and exists (select 1 from user_roles r where r.user_id = p.user_id and r.role::text = 'field');
+
+-- the database's own helpers: nobody calls them from outside
+revoke all on function app.staff_text_person(phone_outbox), app.staff_text_wait(text, boolean), app.staff_text_device(uuid, text), app.tg_staff_app_first(), app.staff_text_seen(phone_outbox) from public, anon, authenticated;
+grant execute on function app.staff_text_person(phone_outbox), app.staff_text_wait(text, boolean), app.staff_text_device(uuid, text), app.tg_staff_app_first(), app.staff_text_seen(phone_outbox) to service_role;
