@@ -17,10 +17,7 @@ export default defineConfig([
       'no-console': ['error', { allow: ['warn', 'error'] }],
       'no-eval': 'error',
       'no-implied-eval': 'error',
-      'no-new-func': 'error',
-      // REQ-1514: an older browser refuses the whole selector and throws (Chrome before 105 :has, before 88 :is and :where), which took
-      // the page down twice (REQ-1343, Dec 31 2026). In a stylesheet they are fine: only that rule is skipped there.
-      'no-restricted-syntax': ['error', ...['Literal[value=', 'TemplateElement[value.raw='].map((s) => ({ selector: `${s}/:(is|has|where)\\u0028/]`, message: 'No :is(), :has() or :where() in a selector for querySelector, matches or closest: write the list out.' }))]
+      'no-new-func': 'error'
     }
   },
   // a focused test (test.only) would silently skip every other test in CI
@@ -29,8 +26,9 @@ export default defineConfig([
     { object: 'describe', property: 'only', message: 'Remove .only before committing.' }] } },
   // tests print their measurements and run the inline scripts they test
   { files: ['scripts/**', 'tests/**', 'src/**/*.test.ts'], rules: { 'no-console': 'off', 'no-new-func': 'off' } },
-  // they run in our own new Chromium only
-  { files: ['scripts/**', 'tests/**'], rules: { 'no-restricted-syntax': 'off' } },
+  // REQ-1514: an older browser refuses the whole selector and throws (Chrome before 105 :has, before 88 :is and :where), which took
+  // the page down twice (REQ-1343, Dec 31 2026). In a stylesheet they are fine: only that rule is skipped there. Our scripts and tests run in our own new Chromium.
+  { files: ['src/**'], rules: { 'no-restricted-syntax': ['error', ...['Literal[value=', 'TemplateElement[value.raw='].map((s) => ({ selector: `${s}/:(is|has|where)\\u0028/]`, message: 'No :is(), :has() or :where() in a selector for querySelector, matches or closest: write the list out.' }))] } },
   { files: ['src/components/Link.tsx'], rules: { 'no-restricted-imports': 'off' } },
   { files: ['src/lib/db/local.ts', 'src/lib/auth/local.ts', 'scripts/**', 'tests/**'], rules: { 'no-restricted-imports': 'off' } }
 ]);
