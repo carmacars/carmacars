@@ -49,8 +49,7 @@ export function ChatInbox({ initial, portal, openId }: { initial: Inbox; portal:
     <div className="lc" data-testid="chat-inbox">
       <div className="lc-top">
         <p className="small" data-testid="chat-counts">{inbox.waiting ? <b className="lc-wait">{inbox.waiting} {inbox.waiting === 1 ? 'chat needs' : 'chats need'} a reply</b> : 'No chat needs a reply.'}
-          {inbox.followup ? <span className="muted"> {inbox.followup} to follow up by text or email.</span> : null} <span className="muted">{inbox.on_shift} on shift.</span>
-          {' '}<span className="muted">Assistant today: {Math.round(inbox.budget.chat_neurons).toLocaleString('en-US')} neurons{typeof inbox.budget.tier_room === 'number' ? `, ${Math.round(inbox.budget.tier_room).toLocaleString('en-US')} left in the live share` : ''}.</span></p>
+          {inbox.followup ? <span className="muted"> {inbox.followup} to follow up by text or email.</span> : null} <span className="muted">{inbox.on_shift} on shift.</span></p>
         <Prefs prefs={inbox.prefs} onSaved={refresh} />
       </div>
       {paused ? <p className="pt-note lc-paused" role="status" data-testid="chat-ai-paused">{paused}</p>

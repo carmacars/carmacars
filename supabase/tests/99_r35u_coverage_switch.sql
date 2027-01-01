@@ -63,7 +63,7 @@ create function test.cs_line(p text) returns bigint language sql stable security
   select coalesce(sum(amount_cents), 0) from public.booking_line_items where booking_id = (test.csb(p)).id and charge_type = 'coverage_sold' and stage = 'booking' and voided_at is null $$;
 
 -- ================================================================ 1. an offer
-insert into test.cs select 'o1', app.door(test.id('cs_cs'), 'aal2', 'ops_do', 'offer_create', test.csreq('car1', interval '5 days', interval '8 days', '{"message": "Here is your offer"}'));
+insert into test.cs select 'o1', app.door(test.id('cs_cs'), 'aal2', 'ops_do', 'offer_create', test.csreq('car1', interval '5 days', interval '8 days', '{"separate_rental": true, "message": "Here is your offer"}'));
 select test.eq('an offer on card coverage, version 1', (select status || '/' || current_offer_version || '/' || coverage_option from test.csb('o1')), 'offered/1/2');
 select test.eq('no Protection Plan line yet', test.cs_line('o1'), 0::bigint);
 select test.cs_proof('o1');
@@ -100,7 +100,7 @@ select test.eq('the proof is in review again and its task is open again', (selec
 select test.eq('two switches in the history, newest first', (test.csv('st1') is not null) and (select string_agg(direction, ',' order by created_at, id) from coverage_switches where booking_id = (test.csb('o1')).id) = 'to_plan,to_card', true);
 
 -- ================================================================ 2. a confirmed booking
-insert into test.cs select 'o2', app.door(test.id('cs_cs'), 'aal2', 'ops_do', 'offer_create', test.csreq('car2', interval '6 days', interval '9 days', '{"rental_charge_cents": 25000, "price_reason": "Phone deal", "rental_pay_method": "e_transfer", "deposit_pay_method": "cash"}'));
+insert into test.cs select 'o2', app.door(test.id('cs_cs'), 'aal2', 'ops_do', 'offer_create', test.csreq('car2', interval '6 days', interval '9 days', '{"separate_rental": true, "rental_charge_cents": 25000, "price_reason": "Phone deal", "rental_pay_method": "e_transfer", "deposit_pay_method": "cash"}'));
 select test.cs_licence('o2');
 select public.renter_approve_offer((test.csb('o2')).id, 1, test.csu('o2'));
 insert into test.cs select 'p2', app.door(test.id('cs_cs'), 'aal2', 'ops_do', 'record_booking_payment', jsonb_build_object('booking', (test.csb('o2')).booking_number, 'covers', 'rental', 'method', 'e_transfer', 'reference', 'CS-ET-0001'));
@@ -137,7 +137,7 @@ select test.eq('the card proof and its task came back', (select count(*) from co
 select test.eq('the renter is emailed about the reverse too', (select count(*) from app_events where entity_id = (test.csb('o2')).id and code = 'renter_coverage_switched'), 2::bigint);
 
 -- ================================================================ 3. a rental in progress, with the plan priced for the part left
-insert into test.cs select 'o3', app.door(test.id('cs_cs'), 'aal2', 'ops_do', 'offer_create', test.csreq('car3', interval '6 days', interval '9 days', '{"rental_pay_method": "e_transfer", "deposit_pay_method": "cash"}'));
+insert into test.cs select 'o3', app.door(test.id('cs_cs'), 'aal2', 'ops_do', 'offer_create', test.csreq('car3', interval '6 days', interval '9 days', '{"separate_rental": true, "rental_pay_method": "e_transfer", "deposit_pay_method": "cash"}'));
 select test.cs_licence('o3');
 select public.renter_approve_offer((test.csb('o3')).id, 1, test.csu('o3'));
 select app.door(test.id('cs_cs'), 'aal2', 'ops_do', 'record_booking_payment', jsonb_build_object('booking', (test.csb('o3')).booking_number, 'covers', 'rental', 'method', 'e_transfer', 'reference', 'CS-ET-0003'));

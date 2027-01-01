@@ -4,6 +4,7 @@
 -- days. For each length: the offer priced as staff send it (app.staff_offer_preview) equals the checkout quote
 -- (app.price_quote) to the cent, and the total is never below the total of one day less. Fixtures start with "hy".
 select test.suite('99 r35h longer never cheaper');
+update program_settings set maint_winter_addon_link = false;   -- 7954: these cars have no tire record
 
 select test.mk_user('hy_admin', 'admin');
 

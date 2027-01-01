@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { withPeek } from '../../features/messenger/model.ts';
-import { directRest, Lane, postgrestRpc, RpcError, withBuildRetry } from './postgrest.ts';
+import { gaveUpWhere, directRest, Lane, postgrestRpc, RpcError, withBuildRetry } from './postgrest.ts';
 
 const T = { url: 'https://p.supabase.co/', anonKey: 'anon', serviceKey: 'service' };
 function mock(status: number, body: string) {
@@ -249,4 +249,10 @@ test('REQ-1059: calls go to the server\'s own PostgREST past Caddy; staff calls 
   const sb = readFileSync(new URL('./supabase.ts', import.meta.url), 'utf8');
   assert.match(sb, /bearer\?\.startsWith\('eyJ'\) \? directRest/);
   assert.match(sb, /if \(!neverReached\(e\) \|\| signal\?\.aborted\) throw e;[^\n]*\n\s*\}\n\s*return postgrestRpc\(fetch, t,/);
+});
+
+test('REQ-1059: a call that gave up says where its time went', () => {
+  assert.equal(gaveUpWhere(0, 0, 6_010, 6_000), ' (no turn in time)');
+  assert.equal(gaveUpWhere(0, 200, 6_010, 6_000), ' (no answer in time)');
+  assert.equal(gaveUpWhere(0, 200, 9_000, 6_000), ' (the website was stalled)');
 });
