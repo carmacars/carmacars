@@ -17195,3 +17195,25 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built and tested in 7944 on Jan 1 2027; waits for its release, then the check on the live site
 - Live check: sql select app.rental_days_words(2, '2026-12-31T00:00Z', '2027-01-01T15:00Z') like '2 rental days, return by %'
 - Test: supabase/tests/09_operations.sql (REQ-1525)
+
+### REQ-1535 Staff are messaged in the app first, then by WhatsApp, then by text (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:10 pm Toronto (the owner)
+- Owner: "Staff should be getting messaged through their app or website, and the fallback should be WhatsApp and then text. Texts are costly, so we should try to minimize how many texts we're sending."
+- Found: in 30 days about 1,500 texts went out in about 2,760 parts, and a part costs one US cent: about US$28. Staff texts were 67 of those parts. Renters and leads were nearly all of the rest, 1,168 parts in the last week. Each automatic staff text went at the same moment as its app alert, never after it. Three automatic welcome texts were two parts each for a few letters.
+- Rule: an automatic text to a staff member waits while the alert on their phone or browser is tried: 5 minutes when urgent, an hour for paperwork, else 10 minutes. They opened that alert: no text. Not opened, or no alert device: the text goes. WhatsApp comes before the text once the number is connected (REQ-1536). A text a person wrote, a sign-in code and a customer's text do not wait. Curly quotes and long dashes become plain signs, because one of them makes a text cost up to twice as much.
+- Proof: supabase/migrations/7959_req1535_staff_app_first.sql; waits for its release, then the check on the live site
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'phone_outbox_zzzz_app_first' and tgenabled <> 'D') and app.text_plain(chr(8217)) = ''''
+- Test: supabase/tests/99_booking_moments.sql (REQ-1535), supabase/tests/99_phone_gate.sql (the welcome text fits in one part)
+- Done when: on the live site an automatic staff text whose alert was opened is not sent, one whose alert was not opened goes after its wait, and the text-cost report shows fewer parts for each welcome text.
+
+### REQ-1536 WhatsApp answers staff, owners and renters the way texts do (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:10 pm Toronto (the owner)
+- Owner: "And the WhatsApp for Karma Cars should respond to staff and owners and renters the same way that the texts do, right?"
+- Owner (12:18 pm, on a decision card): chose "Meta's official connection" for how the number connects. The card said: little or no monthly fee if Meta approves us directly, or about US$59 through a provider; no ban risk; he verifies the business and scans a code; groups stay by hand.
+- Found: the number is on the phone app and was never connected to the site. Parts of the answer path exist (the Meta webhook, the code answers), but WhatsApp messages are in no waiting list, and the STOP, staff number, insurer and "only a person writes to this renter" checks do not read them.
+- Rule: a WhatsApp message joins the same conversation as the person's texts, so the same order (code, the site's own AI, agents, people) and the same limits apply, and the answer goes back on WhatsApp. What staff type on the phone counts as our answer. Groups are never answered. Nobody links, moves or registers the number but the owner.
+- Proof: none yet; migration 7960
+- Test: GAP (written with 7960)
+- Done when: with the number connected, a renter, an owner and a staff member each get on WhatsApp the answer the same words would get by text, STOP and person-only hold there, and a message typed on the phone stops the automatic answer.

@@ -942,6 +942,12 @@ jobs:
           select by, kind || '/' || sms_kind, count(*), sum(parts) from t where status = 'sent' and who = 'owner' group by 1, 2 order by 4 desc limit 20;
           \echo == renter and lead texts by kind
           select by, kind || '/' || sms_kind, count(*), sum(parts) from t where status = 'sent' and who = 'renter or lead' group by 1, 2 order by 4 desc limit 25;
+          \echo == texts with a sign outside plain letters, by who: by, texts, parts now, parts when curly quotes, dashes and dots are plain
+          select by, count(*), sum(parts), sum(case when p ~ '[^\x01-\x7f]' then case when length(p) <= 70 then 1 else ceil(length(p) / 67.0) end else case when length(p) <= 160 then 1 else ceil(length(p) / 153.0) end end)
+            from t join lateral (select replace(translate(o.body, chr(8216) || chr(8217) || chr(8220) || chr(8221) || chr(8211) || chr(8212) || chr(8226) || chr(160), '''''""---' || ' '), chr(8230), '...') p from phone_outbox o where o.id = t.id) q on true
+           where t.status = 'sent' and parts > 0 and exists (select 1 from phone_outbox o where o.id = t.id and o.body ~ '[^\x01-\x7f]') group by 1 order by 3 desc;
+          \echo == automatic staff texts since REQ-1535: status, reason, texts
+          select status, left(coalesce(status_reason, ''), 60), count(*) from (select o.status, o.status_reason from t join phone_outbox o on o.id = t.id where t.staff_id is not null and t.by = 'automatic') x group by 1, 2 order by 3 desc limit 10;
           \echo == not sent in 30 days: who, status, texts
           select who, status, count(*) from t where status <> 'sent' group by 1, 2 order by 3 desc limit 12;
           \echo == automatic staff texts: an app alert sent to the same person within 15 minutes, its notice opened within 15 and 60 minutes (texts, alert, opened 15, opened 60)

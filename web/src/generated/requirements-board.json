@@ -14208,5 +14208,25 @@
   "done_when": "wherever a renter reads the days of a rental whose booked time is shorter than those days (receipt, confirmation, offer, trip page, estimate, app), it says \"2 rental days\" with the return date and time beside it. No price changes. The agreement and staff screens stay: the return time is in the row above.",
   "reason": "built and tested in 7944 on Jan 1 2027; waits for its release, then the check on the live site",
   "test": "supabase/tests/09_operations.sql (REQ-1525)"
+ },
+ {
+  "id": "REQ-1535",
+  "title": "Staff are messaged in the app first, then by WhatsApp, then by text (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 12:10 pm Toronto (the owner)",
+  "done_when": "on the live site an automatic staff text whose alert was opened is not sent, one whose alert was not opened goes after its wait, and the text-cost report shows fewer parts for each welcome text.",
+  "reason": "migrations/7959_req1535_staff_app_first.sql; waits for its release, then the check on the live site",
+  "test": "supabase/tests/99_booking_moments.sql (REQ-1535), supabase/tests/99_phone_gate.sql (the welcome text fits in one part)"
+ },
+ {
+  "id": "REQ-1536",
+  "title": "WhatsApp answers staff, owners and renters the way texts do (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 12:10 pm Toronto (the owner)",
+  "done_when": "with the number connected, a renter, an owner and a staff member each get on WhatsApp the answer the same words would get by text, STOP and person-only hold there, and a message typed on the phone stops the automatic answer.",
+  "reason": "",
+  "test": ""
  }
 ]

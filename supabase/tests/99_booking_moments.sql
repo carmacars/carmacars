@@ -151,6 +151,33 @@ select test.eq('15 minutes late: one alert for the field staff of the return, Fl
   || '/' || (test.bm_events('staff_not_back_admin', 'BM-END') + test.bm_events('staff_not_back', 'BM-END'))
   || '/' || (select count(*) from phone_outbox where to_number = '+16475550143' and booking_id = test.id('booking:BM-END')
                 and body like 'CarmaCars: BM-END not back: due 2:30 pm%' and body like '%call 647-555-0199%'), '1/0/1');
+-- REQ-1535 (7959): an automatic staff text waits while the alert on their device is tried, and is not sent once they opened that alert
+select app.process_events(5000);
+create function test.bm_text(p_user text, p_booking text, p_kind text, p_key text) returns phone_outbox language plpgsql as $$
+declare o phone_outbox;
+begin
+  perform app.staff_text(test.id(p_user), 'CarmaCars: it' || chr(8217) || 's due ' || chr(8212) || ' ' || p_key, test.id('booking:' || p_booking), p_kind, 'bm-1535:' || p_key);
+  select * into o from phone_outbox where dedupe_key = 'bm-1535:' || p_key;
+  return o;
+end $$;
+select test.eq('app first: with no alert device the text goes at once, in plain signs',
+  (select (o.send_after <= o.created_at) || '/' || o.body from test.bm_text('bm_field', 'BM-END', 'not_back', 'none') o), 'true/CarmaCars: it''s due - none');
+insert into push_subscriptions (user_id, kind, platform, endpoint, portal) select test.id(u), 'fcm', 'ios', 'fcm:bm-1535-token-0123456789-' || u, 'field' from unnest(array['bm_field', 'bm_admin']) u;
+create temp table bm_1535 as select k, (o).* from (values ('urgent', 'not_back', 'BM-END'), ('normal', 'pickup_unrecorded', 'BM-UNREC'), ('paper', 'handover_unfinished', 'BM-END')) v(k, kind, b), lateral test.bm_text('bm_field', b, kind, k) o;
+select test.eq('app first: urgent waits 5 minutes, the rest 10, paperwork an hour', (select string_agg(k || ' ' || round(extract(epoch from send_after - created_at) / 60), ', ' order by send_after) from bm_1535), 'urgent 5, normal 10, paper 60');
+create function test.bm_drop(p_key text) returns text language sql as $$ select coalesce(app.text_drop_reason(o), 'sends') from phone_outbox o where dedupe_key = 'bm-1535:' || p_key $$;
+update notifications set read_at = null where user_id in (test.id('bm_field'), test.id('bm_admin'));
+select test.eq('app first: nobody opened the alert, so both texts go', test.bm_drop('urgent') || '/' || test.bm_drop('normal'), 'sends/sends');
+update notifications n set read_at = now() from app_events e where e.id = n.event_id and n.user_id = test.id('bm_field') and e.payload ->> 'rule' = 'booking_not_back' and e.entity_id = test.id('booking:BM-END');
+select test.eq('app first: the opened alert stops its own text only', test.bm_drop('urgent') || '/' || test.bm_drop('normal'), 'not sent: they opened the alert in the app or on the website/sends');
+update notifications n set read_at = now() where n.user_id = test.id('bm_field') and n.code = 'staff_pickup_unrecorded' and n.entity_id = test.id('booking:BM-UNREC');
+select test.ok('app first: and the other one once it is opened', test.bm_drop('normal') like 'not sent: they opened%');
+select test.eq('app first: somebody else opening it does not stop the Admin''s text', (select coalesce(app.text_drop_reason(o), 'sends') from test.bm_text('bm_admin', 'BM-END', 'not_back', 'admin') o), 'sends');
+select test.eq('app first: a text a person wrote, a renter''s text and a form''s confirmation do not wait',
+  (select bool_and(o.send_after <= o.created_at) from (select (app.phone_outbox_put('+16475550142', 'Call me', 'staff', p_by => test.id('bm_admin'))).* union all select (app.phone_outbox_put('+16475550177', 'Hello', 'staff', p_sms_kind => 'contact_confirm')).*) o)::text, 'true');
+delete from phone_outbox where dedupe_key like 'bm-1535:%' or (to_number, body) in (('+16475550142', 'Call me'), ('+16475550177', 'Hello'));
+delete from push_subscriptions where endpoint like 'fcm:bm-1535-%';
+update notifications set read_at = null where user_id in (test.id('bm_field'), test.id('bm_admin'));
 select app.job_ops_watch(test.bm_at('14:46'));
 select test.eq('late: the late_return task is raised for the confirmed booking too',
   (select count(*) from tasks where booking_id = test.id('booking:BM-END') and task_type = 'late_return' and status = 'open'), 1::bigint);

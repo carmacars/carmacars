@@ -23070,5 +23070,33 @@
     "live_checks": [
       "sql select app.rental_days_words(2, '2026-12-31T00:00Z', '2027-01-01T15:00Z') like '2 rental days, return by %'"
     ]
+  },
+  {
+    "id": "REQ-1535",
+    "title": "Staff are messaged in the app first, then by WhatsApp, then by text (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 12:10 pm Toronto (the owner)",
+    "owner_quote": "\"Staff should be getting messaged through their app or website, and the fallback should be WhatsApp and then text. Texts are costly, so we should try to minimize how many texts we're sending.\"",
+    "rule": "an automatic text to a staff member waits while the alert on their phone or browser is tried: 5 minutes when urgent, an hour for paperwork, else 10 minutes. They opened that alert: no text. Not opened, or no alert device: the text goes. WhatsApp comes before the text once the number is connected (REQ-1536). A text a person wrote, a sign-in code and a customer's text do not wait. Curly quotes and long dashes become plain signs, because one of them makes a text cost up to twice as much.",
+    "done_when": "on the live site an automatic staff text whose alert was opened is not sent, one whose alert was not opened goes after its wait, and the text-cost report shows fewer parts for each welcome text.",
+    "proof": "supabase/migrations/7959_req1535_staff_app_first.sql; waits for its release, then the check on the live site",
+    "test": "supabase/tests/99_booking_moments.sql (REQ-1535), supabase/tests/99_phone_gate.sql (the welcome text fits in one part)",
+    "live_checks": [
+      "sql select exists (select 1 from pg_trigger where tgname = 'phone_outbox_zzzz_app_first' and tgenabled <> 'D') and app.text_plain(chr(8217)) = ''''"
+    ]
+  },
+  {
+    "id": "REQ-1536",
+    "title": "WhatsApp answers staff, owners and renters the way texts do (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 12:10 pm Toronto (the owner)",
+    "owner_quote": "\"And the WhatsApp for Karma Cars should respond to staff and owners and renters the same way that the texts do, right?\"",
+    "rule": "a WhatsApp message joins the same conversation as the person's texts, so the same order (code, the site's own AI, agents, people) and the same limits apply, and the answer goes back on WhatsApp. What staff type on the phone counts as our answer. Groups are never answered. Nobody links, moves or registers the number but the owner.",
+    "done_when": "with the number connected, a renter, an owner and a staff member each get on WhatsApp the answer the same words would get by text, STOP and person-only hold there, and a message typed on the phone stops the automatic answer.",
+    "proof": "none yet; migration 7960",
+    "test": "GAP (written with 7960)",
+    "live_checks": []
   }
 ]
