@@ -48,6 +48,7 @@ create index partner_leads_renter on public.partner_leads (renter_id, created_at
 create index partner_leads_open on public.partner_leads (state) where state <> 'closed';
 create index partner_leads_own_pick on public.partner_leads (own_pick);
 alter table public.partner_leads enable row level security;
+create trigger audit_partner_leads after insert or update or delete on public.partner_leads for each row execute function app.audit_row();
 create policy admin_all on public.partner_leads to authenticated using (app.is_admin()) with check (app.is_admin());
 
 alter table public.partner_car_checks add column lead_id uuid references public.partner_leads(id) on delete set null;
