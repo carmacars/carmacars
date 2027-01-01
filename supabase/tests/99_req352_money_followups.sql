@@ -399,7 +399,10 @@ select test.ok('deposit: no_issue stops it', test.stops($b$update deposit_review
 select test.ok('deposit: damage stops it', test.stops($b$delete from deposit_review_items where booking_id = test.id('booking:MC-3') and item = 'damage'$b$, $e$select app.money_auto_deposit_checks(test.id('booking:MC-3'))$e$, 'damage'), null);
 select test.ok('deposit: clear stops it', test.stops($b$insert into disputes (payment_id, booking_id, amount_cents, status) values (test.id('pay:h3'), test.id('booking:MC-3'), 1, 'open')$b$, $e$select app.money_auto_deposit_checks(test.id('booking:MC-3'))$e$, 'clear'), null);
 select test.ok('deposit: five_days stops it', test.stops($b$update bookings set checked_in_at = now() where id = test.id('booking:MC-3')$b$, $e$select app.money_auto_deposit_checks(test.id('booking:MC-3'))$e$, 'five_days'), null);
-select test.ok('deposit: not_moved stops it', test.stops($b$insert into audit_log (action, entity_table, entity_id, after) values ('deposit_move', 'bookings', 'x', jsonb_build_object('to', test.id('booking:MC-3')))$b$, $e$select app.money_auto_deposit_checks(test.id('booking:MC-3'))$e$, 'not_moved'), null);
+select test.ok('deposit: not_moved stops it', test.stops($b$insert into audit_log (action, entity_table, entity_id, after) select 'deposit_move', 'bookings', x.id::text, jsonb_build_object('to', test.id('booking:MC-3')) from bookings x where x.renter_id = (select renter_id from bookings where id = test.id('booking:MC-3')) limit 1$b$, $e$select app.money_auto_deposit_checks(test.id('booking:MC-3'))$e$, 'not_moved'), null);
+-- 7887: the payment a move writes says it too, and the whole audit log is never read for one deposit
+select test.ok('deposit: a payment moved here stops it', test.stops($b$insert into manual_payments (payment_id, target, booking_id, renter_id, method, amount_cents, received_on, note, recorded_by, covers) select p.id, 'booking', p.booking_id, p.renter_id, 'e_transfer', p.amount_cents, date '2026-12-01', 'Moved from CC-1: test', (select id from users limit 1), 'deposit' from payments p where p.booking_id = test.id('booking:MC-3') and p.purpose = 'deposit' limit 1$b$, $e$select app.money_auto_deposit_checks(test.id('booking:MC-3'))$e$, 'not_moved'), null);
+select test.ok('the audit log is asked by its index (7887)', pg_get_functiondef('app.money_auto_deposit_checks(uuid)'::regprocedure) ~ 'audit_log al where al.entity_table = .bookings. and al.entity_id = any', null);
 select test.ok('deposit: a place nobody could search does not count as searched', test.stops($b$alter table deposit_review_ticket_checks drop constraint deposit_review_ticket_checks_result_check, drop constraint deposit_review_ticket_checks_check; update deposit_review_ticket_checks set result = 'number_only' where booking_id = test.id('booking:MC-3')$b$, $e$select app.money_auto_deposit_checks(test.id('booking:MC-3'))$e$, 'tickets'), null);
 select test.ok('deposit: tickets stops it', test.stops($b$update program_settings set deposit_review_ticket_places = '[]'$b$, $e$select app.money_auto_deposit_checks(test.id('booking:MC-3'))$e$, 'tickets'), null);
 select test.ok('deposit: tolls stops it', test.stops($b$create or replace function app.tolls_checked_until() returns date language sql stable as $x$ select null::date $x$$b$, $e$select app.money_auto_deposit_checks(test.id('booking:MC-3'))$e$, 'tolls'), null);
@@ -416,6 +419,14 @@ select test.ok('a city with no search is clear when no notice has come', app.tic
 select test.ok('Richmond Hill is searched by plate, so it needs its own check (REQ-1231, 7854)', test.stops($b$delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key = 'richmond_hill'$b$, $e$select jsonb_build_object('checks', jsonb_build_array(jsonb_build_object('k', 'tickets', 'ok', app.tickets_clear(test.id('booking:MC-3')))))$e$, 'tickets'), null);
 delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key = 'toronto';
 select test.ok('Toronto needs its own check', not app.tickets_clear(test.id('booking:MC-3')), null);
+-- 7887: a run that keeps failing tells an Admin once, and the next good run closes it
+select public.server_money_auto_run(100, 'canceling statement due to statement timeout');
+select test.ok('one failed run raises nothing', not exists (select 1 from tasks where dedupe_key = 'money_auto_run'), null);
+select public.server_money_auto_run(100, 'canceling statement due to statement timeout');
+select public.server_money_auto_run(100, 'canceling statement due to statement timeout');
+select test.eq('two in a row raise one To do', (select count(*)::int from tasks where dedupe_key = 'money_auto_run' and status = 'open'), 1);
+select public.server_money_auto_run(100);
+select test.eq('a good run closes it', (select count(*)::int from tasks where dedupe_key = 'money_auto_run' and status = 'open'), 0);
 -- 7881: a person cannot release it either, and money held makes the review even with the deposit waived on the booking
 do $$
 declare v_kind boolean; v_review boolean;
