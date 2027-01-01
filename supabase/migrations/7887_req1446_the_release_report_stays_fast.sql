@@ -1,8 +1,8 @@
--- REQ-1446 (7946): the release report stays inside the database's time limit, and a run that fails tells an Admin.
+-- REQ-1446 (7887): the release report stays inside the database's time limit, and a run that fails tells an Admin.
 create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn);
 begin
-  if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then raise exception '7946: patch of % does not match once', p_fn; end if;
+  if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> 1 then raise exception '7887: patch of % does not match once', p_fn; end if;
   execute replace(d, p_old, p_new);
 end $$;
 
