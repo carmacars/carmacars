@@ -83,7 +83,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select case when k.until is not null then greatest(b.return_at, coalesce((select max(e.new_return_at) from booking_extensions e
                  where e.booking_id = b.id and e.status in ('requested', 'approved') and not coalesce(e.rolling, false) and e.previous_return_at = b.return_at
                    and (e.requested_at > p_now - interval '1 day' or b.return_at < p_now + interval '1 day')), k.until)) end
-    from bookings b cross join lateral (select app.keeping_until(b.id, p_now) as until) k where b.id = p_booking
+    from bookings b cross join lateral (select app.keeping_until(b.id, p_now) as until offset 0) k where b.id = p_booking
 $$;
 create function app.car_kept_by(p_vehicle uuid, p_from timestamptz, p_to timestamptz, p_ignore uuid default null) returns text
 language sql stable security definer set search_path = public, app, pg_temp as $$

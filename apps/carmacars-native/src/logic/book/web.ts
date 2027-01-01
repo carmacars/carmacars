@@ -6,6 +6,8 @@ export { fleetRows, type Avail, type FleetFilters } from '../../../../../web/src
 export { EMPTY as QUIZ_EMPTY, fits as quizFits, score as quizScore, summary as quizSummary, type Quiz } from '../../../../../web/src/features/fleet/quiz.ts';
 export { QUIZ, QUIZ_QUESTIONS } from '../../../../../web/src/features/fleet/quiz-words.ts';
 export { BOOKING, CHOICE } from '../../../../../web/src/features/car/booking-copy.ts';
+// REQ-1515: book by type: the words and rules of the website's form
+export { fromLine, pickAsk, TYPE, TYPE_CODE, typeLine, typeProblem, type TypePrice } from '../../../../../web/src/features/booking/category.ts';
 export { STEPS, WIZ } from '../../../../../web/src/features/booking/wizard-copy.ts';
 export { SENT, type SentTokens } from '../../../../../web/src/features/booking/sent-copy.ts';
 export { REQUEST_NEXT, REQUEST_NEXT_INSURER, REQUEST_ONE_LINE, REQUEST_POINTS, REQUEST_POINTS_INSURER, REQUEST_TITLE } from '../../../../../web/src/features/booking/request-copy.ts';

@@ -138,6 +138,29 @@ export function notYourTurn(items, now = Date.now()) {
   return last && min < 60 ? `Somebody here wrote to them or spoke with them ${Math.max(0, min)} minutes ago, after their last message. Send nothing now: finish as done, and say who answered.` : null;
 }
 
+/** REQ-1505 (the owner, Dec 31, on a renter told to ignore what staff had just typed): a person's message or call. Their side stands for two
+ *  hours; a newer question of the customer opens it again only after 30 minutes with no answer of a person (7912 holds the same at the door). */
+const NOT_A_PERSON = /^(?:agent\b|assistant\b|carmacars\b)/i;
+/** Their words that ask nothing: an ok or a thank you after what the person said. */
+const DONE_TALKING = /^\W*(?:(?:ok(?:ay)?|k|yes|sure|thanks?|thank you|thx|ty|no problem|np|great|perfect|cool|got it|sounds good|you too|bye|so much)\b\W*)+$/i;
+export function personHasThem(items, now = Date.now()) {
+  const at = (i) => Date.parse(i.at) || 0;
+  const last = Math.max(0, ...(items ?? []).filter((i) => i.dir === 'out' && i.by && !NOT_A_PERSON.test(i.by) && i.channel !== 'email' && at(i) <= now).map(at));
+  if (!last || now - last >= 2 * 3_600_000) return null;
+  const open = (items ?? []).some((i) => i.dir === 'in' && at(i) > last && now - at(i) >= 30 * 60_000 && !DONE_TALKING.test(tidy(i.body)));
+  return open ? null : 'A person on our team wrote to them or spoke with them. What they said stands: send nothing, and never correct or overrule it (REQ-1505). A safety worry goes in your hand-back, not to the customer.';
+}
+
+/** REQ-1506 (the owner, Dec 31: "stop making it a big deal when a customer reports an issue"): no message tells a renter to stop driving, and
+ *  none calls a brake, steering, smoke, airbag or wheel problem safe. Why these words may not go, or null. */
+const STOP_DRIVING = /\b(?:do not|don't|please don't|stop|avoid)\b(?: keep| continue)? driv(?:e|ing) (?:it|the|your|that|this)\b|\b(?:do not|don't) drive\b[^.!?]*\buntil\b|\bshould(?:n't| not) be driven\b|\bnot to drive (?:it|the|your)\b/i;
+const CALLED_SAFE = /\b(?:(?:safe|fine|ok|okay|good) to (?:drive|keep driving|use it)|you can (?:keep|continue) driving|don't worry about (?:the |your )?(?:brake|steering|smoke|airbag|wheel)[\w ]*|(?:brake|steering|airbag|wheel)s?(?: light)?s?[^.!?]{0,25}\b(?:is|are|should be) (?:fine|ok|okay|safe|not a problem))\b/i;
+export function carTalk(body) {
+  const x = tidy(body);
+  if (STOP_DRIVING.test(x)) return 'Do not tell them to stop driving (REQ-1506). Say what we are doing about it, and hand back with "SAFETY" first if it is brakes, steering, smoke, an airbag or a wheel.';
+  return CALLED_SAFE.test(x) ? 'Nobody calls it safe (REQ-1506). Say a person is looking at it now, and hand back with "SAFETY" first.' : null;
+}
+
 /** REQ-1478 (the owner, Dec 28: "make sure the agents don't make the mistakes again"): the renter before still has the car. */
 const NOT_BACK = /\b(?:isn't|is not|not|hasn't|has not|hasn't been|has not been) (?:\w+ )?(?:back|come back|returned|been returned)\b|\bstill (?:out|with|on the road)\b/i;
 const PICKUP = /\bpick(?:ing|ed)?[ -]?(?:it |the car |her |him )?up\b|\bhand-?over\b|\b(?:is|are|it's|all|still|you're) (?:ready|set|on|booked|confirmed|good to go)\b|\bsee you\b|\bmeets? you\b|\bcome (?:in|by|over|at|now|any ?time)\b|\bready for you\b|\b\d{1,2}(?::\d{2})? ?[ap]\.?m\b|\b\d{1,2}:\d{2}\b/i;

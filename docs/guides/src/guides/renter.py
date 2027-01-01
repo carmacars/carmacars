@@ -46,6 +46,15 @@ def build():
     ], shot=S('public/02-cars-desktop', 0, 0, 1440, 880,
               pins=[(1, 1240, 35), (2, 160, 500), (3, 30, 724), (4, 490, 770)]))
 
+    g.task('Let us pick the car', 'You only know that you want a sedan or an SUV? Pick a type and we pick the car.')
+    g.steps([
+        f'On the home page or under {B("Find a car")}, look for {B("Pick a type. We pick the car.")} and press a type, such as Economy sedan. Each type shows its lowest price a day.',
+        'Add your dates. You see the car we picked and the whole price before you send anything.',
+        'Send the request as usual. If that car is gone before you pay, we move you to a similar one at the same price and send you a new offer.',
+        f'You want to choose after all? Open the list under {B("Car")} and pick the car yourself.',
+    ])
+    g.tip('A type with no car for your dates says so. Change the dates or pick another type.')
+
     g.task('Choose your dates on the car page')
     g.steps([
         'Under Dates and price, tap your pickup date, then your return date. Hatched days are already booked.',
