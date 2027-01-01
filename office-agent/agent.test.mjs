@@ -97,6 +97,14 @@ test('REQ-1277: no date, price or payment step on a renter\'s word: the booking 
   w('mcp__carmacars__find_promo_code', {}); w('mcp__carmacars__message_thread', {});
   assert.equal(w('mcp__carmacars__reply_message', { body: 'Your code takes 5% off the rental charge, up to $75, until Dec 31.' }), null);
   assert.match(w('mcp__carmacars__send_offer', {}) ?? '', /booking or request/, 'an offer still needs the booking or request');
+  // Jan 1: a quiet lead has no booking; a follow-up that offered a free car at its own price was refused twice and given up
+  const l = runGuard('sales'), offer = { convo: 'l:0', body: 'Our Outlander is free from 8 pm today at $89 a day.' };
+  l('mcp__carmacars__message_thread', {});
+  assert.match(l('mcp__carmacars__reply_message', offer) ?? '', /get_car/, 'the refusal says which record to read');
+  l('mcp__carmacars__get_car', {});
+  assert.equal(l('mcp__carmacars__reply_message', offer), null);
+  assert.match(l('mcp__carmacars__reply_message', { ...offer, convo: 'r:0' }) ?? '', /get_booking/, 'a renter still needs the booking');
+  assert.match(l('mcp__carmacars__send_offer', {}) ?? '', /booking or request/);
   // REQ-1374: an owner's next step rests on the owner's own record, no booking
   const o = runGuard('cs');
   o('mcp__carmacars__message_thread', {}); o('mcp__carmacars__owner_next_step', {});
@@ -627,6 +635,17 @@ test('REQ-1478: the relay reads from the booking that the car is not back, and h
   assert.equal(urgentNow('The Malibu is free tonight, total $180.01.', told, {}), true);
 });
 
+test('REQ-1524: a call is promised once until we spoke with them, and a missed call does not count', async () => {
+  const { callPromised } = await import('./plain-words.mjs');
+  const at = (m) => new Date(Date.parse('2027-01-01T19:00:00Z') + m * 60_000).toISOString(), now = Date.parse(at(12));
+  const told = { at: at(1), dir: 'out', channel: 'sms', body: "Hi, it's CarmaCars. We got your voicemail. We will call you back." };
+  const again = "We'll give you a call. Tell us your dates.";
+  assert.equal(callPromised(again, [], now), null);
+  assert.match(callPromised(again, [told, { at: at(2), dir: 'in', channel: 'sms', body: 'Call me now' }], now), /Do not promise it again/);
+  assert.match(callPromised(again, [told, { at: at(8), dir: 'in', channel: 'call', body: 'Missed call' }], now), /nobody has called/);
+  assert.equal(callPromised(again, [told, { at: at(8), dir: 'out', channel: 'call', body: 'Call, 2 min.' }], now), null, 'we spoke: a new promise may be needed');
+  assert.equal(callPromised('The RAV4 is $76 a day.', [told], now), null);
+});
 test('REQ-1485, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sold a rental, no offer is promised that was not sent, and nothing is said twice', async () => {
   const { rentalPitch, emptyPromise, saidBefore } = await import('./plain-words.mjs');
   const { handle } = await import('./mcp-relay.mjs');
