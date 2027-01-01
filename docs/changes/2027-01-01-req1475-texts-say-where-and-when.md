@@ -5,7 +5,7 @@ Renters told us the messages were confusing. Automatic texts to renters now say 
 The booking page has a card, How pickup works: where to go, who is there, which car, how to check in and when to return. A renter can extend by 2 days. We ask for a clearer licence photo once at most, then a person reads the one we have.
 
 ## Guides
-Renter guide, Before pickup: what How pickup works shows.
+`renter/before-pickup`: what How pickup works shows.
 
 ## For renters
 - Your booking page says where to go, which car to look for, how to check in and when to return.

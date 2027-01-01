@@ -1,4 +1,4 @@
--- REQ-1529: messages to renters that were wrong or late. Abbas: "do a full audit of all of the automated texts, emails, alerts."
+-- REQ-1529: messages to renters that were wrong or late. The owner: "do a full audit of all of the automated texts, emails, alerts."
 --  1. a renter who asked to cancel their own request was told "We cannot fill this request"
 --  2. "your rental has started" went out after the car was back (it was recorded late)
 --  3. "Your tier: Gold ... 900 more points make you Gold": the tier given for a complete profile was also the next one to earn

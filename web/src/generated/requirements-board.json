@@ -14236,7 +14236,7 @@
   "status": "in progress",
   "asked": "Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)",
   "done_when": "live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.",
-  "reason": "migrations/7950_req1529_alerts_open_their_own_record.sql, migrations/7951_req1529_a_changed_request_stays_one.sql, migrations/7972_req1529_one_alert_per_matter.sql, migrations/7973_req1529_right_message_at_the_right_time.sql, web/src/lib/pus...",
+  "reason": "migrations/7950_req1529_alerts_open_their_own_record.sql, migrations/7951_req1529_a_changed_request_stays_one.sql, migrations/7972_req1529_one_alert_per_matter.sql, migrations/7973_req1529_right_message_at_the_right_time.sql, migrat...",
   "test": "supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts"
  },
  {

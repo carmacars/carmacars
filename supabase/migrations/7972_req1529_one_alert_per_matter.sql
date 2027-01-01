@@ -1,4 +1,4 @@
--- REQ-1529: one alert for one matter, in plain words. Abbas: "There's also just a lot of repetitive alerts that are just kind of weird."
+-- REQ-1529: one alert for one matter, in plain words. The owner: "There's also just a lot of repetitive alerts that are just kind of weird."
 -- Cause: the repeat guard (REQ-1469) covers renters and owners only, so every sweep chose its own repeat for staff: a job nobody
 -- acknowledged rang every 30 minutes, a pickup with no signature or ID every 10, and one waiting customer rang twice under two rules.
 -- Now every rule says how often it may repeat (staff_alert_rules.repeats, a test fails for a new rule that does not), rules about the
@@ -34,16 +34,6 @@ revoke all on function app.alert_plain(text) from public, anon, authenticated;
 grant execute on function app.job_word(text), app.alert_plain(text) to service_role;
 
 -- ---------------------------------------------------------------- how often a rule may repeat about the same thing
-alter table staff_alert_rules add column if not exists repeats text;
-alter table staff_alert_rules add column if not exists matter text;
-comment on column staff_alert_rules.repeats is 'each: every one is news (its own key stops a double). hours:N: about the same thing at most once in N hours, whichever rule of the same matter raised it.';
-comment on column staff_alert_rules.matter is 'Rules with the same matter are one story for the reader; empty is the rule itself.';
-update staff_alert_rules set repeats = 'hours:2', matter = 'waiting' where rule in ('staff_unanswered', 'lead_unanswered');
-update staff_alert_rules set repeats = 'hours:12' where rule in ('field_job_not_covered', 'job_late');
-update staff_alert_rules set repeats = 'hours:20' where rule in ('texts_not_sending', 'staff_hot_visitor', 'visitor_signal', 'fee_evidence_needed', 'partner_car_check');
-update staff_alert_rules set repeats = 'each' where repeats is null;
-alter table staff_alert_rules add constraint staff_alert_rules_repeats_check check (repeats ~ '^(each|hours:[0-9]+)$');
-
 -- somebody of ours wrote to them (or spoke) after the alert: what they write next is new
 create or replace function app.subject_answered(p_subject text, p_since timestamptz) returns boolean
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
@@ -191,3 +181,9 @@ select pg_temp.patch_fn('app.notification_recipients_pre5822(app_events,notifica
   $q$with pre as (select z.* from app.notification_recipients_pre5644(p_event, p_c) z
                   where not (z.user_id is not null and app.user_is_admin(z.user_id) and not exists (select 1 from staff_profiles s7 where s7.user_id = z.user_id and s7.is_active)
                              and exists (select 1 from staff_alert_rules w where w.rule = 'booking_requested' and w.enabled and 'admin' = any (w.who))))   -- 7972$q$);
+
+-- ---------------------------------------------------------------- the two columns, last (the lock is short); 7974 fills them, and until then every rule repeats as before
+alter table staff_alert_rules add column if not exists repeats text;
+alter table staff_alert_rules add column if not exists matter text;
+comment on column staff_alert_rules.repeats is 'each: every one is news (its own key stops a double). hours:N: about the same thing at most once in N hours, whichever rule of the same matter raised it.';
+comment on column staff_alert_rules.matter is 'Rules with the same matter are one story for the reader; empty is the rule itself.';
