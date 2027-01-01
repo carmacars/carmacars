@@ -17,7 +17,6 @@ begin
 end $$;
 
 alter table refunds add column deposit_id uuid references deposits(id), add column deposit_taken_cents bigint not null default 0 check (deposit_taken_cents >= 0);
-create index refunds_deposit_id_fk on refunds (deposit_id);
 comment on column refunds.deposit_id is 'The deposit this refund is written on (7983); empty while it is not decided, declined or failed';
 
 -- every deposit of one chain: the rental it was taken on, and the rentals it was carried to
@@ -123,10 +122,6 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 select pg_temp.patch_fn('app.deposit_refund_waits()'::regprocedure,
   'if new.amount_cents > v_free then', 'if new.amount_cents - app.deposit_surplus_cents(new.booking_id, new.id) > v_free then   -- 7983: paid twice');
 
--- refunds decided before this migration and not written on the deposit yet
-update refunds r set (deposit_id, deposit_taken_cents) = (select t.deposit, t.taken from app.deposit_refund_take(r.payment_id, r.amount_cents, r.approved_by, false, r.id) t)
- where r.status in ('approved', 'processing', 'paid') and exists (select 1 from payments p where p.id = r.payment_id and p.purpose = 'deposit' and p.kind in ('charge', 'capture') and p.status = 'succeeded');
-
 -- last of the before triggers (by name): the approval and the toll and invoice checks come first
 create trigger refunds_z_deposit_recorded before insert or update of status on refunds for each row execute function app.deposit_refund_recorded();
 
@@ -175,3 +170,5 @@ select pg_temp.patch_fn('app.booking_split_parts(uuid)'::regprocedure,
   $o$from refunds r where r.booking_id = p_booking and r.status in ('approved', 'processing', 'paid');$o$,
   $n$from refunds r where r.booking_id = p_booking and r.status in ('approved', 'processing', 'paid')
      and not exists (select 1 from payments y where y.id = r.payment_id and y.purpose = 'deposit');   -- 7983$n$);
+
+create index refunds_deposit_id_fk on refunds (deposit_id);   -- last: it locks refunds

@@ -17053,10 +17053,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner (Dec 31, 12:47 pm): "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
 - Found: a refund of the deposit's own payment never changed the deposit. It still said held, so a later release could pay the same money again, and a deposit already released could be refunded. The same refund was also taken off the rent paid and the owner's share. Checked on the site's records on Jan 1 2027: no deposit was paid back twice. One was sent by hand and never recorded, so its release still waits.
 - Rule: a refund of a deposit's payment is written on the deposit when it is approved, and put back when it is declined or fails. A refund or a release of money that is not there any more is refused. A refund made in the card processor's own dashboard is written down the same way. A card hold is released, never refunded. Money in beside the deposit (paid twice) goes back without touching the deposit.
-- Done when: live, migration 7983 is applied, and the next deposit refund that is approved lowers what its booking shows as held.
-- Proof: supabase/migrations/7983_req1547_a_refunded_deposit_is_not_held.sql
+- Done when: live, migrations 7983 and 7989 are applied, and the next deposit refund that is approved lowers what its booking shows as held.
+- Proof: supabase/migrations/7983_req1547_a_refunded_deposit_is_not_held.sql, supabase/migrations/7989_req1547_refunds_already_decided.sql
 - Test: supabase/tests/99_r49fin_finance.sql (REQ-1547)
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7983')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7989')
 
 ### REQ-1523 A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)
 - Status: in progress

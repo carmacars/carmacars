@@ -377,6 +377,18 @@ select test.x49r_refund(40000) as x49_r24 \gset
 update refunds set status = 'paid' where booking_id = test.id('booking:X49M-R');
 select app.booking_paid_cents(test.id('booking:X49M-R')) as x49_r25, (select sum(x.refunded_cents) from app.booking_split_parts(test.id('booking:X49M-R')) x) as x49_r26 \gset
 rollback;
+-- 7989: a refund approved before 7983 is written on the deposit once; a second run changes nothing, and nothing is paid or released
+begin;
+set local session_replication_role = replica;
+select test.x49r_refund(40000) as x49_x \gset
+set local session_replication_role = origin;
+select count(*) as x49_r38 from payments \gset
+\ir ../migrations/7989_req1547_refunds_already_decided.sql
+select test.x49r_dep() as x49_r39 \gset
+\ir ../migrations/7989_req1547_refunds_already_decided.sql
+select test.x49r_dep() || '/' || (count(*) - :x49_r38) as x49_r40 from payments \gset
+rollback;
+select test.eq('REQ-1547: an older refund is written down once', :'x49_r39' || ' ' || :'x49_r40', '40000/60000/captured/returned 40000/60000/captured/returned/0');
 select test.eq('REQ-1547: one that failed and then went out counts again', :'x49_r27', '25000/75000/captured/returned');
 select test.eq('REQ-1547: carried to another rental, it is taken there and put back there, never on the old one', :'x49_r28' || ' then ' || :'x49_r29', 'carried_forward:0:0 captured:30000:70000 then carried_forward:0:0 captured:0:100000');
 select test.eq('REQ-1547: what is over goes back once', (:'x49_r30'::bigint > 0) || '/' || :'x49_r31', 'true/0');
