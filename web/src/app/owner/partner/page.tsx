@@ -1,3 +1,4 @@
+import { stop } from '@/lib/clock';
 import { SortBar, SortedItems } from '@/components/portal-ui/SortedList';
 import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
@@ -95,7 +96,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
           <SortedItems list="owner-partner-agreements" rows={d.agreements}>{(a) => (
             <article key={a.id} className="pt-card stack-sm" data-testid="partner-agreement-row">
               <h2 className="d4">{a.booking_number}: {a.vehicle}</h2>
-              <p className="small">{whenTo(a.pickup_at)} to {whenTo(a.return_at)}. {a.renter_signed_at ? `Renter signed ${whenTo(a.renter_signed_at)}.` : 'The renter has not signed yet.'}
+              <p className="small">{whenTo(a.pickup_at)} to {stop(whenTo(a.return_at))} {a.renter_signed_at ? `Renter signed ${stop(whenTo(a.renter_signed_at))}` : 'The renter has not signed yet.'}
                 {a.partner_signed_at ? ` You signed ${whenTo(a.partner_signed_at)}${a.partner_signer_name ? ` (${a.partner_signer_name})` : ''}.` : ''}</p>
               {a.document_id && <p><Link prefetch={false} className="link" href={`/owner/documents/${a.document_id}`}>Read the agreement</Link></p>}
               {a.can_sign && !viewing && <>

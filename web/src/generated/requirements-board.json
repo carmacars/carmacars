@@ -14050,6 +14050,16 @@
   "test": "supabase/tests/99_r49fin_finance.sql (REQ-1528), web/tests/e2e/finance-invoices-record.spec.ts"
  },
  {
+  "id": "REQ-1547",
+  "title": "A deposit is never paid back twice (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027 20:18 UTC (found in the REQ-1528 work; the fix asked for under the owner's standing rule below)",
+  "done_when": "live, migrations 7983 and 7989 are applied, and the next deposit refund that is approved lowers what its booking shows as held.",
+  "reason": "migrations/7983_req1547_a_refunded_deposit_is_not_held.sql, migrations/7989_req1547_refunds_already_decided.sql",
+  "test": "supabase/tests/99_r49fin_finance.sql (REQ-1547)"
+ },
+ {
   "id": "REQ-1523",
   "title": "A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -14317,7 +14327,7 @@
   "asked": "Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)",
   "done_when": "live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.",
   "reason": "migrations/7950_req1529_alerts_open_their_own_record.sql, migrations/7951_req1529_a_changed_request_stays_one.sql, migrations/7958_req1529_finance_opens_the_owner_invoice.sql, migrations/7972_req1529_one_alert_per_matter.sql, migrat...",
-  "test": "supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, supabase/tests/99_booking_moments.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts"
+  "test": "supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, supabase/tests/99_booking_moments.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts, web/src/lib/clock.test.ts"
  },
  {
   "id": "REQ-1527",

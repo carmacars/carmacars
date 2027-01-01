@@ -1,3 +1,4 @@
+import { stop } from '../../lib/clock.ts';
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import { money } from '@/lib/format';
@@ -279,7 +280,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     balance: balanceDue > 0 ? { cents: balanceDue, card_off: cardOff, e_transfer_email: cardState?.e_transfer_email ?? null } : null,
     owed: { rows: owed, card_off: cardOff, e_transfer_email: cardState?.e_transfer_email ?? null }, credit: creditWords(balance?.credit_cents ?? 0),
     change_waiting: waiting ? { title: waiting.status === 'proposed' ? 'We suggest a change to your booking' : 'Your change is approved', note: waiting.note ?? 'Review the new details and answer.' } : null,
-    questions: b.info_requests.filter((q) => q.status === 'open').map((q) => ({ id: q.id, question: q.question, reply_by: q.reply_by ? `Please answer by ${when(q.reply_by)}.` : null })),
+    questions: b.info_requests.filter((q) => q.status === 'open').map((q) => ({ id: q.id, question: q.question, reply_by: q.reply_by ? `Please answer by ${stop(when(q.reply_by))}` : null })),
     walk: walk?.enabled && b.status !== 'closed' ? { done: walk.done ?? 0, total: walk.total ?? 13, stage: STAGES.find((x) => x.key === walk.stage)?.title ?? 'Before pickup', started: (walk.done ?? 0) > 0 } : null,
     actions, can_withdraw: open(['requested', 'pending_payment']),
     request_notes: reqNotes ? reqNotes.map((r) => ({ id: r.id, at: r.at, body: r.body })) : null,
@@ -318,7 +319,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     addon_box: addons && (addons.items.length > 0 || addons.can_add) ? addonBoxOf(addons) : null,
     driver_links: b.drivers.flatMap((d) => {
       const l = links.find((x) => x.booking_driver_id === d.id && !x.signed_at);
-      return l && !d.accepted_at ? [{ driver_id: d.id, signer_id: l.signer_id, name: d.full_name, url: l.url, expired: l.expired, expires: when(l.expires_at), sent: l.sent_at ? `Last emailed ${when(l.sent_at)}.` : null }] : [];
+      return l && !d.accepted_at ? [{ driver_id: d.id, signer_id: l.signer_id, name: d.full_name, url: l.url, expired: l.expired, expires: when(l.expires_at), sent: l.sent_at ? `Last emailed ${stop(when(l.sent_at))}` : null }] : [];
     }),
     secondary: second ? (second.booking ?? second.profile) as BookingView['secondary'] : null,
     accident_report: accident && cov ? { on: b.status === 'on_rent', phone: phone ?? null } : null
