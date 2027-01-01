@@ -24,7 +24,9 @@ select pg_temp.patch_fn('app.owner_app_settle(uuid)'::regprocedure,
        or (e.code = 'owner_application_received' and e.entity_id in (select ob.id from vehicle_onboardings ob where ob.application_id = a.id)));
   update notification_outbox x set status = 'skipped', status_reason = 'the website approved the application first (7990)', locked_at = null
     from owner_applications a where a.id = p_application and x.owner_id = a.owner_id and x.status in ('queued', 'delayed')
-     and x.code in ('owner_application_received', 'owner_master_agreement_ready') and x.created_at >= a.created_at;
+     and x.created_at >= a.created_at
+     and (x.code = 'owner_master_agreement_ready'
+       or (x.code = 'owner_application_received' and x.entity_id in (select ob.id from vehicle_onboardings ob where ob.application_id = a.id)));
   return jsonb_build_object('approved', true,$n$);
 
 update notification_catalogue set preheader = 'Your owner portal shows the one thing to do next.' where code = 'owner_application_approved';

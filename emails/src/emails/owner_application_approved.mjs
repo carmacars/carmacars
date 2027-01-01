@@ -18,7 +18,7 @@ export default {
     steps(
       ['Do your next step', 'Your owner portal shows one thing at a time. We email you each time it is your turn.'],
       ['Sign your documents', 'They are filled in from your application, with your fees. Read them before you sign.'],
-      ['Pay the first invoice', 'The first and last month amount. We email you when it is ready, and you pay from the invoice page.'],
+      ['Pay the first invoice', 'The first and last month amount. You pay it from the invoice page once you have the invoice.'],
       ['We book the registry visit', 'We email you the date and what to bring.'],
     ),
     when('invoice_count', [p('Your first invoice is in your owner portal, and we sent it to you in a separate email.')]),

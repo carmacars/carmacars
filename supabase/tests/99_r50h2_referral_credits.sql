@@ -356,13 +356,14 @@ select test.eq('own approval: an owner''s answer goes to Sales', (select queue::
 select test.ok('own approval: the tracker asks nobody to approve it', not exists (select 1 from tasks where task_type = 'owner_stage_turn' and vehicle_id = pg_temp.rfa_car('plain') and status = 'open'),
   app.owner_app_hold(pg_temp.rfa_app('plain')));
 -- 7990: an email already queued for the owner when the website approves
-insert into notification_outbox (code, category, priority, audience, recipient_user_id, to_address, owner_id, dedupe_key)
-select c, 'transactional', 2, 'owner', test.id('rfa_plain'), 'rfa_plain@example.test', (j ->> 'owner_id')::uuid, 'rfa:' || c from rfa, unnest(array['owner_application_received', 'owner_account_created']) c where k = 'plain';
+insert into notification_outbox (code, category, priority, audience, recipient_user_id, to_address, owner_id, entity, entity_id, dedupe_key)
+select c, 'transactional', 2, 'owner', test.id('rfa_plain'), 'rfa_plain@example.test', (j ->> 'owner_id')::uuid, 'vehicle_onboarding', case n when 3 then gen_random_uuid() else pg_temp.rfa_onb(k) end, 'rfa:' || n
+  from rfa, (values (1, 'owner_account_created'), (2, 'owner_application_received'), (3, 'owner_application_received')) x(n, c) where k = 'plain';
 select app.owner_apps_settle();
 create function pg_temp.rfa_waiting(p text) returns bigint language sql as $f$ select count(*) from app_events e join owner_applications a on a.id = pg_temp.rfa_app(p) where e.processed_at is null
   and (e.code = 'owner_master_agreement_ready' and e.entity_id = a.owner_id or e.code = 'owner_application_received' and e.entity_id = pg_temp.rfa_onb(p)) $f$;
 select test.ok('own approval: "we are checking it" is not sent beside the approval, and stays for one a person decides', pg_temp.rfa_waiting('plain') = 0 and pg_temp.rfa_waiting('terms') > 0
-  and (select string_agg(status, '/' order by code) from notification_outbox where dedupe_key like 'rfa:%') = 'queued/skipped', pg_temp.rfa_waiting('terms')::text);
+  and (select string_agg(status, '/' order by dedupe_key) from notification_outbox where dedupe_key like 'rfa:%') = 'queued/skipped/queued', pg_temp.rfa_waiting('terms')::text);
 insert into documents (kind, storage_bucket, storage_path, template_version, owner_id, uploaded_by)
 select 'enrollment_agreement', 'agreements', 'owners/rfa/' || coalesce(v, 'own') || '.pdf', v, (j ->> 'owner_id')::uuid, test.id('rfa_plain') from rfa, unnest(array['v1', null]) v where k = 'plain';
 select test.eq('own approval: a file the site makes to be signed asks nobody, an upload does', (select string_agg(d.storage_path, ' ') from tasks t join documents d on d.id = t.related_id where t.task_type = 'check_owner_document' and d.storage_path like 'owners/rfa/%'), 'owners/rfa/own.pdf');
