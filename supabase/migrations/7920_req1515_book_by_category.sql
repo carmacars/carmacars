@@ -78,6 +78,7 @@ language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare t record; p jsonb; v_from record; r jsonb; v_out jsonb := '[]';
 begin
   perform app.public_rate_check('search');
+  if pg_column_size(p_options) > 4000 then raise exception 'Too many options' using errcode = '22023'; end if;
   if p_pickup is not null then
     if p_return is null or p_return <= p_pickup then raise exception 'The return must be after the pickup' using errcode = '22023'; end if;
     if public.calc_billable_days(p_pickup, p_return) > app.max_rental_days_now() then
@@ -102,40 +103,60 @@ language sql set search_path = public, app as $$ select app.car_type_prices(p_pi
 create function app.booking_type_label(b bookings) returns text
 language sql stable set search_path = public, app, pg_temp as $$ select t.label from app.car_types() t where t.code = b.request_details ->> 'category' $$;
 
--- the car this booking can move to: the same type, one like the car it has, or a better one (as many seats, not a lower day rate)
+-- the car an agent may give this booking: one of the type, or the same kind one step up (never by price alone: a dearer sedan is not an SUV)
 create function app.car_type_keeps(b bookings, p_vehicle uuid) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select b.request_details ->> 'category' is null or p_vehicle = b.vehicle_id or app.car_in_type(p_vehicle, b.request_details ->> 'category') or app.car_comparable(b.vehicle_id, p_vehicle)
-      or coalesce((select n.daily_rate_cents >= greatest(b.daily_rate_cents, o.daily_rate_cents) and coalesce(n.seats, 0) >= coalesce(o.seats, 0)
-                     from public_vehicle_listings n left join public_vehicle_listings o on o.vehicle_id = b.vehicle_id where n.vehicle_id = p_vehicle), false) $$;
+  select b.request_details ->> 'category' is null or p_vehicle = b.vehicle_id or app.car_in_type(p_vehicle, b.request_details ->> 'category')
+      or case b.request_details ->> 'category' when 'economy_sedan' then app.car_in_type(p_vehicle, 'luxury_sedan')
+           when 'suv' then app.car_in_type(p_vehicle, 'suv_7') or app.car_in_type(p_vehicle, 'luxury_suv')
+           when 'suv_7' then app.car_in_type(p_vehicle, 'luxury_suv') and coalesce((select l.seats from vehicle_listings l where l.vehicle_id = p_vehicle limit 1), 0) >= 7
+           else false end $$;
+create function app.car_type_guard(b bookings, p_vehicle uuid, p_by uuid) returns void
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+begin
+  if p_vehicle is distinct from b.vehicle_id and app.is_agent_user(p_by) and not app.car_type_keeps(b, p_vehicle) then
+    raise exception 'This renter booked by type: %. Choose another car of that type, or the same kind one step up, at the same price', app.booking_type_label(b) using errcode = '23514';
+  end if;
+end $$;
 
-create function app.car_lost(b bookings) returns boolean
+-- p_sent: an offer is out, so a person or the site chose this car: lost only when it is taken, held or cannot be booked.
+-- Before that, a car of ours that is not with us is lost too.
+create function app.car_lost(b bookings, p_sent boolean) returns boolean
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select app.offer_held(b.vehicle_id) or not coalesce(app.vehicle_bookable(b.vehicle_id), false) or not app.vehicle_is_available(b.vehicle_id, b.pickup_at, b.return_at, b.id)
-      or app.vehicle_supply_group(b.vehicle_id) = 'ours' and not app.car_with_us(b.vehicle_id, b.pickup_at) $$;
+      or not p_sent and app.vehicle_supply_group(b.vehicle_id) = 'ours' and not app.car_with_us(b.vehicle_id, b.pickup_at) $$;
 
--- another car of the type at the price this booking has (its own rates stay). A car that would cost more in the end, a delivery fee for example, is passed over.
-create function app.car_type_move(p_booking uuid, p_sure boolean) returns boolean
+-- another car of the type at the price this booking has (its own rates stay), and its offer in the same step when p_offer. Passed over: a car that
+-- would cost more in the end (a delivery fee for example), that cannot take an extra the renter chose, that their card does not cover, or whose
+-- offer is refused. Nothing moves once money is in, while a person works on it, or when a person gave it a car of another type.
+create function app.car_type_move(p_booking uuid, p_offer boolean) returns boolean
 language plpgsql security definer set search_path = public, app, pg_temp as $$
-declare b bookings; a bookings; c record; v_old text;
+declare b bookings; a bookings; c record; v_old text; v_lines text[]; v_card uuid;
 begin
   select * into b from bookings where id = p_booking for update;
-  if b.request_details ->> 'category' is null or b.status not in ('requested', 'offered') or b.bill_to <> 'renter' then return false; end if;
+  if b.request_details ->> 'category' is null or b.status not in ('requested', 'offered') or b.bill_to <> 'renter' or not app.car_in_type(b.vehicle_id, b.request_details ->> 'category')
+     or app.booking_money_at(b) is not null or app.booking_money_in(b) or not app.car_lost(b, p_offer)
+     or exists (select 1 from request_claims q where q.booking_id = b.id and q.expires_at > now()) then return false; end if;
   v_old := coalesce(b.request_details ->> 'category_first_car', app.vehicle_name(b.vehicle_id));
-  for c in select x.vehicle_id from app.car_type_cars(b.request_details ->> 'category', b.pickup_at, b.return_at, app.booking_young(b.id), b.id, p_sure) x
-            where x.vehicle_id <> b.vehicle_id order by x.tier, x.daily_cents, x.vehicle_id limit 8 loop
+  v_lines := app.booking_extra_lines(b.id);
+  if b.coverage_option = 2 then v_card := b.coverage_card_id; end if;
+  for c in select x.vehicle_id from app.car_type_cars(b.request_details ->> 'category', b.pickup_at, b.return_at, app.booking_young(b.id), b.id, true) x
+            where x.vehicle_id <> b.vehicle_id and (v_card is null or app.card_cover_for_car(x.vehicle_id, b.billable_days, v_card) ->> 'result' <> 'not_covered')
+            order by x.tier, x.daily_cents, x.vehicle_id limit 8 loop
     begin
       if b.status = 'offered' then   -- a sent offer locks the car: the new offer replaces it
         update booking_offers set status = 'withdrawn', responded_at = now(), response_note = 'The car is not free any more: the site picked another of the type' where booking_id = b.id and status in ('sent', 'approved');
         update bookings set status = 'requested' where id = b.id;
       end if;
-      update bookings set vehicle_id = c.vehicle_id, request_details = request_details || jsonb_build_object('category_moved', true, 'category_first_car', v_old) where id = b.id;
+      update bookings set vehicle_id = c.vehicle_id, request_details = request_details || jsonb_build_object('category_moved', c.vehicle_id, 'category_first_car', v_old) where id = b.id;
       perform app.sync_booking_price(b.id);
       select * into a from bookings where id = b.id;
       if a.total_due_at_booking_cents > b.total_due_at_booking_cents or a.deposit_cents > b.deposit_cents then raise exception 'costs more'; end if;
+      if not app.booking_extra_lines(b.id) @> v_lines then raise exception 'cannot take an extra'; end if;
       perform app.log_booking_event(b.id, 'car_changed', b.status::text, b.status::text, b.current_offer_version,
         format('Booked by type (%s): the %s is not free any more, so the site picked the %s at the same price', app.booking_type_label(b), app.vehicle_name(b.vehicle_id), app.vehicle_name(c.vehicle_id)),
         null, 'system', jsonb_build_object('from_vehicle_id', b.vehicle_id, 'to_vehicle_id', c.vehicle_id));
+      if p_offer then perform app.issue_offer(b.id, null, app.car_type_offer_words(b.id), null); end if;
       return true;
     exception when others then   -- the next car
       raise debug 'car_type_move %: %', b.booking_number, sqlerrm;
@@ -143,14 +164,20 @@ begin
   end loop;
   return false;
 end $$;
+-- what the renter added to the booking, as the price has it
+create function app.booking_extra_lines(p_booking uuid) returns text[]
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select coalesce(array_agg(l.charge_type || ':' || coalesce(l.booking_addon_id::text, '') order by 1), '{}') from booking_line_items l
+   where l.booking_id = p_booking and l.stage = 'booking' and l.voided_at is null and l.charge_type in ('addon', 'baby_seat', 'winter_tire', 'coverage_sold', 'additional_driver', 'delivery', 'pickup') $$;
 
 create function app.car_type_offer_words(p_booking uuid) returns text
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select format('You booked by type: %s. The %s is not free any more, so we picked the %s for you at the same price. Approve, sign and pay to book it. First to pay gets it.',
-                lower(left(app.booking_type_label(b), 1)) || substr(app.booking_type_label(b), 2), b.request_details ->> 'category_first_car', app.vehicle_name(b.vehicle_id))
-    from bookings b where b.id = p_booking and b.request_details ? 'category_moved' $$;
+                case when app.booking_type_label(b) ~ '^[A-Z][a-z]' then lower(left(app.booking_type_label(b), 1)) || substr(app.booking_type_label(b), 2) else app.booking_type_label(b) end, b.request_details ->> 'category_first_car', app.vehicle_name(b.vehicle_id))
+    from bookings b where b.id = p_booking and b.request_details ->> 'category_moved' = b.vehicle_id::text $$;
 
--- every minute: an offer on a car that was lost, and a payment that came second, get another car of the type at once. None left: the agents' To do stays as before.
+-- every minute: an offer on a car that was taken, and a request that came second, get another car of the type at once. None left, or money already in:
+-- the agents' To do stays as before.
 create function app.car_type_keep(p_now timestamptz default now()) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare x record; n integer := 0;
@@ -159,11 +186,10 @@ begin
             where b.request_details ? 'category' and b.pickup_at > p_now and b.bill_to = 'renter' and not app.booking_is_test(b.id) and not app.booking_is_insurer_request(b.id)
               and (b.status = 'offered' or b.status = 'requested' and exists (select 1 from tasks t where t.booking_id = b.id and t.task_type = 'reoffer_booking' and t.status in ('open', 'in_progress', 'waiting')))
               and not app.person_only(r.email, r.mobile) and not exists (select 1 from request_claims c where c.booking_id = b.id and c.expires_at > p_now)
-              and not app.booking_money_in(b) and app.car_lost(b)
+              and app.booking_money_at(b) is null and not app.booking_money_in(b) and app.car_lost(b, true)
             order by b.pickup_at limit 20 loop
     begin
       if app.car_type_move(x.id, true) then
-        perform app.issue_offer(x.id, null, app.car_type_offer_words(x.id), null);
         update tasks set status = 'done', completed_at = now(), completion_note = 'The site moved it to another car of the type at the same price (7920)'
          where booking_id = x.id and task_type = 'reoffer_booking' and status in ('open', 'in_progress', 'waiting');
         n := n + 1;
@@ -213,8 +239,8 @@ end$n$);
 
 -- a request by type whose car was lost moves to another of the type, then goes on as any request. Never to a dearer car.
 select pg_temp.patch_fn('app.request_auto_offer(uuid)'::regprocedure, $o$  if app.offer_held(b.vehicle_id) or not app.car_with_us$o$,
-  $n$  if b.request_details ? 'category' and app.car_lost(b) then   -- 7920
-    if not app.car_type_move(b.id, true) then return jsonb_build_object('offered', false, 'reason', 'No other car of the type is free at this price'); end if;
+  $n$  if b.request_details ? 'category' and app.car_lost(b, false) then   -- 7920
+    if not app.car_type_move(b.id, false) then return jsonb_build_object('offered', false, 'reason', 'No other car of the type is free at this price'); end if;
     select * into b from bookings where id = p_booking;
   end if;
   if app.offer_held(b.vehicle_id) or not app.car_with_us$n$);
@@ -226,32 +252,32 @@ select pg_temp.patch_fn('app.request_to_instant(uuid)'::regprocedure, $o$app.iss
   $n$app.issue_offer(b.id, null, coalesce(app.car_type_offer_words(b.id) || ' ', '') || 'Your profile is complete, so$n$);
 -- its rates are the first car's: that is not a price change
 select pg_temp.patch_fn('app.request_instant_path(uuid, boolean)'::regprocedure, $o$  if v_why is null then
-    -- price unchanged$o$, $n$  if v_why is null and not coalesce(b.request_details ? 'category_moved', false) then
+    -- price unchanged$o$, $n$  if v_why is null and b.request_details ->> 'category_moved' is distinct from b.vehicle_id::text then
     -- price unchanged$n$);
 select pg_temp.patch_fn('app.job_request_offers(timestamptz)'::regprocedure, $o$  return n;$o$, $n$  return n + app.car_type_keep(p_now);   -- 7920$n$);
 select pg_temp.patch_fn('app.offers_on_cars_out(timestamptz)'::regprocedure, $o$  perform app.unsafe_checks(p_now);$o$, $n$  perform app.unsafe_checks(p_now);
   perform app.car_type_check();   -- 7920$n$);
--- an agent never moves a booking by type to a lower type. A person may, when the renter asked for it.
+-- an agent never moves a booking by type to a lower type, by any of the ways to change its car. A person may, when the renter asked for it.
 select pg_temp.patch_layer('booking_staff_edit', $o$  if v_car is not null and v_car <> b.vehicle_id then
 $o$, $n$  if v_car is not null and v_car <> b.vehicle_id then
-    if app.is_agent_user(p_by) and not app.car_type_keeps(b, v_car) then   -- 7920
-      raise exception 'This renter booked by type: %. Choose another car of that type, or a better one, at the same price', app.booking_type_label(b) using errcode = '23514';
-    end if;
+    perform app.car_type_guard(b, v_car, p_by);   -- 7920
 $n$);
 select pg_temp.patch_layer('adjust_booking', $o$  if v_vehicle <> b.vehicle_id or (b.booking_type = 'owner' and not v_owner) then$o$,
-  $n$  if v_vehicle <> b.vehicle_id and app.is_agent_user(p_by) and not app.car_type_keeps(b, v_vehicle) then   -- 7920
-    raise exception 'This renter booked by type: %. Choose another car of that type, or a better one, at the same price', app.booking_type_label(b) using errcode = '23514';
-  end if;
+  $n$  perform app.car_type_guard(b, v_vehicle, p_by);   -- 7920
   if v_vehicle <> b.vehicle_id or (b.booking_type = 'owner' and not v_owner) then$n$);
+select pg_temp.patch_layer('car_change', $o$  v_refusal := app.car_change_refusal(b, v_to);$o$, $n$  perform app.car_type_guard(b, v_to, p_by);   -- 7920
+  v_refusal := app.car_change_refusal(b, v_to);$n$);
+select pg_temp.patch_fn('app.other_cars_words(uuid)'::regprocedure, $o$app.car_comparable(b.vehicle_id, c.vehicle_id)$o$,
+  $n$app.car_comparable(b.vehicle_id, c.vehicle_id) and app.car_type_keeps(b, c.vehicle_id)$n$);
 -- the request email says the type
 select pg_temp.patch_layer('', $o$    return x || jsonb_build_object('insurance_replacement', false)$o$,
   $n$    return x || jsonb_build_object('car_type', coalesce((select app.booking_type_label(b) from bookings b where b.id = p_event.entity_id), '')) || jsonb_build_object('insurance_replacement', false)$n$);
 
 revoke all on function app.car_types(), app.car_in_type(uuid, text), app.car_type_cars(text, timestamptz, timestamptz, boolean, uuid, boolean), app.car_type_pick(text, timestamptz, timestamptz, jsonb),
-  app.booking_type_label(bookings), app.car_type_keeps(bookings, uuid), app.car_lost(bookings), app.car_type_move(uuid, boolean), app.car_type_offer_words(uuid), app.car_type_keep(timestamptz), app.car_type_check()
+  app.booking_type_label(bookings), app.car_type_keeps(bookings, uuid), app.car_type_guard(bookings, uuid, uuid), app.booking_extra_lines(uuid), app.car_lost(bookings, boolean), app.car_type_move(uuid, boolean), app.car_type_offer_words(uuid), app.car_type_keep(timestamptz), app.car_type_check()
   from public, anon, authenticated;
 grant execute on function app.car_types(), app.car_in_type(uuid, text), app.car_type_cars(text, timestamptz, timestamptz, boolean, uuid, boolean), app.car_type_pick(text, timestamptz, timestamptz, jsonb),
-  app.booking_type_label(bookings), app.car_type_keeps(bookings, uuid), app.car_lost(bookings), app.car_type_move(uuid, boolean), app.car_type_offer_words(uuid), app.car_type_keep(timestamptz), app.car_type_check()
+  app.booking_type_label(bookings), app.car_type_keeps(bookings, uuid), app.car_type_guard(bookings, uuid, uuid), app.booking_extra_lines(uuid), app.car_lost(bookings, boolean), app.car_type_move(uuid, boolean), app.car_type_offer_words(uuid), app.car_type_keep(timestamptz), app.car_type_check()
   to service_role;
 revoke all on function app.car_type_prices(timestamptz, timestamptz, jsonb, text), public.car_type_prices(timestamptz, timestamptz, jsonb, text) from public;
 grant execute on function app.car_type_prices(timestamptz, timestamptz, jsonb, text), public.car_type_prices(timestamptz, timestamptz, jsonb, text) to anon, authenticated, service_role;

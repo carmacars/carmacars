@@ -11,7 +11,7 @@ export const TYPE = {
   orSimilar: (car: string) => `${car} or similar`,
   promise: (car: string) => `${car ? `${car} or similar.` : 'We pick the car.'} If it has to change, you get a similar one at the same price.`,
   datesHint: (maxDays: string) => `Tap the pickup date, then the return date. One booking covers up to ${maxDays} days.`,
-  finding: 'Finding a car for your dates.'
+  finding: 'Finding a car for your dates.', failed: 'We could not check the cars just now. Tap Try again.', again: 'Try again'
 } as const;
 /** "Economy sedan" inside a sentence: "economy sedan"; "SUV" stays "SUV" */
 const low = (label: string) => (/^[A-Z][a-z]/.test(label) ? label.slice(0, 1).toLowerCase() + label.slice(1) : label);

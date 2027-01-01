@@ -186,8 +186,9 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   const picked = useLoad<TypePrice[]>(ask ? `book.types:${pickTry}:${JSON.stringify(ask)}` : null,
     () => api.call('book.types', { body: { type: d.category, options: ask!.options as never, ...(ask!.dates ? { from: d.from, to: d.to, tf: d.tf, tt: d.tt } : {}) } as never }));
   const pick = ask ? picked.data?.find((t) => t.code === d.category) ?? null : null;
-  const finding = !!ask && !pick && picked.loading;
-  const typeIssue = typeProblem(pick);
+  const noPick = !!ask && !pick && !picked.loading && !!picked.error;
+  const finding = !!ask && !pick && !noPick;
+  const typeIssue = noPick ? TYPE.failed : typeProblem(pick);
   useEffect(() => {
     if (!pick) return;
     const slug = pick.state === 'free' ? pick.slug ?? '' : '';
@@ -238,7 +239,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   };
   // the website's own check of one step, on the server
   const check = async (n: number): Promise<boolean> => {
-    if (byType && (finding || typeIssue)) { noAnswer.current = false; setErrors({ car: typeIssue || TYPE.finding }); if (step !== 1 && typeIssue) show(1); return false; }
+    if (byType && (typeIssue || (finding && n === 1))) { noAnswer.current = false; setErrors({ car: typeIssue || TYPE.finding }); if (step !== 1) show(1); return false; }
     setChecking(true);
     const r = await api.call('book.check', { body: { data: { ...d, bookingType } as never, step: n } });
     setChecking(false);
@@ -304,6 +305,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   again.current = () => { void send(); };
   const startOver = () => { clearDraft(); key.current = requestKey(Crypto.randomUUID()); setD({ ...emptyRequest(d.car), category: d.category }); setErrors({}); setRestored(false); show(1); };
 
+  // REQ-1515: the types first (we pick the car), then every car
+  const carRows = [...(w.types ?? []).filter((t) => t.state !== 'none').map((t) => ({ t, o: null, label: typeLine(t, noPrice) })), ...w.options.map((o) => ({ t: null, o, label: noPrice ? unpricedLabel(o.label) : o.label }))];
   const err = (k: string) => errors[k];
   const fee = car ? car.delivery : '';
   const airportName = (code: string) => w.airports.find((a) => a.code === code)?.name ?? '';
@@ -446,6 +449,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[type.h3, { color: color.ink }]}>{byType?.label ?? (carName || WIZ.chooseCar)}</Text>
                 {byType ? <Text style={type.small} testID="rq-type-note">{finding && !car ? TYPE.finding : typeIssue || TYPE.promise(carName)}</Text> : null}
+                {noPick ? <Text style={s.link} accessibilityRole="button" onPress={() => setPickTry((n) => n + 1)}>{TYPE.again}</Text> : null}
                 {noPrice ? null : car ? <Text style={type.small}>{fromDay(car.from)}</Text> : option ? <Text style={type.small}>{fromDay(option.from)}</Text> : null}
                 {!byType && option && !option.yearConfirmed ? <Text style={type.small}>{WIZ.yearLater}</Text> : null}
               </View>
@@ -454,8 +458,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
             {err('car') ? <ErrorText text={err('car')!} /> : null}
             {!instant ? <RequestNotice insurer={noPrice} /> : null}
             <Sheet open={sheet === 'car'} onClose={() => setSheet('')} title={WIZ.car}>
-              {/* REQ-1515: the types first (we pick the car), then every car */}
-              <SearchList items={[...(w.types ?? []).filter((t) => t.state !== 'none').map((t) => ({ t, o: null, label: typeLine(t, noPrice) })), ...w.options.map((o) => ({ t: null, o, label: noPrice ? unpricedLabel(o.label) : o.label }))]} find={(x) => x.label}>
+              <SearchList items={carRows} find={(x) => x.label}>
                 {(x) => x.t ? <Choice label={x.label} body={TYPE.group} on={d.category === x.t.code} testID={`rq-type-${x.t.code}`} onPress={() => { const code = x.t.code; setD((y) => noOwnerPlace({ ...y, category: code, car: '' })); setErrors({}); setSheet(''); }} />
                   : <Choice label={x.label} on={!byType && d.car === x.o.slug} onPress={() => { pickCar(x.o.slug); setSheet(''); }} />}</SearchList>
             </Sheet>

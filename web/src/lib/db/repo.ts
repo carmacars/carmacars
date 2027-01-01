@@ -101,7 +101,7 @@ export async function rpc<F extends FnName>(fn: F, args: ArgsOf<F>, opts: CallOp
   // Worker instance keeps it for SHARED_TTL_MS, shares one call among concurrent requests, and keeps serving the last
   // good answer for up to a day when the database errors or is too busy. Before this, every page render read them
   // again (seo_links and site_facts were about 0.5 s each), and a crawl made the database fall over (2026-10-22).
-  if (role === 'anon' && !accessToken && SHARED_READS.has(fn) && env().DATA_BACKEND !== 'local') {
+  if (role === 'anon' && !accessToken && SHARED_READS.has(fn) && !(fn === 'car_type_prices' && a.p_pickup) && env().DATA_BACKEND !== 'local') {
     return (await sharedRead(`${fn}:${JSON.stringify(a)}`, () => b.call(fn, a, { ...rest, role, deadlineMs: SHARED_DEADLINE_MS }), Date.now(), SHARED_TTL[fn])) as ReturnsOf<F>;
   }
   try {
@@ -142,7 +142,7 @@ const SHARED_READS = new Set<string>([
 ]);
 /** REQ-847: a car published, priced or taken off shows within a minute (the other shared reads: SHARED_TTL_MS) */
 // REQ-899: the cars free for a pair of dates, the same for every visitor: kept 60 s (search_available prices every car, 2.5 s on an idle database)
-const SHARED_TTL: Partial<Record<string, number>> = { fleet: 60_000, booking_cars: 60_000, car_type_prices: 60_000, search_available: 60_000, public_vehicle_calendar: 60_000, owner_calc_data: 3600_000 };
+const SHARED_TTL: Partial<Record<string, number>> = { fleet: 60_000, booking_cars: 60_000, car_type_prices: 60_000 /* REQ-1515: never with dates: the car just taken would be picked again */, search_available: 60_000, public_vehicle_calendar: 60_000, owner_calc_data: 3600_000 };
 /** r50 hotfix 2 (Nov 25: hundreds of "site_settings_public gave up" and "vehicle_tiers gave up" after each restart of the
  *  website): a shared read is one call for every visitor, and with no copy yet in memory (a restart) every page waits on
  *  it. It gets longer than a page's own read (ANON_DEADLINE_MS) to come back while the database is busy, so one slow

@@ -21,5 +21,6 @@ export function useTypePick(x: { category: string; from: string; to: string; tf:
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return { pick: got && got.key === key ? got.t : null, finding: !!key && got?.key !== key };
+  const mine = key && got?.key === key ? got : null;
+  return { pick: mine?.t ?? null, finding: !!key && !mine, failed: !!mine && !mine.t };
 }

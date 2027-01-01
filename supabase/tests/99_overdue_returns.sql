@@ -902,6 +902,10 @@ create table ct_was as select x.k, b.total_due_at_booking_cents as total, b.depo
 select app.issue_offer((test.ct_b('a')).id, null, 'first', null);
 select test.eq('by type: nothing moves while the car is free', app.car_type_keep() || '/' || (select vehicle_id = test.ct_id('CTA') from test.ct_b('a')), '0/true');
 select test.mk_booking('CT-PAID', 'CTA', 'ct_5', to_char(test.ct_at(21) at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), to_char(test.ct_at(22) at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), 'confirmed');
+-- money that is in is never offered another car by the site: a person settles it
+insert into payments (booking_id, renter_id, purpose, kind, method, status, amount_cents) select id, renter_id, 'booking_total', 'charge', 'e_transfer', 'succeeded', 100 from test.ct_b('a');
+select test.eq('by type: a booking with money in stays on its car', app.car_type_keep() || '/' || (select vehicle_id = test.ct_id('CTA') from test.ct_b('a')), '0/true');
+update payments set status = 'failed' where booking_id = (test.ct_b('a')).id;
 select app.car_type_keep();
 select test.eq('by type: a lost car is replaced by the next of the type at the same total and deposit, with a new offer that says so, once',
   (select upper(right(v.model, 3)) || '/' || (b.total_due_at_booking_cents = w.total and b.deposit_cents = w.deposit) || '/' || b.status || '/' || o.version || '/' || (o.vehicle_id = b.vehicle_id and o.total_cents = w.total)
@@ -919,7 +923,10 @@ select test.eq('by type: with our cars gone, a 01 Motors car needs a yes first: 
 -- an agent keeps the type, a person may change it
 update booking_offers set status = 'withdrawn' where booking_id = (test.ct_b('a')).id and status = 'sent';
 update bookings set status = 'requested' where id = (test.ct_b('a')).id;
-select test.throws('by type: an agent cannot move it to a lower type', format('select app.adjust_booking(%L, %L, %L)', (test.ct_b('a')).id, test.id('or_cs'), jsonb_build_object('vehicle_id', test.ct_id('CTD'))), '%booked by type: Economy sedan%');
+select test.eq('by type: one step up keeps the type, a dearer car of another kind does not (SUV, sedan)',
+  (select string_agg(app.car_type_keeps(jsonb_populate_record(null::bookings, jsonb_build_object('vehicle_id', gen_random_uuid(), 'request_details', jsonb_build_object('category', c))), test.ct_id('CTD'))::text, ',' order by c) from unnest(array['economy_sedan', 'suv']) c), 'true,false');
+update vehicle_class_links set class_code = 'suv' where vehicle_id = test.ct_id('CTD') and class_code = 'sedan';
+select test.throws('by type: an agent cannot move it to another kind', format('select app.adjust_booking(%L, %L, %L)', (test.ct_b('a')).id, test.id('or_cs'), jsonb_build_object('vehicle_id', test.ct_id('CTD'))), '%booked by type: Economy sedan%');
 -- a type with none left to book at all: one To do, closed when a car is back
 update vehicles set status = 'out_of_service' where id in (select test.ct_id(v) from unnest(array['CTA', 'CTB', 'CTC', 'CTM']) v);
 truncate ct_got;

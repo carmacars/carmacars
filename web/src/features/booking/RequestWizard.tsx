@@ -180,7 +180,7 @@ export function RequestWizard(p: WizardProps) {
     if (s?.how && !sp.get('how')) setHow(s.how);
     const fromLink: Partial<RequestData> = {};
     if (linkCar) { fromLink.car = linkCar; fromLink.category = ''; }
-    if (linkType) fromLink.category = linkType;
+    if (linkType) { fromLink.category = linkType; fromLink.car = ''; }
     if (validIso(linkFrom) && linkFrom >= today && validIso(sp.get('to')) && sp.get('to')! >= linkFrom) { fromLink.from = linkFrom; fromLink.to = sp.get('to')!; }
     if (validTime(sp.get('tf'))) fromLink.tf = sp.get('tf')!;
     if (validTime(sp.get('tt'))) fromLink.tt = sp.get('tt')!;
@@ -290,8 +290,8 @@ export function RequestWizard(p: WizardProps) {
   const haveDates = !!(car && d.from && d.to);
   // REQ-1515: our pick for the type; a car at its owner's place is never promised, because the car can change
   const [pickTry, setPickTry] = useState(0);
-  const { pick, finding } = useTypePick({ category: type ? d.category : '', from: d.from, to: d.to, tf: d.tf, tt: d.tt, options }, pickTry);
-  const typeIssue = type ? typeProblem(pick) : '';
+  const { pick, finding, failed: noPick } = useTypePick({ category: type ? d.category : '', from: d.from, to: d.to, tf: d.tf, tt: d.tt, options }, pickTry);
+  const typeIssue = !type ? '' : noPick ? TYPE.failed : typeProblem(pick);
   useEffect(() => {
     if (!pick) return;
     const slug = pick.state === 'free' ? pick.slug ?? '' : '';
@@ -313,6 +313,8 @@ export function RequestWizard(p: WizardProps) {
   function validate(n: number): boolean {
     const all = checkRequest(d, p.rules, { todayIso: today, nowMinutes: torontoMinutesNow(), knownCar: !!car || !!option, emailOptional, insuranceIncluded: !!car?.insuranceIncluded });
     if (n === 1 && problem && !all.dates) all.dates = problem;
+    // a driver's age or the delivery can change the pick on a later step: the reason is said at the car
+    if (type && n > 1 && typeIssue) { setErrors({ car: typeIssue }); show(1); return false; }
     if (type && (finding || typeIssue)) all.car = typeIssue || TYPE.finding;
     // 2670: a card that does not cover this car is said at its step, not after Send (the database refuses it)
     if (!car?.insuranceIncluded && d.coverage === '2' && cardCheck && cardCheck.result !== 'covered' && !all.coverageCard) all.coverageCard = 'This card does not cover this car. Pick another card from the list, or choose OPCF 27 or the Protection Plan.';
@@ -537,7 +539,7 @@ export function RequestWizard(p: WizardProps) {
                 <option value="">{WIZ.chooseCar}</option>
                 {!!p.types?.length && <optgroup label={TYPE.group}>{p.types.map((t) => <option key={t.code} value={`type:${t.code}`} disabled={t.state === 'none'}>{typeLine(t, noPrice)}</option>)}</optgroup>}
                 <optgroup label={TYPE.cars}>{p.options.map((c) => <option key={c.slug} value={c.slug}>{noPrice ? unpricedLabel(c.label) : c.label}</option>)}</optgroup>
-              </select>{type && !typeIssue && <p className="hint" data-testid="rq-type-note" role="status">{finding && !car ? TYPE.finding : TYPE.promise(carName)}</p>}{type && typeIssue && !err('car') && <p className="alert alert--warn" role="status" data-testid="rq-type-none"><span>{typeIssue}</span></p>}{!type && option && !option.yearConfirmed && <p className="hint" id="rq-car-hint">{WIZ.yearLater}</p>}{errEl('car', 'rq-car')}</div>
+              </select>{type && !typeIssue && <p className="hint" data-testid="rq-type-note" role="status">{finding && !car ? TYPE.finding : TYPE.promise(carName)}</p>}{type && typeIssue && !err('car') && <p className="alert alert--warn" role="status" data-testid="rq-type-none"><span>{typeIssue}</span></p>}{type && noPick && <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPickTry((n) => n + 1)}>{TYPE.again}</button>}{!type && option && !option.yearConfirmed && <p className="hint" id="rq-car-hint">{WIZ.yearLater}</p>}{errEl('car', 'rq-car')}</div>
             {car?.isSample && <SampleMatch noPrice={noPrice} vehicleId={car.vehicleId} name={[car.year, car.name].filter(Boolean).join(' ')} from={d.from} to={d.to} tf={d.tf} tt={d.tt}
               onSwitch={pickCar} />}
             <div className={fieldCls('dates')}>
