@@ -378,15 +378,15 @@ select test.ok('REQ-1282: the server''s only', not has_function_privilege('authe
 insert into api_keys (user_id, name, key_hash, prefix, scopes) values (test.id('lic_agent'), 'lic agent', repeat('7', 64), 'cc_lic', array['admin:write']);
 select test.ok('REQ-1282: review_document is refused to an agent''s key', app.agent_guard(repeat('7', 64), 'review_document', true) like 'This tool is not allowed for an agent%');
 
--- the pickup is near and the ID still waits: an urgent To do and alert every 10 minutes until it is decided
+-- the pickup is near and the ID still waits: an urgent To do, and one alert before the pickup (REQ-1529: it rang every 10 minutes)
 select app.id_pickup_sweep(timestamptz '2031-08-02 07:30 America/Toronto');
 select test.eq('REQ-1282: 2.5 hours before the pickup, no alert yet', (select count(*)::integer from tasks where task_type = 'renter_id_pickup'), 0);
 select app.id_pickup_sweep(timestamptz '2031-08-02 08:31 America/Toronto');
 select app.id_pickup_sweep(timestamptz '2031-08-02 08:35 America/Toronto');
 select app.id_pickup_sweep(timestamptz '2031-08-02 08:42 America/Toronto');
-select test.eq('REQ-1282: within 2 hours, urgent, every 10 minutes',
+select test.eq('REQ-1282: within 2 hours, urgent, one alert',
   (select priority || '/' || queue from tasks where task_type = 'renter_id_pickup' and booking_id = test.id('booking:LID2'))
-  || '/' || (select count(*) from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'renter_waiting_at_pickup' and payload ->> 'booking_id' = test.id('booking:LID2')::text), 'urgent/cs/2');
+  || '/' || (select count(*) from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'renter_waiting_at_pickup' and payload ->> 'booking_id' = test.id('booking:LID2')::text), 'urgent/cs/1');
 select app.review_verification_upload(u.id, test.id('lic_admin'), true, null) from verification_uploads u where u.booking_id = test.id('booking:LID2') and u.status = 'submitted';
 select app.id_pickup_sweep(timestamptz '2031-08-02 08:55 America/Toronto');
 select test.eq('REQ-1282: a person decided: it closes', (select status || '/' || completion_note from tasks where task_type = 'renter_id_pickup' and booking_id = test.id('booking:LID2')), 'done/The ID was decided');

@@ -271,6 +271,25 @@ select test.eq('accident: more photos after it is sent',
 select test.eq('accident: the booking shows the report to its renter', jsonb_array_length(public.server_renter_accidents(test.b('rwR'), test.id('rw_r'))), 1);
 
 -- ---------------------------------------------------------------- 9. jobs and alerts before the event, never after it (REQ-1502, 7927, 7928)
+-- REQ-1529 (7972): a staff alert rule says how often it may repeat, and one waiting customer is one alert whichever rule saw it
+select test.eq('REQ-1529: every alert rule says how often it may repeat (a new one sets repeats in its migration)',
+  (select coalesce(string_agg(rule, ', '), '') from staff_alert_rules where repeats is null), '');
+insert into phone_threads (id, number) values (test.id('rw1529_t'), '+14165551529');
+select app.staff_alert('lead_unanswered', 'phone_thread', test.id('rw1529_t'), 'text:a', '+14165551529 is waiting for an answer', 'call me?. 1 cars', '{}');
+select app.staff_alert('staff_unanswered', 'phone_thread', test.id('rw1529_t'), 'wait:b', 'x is waiting for an answer', 'y', '{}');
+select test.eq('REQ-1529: one alert for one waiting customer, in plain words', (select string_agg(payload ->> 'rule' || '|' || (payload ->> 'alert_title') || '|' || (payload ->> 'alert_body'), ';')
+  from app_events where entity_id = test.id('rw1529_t')), 'lead_unanswered|416-555-1529 is waiting for an answer|Call me? 1 car');
+select test.ok('REQ-1529: a deploy that worked raises no alert, one that failed does', app.server_deploy_result('{"status":"success","sha":"abc1529"}') is null and app.server_deploy_result('{"status":"failure","sha":"abc1529"}') is not null);
+select app.texts_alert('Quo 400: the recipient opted out'); 
+select test.ok('REQ-1529: one person who asked for no texts is not an outage', not exists (select 1 from app_events where payload ->> 'rule' = 'texts_not_sending' and payload ->> 'alert_body' like '%opted out%'));
+-- REQ-1529 (7973): a request closed because the renter asked says so; the next Rewards tier is never the one they have; an automatic answer knows what was said before
+select test.eq('REQ-1529: closed because they asked, and closed because we cannot', (select string_agg(app.ntf_payload_base('renter_request_declined',
+    app.message_event(null, 'renter_request_declined', 'booking', test.b('rwT'), test.b('rwT'), jsonb_build_object('booking_id', test.b('rwT'), 'note', n), now()), '{}'::jsonb) ->> 'closed_title', '|' order by o)
+  from (values (1, 'The renter asked to cancel'), (2, 'The car is in the shop')) x(o, n)), 'Your request is cancelled|We cannot fill your request');
+select test.ok('REQ-1529: the next tier is above the tier they have', not exists (select 1 from renters r cross join lateral app.rewards_notice_values(r.id) v where v ->> 'next_tier' = v ->> 'tier_name'));
+insert into auto_replies (channel, sender, question, answer, status) values ('sms', '+14165551530', 'when is the Mustang free', 'Send me your dates.', 'sent');
+select test.eq('REQ-1529: what was said on this channel, oldest first', public.server_channel_history('{"channel":"sms","sender":"+14165551530"}')::text,
+  '[{"body": "when is the Mustang free", "sender": "visitor"}, {"body": "Send me your dates.", "sender": "ai"}]');
 select test.eq('over: every message of the site says when it is over (a new one sets over_when in its migration)',
   (select coalesce(string_agg(x, ', '), '') from (select code from notification_catalogue where over_when is null union all select 'rule ' || rule from staff_alert_rules where over_when is null) q(x)), '');
 create function test.rw_job(p_booking text, p_kind text) returns field_jobs language sql stable as $$

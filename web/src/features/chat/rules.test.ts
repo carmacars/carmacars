@@ -33,6 +33,12 @@ describe('dates', () => {
     assert.deepEqual(rangeIn('tomorrow for 3 days', '2026-10-19'), { from: '2026-10-20', to: '2026-10-23' });
     assert.deepEqual(datesIn('next friday', '2026-10-19'), ['2026-10-23']);
     assert.deepEqual(rangeIn('jan 3 to jan 5', '2026-12-20'), { from: '2027-01-03', to: '2027-01-05' });
+    // REQ-1529: a birth date, a licence's dates and a day that just passed are no trip a year away; an end before its start is asked about
+    assert.deepEqual(rangeIn('born dec 5 1998, i need a car jan 9 to 11', '2027-01-01'), { from: '2027-01-09', to: '2027-01-11' });
+    assert.deepEqual(rangeIn('licence expires jan 20 2028. jan 5 to jan 7', '2027-01-01'), { from: '2027-01-05', to: '2027-01-07' });
+    for (const no of ['dec 5', 'dob 12/10/1998', '12/10 to 12/12']) assert.deepEqual(datesIn(no, '2026-12-31').filter((d) => d > '2027-06-01'), [], no);
+    assert.equal(rangeIn('jan 31 till jan 2', '2026-12-31'), null);
+    assert.deepEqual(rangeIn('return jan 5, pick up jan 2', '2026-12-31'), { from: '2027-01-02', to: '2027-01-05' });
   });
   it('reads dates written with slashes, and no fraction or 24/7 as a date (REQ-1145)', () => {
     assert.deepEqual(rangeIn('Pickup date 12/23/2026.  Return date 12/30/2026', '2026-12-22'), { from: '2026-12-23', to: '2026-12-30' });

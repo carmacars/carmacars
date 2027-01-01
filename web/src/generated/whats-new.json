@@ -2179,7 +2179,9 @@
      "Give an agent the exact words in quotes and it sends those, or tells you why it can't.",
      "Alerts open the exact booking, message or task.",
      "No more \"Agent answered\" alerts: finished agent tasks are on the Agent desk.",
-     "Changing a renter's request keeps one booking number and sends no \"New request\" alert."
+     "Changing a renter's request keeps one booking number and sends no \"New request\" alert.",
+     "One alert for each late job, missing signature, ID or waiting customer, not one every few minutes.",
+     "\"Deploy finished\" alerts are gone. You hear only about one that failed."
     ],
     "staff": [
      "Ticket checks: a ticket that came by mail no longer counts as a search of that city. The car is still checked there before its deposit goes back.",
@@ -2217,7 +2219,8 @@
      "Messages puts who has waited in the last two weeks on top. Older waits sit by their date.",
      "The Sales agent offers a partner's car only after an Admin has confirmed it for those dates. Your own offer still goes at once: check with the partner before you send it.",
      "Alerts open the exact booking, message or task.",
-     "Make an offer for a renter with an open request changes that request. Tick \"A second rental\" for another car as well."
+     "Make an offer for a renter with an open request changes that request. Tick \"A second rental\" for another car as well.",
+     "One alert for each job or waiting customer, with the name and the time in plain words."
     ],
     "renters": [
      "Your booking page says where to go, which car to look for, how to check in and when to return.",

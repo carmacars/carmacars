@@ -18,16 +18,19 @@ function validDate(y: number, m: number, d: number): string | null {
 /** A month and day with no year: this year, or next year when that day has passed (a day of the last two weeks is a slip, not next year). */
 function yearless(today: string, m: number, d: number, back = 14): string | null {
   const y = Number(today.slice(0, 4));
-  const a = validDate(y, m, d);
-  if (a && a >= addDays(today, -back)) return a;
-  const before = validDate(y - 1, m, d);
-  return before && before >= addDays(today, -back) ? before : validDate(y + 1, m, d);
+  const a = validDate(y, m, d), past = a && a < today ? a : validDate(y - 1, m, d);
+  if (back > 0 && past && past >= addDays(today, -back)) return past;
+  // REQ-1529: a day that passed in the last three months is a slip or another date of theirs (a birth date): a year ahead was quoted once. We ask.
+  if (back > 0 && past && past >= addDays(today, -90)) return null;
+  if (a && a >= today) return a;
+  return validDate(y + 1, m, d);
 }
 
 /** "12/23": the month first, as most people here write it; the day first when that is the only date it can be, or the only one still ahead. */
 function slashed(today: string, a: number, b: number, y?: number): string | null {
   const of = (m: number, d: number) => (y ? validDate(y, m, d) : yearless(today, m, d, 0));
-  const first = of(a, b), second = of(b, a);
+  const first = of(a, b), second = of(b, a), slip = !y && a <= 12 ? yearless(today, a, b, 1) : first;
+  if (slip === null && validDate(2024, a, b)) return null;   // "12/10" in January
   return first && (first >= today || !second || second < today) ? first : second ?? first;
 }
 
@@ -37,10 +40,13 @@ const TO = '(?:-|–|—|to|till?|until|through|thru|and return(?:ing)?|return(?
 const SEP = `(?:\\s*(?:,|&|\\+|\\band\\b|${TO})\\s*(?:on )?(?:the )?)`;
 const YEAR = '(?:,?\\s+(20\\d\\d)\\b)?';
 
+/** REQ-1529: a birth date or a licence's own dates are no trip dates ("born 5 dec 1998", "my licence expires jan 20 2028"). */
+const NOT_TRIP = new RegExp(`\\b(?:born|birth ?(?:day|date)|date of birth|d\\.?o\\.?b|(?:licen[cs]e|permit|insurance|policy)\\b[^.,;\\n]{0,20}\\b(?:expir\\w*|issued|since|valid)|expiry(?: date)?)\\b\\.?(?:[\\s:,/-]|\\b(?:is|on|until|date|the|of)\\b|\\b\\d+(?:st|nd|rd|th)?\\b|\\b${MON}\\b)+`, 'g');
+
 interface Found { dates: string[]; list: boolean }
 /** Every date a text names, in the order written, and whether they are a list of days ("24, 25, 26 december"). */
 function find(text: string, today: string): Found {
-  const t = plain(text);
+  const t = plain(text).replace(NOT_TRIP, (m) => ' '.repeat(m.length));
   const found: Array<{ at: number; iso: string }> = [];
   const taken: Array<[number, number]> = [];
   let list = false;
@@ -121,7 +127,7 @@ function find(text: string, today: string): Found {
     const d = +m[1]!, month = +today.slice(5, 7);
     if (d >= 1 && d <= 31) at(m, ...days(d >= +today.slice(8) ? month : (month % 12) + 1, [d]));
   });
-  const out = found.sort((a, b) => a.at - b.at).map((x) => x.iso);
+  const out = found.sort((a, b) => a.at - b.at).map((x) => x.iso).filter((x) => x >= addDays(today, -60));   // a year long past is no trip
   return { dates: out.filter((v, i, arr) => arr.indexOf(v) === i), list };
 }
 /** The dates a text names, in the order written: 2026-12-10, "dec 10", "10th of december", "24, 25, 26 dec", "tomorrow", "next friday". */
@@ -144,6 +150,8 @@ export function rangeIn(text: string, today: string): { from: string; to: string
   const { dates: d, list } = find(text, today);
   const n = lengthIn(text);
   if (d.length >= 2) {
+    // REQ-1529: "Jan 31 till Jan 2" is a slip, not Jan 2 to Jan 31: only "return the 5th, pick up the 2nd" turns round; else we ask
+    if (!list && d[0]! > d[1]! && !/\b(return|drop|bring|back)\w*\b.*\b(pick|start|from|collect)/.test(plain(text))) return null;
     const s = [...d].sort(), from = s[0]!, last = list ? s[s.length - 1]! : (d[0]! < d[1]! ? d[1]! : d[0]!);
     return { from: list ? from : (d[0]! < d[1]! ? d[0]! : d[1]!), to: list && n === daysBetween(from, last) + 1 ? addDays(from, n) : last };
   }
