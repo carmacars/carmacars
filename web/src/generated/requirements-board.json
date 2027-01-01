@@ -14056,7 +14056,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 17:47 UTC (the owner's standing rule); the two faults were found on a live booking on Jan 1 2027",
   "done_when": "live, every returned rental was checked for a double charge and for the wrong deposit sentence with the amounts reported, and no automatic charge was made for a charge already paid in the first week.",
-  "reason": "migrations/7922_req1517_no_automatic_charge_for_money_already_paid.sql, migrations/7923_req1517_an_email_names_only_a_deposit_we_hold.sql, web/src/server/deposit-guard.ts, web/src/server/money-steps.ts, emails/src/emails/renter_return_complete.mjs, emails/src...",
+  "reason": "migrations/7922_req1517_no_automatic_charge_for_money_already_paid.sql, migrations/7923_req1517_an_email_names_only_a_deposit_we_hold.sql, migrations/7939_req1517_a_payment_names_its_insurer_invoice.sql, migrations/7940_req1517_insurer_money...",
   "test": "supabase/tests/97_deposit_guard.sql (REQ-1517), supabase/tests/82_handover_signing_licence.sql (REQ-1517), web/src/server/money-steps.test.ts (REQ-1517)"
  },
  {
@@ -14126,7 +14126,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 17:10 UTC (the owner)",
   "done_when": "live on the site and in the app, a booking by type was priced, sent and offered with the car we picked, and the same type was kept when the car changed.",
-  "reason": "website live Jan 1 2027 09:16 UTC (train 5z83), looked at live at 375 and 1440 px: each type shows a price or \"none right now\", and with dates the car we picked and the full price. The app has it with its next store build (no over-the-air updates). migrations/7920_req...",
+  "reason": "website live Jan 1 2027 09:16 UTC (train 5z83), looked at live at 375 and 1440 px: each type shows a price or \"none right now\", and with dates the car we picked and the full price. Jan 1 14:55 UTC (train 5z94): on the live request form all ten types show in the summary the sam...",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1515 part), web/src/features/booking/wizard-car.test.ts"
  },
  {
