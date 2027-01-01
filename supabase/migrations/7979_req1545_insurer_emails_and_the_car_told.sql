@@ -235,7 +235,7 @@ $$;
 create function app.car_full_name(p_vehicle uuid) returns text
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select case when app.car_year(n.name) is null and v.year is not null then v.year || ' ' || n.name else n.name end
-    from vehicles v cross join lateral (select app.vehicle_name(v.id) as name) n where v.id = p_vehicle
+    from vehicles v cross join lateral (select app.vehicle_name(v.id) as name offset 0) n where v.id = p_vehicle
 $$;
 
 -- what the insurer's paperwork names, what was driven, and whether the insurer knows

@@ -329,3 +329,13 @@ select test.mk_renter('bm_mia');
 select test.eq('6557: no marketing to a renter with a car out; a renter with no booking still gets it',
   app.marketing_hold_renter('bm_rita@example.test') || '/' || app.marketing_hold_renter('bm_mia@example.test') || '/' || app.marketing_can_email('bm_rita@example.test'),
   'true/false/false');
+
+-- REQ-1529 (7994): a To do writes a time, a day and a caller's words as a person does, and ends with its lead
+select test.eq('REQ-1529: times, days and quotes read right', app.alert_plain('Ends Jan 3, 03:00 PM, paid to 2026-12-31. At 10:05 am /x?from=2026-12-31') || app.quoted('Call me. ') || app.quoted('Hi'),
+  'Ends Jan 3, 3:00 pm, paid to Dec 31, 2026. At 10:05 am /x?from=2026-12-31"Call me.""Hi".');
+select test.eq('REQ-1529: no function writes 03:00 pm', (select count(*) from pg_proc where prokind = 'f' and pronamespace in ('app'::regnamespace, 'public'::regnamespace) and prosrc ~ '(?<!FM)HH12:MI [aA][mM]'), 0::bigint);
+with l as (insert into leads (kind, name, email, message, payload, source, status, handled_at)
+  values ('contact', 'Sam Ends', 'bm_ends@example.test', 'Ends', '{}'::jsonb, 'expiring_booking', 'closed', now()) returning id)
+insert into tasks (task_type, queue, title, related_table, related_id, dedupe_key) select 'expiring_booking_lead', 'sales', 'Offer Sam an extension', 'leads', l.id, 'bm-ends' from l;
+select app.job_expiring_booking_leads(test.bm_at('20:02'));
+select test.eq('REQ-1529: the rental was extended: its offer To do is done', (select status from tasks where dedupe_key = 'bm-ends'), 'done');

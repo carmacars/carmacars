@@ -12403,20 +12403,20 @@
   "id": "REQ-1337",
   "title": "Hot leads show why and alert the salesperson on shift (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "each hot lead shows its reasons and a live badge, and the on shift salesperson is alerted.",
-  "reason": "migrations 7556_req1337_lead_heat.sql (app.lead_heat: one heat and its reasons for sl_priority, the list and the lead page; app.job_lead_hot; rule lead_hot; app.lead_hot_run, its last run) and 7557_req1337_lead_hot_job.sql; web/src/features/sales-leads/LeadHeat.tsx; apps/carma...",
+  "reason": "",
   "test": "supabase/tests/99_offer_claims.sql (REQ-1337 block: who hears it, business hours, a gap in the job); web/src/features/sales-leads/model.test.ts"
  },
  {
   "id": "REQ-1338",
   "title": "Every staff request notifies the right person (Dec 24 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 24 2026, found by the REQ-1223 sweep",
   "done_when": "each kind of staff request is listed with who it notifies, and each notice is sent.",
-  "reason": "docs/staff-requests.md (each kind, who it notifies, where it is decided, who hears the answer); migrations/7554_req1338_staff_requests_notify.sql; web/src/features/admin/PayCheckCard.tsx; web/src/features/admin/NameChangeCard.tsx (Settings > Staff); web/src/features/v...",
+  "reason": "",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (99 req1338 staff requests notify); web/src/features/va/tasks.test.ts"
  },
  {
@@ -12816,7 +12816,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 01:02 UTC and 03:23 UTC (the owner)",
   "done_when": "on the live site a new application on standard terms is approved without a person within 15 minutes, one with other terms waits with the reason, and none of the six sign-up To do kinds is raised for an Admin when the website or Sales can settle it.",
-  "reason": "migrations/7690_req1385_owner_applications_settle.sql, web/src/server/actions/owner-billing.ts",
+  "reason": "migrations/7990_req1385_first_automatic_approval.sql, migrations/7690_req1385_owner_applications_settle.sql, web/src/server/actions/owner-billing.ts",
   "test": "supabase/tests/99_r50h2_referral_credits.sql (REQ-1385 block)"
  },
  {
@@ -13096,7 +13096,7 @@
   "status": "in progress",
   "asked": "Dec 25 2026 19:08 and 19:18 UTC (the owner)",
   "done_when": "on the live site the agents themselves have asked a real renter, recorded the answer and, for a confirmed return, offered the car.",
-  "reason": "migrations/7761_req1399_next_rental.sql, office-agent/briefs/cs.md \"EXTEND OR RETURNING\", sales.md \"NEXT RENTAL\"",
+  "reason": "migrations/7761_req1399_next_rental.sql, migrations/7988_req1399_ask_after_the_pickup.sql, office-agent/briefs/cs.md \"EXTEND OR RETURNING\", sales.md \"NEXT RENTAL\"",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1399 part)"
  },
  {
@@ -14050,6 +14050,16 @@
   "test": "supabase/tests/99_r49fin_finance.sql (REQ-1528), web/tests/e2e/finance-invoices-record.spec.ts"
  },
  {
+  "id": "REQ-1547",
+  "title": "A deposit is never paid back twice (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027 20:18 UTC (found in the REQ-1528 work; the fix asked for under the owner's standing rule below)",
+  "done_when": "live, migrations 7983 and 7989 are applied, and the next deposit refund that is approved lowers what its booking shows as held.",
+  "reason": "migrations/7983_req1547_a_refunded_deposit_is_not_held.sql, migrations/7989_req1547_refunds_already_decided.sql",
+  "test": "supabase/tests/99_r49fin_finance.sql (REQ-1547)"
+ },
+ {
   "id": "REQ-1523",
   "title": "A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -14206,7 +14216,7 @@
   "status": "in progress",
   "asked": "Jan 1 2027 16:47 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9fBCazxaGxnBAPiYSkWoPH), 16:55 (cmsg_01VfHNze1tXFscE8wFFwjMURUj8Sgny1NhKS8bjp3UKTPE), 16:57 (cmsg_01VfHNze1tXFscE8wFFwjMURQ4unTckygsogRua83ebVqa), 16:59 (cmsg_01VfHNze1tXFscE8wFFwjMURW7coQRSuxtYqJ4fCKNd1ra)",
   "done_when": "live, a request for a partner's car shows our own cars with the reasons and gets our car's offer when one fits; after the owner's yes, one with none of ours shows in both chats as the four lines, and the answer in the chat sets the car free or taken by itself.",
-  "reason": "built, not live yet; sending stays off until the owner's yes, then the poster is linked to the CarmaCars WhatsApp: migrations/7987_req1532_our_cars_first_then_ask_the_partners.sql, infra/vps/wa-relay/relay.mjs, web/src/app/api/whatsapp-relay/partner-requests/route.ts",
+  "reason": "live since Jan 1 2027, 4:54 pm Toronto (release 6z08); sending stays off until the owner's yes, then the poster is linked to the CarmaCars WhatsApp: migrations/7993_req1532_a_late_yes_and_our_own_car.sql (waits for its release), migrations/7987_req1532_our_ca...",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1532), infra/vps/wa-relay/compose.test.mjs"
  },
  {
@@ -14248,6 +14258,16 @@
   "done_when": "live, every renter who owes and is not on hold was asked within a day, the first payments came in through the agent's links, nobody on hold was asked, and no To do \"Nobody asks for money owed\" is open for a week.",
   "reason": "built and tested in 7963 on Jan 1 2027; waits for its release, then the check on the live site. Five renters were asked by the customer service agent the same day, before the release.",
   "test": "supabase/tests/99_req352_money_followups.sql (REQ-1539), office-agent/agent.test.mjs (REQ-1539)"
+ },
+ {
+  "id": "REQ-1548",
+  "title": "A car still out with money over 5 days late goes to the owners (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 3:36 pm Toronto, in the owners' WhatsApp group",
+  "done_when": "live, every car out with rental money over 5 days late has its To do and no other has one; no renter got a message about it.",
+  "reason": "built and tested in 7986 on Jan 1 2027; waits for its release, then the check on the live site.",
+  "test": "supabase/tests/99_req352_money_followups.sql (REQ-1548)"
  },
  {
   "id": "REQ-1533",
@@ -14296,7 +14316,7 @@
   "status": "in progress",
   "asked": "Jan 1 2027, 12:06 pm Toronto (the owner)",
   "done_when": "live, no address has two marketing emails sent within 48 hours.",
-  "reason": "built in 7978; waits for its release",
+  "reason": "7978 is live since Jan 1 2027; 7984 waits for its release",
   "test": "supabase/tests/99_req352_money_followups.sql (REQ-1544)"
  },
  {
@@ -14306,8 +14326,8 @@
   "status": "in progress",
   "asked": "Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)",
   "done_when": "live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.",
-  "reason": "migrations/7950_req1529_alerts_open_their_own_record.sql, migrations/7951_req1529_a_changed_request_stays_one.sql, migrations/7958_req1529_finance_opens_the_owner_invoice.sql, migrations/7972_req1529_one_alert_per_matter.sql, migrat...",
-  "test": "supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, supabase/tests/99_booking_moments.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts"
+  "reason": "migrations/7950_req1529_alerts_open_their_own_record.sql, migrations/7951_req1529_a_changed_request_stays_one.sql, migrations/7972_req1529_one_alert_per_matter.sql, migrations/7973_req1529_right_message_at_the_right_time.sql, migrat...",
+  "test": "supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, supabase/tests/99_booking_moments.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts, web/src/lib/clock.test.ts"
  },
  {
   "id": "REQ-1527",
@@ -14363,10 +14383,10 @@
   "id": "REQ-1541",
   "title": "The Admin connector changes who supplies a car (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Jan 1 2027, 1:20 pm Toronto (the project coordinator, after the owner's correction below)",
   "done_when": "the connector has set_car_supply (preview, then confirm), under the same rules as the page, an agent's key is refused, and the BMW M850i is on file as 01 Motors'.",
-  "reason": "built and tested in 7976 on Jan 1 2027; waits for its release, then the car is moved with it. migrations/7976_req1541_who_supplies_a_car_from_the_connector.sql, web/src/features/api-access/tools.ts",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_avail.sql (REQ-1541), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs"
  },
  {
