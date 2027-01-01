@@ -160,3 +160,30 @@ PID    COMMAND          %CPU MEM
 16440  ExpoWidgetsTarge 0.0  33M 
 1643   launchd_sim      0.0  32M 
 5611   healthappd       0.0  32M 
+Fri Jan  1 20:53:27 UTC 2027
+20:53  up 48 mins, 1 user, load averages: 30.13 79.36 158.76
+/dev/disk2s5   190Gi   125Gi    39Gi    77%    1.5M  410M    0%   /System/Volumes/Data
+Load Avg: 30.13, 79.36, 158.76 
+CPU usage: 39.43% user, 42.95% sys, 17.60% idle 
+SharedLibs: 244M resident, 56M data, 59M linkedit.
+MemRegions: 88768 total, 1041M resident, 192M private, 733M shared.
+PhysMem: 7034M used (2172M wired, 1553M compressor), 123M unused.
+VM: 399T vsize, 57G framework vsize, 25378(0) swapins, 41340(0) swapouts.
+Networks: packets: 9910808/13G in, 357865/74M out.
+Disks: 1476790/113G read, 365904/20G written.
+
+PID    COMMAND          %CPU MEM 
+1635   SimRenderServer  0.0  332M
+1639   SimMetalHost     0.0  286M
+7174   CarmaCars        0.0  184M
+1650   SpringBoard      0.0  111M
+1081   Runner.Worker    0.0  94M 
+1067   Runner.Listener  0.0  84M 
+163    WindowServer     0.0  57M 
+218    syspolicyd       0.0  53M 
+448    Siri AI          0.0  52M 
+800    com.apple.Stream 0.0  44M 
+1671   backboardd       0.0  43M 
+1641   SimMetalHost     0.0  40M 
+39516  MobileCal        0.0  35M 
+16440  ExpoWidgetsTarge 0.0  33M 
