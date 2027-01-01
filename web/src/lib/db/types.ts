@@ -13652,6 +13652,24 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['seo_strings']['Row']>;
         Relationships: [];
       };
+      seo_weeks: {
+        Row: {
+          week_of: string;
+          at: string;
+          window_end: string | null;
+          name_clicks: number;
+          other_clicks: number;
+          other_impressions: number;
+          other_page_one: number;
+          main_checked: number;
+          main_indexed: number;
+          ai: Json;
+          falls: string[];
+        };
+        Insert: Insert<Database['public']['Tables']['seo_weeks']['Row'], 'at' | 'window_end' | 'name_clicks' | 'other_clicks' | 'other_impressions' | 'other_page_one' | 'main_checked' | 'main_indexed' | 'ai' | 'falls'>;
+        Update: Partial<Database['public']['Tables']['seo_weeks']['Row']>;
+        Relationships: [];
+      };
       service_item_rules: {
         Row: {
           id: string;
@@ -19406,6 +19424,7 @@ export type Database = {
       server_etransfer_ai_due: { Args: never; Returns: Json };
       server_etransfer_ai_result: { Args: { p: Json }; Returns: Json };
       server_etransfer_receive: { Args: { p: Json }; Returns: Json };
+      server_ext_event: { Args: { p: Json }; Returns: Json };
       server_ext_menu: { Args: never; Returns: Json };
       server_ext_ring: { Args: { p: Json }; Returns: Json };
       server_ext_script: { Args: { p_user: string }; Returns: string };
@@ -19841,6 +19860,7 @@ export type Database = {
       server_seo_claim: { Args: { p_worker: string; p_limit?: number }; Returns: Json };
       server_seo_result: { Args: { p: Json }; Returns: Json };
       server_seo_snapshots: { Args: never; Returns: number };
+      server_seo_weeks: { Args: { p_admin: string }; Returns: Json };
       server_ses_email_result: { Args: { p: Json }; Returns: Json };
       server_set_alert_prefs: { Args: { p_user: string; p: Json }; Returns: Json };
       server_set_alert_rule: { Args: { p_user: string; p_rule: string; p: Json }; Returns: Json };
