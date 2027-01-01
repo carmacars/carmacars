@@ -14218,5 +14218,15 @@
   "done_when": "wherever a renter reads the days of a rental whose booked time is shorter than those days (receipt, confirmation, offer, trip page, estimate, app), it says \"2 rental days\" with the return date and time beside it. No price changes. The agreement and staff screens stay: the return time is in the row above.",
   "reason": "built and tested in 7944 on Jan 1 2027; waits for its release, then the check on the live site",
   "test": "supabase/tests/09_operations.sql (REQ-1525)"
+ },
+ {
+  "id": "REQ-1539",
+  "title": "The Finance agent collects what renters owe (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 12:24 pm Toronto",
+  "done_when": "live, every renter who owes and is not on hold was asked within a day, the first payments came in through the agent's links, nobody on hold was asked, and no To do \"Nobody asks for money owed\" is open for a week.",
+  "reason": "built and tested in 7963 on Jan 1 2027; waits for its release, then the check on the live site. Five renters were asked by the customer service agent the same day, before the release.",
+  "test": "supabase/tests/99_req352_money_followups.sql (REQ-1539), office-agent/agent.test.mjs (REQ-1539)"
  }
 ]

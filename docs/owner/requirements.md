@@ -17219,3 +17219,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built and tested in 7944 on Jan 1 2027; waits for its release, then the check on the live site
 - Live check: sql select app.rental_days_words(2, '2026-12-31T00:00Z', '2027-01-01T15:00Z') like '2 rental days, return by %'
 - Test: supabase/tests/09_operations.sql (REQ-1525)
+
+### REQ-1539 The Finance agent collects what renters owe (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:24 pm Toronto
+- Owner: "Also, the finance agent is doing a horrible job with collecting the funds that are outstanding."
+- Owner (same day): "The agents should be trying to solve everything on their own. They shouldn't be giving me more homework. They're trying to make my life easier, not harder."
+- Found: nobody asked for it. The Finance agent had no list of who owes, no way to write to a renter, no pay link, and its instructions said that it writes to no renter and names no amount. Real offers to pay were handed back. Money owed after a pickup that nobody recorded was on no list at all.
+- Rule: the amount is the one sum of REQ-1517, never a new one, and an insurer's share is never asked of a renter. The agent asks each renter who owes $5 or more once a day at most, up to six times in about three weeks, by text and by portal in turn, with the website's own pay link, from 9 am to 8 pm, inside the message limits of REQ-1459, 1500 and 1524. It takes any part they offer and asks for the rest. It waits for a day they named. Paid stops it at once. Nobody is asked while a note says "do not chase", only a person writes to them, they say they paid, a refund or a dispute is open, or a returned rental still has a deposit to settle. It agrees no plan, discount or refund, charges no card and threatens with nothing: that needs the owner's yes.
+- Done when: live, every renter who owes and is not on hold was asked within a day, the first payments came in through the agent's links, nobody on hold was asked, and no To do "Nobody asks for money owed" is open for a week.
+- Proof: built and tested in 7963 on Jan 1 2027; waits for its release, then the check on the live site. Five renters were asked by the customer service agent the same day, before the release.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7963')
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1539), office-agent/agent.test.mjs (REQ-1539)
