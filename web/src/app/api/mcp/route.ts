@@ -2,7 +2,7 @@ import { rpc } from '@/lib/db/repo';
 import { Lane, RpcError } from '@/lib/db/postgrest';
 import { siteUrl } from '@/lib/site';
 import { MAX_CLAIM_FILE_BYTES, MAX_VENDOR_FILE_BYTES, TOOLS, bearer, claimFileKind, asksConfirm, normalizeToolArgs, sha256Hex } from '@/features/api-access/tools';
-import { CUSTOMER_TOOLS, plainHeld, promiseHeld, type MessageFacts } from '@/features/api-access/promises';
+import { CUSTOMER_TOOLS, PARTNER_HOLD_TOOLS, plainHeld, promiseHeld, type MessageFacts } from '@/features/api-access/promises';
 import { oneStepHire } from '@/server/hire';
 import { bookNowAgreement } from '@/server/book-now';
 import { storage } from '@/integrations/storage';
@@ -127,6 +127,9 @@ async function handle(req: Request, hash: string): Promise<Response> {
       const insurer = [...CUSTOMER_TOOLS, 'airwallex_payment_link', 'complete_todo'].includes(name)
         ? ((await rpc('server_agent_insurer_hold', { p_hash: hash, p_tool: name, p_args: (msg.params?.arguments ?? {}) as never }, SR)) as unknown as string | null) : null;
       if (insurer) return json(fail(msg.id, -32001, insurer));
+      // REQ-1521: no offer from an agent on a partner's car until an Admin has confirmed that it is free for the dates; the database refuses it too
+      const partner = PARTNER_HOLD_TOOLS.includes(name) ? ((await rpc('server_agent_partner_hold', { p_hash: hash, p_tool: name, p_args: (msg.params?.arguments ?? {}) as never }, SR)) as unknown as string | null) : null;
+      if (partner) return json(fail(msg.id, -32001, partner));
       // REQ-1409: no message promises free days, a paused charge, a credit or a refund. set_setting is refused to every agent's key and to no Admin's, so it tells which this is.
       const isAgent = async () => Boolean(await rpc('server_agent_guard', { p_hash: hash, p_tool: 'set_setting', p_confirm: true }, SR));
       const held = await promiseHeld(name, msg.params?.arguments, isAgent)
