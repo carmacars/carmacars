@@ -12193,10 +12193,10 @@
   "id": "REQ-1106",
   "title": "A request turns into an instant booking when the profile is complete (Dec 12 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 16:48 UTC (the owner)",
   "done_when": "on the live site a renter with an open request completes the last detail and gets the offer, and the Profile page lists exactly what is missing.",
-  "reason": "Live since Dec 25 2026 (4z87) and its live checks passed at 00:51 UTC (run 51697022217); stays in progress until a real request has turned into an instant booking (Dec 25 17:02 UTC, run 51818531886: none yet, and no open request of a renter with a complete profile is stuck). 7...",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1106); web/src/features/booking/book-choice.test.ts"
  },
  {
@@ -13266,7 +13266,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 00:46 UTC (the owner)",
   "done_when": "it is live, a renter with an open request sees the pop-up once and the final step after a request on a phone, and one real request has turned into an offer after the renter finished the profile.",
-  "reason": "live since Dec 26 05:35 UTC (5z30), live audit run 51903881098 passed; three real request emails that day carried the final step. Waits for one real request that turns into an offer, and for the app build. migrations/7790_req1420_book_right_away_final_step.sql, 7862_r...",
+  "reason": "live since Dec 26 05:35 UTC (5z30), live audit run 51903881098 passed; three real request emails that day carried the final step. Real requests have turned into offers by themselves (read Jan 1 2027): CC-11030 on Dec 26 got its offer 11 minutes after the request email, once th...",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1420); web/tests/e2e/handover-signing-licence.spec.ts; web/src/features/booking/book-choice.test.ts"
  },
  {
