@@ -187,3 +187,30 @@ PID    COMMAND          %CPU MEM
 2401   backboardd       0.0  75M 
 2523   PosterBoard      0.0  70M 
 3457   MercuryPosterExt 0.0  70M 
+Fri Jan  1 14:47:50 UTC 2027
+14:47  up 45 mins, 1 user, load averages: 76.78 60.00 62.03
+/dev/disk2s5   320Gi   208Gi    90Gi    70%    1.9M  945M    0%   /System/Volumes/Data
+Load Avg: 76.78, 60.00, 62.03 
+CPU usage: 33.62% user, 62.6% sys, 4.31% idle 
+SharedLibs: 140M resident, 34M data, 41M linkedit.
+MemRegions: 96874 total, 857M resident, 129M private, 877M shared.
+PhysMem: 6786M used (1919M wired, 2248M compressor), 367M unused.
+VM: 293T vsize, 6144M framework vsize, 8822(0) swapins, 49300(0) swapouts.
+Networks: packets: 11042387/14G in, 361618/94M out.
+Disks: 1691414/44G read, 345487/23G written.
+
+PID    COMMAND          %CPU MEM 
+45409  CarmaCars        0.0  231M
+2369   SimMetalHost     0.0  196M
+2380   SpringBoard      0.0  171M
+2364   SimRenderServer  0.0  163M
+1055   Runner.Worker    0.0  91M 
+4396   MobileCal        0.0  83M 
+1033   Runner.Listener  0.0  76M 
+446    Spotlight        0.0  75M 
+3457   MercuryPosterExt 0.0  75M 
+3332   Spotlight        0.0  73M 
+2523   PosterBoard      0.0  70M 
+3318   Family           0.0  60M 
+2371   SimMetalHost     0.0  59M 
+2401   backboardd       0.0  56M 
