@@ -1432,7 +1432,7 @@ jobs:
           begin read only;
           set local statement_timeout = '120s';
           set local track_functions = 'all';
-          with t as materialized (select c.kind, clock_timestamp() a, length(app.money_auto_eval(c.kind, c.item_id)::text) l, clock_timestamp() b from app.money_auto_candidates() c)
+          with t as materialized (select c.kind, clock_timestamp() a, length(app.money_auto_eval(c.kind, c.item_id)::text) l, clock_timestamp() b from app.money_auto_candidates() c where c.kind <> 'refund')
           select 'eval', kind, count(*), round(avg(extract(epoch from b - a) * 1000)) mean_ms, round(max(extract(epoch from b - a) * 1000)) max_ms from t group by kind;
           select schemaname || '.' || funcname, calls, round(total_time) total_ms, round(self_time) self_ms from pg_stat_xact_user_functions order by self_time desc limit 40;
           rollback;
