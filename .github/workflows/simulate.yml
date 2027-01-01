@@ -1,6 +1,6 @@
 # REQ-1516: the full simulation. Every portal on a local copy with made-up people: every page type scrolled, every button, link,
 # menu and form pressed. It reports only new faults, in one issue that closes itself when none are left. Nothing waits for it:
-# it never holds a release and takes at most 4 machines. A push runs it only when its message has "[sim]". audits.yml starts it each night on the branch the live website runs. No pictures are kept (public repo).
+# it never holds a release and takes at most 4 machines. A push runs it only when its message has "[sim]". audits.yml starts it each night on the branch the live website runs. A run asked for by a push also keeps one picture of every page type, encrypted (public repo).
 name: simulate
 on:
   workflow_dispatch:
@@ -64,8 +64,19 @@ jobs:
           SIM_OUT: ${{ github.workspace }}/sim-out
           SIM_SIZES: ${{ matrix.size }}
           SIM_MINUTES: ${{ inputs.minutes || '60' }}
+          SIM_PICTURES: ${{ github.event_name == 'push' && '1' || '' }}
+          SIM_PRESSED: ${{ github.event_name == 'push' && '../web/tests/simulate/pressed.json' || '' }}
           SIM_MIX: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: node --experimental-strip-types --no-warnings tests/simulate/run.mjs --who ${{ matrix.who }} --parts ${{ matrix.parts }}
+      - name: Lock the pictures of the page types (public repository, only the owner of the key can open them)
+        if: always() && github.event_name == 'push'
+        run: |
+          [ -d sim-out/pages ] || exit 0; openssl rand -hex 32 > "$RUNNER_TEMP/k"
+          tar -cf - -C sim-out/pages . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$RUNNER_TEMP/k" -out pages.enc
+          openssl pkeyutl -encrypt -pubin -inkey apps/carmacars-native/scripts/walk-video/video.pub -in "$RUNNER_TEMP/k" -out pages.key; rm -r "$RUNNER_TEMP/k" sim-out/pages
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'push'
+        with: { name: 'pages-${{ matrix.who }}-${{ matrix.size }}-${{ matrix.n }}', path: "pages.enc\npages.key", retention-days: 3, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'sim-${{ matrix.who }}-${{ matrix.size }}-${{ matrix.n }}', path: 'sim-out/*.json', retention-days: 7, if-no-files-found: warn }
