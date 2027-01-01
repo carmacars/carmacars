@@ -18788,7 +18788,7 @@
     "owner_quote": "\"Make sure the ticket checkers are working. I don't want to be checking tickets on my own every single time.\"",
     "rule": "the deposit check sweep (Mon, Wed, Fri) reaches the Finance agent and is done by it: every ticket place on the sweep is looked up for every plate in its browser, found tickets are downloaded and read with read_toll_notice, and the To do is completed with what each place showed. The browser starts on the server (it asked for Google Chrome, which is not installed, so every run since Dec 18 failed). Open sweep, pay, dispute and failed-charge To dos are re-sent to the agent once.",
     "done_when": "on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person. From Dec 26: and a place that could not be checked is on an Admin To do.",
-    "proof": "supabase/migrations/7877_req1231_every_rental_is_searched.sql, live Dec 26 2026 23:51 UTC (5z67)",
+    "proof": "supabase/migrations/7942_req1231_a_mailed_ticket_is_not_a_search.sql",
     "test": "office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines); supabase/tests/99_r50_return_gate.sql (undone return)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7410')",
