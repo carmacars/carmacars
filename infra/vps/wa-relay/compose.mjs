@@ -68,13 +68,15 @@ export function answerFor(msg, open) {
  *  went out is never sent twice because the site did not answer. `send(body)` gives true (taken, or refused for good) or false (try later). */
 export function siteReports(send) {
   const reports = [], answers = [];
+  let running = null; // one at a time: two at once would drop an entry that was never sent
+  const run = async () => {
+    for (const list of [reports, answers]) while (list.length) { if (!(await send(list[0]).catch(() => false))) return false; list.shift(); }
+    return true;
+  };
   return {
     report: (b) => { reports.push(b); },
     answer: (b) => { answers.push(b); },
     unheard: (id) => reports.some((r) => r.id === id && r.ok),
-    async flush() {
-      for (const list of [reports, answers]) while (list.length) { if (!(await send(list[0]).catch(() => false))) return false; list.shift(); }
-      return true;
-    },
+    flush: () => (running ??= run().finally(() => { running = null; })),
   };
 }

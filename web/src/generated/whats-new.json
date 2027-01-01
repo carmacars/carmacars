@@ -2233,6 +2233,8 @@
      "The fleet report and the fleet count hold only cars on our own policy, not partners' cars. January's report was made again.",
      "Renters can book by type of car. The request says \"Booked by type\". If its car is taken, the site moves them to a similar one at the same price.",
      "A new To do says when a type has no car left to offer.",
+     "In the app, Payments > Automatic releases shows its switch, the limits and each item.",
+     "In the app, a booking's Protection Plan takes the policy number.",
      "While you preview another portal, your own alerts, messages, calls and menu keep working.",
      "A renter's own charge on a rental an insurer pays for, such as a toll or a ticket, is collected from the renter as usual.",
      "A booking paid more than its bill is reported the same day, and its later charges use that money before the card.",
@@ -2268,6 +2270,7 @@
      "Winter tires are offered only on a car with a winter set on record: add the set under Maintenance, the car, Tires.",
      "A request for a partner's car looks at our own cars first. If one fits, the Sales agent offers it and you get no To do.",
      "The To do \"Is the car free?\" now has the short message for the partner's chat, ready to copy.",
+     "You get one To do when WhatsApp unlinks the server, so you know that no message goes to the partners or the team group. It closes by itself when it is linked again.",
      "Staff get an automatic text only when they did not open its alert, and the welcome texts to customers cost half as much.",
      "The Finance agent asks renters for what they owe, every day from 9 am to 8 pm, with a pay link.",
      "Write \"do not chase\" in a booking's notes and it asks nothing for that booking.",
@@ -2297,6 +2300,9 @@
      "When your price counts a part of a day as a day, your receipt and your trip page say when the car is due back.",
      "Fewer and clearer emails before a pickup and after a change to your booking.",
      "A make's page shows the towns we deliver to, how far they are and the delivery fee."
+    ],
+    "investors": [
+     "Your figures in the app stand side by side and are easier to read."
     ],
     "owners": [
      "\"Speak instead of typing\" works in the chat and in pop-up windows.",

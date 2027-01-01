@@ -63,3 +63,10 @@ test('a message that went out is not sent again while the site has not heard of 
   assert.deepEqual(got, ['p1', 'yes']);
   assert.equal(site.unheard('p1'), false);
 });
+test('two flushes at once lose no report (REQ-1532)', async () => {
+  const got = [];
+  const site = siteReports(async (b) => { await new Promise((r) => setTimeout(r, 5)); got.push(b.linked); return true; });
+  site.answer({ linked: false }); site.answer({ linked: true });
+  await Promise.all([site.flush(), site.flush()]);
+  assert.deepEqual(got, [false, true]);
+});

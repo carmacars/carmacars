@@ -4,7 +4,7 @@ import { HOME, INVESTOR_INFO, RAISE, cents, day, investorPlan, monthYear, statem
 import { color, space, type } from '@/theme';
 import { Button, Screen, Small, Wrap } from '@/ui/kit';
 import { newestFirst } from '../../../../web/src/lib/sort.ts';
-import { ActionTiles, Blended, DocRow, Gate, Hero, InvestorMenu, LineChart, More, Panel, Ring, Stat, Term, Timeline, Traction, useInvestor, VisitorPulse, WhatsNew,
+import { ActionTiles, Blended, DocRow, Gate, Hero, InvestorMenu, LineChart, More, Panel, Ring, Stat, Stats, Term, Timeline, Traction, useInvestor, VisitorPulse, WhatsNew,
   type BlendedPlan, type FeedItem, type Tile } from '@/ui/investor';
 
 // The investor's home (app/investor/page.tsx): what needs them first, their own money, the schedule, the deck, the
@@ -30,13 +30,13 @@ export default function InvestorTab() {
       <ActionTiles items={attention} title={HOME.needsYou} />
       <Hero testID="investor-hero" kicker={HOME.kicker(h.agreement?.agreement_number ?? null)} title={h.investor.legal_name}
         lead={h.investments.length ? `${reinvesting ? HOME.leadReinvest : HOME.leadPaid} ${HOME.leadRecords}` : HOME.leadNone}
-        stats={h.investments.length ? <>
+        stats={h.investments.length ? <Stats>
           <Stat ink big label={HOME.invested} value={plan.investedCents} testID="investor-total-invested" />
           <Stat ink label={reinvesting ? HOME.reinvestedToDate : HOME.paidToDate} value={reinvesting ? plan.reinvestedCents : plan.paidCents} testID="investor-paid-to-date"
             sub={plan.earnedCents > 0 ? HOME.earnedInAll(cents(plan.earnedCents)) : HOME.firstAfterLockup} />
           <Stat ink label={reinvesting ? HOME.nextReturn : HOME.nextPayment} value={plan.next ? plan.next.cents : HOME.notSetYet} testID="investor-next-payment"
             sub={plan.next ? HOME.nextSub(plan.next.estimated, reinvesting, day(plan.next.date)) : null} />
-        </> : undefined}
+        </Stats> : undefined}
         media={plan.chart.labels.length > 1 ? <>
           <Text style={[type.eyebrow, { marginBottom: space.sm }]}>{HOME.chartEyebrow}</Text>
           <LineChart title={HOME.chartTitle} labels={plan.chart.labels} fmt={(v) => cents(Math.round(v / 100) * 100, false)} series={[

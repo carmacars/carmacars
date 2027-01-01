@@ -20142,6 +20142,7 @@ export type Database = {
       server_voice_settings: { Args: never; Returns: Json };
       server_voice_use: { Args: { p_user: string; p_cap: number }; Returns: boolean };
       server_voicemail_key: { Args: { p_user: string; p_id: string }; Returns: string };
+      server_wa_relay_linked: { Args: { p_linked: boolean; p_new_link_at?: string }; Returns: undefined };
       server_wa_sender: { Args: { p_from: string }; Returns: string };
       server_wallet_admin_stats: { Args: { p_user: string }; Returns: Json };
       server_wallet_card_state: { Args: { p_serial: string }; Returns: Json };

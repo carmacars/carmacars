@@ -40,7 +40,7 @@ export default function Returned() {
             <Text style={type.lead}>You told us the {c.car ?? 'car'} is back{c.claim ? ` (${when(c.claim.claimed_at)})` : ''}. The late notices are stopped while we check the car and confirm the return.</Text></>)
           : !c.can_report ? (<>{head('Nothing to report on this booking')}<Text style={type.lead}>Booking {c.number} is not out with you right now{phone ? <>. Questions: call us at {phone}</> : null}.</Text></>)
           : (<>{head("I've returned the car")}
-            <Text style={[type.lead, { marginBottom: space.md }]}>Booking {c.number}, the {c.car ?? 'car'}, was due back {when(c.return_at)}{c.return_place ? ` at ${c.return_place}` : ''}. Tell us it is back: the late notices stop at once while we check.</Text>
+            <Text style={[type.lead, { marginBottom: space.md }]}>Booking {c.number}, the {c.car ?? 'car'}, was due back {when(c.return_at)}{c.return_place ? ` at ${c.return_place}.` : when(c.return_at).endsWith('.') ? '' : '.'} Tell us it is back: the late notices stop at once while we check.</Text>
             {c.status === 'confirmed' ? <Say tone="info" testID="returned-pickup-not-recorded">We never recorded your pickup. That is fine: sending this records the pickup at your booked time and your return together. Documents we are still checking, the deposit or anything owed never stop a return: we sort them out with you afterwards.</Say> : null}
             {c.claim?.status === 'denied' ? <Say tone="warn">{`We could not confirm your last report${c.claim.decision_note ? `: ${c.claim.decision_note}` : ''}. Send it again once the car is back.`}</Say> : null}
           </>)}
