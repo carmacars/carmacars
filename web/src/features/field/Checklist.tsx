@@ -23,6 +23,7 @@ import { money } from '@/lib/format';
 import { dayWords, oneLine } from './format';
 import { mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded, type Part } from './one-screen';
 import { LateReturnChoice } from '@/features/handover/LateReturnChoice';
+import { RETURN_SURE, isReturnDoubt } from '@/features/handover/skip';
 import { SkipPhotos } from '@/features/handover/SkipPhotos';
 import { ReusePreview, type PreviewItem } from '@/features/handover/ReusePreview';
 import { NO_CHOICE, afterReturnText, choicePayload, choiceProblem, decisionText, type LateChoice } from '@/features/handover/late-return';
@@ -97,6 +98,9 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
   const [damages, setDamages] = useState<Damage[]>(() => (j.report?.damages ?? []).map((d) => ({ ...d, kind: d.kind ?? 'other', size_cm: d.size_cm ?? null, position: d.position ?? null, is_new: d.is_new ?? true })));
   const [stop, setStop] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  // REQ-1546: the rental ends a day or more later: a tick says the car is here
+  const [timeDoubted, setTimeDoubted] = useState(false);
+  const [isBack, setIsBack] = useState(false);
   // a photo that looks dark or blurry is kept: a tip, not an error (the error box means the save was refused)
   const [tip, setTip] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -187,6 +191,9 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
   const filed = new Set((j.report?.photos ?? []).filter((p) => p.shot !== 'damage_closeup' && !p.shot.startsWith('clean_')).map((p) => p.storage_path));
   const sending = added.filter((x) => x.state !== 'done' && (x.state !== 'failed' || x.retry)).length;
   const count = new Set([...filed, ...added.flatMap((x) => (x.result ? [String(x.result.path)] : []))]).size + sending;
+  // REQ-1546: a check-out that waited for its photos was refused over its time: the reason and the tick are here
+  const held = box.waiting(group);
+  const heldDoubt = held?.state === 'failed' && !held.retry && isReturnDoubt(held.error ?? '') ? held.error : undefined;
   const refused = added.find((x) => x.state === 'failed' && !x.retry)?.error;
   const addPhotos = (files: File[]) => {
     for (const f of files) {
@@ -239,7 +246,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
       if (outbox.unsent(group)) {
         const choice = !pickup && late ? choicePayload(lateChoice, late) : null;
         const report = pickup ? { ...strip(r), fuel_or_charge_ok: r.fuel_or_charge_ok ?? (r.fuel_pct ?? 0) >= 80, unattended, renter_present: unattended ? false : r.renter_present }
-          : { ...strip(r), ...(choice ? { late_choice: choice } : {}) };
+          : { ...strip(r), ...(choice ? { late_choice: choice } : {}), ...(isBack ? { return_confirmed: true } : {}) };
         await outbox.finishWhenSent({ group, kind: 'field', label: `${pickup ? 'Check-in' : 'Check-out'} ${j.booking?.booking_number ?? ''}`, href: window.location.pathname,
           args: { action: pickup ? 'complete_handover' : 'complete_return', payload: { job: jobId, report }, key } });
         setDone('This completes by itself when the photos arrive. Keep the site open; the line at the bottom shows progress.');
@@ -251,8 +258,9 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
         setDone(later ? 'Check-in details saved. The task is closed.' : 'Checked in. The rental has started; the renter gets the photo report by email.');
       } else {
         const choice = late ? choicePayload(lateChoice, late) : null;
-        const x = await fieldAct<{ booking_status: string; minutes_late?: number; late?: { status?: string; problem?: string } | null }>('complete_return', { job: jobId, report: { ...strip(r), ...(choice ? { late_choice: choice } : {}) } });
-        if (!x.ok) { setMsg(x.message); return; }
+        const x = await fieldAct<{ booking_status: string; minutes_late?: number; late?: { status?: string; problem?: string } | null }>('complete_return', { job: jobId, report: { ...strip(r), ...(choice ? { late_choice: choice } : {}), ...(isBack ? { return_confirmed: true } : {}) } });
+        if (!x.ok) { setMsg(x.message); if (isReturnDoubt(x.message)) setTimeDoubted(true); return; }
+        if (heldDoubt) void outbox.clear(group);
         setDone(later ? 'Check-out details saved. The kilometre and fuel charges follow the readings; Fleet reviews the photos.'
           : `Checked out. The kilometre and fuel charges are on the return statement; Fleet reviews the photos.${afterReturnText(x.data.late)} The deposit is not given back today: Finance settles it once tolls and tickets have had time to come in (about 7 days), and any damage you marked keeps it held.`);
       }
@@ -428,7 +436,8 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
           {x.body}
         </section>
       ))}
-      {(msg ?? saveMsg) && <p className="alert alert--error" role="alert" data-testid="checklist-message"><span>{msg ?? saveMsg}</span></p>}
+      {(msg ?? saveMsg ?? heldDoubt) && <p className="alert alert--error" role="alert" data-testid="checklist-message"><span>{msg ?? saveMsg ?? heldDoubt}</span></p>}
+      {(timeDoubted || heldDoubt) && <label className="check"><input type="checkbox" checked={isBack} onChange={(e) => setIsBack(e.target.checked)} data-testid="return-here" /> <span>{RETURN_SURE}</span></label>}
       {tip && !(msg ?? saveMsg) && <p className="alert alert--warn" role="status" data-testid="checklist-tip"><span>{tip}</span></p>}
       <div className="fd-bar fd-bar--one">
         {!can && <button className="btn btn--ghost fd-bar__need" type="button" onClick={() => go(needed[0]?.id ?? 'photos')} data-testid="still-needed">

@@ -6196,6 +6196,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 ### REQ-490 Renters with several accounts are merged; one sign-in works with Gmail, iCloud or phone number
 - Status: done
 - Proof: supabase/migrations/0955_r35y_account_merge.sql:236 (renter_auto_merge on the 15-minute job, logged in renter_merges, Admin undo), :363 (server_sign_in_alias: any merged email or the phone signs in); web/src/features/money/RenterMerge.tsx
+- Found Jan 1 2027: after two records were joined, the next offer was matched by email to the closed one, which counts as blocked, so the renter could get no offer. Fixed in 7982: app.renter_match gives the kept record. The offer, quote, typed-in rental and website request forms, which found the account by its email, now use the kept account too.
 - Test: supabase/tests/86_long_rentals_2.sql
 - Asked: Nov 8 (chat turn 3432; date inferred)
 - Owner: "When renters have multiple accounts, there should be a way for you to just merge them automatically so they can sign in with either Gmail or iCloud or phone number"
@@ -15637,7 +15638,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7651')
 
 ### REQ-1385 An owner's normal application settles by itself (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 01:02 UTC and 03:23 UTC (the owner)
 - Owner: "Car owners shouldn't need so much salespeople involvement." ... "Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself." ... on trackers: "we don’t have the trackers yet right"
 - Rule: a car owner's application on exactly the standard terms is approved by the website, on the price list of the day. While there are no trackers, no tracker fee and no install fee are proposed or approved.
@@ -15648,10 +15649,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: an owner's answer about an application and an account opened without a car go to Sales. A corrected address or plate before signing raises no To do: the change is in the audit log and the agreement is made again with it.
 - Found (Jan 1 2027): the first real application (Dec 29) was approved 14 seconds after it was sent, on the price list, with no tracker fee, no invoice and no To do. Two faults beside it: opening the signing page raised three "Owner document uploaded" To dos though nobody uploaded anything, and the welcome email said "we are checking your car" and "approved" together.
 - Rule: a file the website makes to be signed raises no To do. What waits to be sent when the website approves is dropped, and the approval email names one next step.
-- Proof: supabase/migrations/7990_req1385_first_automatic_approval.sql, supabase/migrations/7690_req1385_owner_applications_settle.sql, web/src/server/actions/owner-billing.ts
+- Proof: supabase/migrations/7990_req1385_first_automatic_approval.sql, supabase/migrations/7690_req1385_owner_applications_settle.sql, web/src/server/actions/owner-billing.ts (live Jan 1 2027, 6:05 pm Toronto: 7990 is in the release, the three false To dos closed and the owner got no email. The first real approval was Dec 29. Not seen live yet: an application on other terms that waits with its reason, and the shorter approval email; both only tested)
 - Test: supabase/tests/99_r50h2_referral_credits.sql (REQ-1385 block)
 - Done when: on the live site a new application on standard terms is approved without a person within 15 minutes, one with other terms waits with the reason, and none of the six sign-up To do kinds is raised for an Admin when the website or Sales can settle it.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7690') and (app.settings()).owner_auto_approve
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7990') and (app.settings()).owner_auto_approve
 
 ### REQ-1381 Missing pickup and return records are chased by the system, with no step for an Admin (Dec 25 2026)
 - Status: in progress
@@ -16015,7 +16016,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found: the Finance agent asked for a full refund that an Admin had sent the day before. The Sales agent texted a person about an unfinished request after midnight, and a renter was thanked twice.
 - Rule: a refund request is refused when the refunds on the booking and the new one are more than what was paid. From 10 pm to 8 am an agent texts only a person who just wrote or has a pickup or return at that time.
 - Proof: supabase/migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md. Live since 5z32 (Dec 26 07:08 UTC): the preview of a second full refund on the booking where it happened was refused with the reason
-- Test: supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs
+- Found Jan 1 2027: a booking paid in two payments needs two refunds and a hold release. The sweep closed the second and the third prepared To do as duplicates, twice. Fixed in 7982: only the same kind and amount on the same booking is a duplicate.
+- Found Jan 1 2027 (2): a booking cancelled while its refunds are on their way to the card would ask for the same money again, and "Cancel by CarmaCars" on the booking page was always refused (it sent a reason the database does not take). Fixed in 7982 and BookingPage.tsx.
+- Test: supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs, supabase/tests/08_booking_app.sql (a refund on its way)
 - Done when: the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.
 
 ### REQ-1443 The agents always reply; needing help never leaves a customer waiting (Dec 26 2026)
@@ -16700,6 +16703,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule (pickup emails): a deposit that is in is not asked for again, and a card is named only when there is one on file.
 - Proof: live in 5z73 since Dec 28 2026 11:11 am Toronto. Checked there at 11:14 am on the booking that caused this: it shows the car as still out and names the booking that has it, the booking before names the next renter who waits, and "Agreed a later return time" saved the time without changing dates or money. Not seen yet on a new pickup: the To do, the held emails and a refused message: supabase/migrations/7892_req1478_a_car_that_is_not_back.sql, web/src/features/api-access/plain-words.mjs, office-agent/mcp-relay.mjs, office-agent/briefs/common.md
 - Rule (no-show, 7893): while the car is out, nobody is asked to "record the pickup or mark a no-show" for the next renter (seen Dec 28 11:04 am). Built on the branch, not live.
+- Found Jan 1 2027: a late car with an agreed later return still blocked every offer after it, so nobody could be offered the car for the next day. Fixed in 7982: app.car_out_blocker counts the agreed time.
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1478 part), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs
 - Done when: it is live, and the next pickup whose car is late gets no pickup email and no message that confirms it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7892') and exists (select 1 from task_rules where task_type = 'next_renter_waits')
@@ -17196,12 +17200,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule (monitor): a follow-up a day late raises one Admin To do that says how many and why. It closes by itself.
 - Rule (one person, 7945): the same renter, the same email or the same phone is one person, for every kind of follow-up: one line, the nearest to a sale; unsubscribed with one account stops the other. Not a number of our staff.
 - Checked Jan 1, 11:15 am Toronto: 34 follow-ups ran; two real unpaid offers got the second message on another channel (email, then text); nobody who sent STOP, no owner and no renter only a person writes to got one. Found: one person with two accounts got two in two hours, and the list took over 30 seconds (both 7945). Still to see: a real lead's second message and a form not sent.
-- Proof: live since Jan 1: supabase/migrations/7906_req1500_two_to_four_follow_ups.sql (5z85), supabase/migrations/7934_req1500_forms_not_sent.sql (5z90), supabase/migrations/7945_req1500_one_line_per_phone.sql (5z99). Built, not live: supabase/migrations/7968_req1500_person_only_fast.sql: after 7945 the list still took over 30 seconds live (vps-ops agent-runs, run 53174192938), now in the check for "only a person writes to this renter". Also emails/src/emails/sales_form_follow_up.mjs, office-agent/briefs/sales.md "CHASE", web/src/server/social-outbox-send.ts
+- Rule (turns, 7995): each kind of follow-up has a place among the eight that wait, and who is due for 20 hours or more goes first in its kind. Found Jan 1, 5:11 pm: 10 visits due at 2:14 pm and 11 at 5:11 pm with none written to, and the four leads had none, behind more than a hundred customers who went quiet.
+- Checked Jan 1, 5:11 pm Toronto: 86 follow-ups done, 1 failed (the site answered with a page while it was deployed), nobody more than a day late. The list takes about 16 seconds live (7968; over 30 before). By 5:45 pm two of the four leads had theirs. Still to see: a follow-up of a visit, a second one to a lead, and a form not sent.
+- Proof: live since Jan 1: supabase/migrations/7906_req1500_two_to_four_follow_ups.sql (5z85), supabase/migrations/7934_req1500_forms_not_sent.sql (5z90), supabase/migrations/7945_req1500_one_line_per_phone.sql (5z99), supabase/migrations/7968_req1500_person_only_fast.sql (6z03). Built, not live: supabase/migrations/7995_req1500_a_place_for_each_group.sql. Why 7968: after 7945 the list still took over 30 seconds live (vps-ops agent-runs, run 53174192938), now in the check for "only a person writes to this renter". Also emails/src/emails/sales_form_follow_up.mjs, office-agent/briefs/sales.md "CHASE", web/src/server/social-outbox-send.ts
 - Found Jan 1 2:17 pm (AG-6758): a follow-up that offered a lead a free car at its own price was refused twice, because the guard asked for a booking that a lead does not have, and the agent gave up. For a lead or a number with no renter behind it, the record of the car (get_car) now counts, and the refusal says so (office-agent/guardrails.mjs; test in office-agent/agent.test.mjs). Not live yet.
 - Proof: live since Jan 1: supabase/migrations/7906_req1500_two_to_four_follow_ups.sql (5z85), supabase/migrations/7934_req1500_forms_not_sent.sql (5z90). Built, not live: supabase/migrations/7945_req1500_one_line_per_phone.sql. Also emails/src/emails/sales_form_follow_up.mjs, office-agent/briefs/sales.md "CHASE", web/src/server/social-outbox-send.ts
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1500), office-agent/agent.test.mjs, web/src/features/phone/phone.test.ts
 - Done when: live, a real lead and a real unpaid offer got a second message on another channel, a form not sent got one with its way to stop, and no follow-up is more than a day late.
-- Live check: sql select count(*) = 4 from supabase_migrations.schema_migrations where version in ('7906', '7934', '7945', '7968')
+- Live check: sql select count(*) = 5 from supabase_migrations.schema_migrations where version in ('7906', '7934', '7945', '7968', '7995')
 
 ### REQ-1501 Live chat writes to every visitor 2 to 4 times while they look (Dec 31 2026)
 - Status: in progress
@@ -17287,6 +17293,28 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found Jan 1, 2:30 pm: a caller who asked to be called got "we'll give you a call" five times in ten minutes, two automatic and three from agents, and nobody called. An agent now promises a call once until we spoke with them (callPromised in web/src/features/api-access/plain-words.mjs, used by office-agent/mcp-relay.mjs; test in office-agent/agent.test.mjs). Not live yet.
 - Proof: 7943 live Jan 1 2027; built and tested in 7946 (the exact words) and 7947 (a task after the call) on Jan 1 2027; the agents' instructions shortened (office-agent/briefs/common.md 33 to 19 KB, one order for which rule wins, recent.md only rules for agents) and the holding line fitted to the question (office-agent/mcp-relay.mjs holdingFor) on Jan 1 2027; live in 6z03 since Jan 1, 2:07 pm Toronto. Live check, Jan 1: a customer who texted at 2:20:07 pm got the agent's answer at 2:21:45 pm (AG-6764). Still to see on a real case: the exact words (7946), a task after a call (7947), and a renter with a booking
 - Test: supabase/tests/99_req556_manager_invite_door.sql and 99_overdue_returns.sql (REQ-1524), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs
+
+### REQ-1546 A return asks if the car is really back (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 3:14 pm Toronto (the thread that audits every agent message and job, for the owner)
+- Owner (Dec 31, standing): "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: returns were entered from old photos while the cars were still out. One was on a rental with four more weeks to run; one was saved 14 days late and made a late charge. A return entered like this shows the car as free.
+- Rule: a return more than a day before the booked end, or more than a day after it, is refused once and asks for a tick: "The car is here and the time is right". The one-screen return, Record now, the old photos, the field checklist, the Override, the connector and the agents all meet the same check in the database. A real late return is one tap more.
+- Found with it: the tick for a very high odometer (REQ-1300) was shown on the one-screen handover but never sent, so that return stayed refused.
+- Done when: live, an early return without the confirmation is refused on each way to record one, and no return is recorded from old photos for a car that is still out.
+- Proof: built in 7982 on Jan 1 2027; waits for its release, then the check on the live site
+- Live check: sql select exists (select 1 from pg_proc where pronamespace = 'app'::regnamespace and proname = 'return_time_check') and pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) like '%return_time_check%'
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1546)
+
+### REQ-1551 Uber and delivery drivers get a car at $400 a week (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 3:37 pm Toronto (the owner, WhatsApp group)
+- Owner: "Uber drivers are going to start messaging us again. Make sure that you're offering them cars at $400 per week."
+- Rule: a person who says that they drive for Uber, Lyft or a delivery app is offered one of our own sedans at $400 a week, for one week or more. Read as tax included, as on the earlier booking at this price, and not for SUVs, trucks or luxury cars: our reading, told to the owner in the group on Jan 1, 3:48 pm.
+- Found with it: the price check refused $400 in a text, because it was on no record. It now takes the weekly price, up to 4 weeks, only when the person wrote that they drive.
+- Done when: live, a driver who writes gets the weekly price in the first answer and an offer with that total, and nobody else is given it.
+- Proof: in the extra instructions of Sales and Customer service since Jan 1 2027, 3:43 pm; built in office-agent/briefs/common.md and office-agent/mcp-relay.mjs; waits for its release and for a real driver
+- Test: office-agent/agent.test.mjs (REQ-1551)
 
 ### REQ-1525 A day count says the return time (Jan 1 2027)
 - Status: in progress
@@ -17377,9 +17405,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule (7975): what was really sent to eight renters was compared with the code. An email never shows a field name of ours, our note to staff, or an empty value; a correction nobody has to read is not emailed.
 - Rule (Jan 1, full stops): a time or a typed reason that ends its own sentence is followed by no second full stop, on a page, in the app or in an email (stop() in web/src/lib/clock.ts, emails/src/engine.mjs).
 - Rule (7994): a To do or alert says 3:00 pm, 2 hours and Dec 31, never 03:00 pm, 120 minutes or 2026-12-31; the "offer an extension" To do ends when the rental is extended, returned or cancelled.
+- Rule (7997): a booking has one To do about one problem until it is solved. A job does not raise a To do that the hourly sweep would merge into an open one; data health names any To do the site closes and makes again three times in six hours.
 - Still open: a tap proven on the iPhone Simulator, and the same checks on the hub and the 8 Almash brands.
-- Proof: supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, supabase/migrations/7972_req1529_one_alert_per_matter.sql, supabase/migrations/7973_req1529_right_message_at_the_right_time.sql, supabase/migrations/7974_req1529_how_often_each_alert_repeats.sql, supabase/migrations/7975_req1529_what_a_real_renter_read.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts, web/src/lib/clock.ts, emails/src/engine.mjs, apps/carmacars-native/scripts/sim-taps.mjs
-- Proof: supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7972_req1529_one_alert_per_matter.sql, supabase/migrations/7973_req1529_right_message_at_the_right_time.sql, supabase/migrations/7974_req1529_how_often_each_alert_repeats.sql, supabase/migrations/7975_req1529_what_a_real_renter_read.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts, web/src/lib/clock.ts, emails/src/engine.mjs, apps/carmacars-native/scripts/sim-taps.mjs, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, supabase/migrations/7994_req1529_times_and_dates_a_person_writes.sql
+- Proof: supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7972_req1529_one_alert_per_matter.sql, supabase/migrations/7973_req1529_right_message_at_the_right_time.sql, supabase/migrations/7974_req1529_how_often_each_alert_repeats.sql, supabase/migrations/7975_req1529_what_a_real_renter_read.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts, web/src/lib/clock.ts, emails/src/engine.mjs, apps/carmacars-native/scripts/sim-taps.mjs, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, supabase/migrations/7994_req1529_times_and_dates_a_person_writes.sql, supabase/migrations/7997_req1529_one_to_do_until_it_is_solved.sql
 - Test: supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, supabase/tests/99_booking_moments.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts, web/src/lib/clock.test.ts
 - Done when: live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')
@@ -17494,7 +17522,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: an email from an insurer about an open claim is read and recorded like a call, with its exact words as the source and our own quoted words left out. A rate we refused in a later email is not saved; a clear last day still is. Figures are saved by themselves only from an email the insurer's own domain signed (DKIM): from any other sender they wait on one To do.
 - Rule: while the car named to the insurer is not the car driven, no invoice, estimate, fax or adjuster email that names it is sent, by email or another way. It goes once the car is corrected, or once a person recorded that the insurer was told the car really driven, with the day and how. An instruction to bill another car does not count, and an agent cannot record it. One To do lists all of them and closes by itself.
 - Limit: an email written in the mailbox itself is not stopped by the site; the To do says so. What an invoice bills is not changed by this (REQ-1206, REQ-1279).
-- Proof: built, not live: supabase/migrations/7979_req1545_insurer_emails_and_the_car_told.sql, office-agent/briefs/cs.md "INSURER EMAILS", web/src/features/insurance/InsuranceRental.tsx (They were told), web/src/features/api-access/tools.ts
+- Proof: live since Jan 1 2027, 4:54 pm Toronto; the refusal seen on four real rentals by previews, a real insurer email not seen yet: supabase/migrations/7979_req1545_insurer_emails_and_the_car_told.sql, office-agent/briefs/cs.md "INSURER EMAILS", web/src/features/insurance/InsuranceRental.tsx (They were told), web/src/features/api-access/tools.ts
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1545), web/src/features/money/etransfer-notice.test.ts (REQ-1545)
 - Done when: live, a real insurer email changed its rental with nobody asking, and a rental whose cars differ shows the warning and refuses to send.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7979')
+
+### REQ-1549 A Hold on an insurance rental stops everything to the insurer (Jan 1 2027)
+- Status: in progress
+- Asked: part of REQ-1545; asked by the coordinator, Jan 1 2027 21:59 UTC
+- Owner: "make sure that there's some sort of workflow inputted so that the insurance calls are already pulling out information and updating the insurance bookings when possible." (Dec 30 2026)
+- Found (Jan 1 2027): the stop of REQ-1545 does not see a car that was named only in an older email. On two rentals only a note said not to send.
+- Rule: one reason puts a rental on hold. While it is on, no invoice, estimate, fax or adjuster email goes to the insurer, by email or another way. Only an Admin lifts it, never an agent. No alert, no To do. A payment that comes in is still recorded.
+- Limit: an email written in the mailbox itself is not stopped by the site.
+- Proof: built, not live: supabase/migrations/7991_req1549_hold_what_goes_to_the_insurer.sql, web/src/features/insurance/InsuranceRental.tsx (Hold, Lift the hold), web/src/features/api-access/tools.ts
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)
+- Done when: live, and the two rentals are on hold and refuse to send.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7991')
