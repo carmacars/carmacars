@@ -7984,8 +7984,11 @@ export type Database = {
           payout_day_cap_cents: number;
           plan_cursor: string | null;
           plan_budget_ms: number;
+          failed_runs: number;
+          last_ok_at: string | null;
+          last_run_ms: number | null;
         };
-        Insert: Insert<Database['public']['Tables']['money_auto']['Row'], 'id' | 'mode' | 'on_since' | 'set_by' | 'set_at' | 'renter_item_cap_cents' | 'renter_day_cap_cents' | 'payout_item_cap_cents' | 'payout_day_cap_cents' | 'plan_cursor' | 'plan_budget_ms'>;
+        Insert: Insert<Database['public']['Tables']['money_auto']['Row'], 'id' | 'mode' | 'on_since' | 'set_by' | 'set_at' | 'renter_item_cap_cents' | 'renter_day_cap_cents' | 'payout_item_cap_cents' | 'payout_day_cap_cents' | 'plan_cursor' | 'plan_budget_ms' | 'failed_runs' | 'last_ok_at' | 'last_run_ms'>;
         Update: Partial<Database['public']['Tables']['money_auto']['Row']>;
         Relationships: [];
       };
@@ -19607,6 +19610,7 @@ export type Database = {
       server_money_auto_refund_step: { Args: { p_send: string; p_step: string; p?: Json }; Returns: Json };
       server_money_auto_report: { Args: { p_kind: string; p_item: string; p_ok: boolean; p_detail: string }; Returns: undefined };
       server_money_auto_result: { Args: { p_send: string; p: Json }; Returns: Json };
+      server_money_auto_run: { Args: { p_ms: number; p_error?: string }; Returns: undefined };
       server_money_auto_set: { Args: { p_by: string; p_aal: string; p_mode: string }; Returns: Json };
       server_money_auto_unconfirmed: { Args: { p_by: string; p_owner: string }; Returns: Json };
       server_money_auto_view: { Args: { p_by: string }; Returns: Json };
