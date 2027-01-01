@@ -4,11 +4,11 @@
 //
 //   AT=<token> SITE=sc-domain:carmacars.ca INSPECT=150 OUT=coverage.json node --experimental-strip-types web/scripts/gsc-coverage.mjs
 //
-// The sample: a third from the priority sitemap (the pages that matter most), the rest spread over the place and vehicle
+// The sample: 4 in 10 from the main pages; of the rest a third from the priority sitemap, the others spread over the place and vehicle
 // files, so every run looks at a different slice. The API allows 2,000 inspections a day per property; the workflow's
 // eight runs a day at 150 stay under it. Never prints the token.
 import fs from 'node:fs';
-import { coverageBucket, coverageShares, emptyBuckets, knownPages, knownPageState, missingPaths, pageKind, pickSample } from '../src/features/seo/coverage.ts';
+import { coverageBucket, coverageShares, emptyBuckets, knownPages, knownPageState, missingPaths, pageKind, pickSample, rotate } from '../src/features/seo/coverage.ts';
 
 const AT = process.env.AT ?? '';
 const SITE = process.env.SITE ?? '';
@@ -34,7 +34,13 @@ for (let i = 0; i < Math.min(4, otherFiles.length); i++) {
   if (inner.length && inner.every((u) => u.endsWith('.xml'))) tail.push(...locs(await get(inner[(hour + i) % inner.length])));
   else tail.push(...inner);
 }
-const sample = pickSample(priority, tail.filter((u) => !u.endsWith('.xml')), N, hour);
+// REQ-1512: the main pages (landing pages, cars, guides, site pages), 4 in 10 of the run, so each is asked every day or two: the search
+// week (app.job_seo_week) counts these, because the rest of the sample is another slice each time and cannot be compared
+const core = [];
+for (const f of index.filter((u) => /\/sitemap-(landing|cars|guides|pages)\.xml$/.test(u))) core.push(...locs(await get(f)).filter((u) => !u.endsWith('.xml') && !core.includes(u)));
+const mainPages = rotate(core, Math.round(N * 0.4), hour);
+const coreSet = new Set(core);
+const sample = [...mainPages, ...pickSample(priority, tail.filter((u) => !u.endsWith('.xml')), N - mainPages.length, hour).filter((u) => !mainPages.includes(u))];
 // REQ-079: the stored 404s and 5xx (MISSING), 30 a run, the longest unread first: Google's own answer replaces the old error
 const stored = process.env.MISSING && fs.existsSync(process.env.MISSING) ? missingPaths(fs.readFileSync(process.env.MISSING, 'utf8')) : [];
 sample.unshift(...stored.slice(0, 30).map((p) => BASE + p).filter((u) => !sample.includes(u)));
@@ -65,7 +71,7 @@ for (const url of sample) {
     byKind[k] ??= emptyBuckets();
     byKind[k][b]++;
     // 1860: the page itself, for the SEO page (by sitemap) and for IndexNow when it is not indexed
-    { const u = new URL(url); if (!u.search) urls.push({ path: u.pathname.length > 1 ? u.pathname.replace(/\/$/, '') : u.pathname, state, bucket: b, sitemap: sitemapOf(st) ?? (prioritySet.has(url) ? 'sitemap-priority' : null), last_crawl: st.lastCrawlTime ?? null }); }
+    { const u = new URL(url); if (!u.search) urls.push({ path: u.pathname.length > 1 ? u.pathname.replace(/\/$/, '') : u.pathname, state, bucket: b, sitemap: sitemapOf(st) ?? (prioritySet.has(url) ? 'sitemap-priority' : null), core: coreSet.has(url), last_crawl: st.lastCrawlTime ?? null }); }
     done++;
   } catch { errors++; }
 }

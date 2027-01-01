@@ -8,7 +8,7 @@ import { breadcrumbLd, seoMeta, type Trail } from '@/features/seo/meta';
 import { money } from '@/lib/format';
 import { getSettings, replyText, siteUrl } from '@/lib/site';
 import { isAutoService } from './copy';
-import { getPlaceRoots, getShopServices, getTerms, hubPath, placesKnown } from './data';
+import { getPlaceRoots, getShopServices, getTerms, hubPath, landingPlaces } from './data';
 import { PlaceLeadForm } from './PlaceLeadForm';
 import { GlanceBand } from '@/features/seo/Depth';
 import { genericPhoto, photoLd, StockFigure } from '@/features/vehicles/photo';
@@ -41,12 +41,12 @@ export async function serviceMeta(v: 'detailing' | 'bodyshop') {
 }
 
 export async function ServicePage({ v }: { v: 'detailing' | 'bodyshop' }) {
-  const [d, roots, s, known, terms, photo] = await Promise.all([getShopServices(v), getPlaceRoots(), getSettings(), placesKnown(['toronto']).catch(() => [] as string[]), getTerms(),
+  const [d, roots, s, known, terms, photo] = await Promise.all([getShopServices(v), getPlaceRoots(), getSettings(), landingPlaces().catch(() => null), getTerms(),
     genericPhoto(v, COPY[v].path)]);
   // 0121: the mechanical work we arrange with a trusted shop (never ours), linked from the body shop page
   const arranged = v === 'bodyshop' ? terms.filter(isAutoService) : [];
   // the place pages for Toronto only once the places are loaded (an empty places table has none)
-  const home = known.includes('toronto') ? 'toronto' : null;
+  const home = known?.get('toronto') ?? null;
   const c = COPY[v];
   const priced = d.services.map((x) => x.from_price_cents).filter((x): x is number => !!x);
   const trail: Trail = [['Home', '/'], [c.label]];
@@ -86,7 +86,7 @@ export async function ServicePage({ v }: { v: 'detailing' | 'bodyshop' }) {
         <ul className="hub-grid">{d.services.map((x) => (
           <li key={x.code}><div className="hub-card"><h3>{x.name}</h3><p>{x.description}</p>
             <p>{x.from_price_cents ? <>From <span className="num">{money(x.from_price_cents)}</span></> : 'Price on request'}</p>
-            {home && x.terms.length > 0 && <p>{x.terms.slice(0, 4).map((t, i) => <span key={t.slug}>{i > 0 ? ', ' : ''}<Link prefetch={false} className="link" href={hubPath(vert, t.slug, home)}>{t.title} in Toronto</Link></span>)}</p>}
+            {home && x.terms.length > 0 && <p>{x.terms.slice(0, 4).map((t, i) => <span key={t.slug}>{i > 0 ? ', ' : ''}<Link prefetch={false} className="link" href={hubPath(vert, t, home)}>{t.title} in Toronto</Link></span>)}</p>}
           </div></li>))}</ul>
       </div></section>
       {home && arranged.length > 0 && (
@@ -94,7 +94,7 @@ export async function ServicePage({ v }: { v: 'detailing' | 'bodyshop' }) {
           <h2 className="d2" id="h-arranged">Mechanical work we arrange</h2>
           <p className="measure">Request it and CarmaCars arranges it with a trusted shop or connect you with one, and you can rent a car from us while yours is in.</p>
           <nav aria-label="Mechanical work we arrange in Toronto"><ul className="linklist" data-testid="arranged-terms">
-            {arranged.map((t) => <li key={t.slug}><Link prefetch={false} className="link" href={hubPath('bodyshop', t.slug, home)}>{t.title} in Toronto</Link></li>)}
+            {arranged.map((t) => <li key={t.slug}><Link prefetch={false} className="link" href={hubPath('bodyshop', t, home)}>{t.title} in Toronto</Link></li>)}
           </ul></nav>
         </div></section>
       )}
@@ -105,8 +105,8 @@ export async function ServicePage({ v }: { v: 'detailing' | 'bodyshop' }) {
         <section className="car-sec landing__links" aria-labelledby="h-where">
           <h2 className="d2" id="h-where">Where we work</h2>
           <div className="landing__cols">
-            {home && <nav aria-label="Services in Toronto"><ul className="linklist">{d.services.flatMap((x) => x.terms).slice(0, 12).map((t) => <li key={t.slug}><Link prefetch={false} className="link" href={hubPath(vert, t.slug, home)}>{t.title} in Toronto</Link></li>)}</ul></nav>}
-            {roots.cities.length > 0 && <nav aria-label="Places near Toronto"><ul className="linklist">{roots.cities.slice(0, 12).map((p) => <li key={p.slug}><Link prefetch={false} className="link" href={hubPath(vert, c.terms[0], p.slug)}>{c.label} in {p.name}</Link></li>)}</ul></nav>}
+            {home && <nav aria-label="Services in Toronto"><ul className="linklist">{d.services.flatMap((x) => x.terms).slice(0, 12).map((t) => <li key={t.slug}><Link prefetch={false} className="link" href={hubPath(vert, t, home)}>{t.title} in Toronto</Link></li>)}</ul></nav>}
+            {roots.cities.length > 0 && <nav aria-label="Places near Toronto"><ul className="linklist">{roots.cities.slice(0, 12).map((p) => <li key={p.slug}><Link prefetch={false} className="link" href={hubPath(vert, c.terms[0], p)}>{c.label} in {p.name}</Link></li>)}</ul></nav>}
           </div>
         </section>
         {/* REQ-170: the business information on every search page template */}

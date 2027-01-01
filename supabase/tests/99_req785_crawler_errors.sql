@@ -471,3 +471,61 @@ select test.eq('ten requests made today', (app.counts_now(pg_temp.t('3 minutes')
 select test.eq('are told', app.job_milestones(pg_temp.t('3 minutes')), 1);
 select test.eq('and yesterday''s do not count tomorrow', (app.counts_now(pg_temp.t('1 day')) ->> 'requests_today')::integer, 0);
 select test.ok('signed-in people cannot call it', not has_function_privilege('authenticated', 'public.business_counts()', 'execute') and not has_function_privilege('anon', 'public.business_counts()', 'execute'));
+
+-- ================================================================ 15. REQ-1512: one search has one page (7916), and the search week (7917)
+insert into seo_pages (slug, kind, name, facts) values ('r1512-pearson', 'location', 'R1512 Pearson (YZQ)', '{"airport_code": "YZQ"}'), ('r1512-off', 'location', 'R1512 Off', '{}') on conflict do nothing;
+insert into seo_pages (slug, kind, name) values ('toronto', 'location', 'Toronto'), ('suv', 'use', 'SUV rental'), ('monthly', 'use', 'Monthly') on conflict (slug) do update set is_active = true;
+insert into places (kind, slug, name, country, is_active, region_id, lat, lng, population, iata)
+  select v.k, v.slug, v.name, 'CA', true, (select id from place_regions where code = 'CA-ON'), 43.7, -79.4, v.pop, v.iata
+    from (values (5, 'toronto-on', 'Toronto', 2700000, null), (6, 'toronto-small-on', 'Toronto', 10, null), (7, 'yzq-airport', 'R1512 Airport', null, 'YZQ'), (5, 'r1512-off-on', 'R1512 Off', 5, null),
+                 (5, 'r1512-town-on', 'R1512 Town', 900000, null)) v(k, slug, name, pop, iata) on conflict do nothing;
+select app.places_link_landings();
+select test.eq('15 a place gets its landing page by its name or airport code, the larger place first, and keeps its own slug',
+  (select string_agg(slug || '=' || landing_slug, ' ' order by slug) from places where landing_slug in ('toronto', 'r1512-pearson', 'r1512-off')), 'r1512-off-on=r1512-off toronto-on=toronto yzq-airport=r1512-pearson');
+update seo_pages set is_active = false where slug = 'r1512-off';
+select test.eq('15 a landing page switched off lets its place go at once (the trigger)', (select landing_slug from places where slug = 'r1512-off-on'), null);
+create function test.hub_to(p_term text, p_place text) returns text language sql stable as $$
+  select case when h is null then 'none' else coalesce('to ' || (h ->> 'redirect'), 'page ' || (h ->> 'path')) end from (select app.public_place_hub('rental', p_term, p_place) h) x $$;
+select test.eq('15 the second address of a place, a term or an airport moves to the one page; the landing page still reads its place',
+  concat_ws(' | ', test.hub_to('car-rental', 'toronto-on'), test.hub_to('rent-a-car', 'toronto-on'), test.hub_to('suv-rental', 'toronto-on'), test.hub_to('suv-rental', 'toronto'), test.hub_to('car-rental', 'yzq-airport'),
+            test.hub_to('suv-rental', 'r1512-pearson'), test.hub_to('car-rental', 'toronto')),
+  'to /car-rental/toronto | to /car-rental/toronto | to /car-rental/suv | to /car-rental/suv | to /car-rental/r1512-pearson | to /car-rental/suv-rental/yzq-airport | page /car-rental/toronto');
+select test.eq('15 another search keeps its own page, and so does a place or term with no landing page',
+  concat_ws(' | ', test.hub_to('car-subscription', 'toronto-on'), test.hub_to('suv-rental', 'yzq-airport'), test.hub_to('car-rental', 'r1512-off-on'), test.hub_to('car-rental', 'r1512-town-on')),
+  'page /car-rental/car-subscription/toronto-on | page /car-rental/suv-rental/yzq-airport | page /car-rental/r1512-off-on | page /car-rental/r1512-town-on');
+select test.ok('15 a landing page switched off: its address, still linked, answers with the place''s own page',
+  test.hub_to('car-rental', 'r1512-off') = 'none' and app.place_hub_link('rental', 'car-rental', (select p from places p where slug = 'r1512-off-on')) = '/car-rental/r1512-off-on');
+select test.eq('15 no page links to a second address: the related links and the places around name the one page',
+  (select concat_ws(' | ', (select x ->> 'path' from jsonb_array_elements(h -> 'related_terms') x where x ->> 'slug' = 'suv-rental'), h -> 'term' ->> 'landing_path', h -> 'place' ->> 'landing_slug')
+     from (select app.public_place_hub('rental', 'car-rental', 'toronto') h) y), '/car-rental/suv | /car-rental/toronto | toronto');
+select test.eq('15 the landing pages say which place they are', (select l ->> 'place_slug' from jsonb_array_elements(app.public_seo_links()) l where l ->> 'slug' = 'toronto'), 'toronto-on');
+select app.sitemap_ring_refresh();
+select app.sitemap_priority_refresh();
+select test.eq('15 no sitemap lists a second address, and the other pages of the place stay in',
+  (select string_agg(distinct path, ' ' order by path) from (select path from app.sitemap_priority_cache
+     union select e ->> 'path' from generate_series(1, 1 + (select max(id) from places) / (select place_sitemap_file_urls from app.settings())) g, unnest(array['car-rental', 'suv-rental', 'car-subscription']) t,
+       jsonb_array_elements(public.place_sitemap('rental', t, g)) e) x
+    where path in ('/car-rental/toronto-on', '/car-rental/suv-rental/toronto-on', '/car-rental/yzq-airport', '/car-rental/car-subscription/toronto-on', '/car-rental/suv-rental/yzq-airport')),
+  '/car-rental/car-subscription/toronto-on /car-rental/suv-rental/yzq-airport');
+
+-- the week: no figures is a fault; then a good week, a fall, and a second run on the same Monday
+delete from app.gsc_page_query; delete from app.gsc_url_inspection; delete from web_phrase_answers; delete from app.ai_answer_checks;
+select app.job_seo_week('2031-03-03 14:40+00');
+select test.eq('15 a week with no figures is a To do, not a calm week',
+  (select format('%s|%s', cardinality(falls), (select count(*) from tasks where dedupe_key = 'seo_week:2031-03-03' and queue = 'admin')) from seo_weeks where week_of = '2031-03-03'), '3|1');
+select app.gsc_pages_store(jsonb_build_object('window_end', '2031-03-07', 'rows', (select jsonb_agg(jsonb_build_object('kind', 'query', 'key', 'suv rental ' || g, 'clicks', 2, 'impressions', 20, 'position', 5)) from generate_series(1, 20) g)
+  || '[{"kind": "query", "key": "carma cars toronto", "clicks": 90, "impressions": 200, "position": 1}]'));
+select app.gsc_urls_store((select jsonb_agg(jsonb_build_object('path', '/car-rental/r1512-' || g, 'state', 'x', 'bucket', 'indexed', 'core', g <= 30)) from generate_series(1, 40) g));
+update app.gsc_url_inspection set inspected_at = '2031-03-09' where true;
+insert into web_phrase_answers (checked_on, engine, phrase_no, named) select date '2031-03-08', 'chatgpt', g, g <= 5 from generate_series(1, 20) g;
+select app.job_seo_week('2031-03-10 14:40+00');
+select test.eq('15 a good week: our name apart from other searches, main pages only, AI answers named and asked, and no To do',
+  (select format('%s|%s|%s|%s of %s|%s|%s', name_clicks, other_clicks, other_page_one, main_indexed, main_checked, ai #>> '{renter chatgpt,named}', cardinality(falls)) from seo_weeks where week_of = '2031-03-10'), '90|40|20|30 of 30|5|0');
+update app.gsc_page_query set window_end = '2031-03-14', clicks = 1, impressions = 5, position = 30 where key like 'suv%';
+update app.gsc_url_inspection set inspected_at = '2031-03-16', bucket = case when path ~ '-[12]?[0-9]$' then bucket else 'crawled' end where core;
+update app.gsc_url_inspection set bucket = 'crawled' where path in (select '/car-rental/r1512-' || g from generate_series(1, 8) g);
+insert into web_phrase_answers (checked_on, engine, phrase_no, named) select date '2031-03-15', 'chatgpt', g, g <= 1 from generate_series(1, 20) g;
+select app.job_seo_week('2031-03-17 14:40+00');
+select test.eq('15 each figure that fell is named in one To do', (select format('%s|%s', cardinality(falls), falls[1]) from seo_weeks where week_of = '2031-03-17'), '5|Clicks from searches without our name went from 40 to 20 (28 days).');
+select test.eq('15 a second run on the same Monday adds nothing', app.job_seo_week('2031-03-17 20:00+00') || '|' || (select count(*) from tasks where dedupe_key = 'seo_week:2031-03-17'), 'already stored|1');
+select test.throws('15 only an Admin reads the weeks', format('select public.server_seo_weeks(%L)', test.id('crawl_sales')));
