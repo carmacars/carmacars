@@ -16991,6 +16991,20 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /sitemap-vehicles-makes.xml status 200
 - Live check: page /sitemap-vehicles-own-1.xml status 404
 
+### REQ-1528 A held deposit comes off an invoice in the invoice editor, and nothing is sent until Send is pressed (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027 16:40 UTC (the owner)
+- Owner: "Make a website edit where u can offset the deposit and don't send it to him until I tell u to. I want the keys to be returned first"
+- Owner (Jan 1, 11:37 am, the same bill): "obviously it should be with the websites invoice editor."
+- Found: the deposit only came off on the final statement, and issuing that emails the renter by itself. An invoice made in Finance > Invoices asked for its full amount, on its card page too.
+- Rule: an invoice for a booking can take the held deposit off, all of it or a part. The editor, the PDF, the email and the card page show the total, the deposit and what is left to pay. The card page asks only for what is left.
+- Rule: a saved draft sends nothing, is not seen by the renter and moves no money. The deposit comes off when the invoice is sent or its link is made. Until then the draft keeps that part of the deposit from being given back.
+- Rule: only money we hold counts, and only once the rental is over. A card hold is not money yet: it is captured first. Voiding the deposit line on the invoice puts the money back on the deposit.
+- Done when: live, a draft invoice for a returned booking with a held deposit shows the amount left to pay, no email is made for it, and once sent its card page asks for the amount left.
+- Proof: supabase/migrations/7949_req1528_deposit_off_an_invoice.sql, web/src/features/finance/InvoiceBuilder.tsx, web/src/features/finance/GeneralInvoices.tsx, web/src/features/documents/pdf.ts
+- Test: supabase/tests/99_r49fin_finance.sql (REQ-1528), web/tests/e2e/finance-invoices-record.spec.ts
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7949')
+
 ### REQ-1523 A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)
 - Status: in progress
 - Asked: Dec 31 2026 17:47 UTC (the owner; found by the REQ-1519 alert of Jan 1 13:36 UTC)
