@@ -6,11 +6,12 @@ import { HandoversToday } from '@/features/handover/HandoversToday';
 import { BookedBoard } from '@/features/handover/BookedBoard';
 import { door } from '@/server/door';
 import { adminCounts } from '@/server/admin-counts';
-import { BookingLink, Card, t } from '@/features/admin/ui';
+import { BookingLink, Card, PageHead, t } from '@/features/admin/ui';
 import { TodayBoard, boardTiles, dayWords as longDay, type Dash } from '@/features/admin/today/TodayBoard';
 import { phoneFigures } from '@/features/admin/today/board';
 import { PhoneOrder, PhoneSlot, PhoneTop, PhoneWork, type WorkRow } from '@/features/phone/Work';
 import { bookingPics, carPics } from '@/server/car-pics';
+import { redirect } from 'next/navigation';
 import { Prompts } from '@/features/admin/todo/Prompts';
 import type { Todo } from '@/features/admin/todo/types';
 import { Teams } from '@/features/admin/todo/Teams';
@@ -45,8 +46,9 @@ interface Health {
 // a pop-up that does it in place (0078); then the counts with one button each; beside it today's pickups, returns and
 // chauffeur bookings by time. Everything else is one tap away in the menu or Ctrl+K (the money, fleet and queue figures
 // are under Today > Overview).
-export default async function AdminToDo() {
-  const { user, gate, read } = await page('/admin');
+export default async function AdminToDo({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const [{ user, gate, read }, sp] = await Promise.all([page('/admin'), searchParams]);
+  if (/^[0-9a-f-]{36}$/.test(sp.todo ?? '')) return <OneToDo userId={user.id} task={sp.todo!} />;
   // the frame's counts first (two small reads, shared with the layout): they are not queued behind the five heavy reads below
   await adminCounts(user.id);
   const [drafts, d, h, dash, approvals] = await Promise.all([
@@ -163,6 +165,20 @@ export default async function AdminToDo() {
       </PhoneOrder>
     </>
   );
+}
+
+// REQ-1529: an alert about a To do opens that To do alone, with its buttons. One that is not in that list (done, or worked elsewhere) opens its record.
+async function OneToDo({ userId, task }: { userId: string; task: string }) {
+  const mine = ((await door<Todo>(userId, 'ops_read', 'admin_todo')).prompts ?? []).filter((p) => p.task_id === task);
+  if (!mine.length) redirect(`/admin/tasks?task=${task}`);
+  const [byCar, byBooking] = await Promise.all([carPics(mine), bookingPics(mine.map((p) => p.booking_number))]);
+  return (
+    <>
+      <PageHead title="One To do" kicker="From an alert">
+        <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin">All To do</Link>
+      </PageHead>
+      <section className="pt-card adm-card adm-needs" data-testid="todo-one"><Prompts prompts={mine} pics={{ ...byCar, ...byBooking }} /></section>
+    </>);
 }
 
 // Site health (migrations 0062, 0063): the site check's last result for each page and service, open problems with what

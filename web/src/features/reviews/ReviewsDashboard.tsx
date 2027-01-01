@@ -37,7 +37,7 @@ export function ReviewsDashboard({ o, base, bookingBase, admin, canMatch }: { o:
         { k: `Requests sent, ${o.days} days`, v: String(sent), sub: `${o.sent.ask} requests, ${o.sent.reminder} reminders, ${o.sent.final} final; ${o.sent.checkin} mid-trip checks` },
         { k: 'On hold', v: String(o.on_hold), sub: 'charges still open', warn: o.on_hold > 0 },
         { k: `Reviews detected, ${o.days} days`, v: String(detected), sub: `${o.detected.onsite} on the site, ${o.detected.google_matched} Google matched, ${o.detected.renter_said} said so, ${o.detected.staff_marked} marked` },
-        { k: 'Average rating', v: avg(o.rating.all_avg), sub: `Google ${avg(o.rating.google_avg)} (${o.rating.google_n}), site ${avg(o.rating.onsite_avg)} (${o.rating.onsite_n})` }
+        { k: 'Average rating', v: avg(o.rating.all_avg), sub: o.rating.google_n || o.rating.onsite_n ? `Google ${avg(o.rating.google_avg)} (${o.rating.google_n}), site ${avg(o.rating.onsite_avg)} (${o.rating.onsite_n})` : 'on Google and on the site' }
       ]} />
       <Card title="Review requests on hold" testId="review-holds" tone={o.held.length ? 'warn' : undefined}>
         <p className="small muted">No review request goes while a return or later charge (late, kilometres, fuel, cleaning, smoking, damage, tolls) is open.</p>

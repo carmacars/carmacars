@@ -14,6 +14,12 @@ export interface AgentRole {
 export interface AgentContact { id: string; name: string; phone: string; active: boolean; last_sent: string | null }
 export interface AgentOverview { admin: boolean; admins: Array<{ id: string; name: string }>; roles: AgentRole[]; items: AgentItem[]; contacts?: AgentContact[] }
 
+/** REQ-1530 (7953): one line of the daily check. */
+export const REVIEW_KIND = { promise: 'Promise not kept in time', over_person: 'Wrote over a person', same_link: 'Same link again and again', holding: 'Standard line instead of an answer', not_done: 'Said done, was not', review: 'Found by the second reader' } as const;
+export const REVIEW_ROLE: Record<string, string> = { cs: 'Customer service', sales: 'Sales', fleet: 'Fleet', finance: 'Finance', growth: 'Growth', admin: 'General Admin tasks', field: 'Field dispatch' };
+export interface ReviewRow { id: string; kind: keyof typeof REVIEW_KIND; role: string; convo: string | null; who: string | null; said: string | null; detail: string; at: string; state: 'open' | 'fixed' | 'noted'; lesson: string | null }
+export interface Review { messages: number; read: number; problems: number; open: number; rows: ReviewRow[] }
+
 export const AGENT_ROLES = ['cs', 'sales', 'fleet', 'finance', 'growth', 'admin', 'field'] as const;
 export const STATUS_LABEL: Record<AgentStatus, string> = { queued: 'Waiting', running: 'Working', done: 'Done', handed_back: 'Needs a person', failed: 'Failed', cancelled: 'Cancelled' };
 export const SOURCE_LABEL: Record<AgentItem['source'], string> = { chat: 'Live chat', auto_reply: 'Auto reply', staff: 'Asked by staff', undo: 'Undo', inbox: 'Waiting message', todo: 'Open To do', routine: 'Daily round', whatsapp: 'WhatsApp', etransfer: 'e-Transfer', insurer_call: 'Insurer call' };

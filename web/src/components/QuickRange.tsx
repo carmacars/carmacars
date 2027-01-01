@@ -4,7 +4,8 @@ import './quick-range.css';
 import { QUICK_RANGES, activeRange, rangeFor, rangeHref } from '@/lib/nav/range';
 
 /** The range in use stays in view when the row scrolls sideways (REQ-1307: Custom was cut off at a phone's edge). */
-const seen = (el: HTMLElement | null) => { const row = el?.parentElement; if (el && row) row.scrollLeft = Math.max(0, el.offsetLeft + el.offsetWidth - row.clientWidth); };
+const show = (el: HTMLElement) => { const row = el.parentElement; if (row) row.scrollLeft += el.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - el.offsetWidth) / 2; };
+const seen = (el: HTMLElement | null) => { if (!el) return; show(el); void document.fonts?.ready.then(() => { if (el.isConnected) show(el); }); }; // again once the letters have arrived (REQ-1516)
 
 /** The quick date range control (Release 27): Today · 7 days · 30 days · 90 days · Custom. The dates travel in the address
  * (links, so the page does not jump); Custom moves to the page's own From field (`customId`). On a phone it scrolls sideways. */

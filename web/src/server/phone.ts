@@ -6,6 +6,8 @@ import { door } from '@/server/door';
 import { contactsBook, phoneLine, quoAccount, webhookSecrets } from '@/integrations/phone';
 import { listDeliveries, listWebhooks } from '@/features/phone/quo-api';
 import { WINDOW_MINUTES, findOurWebhook, judgeWebhook } from '@/features/phone/webhook-health';
+import { sendWhatsapp, type WhatsAppEvent } from '@/integrations/whatsapp';
+import { env } from '@/lib/env';
 import { syncContacts, type Due, type SyncDb } from '@/features/phone/quo-contacts';
 import { draftReply, summarizeCall } from '@/features/phone/rules';
 import { isLate, parseQuoEvent, transcriptText, verifyQuoSignature, type PhoneEvent } from '@/features/phone/webhook';
@@ -25,12 +27,33 @@ async function ourNumber(): Promise<string | null> {
   return ours.n;
 }
 
+/** REQ-1536: the door of one text. A person who wrote on WhatsApp is answered there, and a staff alert tries WhatsApp first; null: by text. */
+async function byWhatsapp(r: Send): Promise<{ id: string | null } | null> {
+  const key = env().TELNYX_API_KEY;
+  if (!key) return null;
+  try {
+    const d = (await rpc('server_text_door', { p_id: r.id }, SR)) as unknown as { via?: string; template?: string; params?: string[] } | null;
+    if (d?.via !== 'whatsapp') return null;
+    const cfg = (await rpc('server_meta_messaging', {}, SR)) as unknown as { whatsapp_phone_id: string | null } | null;
+    if (!cfg?.whatsapp_phone_id) return null;
+    const res = await sendWhatsapp({ key, from: cfg.whatsapp_phone_id, to: r.to, text: r.body, template: d.template, params: d.params });
+    if (!res.ok) console.warn(`whatsapp: not sent, it goes as a text (${res.error ?? 'error'})`);
+    return res.ok ? { id: res.id ?? null } : null;
+  } catch (e) { console.warn(`whatsapp: ${e instanceof Error ? e.message.slice(0, 120) : 'error'}`); return null; }
+}
+
 /** Sends texts the database released (status sending) and reports each result back. */
 export async function sendTexts(rows: Send[], from?: string | null): Promise<Array<{ id: string; ok: boolean; error?: string }>> {
   const line = phoneLine();
   const sender = from ?? (await ourNumber());
   const out: Array<{ id: string; ok: boolean; error?: string }> = [];
   for (const r of rows) {
+    const wa = await byWhatsapp(r);
+    if (wa) {
+      await rpc('server_phone_sent', { p: { id: r.id, ok: true, quo_id: wa.id, via: 'whatsapp' } as unknown as Json }, SR);
+      out.push({ id: r.id, ok: true });
+      continue;
+    }
     const res = sender ? await line.sendText({ from: sender, to: r.to, body: r.body }) : { ok: false, id: null, error: 'The CarmaCars number is not set (Site settings, Phone)', permanent: false };
     await rpc('server_phone_sent', { p: { id: r.id, ok: res.ok, quo_id: res.id, error: res.error ?? null, permanent: !!res.permanent } as unknown as Json }, SR);
     out.push({ id: r.id, ok: res.ok, error: res.error });
@@ -50,6 +73,16 @@ export async function handleQuoWebhook(raw: string, header: (n: string) => strin
   try { body = JSON.parse(raw); } catch { return { status: 400, body: { error: 'not JSON' } }; }
   const ev: PhoneEvent | null = parseQuoEvent(body, v.id ?? header('webhook-id'), await ourNumber());
   if (!ev) return { status: 200, body: { ignored: 'not an event' } };
+  return recordPhoneEvent(ev);
+}
+
+/** REQ-1536: a WhatsApp message is recorded and answered as a text. answer: the automatic answers are on for WhatsApp. */
+export function whatsappPhoneEvent(e: WhatsAppEvent, answer: boolean): Promise<WebhookResult> {
+  return recordPhoneEvent({ ...e, via: 'whatsapp', status: e.direction === 'in' ? 'received' : 'delivered', call_id: null, phone_number_id: null, conversation_id: null, user_id: null, error_code: null, media: [],
+    answered_at: null, completed_at: null, duration: null, missed: false, recordings: [], summary: [], next_steps: [], transcript: [], voicemail_text: null, voicemail_url: null }, answer);
+}
+
+async function recordPhoneEvent(ev: PhoneEvent, answer = true): Promise<WebhookResult> {
   const r = (await rpc('server_phone_event', { p: ev as unknown as Json }, SR)) as unknown as { ok: boolean; send?: Send[]; duplicate?: boolean; ignored?: string };
   // 2026-12-04 (REQ-707): an event Quo delivers late (its retries, or the failed deliveries sent again after the Nov 27 to
   // Dec 4 outage) is recorded only: the text it queued (a STOP or START confirmation, or a missed-call text when that is
@@ -68,13 +101,13 @@ export async function handleQuoWebhook(raw: string, header: (n: string) => strin
   }
   // r36 (2110): a text that came in (once, not a retry) may get the FAQ's answer, after Quo has its 200; never one Quo
   // delivered late (2026-12-04: no AI answer hours or days after the question)
-  const asked = ev.type === 'message.received' && ev.direction === 'in' && !!ev.text?.trim() && !!ev.their_number && !r.duplicate && !r.ignored && !isLate(ev.at)
+  const asked = answer && ev.type === 'message.received' && ev.direction === 'in' && !!ev.text?.trim() && !!ev.their_number && !r.duplicate && !r.ignored && !isLate(ev.at)
     && !isAutomated(ev.their_number, ev.text);  // REQ-814: a code or a machine's text gets no AI answer
   const followUp = asked ? async () => {
     const { autoReply, inboundAck } = await import('@/server/auto-reply');
     // REQ-1145: 1. the instant "we got it" text (not when Quo's own line or a person already answered: Quo's lands within
     // seconds, so wait a little); 2. the answer; 3. the team: REQ-1062 makes the lead, the 6780 watch alerts if nothing went out
-    await new Promise((ok) => setTimeout(ok, ACK_WAIT_MS));
+    if (ev.via !== 'whatsapp') await new Promise((ok) => setTimeout(ok, ACK_WAIT_MS));
     const ack = await inboundAck('sms', ev.their_number!, null, ev.text!);
     if (!ack.answer && !ack.own) return;
     const o = await autoReply('sms', ev.their_number!, ev.text!, { ownOnly: !ack.answer });
