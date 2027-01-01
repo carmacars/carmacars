@@ -19,7 +19,7 @@ select pg_temp.patch_fn('app.sms_booking_vars(uuid)', $o$'return_time', app.fmt_
 -- 2. an automatic text says so. A text with a person's words (renter_staff_message) is written by a person
 select pg_temp.patch_fn('app.sms_text_for(text,jsonb,text,uuid)', $o$  return jsonb_build_object('body', app.sms_render(v_tpl,$o$, $n$  if p_audience = 'renter' and p_code not like '%staff_message' and p_code not like '%signing_code' then   -- 7952
     v_tpl := case when v_tpl ~ '^CarmaCars: ' then regexp_replace(v_tpl, '^CarmaCars: ', 'CarmaCars automatic message: ')
-                  when v_tpl ~ ' CarmaCars$' then regexp_replace(v_tpl, ' CarmaCars$', ' CarmaCars automatic message') else v_tpl end;
+                  when v_tpl ~ ' CarmaCars$' then regexp_replace(v_tpl, ' CarmaCars$', ' CarmaCars automatic message.') else v_tpl end;
   end if;
   return jsonb_build_object('body', app.sms_render(v_tpl,$n$);
 
