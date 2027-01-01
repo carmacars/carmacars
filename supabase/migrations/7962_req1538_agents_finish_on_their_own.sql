@@ -76,6 +76,9 @@ $$;
 
 -- one alert for one booking, whichever agent raised the first
 alter function app.agent_note_handback(uuid, text) rename to agent_note_handback_pre7962;
+-- 7953 notes every item of a booking on its first alert: not brakes, a refund or what else is a person's to decide, those get their own
+select pg_temp.patch_fn('app.agent_note_handback_pre7962(uuid,text)'::regprocedure, $q$or substring(x.title from '\mCC-\d+\M') = substring(e.title from '\mCC-\d+\M'))   -- 7953$q$,
+  $q$or not app.agent_never_waits(e.block, p_note) and substring(x.title from '\mCC-\d+\M') = substring(e.title from '\mCC-\d+\M'))   -- 7953, 7962$q$);
 create function app.agent_note_handback(p_esc uuid, p_note text) returns uuid
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare e agent_escalations; v_id uuid := app.agent_note_handback_pre7962(p_esc, p_note); v_booking uuid; v_label text;
