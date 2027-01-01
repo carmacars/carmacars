@@ -17171,3 +17171,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1521)
 - Done when: live, a request for a partner's car gets one To do, no agent offer goes out before its answer, and the offer goes out after "It's free".
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7935') and exists (select 1 from pg_trigger where tgname = 'booking_offers_partner_confirmed' and tgenabled <> 'D') and not exists (select 1 from booking_offers o join vehicles v on v.id = o.vehicle_id where v.supply_type = 'partner' and app.is_agent_user(o.sent_by) and o.version = 1 and o.created_at > (select min(c.asked_at) from partner_car_checks c) and not app.partner_car_confirmed(o.booking_id, o.vehicle_id, o.pickup_at, o.return_at))
+### REQ-1524 An agent's answer to a customer gets past the message limits (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 10:49 am Toronto (the project coordinator, for the owner)
+- Owner (Dec 31, standing): "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Owner (Dec 29): "if a customer has a car and they want to extend it, but somebody else is booking in it, the priority should be to swap out the person that does not already have the car. ... you also just have to reduce friction"
+- Found: on Jan 1 a renter asked three questions about a late return and the next renter waited for the same car. Both texts a person gave the agent were refused: one because staff had called the renter, the other because a portal message and an older text counted as "twice today". An hour earlier an agent had sent its own words in place of the words it was given.
+- Done when: an agent that works on a task a person gave it about a customer may send that customer one message past "one text in 24 hours" and "twice today", once for each task; the news that a car is not back goes once by text when it went only in the portal; the renter with a late car, and the one who waits for it, can be answered 5 minutes after a person wrote, not 30. The stop list, paused phone provider, wording checks and the pause after a person wrote stay. An agent that gets exact words sends those or hands back.
+- Proof: built and tested in 7943 on Jan 1 2027; waits for its release, then the check on the live site
+- Test: supabase/tests/99_req556_manager_invite_door.sql and 99_overdue_returns.sql (REQ-1524), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs
+
+### REQ-1525 A day count says the return time (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 10:49 am Toronto (the project coordinator, for the owner)
+- Owner (Dec 31, standing): "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: a rental from 7 pm to 10 am two days later is priced as 2 days, and the receipt said "Rental charge, 2 days". The renter took it for 7 pm and kept the car while the next renter waited.
+- Done when: wherever a renter reads the days of a rental whose booked time is shorter than those days (receipt, confirmation, offer, trip page, estimate, app), it says "2 rental days" with the return date and time beside it. No price changes. The agreement and staff screens stay: the return time is in the row above.
+- Proof: built and tested in 7944 on Jan 1 2027; waits for its release, then the check on the live site
+- Live check: sql select app.rental_days_words(2, '2026-12-31T00:00Z', '2027-01-01T15:00Z') like '2 rental days, return by %'
+- Test: supabase/tests/09_operations.sql (REQ-1525)

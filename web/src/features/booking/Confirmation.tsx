@@ -1,7 +1,8 @@
 'use client';
 import { useSyncExternalStore } from 'react';
-import { clock, longDate } from '@/lib/dates';
+import { clock, longDate, torontoInstant } from '@/lib/dates';
 import { money } from '@/lib/format';
+import { rentalDays } from '@/lib/rental-days';
 import { SENT } from './sent-copy';
 
 // What the person asked for, kept in this tab by the wizard right after sending (nothing is read
@@ -31,7 +32,7 @@ export function ConfRows({ number, depWhen }: { number: string; depWhen: string 
   if (!r) return <p className="alert"><span className="alert__title">{SENT.withUs}</span><span>{SENT.withUsBody}</span></p>;
   const rows: [string, string][] = [
     [SENT.rows.car, r.car], [SENT.rows.pickup, `${longDate(r.from)}, ${clock(r.tf)}${r.deliver ? SENT.rows.delivered : ''}`], [SENT.rows.ret, `${longDate(r.to)}, ${clock(r.tt)}`],
-    ...(r.days ? [[SENT.rows.length, `${r.days} ${r.days === 1 ? 'day' : 'days'}`] as [string, string]] : []),
+    ...(r.days ? [[SENT.rows.length, rentalDays(r.days, torontoInstant(r.from, r.tf), torontoInstant(r.to, r.tt))] as [string, string]] : []),
     ...(r.total !== null ? [[SENT.rows.total, `${money(r.total, { cents: true })}${SENT.rows.totalNote}`] as [string, string]] : []),
     ...(r.deposit !== null ? [[SENT.rows.deposit(depWhen), money(r.deposit)] as [string, string]] : [])
   ];
