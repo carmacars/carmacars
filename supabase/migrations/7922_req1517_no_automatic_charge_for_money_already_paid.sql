@@ -3,7 +3,7 @@
 -- 1. Money already paid for later charges is used first: by the statement, the deposit and the balance (app.later_money_spare).
 -- 2. An automatic card charge asks what is still owed right before it runs (public.server_money_action), under the booking's lock.
 -- 3. A charge whose answer was lost stays waiting and is asked again under the same key. It was marked refused, and a pay link followed.
--- 4. A booking paid more than it was billed gets a To do, and no automatic charge runs on it.
+-- 4. A booking paid more than it was billed gets a To do, and its later charges use that money first.
 
 -- p: old and new texts in pairs, all replaced in one go; each old text is there once
 create function pg_temp.patch_fn(p_fn regprocedure, variadic p text[]) returns void language plpgsql as $$
@@ -36,23 +36,58 @@ language sql stable security definer set search_path = public, app, pg_temp as $
     from booking_line_items l where l.id = p_line and l.voided_at is null and l.charged_to_renter
 $$;
 
--- each later payment: what its lines do not use. A refund given or on its way comes off what is free; a goodwill refund does not (the charge
--- was paid). Less than zero only where a line was paid together with an earlier payment's rest, so the sum is what counts.
-create function app.later_money_free(p_booking uuid) returns table (payment_id uuid, status text, paid_at timestamptz, free_cents bigint)
+-- each payment for later charges: what its lines do not use. Insurer money, claim money with no line and an extension's own payment are not it.
+-- A refund given or on its way comes off what is free; a goodwill refund of a part does not (the charge was paid). Less than zero only where a
+-- line was paid together with an earlier payment's rest, so the sum is what counts. rent: paid as a later charge, so what is over may be rent.
+create function app.later_money_free(p_booking uuid) returns table (payment_id uuid, status text, paid_at timestamptz, rent boolean, free_cents bigint)
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select x.id, x.status, x.paid_at, case when x.free > 0 then greatest(0, x.free - x.back) else x.free end
-    from (select p.id, p.status, coalesce(p.processed_at, p.created_at) as paid_at,
-                 p.amount_cents - coalesce((select sum(app.line_card_part(l.id)) from booking_line_items l where l.payment_id = p.id), 0) as free,
+  select x.id, x.status, x.paid_at, x.rent, case when x.free > 0 then greatest(0, x.free - case when x.back_all >= x.amount_cents then x.back_all else x.back end) else x.free end
+    from (select p.id, p.status, p.amount_cents, coalesce(p.processed_at, p.created_at) as paid_at, p.purpose = 'post_rental' as rent,
+                 p.amount_cents - coalesce((select sum(app.line_card_part(l.id)) from booking_line_items l where l.payment_id = p.id and l.stage <> 'booking'), 0) as free,
+                 coalesce((select sum(f.amount_cents) from refunds f where f.payment_id = p.id and f.status in ('pending_approval', 'approved', 'processing', 'paid')), 0) as back_all,
                  coalesce((select sum(f.amount_cents) from refunds f where f.payment_id = p.id and f.status in ('pending_approval', 'approved', 'processing', 'paid') and f.reason <> 'goodwill'), 0) as back
             from payments p
-           where p.booking_id = p_booking and p.purpose = 'post_rental' and p.kind = 'charge'
+           where p.booking_id = p_booking and p.purpose in ('post_rental', 'toll_ticket', 'damage', 'deductible') and p.kind = 'charge' and p.method <> 'insurer'
              -- a charge still on its way counts once its lines are tied to it
-             and (p.status = 'succeeded' or (p.status in ('pending', 'authorized', 'requires_action') and exists (select 1 from booking_line_items l where l.payment_id = p.id)))) x
+             and (p.status = 'succeeded' or (p.status in ('pending', 'authorized', 'requires_action') and exists (select 1 from booking_line_items l where l.payment_id = p.id and l.stage <> 'booking')))
+             and not exists (select 1 from claim_ledger_entries e where e.payment_id = p.id and e.line_item_id is null)
+             and not exists (select 1 from booking_extensions x where x.payment_id = p.id and x.rental_part_cents is not null)) x
 $$;
 
-create function app.later_money_spare(p_booking uuid) returns bigint
+-- the charges on a statement that nobody paid
+create function app.later_lines_open(p_booking uuid) returns bigint
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select greatest(0, coalesce(sum(f.free_cents), 0))::bigint from app.later_money_free(p_booking) f
+  select coalesce(sum(app.line_open_cents(l.id)), 0)::bigint from booking_line_items l
+   where l.booking_id = p_booking and l.stage <> 'booking' and l.statement_id is not null and l.voided_at is null and l.charged_to_renter and l.amount_cents > 0
+$$;
+
+-- what of the later money the later charges take; the rest of it counts for the rental, as it did
+create function app.later_money_taken(p_booking uuid) returns bigint
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select least(coalesce(sum(f.free_cents) filter (where f.rent and f.free_cents > 0), 0),
+               greatest(0, app.later_lines_open(p_booking) - coalesce(sum(f.free_cents) filter (where f.free_cents < 0 or not f.rent), 0)))::bigint
+    from app.later_money_free(p_booking) f
+$$;
+
+-- what was paid for the rental itself, less its price: more than nothing when it was paid too much (a refund on its way counts as given)
+create function app.rental_paid_over(p_booking uuid) returns bigint
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select x.over - least(greatest(x.over, 0), x.goodwill) from (
+    select app.booking_rental_paid_cents(b.id) + app.later_money_taken(b.id)
+           - coalesce((select sum(f.free_cents) from app.later_money_free(b.id) f where f.rent and f.free_cents > 0), 0)
+           - coalesce(b.renter_due_at_booking_cents, b.total_due_at_booking_cents, 0)
+           - coalesce((select sum(f.amount_cents) from refunds f join payments p on p.id = f.payment_id where f.booking_id = b.id and p.purpose <> 'deposit' and f.status in ('pending_approval', 'approved', 'processing')), 0) as over,
+           coalesce((select sum(f.amount_cents) from refunds f join payments p on p.id = f.payment_id where f.booking_id = b.id and p.purpose in ('booking_total', 'extension', 'other') and f.status = 'paid' and f.reason = 'goodwill'), 0) as goodwill
+      from bookings b where b.id = p_booking) x
+$$;
+
+-- the money already in that a later charge uses first: what was paid for later charges and, after the trip, what the rental was paid too much.
+-- p_without: a charge that is only waiting, left out
+create function app.later_money_spare(p_booking uuid, p_without uuid default null) returns bigint
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select greatest(0, coalesce((select sum(f.free_cents) from app.later_money_free(p_booking) f where f.payment_id is distinct from p_without), 0)
+           + case when b.status::text in ('returned', 'closed') and b.booking_type::text <> 'owner' then greatest(0, app.rental_paid_over(b.id)) else 0 end)::bigint
+    from bookings b where b.id = p_booking
 $$;
 
 -- what the issued lines still ask of the deposit and the card: the lines with no payment, less the deposit's part and the money already paid
@@ -105,19 +140,15 @@ end $$;
 
 create or replace function app.booking_balance_open(p_booking uuid) returns bigint
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select greatest(0,
-           coalesce((select sum(app.line_open_cents(l.id)) from booking_line_items l
-                      where l.booking_id = p_booking and l.stage <> 'booking' and l.statement_id is not null and l.voided_at is null and l.charged_to_renter
-                        and l.amount_cents > 0), 0)
-         - app.later_money_spare(p_booking))::bigint
+  select (case when o.cents <= 0 then 0 else greatest(0, o.cents - app.later_money_spare(p_booking)) end)::bigint from (select app.later_lines_open(p_booking) as cents) o
 $$;
 
--- the rental's own money leaves the same later money out (its rest counted twice before, once for the rental and once for the balance)
-select pg_temp.patch_fn(pg_temp.layer('booking_rental_paid_cents%', 'what the renter paid toward the booking itself'),
-  $o$           + least(coalesce((select sum(net) from pay where post and not apart and kind = 'charge' and not tied), 0),$o$,
-  $n$           + least(app.later_money_spare(p_booking),   -- 7922$n$);
--- (a goodwill refund of it was paid money too, as it is for every other payment)
-select pg_temp.patch_fn(pg_temp.layer('booking_rental_paid_cents%', 'what the renter paid toward the booking itself'), $o$ and later = 0 and not (post and not tied)), 0)$o$, $n$ and later = 0), 0)$n$);
+-- the rental's own money leaves out what the later charges take (one rule for both, so no money counts twice). A goodwill refund of a part was
+-- paid money too, as it is for every other payment; a later payment given back whole is not.
+select pg_temp.patch_fn(f, substr(d, i, j - i), E'           + app.later_money_taken(p_booking)   -- 7922\n',
+    $o$ and later = 0 and not (post and not tied)), 0)$o$, $n$ and later = 0 and not (post and all_cents >= amount_cents)), 0)$n$)
+  from (select f, d, position('           + least(coalesce((select sum(net) from pay where post and not apart' in d) as i, position('           -- a refund larger than the payment it names' in d) as j
+          from (select f, pg_get_functiondef(f) as d from pg_temp.layer('booking_rental_paid_cents%', 'what the renter paid toward the booking itself') f) x) y;
 
 select pg_temp.patch_fn(pg_temp.layer('settle_deposit%', 'what is owed: issued lines with no payment yet, less what the Deposit already covered'), $o$  v_open bigint;
 $o$, $n$  v_open bigint;
@@ -200,20 +231,18 @@ create trigger refunds_moves_lines after insert or update of status on refunds f
 create function app.booking_over_cents(p_booking uuid) returns bigint
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select case when b.booking_type::text = 'owner' or b.status::text not in ('confirmed', 'on_rent', 'returned', 'closed') then 0 else greatest(0,
-           app.booking_rental_paid_cents(b.id) - coalesce(b.renter_due_at_booking_cents, b.total_due_at_booking_cents, 0)
+           app.rental_paid_over(b.id) + coalesce((select sum(f.free_cents) from app.later_money_free(b.id) f), 0) - app.later_lines_open(b.id)
            - coalesce((select sum(app.line_open_cents(l.id)) from booking_line_items l where l.booking_id = b.id and l.stage <> 'booking' and l.statement_id is null
-                         and l.voided_at is null and l.charged_to_renter and l.amount_cents > 0), 0)
-           - coalesce((select sum(f.amount_cents) from refunds f join payments p on p.id = f.payment_id where f.booking_id = b.id and p.purpose <> 'deposit'
-                         and (f.status in ('pending_approval', 'approved', 'processing') or (f.status = 'paid' and f.reason = 'goodwill'))), 0)) end::bigint
+                         and l.voided_at is null and l.charged_to_renter and l.amount_cents > 0), 0)) end::bigint
     from bookings b where b.id = p_booking
 $$;
 
 insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, description, auto_close, auto_close_note)
 values ('booking_overpaid', 'finance', 'A booking is paid more than it was billed', 'high', 'business_days', 1,
-        'REQ-1517: the payments come to more than the bill. Nothing is charged by itself on the booking until it is settled. Closes by itself once the two agree.',
+        'REQ-1517: the payments come to more than the bill. Later charges use that money first. Closes by itself once the two agree.',
         'person', 'Money: a person decides if it is given back or billed. It closes by itself when the payments and the bill agree');
 
-create function app.overpaid_todo(p_booking uuid, p_over bigint, p_not_charged bigint default null) returns void
+create function app.overpaid_todo(p_booking uuid, p_over bigint) returns void
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare b bookings; v_key text := 'booking_overpaid:' || p_booking || ':' || p_over;
 begin
@@ -223,8 +252,7 @@ begin
   -- one To do for one amount: a person who closed it is not asked again
   if exists (select 1 from tasks where dedupe_key = v_key and status <> 'cancelled') then return; end if;
   perform app.raise_task(p_type => 'booking_overpaid', p_title => format('Booking %s: paid %s more than it was billed', b.booking_number, app.fmt_money(p_over)),
-    p_detail => coalesce(format('An automatic card charge of %s was stopped, because the renter already paid more than the bill. ', app.fmt_money(p_not_charged)), '')
-      || 'Open Money on the booking and compare the payments with the charges. Charged twice: prepare the refund (an Admin approves it). A charge nobody added: add it. Nothing is charged by itself on this booking until the two agree, and no message went to the renter.',
+    p_detail => 'Open Money on the booking and compare the payments with the charges. Charged twice: prepare the refund (an Admin approves it). A charge nobody added: add it. A later charge uses this money first, so the card is not charged for it. No message went to the renter.',
     p_booking => b.id, p_renter => b.renter_id, p_dedupe => v_key);
 end $$;
 
@@ -251,25 +279,23 @@ select pg_temp.patch_fn(pg_temp.layer('job_recover_charges%', 'perform app.ticke
 -- what may be charged now for this waiting payment: go (still owed), wait (a person or the renter is paying at this moment) or stop
 create function app.auto_charge_check(p_payment uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
-declare p payments; v_owed bigint; v_over bigint;
+declare p payments; v_owed bigint;
 begin
   select * into p from payments where id = p_payment;
   if p.server_action = 'deposit_charge' then
     return jsonb_build_object('next', case when exists (select 1 from deposits d where d.booking_id = p.booking_id and d.status not in ('pending', 'failed'))
       or exists (select 1 from bookings b where b.id = p.booking_id and b.deposit_waived_at is not null) then 'stop' else 'go' end);
   end if;
-  if exists (select 1 from payments x where x.booking_id = p.booking_id and x.id <> p.id and x.purpose = 'post_rental' and x.kind = 'charge' and x.status in ('pending', 'requires_action')
-              and x.server_action is null and x.created_at > now() - interval '30 minutes')
+  -- a person's own charge with no answer yet may still take the money, however long ago it was
+  if exists (select 1 from payments x where x.booking_id = p.booking_id and x.id <> p.id and x.purpose = 'post_rental' and x.kind = 'charge' and x.status in ('pending', 'requires_action') and x.server_action is null)
      or exists (select 1 from payment_requests q where q.booking_id = p.booking_id and q.kind = 'charge' and q.covers = 'later' and q.status = 'open' and q.capturing_at > now() - interval '10 minutes') then
     return jsonb_build_object('next', 'wait');
   end if;
-  -- the lines open now, and the ones tied to this payment as if it were not there
+  -- the lines open now, and the ones tied to this payment as if it were not there, less the money already in
   v_owed := greatest(0, coalesce((select sum(case when l.payment_id = p.id then app.line_card_part(l.id) else app.line_open_cents(l.id) end) from booking_line_items l
                                    where l.booking_id = p.booking_id and l.stage <> 'booking' and l.statement_id is not null and l.voided_at is null and l.charged_to_renter and l.amount_cents > 0), 0)
-                     - greatest(0, coalesce((select sum(f.free_cents) from app.later_money_free(p.booking_id) f where f.payment_id <> p.id), 0)));
-  -- the lines tied to this payment are not open, so what it is for is billed but not yet counted
-  v_over := app.booking_over_cents(p.booking_id) - case when exists (select 1 from booking_line_items l where l.payment_id = p.id) then p.amount_cents else 0 end;
-  return jsonb_build_object('next', case when v_owed < p.amount_cents or v_over >= 100 then 'stop' else 'go' end, 'owed_cents', v_owed, 'over_cents', greatest(v_over, 0));
+                     - app.later_money_spare(p.booking_id, p.id));
+  return jsonb_build_object('next', case when v_owed < p.amount_cents then 'stop' else 'go' end, 'owed_cents', v_owed);
 end $$;
 
 -- a charge that is not needed: ended, and its lines go to the money that paid them. What is then still open is followed up with the right amount.
@@ -289,7 +315,6 @@ begin
   perform app.log_booking_event(b.id, 'adjusted', b.status::text, b.status::text, null,
     format('The automatic charge of %s to the saved card was not made: %s', app.fmt_money(p.amount_cents), case when p.server_action = 'deposit_charge' then 'the deposit is already taken or waived' else 'the renter already paid' end),
     null, 'system', jsonb_build_object('payment_id', p.id) || p_check);
-  if (p_check ->> 'over_cents')::bigint >= 100 then perform app.overpaid_todo(b.id, app.booking_over_cents(b.id), p.amount_cents); end if;
 end $$;
 
 do $$
@@ -302,6 +327,7 @@ begin
 begin$o$, $n$  v_skip boolean := false;
   v_check jsonb;
   v_lookup boolean := false;
+  v_asked boolean := false;
 begin
   perform 1 from bookings where id = (select booking_id from payments where id = p_payment) for update;   -- 7922: the booking first, then the payment$n$);
   perform pg_temp.patch_fn(a, $o$  select * into b from bookings where id = p.booking_id;$o$, $n$  -- 7922: an automatic charge checks what is still owed right before it runs. Asked before with no answer: the processor is asked first
@@ -315,12 +341,15 @@ begin
       v_lookup := p.server_asked_at is not null;
       if not v_lookup then perform app.auto_charge_drop(p.id, v_check); end if;
     else
+      v_asked := p.server_asked_at is not null;
       update payments set server_asked_at = now() where id = p.id;
     end if;
     select * into p from payments where id = p.id;
   end if;
   select * into b from bookings where id = p.booking_id;$n$);
-  perform pg_temp.patch_fn(a, $o$'skip_processor', v_skip,$o$, $n$'skip_processor', v_skip, 'lookup_only', v_lookup,$n$);
+  perform pg_temp.patch_fn(a, $o$'skip_processor', v_skip,$o$, $n$'skip_processor', v_skip,
+    -- asked before, and the card is gone since: that ask may have taken the money
+    'lookup_only', v_lookup or (v_asked and v_card ->> 'method_id' is null),$n$);
 
   perform pg_temp.patch_fn(f, $o$  select * into x from payments where id = p_payment for update;$o$, $n$  perform 1 from bookings where id = (select booking_id from payments where id = p_payment) for update;   -- 7922: the same order as the ask
   select * into x from payments where id = p_payment for update;$n$);
@@ -330,14 +359,15 @@ begin
 $o$, $n$  if x.server_action in ('charge_card', 'balance_charge', 'deposit_charge') then   -- 7922
     if coalesce((p ->> 'not_made')::boolean, false) then
       v_next := app.auto_charge_check(x.id);
-      if v_next ->> 'next' = 'stop' then perform app.auto_charge_drop(x.id, v_next); end if;
+      -- owed again: nothing was taken, so the next run starts as if it was never asked
+      if v_next ->> 'next' = 'stop' then perform app.auto_charge_drop(x.id, v_next); else update payments set server_asked_at = null where id = x.id; end if;
       return jsonb_build_object('ok', true, 'payment_id', x.id);
     end if;
     if coalesce((p ->> 'unclear')::boolean, false) then
-      -- no answer is not a refusal: it waits, and the same key asks again. After 5 a person looks at the processor.
+      -- no answer is not a refusal: it waits, and the same key asks again: every 5 minutes, and every 6 hours after 5 times. A person is told.
       if x.server_attempts + 1 >= 5 then
         perform app.raise_task(p_type => 'deposit_money_stuck', p_title => format('Booking %s: the card charge of %s has no clear answer', b.booking_number, app.fmt_money(x.amount_cents)),
-          p_detail => coalesce('The last answer: ' || v_err || '. ', '') || 'Look in Airwallex first. There: record it on the booking (Money). Not there: charge the saved card or send a pay link. Nothing else is charged by itself meanwhile.',
+          p_detail => coalesce('The last answer: ' || v_err || '. ', '') || 'The site asks again every 6 hours about this same charge and starts no other one. Look in Airwallex if it went through. Do not charge the card again or send a pay link while this is open: take the money another way and record it, and the site ends this charge.',
           p_booking => b.id, p_renter => b.renter_id, p_related_table => 'payments', p_related_id => x.id, p_dedupe => 'deposit_money_stuck:' || x.id);
       end if;
       return jsonb_build_object('ok', false, 'payment_id', x.id);
@@ -347,14 +377,18 @@ $o$, $n$  if x.server_action in ('charge_card', 'balance_charge', 'deposit_charg
   -- refused
 $n$);
 
-  -- the follow-up of a balance: nothing is charged, and no pay link is sent, on a booking paid more than its bill
-  perform pg_temp.patch_fn(b, $o$  -- a balance older than the automatic limit when first seen$o$, $n$  if app.booking_over_cents(b.id) >= 100 then   -- 7922
-    perform app.overpaid_todo(b.id, app.booking_over_cents(b.id), v_open);
-    insert into balance_followups as f (booking_id, last_step, open_cents, attempts) values (b.id, 'task', v_open, 1)
-    on conflict (booking_id) do update set last_step = 'task', last_at = now(), open_cents = v_open;
-    return jsonb_build_object('action', 'review', 'open_cents', v_open);
-  end if;
-  -- a balance older than the automatic limit when first seen$n$);
+  -- the follow-up of a balance starts nothing beside a charge with no answer, a person's or its own, however old (a second one followed after 14 days)
+  perform pg_temp.patch_fn(b, $o$p.status = 'pending' and p.server_action is not null
+              and p.created_at >= now() - make_interval(days => s.deposit_auto_max_age_days)) then$o$, $n$p.status in ('pending', 'requires_action')
+              and (p.server_action is not null or (p.purpose = 'post_rental' and p.kind = 'charge'))) then   -- 7922
+    for v_pay in select p.id from payments p where p.booking_id = b.id and p.purpose = 'post_rental' and p.kind = 'charge' and p.status in ('pending', 'requires_action') and p.created_at < now() - interval '1 day' loop
+      perform app.raise_task(p_type => 'deposit_money_review', p_title => format('Booking %s: a card charge has had no answer for more than a day', b.booking_number),
+        p_detail => 'Look in Airwallex if it went through, and record the result on the booking (Money). Nothing else is charged by itself until then.',
+        p_booking => b.id, p_renter => b.renter_id, p_related_table => 'payments', p_related_id => v_pay, p_dedupe => 'deposit_money_review:payment:' || v_pay);
+    end loop;$n$);
+  perform pg_temp.patch_fn(pg_temp.layer('server_deposit_guard_sweep%', 'a money step left pending longer than the automatic limit'), $o$and p.server_attempts < 5
+$o$, $n$and (p.server_attempts < 5 or (p.server_action in ('charge_card', 'balance_charge', 'deposit_charge') and p.server_attempted_at < now() - interval '6 hours'))   -- 7922
+$n$);
 end $$;
 
 -- a pay link staff sent before the statement: once the same charge is billed and paid another way, or is being charged, the link takes nothing
@@ -378,7 +412,7 @@ do $$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-            where n.nspname = 'app' and p.proname in ('line_card_part', 'later_money_free', 'later_money_spare', 'booking_statement_due', 'later_payment_applied', 'use_later_money', 'refund_moves_lines',
+            where n.nspname = 'app' and p.proname in ('line_card_part', 'later_lines_open', 'later_money_taken', 'rental_paid_over', 'later_money_free', 'later_money_spare', 'booking_statement_due', 'later_payment_applied', 'use_later_money', 'refund_moves_lines',
                                                       'booking_over_cents', 'overpaid_todo', 'overpaid_watch', 'auto_charge_check', 'auto_charge_drop', 'payreq_paid_since') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
