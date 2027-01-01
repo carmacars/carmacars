@@ -183,6 +183,7 @@ export const ADMIN_TOOLS: Tool[] = [
     { ...booking, reason: str('renter_request, carmacars or another cancellation reason'), note: str('A note'), channel: str('email, phone, text') }, true),
   write('record_handover', 'Record a pickup or a return', 'Record a pickup or a return that happened (the Returned button and Record now): kind pickup or return, the time (not in the future), km and fuel if known. A pickup with the deposit not taken yet: deposit_pending true and deposit_pending_reason (the car goes with the deposit owed; the renter is asked for it each morning, an Admin To do after 48 hours).', ['booking', 'kind'],
     { ...booking, kind: { type: 'string', enum: ['pickup', 'return'] }, at: { type: 'string', format: 'date-time' }, odometer_km: { type: 'integer', minimum: 0 }, fuel_pct: { type: 'integer', minimum: 0, maximum: 100 }, reason: str('A note'),
+      return_confirmed: { type: 'boolean', description: 'A return only: true when a person said the car is here and the time is right (a return a day or more before or after the booked end is refused without it)' },
       odometer_confirmed: { type: 'boolean', description: 'A return only: true when a very high odometer was checked on the dash (else it is refused)' },
       deposit_pending: { type: 'boolean', description: 'A pickup only: true records it with the deposit still owed (needs deposit_pending_reason, else the reason)' },
       deposit_pending_reason: str('Why the car goes before the deposit is taken (5 characters or more)'),

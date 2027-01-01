@@ -17244,6 +17244,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: 7943 live Jan 1 2027; built and tested in 7946 (the exact words) and 7947 (a task after the call) on Jan 1 2027; the agents' instructions shortened (office-agent/briefs/common.md 33 to 19 KB, one order for which rule wins, recent.md only rules for agents) and the holding line fitted to the question (office-agent/mcp-relay.mjs holdingFor) on Jan 1 2027; live in 6z03 since Jan 1, 2:07 pm Toronto. Live check, Jan 1: a customer who texted at 2:20:07 pm got the agent's answer at 2:21:45 pm (AG-6764). Still to see on a real case: the exact words (7946), a task after a call (7947), and a renter with a booking
 - Test: supabase/tests/99_req556_manager_invite_door.sql and 99_overdue_returns.sql (REQ-1524), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs
 
+### REQ-1546 A return asks if the car is really back (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 3:14 pm Toronto (the thread that audits every agent message and job, for the owner)
+- Owner (Dec 31, standing): "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: returns were entered from old photos while the cars were still out. One was on a rental with four more weeks to run; one was saved 14 days late and made a late charge. A return entered like this shows the car as free.
+- Rule: a return more than a day before the booked end, or more than a day after it, is refused once and asks for a tick: "The car is here and the time is right". The field screen, the photo checklist, the connector and the agents all meet the same check in the database. A real late return is one tap more.
+- Found with it: the tick for a very high odometer (REQ-1300) was shown on the one-screen handover but never sent, so that return stayed refused.
+- Done when: live, an early return without the confirmation is refused on each of the three ways to record one, and no return is recorded from old photos for a car that is still out.
+- Proof: built in 7982 on Jan 1 2027; waits for its release, then the check on the live site
+- Live check: sql select exists (select 1 from pg_proc where pronamespace = 'app'::regnamespace and proname = 'return_time_check') and pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) like '%return_time_check%'
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1546)
+
 ### REQ-1525 A day count says the return time (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 10:49 am Toronto (the project coordinator, for the owner)

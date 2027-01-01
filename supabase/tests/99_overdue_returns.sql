@@ -388,6 +388,25 @@ select test.throws('odometer: so does the return recorded now',
   format($$select app.handover_record_now(%L, '{"booking": "OR-14", "kind": "return", "odometer_km": 410000, "reason": "no photos now"}')$$, test.id('or_fleet')), 'or leave the odometer empty');
 select test.eq('odometer: the car stays on rent, no reading kept', (select status || ':' || coalesce(odometer_in_km::text, '-') from bookings where booking_number = 'OR-14'), 'on_rent:-');
 
+-- REQ-1546: a return a day or more from the booked end is asked about first (Jan 1: one entered from old photos four weeks early)
+create function test.or_back(p_name text, p jsonb) returns jsonb language sql as $$
+  select public.door(test.id('or_fleet'), null, 'ops_do', p_name, '{"kind": "return", "reason": "no photos now"}'::jsonb || p) $$;
+select test.throws('return: two days before the booked end is refused without photos',
+  $$select test.or_back('handover_record_now', '{"booking": "OR-14"}')$$, 'Is the car really back? Confirm that the car is here and the time is right');
+select test.throws('return: so it is on one screen', $$select test.or_back('handover_one_screen', '{"booking": "OR-14"}')$$, 'Is the car really back?');
+insert into field_jobs (id, booking_id, vehicle_id, kind, scheduled_at, work_day, assigned_to, status)
+values (test.id('or14:job'), test.id('booking:OR-14'), test.id('vehicle:ORH'), 'return_check_in', now(), app.today(), test.id('or_field'), 'in_progress');
+select test.throws('return: and on the field checklist', format($$select public.door(%L, null, 'field_do', 'complete_return', jsonb_build_object('job', %L::uuid, 'report', '{}'::jsonb))$$,
+  test.id('or_field'), test.id('or14:job')), 'Is the car really back?');
+select test.eq('return: the car stays on rent', (select status::text from bookings where booking_number = 'OR-14'), 'on_rent');
+select test.eq('return: on time or hours off is never asked; 14 days late is, with the days', concat_ws('/',
+  app.return_time_doubt('OR-14', now() + interval '2 days') is null, app.return_time_doubt('OR-14', now() + interval '30 hours') is null,
+  app.return_time_doubt('OR-14', now() + interval '16 days 1 hour') like '%back 14 days late%', app.return_time_doubt('OR-14', now() + interval '16 days', false) is null), 't/t/t/t');
+select test.mk_vehicle('ORRB', 'or_o');
+select test.mk_booking('OR-RB', 'ORRB', 'or_r', test.or_t(- interval '2 days'), test.or_t(interval '5 days'), 'on_rent');
+select test.or_back('handover_record_now', '{"booking": "OR-RB", "return_confirmed": true}');
+select test.eq('return: confirmed, the early return is recorded', (select status::text from bookings where booking_number = 'OR-RB'), 'returned');
+
 insert into field_jobs (id, booking_id, vehicle_id, kind, scheduled_at, work_day, assigned_to, status)
 values (test.id('or15:job'), test.id('booking:OR-15'), test.id('vehicle:ORI'), 'handover', now() - interval '26 hours', app.today() - 1, test.id('or_field'), 'scheduled');
 create function test.or_on_today() returns integer language sql stable as $$

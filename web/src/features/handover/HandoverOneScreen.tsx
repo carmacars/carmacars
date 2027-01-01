@@ -13,7 +13,7 @@ import { PickupIdentityStep } from '@/features/pickup-identity/PickupIdentitySte
 import { reuseFuel, reuseNote } from './reuse';
 import { ReusePreview, type PreviewItem } from './ReusePreview';
 import { SkipPhotos } from './SkipPhotos';
-import { isOdometerDoubt } from './skip';
+import { RETURN_SURE, isOdometerDoubt, isReturnDoubt } from './skip';
 import { GuidedShots } from './GuidedShots';
 import type { GuidedStep } from './steps';
 import { ConditionFound, anyFound, noneFound } from './ConditionFound';
@@ -120,6 +120,9 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
   // REQ-1300: the reading was refused as too far for the days: a tick keeps it
   const [doubted, setDoubted] = useState(false);
   const [sure, setSure] = useState(false);
+  // REQ-1546: the time is a day or more from the booked end: a tick says the car is here
+  const [timeDoubted, setTimeDoubted] = useState(false);
+  const [here, setHere] = useState(false);
   const go = () => start(async () => {
     setMsg(null);
     const problem = readingProblem(reading);
@@ -129,7 +132,7 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
     const rd = readingPayload(reading);
     const group = photoGroup(who === 'renter' ? 'self-pickup' : 'one-screen', booking, `os-${kind}-photos`);
     const payload = who === 'renter' ? { number, at: instantOfTorontoInput(at) ?? undefined, odometer_km: km, fuel_pct: fuel, note: [note, skipped].filter(Boolean).join(' '), reading: rd, reused: !!reusedFrom }
-      : { booking, kind, at: instantOfTorontoInput(at) ?? '', odometer_km: km, fuel_pct: fuel, note, reading: rd, deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, reused: !!reusedFrom, condition: kind === 'return' && anyFound(found) ? found : undefined };
+      : { booking, kind, at: instantOfTorontoInput(at) ?? '', odometer_km: km, fuel_pct: fuel, note, reading: rd, deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, reused: !!reusedFrom, odometer_confirmed: sure || undefined, return_confirmed: here || undefined, condition: kind === 'return' && anyFound(found) ? found : undefined };
     // photos still on their way: the save waits for them in the queue and the person goes on
     if (outbox.unsent(group)) {
       const tail = readingPhotos(reading);
@@ -148,8 +151,9 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
     }
     const r = await oneScreenHandover({ ...(payload as Omit<Parameters<typeof oneScreenHandover>[0], 'photos'>), photos: ph, refresh });
     setMsg(r.ok ? { ok: true, text: (onBehalf ? `Entered for ${people.find((x) => x.id === onBehalf)?.name ?? 'the field person'}, who gets the credit. ` : '') + (pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.') } : { ok: false, text: r.message });
-    setDoubted(!r.ok && isOdometerDoubt(r.message));
-    if (r.ok) { void outbox.clear(group); onSaved?.(); setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setFound(noneFound()); router.refresh(); }
+    if (!r.ok && isOdometerDoubt(r.message)) setDoubted(true);
+    if (!r.ok && isReturnDoubt(r.message)) setTimeDoubted(true);
+    if (r.ok) { void outbox.clear(group); setDoubted(false); setSure(false); setTimeDoubted(false); setHere(false); onSaved?.(); setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setFound(noneFound()); router.refresh(); }
   });
   if (done) return <p className="alert alert--ok" role="status" data-testid={`os-${kind}-done`}><span>{done}</span></p>;
   return (<>
@@ -174,7 +178,7 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
       {pickup && !(who === 'renter' && identityKnown) && <PickupIdentityStep booking={booking} who={who} call="ops_read" />}
       <div className="field-row">
         <div className="field"><label className="label" htmlFor={`os-${kind}-at`}>{pickup ? 'Picked up at' : 'Returned at'}</label>
-          <DateInput className="input" id={`os-${kind}-at`} type="datetime-local" value={at} max={hydrated ? localNow() : undefined} onChange={(e) => setAt(e.target.value)} /></div>
+          <DateInput className="input" id={`os-${kind}-at`} type="datetime-local" value={at} max={hydrated ? localNow() : undefined} onChange={(e) => { setAt(e.target.value); setHere(false); }} /></div>
       </div>
       <DashReading scope={who === 'renter' ? 'self-pickup' : 'one-screen'} id={booking} read={{ booking }} value={reading} onChange={setReading} onBusy={setReadingBusy} onBehalf={!!onBehalf} testId={`os-${kind}-reading`} />
       {who === 'staff' && !pickup && <ConditionFound value={found} onChange={setFound} testId={`os-${kind}-found`} />}
@@ -188,7 +192,8 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
       {who === 'staff' && pickup && isAdmin && <details><summary className="small link">Admin: without the deposit or the renter&apos;s signature</summary>
         <div className="field"><label className="label" htmlFor="os-dep">Deposit not taken: the reason it is waived</label><input className="input" id="os-dep" value={dep} onChange={(e) => setDep(e.target.value)} /></div>
         <div className="field"><label className="label" htmlFor="os-sig">Without the renter&apos;s signature on the report: the reason</label><input className="input" id="os-sig" value={sig} onChange={(e) => setSig(e.target.value)} /></div></details>}
-      {doubted && <label className="check"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} data-testid={`os-${kind}-sure`} /> <span>I checked the dash: the odometer is right</span></label>}
+      {!pickup && (timeDoubted || (refused && isReturnDoubt(refused))) && <label className="check"><input type="checkbox" checked={here} onChange={(e) => setHere(e.target.checked)} data-testid={`os-${kind}-here`} /> <span>{RETURN_SURE}</span></label>}
+      {(doubted || (refused && isOdometerDoubt(refused))) && <label className="check"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} data-testid={`os-${kind}-sure`} /> <span>I checked the dash: the odometer is right</span></label>}
       {refused && <p className="alert alert--error" role="alert"><span>{refused}</span></p>}
       {msg && !refused && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       <button className="btn btn--primary" type="submit" disabled={pending || (queued && !refused) || readingBusy} data-testid={`os-${kind}-go`} data-guide={`os-${kind}-go`}>{pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'}</button>

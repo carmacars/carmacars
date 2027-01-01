@@ -1,0 +1,48 @@
+-- REQ-1546: on Jan 1 2027 a return was entered from old photos on a rental that runs four more weeks, so the site counted the car as back while
+-- the renter had it; another was saved with the time of the save, 14 days after the real return. A person who records a return more than a day
+-- before the booked end, or more than a day after it, now confirms first that the car is here and that the time is right (return_confirmed).
+-- Only the three ways a person records one: one screen, "no photos now" (also the connector) and the field checklist. The site's own closings of
+-- past trips and a renter's report that staff decide on are not touched.
+create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
+declare d text := pg_get_functiondef(p_fn);
+begin
+  if (length(d) - length(replace(d, p_old, ''))) <> length(p_old) then raise exception '% does not hold once: %', p_fn, p_old; end if;
+  execute replace(d, p_old, p_new);
+end $$;
+
+create function app.return_time_doubt(p_booking text, p_at timestamptz default now(), p_late boolean default true) returns text
+    language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select case
+    when x.at < b.return_at - interval '1 day' then
+      format('This rental runs to %s. Is the car really back?', to_char(b.return_at at time zone 'America/Toronto', 'FMMon FMDD, FMHH12:MI am'))
+    when p_late and x.at > x.due + interval '1 day' then
+      format('This records the car as back %s day%s late: it was due %s. Came back earlier? Set that time.', x.days, case when x.days = 1 then '' else 's' end,
+             to_char(x.due at time zone 'America/Toronto', 'FMMon FMDD, FMHH12:MI am')) end
+    from bookings b
+    cross join lateral (select coalesce(p_at, now()) as at, greatest(b.return_at, app.agreed_return(b.id)) as due) y
+    cross join lateral (select y.at, y.due, floor(extract(epoch from (y.at - y.due)) / 86400)::integer as days) x
+   where (b.id::text = p_booking or b.booking_number = upper(btrim(p_booking))) and b.status = 'on_rent'
+$$;
+comment on function app.return_time_doubt(text, timestamptz, boolean) is 'REQ-1546: why the time of a return is asked about again (a day or more from the booked end), or null.';
+
+create function app.return_time_check(p jsonb, p_late boolean default true) returns void
+    language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+declare v text;
+begin
+  if p ->> 'kind' is distinct from 'return' or coalesce(p ->> 'return_confirmed', '') = 'true' then return; end if;
+  v := app.return_time_doubt(p ->> 'booking', nullif(p ->> 'at', '')::timestamptz, p_late);
+  if v is not null then raise exception '% Confirm that the car is here and the time is right', v using errcode = '23514'; end if;
+end $$;
+revoke all on function app.return_time_doubt(text, timestamptz, boolean), app.return_time_check(jsonb, boolean) from public, anon, authenticated;
+grant execute on function app.return_time_doubt(text, timestamptz, boolean), app.return_time_check(jsonb, boolean) to service_role;
+
+select pg_temp.patch_fn('app.handover_one_screen(uuid,jsonb)', $o$  r := app.handover_one_screen_pre6415(p_by, p - 'condition');$o$,
+  $n$  perform app.return_time_check(p);
+  r := app.handover_one_screen_pre6415(p_by, p - 'condition' - 'return_confirmed');$n$);
+select pg_temp.patch_fn('app.door_pre0196(uuid,text,text,text,jsonb)', $o$    return app.handover_record_now(p_user, p_);$o$,
+  $n$    perform app.return_time_check(p_);
+    return app.handover_record_now(p_user, p_ - 'return_confirmed');$n$);
+-- the checklist stamps the time itself and shows how late a car is, so only a car that is early is asked about
+select pg_temp.patch_fn('app.field_do_pre7634(uuid,text,jsonb)', $o$    v_out := app.complete_return(j.booking_id, p_user, d, j.id);$o$,
+  $n$    perform app.return_time_check(jsonb_build_object('kind', 'return', 'booking', j.booking_id, 'return_confirmed', d ->> 'return_confirmed'), false);
+    v_out := app.complete_return(j.booking_id, p_user, d - 'return_confirmed', j.id);$n$);

@@ -2,7 +2,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { opsAct } from '@/server/actions/ops';
-import { SKIP_REASON, isOdometerDoubt, skipPayload, skipProblem } from './skip';
+import { RETURN_SURE, SKIP_REASON, isOdometerDoubt, isReturnDoubt, skipPayload, skipProblem } from './skip';
 
 // REQ-558: "Skip the photos" on a check-in or check-out screen. It records the pickup or return now through the 0195
 // record-now path (the same gates as the photos path: the deposit, the renter's signature or an Admin's reason); the skip and
@@ -19,12 +19,16 @@ export function SkipPhotos({ booking, kind, at, km: km0 = '', fuel: fuel0 = '', 
   // REQ-1300: the reading was refused as too far for the days: a tick keeps it
   const [doubted, setDoubted] = useState(false);
   const [sure, setSure] = useState(false);
+  // REQ-1546: the same for a return a day or more from the booked end
+  const [timeDoubted, setTimeDoubted] = useState(false);
+  const [here, setHere] = useState(false);
   const send = () => start(async () => {
     const problem = skipProblem(typed, km, fuel);
     if (problem) { setMsg({ ok: false, text: problem }); return; }
-    const r = await opsAct('handover_record_now', skipPayload({ booking, kind, at, typed, km, fuel, extra: sure ? { ...extra, odometer_confirmed: true } : extra }), refresh);
+    const r = await opsAct('handover_record_now', skipPayload({ booking, kind, at, typed, km, fuel, extra: { ...extra, ...(sure ? { odometer_confirmed: true } : {}), ...(here ? { return_confirmed: true } : {}) } }), refresh);
     setMsg(r.ok ? { ok: true, text: `${kind === 'pickup' ? 'Checked in' : 'Checked out'} without photos. Fleet has a task to add the photos and readings.` } : { ok: false, text: r.message });
-    setDoubted(!r.ok && isOdometerDoubt(r.message));
+    if (!r.ok && isOdometerDoubt(r.message)) setDoubted(true);
+    if (!r.ok && isReturnDoubt(r.message)) setTimeDoubted(true);
     if (r.ok) router.refresh();
   });
   return (
@@ -40,6 +44,7 @@ export function SkipPhotos({ booking, kind, at, km: km0 = '', fuel: fuel0 = '', 
         </div>
         <p className="small muted">The time is the one above. The skip and the reason go on the report, and Fleet gets a task to add the photos later.</p>
         {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
+        {timeDoubted && <label className="check"><input type="checkbox" checked={here} onChange={(e) => setHere(e.target.checked)} data-testid={`${testId}-here`} /> <span>{RETURN_SURE}</span></label>}
         {doubted && <label className="check"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} data-testid={`${testId}-sure`} /> <span>I checked the dash: the odometer is right</span></label>}
         <button className="btn btn--ghost btn--sm" type="button" onClick={send} disabled={pending || msg?.ok === true} title={msg?.ok ? 'Recorded' : pending ? 'Wait for the save to finish' : undefined} data-testid={`${testId}-go`}>{pending ? 'Saving' : 'Record without photos'}</button>
       </div>

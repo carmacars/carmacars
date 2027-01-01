@@ -14220,6 +14220,16 @@
   "test": "supabase/tests/99_req556_manager_invite_door.sql and 99_overdue_returns.sql (REQ-1524), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs"
  },
  {
+  "id": "REQ-1546",
+  "title": "A return asks if the car is really back (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 3:14 pm Toronto (the thread that audits every agent message and job, for the owner)",
+  "done_when": "live, an early return without the confirmation is refused on each of the three ways to record one, and no return is recorded from old photos for a car that is still out.",
+  "reason": "built in 7982 on Jan 1 2027; waits for its release, then the check on the live site",
+  "test": "supabase/tests/99_overdue_returns.sql (REQ-1546)"
+ },
+ {
   "id": "REQ-1525",
   "title": "A day count says the return time (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
