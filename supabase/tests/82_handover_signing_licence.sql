@@ -284,6 +284,21 @@ select test.eq('REQ-1304 recorded by an Admin with nothing: it claims nothing an
 select test.eq('REQ-1304 the text and the subject name no report either',
   (select count(*) from sms_templates where code in ('renter_rental_started', 'renter_return_complete') and body ~* 'report')
   + (select count(*) from notification_catalogue where code in ('renter_rental_started', 'renter_return_complete') and subject || preheader ~* 'report'), 0::bigint);
+-- REQ-1517: the check-out email names only a deposit that is held, with what is left of it
+create function test.ho_dep(p_no text) returns text language sql stable as $$
+  select (x ->> 'has_deposit_held') || '/' || (x ->> 'deposit_amount') from (select app.notification_payload('renter_return_complete', jsonb_populate_record(null::app_events,
+    jsonb_build_object('code', 'renter_return_complete', 'entity', 'booking', 'entity_id', test.b(p_no), 'payload', jsonb_build_object('booking_id', test.b(p_no)), 'created_at', now())), '{}'::jsonb) x) y
+$$;
+begin;
+update bookings set deposit_cents = 250000 where id = test.b('hoA');
+delete from deposits where booking_id = test.b('hoA');
+select test.ho_dep('hoA') as ho_d0 \gset
+insert into deposits (booking_id, amount_cents, method, status, taken_at, hold_expires_at, applied_cents, captured_cents) values (test.b('hoA'), 50000, 'charged', 'captured', now(), null, 12000, 50000);
+select test.ho_dep('hoA') as ho_d1 \gset
+update deposits set status = 'failed' where booking_id = test.b('hoA');
+select test.ho_dep('hoA') as ho_d2 \gset
+rollback;
+select test.eq('REQ-1517 no deposit taken: none is promised back; held: what is left of it; failed: none', :'ho_d0' || ' ' || :'ho_d1' || ' ' || :'ho_d2', 'false/$0.00 true/$380.00 false/$0.00');
 select test.throws('check-in: another renter cannot read it',
   $$select public.server_renter_handover_report(test.b('hoA'), test.hou('a'))$$, null);
 
