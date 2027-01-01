@@ -1,4 +1,5 @@
 'use client';
+import { stop } from '@/lib/clock';
 import { weekdayDateClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { useTorontoNow } from '@/lib/use-toronto-now';
@@ -42,7 +43,7 @@ export function SocialQueue({ admin = false }: { admin?: boolean }) {
   const add = () => start(async () => {
     const r = await staffDo('social_queue_add', { channel: form.channel, scheduled_at: instantOfTorontoInput(form.at || nextHour), draft: form.draft || undefined, caption: form.caption || undefined,
       video: form.video || undefined, photo: !form.video && form.usePhoto && draft?.photo ? draft.photo : undefined });
-    setMsg(r.ok ? { ok: true, text: `Scheduled for ${when(instantOfTorontoInput(form.at || nextHour) ?? '')}.` } : { ok: false, text: r.message });
+    setMsg(r.ok ? { ok: true, text: `Scheduled for ${stop(when(instantOfTorontoInput(form.at || nextHour) ?? ''))}` } : { ok: false, text: r.message });
     if (r.ok) { setForm((f) => ({ ...f, caption: '', draft: '', video: '' })); load(); }
   });
   const act = (id: string, action: 'cancel' | 'posted' | 'retry') => {

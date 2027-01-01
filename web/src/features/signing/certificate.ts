@@ -5,6 +5,7 @@
 // signed (remotely, or in person with the staff member who collected it). The file's own SHA-256 is recorded when it is
 // stored: anyone can check a copy on /verify (tamper-evident: a changed byte gives another SHA-256).
 // pdf-lib only (works in the Worker and in Node). Relative imports with their extension: the unit tests run it directly.
+import { stop } from '../../lib/clock.ts';
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import { DOC_TERM_LABELS } from './terms.ts';
 import { drawBrandLogo } from '../brand/draw-logo.ts';
@@ -79,7 +80,7 @@ export function certificateLines(c: Certificate): Array<{ text: string; bold?: b
   const out: Array<{ text: string; bold?: boolean; size?: number; gap?: number }> = [];
   out.push({ text: 'Certificate of completion', bold: true, size: 15, gap: 6 });
   out.push({ text: c.document, size: 10 });
-  out.push({ text: `Made ${stamp(c.at)}. Signed electronically under Ontario's Electronic Commerce Act, 2000.`, size: 8.5, gap: 8 });
+  out.push({ text: `Made ${stop(stamp(c.at))} Signed electronically under Ontario's Electronic Commerce Act, 2000.`, size: 8.5, gap: 8 });
   out.push({ text: 'What was signed (SHA-256 of each document before signing)', bold: true, size: 9.5 });
   for (const h of c.hashes) out.push({ text: `${h.label}: ${h.sha256}`, size: 8 });
   out.push({ text: '', gap: 4 });

@@ -1,4 +1,5 @@
 'use client';
+import { stop } from '@/lib/clock';
 import { useId, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { when } from '@/features/agreement/model';
@@ -39,7 +40,7 @@ export function DisputePack({ v, refresh, docBase }: { v: DisputePackView; refre
   return (
     <section className="stack" aria-labelledby={`${ids}-h`} data-testid="dispute-pack-panel">
       <h3 className="d4" id={`${ids}-h`}>Dispute evidence pack</h3>
-      {p ? <p className="small" data-testid="dispute-pack-due">{p.status === 'submitted' ? `Submitted ${when(p.submitted_at)}.` : p.due_at ? <>Due <b>{when(p.due_at)}</b>. {p.document_id ? 'Send it to Airwallex, or download it and send it where it goes, then mark it submitted.' : 'It is being built.'}</> : 'No deadline set yet.'}
+      {p ? <p className="small" data-testid="dispute-pack-due">{p.status === 'submitted' ? `Submitted ${stop(when(p.submitted_at))}` : p.due_at ? <>Due <b>{stop(when(p.due_at))}</b> {p.document_id ? 'Send it to Airwallex, or download it and send it where it goes, then mark it submitted.' : 'It is being built.'}</> : 'No deadline set yet.'}
         {docBase && p.document_id && <> <a className="link" href={`${docBase}/${p.document_id}`} target="_blank" rel="noreferrer" data-testid="dispute-pack-download">Download the pack</a></>}</p>
         : <p className="small muted">No pack yet. Set the deadline to prepare it.</p>}
       <ul className="stack" style={{ listStyle: 'none', padding: 0 }} data-testid="dispute-pack-checklist">

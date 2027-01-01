@@ -1,3 +1,4 @@
+import { stop } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { Act } from '@/features/admin/Act';
 import { money } from '@/lib/format';
@@ -88,7 +89,7 @@ export async function HandoverReport({ r, staff, canWaive, canCorrect, canReadin
                 fields={[{ name: 'reason', label: 'Why it is waived', type: 'text', required: true }]} done="Waived." /></>}</dt><dd>{money(c.amount_cents + c.hst_cents, { cents: true })}</dd></div>
             ))}
           </dl>
-          {staff && newestFirst(r.waivers ?? [], 'at').map((w) => <p key={w.key} className="small" data-testid={`waived-${w.key}`}>Waived: {w.key.replace(/_/g, ' ')}, by {w.by ?? 'staff'} on {when(w.at)}. {w.reason}</p>)}
+          {staff && newestFirst(r.waivers ?? [], 'at').map((w) => <p key={w.key} className="small" data-testid={`waived-${w.key}`}>Waived: {w.key.replace(/_/g, ' ')}, by {w.by ?? 'staff'} on {stop(when(w.at))} {w.reason}</p>)}
         </section>
       )}
       {staff && signed.length > 0 && <HandoverCompare number={r.booking_number} refresh={refresh[0] ?? '/admin/bookings'}
