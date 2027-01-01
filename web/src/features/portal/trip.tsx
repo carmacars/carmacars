@@ -2,6 +2,7 @@ import Link from '@/components/Link';
 import type { ReactNode } from 'react';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
+import { partDay, rentalDays } from '@/lib/rental-days';
 import type { Photo, SiteSettings } from '@/lib/types';
 import { CarPhoto, LiveCountdown, PhotoHero, PortalIcon, StatCard, StatGrid } from '@/components/portal-ui';
 import { StatusBadge, placeText } from './Blocks';
@@ -53,7 +54,7 @@ export async function TripHero({ b, photo, titleAs = 'h1', settings, next, child
     <PhotoHero photo={photo} media={stock ? <StockFigure p={stock} alt={stockAlt(stock)} main sizes="(min-width: 64rem) 66vw, 100vw" note={stockNote(stock)} /> : undefined} alt={`${carTitle(b)}${b.vehicle_colour ? `, ${b.vehicle_colour}` : ''}`} titleAs={titleAs} eager
       chips={<><StatusBadge s={b.status} awaiting={awaitingSignature(b)} /><span className="pu-ph__kicker" data-testid="booking-number">{b.booking_number}</span></>}
       title={title}
-      subtitle={<>{[b.vehicle_colour, b.car_code ? `car code ${b.car_code}` : null].filter(Boolean).join(' · ') || `${b.billable_days} days`}{clock && <><br /><span className="pu-countline"><PortalIcon name="clock" size={16} />
+      subtitle={<>{[b.vehicle_colour, b.car_code ? `car code ${b.car_code}` : null].filter(Boolean).join(' · ') || rentalDays(b.billable_days, b.pickup_at, b.return_at)}{clock && <><br /><span className="pu-countline"><PortalIcon name="clock" size={16} />
         <span>{b.status === 'on_rent' ? clock.label : <LiveCountdown until={clock.until} before={clock.before} after={clock.after} initial={clock.initial} testId="trip-countdown" />}</span>
         {b.status === 'on_rent' && <span className="pu-ph__kicker"><LiveCountdown until={clock.until} before={clock.before} after={clock.after} initial={clock.initial} testId="trip-countdown" /></span>}</span></>}</>}
       aside={next}>
@@ -65,7 +66,7 @@ export async function TripHero({ b, photo, titleAs = 'h1', settings, next, child
         <StatCard variant="tile" icon="fuel" label="Fuel" value={prepaidFuel ? 'Prepaid' : 'Same as pickup'} sub={prepaidFuel ? 'return it at any level' : 'return it with the same fuel or charge'} testId="trip-fuel" />
         {live && (deposit === undefined ? b.deposit_cents > 0 && <StatCard variant="tile" icon="shield" label="Deposit" value={money(b.deposit_cents)} sub="refundable" />
           : deposit && <StatCard variant="tile" icon="shield" label="Deposit" value={money(deposit.amount_cents)} sub={deposit.tile} testId="trip-deposit" />)}
-        <StatCard variant="tile" icon="calendar" label="Length" value={`${b.billable_days} ${b.billable_days === 1 ? 'day' : 'days'}`} sub={`${when(b.pickup_at, false)} to ${when(b.return_at, false)}`} />
+        <StatCard variant="tile" icon="calendar" label="Length" value={rentalDays(b.billable_days, b.pickup_at, b.return_at)} sub={partDay(b.billable_days, b.pickup_at, b.return_at) ? `return by ${when(b.return_at)}` : `${when(b.pickup_at, false)} to ${when(b.return_at, false)}`} />
       </StatGrid>
       {children}
     </PhotoHero>

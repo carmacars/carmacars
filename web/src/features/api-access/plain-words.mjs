@@ -157,15 +157,16 @@ export function notYourTurn(items, now = Date.now()) {
 }
 
 /** REQ-1505 (the owner, Dec 31, on a renter told to ignore what staff had just typed): a person's message or call. Their side stands for two
- *  hours; a newer question of the customer opens it again only after 30 minutes with no answer of a person (7912 holds the same at the door). */
+ *  hours; a newer question of the customer opens it again only after 30 minutes with no answer of a person (7912 holds the same at the door).
+ *  waits: the next renter waits for this car today: 5 minutes (REQ-1524, 7943). */
 const NOT_A_PERSON = /^(?:agent\b|assistant\b|carmacars\b)/i;
 /** Their words that ask nothing: an ok or a thank you after what the person said. */
 const DONE_TALKING = /^\W*(?:(?:ok(?:ay)?|k|yes|sure|thanks?|thank you|thx|ty|no problem|np|great|perfect|cool|got it|sounds good|you too|bye|so much)\b\W*)+$/i;
-export function personHasThem(items, now = Date.now()) {
+export function personHasThem(items, now = Date.now(), { waits = false } = {}) {
   const at = (i) => Date.parse(i.at) || 0;
   const last = Math.max(0, ...(items ?? []).filter((i) => i.dir === 'out' && i.by && !NOT_A_PERSON.test(i.by) && i.channel !== 'email' && at(i) <= now).map(at));
   if (!last || now - last >= 2 * 3_600_000) return null;
-  const open = (items ?? []).some((i) => i.dir === 'in' && at(i) > last && now - at(i) >= 30 * 60_000 && !DONE_TALKING.test(tidy(i.body)));
+  const open = (items ?? []).some((i) => i.dir === 'in' && at(i) > last && now - at(i) >= (waits ? 5 : 30) * 60_000 && !DONE_TALKING.test(tidy(i.body)));
   return open ? null : 'A person on our team wrote to them or spoke with them. What they said stands: send nothing, and never correct or overrule it (REQ-1505). A safety worry goes in your hand-back, not to the customer.';
 }
 
@@ -189,13 +190,14 @@ export function carNotBack(body, out = []) {
 }
 const ASKS_BACK = /\b(?:bring(?:ing)?|return(?:ing)?|drop(?:ping)?|back)\b[^!]{0,160}\?/i;
 /** true: this message may go although we wrote last. Telling the next renter that the car is not back, once a day; or asking the renter who
- *  has the car when it comes back, once in three hours. After "the car isn't back" the next news may go at once too, three times a day. */
-export function urgentNow(body, items, { out = [], holds = false } = {}, now = Date.now()) {
-  const x = tidy(body), said = (re, h) => (items ?? []).some((i) => i.dir === 'out' && now - Date.parse(i.at) < h * 3_600_000 && re.test(tidy(i.body)));
+ *  has the car when it comes back, once in three hours. After "the car isn't back" the next news may go at once too, three times a day.
+ *  sms: this is a text, and a portal message that the car is not back did not reach their phone (REQ-1524). */
+export function urgentNow(body, items, { out = [], holds = false, sms = false } = {}, now = Date.now()) {
+  const x = tidy(body), said = (re, h, only) => (items ?? []).some((i) => i.dir === 'out' && (!only || i.channel === only) && now - Date.parse(i.at) < h * 3_600_000 && re.test(tidy(i.body)));
   const mine = (items ?? []).filter((i) => i.dir === 'out' && live(i) && !noAnswer(i.body) && now - Date.parse(i.at) < DAY).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   // REQ-1480: news is something new. Saying again that the car is not back is not (CC-11068, Dec 29: two agents, 9 minutes apart).
   const news = !NOT_BACK.test(x) && NOT_BACK.test(tidy(mine.at(-1)?.body)) && mine.filter((i) => NOT_BACK.test(tidy(i.body))).length < 3;
-  return Boolean(news || (out?.length && NOT_BACK.test(x) && !said(NOT_BACK, 24)) || (holds && ASKS_BACK.test(x) && !said(ASKS_BACK, 3)));
+  return Boolean(news || (out?.length && NOT_BACK.test(x) && !said(NOT_BACK, 24, sms ? 'sms' : null)) || (holds && ASKS_BACK.test(x) && !said(ASKS_BACK, 3)));
 }
 
 const AMOUNT = /\$\s?\d[\d,]*(?:\.\d\d)?/g;

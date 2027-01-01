@@ -710,6 +710,11 @@ test('REQ-1505: a person who wrote keeps the customer for two hours; their newer
   assert.equal(personHasThem([at(60, 'out', 'See you then.', 'Sam (typed in Quo)'), at(40, 'in', 'Where do I park?')], now), null, 'an open question of 30 minutes');
   assert.match(personHasThem([at(60, 'out', 'See you then.', 'Sam'), at(40, 'in', 'Thanks!')], now), /stands/);
   assert.equal(personHasThem([at(130, 'out', 'See you then.', 'Sam')], now), null);
+  // REQ-1524: the next renter waits for the car today: 5 minutes
+  const late = [at(12, 'out', 'We need the car back before 11:30', 'Sam'), at(8, 'in', 'I am not close enough')];
+  assert.match(personHasThem(late, now), /stands/);
+  assert.equal(personHasThem(late, now, { waits: true }), null);
+  assert.match(personHasThem([late[0], at(3, 'in', 'I am not close enough')], now, { waits: true }), /stands/);
 });
 
 test('REQ-1506: no message tells a renter to stop driving or calls a brake problem safe', async () => {

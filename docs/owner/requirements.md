@@ -13967,6 +13967,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Checked: Jan 1 2027 live: the agent did the longer list by itself at 6:01 am (22 plates). Both places that can be searched refused the server (Toronto 403, Richmond Hill a robot check), and there is exactly one open Admin To do for each. Richmond Hill was then searched from a person's browser for all 22 plates: no ticket. Toronto waits for the owner (terms and the RIN).
 - Rule (Jan 1 2027, 7942): a ticket known from its mailed notice is no search of the plate. Two mailed Toronto notices of Dec 31 had marked Toronto as searched for six other rentals of the two cars; the searches nobody made are taken back, and a ticket counts as a search only when it was found by searching the plate on the city's page.
 - Proof: supabase/migrations/7942_req1231_a_mailed_ticket_is_not_a_search.sql
+- Checked: Jan 1 2027 16:35 UTC live, after 7942: all six rentals need a Toronto search again. Of 84 returned rentals none is fully checked, so all 35 deposits held still wait (Toronto for each of them, and the 407 for most). Stays in progress until Toronto is searched: the city page needs a person for its terms and the RIN.
 - Test: office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines); supabase/tests/99_r50_return_gate.sql (undone return)
 - Checked: Dec 23 2026 22:38 UTC live: the agent finished the sweep by itself, a result for each of 20 places and the To do closed. No city showed a ticket by plate: 13 need the ticket number, 7 pages stopped the agent (blocked, tried again at the next sweep). A ticket there is seen when its notice is mailed.
 - Done when: on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person. From Dec 26: and a place that could not be checked is on an Admin To do.
@@ -15643,6 +15644,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7717_req1219_old_return_waits_for_finance.sql (the alert opens the booking)
 - Proof: supabase/migrations/7683_req1381_handover_records_chased.sql (built, not live yet: it ships with the next release; app.handover_person, app.job_handover_chase, pg_cron carmacars-handover-chase)
 - Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1381 block)
+- Checked: Jan 1 2027 live: 14 of these To dos are done and 4 are open. Not seen yet: one that closed by itself after 7 days with no charge.
 - Done when: on the live site a missing record has alerted the person who did the handover and then Fleet, no Admin got one of these alerts, and a To do with no reading after 7 days closed with no charge.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7683')
 
@@ -17110,10 +17112,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule (who asked us nothing: a form not sent, or an account that never booked or wrote): the database itself puts CarmaCars, our contact page and STOP in every text, and sends every email as an offer email with the unsubscribe link. One stop ends both. At most four messages in 30 days.
 - Rule (limits): replaces "an agent texts a number only once in 24 hours without an answer" of REQ-1459 for a follow-up that is due: then 3 hours apart at least, and two in 24 hours at most. The other limits stay.
 - Rule (monitor): a follow-up a day late raises one Admin To do that says how many and why. It closes by itself.
-- Proof: live since Jan 1 (5z85): supabase/migrations/7906_req1500_two_to_four_follow_ups.sql. Built, not live: supabase/migrations/7934_req1500_forms_not_sent.sql, emails/src/emails/sales_form_follow_up.mjs, office-agent/briefs/sales.md "CHASE", web/src/server/social-outbox-send.ts
+- Rule (one person, 7945): the same renter, the same email or the same phone is one person, for every kind of follow-up: one line, the nearest to a sale; unsubscribed with one account stops the other. Not a number of our staff.
+- Checked Jan 1, 11:15 am Toronto: 34 follow-ups ran; two real unpaid offers got the second message on another channel (email, then text); nobody who sent STOP, no owner and no renter only a person writes to got one. Found: one person with two accounts got two in two hours, and the list took over 30 seconds (both 7945). Still to see: a real lead's second message and a form not sent.
+- Proof: live since Jan 1: supabase/migrations/7906_req1500_two_to_four_follow_ups.sql (5z85), supabase/migrations/7934_req1500_forms_not_sent.sql (5z90). Built, not live: supabase/migrations/7945_req1500_one_line_per_phone.sql. Also emails/src/emails/sales_form_follow_up.mjs, office-agent/briefs/sales.md "CHASE", web/src/server/social-outbox-send.ts
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1500), office-agent/agent.test.mjs, web/src/features/phone/phone.test.ts
 - Done when: live, a real lead and a real unpaid offer got a second message on another channel, a form not sent got one with its way to stop, and no follow-up is more than a day late.
-- Live check: sql select count(*) = 2 from supabase_migrations.schema_migrations where version in ('7906', '7934')
+- Live check: sql select count(*) = 3 from supabase_migrations.schema_migrations where version in ('7906', '7934', '7945')
 
 ### REQ-1501 Live chat writes to every visitor 2 to 4 times while they look (Dec 31 2026)
 - Status: in progress
@@ -17121,7 +17125,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "It should be 2, 3, maybe even 4 times per lead and per request and per website visits and everything. It should be live chat messages"
 - Found: the chat greeted a visitor once per visit, after 45 seconds, and never again.
 - Rule: while a visitor stays on the site the chat writes up to four times: at 45 seconds, then 2, 4 and 6 minutes after the one before. Each one is different and is about the page they are on; somebody who comes back is welcomed back. It stops when they chat or press No thanks. Never over a discount game, in a portal, or on a booking, signing or payment page. With no free place on the screen the message is shown small, then only the chat button with a 1 on it: on the car list and the FAQ the message used to hide the button too (found Jan 1). Somebody we do not know can be reached in no other way.
-- Proof: built, not live: supabase/migrations/7907_req1501_chat_writes_again.sql, web/src/features/live/ChatWidget.tsx, web/src/features/live/greeting.ts
+- Proof: live since Jan 1 (5z85): supabase/migrations/7907_req1501_chat_writes_again.sql, web/src/features/live/ChatWidget.tsx, web/src/features/live/greeting.ts
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1501)
 - Done when: live, and a visitor who stays five minutes sees a second message.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7907')
@@ -17172,3 +17176,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1521)
 - Done when: live, a request for a partner's car gets one To do, no agent offer goes out before its answer, and the offer goes out after "It's free".
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7935') and exists (select 1 from pg_trigger where tgname = 'booking_offers_partner_confirmed' and tgenabled <> 'D') and not exists (select 1 from booking_offers o join vehicles v on v.id = o.vehicle_id where v.supply_type = 'partner' and app.is_agent_user(o.sent_by) and o.version = 1 and o.created_at > (select min(c.asked_at) from partner_car_checks c) and not app.partner_car_confirmed(o.booking_id, o.vehicle_id, o.pickup_at, o.return_at))
+
+### REQ-1524 An agent's answer to a customer gets past the message limits (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 10:49 am Toronto (the project coordinator, for the owner)
+- Owner (Dec 31, standing): "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Owner (Dec 29): "if a customer has a car and they want to extend it, but somebody else is booking in it, the priority should be to swap out the person that does not already have the car. ... you also just have to reduce friction"
+- Found: on Jan 1 a renter asked three questions about a late return and the next renter waited for the same car. Both texts a person gave the agent were refused: one because staff had called the renter, the other because a portal message and an older text counted as "twice today". An hour earlier an agent had sent its own words in place of the words it was given.
+- Done when: an agent that works on a task a person gave it about a customer may send that customer one message past "one text in 24 hours" and "twice today", once for each task; the news that a car is not back goes once by text when it went only in the portal; the renter with a late car, and the one who waits for it, can be answered 5 minutes after a person wrote, not 30. The stop list, paused phone provider, wording checks and the pause after a person wrote stay. An agent that gets exact words sends those or hands back.
+- Proof: built and tested in 7943 on Jan 1 2027; waits for its release, then the check on the live site
+- Test: supabase/tests/99_req556_manager_invite_door.sql and 99_overdue_returns.sql (REQ-1524), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs
+
+### REQ-1525 A day count says the return time (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 10:49 am Toronto (the project coordinator, for the owner)
+- Owner (Dec 31, standing): "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: a rental from 7 pm to 10 am two days later is priced as 2 days, and the receipt said "Rental charge, 2 days". The renter took it for 7 pm and kept the car while the next renter waited.
+- Done when: wherever a renter reads the days of a rental whose booked time is shorter than those days (receipt, confirmation, offer, trip page, estimate, app), it says "2 rental days" with the return date and time beside it. No price changes. The agreement and staff screens stay: the return time is in the row above.
+- Proof: built and tested in 7944 on Jan 1 2027; waits for its release, then the check on the live site
+- Live check: sql select app.rental_days_words(2, '2026-12-31T00:00Z', '2027-01-01T15:00Z') like '2 rental days, return by %'
+- Test: supabase/tests/09_operations.sql (REQ-1525)

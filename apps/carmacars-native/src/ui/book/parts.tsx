@@ -243,7 +243,7 @@ export function Estimate({ words, rates, q, loading, dated, onAddDays }: { words
         <View style={s.dates}>
           <View style={{ flex: 1 }}><Text style={type.small}>{words.pickup}</Text><Text style={type.h3}>{q.dates.from}</Text><Text style={type.small}>{q.dates.tf}</Text></View>
           <View style={{ flex: 1 }}><Text style={type.small}>{words.return}</Text><Text style={type.h3}>{q.dates.to}</Text><Text style={type.small}>{q.dates.tt}</Text></View>
-          {q.dates.days !== null ? <View style={{ alignItems: 'center' }}><Text style={[type.h1, { marginBottom: 0 }]}>{q.dates.days}</Text><Text style={type.small}>{q.dates.days === 1 ? 'day' : 'days'}</Text></View> : null}
+          {q.dates.days !== null ? <View style={{ alignItems: 'center' }}><Text style={[type.h1, { marginBottom: 0 }]}>{q.dates.days}</Text><Text style={type.small}>{q.dates.unit ?? (q.dates.days === 1 ? 'day' : 'days')}</Text></View> : null}
         </View>
       ) : null}
       {q?.error ? <Notice tone="warn" title={words.noPrice}>{words.noPriceBody}</Notice> : null}
