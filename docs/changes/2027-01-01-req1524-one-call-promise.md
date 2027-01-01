@@ -4,3 +4,6 @@ A caller who asked to be called was told "we'll give you a call" five times in t
 
 ## For customer service
 - When a customer waits for a call, the agents promise it only once: the call itself is the **Call the customer** To do
+
+## Guides
+No guide change: no screen changes.
