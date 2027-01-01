@@ -41,9 +41,14 @@ test('every agent brief carries the Dec 12 owner rules', async () => {
 test('the digest keeps recent rules only', async () => {
   const { digest } = await import('../scripts/agent-rules-digest.mjs');
   const md = '### REQ-1 Old\n- Asked: Nov 1 2026 (x)\n- Rule: old rule.\n### REQ-2 New\n- Asked: Dec 12 2026 (x)\n- Rule: new   rule\n  here.\n### REQ-3 No rule\n- Asked: Dec 12 2026\n';
-  const out = digest(md, new Date(Date.UTC(2026, 11, 12, 20)), 2);
+  const out = digest(md.replace('new   rule', 'new   rule for agents'), new Date(Date.UTC(2026, 11, 12, 20)), 2);
   assert.match(out, /REQ-2 New: new rule/);
   assert.doesNotMatch(out, /REQ-1|REQ-3/);
+  // REQ-1524: one copy of a rule, and none that is not for the agents
+  const left = [], day = '\n- Asked: Dec 12 2026 (x)\n- Rule: ';
+  const some = digest(`### REQ-4 A${day}an agent asks once.\n### REQ-5 B${day}an agent waits.\n### REQ-6 C${day}the map is blue.\n### REQ-7 D${day}no red cars.\n- Agents: yes\n### REQ-8 E${day}agents restart.\n- Agents: no\n`, new Date(Date.UTC(2026, 11, 12, 20)), 2, 'Ask once (REQ-4).', left);
+  assert.deepEqual([...some.matchAll(/^- (REQ-\d+)/gm)].map((m) => m[1]), ['REQ-5', 'REQ-7']);
+  assert.deepEqual(left, ['REQ-6']);
 });
 
 // REQ-1071: the General Admin agent is preview-only; each blocked action is tried.
@@ -342,6 +347,26 @@ test('REQ-1423: no role is told to say that nobody is at the shop or that a time
   assert.match(brief('finance'), /Before request_refund \(REQ-1428\), read the renter's messages/);
   assert.match(brief('common'), /from 10 pm to 8 am Toronto/);
 });
+test('REQ-1524: the instructions stay short, and no model answer in them is one that the checks refuse', async () => {
+  const w = await import('./plain-words.mjs');
+  const { holdingFor, HOLDING } = await import('./mcp-relay.mjs');
+  const common = readFileSync(new URL('./briefs/common.md', import.meta.url), 'utf8');
+  assert.ok(Buffer.byteLength(common) <= 20_000, 'common.md is read at every run: replace a line, do not add one');
+  const say = [...common.matchAll(/^SAY: "(.+)"$/gm)].map((m) => m[1].replace('LINK', 'carmacars.ca/account/bookings/CC-1/offer'));
+  assert.ok(say.length >= 9);
+  for (const s of say) for (const [name, why] of Object.entries({ plain: w.plainWords(s, { places: ['1571 The Queensway, Unit D, Toronto'] }), car: w.carTalk(s), theirs: w.falseConfirmed(s, []), promise: w.emptyPromise(s), context: w.noContext(s) })) assert.equal(why, null, `${name}: ${s}`);
+  // the holding line fits the question, and none of them counts as an answer
+  const line = (asked, o) => holdingFor(asked, o);
+  assert.match(line('How do I pay the deposit?'), /payments/);
+  assert.match(line('Can I keep it 2 more days?'), /keep the car longer/);
+  assert.match(line('Where do I sign?'), /agreement/);
+  assert.doesNotMatch(line('I no longer need the car'), /longer/);
+  assert.match(line('Will you keep the deposit?'), /payments/);
+  assert.equal(line('What time do you open?'), HOLDING);
+  for (const l of [line('I want a refund for my payment'), line('The brakes are grinding'), line('When am I paid?', { owner: true }), line('Any SUV?', { booked: false })]) assert.equal(l, "Got your message, thanks! We're on it.");
+  const now = Date.now(), at = (m) => new Date(now - m * 60_000).toISOString();
+  for (const q of ['pay', 'extend', 'sign', 'hi', 'refund']) assert.equal(w.notYourTurn([{ dir: 'in', channel: 'sms', at: at(9), body: q }, { dir: 'out', channel: 'sms', at: at(5), body: line(q) }], now), null, q);
+});
 
 // REQ-1443 (owner, Dec 26 2026): "the agents should always reply ... If they need help, then they still respond."
 test('REQ-1443: a run that leaves the customer without an answer sends the holding message once, never to one a note keeps with a person', async () => {
@@ -555,7 +580,7 @@ test('REQ-1478: the relay reads from the booking that the car is not back, and h
   const book = { booking_number: 'CC-2', car: 'Sonata', status: 'confirmed', pickup_at: '2026-12-28T15:30:00Z', return_at: '2027-01-02T15:30:00Z', total_due_cents: 100, owed_cents: 0, paid_cents: 100, deposit_cents: 50000, price_lines: [] };
   let extra = {}, task = {};
   const f = async (url, init) => { const { name } = JSON.parse(init.body).params;
-    const out = { message_thread: { ...task, items: [{ at: at(20), dir: 'in', channel: 'sms', body: 'Is it ready?' }, { at: at(9), dir: 'out', channel: 'sms', body: 'Yes, at 10:30 am.' }], context: { bookings: [{ number: 'CC-2', status: 'confirmed' }] } },
+    const out = { message_thread: { ...task, items: [{ at: at(20), dir: 'in', channel: 'sms', body: 'Is it ready?' }, { at: at(9), dir: 'out', channel: 'sms', body: 'Yes, at 10:30 am.' }, ...(task.staff ? [task.staff] : [])], context: { bookings: [{ number: 'CC-2', status: 'confirmed' }] } },
       get_booking: { ...book, ...extra }, get_settings: { site: { street_address: '1571 The Queensway, Unit D, Toronto' } }, reply_message: { preview_id: 'p' } }[name];
     return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
   const say = (body) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo: 'CC-2', body } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
@@ -571,6 +596,11 @@ test('REQ-1478: the relay reads from the booking that the car is not back, and h
   task = { person_asked: true, person_words: 'CC-2: send exactly "The Sonata reaches you between 2 and 2:30 pm today."' };
   assert.match((await say(news)).error.message, /exact words/);
   assert.ok((await say('The Sonata reaches you between 2 and 2:30 pm today.')).result, 'the exact words go');
+  const called = { at: at(5), dir: 'out', by: 'Sam', channel: 'sms', body: 'I will check.' };
+  task = { ...task, staff: called };
+  assert.match((await say('The Sonata reaches you between 2 and 2:30 pm today.')).error.message, /A person on our team/, 'staff wrote after the task');
+  task.person_task_after = true;
+  assert.ok((await say('The Sonata reaches you between 2 and 2:30 pm today.')).result, 'the task is newer than what staff wrote');
   task = {};
   // REQ-1480 (CC-11068): after somebody told them the car is not back, saying it again is not news; a new offer is
   const told = [{ at: at(20), dir: 'in', channel: 'sms', body: 'Today please' }, { at: at(9), dir: 'out', by: 'Agent', channel: 'sms', body: news }];
@@ -604,6 +634,16 @@ test('REQ-1485, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sol
   assert.equal(line({ result: 'hand_back', summary: 'The brakes may be failing; somebody here wrote to them.' }).result, 'hand_back');
   assert.equal(rentalPitch('Similar cars earn about $50 a day.', ''), null);
   assert.equal(emptyPromise("Once you confirm the dates, we'll send you the offer."), null);
+  // REQ-1524 (the agent audit, Jan 1 2027): the same promise in other words, and a car called theirs before it is
+  for (const x of ["We'll send your price and link right away.", "We'll send your offer shortly.", "I'm getting your total now."]) assert.match(emptyPromise(x), /no offer was sent/, x);
+  for (const x of ["We'll text you the exact time.", "We'll send a driver to you.", 'Your link is carmacars.ca/account.']) assert.equal(emptyPromise(x), null, x);
+  const { promisesAgain } = await import('./plain-words.mjs');
+  for (const x of ["We'll let you know soon.", "We're looking into it now.", "We'll text you the time."]) assert.match(promisesAgain(x), /already promised/, x);
+  for (const x of ['The Jetta is $180.01 in total.', 'Pick it up at 5 pm today.']) assert.equal(promisesAgain(x), null, x);
+  const { falseConfirmed } = await import('./plain-words.mjs');
+  for (const x of ['Great news, the Jetta is yours!', "You're all set for Friday.", 'Your booking is confirmed.']) { assert.match(falseConfirmed(x), /none of their bookings/, x); assert.equal(falseConfirmed(x, ['CC-1']), null, x); }
+  assert.match(falseConfirmed('CC-2 is set: your booking is confirmed.', ['CC-1']), /none of their/, 'another booking of theirs is');
+  for (const x of ["Once you pay, it's yours.", 'Pay and sign to get it confirmed.', "Your booking isn't confirmed yet.", 'The deposit is $300.']) assert.equal(falseConfirmed(x), null, x);
   assert.equal(plainWords("Please don't drive over the 200 km a day limit."), null);
   // REQ-1482: a car that is offered instead is of a similar class or price
   const { badSwitch } = await import('./plain-words.mjs');
@@ -630,6 +670,22 @@ test('REQ-1482: the Escalade offered for a Sonata and the Cayenne texted for an 
   assert.match(badSwitch("Hey, the Sonata isn't back tonight, so we've put you in the 2023 Cadillac Escalade for 5:30 pm today. Total $827.16.", { mine: ['2021 Hyundai Sonata N Line'], fleet }), /no match/);
   assert.match(badSwitch('Hey Sam, our 2018 Porsche Cayenne Platinum is free now at $186 a day before HST.', { mine: ['Hyundai Elantra N'], fleet }), /no match/);
   assert.equal(badSwitch('The 2022 Chevrolet Malibu is yours from 7 pm tonight.', { mine: ['2021 Hyundai Sonata N Line'], fleet }), null);
+});
+
+test('REQ-1524, REQ-1482: a new offer is for a car like the one they wanted, unless they asked for another kind', async () => {
+  const { handle } = await import('./mcp-relay.mjs');
+  const car = (id, name, cls, day) => ({ vehicle_id: id, car: name, class: cls, status: 'available', rates: { daily_cents: day * 100 } });
+  let asked = 'Is it free on Friday?';
+  const f = async (_u, o) => { const { name } = JSON.parse(o.body).params;
+    const out = { message_thread: { items: [{ at: new Date().toISOString(), dir: 'in', channel: 'sms', body: asked }], context: { kind: 'renter', id: 'r1', bookings: [{ number: 'CC-9', status: 'expired', car: '2019 Mercedes-Benz AMG GT GT C' }] } },
+      list_cars: { items: [car('a', '2019 Mercedes-Benz AMG GT GT C', 'exotic', 700), car('b', '2022 Chevrolet Malibu LS', 'standard', 60), car('c', '2020 Porsche 911', 'exotic', 650)] },
+      list_comms: { items: [] }, get_settings: { site: { street_address: '1571 The Queensway, Unit D, Toronto' } }, create_offer: { preview_id: 'p' } }[name];
+    return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
+  const offer = (vehicle_id) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'create_offer', arguments: { renter_id: 'r1', vehicle_id, pickup_at: '2027-01-08T15:00:00Z', return_at: '2027-01-09T15:00:00Z' } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
+  assert.match((await offer('b')).error?.message ?? '', /no match for the 2019 Mercedes-Benz AMG GT GT C/);
+  assert.ok((await offer('c')).result, 'a similar car');
+  asked = 'Do you have a cheaper sedan?';
+  assert.ok((await offer('b')).result, 'they asked for another kind');
 });
 
 test('REQ-1480: a text that message_thread leaves out still counts before the next one goes', async () => {
@@ -703,7 +759,7 @@ test('REQ-1497: every run starts with our cars, and "that car is not free" never
   } finally { delete process.env.CARMA_CARS; }
   const src = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8');
   assert.match(src, /return \[torontoNow\(\), cars, `ESCALATION/);
-  assert.match(src, /prompt\(n\.item, role, n\.cars\), dir, n\.cars\)/);
+  assert.match(src, /prompt\(n\.item, role, n\.cars\), dir, n\.cars\b/);
 });
 
 test('REQ-1505: a person who wrote keeps the customer for two hours; their newer question opens it after 30 minutes', async () => {
@@ -715,6 +771,9 @@ test('REQ-1505: a person who wrote keeps the customer for two hours; their newer
   assert.equal(personHasThem([at(60, 'out', 'See you then.', 'Sam (typed in Quo)'), at(40, 'in', 'Where do I park?')], now), null, 'an open question of 30 minutes');
   assert.match(personHasThem([at(60, 'out', 'See you then.', 'Sam'), at(40, 'in', 'Thanks!')], now), /stands/);
   assert.equal(personHasThem([at(130, 'out', 'See you then.', 'Sam')], now), null);
+  // REQ-1524 (Jan 1 2027): a call that nobody answered is no conversation
+  for (const body of ['Missed call', 'Call', 'Call, 0 min']) assert.equal(personHasThem([{ ...at(10, 'out', body, 'Sam'), channel: 'call' }], now), null, body);
+  assert.match(personHasThem([{ ...at(10, 'out', 'Call, 2 min', 'Sam'), channel: 'call' }], now), /stands/);
   // REQ-1524: the next renter waits for the car today: 5 minutes
   const late = [at(12, 'out', 'We need the car back before 11:30', 'Sam'), at(8, 'in', 'I am not close enough')];
   assert.match(personHasThem(late, now), /stands/);

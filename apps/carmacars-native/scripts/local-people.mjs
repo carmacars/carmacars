@@ -11,13 +11,22 @@ const postgres = createRequire(path.resolve(path.dirname(fileURLToPath(import.me
 export const sql = postgres(DB, { max: 1, onnotice: () => {} });
 export const PW = 'correct horse battery staple';
 const va = (f) => ({ roles: ['va'], start: '/staff', make: (id) => sql`insert into staff_profiles (user_id, staff_type, va_function, is_active) values (${id}, 'va', ${f}, true)` });
+// with a signed agreement, an investment that earns and two Returns, so every investor page has something to show
+const investor = async (id) => {
+  const [v, dc, dd, ag, iv] = Array.from({ length: 5 }, () => randomUUID()); const day = (months, d = 15) => { const t = new Date(); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + months, d)).toISOString().slice(0, 10); };
+  await sql`insert into investors (id, user_id, legal_name, investor_type, status, email) select ${v}, ${id}, 'Sample Investor', 'individual', 'active', email from users where id = ${id}`;
+  await sql`insert into documents (id, kind, storage_bucket, storage_path) values (${dc}, 'other', 'documents', ${`x/${dc}.pdf`}), (${dd}, 'other', 'documents', ${`x/${dd}.pdf`})`;
+  await sql`insert into investment_agreements (id, investor_id, agreement_number, status, schedule_c_document_id, schedule_d_document_id, exemption_category, legal_advice_choice) values (${ag}, ${v}, ${`IA-${ag.slice(0, 6)}`}, 'signed', ${dc}, ${dd}, 'accredited_investor', 'declined')`;
+  await sql`insert into investments (id, investor_id, agreement_id, is_initial, principal_cents, yearly_bps, investment_date, lockup_end_date) values (${iv}, ${v}, ${ag}, true, 2500000, 1200, ${day(-11, 5)}, ${day(-5, 5)})`;
+  for (const m of [-4, -3]) await sql`insert into investment_returns (investment_id, return_month, opening_invested_cents, yearly_bps, days_earning, days_in_month, return_cents, disposition, payment_date, closing_invested_cents) values (${iv}, ${day(m, 1)}, 2500000, 1200, 30, 30, 24658, 'pay', ${day(m + 1, 15)}, 2500000)`;
+};
 export const PEOPLE = {
   public: { start: '/' },
   admin: { roles: ['admin'], start: '/admin' },
   renter: { seeded: 'renter', start: '/account' },
   owner: { seeded: 'owner', start: '/owner' },
   // an investor is a row in investors, not a role
-  investor: { roles: [], start: '/investor', make: (id) => sql`insert into investors (user_id, legal_name, investor_type, status) values (${id}, 'Sample Investor', 'individual', 'active')` },
+  investor: { roles: [], start: '/investor', make: investor },
   cs: va('cs'), sales: va('sales'), finance: va('finance'), fleet: va('fleet'),
   field: { roles: ['field'], start: '/staff/field', make: (id) => sql`insert into staff_profiles (user_id, staff_type, field_function, is_active) values (${id}, 'field', 'driver', true)` }
 };

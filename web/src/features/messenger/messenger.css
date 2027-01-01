@@ -86,7 +86,7 @@
   .msg__list { border-right: 0; }
   /* an open chat has the screen: the page's title steps aside, and the box to write in stands on the bottom bar (REQ-1307) */
   .msg.msg--open { height: calc(100dvh - var(--header-h, 64px) - var(--dock-room, 0px) - 76px); }
-  :is(.adm__main, .pt__body):has(.msg--open) :is(.adm-head, .ui-head) { display: none; }
+  :is(.adm__main, .pt__body):has(.msg--open) :is(.adm-head, .ui-head, .ph) { display: none; }
   .msg--open .msg__list { display: none; }
   .msg:not(.msg--open) .msg__chat { display: none; }
   .msg__back { display: inline-flex; }

@@ -1,6 +1,6 @@
 # REQ-1516: the full simulation. Every portal on a local copy with made-up people: every page type scrolled, every button, link,
 # menu and form pressed. It reports only new faults, in one issue that closes itself when none are left. Nothing waits for it:
-# it never holds a release and takes at most 4 machines. A push runs it only when its message has "[sim]". audits.yml starts it each night on the branch the live website runs. No pictures are kept (public repo).
+# it never holds a release and takes at most 4 machines. A push runs it only when its message has "[sim]". audits.yml starts it each night on the branch the live website runs. A run asked for by a push also keeps one picture of every page type, encrypted (public repo).
 name: simulate
 on:
   workflow_dispatch:
@@ -18,7 +18,7 @@ env:
 
 jobs:
   site:
-    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[sim]')
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[sim')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs: { jobs: '${{ steps.p.outputs.jobs }}' }
@@ -36,10 +36,12 @@ jobs:
             ${{ runner.temp }}/site-build.tgz
             ${{ runner.temp }}/site-db.tgz
       - id: p
-        env: { WHO: '${{ inputs.who }}' }
+        env:
+          WHO: ${{ inputs.who }}
+          SAID: ${{ github.event.head_commit.message }} # "[sim: renter|investor]" runs those people only
         run: |
           node -e '
-          const w = new RegExp(`^(${process.env.WHO || ".*"})$`); const all = ["public","renter","owner","investor","admin","cs","sales","finance","fleet","field"];
+          const w = new RegExp(`^(${process.env.WHO || /\[sim: ?([a-z|]+)\]/.exec(process.env.SAID ?? "")?.[1] || ".*"})$`); const all = ["public","renter","owner","investor","admin","cs","sales","finance","fleet","field"];
           const j = all.filter((x) => w.test(x)).flatMap((who) => { const n = { admin: 4, cs: 2, sales: 2, finance: 2, fleet: 2 }[who] ?? 1; const of = n > 1 ? n * 3 : 1;
             return ["phone","computer"].flatMap((size) => Array.from({ length: n }, (_, i) => ({ who, size, n: i + 1, parts: of > 1 ? `${[0, 1, 2].map((k) => i * 3 + k)}/${of}` : "0/1" }))); });
           console.log(`jobs=${JSON.stringify(j)}`);' >> "$GITHUB_OUTPUT"
@@ -64,8 +66,19 @@ jobs:
           SIM_OUT: ${{ github.workspace }}/sim-out
           SIM_SIZES: ${{ matrix.size }}
           SIM_MINUTES: ${{ inputs.minutes || '60' }}
+          SIM_PICTURES: ${{ github.event_name == 'push' && '1' || '' }}
+          SIM_PRESSED: ${{ github.event_name == 'push' && '../web/tests/simulate/pressed.json' || '' }}
           SIM_MIX: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: node --experimental-strip-types --no-warnings tests/simulate/run.mjs --who ${{ matrix.who }} --parts ${{ matrix.parts }}
+      - name: Lock the pictures of the page types (public repository, only the owner of the key can open them)
+        if: always() && github.event_name == 'push'
+        run: |
+          [ -d sim-out/pages ] || exit 0; openssl rand -hex 32 > "$RUNNER_TEMP/k"
+          tar -cf - -C sim-out/pages . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$RUNNER_TEMP/k" -out pages.enc
+          openssl pkeyutl -encrypt -pubin -inkey apps/carmacars-native/scripts/walk-video/video.pub -in "$RUNNER_TEMP/k" -out pages.key; rm -r "$RUNNER_TEMP/k" sim-out/pages
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'push'
+        with: { name: 'pages-${{ matrix.who }}-${{ matrix.size }}-${{ matrix.n }}', path: "pages.enc\npages.key", retention-days: 3, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'sim-${{ matrix.who }}-${{ matrix.size }}-${{ matrix.n }}', path: 'sim-out/*.json', retention-days: 7, if-no-files-found: warn }
