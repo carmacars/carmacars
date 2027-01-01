@@ -4,7 +4,7 @@ import { isLate, parseQuoEvent, signQuo, signQuoLegacy, transcriptText, verifyQu
 import { SAMPLES, OUR, THEM } from './samples.ts';
 import { ensureWebhook, listNumbers, sendText, QuoError } from './quo-api.ts';
 import { sendSocialOutbox, type SocialRow } from '../../server/social-outbox-send.ts';
-import { sendMetaReply } from '../../integrations/meta-messaging.ts';
+import { readWhatsapp, sendWhatsapp, verifyWhatsapp } from '../../integrations/whatsapp.ts';
 
 // Quo (migration 0085): signatures, the sample payloads of Quo's documentation and the API client.
 const SECRET = 'whsec_' + Buffer.from('a test signing secret of 32 bytes!').toString('base64');
@@ -143,29 +143,48 @@ test('each row is sent with the right token and its result recorded', async () =
     claim: async () => socialRows,
     cfg: async () => ({ graph_version: 'v21.0', page_token: 'pt', whatsapp_phone_id: 'pid' }),
     done: async (...a) => { done.push(a); },
-    send: async (o) => { sent.push(o); return o.channel === 'whatsapp' ? { ok: true } : { ok: false, error: 'Meta 400: window closed' }; },
-    whatsappToken: 'wt',
+    whatsapp: async (o) => { sent.push(o); return { ok: true }; },
+    meta: async (o) => { sent.push(o); return { ok: false, error: 'Meta 400: window closed' }; },
   });
   assert.deepEqual(r, { sent: 1, failed: 1 });
   const [wa, ig] = sent as [Record<string, unknown>, Record<string, unknown>];
-  assert.equal(wa.whatsappToken, 'wt');
-  assert.equal(wa.whatsappPhoneId, 'pid');
+  assert.equal(wa.from, 'pid');
   assert.equal(wa.to, '14165550100');
   assert.equal(ig.pageToken, 'pt');
   assert.deepEqual(done, [['a', true, null], ['b', false, 'Meta 400: window closed']]);
 });
 
 // REQ-1500: a follow-up by WhatsApp is a template Meta approved, never a free text
-test('a WhatsApp follow-up goes out as its template', async () => {
+test('a WhatsApp follow-up goes out as its template, from our number', async () => {
   const sent: string[] = [];
-  const fake = (async (_u: string, init: RequestInit) => { sent.push(String(init.body)); return new Response('{}', { status: 200 }); }) as unknown as typeof fetch;
-  await sendSocialOutbox({
-    claim: async () => [{ id: 'c', channel: 'whatsapp', to: '+14165550100', body: 'Hi Sam', template: 'carmacars_offer_open', params: ['Sam', 'Civic', 'LINK'] }],
-    cfg: async () => ({ graph_version: 'v21.0', page_token: null, whatsapp_phone_id: 'pid' }), done: async () => {}, whatsappToken: 'wt',
-    send: (o) => sendMetaReply(o, fake),
-  });
-  const b = JSON.parse(sent[0]!) as { type: string; to: string; template: { name: string; components: { parameters: { text: string }[] }[] } };
-  assert.deepEqual([b.type, b.to, b.template.name, b.template.components[0]!.parameters.map((p) => p.text)], ['template', '14165550100', 'carmacars_offer_open', ['Sam', 'Civic', 'LINK']]);
+  const fake = (async (_u: string, init: RequestInit) => { sent.push(String(init.body)); return Response.json({ data: { id: 'x1' } }); }) as unknown as typeof fetch;
+  const r = await sendWhatsapp({ key: 'k', from: '12895550100', to: '14165550100', text: 'Hi Sam', template: 'carmacars_offer_open', params: ['Sam', 'Civic'] }, fake);
+  const b = JSON.parse(sent[0]!) as { from: string; to: string; whatsapp_message: { type: string; template: { name: string; components: { parameters: { text: string }[] }[] } } };
+  assert.deepEqual([r.id, b.from, b.to, b.whatsapp_message.type, b.whatsapp_message.template.name, b.whatsapp_message.template.components[0]!.parameters.map((p) => p.text)],
+    ['x1', '+12895550100', '+14165550100', 'template', 'carmacars_offer_open', ['Sam', 'Civic']]);
+  assert.equal((await sendWhatsapp({ key: null, from: '12895550100', to: '14165550100', text: 'x' }, fake)).ok, false);
+});
+
+// REQ-1536: a WhatsApp delivery becomes an event of the phone line; groups and reactions never do
+test('WhatsApp: a signed delivery is read as a message, an answer typed on the phone or a delivery report', async () => {
+  const US = '+12895550100', HIM = '+14165550100';
+  const got = (body: object, more: object = {}) => readWhatsapp({ data: { event_type: 'message.received', payload: { id: 'p', type: 'WHATSAPP', from: { phone_number: HIM }, to: [{ phone_number: US }], body, ...more } } });
+  const q = got({ foreign_id: 'm1', timestamp: '1798800000', type: 'text', text: { body: 'Is the Civic free?' } });
+  assert.deepEqual([q?.ours, q?.event?.type, q?.event?.quo_id, q?.event?.their_number, q?.event?.text], [US, 'message.received', 'm1', HIM, 'Is the Civic free?']);
+  const pic = got({ foreign_id: 'm2', type: 'image', image: { id: 'f', caption: 'my licence' } });
+  assert.deepEqual([pic?.event?.text, pic?.file?.mediaId], ['(picture) my licence', 'f']);
+  assert.equal(got({ foreign_id: 'm3', type: 'reaction', reaction: { emoji: 'ok' } }), null);
+  assert.equal(got({ foreign_id: 'm4', group_id: 'g', type: 'text', text: { body: 'in a group' } }), null);
+  assert.equal(got({ foreign_id: 'm5', from_user_id: 'CA.1', type: 'text', text: { body: 'number hidden' } }, { from: {} })?.event?.their_number, null);
+  const echo = readWhatsapp({ data: { event_type: 'message.echo', payload: { id: 'p', type: 'WHATSAPP', from: { phone_number: US }, to: HIM, body: { foreign_id: 'e1', type: 'text', text: { body: 'Yes it is' } } } } });
+  assert.deepEqual([echo?.ours, echo?.event?.direction, echo?.event?.their_number, echo?.event?.text], [US, 'out', HIM, 'Yes it is']);
+  const fate = (event_type: string, status: string) => readWhatsapp({ data: { event_type, payload: { id: 'o1', type: 'WHATSAPP', from: { phone_number: US }, to: [{ phone_number: HIM, status }], errors: [] } } })?.status?.status;
+  assert.deepEqual([fate('message.finalized', 'delivered'), fate('message.finalized', 'delivery_failed'), fate('message.read', 'delivered'), fate('message.sent', 'sent')], ['delivered', 'failed', 'read', undefined]);
+
+  const pair = (await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify'])) as CryptoKeyPair;
+  const pub = Buffer.from(await crypto.subtle.exportKey('raw', pair.publicKey)).toString('base64'), now = 1_800_000_000;
+  const sig = Buffer.from(await crypto.subtle.sign({ name: 'Ed25519' }, pair.privateKey, Buffer.from(`${now}|{}`))).toString('base64');
+  assert.deepEqual(await Promise.all([verifyWhatsapp('{}', sig, String(now), pub, now), verifyWhatsapp('{ }', sig, String(now), pub, now), verifyWhatsapp('{}', sig, String(now), pub, now + 301), verifyWhatsapp('{}', null, String(now), pub, now)]), [true, false, false, false]);
 });
 
 test('Meta not set up: nothing is sent and every row is recorded as failed', async () => {
@@ -174,8 +193,7 @@ test('Meta not set up: nothing is sent and every row is recorded as failed', asy
   const r = await sendSocialOutbox({
     claim: async () => socialRows, cfg: async () => null,
     done: async (...a) => { done.push(a); },
-    send: async () => { calls++; return { ok: true }; },
-    whatsappToken: null,
+    meta: async () => { calls++; return { ok: true }; }, whatsapp: async () => { calls++; return { ok: true }; },
   });
   assert.equal(calls, 0);
   assert.deepEqual(r, { sent: 0, failed: 2 });
@@ -184,7 +202,7 @@ test('Meta not set up: nothing is sent and every row is recorded as failed', asy
 
 test('an empty queue reads no settings', async () => {
   let cfgCalls = 0;
-  const r = await sendSocialOutbox({ claim: async () => [], cfg: async () => { cfgCalls++; return null; }, done: async () => {}, send: async () => ({ ok: true }), whatsappToken: null });
+  const r = await sendSocialOutbox({ claim: async () => [], cfg: async () => { cfgCalls++; return null; }, done: async () => {}, meta: async () => ({ ok: true }), whatsapp: async () => ({ ok: true }) });
   assert.deepEqual(r, { sent: 0, failed: 0 });
   assert.equal(cfgCalls, 0);
 });

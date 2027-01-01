@@ -3,7 +3,7 @@
 //   node scripts/check-services.mjs            fails when a file outside scripts/services-allow.json mentions a retired provider
 //   node scripts/check-services.mjs --update   rewrites the allow list to the files that mention one today (only to SHRINK it)
 // The allow list holds the files that still mention a provider while it is being removed (REQ-689 Stripe and Helcim,
-// REQ-743 Gemini). Workers AI is in use again (REQ-836, Dec 7). A file that no longer mentions it is reported: delete its entry. Old migrations, database tests,
+// REQ-743 Gemini). Telnyx is used for WhatsApp only (REQ-1536): its entries are the files of that one door and stay. Workers AI is in use again (REQ-836, Dec 7). A file that no longer mentions it is reported: delete its entry. Old migrations, database tests,
 // docs and change records are history and are not scanned.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';

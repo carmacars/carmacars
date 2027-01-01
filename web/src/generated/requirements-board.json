@@ -5243,10 +5243,10 @@
   "id": "REQ-524",
   "title": "When somebody calls us on WhatsApp, tell them to call the regular phone line",
   "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Nov 29 14:07",
   "done_when": "a WhatsApp call gets an automatic reply pointing to 289-312-5991, or the staff playbook says so.",
-  "reason": "",
+  "reason": "open again since Jan 1 2027 (REQ-1536): the number stays on the phone app and WhatsApp calls ring only there, so the site cannot see a call to answer it. The Meta call reply never ran (the number was never connected) and is removed.",
   "test": ""
  },
  {
