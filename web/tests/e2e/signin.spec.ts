@@ -241,7 +241,7 @@ test('view as: an Admin opens each portal as one of its people, read only, recor
   await expect(page.getByTestId('account-email')).toHaveText(renter.email);
   // in Admin the Admin is themselves, and Admin actions still work
   await page.goto('/admin');
-  await expect(page.getByTestId('view-as-banner')).toContainText('Here in Admin you are yourself');
+  await expect(page.getByTestId('view-as-banner')).toContainText('Here you are yourself');
   await expect(page.locator('.adm__who')).toContainText('Ada Admin');
   // every start is in the audit log
   expect((await sql`select count(*)::int n from audit_log where action = 'view_as_start' and actor_user_id = ${admin.id}`)[0]!.n).toBe(5);
