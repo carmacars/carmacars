@@ -24,6 +24,7 @@ alter table phone_outbox add column via text not null default 'sms' check (via i
 comment on column phone_outbox.via is 'REQ-1536: how it left. whatsapp_failed_at: WhatsApp refused or did not deliver it, so it goes as a text';
 create index phone_outbox_whatsapp_idx on phone_outbox (sent_at) where via = 'whatsapp' and status = 'sent';
 alter table program_settings add column staff_whatsapp_template text check (staff_whatsapp_template is null or staff_whatsapp_template ~ '^[a-z0-9_]{1,100}$');
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
 comment on column program_settings.staff_whatsapp_template is 'REQ-1536: the approved utility template (one variable, the words) for automatic staff alerts on WhatsApp; empty: they go as a text';
 
 -- the door of one text, asked right before it is sent
