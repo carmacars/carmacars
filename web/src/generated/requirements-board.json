@@ -13908,5 +13908,15 @@
   "done_when": "live, a real call to an extension rang a phone and was answered with 1, and the site check is ok.",
   "reason": "built, not live: migrations/7905_req1499_extensions_ring.sql, web/src/server/phone-carrier-call.ts (extWebhook, extEndWebhook, extScreenWebhook, extAcceptWebhook), web/src/features/phone/phone-carrier.ts (extNext, extPhoneTwiml, extScreenTwiml)",
   "test": "supabase/tests/99_req543_staff_extensions.sql (4b), web/src/features/phone/twilio.test.ts"
+ },
+ {
+  "id": "REQ-1513",
+  "title": "No instant booking on a partner's car or a sample car (Dec 31 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 19:01 UTC (the owner, in his other project; copied to the thread by the coordinator)",
+  "done_when": "live, a request for a partner's car stays a request until somebody answers it, and the data health check \"Instant bookings on partner or sample cars\" shows none made after the release.",
+  "reason": "migrations/7918_req1513_request_only_cars.sql, web/src/features/car/car-copy.ts (requestNote), web/src/features/portal/profile-missing.ts, web/src/app/admin/owners/[id]/page.tsx, office-agent/briefs/sales.md",
+  "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1513)"
  }
 ]

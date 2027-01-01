@@ -2141,11 +2141,14 @@
     "admins": [
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
      "Settings > Search now shows one line a week: clicks from searches, searches on page one, main pages in Google and AI answers that name us. If one falls, you get a To do on Monday.",
+     "Partner cars and sample cars can no longer be booked instantly, and the site no longer sends an offer on them by itself. Every new one is covered without a setting.",
+     "Data health has a new line: Instant bookings on partner or sample cars.",
      "The site check \"Scheduled jobs\" stays red until a failed job has run well again.",
      "The fleet report To do names each insured car with no VIN on file."
     ],
     "staff": [
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
+     "A request for a partner car always waits for you or the Sales agent: check that the car is there, then send the offer.",
      "The fleet report To do names each insured car with no VIN on file. Add the VIN before the report goes out."
     ]
    }

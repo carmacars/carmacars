@@ -16845,6 +16845,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, a real call to an extension rang a phone and was answered with 1, and the site check is ok.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7905')
 - Live check: sql select exists (select 1 from uptime_checks where key = 'staff_extensions' and status = 'ok')
+
 ### REQ-1513 No instant booking on a partner's car or a sample car (Dec 31 2026)
 - Status: in progress
 - Asked: Dec 31 2026 19:01 UTC (the owner, in his other project; copied to the thread by the coordinator)
