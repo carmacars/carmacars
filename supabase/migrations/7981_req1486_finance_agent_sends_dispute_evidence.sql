@@ -16,6 +16,16 @@ begin
   return v[1];
 end $$;
 
+-- the To do goes to Finance (the agent reads that queue) when it can be sent from here
+create function app.dispute_by_airwallex(p_dispute uuid) returns boolean language sql stable security definer set search_path = public, app, pg_temp as $$
+  select exists (select 1 from disputes d join payment_processor_details pd on pd.payment_id = d.payment_id where d.id = p_dispute and pd.processor = 'airwallex')
+$$;
+revoke all on function app.dispute_by_airwallex(uuid) from public, anon, authenticated;
+grant execute on function app.dispute_by_airwallex(uuid) to service_role;
+-- the ones open now: first, before the table of disputes is locked
+update tasks t set queue = 'finance' from dispute_packs k
+ where t.related_table = 'dispute_packs' and t.related_id = k.id and t.task_type in ('dispute_pack_ready', 'dispute_pack_submit') and t.status in ('open', 'in_progress', 'waiting') and app.dispute_by_airwallex(k.dispute_id);
+
 select pg_temp.patch_fn(pg_temp.layer('agent_guard%', $o$if p_tool in ('airwallex_dispute_submit', 'review_document') and exists ($o$),
   $o$if p_tool in ('airwallex_dispute_submit', 'review_document') and exists (select 1 from api_keys k join agent_roles ar on ar.user_id = k.user_id where k.key_hash = p_hash and k.revoked_at is null)$o$,
   $n$if p_tool in ('airwallex_dispute_submit', 'review_document') and exists (select 1 from api_keys k join agent_roles ar on ar.user_id = k.user_id where k.key_hash = p_hash and k.revoked_at is null
@@ -86,13 +96,7 @@ select pg_temp.patch_fn('app.dispute_pack_mark_submitted(uuid,jsonb)'::regproced
   $n$where dedupe_key = 'dispute_pack_submit:' || b.id and status in ('open', 'in_progress', 'waiting')
      and not exists (select 1 from disputes d where d.booking_id = b.id and d.status = 'open' and d.evidence_submitted_at is null and d.evidence_due_at > now() and d.id is distinct from k.dispute_id);$n$);
 
--- the To do goes to Finance (the agent reads that queue) when it can be sent from here
-create function app.dispute_by_airwallex(p_dispute uuid) returns boolean language sql stable security definer set search_path = public, app, pg_temp as $$
-  select exists (select 1 from disputes d join payment_processor_details pd on pd.payment_id = d.payment_id where d.id = p_dispute and pd.processor = 'airwallex')
-$$;
-revoke all on function app.dispute_by_airwallex(uuid) from public, anon, authenticated;
-grant execute on function app.dispute_by_airwallex(uuid) to service_role;
-
+-- the To do goes to Finance
 select pg_temp.patch_fn('public.server_dispute_pack_built(uuid,jsonb)'::regprocedure, $o$perform app.raise_task(p_type => 'dispute_pack_ready', p_booking => k.booking_id,$o$,
   $n$perform app.raise_task(p_type => 'dispute_pack_ready', p_booking => k.booking_id,
       p_queue => case when app.dispute_by_airwallex(k.dispute_id) then 'finance' end,   -- 7981
@@ -101,7 +105,3 @@ select pg_temp.patch_fn('app.dispute_pack_prepare(uuid,jsonb)'::regprocedure, $o
   $n$send it before %s (an Airwallex dispute is sent from the dispute pack; any other on the card company''s own page, then press Mark submitted).$n$);
 select pg_temp.patch_fn('app.dispute_pack_prepare(uuid,jsonb)'::regprocedure, $o$p_queue => 'admin', p_created_by => p_by$o$,
   $n$p_queue => case when app.dispute_by_airwallex((select x.dispute_id from dispute_packs x where x.id = v_id)) then 'finance' else 'admin' end, p_created_by => p_by$n$);
-
--- the ones open now
-update tasks t set queue = 'finance' from dispute_packs k
- where t.related_table = 'dispute_packs' and t.related_id = k.id and t.task_type in ('dispute_pack_ready', 'dispute_pack_submit') and t.status in ('open', 'in_progress', 'waiting') and app.dispute_by_airwallex(k.dispute_id);
