@@ -17092,7 +17092,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: recording the pickup or the return closes its job, without an alert. Undoing a return opens the job again. Photos still missing are a "photos to add" job, never a new job.
 - Rule: a pickup, return and detail job exists, with a person on it, from the moment the booking is confirmed or on the road. When the return time moves, the return and the detail move with it, also when somebody already opened the screen.
 - Rule: every alert, email, text and push names when it is over, or that it never is. It is checked when it is made and again when it is sent. A new kind of alert with no such answer fails the tests.
-- Proof: built, not live: supabase/migrations/7927_req1502_jobs_close_with_the_event.sql, supabase/migrations/7928_req1502_no_alert_after_the_event.sql
+- Proof: built, not live: supabase/migrations/7927_req1502_jobs_close_with_the_event.sql, supabase/migrations/7928_req1502_no_alert_after_the_event.sql, supabase/migrations/7932_req1502_trips_nobody_recorded.sql
+- Live Jan 1 (7927, 7928): every job whose pickup or return is recorded is closed. Found there: trips with no record at all kept their jobs after the car went out again, a return opened in November kept its date, and a car out with no pickup on record had no detail planned. 7932 covers the three.
 - Test: supabase/tests/99_r35w_booking_ops.sql (REQ-1502 part)
 - Done when: live, no job is open for a pickup or return already recorded, and a week passes with no alert sent after its event.
 - Live check: sql select not exists (select 1 from field_jobs j join bookings b on b.id = j.booking_id where j.status not in ('done', 'cancelled') and j.kind = 'return_check_in' and not j.catch_up and b.checked_in_at is not null)
