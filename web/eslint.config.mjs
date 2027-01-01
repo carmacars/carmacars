@@ -29,6 +29,8 @@ export default defineConfig([
     { object: 'describe', property: 'only', message: 'Remove .only before committing.' }] } },
   // tests print their measurements and run the inline scripts they test
   { files: ['scripts/**', 'tests/**', 'src/**/*.test.ts'], rules: { 'no-console': 'off', 'no-new-func': 'off' } },
+  // they run in our own new Chromium only
+  { files: ['scripts/**', 'tests/**'], rules: { 'no-restricted-syntax': 'off' } },
   { files: ['src/components/Link.tsx'], rules: { 'no-restricted-imports': 'off' } },
   { files: ['src/lib/db/local.ts', 'src/lib/auth/local.ts', 'scripts/**', 'tests/**'], rules: { 'no-restricted-imports': 'off' } }
 ]);
