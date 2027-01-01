@@ -13888,5 +13888,15 @@
   "done_when": "live, January's fleet report is prepared, and a day passes with no agent round cut off.",
   "reason": "migrations/7919_req1514_a_failed_job_is_made_good.sql, web/src/lib/security/csp.ts, web/eslint.config.mjs, web/src/components/CookieBanner.tsx, web/src/portable/motion/runtime.ts, web/src/features/portal/PayForm.tsx",
   "test": "supabase/tests/05_jobs.sql (REQ-1514 part), supabase/tests/99_req785_crawler_errors.sql, supabase/tests/99_req600_insurer_rental_edits.sql, web/src/lib/security/csp.test.ts"
+ },
+ {
+  "id": "REQ-1512",
+  "title": "CarmaCars ranks for car searches, in the search engine and in AI answers, and a drop is seen within a week (Dec 31 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 17:35 UTC (the owner)",
+  "done_when": "live, each pair above answers with one page, every pair's second address redirects, a weekly row is stored, and clicks from searches without our name are higher in two weekly rows in a row than in the 28 days to Dec 28.",
+  "reason": "built, not live: migrations/7916_req1512_one_page_for_one_search.sql, migrations/7917_req1512_the_search_week.sql, web/src/features/places/data.ts",
+  "test": "supabase/tests/99_req785_crawler_errors.sql (section 15)"
  }
 ]

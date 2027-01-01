@@ -2889,6 +2889,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='site_settings' and column_name='google_review_link')
 - Live check: owner confirm the Google Business Profile is live, fill its review link in Admin > Settings (Google review link) and connect the Google reviews sync, so a posted review is detected
 - Live check: code web/src/features/reviews/draft.ts has "seedOf"
+
 ### REQ-229 The website must be perfect before the app launch; helpers are not told to stop adding scope
 - Status: done
 - Proof: CLAUDE.md:34 (rule 4: scope ideas go in the report as suggestions; no line tells a helper to drop work a REQ asks for: no "stop adding scope" text in any brief, grep Dec 13)
@@ -15713,6 +15714,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1386 lines)
 - Done when: on the live site a rental with unpaid rent and a paid later charge is on Overdue payments with its full unpaid rent.
 - Live check: sql select pg_get_functiondef('app.booking_pay_schedule(uuid,timestamptz)'::regprocedure) like '%booking_rental_paid_cents%'
+
 ### REQ-1438 Every process on every site and app done by hand, start to finish, and made easy (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:34 and 05:55 UTC (the owner), with a recording of the app's "Sign now on this device" page
@@ -15924,6 +15926,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: four renters were told on Dec 25 2026
 - Test: GAP
 - Done when: every renter with a car and money owing has been sent the amount and its breakdown.
+
 ### REQ-1400 Design tips from the "UX rules behind fast apps" reel (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 20:18 UTC (the owner), with only the link https://www.instagram.com/reel/DhUZ49IRRj7/ (nuhushaik)
@@ -15933,6 +15936,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/home/hero-extras.test.ts
 - Done when: on the live site "name@gmailcom" says "Missing a dot after the @", the search shows Recent pages, and a message shows while it sends.
 - Live check: code web/src/portable/motion/feedback.ts has "Missing a dot after the @"
+
 ### REQ-1399 The agents ask each renter about extending, then line up the next rental, all the time (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 19:08 and 19:18 UTC (the owner)
@@ -16156,6 +16160,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/auto-reply/faq.test.ts, web/src/features/phone/automated.test.ts
 - Live proof (Dec 25 9:55 pm Toronto, release 5z25): the Stripe, Stripe help desk, Quo, company mailbox and sales pitch leads show as spam on the live Admin, and the three new email leads left are all customers. Not yet seen live: a service email or a code text arriving after the release and making no lead.
 - Done when: on the live site the Stripe and Quo mail leads are set aside, and new mail from them and new code texts make no lead.
+
 ### REQ-1415 Staff can add photos to a live car whose listing review is Approved (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 25 2026 (the owner, to make listing photos for all cars); Dec 26 2026 (the coordinator, after the Palisade and Tucson refused new photos)
@@ -16207,6 +16212,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP (layout only; docs/testing.md gives layout no test)
 - Fix, Dec 26 2026 11:19 UTC: the owner, "The car isn't visible on the homepage on mobile on the website anymore." The search card covered it after this layout. The hero car now stands between the headline and the card (web/src/styles/pages.css).
 - Done when: live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline with the whole hero car showing above it.
+
 ### REQ-1429 The website chat is interactive: car cards, like or not, car types by buttons, saved to the renter's profile (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:57 UTC (the owner)
@@ -16227,6 +16233,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, a booking on card coverage cannot be paid by e-Transfer or debit, and picking either one explains the change to the Protection Plan before anything changes.
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'bookings_card_coverage_pay_guard' and not tgisinternal)
 - Live check: sql select not exists (select 1 from etransfer_requests r join bookings b on b.id = r.booking_id where r.status = 'open' and b.coverage_option = 2 and b.booking_type <> 'owner' and b.status in ('requested', 'offered', 'tentative', 'pending_payment'))
+
 ### REQ-1425 The app's car photos are the website's: one picture of a car, one style (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:57 UTC (the owner)
@@ -16263,6 +16270,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48_signing.sql (REQ-1439)
 - Done when: live, checkout opens with the card's bank, last four digits and licence number filled in wherever we already hold them.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_prefill_pre7811')
+
 ### REQ-1433 A check-in starts from the car's last check-out (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 06:21 UTC (the owner)
@@ -16406,6 +16414,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35h_rentalcover.sql; web/src/integrations/rentalcover/client.test.ts
 - Live check: sql select exists (select 1 from pg_proc where proname = 'server_cover_sweep')
 - Done when: live with their key, a paid plan booking shows a policy number without anyone buying it.
+
 ### REQ-1452 The Protection Plan is offered on all of our own cars (Dec 26 2026)
 - Status: done
 - Asked: Dec 26 2026 11:21 UTC (the owner)
@@ -16804,6 +16813,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from fleet_reports where report_month = date '2027-01-01' and status <> 'draft')
 - Live check: sql select not exists (select 1 from job_runs where job_name = 'fleet-report-prepare' and status = 'failed')
 - Live check: sql select not exists (select 1 from job_runs j where j.status = 'failed' and j.job_name <> 'fleet-report-prepare' and coalesce(j.finished_at, j.started_at) > now() - interval '35 days' and not exists (select 1 from job_runs n where n.job_name = j.job_name and n.started_at > j.started_at and n.status = 'succeeded'))
+
 ### REQ-1512 CarmaCars ranks for car searches, in Google and in AI answers, and a drop is seen within a week (Dec 31 2026)
 - Status: in progress
 - Asked: Dec 31 2026 17:35 UTC (the owner)

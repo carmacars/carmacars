@@ -22614,5 +22614,20 @@
       "sql select not exists (select 1 from job_runs where job_name = 'fleet-report-prepare' and status = 'failed')",
       "sql select not exists (select 1 from job_runs j where j.status = 'failed' and j.job_name <> 'fleet-report-prepare' and coalesce(j.finished_at, j.started_at) > now() - interval '35 days' and not exists (select 1 from job_runs n where n.job_name = j.job_name and n.started_at > j.started_at and n.status = 'succeeded'))"
     ]
+  },
+  {
+    "id": "REQ-1512",
+    "title": "CarmaCars ranks for car searches, in Google and in AI answers, and a drop is seen within a week (Dec 31 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 31 2026 17:35 UTC (the owner)",
+    "owner_quote": "\"The SEO is also just dog shit, and so is AEO and GEO for those cars.\" and, 17:47 UTC: \"Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type.\"",
+    "rule": "rankings take weeks. Nobody reports a ranking as better before the weekly figures show it.",
+    "done_when": "live, each pair above answers with one page, every pair's second address redirects, a weekly row is stored, and clicks from searches without our name are higher in two weekly rows in a row than in the 28 days to Dec 28.",
+    "proof": "built, not live: supabase/migrations/7916_req1512_one_page_for_one_search.sql, supabase/migrations/7917_req1512_the_search_week.sql, web/src/features/places/data.ts",
+    "test": "supabase/tests/99_req785_crawler_errors.sql (section 15)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7917')"
+    ]
   }
 ]
