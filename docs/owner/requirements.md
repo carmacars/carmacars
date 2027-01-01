@@ -17173,6 +17173,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1521)
 - Done when: live, a request for a partner's car gets one To do, no agent offer goes out before its answer, and the offer goes out after "It's free".
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7935') and exists (select 1 from pg_trigger where tgname = 'booking_offers_partner_confirmed' and tgenabled <> 'D') and not exists (select 1 from booking_offers o join vehicles v on v.id = o.vehicle_id where v.supply_type = 'partner' and app.is_agent_user(o.sent_by) and o.version = 1 and o.created_at > (select min(c.asked_at) from partner_car_checks c) and not app.partner_car_confirmed(o.booking_id, o.vehicle_id, o.pickup_at, o.return_at))
+
 ### REQ-1524 An agent's answer to a customer gets past the message limits (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 10:49 am Toronto (the project coordinator, for the owner)
