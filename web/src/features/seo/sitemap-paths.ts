@@ -46,6 +46,9 @@ export async function languagesFile<T>(read: () => Promise<T>, count: (v: T) => 
   return count(v) > 0 ? v : null;
 }
 
+/** REQ-1522: a page outside the strong list stays in search when it is one that people found in Google; with no list to read, it stays. */
+export const keptInSearch = (path: string, earned: string[] | null): boolean => !Array.isArray(earned) || earned.includes(path);
+
 /** REQ-1422: the lists the big sitemap files are made from (public.vehicle_tier_lists, stored every half hour): the model
  *  years with a page [path, date], every Ontario place [slug, date, is it a city], and every model year with a
  *  renting and owning page ('make/model/year') and whether the tracker's install pages are in search. A file is one slice of (model year, place) pairs, worked out from

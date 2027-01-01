@@ -14020,6 +14020,16 @@
   "test": "supabase/tests/99_req543_staff_extensions.sql (4b), web/src/features/phone/twilio.test.ts"
  },
  {
+  "id": "REQ-1522",
+  "title": "Search engine is offered only the strong pages for 8 weeks (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027 10:53 UTC (the owner, on a decision card)",
+  "done_when": "live, a page of each kind left out answers 200 with noindex and is in no sitemap, a page of each strong kind says index, a page with clicks outside the list says index, and on about Feb 26 2027 the owner has decided what follows with the weekly figures in front of him.",
+  "reason": "not live: migrations/7936_req1522_only_the_strong_pages_for_eight_weeks.sql, web/src/features/seo/scope.ts",
+  "test": "supabase/tests/99_req785_crawler_errors.sql (section 16), supabase/tests/00_owner_settings.sql, web/src/lib/edge/scraper-guard.test.ts"
+ },
+ {
   "id": "REQ-1513",
   "title": "No instant booking on a partner's car or a sample car (Dec 31 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

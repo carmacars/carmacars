@@ -209,7 +209,10 @@ test('BR-488, REQ-1422: a place sitemap file the index does not list answers 404
   assert.equal(unlistedSitemap('/sitemap-places-bodyshop.collision-centre.9.xml', null), false);
 });
 
-import { familiesOf, ownFileCount, ownFileRows, PAIRS_PER_FILE, tierFileCount, tierFileRows, type TierLists } from '../../features/seo/sitemap-paths.ts';
+import { familiesOf, keptInSearch, ownFileCount, ownFileRows, PAIRS_PER_FILE, tierFileCount, tierFileRows, type TierLists } from '../../features/seo/sitemap-paths.ts';
+test('REQ-1522: outside the strong list only a page people found stays in search, and a list that cannot be read takes nothing out', () => {
+  assert.deepEqual([keptInSearch('/buy/audi', ['/buy/audi']), keptInSearch('/buy/bmw', ['/buy/audi']), keptInSearch('/buy/bmw', []), keptInSearch('/buy/bmw', null)], [true, false, false, true]);
+});
 test('REQ-1422: the big sitemap files hold every page once, 50,000 at most, and no file past the last', () => {
   const l: TierLists = {
     years: Array.from({ length: 301 }, (_, i) => [`/cars/m/x${i}/2020`, '2026-01-02T00:00:00+00:00']),

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { TRACKER_PLACE as W } from '@/features/site-pages/pages-b';
 import { seoMeta } from '@/features/seo/meta';
+import { inSearch } from '@/features/seo/scope';
 import { metaOr, titleFromPath } from '@/features/seo/meta-fallback';
 import { getHub } from '@/features/places/data';
 import { KitFacts, KitSection } from '@/features/seo/kit/Kit';
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: Params) {
     const title = [`GPS Tracker and Kill Switch Install in ${where} | ${x.f.brand}`, `GPS Tracker Install in ${where} | ${x.f.brand}`, `GPS Tracker Install in ${h.place.name}`].find((t) => t.length <= 70) ?? `GPS Tracker Install in ${h.place.name}`.slice(0, 70);
     return seoMeta({ title,
       description: `${x.f.name} installed for car owners in ${h.place.name}: live GPS, a remote kill switch, door locking and an alarm. ${offer(x.f)}.`.slice(0, 170),
-      path: `/trackers/install/${h.place.slug}`, noindex: !h.indexable });
+      path: `/trackers/install/${h.place.slug}`, noindex: !(await inSearch(`/trackers/install/${h.place.slug}`, () => h.indexable)) });
   }, { title: titleFromPath(`/trackers/install/${place}`) }, (m) => console.warn('tracker place', m));
 }
 

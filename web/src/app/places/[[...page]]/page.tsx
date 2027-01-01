@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, seoMeta, type Trail } from '@/features/seo/meta';
+import { inSearch } from '@/features/seo/scope';
 import { rpc } from '@/lib/db/repo';
 import { hubPath } from '@/features/places/data';
 import { getSettings } from '@/lib/site';
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Params) {
   if (n < 0) notFound();
   return n === 0
     ? seoMeta({ title: 'Every Place We Cover | CarmaCars', path: '/places', description: 'Every city, town, neighbourhood and airport with a CarmaCars page in Canada, the United States and Mexico, by region.' })
-    : seoMeta({ title: `Places, Page ${n} | CarmaCars`, path: `/places/${n}`, description: `Cities, towns, neighbourhoods and airports with a CarmaCars page: page ${n} of the place directory.` });
+    : seoMeta({ title: `Places, Page ${n} | CarmaCars`, path: `/places/${n}`, noindex: !(await inSearch(`/places/${n}`, (strong) => !strong)), description: `Cities, towns, neighbourhoods and airports with a CarmaCars page: page ${n} of the place directory.` });
 }
 
 export default async function Places({ params }: Params) {

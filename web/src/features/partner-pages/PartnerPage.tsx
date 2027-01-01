@@ -4,6 +4,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { DepthSections } from '@/features/seo/Depth';
 import type { DepthText } from '@/features/seo/depth';
 import { breadcrumbLd, faqLd, seoMeta, type Trail } from '@/features/seo/meta';
+import { inSearch } from '@/features/seo/scope';
 import { fill, getTokens, siteUrl, type Tokens } from '@/lib/site';
 import { GET_STARTED, PARTNER_APPLY, PARTNER_HUB, PARTNER_INTENTS, pageFaq, pageSections, partnerPath, placeLabel, type Intent, type PartnerPlace } from './content';
 import '@/styles/seo.css';
@@ -17,7 +18,7 @@ export async function partnerMeta(intent: Intent, place: PartnerPlace | null) {
   const f = (x: string) => fill(x, { ...t, place: label });
   // each place has its own description, and a long place name drops the brand rather than run over 70 characters
   const title = f(intent.title);
-  return seoMeta({ title: title.length > 70 ? title.replace(/ \| [^|]*$/, '') : title, path: partnerPath(intent.slug, place?.slug), description: f(`${intent.kicker} in {{place}}. ${intent.lead}`).slice(0, 158).replace(/\s+\S*$/, '') });
+  return seoMeta({ title: title.length > 70 ? title.replace(/ \| [^|]*$/, '') : title, path: partnerPath(intent.slug, place?.slug), noindex: !!place && !(await inSearch(partnerPath(intent.slug, place.slug), (strong) => !strong)), description: f(`${intent.kicker} in {{place}}. ${intent.lead}`).slice(0, 158).replace(/\s+\S*$/, '') });
 }
 
 export async function PartnerPage({ intent, place }: { intent: Intent; place: PartnerPlace | null }) {

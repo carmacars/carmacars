@@ -16194,15 +16194,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 26 2026 02:44 UTC (the owner)
 - Owner: "Make sure Karma Cards is offering every single page, then use the same rules for the other Almash builds." (Karma Cards: CarmaCars, dictated.) It answers the question whether the sites should offer Google only their strong pages.
+- Changed Jan 1 2027 10:53 UTC by REQ-1522 (his choice on a card): on CarmaCars this is paused until about Feb 26 2027, when he decides again. Until then only the strong pages are offered. It stays as it is for the other brands.
 - Rule: every page that exists says index and is in a sitemap. Nothing is held back for being thin, small or far away. Out on purpose: removed pages (one permanent redirect to the closest live page, REQ-858), private and signed-in pages, example cars, careers while no role is open, a language that is not fully translated, synonym terms (they forward) and tools (compare, saved). The 5 billion page cap stays. This replaces REQ-1153's strong pages only and REQ-851's short sitemap list.
 - Rule: a crawler's visit to a sitemap file must not load the database: the big files are worked out from one stored list.
 - Risk told to the owner: Google dropped about 2.7 million of these pages in one day in its November update, so offering them again does not make Google keep them.
 - Proof: supabase/migrations/7792_req1422_every_page_in_search.sql, web/src/features/seo/sitemap.ts, web/src/features/seo/sitemap-paths.ts (tierFileRows, ownFileRows), web/src/lib/edge/scraper-guard.ts. LIVE Dec 26 04:29 UTC (train 5z28): 88,600 sitemap files in 2 indexes, the big files answer in under 1 second; 208 pages drawn at random from every kind of sitemap file answer 200, may be indexed and name themselves as canonical, 0 faults; crawlers 0 server errors at 04:31 UTC. Rules given to the Almash builds. Left: 3 days without server errors for Google and Bing (Dec 29)
 - Test: web/src/lib/edge/scraper-guard.test.ts, web/src/lib/edge/page-cache.test.ts, supabase/tests/00_owner_settings.sql, supabase/tests/55_vehicle_pages.sql, supabase/tests/99_req785_crawler_errors.sql (REQ-1422)
 - Done when: live, a page of each kind (search term, for sale, detailing, body shop, a small town, a car in a small town, a tracker install page, renting and owning) says index, its sitemap files answer 200, 200 addresses drawn from the sitemaps answer 200, Google and Bing get no server errors for 3 days, and the same rules are given to the Almash builds.
-- Live check: sql select s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.vpage_detailing_index and s.vpage_bodyshop_index and s.sitemap_place_ring is null from app.settings() s
-- Live check: page /sitemap-vehicles-tiers-1.xml status 200
-- Live check: page /sitemap-vehicles-own-1.xml status 200
+- Live check: sql select s.search_scope = 'strong' or (s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.vpage_detailing_index and s.vpage_bodyshop_index and s.sitemap_place_ring is null) from app.settings() s
 
 ### REQ-1432 The website takes the app's better layout and flow (Dec 26 2026)
 - Status: in progress
@@ -16953,7 +16952,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
   3. Few other sites name us: 19 listings are not made, 15 of them wait for the owner's sign-in.
   4. The AI check asked 30 questions about accidents, and none about renting a car.
   5. The 3-hourly Search Console job runs the old code of main, so server errors that were fixed on Dec 5 stay on the list.
-- Rule: one search has one page. A place or a way of renting with a written page (Admin > Settings > Search) uses that page; its other addresses move to it with one permanent redirect, leave the sitemaps, and our links point straight at it. This follows from the list of written pages by itself when a page is added, renamed or switched off. REQ-1422 stays: every other page is offered to Google.
+- Rule: one search has one page. A place or a way of renting with a written page (Admin > Settings > Search) uses that page; its other addresses move to it with one permanent redirect, leave the sitemaps, and our links point straight at it. This follows from the list of written pages by itself when a page is added, renamed or switched off. Which of the other pages Google is offered is REQ-1522 (until Jan 1 2027: REQ-1422).
 - Rule: every Monday the site stores the week: clicks from our name and from other searches, how many of those other searches show us on page one, how many main pages are indexed, and how many AI answers name us. A drop, or a week with no figures, makes an Admin To do that says what fell.
 - Rule: the addresses offered to Google are counted four times a day. A family of pages more than a tenth under its best of 7 days makes one Admin To do (Jan 1: a fault of this work dropped most place pages from the sitemaps and was seen by chance).
 - Rule: rankings take weeks. Nobody reports a ranking as better before the weekly figures show it.
@@ -16974,6 +16973,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, a real call to an extension rang a phone and was answered with 1, and the site check is ok.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7905')
 - Live check: sql select exists (select 1 from uptime_checks where key = 'staff_extensions' and status = 'ok')
+
+### REQ-1522 Google is offered only the strong pages for 8 weeks (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027 10:53 UTC (the owner, on a decision card)
+- Owner: chose "Only the strong pages for 8 weeks" on the question "Keep offering Google all 15.8 million pages, or only the strong ones?". The choice read: "Cars, main cities, airports, guides and model pages stay on Google. Thin pages still open for visitors, and I can switch them back. It takes weeks to show."
+- Rule: until about Feb 26 2027 this stands in place of REQ-1422 on CarmaCars. The other brands keep REQ-1422: the question was about CarmaCars only.
+- Rule: a page outside the strong list opens for people (200), says noindex, is in no sitemap and is never closed in robots.txt. The list is written in one place, migration 7936 and docs/changes/2027-01-01-req1522-strong-pages-only.md.
+- Rule: a page people found in Google (a click, or 5 showings at place 20 or better) stays in search, whatever kind it is.
+- Rule: one switch turns it on and back (Settings > Vehicle pages > Search scope). Nothing switches by itself: after 8 weeks one Admin To do asks for the decision.
+- Proof: not live: supabase/migrations/7936_req1522_only_the_strong_pages_for_eight_weeks.sql, web/src/features/seo/scope.ts
+- Test: supabase/tests/99_req785_crawler_errors.sql (section 16), supabase/tests/00_owner_settings.sql, web/src/lib/edge/scraper-guard.test.ts
+- Done when: live, a page of each kind left out answers 200 with noindex and is in no sitemap, a page of each strong kind says index, a page with clicks outside the list says index, and on about Feb 26 2027 the owner has decided what follows with the weekly figures in front of him.
+- Live check: sql select s.search_scope = 'strong' and not s.vpage_buy_index and s.sitemap_place_ring = 100 from app.settings() s
+- Live check: page /sitemap-vehicles-makes.xml status 200
+- Live check: page /sitemap-vehicles-own-1.xml status 404
 
 ### REQ-1513 No instant booking on a partner's car or a sample car (Dec 31 2026)
 - Status: in progress
