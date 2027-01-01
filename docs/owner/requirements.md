@@ -16941,6 +16941,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1515 part), web/src/features/booking/wizard-car.test.ts
 - Done when: live on the site and in the app, a booking by type was priced, sent and offered with the car we picked, and the same type was kept when the car changed.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7920')
+
 ### REQ-1500 Every lead, request, offer and known visitor gets 2 to 4 follow-ups, over several days and channels (Dec 31 2026)
 - Status: in progress
 - Asked: Dec 31 2026 12:35 pm Toronto (the owner)
@@ -16969,6 +16970,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1501)
 - Done when: live, and a visitor who stays five minutes sees a second message.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7907')
+
 ### REQ-1502 Jobs and alerts come before the event, never after it (Dec 31 2026)
 - Status: in progress
 - Asked: Dec 31 2026 17:47 UTC (the owner)

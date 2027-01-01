@@ -415,6 +415,7 @@
      "3-row SUVs listed with 5 seats now show their real seat count, so the 7+ filter finds them (REQ-426)."
     ],
     "admins": [
+     "Follow-ups go out 2 to 4 times for every lead, request, offer and returning visitor, by text and email, until the person answers. One To do tells you when they are more than a day late",
      "Calls with insurers now update the insurance rentals and their draft invoices by themselves. Anything unclear is one To do for the call",
      "Renters on insurance rentals get no new agreement or invoice emails, only a text with the last day authorized",
      "Write Only a person writes to this renter in a booking's notes, and no automatic message and no agent writes to that renter",
@@ -2140,6 +2141,9 @@
    "sections": {
     "admins": [
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
+     "The agents follow up every lead, request and offer 2 to 4 times by text and email, and stop when the person answers.",
+     "You get one To do when follow-ups are more than a day late. It closes by itself.",
+     "Jobs close by themselves when the pickup or return is recorded. Site health shows any job without a person close to its time and any alert sent after its event.",
      "Settings > Search now shows one line a week: clicks from searches, searches on page one, main pages in Google and AI answers that name us. If one falls, you get a To do on Monday.",
      "Partner cars and sample cars can no longer be booked instantly, and the site no longer sends an offer on them by itself. Every new one is covered without a setting.",
      "Data health has a new line: Instant bookings on partner or sample cars.",
@@ -2153,6 +2157,10 @@
     ],
     "staff": [
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
+     "The Sales agent follows up your leads, requests and offers 2 to 4 times. When you write or call somebody yourself, it waits two days.",
+     "The live chat writes more than once to a visitor who stays on the site, so more chats can come in.",
+     "A pickup, return or detail job now reaches you before it is due, and moves when the return time changes. You no longer get alerts about a trip that is already over.",
+     "The check-in checklist fits the phone screen: no more sliding sideways.",
      "A request for a partner car always waits for you or the Sales agent: check that the car is there, then send the offer.",
      "The fleet report To do names each insured car with no VIN on file. Add the VIN before the report goes out.",
      "A request can say \"Booked by type\": the site picked the car. Change it only to a similar car at the same price.",

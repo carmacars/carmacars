@@ -13998,5 +13998,45 @@
   "done_when": "live on the site and in the app, a booking by type was priced, sent and offered with the car we picked, and the same type was kept when the car changed.",
   "reason": "built, not live yet: migrations/7920_req1515_book_by_category.sql, web/src/features/booking/category.ts, RequestWizard.tsx, TypeRail.tsx, apps/carmacars-native/src/ui/book/TypeRow.tsx",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1515 part), web/src/features/booking/wizard-car.test.ts"
+ },
+ {
+  "id": "REQ-1500",
+  "title": "Every lead, request, offer and known visitor gets 2 to 4 follow-ups, over several days and channels (Dec 31 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 12:35 pm Toronto (the owner)",
+  "done_when": "live, a real lead and a real unpaid offer got a second message on another channel, and no follow-up is more than a day late.",
+  "reason": "built, not live: migrations/7906_req1500_two_to_four_follow_ups.sql, office-agent/briefs/sales.md \"CHASE\", web/src/server/social-outbox-send.ts",
+  "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1500), office-agent/agent.test.mjs, web/src/features/phone/phone.test.ts"
+ },
+ {
+  "id": "REQ-1501",
+  "title": "Live chat writes to every visitor 2 to 4 times while they look (Dec 31 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 12:35 pm Toronto (the owner, the same message as REQ-1500)",
+  "done_when": "live, and a visitor who stays five minutes sees a second message.",
+  "reason": "built, not live: migrations/7907_req1501_chat_writes_again.sql, web/src/features/live/ChatWidget.tsx, web/src/features/live/greeting.ts",
+  "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1501)"
+ },
+ {
+  "id": "REQ-1502",
+  "title": "Jobs and alerts come before the event, never after it (Dec 31 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 17:47 UTC (the owner)",
+  "done_when": "live, no job is open for a pickup or return already recorded, and a week passes with no alert sent after its event.",
+  "reason": "built, not live: migrations/7927_req1502_jobs_close_with_the_event.sql, migrations/7928_req1502_no_alert_after_the_event.sql",
+  "test": "supabase/tests/99_r35w_booking_ops.sql (REQ-1502 part)"
+ },
+ {
+  "id": "REQ-1503",
+  "title": "The check-in screen fits a phone (Dec 31 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 17:47 UTC (the coordinator for the owner), from BR-510 and BR-511",
+  "done_when": "live, and the check-in screen at 375 and 390 px is not wider than the phone.",
+  "reason": "built, not live: web/src/styles/field.css",
+  "test": "web/tests/e2e/handover-signing-licence.spec.ts"
  }
 ]
