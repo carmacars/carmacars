@@ -17267,6 +17267,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35w_booking_ops.sql (REQ-1537), web/tests/e2e/staff.spec.ts (both legs on the job screen)
 - Live check: sql select exists (select 1 from notification_catalogue where code = 'staff_field_job_soon' and is_enabled and over_when = 'job') and app.field_job_soon_at('2027-03-10T20:00Z') = '2027-03-10T17:00Z'
 - Done when: live, the next pickup sends its person one message with these facts before its time, and the job screen shows both legs.
+
 ### REQ-1540 Every page is offered to every search engine, and search recovers (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027 17:30 to 17:32 UTC (the owner)
