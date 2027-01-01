@@ -2172,6 +2172,11 @@ select public.server_agent_review(test.id('rq6150_admin'), jsonb_build_object('w
 select test.ok('REQ-1530: struck out: the line and its lesson', not exists (select 1 from agent_lessons where active and lesson like 'When a page does not work%') and not exists (select 1 from agent_findings where kind = 'review' and state = 'noted'));
 select pg_temp.ps_say('2032-03-15 09:00', 'We''ll send your offer right away.');
 select app.agent_promise_sweep(pg_temp.ps_at('2032-03-15 09:31')), app.agent_promise_sweep(pg_temp.ps_at('2032-03-15 15:40'));
+select test.ok('REQ-1530: six hours late, but the agents have not tried yet: no list for a person', not exists (select 1 from tasks where task_type = 'agent_promises' and status = 'open'));
+update agent_escalations set status = 'done', finished_at = now() where source_ref like 'promise:%';
+select app.agent_promise_sweep(pg_temp.ps_at('2032-03-15 15:42'));
+update agent_escalations set status = 'done', finished_at = now() where source_ref like 'promise:%';
+select app.agent_promise_sweep(pg_temp.ps_at('2032-03-15 15:44'));
 select test.ok('REQ-1530: a new list', exists (select 1 from tasks where task_type = 'agent_promises' and status = 'open'));
 update tasks set status = 'done', completed_at = pg_temp.ps_at('2032-03-15 15:45'), completion_note = 'I called them' where task_type = 'agent_promises' and status = 'open';
 select app.agent_promise_sweep(pg_temp.ps_at('2032-03-15 15:50'));

@@ -146,6 +146,9 @@ language sql stable security definer set search_path = public, app, pg_temp as $
     else 'A lead' end
 $$;
 
+-- only what is said from this release on: the older ones are with people, and a burst of late messages helps nobody
+do $d$ begin execute format('create function app.promise_since() returns timestamptz language sql immutable as $$ select %L::timestamptz $$', now()); end $d$;
+revoke all on function app.promise_since() from public, anon, authenticated;
 -- every 5 minutes, 9 am to 8 pm: the promises whose time is up
 create function app.agent_promise_sweep(p_now timestamptz default now()) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
@@ -164,7 +167,7 @@ begin
   for x in
     -- one promise a person at a time: the oldest that nothing settled yet. Said again while it is open, it is the same promise.
     select distinct on (o.convo) o.* from (
-      select a.*, app.promise_kind(a.body) as what from app.agent_out(p_now - interval '48 hours', p_now) a offset 0) o
+      select a.*, app.promise_kind(a.body) as what from app.agent_out(greatest(p_now - interval '48 hours', app.promise_since()), p_now) a offset 0) o
      where o.what is not null and not app.convo_person_only(o.convo)
        and not exists (select 1 from agent_findings f where f.kind = 'promise' and f.convo = o.convo and (f.state = 'open' or f.settled_at >= o.at))
      order by o.convo, o.at
@@ -203,11 +206,13 @@ begin
              app.convo_words(x.convo), left(x.said, 900),
              coalesce(': ' || (select left(e.outcome, 500) from agent_escalations e where e.source = 'routine' and e.source_ref = 'promise:' || x.convo || '@' || floor(extract(epoch from x.at))::bigint and e.finished_at is not null order by e.finished_at desc limit 1), ''), x.convo), 4000), null, 3);
   end loop;
-  -- six hours after its time, and two agents could not: one list, which closes itself. A call has its own To do already (7853).
+  -- six hours after its time, and two agents could not (their runs are over; a day at most when the agents stand still): one list, which closes itself. A call has its own To do already (7853).
   select count(*), string_agg(format('%s, %s: "%s" (%s)', app.convo_words(f.convo), to_char(f.at at time zone 'America/Toronto', 'Mon FMDD FMHH12:MI am'), left(f.said, 160), split_part(f.detail, ': ', 2)) || coalesce('. The agent tried: ' || left(e.outcome, 200), ''), E'\n' order by f.at)
     into v_open, v_list from agent_findings f
     left join lateral (select q.outcome from agent_escalations q where q.source = 'routine' and q.source_ref like 'promise:' || f.convo || '@' || floor(extract(epoch from f.at))::bigint || '%' and q.finished_at is not null order by q.finished_at desc limit 1) e on true
-   where f.kind = 'promise' and f.state = 'open' and split_part(f.detail, ':', 1) <> 'call' and f.at + app.promise_time(split_part(f.detail, ':', 1)) < p_now - interval '6 hours';
+   where f.kind = 'promise' and f.state = 'open' and split_part(f.detail, ':', 1) <> 'call' and f.at + app.promise_time(split_part(f.detail, ':', 1)) < p_now - interval '6 hours'
+     and (f.at + app.promise_time(split_part(f.detail, ':', 1)) < p_now - interval '24 hours'
+       or exists (select 1 from agent_escalations q where q.source = 'routine' and q.source_ref = 'promise:' || f.convo || '@' || floor(extract(epoch from f.at))::bigint || '.2' and q.status not in ('queued', 'running')));
   if v_open = 0 then
     update tasks set status = 'done', completed_at = p_now, completion_note = 'Each promise was kept or settled.' where task_type = 'agent_promises' and status in ('open', 'in_progress', 'waiting');
   else
