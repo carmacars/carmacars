@@ -694,7 +694,7 @@ update agent_roles set user_id = test.id('mf_agent'), enabled = true where role 
 update agent_roles set user_id = test.id('mf_cs'), enabled = true where role = 'cs';
 update agent_roles set user_id = test.id('mf_sales'), enabled = true where role = 'sales';
 select test.mk_renter(n) from unnest(array['mf_o1', 'mf_o2', 'mf_o3', 'mf_o4', 'mf_o5', 'mf_o6', 'mf_o7', 'mf_o8']) n;
-update renters set mobile = '+1416555' || (1300 + substr(email, 5, 1)::integer) where email like 'mf_o%';
+update renters set mobile = '+1416555' || (1300 + substr(email, 5, 1)::integer) where email ~ '^mf_o[0-9]@';   -- not mf_owner, who has a record from the holiday points
 -- nothing paid: the rental is owed in full
 create function test.mf_open(p_n text, p_r text, p_status booking_status) returns void language plpgsql as $$
 begin
