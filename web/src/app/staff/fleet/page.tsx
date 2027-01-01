@@ -65,11 +65,13 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
       <MissingHandovers userId={user.id} aal={aal} mode="fleet" base="/staff" />
       </>}
       {tab === 'people' && <>
+      <h1 className="d3">Prep and onboarding</h1>
       {prep && <PrepPanel p={prep} />}
       {calls.length > 0 && <FieldCallsCard calls={calls} />}
       {approvals.length > 0 && onboarding.length > 0 && <section className="pt-card stack" aria-labelledby="onb-appr" data-testid="fleet-onboarding"><h2 className="d4" id="onb-appr">Onboarding</h2><OnboardingPipeline staff={onboarding} approvals={approvals} refresh={['/staff/fleet']} /></section>}
       {approvals.length > 0 && onboarding.length === 0 && <section className="pt-card stack" aria-labelledby="onb-appr"><h2 className="d4" id="onb-appr">Onboarding approvals</h2><OnboardingApprovals rows={approvals} refresh={['/staff/fleet']} /></section>}
       </>}
+      {tab === 'feed' && <h1 className="d3">Shift feed</h1>}
       {tab === 'feed' && <ShiftFeedCard userId={user.id} call="ops_read" />}
     </>
   );

@@ -53,6 +53,8 @@ export interface InsRental {
   fee_options?: FeeOption[];
   /** 7397 (REQ-1279): each car the renter drove with its days; more than one after a change on a day */
   cars_driven?: Array<{ vehicle_id: string; car: string; from: string; to: string; days: number }>;
+  /** 7979 (REQ-1545): the car on the insurer's paperwork against the cars driven; open: nothing with that car is sent until the insurer was told */
+  car_check?: { named: string[]; driven: string[]; differs: boolean; open: boolean; told: { on: string; how: string; by: string | null } | null } | null;
   adjuster_emails?: Array<{ id: string; at: string; from: string; from_address: string; subject: string | null; excerpt: string }>;
 }
 export type FleetCar = { id: string; name: string; plate: string | null; retired: boolean };
@@ -140,10 +142,16 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [], 
       {x.car.outside_fleet && <Act ops action="insurer_rental_update" payload={{ booking: n }} nest="car" label="Edit the car" title="The car not in the fleet" testId="ins-edit-car" refresh={R} done="Saved."
         fields={[{ name: 'year', label: 'Year', type: 'number', value: x.car.year, required: true }, { name: 'make', label: 'Make', value: x.car.make, required: true },
           { name: 'model', label: 'Model', value: x.car.model, required: true }, { name: 'plate', label: 'Plate', value: x.car.plate }]} />}</span>}>
+      {x.car_check?.open ? <div className="alert alert--warn" role="status" data-testid="ins-car-differs"><div className="stack">
+        <span><b>The insurer has another car:</b> {x.car_check.named.join(', ')}. Nothing with that car is sent until they know it was the {x.car_check.driven.join(', then the ')}.</span>
+        <span className="ins-actions"><Act ops action="insurer_rental_update" payload={{ booking: n, car_told: x.car_check.driven.join(', ') }} label="They were told" title={`The insurer was told the car driven: ${x.car_check.driven.join(', ')}`} testId="ins-car-told" refresh={R} done="Saved. The invoice can be sent."
+          fields={[{ name: 'car_told_on', label: 'Told on', type: 'date', required: true, value: today() }, { name: 'car_told_how', label: 'How, and who was told', required: true, hint: 'For example: email to the adjuster, or a call and the name. Being asked to bill another car does not count.' }]} /></span>
+      </div></div> : null}
       <Kv rows={[x.cars_driven && x.cars_driven.length > 1
         ? ['Cars driven', <span key="cd" className="stack" data-testid="ins-cars-driven">{/* order: the cars of one rental in turn */ /* cars: one rental */ x.cars_driven.map((c) => <span key={c.from}>{c.car}, from {d(c.from)}: {c.days} day{c.days === 1 ? '' : 's'}</span>)}</span>] as [string, ReactNode]
         : ['Car driven', `${x.car.name}${x.car.plate ? `, ${x.car.plate}` : ''}${x.car.outside_fleet ? ' (not in the fleet)' : ''}`] as [string, ReactNode],
         ['The insurer authorized', <span key="a" data-testid="ins-authorized-vehicle">{b.authorized_vehicle || b.authorized_class_label ? [b.authorized_vehicle, b.authorized_class_label ? `${b.authorized_class_label} class` : null].filter(Boolean).join(', ') : 'the car driven'}</span>],
+        ...(x.car_check?.differs && x.car_check.told ? [['The insurer was told', <span key="ct" data-testid="ins-car-told-on">{d(x.car_check.told.on)}: {x.car_check.told.how}{x.car_check.told.by ? ` (${x.car_check.told.by})` : ''}</span>] as [string, ReactNode]] : []),
         ['Pickup', t(b.pickup_at)], ['Return', <span key="r" data-testid="ins-return">{t(b.return_at)}</span>], ['Booking', <Badge key="s" s={b.status} />],
         ['Calendar and owner', <span key="c" data-testid="ins-bypass-state">{b.bypass ? 'Off the calendar, no owner notices' : 'On the calendar, shown to the owner'}{b.counts_for_owner === false ? ', not the owner\'s revenue' : b.counts_for_owner ? ', the owner is paid' : ''}</span>]]} />
       {x.car.outside_fleet ? <p className="small muted" data-testid="ins-outside-note">A car typed in has no owner to pay. If the renter drives a car of the fleet, use Change the car driven and keep the insurer&apos;s vehicle as the vehicle authorized.</p> : null}

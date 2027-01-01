@@ -65,7 +65,7 @@ async function checkOne(sig: Header, headers: Header[], body: string, txt: Txt):
   const data = [...picked.map((r) => (ch === 'relaxed' ? relaxedHeader(r) : r)), ch === 'relaxed' ? relaxedHeader(bare) : bare].join('\r\n');
   if (!/^[a-z0-9._-]+$/i.test(t.s ?? '')) return { ok: false, why: 'no key name' };
   let records: string[][];
-  try { records = await txt(`${t.s}._domainkey.${d}`); } catch { return { ok: false, why: 'Interac\'s key could not be read from DNS' }; }
+  try { records = await txt(`${t.s}._domainkey.${d}`); } catch { return { ok: false, why: 'the key could not be read from DNS' }; }
   for (const rec of records) {
     const p = tagsOf(rec.join('')).p?.replace(/\s/g, '');
     if (!p) continue;
@@ -91,4 +91,19 @@ export async function interacSigned(raw: string, txt: Txt = resolveTxt): Promise
     if (last.ok) return last;
   }
   return last;
+}
+
+/** REQ-1545: signed by the sender's own domain and unchanged (aligned as DMARC does it: the domain, its parent or a part of it). An
+ *  insurer's figures are saved by themselves only then: anyone can write an insurer's address in From. */
+export async function senderSigned(raw: string, txt: Txt = resolveTxt): Promise<boolean> {
+  const { headers, body } = split(raw);
+  for (const n of ['from', 'subject']) if (headers.filter((h) => h.name === n).length !== 1) return false;
+  const from = addressOf(headers.find((h) => h.name === 'from')!.raw)?.split('@')[1];
+  if (!from) return false;
+  const sigs = headers.filter((h) => h.name === 'dkim-signature').filter((h) => {
+    const d = (tagsOf(h.raw.slice(h.raw.indexOf(':') + 1).replace(/\r\n/g, '')).d ?? '').toLowerCase();
+    return d.includes('.') && (d === from || from.endsWith(`.${d}`) || d.endsWith(`.${from}`));
+  });
+  for (const s of sigs.slice(0, 5)) if ((await checkOne(s, headers, body, txt)).ok) return true;
+  return false;
 }
