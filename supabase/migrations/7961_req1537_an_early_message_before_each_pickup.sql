@@ -22,8 +22,8 @@ create or replace function app.field_job_facts(p_job uuid) returns jsonb
   select x.f || jsonb_build_object('job_facts', concat_ws(' ',
            nullif(concat_ws(', ', nullif(x.f ->> 'job_booking', ''), nullif(x.f ->> 'job_renter', '')), '') || '.',
            case when x.kind = 'delivery' then 'Deliver to ' || x.place || '.' when x.kind = 'pickup_from_renter' then 'Collect at ' || x.place || '.' end,
-           app.vehicle_name(x.vehicle_id) || '.',
-           'Check-in ' || nullif(x.f ->> 'job_check_in', '') || '.', 'Check-out ' || nullif(x.f ->> 'job_check_out', '') || '.'))
+           'Check-in ' || nullif(x.f ->> 'job_check_in', '') || '.', 'Check-out ' || nullif(x.f ->> 'job_check_out', '') || '.',
+           app.vehicle_name(x.vehicle_id) || '.'))
     from (select j.kind, j.vehicle_id, rtrim(nullif(btrim(j.place), ''), '.') as place, jsonb_build_object(
             'job_booking', coalesce(b.booking_number, ''), 'job_renter', coalesce(r.legal_name, ''),
             'job_check_in', coalesce(to_char(b.pickup_at at time zone 'America/Toronto', 'Dy, Mon FMDD, ') || app.fmt_time(b.pickup_at), ''),
@@ -54,13 +54,23 @@ update notification_catalogue c set over_when = 'job', emitted_by = 'app.field_j
   from notification_catalogue a where c.code = 'staff_field_job_soon' and a.code = 'staff_field_job_assigned';
 
 select pg_temp.patch_layer('ntf_payload', $o$when 'staff_field_job_assigned', 'staff_field_job_changed' then$o$, $n$when 'staff_field_job_assigned', 'staff_field_job_changed', 'staff_field_job_soon' then$n$);
-select pg_temp.patch_layer('ntf_payload', $o$    x := jsonb_build_object('job_id', fj.id::text, 'job_type',$o$, $n$    x := app.field_job_facts(fj.id) || jsonb_build_object('job_id', fj.id::text, 'job_type',$n$);
+select pg_temp.patch_layer('ntf_payload', $o$    x := jsonb_build_object('job_id', fj.id::text, 'job_type',$o$, $n$    -- 7961: the renter and the address go only to the person who holds the job now
+    x := case when fj.status <> 'cancelled' and not coalesce((p ->> 'job_cancelled')::boolean, false) and coalesce(p ->> 'recipient_user_id', fj.assigned_to::text) is not distinct from fj.assigned_to::text
+              then app.field_job_facts(fj.id)
+              else jsonb_build_object('job_facts', app.vehicle_name(fj.vehicle_id) || ', ' || to_char(fj.scheduled_at at time zone 'America/Toronto', 'Dy, Mon FMDD, ') || app.fmt_time(fj.scheduled_at) || '.',
+                                      'job_booking', '', 'job_renter', '', 'job_check_in', '', 'job_check_out', '', 'job_day', '') end
+         || jsonb_build_object('job_id', fj.id::text, 'job_type',$n$);
+select pg_temp.patch_layer('ntf_payload', $o$then 'This job is cancelled' else 'This job has changed' end,$o$, $n$then 'This job is cancelled' else coalesce(nullif(p ->> 'job_change_headline', ''), 'This job has changed') end,$n$);
 select pg_temp.patch_layer('ntf_payload', $o$'job_change_summary', coalesce(p ->> 'change_summary', 'See the changes below.'),$o$,
-  $n$'job_change_summary', coalesce(p ->> 'change_summary', case when coalesce((p ->> 'job_cancelled')::boolean, false) then 'This job is off your list.'
+  $n$'job_change_summary', coalesce(p ->> 'change_summary', case when coalesce((p ->> 'job_cancelled')::boolean, false) or p ->> 'recipient_user_id' is distinct from fj.assigned_to::text then 'This job is off your list.'
                               when (p ->> 'previous_time')::timestamptz is distinct from fj.scheduled_at and p ->> 'previous_time' is not null
                                 then 'It was ' || to_char((p ->> 'previous_time')::timestamptz at time zone 'America/Toronto', 'Dy, Mon FMDD, ') || app.fmt_time((p ->> 'previous_time')::timestamptz) || '.'
                               else 'Check the new details.' end),$n$);
-select pg_temp.patch_fn('app.alert_over(app_events,timestamptz)'::regprocedure, $o$if e.code = 'staff_field_job_assigned' or$o$, $n$if e.code in ('staff_field_job_assigned', 'staff_field_job_soon') or$n$);
+select pg_temp.patch_fn('app.alert_over(app_events,timestamptz)'::regprocedure, $o$if e.code = 'staff_field_job_assigned' or$o$, $n$if e.code = 'staff_field_job_soon' then   -- 7961: a held message about a pickup whose time passed or moved
+      if j.scheduled_at <= v_now then return 'the pickup time has passed'; end if;
+      if (e.payload ->> 'at')::timestamptz is distinct from j.scheduled_at then return 'the pickup has another time'; end if;
+    end if;
+    if e.code in ('staff_field_job_assigned', 'staff_field_job_soon') or$n$);
 
 -- when it goes: 3 hours before. Before 8 am or after 9 pm is somebody's night: then at 7 pm before it
 create or replace function app.field_job_soon_at(p_at timestamptz) returns timestamptz language sql immutable set search_path to 'pg_temp' as $$
@@ -76,6 +86,8 @@ create or replace function app.field_job_soon_sweep(p_now timestamptz default no
  language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare r record; n integer := 0;
 begin
+  -- a planned time is never at night, and neither is a late one (a release, a booking confirmed again)
+  if (p_now at time zone 'America/Toronto')::time not between time '08:00' and time '21:05' then return 0; end if;
   for r in select j.id, j.assigned_to, j.scheduled_at, j.booking_id from field_jobs j join bookings b on b.id = j.booking_id
             where j.kind in ('handover', 'delivery') and j.status in ('scheduled', 'acknowledged') and j.assigned_to is not null and not j.catch_up
               and j.scheduled_at > p_now and j.scheduled_at <= p_now + interval '17 hours' and app.field_job_soon_at(j.scheduled_at) <= p_now
@@ -83,7 +95,7 @@ begin
               and not exists (select 1 from app_events e where e.entity = 'field_job' and e.entity_id = j.id and e.code in ('staff_field_job_assigned', 'staff_field_job_changed')
                                 and e.payload ->> 'recipient_user_id' = j.assigned_to::text and e.created_at > app.field_job_soon_at(j.scheduled_at) - interval '1 hour') loop
     n := n + (app.ntf_emit('staff_field_job_soon', 'field_job', r.id, extract(epoch from r.scheduled_at)::bigint || ':' || r.assigned_to,
-                           jsonb_build_object('recipient_user_id', r.assigned_to, 'job_id', r.id, 'booking_id', r.booking_id)) is not null)::integer;
+                           jsonb_build_object('recipient_user_id', r.assigned_to, 'job_id', r.id, 'booking_id', r.booking_id, 'at', r.scheduled_at)) is not null)::integer;
   end loop;
   return n;
 end $$;
