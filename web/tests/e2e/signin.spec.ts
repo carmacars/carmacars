@@ -436,8 +436,9 @@ test('view as matches the person\'s own sign-in: a Sales assistant and a custome
       // REQ-724: the sound switch is not shown while viewing (a sound plays for the person's own browser, never an Admin's): left out
       const kinds = new Set(Array.from(document.querySelectorAll('.adm__main [data-testid]')).map((e) => e.getAttribute('data-testid')!)
         // the overdue count shows only while some task is overdue: other tests add and close tasks; the globe button
-        // shows once the map library has started; the Open button of Next up shows only while the queue has something waiting
-        .filter((t) => !t.startsWith('guide-banner') && !['sort-select', 'va-stat-overdue', 'vp-globe', 'va-next-open'].includes(t))
+        // shows once the map library has started.
+        // Next up's buttons show only while the queue has something waiting; the visitor figures (vp-) come in after the page, on their own time
+        .filter((t) => !/^(guide-banner|va-next-|vp-)/.test(t) && !['sort-select', 'va-stat-overdue'].includes(t))
         .map((t) => t.replace(/^(va-reply|va-licence|task|booking|row|car)-.*$/, '$1-*')));
       // the sort box of a list shows only once the list has two rows (r43), which other tests change while this one runs: left out
       // a count badge on the menu shows only while the count is above 0 (other tests add and close tasks): left out
