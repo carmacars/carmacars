@@ -151,12 +151,4 @@ $o$, $n$  perform set_config('statement_timeout', '120s', true);
             'high', 'open', 'search_scope_decide:' || app.local_date((app.settings()).search_scope_since));
   end if;
 $n$);
-
--- ---------------------------------------------------------------- on
--- this row and any row dated later
-update program_settings set search_scope = 'strong' where effective_from >= (app.settings()).effective_from;
 select set_config('app.settings_gen', gen_random_uuid()::text, true);
-insert into audit_log (actor_user_id, action, entity_table, entity_id, after)
-values (null, 'search_strong_pages', 'program_settings', 'req1522', jsonb_build_object('search_scope', 'strong', 'places', (select count(*) from app.sitemap_ring_place)));
-select app.vehicle_sitemap_shape_refresh();
-select app.sitemap_priority_refresh();

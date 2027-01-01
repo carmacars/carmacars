@@ -16982,7 +16982,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a page outside the strong list opens for people (200), says noindex, is in no sitemap and is never closed in robots.txt. The list is written in one place, migration 7936 and docs/changes/2027-01-01-req1522-strong-pages-only.md.
 - Rule: a page people found in Google (a click, or 5 showings at place 20 or better) stays in search, whatever kind it is.
 - Rule: one switch turns it on and back (Settings > Vehicle pages > Search scope). Nothing switches by itself: after 8 weeks one Admin To do asks for the decision.
-- Proof: not live: supabase/migrations/7936_req1522_only_the_strong_pages_for_eight_weeks.sql, web/src/features/seo/scope.ts
+- Proof: not live: supabase/migrations/7936_req1522_only_the_strong_pages_for_eight_weeks.sql, supabase/migrations/7937_req1522_strong_pages_on.sql, web/src/features/seo/scope.ts
 - Test: supabase/tests/99_req785_crawler_errors.sql (section 16), supabase/tests/00_owner_settings.sql, web/src/lib/edge/scraper-guard.test.ts
 - Done when: live, a page of each kind left out answers 200 with noindex and is in no sitemap, a page of each strong kind says index, a page with clicks outside the list says index, and on about Feb 26 2027 the owner has decided what follows with the weekly figures in front of him.
 - Live check: sql select s.search_scope = 'strong' and not s.vpage_buy_index and s.sitemap_place_ring = 100 from app.settings() s
