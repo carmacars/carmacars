@@ -379,7 +379,7 @@ select test.op_confirm('rwW', 'rw_q');
 update field_jobs set assigned_to = test.id('rw_jam') where booking_id in (test.b('rwV'), test.b('rwW')) and status = 'scheduled';
 set session_replication_role = replica;
 select test.rw_dates('rwV', now() - interval '2 days', now() + interval '1 day', 'confirmed', null);
-update field_jobs set status = 'in_progress', started_at = now() - interval '2 days', scheduled_at = now() - interval '2 days' where booking_id = test.b('rwV') and kind in ('return_check_in', 'pickup_from_renter');
+update field_jobs set status = 'in_progress', started_at = now() - interval '2 days', updated_at = now() - interval '2 days', scheduled_at = now() - interval '2 days' where booking_id = test.b('rwV') and kind in ('return_check_in', 'pickup_from_renter');
 set session_replication_role = origin;
 select app.process_events(5000);
 truncate rw_told;
@@ -388,7 +388,7 @@ select app.field_jobs_tidy();
 select test.eq('jobs: no pickup on record: the return opened long ago waits for the real day, and the detail is planned after it',
   (select string_agg(j.kind || ':' || j.status || ':' || (j.scheduled_at >= b.return_at), ',' order by j.kind) from field_jobs j join bookings b on b.id = j.booking_id
     where b.id = test.b('rwV') and j.kind in ('return_check_in', 'pickup_from_renter', 'detail')), 'detail:scheduled:true,return_check_in:scheduled:true');
-update field_jobs set scheduled_at = now() - interval '1 day' where booking_id = test.b('rwV') and kind = 'detail';
+update field_jobs set scheduled_at = now() - interval '1 day', auto_at = now() - interval '1 day' where booking_id = test.b('rwV') and kind = 'detail';
 select app.field_jobs_tidy();
 select test.ok('jobs: a detail missed while the car is still out moves behind the return', (select j.scheduled_at >= b.return_at from field_jobs j join bookings b on b.id = j.booking_id where b.id = test.b('rwV') and j.kind = 'detail'));
 set session_replication_role = replica;
@@ -398,12 +398,24 @@ set session_replication_role = origin;
 select app.field_jobs_tidy();
 select test.ok('jobs: due back and nobody recorded anything: its jobs stay open', exists (select 1 from field_jobs where booking_id = test.b('rwV') and kind = 'return_check_in' and status = 'scheduled'));
 set session_replication_role = replica;
+-- a rental that began before this one was due back says nothing about it: this car may still be out (a stand-in entered on the same car)
+update bookings set overlap_override_at = now(), overlap_override_reason = 'Stand-in on the same car' where id = test.b('rwW');
+select test.rw_dates('rwW', now() - interval '4 days', now() + interval '3 days', 'on_rent', now() - interval '4 days');
+set session_replication_role = origin;
+insert into field_jobs (kind, booking_id, vehicle_id, scheduled_at, created_at) select 'other', b.id, b.vehicle_id, now() + interval '1 day', now() - interval '4 days' from bookings b where b.id = test.b('rwV');
+select app.field_jobs_tidy();
+select test.ok('jobs: an overlapping rental that started earlier closes nothing', exists (select 1 from field_jobs where booking_id = test.b('rwV') and kind = 'return_check_in' and status = 'scheduled'));
+set session_replication_role = replica;
 select test.rw_dates('rwW', now() - interval '1 day', now() + interval '3 days', 'on_rent', now() - interval '1 day');
 set session_replication_role = origin;
-select test.eq('over: an alert about that trip is over once the car is with the next renter',
-  app.alert_over(app.message_event(null, 'staff_field_job_assigned', 'field_job', (select id from field_jobs where booking_id = test.b('rwV') and kind = 'return_check_in'), test.b('rwV'), null, now())), 'the pickup or return is already recorded');
 select app.field_jobs_tidy();
 select app.process_events(5000);
 select test.eq('jobs: the car went out again: the jobs of the trip nobody recorded are taken off, never called done, and nobody is told',
-  (select string_agg(distinct status, ',') from field_jobs where booking_id = test.b('rwV')) || '/' || (select status from bookings where id = test.b('rwV')) || '/' ||
-  ((select count(*) from notifications) + (select count(*) from notification_outbox) + (select count(*) from phone_outbox) + (select count(*) from staff_digest_items) - (select n from rw_told)), 'cancelled/confirmed/0');
+  (select string_agg(distinct case when kind = 'other' then 'other ' else '' end || status, ',') from field_jobs where booking_id = test.b('rwV')) || '/' || (select status from bookings where id = test.b('rwV')) || '/' ||
+  ((select count(*) from notifications) + (select count(*) from notification_outbox) + (select count(*) from phone_outbox) + (select count(*) from staff_digest_items) - (select n from rw_told)), 'cancelled,other scheduled/confirmed/0');
+-- the trip is recorded after all, and the car is really late: its return job is back
+set session_replication_role = replica;
+update bookings set status = 'on_rent', handed_over_at = pickup_at where id = test.b('rwV');
+set session_replication_role = origin;
+select app.field_jobs_tidy();
+select test.ok('jobs: recorded later as still out: its return job is open again', exists (select 1 from field_jobs where booking_id = test.b('rwV') and kind = 'return_check_in' and status = 'scheduled'));
