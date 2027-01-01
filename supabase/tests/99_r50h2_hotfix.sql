@@ -514,6 +514,8 @@ select test.h2f_form('h2f form no', f, f || '.h2f@gmail.example.test', null, '20
 select test.h2f_form('h2f form no', 'contact', 'claims@h2fins.example.test', null, '2027-02-02 09:00 America/Toronto');
 insert into insurer_adjusters (insurer_id, name, email) select id, 'H2f Adjuster', 'claims@h2fins.example.test' from insurers order by id limit 1;
 select test.h2f_form('h2f form no', 'contact', (select lower(email) from users where id = test.id('h2f_admin')), null, '2027-02-02 09:00 America/Toronto');
+update users set phone = '+14165550183' where id = test.id('h2f_admin');   -- staff trying the box on their own phone
+select test.h2f_form('h2f form no', 'phone_gate', null, '+14165550183', '2027-02-02 09:00 America/Toronto', true);
 select test.h2f_form('h2f form no', 'contact', 'h2f.old@gmail.example.test', null, app.chase_from() - interval '1 minute');
 select test.h2f_form('h2f form box', 'phone_gate', null, '+14165550182', '2027-02-02 09:00 America/Toronto', true);
 create function test.h2f_f(t timestamptz, nm text default 'h2f form') returns text language sql as $f$ select coalesce(string_agg(concat_ws(':', c.grp, c.state, c.runs || ' of ' || c.of_runs, c.via), ','), 'nobody') from app.chase_rows(t) c where c.convo in (select 'l:' || id from leads where name = nm) $f$;
@@ -562,8 +564,13 @@ select test.eq('REQ-1500 forms: the text names us, our page and STOP, once', (ap
 create temp table h2f_by as select app.api_msg_reply(test.id('h2f_admin'), jsonb_build_object('convo', 'r:' || test.id('renter:h2f_r73'), 'by', 'portal', 'body', 'The Malibu is free this weekend.')) ->> 'by' as got;
 insert into h2f_fs (got) values ((select got from h2f_by) || ':' || (select count(*) from app_events where code = 'sales_form_follow_up' and payload ->> 'answer' like 'The Malibu%') || ':' || (select count(*) from app.msg_items_raw('r:' || test.id('renter:h2f_r73'), 10) i where i.body like 'The Malibu%'));
 select test.h2f_ftext('2027-02-10 12:00 America/Toronto', 'in');
-insert into h2f_fs (got) values (app.asked_us_nothing('t:+14165550181')::text || ',' || app.asked_us_nothing('e:' || (select lower(email) from renters where id = test.id('renter:h2f_r71')))::text || ',' || app.asked_us_nothing('e:nobody.h2f@gmail.example.test')::text || ',' || split_part(test.h2f_f('2027-02-10 13:00 America/Toronto'), ':', 2));
-select test.eq('REQ-1500 forms: one stop ends both; an account that only looked gets the offer email; who wrote or booked is answered as before', (select string_agg(got, ' / ' order by n) from h2f_fs), 'nobody / nobody / email:1:1 / false,false,false,waits for our answer');
+insert into h2f_fs (got) values (app.asked_us_nothing('t:+14165550181')::text || ',' || app.asked_us_nothing('e:h2f.form@gmail.example.test')::text || ',' || app.asked_us_nothing('e:' || (select lower(email) from renters where id = test.id('renter:h2f_r71')))::text || ',' || app.asked_us_nothing('e:nobody.h2f@gmail.example.test')::text || ',' || split_part(test.h2f_f('2027-02-10 13:00 America/Toronto'), ':', 2));
+select test.eq('REQ-1500 forms: one stop ends both; an account that only looked gets the offer email; who wrote or booked is answered as before', (select string_agg(got, ' / ' order by n) from h2f_fs), 'nobody / nobody / email:1:1 / false,false,false,false,waits for our answer');
+insert into agent_escalations (role, source, source_ref, title, status, claimed_by) select 'sales', 'routine', 'chase:l:' || id || '@x', 'Follow up a form that was not sent', 'running', test.id('h2f_admin') from leads where name = 'h2f form' and merged_into is null limit 1;
+select test.ok('REQ-1500 forms: the follow-up of a form carries the way to stop also when they wrote to us before, and only in that run',
+  app.carries_stop(test.id('h2f_admin'), 't:+14165550181') and app.carries_stop(test.id('h2f_admin'), 'e:h2f.form@gmail.example.test') and not app.carries_stop(test.id('renter:h2f_r71'), 't:+14165550181'));
+delete from agent_escalations where source_ref like 'chase:%';
+update users set phone = null where id = test.id('h2f_admin');
 delete from phone_outbox where to_number = '+14165550181';
 update leads set status = 'closed', closed_reason = 'test' where name like 'h2f form%';
 delete from insurer_adjusters where email = 'claims@h2fins.example.test';

@@ -168,7 +168,7 @@ If you turn on alerts on a phone or computer, your browser gives us an address a
 
 **Marketing emails.** If you give us your email address anywhere on carmacars.ca (a booking, an account, a contact or listing form, a discount game, or a form you started but did not send), we may send you marketing emails: a weekly email with the cars ready to rent and the deals running, and an email each time a new car joins our fleet. Under Canada's anti-spam law (CASL), your inquiry or business relationship with us, and the address you gave us, is implied consent to these emails. We do not send them to anyone who has unsubscribed.
 
-**A form you did not send.** If you type your email address or mobile number into a booking request, the contact form or the sign-up form and do not send it, we may write to you a few times by email or text to ask if you still want a car. Every email has an unsubscribe link, and you can reply STOP to a text. Either one stops both.
+**A form you did not send.** If you type your email address or mobile number into a booking request, the contact form or the sign-up form and do not send it, or tick the offers box when you give us your number, we may write to you a few times by email or text to ask if you still want a car. Every email has an unsubscribe link, and you can reply STOP to a text. Either one stops both.
 
 **Who sends them.** 18122211 Canada Inc., operating as CarmaCars{{mailingAddress}}. Questions: {{contactEmail}}, or our privacy officer, {{privacyOfficer}}.
 

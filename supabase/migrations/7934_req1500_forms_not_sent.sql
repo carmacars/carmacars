@@ -17,34 +17,42 @@ create or replace function app.form_not_sent(l leads) returns boolean language s
      and (l.payload ->> 'form' in ('booking_request', 'contact', 'signup') or l.payload ->> 'form' = 'phone_gate' and l.consent_marketing)
 $$;
 
--- 2. Did this person ask us for anything? p_key is 'e:' and an email or 't:' and a phone. True for somebody who typed in a form of the last
--- 45 days and did nothing since, and for an account that never booked or wrote. Then a message of ours must carry the way to stop.
+-- 2. Did this person ask us for anything? p_key is 'e:' and an email or 't:' and a phone; everything is looked up for all the emails and phones
+-- of that person. True for somebody who typed in a form of the last 45 days, and for an account, with no booking in 24 months and no word to us
+-- in 6 (what the law calls an inquiry). Then a message of ours must carry the way to stop.
 create or replace function app.asked_us_nothing(p_key text) returns boolean
 language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare
-  v_mail text := case when left(p_key, 2) = 'e:' then lower(btrim(substr(p_key, 3))) end;
-  v_tel text := case when left(p_key, 2) = 't:' then app.phone_e164(substr(p_key, 3)) end;
-  v_form timestamptz; v_since timestamptz; v_renters uuid[];
+  v_mails text[] := array_remove(array[case when left(p_key, 2) = 'e:' then lower(btrim(substr(p_key, 3))) end], null);
+  v_tels text[] := array_remove(array[case when left(p_key, 2) = 't:' then app.phone_e164(substr(p_key, 3)) end], null);
+  v_renters uuid[]; v_form boolean;
 begin
-  if v_mail is null and v_tel is null then return false; end if;
-  if exists (select 1 from owners o where lower(btrim(o.email)) = v_mail or app.phone_e164(o.phone) = v_tel)
-     or exists (select 1 from users u join user_roles r on r.user_id = u.id where (lower(u.email) = v_mail or app.phone_e164(u.phone) = v_tel) and r.role::text <> 'renter') then return false; end if;
-  select max(l.created_at) into v_form from leads l
-   where app.form_not_sent(l) and l.created_at > now() - interval '45 days' and (lower(btrim(l.email)) = v_mail or app.phone_e164(l.phone) = v_tel);
-  v_renters := array(select r.id from renters r where lower(btrim(r.email)) = v_mail or app.phone_e164(r.mobile) = v_tel);
-  if v_form is null and cardinality(v_renters) = 0 then return false; end if;
-  v_since := coalesce(v_form - interval '1 day', now() - interval '6 months');
+  if cardinality(v_mails) + cardinality(v_tels) = 0 then return false; end if;
+  select array_remove(array_agg(distinct x.mail) || v_mails, null), array_remove(array_agg(distinct x.tel) || v_tels, null) into v_mails, v_tels
+    from (select lower(btrim(l.email)) as mail, app.phone_e164(l.phone) as tel from leads l where lower(btrim(l.email)) = any (v_mails) or app.phone_e164(l.phone) = any (v_tels)
+          union select lower(btrim(r.email)), app.phone_e164(r.mobile) from renters r where lower(btrim(r.email)) = any (v_mails) or app.phone_e164(r.mobile) = any (v_tels)) x;
+  if exists (select 1 from owners o where lower(btrim(o.email)) = any (v_mails) or app.phone_e164(o.phone) = any (v_tels))
+     or exists (select 1 from users u join user_roles r on r.user_id = u.id where (lower(u.email) = any (v_mails) or app.phone_e164(u.phone) = any (v_tels)) and r.role::text <> 'renter') then return false; end if;
+  v_form := exists (select 1 from leads l where app.form_not_sent(l) and l.created_at > now() - interval '45 days' and (lower(btrim(l.email)) = any (v_mails) or app.phone_e164(l.phone) = any (v_tels)));
+  v_renters := array(select r.id from renters r where lower(btrim(r.email)) = any (v_mails) or app.phone_e164(r.mobile) = any (v_tels));
+  if not v_form and cardinality(v_renters) = 0 then return false; end if;
   return not exists (select 1 from bookings b where b.renter_id = any (v_renters)
-                        and (b.status in ('requested', 'offered', 'tentative', 'pending_payment', 'confirmed', 'on_rent') or b.return_at > now() - interval '30 days'
-                             or b.created_at > coalesce(v_form, now() - interval '24 months')))
-     and not exists (select 1 from messages m where m.renter_id = any (v_renters) and m.direction = 'inbound' and m.occurred_at > v_since)
-     and not exists (select 1 from leads l where (lower(btrim(l.email)) = v_mail or app.phone_e164(l.phone) = v_tel) and l.created_at > v_since
+                        and (b.status in ('requested', 'offered', 'tentative', 'pending_payment', 'confirmed', 'on_rent') or greatest(b.created_at, b.return_at) > now() - interval '24 months'))
+     and not exists (select 1 from messages m where m.renter_id = any (v_renters) and m.direction = 'inbound' and m.occurred_at > now() - interval '6 months')
+     and not exists (select 1 from leads l where (lower(btrim(l.email)) = any (v_mails) or app.phone_e164(l.phone) = any (v_tels)) and l.created_at > now() - interval '6 months'
                         and l.source not in ('unfinished_form', 'visitor_signal', 'discount_game', 'expiring_booking', 'expired_offer'))
-     and not exists (select 1 from inbound_emails e where lower(btrim(e.from_address)) = v_mail and not e.automated and e.received_at > v_since)
-     and not exists (select 1 from phone_activity p join phone_threads t on t.id = p.thread_id where t.number = v_tel and p.direction = 'in' and p.started_at > v_since)
+     and not exists (select 1 from inbound_emails e where lower(btrim(e.from_address)) = any (v_mails) and not e.automated and e.received_at > now() - interval '6 months')
+     and not exists (select 1 from phone_activity p join phone_threads t on t.id = p.thread_id where t.number = any (v_tels) and p.direction = 'in' and p.started_at > now() - interval '6 months')
      and not exists (select 1 from chat_conversations c join chat_messages m on m.conversation_id = c.id
-                      where (lower(btrim(c.email)) = v_mail or app.phone_e164(c.phone) = v_tel) and m.sender = 'visitor' and m.at > v_since);
+                      where (lower(btrim(c.email)) = any (v_mails) or app.phone_e164(c.phone) = any (v_tels)) and m.sender = 'visitor' and m.at > now() - interval '6 months');
 end $$;
+-- the same way to stop goes in every follow-up of a form that was not sent, also to somebody who wrote to us two months ago
+create or replace function app.carries_stop(p_by uuid, p_key text) returns boolean
+language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select app.asked_us_nothing(p_key)
+      or exists (select 1 from agent_escalations e where e.status = 'running' and e.claimed_by = p_by and e.source = 'routine' and e.source_ref like 'chase:%' and e.title = 'Follow up a form that was not sent'
+                    and p_key = any (app.convo_person(split_part(substr(e.source_ref, 7), '@', 1))))
+$$;
 
 -- 3. The email: its own code, in the marketing class, so the unsubscribe link, the stop list, the day hours and the daily maximum are the
 -- ones of every offer we send.
@@ -70,7 +78,7 @@ create index app_events_lead_reply_to_idx on app_events ((payload ->> 'to'), cre
 select pg_temp.patch_fn('app.email_answer_send(uuid,text,text,text,text)'::regprocedure, $o$v.code = 'sales_lead_reply'$o$, $n$v.code in ('sales_lead_reply', 'sales_form_follow_up')$n$, 2);
 select pg_temp.patch_fn('app.email_answer_send(uuid,text,text,text,text)'::regprocedure, $o$  perform app.emit_event('sales_lead_reply', 'lead_reply', v_id,$o$,
 $n$  -- 7934: they asked us nothing: our offer email, with the unsubscribe link, never "you wrote to us"
-  if app.asked_us_nothing('e:' || v_to) then
+  if app.carries_stop(p_by, 'e:' || v_to) then
     if app.email_suppressed(v_to, true) or not app.has_marketing_consent(null, 'implied') then
       raise exception 'Our offers by email may not go to this address' using errcode = '23514';
     end if;
@@ -110,8 +118,10 @@ create or replace function app.text_with_stop(p_body text) returns text language
       || case when p_body ~* 'carmacars\.ca/contact' then '' else ' carmacars.ca/contact' end
 $$;
 select pg_temp.patch_fn('app.api_text_send(uuid,jsonb)'::regprocedure, $o$  return app.api_text_send_pre7338(p_by, a);$o$,
-$n$  if app.asked_us_nothing('t:' || v_number) and not app.staff_number(v_number) then   -- 7934
-    if exists (select 1 from leads l join email_suppressions s on s.email = lower(btrim(l.email)) where app.phone_e164(l.phone) = v_number and s.lifted_at is null and s.reason <> 'bounce') then
+$n$  if not app.staff_number(v_number) and app.carries_stop(p_by, 't:' || v_number) then   -- 7934
+    if exists (select 1 from email_suppressions s where s.lifted_at is null and s.reason <> 'bounce'
+                  and s.email in (select lower(btrim(l.email)) from leads l where app.phone_e164(l.phone) = v_number union select lower(btrim(r.email)) from renters r where app.phone_e164(r.mobile) = v_number))
+       or exists (select 1 from users u left join renters r on r.user_id = u.id where u.marketing_unsubscribed_at is not null and v_number in (app.phone_e164(u.phone), app.phone_e164(r.mobile))) then
       raise exception 'This person unsubscribed from our emails: no text either' using errcode = '23514';
     end if;
     a := jsonb_set(a, '{body}', to_jsonb(app.text_with_stop(a ->> 'body')));
@@ -137,7 +147,9 @@ select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$and (m.s
        and f.created_at > greatest(app.chase_from(), p_now - interval '10 days')
        -- the form was sent after all (the phone number box is done when it is filled in)
        and not exists (select 1 from contact_captures c where c.id::text = f.payload ->> 'capture_id' and c.done_at is not null and c.form <> 'phone_gate')
-       and (nullif(btrim(k.email), '') is null or app.marketing_inquiry_ok(lower(btrim(k.email)))) and not coalesce(app.staff_number(k.phone), false)
+       and (nullif(btrim(k.email), '') is null or app.marketing_inquiry_ok(lower(btrim(k.email)))) 
+       and not exists (select 1 from users u join user_roles r on r.user_id = u.id where app.phone_e164(u.phone) = app.phone_e164(k.phone) and r.role::text <> 'renter')
+       and not coalesce(app.marketing_hold_renter(k.email), false)   -- money owed: that talk comes first
      group by k.id
   ), who as$n$);
 select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$asked us nothing: no message (CASL). The game$o$, $n$asked us nothing: not a lead (the first is the group form, below). The game$n$);
@@ -168,12 +180,12 @@ select pg_temp.patch_fn('app.chase_watch(timestamptz)'::regprocedure, $o$when 'v
 -- 6. The privacy policy says it. Same text as docs/source/website_terms_policies.md; a database without the site's texts is left alone.
 update site_content_blocks
    set body = replace(replace(body, 'and so our team can follow up on your request; and for our marketing emails (section 11).', 'and so our team can follow up on your request by email or text; and for our marketing emails (section 11).'),
-                      '**Who sends them.** 18122211 Canada Inc.', $t$**A form you did not send.** If you type your email address or mobile number into a booking request, the contact form or the sign-up form and do not send it, we may write to you a few times by email or text to ask if you still want a car. Every email has an unsubscribe link, and you can reply STOP to a text. Either one stops both.
+                      '**Who sends them.** 18122211 Canada Inc.', $t$**A form you did not send.** If you type your email address or mobile number into a booking request, the contact form or the sign-up form and do not send it, or tick the offers box when you give us your number, we may write to you a few times by email or text to ask if you still want a car. Every email has an unsubscribe link, and you can reply STOP to a text. Either one stops both.
 
 **Who sends them.** 18122211 Canada Inc.$t$), updated_at = now()
  where block_key = 'legal.privacy' and body like '%**Who sends them.** 18122211 Canada Inc.%' and body not like '%**A form you did not send.**%';
 update site_content_blocks set data = data || jsonb_build_object('last_updated', to_char(app.today(), 'FMMonth FMDD, YYYY')), updated_at = now()
  where block_key = 'legal.meta' and exists (select 1 from site_content_blocks where block_key = 'legal.privacy' and body like '%**A form you did not send.**%');
 
-revoke all on function app.form_not_sent(leads), app.asked_us_nothing(text), app.text_with_stop(text), app.chase_rank(text) from public, anon, authenticated;
-grant execute on function app.form_not_sent(leads), app.asked_us_nothing(text), app.text_with_stop(text), app.chase_rank(text) to service_role;
+revoke all on function app.form_not_sent(leads), app.asked_us_nothing(text), app.carries_stop(uuid, text), app.text_with_stop(text), app.chase_rank(text) from public, anon, authenticated;
+grant execute on function app.form_not_sent(leads), app.asked_us_nothing(text), app.carries_stop(uuid, text), app.text_with_stop(text), app.chase_rank(text) to service_role;
