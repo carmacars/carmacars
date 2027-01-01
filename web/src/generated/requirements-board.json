@@ -14240,33 +14240,33 @@
   "test": ""
  },
  {
-  "id": "REQ-1541",
+  "id": "REQ-1542",
   "title": "Owners and staff get holiday reward points too (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Jan 1 2027, 12:05 pm Toronto (the owner)",
   "done_when": "live, on Family Day every current owner and active staff member has the points and their greeting says so.",
-  "reason": "built in 7971; waits for its release",
-  "test": "supabase/tests/99_req352_money_followups.sql (REQ-1541)"
+  "reason": "built in 7978; waits for its release",
+  "test": "supabase/tests/99_req352_money_followups.sql (REQ-1542)"
  },
  {
-  "id": "REQ-1542",
+  "id": "REQ-1543",
   "title": "The approved holiday lines are in the renter holiday emails (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Jan 1 2027, 12:05 pm Toronto (the owner, on the ten holiday texts)",
   "done_when": "live, the Family Day email reads with the approved line.",
-  "reason": "built in 7971; waits for its release",
+  "reason": "built in 7978; waits for its release",
   "test": "Test: GAP (words)"
  },
  {
-  "id": "REQ-1543",
+  "id": "REQ-1544",
   "title": "No two marketing emails within two days (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Jan 1 2027, 12:06 pm Toronto (the owner)",
   "done_when": "live, no address has two marketing emails sent within 48 hours.",
-  "reason": "built in 7971; waits for its release",
-  "test": "supabase/tests/99_req352_money_followups.sql (REQ-1543)"
+  "reason": "built in 7978; waits for its release",
+  "test": "supabase/tests/99_req352_money_followups.sql (REQ-1544)"
  }
 ]

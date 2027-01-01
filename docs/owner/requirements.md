@@ -17235,29 +17235,29 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on each major holiday every current owner gets one greeting with no person doing anything, the texts are the ones he approved, and an owner who also rents gets one, not two.
 - Proof: not built. He chose WhatsApp groups from the laptop (card, Jan 1 2027, 12:00 pm Toronto); texts wait for his OK (https://claude.ai/artifact/SXwmNqq66Ydz2Zg62iKo1v)
 
-### REQ-1541 Owners and staff get holiday reward points too (Jan 1 2027)
+### REQ-1542 Owners and staff get holiday reward points too (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 12:05 pm Toronto (the owner)
 - Owner: "But I think you should like mention like points to their account, like for rewards for renters and staff and owners."
 - Rule: on each of the ten holidays owners and staff are greeted, each current owner and active staff member gets the renter holiday points (100, changed in the same Admin setting) on a rewards account under their own login, once per person per holiday. Points are added before any greeting goes, and a message names them only to somebody who has them. Admins get none.
-- Proof: built in 7971; waits for its release
-- Test: supabase/tests/99_req352_money_followups.sql (REQ-1541)
+- Proof: built in 7978; waits for its release
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1542)
 - Done when: live, on Family Day every current owner and active staff member has the points and their greeting says so.
 
-### REQ-1542 The approved holiday lines are in the renter holiday emails (Jan 1 2027)
+### REQ-1543 The approved holiday lines are in the renter holiday emails (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 12:05 pm Toronto (the owner, on the ten holiday texts)
 - Owner: "Those are all great, and in fact, you should probably send it to all renters too." and "Yeah, don't send 2 emails in 2 days."
 - Rule: the ten approved lines are the renter greeting words; code and points stay. Good Friday is added. No second New Year email on Jan 1 2027.
-- Proof: built in 7971; waits for its release
+- Proof: built in 7978; waits for its release
 - Test: Test: GAP (words)
 - Done when: live, the Family Day email reads with the approved line.
 
-### REQ-1543 No two marketing emails within two days (Jan 1 2027)
+### REQ-1544 No two marketing emails within two days (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 12:06 pm Toronto (the owner)
 - Owner: "Yeah, don't send 2 emails in 2 days. That's stupid, I agree."
 - Rule: one address gets at most one marketing email in any 48 hours. Booking, payment and pickup messages are not marketing and are not affected.
-- Proof: built in 7971; waits for its release
-- Test: supabase/tests/99_req352_money_followups.sql (REQ-1543)
+- Proof: built in 7978; waits for its release
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1544)
 - Done when: live, no address has two marketing emails sent within 48 hours.

@@ -1,6 +1,6 @@
-# REQ-1541 to 1543: holiday points for owners and staff, new holiday lines, two days between marketing emails
+# REQ-1543 to 1544: holiday points for owners and staff, new holiday lines, two days between marketing emails
 
-Migration 7971.
+Migration 7978.
 
 - Renter holiday emails use the ten lines the owner approved. Good Friday is added.
 - On those ten holidays each current owner and active staff member gets the holiday points on a rewards account under their own login. A record that did not exist is created; a record made only for an owner's own bookings now shows the Rewards page.

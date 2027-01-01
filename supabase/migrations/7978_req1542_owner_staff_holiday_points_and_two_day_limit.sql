@@ -1,17 +1,17 @@
--- 7971 (REQ-1541, REQ-1542, REQ-1543, the owner Jan 1 2027). "mention like points to their account, like for rewards for
+-- 7978 (REQ-1542, REQ-1543, REQ-1544, the owner Jan 1 2027). "mention like points to their account, like for rewards for
 -- renters and staff and owners" and "don't send 2 emails in 2 days".
---   1. The renter holiday emails take the lines he approved, and Good Friday joins the holidays (REQ-1542).
+--   1. The renter holiday emails take the lines he approved, and Good Friday joins the holidays (REQ-1543).
 --   2. On the holidays owners and staff are greeted, each gets the same holiday points as a renter, on a rewards account under
---      their own login, once per person per holiday (REQ-1541). get_renter_rewards says the day they were last given, so the
+--      their own login, once per person per holiday (REQ-1542). get_renter_rewards says the day they were last given, so the
 --      greeting sent by hand or by a task names points only to somebody who has them.
---   3. No address gets two marketing emails within two days (REQ-1543). Booking, payment and pickup emails are not marketing.
+--   3. No address gets two marketing emails within two days (REQ-1544). Booking, payment and pickup emails are not marketing.
 set local check_function_bodies = off;
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '7971: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '7978: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
@@ -74,7 +74,7 @@ begin
         n := n + 1;
       end if;
     exception when others then
-      raise warning '7971: holiday points not given to user %: %', x.id, sqlerrm;   -- one person's record never stops the rest
+      raise warning '7978: holiday points not given to user %: %', x.id, sqlerrm;   -- one person's record never stops the rest
     end;
   end loop;
   return n;
@@ -83,7 +83,7 @@ end $$;
 select pg_temp.patch_fn('app.job_holiday_greetings(timestamptz)'::regprocedure,
   $o$  if g.code is null then return 'no holiday today'; end if;$o$,
   $n$  if g.code is null then return 'no holiday today'; end if;
-  perform app.holiday_team_points(g.code, v_today);   -- 7971 (REQ-1541): before any greeting goes; a second run gives nothing$n$);
+  perform app.holiday_team_points(g.code, v_today);   -- 7978 (REQ-1542): before any greeting goes; a second run gives nothing$n$);
 
 select pg_temp.patch_fn('app.comms_renter_rewards(uuid, jsonb)'::regprocedure,
   $o$'instant_book', app.instant_book_check(v_r));$o$,
@@ -93,7 +93,7 @@ select pg_temp.patch_fn('app.comms_renter_rewards(uuid, jsonb)'::regprocedure,
 -- an owner or staff member who also rents already has the day's points when the email is made: it still says so
 select pg_temp.patch_fn('app.greeting_gift(uuid, text)'::regprocedure,
   $o$  return jsonb_build_object('has_points', v_pts > 0,$o$,
-  $n$  if v_renter is not null and v_pts = 0 then   -- 7971
+  $n$  if v_renter is not null and v_pts = 0 then   -- 7978
     select l.points into v_pts from reward_ledger l where l.source_key = 'holiday:' || g.code || ':' || m.greeting_on || ':' || v_renter;
     v_pts := coalesce(v_pts, 0);
   end if;

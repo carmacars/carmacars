@@ -203,7 +203,7 @@ select test.eq('START brings them back', test.hg_mail(), 'true true false');
 update renters set sms_opt_out_at = now() where lower(email) = 'hg_guest@example.test' or user_id = (select id from users where lower(email) = 'hg_guest@example.test');
 select test.eq('the renter''s own mark counts too', test.hg_mail(), 'false false false');
 
--- REQ-1541 to 1543 (7971): holiday points for owners and staff, and two days between marketing emails
+-- REQ-1543 to 1544 (7978): holiday points for owners and staff, and two days between marketing emails
 select test.mk_user('hg_staff', 'va', 'sales');
 select test.mk_owner('hg_owner'); select test.mk_vehicle('HGCAR', 'hg_owner');
 select app.job_holiday_greetings(test.hg_at('2031-10-13 10:16'));
