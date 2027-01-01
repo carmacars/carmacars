@@ -16642,7 +16642,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.
 
 ### REQ-1475 Changes customers asked for about the AI and the site's wording (Dec 27 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 28 2026 00:04 UTC (the owner)
 - Owner: "We've also had some complaints about the AI with different customers, so you should listen to those calls and, apply the changes that they're asking."
 - Source: call transcripts and message threads of Dec 24 to 27 (recordings not listened to). Recent bookings only, not every call.
@@ -16652,7 +16652,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - CC-11018: was told a return time that did not match the days they paid for. Show one return date and time that matches the days paid, and say when another day is charged.
 - CC-10991: the licence upload keeps asking for another photo. Fix the loop. Also wants a call if an earlier date opens.
 - CC-11050 caller: wants to extend by 2 days (only 1 day, 3 days or a week were offered) and wants to hear back about requests.
-- Proof: not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.
+- Built Jan 1 2027 (7952): renter texts start with "CarmaCars automatic message"; pickup texts and the booking page (How pickup works) say the exact place, that the team meets them at the car, the car with its plate, and how to check in; an extension text says what is due now for the extra time only and the new return; a price change says the total of the whole rental and what is left to pay; 2 days is an extension choice; a licence photo is asked for again once at most, then a person reads the one we have.
+- Elsewhere: kept callbacks are REQ-1530, the day count with its return time is REQ-1525, wrong "nobody is there" messages are REQ-1423.
+- Proof: supabase/migrations/7952_req1475_texts_say_where_what_and_when.sql, web/src/features/portal/PickupSteps.tsx, web/src/server/licence-read.ts
+- Test: supabase/tests/99_booking_moments.sql (REQ-1475), supabase/tests/99_extend_offers.sql
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7952') and app.sms_text_for('renter_pickup_soon', '{}', 'renter', null) ->> 'body' like 'CarmaCars automatic message:%'
 - Done when: each line above is changed or the owner has declined it, and a new call or test for that case shows the change.
 
 ### REQ-1476 Car switches and cash payments are written down when they happen (Dec 27 2026)
@@ -17270,6 +17274,64 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7963')
 - Test: supabase/tests/99_req352_money_followups.sql (REQ-1539), office-agent/agent.test.mjs (REQ-1539)
 
+### REQ-1533 A New Year message to vehicle owners on WhatsApp (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 11:54 am to 11:59 am Toronto (the owner)
+- Owner: "send out a message to all of the vehicle owners saying Happy New Year. And tell them that we opened up a new location which is currently undergoing improvements or renovations, and encourage them to visit us. don't make it seem like we have a ton of money. Make sure that it's a modest message and not flashy." Then: "This should be a WhatsApp message in all of its groups, not an email. And you should have some sort of like inspiring or clever quote for New Year's." Then: "Make the New Year's part longer and more inspiring. But I really like that quote. Maybe something along the lines of karma would be good." Then: "That paragraph about like what believe whatever is just way too long. Just put in another like clever quote along like that has something to do with karma and cars."
+- Done when: the wording he approved is posted once in each current owner's own WhatsApp group from the CarmaCars number, and he has the list of owners with no group.
+- Proof: not sent; waits for his OK on the wording
+
+### REQ-1534 Owners get a greeting by itself on every major holiday (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 11:54 am Toronto (the owner)
+- Owner: "make sure this gets automated in the future for all holidays that are major."
+- Rule: extends REQ-1406 (no second system). Words only, short: one or two clever lines and one wish. No code, points or sales talk. Off until he approves the texts.
+- Done when: on each major holiday every current owner gets one greeting with no person doing anything, the texts are the ones he approved, and an owner who also rents gets one, not two.
+- Proof: not built. He chose WhatsApp groups from the laptop (card, Jan 1 2027, 12:00 pm Toronto); texts wait for his OK (https://claude.ai/artifact/SXwmNqq66Ydz2Zg62iKo1v)
+
+### REQ-1542 Owners and staff get holiday reward points too (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:05 pm Toronto (the owner)
+- Owner: "But I think you should like mention like points to their account, like for rewards for renters and staff and owners."
+- Rule: on each of the ten holidays owners and staff are greeted, each current owner and active staff member gets the renter holiday points (100, changed in the same Admin setting) on a rewards account under their own login, once per person per holiday. Points are added before any greeting goes, and a message names them only to somebody who has them. Admins get none.
+- Proof: built in 7978; waits for its release
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1542)
+- Done when: live, on Family Day every current owner and active staff member has the points and their greeting says so.
+
+### REQ-1543 The approved holiday lines are in the renter holiday emails (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:05 pm Toronto (the owner, on the ten holiday texts)
+- Owner: "Those are all great, and in fact, you should probably send it to all renters too." and "Yeah, don't send 2 emails in 2 days."
+- Rule: the ten approved lines are the renter greeting words; code and points stay. Good Friday is added. No second New Year email on Jan 1 2027.
+- Proof: built in 7978; waits for its release
+- Test: Test: GAP (words)
+- Done when: live, the Family Day email reads with the approved line.
+
+### REQ-1544 No two marketing emails within two days (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:06 pm Toronto (the owner)
+- Owner: "Yeah, don't send 2 emails in 2 days. That's stupid, I agree."
+- Rule: one address gets at most one marketing email in any 48 hours. Booking, payment and pickup messages are not marketing and are not affected.
+- Proof: built in 7978; waits for its release
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1544)
+- Done when: live, no address has two marketing emails sent within 48 hours.
+
+
+### REQ-1529 Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)
+- Owner: "there's an insane amount of errors and issues in the emails and in the alerts and notifications for each business, which has to be fixed ASAP" and "there's a lot of alerts that I click on and it just doesn't go anywhere in the app. Like, you have to do a full audit of all of the automated texts, emails, alerts. There's also just a lot of repetitive alerts that are just kind of weird."
+- Owner (17:24): "every time an agent is changing a request, it shows up as a new request, which isn't correct either."
+- Owner (17:37): "Why am I getting a bunch of agent answered alerts"
+- Found: alerts pointed at lists, at pages their reader is refused, or at nothing, and installed phone apps did not get the address of a tapped alert. "Make an offer" always made a second booking beside the request, and the alert for a new request goes out for every booking made. Every task given to an agent told whoever gave it when it finished, on the phone too.
+- Rule: an alert opens its own record for the person who gets it, or is not pointed there. An offer for a renter with an open request or unpaid offer for about those dates changes it, keeps its number and history, and is never announced as new; a second rental is said (separate_rental). A finished agent task alerts nobody; one that needs a person makes its To do, which is the one alert.
+- Rule (7972): every staff alert rule says how often it may repeat (staff_alert_rules.repeats); rules about the same matter share one alert; every title and text passes app.alert_plain. A renter at the pickup place keeps ringing every 10 minutes.
+- Still open: a tap proven on the iPhone Simulator, and the same checks on the hub and the 8 Almash brands.
+- Proof: supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, supabase/migrations/7972_req1529_one_alert_per_matter.sql, supabase/migrations/7973_req1529_right_message_at_the_right_time.sql, supabase/migrations/7974_req1529_how_often_each_alert_repeats.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts
+- Test: supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts
+- Done when: live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')
+
 ### REQ-1527 Every licence is checked with its province before the car goes out (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 11:42 am Toronto (the owner, in chat)
@@ -17323,24 +17385,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: what an engine was offered and what it has taken are reported as two numbers.
 - Rule: every week the site stores, by page type, how many pages it asked Google about, how many are indexed and how many are not, with the reason.
 - Proof: built Jan 1: supabase/migrations/7965_req1540_every_page_in_search_again.sql, supabase/migrations/7966_req1540_indexed_by_kind_of_page.sql, web/src/features/seo/sitemap.ts, web/src/lib/edge/bot-shield.ts; waits for its release, then the check on the live site
-- Causes, heaviest first: (1) likely: Google's core updates of November and December and its spam update of December 8, which act on sites with very many similar pages; the dates match the falls. Done: the lists of searches that its spam rules describe ("Also searched as") are off every page; the rest is the work on each page's own content. (2) proven: our cut of pages outside Ontario in the middle of November. (3) proven: Google got "Busy" answers from November 25 to December 5; fixed then, no server error since. (4) proven: thin pages were set to noindex on December 14, and again for some hours on January 1. Done: every page is offered again (7965). (5) proven by Bing: almost no other website links to us. Open: the listings that need the owner's sign-in. (6) likely: /sitemap.xml named tens of thousands of files with the strong ones among them. Done: it holds the strong files alone, the rest are in the next indexes. (7) proven: Brave's crawler has a new name that the site did not know. Done.
+- Causes, heaviest first: (1) likely: Google's core updates of November and December and its spam update of December 8, which act on sites with very many similar pages; the dates match the falls. Done: the lists of searches that its spam rules describe ("Also searched as") are off every page; the rest is the work on each page's own content. (2) proven: our cut of pages outside Ontario in the middle of November. (3) proven: Google got "Busy" answers from November 25 to December 5; fixed then, no server error since. (4) proven: thin pages were set to noindex on December 14, and again for some hours on January 1. Done: every page is offered again (7965). (5) proven by Bing: almost no other website links to us. Open: the listings that need the owner's sign-in. (6) likely: /sitemap.xml named tens of thousands of files with the strong ones among them. Done: it holds the strong files alone, the rest are in the next indexes. (7) proven: Brave's crawler has a new name that the site did not know. Done. Work on the pages nearest page one, first step: a make page names the towns we deliver to with distance and fee (7970), because "<make> rental <town>" is where we stand on page two. Second step: each search term's first page has its own text, price, cars and questions.
 - Test: supabase/tests/00_owner_settings.sql (REQ-1540), supabase/tests/99_req785_crawler_errors.sql (sections 15 and 16), web/src/features/accident-help/content.test.ts (the indexes), web/src/lib/platform/node-edge.test.ts (Brave)
 - Done when: live, a page of each kind REQ-1522 left out says index and is in a sitemap, Google and Bing are sent the lists again, the sitemaps are checked from end to end and what is wrong is fixed, the causes of the fall are written here in order with what was done about each, and two weekly rows by page type are stored.
 - Live check: sql select s.search_scope = 'full' and s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.sitemap_place_ring is null from app.settings() s
-
-### REQ-1529 Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)
-- Status: in progress
-- Asked: Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)
-- Owner: "there's an insane amount of errors and issues in the emails and in the alerts and notifications for each business, which has to be fixed ASAP" and "there's a lot of alerts that I click on and it just doesn't go anywhere in the app. Like, you have to do a full audit of all of the automated texts, emails, alerts. There's also just a lot of repetitive alerts that are just kind of weird."
-- Owner (17:24): "every time an agent is changing a request, it shows up as a new request, which isn't correct either."
-- Owner (17:37): "Why am I getting a bunch of agent answered alerts"
-- Found: alerts pointed at lists, at pages their reader is refused, or at nothing, and installed phone apps did not get the address of a tapped alert. "Make an offer" always made a second booking beside the request, and the alert for a new request goes out for every booking made. Every task given to an agent told whoever gave it when it finished, on the phone too.
-- Rule: an alert opens its own record for the person who gets it, or is not pointed there. An offer for a renter with an open request or unpaid offer for about those dates changes it, keeps its number and history, and is never announced as new; a second rental is said (separate_rental). A finished agent task alerts nobody; one that needs a person makes its To do, which is the one alert.
-- Still open: repeated and oddly worded alerts, late or wrong messages to renters, a tap proven on the iPhone Simulator, and the same checks on the hub and the 8 Almash brands.
-- Proof: supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts
-- Test: supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, web/src/features/alerts/types.test.ts
-- Done when: live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')
 
 ### REQ-1535 Staff are messaged in the app first, then by WhatsApp, then by text (Jan 1 2027)
 - Status: in progress

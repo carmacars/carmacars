@@ -524,7 +524,8 @@
      "The Academy: pass the basics and your portal opens; finish the rest before your payouts",
      "Check-in visits (Fleet: Checks; customer service: Renters; field work: Today): do the monthly visit of a long rental with the checklist; you are told when a renter picks a time and the morning of a visit. Guide me: Do a check-in visit walks you through it",
      "Record pickup at the booked time on a booking whose pickup was never recorded, and a renter's return report records it by itself: Admin and Fleet are told, and Fleet gets a To do with what is still owed and the documents to review. Approving a licence on one booking now approves it on the renter's other bookings",
-     "Alerts open the exact booking, message or task, in the app and on the website. Changing a renter's open request with Make an offer keeps its number and sends no New request alert; tick A second rental when they want another car as well. A finished agent task is on the Agent desk and sends no alert"
+     "Alerts open the exact booking, message or task, in the app and on the website. Changing a renter's open request with Make an offer keeps its number and sends no New request alert; tick A second rental when they want another car as well. A finished agent task is on the Agent desk and sends no alert",
+     "Automatic texts to renters say they are automatic, with the exact pickup place, the car's plate and one return time, and a renter can extend by 2 days"
     ],
     "investors": [
      "Business documents under Documents: the CarmaCars business plan, financial forecast, pitch deck and feature decks, each at its latest version with the date it was updated. We email you, and show a notice in your portal, when one is added or updated",
@@ -2143,6 +2144,7 @@
     "staff": [
      "Calls in the browser on an iPhone: if the call screen says \"Mic off: tap to turn on\", tap once and the other person hears you again.",
      "Ticket checks: a ticket that came by mail no longer counts as a search of that city. The car is still checked there before its deposit goes back.",
+     "Renters see How pickup works on their booking: the place, the car and its plate, and how to check in.",
      "A renter who waits for their insurer's approval gets no price, offer or pay link from an agent.",
      "A renter who reports a fault hears what we do about it. Agents no longer ask them for updates or photos of it.",
      "A Navigator price under $160 a day is brought back to $160 a day by itself.",
@@ -2181,16 +2183,20 @@
      "Finance: an invoice for a booking can take the held deposit off. Save the draft and nobody is told until you send it.",
      "Alerts open the exact booking, message or task.",
      "Make an offer for a renter with an open request changes that request. Tick \"A second rental\" for another car as well.",
+     "One alert for each job or waiting customer, with the name and the time in plain words.",
      "Booking, Documents: Replace driver swaps an additional driver before the pickup. The total stays the same unless the new age changes the young driver fee.",
      "You get one message about 3 hours before each pickup: booking number, renter's name, delivery address, and the check-in and check-out times.",
      "The job screen shows the check-in and the check-out of the rental together.",
-     "Renters who do not answer come as one To do, \"Call about money owed\"."
+     "Renters who do not answer come as one To do, \"Call about money owed\".",
+     "You now get reward points on major holidays. See them under Rewards."
     ],
     "admins": [
      "Tickets: the pay link on a Toronto parking ticket now opens the city's parking page.",
      "Tickets: the notice page now says when a photo or PDF of the notice is missing. The renter is charged once it is attached and the car is back.",
      "When the police leave a voicemail, they get no automatic text, and you are alerted at once to call them back",
      "If the automatic release check fails twice in a row, a To do says so. It closes when the check works again.",
+     "Automatic texts to renters say so, with the exact pickup place, the car's plate and one return time.",
+     "Extensions have a 2 days choice.",
      "Agents no longer tell a renter to stop driving, call a car safe, or ask for updates about a fault.",
      "The Lincoln Navigator is never priced under $160 a day before tax, whatever the discount, code or typed price. An Admin can allow less on one booking, with a reason.",
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
@@ -2229,6 +2235,8 @@
      "Alerts open the exact booking, message or task.",
      "No more \"Agent answered\" alerts: finished agent tasks are on the Agent desk.",
      "Changing a renter's request keeps one booking number and sends no \"New request\" alert.",
+     "One alert for each late job, missing signature, ID or waiting customer, not one every few minutes.",
+     "\"Deploy finished\" alerts are gone. You hear only about one that failed.",
      "Agent desk has a Review tab: what was wrong in the agents' messages and work, with the conversation one tap away.",
      "\"Promises to customers that nobody kept\" is one To do with every open promise. It closes itself when they are kept.",
      "\"An agent wrote over a person\" now names the customers and the words.",
@@ -2239,17 +2247,23 @@
      "The Finance agent asks renters for what they owe, every day from 9 am to 8 pm, with a pay link.",
      "Write \"do not chase\" in a booking's notes and it asks nothing for that booking.",
      "Every page is offered to search engines again. The limit to the strong pages of this morning is off.",
-     "Settings > Search shows what Google has and has not by kind of page, with its reason, and how it was last Monday."
+     "Settings > Search shows what Google has and has not by kind of page, with its reason, and how it was last Monday.",
+     "Holiday greetings add the holiday points for owners and staff too, and no address gets two marketing emails within two days."
     ],
     "renters": [
+     "Your booking page says where to go, which car to look for, how to check in and when to return.",
+     "You can extend by 2 days.",
+     "Automatic texts say they are automatic.",
      "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first.",
      "When you book by type, the day price beside your request is the same as in the list of types.",
      "The phone number box in a car's photos closes with one press.",
      "Ask for more time and pay right away on the same page. Delivery is not charged again.",
-     "When your price counts a part of a day as a day, your receipt and your trip page say when the car is due back."
+     "When your price counts a part of a day as a day, your receipt and your trip page say when the car is due back.",
+     "A make's page shows the towns we deliver to, how far they are and the delivery fee."
     ],
     "owners": [
-     "\"Speak instead of typing\" works in the chat and in pop-up windows."
+     "\"Speak instead of typing\" works in the chat and in pop-up windows.",
+     "You now get reward points on major holidays. See them under Rewards."
     ]
    }
   }

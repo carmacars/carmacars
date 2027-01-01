@@ -203,6 +203,38 @@ select test.eq('START brings them back', test.hg_mail(), 'true true false');
 update renters set sms_opt_out_at = now() where lower(email) = 'hg_guest@example.test' or user_id = (select id from users where lower(email) = 'hg_guest@example.test');
 select test.eq('the renter''s own mark counts too', test.hg_mail(), 'false false false');
 
+-- REQ-1543 to 1544 (7978): holiday points for owners and staff, and two days between marketing emails
+select test.mk_user('hg_staff', 'va', 'sales');
+select test.mk_owner('hg_owner'); select test.mk_vehicle('HGCAR', 'hg_owner');
+select app.job_holiday_greetings(test.hg_at('2031-10-13 10:16'));
+select app.job_holiday_greetings(test.hg_at('2031-10-13 10:31'));
+create function test.hg_user_points(p text) returns integer language sql stable as $$
+  select coalesce(sum(l.points), 0)::integer from reward_ledger l join renters r on r.id = l.renter_id join users u on u.id = r.user_id
+   where u.email = p || '@example.test' and l.action = 'holiday' and l.source_key like 'holiday:thanksgiving:2031-10-13:%' $$;
+select test.eq('an owner and a staff member get the holiday points once, an Admin none',
+  array[test.hg_user_points('hg_owner'), test.hg_user_points('hg_staff'), test.hg_user_points('mf_admin')], array[100, 100, 0]);
+select test.ok('a staff member''s points record does not put them on the customer list',
+  not exists (select 1 from marketing_contacts where email = 'hg_staff@example.test' and 'renter' = any (sources)));
+select test.ok('the renter rewards read says the day they were given', (app.comms_renter_rewards(test.id('mf_admin'), '{"renter": "hg_staff@example.test"}') ->> 'holiday_points_on') is not null);
+insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, status, sent_at)
+values ('marketing_promo', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2a', 'sent', test.hg_at('2032-06-01 10:00'));
+insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
+values ('renter_recovery_request', 'marketing', 5, 'renter', 'hg_three@example.test', 'hg2r', test.hg_at('2032-06-02 10:00'));
+insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, status, sent_at)
+values ('marketing_promo', 'marketing', 5, 'renter', 'hg_three@example.test', 'hg3a', 'sent', test.hg_at('2032-06-01 10:00'));
+insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
+values ('marketing_promo', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2b', test.hg_at('2032-06-02 10:00'));
+select count(*) from app.outbox_claim(200, test.hg_at('2032-06-02 11:00'));
+select test.ok('an answer to somebody who asked us for a car does not wait', (select status from notification_outbox where dedupe_key = 'hg2r') = 'sending');
+select test.eq('a second marketing email within two days waits',
+  (select status || ' ' || status_reason from notification_outbox where dedupe_key = 'hg2b'), 'delayed another marketing email in the last 2 days');
+insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
+values ('marketing_promo', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2c', test.hg_at('2032-06-03 11:00'));
+update notification_outbox set status = 'skipped' where dedupe_key = 'hg2b';
+select count(*) from app.outbox_claim(200, test.hg_at('2032-06-03 11:00'));
+select test.eq('after two days it is', (select status from notification_outbox where dedupe_key = 'hg2c'), 'sending');
+update notification_outbox set status = 'skipped' where status = 'sending';
+
 -- REQ-1446 (7846, 7847): money that releases itself only when every item on its checklist passes
 select test.suite('money checklist');
 create function test.mc_statement(p text) returns uuid language sql as $$ insert into booking_statements (id, booking_id, statement_number, kind, issued_at) values (gen_random_uuid(), test.id('booking:'||p), 'RS-'||p, 'check_in', now() - interval '1 hour') returning id $$;
@@ -658,7 +690,7 @@ update agent_roles set user_id = test.id('mf_agent'), enabled = true where role 
 update agent_roles set user_id = test.id('mf_cs'), enabled = true where role = 'cs';
 update agent_roles set user_id = test.id('mf_sales'), enabled = true where role = 'sales';
 select test.mk_renter(n) from unnest(array['mf_o1', 'mf_o2', 'mf_o3', 'mf_o4', 'mf_o5', 'mf_o6', 'mf_o7', 'mf_o8']) n;
-update renters set mobile = '+1416555' || (1300 + substr(email, 5, 1)::integer) where email like 'mf_o%';
+update renters set mobile = '+1416555' || (1300 + substr(email, 5, 1)::integer) where email ~ '^mf_o[0-9]';
 -- nothing paid: the rental is owed in full
 create function test.mf_open(p_n text, p_r text, p_status booking_status) returns void language plpgsql as $$
 begin

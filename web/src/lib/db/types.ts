@@ -14416,8 +14416,10 @@ export type Database = {
           updated_at: string;
           pref_type: string | null;
           over_when: string | null;
+          repeats: string | null;
+          matter: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['staff_alert_rules']['Row'], 'who' | 'tier' | 'topic' | 'enabled' | 'wired' | 'fixed' | 'hint' | 'sort' | 'updated_at' | 'pref_type' | 'over_when'>;
+        Insert: Insert<Database['public']['Tables']['staff_alert_rules']['Row'], 'who' | 'tier' | 'topic' | 'enabled' | 'wired' | 'fixed' | 'hint' | 'sort' | 'updated_at' | 'pref_type' | 'over_when' | 'repeats' | 'matter'>;
         Update: Partial<Database['public']['Tables']['staff_alert_rules']['Row']>;
         Relationships: [];
       };
@@ -18972,6 +18974,7 @@ export type Database = {
       crawler_guard: { Args: never; Returns: boolean };
       delivery_origin: { Args: never; Returns: Json };
       delivery_to_point: { Args: { p_lat: number; p_lng: number }; Returns: Json };
+      delivery_towns: { Args: { p_limit?: number }; Returns: Json };
       door: { Args: { p_user: string; p_aal: string; p_call: string; p_name: string; p?: Json }; Returns: Json };
       driver_sign_agreement: { Args: { p_signer: string; p_consent_text: string; p_document_sha256: string; p_consents: Json; p_typed_name?: string; p_drawn_signature?: string; p_ip?: string; p_user_agent?: string }; Returns: string };
       driver_signing: { Args: { p_signer: string }; Returns: Json };
@@ -19380,6 +19383,7 @@ export type Database = {
       server_cf_email_result: { Args: { p: Json }; Returns: Json };
       server_change_facts: { Args: { p_request: string; p_by: string }; Returns: Json };
       server_channel_feed: { Args: { p_token: string }; Returns: Json };
+      server_channel_history: { Args: { p: Json }; Returns: Json };
       server_chat_ai_reply: { Args: { p_token: string; p: Json }; Returns: Json };
       server_chat_callback: { Args: { p_token: string; p_asked?: boolean; p_ip?: string }; Returns: Json };
       server_chat_contact: { Args: { p_token: string; p: Json }; Returns: Json };
