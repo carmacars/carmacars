@@ -4807,8 +4807,9 @@ export type Database = {
           shift_slot_id: string | null;
           shift_pinned: boolean;
           hand_picked: string | null;
+          catch_up: boolean;
         };
-        Insert: Insert<Database['public']['Tables']['field_jobs']['Row'], 'id' | 'booking_id' | 'assigned_to' | 'dispatched_by' | 'place' | 'instructions' | 'status' | 'acknowledged_at' | 'started_at' | 'completed_at' | 'cleaning_grade' | 'belongings_found' | 'fuel_or_charge_ok' | 'reviewed_by' | 'reviewed_at' | 'created_at' | 'updated_at' | 'auto_created' | 'cancel_reason' | 'created_by' | 'checklist' | 'reshoot_report_id' | 'reshoot_shots' | 'auto_at' | 'auto_place' | 'work_day' | 'shift_slot_id' | 'shift_pinned' | 'hand_picked'>;
+        Insert: Insert<Database['public']['Tables']['field_jobs']['Row'], 'id' | 'booking_id' | 'assigned_to' | 'dispatched_by' | 'place' | 'instructions' | 'status' | 'acknowledged_at' | 'started_at' | 'completed_at' | 'cleaning_grade' | 'belongings_found' | 'fuel_or_charge_ok' | 'reviewed_by' | 'reviewed_at' | 'created_at' | 'updated_at' | 'auto_created' | 'cancel_reason' | 'created_by' | 'checklist' | 'reshoot_report_id' | 'reshoot_shots' | 'auto_at' | 'auto_place' | 'work_day' | 'shift_slot_id' | 'shift_pinned' | 'hand_picked' | 'catch_up'>;
         Update: Partial<Database['public']['Tables']['field_jobs']['Row']>;
         Relationships: [];
       };
@@ -8276,8 +8277,9 @@ export type Database = {
           merge_label: string | null;
           pref_type: string | null;
           in_marketing_report: boolean;
+          over_when: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['notification_catalogue']['Row'], 'also_sent_to' | 'is_digest' | 'digest_slot' | 'from_address' | 'reply_to' | 'preheader' | 'timing' | 'trigger_text' | 'replaces_template' | 'link_path' | 'variables' | 'template_html' | 'template_text' | 'has_email' | 'in_catalogue' | 'priority' | 'consent_rule' | 'user_can_mute' | 'sender_supplied' | 'is_enabled' | 'emitted_by' | 'updated_at' | 'always_email' | 'no_text' | 'text_to_recipient' | 'push_topic' | 'always_send' | 'hold_to_merge' | 'merge_label' | 'pref_type' | 'in_marketing_report'>;
+        Insert: Insert<Database['public']['Tables']['notification_catalogue']['Row'], 'also_sent_to' | 'is_digest' | 'digest_slot' | 'from_address' | 'reply_to' | 'preheader' | 'timing' | 'trigger_text' | 'replaces_template' | 'link_path' | 'variables' | 'template_html' | 'template_text' | 'has_email' | 'in_catalogue' | 'priority' | 'consent_rule' | 'user_can_mute' | 'sender_supplied' | 'is_enabled' | 'emitted_by' | 'updated_at' | 'always_email' | 'no_text' | 'text_to_recipient' | 'push_topic' | 'always_send' | 'hold_to_merge' | 'merge_label' | 'pref_type' | 'in_marketing_report' | 'over_when'>;
         Update: Partial<Database['public']['Tables']['notification_catalogue']['Row']>;
         Relationships: [];
       };
@@ -14347,8 +14349,9 @@ export type Database = {
           sort: number;
           updated_at: string;
           pref_type: string | null;
+          over_when: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['staff_alert_rules']['Row'], 'who' | 'tier' | 'topic' | 'enabled' | 'wired' | 'fixed' | 'hint' | 'sort' | 'updated_at' | 'pref_type'>;
+        Insert: Insert<Database['public']['Tables']['staff_alert_rules']['Row'], 'who' | 'tier' | 'topic' | 'enabled' | 'wired' | 'fixed' | 'hint' | 'sort' | 'updated_at' | 'pref_type' | 'over_when'>;
         Update: Partial<Database['public']['Tables']['staff_alert_rules']['Row']>;
         Relationships: [];
       };
