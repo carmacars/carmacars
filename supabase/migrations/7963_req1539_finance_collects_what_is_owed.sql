@@ -59,8 +59,9 @@ language sql stable security definer set search_path = public, app, pg_temp as $
                    case when o.later > 0 then (select max(st.issued_at) from booking_line_items l join booking_statements st on st.id = l.statement_id
                                                 where l.booking_id = b.id and l.voided_at is null and l.charged_to_renter and l.stage <> 'booking') end) as since offset 0) m
    where b.status::text in ('confirmed', 'on_rent', 'returned', 'closed') and b.booking_type::text <> 'owner' and b.bill_to = 'renter' and b.insurer_claim_number is null and b.insurer_id is null and b.renter_id is not null and not coalesce(b.is_placeholder, false)
-     and (p_renter is null or b.renter_id = p_renter) and b.pickup_at <= p_now and b.return_at > p_now - interval '18 months' and not app.booking_is_test(b.id)
-     and (o.open > 0 or o.later > 0) and m.rental + m.later >= 500   -- a few cents are left alone
+     and (p_renter is null or b.renter_id = p_renter) and b.pickup_at <= p_now and b.return_at > p_now - interval '18 months'
+     and (o.open > 0 or o.later > 0)
+     and case when m.rental + m.later >= 500 then not app.booking_is_test(b.id) else false end   -- a few cents are left alone
 $$;
 
 -- 2. one line per person -----------------------------------------------------------------------------------------------------------------------
@@ -150,6 +151,10 @@ create function app.convo_owes(p_convo text, p_now timestamptz default now()) re
 $$;
 
 -- 3. the items ---------------------------------------------------------------------------------------------------------------------------------
+-- who owes right now, written by each round: the follow-up list (app.chase_rows) is long and reads it here, it does not add it up again
+create table app.collect_people (renter_id uuid primary key references renters (id) on delete cascade);
+alter table app.collect_people enable row level security;
+
 create function app.agent_collect(p_now timestamptz default now()) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -157,6 +162,8 @@ declare
   v_hour integer := extract(hour from p_now at time zone 'America/Toronto');
   v_date text := to_char(p_now at time zone 'America/Toronto', 'YYYY-MM-DD');
 begin
+  delete from app.collect_people;
+  insert into app.collect_people select distinct o.renter_id from app.collect_owed(p_now) o where o.hold is null;
   if v_hour >= 20 then   -- what nobody took by 8 pm is not sent tonight: tomorrow makes its own
     update agent_escalations set status = 'cancelled', outcome = 'Too late today', finished_at = now() where status = 'queued' and role = 'finance' and source = 'routine' and source_ref like 'chase:%';
   end if;
@@ -218,7 +225,7 @@ select pg_temp.patch_fn('app.api_msg_thread(uuid,jsonb)'::regprocedure, $o$retur
   $n$return t || case when app.user_is_admin(p_by) or exists (select 1 from agent_roles r where r.user_id = p_by) then jsonb_build_object('owes', app.convo_owes(t ->> 'convo')) else '{}'::jsonb end || jsonb_build_object($n$);
 select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$    -- unsubscribed from our offers by email
 $o$, $n$    -- 7963: they owe us money: Finance asks for it, one line a person
-    union select unnest(app.convo_person('r:' || o.renter_id)) from (select distinct w.renter_id from app.collect_owed(p_now) w where w.hold is null) o
+    union select unnest(app.convo_person('r:' || o.renter_id)) from app.collect_people o
     -- unsubscribed from our offers by email
 $n$);
 select pg_temp.patch_fn(pg_temp.layer('agent_sweep%', $o$and t.task_type not in ('verify_renter', 'capture_follow_up' /* 7876 */)$o$), $o$and t.task_type not in ('verify_renter', 'capture_follow_up' /* 7876 */)$o$,
