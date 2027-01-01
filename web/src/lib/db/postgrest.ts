@@ -2,7 +2,7 @@
 // No imports, so the unit test runs it with a mocked fetch (postgrest.test.ts).
 /** `direct`: `url` is PostgREST itself (REQ-561: the staff pool on the server's Docker network), not the API gateway's /rest/v1 */
 export interface RpcTarget { url: string; anonKey: string; serviceKey?: string; direct?: boolean }
-export interface RpcCaller { role: 'anon' | 'authenticated' | 'service_role'; accessToken?: string; requestId?: string }
+export interface RpcCaller { role: 'anon' | 'authenticated' | 'service_role'; accessToken?: string; requestId?: string; readOnly?: boolean }
 export class RpcError extends Error {
   readonly code: string | undefined; readonly hint?: string; readonly status?: number;
   constructor(message: string, code: string | undefined, hint?: string, status?: number) { super(message); this.name = 'RpcError'; this.code = code; this.hint = hint; this.status = status; }
@@ -64,6 +64,19 @@ export const ANON_DEADLINE_MS = 6_000;
 /** the code an abandoned call is reported with: the database's statement timeout, never tried again at run time */
 export const DEADLINE_CODE = '57014';
 
+/** REQ-1523: a call made while an Admin views as somebody: sent as GET, which PostgREST runs in a read-only transaction, so the
+ *  database itself refuses a write (25006), whatever the function is. An argument left null is left out, so its default counts:
+ *  a function a page reads with gives an argument that may be null a default. */
+export function readOnlyQuery(args: Record<string, unknown>): string {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(args)) {
+    if (v === undefined || v === null) continue;
+    const list = Array.isArray(v) && v.every((x) => typeof x !== 'object');
+    q.set(k, list ? `{${(v as unknown[]).map((x) => `"${String(x).replace(/["\\]/g, '\\$&')}"`).join(',')}}` : typeof v === 'object' ? JSON.stringify(v) : String(v));
+  }
+  return q.size ? `?${q}` : '';
+}
+
 export async function postgrestRpc(f: typeof fetch, t: RpcTarget, fn: string, args: Record<string, unknown>, o: RpcCaller, signal?: AbortSignal): Promise<unknown> {
   if (o.role === 'service_role' && !t.serviceKey) throw new RpcError('The service role key is not set', undefined);
   const key = o.role === 'service_role' ? t.serviceKey! : t.anonKey;
@@ -71,12 +84,12 @@ export async function postgrestRpc(f: typeof fetch, t: RpcTarget, fn: string, ar
   if (signal?.aborted) throw new RpcError(`Database call ${fn} gave up: the database is busy`, DEADLINE_CODE);
   let res: Response;
   try {
-  res = await f(`${t.url.replace(/\/$/, '')}${t.direct ? '' : '/rest/v1'}/rpc/${encodeURIComponent(fn)}`, {
-    method: 'POST',
+  res = await f(`${t.url.replace(/\/$/, '')}${t.direct ? '' : '/rest/v1'}/rpc/${encodeURIComponent(fn)}${o.readOnly ? readOnlyQuery(args ?? {}) : ''}`, {
+    method: o.readOnly ? 'GET' : 'POST',
     headers: { apikey: key, Authorization: `Bearer ${bearer}`, 'content-type': 'application/json', accept: 'application/json',
       ...(o.requestId ? { 'x-request-id': o.requestId } : {}) },
     // no cache option, as supabase-js sends none: 'no-store' would make every public page dynamic in Next.js
-    body: JSON.stringify(args ?? {}),
+    ...(o.readOnly ? { cache: 'no-store' as const } : { body: JSON.stringify(args ?? {}) }),
     ...(signal ? { signal } : {})
   });
   } catch (e) {

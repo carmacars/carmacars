@@ -3,6 +3,10 @@ import { clockTo, dayClockTo } from '../../lib/clock.ts';
 // use (web/src/features/messenger and apps/carmacars-native/src/ui/clients/msg). Pure: no imports.
 
 export type Side = 'staff' | 'renter' | 'owner';
+/** REQ-1523: an Admin viewing as somebody reads a conversation without marking it read for them ("peek", 7941). Only the server says so:
+ *  a renter or an owner who sends it is not listened to. */
+export const withPeek = (w: { viewing: boolean }, name: string, p: Record<string, unknown>): Record<string, unknown> =>
+  name === 'thread' ? { ...p, peek: w.viewing } : p;
 export type Kind = 'r' | 'o' | 'l' | 'p' | 'c' | 'g';
 export type Dir = 'in' | 'out' | 'note' | 'sys';
 export interface MsgFile { id: string; name: string; type: string; kind: 'photo' | 'file' | 'voice'; bytes: number }

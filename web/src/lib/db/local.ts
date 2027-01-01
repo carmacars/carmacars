@@ -88,7 +88,7 @@ export function localBackend(): Backend {
       const list = names.map((n, i) => `${n} => $${i + 1}::text::${m.args.get(n)}`).join(', ');
       const claims = JSON.stringify({ role: opts.role, ...(opts.userId ? { sub: opts.userId } : {}) });
       try {
-        return await withClient((sql) => sql.begin(async (tx) => {
+        return await withClient((sql) => sql.begin(o.readOnly ? 'read only' : 'read write', async (tx) => {
           await tx.unsafe(
             `select set_config('role', $1, true), set_config('request.jwt.claims', $2, true),
                     set_config('request.jwt.claim.sub', $3, true), set_config('app.request_id', $4, true)`,

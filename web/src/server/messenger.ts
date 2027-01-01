@@ -9,7 +9,7 @@ import { currentUser } from '@/server/portal/data';
 import { door, rolesOf, sessionAal } from '@/server/door';
 import { staffDoor, staffReply } from '@/server/phone';
 import { viewAs } from '@/server/view-as';
-import type { Side } from '@/features/messenger/model';
+import { withPeek, type Side } from '@/features/messenger/model';
 import { ownerReply } from '@/features/owner-help/help';
 import { onRequestError } from '@/instrumentation';
 
@@ -37,7 +37,7 @@ export async function msgWho(side: Side): Promise<Who | null> {
   return { id: user.id, side, admin: roles.admin, va: !!roles.va, field: roles.field, aal: await sessionAal(), viewing: !!(await viewAs()) };
 }
 
-const call = (w: Who, name: string, p: Record<string, unknown>) => rpc(FN[w.side] as never, { p_user: w.id, p_call: name, p: p as unknown as Json } as never, SR) as unknown as Promise<Record<string, unknown>>;
+const call = (w: Who, name: string, p: Record<string, unknown>) => rpc(FN[w.side] as never, { p_user: w.id, p_call: name, p: withPeek(w, name, p) as unknown as Json } as never, SR) as unknown as Promise<Record<string, unknown>>;
 
 /** The booking numbers a person's conversations are about: from what this person may read, never from the asker. */
 async function bookingsSeen(w: Who, p: Record<string, unknown>): Promise<string[]> {

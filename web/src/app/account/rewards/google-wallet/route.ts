@@ -3,6 +3,7 @@ import { currentUser } from '@/server/portal/data';
 import { googleSaveUrl, googleWalletReady } from '@/server/google-wallet';
 import { env } from '@/lib/env';
 import { rpc } from '@/lib/db/repo';
+import { viewAs } from '@/server/view-as'; // REQ-1523: a pass is made for the renter only, never in an Admin's view
 import { googleObjectId } from '@/features/wallet/google';
 import { loyaltyFacts, loyaltySerial } from '@/server/wallet-card';
 
@@ -12,7 +13,7 @@ import { loyaltyFacts, loyaltySerial } from '@/server/wallet-card';
 export const dynamic = 'force-dynamic';
 export async function GET() {
   const user = await currentUser();
-  if (!user || !googleWalletReady()) return new NextResponse('Not found', { status: 404 });
+  if (!user || !googleWalletReady() || (await viewAs())) return new NextResponse('Not found', { status: 404 });
   const f = await loyaltyFacts(user.id);
   if (!f) return new NextResponse('Not found', { status: 404 });
   await rpc('server_wallet_register', { p_device: googleObjectId(env().GOOGLE_WALLET_ISSUER_ID!, user.id), p_type: 'google', p_serial: loyaltySerial(user.id), p_push: '' }, { role: 'service_role' });

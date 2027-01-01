@@ -14030,6 +14030,16 @@
   "test": "supabase/tests/99_req785_crawler_errors.sql (section 16), supabase/tests/00_owner_settings.sql, web/src/lib/edge/scraper-guard.test.ts"
  },
  {
+  "id": "REQ-1523",
+  "title": "A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 17:47 UTC (the owner; found by the REQ-1519 alert of Jan 1 13:36 UTC)",
+  "done_when": "live, an Admin viewing as somebody opens Messages, and no new \"Read only while viewing\" error is logged for a page for a day.",
+  "reason": "web/src/server/view-as.ts, web/src/lib/db/repo.ts, web/src/lib/db/postgrest.ts, web/src/lib/db/local.ts, web/src/server/messenger.ts, migrations/7941_req1523_a_view_reads_without_marking_read.sql",
+  "test": "web/src/lib/db/postgrest.test.ts, supabase/tests/99_r48_site_calls.sql (REQ-1523), web/tests/e2e/signin.spec.ts (view as)"
+ },
+ {
   "id": "REQ-1513",
   "title": "No instant booking on a partner's car or a sample car (Dec 31 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

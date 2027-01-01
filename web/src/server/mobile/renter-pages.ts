@@ -1,5 +1,6 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
+import { viewAs } from '@/server/view-as';
 import { depositOwnLine } from '@/features/money/deposit-own-line';
 import { money } from '@/lib/format';
 import { torontoParts } from '@/lib/dates';
@@ -150,7 +151,7 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   const sends = paying || depositOnly(s);   // REQ-1313: the deposit alone, as on the site
   const card = await cardPayments();
   const cardOff = !cardOn(card);
-  if (cardOff && sends) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
+  if (cardOff && sends && !(await viewAs())) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
   if (cardOff && sends) await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
   // REQ-1107: the renter's choice of credit card, debit card or e-Transfer (the site's PayChoice); the box follows it
   const payChoice = paying ? ((await rpc('server_renter_pay_choice', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as PayChoiceState | null) : null;
