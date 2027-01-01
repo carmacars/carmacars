@@ -4,7 +4,7 @@ The agents now follow up until the person answers, books or says no: 4 times for
 
 STOP, unsubscribed, owners, insurers, people a person is talking with and renters only a person writes to get nothing. Nothing goes out at night.
 
-The live chat writes up to 4 times to a visitor who stays on the site, each time about the page they are on. "No thanks" stops it.
+The live chat writes up to 4 times to a visitor who stays on the site, each time about the page they are on. "No thanks" stops it. On the car list and the FAQ a chat message made the whole chat button disappear; now the message is shown small, or the button shows a 1.
 
 WhatsApp follow-ups are built and off: the number must be linked and Meta must approve two messages first (docs/runbooks/social-connections.md).
 

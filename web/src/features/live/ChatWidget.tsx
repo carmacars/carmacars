@@ -178,7 +178,8 @@ export function ChatWidget() {
   // REQ-1317: the folded button and its greeting never cover a control of the page
   const box = useRef<HTMLDivElement>(null);
   const folded = !open && (cfg.chat || !!conv || !!bubble);
-  useEffect(() => (folded && box.current ? keepClear(box.current) : undefined), [folded, path]);
+  const talking = !!bubble;
+  useEffect(() => (folded && box.current ? keepClear(box.current) : undefined), [folded, path, talking]);
   // REQ-1158: an open chat sits above the discount game's bar (live check: the bar covered the contact sheet on a phone)
   useEffect(() => { document.documentElement.toggleAttribute('data-cc-chat', open); return () => document.documentElement.removeAttribute('data-cc-chat'); }, [open]);
   useEffect(() => { setChatOpen(Boolean(conv && conv.status !== 'closed')); }, [conv]);
@@ -377,7 +378,7 @@ export function ChatWidget() {
       )}
       {!(banner && !conv && !bubble) && (
         <button type="button" ref={launcher} className="ccw-launch" aria-label={open ? "Close chat" : "Open chat"} aria-expanded={open} aria-controls="ccw-panel" data-testid="chat-open"
-          onClick={() => (open ? setOpen(false) : void openChat())}>
+          onClick={() => (open ? setOpen(false) : void openChat(bubble?.kind))}>
           <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" /></svg>
           <span>{open ? 'Close chat' : 'Chat'}</span>
           {unread > 0 && !open && <span className="ccw-badge" aria-label={`${unread} new`}>{unread}</span>}

@@ -16813,7 +16813,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 31 2026 12:35 pm Toronto (the owner, the same message as REQ-1500)
 - Owner: "It should be 2, 3, maybe even 4 times per lead and per request and per website visits and everything. It should be live chat messages"
 - Found: the chat greeted a visitor once per visit, after 45 seconds, and never again.
-- Rule: while a visitor stays on the site the chat writes up to four times: at 45 seconds, then 2, 4 and 6 minutes after the one before. Each one is different and is about the page they are on; somebody who comes back is welcomed back. It stops when they chat or press No thanks. Never over a discount game, in a portal, or on a booking, signing or payment page. Somebody we do not know can be reached in no other way.
+- Rule: while a visitor stays on the site the chat writes up to four times: at 45 seconds, then 2, 4 and 6 minutes after the one before. Each one is different and is about the page they are on; somebody who comes back is welcomed back. It stops when they chat or press No thanks. Never over a discount game, in a portal, or on a booking, signing or payment page. With no free place on the screen the message is shown small, then only the chat button with a 1 on it: on the car list and the FAQ the message used to hide the button too (found Jan 1). Somebody we do not know can be reached in no other way.
 - Proof: built, not live: supabase/migrations/7907_req1501_chat_writes_again.sql, web/src/features/live/ChatWidget.tsx, web/src/features/live/greeting.ts
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1501)
 - Done when: live, and a visitor who stays five minutes sees a second message.
