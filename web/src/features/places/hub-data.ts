@@ -21,7 +21,7 @@ export const AUTO_RENTALS = ['rental-car-while-car-is-in-the-shop', 'loaner-car'
 
 export function hubTrail(h: Hub): Trail {
   const root: [string, string] = [isAutoService(h.term) ? AUTO_LABEL : ROOT_LABEL[h.term.vertical], VERTICAL_ROOT[h.term.vertical]];
-  const anc = h.ancestors.filter((a) => a.kind !== 'region').slice(-3).map((a) => [a.name, hubPath(h.term.vertical, h.term.slug, a.slug)] as [string, string]);
+  const anc = h.ancestors.filter((a) => a.kind !== 'region').slice(-3).map((a) => [a.name, hubPath(h.term.vertical, h.term, a)] as [string, string]);
   return [['Home', '/'], root, ...anc, [placeLabel(h)]];
 }
 
@@ -40,10 +40,10 @@ export async function hubData(h: Hub) {
   const leadKind = (h.term.lead_kind ?? (v === 'rental' && !h.delivery.in_reach && !wide ? 'place_request' : null)) as Kind | null;
   const showForm = leadKind && (v !== 'rental' || h.term.served === 'request' || (!h.delivery.in_reach && !wide));
   const rentLinks = auto
-    ? AUTO_RENTALS.flatMap((slug) => allTerms.filter((x) => x.vertical === 'rental' && x.slug === slug).map((x) => ({ slug: x.slug, title: x.title, path: hubPath('rental', x.slug, h.place.slug) })))
+    ? AUTO_RENTALS.flatMap((slug) => allTerms.filter((x) => x.vertical === 'rental' && x.slug === slug).map((x) => ({ slug: x.slug, title: x.title, path: hubPath('rental', x, h.place) })))
     : h.rental_terms ?? [];
   const related = auto
-    ? allTerms.filter((x) => isAutoService(x) && x.slug !== h.term.slug).slice(0, 8).map((x) => ({ slug: x.slug, title: x.title, path: hubPath('bodyshop', x.slug, h.place.slug) }))
+    ? allTerms.filter((x) => isAutoService(x) && x.slug !== h.term.slug).slice(0, 8).map((x) => ({ slug: x.slug, title: x.title, path: hubPath('bodyshop', x, h.place) }))
     : h.related_terms;
   // the writing kit (docs/changes/2026-10-24-writing-kit.md): text written for this page wins, else the kit's; the
   // template's questions first, then the kit's, none on the mechanical work we arrange (0121)
@@ -55,10 +55,10 @@ export async function hubData(h: Hub) {
   const parent = [...h.ancestors].reverse().find((a) => a.kind === 'city') ?? null;
   const cmp = /^(.+)-alternative$/.exec(h.term.slug) ? { company: h.term.title.replace(/ Alternative.*$/, ''), versus: false } : /-vs-/.test(h.term.slug) ? { company: h.term.title.replace(/^.* vs /, ''), versus: true } : null;
   const depth = buildDepth({ path: h.path, facts: df, cars: h.cars.map(depthCar), lows: h.counts, fallbackCars: fleet.map(depthCar).sort((a, b) => a.dailyCents - b.dailyCents),
-    place: { name: h.place.name, label: where, kind: h.place.kind, region: h.place.region, parentCity: parent?.name ?? null, parentPath: parent ? hubPath(v, h.term.slug, parent.slug) : null, km: h.delivery.km, originLabel: h.origin.label, inReach: !!h.delivery.in_reach,
-      reachKm: h.delivery.reach_km, deliveryFromCents: h.delivery.fee_from_cents ?? null, airport: wide ? null : h.airport, nearby: h.nearby.map((n) => ({ name: n.name, path: hubPath(v, h.term.slug, n.slug), km: n.km })) },
+    place: { name: h.place.name, label: where, kind: h.place.kind, region: h.place.region, parentCity: parent?.name ?? null, parentPath: parent ? hubPath(v, h.term, parent) : null, km: h.delivery.km, originLabel: h.origin.label, inReach: !!h.delivery.in_reach,
+      reachKm: h.delivery.reach_km, deliveryFromCents: h.delivery.fee_from_cents ?? null, airport: wide ? null : h.airport, nearby: h.nearby.map((n) => ({ name: n.name, path: hubPath(v, h.term, n), km: n.km })) },
     brief: true, pois, compare: v === 'rental' && !auto ? cmp : null,
-    related: { places: h.nearby.slice(0, 8).map((n) => ({ href: hubPath(v, h.term.slug, n.slug), label: `${h.term.title} in ${n.name}` })),
+    related: { places: h.nearby.slice(0, 8).map((n) => ({ href: hubPath(v, h.term, n), label: `${h.term.title} in ${n.name}` })),
       cars: (h.cars.length ? h.cars : fleet).slice(0, 6).map((x) => ({ href: x.path, label: `${[x.year, x.make, x.model].filter(Boolean).join(' ')} for rent` })),
       guides: articles.filter((a) => ['airports', 'driving', 'trips', 'drivers'].includes(a.topic ?? '')).slice(0, 4).map((a) => ({ href: a.path, label: a.title })) } });
   const faq = auto ? [] : localFirst(mergeFaq(c.faq, [...depth.faq, ...text.faq], 20), h.place.name);

@@ -22361,7 +22361,7 @@
     "owner_quote": null,
     "rule": "the delivery and pickup fees are left out of the price of an added day (built with REQ-1518).",
     "done_when": "live, and an added day on a booking with a delivery fee costs the same as on one without it.",
-    "proof": "supabase/migrations/7930_req1518_an_extension_approves_itself.sql (app.booking_day_price)",
+    "proof": "supabase/migrations/7925_req1518_an_extension_approves_itself.sql (app.booking_day_price)",
     "test": "supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7925')"
@@ -22609,10 +22609,58 @@
     "owner_quote": "\"Approve his request that is a bad workflow. It should be auto approved\" \"Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again.\" Dec 29: \"obviously don't charge delivery again\".",
     "rule": "the site approves an extension at once and the renter pays on the same page. A deposit hold, an unpaid balance or a licence date that is not on file no longer holds it (the licence is asked for by itself). It still waits when a licence or insurance proof on file is known to end before the new return, when an insurer pays, or while a paid next renter is moved to a similar car (REQ-1489); the page then says which and what to do. Waiting requests are checked again every 5 minutes and approved as soon as nothing stands in the way. Agents read the same price as the page and may not say that none is set. A car whose renter asked to keep it is not free for anybody else until the new return, and unpaid offers on those days move to another car. A request holds the days after the return for one day, and again in the last day before the return, so an unpaid one never blocks the car for weeks (first to pay gets it). An overlap an Admin allowed goes on. Delivery and pickup fees are never part of an added day.",
     "done_when": "live, and a real renter's extension was approved without a person and paid on the page.",
-    "proof": "supabase/migrations/7930_req1518_an_extension_approves_itself.sql, web/src/server/actions/portal.ts (extensionFailed), office-agent/mcp-relay.mjs, office-agent/plain-words.mjs (deniesExtension)",
+    "proof": "supabase/migrations/7925_req1518_an_extension_approves_itself.sql, web/src/server/actions/portal.ts (extensionFailed), office-agent/mcp-relay.mjs, office-agent/plain-words.mjs (deniesExtension)",
     "test": "supabase/tests/99_overdue_returns.sql (REQ-1518 part), supabase/tests/99_extend_offers.sql, supabase/tests/99_r35h_extension_all_in.sql, office-agent/agent.test.mjs (REQ-1518)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7925')"
+    ]
+  },
+  {
+    "id": "REQ-1514",
+    "title": "A job that fails is fixed for good, and a failed job is never hidden (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 31 2026 17:47 UTC (the owner)",
+    "owner_quote": "\"Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type.\"",
+    "rule": "a car without a VIN is listed and the To do names it. A monthly report that failed on its day is made at the next run. A job whose last run failed keeps the site check \"Scheduled jobs\" red until it has run well (35 days at most). No :is(), :has() or :where() in a selector that code passes to the browser (eslint refuses it). The agents' round reads each transcript once and has 30 seconds.",
+    "done_when": "live, January's fleet report is prepared, and a day passes with no agent round cut off.",
+    "proof": "supabase/migrations/7919_req1514_a_failed_job_is_made_good.sql, web/src/lib/security/csp.ts, web/eslint.config.mjs, web/src/components/CookieBanner.tsx, web/src/portable/motion/runtime.ts, web/src/features/portal/PayForm.tsx",
+    "test": "supabase/tests/05_jobs.sql (REQ-1514 part), supabase/tests/99_req785_crawler_errors.sql, supabase/tests/99_req600_insurer_rental_edits.sql, web/src/lib/security/csp.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from fleet_reports where report_month = date '2027-01-01' and status <> 'draft')",
+      "sql select not exists (select 1 from job_runs where job_name = 'fleet-report-prepare' and status = 'failed')",
+      "sql select not exists (select 1 from job_runs j where j.status = 'failed' and j.job_name <> 'fleet-report-prepare' and coalesce(j.finished_at, j.started_at) > now() - interval '35 days' and not exists (select 1 from job_runs n where n.job_name = j.job_name and n.started_at > j.started_at and n.status = 'succeeded'))"
+    ]
+  },
+  {
+    "id": "REQ-1512",
+    "title": "CarmaCars ranks for car searches, in Google and in AI answers, and a drop is seen within a week (Dec 31 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 31 2026 17:35 UTC (the owner)",
+    "owner_quote": "\"The SEO is also just dog shit, and so is AEO and GEO for those cars.\" and, 17:47 UTC: \"Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type.\"",
+    "rule": "rankings take weeks. Nobody reports a ranking as better before the weekly figures show it.",
+    "done_when": "live, each pair above answers with one page, every pair's second address redirects, a weekly row is stored, and clicks from searches without our name are higher in two weekly rows in a row than in the 28 days to Dec 28.",
+    "proof": "built, not live: supabase/migrations/7916_req1512_one_page_for_one_search.sql, supabase/migrations/7917_req1512_the_search_week.sql, web/src/features/places/data.ts",
+    "test": "supabase/tests/99_req785_crawler_errors.sql (section 15)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7917')"
+    ]
+  },
+  {
+    "id": "REQ-1499",
+    "title": "A call to a staff extension rings (Dec 31 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 31 2026 (the owner, allowed message from his other project)",
+    "owner_quote": "\"Calls to staff extensions go straight to voicemail and never ring. Make them ring.\" \"Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type.\"",
+    "rule": "when a call reached voicemail and no phone rang, the site check \"Staff extensions\" alerts the Admins at once and names the extension. It closes with that extension's next call that rings, or once that person has a phone number. It measures a ring of 5 seconds or more, so a phone that is off but takes longer to reach its carrier's voicemail can count as a ring.",
+    "done_when": "live, a real call to an extension rang a phone and was answered with 1, and the site check is ok.",
+    "proof": "built, not live: supabase/migrations/7905_req1499_extensions_ring.sql, web/src/server/twilio-call.ts (extWebhook, extEndWebhook, extScreenWebhook, extAcceptWebhook), web/src/features/phone/twilio.ts (extNext, extPhoneTwiml, extScreenTwiml)",
+    "test": "supabase/tests/99_req543_staff_extensions.sql (4b), web/src/features/phone/twilio.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7905')",
+      "sql select exists (select 1 from uptime_checks where key = 'staff_extensions' and status = 'ok')"
     ]
   }
 ]

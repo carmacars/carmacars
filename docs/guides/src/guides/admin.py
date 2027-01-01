@@ -1613,7 +1613,7 @@ def build():
           'page keeps its current text and it is tried again later.', label='Good to know')
     g.task('Landing pages and guides', f'{P("Settings", "All settings")}, then Search.')
     g.steps([
-        'Today: the Workers AI used for search copy and in all, and IndexNow (addresses waiting and sent).',
+        'Search by week: one line each Monday with the clicks from searches, the searches that show us on page one, the main pages in Google and the AI answers that name us. When one falls, Admin gets a To do. Below it, Today: IndexNow (addresses waiting and sent).',
         'Car copy: every real car, who wrote its text, and whether its facts changed since.',
         'Landing pages: each place and way of renting, whether it is in search, its cars and who wrote it. A page for a way of renting (monthly, SUV) goes into search once enough real cars match it (Program settings).',
         f'{B("AI answers")} (a tab beside Status, Copy and Places): ask ChatGPT, Gemini, Perplexity, Claude and Brave AI each of the 30 accident questions listed there, tick the answers that name CarmaCars and press {B("Save this run")}. The table above the form shows, by week and engine, how many of the 30 named us.',

@@ -2889,6 +2889,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='site_settings' and column_name='google_review_link')
 - Live check: owner confirm the Google Business Profile is live, fill its review link in Admin > Settings (Google review link) and connect the Google reviews sync, so a posted review is detected
 - Live check: code web/src/features/reviews/draft.ts has "seedOf"
+
 ### REQ-229 The website must be perfect before the app launch; helpers are not told to stop adding scope
 - Status: done
 - Proof: CLAUDE.md:34 (rule 4: scope ideas go in the report as suggestions; no line tells a helper to drop work a REQ asks for: no "stop adding scope" text in any brief, grep Dec 13)
@@ -7070,6 +7071,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: An unanswered extension goes to voicemail only. It is never rerouted to the main line (cost).
 - Done when: A test call to an unanswered extension ends in voicemail and no second call leg starts.
 - Confirmed: Dec 4 20:10, the owner chose voicemail again over sending an unanswered extension back to Quo (REQ-769 declined).
+- REQ-1499 (Dec 31): before the voicemail the person's own phone rings too. That is still only that person: after it there is only voicemail.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5521')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_ext_how')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_has_line')
@@ -15713,6 +15715,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1386 lines)
 - Done when: on the live site a rental with unpaid rent and a paid later charge is on Overdue payments with its full unpaid rent.
 - Live check: sql select pg_get_functiondef('app.booking_pay_schedule(uuid,timestamptz)'::regprocedure) like '%booking_rental_paid_cents%'
+
 ### REQ-1438 Every process on every site and app done by hand, start to finish, and made easy (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:34 and 05:55 UTC (the owner), with a recording of the app's "Sign now on this device" page
@@ -15924,6 +15927,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: four renters were told on Dec 25 2026
 - Test: GAP
 - Done when: every renter with a car and money owing has been sent the amount and its breakdown.
+
 ### REQ-1400 Design tips from the "UX rules behind fast apps" reel (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 20:18 UTC (the owner), with only the link https://www.instagram.com/reel/DhUZ49IRRj7/ (nuhushaik)
@@ -15933,6 +15937,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/home/hero-extras.test.ts
 - Done when: on the live site "name@gmailcom" says "Missing a dot after the @", the search shows Recent pages, and a message shows while it sends.
 - Live check: code web/src/portable/motion/feedback.ts has "Missing a dot after the @"
+
 ### REQ-1399 The agents ask each renter about extending, then line up the next rental, all the time (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 19:08 and 19:18 UTC (the owner)
@@ -16156,6 +16161,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/auto-reply/faq.test.ts, web/src/features/phone/automated.test.ts
 - Live proof (Dec 25 9:55 pm Toronto, release 5z25): the Stripe, Stripe help desk, Quo, company mailbox and sales pitch leads show as spam on the live Admin, and the three new email leads left are all customers. Not yet seen live: a service email or a code text arriving after the release and making no lead.
 - Done when: on the live site the Stripe and Quo mail leads are set aside, and new mail from them and new code texts make no lead.
+
 ### REQ-1415 Staff can add photos to a live car whose listing review is Approved (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 25 2026 (the owner, to make listing photos for all cars); Dec 26 2026 (the coordinator, after the Palisade and Tucson refused new photos)
@@ -16207,6 +16213,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP (layout only; docs/testing.md gives layout no test)
 - Fix, Dec 26 2026 11:19 UTC: the owner, "The car isn't visible on the homepage on mobile on the website anymore." The search card covered it after this layout. The hero car now stands between the headline and the card (web/src/styles/pages.css).
 - Done when: live, on a phone the renter portal has the bottom bar, /cars shows the first car under one Trip dates row, a staff list's car filter is one row, and the home search card stands under the headline with the whole hero car showing above it.
+
 ### REQ-1429 The website chat is interactive: car cards, like or not, car types by buttons, saved to the renter's profile (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:57 UTC (the owner)
@@ -16227,6 +16234,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, a booking on card coverage cannot be paid by e-Transfer or debit, and picking either one explains the change to the Protection Plan before anything changes.
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'bookings_card_coverage_pay_guard' and not tgisinternal)
 - Live check: sql select not exists (select 1 from etransfer_requests r join bookings b on b.id = r.booking_id where r.status = 'open' and b.coverage_option = 2 and b.booking_type <> 'owner' and b.status in ('requested', 'offered', 'tentative', 'pending_payment'))
+
 ### REQ-1425 The app's car photos are the website's: one picture of a car, one style (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 05:57 UTC (the owner)
@@ -16263,6 +16271,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48_signing.sql (REQ-1439)
 - Done when: live, checkout opens with the card's bank, last four digits and licence number filled in wherever we already hold them.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_prefill_pre7811')
+
 ### REQ-1433 A check-in starts from the car's last check-out (Dec 26 2026)
 - Status: in progress
 - Asked: Dec 26 2026 06:21 UTC (the owner)
@@ -16406,6 +16415,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35h_rentalcover.sql; web/src/integrations/rentalcover/client.test.ts
 - Live check: sql select exists (select 1 from pg_proc where proname = 'server_cover_sweep')
 - Done when: live with their key, a paid plan booking shows a policy number without anyone buying it.
+
 ### REQ-1452 The Protection Plan is offered on all of our own cars (Dec 26 2026)
 - Status: done
 - Asked: Dec 26 2026 11:21 UTC (the owner)
@@ -16598,7 +16608,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Example: CC-10993 paid $736.08 for 4 days, so 2 added days cost $368.04. That includes $56.50 of the $113 delivery fee, and the booking note says the car was picked up at the shop. The booking has not been changed.
 - Owner's choice (Dec 29 2026): "obviously don't charge delivery again".
 - Rule: the delivery and pickup fees are left out of the price of an added day (built with REQ-1518).
-- Proof: supabase/migrations/7930_req1518_an_extension_approves_itself.sql (app.booking_day_price)
+- Proof: supabase/migrations/7925_req1518_an_extension_approves_itself.sql (app.booking_day_price)
 - Test: supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql
 - Done when: live, and an added day on a booking with a delivery fee costs the same as on one without it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7925')
@@ -16802,7 +16812,51 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found (Dec 31, one renter on a Cadillac): the request of 5:18 am waited for a person until 11:20 am. The page showed the price with no way to pay, by design, while a request waits. The agent could not read that price, so it said that none was set and not to send an e-Transfer. The car was offered to others for the same days. No failure was logged.
 - Rule: the site approves an extension at once and the renter pays on the same page. A deposit hold, an unpaid balance or a licence date that is not on file no longer holds it (the licence is asked for by itself). It still waits when a licence or insurance proof on file is known to end before the new return, when an insurer pays, or while a paid next renter is moved to a similar car (REQ-1489); the page then says which and what to do. Waiting requests are checked again every 5 minutes and approved as soon as nothing stands in the way. Agents read the same price as the page and may not say that none is set. A car whose renter asked to keep it is not free for anybody else until the new return, and unpaid offers on those days move to another car. A request holds the days after the return for one day, and again in the last day before the return, so an unpaid one never blocks the car for weeks (first to pay gets it). An overlap an Admin allowed goes on. Delivery and pickup fees are never part of an added day.
 - Monitor: every 5 minutes. A request waiting 10 minutes (an hour when the page names the step), an approval with no price, a failed payment still unpaid after 10 minutes, or a card page opened and not finished in half an hour is in the site's errors and raises one urgent To do.
-- Proof: supabase/migrations/7930_req1518_an_extension_approves_itself.sql, web/src/server/actions/portal.ts (extensionFailed), office-agent/mcp-relay.mjs, office-agent/plain-words.mjs (deniesExtension)
+- Proof: supabase/migrations/7925_req1518_an_extension_approves_itself.sql, web/src/server/actions/portal.ts (extensionFailed), office-agent/mcp-relay.mjs, office-agent/plain-words.mjs (deniesExtension)
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1518 part), supabase/tests/99_extend_offers.sql, supabase/tests/99_r35h_extension_all_in.sql, office-agent/agent.test.mjs (REQ-1518)
 - Done when: live, and a real renter's extension was approved without a person and paid on the page.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7925')
+
+### REQ-1514 A job that fails is fixed for good, and a failed job is never hidden (Jan 1 2027)
+- Status: in progress
+- Asked: Dec 31 2026 17:47 UTC (the owner)
+- Owner: "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: the job fleet-report-prepare failed every hour on Dec 31 from 8:04 am: one insured car has no VIN on file and the report's list did not allow that. At midnight the job was no longer due, so January's report was never made, and the site check said "No failed run in the last hour". Site errors since Dec 29: Apple Pay's window on Chrome was blocked by our security policy; an older browser refused a selector with :is() and the home page broke (the same class as REQ-1343); the agents' round was cut off at 8 seconds 9 times since 7901 added 1.5 seconds to it; and three kinds of report that are not a fault of the site were counted as crashes.
+- Rule: a car without a VIN is listed and the To do names it. A monthly report that failed on its day is made at the next run. A job whose last run failed keeps the site check "Scheduled jobs" red until it has run well (35 days at most). No :is(), :has() or :where() in a selector that code passes to the browser (eslint refuses it). The agents' round reads each transcript once and has 30 seconds.
+- Proof: supabase/migrations/7919_req1514_a_failed_job_is_made_good.sql, web/src/lib/security/csp.ts, web/eslint.config.mjs, web/src/components/CookieBanner.tsx, web/src/portable/motion/runtime.ts, web/src/features/portal/PayForm.tsx
+- Test: supabase/tests/05_jobs.sql (REQ-1514 part), supabase/tests/99_req785_crawler_errors.sql, supabase/tests/99_req600_insurer_rental_edits.sql, web/src/lib/security/csp.test.ts
+- Done when: live, January's fleet report is prepared, and a day passes with no agent round cut off.
+- Live check: sql select exists (select 1 from fleet_reports where report_month = date '2027-01-01' and status <> 'draft')
+- Live check: sql select not exists (select 1 from job_runs where job_name = 'fleet-report-prepare' and status = 'failed')
+- Live check: sql select not exists (select 1 from job_runs j where j.status = 'failed' and j.job_name <> 'fleet-report-prepare' and coalesce(j.finished_at, j.started_at) > now() - interval '35 days' and not exists (select 1 from job_runs n where n.job_name = j.job_name and n.started_at > j.started_at and n.status = 'succeeded'))
+
+### REQ-1512 CarmaCars ranks for car searches, in Google and in AI answers, and a drop is seen within a week (Dec 31 2026)
+- Status: in progress
+- Asked: Dec 31 2026 17:35 UTC (the owner)
+- Owner: "The SEO is also just dog shit, and so is AEO and GEO for those cars." and, 17:47 UTC: "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found (28 days to Dec 28): nearly every click came from people who already searched our name. Searches for a car to rent show us on page 2 or lower. Causes, in order of bookings lost:
+  1. Two pages of ours for one search. /car-rental/toronto and /car-rental/toronto-on, /car-rental/suv and /car-rental/suv-rental/toronto-on, and 20 more pairs, each said "index me". The rule that joined them looked for a place named "toronto", and the place is named "toronto-on". The same fault took the nearby stops and the links to every kind of car off our best pages.
+  2. No renter was ever asked for a Google review: the address of our Google reviews was empty in Settings.
+  3. Few other sites name us: 19 listings are not made, 15 of them wait for the owner's sign-in.
+  4. The AI check asked 30 questions about accidents, and none about renting a car.
+  5. The 3-hourly Search Console job runs the old code of main, so server errors that were fixed on Dec 5 stay on the list.
+- Rule: one search has one page. A place or a way of renting with a written page (Admin > Settings > Search) uses that page; its other addresses move to it with one permanent redirect, leave the sitemaps, and our links point straight at it. This follows from the list of written pages by itself when a page is added, renamed or switched off. REQ-1422 stays: every other page is offered to Google.
+- Rule: every Monday the site stores the week: clicks from our name and from other searches, how many of those other searches show us on page one, how many main pages are indexed, and how many AI answers name us. A drop, or a week with no figures, makes an Admin To do that says what fell.
+- Rule: rankings take weeks. Nobody reports a ranking as better before the weekly figures show it.
+- Proof: built, not live: supabase/migrations/7916_req1512_one_page_for_one_search.sql, supabase/migrations/7917_req1512_the_search_week.sql, web/src/features/places/data.ts
+- Test: supabase/tests/99_req785_crawler_errors.sql (section 15)
+- Done when: live, each pair above answers with one page, every pair's second address redirects, a weekly row is stored, and clicks from searches without our name are higher in two weekly rows in a row than in the 28 days to Dec 28.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7917')
+
+### REQ-1499 A call to a staff extension rings (Dec 31 2026)
+- Status: in progress
+- Asked: Dec 31 2026 (the owner, allowed message from his other project)
+- Owner: "Calls to staff extensions go straight to voicemail and never ring. Make them ring." "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: the website rang a person only when the portal had been open in the last two minutes. The phone app says so only while it is on screen, and the phone on the staff account was never rung. On the live site no extension call of 30 days was answered by a staff member, and many never rang at all. Nobody was told, because nothing checked it.
+- Rule: a call to an extension always rings that person's portal and app (a closed app is woken), then the Canada or US phone on their account, where they press 1. Only then their voicemail, never the main line (REQ-544) and never another person. Their phone shows our number and hears nothing about the caller. Every extension call is logged as answered or missed, none stays on "ringing".
+- Rule: when a call reached voicemail and no phone rang, the site check "Staff extensions" alerts the Admins at once and names the extension. It closes with that extension's next call that rings, or once that person has a phone number. It measures a ring of 5 seconds or more, so a phone that is off but takes longer to reach its carrier's voicemail can count as a ring.
+- Proof: built, not live: supabase/migrations/7905_req1499_extensions_ring.sql, web/src/server/twilio-call.ts (extWebhook, extEndWebhook, extScreenWebhook, extAcceptWebhook), web/src/features/phone/twilio.ts (extNext, extPhoneTwiml, extScreenTwiml)
+- Test: supabase/tests/99_req543_staff_extensions.sql (4b), web/src/features/phone/twilio.test.ts
+- Done when: live, a real call to an extension rang a phone and was answered with 1, and the site check is ok.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7905')
+- Live check: sql select exists (select 1 from uptime_checks where key = 'staff_extensions' and status = 'ok')

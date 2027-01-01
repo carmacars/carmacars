@@ -13706,7 +13706,7 @@
   "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner: \"you at least document these issues for the future\")",
   "done_when": "live, and an added day on a booking with a delivery fee costs the same as on one without it.",
-  "reason": "migrations/7930_req1518_an_extension_approves_itself.sql (app.booking_day_price)",
+  "reason": "migrations/7925_req1518_an_extension_approves_itself.sql (app.booking_day_price)",
   "test": "supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql"
  },
  {
@@ -13886,7 +13886,37 @@
   "status": "in progress",
   "asked": "Dec 31 2026 (the owner)",
   "done_when": "live, and a real renter's extension was approved without a person and paid on the page.",
-  "reason": "migrations/7930_req1518_an_extension_approves_itself.sql, web/src/server/actions/portal.ts (extensionFailed), office-agent/mcp-relay.mjs, office-agent/plain-words.mjs (deniesExtension)",
+  "reason": "migrations/7925_req1518_an_extension_approves_itself.sql, web/src/server/actions/portal.ts (extensionFailed), office-agent/mcp-relay.mjs, office-agent/plain-words.mjs (deniesExtension)",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1518 part), supabase/tests/99_extend_offers.sql, supabase/tests/99_r35h_extension_all_in.sql, office-agent/agent.test.mjs (REQ-1518)"
+ },
+ {
+  "id": "REQ-1514",
+  "title": "A job that fails is fixed for good, and a failed job is never hidden (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 17:47 UTC (the owner)",
+  "done_when": "live, January's fleet report is prepared, and a day passes with no agent round cut off.",
+  "reason": "migrations/7919_req1514_a_failed_job_is_made_good.sql, web/src/lib/security/csp.ts, web/eslint.config.mjs, web/src/components/CookieBanner.tsx, web/src/portable/motion/runtime.ts, web/src/features/portal/PayForm.tsx",
+  "test": "supabase/tests/05_jobs.sql (REQ-1514 part), supabase/tests/99_req785_crawler_errors.sql, supabase/tests/99_req600_insurer_rental_edits.sql, web/src/lib/security/csp.test.ts"
+ },
+ {
+  "id": "REQ-1512",
+  "title": "CarmaCars ranks for car searches, in the search engine and in AI answers, and a drop is seen within a week (Dec 31 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 17:35 UTC (the owner)",
+  "done_when": "live, each pair above answers with one page, every pair's second address redirects, a weekly row is stored, and clicks from searches without our name are higher in two weekly rows in a row than in the 28 days to Dec 28.",
+  "reason": "built, not live: migrations/7916_req1512_one_page_for_one_search.sql, migrations/7917_req1512_the_search_week.sql, web/src/features/places/data.ts",
+  "test": "supabase/tests/99_req785_crawler_errors.sql (section 15)"
+ },
+ {
+  "id": "REQ-1499",
+  "title": "A call to a staff extension rings (Dec 31 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 (the owner, allowed message from his other project)",
+  "done_when": "live, a real call to an extension rang a phone and was answered with 1, and the site check is ok.",
+  "reason": "built, not live: migrations/7905_req1499_extensions_ring.sql, web/src/server/phone-carrier-call.ts (extWebhook, extEndWebhook, extScreenWebhook, extAcceptWebhook), web/src/features/phone/phone-carrier.ts (extNext, extPhoneTwiml, extScreenTwiml)",
+  "test": "supabase/tests/99_req543_staff_extensions.sql (4b), web/src/features/phone/twilio.test.ts"
  }
 ]
