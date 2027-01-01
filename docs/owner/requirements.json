@@ -22564,7 +22564,7 @@
     "owner_quote": "\"Go ahead and do all of those for me. Make sure the agents are always able to do this stuff without me having to ask, and make sure that there's some sort of workflow inputted so that the insurance calls are already pulling out information and updating the insurance bookings when possible.\"",
     "rule": "a figure is saved only when the insurer's own words hold it. Unclear, conflicting, or with the invoice already sent: one To do for the call. A sent invoice never changes by itself. CC-10737 and the stand-in bookings are left alone.",
     "done_when": "live, and the next real call with an insurer changed its rentals with nobody asking.",
-    "proof": "built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql, office-agent/briefs/cs.md \"INSURER CALLS\", web/src/features/api-access/tools.ts (insurer_call_record)",
+    "proof": "7901 live since Dec 31 2026; 7924 built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql, supabase/migrations/7924_req1495_the_last_day_they_said.sql, office-agent/briefs/cs.md \"INSURER CALLS\", web/src/features/api-access/tools.ts (insurer_call_record)",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1495)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')"
@@ -22579,7 +22579,7 @@
     "owner_quote": "\"And we've been over this. You don't have to email renters their new invoices and agreements and stuff on insurance replacement rentals. You just have to send it to insurance.\" and \"The only thing you have to update renters on the transport rentals is the final date that they're authorized for.\"",
     "rule": "on a rental an insurer pays for, the site writes nothing to the renter by itself about a changed agreement, price, fee or cover, whoever changes the booking. The first agreement to sign still goes out, and a person can still send a version again. When the last day authorized changes, the customer service agent texts it to the renter once. How invoices go to the insurer stays as it is. An agent may tell the renter the authorized day also when it is before the return on the booking, and a shorter authorization never moves the return or charges the renter by itself.",
     "done_when": "live, and an insurance rental changed with no agreement email to the renter and one text with the new last day.",
-    "proof": "built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md \"LAST DAY AUTHORIZED\"",
+    "proof": "7901 live since Dec 31 2026; 7924 built, not live: supabase/migrations/7924_req1495_the_last_day_they_said.sql, supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md \"LAST DAY AUTHORIZED\"",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1496), office-agent/agent.test.mjs (REQ-1496)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')"

@@ -13856,7 +13856,7 @@
   "status": "in progress",
   "asked": "Dec 30 2026 22:06 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURFZvhRQ4EPdC7r9w98K4hYd)",
   "done_when": "live, and the next real call with an insurer changed its rentals with nobody asking.",
-  "reason": "built, not live: migrations/7901_req1495_insurer_calls_update_their_rentals.sql, office-agent/briefs/cs.md \"INSURER CALLS\", web/src/features/api-access/tools.ts (insurer_call_record)",
+  "reason": "7901 live since Dec 31 2026; 7924 built, not live: migrations/7901_req1495_insurer_calls_update_their_rentals.sql, migrations/7924_req1495_the_last_day_they_said.sql, office-agent/briefs/cs.md \"INSURER CALLS\", web/src/features/api-access/tools.ts (insurer_cal...",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1495)"
  },
  {
@@ -13866,7 +13866,7 @@
   "status": "in progress",
   "asked": "Dec 30 2026 22:18 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURHJ4pYtvwpG8kuoS7w4UfYH, and 22:19 UTC, cmsg_01VfHNze1tXFscE8wFFwjMURT6KtmFBoH5EJNXef79Tu8X)",
   "done_when": "live, and an insurance rental changed with no agreement email to the renter and one text with the new last day.",
-  "reason": "built, not live: migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md \"LAST DAY AUTHORIZED\"",
+  "reason": "7901 live since Dec 31 2026; 7924 built, not live: migrations/7924_req1495_the_last_day_they_said.sql, migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md \"LAST DAY AUTHORIZED\"",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1496), office-agent/agent.test.mjs (REQ-1496)"
  },
  {
