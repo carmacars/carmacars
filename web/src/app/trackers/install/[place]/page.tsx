@@ -30,10 +30,10 @@ export async function generateMetadata({ params }: Params) {
     const [x, h] = await Promise.all([trackerFacts(), load(place)]);
     if (!x) return {};
     // the title stays within 70 characters for a long place name
-    const where = `${h.place.name}${h.place.region ? `, ${h.place.region.replace(/^CA-/, '')}` : ''}`;
+    const where = `${h.place.kind === 'area' || h.place.kind === 'region' ? `the ${h.place.name} region` : h.place.name}${h.place.region ? `, ${h.place.region.replace(/^CA-/, '')}` : ''}`;
     const title = [`GPS Tracker and Kill Switch Install in ${where} | ${x.f.brand}`, `GPS Tracker Install in ${where} | ${x.f.brand}`, `GPS Tracker Install in ${h.place.name}`].find((t) => t.length <= 70) ?? `GPS Tracker Install in ${h.place.name}`.slice(0, 70);
     return seoMeta({ title,
-      description: `${x.f.name} installed for car owners in ${h.place.name}: live GPS, a remote kill switch, door locking and an alarm. ${offer(x.f)}.`.slice(0, 170),
+      description: `${x.f.name} installed for car owners in ${where}: live GPS, a remote kill switch, door locking and an alarm. ${offer(x.f)}.`.slice(0, 170),
       path: `/trackers/install/${h.place.slug}`, noindex: !(await inSearch(`/trackers/install/${h.place.slug}`, () => h.indexable)) });
   }, { title: titleFromPath(`/trackers/install/${place}`) }, (m) => console.warn('tracker place', m));
 }
