@@ -14116,7 +14116,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 17:10 UTC (the owner)",
   "done_when": "live on the site and in the app, a booking by type was priced, sent and offered with the car we picked, and the same type was kept when the car changed.",
-  "reason": "website live Jan 1 2027 09:16 UTC (train 5z83), looked at live at 375 and 1440 px: each type shows a price or \"none right now\", and with dates the car we picked and the full price. The app has it with its next store build (no over-the-air updates). migrations/7920_req...",
+  "reason": "website live Jan 1 2027 09:16 UTC (train 5z83), looked at live at 375 and 1440 px: each type shows a price or \"none right now\", and with dates the car we picked and the full price. Jan 1 14:55 UTC (train 5z94): on the live request form all ten types show in the summary the sam...",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1515 part), web/src/features/booking/wizard-car.test.ts"
  },
  {
