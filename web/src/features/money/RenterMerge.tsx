@@ -1,4 +1,5 @@
 'use client';
+import { stop } from '@/lib/clock';
 import { dateClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { useState, useTransition } from 'react';
@@ -51,7 +52,7 @@ export function RenterMerges({ rows, admin, base = '/admin/renters' }: { rows: M
         {newestFirst(rows, 'at').map((r) => (
           <li key={r.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }} data-testid="renter-merge-row">
             <span className="small"><b>{r.merged_name ?? 'A record'}</b> into <a className="link" href={`${base}/${r.keep_id}`}>{r.keep_name ?? 'this record'}</a>, {when(r.at)}, {r.auto ? 'automatically (the same person)' : `by ${r.by ?? 'staff'}`}. {r.moved} item{r.moved === 1 ? '' : 's'} moved.
-              {r.aliases.length > 0 && <> Also signs in with {r.aliases.join(', ')}.</>}{r.undone_at && <> <b>Undone {when(r.undone_at)}.</b></>}</span>
+              {r.aliases.length > 0 && <> Also signs in with {r.aliases.join(', ')}.</>}{r.undone_at && <> <b>Undone {stop(when(r.undone_at))}</b></>}</span>
             {admin && !r.undone_at && <button className="btn btn--ghost btn--sm" type="button" disabled={pending} data-testid="renter-merge-undo"
               onClick={() => { const reason = window.prompt('Undo this merge? Everything moved goes back to the other record. Why?'); if (reason === null) return;
                 start(async () => { const x = await leadAct('renter_merge_undo', { merge: r.id, reason }); setMsg(x.ok ? { ok: true, text: 'Undone: the two records are separate again.' } : { ok: false, text: x.message }); if (x.ok) router.refresh(); }); }}>Undo</button>}

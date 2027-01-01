@@ -1,4 +1,5 @@
 // Mirrors web/src/features/alerts/AlertsFeed.tsx
+import { stop } from '@/logic/stop';
 import { newestFirst } from '@/ui/clients/common/rules';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -59,7 +60,7 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
       until = r.data ?? until;
     }
     setItems((xs) => xs.map((x) => (x.id === card.id ? { ...x, snoozed_until: until } : x)));
-    setMsg(until ? `Snoozed until ${hhmm(until)}. It comes again then.` : 'Already read.');
+    setMsg(until ? `Snoozed until ${stop(hhmm(until))} It comes again then.` : 'Already read.');
   };
   return (
     <View testID="alerts-feed">
