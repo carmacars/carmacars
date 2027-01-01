@@ -17274,22 +17274,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, the next pickup sends its person one message with these facts before its time, and the job screen shows both legs.
 
 ### REQ-1530 The agents keep their word, and a fresh reader checks their work every day (Jan 1 2027)
-- Status: in progress
+- Status: done
 - Asked: Jan 1 2027, 11:43 am Toronto (the owner, in the project chat)
 - Owner: "you have to do an audit of all of the messages the agents have done and all the work they've done to make sure that it's working properly. Because I picked up on some stuff that is just like ridiculous. I'm sure if there's like, you know, a fresh set of eyes auditing everything and making edits, then that would be amazing. And it would, you know, obviously iterate into a better version of itself."
 - Found: of 370 agent messages read, 112 promised something next (an offer, a call, an answer, news), and no record said whether it ever came; one customer was told about ten times that a price and a link were on the way and never got an offer. Each sign-in code we text counted as staff writing, so the agents kept silent for two hours after it. One booking had five open hand-backs. Nothing read the messages of the agents after they went out.
 - Done when: a promise in an agent's message that is not kept in time gets one agent run, three hours later a second run by another agent, and only what both could not settle stands on one Admin list that closes itself (the owner, Jan 1, 12:19 pm: "The agents should be trying to solve everything on their own. They shouldn't be giving me more homework."); every morning the messages and the work of the day before are checked (written over a person, the same link again and again, the standard line in place of an answer, work only said), and a second reader on a stronger model goes through the conversations; Admin, Agent desk, Review shows what was found; its rules reach the agents, and an Admin can strike one out.
-- Proof: built and tested in 7953 on Jan 1 2027; waits for its release, then the check on the live site
+- Proof: live in 6z04 since Jan 1 2027, 2:38 pm Toronto: supabase/migrations/7953_req1530_agents_keep_their_word.sql, office-agent/review.mjs. The live audit passes, and the second reader's first run read 26 conversations and found 21 with a fault; a sample read by hand was right. The live check also found that a promised call had a To do that nothing closed and no agent run: supabase/migrations/7967_req1530_a_promised_call_ends.sql (waits for its release)
 - Live check: sql select exists (select 1 from agent_findings where kind = 'review' and at > now() - interval '2 days') and not app.quo_fixed_text('CarmaCars here') and app.quo_fixed_text('CarmaCars code: 123456')
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1530), office-agent/review.test.mjs
 
 ### REQ-1531 We do what we say and sell what we have: replace a driver, winter tires only where there are some (Jan 1 2027)
-- Status: in progress
+- Status: done
 - Asked: Jan 1 2027, 12:19 pm Toronto (the owner, in the project chat)
 - Owner: "The agents should be trying to solve everything on their own. They shouldn't be giving me more homework. They're trying to make my life easier, not harder."
 - Found: a renter asked on a call to change the additional driver and we said yes. The agents then said five times that it was being done, but the site had no button and no tool for it, for anybody, so the booking still showed the old driver at the pickup. And a renter paid $15 a day for winter tires on a car with all-season tires (the owner, Jan 1, 12:27 pm: "It has all seasons"), because the site offered them on every car with no tire record.
 - Done when: an Admin, customer service and the Customer service and Sales agents replace an additional driver before the pickup with a name, date of birth, email and mobile; the new driver gets their own signing link and is checked at the handover; the total stays the same unless the new age changes the young driver fee, and a higher total waits for the renter's yes; a signature already given stays in the record; an agent says it is changed only after it is; winter tires are offered only on a car with a winter set on record, on the car or stored.
-- Proof: built and tested in 7954 on Jan 1 2027; waits for its release, then the check on the live site
+- Proof: live in 6z04 since Jan 1 2027, 2:38 pm Toronto: supabase/migrations/7954_req1531_replace_an_additional_driver.sql. The live audit passes and "Replace driver" shows on a booking before its pickup
 - Live check: sql select app.api_action('replace_driver') ->> 'name' = 'booking_driver_replace' and to_regprocedure('app.booking_driver_replace(uuid,jsonb)') is not null
 - Test: supabase/tests/99_licence_reader.sql, supabase/tests/99_r50h2_winter_tire.sql (REQ-1531)
 
