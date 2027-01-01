@@ -405,7 +405,7 @@ export const HANDLERS: Handlers = {
   // REQ-1122: the same pass on Android: recorded (so the wallet job updates it after a change), then Google's save page
   'trip.googleWallet': async (c) => {
     const w = await import('@/server/wallet');
-    if (!w.googleWalletReady()) return fail('not_ready', 'Google Wallet is not available yet.', 404);
+    if (!w.googleWalletReady() || (await (await import('@/server/view-as')).viewAs())) return fail('not_ready', 'Google Wallet is not available yet.', 404);
     const u = me(c);
     const b = await (await import('@/server/portal/data')).findBooking({ id: u.id, email: u.email }, c.params.number!);
     if (!b || !['confirmed', 'on_rent'].includes(b.status)) return fail('not_found', 'Booking not found.', 404);

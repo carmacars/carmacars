@@ -2,6 +2,7 @@
 //   node --test --experimental-strip-types src/lib/db/postgrest.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { withPeek } from '../../features/messenger/model.ts';
 import { directRest, Lane, postgrestRpc, RpcError, withBuildRetry } from './postgrest.ts';
 
 const T = { url: 'https://p.supabase.co/', anonKey: 'anon', serviceKey: 'service' };
@@ -37,6 +38,10 @@ test('REQ-1523: a call made while viewing as somebody is a GET, which PostgREST 
   const u = new URL(m.calls[0]!.url);
   assert.deepEqual([m.calls[0]!.init.method, m.calls[0]!.init.body, m.calls[0]!.init.cache], ['GET', undefined, 'no-store']);
   assert.deepEqual(Object.fromEntries(u.searchParams), { p_user: 'u1', p_call: 'thread', p: '{"peek":true}', p_ids: '{"a","b\\"c"}', p_n: '0' });
+});
+test('REQ-1523: only an Admin\'s view leaves a conversation unread; a person who asks for it is not listened to', () => {
+  assert.deepEqual(withPeek({ viewing: false }, 'thread', { booking: 'b', peek: true }), { booking: 'b', peek: false });
+  assert.deepEqual(withPeek({ viewing: true }, 'thread', { booking: 'b' }), { booking: 'b', peek: true });
 });
 test('null and void results', async () => {
   assert.equal(await postgrestRpc(mock(200, 'null').f, T, 'f', {}, { role: 'anon' }), null);

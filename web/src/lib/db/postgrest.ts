@@ -65,7 +65,8 @@ export const ANON_DEADLINE_MS = 6_000;
 export const DEADLINE_CODE = '57014';
 
 /** REQ-1523: a call made while an Admin views as somebody: sent as GET, which PostgREST runs in a read-only transaction, so the
- *  database itself refuses a write (25006), whatever the function is. An argument left null is left out, so its default counts. */
+ *  database itself refuses a write (25006), whatever the function is. An argument left null is left out, so its default counts:
+ *  a function a page reads with gives an argument that may be null a default. */
 export function readOnlyQuery(args: Record<string, unknown>): string {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(args)) {

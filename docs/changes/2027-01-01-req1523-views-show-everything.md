@@ -5,6 +5,6 @@ An Admin viewing as a renter, an owner or a staff member could not open Messages
 ## Guides
 No guide change.
 
-## For admin
+## For Admin
 - Viewing as someone now opens their Messages and shows every part of their pages.
 - What you open stays unread for them, and nothing can be sent or changed.
