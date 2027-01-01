@@ -11,6 +11,11 @@ export const NOISE = /ResizeObserver loop|skipTransition\(\) was called|browsing
 export type HintDoc = { documentElement: { getAttributeNames(): string[] }; body: { getAttributeNames(): string[]; children: ArrayLike<object> } | null;
   querySelectorAll(sel: string): { length: number } };
 export const HYDRATION = /#4(18|23|25)\b/;
+/** REQ-1514 (Jan 1 2027): a page opened before a deploy comes back from the browser's own copy (a restored tab), with its old HTML and
+ *  its old script files, so a mismatch that is fixed is reported again. Such a report is kept and never raises a To do: the words are
+ *  the ones app.client_error_kind reads as stale_build. A page that sends no build is older than this rule. */
+export const oldPageReport = (message: string | undefined, page: unknown, live: string): string | undefined =>
+  message && live && page !== live && HYDRATION.test(message) ? `On a page of an older or newer deployment: ${message}`.slice(0, 500) : message;
 /** tz and age (REQ-1302): the browser's time zone and the seconds since the page was asked for: a clock or zone read during render. */
 export function hydrationHints(doc: HintDoc, at?: { tz: string; age: number }): string {
   const ours = (el: object) => Object.keys(el).some((k) => k.startsWith('__react'));
