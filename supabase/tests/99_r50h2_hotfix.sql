@@ -597,7 +597,7 @@ select test.mk_booking('H2F-WD', 'H2FB', 'h2f_r', test.h2fx(interval '300 days')
 select test.h2w_say('H2F-WC', 'H2W Second', 'no'), test.h2w_say('H2F-WC', 'H2W First', 'no');
 select app.partner_lead_sweep(now());
 select test.eq('REQ-1532: a no never settles a car that was not in the message: a person asks for that one', (select string_agg(v.id::text || coalesce(c.free::text, 'open'), ',' order by c.free nulls last) from partner_car_checks c join vehicles v on v.id = c.vehicle_id where c.lead_id = (test.h2w_lead('H2F-WC')).id) || ':' || test.h2w_todo('H2F-WC'), test.id('vehicle:H2FM') || 'false,' || test.id('vehicle:H2FB') || 'open:1');
--- 7989: asked, then one of ours comes free and the renter asks again: a late yes never puts them in the partner's car
+-- 7993: asked, then one of ours comes free and the renter asks again: a late yes never puts them in the partner's car
 select test.mk_booking('H2F-WF', 'H2FM', 'h2f_r', test.h2fx(interval '320 days'), test.h2fx(interval '322 days'), 'requested');
 update bookings set coverage_option = 1 where booking_number = 'H2F-WF';
 select test.h2w_sent('H2F-WF');
