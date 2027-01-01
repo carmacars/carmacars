@@ -49,3 +49,6 @@ cs: signed in
 21:13:37 cs 6/12 /s?path=%2Fstaff%2Frequests
 owner: signed in
 21:15:13 owner 1/12 /more
+21:16:31 owner 2/12 /owner
+21:17:48 owner 3/12 /owner/bookings
+21:19:33 owner 4/12 /owner/money
