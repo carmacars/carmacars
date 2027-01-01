@@ -412,6 +412,8 @@ select test.eq('G the limit per network address comes from the settings: the thi
 update program_settings set lead_hourly_limit = 5 where id = (app.settings()).id;
 
 -- ------------------------------------------------------------------ H. exit notice
+-- a month on the policy on any day the test runs (the fixture's fixed date passed 6 months for a notice given on Jan 1 2027)
+update vehicles set fleet_policy_added_on = app.today() - interval '1 month' where id = test.id('vehicle:oflB');
 create temp table ofl_exit1 as select app.give_exit_notice(test.id('vehicle:oflB'), test.id('ofl_olga'), '{"reason": "Selling"}') as r;
 grant all on ofl_exit1 to authenticated, anon;
 select test.eq('H exit notice from the settings (2 months, REQ-172 5322), transfer-back fees paid by the owner under 6 months on the policy, vehicle under notice, Exit block, task, events',

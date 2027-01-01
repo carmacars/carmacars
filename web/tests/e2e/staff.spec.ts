@@ -124,7 +124,11 @@ async function showAll(page: Page, list: string) {
 }
 async function ctx(browser: Browser, phone: boolean) {
   const c = await browser.newContext({ viewport: vp(phone), hasTouch: phone, baseURL: test.info().project.use.baseURL });
-  return c.newPage();
+  const page = await c.newPage();
+  // phone.spec.ts runs beside this file: its call shows on every signed-in office page and covers the buttons on a phone
+  const call = page.getByTestId('caller-close').first();
+  await page.addLocatorHandler(call, () => call.click());
+  return page;
 }
 async function draw(page: Page, testId: string) {
   const canvas = page.getByTestId(testId).locator('canvas');
