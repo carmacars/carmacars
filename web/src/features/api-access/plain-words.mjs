@@ -143,17 +143,20 @@ const spoke = (i) => i.channel === 'call' && /^call, [1-9]/i.test(tidy(i.body));
 
 /** One text at a time (the owner, Dec 26: "too long and spammy"): why nothing may be written now, or null. When the customer wrote after our
  *  last message the answer may go at once, minutes later too. The hour only stops a second text to somebody who has not replied: one short
- *  follow-up may go after it. Whoever wrote or called counts: a person, an agent, a thread or the site. */
-export function notYourTurn(items, now = Date.now()) {
+ *  follow-up may go after it. Whoever wrote or called counts: a person, an agent, a thread or the site.
+ *  waits: this customer waits for an answer or for a car that is late: when they wrote in the last 12 hours it is 5 minutes, and three in a row (REQ-1524; the owner, Jan 1 2027,
+ *  on a plain answer that a limit had stopped: "This shouldn't need my okay"). */
+export function notYourTurn(items, now = Date.now(), { waits = false } = {}) {
   const at = (i) => Date.parse(i.at) || 0, newest = (list) => Math.max(0, ...list.map(at));
   const theirs = (items ?? []).filter((i) => i.dir === 'in' || (live(i) && ASKED.test(tidy(i.body))));
   // REQ-1470: the website's own answer in a chat stops nobody: an agent or a person may follow it at once
   const after = ours(items, now).filter((i) => i.by !== 'Assistant' && !CODE.test(tidy(i.body)) && !ASKED.test(tidy(i.body)) && at(i) > newest(theirs));
-  if (after.length > 1) return 'We already wrote to them twice today with no answer. Send nothing more until they reply: finish as done.';
+  if (waits && now - newest(theirs) >= 12 * 3_600_000) waits = false;
+  if (after.length > (waits ? 2 : 1)) return 'We already wrote to them twice today with no answer. Send nothing more until they reply: finish as done.';
   const wrote = newest(theirs.filter((i) => !spoke(i)));
   const last = Math.max(newest(after), newest((items ?? []).filter((i) => spoke(i) && at(i) > wrote)));
   const min = Math.floor((now - last) / 60_000);
-  return last && min < 60 ? `Somebody here wrote to them or spoke with them ${Math.max(0, min)} minutes ago, after their last message. Send nothing now: finish as done, and say who answered.` : null;
+  return last && min < (waits ? 5 : 60) ? `Somebody here wrote to them or spoke with them ${Math.max(0, min)} minutes ago, after their last message. Send nothing now: finish as done, and say who answered.` : null;
 }
 
 /** REQ-1505 (the owner, Dec 31, on a renter told to ignore what staff had just typed): a person's message or call. Their side stands for two
@@ -179,6 +182,17 @@ export function carTalk(body) {
   if (STOP_DRIVING.test(x)) return 'Do not tell them to stop driving (REQ-1506). Say what we are doing about it, and hand back with "SAFETY" first if it is brakes, steering, smoke, an airbag or a wheel.';
   return CALLED_SAFE.test(x) ? 'Nobody calls it safe (REQ-1506). Say a person is looking at it now, and hand back with "SAFETY" first.' : null;
 }
+
+/** REQ-1524: a person's task gives the exact words for a customer: "exactly" or "exact words", then the words in double quotes. 'given': the
+ *  message is one of them (a last full stop more or less is the same). 'other': it is not. null: the task gives no exact words. Any other quote
+ *  in the task, such as what the customer wrote, is not for sending. */
+const EXACT = /\bexact(?:ly)?\b[^".!?]{0,120}"([^"]{5,1000})"/gi;
+export function givenWords(body, task) {
+  const plain = (x) => tidy(x).replace(/[\u201c\u201d]/g, '"'), bare = (x) => plain(x).replace(/[\s.!?]+$/, '');
+  const all = [...plain(task).matchAll(EXACT)].map((m) => bare(m[1]));
+  return all.length ? (all.includes(bare(body)) ? 'given' : 'other') : null;
+}
+export const NOT_THE_WORDS = 'A person gave you the exact words for this customer, in quotes in your item. Send those and no others. If they are refused, send nothing and hand back with the reason.';
 
 /** REQ-1478 (the owner, Dec 28: "make sure the agents don't make the mistakes again"): the renter before still has the car. */
 const NOT_BACK = /\b(?:isn't|is not|not|hasn't|has not|hasn't been|has not been) (?:\w+ )?(?:back|come back|returned|been returned)\b|\bstill (?:out|with|on the road)\b/i;

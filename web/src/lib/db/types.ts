@@ -9888,8 +9888,9 @@ export type Database = {
           renter_id: string | null;
           company_claim_id: string | null;
           card_intent_id: string | null;
+          deposit_cents: number;
         };
-        Insert: Insert<Database['public']['Tables']['partner_invoices']['Row'], 'id' | 'invoice_number' | 'partner_id' | 'status' | 'kind' | 'issued_on' | 'due_on' | 'claim_number' | 'insurer_name' | 'vehicle' | 'renter_name' | 'booking_id' | 'partner_total_cents' | 'kickback_bps' | 'notes' | 'subtotal_cents' | 'hst_cents' | 'total_cents' | 'paid_cents' | 'remind_before_days' | 'remind_after_days' | 'reminded_before_at' | 'reminded_after_at' | 'view_token' | 'sent_at' | 'sent_to' | 'sends' | 'voided_at' | 'void_reason' | 'created_by' | 'created_at' | 'updated_at' | 'vehicle_id' | 'claim_id' | 'to_name' | 'to_email' | 'to_phone' | 'to_address' | 'owner_id' | 'renter_id' | 'company_claim_id' | 'card_intent_id'>;
+        Insert: Insert<Database['public']['Tables']['partner_invoices']['Row'], 'id' | 'invoice_number' | 'partner_id' | 'status' | 'kind' | 'issued_on' | 'due_on' | 'claim_number' | 'insurer_name' | 'vehicle' | 'renter_name' | 'booking_id' | 'partner_total_cents' | 'kickback_bps' | 'notes' | 'subtotal_cents' | 'hst_cents' | 'total_cents' | 'paid_cents' | 'remind_before_days' | 'remind_after_days' | 'reminded_before_at' | 'reminded_after_at' | 'view_token' | 'sent_at' | 'sent_to' | 'sends' | 'voided_at' | 'void_reason' | 'created_by' | 'created_at' | 'updated_at' | 'vehicle_id' | 'claim_id' | 'to_name' | 'to_email' | 'to_phone' | 'to_address' | 'owner_id' | 'renter_id' | 'company_claim_id' | 'card_intent_id' | 'deposit_cents'>;
         Update: Partial<Database['public']['Tables']['partner_invoices']['Row']>;
         Relationships: [];
       };

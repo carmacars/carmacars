@@ -40,7 +40,8 @@ export async function GeneralInvoices({ userId, aal, base, sp }: { userId: strin
       <p className="small">{about.length ? <>For {forWords} (<Link prefetch={false} className="link" href={base}>show all</Link>)</> : 'Invoices to anyone'}: invoiced {$(l.totals.invoiced_cents)} · received {$(l.totals.received_cents)} · <b>outstanding {$(l.totals.outstanding_cents)}</b>{l.totals.overdue ? ` · ${l.totals.overdue} overdue` : ''}</p>
       <Link prefetch={false} className="btn btn--primary btn--sm" href={link(`new=1${keep}`)} data-testid="gi-new-open">New invoice</Link></div></PhoneTop>}
       {one ? <Card title={`Invoice ${one.invoice_number ?? '(draft)'} · ${one.to_name ?? ''}`} testId="gi-one">
-        <p>{STATE_WORDS[one.state] ?? one.state} · total {$(one.total_cents)} · received {$(one.paid_cents)} · balance <b>{$(one.balance_cents)}</b>{one.sent_to ? ` · emailed to ${one.sent_to} (${one.sends}x)` : ''}</p>
+        <p>{STATE_WORDS[one.state] ?? one.state} · total {$(one.total_cents)} ·{one.deposit_cents ? ` deposit taken off ${$(one.deposit_cents)} ·` : ''} received {$(one.status === 'draft' ? 0 : one.paid_cents - (one.deposit_cents ?? 0))} · balance <b>{$(one.balance_cents)}</b>{one.sent_to ? ` · emailed to ${one.sent_to} (${one.sends}x)` : ''}</p>
+        {one.status === 'draft' && <p className="small muted" data-testid="gi-draft-note">Nothing is sent yet. They see it only after you send it or get its link.</p>}
         {payUrl && <p className="small" data-testid="gi-pay-url">Pay link (send by text or email): <a className="link" href={payUrl} target="_blank" rel="noreferrer">{payUrl}</a> <CopyLink url={payUrl} label="Copy the link" testId="gi-copy" resetMs={3000} />{one.cards_on ? '' : ' (card payments are off: the page shows e-Transfer and cheque)'}</p>}
         <div className="row">
           { }
@@ -50,8 +51,8 @@ export async function GeneralInvoices({ userId, aal, base, sp }: { userId: strin
           {one.status !== 'void' && <Act ops action="partner_invoice_void" payload={{ id: one.id }} label="Void" variant="danger" refresh={refresh} done="Void." fields={[{ name: 'reason', label: 'Why', required: true }]} />}
         </div>
         {one.payments.length > 0 && <Table list="general-invoice-payments" rows={one.payments as unknown as Array<Record<string, unknown>>} cols={[{ key: 'received_on', label: 'Received', render: (r) => d(r.received_on) },
-          { key: 'method', label: 'How', render: (r) => (r.method === 'card' ? 'Card' : METHODS.find(([k]) => k === r.method)?.[1] ?? String(r.method)) }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) },
-          { key: 'reference', label: 'Reference' }, { key: 'voided_at', label: '', render: (r) => (r.voided_at ? 'Voided' : r.method === 'card' ? '' : <Act ops action="partner_invoice_pay" payload={{ id: one.id, void_payment: r.id }} label="Void" confirm="Void this payment?" refresh={refresh} />) }]} />}
+          { key: 'method', label: 'How', render: (r) => (r.method === 'card' ? 'Card' : r.method === 'deposit' ? 'From the deposit' : METHODS.find(([k]) => k === r.method)?.[1] ?? String(r.method)) }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) },
+          { key: 'reference', label: 'Reference' }, { key: 'voided_at', label: '', render: (r) => (r.voided_at ? 'Voided' : r.method === 'card' ? '' : <Act ops action="partner_invoice_pay" payload={{ id: one.id, void_payment: r.id }} label="Void" confirm={r.method === 'deposit' ? 'Put this money back on the deposit?' : 'Void this payment?'} refresh={refresh} />) }]} />}
         {one.status === 'draft' && <InvoiceBuilder inv={one} base={base} cars={cars} />}
         <p><Link prefetch={false} className="link" href={base}>All invoices</Link></p>
       </Card> : fresh ? <Card title="New invoice" testId="gi-new"><InvoiceBuilder base={base} cars={cars} preset={{ ...(who ?? {}), booking: sp.booking, claim: sp.claim, vehicle_id: sp.car, owner_id: sp.owner }} />
