@@ -33,16 +33,19 @@ export async function POST(req: Request) {
       return;
     }
     const m = d.event!;
-    if (!m.their_number) { if (m.direction === 'in') await whatsappNoNumber(m.text).catch(note('hidden number')); return; }
+    if (!m.their_number) { if (m.direction === 'in') await whatsappNoNumber(m.text, m.quo_id).catch(note('hidden number')); return; }
     const reply = (text: string) => sendWhatsapp({ key, from, to: m.their_number!, text });
     if (m.direction === 'in') {
+      // once per message: a delivery sent again does nothing twice
+      if (!(await rpc('server_whatsapp_call_claim', { p_call: m.event_id }, SR))) return;
       // REQ-1018: a vendor invoice photo or PDF from an Admin, Finance or Fleet number: sorted to its car and owner, answered
       const filed = d.file ? await vendorInvoiceFromWhatsApp(d.file, { key, from }).catch(note('vendor invoice')) : null;
       if (filed) { await reply(filed); return; }
-      // REQ-1500: STOP also ends the WhatsApp follow-ups
-      await whatsappStop(m.their_number.slice(1), m.text).catch(note('stop'));
-      // REQ-1174: an Admin's own WhatsApp number tells an agent what to do; the reply says where it went
-      const t = cfg.on.whatsapp ? await agentTellWhatsapp(m.their_number, m.text).catch(note('agent')) : null;
+      // REQ-1500: STOP (and unsubscribe) ends the WhatsApp follow-ups and, as the word STOP, every text to that number
+      const stop = await whatsappStop(m.their_number.slice(1), m.text).catch(note('stop'));
+      if (stop) m.text = 'STOP';
+      // REQ-1174: an Admin's own WhatsApp number tells an agent what to do (not their "ok" to an alert); the reply says where it went
+      const t = cfg.on.whatsapp && !stop && !/^\W*(start|unstop|help|yes|no|ok|okay|k|thanks|thank you|got it|done)\W*$/i.test(m.text) ? await agentTellWhatsapp(m.their_number, m.text).catch(note('agent')) : null;
       if (t?.handled) { if (t.reply) await reply(t.reply); return; }
     }
     try { await (await whatsappPhoneEvent(m, cfg.on.whatsapp)).followUp?.(); } catch (e) { note('message')(e); }

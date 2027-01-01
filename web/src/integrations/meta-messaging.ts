@@ -53,4 +53,3 @@ export async function sendMetaReply(o: { channel: MetaChannel; to: string; text:
   const d = (await r.json().catch(() => ({}))) as { error?: { message?: string } };
   return { ok: false, error: `Meta ${r.status}: ${d.error?.message ?? ''}`.slice(0, 200) };
 }
-

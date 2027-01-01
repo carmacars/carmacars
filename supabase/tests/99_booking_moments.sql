@@ -215,6 +215,29 @@ select public.server_whatsapp_status('{"id": "bm-wa-out2", "status": "delivered"
 select test.eq('whatsapp: a delivered one stays', app.whatsapp_undelivered(now() + interval '6 minutes')::text, '0');
 select public.server_whatsapp_status('{"id": "bm-wa-out2", "status": "failed", "error": "not on WhatsApp"}');
 select test.eq('whatsapp: a refused one goes as a text', (select status || ':' || via from phone_outbox join bm_wa_o using (id)), 'queued:sms');
+-- an answer WhatsApp refuses goes as a text, although it is on file as ours; never after STOP
+select test.bm_wa('bm-wa-9', '+16475550173', 'Do you have a Civic this weekend?');
+create temp table bm_wa_a as select (app.phone_outbox_put('+16475550173', 'bm wa answer', 'auto_reply')).id;
+insert into auto_replies (channel, sender, question, answer, status, outbox_id, model) select 'sms', '+16475550173', 'Do you have a Civic this weekend?', 'bm wa answer', 'queued', id, 'rules' from bm_wa_a;
+select public.server_phone_sent(jsonb_build_object('id', id, 'ok', true, 'quo_id', 'bm-wa-a1', 'via', 'whatsapp')) from bm_wa_a;
+select public.server_whatsapp_status('{"id": "bm-wa-a1", "status": "failed"}');
+update phone_outbox o set send_after = now() - interval '1 second' from bm_wa_a a where a.id = o.id;
+create temp table bm_wa_due as select app.server_phone_due_pre0096(50) as r;
+select test.eq('whatsapp: a refused answer goes as a text', (select status || ':' || via from phone_outbox join bm_wa_a using (id)), 'sending:sms');
+update phone_outbox o set status = 'sent', via = 'whatsapp', whatsapp_failed_at = null, quo_message_id = 'bm-wa-a1', sent_at = now() from bm_wa_a a where a.id = o.id;
+select test.bm_wa('bm-wa-10', '+16475550173', 'STOP');
+select app.whatsapp_to_text(id) from bm_wa_a;
+select test.eq('whatsapp: but not once they said STOP', (select status from phone_outbox join bm_wa_a using (id)), 'skipped');
+-- Quo refuses texts: WhatsApp goes on, and the text waits
+create temp table bm_quo_was as select quo_failed_at, quo_ok_at, quo_probe_at from phone_provider_state;
+update phone_provider_state set quo_failed_at = now(), quo_ok_at = null, quo_probe_at = now();
+select test.bm_wa('bm-wa-11', '+16475550174', 'Is it open today?');
+create temp table bm_wa_q as select (app.phone_outbox_put('+16475550174', 'bm wa open', 'staff', p_by => test.id('bm_admin'))).id as wa, (app.phone_outbox_put('+16475550175', 'bm wa text', 'staff', p_by => test.id('bm_admin'))).id as sms;
+update phone_outbox set send_after = now() - interval '1 second' where id in (select wa from bm_wa_q union select sms from bm_wa_q);
+create temp table bm_wa_due2 as select app.server_phone_due_pre7336(50) as r;
+select test.eq('whatsapp: a pause of Quo holds the texts only', (select (r -> 'texts' @> jsonb_build_array(jsonb_build_object('id', q.wa)))::text || '/' || (r -> 'texts' @> jsonb_build_array(jsonb_build_object('id', q.sms)))::text from bm_wa_due2, bm_wa_q q), 'true/false');
+update phone_provider_state s set quo_failed_at = w.quo_failed_at, quo_ok_at = w.quo_ok_at, quo_probe_at = w.quo_probe_at from bm_quo_was w;
+delete from auto_replies where sender = '+16475550173';
 select test.ok('whatsapp: only the server asks for the door and reports', not has_function_privilege('authenticated', 'public.server_text_door(uuid)', 'execute') and not has_function_privilege('anon', 'public.server_whatsapp_status(jsonb)', 'execute'));
 update program_settings set auto_reply_whatsapp = w.a, auto_reply_whatsapp_phone_id = w.p, staff_whatsapp_template = w.t from bm_wa_was w;
 delete from phone_activity where quo_id like 'bm-wa-%' or quo_id = 'bm-sms-1';

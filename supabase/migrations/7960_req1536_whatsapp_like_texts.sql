@@ -71,8 +71,11 @@ end $$;
 create function public.server_whatsapp_status(p jsonb) returns jsonb
 language sql security definer set search_path to 'public', 'app', 'pg_temp' as $$ select app.whatsapp_status(p) $$;
 
+-- (not to a number that said STOP in the meantime)
 create function app.whatsapp_to_text(p_id uuid) returns void
 language sql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  update phone_outbox o set status = 'skipped', status_reason = 'WhatsApp did not deliver it, and they asked for no more messages'
+   where o.id = p_id and o.via = 'whatsapp' and o.status = 'sent' and exists (select 1 from phone_threads t where t.id = o.thread_id and t.opted_out_at is not null);
   update phone_outbox set status = 'queued', via = 'sms', whatsapp_failed_at = now(), quo_message_id = null, sent_at = null, locked_at = null, attempts = 0, send_after = now()
    where id = p_id and via = 'whatsapp' and status = 'sent' and sent_at > now() - interval '1 day'
 $$;
@@ -94,6 +97,28 @@ begin
 end $$;
 select pg_temp.patch_fn('app.server_phone_due(integer)'::regprocedure, $o$x jsonb := app.texts_settle_staff(now());$o$,
   $n$x jsonb := app.texts_settle_staff(now()) || jsonb_build_object('whatsapp_to_text', app.whatsapp_undelivered(now()));$n$);
+-- an answer WhatsApp refused is on file as our message: it is not "somebody answered"
+select pg_temp.patch_fn('app.server_phone_due_pre0096(integer)'::regprocedure, $o$where x.status = 'queued' and x.kind = 'auto_reply' and x.send_after <= now()$o$,
+  $n$where x.status = 'queued' and x.kind = 'auto_reply' and x.send_after <= now() and x.whatsapp_failed_at is null$n$);
+
+-- while Quo refuses texts, what goes by WhatsApp goes on, and the one text that tries Quo is a text
+create function app.whatsapp_claim(p_limit integer) returns jsonb
+language sql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  with due as (
+    select o.id from phone_outbox o where o.status = 'queued' and o.send_after <= now() and o.kind <> 'notify' and (o.kind <> 'auto_reply' or app.one_message_waits('sms', o.to_number))
+       and app.text_door(o.id) ->> 'via' = 'whatsapp' order by o.send_after limit greatest(p_limit, 1) for update of o skip locked),
+  took as (update phone_outbox o set status = 'sending', locked_at = now() from due where o.id = due.id returning o.id, o.to_number, o.body)
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'to', to_number, 'body', body)), '[]'::jsonb) from took
+$$;
+select pg_temp.patch_fn('app.server_phone_due_pre7336(integer)'::regprocedure, $o$  if app.quo_paused() then
+$o$, $n$  if app.quo_paused() then
+    v_wa := app.whatsapp_claim(p_limit);   -- 7960
+$n$);
+select pg_temp.patch_fn('app.server_phone_due_pre7336(integer)'::regprocedure, $o$  r jsonb;
+begin$o$, $n$  r jsonb;
+  v_wa jsonb;
+begin$n$);
+select pg_temp.patch_fn('app.server_phone_due_pre7336(integer)'::regprocedure, $o$jsonb_build_object('texts', '[]'::jsonb,$o$, $n$jsonb_build_object('texts', v_wa,$n$);
 
 -- recorded as what it was
 select pg_temp.patch_fn('app.server_phone_event_pre0096(jsonb)'::regprocedure,
@@ -114,11 +139,14 @@ select pg_temp.patch_fn('app.server_phone_sent(jsonb)'::regprocedure, $o$if v_ok
 -- nor about the staff member's phone number
 select pg_temp.patch_fn('app.staff_phone_fate()'::regprocedure, $o$  for r in select u.id from$o$, $n$  if to_jsonb(new) ->> 'via' = 'whatsapp' then return null; end if;   -- 7960
   for r in select u.id from$n$);
+-- a missed-call text WhatsApp did not deliver goes as a text, so it is not lost
+select pg_temp.patch_fn('app.missed_call_text_lost()'::regprocedure, $o$  if tg_table_name = 'phone_activity' then$o$, $n$  if tg_table_name = 'phone_activity' and to_jsonb(new) ->> 'via' = 'whatsapp' then return null; end if;   -- 7960
+  if tg_table_name = 'phone_activity' then$n$);
 -- the conversation says which one it was
 select pg_temp.patch_fn('app.msg_items_raw(text,integer)'::regprocedure, $o$case when app.text_by_person(a) then 'Staff (typed in Quo)' end$o$,
   $n$case when app.text_by_person(a) then case a.via when 'whatsapp' then 'Staff (typed in WhatsApp)' else 'Staff (typed in Quo)' end when a.via = 'whatsapp' then 'WhatsApp' end$n$, 2);
 
 select pg_temp.patch_fn('app.reply_channel_matrix(timestamptz)'::regprocedure, $o$'WhatsApp number id (Admin, Settings, Program) and the WHATSAPP_TOKEN secret'$o$, $n$'Our WhatsApp number (Admin, Settings, Program) and the TELNYX_API_KEY secret'$n$);
 
-revoke all on function public.server_text_door(uuid), public.server_whatsapp_status(jsonb), app.text_door(uuid), app.whatsapp_status(jsonb), app.whatsapp_to_text(uuid), app.whatsapp_undelivered(timestamptz) from public, anon, authenticated;
-grant execute on function public.server_text_door(uuid), public.server_whatsapp_status(jsonb), app.text_door(uuid), app.whatsapp_status(jsonb), app.whatsapp_to_text(uuid), app.whatsapp_undelivered(timestamptz) to service_role;
+revoke all on function public.server_text_door(uuid), public.server_whatsapp_status(jsonb), app.text_door(uuid), app.whatsapp_status(jsonb), app.whatsapp_to_text(uuid), app.whatsapp_undelivered(timestamptz), app.whatsapp_claim(integer) from public, anon, authenticated;
+grant execute on function public.server_text_door(uuid), public.server_whatsapp_status(jsonb), app.text_door(uuid), app.whatsapp_status(jsonb), app.whatsapp_to_text(uuid), app.whatsapp_undelivered(timestamptz), app.whatsapp_claim(integer) to service_role;

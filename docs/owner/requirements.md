@@ -6706,8 +6706,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'api_text_send')
 
 ### REQ-524 When somebody calls us on WhatsApp, tell them to call the regular phone line
-- Status: done
-- Proof: supabase/migrations/5804_req524_whatsapp_call_reply.sql:26 (server_whatsapp_call_claim); web/src/app/api/webhooks/meta/route.ts:40 (one reply per call id)
+- Status: in progress
+- Proof: open again since Jan 1 2027 (REQ-1536): the number stays on the phone app and WhatsApp calls ring only there, so the site cannot see a call to answer it. The Meta call reply never ran (the number was never connected) and is removed.
 - Test: GAP
 - Asked: Nov 29 14:07
 - Owner: "Anytime somebody calls us on WhatsApp, tell them to call us back on the regular phone line."
