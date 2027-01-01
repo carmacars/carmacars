@@ -2141,12 +2141,18 @@
     "admins": [
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
      "Settings > Search now shows one line a week: clicks from searches, searches on page one, main pages in Google and AI answers that name us. If one falls, you get a To do on Monday.",
+     "Partner cars and sample cars can no longer be booked instantly, and the site no longer sends an offer on them by itself. Every new one is covered without a setting.",
+     "Data health has a new line: Instant bookings on partner or sample cars.",
      "The site check \"Scheduled jobs\" stays red until a failed job has run well again.",
-     "The fleet report To do names each insured car with no VIN on file."
+     "The fleet report To do names each insured car with no VIN on file.",
+     "A booking paid more than its bill is reported the same day, and its later charges use that money before the card."
     ],
     "staff": [
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
-     "The fleet report To do names each insured car with no VIN on file. Add the VIN before the report goes out."
+     "A request for a partner car always waits for you or the Sales agent: check that the car is there, then send the offer.",
+     "The fleet report To do names each insured car with no VIN on file. Add the VIN before the report goes out.",
+     "New To do \"paid more than it was billed\": compare the payments with the charges, then prepare the refund or add the missing charge. It closes by itself once they agree.",
+     "A charge you take right after a return is no longer taken again by the automatic charge."
     ]
    }
   }

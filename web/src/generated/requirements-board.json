@@ -13908,5 +13908,25 @@
   "done_when": "live, a real call to an extension rang a phone and was answered with 1, and the site check is ok.",
   "reason": "built, not live: migrations/7905_req1499_extensions_ring.sql, web/src/server/phone-carrier-call.ts (extWebhook, extEndWebhook, extScreenWebhook, extAcceptWebhook), web/src/features/phone/phone-carrier.ts (extNext, extPhoneTwiml, extScreenTwiml)",
   "test": "supabase/tests/99_req543_staff_extensions.sql (4b), web/src/features/phone/twilio.test.ts"
+ },
+ {
+  "id": "REQ-1513",
+  "title": "No instant booking on a partner's car or a sample car (Dec 31 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 19:01 UTC (the owner, in his other project; copied to the thread by the coordinator)",
+  "done_when": "live, a request for a partner's car stays a request until somebody answers it, and the data health check \"Instant bookings on partner or sample cars\" shows none made after the release.",
+  "reason": "migrations/7918_req1513_request_only_cars.sql, web/src/features/car/car-copy.ts (requestNote), web/src/features/portal/profile-missing.ts, web/src/app/admin/owners/[id]/page.tsx, office-agent/briefs/sales.md",
+  "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1513)"
+ },
+ {
+  "id": "REQ-1517",
+  "title": "An automatic charge never takes money that is already paid, and an email names only a deposit we hold (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 17:47 UTC (the owner's standing rule); the two faults were found on a live booking on Jan 1 2027",
+  "done_when": "live, every returned rental was checked for a double charge and for the wrong deposit sentence with the amounts reported, and no automatic charge was made for a charge already paid in the first week.",
+  "reason": "migrations/7922_req1517_no_automatic_charge_for_money_already_paid.sql, migrations/7923_req1517_an_email_names_only_a_deposit_we_hold.sql, web/src/server/deposit-guard.ts, web/src/server/money-steps.ts, emails/src/emails/renter_return_complete.mjs, emails/src...",
+  "test": "supabase/tests/97_deposit_guard.sql (REQ-1517), supabase/tests/82_handover_signing_licence.sql (REQ-1517), web/src/server/money-steps.test.ts (REQ-1517)"
  }
 ]

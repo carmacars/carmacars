@@ -47,7 +47,8 @@ export const CTA = { check: 'Check dates and price', direct: 'Request this car',
 export const TRUST: Array<[string, string]> = [['shield', 'No payment to request'], ['clock', 'A person confirms the car and the price'], ['card', 'Pay only after you approve the offer'], ['star', 'Every fee shown before you pay']];
 export const POPULAR = { lead: 'Popular:', body: 'this car is in high demand.', link: 'See similar cars', after: 'ready for your dates.' } as const;
 export const EXAMPLE_NOTE = 'This is an example of the cars we rent. Send your dates and we suggest a similar real car with its price. Nothing is booked or charged.';
-export const REQUEST_NOTE = 'Request to book: no payment until we confirm and you approve. Signed in with a complete profile and a verified licence, you can book instantly and pay now.';
+/** Under the buttons. Instant booking is named only on a car the database lets a renter book at once (REQ-1513). */
+export const requestNote = (c: Pick<CarPage, 'instant_book'>) => `Request to book: no payment until we confirm and you approve.${c.instant_book === true ? ' Signed in with a complete profile and a verified licence, you can book instantly and pay now.' : ''}`;
 export const NAV: Array<[string, string]> = [['rates', 'Rates'], ['dates', 'Dates and price'], ['specs', 'Specs'], ['need', 'Requirements'], ['coverage', 'Coverage'], ['delivery', 'Delivery'], ['cancel', 'Cancelling'], ['questions', 'Questions']];
 
 /** Rates: the rows (label, price, note) and the line under them. */
