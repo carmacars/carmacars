@@ -294,7 +294,8 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
           payment_method_options: { card: { auto_capture: mode === 'auto', ...(mode === 'preauth' ? { authorization_type: 'pre_auth' } : {}) } } });
         return view(i);
       } catch (e) {
-        if (!(e instanceof AirwallexError) || e.status >= 500) throw e;
+        // REQ-1517: too many requests, a conflict or the same request again say nothing about the money: only a plain refusal is a decline
+        if (!(e instanceof AirwallexError) || e.status >= 500 || [408, 409, 429].includes(e.status) || /duplicate/.test(e.code ?? '')) throw e;
         return { ...i0, clientSecret: null, lastError: e.message || 'Your card was declined.', lastErrorCode: e.code };
       }
     },
