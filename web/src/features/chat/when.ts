@@ -41,7 +41,8 @@ const SEP = `(?:\\s*(?:,|&|\\+|\\band\\b|${TO})\\s*(?:on )?(?:the )?)`;
 const YEAR = '(?:,?\\s+(20\\d\\d)\\b)?';
 
 /** REQ-1529: a birth date or a licence's own dates are no trip dates ("born 5 dec 1998", "my licence expires jan 20 2028"). */
-const NOT_TRIP = new RegExp(`\\b(?:born|birth ?(?:day|date)|date of birth|d\\.?o\\.?b|(?:licen[cs]e|permit|insurance|policy)\\b[^.,;\\n]{0,20}\\b(?:expir\\w*|issued|since|valid)|expiry(?: date)?)\\b\\.?(?:[\\s:,/-]|\\b(?:is|on|until|date|the|of)\\b|\\b\\d+(?:st|nd|rd|th)?\\b|\\b${MON}\\b)+`, 'g');
+const ONE_DATE = `(?:\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}|${MON}\\.?\\s*\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+(?:19|20)\\d\\d\\b)?|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of )?${MON}(?:,?\\s+(?:19|20)\\d\\d\\b)?)`;
+const NOT_TRIP = new RegExp(`\\b(?:born|birth ?date|date of birth|d\\.?o\\.?b|(?:licen[cs]e|permit|insurance|policy)\\b[^.,;\\n]{0,20}\\b(?:expir\\w*|issued|since|valid until|valid till)|expiry(?: date)?)\\b\\.?(?:[\\s:-]|\\b(?:is|on|until|the)\\b)*${ONE_DATE}|\\bbirth ?day\\b(?:[\\s:-]|\\b(?:is|on|the)\\b)*(?:${MON}\\.?\\s*\\d{1,2}|\\d{1,2}\\s+${MON}),?\\s+(?:19|20)\\d\\d\\b`, 'g');
 
 interface Found { dates: string[]; list: boolean }
 /** Every date a text names, in the order written, and whether they are a list of days ("24, 25, 26 december"). */

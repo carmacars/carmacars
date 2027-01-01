@@ -45,9 +45,10 @@ select pg_temp.patch_fn('app.extension_offers_pre1201(uuid,timestamptz)', $o$('3
   $n$('2d', '2 days', interval '2 days', 5), ('3d', '3 days', interval '3 days', 6),
                                    ('1w', '1 week', interval '7 days', 7), ('1m', '1 month', interval '30 days', 8))$n$);
 
--- 5. the licence: how many photos of this side were read for this driver, so a photo is asked for again once at most (licence-read.ts)
+-- 5. the licence: how many photos of this side could not be read today for this driver, so a photo is asked for again once at most (licence-read.ts)
 select pg_temp.patch_fn('app.licence_read_record(jsonb)', $o$return jsonb_build_object('id', r.id, 'quality', r.quality,$o$,
-  $n$return jsonb_build_object('tries', (select count(*) from licence_reads x where x.booking_id = v_b and x.driver_id = v_d and x.side = r.side), 'id', r.id, 'quality', r.quality,$n$);
+  $n$return jsonb_build_object('tries', (select count(*) from licence_reads x where x.booking_id = v_b and x.driver_id = v_d and x.side = r.side
+                                            and x.quality <> 'ok' and x.created_at > now() - interval '1 day'), 'id', r.id, 'quality', r.quality,$n$);
 
 -- 6. the renter's booking page says which car to look for, once the car is theirs
 create function app.my_booking_plate(p_booking uuid) returns text

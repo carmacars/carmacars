@@ -279,6 +279,8 @@ select app.staff_alert('lead_unanswered', 'phone_thread', test.id('rw1529_t'), '
 select app.staff_alert('staff_unanswered', 'phone_thread', test.id('rw1529_t'), 'wait:b', 'x is waiting for an answer', 'y', '{}');
 select test.eq('REQ-1529: one alert for one waiting customer, in plain words', (select string_agg(payload ->> 'rule' || '|' || (payload ->> 'alert_title') || '|' || (payload ->> 'alert_body'), ';')
   from app_events where entity_id = test.id('rw1529_t')), 'lead_unanswered|416-555-1529 is waiting for an answer|Call me? 1 car');
+insert into phone_activity (thread_id, kind, direction, body, started_at) values (test.id('rw1529_t'), 'text', 'out', 'On our way', clock_timestamp());
+select test.ok('REQ-1529: they were answered, so what they write next alerts at once', not app.alert_told('staff_unanswered', test.id('rw1529_t'), '{}'));
 select test.ok('REQ-1529: a deploy that worked raises no alert, one that failed does', app.server_deploy_result('{"status":"success","sha":"abc1529"}') is null and app.server_deploy_result('{"status":"failure","sha":"abc1529"}') is not null);
 select app.texts_alert('Quo 400: the recipient opted out'); 
 select test.ok('REQ-1529: one person who asked for no texts is not an outage', not exists (select 1 from app_events where payload ->> 'rule' = 'texts_not_sending' and payload ->> 'alert_body' like '%opted out%'));
@@ -286,6 +288,8 @@ select test.ok('REQ-1529: one person who asked for no texts is not an outage', n
 select test.eq('REQ-1529: closed because they asked, and closed because we cannot', (select string_agg(app.ntf_payload_base('renter_request_declined',
     app.message_event(null, 'renter_request_declined', 'booking', test.b('rwT'), test.b('rwT'), jsonb_build_object('booking_id', test.b('rwT'), 'note', n), now()), '{}'::jsonb) ->> 'closed_title', '|' order by o)
   from (values (1, 'The renter asked to cancel'), (2, 'The car is in the shop')) x(o, n)), 'Your request is cancelled|We cannot fill your request');
+select test.ok('REQ-1529: a reason of ours is never told as theirs', not exists (select 1 from unnest(array['Renter found ineligible: licence expired', 'Another renter booked the car for these dates',
+  'Customer booked it first', 'The owner no longer wants to rent this car', 'They decided not to insure this driver', 'The car is rented elsewhere']) n where app.renter_asked_to_close(n)));
 select test.ok('REQ-1529: the next tier is above the tier they have', not exists (select 1 from renters r cross join lateral app.rewards_notice_values(r.id) v where v ->> 'next_tier' = v ->> 'tier_name'));
 insert into auto_replies (channel, sender, question, answer, status) values ('sms', '+14165551530', 'when is the Mustang free', 'Send me your dates.', 'sent');
 select test.eq('REQ-1529: what was said on this channel, oldest first', public.server_channel_history('{"channel":"sms","sender":"+14165551530"}')::text,

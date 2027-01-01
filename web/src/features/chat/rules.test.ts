@@ -36,6 +36,8 @@ describe('dates', () => {
     // REQ-1529: a birth date, a licence's dates and a day that just passed are no trip a year away; an end before its start is asked about
     assert.deepEqual(rangeIn('born dec 5 1998, i need a car jan 9 to 11', '2027-01-01'), { from: '2027-01-09', to: '2027-01-11' });
     assert.deepEqual(rangeIn('licence expires jan 20 2028. jan 5 to jan 7', '2027-01-01'), { from: '2027-01-05', to: '2027-01-07' });
+    for (const yes of ['for my birthday jan 9 to 11', 'born 1990, jan 9 to 11', 'dob 1998-12-05 1/9 to 1/11', 'is insurance valid jan 9 to 11', 'my licence expires 2028 jan 9 to jan 11'])
+      assert.deepEqual(rangeIn(yes, '2027-01-01'), { from: '2027-01-09', to: '2027-01-11' }, yes);
     for (const no of ['dec 5', 'dob 12/10/1998', '12/10 to 12/12']) assert.deepEqual(datesIn(no, '2026-12-31').filter((d) => d > '2027-06-01'), [], no);
     assert.equal(rangeIn('jan 31 till jan 2', '2026-12-31'), null);
     assert.deepEqual(rangeIn('return jan 5, pick up jan 2', '2026-12-31'), { from: '2027-01-02', to: '2027-01-05' });

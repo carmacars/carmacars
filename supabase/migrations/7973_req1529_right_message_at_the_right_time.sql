@@ -13,7 +13,7 @@ end $$;
 
 -- ---------------------------------------------------------------- 1. closed because they asked
 create or replace function app.renter_asked_to_close(p_note text) returns boolean language sql immutable set search_path = pg_catalog as $$
-  select coalesce(p_note, '') ~* '((renter|customer|client|they|he|she)( has| have)? (asked|wants?|wanted|requested|decided|chose) (us )?(to cancel|not to|to withdraw|to drop)|(renter|customer|client) (cancel|withdr|no longer|does ?n.t (need|want)|is no longer|changed (their|his|her) mind|rented|booked|found)|no longer (needs?|wants?|interested)|cancel+ed by (the )?(renter|customer|client)|at (the )?(renter.?s|customer.?s|their) request|found (another|a different) (car|rental)|rented (another|elsewhere|somewhere))' $$;
+  select coalesce(p_note, '') ~* '(^\s*(the )?(renter|customer|client)( has)? (asked (us )?to (cancel|withdraw)|wants? to (cancel|withdraw)|cancel+ed|withdrew|changed (their|his|her) mind|no longer (needs?|wants?) )|(at|by) (the )?(renter|customer|client)(.s)? request|cancel+ed by (the )?(renter|customer|client))' $$;
 revoke all on function app.renter_asked_to_close(text) from public, anon, authenticated;
 grant execute on function app.renter_asked_to_close(text) to service_role;
 
@@ -28,6 +28,12 @@ select pg_temp.patch_fn('app.ntf_payload_base(text,app_events,jsonb)'::regproced
              'closed_line', format('Sorry, we are not able to offer the %s for your dates. Nothing was booked or charged.', coalesce(app.vehicle_name(b.vehicle_id), 'car')),
              'closed_text', format('we could not do the %s for those dates. Pick another car here:', coalesce(app.vehicle_name(b.vehicle_id), 'car'))) end;$q$);
 update sms_templates set body = 'Hi {{first_name}}, {{closed_text}} {{link}} CarmaCars', updated_at = now() where code = 'renter_request_declined' and updated_by is null;
+
+-- the subject comes from the catalogue, the body from the built email
+update notification_catalogue set subject = '{{closed_title}} for {{pickup_date}}', preheader = 'Nothing was charged. Here is what you can do next.',
+  trigger_text = 'Booking status changes from requested to declined. Staff choose a reason; it fills decline_reason. When the reason says the renter asked to cancel, the email says their request is cancelled as they asked (7973).',
+  variables = variables || '[{"name": "closed_title", "type": "string"}, {"name": "closed_line", "type": "string"}, {"name": "has_decline_reason", "type": "boolean"}]'::jsonb
+ where code = 'renter_request_declined';
 
 -- ---------------------------------------------------------------- 2. over once the car is back
 update notification_catalogue set over_when = 'return' where code in ('renter_trip_started', 'renter_rental_started');

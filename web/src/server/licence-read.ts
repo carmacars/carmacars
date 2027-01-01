@@ -66,7 +66,7 @@ export async function readLicence(who: Who, side: string, bytes: Uint8Array, aga
     }
     const res = (await rpc('server_licence_read_record', { p: { ...who, side, source, quality, model, neurons, duration_ms: ms, error, sha256, ...fields } }, SR)) as unknown as { primary?: string | null; tries?: number };
     // REQ-1475 (CC-10991): a photo is asked for again once; after that a person reads the one we have
-    return { read: true, retake: (res?.tries ?? 1) > 1 ? null : retakeMessage(quality, side), primaryMoved: res?.primary === 'needed' };
+    return { read: true, retake: quality !== 'not_licence' && (res?.tries ?? 1) > 1 ? null : retakeMessage(quality, side), primaryMoved: res?.primary === 'needed' };
   } catch (e) {
     console.error('licence read', e instanceof Error ? e.name : 'error');
     return NONE;

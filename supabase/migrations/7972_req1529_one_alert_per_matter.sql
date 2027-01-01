@@ -44,6 +44,22 @@ update staff_alert_rules set repeats = 'hours:20' where rule in ('texts_not_send
 update staff_alert_rules set repeats = 'each' where repeats is null;
 alter table staff_alert_rules add constraint staff_alert_rules_repeats_check check (repeats ~ '^(each|hours:[0-9]+)$');
 
+-- somebody of ours wrote to them (or spoke) after the alert: what they write next is new
+create or replace function app.subject_answered(p_subject text, p_since timestamptz) returns boolean
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+declare v uuid;
+begin
+  if p_subject !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then return false; end if;
+  v := p_subject::uuid;
+  return exists (select 1 from phone_threads t join phone_activity a on a.thread_id = t.id
+                  where (t.id = v or t.renter_id = v or t.owner_id = v or t.lead_id = v) and a.started_at > p_since and (a.direction = 'out' or (a.kind = 'call' and not coalesce(a.missed, false))))
+      or exists (select 1 from chat_messages m where m.conversation_id = v and m.sender in ('ai', 'staff') and m.at > p_since and not coalesce((m.meta ->> 'waiting')::boolean, false))
+      or exists (select 1 from messages m where m.renter_id = v and m.direction = 'outbound' and m.occurred_at > p_since)
+      or exists (select 1 from notification_outbox n where n.created_at > p_since and lower(n.to_address) = (select lower(l.email) from leads l where l.id = v));
+end $$;
+revoke all on function app.subject_answered(text, timestamptz) from public, anon, authenticated;
+grant execute on function app.subject_answered(text, timestamptz) to service_role;
+
 create or replace function app.alert_told(p_rule text, p_id uuid, p_extra jsonb) returns boolean
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare r staff_alert_rules; v_subject text := coalesce(nullif(p_extra ->> 'subject', ''), p_id::text);
@@ -54,7 +70,8 @@ begin
   return exists (select 1 from app_events e where e.created_at > now() - make_interval(hours => split_part(r.repeats, ':', 2)::integer)
     and e.code like 'staff_alert_%' and coalesce(nullif(e.payload ->> 'subject', ''), e.entity_id::text) = v_subject
     and coalesce(e.payload ->> 'assigned_to', '') = coalesce(p_extra ->> 'assigned_to', '')   -- given to somebody else: they have not been told
-    and e.payload ->> 'rule' in (select x.rule from staff_alert_rules x where coalesce(x.matter, x.rule) = coalesce(r.matter, r.rule)));
+    and e.payload ->> 'rule' in (select x.rule from staff_alert_rules x where coalesce(x.matter, x.rule) = coalesce(r.matter, r.rule))
+    and not (r.matter = 'waiting' and app.subject_answered(v_subject, e.created_at)));
 end $$;
 revoke all on function app.alert_told(text, uuid, jsonb) from public, anon, authenticated;
 grant execute on function app.alert_told(text, uuid, jsonb) to service_role;
@@ -69,7 +86,7 @@ begin
   v := app.staff_alert_pre6780(p_rule, p_entity, p_id, p_disc, p_title, p_body, p_extra);');
 
 -- ---------------------------------------------------------------- field jobs: once before, once when it is late
-select pg_temp.patch_fn('app.job_cover_sweep(timestamptz)'::regprocedure, '(floor(extract(epoch from p_now) / 1800))::bigint::text', $q$'cover:' || coalesce(r.assigned_to::text, 'nobody')$q$);
+select pg_temp.patch_fn('app.job_cover_sweep(timestamptz)'::regprocedure, '(floor(extract(epoch from p_now) / 1800))::bigint::text', $q$'cover:' || extract(epoch from r.scheduled_at)::bigint || ':' || coalesce(r.assigned_to::text, 'nobody')$q$);
 select pg_temp.patch_fn('app.job_cover_sweep(timestamptz)'::regprocedure,
   $q$left(format('%s: %s at %s, %s', r.booking_number, replace(r.kind, '_', ' '), to_char(r.scheduled_at at time zone 'America/Toronto', 'HH24:MI'),
                   case when r.assigned_to is null then 'nobody is assigned' else 'not acknowledged' end), 200)$q$,
@@ -88,6 +105,9 @@ select pg_temp.patch_fn('app.job_ops_watch(timestamptz)'::regprocedure,
 select pg_temp.patch_fn('app.job_ops_watch(timestamptz)'::regprocedure, $q$format('Return was due %s (Toronto).', to_char(r.return_at at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'))$q$,
   $q$format('Return was due %s.', app.fmt_at(r.return_at))$q$);
 
+-- a job moved to another time is another matter
+select pg_temp.patch_fn('app.job_cover_sweep(timestamptz)'::regprocedure, $q$jsonb_build_object('booking_id', r.booking_id,$q$, $q$jsonb_build_object('subject', r.id || ':' || extract(epoch from r.scheduled_at)::bigint, 'booking_id', r.booking_id,$q$);
+
 -- ---------------------------------------------------------------- "Not opened": only for a new lead or request (REQ-166). An Admin who already had the same urgent alert does not get it again as "Not opened".
 select pg_temp.patch_fn('app.job_staff_alerts(timestamptz)'::regprocedure,
   $q$        and app.staff_alert('escalation', 'notification', coalesce(v_grp, r.id), 'esc', 'Not opened: ' || r.title,$q$,
@@ -95,16 +115,26 @@ select pg_temp.patch_fn('app.job_staff_alerts(timestamptz)'::regprocedure,
                      and exists (select 1 from staff_alert_rules w where w.rule = r.payload ->> 'rule' and 'admin' = any (w.who))))
         and app.staff_alert('escalation', 'notification', coalesce(v_grp, r.id), 'esc', 'Not opened: ' || r.title,$q$);
 
+select pg_temp.patch_fn('app.job_staff_alerts(timestamptz)'::regprocedure,
+  $q$         and not app.user_is_admin(n.user_id) and not app.staff_is_test(n.user_id)
+         and not exists (select 1 from app_events x where x.payload ->> 'rule' = 'escalation'$q$,
+  $q$         and not app.user_is_admin(n.user_id) and not app.staff_is_test(n.user_id)
+         and not (n.code = 'staff_hot_visitor' or (n.code = 'staff_alert_urgent' and exists (select 1 from app_events e7 join staff_alert_rules w on w.rule = e7.payload ->> 'rule'   -- 7972
+                    where e7.id = n.event_id and w.rule <> 'booking_requested' and 'admin' = any (w.who))))
+         and not exists (select 1 from app_events x where x.payload ->> 'rule' = 'escalation'$q$);
+
 -- ---------------------------------------------------------------- a pickup that is near and not ready (no signature, ID not decided): two hours before, at the time, and once half an hour later
 create or replace function app.pickup_alert_step(p_pickup timestamptz, p_now timestamptz) returns text language sql immutable set search_path = pg_catalog as $$
   select case when p_now < p_pickup then 'before' when p_now < p_pickup + interval '30 minutes' then 'at' else 'late' end $$;
 revoke all on function app.pickup_alert_step(timestamptz, timestamptz) from public, anon, authenticated;
 grant execute on function app.pickup_alert_step(timestamptz, timestamptz) to service_role;
 select pg_temp.patch_fn('app.id_pickup_sweep(timestamptz)'::regprocedure, $q$'id:' || (floor(extract(epoch from p_now) / 600))::bigint$q$,
-  $q$'id:' || extract(epoch from r.pickup_at)::bigint || ':' || app.pickup_alert_step(r.pickup_at, p_now)$q$);
-select pg_temp.patch_fn('app.pickup_wait_alert(uuid,text,timestamptz)'::regprocedure, $q$  select * into v_job from field_jobs j$q$,
-  $q$  if p_reason = 'unsigned' then v_bucket := 'unsigned:' || extract(epoch from b.pickup_at)::bigint || ':' || app.pickup_alert_step(b.pickup_at, p_now); end if;   -- 7972: a renter at the place still rings every 10 minutes
-  select * into v_job from field_jobs j$q$);
+  $q$'id:' || extract(epoch from r.pickup_at)::bigint || ':' || app.pickup_alert_step(r.pickup_at, p_now)
+        || ':' || coalesce((select j.assigned_to::text from field_jobs j where j.booking_id = r.id and j.kind in ('handover', 'delivery') and j.status not in ('cancelled', 'done') order by j.scheduled_at limit 1), 'nobody')$q$);
+select pg_temp.patch_fn('app.pickup_wait_alert(uuid,text,timestamptz)'::regprocedure, $q$  v_title := left(format('%s: the renter %s'$q$,
+  $q$  -- 7972: a renter at the place still rings every 10 minutes; a missing signature rings once a step, and again for a person new on the job
+  if p_reason = 'unsigned' then v_bucket := 'unsigned:' || extract(epoch from b.pickup_at)::bigint || ':' || app.pickup_alert_step(b.pickup_at, p_now) || ':' || coalesce(v_job.assigned_to::text, 'nobody'); end if;
+  v_title := left(format('%s: the renter %s'$q$);
 
 -- ---------------------------------------------------------------- a customer waits for an answer: one alert, with their name
 select pg_temp.patch_fn('app.job_lead_reply_watch(timestamptz)'::regprocedure,
@@ -135,7 +165,7 @@ update staff_alert_rules set label = 'Deploy failed' where rule = 'deploy_result
 -- one person who asked for no texts, or a number that cannot take them, is not an outage
 select pg_temp.patch_fn('app.texts_alert(text)'::regprocedure, $q$begin
   perform$q$, $q$begin
-  if not app.quo_account_error(p_error) and coalesce(p_error, '') ~* '(opt(ed)?[ -]?out|unsubscribed|\mstop\M|blacklist|landline|not a (valid|mobile)|invalid (phone|number|recipient|to)|recipient)' then return; end if;   -- 7972
+  if not app.quo_account_error(p_error) and coalesce(p_error, '') ~* '(opt(ed)?[ -]?out|unsubscribed|\mstop\M|blacklist|landline|not a (valid|mobile)|invalid (phone|number|recipient|to))' then return; end if;   -- 7972
   perform$q$);
 
 -- ---------------------------------------------------------------- words
