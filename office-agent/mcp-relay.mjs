@@ -4,7 +4,7 @@
 // while the runner's plain fetch to the same /api/mcp worked. This relay speaks MCP over stdio (one JSON-RPC message per line)
 // and forwards every request to the site with the agent's key, through that same fetch, with the same retries.
 //   env: CARMA_SITE, CARMA_RELAY_KEY (this agent's key), CARMA_RELAY_LOG (optional file for one line per failure)
-import { amountsIn, badSwitch, carTalk, noContext, personHasThem, carNotBack, carWords, comparable, deadEnd, switchList, deniesMoney, deniesExtension, differs, emptyPromise, notYourTurn, offerNote, plainWords, promisesCall, rentalPitch, saidBefore, sentToday, urgentNow } from './plain-words.mjs';
+import { amountsIn, badSwitch, carTalk, givenWords, NOT_THE_WORDS, noContext, personHasThem, carNotBack, carWords, comparable, deadEnd, switchList, deniesMoney, deniesExtension, differs, emptyPromise, notYourTurn, offerNote, plainWords, promisesCall, rentalPitch, saidBefore, sentToday, urgentNow } from './plain-words.mjs';
 import { appendFileSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -235,7 +235,7 @@ async function record(convo, opts) {
   const carOwner = th.context?.kind === 'owner' || /^owner_/.test(th.context?.lead_kind ?? '');
   // the owner dropped it, they say they paid, or a person looks at it: nobody asks
   const noDebt = !owes.length && (th.owes ?? []).length > 0;
-  return { noDebt, carOwner, fleet, mine, asked, now, cents, last, deposits, percents, due, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: th.person_asked ? null : notYourTurn(th.items), items: th.items, out, ext, holds, hands: open.some((b) => handsOff(b.number)) };
+  return { noDebt, carOwner, fleet, mine, asked, now, cents, last, deposits, percents, due, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: th.person_asked ? null : notYourTurn(th.items, Date.now(), { waits: out.length > 0 }), items: th.items, words: th.person_words ?? null, out, ext, holds, hands: open.some((b) => handsOff(b.number)) };
 }
 /** REQ-1459: "We'll give you a call" is true only when an Admin has that call as a To do with the number. The site opens it (check: only says
  * whether it can). Returns why the words may not go, or null. */
@@ -252,6 +252,11 @@ async function call(convo, body, check, about, { site = SITE, key = KEY, f = fet
 /** REQ-1459: why a message may not go to this person now, or null. Read with the record of this second. */
 function wrong(body, rec, state, { owner = false, text = true, sms = false } = {}) {
   if (rec.hands) return 'Another thread has this customer today. Send nothing: finish as done.';
+  // REQ-1524: a person gave the exact words: no others go, and what only a person can know (a new time, another car) is not held to the record
+  const given = givenWords(body, rec.words);
+  if (given === 'other') return NOT_THE_WORDS;
+  if (given === 'given') return personHasThem(rec.items, Date.now(), { waits: rec.holds || rec.out.length > 0 }) ?? carTalk(body) ?? rec.turn ?? plainWords(body, { places: rec.places, sent: rec.sent, owner, text })
+    ?? (owner ? null : deniesMoney(body, rec.due) ?? deniesExtension(body, rec.ext));
   const urgent = urgentNow(body, rec.items, { ...rec, sms });
   // once in a run: when nothing fits them, the second try goes
   const no = owner || rec.carOwner || state.deadEnd ? null : deadEnd(body, process.env.CARMA_CARS, rec.asked);

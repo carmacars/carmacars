@@ -213,6 +213,53 @@ select test.throws('nor its card payment', $$select app.partner_invoice_pay(test
   'void_payment', (select p.id from partner_invoice_payments p where p.processor_payment_id = 'int_x49m_1')))$$, 'not voided here');
 select test.eq('the claim adds up: paid 750, recovered 500 + the paid invoice', (select (j ->> 'paid_cents') || '/' || (j ->> 'recovered_cents') || '/' || (j -> 'by_party' ->> 'insurer')
   from (select test.x49m('x49_fin', 'company_claims', jsonb_build_object('id', v ->> 'claim_number')) j from x49m_k where k = 'claim') q), '75000/72260/50000');
+-- REQ-1528: the held deposit comes off an invoice. A draft only plans it and tells nobody; sending takes it off once; a void puts it back
+select test.mk_booking('X49M-D', 'X49MA', 'x49m_r', '2026-12-01 10:00', '2026-12-04 10:00', 'on_rent', 30000);
+delete from deposits where booking_id = test.id('booking:X49M-D');
+insert into deposits (booking_id, amount_cents, method, paid_method, status, captured_cents, taken_at) values (test.id('booking:X49M-D'), 100000, 'offline', 'e_transfer', 'captured', 100000, now());
+create function test.x49m_dep() returns text language sql as $$ select applied_cents || '/' || held_back_cents || '/' || status from deposits where booking_id = test.id('booking:X49M-D') $$;
+create function test.x49m_inv(p jsonb) returns jsonb language sql as $$ select test.x49m('x49_fin', 'invoice_save', jsonb_build_object('to_name', 'X49 Renter', 'to_email', 'x49m@example.test', 'booking', 'X49M-D',
+  'lines', jsonb_build_array(jsonb_build_object('description', 'Towing', 'quantity', 1, 'unit_cents', 300000, 'hst', true))) || p) $$;
+select test.eq('REQ-1528: the editor sees what it can take off', (select (j ->> 'available_cents') || '/' || (j ->> 'over') from (select test.x49m('x49_fin', 'invoices', '{"deposit_for": "X49M-D"}') j) q), '100000/false');
+select test.throws('REQ-1528: never more than is held', $$select test.x49m_inv('{"deposit_cents": 100001}')$$, 'Only $1,000.00 of the deposit is left');
+select test.throws('REQ-1528: nor more than the invoice', $$select test.x49m_inv('{"deposit_cents": 100000, "lines": [{"description": "x", "unit_cents": 5000, "hst": false}]}')$$, 'more than the invoice');
+insert into x49m_k select 'dinv', test.x49m_inv('{"deposit_cents": 100000}');
+select test.eq('REQ-1528: a draft shows what is left to pay, moves nothing and emails nobody', (select (v ->> 'total_cents') || '/' || (v ->> 'balance_cents') || '/' || test.x49m_dep() || '/' ||
+  (select count(*) from notification_outbox o where o.entity_id = (x.v ->> 'id')::uuid) || '/' || jsonb_array_length(public.server_renter_after_trip(test.id('booking:X49M-D'), test.id('x49m_r')) -> 'charges') from x49m_k x where k = 'dinv'), '339000/239000/0/0/captured/0/0');
+select test.eq('REQ-1528: the link of a draft opens nothing', (select public.server_invoice_by_token((v ->> 'view_token')::uuid) from x49m_k where k = 'dinv'), null::jsonb);
+select test.ok('REQ-1528: that money is not given back while the draft takes it', (select app.deposit_blockers(test.id('booking:X49M-D')) @> '[{"kind": "invoice"}]'));
+select app.invoice_reminders(now() + interval '60 days');
+select test.eq('REQ-1528: no job sends a draft', (select (select count(*) from notification_outbox o where o.entity_id = (x.v ->> 'id')::uuid) || '/' || (select i.status from partner_invoices i where i.id = (x.v ->> 'id')::uuid) from x49m_k x where k = 'dinv'), '0/draft');
+select test.throws('REQ-1528: two drafts never take the same money', $$select test.x49m_inv('{"deposit_cents": 1}')$$, 'Another draft invoice');
+select test.eq('REQ-1528: a save that does not name the deposit keeps it', (select test.x49m_inv(jsonb_build_object('id', v ->> 'id')) ->> 'deposit_cents' from x49m_k where k = 'dinv'), '100000');
+select test.throws('REQ-1528: not while the car is out', $$select test.x49m('x49_fin', 'invoice_send', jsonb_build_object('id', (select v ->> 'id' from x49m_k where k = 'dinv')))$$, 'not back yet');
+set session_replication_role = replica;   -- the return itself is tested elsewhere
+update bookings set status = 'returned', checked_in_at = '2026-12-04 10:00-05' where id = test.id('booking:X49M-D');
+set session_replication_role = origin;
+update deposits set held_back_cents = 40000, held_back_reason = 'X49 tolls' where booking_id = test.id('booking:X49M-D');
+update x49m_k set v = test.x49m('x49_fin', 'invoice_send', jsonb_build_object('id', v ->> 'id')) where k = 'dinv';
+select test.eq('REQ-1528: sent, the deposit is off once, the email and the pay page ask for the rest', (select (v ->> 'balance_cents') || '/' || test.x49m_dep() || '/' ||
+  (select (o.payload ->> 'invoice_balance') || '/' || (o.payload ->> 'deposit_amount') from notification_outbox o where o.code = 'customer_invoice' and o.entity_id = (x.v ->> 'id')::uuid) || '/' ||
+  (public.server_invoice_by_token((v ->> 'view_token')::uuid) ->> 'balance_cents') || '/' || (select count(*) from deposit_events e join deposits d on d.id = e.deposit_id where d.booking_id = test.id('booking:X49M-D') and e.kind = 'applied')
+  from x49m_k x where k = 'dinv'), '239000/100000/0/settled/$2,390.00/$1,000.00/239000/1');
+set session_replication_role = replica;
+insert into manual_payments (id, payment_id, target, booking_id, covers, amount_cents, method, received_on, recorded_by)
+values (test.id('x49m_dm'), test.id('x49m_dmp'), 'booking', test.id('booking:X49M-D'), 'deposit', 100000, 'e_transfer', '2026-12-01', test.id('x49_fin'));
+set session_replication_role = origin;
+select test.throws('REQ-1528: a deposit an invoice took is not voided under it', $$select app.void_manual_payment(test.id('x49_admin'), test.id('x49m_dm'), 'typed by mistake')$$, 'on the invoice first');
+select test.lives('REQ-1528: sent again', $$select test.x49m('x49_fin', 'invoice_send', jsonb_build_object('id', (select v ->> 'id' from x49m_k where k = 'dinv'), 'email', false))$$);
+select test.eq('REQ-1528: sending again takes nothing more, and the renter sees what the deposit paid', test.x49m_dep() || '/' ||
+  (public.server_renter_after_trip(test.id('booking:X49M-D'), test.id('x49m_r')) #>> '{charges,0,from_deposit_cents}'), '100000/0/settled/100000');
+select test.eq('REQ-1528: nothing of it is left to give back or to take off again', app.deposit_held_cents(test.id('booking:X49M-D')) || '/' || (app.invoice_deposit_state(test.id('booking:X49M-D')) ->> 'available_cents'), '0/0');
+select test.eq('REQ-1528: a card pays only what is left', (select public.server_invoice_card_paid(jsonb_build_object('id', v ->> 'id', 'intent_id', 'int_x49m_d', 'status', 'succeeded', 'currency', 'cad', 'amount_cents', 339000)) ->> 'reason' from x49m_k where k = 'dinv'), 'amount_mismatch');
+create function test.x49m_undep() returns jsonb language sql as $$ select test.x49m('x49_fin', 'partner_invoice_pay', jsonb_build_object('id', v ->> 'id', 'void_payment', (select p.id from partner_invoice_payments p where p.invoice_id = (v ->> 'id')::uuid and p.method = 'deposit'))) from x49m_k where k = 'dinv' $$;
+select test.eq('REQ-1528: voiding that line asks for it all again and puts the money back, once', (test.x49m_undep() ->> 'balance_cents') || '/' || (test.x49m_undep() ->> 'balance_cents') || '/' || test.x49m_dep(), '339000/339000/0/0/captured');
+update deposits set method = 'card_hold', paid_method = null, status = 'held', captured_cents = 0 where booking_id = test.id('booking:X49M-D');
+select test.throws('REQ-1528: a card hold is not money yet', $$select test.x49m_inv('{"deposit_cents": 100}')$$, 'hold on the card');
+update deposits set status = 'captured', captured_cents = 30000 where booking_id = test.id('booking:X49M-D');
+insert into x49m_k select 'dq', app.invoice_quick(test.id('x49_fin'), '{"booking": "X49M-D", "description": "Towing", "amount_cents": 50000, "deposit_cents": 30000, "draft": true}');
+select test.eq('REQ-1528: an agent saves a draft the same way, then sends it on its own', (select (v ->> 'draft') || '/' || (v ->> 'balance_cents') || '/' || test.x49m_dep() from x49m_k where k = 'dq') || '/' ||
+  (select (r ->> 'balance_cents') || '/' || (r ->> 'deposit_cents') from (select app.invoice_quick(test.id('x49_fin'), jsonb_build_object('booking', 'X49M-D', 'send_draft', v ->> 'id', 'email', false)) r from x49m_k where k = 'dq') q) , 'true/26500/0/0/captured/26500/30000');
 select test.eq('partner invoice lists and the kickback report leave general invoices out', (select count(*) from app.kickback_rows(app.today() - 30, app.today() + 1) k where k.invoice_number like 'INV-%'), 0::bigint);
 
 -- edit 20: a receipt paid with someone's own money is owed back; corrected later; the month adds up

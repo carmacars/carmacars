@@ -220,8 +220,8 @@ select pg_temp.patch_fn('app.agent_guard(text,text,boolean)'::regprocedure, $o$ 
   if p_tool in ('add_rental', 'record_past_trip') then$n$);
 
 -- 5. every agent sees what the person owes; Sales starts no follow-up with somebody Finance asks for money; the old To do is not worked twice --------
-select pg_temp.patch_fn('app.api_msg_thread(uuid,jsonb)'::regprocedure, $o$jsonb_build_object('person_asked', app.agent_person_asked(app.convo_person(t ->> 'convo'), p_by))$o$,
-  $n$jsonb_build_object('person_asked', app.agent_person_asked(app.convo_person(t ->> 'convo'), p_by)) || case when app.user_is_admin(p_by) or exists (select 1 from agent_roles r where r.user_id = p_by) then jsonb_build_object('owes', app.convo_owes(t ->> 'convo')) else '{}'::jsonb end$n$);
+select pg_temp.patch_fn('app.api_msg_thread(uuid,jsonb)'::regprocedure, $o$return t || jsonb_build_object('person_asked',$o$,
+  $n$return t || case when app.user_is_admin(p_by) or exists (select 1 from agent_roles r where r.user_id = p_by) then jsonb_build_object('owes', app.convo_owes(t ->> 'convo')) else '{}'::jsonb end || jsonb_build_object('person_asked',$n$);
 select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$    -- unsubscribed from our offers by email
 $o$, $n$    -- 7963: they owe us money: Finance asks for it, one line a person
     union select unnest(app.convo_person('r:' || o.renter_id)) from (select distinct w.renter_id from app.collect_owed(p_now) w where w.hold is null) o
