@@ -127,8 +127,9 @@ create function test.rt7_issuer(p_kind text, p_authority text) returns text lang
   raise exception 'back' using errcode = 'P0099';
 exception when sqlstate 'P0099' then return split_part(v, ':', 1); end $$;
 select test.eq('dispute first: a parking ticket opens the city''s parking page, a camera fine its camera page',
-  concat_ws('|', test.rt7_issuer('parking', 'Toronto'), test.rt7_issuer('parking', 'City of Toronto'), test.rt7_issuer('camera_offence', 'City of Toronto')),
-  'Toronto|Toronto|Toronto cameras (speed and red light)');
+  concat_ws('|', test.rt7_issuer('parking', 'Toronto'), test.rt7_issuer('parking', 'City of Toronto'), test.rt7_issuer('parking', 'North York'), test.rt7_issuer('camera_offence', 'Toronto'),
+    test.rt7_issuer('camera_offence', 'City of Toronto, Ontario')),
+  'Toronto|Toronto|Toronto|Toronto cameras (speed and red light)|Toronto cameras (speed and red light)');
 select app.dispute_toll_ticket(test.id('rt7:df1'), test.id('rt7_fin'), 'The car was not ours at that time', 'filed', 'REF-1');
 select test.eq('dispute filed: stage filed, the reference kept, the dispute To do done',
   (select t.status || '/' || t.dispute_stage || '/' || t.dispute_reference || '/' || (select count(*) from tasks k where k.dedupe_key = 'ticket_dispute:' || t.id and k.status = 'done')
