@@ -62,7 +62,7 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
   const live = useRef<Pic[]>([]);
   useEffect(() => { live.current = pics; }, [pics]);
   useEffect(() => { installBugRing(); return () => live.current.forEach((p) => URL.revokeObjectURL(p.url)); }, []);
-  const drop = (i: number) => setPics((x) => { const gone = x[i]; if (gone) URL.revokeObjectURL(gone.url); return x.filter((_, j) => j !== i); });
+  const drop = (i: number) => { const gone = pics[i]; setPics((x) => x.filter((p) => p !== gone)); if (gone) setTimeout(() => URL.revokeObjectURL(gone.url), 1000); };
   const fieldPortal = portal === 'field' || pathname?.startsWith('/staff/field');
 
   const add = (blob: Blob | null, auto = false) => {

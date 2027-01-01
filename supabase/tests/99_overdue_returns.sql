@@ -249,17 +249,17 @@ select app.pickup_wait_sweep(now() + interval '22 minutes');
 select test.eq('a person took the To do: no more alerts',
   (select count(*)::int from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'renter_waiting_at_pickup' and payload ->> 'booking_id' = test.id('booking:OR-10')::text), 2);
 select test.ok('"you''re all set" no longer goes before the handover is recorded', not (app.settings()).notify_trip_started);
--- a renter's job near its time that nobody acknowledged alerts the person on it and the Admins, every 30 minutes until acknowledged
+-- a renter's job near its time that nobody acknowledged alerts the person on it and the Admins once (7972, REQ-1529: it rang every 30 minutes)
 select app.job_cover_sweep(now());
 select app.job_cover_sweep(now());
-select test.eq('job not acknowledged: one urgent alert to the person on it per 30 minutes',
+select test.eq('job not acknowledged: one urgent alert to the person on it',
   (select count(*)::text || '/' || max(payload ->> 'assigned_to') from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'field_job_not_covered'
      and payload ->> 'field_job_id' = test.id('or10:job')::text), '1/' || test.id('or_fleet'));
 select app.job_cover_sweep(now() + interval '31 minutes');
 update field_jobs set status = 'acknowledged', acknowledged_at = now() where id = test.id('or10:job');
 select app.job_cover_sweep(now() + interval '62 minutes');
-select test.eq('it repeats until the job is acknowledged, then stops',
-  (select count(*)::int from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'field_job_not_covered' and payload ->> 'field_job_id' = test.id('or10:job')::text), 2);
+select test.eq('REQ-1529: the same job does not ring again',
+  (select count(*)::int from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'field_job_not_covered' and payload ->> 'field_job_id' = test.id('or10:job')::text), 1);
 -- 7392 (REQ-1275): the pickup is near and the renter has not signed: the same urgent alert until a person takes it or the renter signs
 select test.mk_booking('OR-13', 'ORW', 'or_w', '2027-03-05 10:00', '2027-03-06 10:00', 'confirmed');
 select app.unsigned_pickup_sweep(timestamptz '2027-03-05 07:30 America/Toronto');
@@ -267,10 +267,10 @@ select test.eq('unsigned 2.5 hours before the pickup: no alert yet', (select cou
 select app.unsigned_pickup_sweep(timestamptz '2027-03-05 08:31 America/Toronto');
 select app.unsigned_pickup_sweep(timestamptz '2027-03-05 08:35 America/Toronto');
 select app.unsigned_pickup_sweep(timestamptz '2027-03-05 08:42 America/Toronto');
-select test.eq('unsigned within 2 hours: an urgent Fleet To do, and the urgent alert every 10 minutes',
+select test.eq('unsigned within 2 hours: an urgent Fleet To do, and one urgent alert before the pickup (REQ-1529)',
   (select priority || '/' || queue || '/' || count(*) over () from tasks where task_type = 'renter_unsigned_pickup' and booking_id = test.id('booking:OR-13'))
   || '/' || (select count(*) from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'renter_waiting_at_pickup' and payload ->> 'booking_id' = test.id('booking:OR-13')::text),
-  'urgent/fleet/1/2');
+  'urgent/fleet/1/1');
 insert into documents (id, kind, title, storage_bucket, storage_path, sha256) values (test.id('doc:or13'), 'rental_agreement', 'RA', 'agreements', 'bookings/or13/ra.pdf', repeat('2', 64));
 insert into signature_requests (id, document_id, provider, status) values (test.id('sr:or13'), test.id('doc:or13'), 'builtin', 'completed');
 insert into rental_agreements (booking_id, agreement_number, template_version, document_id, document_sha256, signature_request_id, status, countersigner_name, renter_signed_at, completed_at)
@@ -279,7 +279,7 @@ select app.unsigned_pickup_sweep(timestamptz '2027-03-05 08:55 America/Toronto')
 select test.eq('the renter signed: the To do closes and the alerts stop',
   (select status from tasks where task_type = 'renter_unsigned_pickup' and booking_id = test.id('booking:OR-13'))
   || '/' || (select count(*) from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'renter_waiting_at_pickup' and payload ->> 'booking_id' = test.id('booking:OR-13')::text),
-  'done/2');
+  'done/1');
 -- the return reminder says "tomorrow": only when the return is on the next Toronto day (fixed dates)
 select test.mk_booking('OR-11', 'ORY', 'or_w', '2027-03-02 07:00', '2027-03-02 23:30', 'confirmed');
 select test.mk_booking('OR-12', 'ORV', 'or_w', '2027-03-02 07:00', '2027-03-03 09:00', 'confirmed');
@@ -584,6 +584,15 @@ create function test.nr_close(p text, p_note text, p_at timestamptz) returns voi
 
 select app.job_next_rental(test.nr_now());
 select app.job_next_rental(test.nr_now());
+-- 7988: not before they have had it a while
+select test.mk_vehicle('NRP', 'nr_o');
+select test.mk_booking('NR-P', 'NRP', 'nr_r', test.nr_t(- interval '20 minutes'), test.nr_t(interval '2 days'), 'confirmed');
+select app.job_next_rental(test.nr_now());
+select test.eq('REQ-1399: at the pickup time nobody is asked to keep the car', test.nr_types('NR-P'), ''::text);
+select test.eq('REQ-1399: twelve hours later the rental is due back', (select count(*) from app.cars_due_back(test.nr_now() + interval '12 hours') where booking_number = 'NR-P'), 1::bigint);
+select test.mk_booking('NR-Q', 'NRP', 'nr_r', test.nr_t(interval '4 days'), test.nr_t(interval '4 days 5 hours'), 'confirmed');
+select test.eq('REQ-1399: a five-hour rental is due back from halfway', (select string_agg((select count(*) from app.cars_due_back(t.at) where booking_number = 'NR-Q')::text, ',' order by t.at)
+  from unnest(array[test.nr_now() + interval '4 days 2 hours', test.nr_now() + interval '4 days 3 hours']) t(at)), '0,1'::text);
 select test.eq('the renter is asked first, once, and nothing is looked for yet', test.nr_types('NR-1'), 'extend_ask/open'::text);
 select test.eq('REQ-1483: a car that nobody has gets its To do, one that is out waits for the renter''s answer', test.nr_car('NRC') || '/' || test.nr_car('NRA'), 'next_rental:open/'::text);
 select test.nr_close('NR-1', 'ASKED by portal', test.nr_now());

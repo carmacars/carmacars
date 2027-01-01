@@ -13934,7 +13934,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Checked: Dec 24 2026 (photos of the 9 past returns with a missing reading, opened one by one): one is proven at both ends (351 km on a 200 km day, the trip meter agrees), one has only a guess at who drove, seven have no reading at one end. Nothing was billed from a guess. The site had no way to put a reading on the booking after the return: the one screen was refused and the connector had no tool. 7630 adds it.
 - Proof: supabase/migrations/7717_req1219_old_return_waits_for_finance.sql (a toll on an old return is billed without the km and fuel there)
 - Proof: supabase/migrations/7630_req1219_readings_after_the_return.sql (app.booking_readings_write, booking_readings_set, the one screen after a return); web/src/features/handover/HandoverReport.tsx (Correct the readings); web/src/features/api-access/tools.ts (correct_readings)
-- Found: Jan 1 2027: the "issuer's page" of a Toronto parking ticket opened the speed camera page. 7957 opens the page of the issuer named on the notice.
+- Found: Jan 1 2027: the "issuer's page" of a Toronto parking ticket opened the speed camera page. 7957 opens the page of the issuer named on the notice. Checked live Jan 1 18:07 UTC (6z00): both Toronto parking tickets open the city's parking payment page.
 - Proof: supabase/migrations/7957_req1219_the_right_page_to_pay_a_ticket.sql
 - Done when: on the live site the 38 renter 407 tolls stuck at "dispute it first" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7296')
@@ -13979,6 +13979,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Checked: Jan 1 2027 live: the agent did the longer list by itself at 6:01 am (22 plates). Both places that can be searched refused the server (Toronto 403, Richmond Hill a robot check), and there is exactly one open Admin To do for each. Richmond Hill was then searched from a person's browser for all 22 plates: no ticket. Toronto waits for the owner (terms and the RIN).
 - Rule (Jan 1 2027, 7942): a ticket known from its mailed notice is no search of the plate. Two mailed Toronto notices of Dec 31 had marked Toronto as searched for six other rentals of the two cars; the searches nobody made are taken back, and a ticket counts as a search only when it was found by searching the plate on the city's page.
 - Proof: supabase/migrations/7942_req1231_a_mailed_ticket_is_not_a_search.sql
+- Rule (Jan 1 2027, 7985): when a car's plate is put right, its returned rentals are searched under the right plate: their reviews and the newest sweep take it, and a "nothing found" under the old plate no longer counts. A car that got new plates keeps the old one on past rentals when that plate is in its plate history, on its ownership, on a toll or ticket, or on the 407 account. Found on one car: a placeholder from the owner's application stayed on two rentals. All 85 rentals of the coverage list were compared with their cars; only those two differ. New plates with no trace of the old one look like a correction, so while a deposit is held Finance gets one To do that asks if the old plate was ever on the car, and the deposit waits for the answer.
+- Proof: supabase/migrations/7985_req1231_a_corrected_plate_reaches_its_checks.sql (built, not live)
 - Checked: Jan 1 2027 16:35 UTC live, after 7942: all six rentals need a Toronto search again. Of 84 returned rentals none is fully checked, so all 35 deposits held still wait (Toronto for each of them, and the 407 for most). Stays in progress until Toronto is searched: the city page needs a person for its terms and the RIN.
 - Test: office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines); supabase/tests/99_r50_return_gate.sql (undone return)
 - Checked: Dec 23 2026 22:38 UTC live: the agent finished the sweep by itself, a result for each of 20 places and the To do closed. No city showed a ticket by plate: 13 need the ticket number, 7 pages stopped the agent (blocked, tried again at the next sweep). A ticket there is seen when its notice is mailed.
@@ -14402,6 +14404,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 16 2026 15:24 UTC (the owner, held 15:26 until the reset; first filed as REQ-1215, recorded again Dec 21 by the REQ-1223 sweep)
 - Owner: "I want Saga City and 01 Motors to be contacted when we have requests for their cars in their respective WhatsApp group chats, the same way that we're doing it manually now. It should just be done automatically. but it should only show the information that is relevant to them. For example, the car and dates, and that's it."
+- Changed by REQ-1532 (Jan 1 2027): our own cars first, four short lines, both partners, off until the owner says yes.
 - Rule: a request for a partner's car posts the car and dates only, to that partner's WhatsApp group, through the CarmaCars WhatsApp relay.
 - Proof: built as REQ-1215: supabase/migrations/7225_req1215_partner_whatsapp_requests.sql (partner_wa_posts, car and dates only), web/src/app/api/whatsapp-relay/partner-requests/route.ts, infra/vps/wa-relay. A partner gets posts once its exact group name is set (Admin > Partners > Edit). Live check Dec 22: no partner has a group name yet and nothing was ever posted: the poster must be linked to the CarmaCars WhatsApp and both names set (docs/owner/laptop.md) Dec 24: the poster still waits for its link and nothing was sent. Left: the owner links the CarmaCars WhatsApp and sets both group names (docs/owner/laptop.md, item 6), then one test request.
 - Test: supabase/tests/61_01_motors_partner.sql
@@ -15214,21 +15217,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: each list in every portal opens newest first, keeps a Sort control and remembers it.
 
 ### REQ-1337 Hot leads show why and alert the salesperson on shift (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: "the salespeople don't see that as the most immediate people" (queue doc section 23)
 - Rule: a hot lead says why it is hot.
-- Proof: migrations 7556_req1337_lead_heat.sql (app.lead_heat: one heat and its reasons for sl_priority, the list and the lead page; app.job_lead_hot; rule lead_hot; app.lead_hot_run, its last run) and 7557_req1337_lead_hot_job.sql; web/src/features/sales-leads/LeadHeat.tsx; apps/carmacars-native/src/ui/clients/leads/LeadHeat.tsx. Live Dec 25 2026 (release 4z99): live check passes and hot leads show their reasons on the live site. Dec 25 2026: the job runs each minute, leads turned hot and the alert went to the Admins in business hours, because nobody in Sales was on shift (yes or no checks on the live database). Open: see one alert reach a salesperson who is on shift.
+- Proof: migrations 7556_req1337_lead_heat.sql (app.lead_heat: one heat and its reasons for sl_priority, the list and the lead page; app.job_lead_hot; rule lead_hot; app.lead_hot_run, its last run) and 7557_req1337_lead_hot_job.sql; web/src/features/sales-leads/LeadHeat.tsx; apps/carmacars-native/src/ui/clients/leads/LeadHeat.tsx. Live Dec 25 2026 (release 4z99): live check passes and hot leads show their reasons on the live site. Dec 25 2026: the job runs each minute, leads turned hot and the alert went to the Admins in business hours, because nobody in Sales was on shift (yes or no checks on the live database). Jan 1 2027: an alert has reached a salesperson, and the alert picks only people on shift (yes or no check on the live database).
 - Test: supabase/tests/99_offer_claims.sql (REQ-1337 block: who hears it, business hours, a gap in the job); web/src/features/sales-leads/model.test.ts
 - Live check: sql select to_regprocedure('app.lead_heat(uuid[],timestamptz)') is not null and exists (select 1 from staff_alert_rules where rule = 'lead_hot') and exists (select 1 from cron.job where jobname = 'carmacars-lead-hot' and active)
 - Done when: each hot lead shows its reasons and a live badge, and the on shift salesperson is alerted.
 
 ### REQ-1338 Every staff request notifies the right person (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 38. Dec 24 2026 20:14 UTC (the owner): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: no staff request waits unseen.
-- Proof: docs/staff-requests.md (each kind, who it notifies, where it is decided, who hears the answer); supabase/migrations/7554_req1338_staff_requests_notify.sql; web/src/features/admin/PayCheckCard.tsx; web/src/features/admin/NameChangeCard.tsx (Settings > Staff); web/src/features/va/tasks.ts (adminTaskHref); docs/changes/2026-12-24-req1338-staff-requests.md. Live Dec 25 2026 (release 4z99): live check passes. Dec 25 2026: a notice of an answer was sent. Open: see one new staff request send its notice.
+- Proof: docs/staff-requests.md (each kind, who it notifies, where it is decided, who hears the answer); supabase/migrations/7554_req1338_staff_requests_notify.sql; web/src/features/admin/PayCheckCard.tsx; web/src/features/admin/NameChangeCard.tsx (Settings > Staff); web/src/features/va/tasks.ts (adminTaskHref); docs/changes/2026-12-24-req1338-staff-requests.md. Live Dec 25 2026 (release 4z99): live check passes. Dec 25 2026: a notice of an answer was sent. Jan 1 2027: a notice of a new request was sent too (yes or no check on the live database).
 - Test: supabase/tests/99_req556_manager_invite_door.sql (99 req1338 staff requests notify); web/src/features/va/tasks.test.ts
 - Live check: sql select (select count(*) from pg_trigger where tgname in ('tasks_staff_request', 'tasks_staff_request_answered') and tgenabled <> 'D') = 2 and (select count(*) from staff_alert_rules where rule in ('staff_request', 'staff_request_decided')) = 2 and to_regprocedure('app.staff_payout_waiting(uuid)') is not null
 - Done when: each kind of staff request is listed with who it notifies, and each notice is sent.
@@ -15964,7 +15967,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "But also get the outlander and palisade rented and make sure that any car coming back has lined up rentals. That should be a thing that the agents are doing all the time." / "Well, before assuming that cards are coming back, you should be messaging renters, asking them if they want to extend first. And then once they confirm that it's coming back, then you look for someone else to book that car and make that a standing thing for agents." / "it's not about you working that way. The agents should be working that way."
 - Changed Dec 29 2026 by REQ-1483 (cars that sit, no answer in the last 24 hours, unpaid offers).
 - Rule: a rental ending within 72 hours: the Customer service agent asks the renter whether they keep the car, reads the answer, chases once, then tells a person. Only a confirmed return with nothing in the 3 days after gets a Sales agent To do to offer the car. No offer for a car whose renter has not answered. Nothing is accepted or charged; owner use and rolling weekly rentals are left alone.
-- Proof: supabase/migrations/7761_req1399_next_rental.sql, office-agent/briefs/cs.md "EXTEND OR RETURNING", sales.md "NEXT RENTAL"
+- Found Jan 1 2027: a renter was asked whether they keep the car 22 minutes after the pickup time, before they had come. Fixed by 7988: asked only after 12 hours of the rental, or half of a shorter one.
+- Proof: supabase/migrations/7761_req1399_next_rental.sql, supabase/migrations/7988_req1399_ask_after_the_pickup.sql, office-agent/briefs/cs.md "EXTEND OR RETURNING", sales.md "NEXT RENTAL"
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1399 part)
 - Done when: on the live site the agents themselves have asked a real renter, recorded the answer and, for a confirmed return, offered the car.
 
@@ -16075,6 +16079,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Decided: a plain question about the sender's own booking (address, times, more days, how to pay, what is owed, the deposit) is answered in code from the booking. A message that says or asks anything more goes on whole. A question about our rules ("Is there a deposit?") may be answered from the FAQ, which REQ-266 left to a person; their own payment, refund or complaint still goes on.
 - Proof: office-agent/mcp-relay.mjs (onlyUsable), supabase/migrations/7864_req1463_code_answers_first.sql, web/src/features/auto-reply/own-booking.ts
 - Test: office-agent/agent.test.mjs, web/src/features/auto-reply/faq.test.ts, supabase/tests/99_req556_manager_invite_door.sql
+- Found (Jan 1 2027): a renter who had accepted an offer and not paid yet was taken for somebody without a booking. Two texts of one question got the general answer, which reads one message alone, and the second named other cars (CC-11142). Fixed in 7977: a booking waiting for payment counts, so an agent answers.
 - Done when: for each channel the share answered at each step is measured on the live site, every channel goes through the four steps in order, and a day of replies shows no simple question (price, dates, address, hours, deposit, documents) answered by an agent.
 
 ### REQ-1462 A call we made is never a missed call (Dec 26 2026)
@@ -16645,7 +16650,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.
 
 ### REQ-1475 Changes customers asked for about the AI and the site's wording (Dec 27 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 28 2026 00:04 UTC (the owner)
 - Owner: "We've also had some complaints about the AI with different customers, so you should listen to those calls and, apply the changes that they're asking."
 - Source: call transcripts and message threads of Dec 24 to 27 (recordings not listened to). Recent bookings only, not every call.
@@ -16655,15 +16660,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - CC-11018: was told a return time that did not match the days they paid for. Show one return date and time that matches the days paid, and say when another day is charged.
 - CC-10991: the licence upload keeps asking for another photo. Fix the loop. Also wants a call if an earlier date opens.
 - CC-11050 caller: wants to extend by 2 days (only 1 day, 3 days or a week were offered) and wants to hear back about requests.
-- Proof: not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.
+- Built Jan 1 2027 (7952): renter texts start with "CarmaCars automatic message"; pickup texts and the booking page (How pickup works) say the exact place, that the team meets them at the car, the car with its plate, and how to check in; an extension text says what is due now for the extra time only and the new return; a price change says the total of the whole rental and what is left to pay; 2 days is an extension choice; a licence photo is asked for again once at most, then a person reads the one we have.
+- Elsewhere: kept callbacks are REQ-1530, the day count with its return time is REQ-1525, wrong "nobody is there" messages are REQ-1423.
+- Proof: supabase/migrations/7952_req1475_texts_say_where_what_and_when.sql, web/src/features/portal/PickupSteps.tsx, web/src/server/licence-read.ts
+- Test: supabase/tests/99_booking_moments.sql (REQ-1475), supabase/tests/99_extend_offers.sql
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7952') and app.sms_text_for('renter_pickup_soon', '{}', 'renter', null) ->> 'body' like 'CarmaCars automatic message:%'
 - Done when: each line above is changed or the owner has declined it, and a new call or test for that case shows the change.
 
 ### REQ-1476 Car switches and cash payments are written down when they happen (Dec 27 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 28 2026 00:04 UTC (the owner)
 - Owner: "for [renter A], you can just ignore that, I guess. Or mark it as paid in cash. And for [renter B] You can ignore that as well because it seems like they have switched cars a bunch of times and not all of it has been properly documented."
 - What it covers: CC-10654 (cash said to be paid to staff with no record) and CC-10739 (several car switches, not all recorded). Neither balance is to be chased.
-- Proof: not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.
+- Found: every screen that switches a car during a rental writes the switch down, but nothing stopped a step that does not, and nobody noticed a switch or cash that was only said in a text or a call. A cash payment kept who recorded it, not who took it.
+- Rule: no change of the car during a rental is saved without its switch row. Cash says who took it (a tool or an agent must name them; on a screen it is the person who records it unless another name is written). Every hour the site reads texts, calls, emails and notes: cash or a switch that somebody says happened and nothing records is one To do, for Finance or Fleet, and the renter is not asked for money while it is open. An agent never records cash.
+- Proof: built and tested in 7964 on Jan 1 2027; waits for its release, then the check on the live site
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7964')
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1476)
 - Done when: a car switch cannot be done without the booking recording it, and cash taken by staff is recorded the same day with who took it, or a To do says it is missing.
 
 ### REQ-1477 Check-in screen is zoomed and unusable on iPhone (BR-510, BR-511, Dec 26 2026)
@@ -16778,8 +16791,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 29 2026 22:33 UTC (the owner)
 - Owner: "Which bank dispute is there? and the finance agent should be able to handle deposits and bank disputes."
 - Rule: the Finance agent does the whole job (ticket, toll and damage check, deposit review, preparing the release, dispute evidence and its submission). Customer service still writes to the renter (REQ-1217). Money going out is still only prepared for approval. No deposit goes back before tickets, tolls and damage are checked.
-- Proof: built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Also blocked: the database still refuses airwallex_dispute_submit to every agent (app.agent_guard_pre7411), so a person sends the evidence. Blocked part: no tool records a partner cost, so those To dos still need a person.
-- Test: office-agent/agent.test.mjs (roles)
+- Proof: built: office-agent/roles.json, office-agent/briefs/finance.md, and 7981 on Jan 1 2027 (the Finance agent sends the evidence of an Airwallex dispute itself, a complete file only, one answer per dispute; the To do goes to Finance). Waits for its release, then the first real dispute. Blocked part: no tool records a partner cost, so those To dos still need a person.
+- Test: supabase/tests/99_req741_airwallex.sql (REQ-1486), office-agent/agent.test.mjs (roles)
 - Done when: it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.
 
 ### REQ-1487 No price or pay link while the renter's insurer is asked (Dec 29 2026)
@@ -16797,7 +16810,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 30 2026 02:16 and 02:22 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURCjFJ16RNFr2SbdWZSu8o43 and cmsg_01VfHNze1tXFscE8wFFwjMUR33JzmAL7ezZTjiSvqVbJbZ)
 - Owner: "Make sure these mistakes don’t happen and correct it urself". On 01 Motors (02:23 UTC, cmsg_01VfHNze1tXFscE8wFFwjMURGKY1AYMNaNqpQDVLo6NCy3): "I meant [the co-owner] and I. And the proper workflow should be to put the customers into our cars. And if all of our cars are booked out, then we put them into a 01 Motors car."
 - Finding: CC-11093 was entered without its delivery address and with the usual $500 deposit, although staff had said about $300 by phone. Four minutes later the site emailed our office as the pickup place and a $500 link. Two renters whose offer was closed were not told. Changing the deposit of an insurer rental also added a licence fee line by itself. The automatic offers (app.request_other_car, 7889) rank other cars by class and price only and do not prefer our own.
-- Rule: (1) the delivery address and the deposit are on a booking before any confirmation, pickup email or deposit link goes out; a deposit said by staff on a call is the one on the booking. (2) A correction of our own wrong message may go out at once, also from an agent, whatever the message limits. (3) Closing or withdrawing an offer always tells the renter, with the car and the dates. (4) Our own cars are offered first; a 01 Motors car only when all of our own similar cars are booked, and only the owners ask 01 Motors. (5) Editing a deposit never adds a fee line.
+- Rule: (1) the delivery address and the deposit are on a booking before any confirmation, pickup email or deposit link goes out; a deposit said by staff on a call is the one on the booking. (2) A correction of our own wrong message may go out at once, also from an agent, whatever the message limits. (3) Closing or withdrawing an offer always tells the renter, with the car and the dates. (4) Our own cars are offered first; a 01 Motors car only when all of our own similar cars are booked (who asks 01 Motors: changed by REQ-1532, Jan 1 2027). (5) Editing a deposit never adds a fee line.
 - Proof: live since Dec 29 2026 as extra instructions of the agents (Admin > Agent desk); in the code, not live: office-agent/briefs/common.md
 - Test: GAP (the code part is built after the usage reset)
 - Done when: on the live site a booking marked for delivery sends no confirmation without its address and deposit, an agent's correction is not refused, closing an offer sends the renter one message, and a deposit edit leaves the other lines alone; the automatic offer picks one of our own free cars before a 01 Motors car.
@@ -16896,7 +16909,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: after each call with an insurer the customer service agent reads it and records, for each claim, the last day, days, rate, fees and fault on the rental and its draft invoice, with the insurer's words and the call as the source. The recorded call is enough: no email asks the insurer to confirm it.
 - Rule: a figure is saved only when the insurer's own words hold it. Unclear, conflicting, or with the invoice already sent: one To do for the call. A sent invoice never changes by itself. CC-10737 and the stand-in bookings are left alone.
 - Found (first real call, Dec 31 2026 10:57 am): the agent read the call in 3 minutes but saved nothing, because the transcript wrote January 5 as 01/05/2026; it opened one To do and a second one by handing back. Fixed in 7924 and the brief: numbers are month first, the year nearest to the call, a newer last day is an update, fault not talked about is no question, and the agent never hands a recorded call back.
-- Proof: 7901 live since Dec 31 2026; 7924 built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql, supabase/migrations/7924_req1495_the_last_day_they_said.sql, office-agent/briefs/cs.md "INSURER CALLS", web/src/features/api-access/tools.ts (insurer_call_record)
+- Proof: 7901 live since Dec 31 2026, 7924 since Jan 1 2027: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql, supabase/migrations/7924_req1495_the_last_day_they_said.sql, office-agent/briefs/cs.md "INSURER CALLS", web/src/features/api-access/tools.ts (insurer_call_record)
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1495)
 - Done when: live, and the next real call with an insurer changed its rentals with nobody asking.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')
@@ -16908,7 +16921,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found: a change of the authorized days or rate made a new agreement version, and its email (renter_agreement_version) went to the renter even when the change was made silently.
 - Rule: on a rental an insurer pays for, the site writes nothing to the renter by itself about a changed agreement, price, fee or cover, whoever changes the booking. The first agreement to sign still goes out, and a person can still send a version again. When the last day authorized changes, the customer service agent texts it to the renter once. How invoices go to the insurer stays as it is. An agent may tell the renter the authorized day also when it is before the return on the booking, and a shorter authorization never moves the return or charges the renter by itself.
 - Found (Dec 31 2026): no agreement email went out, but the renter was not told either: a person typed 27 days, the last day was counted from them one day late, and the agent would not text a day that did not match the note. Since 7924 the last day is typed beside the days (Record an authorization, Extend, the connector) and the renter hears only a day that was said.
-- Proof: 7901 live since Dec 31 2026; 7924 built, not live: supabase/migrations/7924_req1495_the_last_day_they_said.sql, supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md "LAST DAY AUTHORIZED"
+- Proof: 7901 live since Dec 31 2026, 7924 since Jan 1 2027: supabase/migrations/7924_req1495_the_last_day_they_said.sql, supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md "LAST DAY AUTHORIZED"
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1496), office-agent/agent.test.mjs (REQ-1496)
 - Done when: live, and an insurance rental changed with no agreement email to the renter and one text with the new last day.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')
@@ -17039,10 +17052,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: an invoice for a booking can take the held deposit off, all of it or a part. The editor, the PDF, the email and the card page show the total, the deposit and what is left to pay. The card page asks only for what is left.
 - Rule: a saved draft sends nothing, is not seen by the renter and moves no money. The deposit comes off when the invoice is sent or its link is made. Until then the draft keeps that part of the deposit from being given back.
 - Rule: only money we hold counts, and only once the rental is over. A card hold is not money yet: it is captured first. Voiding the deposit line on the invoice puts the money back on the deposit.
+- Found (Jan 1 2027, the first real draft): the Money tab still said a part was "over, to return". The normal release refused, but an Admin could approve a refund of the deposit's own payment, or release it with a typed reason, while an invoice used that money.
+- Rule: money an invoice takes, a draft or a sent one, does not go back to the renter any other way, by nobody. The draft or the deposit line is voided first. The Money tab says it is on an invoice, and only what is free as over (7980).
 - Done when: live, a draft invoice for a returned booking with a held deposit shows the amount left to pay, no email is made for it, and once sent its card page asks for the amount left.
-- Proof: supabase/migrations/7949_req1528_deposit_off_an_invoice.sql, web/src/features/finance/InvoiceBuilder.tsx, web/src/features/finance/GeneralInvoices.tsx, web/src/features/documents/pdf.ts
+- Proof: supabase/migrations/7980_req1528_deposit_on_an_invoice_is_not_given_back.sql, supabase/migrations/7949_req1528_deposit_off_an_invoice.sql, web/src/features/finance/InvoiceBuilder.tsx, web/src/features/finance/GeneralInvoices.tsx, web/src/features/documents/pdf.ts
 - Test: supabase/tests/99_r49fin_finance.sql (REQ-1528), web/tests/e2e/finance-invoices-record.spec.ts
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7949')
+- Seen: Jan 1 2027, live in 6z03 since 2:07 pm Toronto. The live editor, opened on a returned booking with a $1,000 deposit, shows $3,390.00 less $1,000.00, left to pay $2,390.00 (nothing saved). The email and the app's invoice screen looked at on a local copy. The first real draft was saved at 2:28 pm and no email, text or message was made for it. Still to see live: 7980, and the card page of a sent one.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7980')
 
 ### REQ-1523 A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)
 - Status: in progress
@@ -17223,13 +17239,27 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regclass('public.phone_outbox_quo_message_idx') is not null and to_regclass('public.phone_outbox_number_time_idx') is not null
 - Test: supabase/tests/99_req556_manager_invite_door.sql (the list never reads the whole sent-text log; a failed load is a To do)
 
+### REQ-1532 Our own cars first, then the site asks every partner in its WhatsApp chat (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027 16:47 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9fBCazxaGxnBAPiYSkWoPH), 16:55 (cmsg_01VfHNze1tXFscE8wFFwjMURUj8Sgny1NhKS8bjp3UKTPE), 16:57 (cmsg_01VfHNze1tXFscE8wFFwjMURQ4unTckygsogRua83ebVqa), 16:59 (cmsg_01VfHNze1tXFscE8wFFwjMURW7coQRSuxtYqJ4fCKNd1ra)
+- Owner (16:47): "As I've informed you numerous times, when somebody books a 01 Motors car, try to put them into one of our cars, and then we ask them if it's available. And you are also supposed to build a workflow where you can send messages to the 01 Motors chats asking for the specific vehicle and giving the information about the renter. So type of license, type of renter, whether it's protection plan, Opus 27 or rental card, credit card coverage. And the dates and times without giving the renter's name or phone number or email or dollar amount."
+- Owner (16:55): "This is way too much info. You simply just need like bullet points with the information that is relevant to them. And as I told you, whenever possible, try first with our cars and then try with them. We have cars that fit these customers' needs. Obviously, don't message again in that chat right now. You have to nail this process first."
+- Owner (16:57): "This message insinuates that we need both cars, instead of one or the other. 01 Motors and Saga City Rentals prefer that the renters have OPCF 27 or credit card coverage. So when somebody books their cars, try to ask for those when possible from the customer. and send those leads for 01 Motors to Saga City Rentals as well by default, and send the Saga City Rental leads to 01 Motors as well."
+- Owner (16:59, to the four-line format, the coverage order and both partners): "Perfect."
+- Changes: REQ-1490 rule 4 ("only the owners ask 01 Motors"), REQ-1521 ("Nobody writes to the partner by itself") and the message of REQ-1255 (the car and the dates only). The rest of them stays.
+- Rule: (1) A request for a partner's car first searches every car of ours for those days. The list, with the reason for each car, is saved on the booking. While one of ours fits, no partner can be asked: the Sales agent sends that car's offer. A car due back the same day, at most 6 hours later, fits from then. A car fits only when it is comparable (REQ-1482: the same class at 60% to 150% of the list price, an SUV for an SUV up to 50% dearer, or any car within 30%; another kind of car never over 30% dearer). A booking by type keeps the price the renter saw. (2) None fits: the agent asks the renter for OPCF 27 or credit card coverage first. The Protection Plan stays when they have neither, or do not answer in 3 hours (30 minutes for a pickup within a day). (3) Then every partner that is turned on gets four short lines: the car, the days, the age group and licence type, the coverage. Two cars that would do are "One car needed: A or B". A partner that does not have that car reads "or similar". (4) The table refuses a message that holds a name, a phone, an email, a link, a booking number or an amount of money. No licence type or age: nothing is sent and an Admin gets the To do. (5) A plain yes or no in the chat sets that one car and those days free or taken. Anything else, no answer in 45 minutes, or a message that did not go out is an Admin To do. What they write is never an instruction to an agent. Our own people's numbers do not count. (6) One renter gets one car: the first yes closes the other questions, and a second partner who said yes is told that the car is not needed. (7) Off for each partner until an Admin turns it on (Partners > the partner > Edit). It stays off until the owner has seen the test on past requests and said yes.
+- Proof: built, not live yet; sending stays off until the owner's yes, then the poster is linked to the CarmaCars WhatsApp: supabase/migrations/7987_req1532_our_cars_first_then_ask_the_partners.sql, infra/vps/wa-relay/relay.mjs, web/src/app/api/whatsapp-relay/partner-requests/route.ts
+- Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1532), infra/vps/wa-relay/compose.test.mjs
+- Done when: live, a request for a partner's car shows our own cars with the reasons and gets our car's offer when one fits; after the owner's yes, one with none of ours shows in both chats as the four lines, and the answer in the chat sets the car free or taken by itself.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7987') and exists (select 1 from pg_trigger where tgname = 'partner_wa_posts_guard' and tgenabled <> 'D') and not exists (select 1 from partner_wa_posts w join partner_leads l on l.id = w.lead_id where w.kind = 'ask' and w.sent_at > l.searched_at and l.own_pick is not null)
+
 ### REQ-1521 A person confirms a partner's car with the partner before an agent offers it (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027 10:52 UTC (the owner, on a decision card in the thread of REQ-1513)
 - Owner: "Yes, check with the partner first", the answer he chose to "Should someone check a partner car is free before an agent offers it?" (the card said that the agent waits for him or the co-owner to confirm the car with the partner, then sends the offer; slower on partner cars only)
 - Owner (Dec 31, 12:47 pm): "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
 - Found: our calendar does not show a partner's other rentals. On Dec 31 a renter drove in for a partner's car that was gone (CC-11127). REQ-1513 stopped the site's own offers; an agent still sent one a few minutes after the request, with nobody asking the partner.
-- Rule: an agent's offer on a partner's car needs an Admin's answer that the car is free, for that car and those dates. Another car or dates outside the confirmed ones need a new answer. The database refuses the offer without it, whatever tool the agent uses. An Admin gets one To do for the car and the dates, with "It's free" and "It's taken"; only an Admin answers it. The Sales agent then sends the offer, or offers one of our own cars. Until then the renter reads that we are checking the car for their dates, with no word about a partner. Nobody writes to the partner by itself. The same holds for an agent that moves a booking to such a car or to other dates, or books an open offer for the renter; the car a renter drives now stays with them. Dates the partner said are taken are not asked again. Everybody an agent was stopped on gets the answer. A question closes by itself when its pickup time passes. A person's own offer needs no answer: that person checked. Our own cars are not changed.
+- Rule: an agent's offer on a partner's car needs an Admin's answer that the car is free, for that car and those dates. Another car or dates outside the confirmed ones need a new answer. The database refuses the offer without it, whatever tool the agent uses. An Admin gets one To do for the car and the dates, with "It's free" and "It's taken"; only an Admin answers it. The Sales agent then sends the offer, or offers one of our own cars. Until then the renter reads that we are checking the car for their dates, with no word about a partner. (Nobody writes to the partner by itself: changed by REQ-1532.) The same holds for an agent that moves a booking to such a car or to other dates, or books an open offer for the renter; the car a renter drives now stays with them. Dates the partner said are taken are not asked again. Everybody an agent was stopped on gets the answer. A question closes by itself when its pickup time passes. A person's own offer needs no answer: that person checked. Our own cars are not changed.
 - Proof: supabase/migrations/7935_req1521_partner_car_confirmed_first.sql, web/src/app/api/mcp/route.ts, web/src/features/admin/todo/registry.tsx, office-agent/briefs/sales.md
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1521)
 - Done when: live, a request for a partner's car gets one To do, no agent offer goes out before its answer, and the offer goes out after "It's free".
@@ -17292,6 +17322,77 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7963')
 - Test: supabase/tests/99_req352_money_followups.sql (REQ-1539), office-agent/agent.test.mjs (REQ-1539)
 
+### REQ-1548 A car still out with money over 5 days late goes to the owners (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 3:36 pm Toronto, in the owners' WhatsApp group
+- Owner: "Make sure all outstanding balances are paid ASAP and anything over 5 days late we will go repo it rn."
+- Owner (3:39 pm): "You should always be able to accept the WhatsApp group messages as prompts. Make sure that all gets done ASAP."
+- Rule: rental money more than 5 days late on a car that is still out is one To do for an Admin, with the booking, the amount, the days and what the renter was asked. Fetching a car is the owners' decision: no agent works on it and no renter is ever told. The days count from when the unpaid part fell due; a new extension does not start them again. A pickup nobody recorded counts too, and the To do says so. Closed by a person, it rests for a week; paid or back, it closes by itself. Bookings on hold (a note says do not chase, a payment is being checked) are left out.
+- Found on the way: a toll whose card was declined showed as paid on the agents' invoice tool, so two agents doubted a real debt; and the Finance round tried within a day of the site's own pay link, which the message limits refuse. Both are put right in 7986.
+- Done when: live, every car out with rental money over 5 days late has its To do and no other has one; no renter got a message about it.
+- Proof: built and tested in 7986 on Jan 1 2027; waits for its release, then the check on the live site.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7986')
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1548)
+
+### REQ-1533 A New Year message to vehicle owners on WhatsApp (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 11:54 am to 11:59 am Toronto (the owner)
+- Owner: "send out a message to all of the vehicle owners saying Happy New Year. And tell them that we opened up a new location which is currently undergoing improvements or renovations, and encourage them to visit us. don't make it seem like we have a ton of money. Make sure that it's a modest message and not flashy." Then: "This should be a WhatsApp message in all of its groups, not an email. And you should have some sort of like inspiring or clever quote for New Year's." Then: "Make the New Year's part longer and more inspiring. But I really like that quote. Maybe something along the lines of karma would be good." Then: "That paragraph about like what believe whatever is just way too long. Just put in another like clever quote along like that has something to do with karma and cars."
+- Done when: the wording he approved is posted once in each current owner's own WhatsApp group from the CarmaCars number, and he has the list of owners with no group.
+- Proof: not sent; waits for his OK on the wording
+
+### REQ-1534 Owners get a greeting by itself on every major holiday (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 11:54 am Toronto (the owner)
+- Owner: "make sure this gets automated in the future for all holidays that are major."
+- Rule: extends REQ-1406 (no second system). Words only, short: one or two clever lines and one wish. No code, points or sales talk. Off until he approves the texts.
+- Done when: on each major holiday every current owner gets one greeting with no person doing anything, the texts are the ones he approved, and an owner who also rents gets one, not two.
+- Proof: not built. He chose WhatsApp groups from the laptop (card, Jan 1 2027, 12:00 pm Toronto); texts wait for his OK (https://claude.ai/artifact/SXwmNqq66Ydz2Zg62iKo1v)
+
+### REQ-1542 Owners and staff get holiday reward points too (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:05 pm Toronto (the owner)
+- Owner: "But I think you should like mention like points to their account, like for rewards for renters and staff and owners."
+- Rule: on each of the ten holidays owners and staff are greeted, each current owner and active staff member gets the renter holiday points (100, changed in the same Admin setting) on a rewards account under their own login, once per person per holiday. Points are added before any greeting goes, and a message names them only to somebody who has them. Admins get none.
+- Proof: built in 7978; waits for its release
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1542)
+- Done when: live, on Family Day every current owner and active staff member has the points and their greeting says so.
+
+### REQ-1543 The approved holiday lines are in the renter holiday emails (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:05 pm Toronto (the owner, on the ten holiday texts)
+- Owner: "Those are all great, and in fact, you should probably send it to all renters too." and "Yeah, don't send 2 emails in 2 days."
+- Rule: the ten approved lines are the renter greeting words; code and points stay. Good Friday is added. No second New Year email on Jan 1 2027.
+- Proof: built in 7978; waits for its release
+- Test: Test: GAP (words)
+- Done when: live, the Family Day email reads with the approved line.
+
+### REQ-1544 No two marketing emails within two days (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:06 pm Toronto (the owner)
+- Owner: "Yeah, don't send 2 emails in 2 days. That's stupid, I agree."
+- Rule: one address gets at most one marketing email in any 48 hours. Booking, payment and pickup messages are not marketing and are not affected. An answer to somebody who asked us for a car goes at once; a warning that a code ends is dropped, never sent late (7984).
+- Proof: 7978 is live since Jan 1 2027; 7984 waits for its release
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1544)
+- Done when: live, no address has two marketing emails sent within 48 hours.
+
+
+### REQ-1529 Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)
+- Owner: "there's an insane amount of errors and issues in the emails and in the alerts and notifications for each business, which has to be fixed ASAP" and "there's a lot of alerts that I click on and it just doesn't go anywhere in the app. Like, you have to do a full audit of all of the automated texts, emails, alerts. There's also just a lot of repetitive alerts that are just kind of weird."
+- Owner (17:24): "every time an agent is changing a request, it shows up as a new request, which isn't correct either."
+- Owner (17:37): "Why am I getting a bunch of agent answered alerts"
+- Found: alerts pointed at lists, at pages their reader is refused, or at nothing, and installed phone apps did not get the address of a tapped alert. "Make an offer" always made a second booking beside the request, and the alert for a new request goes out for every booking made. Every task given to an agent told whoever gave it when it finished, on the phone too.
+- Rule: an alert opens its own record for the person who gets it, or is not pointed there. An offer for a renter with an open request or unpaid offer for about those dates changes it, keeps its number and history, and is never announced as new; a second rental is said (separate_rental). A finished agent task alerts nobody; one that needs a person makes its To do, which is the one alert.
+- Rule (7972): every staff alert rule says how often it may repeat (staff_alert_rules.repeats); rules about the same matter share one alert; every title and text passes app.alert_plain. A renter at the pickup place keeps ringing every 10 minutes.
+- Rule (7975): what was really sent to eight renters was compared with the code. An email never shows a field name of ours, our note to staff, or an empty value; a correction nobody has to read is not emailed.
+- Still open: a tap proven on the iPhone Simulator, and the same checks on the hub and the 8 Almash brands.
+- Proof: supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, supabase/migrations/7972_req1529_one_alert_per_matter.sql, supabase/migrations/7973_req1529_right_message_at_the_right_time.sql, supabase/migrations/7974_req1529_how_often_each_alert_repeats.sql, supabase/migrations/7975_req1529_what_a_real_renter_read.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts
+- Test: supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, supabase/tests/99_booking_moments.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts
+- Done when: live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')
+
 ### REQ-1527 Every licence is checked with its province before the car goes out (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 11:42 am Toronto (the owner, in chat)
@@ -17316,22 +17417,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, the next pickup sends its person one message with these facts before its time, and the job screen shows both legs.
 
 ### REQ-1530 The agents keep their word, and a fresh reader checks their work every day (Jan 1 2027)
-- Status: in progress
+- Status: done
 - Asked: Jan 1 2027, 11:43 am Toronto (the owner, in the project chat)
 - Owner: "you have to do an audit of all of the messages the agents have done and all the work they've done to make sure that it's working properly. Because I picked up on some stuff that is just like ridiculous. I'm sure if there's like, you know, a fresh set of eyes auditing everything and making edits, then that would be amazing. And it would, you know, obviously iterate into a better version of itself."
 - Found: of 370 agent messages read, 112 promised something next (an offer, a call, an answer, news), and no record said whether it ever came; one customer was told about ten times that a price and a link were on the way and never got an offer. Each sign-in code we text counted as staff writing, so the agents kept silent for two hours after it. One booking had five open hand-backs. Nothing read the messages of the agents after they went out.
 - Done when: a promise in an agent's message that is not kept in time gets one agent run, three hours later a second run by another agent, and only what both could not settle stands on one Admin list that closes itself (the owner, Jan 1, 12:19 pm: "The agents should be trying to solve everything on their own. They shouldn't be giving me more homework."); every morning the messages and the work of the day before are checked (written over a person, the same link again and again, the standard line in place of an answer, work only said), and a second reader on a stronger model goes through the conversations; Admin, Agent desk, Review shows what was found; its rules reach the agents, and an Admin can strike one out.
-- Proof: built and tested in 7953 on Jan 1 2027; waits for its release, then the check on the live site
+- Proof: live in 6z04 since Jan 1 2027, 2:38 pm Toronto: supabase/migrations/7953_req1530_agents_keep_their_word.sql, office-agent/review.mjs. The live audit passes, and the second reader's first run read 26 conversations and found 21 with a fault; a sample read by hand was right. The live check also found that a promised call had a To do that nothing closed and no agent run: supabase/migrations/7967_req1530_a_promised_call_ends.sql (waits for its release)
 - Live check: sql select exists (select 1 from agent_findings where kind = 'review' and at > now() - interval '2 days') and not app.quo_fixed_text('CarmaCars here') and app.quo_fixed_text('CarmaCars code: 123456')
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1530), office-agent/review.test.mjs
 
 ### REQ-1531 We do what we say and sell what we have: replace a driver, winter tires only where there are some (Jan 1 2027)
-- Status: in progress
+- Status: done
 - Asked: Jan 1 2027, 12:19 pm Toronto (the owner, in the project chat)
 - Owner: "The agents should be trying to solve everything on their own. They shouldn't be giving me more homework. They're trying to make my life easier, not harder."
 - Found: a renter asked on a call to change the additional driver and we said yes. The agents then said five times that it was being done, but the site had no button and no tool for it, for anybody, so the booking still showed the old driver at the pickup. And a renter paid $15 a day for winter tires on a car with all-season tires (the owner, Jan 1, 12:27 pm: "It has all seasons"), because the site offered them on every car with no tire record.
 - Done when: an Admin, customer service and the Customer service and Sales agents replace an additional driver before the pickup with a name, date of birth, email and mobile; the new driver gets their own signing link and is checked at the handover; the total stays the same unless the new age changes the young driver fee, and a higher total waits for the renter's yes; a signature already given stays in the record; an agent says it is changed only after it is; winter tires are offered only on a car with a winter set on record, on the car or stored.
-- Proof: built and tested in 7954 on Jan 1 2027; waits for its release, then the check on the live site
+- Owner (Jan 1 2027, 3:39 pm Toronto, about a renter who paid for winter tires and got all-season ones): "It has all seasons, which work in the winter, which is what we classify as winter tires, because typically we have summer tires on the cars. Explain this to him and tell him that we are more than happy to give him a partial refund if he'd like, but we cannot have him return the vehicle early to get a refund because it could have been getting bookings on those dates. And show him our policy and reference the policy that it states that."
+- Rule: a renter who questions all-season tires is told plainly that they are all-season tires and may get the winter tire charge back (an Admin approves it). Bringing a car back early earns no refund: quote agreement 3.2 and link /cancellation-policy. The site still offers the add-on only on a car with a winter set on record.
+- Proof: live in 6z04 since Jan 1 2027, 2:38 pm Toronto: supabase/migrations/7954_req1531_replace_an_additional_driver.sql. The live audit passes and "Replace driver" shows on a booking before its pickup
 - Live check: sql select app.api_action('replace_driver') ->> 'name' = 'booking_driver_replace' and to_regprocedure('app.booking_driver_replace(uuid,jsonb)') is not null
 - Test: supabase/tests/99_licence_reader.sql, supabase/tests/99_r50h2_winter_tire.sql (REQ-1531)
 
@@ -17345,24 +17448,20 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: what an engine was offered and what it has taken are reported as two numbers.
 - Rule: every week the site stores, by page type, how many pages it asked Google about, how many are indexed and how many are not, with the reason.
 - Proof: built Jan 1: supabase/migrations/7965_req1540_every_page_in_search_again.sql, supabase/migrations/7966_req1540_indexed_by_kind_of_page.sql, web/src/features/seo/sitemap.ts, web/src/lib/edge/bot-shield.ts; waits for its release, then the check on the live site
-- Causes, heaviest first: (1) likely: Google's core updates of November and December and its spam update of December 8, which act on sites with very many similar pages; the dates match the falls. Done: the lists of searches that its spam rules describe ("Also searched as") are off every page; the rest is the work on each page's own content. (2) proven: our cut of pages outside Ontario in the middle of November. (3) proven: Google got "Busy" answers from November 25 to December 5; fixed then, no server error since. (4) proven: thin pages were set to noindex on December 14, and again for some hours on January 1. Done: every page is offered again (7965). (5) proven by Bing: almost no other website links to us. Open: the listings that need the owner's sign-in. (6) likely: /sitemap.xml named tens of thousands of files with the strong ones among them. Done: it holds the strong files alone, the rest are in the next indexes. (7) proven: Brave's crawler has a new name that the site did not know. Done.
+- Causes, heaviest first: (1) likely: Google's core updates of November and December and its spam update of December 8, which act on sites with very many similar pages; the dates match the falls. Done: the lists of searches that its spam rules describe ("Also searched as") are off every page; the rest is the work on each page's own content. (2) proven: our cut of pages outside Ontario in the middle of November. (3) proven: Google got "Busy" answers from November 25 to December 5; fixed then, no server error since. (4) proven: thin pages were set to noindex on December 14, and again for some hours on January 1. Done: every page is offered again (7965). (5) proven by Bing: almost no other website links to us. Open: the listings that need the owner's sign-in. (6) likely: /sitemap.xml named tens of thousands of files with the strong ones among them. Done: it holds the strong files alone, the rest are in the next indexes. (7) proven: Brave's crawler has a new name that the site did not know. Done. Work on the pages nearest page one, first step: a make page names the towns we deliver to with distance and fee (7970), because "<make> rental <town>" is where we stand on page two. Second step: each search term's first page has its own text, price, cars and questions.
 - Test: supabase/tests/00_owner_settings.sql (REQ-1540), supabase/tests/99_req785_crawler_errors.sql (sections 15 and 16), web/src/features/accident-help/content.test.ts (the indexes), web/src/lib/platform/node-edge.test.ts (Brave)
 - Done when: live, a page of each kind REQ-1522 left out says index and is in a sitemap, Google and Bing are sent the lists again, the sitemaps are checked from end to end and what is wrong is fixed, the causes of the fall are written here in order with what was done about each, and two weekly rows by page type are stored.
 - Live check: sql select s.search_scope = 'full' and s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.sitemap_place_ring is null from app.settings() s
 
-### REQ-1529 Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)
+### REQ-1541 The Admin connector changes who supplies a car (Jan 1 2027)
 - Status: in progress
-- Asked: Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)
-- Owner: "there's an insane amount of errors and issues in the emails and in the alerts and notifications for each business, which has to be fixed ASAP" and "there's a lot of alerts that I click on and it just doesn't go anywhere in the app. Like, you have to do a full audit of all of the automated texts, emails, alerts. There's also just a lot of repetitive alerts that are just kind of weird."
-- Owner (17:24): "every time an agent is changing a request, it shows up as a new request, which isn't correct either."
-- Owner (17:37): "Why am I getting a bunch of agent answered alerts"
-- Found: alerts pointed at lists, at pages their reader is refused, or at nothing, and installed phone apps did not get the address of a tapped alert. "Make an offer" always made a second booking beside the request, and the alert for a new request goes out for every booking made. Every task given to an agent told whoever gave it when it finished, on the phone too.
-- Rule: an alert opens its own record for the person who gets it, or is not pointed there. An offer for a renter with an open request or unpaid offer for about those dates changes it, keeps its number and history, and is never announced as new; a second rental is said (separate_rental). A finished agent task alerts nobody; one that needs a person makes its To do, which is the one alert.
-- Still open: repeated and oddly worded alerts, late or wrong messages to renters, a tap proven on the iPhone Simulator, and the same checks on the hub and the 8 Almash brands.
-- Proof: supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts
-- Test: supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, web/src/features/alerts/types.test.ts
-- Done when: live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')
+- Asked: Jan 1 2027, 1:20 pm Toronto (the project coordinator, after the owner's correction below)
+- Owner (Dec 30, 4:48 pm): "The BMW is a partner car belonging to 01 Motors."
+- Found: the car stayed on file as ours. The Admin car page could already change it (Change who supplies it); the connector could not, and production changes by Claude go through the connector only.
+- Done when: the connector has set_car_supply (preview, then confirm), under the same rules as the page, an agent's key is refused, and the BMW M850i is on file as 01 Motors'.
+- Proof: built and tested in 7976 on Jan 1 2027; waits for its release, then the car is moved with it. supabase/migrations/7976_req1541_who_supplies_a_car_from_the_connector.sql, web/src/features/api-access/tools.ts
+- Live check: sql select app.api_action('set_car_supply') ->> 'name' = 'vehicle_set_supply'
+- Test: supabase/tests/99_r50h2_avail.sql (REQ-1541), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs
 
 ### REQ-1535 Staff are messaged in the app first, then by WhatsApp, then by text (Jan 1 2027)
 - Status: in progress
@@ -17395,3 +17494,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a run stopped by a send limit waits and tries again (twice) before anybody is asked; one alert a booking; work at the car goes to the field person and what only we can fix goes to Tech; brakes, steering, smoke, airbag, wheel, an accident and money out still reach a person at once; the day's number of alerts is in the 8 pm summary with what still waits, and over 5 a day raises a Tech To do.
 - Proof: built and tested in 7962 on Jan 1 2027; waits for its release, then the count on the live site
 - Test: supabase/tests/99_req556_manager_invite_door.sql and office-agent/agent.test.mjs (REQ-1538)
+
+### REQ-1545 An insurer's email updates its rental, and nothing goes to an insurer with the wrong car (Jan 1 2027)
+- Status: in progress
+- Asked: Dec 30 2026 22:06 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURFZvhRQ4EPdC7r9w98K4hYd); widened to emails and to the car by the coordinator, Jan 1 2027 18:57 and 19:03 UTC
+- Owner: "make sure that there's some sort of workflow inputted so that the insurance calls are already pulling out information and updating the insurance bookings when possible."
+- Found (Jan 1 2027): only calls were read. An insurer's email with the last day and the rate sat unread for a day. On some rentals the insurer's paperwork names another car than the one driven, and nothing checked that the insurer knows.
+- Rule: an email from an insurer about an open claim is read and recorded like a call, with its exact words as the source and our own quoted words left out. A rate we refused in a later email is not saved; a clear last day still is. Figures are saved by themselves only from an email the insurer's own domain signed (DKIM): from any other sender they wait on one To do.
+- Rule: while the car named to the insurer is not the car driven, no invoice, estimate, fax or adjuster email that names it is sent, by email or another way. It goes once the car is corrected, or once a person recorded that the insurer was told the car really driven, with the day and how. An instruction to bill another car does not count, and an agent cannot record it. One To do lists all of them and closes by itself.
+- Limit: an email written in the mailbox itself is not stopped by the site; the To do says so. What an invoice bills is not changed by this (REQ-1206, REQ-1279).
+- Proof: built, not live: supabase/migrations/7979_req1545_insurer_emails_and_the_car_told.sql, office-agent/briefs/cs.md "INSURER EMAILS", web/src/features/insurance/InsuranceRental.tsx (They were told), web/src/features/api-access/tools.ts
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1545), web/src/features/money/etransfer-notice.test.ts (REQ-1545)
+- Done when: live, a real insurer email changed its rental with nobody asking, and a rental whose cars differ shows the warning and refuses to send.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7979')

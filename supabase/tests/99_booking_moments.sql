@@ -89,6 +89,14 @@ select test.eq('return soon: and not also the 24-hour "ends tomorrow" reminder',
 select test.eq('return soon: the insurer-billed rental still tells the renter', test.bm_events('renter_return_soon', 'BM-INS'), 1::bigint);
 select test.eq('pickup soon: "see you at 1:30 pm today", and not the day-before reminder as well',
   test.bm_events('renter_pickup_soon', 'BM-SOON') || '/' || test.bm_events('renter_booking_reminder', 'BM-SOON'), '1/0');
+-- 7975: with somebody assigned, "Pickup today" says it all: not a second email at the same moment
+insert into field_jobs (kind, booking_id, vehicle_id, scheduled_at, assigned_to) select 'handover', b.id, b.vehicle_id, b.pickup_at, (select user_id from staff_profiles limit 1) from bookings b
+ where b.booking_number = 'BM-SOON' and not exists (select 1 from field_jobs j where j.booking_id = b.id and j.kind = 'handover');
+update field_jobs set assigned_to = coalesce(assigned_to, (select user_id from staff_profiles limit 1)) where booking_id = test.id('booking:BM-SOON') and kind = 'handover';
+update bookings set pickup_at = pickup_at + interval '5 minutes', coverage_confirmed_at = now() where id = test.id('booking:BM-SOON');
+select app.notify_reminders(test.bm_at('12:01'));
+select test.eq('pickup soon: a moved pickup with somebody assigned and nothing missing gets "Pickup today" only',
+  test.bm_events('renter_pickup_soon', 'BM-SOON') || '/' || (test.bm_events('renter_pickup_details', 'BM-SOON') > 0) || '/' || app.ntf_missing_items(test.id('booking:BM-SOON')), '1/true/');
 select test.eq('trip started: no "you''re all set" while nobody recorded the handover (7391, REQ-1274: the renter may still be waiting)', test.bm_events('renter_trip_started', 'BM-UNREC'), 0::bigint);
 select test.eq('trip started: never after the rental-started email', test.bm_events('renter_trip_started', 'BM-STARTED'), 0::bigint);
 select test.eq('cancelled and returned rentals get nothing at their end',
@@ -127,7 +135,7 @@ select test.ok('staff alerts never use the email limit: no email row for them',
 select test.ok('the renter''s "ends at" email is queued to the renter',
   exists (select 1 from notification_outbox where code = 'renter_return_soon' and booking_id = test.id('booking:BM-END') and to_address = 'bm_rita@example.test'));
 select test.eq('the text of "ends at": the time, the place and the Extend link',
-  (select (app.sms_text_for(o.code, o.payload, 'renter', o.booking_id) ->> 'body') ~ '^CarmaCars: booking BM-END ends at 2:30 pm\. .*/account/bookings/BM-END/extend$'
+  (select (app.sms_text_for(o.code, o.payload, 'renter', o.booking_id) ->> 'body') ~ '^CarmaCars automatic message: booking BM-END ends at 2:30 pm\. .*/account/bookings/BM-END/extend$'
      from notification_outbox o where o.code = 'renter_return_soon' and o.booking_id = test.id('booking:BM-END') limit 1), true);
 
 -- ================================================================ at the return time, then late
@@ -289,6 +297,16 @@ select test.eq('a moment switched off in Settings is not sent', test.bm_events('
 update program_settings set notify_return_soon = true where id = (app.settings()).id;
 select test.ok('every new moment has its text, on, in Settings > Text alerts',
   (select count(*) from sms_templates where enabled and code in ('renter_pickup_soon', 'renter_trip_started', 'renter_return_soon', 'renter_return_due')) = 4);
+
+-- ================================================================ REQ-1475 (7952): a pickup text says it is automatic, the exact place, the car and one return time
+select test.ok('REQ-1475: ' || c.code || ' says it is automatic, where, which car and when', t.body like '%CarmaCars automatic message%' and position(app.booking_leg_place(b.id, 'pickup') in t.body) > 0
+    and position(app.vehicle_name(b.vehicle_id) in t.body) > 0 and t.body !~ '[{}]', t.body)
+  from bookings b, unnest(array['renter_booking_confirmed', 'renter_booking_reminder', 'renter_pickup_soon', 'renter_pickup_details']) c(code),
+       lateral (select app.sms_text_for(c.code, app.ntf_booking(b.id), 'renter', b.id) ->> 'body' as body) t where b.id = test.id('booking:BM-OFF');
+select test.ok('REQ-1475: an extension is priced as the extra time only, with the new return',
+  (app.sms_text_for('renter_extension_approved', '{"new_return_date": "Mon, Jan 11", "new_return_time": "2:00 pm", "extension_amount": "$120.00"}', 'renter', test.id('booking:BM-OFF')) ->> 'body')
+    like '%until Mon, Jan 11 at 2:00 pm. To pay now, for the extra time only: $120.00%');
+select test.ok('REQ-1475: a message a person wrote is not called automatic', (app.sms_text_for('renter_staff_message', '{}', 'renter', test.id('booking:BM-OFF')) ->> 'body') not like '%automatic%');
 
 -- ================================================================ REQ-1134 (6557): due-back reminders by text as well as email
 -- Ivan has a mobile on his renter record and never verified a phone: the urgent due-back text still goes, to that mobile

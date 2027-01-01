@@ -983,7 +983,7 @@ select test.eq('J pickup today: verification missing (customer service), Deposit
     where booking_id = test.b('opV') and task_type in ('chase_verification', 'take_deposit', 'insurer_provisional') and status = 'open'),
   'chase_verification:cs:09-04 08:30 insurer_provisional:admin:09-03 10:00 take_deposit:finance:09-04 09:00');
 select test.eq('J a job 90 minutes away that nobody acknowledged is a Fleet task',
-  (select queue || '/' || priority || '/' || title from tasks where related_id = test.b('jobV') and task_type = 'job_unacknowledged'), 'fleet/high/Handover job at 10:00: not acknowledged');
+  (select queue || '/' || priority || '/' || title from tasks where related_id = test.b('jobV') and task_type = 'job_unacknowledged'), 'fleet/high/Pickup at 10:00 am: not confirmed yet');
 select test.eq('J an offer expiring within 6 hours goes to Sales', test.op_tasks('opO', 'chase_offer'), '1:sales:normal');
 select test.eq('J a car still out after its return time: an urgent Fleet task, and an Admin once it is 2 hours overdue',
   test.op_tasks('opW', 'late_return') || ' ' || test.op_tasks('opW', 'late_return_admin'), '1:fleet:urgent 1:cs:urgent');

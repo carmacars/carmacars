@@ -567,8 +567,18 @@ select test.throws('15 only an Admin reads the kinds', format('select public.ser
 insert into place_regions (code, country, name, is_enabled) values ('US-NY', 'US', 'New York', true), ('CA-ON', 'CA', 'Ontario', true) on conflict (code) do update set is_enabled = true;
 insert into places (kind, slug, name, country, is_active, region_id, lat, lng, population)
   select v.k, 'r1522-' || v.slug, 'R1522 ' || v.slug, left(v.r, 2), true, (select id from place_regions where code = v.r), v.lat, v.lng, v.pop
-    from (values (5, 'city', 'CA-ON', 43.6, -79.6, 800000), (5, 'village', 'CA-ON', 43.6, -79.6, 12), (5, 'far-city', 'CA-ON', 48.4, -89.2, 9000000), (5, 'new-york', 'US-NY', 40.7, -74.0, 8000000), (2, 'state', 'US-NY', 42.9, -75.5, 19000000),
+    from (values (5, 'city', 'CA-ON', 43.6, -79.6, 800000), (5, 'village', 'CA-ON', 43.6, -79.6, 12), (5, 'near', 'CA-ON', 44.1, -79.4, 11), (5, 'far-city', 'CA-ON', 48.4, -89.2, 9000000), (5, 'new-york', 'US-NY', 40.7, -74.0, 8000000), (2, 'state', 'US-NY', 42.9, -75.5, 19000000),
                  (6, 'streets', 'CA-ON', 43.6, -79.6, 700000), (7, 'airport', 'CA-ON', 43.6, -79.6, null), (7, 'far-airport', 'CA-ON', 48.4, -89.2, null)) v(k, slug, r, lat, lng, pop);
+select test.eq('16 REQ-1540 (7970): the make pages name the bigger towns we deliver to, never one out of reach, each with its page, distance and fee rule',
+  (select format('%s|%s|%s', string_agg(substr(x ->> 'name', 7), ' ') filter (where x ->> 'name' ~ '^R1522'), bool_and(x ->> 'path' ~ '^/car-rental/' and (x ->> 'km')::numeric >= 0 and x ? 'fee_cents'), count(*) <= 40) from jsonb_array_elements(public.delivery_towns(40)) x), 'city village near|t|t');
+-- the fee a place page names is the fee of a quote to the same point, near us (inside the km the base fee includes) and far
+create temp table r1540_base as select pg_get_functiondef('app.place_base_delivery_cents()'::regprocedure) d;
+create or replace function app.place_base_delivery_cents() returns bigint language sql stable security definer set search_path = public, app, pg_temp as $$ select 7500::bigint $$;
+select test.eq('16 REQ-1540 (7970): a place page names the delivery fee a renter is quoted, near and far',
+  (select string_agg(app.place_delivery(p) ->> 'fee_from_cents', '|' order by p.slug) from places p where p.slug in ('r1522-city', 'r1522-near')),
+  (select string_agg((round(least(greatest(7500 + (app.delivery_fee(null, 'pickup', jsonb_build_object('kind', 'delivery', 'lat', p.lat, 'lng', p.lng)) ->> 'distance_cents')::bigint, coalesce(s.delivery_min_cents, 0)),
+     coalesce(s.delivery_max_cents, 1000000000))::numeric / s.delivery_round_cents) * s.delivery_round_cents)::bigint::text, '|' order by p.slug) from places p, app.settings() s where p.slug in ('r1522-city', 'r1522-near')));
+do $$ begin execute (select d from r1540_base); end $$;
 -- a hundred towns bigger than the village fill the count of cities
 insert into places (kind, slug, name, country, is_active, region_id, lat, lng, population)
   select 5, 'r1522-town-' || g, 'R1522 Town ' || g, 'CA', true, (select id from place_regions where code = 'CA-ON'), 43.6, -79.6, 1000 + g from generate_series(1, 100) g;
@@ -587,7 +597,7 @@ create function test.r1522_rest() returns text language sql stable as $$
 update program_settings set search_scope = 'strong';
 select app.sitemap_priority_refresh();
 select test.eq('16 the strong places: the biggest cities we deliver to and their airports; and a page somebody clicked, wherever it is', test.r1522(), 'airport city new-york');
-select test.eq('16 every other place says noindex: a page and its sitemap never differ', test.r1522_rest(), 'far-airport far-city state streets village');
+select test.eq('16 every other place says noindex: a page and its sitemap never differ', test.r1522_rest(), 'far-airport far-city near state streets village');
 select test.eq('16 the count of cities is kept', (select count(*) from app.sitemap_ring_place r join places p on p.id = r.place_id where p.kind = 5), 100::bigint);
 select test.eq('16 only the tree of cars for rent has files, with no file of cars in a place',
   (select format('%s|%s', v ->> 'trees', v ->> 'tiers') from (select app.vehicle_sitemap_shape_live() v) x), '[""]|0');

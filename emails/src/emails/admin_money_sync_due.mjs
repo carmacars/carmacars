@@ -10,7 +10,7 @@ export default {
   trigger: 'REQ-977 (6462, co-owner doc 2 edit 27): on the sync day each month (Admin > Settings > Program, "Monthly money sync day", the 1st by default) the site raises the To do "Sync the month\'s company account transactions to the site" and emails each Admin. Once a month; the To do stays until someone marks the month synced.',
   timing: 'Once a month, on the sync day, about 9 am Toronto',
   subject: 'Sync {{sync_month}} company account transactions to the site',
-  preheader: '{{unmatched_count}} payments are not matched to a booking yet.',
+  preheader: 'Not matched to a booking yet: {{unmatched_count}}.',
   ref: 'Money sync {{sync_month}}',
   body: [
     hero('Monthly money sync', 'Sync the month\'s company account transactions to the site', 'It is the sync day for {{sync_month}}. Bring the bank and Airwallex activity onto the site so every payment sits on its booking.'),

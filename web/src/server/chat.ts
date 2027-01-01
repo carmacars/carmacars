@@ -77,8 +77,8 @@ async function agentDeps(lead: AgentDeps['lead']): Promise<AgentDeps> {
 
 /** REQ-1145: the assistant's answer to one message that came by text, email or a Meta channel, or null (a person answers).
  *  It cannot start a booking request there: it points to the car's page instead. */
-export async function channelAnswer(text: string): Promise<{ reply: string; model: string } | null> {
-  const r = await runAgent(await agentDeps(async () => ({ ok: false, missing: 'a booking request sent on the car\'s page at carmacars.ca' })), { history: [], text, email: 'known', phone: 'known' });
+export async function channelAnswer(text: string, history: Turn[] = []): Promise<{ reply: string; model: string } | null> {
+  const r = await runAgent(await agentDeps(async () => ({ ok: false, missing: 'a booking request sent on the car\'s page at carmacars.ca' })), { history, text, email: 'known', phone: 'known' });
   return r.reply ? { reply: r.reply, model: r.model ?? 'assistant' } : null;
 }
 
