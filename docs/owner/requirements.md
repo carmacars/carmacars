@@ -16679,6 +16679,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select pg_get_functiondef('app.car_with_us(uuid,timestamptz)'::regprocedure) like '%supply_type <> ''partner''%'
 - Test: supabase/tests/99_r50h2_hotfix.sql
 - Done when: live, and an agent has offered a car of ours that nobody rented in the last 30 days.
+
 ### REQ-1485 Agents treat owner leads as owners, never as renters (Dec 29 2026)
 - Status: in progress
 - Asked: Dec 29 2026 21:29 UTC (the owner)
@@ -16837,6 +16838,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, not live: supabase/migrations/7904_req1498_admin_changes_a_staff_phone.sql, web/src/app/admin/settings/[section]/page.tsx (Change phone number), web/src/features/api-access/tools.ts (set_staff_phone)
 - Test: supabase/tests/99_r50h2_texts_recover.sql (REQ-1498, REQ-1471)
 - Done when: an Admin corrects the number on the staff page and the next job text goes to the new number and is delivered, and three undelivered job texts in a row to one person give the Admins exactly one alert.
+
 ### REQ-1488 Agents ask each other first, a complaint or tires never take a car off, and every message carries its context (Dec 29 2026)
 - Status: in progress
 - Asked: Dec 29 2026 23:08 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR7j1xpeEK799jY8QdfZpZiw)
@@ -16917,6 +16919,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site a supplier, telecom or sales email makes no lead, a rental or owner ask still does, the Dec 30 demand shows to customer service with a To do, its false receipt is set aside, and Messages puts who is waiting on top.
 - Proof: built on claude/project-thread-8awv0s (migrations 7913, 7914); waiting for its release and the live checks in Done when.
 - Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/money/etransfer-notice.test.ts
+
 ### REQ-1511 Size up a car problem: a car that still drives is not a big issue (Dec 31 2026)
 - Status: in progress
 - Asked: Dec 31 2026, 11:18 am Toronto (the owner, in his other project, passed on by the coordinator)

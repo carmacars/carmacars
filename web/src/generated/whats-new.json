@@ -2139,23 +2139,9 @@
    "seq": 0,
    "summary": "What went live on January 1, 2027.",
    "sections": {
-    "admins": [
-     "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
-     "The agents follow up every lead, request and offer 2 to 4 times by text and email, and stop when the person answers.",
-     "You get one To do when follow-ups are more than a day late. It closes by itself.",
-     "Jobs close by themselves when the pickup or return is recorded. Site health shows any job without a person close to its time and any alert sent after its event.",
-     "Settings > Search now shows one line a week: clicks from searches, searches on page one, main pages in Google and AI answers that name us. If one falls, you get a To do on Monday.",
-     "Partner cars and sample cars can no longer be booked instantly, and the site no longer sends an offer on them by itself. Every new one is covered without a setting.",
-     "Data health has a new line: Instant bookings on partner or sample cars.",
-     "The site check \"Scheduled jobs\" stays red until a failed job has run well again.",
-     "The fleet report To do names each insured car with no VIN on file.",
-     "Renters can book by type of car. The request says \"Booked by type\". If its car is taken, the site moves them to a similar one at the same price.",
-     "A new To do says when a type has no car left to offer.",
-     "A booking paid more than its bill is reported the same day, and its later charges use that money before the card.",
-     "Extensions are approved by the site at once. You get an urgent To do only when one is stuck or a renter could not pay.",
-     "An added day no longer includes the delivery or pickup fee."
-    ],
     "staff": [
+     "A renter who waits for their insurer's approval gets no price, offer or pay link from an agent.",
+     "A renter who reports a fault hears what we do about it. Agents no longer ask them for updates or photos of it.",
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
      "The Sales agent follows up your leads, requests and offers 2 to 4 times. When you write or call somebody yourself, it waits two days.",
      "The live chat writes more than once to a visitor who stays on the site, so more chats can come in.",
@@ -2173,6 +2159,24 @@
      "A charge you take right after a return is no longer taken again by the automatic charge.",
      "A renter's extension is approved and payable at once. You are asked only when something stands in the way, and the To do says what.",
      "A car whose renter asked to keep it is not free until their new return. Unpaid offers on those days move to another car."
+    ],
+    "admins": [
+     "Agents no longer tell a renter to stop driving, call a car safe, or ask for updates about a fault.",
+     "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
+     "Staff list, Actions: Change phone number. Job texts and calls go to the new number at once, and the person is emailed.",
+     "The agents follow up every lead, request and offer 2 to 4 times by text and email, and stop when the person answers.",
+     "You get one To do when follow-ups are more than a day late. It closes by itself.",
+     "Jobs close by themselves when the pickup or return is recorded. Site health shows any job without a person close to its time and any alert sent after its event.",
+     "Settings > Search now shows one line a week: clicks from searches, searches on page one, main pages in Google and AI answers that name us. If one falls, you get a To do on Monday.",
+     "Partner cars and sample cars can no longer be booked instantly, and the site no longer sends an offer on them by itself. Every new one is covered without a setting.",
+     "Data health has a new line: Instant bookings on partner or sample cars.",
+     "The site check \"Scheduled jobs\" stays red until a failed job has run well again.",
+     "The fleet report To do names each insured car with no VIN on file.",
+     "Renters can book by type of car. The request says \"Booked by type\". If its car is taken, the site moves them to a similar one at the same price.",
+     "A new To do says when a type has no car left to offer.",
+     "A booking paid more than its bill is reported the same day, and its later charges use that money before the card.",
+     "Extensions are approved by the site at once. You get an urgent To do only when one is stuck or a renter could not pay.",
+     "An added day no longer includes the delivery or pickup fee."
     ],
     "renters": [
      "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first.",
