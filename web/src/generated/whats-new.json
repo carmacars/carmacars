@@ -2182,6 +2182,7 @@
      "Alerts open the exact booking, message or task.",
      "No more \"Agent answered\" alerts: finished agent tasks are on the Agent desk.",
      "Changing a renter's request keeps one booking number and sends no \"New request\" alert.",
+     "Staff get an automatic text only when they did not open its alert, and the welcome texts to customers cost half as much.",
      "Every page is offered to search engines again. The limit to the strong pages of this morning is off.",
      "Settings > Search shows what Google has and has not by kind of page, with its reason, and how it was last Monday."
     ],
