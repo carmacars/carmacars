@@ -157,7 +157,8 @@ jobs:
       TWILIO_PUSH_CREDENTIAL_ANDROID: ${{ secrets.TWILIO_PUSH_CREDENTIAL_ANDROID }}
       # REQ-1191: Apple's push key for the Live Activities while the app is closed (the same key Firebase has); unset: they update when the app opens
       META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
-      WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+      TELNYX_API_KEY: ${{ secrets.TELNYX_API_KEY }}
+      TELNYX_PUBLIC_KEY: ${{ secrets.TELNYX_PUBLIC_KEY }}
       RENTALCOVER_API_KEY: ${{ secrets.RENTALCOVER_API_KEY }}
       DB_BACKEND: ${{ vars.DB_BACKEND }}
       VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}

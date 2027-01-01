@@ -42,6 +42,11 @@ export async function whatsappStop(sender: string, text: string): Promise<boolea
   return true;
 }
 
+/** REQ-1536: WhatsApp may hide a person's number (they use a username): there is no conversation to put it in, so a person gets a To do. */
+export async function whatsappNoNumber(text: string): Promise<void> {
+  await record({ channel: 'whatsapp', sender: 'a person whose number WhatsApp hides', question: text.slice(0, 1000), answer: '', confident: false, reason: 'their number is hidden, so the site cannot answer: answer in the WhatsApp app' });
+}
+
 /** Answers one question when the site may, or hands it to staff. Never throws: a failure is recorded and nothing is sent. */
 export async function autoReply(channel: Channel, sender: string, question: string, { ownOnly = false }: { ownOnly?: boolean } = {}): Promise<Outcome> {
   const text = question.replace(/\s+/g, ' ').trim().slice(0, 1000);

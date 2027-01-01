@@ -14226,7 +14226,7 @@
   "status": "in progress",
   "asked": "Jan 1 2027, 12:10 pm Toronto (the owner)",
   "done_when": "with the number connected, a renter, an owner and a staff member each get on WhatsApp the answer the same words would get by text, STOP and person-only hold there, and a message typed on the phone stops the automatic answer.",
-  "reason": "",
-  "test": ""
+  "reason": "migrations/7960_req1536_whatsapp_like_texts.sql, web/src/server/phone.ts, web/src/integrations/whatsapp.ts, web/src/app/api/webhooks/whatsapp/route.ts; nothing changes until the number is connected",
+  "test": "supabase/tests/99_booking_moments.sql (REQ-1536), web/src/features/phone/phone.test.ts"
  }
 ]

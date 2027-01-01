@@ -184,6 +184,41 @@ select test.eq('app first: a text a person wrote, a renter''s text and a form''s
 delete from phone_outbox where dedupe_key like 'bm-1535:%' or (to_number, body) in (('+16475550142', 'Call me'), ('+16475550177', 'Hello'));
 delete from push_subscriptions where endpoint like 'fcm:bm-1535-%';
 update notifications set read_at = null where user_id in (test.id('bm_field'), test.id('bm_admin'));
+-- REQ-1536 (7960): WhatsApp is the same conversation as the texts, and only the door differs
+create function test.bm_wa(p_id text, p_number text, p_text text) returns jsonb language sql as $$
+  select public.server_phone_event(jsonb_build_object('event_id', 'wa:' || p_id, 'type', 'message.received', 'direction', 'in', 'quo_id', p_id, 'their_number', p_number, 'text', p_text, 'via', 'whatsapp', 'at', now())) $$;
+create function test.bm_door(p_number text, p_kind text default 'staff', p_by uuid default null, p_sms text default null) returns jsonb language plpgsql as $$
+declare o phone_outbox := app.phone_outbox_put(p_number, 'bm wa ' || gen_random_uuid(), p_kind, p_by => p_by, p_sms_kind => p_sms);
+begin return public.server_text_door(o.id); end $$;
+create temp table bm_wa_was as select auto_reply_whatsapp a, auto_reply_whatsapp_phone_id p, staff_whatsapp_template t from program_settings limit 1;
+select test.bm_wa('bm-wa-1', '+16475550171', 'Do you have a Civic this weekend?');
+select test.eq('whatsapp: not connected, so our answer goes as a text', test.bm_door('+16475550171') ->> 'via', 'sms');
+update program_settings set auto_reply_whatsapp = true, auto_reply_whatsapp_phone_id = '1000000001';
+select test.eq('whatsapp: they wrote on WhatsApp, so the answer goes there; who wrote by text gets a text', test.bm_door('+16475550171') ->> 'via' || '/' || (test.bm_door('+16475550142', p_by => test.id('bm_admin')) ->> 'via'), 'whatsapp/sms');
+select test.eq('whatsapp: it is in the conversation of their texts, marked', (select string_agg(a.via || ':' || a.direction, ',') from phone_activity a join phone_threads t on t.id = a.thread_id where t.number = '+16475550171'), 'whatsapp:in');
+select public.server_phone_event('{"event_id": "bm-sms-1", "type": "message.received", "direction": "in", "quo_id": "bm-sms-1", "their_number": "+16475550171", "text": "I text now"}'::jsonb || jsonb_build_object('at', now() + interval '1 second'));
+select test.eq('whatsapp: their last message was a text, so the answer is a text', test.bm_door('+16475550171') ->> 'via', 'sms');
+select test.bm_wa('bm-wa-stop', '+16475550172', 'STOP');
+select test.eq('whatsapp: STOP there stops everything to that number', (select (opted_out_at is not null)::text from phone_threads where number = '+16475550172'), 'true');
+-- a staff alert: WhatsApp first, a text when it is not delivered or refused
+update program_settings set staff_whatsapp_template = 'carmacars_staff_alert';
+create temp table bm_wa_o as select (app.phone_outbox_put('+16475550142', E'CarmaCars: BM-END\n not back', 'staff', test.id('booking:BM-END'), p_sms_kind => 'not_back', p_dedupe => 'bm-1536:staff')).id;
+select test.eq('whatsapp: a staff alert goes there with the approved template, on one line', (select public.server_text_door(id) from bm_wa_o)::text, '{"via": "whatsapp", "params": ["CarmaCars: BM-END not back"], "template": "carmacars_staff_alert"}');
+select public.server_phone_sent(jsonb_build_object('id', id, 'ok', true, 'quo_id', 'bm-wa-out', 'via', 'whatsapp')) from bm_wa_o;
+select test.eq('whatsapp: sent, and nothing more in the first 5 minutes', app.whatsapp_undelivered(now() + interval '4 minutes') || '/' || (select status || ':' || via from phone_outbox join bm_wa_o using (id)), '0/sent:whatsapp');
+select test.eq('whatsapp: not delivered after 5 minutes, it is taken once', app.whatsapp_undelivered(now() + interval '6 minutes') || '/' || app.whatsapp_undelivered(now() + interval '6 minutes'), '1/0');
+select test.eq('whatsapp: and it goes as a text', (select status || ':' || via from phone_outbox join bm_wa_o using (id))
+  || '/' || (select public.server_text_door(id) ->> 'via' from bm_wa_o), 'queued:sms/sms');
+update phone_outbox o set status = 'sent', via = 'whatsapp', whatsapp_failed_at = null, sent_at = now(), quo_message_id = 'bm-wa-out2' from bm_wa_o b where b.id = o.id;
+update phone_activity set quo_id = 'bm-wa-out2', status = 'sent' where quo_id = 'bm-wa-out';
+select public.server_whatsapp_status('{"id": "bm-wa-out2", "status": "delivered"}');
+select test.eq('whatsapp: a delivered one stays', app.whatsapp_undelivered(now() + interval '6 minutes')::text, '0');
+select public.server_whatsapp_status('{"id": "bm-wa-out2", "status": "failed", "error": "not on WhatsApp"}');
+select test.eq('whatsapp: a refused one goes as a text', (select status || ':' || via from phone_outbox join bm_wa_o using (id)), 'queued:sms');
+select test.ok('whatsapp: only the server asks for the door and reports', not has_function_privilege('authenticated', 'public.server_text_door(uuid)', 'execute') and not has_function_privilege('anon', 'public.server_whatsapp_status(jsonb)', 'execute'));
+update program_settings set auto_reply_whatsapp = w.a, auto_reply_whatsapp_phone_id = w.p, staff_whatsapp_template = w.t from bm_wa_was w;
+delete from phone_activity where quo_id like 'bm-wa-%' or quo_id = 'bm-sms-1';
+delete from phone_outbox where body like 'bm wa %' or dedupe_key = 'bm-1536:staff';
 select app.job_ops_watch(test.bm_at('14:46'));
 select test.eq('late: the late_return task is raised for the confirmed booking too',
   (select count(*) from tasks where booking_id = test.id('booking:BM-END') and task_type = 'late_return' and status = 'open'), 1::bigint);

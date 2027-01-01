@@ -17212,8 +17212,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Jan 1 2027, 12:10 pm Toronto (the owner)
 - Owner: "And the WhatsApp for Karma Cars should respond to staff and owners and renters the same way that the texts do, right?"
 - Owner (12:18 pm, on a decision card): chose "Meta's official connection" for how the number connects. The card said: little or no monthly fee if Meta approves us directly, or about US$59 through a provider; no ban risk; he verifies the business and scans a code; groups stay by hand.
+- Owner (12:35 pm, on a decision card): chose "Telnyx, no monthly fee" as the company that links the number to Meta. Telnyx is used for WhatsApp only.
 - Found: the number is on the phone app and was never connected to the site. Parts of the answer path exist (the Meta webhook, the code answers), but WhatsApp messages are in no waiting list, and the STOP, staff number, insurer and "only a person writes to this renter" checks do not read them.
 - Rule: a WhatsApp message joins the same conversation as the person's texts, so the same order (code, the site's own AI, agents, people) and the same limits apply, and the answer goes back on WhatsApp. What staff type on the phone counts as our answer. Groups are never answered. Nobody links, moves or registers the number but the owner.
-- Proof: none yet; migration 7960
-- Test: GAP (written with 7960)
+- Proof: supabase/migrations/7960_req1536_whatsapp_like_texts.sql, web/src/server/phone.ts, web/src/integrations/whatsapp.ts, web/src/app/api/webhooks/whatsapp/route.ts; nothing changes until the number is connected
+- Test: supabase/tests/99_booking_moments.sql (REQ-1536), web/src/features/phone/phone.test.ts
 - Done when: with the number connected, a renter, an owner and a staff member each get on WhatsApp the answer the same words would get by text, STOP and person-only hold there, and a message typed on the phone stops the automatic answer.
