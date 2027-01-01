@@ -21,10 +21,14 @@ alter table program_settings add column search_scope_since timestamptz;
 -- the switch sets the switches of the page trees and the count of cities, so every rule that reads those follows it
 create function app.search_scope_follow() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare v_was text;
 begin
-  if new.search_scope is not distinct from old.search_scope then return new; end if;
+  -- the Admin form writes a dated copy of the row when today has none, so an insert is a switch too: it is compared with the row it follows
+  if tg_op = 'UPDATE' then v_was := old.search_scope;
+  else select p.search_scope into v_was from program_settings p where p.effective_from <= new.effective_from order by p.effective_from desc limit 1; end if;
+  if v_was is null or new.search_scope = v_was then return new; end if;
   new.search_scope_since := now();
-  if new.search_scope = 'strong' or old.search_scope = 'strong' then
+  if new.search_scope = 'strong' or v_was = 'strong' then
     new.vpage_term_index := new.search_scope <> 'strong'; new.vpage_buy_index := new.vpage_term_index; new.vpage_detailing_index := new.vpage_term_index;
     new.vpage_bodyshop_index := new.vpage_term_index; new.vpage_place_index := new.vpage_term_index;
     new.sitemap_place_ring := case when new.search_scope = 'strong' then 100 end;
@@ -33,25 +37,27 @@ begin
 end $$;
 revoke all on function app.search_scope_follow() from public, anon, authenticated;
 grant execute on function app.search_scope_follow() to service_role;
-create trigger program_settings_search_scope before update on program_settings for each row execute function app.search_scope_follow();
+create trigger program_settings_search_scope before insert or update on program_settings for each row execute function app.search_scope_follow();
 drop trigger program_settings_sitemap_ring on program_settings;
-create trigger program_settings_sitemap_ring after update of sitemap_place_ring, search_scope on program_settings for each statement execute function app.sitemap_ring_trg();
+create trigger program_settings_sitemap_ring after insert or update of sitemap_place_ring, search_scope on program_settings for each statement execute function app.sitemap_ring_trg();
 
 -- ---------------------------------------------------------------- the places of the strong list
 -- Canada, Ontario and its areas; what we deliver to: the regions, the airports and the biggest cities (the setting's count); every place
 -- with a landing page
+select pg_temp.patch_fn('app.sitemap_ring_refresh()'::regprocedure, 'declare n integer;', 'declare n integer; s program_settings; o jsonb;');
 select pg_temp.patch_fn('app.sitemap_ring_refresh()'::regprocedure, '  delete from app.sitemap_ring_place where true;
 ', $n$  delete from app.sitemap_ring_place where true;
-  if (app.settings()).search_scope = 'strong' then
+  s := app.settings();
+  if s.search_scope = 'strong' then
+    o := app.place_origin();
     insert into app.sitemap_ring_place (place_id)
-      with o as (select app.place_origin() j),
-      p as (select x.id, x.kind, x.country, x.population, x.landing_slug, r.code,
-                   coalesce(app.distance_km((o.j ->> 'lat')::numeric, (o.j ->> 'lng')::numeric, x.lat::numeric, x.lng::numeric) <= (app.settings()).place_delivery_reach_km, false) near
-              from o, places x left join place_regions r on r.id = x.region_id
+      with p as materialized (select x.id, x.kind, x.country, x.population, x.landing_slug, r.code,
+                   case when x.kind in (3, 5, 7) then coalesce(app.distance_km((o ->> 'lat')::numeric, (o ->> 'lng')::numeric, x.lat::numeric, x.lng::numeric) <= s.place_delivery_reach_km, false) end near
+              from places x left join place_regions r on r.id = x.region_id
              where x.is_active and x.kind <> 8 and (x.kind = 1 and x.country = 'CA' or r.code = 'CA-ON' or x.landing_slug is not null))
       select p.id from p where p.landing_slug is not null or p.kind in (1, 2, 4) or (p.kind in (3, 7) and p.near)
       union
-      (select p.id from p where p.kind = 5 and p.near order by p.population desc nulls last, p.id limit (select sitemap_place_ring from app.settings()));
+      (select p.id from p where p.kind = 5 and p.near order by p.population desc nulls last, p.id limit s.sitemap_place_ring);
     get diagnostics n = row_count;
     return n;
   end if;
@@ -63,12 +69,22 @@ select pg_temp.patch_fn('app.sitemap_ring_tick(timestamptz)'::regprocedure, '  i
 -- a country, a province, a region and an airport were outside the ring's rule; in the strong list every place follows it
 select pg_temp.patch_fn('app.place_hub_indexable(places,place_terms,boolean,integer)'::regprocedure, 'and (p.kind not in (5, 6) or', $n$and ((p.kind not in (5, 6) and s.search_scope <> 'strong') or$n$);
 select pg_temp.patch_fn('public.place_sitemap(text,text,integer)'::regprocedure, 'and (p.kind <= 2 or p.id in (select id from ring))', $n$and ((p.kind <= 2 and s.search_scope <> 'strong') or p.id in (select id from ring))$n$);
+-- a file of places is named only when the list has a place in it
+select pg_temp.patch_fn('public.place_sitemap_files()'::regprocedure, 'where (f ->> ''page'')::integer = any (pages))', $n$where (f ->> 'page')::integer = any (pages)
+                       and ((select search_scope from app.settings()) <> 'strong' or exists (select 1 from app.sitemap_ring_place r where (r.place_id - 1) / n + 1 = (f ->> 'page')::integer)
+                            or exists (select 1 from app.sitemap_earned_page r where r.vertical = f ->> 'vertical' and r.term = f ->> 'term' and (r.place_id - 1) / n + 1 = (f ->> 'page')::integer)))$n$);
 select pg_temp.patch_fn('app.sitemap_earned_refresh()'::regprocedure, 'and p.kind in (5, 6)', 'and p.kind <> 8');
 
 -- the tracker's install pages are the pages of the same places (the car-in-a-place files are off with the switch)
 select pg_temp.patch_fn('public.vehicle_tier_lists()'::regprocedure, 'left join places p on p.slug = m.slug)',
   $n$left join places p on p.slug = m.slug
                 where (app.settings()).search_scope <> 'strong' or exists (select 1 from app.sitemap_ring_place r where r.place_id = p.id))$n$);
+
+-- a language version of a thin page opens whatever the switches say, and is in the languages file only while every page is offered
+select pg_temp.patch_fn('app.vehicle_language_paths_pre6300()'::regprocedure, 'where s.vpage_place_index and', $n$where (s.vpage_place_index or s.search_scope = 'strong') and$n$);
+select pg_temp.patch_fn('app.vehicle_language_paths_pre6300()'::regprocedure, 'where s.vpage_term_index and', $n$where (s.vpage_term_index or s.search_scope = 'strong') and$n$);
+select pg_temp.patch_fn('public.sitemap_languages()'::regprocedure, 'from app.vehicle_language_paths() v)',
+  $n$from app.vehicle_language_paths() v where (app.settings()).search_scope <> 'strong' or v.path ~ '^/cars/[^/]+/[^/]+/[^/]+$')$n$);
 
 -- ---------------------------------------------------------------- a page people found stays, whatever kind it is
 -- app.sitemap_earned_page holds the place pages (7702). These are the others: a car in a place, for sale, a search term, renting and owning,
@@ -95,6 +111,7 @@ begin
       or g.path ~ '^/partners/rental-companies/[^/]+/[^/]+$'
       or (g.path ~ '^/trackers/install/[^/]+$' and exists (select 1 from places p where p.slug = g.a[3] and p.is_active))
       or g.path ~ '^/places/[0-9]+$'
+      or (g.path ~ '^/[a-z]{2,3}(-[a-z]+)?/(t|cars)/' and g.path !~ '^/[a-z-]+/cars/[^/]+/[^/]+/[^/]+$' and public.vehicle_language_ok(regexp_replace(g.path, '^/[a-z-]+', '')))
    group by g.path
   on conflict (path) do nothing;
   get diagnostics n = row_count;
@@ -136,9 +153,10 @@ $o$, $n$  perform set_config('statement_timeout', '120s', true);
 $n$);
 
 -- ---------------------------------------------------------------- on
-update program_settings set search_scope = 'strong' where id = (app.settings()).id;
+-- this row and any row dated later
+update program_settings set search_scope = 'strong' where effective_from >= (app.settings()).effective_from;
 select set_config('app.settings_gen', gen_random_uuid()::text, true);
 insert into audit_log (actor_user_id, action, entity_table, entity_id, after)
-values (null, 'search_strong_pages', 'program_settings', 'req1522', jsonb_build_object('search_scope', 'strong', 'places', app.sitemap_ring_refresh()));
+values (null, 'search_strong_pages', 'program_settings', 'req1522', jsonb_build_object('search_scope', 'strong', 'places', (select count(*) from app.sitemap_ring_place)));
 select app.vehicle_sitemap_shape_refresh();
 select app.sitemap_priority_refresh();

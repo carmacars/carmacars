@@ -605,9 +605,20 @@ select test.eq('16 after 8 weeks one To do asks for the decision', (select strin
 update tasks set status = 'done', completed_at = now() where dedupe_key like 'search_scope_decide:%';
 select app.job_sitemap_counts('2031-06-27 15:00+00');
 select test.eq('16 a decision made is not asked again', (select count(*) from tasks where dedupe_key like 'search_scope_decide:%'), 1::bigint);
--- and back
-update program_settings set search_scope = 'full';
+-- a language version of a thin page still opens, and is out of the languages file
+select test.ok('16 the language versions of thin pages are still made, and the languages file lists none of them',
+  (select coalesce(bool_and(v ->> 'path' !~ '^/t/|^/cars/[^/]+/[^/]+/[^/]+/'), true) from jsonb_array_elements(public.sitemap_languages() -> 'pages') v)
+  and pg_get_functiondef('app.vehicle_language_paths_pre6300()'::regprocedure) ~ 's.vpage_term_index or s.search_scope = ''strong''');
+select test.ok('16 a file of places with none of the list in it is not named', not exists (select 1 from jsonb_array_elements(public.place_sitemap_files()) f
+  where jsonb_array_length(public.place_sitemap(f ->> 'vertical', f ->> 'term', (f ->> 'page')::integer)) = 0 and not exists (select 1 from app.sitemap_ring_place r where (r.place_id - 1) / (select place_sitemap_file_urls from app.settings()) + 1 = (f ->> 'page')::integer)));
+-- and back, the way the Admin page saves it: a dated copy of the row (an insert), then a second change on the same day (an update)
+update program_settings set effective_from = app.today() - 1 where effective_from = app.today();
+select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"search_scope": "full", "vpage_buy_index": false}}');
 select test.eq('16 one switch back: every place and every tree is in search again',
   (select format('%s|%s|%s', coalesce(test.r1522_rest(), 'none'), vpage_place_index and vpage_term_index and vpage_buy_index and vpage_detailing_index and vpage_bodyshop_index, sitemap_place_ring is null) from app.settings()), 'none|t|t');
+select test.ok('16 and the list of places is every place at once', (select count(*) from app.sitemap_ring_place) = (select count(*) from places where is_active and kind > 2 and kind <> 8));
+select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"search_scope": "strong", "vpage_buy_index": true}}');
+select test.eq('16 and on again from the same form', (select format('%s|%s|%s', test.r1522(), vpage_buy_index, sitemap_place_ring) from app.settings()), 'airport city new-york|f|100');
+select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"search_scope": "full"}}');
 update program_settings set vpage_buy_index = false where true;
 select test.ok('16 a switch changed by hand is not touched while the scope stays', (select not vpage_buy_index and vpage_term_index from app.settings()));

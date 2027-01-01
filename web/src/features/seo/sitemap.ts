@@ -300,8 +300,10 @@ export async function sitemapFile(name: Exclude<SitemapName, 'priority'>): Promi
   if (langs === null) return NOT_FOUND();
   const fam = name === 'families' ? await familyRows() : [];
   const list = entries(name, all, [], name === 'hubs' ? await hubRows(all) : [], await coreScope(), fam, langs, name === 'pages' && await trackerOn());
+  // REQ-1522: /buy is listed with its tree's makes; with the tree out of the sitemaps, here
+  if (name === 'pages' && (await strongScope())) list.push({ loc: `${siteUrl()}/buy`, lastmod: null });
   // REQ-1422: the pages of the place directory
-  if (name === 'pages' && !(await strongScope())) for (const d of ((await rpc('place_directory_index', {}, SR)) ?? []) as unknown as Array<{ page: number }>) list.push({ loc: `${siteUrl()}/places/${d.page}`, lastmod: null });
+  else if (name === 'pages') for (const d of ((await rpc('place_directory_index', {}, SR)) ?? []) as unknown as Array<{ page: number }>) list.push({ loc: `${siteUrl()}/places/${d.page}`, lastmod: null });
   return urlset(list, name === 'cars');
 }
 /** Part n of the priority sitemap (/sitemap-priority-<n>.xml, 0124); 404 past the last part. */
