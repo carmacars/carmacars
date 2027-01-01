@@ -17,7 +17,7 @@ export function TypeRail({ types, chips = false }: { types: TypePrice[]; chips?:
   };
   const inner = (t: TypePrice) => (chips ? <><b>{t.label}</b> <span className="muted num">{fromLine(t)}</span></> : <>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <span className="type-tile__img">{t.photo && <img src={photoSrc({ path: t.photo })} alt="" width={600} height={400} loading="lazy" />}</span>
+    <span className="type-tile__img">{t.photo && <img src={photoSrc({ path: t.photo })} alt={/^\/?sample-photos/.test(t.photo) ? '' : `${t.label} from our fleet`} width={600} height={400} loading="lazy" />}</span>
     <b>{t.label}</b><span className="small muted num">{fromLine(t)}</span></>);
   const cls = chips ? 'chip' : 'type-tile';
   return (

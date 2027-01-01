@@ -2172,7 +2172,8 @@
      "Viewing as someone now opens their Messages and shows every part of their pages.",
      "What you open stays unread for them, and nothing can be sent or changed.",
      "A task you give an agent about a customer goes out: one message for each task is no longer stopped by the daily text limits.",
-     "Give an agent the exact words in quotes and it sends those, or tells you why it can't."
+     "Give an agent the exact words in quotes and it sends those, or tells you why it can't.",
+     "Fewer false error alerts: a failure is reported once, and only when something is broken."
     ],
     "staff": [
      "Ticket checks: a ticket that came by mail no longer counts as a search of that city. The car is still checked there before its deposit goes back.",
