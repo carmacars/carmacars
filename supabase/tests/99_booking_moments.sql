@@ -251,8 +251,8 @@ update program_settings set auto_reply_whatsapp = w.a, auto_reply_whatsapp_phone
 delete from phone_activity where quo_id like 'bm-wa-%' or quo_id = 'bm-sms-1';
 delete from phone_outbox where body like 'bm wa %' or dedupe_key = 'bm-1536:staff';
 select app.job_ops_watch(test.bm_at('14:46'));
-select test.eq('late: the late_return task is raised for the confirmed booking too',
-  (select count(*) from tasks where booking_id = test.id('booking:BM-END') and task_type = 'late_return' and status = 'open'), 1::bigint);
+select test.eq('late: "pickup not recorded" is open for the confirmed booking, so no "not back" To do is made beside it (7995)',
+  (select bool_or(t.task_type like 'pickup_unrecorded%' and t.status = 'open') || '/' || count(*) filter (where t.task_type = 'late_return') from tasks t where t.booking_id = test.id('booking:BM-END')), 'true/0');
 -- T14 two hours late, never in the same run as T13
 update app_events set created_at = test.bm_at('14:46') where dedupe_key = 'renter_late_return_first:' || test.id('booking:BM-END') || ':r' || extract(epoch from test.bm_at('14:30'))::bigint;
 select app.notify_reminders(test.bm_at('16:31'));
@@ -288,6 +288,28 @@ select app.notify_reminders(now());
 select test.eq('late panel: the job never sends T13 again after the button', test.bm_events('renter_late_return_first', 'BM-LATE'), 1::bigint);
 select test.eq('late panel: the confirmed booking counts as late, and the panel says the pickup is not recorded',
   (select (x ->> 'late') || '/' || (x ->> 'pickup_unrecorded') from app.late_panel(test.id('booking:BM-LATE')) x), 'true/true');
+
+-- REQ-1529 (7995): a pickup and a return nobody recorded, over six hours of jobs and sweeps: one To do stays, none is made again
+select test.mk_vehicle('bm_hours', 'bm_olive');
+select test.mk_booking('BM-HOURS', 'bm_hours', 'bm_ivan', to_char((now() - interval '2 days') at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'),
+                       to_char((now() - interval '5 hours') at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), 'confirmed');
+do $$ begin
+  for h in 0..5 loop
+    perform app.job_presumed_out(now() + h * interval '1 hour'); perform app.job_ops_watch(now() + h * interval '1 hour'); perform app.job_todo_sweep_pre7310(now() + h * interval '1 hour');
+  end loop;
+end $$;
+select test.eq('every hour: one open To do for the trip nobody recorded, and none was made twice',
+  (select count(*) filter (where t.status = 'open') || '/' || max(t.task_type) filter (where t.status = 'open') || '/' || (count(*) - count(distinct t.task_type))
+     from tasks t where t.booking_id = test.id('booking:BM-HOURS') and app.todo_family_rank(t.task_type, 'confirmed') is not null), '1/pickup_unrecorded_admin/0');
+select test.eq('every hour: data health names a To do the site closes and makes again, not one staff answered',
+  (select count(*) from app.job_alert_faults(now()) where kind = 'made_again'), 0::bigint);
+insert into tasks (queue, task_type, title, status, dedupe_key, booking_id, completion_note)
+  select 'fleet', 'late_return', 'BM again', 'cancelled', 'bm-again:' || k, test.id('booking:BM-HOURS'), n
+    from (values ('merged', 'Merged into "x"'), ('staff', 'Staff already called or texted back (Jan 1): closed by itself')) v(k, n), generate_series(1, 3);
+select test.eq('every hour: the fault is one line that opens the booking',
+  (select string_agg(line || ' ' || path, ';') from app.job_alert_faults(now()) where kind = 'made_again'),
+  'BM again: this To do closed and was made again 3 times in six hours /admin/bookings/BM-HOURS');
+delete from tasks where title = 'BM again';
 
 -- ================================================================ switches
 update program_settings set notify_return_soon = false where id = (app.settings()).id;
