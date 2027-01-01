@@ -53,3 +53,17 @@ cs: signed in
 14:35:03 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
 14:35:37 cs 6/12 /s?path=%2Fstaff%2Frequests
 14:35:50 cs 7/12 /s?path=%2Fstaff%2Fcalendar
+14:36:22 cs 8/12 /s?path=%2Fstaff%2Frenters
+14:36:34 cs 9/12 /s?path=%2Fstaff%2Fhandovers
+14:36:46 cs 10/12 /s?path=%2Fstaff%2Foffers%2Fnew
+14:37:02 cs 11/12 /s?path=%2Fstaff%2Fcars
+14:37:28 cs 12/12 /s?path=%2Fstaff%2Fscorecard
+owner: signed in
+14:37:56 owner 1/12 /more
+14:38:36 owner 2/12 /owner
+14:38:52 owner 3/12 /owner/bookings
+14:39:25 owner 4/12 /owner/money
+14:39:39 owner 5/12 /chat
+14:39:59 owner 6/12 /owner/vehicles
+14:40:31 owner 7/12 /owner/statements
+14:40:47 owner 8/12 /owner/invoices
