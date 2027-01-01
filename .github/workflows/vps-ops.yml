@@ -680,8 +680,11 @@ jobs:
           P "select chr(64 + row_number() over (order by l.user_id)::int), not exists (select 1 from user_roles r where r.user_id = l.user_id and r.role::text in ('va', 'admin')), coalesce(app.phone_e164(u.phone) ~ '^\\+1[2-9]', false), u.phone_verified_at is not null, $(age p.seen_at), exists (select 1 from push_subscriptions s where s.user_id = l.user_id and s.kind = 'fcm'), exists (select 1 from staff_voicemails v where v.user_id = l.user_id and v.created_at > now() - interval '30 days') from staff_phone_lines l join users u on u.id = l.user_id left join voice_presence p on p.user_id = l.user_id where l.extension is not null and app.voice_staff_ok(l.user_id) and u.email not like '%@agents.invalid' order by l.user_id"
           echo "== phone keys set in the website"
           for k in TWILIO_ACCOUNT_SID TWILIO_API_KEY TWILIO_API_SECRET TWILIO_AUTH_TOKEN TWILIO_CALLER_ID TWILIO_TWIML_APP_SID TWILIO_PUSH_CREDENTIAL_IOS TWILIO_PUSH_CREDENTIAL_ANDROID; do docker exec carmacars-web sh -c "[ -n \"\${$k:-}\" ] && echo $k yes || echo $k no" 2>&1 | head -1; done
-          echo "== phone webhook answers in the proxy log (leg and HTTP answer seen)"
-          docker logs --since 336h supabase-caddy 2>&1 | grep -F '/api/webhooks/twilio/' | grep -oE '/api/webhooks/twilio/[a-z-]+|"status":[0-9]+' | paste -sd' ' | sed 's# /api#\n/api#g' | sort -u | head -40
+          echo "== after 7905: an extension call came in, a phone rang, somebody answered, one reached voicemail with nothing ringing (7 days; an error before 7905 is live)"
+          P "select count(*) > 0, coalesce(bool_or(rang_seconds >= 5), false), coalesce(bool_or(answered_at is not null), false), coalesce(bool_or(voicemail_at is not null and rang_seconds < 5), false) from app.ext_calls where started_at > now() - interval '7 days'"
+          echo "== extension holders whose phone can ring: all, some or none"
+          P "select case when bool_and(app.ext_phone(user_id) is not null) then 'all' when bool_or(app.ext_phone(user_id) is not null) then 'some' else 'none' end from staff_phone_lines where extension is not null"
+          true
           REMOTE
           echo "::notice title=ext-check::done (read only)"
 

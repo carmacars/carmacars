@@ -7070,6 +7070,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: An unanswered extension goes to voicemail only. It is never rerouted to the main line (cost).
 - Done when: A test call to an unanswered extension ends in voicemail and no second call leg starts.
 - Confirmed: Dec 4 20:10, the owner chose voicemail again over sending an unanswered extension back to Quo (REQ-769 declined).
+- REQ-1499 (Dec 31): before the voicemail the person's own phone rings too. That is still only that person: after it there is only voicemail.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5521')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_ext_how')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_has_line')
@@ -16789,3 +16790,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1497 part), supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs (REQ-1497)
 - Done when: live, and a customer who asked for a car that is out was offered another one of the list in the first answer.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7903')
+
+### REQ-1499 A call to a staff extension rings (Dec 31 2026)
+- Status: in progress
+- Asked: Dec 31 2026 (the owner, allowed message from his other project)
+- Owner: "Calls to staff extensions go straight to voicemail and never ring. Make them ring." "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: the website rang a person only when the portal had been open in the last two minutes. The phone app says so only while it is on screen, and the phone on the staff account was never rung. On the live site no extension call of 30 days was answered by a staff member, and many never rang at all. Nobody was told, because nothing checked it.
+- Rule: a call to an extension always rings that person's portal and app (a closed app is woken), then the Canada or US phone on their account, where they press 1. Only then their voicemail, never the main line (REQ-544) and never another person. Their phone shows our number and hears nothing about the caller. Every extension call is logged as answered or missed, none stays on "ringing".
+- Rule: when a call reached voicemail and no phone rang, the site check "Staff extensions" alerts the Admins at once and names the extension. It closes with that extension's next call that rings.
+- Proof: built, not live: supabase/migrations/7905_req1499_extensions_ring.sql, web/src/server/twilio-call.ts (extWebhook, extEndWebhook, extScreenWebhook, extAcceptWebhook), web/src/features/phone/twilio.ts (extNext, extPhoneTwiml, extScreenTwiml)
+- Test: supabase/tests/99_req543_staff_extensions.sql (4b), web/src/features/phone/twilio.test.ts
+- Done when: live, a real call to an extension rang a phone and was answered with 1, and the site check is ok.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7905')
+- Live check: sql select exists (select 1 from uptime_checks where key = 'staff_extensions' and status = 'ok')

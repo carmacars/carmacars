@@ -32,8 +32,9 @@ def va(g):
     g.task('Your extension')
     g.steps([
         f'Every active staff member gets an extension (10, 11, 12 and up) when they start. No Admin step. You get the alert "Your extension is ..." and your {B("Profile")} shows it.',
-        'A caller phones the CarmaCars number, chooses the staff extension option in the phone menu and types your extension. Your browser phone (portal and app) rings.',
-        'Not online, or no answer: the caller hears one standard greeting with your name and position, then leaves a voicemail of up to 2 minutes. The call is not passed to anyone else.',
+        'A caller phones the CarmaCars number, chooses the staff extension option in the phone menu and types your extension. The portal and the app ring, also when the app is closed.',
+        'Not answered there: the phone on your account rings, if it is a Canada or US number. It shows our number. Press 1 to take the call.',
+        'No answer, or you decline: the caller hears one standard greeting with your name and position, then leaves a voicemail of up to 2 minutes. The call is not passed to anyone else.',
         f'You get the alert "Missed call on your extension". Open your {B("Profile")} and press {B("Play")} on the voicemail.',
     ])
     g.tip('You cannot change the greeting. When a person leaves, their extension is free for the next hire.')
@@ -216,7 +217,7 @@ def admin(g):
     ])
 
     g.chapter('Phone setup: extensions and voicemails',
-              'Staff reach each other by extension through one Quo option. Twilio asks the caller for the extension and rings that person\'s browser phone.',
+              'Staff reach each other by extension through one Quo option. Twilio asks the caller for the extension and rings that person\'s portal and app, then their own phone.',
               blurb='The one Quo menu option, the Program setting, voicemails and phone lines.')
     g.task('Set it up (once, in order)')
     g.steps([
@@ -226,6 +227,7 @@ def admin(g):
     ])
     g.task('Voicemails and phone lines')
     g.para(f'{P("Settings", "Staff and roles")}, card {B("Voicemails and phone lines")}: the last 50 voicemails left on extensions (play them in the page) and the lines of people who left, each with {B("Release")}. The per-person {B("Get a number")} buttons are not needed. While the number of someone who left is still paid for, a staff member\'s line shows {B("Use the free number")}: it gives them that number, and no new one is bought.')
+    g.para('The site check "Staff extensions" alerts you when a caller reached a voicemail and no phone of that person rang. Give that person a Canada or US phone number on their account, or have them sign in to the app and allow calls. It closes by itself with the next call that rings.')
     g.task('The Quo webhook alert')
     g.para('Every 5 minutes the site asks Quo whether our webhook exists, is on and delivers. A problem opens the site check "Quo calls and texts webhook" as a To do and an alert. A Quo delivery more than 30 minutes late is recorded only: no AI reply.')
 

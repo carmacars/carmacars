@@ -19406,6 +19406,7 @@ export type Database = {
       server_etransfer_ai_due: { Args: never; Returns: Json };
       server_etransfer_ai_result: { Args: { p: Json }; Returns: Json };
       server_etransfer_receive: { Args: { p: Json }; Returns: Json };
+      server_ext_event: { Args: { p: Json }; Returns: Json };
       server_ext_menu: { Args: never; Returns: Json };
       server_ext_ring: { Args: { p: Json }; Returns: Json };
       server_ext_script: { Args: { p_user: string }; Returns: string };
