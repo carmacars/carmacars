@@ -18928,6 +18928,7 @@ export type Database = {
       coverage_affiliate_public: { Args: never; Returns: Json };
       crawler_guard: { Args: never; Returns: boolean };
       delivery_origin: { Args: never; Returns: Json };
+      delivery_towns: { Args: { p_limit?: number }; Returns: Json };
       delivery_to_point: { Args: { p_lat: number; p_lng: number }; Returns: Json };
       door: { Args: { p_user: string; p_aal: string; p_call: string; p_name: string; p?: Json }; Returns: Json };
       driver_sign_agreement: { Args: { p_signer: string; p_consent_text: string; p_document_sha256: string; p_consents: Json; p_typed_name?: string; p_drawn_signature?: string; p_ip?: string; p_user_agent?: string }; Returns: string };

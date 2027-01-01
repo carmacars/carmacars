@@ -3,9 +3,10 @@ import Link from '@/components/Link';
 import type { Metadata } from 'next';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, faqLd, type Trail } from '@/features/seo/meta';
+import { money } from '@/lib/format';
 import { fill, getClasses, getTokens, siteUrl } from '@/lib/site';
 import { descriptionOptions, dimsFor, fit, fuelWord, list, ptName, rentalFaq, specs, titleOptions, ratingRange, ratingText, yearChanges, priceBasis, dollars } from './content';
-import { type MakePage, type ModelPage, type YearPage, tiers as getTiers, yearPage, vehicleMeta, generationOf, generations, type Generation } from './data';
+import { deliveryTowns, type MakePage, type ModelPage, type YearPage, tiers as getTiers, yearPage, vehicleMeta, generationOf, generations, type Generation } from './data';
 import { CostBlock, INVENTORY, InventoryBlock, productLd, Questions, SimilarModels, SpecsTable, standIn, VehicleHead, YearsTable, fromPrice } from './parts';
 import { chooseText, writeKit } from '@/features/kit';
 import { KitText } from '@/features/kit/KitText';
@@ -46,7 +47,7 @@ export async function makeMeta(p: MakePage): Promise<Metadata> {
 
 /** What the make page says, for the site and for the app (server/mobile/content-seo-a-vehicles.ts). */
 export async function makeData({ p }: { p: MakePage }) {
-  const t = await getTokens();
+  const [t, towns] = await Promise.all([getTokens(), deliveryTowns()]);
   const name = p.make.name;
   const trail: Trail = [['Home', '/'], ['Fleet', '/cars'], [name]];
   const years = p.models.flatMap((m) => [m.first_year, m.last_year]);
@@ -64,10 +65,12 @@ export async function makeData({ p }: { p: MakePage }) {
   const facts = ([['Our cars', ours ? String(ours) : ''], ['From', from ? `${from} a day` : ''], ['Models', p.models.length ? String(p.models.length) : '']] as Array<[string, string]>).filter(([, v]) => v);
   const models = p.models.map((m) => ({ slug: m.slug, path: m.path, name: `${name} ${m.name}`, made: `${m.first_year === m.last_year ? m.first_year : `${m.first_year} to ${m.last_year}`}${m.vclass ? `, ${lower(m.vclass)}` : ''}`,
     uses: `${m.kwh100_min !== null ? `Electric, from ${Number(m.kwh100_min).toFixed(1)} kWh/100 km` : m.l100_min !== null ? `From ${Number(m.l100_min).toFixed(1)} L/100 km` : 'Figures by trim'}${m.trims ? `, ${m.trims} Canadian trims` : ''}` }));
-  return { t, name, trail, lead: rentLead, lineup, faq, facts, models, h1: `Rent ${withArticle(name)} in ${t.city}` };
+  // what a renter outside Toronto asks: does it come to my town, how far, for how much
+  const delivery = (p.inventory.real_exact > 0 ? towns : []).map((x) => ({ name: x.name, path: x.path, km: `${Math.round(Number(x.km))} km`, fee: x.fee_cents ? `from ${money(Number(x.fee_cents))}` : 'In your offer' }));
+  return { t, name, trail, delivery, lead: rentLead, lineup, faq, facts, models, h1: `Rent ${withArticle(name)} in ${t.city}` };
 }
 export async function MakeView({ p }: { p: MakePage }) {
-  const [{ t, name, trail, lead, lineup, faq, facts, models, h1 }, labels, photo] = await Promise.all([makeData({ p }), labelsOf(), stockPhoto(p.make.slug)]);
+  const [{ t, name, trail, lead, lineup, faq, facts, models, h1, delivery }, labels, photo] = await Promise.all([makeData({ p }), labelsOf(), stockPhoto(p.make.slug)]);
   const img = standIn({ path: p.path, group: 'car', vclass: null, model: name });
   return (
     <div className="p-vehicle" data-page="vehicle-make">
@@ -77,6 +80,12 @@ export async function MakeView({ p }: { p: MakePage }) {
         facts={facts} />
       <InventoryBlock inv={p.inventory} labels={labels} name={name} exactLabel={`Our ${name} cars`} sameLabel="" first={9} lead={false} />
       <div className="wrap vp-body">
+        {delivery.length > 0 && <section className="vp-sec" aria-labelledby="h-delivery" data-testid="vp-delivery">
+          <h2 className="d3" id="h-delivery">{name} rental delivered to your town</h2>
+          <p>We bring the car to your door and collect it after. The fee is for each way; your offer has the exact amount for your address.</p>
+          <div className="table-scroll" tabIndex={0} role="region" aria-label={`${name} delivery by town`}><table className="data"><thead><tr><th scope="col">Town</th><th scope="col">From us</th><th scope="col">Delivery, each way</th></tr></thead>
+            <tbody>{delivery.map((x) => <tr key={x.path}><th scope="row"><Link prefetch={false} className="link" href={x.path}>{x.name}</Link></th><td>{x.km}</td><td>{x.fee}</td></tr>)}</tbody></table></div>
+        </section>}
         <section className="vp-sec" aria-labelledby="h-models">
           <h2 className="d3" id="h-models">{name} models</h2>
           {lineup && <p>{lineup}</p>}

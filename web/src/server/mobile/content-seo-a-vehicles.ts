@@ -100,6 +100,7 @@ async function make1(p: MakePage): Promise<Built> {
   const d = await makeData({ p });
   return doc(d, [
     ...inventory(p.inventory, d.name, `Our ${d.name} cars`, ''),
+    ...(d.delivery.length ? [{ t: 'links', title: `${d.name} rental delivered to your town`, items: d.delivery.map((x) => ({ label: x.name, to: x.path, note: `${x.km} from us. Delivery each way ${x.fee.replace(/^In/, 'in')}` })) } as PageBlock] : []),
     ...(d.lineup ? [{ t: 'p', text: d.lineup } as PageBlock] : []),
     ...(d.models.length ? [{ t: 'links', title: `${d.name} models`, items: d.models.map((m) => ({ label: m.name, to: m.path, note: `${m.made}. ${m.uses}` })) } as PageBlock, { t: 'p', text: EPA_NOTE, tone: 'small' } as PageBlock] : []),
     ...kit(p, [], d.t), ...await reviews(),
