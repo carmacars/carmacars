@@ -17,10 +17,15 @@ select pg_temp.patch_fn('public.server_partner_wa_answer(uuid,text,text,boolean)
 $n$  -- 7993: one of ours came free after they were asked: the renter holds its offer, or it still fits. Our own cars come first
   if v is not null and l.own_pick is not null and (exists (select 1 from bookings b where b.id = any (l.booking_ids) and b.vehicle_id = l.own_pick and b.status in ('offered', 'pending_payment', 'confirmed', 'on_rent'))
        or coalesce((select (o ->> 'fits')::boolean from jsonb_array_elements(app.own_car_search(app.partner_lead_car(l.id), l.pickup_at, l.return_at, l.booking_ids[1])) o where (o ->> 'vehicle_id')::uuid = l.own_pick), false)) then
-    for x in select q.id from partner_car_checks q where q.lead_id = l.id and q.free is null and q.renter_note is null loop
-      if not app.partner_check_hand_over(x.id) then perform app.partner_car_drop(x.id, 'One of our own cars fits'); end if;
+    v_kept := false;   -- somebody else still waits for this car: the partner is not told that it is not needed
+    for x in select q.id, q.renter_note from partner_car_checks q where q.lead_id = l.id and q.free is null loop
+      if x.renter_note is not null then   -- a person with no request yet: an Admin reads the answer for them
+        perform app.partner_car_todo(x.id, format('%s answered %s in the chat.', p.business_name, case when v then 'yes' else 'no' end)); v_kept := true;
+      elsif app.partner_check_hand_over(x.id) then v_kept := true;
+      else perform app.partner_car_drop(x.id, 'One of our own cars fits');
+      end if;
     end loop;
-    perform app.partner_lead_close(l.id, 'One of our own cars fits');
+    perform app.partner_lead_close(l.id, 'One of our own cars fits', case when v_kept then p.id end);
     return jsonb_build_object('result', 'ours');
   end if;
   if v is not null then

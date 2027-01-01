@@ -606,6 +606,16 @@ update vehicles set supply_type = 'program_owner', partner_id = null where id = 
 set session_replication_role = origin;
 select app.partner_lead_open(test.id('booking:H2F-WF'), test.id('vehicle:H2FM'), pickup_at, return_at) is null from bookings where booking_number = 'H2F-WF';
 select test.eq('REQ-1532: one of ours came free after they were asked: their late yes is let go, and no agent offers their car', test.h2w_say('H2F-WF', 'H2W First', 'yes') || ':' || (test.h2w_lead('H2F-WF')).state || ':' || test.h2w_posts('H2F-WF') || ':' || test.h2w_todo('H2F-WF') || ':' || (select count(*) from agent_escalations where title like 'H2F-WF: %free, send the offer'), 'ours:closed:H2W First/ask/sent H2W First/let_go/due H2W Second/ask/sent:0:0');
+select test.mk_booking('H2F-WG', 'H2FM', 'h2f_r', test.h2fx(interval '330 days'), test.h2fx(interval '332 days'), 'requested');
+update bookings set coverage_option = 1 where booking_number = 'H2F-WG';
+set session_replication_role = replica;
+update partner_leads set own_pick = null, state = 'partners' where id = (test.h2w_lead('H2F-WG')).id;
+set session_replication_role = origin;
+select app.partner_lead_send((test.h2w_lead('H2F-WG')).id);
+select test.h2w_sent('H2F-WG');
+insert into partner_car_checks (vehicle_id, pickup_at, return_at, lead_id, renter_note) select vehicle_id, pickup_at, return_at, (test.h2w_lead('H2F-WG')).id, 'Dana, by text' from bookings where booking_number = 'H2F-WG';
+update partner_leads set own_pick = test.id('vehicle:H2FB'), state = 'ours' where id = (test.h2w_lead('H2F-WG')).id;
+select test.eq('REQ-1532: ...and somebody else who asked for that car is not forgotten', test.h2w_say('H2F-WG', 'H2W First', 'yes') || ':' || test.h2w_posts('H2F-WG') || ':' || test.h2w_todo('H2F-WG'), 'ours:H2W First/ask/sent H2W Second/ask/sent:1');
 set session_replication_role = replica;
 update vehicles set supply_type = 'partner', partner_id = test.id('h2w_p2') where id = test.id('vehicle:H2FB');
 set session_replication_role = origin;
