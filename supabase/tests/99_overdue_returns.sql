@@ -564,6 +564,15 @@ create function test.nr_close(p text, p_note text, p_at timestamptz) returns voi
 
 select app.job_next_rental(test.nr_now());
 select app.job_next_rental(test.nr_now());
+-- 7986: not before they have had it a while
+select test.mk_vehicle('NRP', 'nr_o');
+select test.mk_booking('NR-P', 'NRP', 'nr_r', test.nr_t(- interval '20 minutes'), test.nr_t(interval '2 days'), 'confirmed');
+select app.job_next_rental(test.nr_now());
+select test.eq('REQ-1399: at the pickup time nobody is asked to keep the car', test.nr_types('NR-P'), ''::text);
+select test.eq('REQ-1399: twelve hours later the rental is due back', (select count(*) from app.cars_due_back(test.nr_now() + interval '12 hours') where booking_number = 'NR-P'), 1::bigint);
+select test.mk_booking('NR-Q', 'NRP', 'nr_r', test.nr_t(interval '4 days'), test.nr_t(interval '4 days 5 hours'), 'confirmed');
+select test.eq('REQ-1399: a five-hour rental is due back from halfway', (select string_agg((select count(*) from app.cars_due_back(t.at) where booking_number = 'NR-Q')::text, ',' order by t.at)
+  from unnest(array[test.nr_now() + interval '4 days 2 hours', test.nr_now() + interval '4 days 3 hours']) t(at)), '0,1'::text);
 select test.eq('the renter is asked first, once, and nothing is looked for yet', test.nr_types('NR-1'), 'extend_ask/open'::text);
 select test.eq('REQ-1483: a car that nobody has gets its To do, one that is out waits for the renter''s answer', test.nr_car('NRC') || '/' || test.nr_car('NRA'), 'next_rental:open/'::text);
 select test.nr_close('NR-1', 'ASKED by portal', test.nr_now());
