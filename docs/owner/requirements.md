@@ -17053,7 +17053,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, a draft invoice for a returned booking with a held deposit shows the amount left to pay, no email is made for it, and once sent its card page asks for the amount left.
 - Proof: supabase/migrations/7980_req1528_deposit_on_an_invoice_is_not_given_back.sql, supabase/migrations/7949_req1528_deposit_off_an_invoice.sql, web/src/features/finance/InvoiceBuilder.tsx, web/src/features/finance/GeneralInvoices.tsx, web/src/features/documents/pdf.ts
 - Test: supabase/tests/99_r49fin_finance.sql (REQ-1528), web/tests/e2e/finance-invoices-record.spec.ts
-- Seen: Jan 1 2027, live in 6z03 since 2:07 pm Toronto. The live editor, opened on a returned booking with a $1,000 deposit, shows $3,390.00 less $1,000.00, left to pay $2,390.00 (nothing saved). The email and the app's invoice screen looked at on a local copy. The first real draft was saved at 2:28 pm and no email, text or message was made for it. Still to see live: 7980, and the card page of a sent one.
+- Seen: Jan 1 2027, live in 6z03 since 2:07 pm Toronto. The live editor, opened on a returned booking with a $1,000 deposit, shows $3,390.00 less $1,000.00, left to pay $2,390.00 (nothing saved). The email and the app's invoice screen looked at on a local copy. The first real draft was saved at 2:28 pm and no email, text or message was made for it. 7980 is live in 6z08 since 4:54 pm: the Money tab of that booking says the deposit is on an invoice and not to give it back. Still to see live: the card page of a sent one.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7980')
 
 ### REQ-1547 A deposit is never paid back twice (Jan 1 2027)
@@ -17065,6 +17065,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, migrations 7983 and 7989 are applied, and the next deposit refund that is approved lowers what its booking shows as held.
 - Proof: supabase/migrations/7983_req1547_a_refunded_deposit_is_not_held.sql, supabase/migrations/7989_req1547_refunds_already_decided.sql
 - Test: supabase/tests/99_r49fin_finance.sql (REQ-1547)
+- Seen: Jan 1 2027, live in 6z09 since 5:27 pm Toronto. The live check passed, a returned booking's Money tab opens as before and no site error was logged in the hour. Still to see live: the next deposit refund lowers what its booking shows as held.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7989')
 
 ### REQ-1523 A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)
