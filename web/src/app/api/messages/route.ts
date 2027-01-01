@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { foreignOrigin } from '@/lib/security/same-origin';
 import { msgDo, msgRead, msgWho } from '@/server/messenger';
-import { onRequestError } from '@/instrumentation';
 import type { Side } from '@/features/messenger/model';
 
 // Messages (REQ-982, REQ-983; migration 6490): the reads and actions of the Messages screen for staff (side=staff), the
@@ -24,13 +23,9 @@ export async function GET(req: Request) {
   for (const k of ['key', 'q', 'filter', 'booking', 'n']) { const v = u.searchParams.get(k); if (v) p[k] = v.slice(0, 120); }
   try { return NextResponse.json(await msgRead(w, u.searchParams.get('what') ?? '', p), { headers: H }); }
   catch (e) {
-    // REQ-1519: a database that gave up is our fault, not "not permitted": it goes to the error list and raises a To do
-    if (/statement timeout|database is busy/i.test(words(e))) {
-      await onRequestError(e, { path: '/api/messages', method: 'GET', headers: {} }, { routePath: '/api/messages', routeType: 'route' });
-      if (u.searchParams.get('what') === 'unread') return NextResponse.json({ n: 0 }, { headers: H });
-      return NextResponse.json({ error: 'Messages took too long to load. Try again.' }, { status: 503, headers: H });
-    }
     if (u.searchParams.get('what') === 'unread') return NextResponse.json({ n: 0 }, { headers: H });
+    // REQ-1519: a database that gave up is not "not permitted" (server/messenger has already reported it)
+    if (/statement timeout|database is busy/i.test(words(e))) return NextResponse.json({ error: 'Messages took too long to load. Try again.' }, { status: 503, headers: H });
     return NextResponse.json({ error: words(e) }, { status: 403, headers: H });
   }
 }
