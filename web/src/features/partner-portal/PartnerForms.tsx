@@ -148,7 +148,7 @@ export function BlockForm({ cars }: { cars: Array<{ id: string; name: string }> 
 export function UnblockButton({ id }: { id: string }) {
   const router = useRouter();
   const { pending, res, run } = useAct();
-  return <span className="row"><Alert r={res} /><button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => run(() => partnerUnblock(id), (r) => r.ok && router.refresh())}>Free these days</button></span>;
+  return <span className="row"><Alert r={res} /><button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => run(() => partnerUnblock(id), (r) => r.ok && router.refresh())}>Available these days</button></span>;
 }
 
 /** A policy with its certificate: for every car, or for one car. */
@@ -181,7 +181,7 @@ export function AvailabilityWayForm({ method, detail }: { method: string | null;
     <form className="stack" onSubmit={submit} noValidate data-testid="partner-availability-way">
       <Alert r={state} />
       {state?.ok && <p className="alert alert--success" role="status"><span>Saved.</span></p>}
-      <Field id="pw-method" label="How do you keep track of which cars are free?"><select className="select" id="pw-method" name="method" value={m} onChange={(e) => setM(e.target.value)}>
+      <Field id="pw-method" label="How do you keep track of which cars are available?"><select className="select" id="pw-method" name="method" value={m} onChange={(e) => setM(e.target.value)}>
         {AVAILABILITY_WAYS.map((w) => <option key={w[0]} value={w[0]}>{w[1]}</option>)}</select></Field>
       {m !== 'none' && input('pw-detail', 'detail', hint, { dv: detail ?? '', optional: m === 'phone' || m === 'email' })}
       <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending}>{pending ? 'Saving' : 'Save'}</button></div>

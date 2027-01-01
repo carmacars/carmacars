@@ -34,7 +34,7 @@ insert into payments (booking_id, purpose, kind, amount_cents, status) values (t
 
 -- ---------------------------------------------------------------- 1. without the override: refused as before
 select test.throws('no override: revive refused with the booking in the way',
-  format($$select test.r800_do('r800_admin', 'booking_revive', jsonb_build_object('booking', %L))$$, test.b('r800A')), 'no longer free');
+  format($$select test.r800_do('r800_admin', 'booking_revive', jsonb_build_object('booking', %L))$$, test.b('r800A')), 'no longer available');
 
 -- ---------------------------------------------------------------- 2. who may allow it, and the reason
 select test.throws('customer service may not allow an overlap',

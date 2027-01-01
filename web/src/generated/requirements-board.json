@@ -14418,5 +14418,15 @@
   "done_when": "live, a real insurer email changed its rental with nobody asking, and a rental whose cars differ shows the warning and refuses to send.",
   "reason": "built, not live: migrations/7979_req1545_insurer_emails_and_the_car_told.sql, office-agent/briefs/cs.md \"INSURER EMAILS\", web/src/features/insurance/InsuranceRental.tsx (They were told), web/src/features/api-access/tools.ts",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1545), web/src/features/money/etransfer-notice.test.ts (REQ-1545)"
+ },
+ {
+  "id": "REQ-1550",
+  "title": "A car with no booking is \"available\", never \"free\" (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027 22:01 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR5gdLYZ3b9pKE7LyDpwAbxG)",
+  "done_when": "live, no screen, message or agent calls an available car free, and the lint check and the message check refuse it.",
+  "reason": "built, not live: migrations/7992_req1550_available_never_free.sql, web/src/features/api-access/free-words.mjs, web/src/features/api-access/plain-words.mjs (refuses the word in a message), office-agent/briefs/common.md",
+  "test": "web/tests/lint/available-not-free.mjs (part of npm run lint), web/src/features/api-access/plain-words.test.ts (REQ-1550)"
  }
 ]

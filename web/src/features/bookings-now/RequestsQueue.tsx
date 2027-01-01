@@ -241,7 +241,7 @@ function SampleRow({ r, target, at, base }: { r: Req; target: number; at: number
         <span className="bn-k">Offer a real car</span>
         {r.suggestions && r.suggestions.length > 0
           ? <ul>{r.suggestions.map((x) => <li key={x.id}><Link prefetch={false} className="bn-link" href={offerFor(r, base, x.id)}>{x.name}</Link>{x.same_class ? <span className="muted small"> same class</span> : null}</li>)}</ul>
-          : <p className="small muted">No real car is free for these dates: call to suggest other dates.</p>}
+          : <p className="small muted">No real car is available for these dates: call to suggest other dates.</p>}
       </div>
       <div className="rq__act">
         <Chip tone={r.waiting_minutes > target ? 'red' : 'dark'}>{STATE_WORDS.sample}</Chip>

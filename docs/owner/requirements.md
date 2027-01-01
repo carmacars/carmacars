@@ -11416,13 +11416,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-909 Competing for these dates panel is clear (Dec 8 2026)
 - Status: done
-- Proof: features/booking-page/BookingPage.tsx:479 Car not free or Car is free with the reason; DateConflicts.tsx
+- Proof: features/booking-page/BookingPage.tsx:479 Car not available or Car is available with the reason; DateConflicts.tsx
 - Test: GAP
 - Asked: Dec 8 2026 00:16 UTC
 - Owner: "The section under competing for these dates doesn't even make sense. It says car free, but then it shows you things that are competing for these dates. Which one is it? Make this more clear."
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: car free and competing items never contradict.
-- Live check: code web/src/features/booking-page/BookingPage.tsx has "Car not free"
+- Live check: code web/src/features/booking-page/BookingPage.tsx has "Car not available"
 
 ## REQ-910 Error log is rising: fix permanently (Dec 8 2026)
 - Status: done
@@ -17481,3 +17481,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1545), web/src/features/money/etransfer-notice.test.ts (REQ-1545)
 - Done when: live, a real insurer email changed its rental with nobody asking, and a rental whose cars differ shows the warning and refuses to send.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7979')
+
+### REQ-1550 A car with no booking is "available", never "free" (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027 22:01 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR5gdLYZ3b9pKE7LyDpwAbxG)
+- Owner: "Stop referring to available cars as free. That could get us in some issues. Make sure you just refer to them as available."
+- Rule: a car, a date or a time with nothing booked on it is "available" everywhere we write or speak: agents, texts, emails, WhatsApp, calls, the website, the apps, staff and owner notices and To dos. "Free delivery", free days and other no-charge uses stay. A partner who writes "free" is still understood.
+- Proof: built, not live: supabase/migrations/7992_req1550_available_never_free.sql, web/src/features/api-access/free-words.mjs, web/src/features/api-access/plain-words.mjs (refuses the word in a message), office-agent/briefs/common.md
+- Test: web/tests/lint/available-not-free.mjs (part of npm run lint), web/src/features/api-access/plain-words.test.ts (REQ-1550)
+- Done when: live, no screen, message or agent calls an available car free, and the lint check and the message check refuse it.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7992')

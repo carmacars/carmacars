@@ -112,7 +112,7 @@ export function description(c: CarFacts, r: Rules, link: string | null): string 
     `Book this ${full} by the day${c.daily ? `, from ${money(c.daily)}/day` : ''}.`,
     'Daily and weekly bookings only, not for sale.',
     spec ? `${spec.replace(/^./, (x) => x.toUpperCase())}.` : null,
-    c.free_this_weekend ? 'Free this weekend: drive it today.' : null,
+    c.free_this_weekend ? 'Available this weekend: drive it today.' : null,
     rates ? `${rates.replace(/^./, (x) => x.toUpperCase())}, plus HST.` : null,
     c.km ? `${c.km} km a day included${c.overage ? `, ${money(c.overage)} for each extra km` : ''}.` : null,
     c.delivery ? `Delivery across Ontario from ${money(c.delivery)} each way, or pick it up.` : 'Pick it up from us.',

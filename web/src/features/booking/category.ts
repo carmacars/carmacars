@@ -24,7 +24,7 @@ export const fromLine = (t: TypePrice) => (t.state === 'none' || !t.from_cents ?
 export const fromCentsOf = (type: TypePrice | null, car: { from: number } | null | undefined) => (type ? type.from_cents ?? 0 : car?.from ?? 0);
 /** What is wrong with the type chosen, in words; '' when a car is picked */
 export const typeProblem = (t: TypePrice | null) => (!t || t.state === 'free' ? '' : t.state === 'taken'
-  ? `No ${low(t.label)} is free for these dates. Change the dates or choose another type.` : `We have no ${low(t.label)} right now. Choose another type or a car.`);
+  ? `No ${low(t.label)} is available for these dates. Change the dates or choose another type.` : `We have no ${low(t.label)} right now. Choose another type or a car.`);
 /** What the pick depends on: a change of any of these asks for the car again. A promo code or the plan's quote never changes the car. */
 export const pickAsk = (x: { category: string; from: string; to: string; tf: string; tt: string; options: object }) => {
   const o: Record<string, unknown> = { ...x.options, promo_code: undefined, rentalcover_quote_id: undefined };

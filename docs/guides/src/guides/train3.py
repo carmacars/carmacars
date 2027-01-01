@@ -17,14 +17,14 @@ def _meetings(g, admin):
     g.steps([
         where + f' {B("My meetings ahead")} lists what is booked.' if not admin else where + f' {B("My meetings ahead")} lists what is booked; {B("Everyone\'s")} shows every meeting.',
         f'In {B("Book a meeting")}, type a title. Under Call, choose {B("Video call in the site, with screen sharing")} or {B("Phone call")}, then the length.',
-        f'Tick the people in {B("Who to meet")} (use {B("Find a person")} to narrow the list) and press {B("Show free times")}. Only times when everyone is inside their meeting hours and free are shown. Pick a day, then a time.',
+        f'Tick the people in {B("Who to meet")} (use {B("Find a person")} to narrow the list) and press {B("Show available times")}. Only times when everyone is inside their meeting hours and available are shown. Pick a day, then a time.',
         f'Add a note if you want and press {B("Book the meeting")}. Everyone in it gets an email with the calendar invite, and an alert in the portal.',
     ])
     if admin:
         g.tip('An Admin can book outside someone\'s hours: open "Admin: book outside their hours", tick the box and type the day and time. A clash with another meeting is still refused.')
     g.task('Move or cancel a meeting')
     g.steps([
-        f'On the meeting, press {B("Move")}, pick another free time and press {B("Move it there")}. Everyone gets the updated invite: the old one is replaced, not doubled.',
+        f'On the meeting, press {B("Move")}, pick another available time and press {B("Move it there")}. Everyone gets the updated invite: the old one is replaced, not doubled.',
         f'Press {B("Cancel")}, type why (everyone in it sees the reason) and press {B("Cancel the meeting")}. Everyone gets the cancellation for their calendar.',
     ])
     g.task('Your meeting hours')
@@ -38,8 +38,8 @@ def _meetings(g, admin):
     g.task('Meet an owner lead')
     g.steps([
         f'Open the owner lead. In its Owner steps, the step {B("Book a meeting")} has two buttons.',
-        f'{B("Book in Meetings")} opens the form with the lead filled in. Pick video or phone, a free time of yours, and press {B("Book the meeting")}. The owner gets a branded email with the invite and a page of their own to move, cancel or join.',
-        f'{B("Email the booking page")} sends the owner a page where they pick a free time themselves. The step shows "Booking page emailed" until they do, then the time and the kind of call.',
+        f'{B("Book in Meetings")} opens the form with the lead filled in. Pick video or phone, an available time of yours, and press {B("Book the meeting")}. The owner gets a branded email with the invite and a page of their own to move, cancel or join.',
+        f'{B("Email the booking page")} sends the owner a page where they pick an available time themselves. The step shows "Booking page emailed" until they do, then the time and the kind of call.',
         'A phone meeting with a lead is not made in the meeting page. At the time, open the lead and press Call: the browser phone calls the owner.',
     ])
     g.warn('The owner never sees your email address or your phone number. Do not type either in the note or the title.')

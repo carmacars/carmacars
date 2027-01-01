@@ -103,7 +103,7 @@ export default async function PartnerCrm({ params }: { params: Promise<{ id: str
           {d.sample.length > 0 && <Table order="cars as the partner sees them" rows={d.sample} rowKey={(x) => String(x.vehicle_id)} caption="First cars they see" testId="crm-sample" cols={[
             { key: 'name', label: 'Car', render: (x) => <>{String(x.name)}<span className="adm-sub">{String(x.car_code ?? '')} · {x.supply_type === 'company' ? 'CarmaCars' : 'program owner'}</span></> },
             { key: 'daily_cents', label: 'A day', num: true, render: (x) => (x.daily_cents == null ? 'Not shared' : $(x.daily_cents)) },
-            { key: 'availability', label: 'Next free', render: (x) => { const a = x.availability as { next_free_date?: string | null; available_today?: boolean } | null; return !a ? 'Not shared' : a.available_today ? 'Today' : a.next_free_date ?? 'None in 60 days'; } }]} />}
+            { key: 'availability', label: 'Next available', render: (x) => { const a = x.availability as { next_free_date?: string | null; available_today?: boolean } | null; return !a ? 'Not shared' : a.available_today ? 'Today' : a.next_free_date ?? 'None in 60 days'; } }]} />}
         </Card>
 
         <Card title={`${name}'s cars coming in`} testId="crm-inbound" aside={save('Change where their cars come from', 'crm-inbound-settings', [

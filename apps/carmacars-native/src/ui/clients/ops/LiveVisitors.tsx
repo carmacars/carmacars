@@ -228,7 +228,7 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
   const assign = () => act(async () => { const r = await liveDo<{ name: string | null }>('live_assign', { session_id: v.id, kind: sug?.kind }); return r.name ? `Assigned to ${r.name}, with a task.` : 'A task is waiting for Sales.'; });
   const similar = async () => {
     setBusy(true);
-    try { const r = await liveRead<{ message: string; cars: unknown[] }>('live_similar', { session_id: v.id }); setText(r.message); setComposing(true); setMsg(r.cars.length ? 'Check the message, then press Send.' : 'No similar car is free for those dates.'); }
+    try { const r = await liveRead<{ message: string; cars: unknown[] }>('live_similar', { session_id: v.id }); setText(r.message); setComposing(true); setMsg(r.cars.length ? 'Check the message, then press Send.' : 'No similar car is available for those dates.'); }
     catch (er) { setMsg(sentence(er, 'That did not work')); } finally { setBusy(false); }
   };
   const [watching, setWatching] = useState(false);
@@ -276,7 +276,7 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
           <Wrap>
             {!v.chat && preview && sug.action !== 'similar' && sug.action !== 'discount' ? <Button label="Invite to chat with this message" disabled={busy} onPress={() => void invite(preview, sug.kind)} testID="act-invite" /> : null}
             {!v.chat && preview ? <Button label="Edit the message" variant="outline" onPress={() => { setText(preview); setComposing(true); }} /> : null}
-            {(sug.action === 'similar' || v.signals.some((s) => s.kind === 'unavailable')) && !v.chat ? <Button label="Suggest a similar free car" variant="outline" disabled={busy} onPress={() => void similar()} testID="act-similar" /> : null}
+            {(sug.action === 'similar' || v.signals.some((s) => s.kind === 'unavailable')) && !v.chat ? <Button label="Suggest a similar available car" variant="outline" disabled={busy} onPress={() => void similar()} testID="act-similar" /> : null}
             {cfg.discount.can ? <Button label={`Offer a ${cfg.discount.percent}% discount code`} variant={sug.action === 'discount' ? 'primary' : 'outline'} disabled={busy} onPress={() => void discount()} testID="act-discount" /> : null}
             {!v.assigned ? <Button label="Assign to Sales" variant={sug.action === 'assign' ? 'primary' : 'outline'} disabled={busy} onPress={() => void assign()} testID="act-assign" /> : null}
           </Wrap>

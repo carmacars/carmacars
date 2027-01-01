@@ -238,7 +238,7 @@ export function TuroCar({ car, enabled, bookingBase, onDone }: { car: TuroCarDat
         <ul className="cs-events small" aria-label={`Turo trips of ${car.name}`} data-testid="turo-trips">{/* order: the trips by date */ car.turo.trips.map((t) => (
           <li key={t.id}>{at(t.starts_at)} to {at(t.ends_at)}: Turo trip {t.trip_id.startsWith('M-') ? '(added by hand)' : t.trip_id}{guestOf(t) ? ` (${guestOf(t)})` : ''}{t.blocked ? '' : ' (block removed by staff)'}
             {t.guest_phone && <> <ContactButtons phone={t.guest_phone} name={t.guest_name ?? t.guest_first_name ?? 'the guest'} look="link" testId="turo-guest">Call</ContactButtons></>}
-            {' '}<button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => { if (confirm('Cancelled on Turo? This frees the car here.')) act('turo_trip_cancel', { id: t.id }, 'Trip cancelled: the car is free again'); }}>Cancelled</button></li>))}</ul>
+            {' '}<button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => { if (confirm('Cancelled on Turo? This frees the car here.')) act('turo_trip_cancel', { id: t.id }, 'Trip cancelled: the car is available again'); }}>Cancelled</button></li>))}</ul>
       )}
       {onTuro && <details className="cs-more" open={add} onToggle={(e) => setAdd(e.currentTarget.open)}>
         <summary className="small">Add a Turo trip</summary>
@@ -251,10 +251,10 @@ export function TuroCar({ car, enabled, bookingBase, onDone }: { car: TuroCarDat
           <ul className="adm-list">
             {/* order: the days by date */ car.turo.block.map((b) => (
               <li key={b.booking_id} data-testid="turo-block-item"><span><Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(b.booking_number)}`}>{b.booking_number}</Link>: block {at(b.starts_at)} to {at(b.ends_at)}
-                {b.was ? <span className="small adm-late"> (dates changed: free {at(b.was.starts_at)} to {at(b.was.ends_at)} first)</span> : ''}</span>
+                {b.was ? <span className="small adm-late"> (dates changed: unblock {at(b.was.starts_at)} to {at(b.was.ends_at)} first)</span> : ''}</span>
                 <button type="button" className="btn btn--primary btn--sm" disabled={pending} onClick={() => act('turo_block_done', { booking: b.booking_id }, 'Ticked')}>Done on Turo</button></li>))}
             {/* order: the days by date */ car.turo.free.map((b) => (
-              <li key={b.booking_id} data-testid="turo-free-item"><span>{b.booking_number} ({b.why}): free {at(b.starts_at)} to {at(b.ends_at)} on Turo</span>
+              <li key={b.booking_id} data-testid="turo-free-item"><span>{b.booking_number} ({b.why}): unblock {at(b.starts_at)} to {at(b.ends_at)} on Turo</span>
                 <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => act('turo_unblock_done', { booking: b.booking_id }, 'Ticked')}>Freed on Turo</button></li>))}
           </ul>
         </div>

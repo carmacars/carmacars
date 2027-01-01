@@ -147,10 +147,10 @@ async function read(d: Deps, tool: ToolName, a: Record<string, unknown>): Promis
       if (a.car) {
         const q = String(a.car).toLowerCase();
         const hit = rows.filter((r) => label(r).toLowerCase().includes(q) || String(r.slug ?? '').includes(q.replace(/\s+/g, '-')) || carFits({ name: label(r), class: r.vehicle_class }, String(r.colour ?? ''), q));
-        return [{ type: 'text', text: hit.length ? `Yes: ${hit.map((r) => `the ${label(r)} is free from ${days} (${money(r.total_cents)} with HST)`).join('; ')}.`
-          : `No car matching "${String(a.car)}" is free from ${days}. ${rows.length} other car${rows.length === 1 ? ' is' : 's are'} free.` }];
+        return [{ type: 'text', text: hit.length ? `Yes: ${hit.map((r) => `the ${label(r)} is available from ${days} (${money(r.total_cents)} with HST)`).join('; ')}.`
+          : `No car matching "${String(a.car)}" is available from ${days}. ${rows.length} other car${rows.length === 1 ? ' is' : 's are'} available.` }];
       }
-      return [{ type: 'results', title: `Free from ${days}`, rows: rows.slice(0, 12).map((r) => ({ title: label(r), sub: `${String(r.vehicle_class ?? '')} · ${money(r.daily_rate_cents)} a day · ${money(r.total_cents)} with HST`, href: r.slug ? `/cars/${String(r.slug)}` : undefined })), empty: 'No car is free on those dates.' }];
+      return [{ type: 'results', title: `Available from ${days}`, rows: rows.slice(0, 12).map((r) => ({ title: label(r), sub: `${String(r.vehicle_class ?? '')} · ${money(r.daily_rate_cents)} a day · ${money(r.total_cents)} with HST`, href: r.slug ? `/cars/${String(r.slug)}` : undefined })), empty: 'No car is available on those dates.' }];
     }
     case 'who_has_car': {
       const { not } = await ours(d);
@@ -310,12 +310,12 @@ async function staffAvailability(d: Deps, a: Record<string, unknown>): Promise<O
     // "black SUV", "Corolla": more than two cars fit, so the free ones are listed
     if (hit.length > 2) {
       const ok = hit.filter((c) => c.free === true);
-      return [{ type: 'results', title: `${ok.length} of ${hit.length} "${String(a.car)}" free, ${span}`, empty: 'None of them is free on those dates.', rows: ok.slice(0, 15).map((c) => carRow(d, c, colours[String(c.id)])) }];
+      return [{ type: 'results', title: `${ok.length} of ${hit.length} "${String(a.car)}" available, ${span}`, empty: 'None of them is available on those dates.', rows: ok.slice(0, 15).map((c) => carRow(d, c, colours[String(c.id)])) }];
     }
-    if (!hit.length) return [{ type: 'text', text: `No car matches "${String(a.car)}". ${free.length} car${free.length === 1 ? ' is' : 's are'} free from ${span}.` }];
-    return [{ type: 'text', text: hit.map((c) => `The ${String(c.name)}${c.plate ? ` (${String(c.plate)})` : ''} is ${c.free ? 'free' : 'not free'} from ${span}${c.free && c.daily_rate_cents ? ` (${money(c.daily_rate_cents)} a day)` : ''}`).join('; ') + '.' }];
+    if (!hit.length) return [{ type: 'text', text: `No car matches "${String(a.car)}". ${free.length} car${free.length === 1 ? ' is' : 's are'} available from ${span}.` }];
+    return [{ type: 'text', text: hit.map((c) => `The ${String(c.name)}${c.plate ? ` (${String(c.plate)})` : ''} is ${c.free ? 'available' : 'not available'} from ${span}${c.free && c.daily_rate_cents ? ` (${money(c.daily_rate_cents)} a day)` : ''}`).join('; ') + '.' }];
   }
-  return [{ type: 'results', title: `Free from ${span}`, empty: 'No car is free on those dates.',
+  return [{ type: 'results', title: `Available from ${span}`, empty: 'No car is available on those dates.',
     rows: free.slice(0, 15).map((c) => carRow(d, c)) }];
 }
 const carRow = (d: Deps, c: FindRow, colour?: string): Row => ({ title: `${String(c.name)}${c.plate ? ` (${String(c.plate)})` : ''}`,
@@ -428,7 +428,7 @@ async function prepare(d: Deps, tool: ToolName, a: Record<string, unknown>): Pro
       if (a.second_rental) args.separate_rental = true;
       if (a.book_now) { args.book_now = true; if (a.book_now_reason) args.book_now_reason = a.book_now_reason; }
       if (!priced.ok) return { out: { type: 'text', text: `The offer cannot be made: ${priced.error}. Nothing was sent.` } };
-      if (priced.available === false) return { out: { type: 'question', text: `The ${k.car} is not free from ${shortDate(String(a.pickup_at))} to ${shortDate(String(a.return_at))}. Which other car or dates?`, options: [] } };
+      if (priced.available === false) return { out: { type: 'question', text: `The ${k.car} is not available from ${shortDate(String(a.pickup_at))} to ${shortDate(String(a.return_at))}. Which other car or dates?`, options: [] } };
       const b = priced.booking;
       k.due = money(b.renter_due_at_booking_cents ?? b.total_due_at_booking_cents);
       const details: Details = [

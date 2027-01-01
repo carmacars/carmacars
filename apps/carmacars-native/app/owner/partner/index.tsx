@@ -67,7 +67,7 @@ export default function PartnerDesk() {
 
       {tab === 'availability' ? <View testID="partner-availability">
         {!ro ? <Card><H2 style={{ marginTop: 0 }}>Block days</H2><BlockDays cars={approved} onDone={q.reload} /></Card> : null}
-        <Card><H2 style={{ marginTop: 0 }}>Days not free</H2>
+        <Card><H2 style={{ marginTop: 0 }}>Days not available</H2>
           {d.blocks.length === 0 ? <Small>None.</Small> : d.blocks.map((b) => <View key={b.id} style={{ marginBottom: 8 }}>
             <Small>{`${b.vehicle}: ${day(b.starts_at)} to ${b.ends_at ? day(lastBlockedDay(b.ends_at)) : 'further notice'}${blockNoteOf(b)}${b.mine ? '' : ', set by CarmaCars'}`}</Small>
             {b.mine && !ro ? <Unblock id={b.id} onDone={q.reload} /> : null}</View>)}</Card>

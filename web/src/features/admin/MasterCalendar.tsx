@@ -301,7 +301,7 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
         <div className="row mcal__find">
           <label className="vh" htmlFor="cal-q">Find a plate, fleet number, booking or surname</label>
           <input className="input" id="cal-q" type="search" placeholder="Car, plate, booking, surname" value={q} onChange={(e) => setQ(e.target.value)} data-shortcut="/" enterKeyHint="search" />
-          <label className="check small"><input type="checkbox" role="switch" className="switch" checked={onlyFree} onChange={(e) => setOnlyFree(e.target.checked)} data-testid="cal-only-free" /> <span>Only cars free for these dates</span></label>
+          <label className="check small"><input type="checkbox" role="switch" className="switch" checked={onlyFree} onChange={(e) => setOnlyFree(e.target.checked)} data-testid="cal-only-free" /> <span>Only cars available for these dates</span></label>
           <button className="btn btn--primary btn--sm" type="button" onClick={() => setSel({ vehicle: vehicles[0], at: Math.max(now, from) })} data-testid="cal-new-block">New block</button>
         </div>
         {!vehicleId && <CalendarFleetBar cars={data.vehicles} filter={filter} onFilter={setFilter} groupBy={groupBy} onGroupBy={setGroupBy} shown={vehicles.length} freeToday={freeToday} groups={named.length}
@@ -314,7 +314,7 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
       </div>
       {problem && <p className="alert alert--error" role="alert"><span>{problem}</span></p>}
       <div className="mcal__legend" aria-hidden="true">
-        <span><i className="mcal__swatch is-free" /> white: free</span><span><i className="mcal__swatch is-taken" /> tinted: taken</span><span><i className="mcal__swatch is-hold" /> hatched: offer out or not paid (the car is still free)</span><span><i className="mcal__swatch is-off" /> not bookable</span>
+        <span><i className="mcal__swatch is-free" /> white: available</span><span><i className="mcal__swatch is-taken" /> tinted: taken</span><span><i className="mcal__swatch is-hold" /> hatched: offer out or not paid (the car is still available)</span><span><i className="mcal__swatch is-off" /> not bookable</span>
         <span><i className="mcal__item is-on_rent" /> on rent</span><span><i className="mcal__item is-confirmed" /> confirmed</span><span><i className="mcal__item is-requested" /> request</span>
         <span><i className="mcal__item is-offered" /> offer or hold</span><span><i className="mcal__item is-block is-maint" /> maintenance</span><span><i className="mcal__item is-confirmed is-outline" /> not blocking</span><span><i className="mcal__item is-confirmed is-placeholder" /> placeholder</span><span><i className="mcal__item is-block" /> block</span>
         <span><i className="mcal__item is-requested has-clash" /> dates taken</span><span><i className="mcal__item is-turo" /> Turo</span>
@@ -359,7 +359,7 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
         <div className="mcal__grid" ref={grid} onPointerMove={onMoveP} onPointerUp={onUp} onScroll={onScroll} aria-label="Vehicles by day" role="region" tabIndex={0} data-virtual={virtual ? 'yes' : undefined} data-rows={rows.length}>
           <div className="mcal__inner" style={{ width, ['--dw' as string]: `${dw}px` }}>
             <div className="mcal__head" style={{ gridTemplateColumns: cols }}>
-              <div className="mcal__corner"><b>{new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'long', year: 'numeric' }).format(new Date(from))}</b><span data-testid="cal-free-count">{freeToday} of {matching.length} free today</span></div>
+              <div className="mcal__corner"><b>{new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'long', year: 'numeric' }).format(new Date(from))}</b><span data-testid="cal-free-count">{freeToday} of {matching.length} available today</span></div>
               <div className="mcal__days" style={{ width: days * dw }}>
                 {dayList.map((d, i) => { const td = i === todayIdx; const we = dow(d) === 0 || dow(d) === 6; const monthStart = i > 0 && d.endsWith('-01'); return (
                   <div key={d} className={`mcal__day${td ? ' is-today' : ''}${we ? ' is-weekend' : ''}`} style={{ left: i * dw, width: dw }} aria-current={td ? 'date' : undefined}>
@@ -374,7 +374,7 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
               <div key={r.key} className="mcal__group" data-row={r.key} data-testid="cal-group-row">
                 <button type="button" className="mcal__gbtn" aria-expanded={r.open} onClick={() => fold(r.key.slice(2))} data-testid={`cal-group-${r.label}`}>
                   <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                  <b>{r.label}</b><span>{r.count} {r.count === 1 ? 'car' : 'cars'} · {r.free} free today</span></button>
+                  <b>{r.label}</b><span>{r.count} {r.count === 1 ? 'car' : 'cars'} · {r.free} available today</span></button>
               </div>);
               const v = r.car; const L = layout.get(v.id)!; const st = L.st; const a = avail.get(v.id)!; return (
               <div key={v.id} className={`mcal__row${a.kind === 'off' ? ' is-off' : ''}`} style={{ gridTemplateColumns: cols }} data-avail={a.kind} data-free-all={a.freeAll ? 'yes' : undefined} data-row={v.id}>
@@ -441,7 +441,7 @@ export function MasterCalendar({ initial, vehicleId, defaultView = 'two', vehicl
                 <div><dt>Now</dt><dd>{when(new Date(confirm.move.start).toISOString())} to {when(new Date(confirm.move.end).toISOString())}</dd></div>
                 {confirm.move.vehicle && <div><dt>Car</dt><dd>{data.vehicles.find((v) => v.id === confirm.move.vehicle)?.label}</dd></div>}
                 {confirm.preview.new && <div><dt>Price</dt><dd data-testid="cal-price">{money(confirm.preview.old.total_cents, { cents: true })} to {money(confirm.preview.new.total_cents, { cents: true })} ({(confirm.preview.difference_cents ?? 0) >= 0 ? '+' : ''}{money(confirm.preview.difference_cents ?? 0, { cents: true })})</dd></div>}
-                <div><dt>Car free</dt><dd>{confirm.preview.available ? 'Yes' : 'No'}</dd></div>
+                <div><dt>Car available</dt><dd>{confirm.preview.available ? 'Yes' : 'No'}</dd></div>
               </dl>
               {confirm.preview.refusal && <p className="alert alert--error" role="alert"><span>{confirm.preview.refusal}</span></p>}
               {confirm.preview.offer_must_be_resent && <p className="pt-note small">An offer is out. This withdraws it and sends a new version.</p>}
