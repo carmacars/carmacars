@@ -2149,6 +2149,7 @@
      "Staff list, Actions: Change phone number. Job texts and calls go to the new number at once, and the person is emailed.",
      "People who typed in a booking request, contact or sign-up form and did not send it get up to three follow-ups by text and email. Each one says how to stop.",
      "A customer with two accounts and one phone number gets one follow-up, not two.",
+     "The list of customers to follow up is made faster, so the site has less work every 10 minutes.",
      "The agents follow up every lead, request and offer 2 to 4 times by text and email, and stop when the person answers.",
      "You get one To do when follow-ups are more than a day late. It closes by itself.",
      "Jobs close by themselves when the pickup or return is recorded. Site health shows any job without a person close to its time and any alert sent after its event.",
