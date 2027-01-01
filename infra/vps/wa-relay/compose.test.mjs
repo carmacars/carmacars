@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answerFor, messageFor, owed, postsFrom, MAX_LINES, pairExpired, PAIR_TTL_MS } from './compose.mjs';
+import { answerFor, messageFor, owed, postsFrom, MAX_LINES, pairExpired, PAIR_TTL_MS, siteReports } from './compose.mjs';
 
 const rel = (date, staff) => ({ date, seq: 0, summary: 's', sections: staff ? { staff } : { owners: ['x'] } });
 
@@ -48,4 +48,18 @@ test('in a partner\'s chat only an answer to our own question is read (REQ-1532)
   assert.equal(answerFor({ conversation: 'available' }, two), null);
   assert.equal(answerFor({ conversation: 'x'.repeat(61) }, one), null);
   assert.equal(answerFor({ imageMessage: {} }, one), null);
+  const after = [{ ...two[0], answered: true }, two[1]];
+  assert.deepEqual(answerFor({ conversation: 'no' }, after), { id: 'b', text: 'no', quoted: false });
+  assert.deepEqual(answerFor(reply('sorry, taken', 'M1'), after), { id: 'a', text: 'sorry, taken', quoted: true });
+});
+test('a message that went out is not sent again while the site has not heard of it, and no answer is lost (REQ-1532)', async () => {
+  let up = false; const got = [];
+  const site = siteReports(async (b) => { if (!up) throw new Error('down'); got.push(b.id ?? b.answer_to); return true; });
+  site.answer({ answer_to: 'yes' }); site.report({ id: 'p1', ok: true });
+  assert.equal(await site.flush(), false);
+  assert.equal(site.unheard('p1'), true);
+  up = true;
+  assert.equal(await site.flush(), true);
+  assert.deepEqual(got, ['p1', 'yes']);
+  assert.equal(site.unheard('p1'), false);
 });

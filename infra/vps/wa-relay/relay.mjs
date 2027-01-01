@@ -32,7 +32,7 @@
 import { readdir, readFile, writeFile, rename, mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import pino from 'pino';
-import { answerFor, pairExpired } from './compose.mjs';
+import { answerFor, pairExpired, siteReports } from './compose.mjs';
 import makeWASocket, { useMultiFileAuthState, fetchLatestBaileysVersion, DisconnectReason, downloadMediaMessage } from '@whiskeysockets/baileys';
 
 const STATE = process.env.WA_STATE_DIR ?? '/var/lib/carmacars-wa';
@@ -212,7 +212,12 @@ async function sendOne(name) {
 
 // REQ-1532: an answer in a partner's chat. Only while a question of ours is open in that chat, only a reply to it or a short message,
 // and only to the site, which decides what it means. Nothing is ever written back from here.
-let asked = []; // [{ id, chat, message }]
+let asked = []; // [{ id, chat, message, answered }]
+const toSite = siteReports(async (body) => {
+  const r = await fetch(`${SITE}/api/whatsapp-relay/partner-requests`, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
+  if (!r.ok) log(`the site did not take it: ${r.status}`);
+  return r.ok || r.status === 400;
+});
 async function partnerAnswer(m, jid) {
   const here = asked.filter((q) => q.chat === jid);
   if (!here.length) return;
@@ -221,13 +226,13 @@ async function partnerAnswer(m, jid) {
   const who = m.key.participantAlt ?? m.key.participant ?? '';
   const pn = who.endsWith('@lid') ? await sock.signalRepository?.lidMapping?.getPNForLID?.(who).catch(() => null) ?? '' : who;
   if (!pn.endsWith('@s.whatsapp.net')) return; // no number: we cannot tell the partner from our own people
-  const r = await fetch(`${SITE}/api/whatsapp-relay/partner-requests`, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ answer_to: a.id, from: pn.split('@')[0].split(':')[0], text: a.text, quoted: a.quoted }), signal: AbortSignal.timeout(30_000) });
-  log(r.ok ? 'partner answer passed on' : `partner answer not taken: ${r.status}`);
+  toSite.answer({ answer_to: a.id, from: pn.split('@')[0].split(':')[0], text: a.text, quoted: a.quoted });
+  if (await toSite.flush()) log('partner answer passed on');
 }
 
 async function partnerPosts() {
   if (!TOKEN) return;
+  await toSite.flush();
   const headers = { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' };
   const r = await fetch(`${SITE}/api/whatsapp-relay/partner-requests`, { headers, signal: AbortSignal.timeout(30_000) });
   if (!r.ok) throw new Error(`site answered ${r.status}`);
@@ -236,14 +241,16 @@ async function partnerPosts() {
   if (!Array.isArray(posts) || !posts.length) return;
   const groups = Object.values(await sock.groupFetchAllParticipating());
   for (const p of posts) {
+    if (toSite.unheard(p.id)) continue; // it went out, the site does not know yet
     while (sentAt.length && Date.now() - sentAt[0] > 3_600_000) sentAt.shift();
     if (sentAt.length >= MAX_PER_HOUR) { log('hourly limit reached, the partner posts wait'); break; }
     const hits = groups.filter((g) => (g.subject ?? '').trim().toLowerCase() === String(p.group).trim().toLowerCase());
     let ok = false, error = '', message;
     if (hits.length !== 1) error = hits.length ? 'more than one group has that name' : 'the linked number is in no group with that name';
     else { try { const s = await sock.sendMessage(hits[0].id, { text: p.text }); message = s?.key?.id; ok = true; sentAt.push(Date.now()); } catch (e) { error = String(e.message ?? e); } }
-    await fetch(`${SITE}/api/whatsapp-relay/partner-requests`, { method: 'POST', headers, body: JSON.stringify({ id: p.id, ok, error, chat: hits.length === 1 ? hits[0].id : undefined, message }), signal: AbortSignal.timeout(30_000) })
-      .catch((e) => log('the site was not told', e.message));
+    if (ok) asked.push({ id: p.id, chat: hits[0].id, message }); // they can answer within seconds
+    toSite.report({ id: p.id, ok, error, chat: hits.length === 1 ? hits[0].id : undefined, message });
+    await toSite.flush();
     log(ok ? 'partner post sent' : `partner post not sent: ${error}`);
     if (ok) await sleep(8000 + Math.random() * 12000);
   }

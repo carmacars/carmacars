@@ -8,6 +8,8 @@ A plain yes or no in the chat sets that car free or taken for those days. Anythi
 
 Asking in the chats is off for every partner. Until an Admin turns it on, the To do comes at once as today, now with the four lines to copy. The Navigator has its lowest price of $160 a day on file (REQ-1494).
 
+Only a comparable car of ours counts (REQ-1482, on list prices). Our car not offered in two hours, a partner with "one like it", and a yes that is taken back each become a To do for an Admin.
+
 ## Guides
 `admin/requests-offers-and-bookings` (Answer a request with an offer: our own cars first, and asking in the partner's chat).
 

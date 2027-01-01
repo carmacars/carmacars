@@ -78,7 +78,7 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
    where b.id = p_booking
 $$;
 
--- REQ-1482's one rule, now with an SUV for an SUV whatever its price class (the site files the Santa Fe under economy, the Outlander under suv)
+-- REQ-1482's one rule, now with an SUV for an SUV up to 50% dearer whatever its price class (the site files the Santa Fe under economy, the Outlander under suv)
 create or replace function app.car_comparable(p_asked uuid, p_other uuid) returns boolean
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
   with c as (
@@ -87,7 +87,7 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
              order by r.effective_from desc limit 1) as daily
       from vehicles v where v.id in (p_asked, p_other))
   select coalesce((select (coalesce(a.seats, 0) < 7 or coalesce(b.seats, 0) >= 7)
-      and ((a.class = b.class or a.body = 'SUV' and b.body = 'SUV') and b.daily between a.daily * 0.6 and a.daily * 1.5 or b.daily between a.daily * 0.7 and a.daily * 1.3)
+      and (a.class = b.class and b.daily between a.daily * 0.6 and a.daily * 1.5 or a.body = 'SUV' and b.body = 'SUV' and b.daily between a.daily * 0.7 and a.daily * 1.5 or b.daily between a.daily * 0.7 and a.daily * 1.3)
     from c a, c b where a.id = p_asked and b.id = p_other), false)
 $$;
 
@@ -175,7 +175,7 @@ begin
   v_days := app.partner_time_words(l.pickup_at) || ' to ' || app.partner_time_words(l.return_at);
   if p_kind = 'let_go' then return concat_ws(E'\n', '• No longer needed: ' || v_cars, '• ' || v_days); end if;
   v_band := case app.age_band(app.age_on(app.renter_birth(b.id), app.local_date(l.pickup_at))) when '18_to_20' then '18 to 20' when '21_to_25' then '21 to 25' when '26_plus' then '26 or older' end;
-  select case when upper(btrim(d.licence_class)) = 'OTHER' then coalesce('licence from ' || nullif(btrim(d.licence_issuer), ''), null) else upper(btrim(d.licence_class)) || ' licence' end into v_lic
+  select case when upper(btrim(d.licence_class)) = 'OTHER' then 'licence from ' || case when btrim(d.licence_issuer) ~ '^[[:alpha:]][[:alpha:] .-]{1,29}$' then btrim(d.licence_issuer) end else upper(btrim(d.licence_class)) || ' licence' end into v_lic
     from drivers d where d.renter_id = b.renter_id and nullif(btrim(d.licence_class), '') is not null order by d.is_account_holder desc, d.updated_at desc limit 1;
   v_cover := case when b.bill_to = 'insurer' then 'Insurance replacement rental' when b.coverage_option = 1 then 'OPCF 27' when b.coverage_option = 2 then 'Credit card coverage'
                   when b.coverage_option = 4 then 'Insurance included with the car' else 'Protection Plan' end;
@@ -183,7 +183,18 @@ begin
   return concat_ws(E'\n', '• ' || case when v_n > 1 then 'One car needed: ' else '' end || v_cars, '• ' || v_days, '• Renter ' || v_band || ', ' || v_lic, '• ' || v_cover);
 end $$;
 
--- what never leaves the site for a partner's chat, whatever code writes the message
+-- what never leaves the site for a partner's chat, whatever code writes the message. Our own fixed words (the cars, the days, the coverage) are
+-- taken out before the name check: a renter called Benz or May does not stop every message
+create function app.partner_wa_plain(p_text text, p_lead uuid) returns text
+language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+declare v text := p_text; n text;
+begin
+  for n in select app.vehicle_name(x.id) from partner_leads l join vehicles x on x.id = any (l.vehicle_ids) where l.id = p_lead order by length(app.vehicle_name(x.id)) desc loop
+    v := replace(v, n, '');
+  end loop;
+  v := regexp_replace(v, '(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d+, [\d:]+ [ap]m', '', 'g');
+  return regexp_replace(v, '(One car needed: |No longer needed: | or similar|• Renter (18 to 20|21 to 25|26 or older), |licence from | licence|OPCF 27|Credit card coverage|Protection Plan|Insurance included with the car|Insurance replacement rental)', '', 'g');
+end $$;
 create function app.partner_wa_problem(p_text text, p_lead uuid) returns text
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
   select case when p_text is null or p_text !~ '^•' or (select count(*) from regexp_split_to_table(p_text, E'\n')) > 4 or p_text ~ E'(^|\n)[^•\n]' then 'not the short lines'
@@ -195,7 +206,7 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
                              cross join lateral (select r.legal_name as n from renters r where r.id = b.renter_id
                                                  union all select d.full_name from booking_drivers bd join drivers d on d.id = bd.driver_id where bd.booking_id = b.id) x
                              cross join lateral regexp_split_to_table(lower(x.n), '[^[:alpha:]]+') w
-                            where l.id = p_lead and length(w) >= 2 and w not in ('to', 'or', 'am', 'pm') and w = any (regexp_split_to_array(lower(p_text), '[^[:alpha:]]+'))) then 'a name' end
+                            where l.id = p_lead and length(w) >= 2 and w not in ('to', 'or', 'am', 'pm') and w = any (regexp_split_to_array(lower(app.partner_wa_plain(p_text, p_lead)), '[^[:alpha:]]+'))) then 'a name' end
 $$;
 create function app.partner_wa_guard() returns trigger
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
@@ -218,6 +229,34 @@ begin
   end loop;
 end $$;
 
+insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, description, auto_close, auto_close_note, admin_only) values
+  ('partner_lead', 'admin', 'A partner''s car: a person is needed', 'high', 'none', null,
+   'REQ-1532: what the website could not settle about a request for a partner''s car. The To do says what to do.', 'person', 'A person closes it', 'Only an Admin speaks with the partner about a car.');
+-- something about a lead that only a person can settle, once for each thing
+create function app.partner_lead_alert(p_booking uuid, p_key text, p_title text, p_detail text) returns void
+language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+begin
+  perform app.raise_task(p_type => 'partner_lead', p_queue => 'admin', p_title => left(p_title, 200), p_detail => p_detail, p_booking => p_booking, p_dedupe => 'partner_lead:' || p_key);
+end $$;
+
+-- our own car fits: the Sales agent offers it. null when no agent takes it
+create function app.partner_ours_tell(p_lead uuid, p_key text default '') returns uuid
+language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+declare l partner_leads; b bookings; v_pick jsonb; v_rental bigint;
+begin
+  select * into l from partner_leads where id = p_lead;
+  select * into b from bookings where id = any (l.booking_ids) order by created_at desc limit 1;
+  select x into v_pick from jsonb_array_elements(l.own_search) x where (x ->> 'vehicle_id')::uuid = l.own_pick;
+  if (v_pick ->> 'daily_cents')::bigint < (v_pick ->> 'list_daily_cents')::bigint then
+    v_rental := round((app.price_quote(l.own_pick, (v_pick ->> 'pickup_at')::timestamptz, l.return_at, '{}'::jsonb) ->> 'rental_charge_cents')::numeric * (v_pick ->> 'daily_cents')::numeric / (v_pick ->> 'list_daily_cents')::numeric);
+  end if;
+  return app.agent_enqueue('sales', 'todo', 'partner_ours:' || l.id || ':' || l.own_pick || p_key, left(format('%s: offer our %s', b.booking_number, v_pick ->> 'car'), 200),
+    format('%s asked for the %s. Our own %s fits and comes first. Read the conversation, then send the renter one offer for it with create_offer: vehicle_id %s, pickup %s Toronto, return %s Toronto%s, with the coverage they asked for. '
+      'One short line in message: this car is ready for them, and first to pay gets it. They refuse it and still want the %s: call send_offer on %s; the site then checks that car. Never say partner and never have two open offers for the same days.',
+      b.booking_number, app.vehicle_name(b.vehicle_id), v_pick ->> 'car', l.own_pick, to_char((v_pick ->> 'pickup_at')::timestamptz at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'),
+      to_char(l.return_at at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), case when v_rental is null then '' else format(', rental_charge_cents %s (the rate of the car they asked for, agreed)', v_rental) end, app.vehicle_name(b.vehicle_id), b.booking_number), null, 2);
+end $$;
+
 -- asks each partner that is turned on; false when the car's own partner could not be asked
 create function app.partner_lead_send(p_lead uuid) returns boolean
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
@@ -232,7 +271,7 @@ begin
     begin
       if v_text is null then continue; end if;
       insert into partner_wa_posts as w (booking_id, partner_id, group_name, body, lead_id, next_try_at) values (l.booking_ids[1], p.id, p.chat, v_text, l.id, now() + interval '5 minutes')   -- a second request of theirs joins it
-      on conflict (lead_id, partner_id, kind) do update set body = excluded.body where w.sent_at is null;
+      on conflict (lead_id, partner_id, kind) do update set body = excluded.body, next_try_at = excluded.next_try_at, created_at = now(), tries = 0, failed_at = null, last_error = null where w.sent_at is null;
       v_own := v_own or p.own;
     exception when check_violation then raise warning 'partner message: %', sqlerrm;
     end;
@@ -293,7 +332,7 @@ end $$;
 -- opens the lead of a booking, or joins the one this renter already has for those days, and searches our own cars. Returns the lead.
 create function app.partner_lead_open(p_booking uuid, p_vehicle uuid, p_pickup timestamptz, p_return timestamptz) returns partner_leads
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
-declare b bookings; l partner_leads; v jsonb; v_pick jsonb; v_rental bigint; v_new boolean := false;
+declare b bookings; l partner_leads; v jsonb; v_pick jsonb; v_new boolean := false;
 begin
   select * into b from bookings where id = p_booking;
   perform pg_advisory_xact_lock(hashtextextended('partner_lead:' || coalesce(b.renter_id, b.id)::text, 0));
@@ -309,19 +348,15 @@ begin
     update partner_leads set booking_ids = case when b.id = any (booking_ids) then booking_ids else booking_ids || b.id end,
            vehicle_ids = case when p_vehicle = any (vehicle_ids) then vehicle_ids else vehicle_ids || p_vehicle end,
            own_search = v, own_pick = (v_pick ->> 'vehicle_id')::uuid, searched_at = now(), state = case when v_pick is not null then 'ours' else state end where id = l.id returning * into l;
+    if v_pick is not null then   -- one of ours came free before the message went: it does not go
+      update partner_wa_posts set failed_at = now(), last_error = 'One of our own cars fits' where lead_id = l.id and kind = 'ask' and sent_at is null and failed_at is null;
+    end if;
   end if;
   if v_new then
     perform app.log_booking_event(b.id, 'adjusted', null, null, null, case when v_pick is null then 'Searched our own cars: none fits' else 'Searched our own cars: the ' || (v_pick ->> 'car') || ' fits' end, null, 'system',
       jsonb_build_object('own_cars', (select jsonb_agg(jsonb_build_object('car', x -> 'car', 'why', x -> 'why')) from jsonb_array_elements(v) x)));
     if v_pick is not null then
-      if (v_pick ->> 'daily_cents')::bigint < (v_pick ->> 'list_daily_cents')::bigint then
-        v_rental := round((app.price_quote(l.own_pick, (v_pick ->> 'pickup_at')::timestamptz, p_return, '{}'::jsonb) ->> 'rental_charge_cents')::numeric * (v_pick ->> 'daily_cents')::numeric / (v_pick ->> 'list_daily_cents')::numeric);
-      end if;
-      perform app.agent_enqueue('sales', 'todo', 'partner_ours:' || l.id || ':' || l.own_pick, left(format('%s: offer our %s', b.booking_number, v_pick ->> 'car'), 200),
-        format('%s asked for the %s. Our own %s fits and comes first. Read the conversation, then send the renter one offer for it with create_offer: vehicle_id %s, pickup %s Toronto, return %s Toronto%s, with the coverage they asked for. '
-          'One short line in message: this car is ready for them, and first to pay gets it. They refuse it and still want the %s: call send_offer on %s; the site then checks that car. Never say partner and never have two open offers for the same days.',
-          b.booking_number, app.vehicle_name(p_vehicle), v_pick ->> 'car', l.own_pick, to_char((v_pick ->> 'pickup_at')::timestamptz at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'),
-          to_char(p_return at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), case when v_rental is null then '' else format(', rental_charge_cents %s (the rate of the car they asked for, agreed)', v_rental) end, app.vehicle_name(p_vehicle), b.booking_number), null, 2);
+      perform app.partner_ours_tell(l.id);
     end if;
   end if;
   return l;
@@ -347,9 +382,25 @@ begin
   if l.id is null then
     if v_new then perform app.partner_car_todo(v_id); end if;
   elsif v_new or p_held is not null then
-    perform app.partner_lead_next(l.id, p_held is not null);   -- an agent that calls the offer has the renter's answer about coverage
+    -- an agent that calls the offer: the coverage question is over only when the renter wrote since we asked it
+    perform app.partner_lead_next(l.id, p_held is not null and l.coverage_asked_at is not null
+      and exists (select 1 from app.msg_items_raw('r:' || l.renter_id, 30) i where i.dir = 'in' and i.at > l.coverage_asked_at));
   end if;
   return case when v_new then v_id end;
+end $$;
+
+-- a question is over for one lead: when another renter waits for the same car and days, it is theirs now
+create function app.partner_check_hand_over(p_check uuid) returns boolean
+language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+declare c partner_car_checks; v uuid;
+begin
+  select * into c from partner_car_checks where id = p_check and free is null;
+  select o.id into v from partner_leads o join app.partner_car_waiting(c.id) w on w.id = any (o.booking_ids)
+   where o.id is distinct from c.lead_id and o.state <> 'closed' and o.own_pick is null and w.status in ('requested', 'offered', 'tentative', 'pending_payment') order by o.created_at limit 1;
+  if v is null then return false; end if;
+  update partner_car_checks set lead_id = v where id = c.id;
+  perform app.partner_lead_next(v);
+  return true;
 end $$;
 
 -- a lead is over: nothing unsent goes out, and a partner who said yes is told that the car is not needed
@@ -382,10 +433,12 @@ create function app.booking_partner_lead() returns trigger
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare l partner_leads; c uuid;
 begin
+  begin   -- a fault here never stops a booking
   for l in select x.* from partner_leads x where x.state <> 'closed' and x.renter_id = new.renter_id
               and (new.status in ('confirmed', 'on_rent') and new.pickup_at < x.return_at and new.return_at > x.pickup_at
                    or not exists (select 1 from bookings b where b.id = any (x.booking_ids) and b.status in ('requested', 'offered', 'tentative', 'pending_payment'))) loop
     for c in select id from partner_car_checks where lead_id = l.id and free is null and renter_note is null loop
+      if app.partner_check_hand_over(c) then continue; end if;
       perform app.partner_car_drop(c, 'The renter has a car, or the request is over');
     end loop;
     perform app.partner_lead_close(l.id, 'The renter has a car, or the request is over',
@@ -398,6 +451,10 @@ begin
       perform app.partner_let_go(c);
     end loop;
   end if;
+  exception when others then
+    raise warning 'partner lead: %', sqlerrm;
+    perform app.partner_lead_alert(new.id, new.id || ':fault', 'The question to a partner did not close', 'The website could not close the question about this request in the partner''s chat. Check whether the partner still holds a car for it.');
+  end;
   return null;
 end $$;
 create trigger bookings_partner_lead after update of status on public.bookings for each row when (new.status is distinct from old.status) execute function app.booking_partner_lead();
@@ -406,10 +463,22 @@ create function app.booking_partner_cover() returns trigger
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare x uuid;
 begin
-  for x in select id from partner_leads where state = 'coverage' and new.id = any (booking_ids) loop perform app.partner_lead_next(x, true); end loop;
+  for x in select id from partner_leads where state = 'coverage' and new.id = any (booking_ids) loop
+    begin perform app.partner_lead_next(x, true);
+    exception when others then raise warning 'partner lead: %', sqlerrm;   -- the sweep takes it up again
+    end;
+  end loop;
   return null;
 end $$;
 create trigger bookings_partner_cover after update of coverage_option on public.bookings for each row when (new.coverage_option is distinct from old.coverage_option) execute function app.booking_partner_cover();
+
+-- a fault in the search or the question never stops a request: a person asks the partner then
+select pg_temp.patch_fn('app.booking_partner_car()'::regprocedure, $o$    perform app.partner_car_ask(new.vehicle_id, new.pickup_at, new.return_at, new.id);$o$,
+  $n$    begin perform app.partner_car_ask(new.vehicle_id, new.pickup_at, new.return_at, new.id);
+    exception when others then   -- 7955
+      raise warning 'partner car: %', sqlerrm;
+      perform app.partner_lead_alert(new.id, new.id || ':ask', 'Is this car free? The website could not ask', 'The search of our own cars, or the question to the partner, failed for this request. Look for a car of ours first, then ask the partner.');
+    end;$n$);
 
 -- ---------------------------------------------------------------- 4. their answer
 -- true, false, or null when it is anything but a plain yes or no. p_car: the words that name one of the cars, taken out first
@@ -460,12 +529,20 @@ begin
   -- 7955: one car for one renter: the other cars of the lead are not needed any more
   if v_free and c.lead_id is not null then
     for x in select id from partner_car_checks where lead_id = c.lead_id and id <> c.id and free is null and renter_note is null loop
+      if app.partner_check_hand_over(x.id) then continue; end if;
       perform app.partner_car_drop(x.id, 'The ' || v_car || ' is free, and they need one car');
     end loop;
     perform app.partner_lead_close(c.lead_id, 'The ' || v_car || ' is free', (select partner_id from vehicles where id = c.vehicle_id));
-  elsif c.lead_id is not null and not exists (select 1 from partner_car_checks o where o.lead_id = c.lead_id and o.free is null) then
+  elsif c.lead_id is not null and not exists (select 1 from partner_car_checks o where o.lead_id = c.lead_id and o.free is null)
+    and not exists (select 1 from partner_wa_posts o where o.lead_id = c.lead_id and o.kind = 'ask' and o.answer_free is null and o.failed_at is null
+                       and o.partner_id <> (select partner_id from vehicles where id = c.vehicle_id)) then   -- the other partner may still have one like it
     perform app.partner_lead_close(c.lead_id, 'Nobody has it free');
   end if;
+  -- others who waited for the same car and days have their answer too
+  for x in select o.id from partner_leads o where o.state <> 'closed' and o.id is distinct from c.lead_id and c.vehicle_id = any (o.vehicle_ids) and o.pickup_at = c.pickup_at and o.return_at = c.return_at
+              and o.own_pick is null and not exists (select 1 from partner_car_checks k where k.lead_id = o.id and k.free is null) loop
+    perform app.partner_lead_close(x.id, format('The %s is %s', v_car, case when v_free then 'free' else 'taken' end), (select partner_id from vehicles where id = c.vehicle_id));
+  end loop;
   return jsonb_build_object('free', v_free, 'waiting', n, 'agent_told', v_told);
 end $$;
 create or replace function app.partner_car_answer(p_user uuid, p jsonb) returns jsonb
@@ -485,7 +562,7 @@ end $$;
 -- an answer in a partner's chat, from the poster on the server. Only a plain yes or no to that one question counts; the text is never an instruction
 create function public.server_partner_wa_answer(p_id uuid, p_phone text, p_text text, p_quoted boolean) returns jsonb
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
-declare w partner_wa_posts; l partner_leads; p partners; c partner_car_checks; v boolean; v_text text := left(coalesce(p_text, ''), 300); v_hit uuid[]; v_rest text; x record; v_n integer; k text; v_open integer;
+declare w partner_wa_posts; l partner_leads; p partners; c partner_car_checks; v boolean; v_text text := left(coalesce(p_text, ''), 300); v_hit uuid[]; v_rest text; x record; v_n integer; k text; v_open integer; v_kept boolean;
 begin
   select * into w from partner_wa_posts where id = p_id and kind = 'ask' and sent_at is not null for update;
   if w.id is null or btrim(v_text) = '' then return jsonb_build_object('result', 'ignored'); end if;
@@ -493,7 +570,7 @@ begin
   if nullif(btrim(p_phone), '') is null or app.receipt_sender(p_phone) is not null or exists (select 1 from agent_wa_contacts k where k.active and k.phone = app.phone_e164(p_phone)) then return jsonb_build_object('result', 'ignored'); end if;
   select * into p from partners where id = w.partner_id;
   select count(*) into v_open from partner_wa_posts o where o.partner_id = w.partner_id and o.kind = 'ask' and o.sent_at is not null and o.answer_free is null and o.failed_at is null and o.sent_at > now() - interval '2 days';
-  if not p_quoted and v_open <> 1 then return jsonb_build_object('result', 'ignored'); end if;
+  if not p_quoted and (v_open <> 1 or w.answer_free is not null) then return jsonb_build_object('result', 'ignored'); end if;
   select * into l from partner_leads where id = w.lead_id for update;
   -- two cars in the question: the answer has to name one of them
   v_n := cardinality(l.vehicle_ids); v_rest := lower(v_text); v_hit := l.vehicle_ids;
@@ -515,8 +592,15 @@ begin
   if v is null and not p_quoted then return jsonb_build_object('result', 'ignored'); end if;   -- they talk about something else
   update partner_wa_posts set answer = left(p_text, 300), answered_at = now(), answer_free = coalesce(v, answer_free) where id = w.id;
   if l.state = 'closed' then   -- the renter has a car: this one is let go
-    if v then perform app.partner_let_go(w.id); end if;
-    return jsonb_build_object('result', 'over');
+    -- the car they said yes to is the one the renter gets, or another renter's question for it is still open: never "not needed"
+    v_kept := exists (select 1 from partner_car_checks q join vehicles vv on vv.id = q.vehicle_id where q.lead_id = l.id and q.free and vv.partner_id = p.id)
+      or exists (select 1 from partner_leads o where o.state <> 'closed' and o.pickup_at = l.pickup_at and o.return_at = l.return_at and o.vehicle_ids && l.vehicle_ids);
+    if v and not v_kept then perform app.partner_let_go(w.id);
+    elsif v is false and v_kept then
+      perform app.partner_lead_alert(l.booking_ids[1], l.id || ':back', format('%s says the car is taken after all', p.business_name),
+        format('%s said it was free and now writes no in their chat: read it there. If it is taken, block the car for those days and offer the renter another one.', p.business_name));
+    end if;
+    return jsonb_build_object('result', case when v and v_kept then 'kept' else 'over' end);
   end if;
   perform app.partner_lead_note(l.id, format('%s answered in WhatsApp: %s', p.business_name, case when v is null then 'not a clear yes or no' when v then 'yes' else 'no' end));
   if v is not null then
@@ -525,6 +609,14 @@ begin
     end loop;
     if v and not exists (select 1 from vehicles vv where vv.id = any (v_hit) and vv.partner_id = p.id) then   -- a car like it, from the other partner: a person names the car
       perform app.partner_car_todo(q.id, format('%s has a car like it. Ask which car and its price, then offer that one.', p.business_name)) from partner_car_checks q where q.lead_id = l.id and q.free is null;
+      if not exists (select 1 from partner_car_checks q where q.lead_id = l.id and q.free is null) then   -- the car itself is taken: this one still helps
+        perform app.partner_lead_alert(l.booking_ids[1], l.id || ':like', format('%s has a car like it', p.business_name),
+          format('The car they asked for is taken, and %s said yes to one like it. Ask which car and its price, then offer that one.', p.business_name));
+      end if;
+    end if;
+    if v is false and not exists (select 1 from partner_car_checks q where q.lead_id = l.id and q.free is null)
+       and not exists (select 1 from partner_wa_posts o where o.lead_id = l.id and o.kind = 'ask' and o.answer_free is null and o.failed_at is null) then
+      perform app.partner_lead_close(l.id, 'Nobody has it free');
     end if;
     return jsonb_build_object('result', case when v then 'free' else 'taken' end);
   end if;
@@ -537,15 +629,15 @@ end $$;
 create or replace function public.server_partner_wa_pending() returns jsonb
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'group', q.group_name, 'text', q.body) order by q.created_at), '[]'::jsonb)
-    from (select w.* from partner_wa_posts w join partners p on p.id = w.partner_id
-           where p.whatsapp_ask and w.lead_id is not null and w.sent_at is null and w.failed_at is null and w.next_try_at <= now() and w.created_at > now() - interval '6 hours'
+    from (select w.* from partner_wa_posts w join partners p on p.id = w.partner_id join partner_leads l on l.id = w.lead_id
+           where p.whatsapp_ask and p.status = 'active' and (w.kind = 'let_go' or l.state = 'partners' and l.own_pick is null) and w.sent_at is null and w.failed_at is null and w.next_try_at <= now() and w.created_at > now() - interval '6 hours'
            order by w.created_at limit 20) q
 $$;
 create function public.server_partner_wa_open() returns jsonb
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', w.id, 'chat', w.wa_chat, 'message', w.wa_message_id)), '[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('id', w.id, 'chat', w.wa_chat, 'message', w.wa_message_id, 'answered', w.answer_free is not null)), '[]'::jsonb)
     from partner_wa_posts w join partners p on p.id = w.partner_id
-   where p.whatsapp_ask and w.kind = 'ask' and w.sent_at > now() - interval '2 days' and w.answer_free is null and w.failed_at is null and w.wa_chat is not null
+   where p.whatsapp_ask and w.kind = 'ask' and w.sent_at > now() - interval '2 days' and w.failed_at is null and w.wa_chat is not null
 $$;
 drop function public.server_partner_wa_done(uuid, boolean, text);
 create function public.server_partner_wa_done(p_id uuid, p_ok boolean, p_error text default null, p_chat text default null, p_message text default null) returns void
@@ -559,6 +651,11 @@ begin
   end if;
 end $$;
 
+create function app.partner_lead_offered(p_lead uuid) returns boolean
+language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select exists (select 1 from partner_leads l join bookings b on b.renter_id = l.renter_id join booking_offers o on o.booking_id = b.id
+                  where l.id = p_lead and o.vehicle_id = l.own_pick and o.pickup_at < l.return_at and o.return_at > l.pickup_at)
+$$;
 -- no silent wait: coverage not answered, a message that did not go, or no answer
 create function app.partner_lead_sweep(p_now timestamptz) returns void
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
@@ -575,7 +672,22 @@ begin
              left join partner_wa_posts w on w.lead_id = l.id and w.partner_id = v.partner_id and w.kind = 'ask'
             where c.free is null and (w.id is null or w.failed_at is not null or w.sent_at is null and w.created_at < p_now - interval '20 minutes' or w.sent_at < p_now - interval '45 minutes') loop
     perform app.partner_car_todo(x.id, case when x.sent_at is not null then 'Asked in their chat, no answer yet.' when x.post is not null then 'The message to their chat did not go out.'
-      when exists (select 1 from vehicles v join partners p on p.id = v.partner_id join partner_car_checks c on c.vehicle_id = v.id where c.id = x.id and p.whatsapp_ask) then 'No message went to their chat: the licence type or the age is missing.' end);
+      else (select case when not p.whatsapp_ask then null when nullif(btrim(p.whatsapp_group_name), '') is null then 'No message went out: their chat has no name on the partner page.'
+                        when app.partner_lead_text(c.lead_id, p.id) is null then 'No message went to their chat: the licence type or the age is missing.' else 'No message went to their chat: the privacy check stopped it.' end
+              from partner_car_checks c join vehicles v on v.id = c.vehicle_id join partners p on p.id = v.partner_id where c.id = x.id) end);
+  end loop;
+  -- one of ours fits and no offer went out: the agent is told once more after an hour, then a person
+  for x in select l.*, app.partner_lead_offered(l.id) as offered from partner_leads l where l.state = 'ours' and l.own_pick is not null and l.searched_at < p_now - interval '1 hour' and l.pickup_at > p_now
+              and exists (select 1 from bookings b where b.id = any (l.booking_ids) and b.status = 'requested') loop
+    continue when x.offered;
+    if x.searched_at > p_now - interval '2 hours' and (exists (select 1 from agent_escalations e where e.source_ref = 'partner_ours:' || x.id || ':' || x.own_pick || ':2') or app.partner_ours_tell(x.id, ':2') is not null) then continue; end if;
+    perform app.partner_lead_alert(x.booking_ids[1], x.id || ':ours', format('Offer our %s', app.vehicle_name(x.own_pick)),
+      format('They asked for the %s. Our own %s fits and no offer went out yet: send it.', (select app.vehicle_name(b.vehicle_id) from bookings b where b.id = x.booking_ids[1]), app.vehicle_name(x.own_pick)));
+  end loop;
+  -- nobody is waited for any more
+  for x in select l.id from partner_leads l where l.state = 'partners' and not exists (select 1 from partner_car_checks c where c.lead_id = l.id and c.free is null)
+              and not exists (select 1 from partner_wa_posts w where w.lead_id = l.id and w.kind = 'ask' and w.answer_free is null and w.failed_at is null and w.created_at > p_now - interval '2 days') loop
+    perform app.partner_lead_close(x.id, 'Nobody has it free');
   end loop;
 end $$;
 select pg_temp.patch_fn('app.job_todo_sweep(timestamptz)'::regprocedure, $o$  begin perform app.partner_car_sweep(p_now);   -- 7935$o$,
@@ -606,7 +718,7 @@ do $$
 declare f text;
 begin
   for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-            where s.nspname || '.' || p.proname = any (array['app.renter_birth', 'app.own_car_search', 'app.partner_time_words', 'app.partner_lead_text', 'app.partner_wa_problem', 'app.partner_wa_guard',
+            where s.nspname || '.' || p.proname = any (array['app.renter_birth', 'app.own_car_search', 'app.partner_time_words', 'app.partner_lead_text', 'app.partner_wa_problem', 'app.partner_wa_plain', 'app.partner_wa_guard', 'app.partner_lead_alert', 'app.partner_ours_tell', 'app.partner_check_hand_over', 'app.partner_lead_offered',
               'app.partner_lead_note', 'app.partner_lead_send', 'app.partner_car_todo', 'app.partner_lead_next', 'app.partner_lead_open', 'app.partner_car_ask', 'app.partner_lead_close', 'app.partner_let_go',
               'app.booking_partner_lead', 'app.booking_partner_cover', 'app.partner_answer_words', 'app.partner_car_settle', 'app.partner_lead_sweep', 'public.server_partner_wa_answer', 'public.server_partner_wa_open',
               'public.server_partner_wa_done', 'public.server_partner_wa_pending']) loop

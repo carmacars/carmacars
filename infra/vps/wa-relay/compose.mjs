@@ -60,5 +60,21 @@ export function answerFor(msg, open) {
   if (!text) return null;
   const quotedId = ext?.contextInfo?.stanzaId;
   if (quotedId) { const q = open.find((x) => x.message === quotedId); return q ? { id: q.id, text: text.slice(0, 300), quoted: true } : null; }
-  return open.length === 1 && text.length <= 60 ? { id: open[0].id, text, quoted: false } : null;
+  const wait = open.filter((x) => !x.answered); // an answered one only takes a reply to it, for example "sorry, taken"
+  return wait.length === 1 && text.length <= 60 ? { id: wait[0].id, text, quoted: false } : null;
+}
+
+/** What the site still has to hear: what became of each message, then the answers, in that order. Kept until it took them, so a message that
+ *  went out is never sent twice because the site did not answer. `send(body)` gives true (taken, or refused for good) or false (try later). */
+export function siteReports(send) {
+  const reports = [], answers = [];
+  return {
+    report: (b) => { reports.push(b); },
+    answer: (b) => { answers.push(b); },
+    unheard: (id) => reports.some((r) => r.id === id && r.ok),
+    async flush() {
+      for (const list of [reports, answers]) while (list.length) { if (!(await send(list[0]).catch(() => false))) return false; list.shift(); }
+      return true;
+    },
+  };
 }

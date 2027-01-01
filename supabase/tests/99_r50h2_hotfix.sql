@@ -492,6 +492,9 @@ select test.eq('REQ-1532: our own people, chatter and an unclear answer set noth
 select test.eq('REQ-1532: a plain yes is free', test.h2w_say('H2F-W3', 'H2W First', 'Yes!'), 'free');
 select test.eq('REQ-1532: ...it sets that car and those days free, the To do closes, the agent sends the offer', app.partner_car_confirmed(test.id('booking:H2F-W3'), test.id('vehicle:H2FM'), test.h2fz(interval '230 days'), test.h2fz(interval '232 days')) || ':' || test.h2w_todo('H2F-W3') || ':' || test.h2f_given('H2F-W3:%free, send the offer', '%') || ':' || (test.h2w_lead('H2F-W3')).state, 'true:0:1:closed');
 select test.eq('REQ-1532: the other partner says yes too: it is let go, never a second car', test.h2w_say('H2F-W3', 'H2W Second', 'available') || ':' || test.h2w_posts('H2F-W3'), 'over:H2W First/ask/sent H2W Second/ask/sent H2W Second/let_go/due');
+select test.eq('REQ-1532: the partner we took says yes again: never told "not needed"', test.h2w_say('H2F-W3', 'H2W First', 'available') || ':' || test.h2w_posts('H2F-W3'), 'kept:H2W First/ask/sent H2W Second/ask/sent H2W Second/let_go/due');
+select test.h2w_say('H2F-W3', 'H2W First', 'sorry no');
+select test.eq('REQ-1532: ...and takes it back: a person gets a To do', (select count(*) from tasks where task_type = 'partner_lead' and booking_id = test.id('booking:H2F-W3') and status = 'open'), 1);
 -- one renter, two requests for the same days: one message, one car
 set session_replication_role = replica;
 update vehicles set supply_type = 'partner', partner_id = test.id('h2w_p2'), status = 'available' where id = test.id('vehicle:H2FB');
@@ -516,8 +519,47 @@ select test.eq('REQ-1532: the other partner''s no says nothing about this car', 
 update bookings set status = 'declined' where booking_number = 'H2F-W6';
 select test.eq('REQ-1532: the request ends: the question and the lead close', test.h2w_todo('H2F-W6') || ':' || (test.h2w_lead('H2F-W6')).state, '0:closed');
 select test.eq('REQ-1532: a browser session reaches none of it', has_function_privilege('authenticated', 'public.server_partner_wa_answer(uuid, text, text, boolean)', 'execute') or has_function_privilege('anon', 'public.server_partner_wa_open()', 'execute') or has_function_privilege('authenticated', 'public.server_partner_wa_pending()', 'execute'), false);
+-- an agent that calls the offer before the renter answered does not skip the coverage question
+select test.mk_booking('H2F-W7', 'H2FM', 'h2f_r', test.h2fx(interval '260 days'), test.h2fx(interval '262 days'), 'requested');
+select test.h2f_hold('cc_live_h2f_fin', 'send_offer', '{"booking": "H2F-W7"}');
+select test.eq('REQ-1532: no answer about coverage yet: an agent''s offer sends nothing', (test.h2w_lead('H2F-W7')).state || ':' || coalesce(test.h2w_posts('H2F-W7'), 'none'), 'coverage:none');
+update bookings set coverage_option = 1 where booking_number = 'H2F-W7';
+-- one of ours comes free before the message goes: it does not go
+set session_replication_role = replica;
+update vehicles set supply_type = 'program_owner', partner_id = null where id = test.id('vehicle:H2FB');
+set session_replication_role = origin;
+update partner_wa_posts set next_try_at = now() where lead_id = (test.h2w_lead('H2F-W7')).id;
+select app.partner_lead_open(test.id('booking:H2F-W7'), test.id('vehicle:H2FM'), pickup_at, return_at) is null from bookings where booking_number = 'H2F-W7';
+select test.eq('REQ-1532: one of ours comes free first: nothing goes to a partner', (test.h2w_lead('H2F-W7')).state || ':' || test.h2w_posts('H2F-W7') || ':' || (select count(*) from jsonb_array_elements(public.server_partner_wa_pending()) x join partner_wa_posts w on w.id = (x ->> 'id')::uuid where w.lead_id = (test.h2w_lead('H2F-W7')).id), 'ours:H2W First/ask/failed H2W Second/ask/failed:0');
+select app.partner_lead_sweep(now() + interval '70 minutes');
+select test.eq('REQ-1532: our car was not offered in an hour: the agent is told once more, no To do yet', (select count(*) from agent_escalations where source_ref like 'partner_ours:' || (test.h2w_lead('H2F-W7')).id || ':%:2') || ':' || (select count(*) from tasks where task_type = 'partner_lead' and booking_id = test.id('booking:H2F-W7')), '1:0');
+select app.partner_lead_sweep(now() + interval '130 minutes');
+select test.eq('REQ-1532: ...then a person', (select count(*) from tasks where task_type = 'partner_lead' and booking_id = test.id('booking:H2F-W7') and status = 'open'), 1);
+set session_replication_role = replica;
+update vehicles set supply_type = 'partner', partner_id = test.id('h2w_p2') where id = test.id('vehicle:H2FB');
+set session_replication_role = origin;
+-- the car itself is taken, the other partner has one like it
+select test.mk_booking('H2F-W8', 'H2FM', 'h2f_r', test.h2fx(interval '270 days'), test.h2fx(interval '272 days'), 'requested');
+update bookings set coverage_option = 1 where booking_number = 'H2F-W8';
+select test.h2w_sent('H2F-W8');
+select test.h2w_say('H2F-W8', 'H2W First', 'no');
+select test.eq('REQ-1532: one partner''s no leaves the other partner''s answer open', (test.h2w_lead('H2F-W8')).state, 'partners');
+select test.h2w_say('H2F-W8', 'H2W Second', 'yes');
+select test.eq('REQ-1532: ...and their yes to a car like it reaches a person', (select count(*) from tasks where task_type = 'partner_lead' and booking_id = test.id('booking:H2F-W8') and status = 'open') || ':' || coalesce((select string_agg(kind, ',') from partner_wa_posts where lead_id = (test.h2w_lead('H2F-W8')).id and kind = 'let_go'), 'none'), '1:none');
+-- two renters, one car, the same days
+select test.mk_renter('h2w_r2');
+update renters set legal_name = 'May Benz', date_of_birth = '1990-01-01' where id = test.id('renter:h2w_r2');
+update drivers set licence_class = 'G' where renter_id = test.id('renter:h2w_r2');
+select test.mk_booking('H2F-W9', 'H2FM', 'h2f_r', test.h2fx(interval '280 days'), test.h2fx(interval '282 days'), 'requested');
+select test.mk_booking('H2F-WA', 'H2FM', 'h2w_r2', test.h2fx(interval '280 days'), test.h2fx(interval '282 days'), 'requested');
+update bookings set status = 'declined' where booking_number = 'H2F-W9';
+select test.eq('REQ-1532: the first renter leaves: the question is the second renter''s', (select count(*) from partner_car_checks where lead_id = (test.h2w_lead('H2F-WA')).id and free is null) || ':' || (test.h2w_lead('H2F-WA')).state || ':' || (test.h2w_lead('H2F-W9')).state, '1:coverage:closed');
+update bookings set coverage_option = 1 where booking_number = 'H2F-WA';
+select test.eq('REQ-1532: a renter with the name of a car or a month does not stop the message', test.h2w_posts('H2F-WA'), 'H2W First/ask/due H2W Second/ask/due');
 update agent_roles set user_id = (select user_id from h2f_q_sales), enabled = (select enabled from h2f_q_sales) where role = 'sales';
 set session_replication_role = replica;
+delete from tasks where task_type = 'partner_lead';
+delete from partner_car_checks where lead_id is not null;
 delete from bookings where booking_number like 'H2F-W_';
 delete from partner_leads;
 delete from partner_wa_posts;
