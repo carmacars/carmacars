@@ -23125,7 +23125,7 @@
     ]
   },
   {
-    "id": "REQ-1547",
+    "id": "REQ-1551",
     "title": "Uber and delivery drivers get a car at $400 a week (Jan 1 2027)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -23134,7 +23134,7 @@
     "rule": "a person who says that they drive for Uber, Lyft or a delivery app is offered one of our own sedans at $400 a week, for one week or more. Read as tax included, as on the earlier booking at this price, and not for SUVs, trucks or luxury cars: our reading, told to the owner in the group on Jan 1, 3:48 pm.",
     "done_when": "live, a driver who writes gets the weekly price in the first answer and an offer with that total, and nobody else is given it.",
     "proof": "in the extra instructions of Sales and Customer service since Jan 1 2027, 3:43 pm; built in office-agent/briefs/common.md and office-agent/mcp-relay.mjs; waits for its release and for a real driver",
-    "test": "office-agent/agent.test.mjs (REQ-1547)",
+    "test": "office-agent/agent.test.mjs (REQ-1551)",
     "live_checks": []
   },
   {

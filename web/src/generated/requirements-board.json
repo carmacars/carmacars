@@ -14240,14 +14240,14 @@
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1546)"
  },
  {
-  "id": "REQ-1547",
+  "id": "REQ-1551",
   "title": "Uber and delivery drivers get a car at $400 a week (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Jan 1 2027, 3:37 pm Toronto (the owner, WhatsApp group)",
   "done_when": "live, a driver who writes gets the weekly price in the first answer and an offer with that total, and nobody else is given it.",
   "reason": "in the extra instructions of Sales and Customer service since Jan 1 2027, 3:43 pm; built in office-agent/briefs/common.md and office-agent/mcp-relay.mjs; waits for its release and for a real driver",
-  "test": "office-agent/agent.test.mjs (REQ-1547)"
+  "test": "office-agent/agent.test.mjs (REQ-1551)"
  },
  {
   "id": "REQ-1525",

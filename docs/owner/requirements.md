@@ -17290,7 +17290,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc where pronamespace = 'app'::regnamespace and proname = 'return_time_check') and pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) like '%return_time_check%'
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1546)
 
-### REQ-1547 Uber and delivery drivers get a car at $400 a week (Jan 1 2027)
+### REQ-1551 Uber and delivery drivers get a car at $400 a week (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 3:37 pm Toronto (the owner, WhatsApp group)
 - Owner: "Uber drivers are going to start messaging us again. Make sure that you're offering them cars at $400 per week."
@@ -17298,7 +17298,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found with it: the price check refused $400 in a text, because it was on no record. It now takes the weekly price, up to 4 weeks, only when the person wrote that they drive.
 - Done when: live, a driver who writes gets the weekly price in the first answer and an offer with that total, and nobody else is given it.
 - Proof: in the extra instructions of Sales and Customer service since Jan 1 2027, 3:43 pm; built in office-agent/briefs/common.md and office-agent/mcp-relay.mjs; waits for its release and for a real driver
-- Test: office-agent/agent.test.mjs (REQ-1547)
+- Test: office-agent/agent.test.mjs (REQ-1551)
 
 ### REQ-1525 A day count says the return time (Jan 1 2027)
 - Status: in progress

@@ -239,7 +239,7 @@ async function record(convo, opts) {
     if (!due.some((d) => d.number === o.booking)) due.push({ number: o.booking, owed_cents: all, deposit_cents: 0 });
     now.push(`${o.booking}: ${o.car} OWES ${money(all)} now${o.later_for ? ` (${o.later_for})` : ''}`);
   }
-  // REQ-1547: the owner's weekly price for somebody who drives for Uber, Lyft or a delivery app, in their own words; up to 4 weeks. It is never a deposit.
+  // REQ-1551: the owner's weekly price for somebody who drives for Uber, Lyft or a delivery app, in their own words; up to 4 weeks. It is never a deposit.
   if ((th.items ?? []).some((i) => i.dir === 'in' && DRIVES.test(i.body ?? ''))) for (const n of [1, 2, 3, 4]) cents.add(UBER_WEEK * n);
   const total = owes.reduce((n, o) => n + (o.rental_cents ?? 0) + (o.later_cents ?? 0), 0);
   if (total) cents.add(total);

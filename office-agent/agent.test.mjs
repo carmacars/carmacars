@@ -585,7 +585,7 @@ test('REQ-1518: the agent says the price the extend page shows, and never that n
   assert.match((await say('The price of your Sonata extension is not set yet.')).error.message, /has a price on their page/);
 });
 
-test('REQ-1547: somebody who drives for Uber gets the weekly price, nobody else, and never another amount', async () => {
+test('REQ-1551: somebody who drives for Uber gets the weekly price, nobody else, and never another amount', async () => {
   const { handle } = await import('./mcp-relay.mjs');
   const convo = 'l:11111111-1111-4111-8111-111111111111';
   const say = async (asked, body) => {
