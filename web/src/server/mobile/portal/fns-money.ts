@@ -9,6 +9,8 @@ const cards = () => import('@/server/actions/card-tools');
 const addons = () => import('@/server/actions/addons');
 
 export const FNS: Record<string, PortalFn> = {
+  'money.recordCoverPolicy': async (p) => (await import('@/server/actions/cover-policy')).recordCoverPolicy(String(p.booking), String(p.number ?? ''), String(p.path ?? '/')),
+  'money.setCoverAutobuy': async (p) => (await import('@/server/actions/cover-policy')).setCoverAutobuy(p.enabled === true, Number(p.limit_cents)),
   'money.offersDo': async (p) => (await offers()).offersDo(p.action as never, p.p as never),
   'money.offersRead': async (p) => (await offers()).offersRead(p.what as never, p.p as never),
   'money.chargeSavedCard': async (p) => (await offers()).chargeSavedCard(p as never),

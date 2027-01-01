@@ -55,6 +55,8 @@ export interface InsRental {
   cars_driven?: Array<{ vehicle_id: string; car: string; from: string; to: string; days: number }>;
   /** 7979 (REQ-1545): the car on the insurer's paperwork against the cars driven; open: nothing with that car is sent until the insurer was told */
   car_check?: { named: string[]; driven: string[]; differs: boolean; open: boolean; told: { on: string; how: string; by: string | null } | null } | null;
+  /** 7991 (REQ-1549): nothing goes to the insurer while it is on; an Admin lifts it */
+  hold?: { reason: string; at: string; by: string | null } | null; is_admin?: boolean;
   adjuster_emails?: Array<{ id: string; at: string; from: string; from_address: string; subject: string | null; excerpt: string }>;
 }
 export type FleetCar = { id: string; name: string; plate: string | null; retired: boolean };
@@ -84,7 +86,13 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [], 
       kicker={<Link prefetch={false} className="link" href={`${base}/insurance-replacements`}>Insurance replacements</Link>}
       purpose={<span>{x.renter.name}, {x.car.name}. <span data-testid="ins-detail-stage"><Badge s={x.stage}>{stageLabel(x.stage)}</Badge></span></span>}>
       <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/bookings/${encodeURIComponent(n)}`}>Booking {n}</Link>
+      {money && !x.hold ? <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Hold" variant="quiet" title="Send nothing to the insurer" testId="ins-hold" refresh={R} done="On hold. Nothing goes to the insurer."
+        fields={[{ name: 'hold', label: 'Why', required: true, hint: 'An Admin lifts the hold.' }]} /> : null}
     </PageHead>
+    {x.hold ? <div className="alert alert--warn" role="status" data-testid="ins-on-hold"><div className="stack">
+      <span><b>On hold, nothing goes to the insurer:</b> {x.hold.reason} <span className="small muted">({d(x.hold.at)}{x.hold.by ? `, ${x.hold.by}` : ''})</span></span>
+      {x.is_admin ? <span className="ins-actions"><Act ops action="insurer_rental_update" payload={{ booking: n, hold: '' }} label="Lift the hold" testId="ins-hold-lift" refresh={R} done="Lifted. The invoice can be sent." confirm="Lift the hold? The invoice, the estimate and emails can go to the insurer again." /></span> : null}
+    </div></div> : null}
     {added && <p className="alert alert--ok" role="status" data-testid="ins-added"><span>Added as {n}. Finance and the Admins were told.</span></p>}
     <SegTabs label="This rental" testId="ins-tabs" current={at(tab)} items={([['rental', 'Rental'], ['invoice', 'Invoice'], ['payment', 'Payment'], ['notes', 'Notes']] as Array<[RentalTab, string]>)
       .filter(([k]) => money || k === 'rental' || k === 'notes').map(([k, label]) => ({ href: at(k), label, testId: `ins-tab-${k}` }))} />

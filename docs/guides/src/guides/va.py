@@ -449,7 +449,7 @@ def build():
     g.steps([
         f'Open the booking. Under {B("Check-in, check-out and signing")} open {B("Check in with photos already taken")} (pickup) or {B("Check out with photos already taken")} (return).',
         f'Under {B("Entering this for a field person")} pick their name. The list shows active field staff only.',
-        f'Upload the photos, the dashboard photo and the selfie they sent. Confirm or type the odometer and the fuel. Set the time the car was handed over or returned.',
+        f'Upload the photos, the dashboard photo and the selfie they sent. Confirm or type the odometer and the fuel. Set the time the car was handed over or returned. A return a day or more from the booked end asks for a tick: {B("The car is here and the time is right")}.',
         f'Press {B("Check in on one screen")} or {B("Check out on one screen")}. The report shows the field person as the one who did it and you as the one who entered it; they get a notice.',
         'The usual gates still apply: the deposit, the renter\'s signature on the check-in report and the tracker. Only an Admin can go past the deposit or the signature, with a reason. A job assigned to another field person cannot be entered for someone else: reassign it first.',
     ])

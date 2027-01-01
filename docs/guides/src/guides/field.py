@@ -192,7 +192,7 @@ def build():
         f'Compare with pickup: for new damage, tap the diagram, fill in Where and What it is, press {B("Add the damage")} and take a close-up photo.',
         'Belongings: check the seats, the trunk, the glovebox and the door pockets.',
         'Renter reviews and signs. Then you sign.',
-        f'Press {B("Complete the return")}. The check-out time is the moment you press it: a late return, the kilometres over the allowance and the fuel or charge used are charged from it automatically. The deposit is not given back at the return: Finance settles it once tolls and tickets have had time to come in (about 7 days), and new damage you mark keeps it held.',
+        f'Press {B("Complete the return")}. The check-out time is the moment you press it: a late return, the kilometres over the allowance and the fuel or charge used are charged from it automatically. The deposit is not given back at the return: Finance settles it once tolls and tickets have had time to come in (about 7 days), and new damage you mark keeps it held. If the rental ends a day or more later, the site asks first: tick {B("The car is here and the time is right")} only when the car is at the lot. Old photos are not a return.',
         'The closing copy of both rental agreements follows by itself: time and date in, kilometres in, driven and charged, fuel in, the hours late, the new damage, the return charges and the totals, countersigned with your name, emailed to the renter.',
     ])
     g.warn('New damage needs a close-up photo and a clear note. Finance uses your photos and notes to bill the renter, so take your time.')

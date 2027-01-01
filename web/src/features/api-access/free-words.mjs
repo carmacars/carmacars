@@ -3,7 +3,7 @@
 // which refuses them in what an agent or a thread writes, and by the lint over every string in the site, the app and the briefs.
 const VERB = String.raw`(?:'s|'re| (?:is|are|was|were|be|stays?|sits?|looks?|shows?|turns?)| (?:must|will|may|might|can|should)(?: still| only| not)? be)`;
 // what is asked or told about no charge, not about a car: "Delivery to the airport is free for your dates", "the first day is free"
-const CHARGED = String.raw`(?:delivery|cancell?ation|cancelling|pick ?up|collection|parking|tolls?|seat|upgrade|day|charging|tracker|listing|signing up|account|app|quote|requests?|location|lead)`;
+const CHARGED = String.raw`(?:delivery|cancell?ation|cancelling|pick ?up|collection|parking|tolls?|seat|upgrade|first day|charging|tracker|listing|signing up|account|app|quote|requests?|location|lead)`;
 const AVAILABLE = [
   // "the RAV4 is free", "both are free", "is the Malibu free?"
   new RegExp(String.raw`[\w}]${VERB}(?: (?:not|still|also|both|now|currently))* free\b(?![- ](?:to\b|of\b|delivery|with|for (?:our|owners|the first|vehicle owners)))`),
@@ -22,7 +22,7 @@ const AVAILABLE = [
 // no charge, not availability: these words stay
 const NO_CHARGE = /free and not required|free days?\b|(?:and|today;|day;) it is free|it is free(?:, and| and it|: )|\bfree of\b|free allowance|send it free|literally free|free car rental leads|next free from|free: there is nothing|(?:request|quote|asking|pickup|delivery|collecting[^.]*) (?:itself )?is (?:always )?free|car rental is free|free (?:upgrade|request|replay|games?|rental days?|months?|visit|extra|plan|source)|your own use is free|free when (?:not booked|the vehicle)|free under a rental|free some space|next free from|the free number|free it\b|(?:dates )?to free\b|free for the (?:first|fleet)|free (?:daily )?(?:use|quota)|free AI\b|leads really free/;
 
-const NO_CHARGE_OF = new RegExp(String.raw`\b${CHARGED}s?(?: [\w']+){0,3}?${VERB}(?: (?:not|still|also|always|now|both))* free\b|\bcancell?(?:ation|ing)\b[^.!?]{0,30}\bfree\b|\b(?:is|are) (?:the |our |your )?${CHARGED}s? free\b`);
+const NO_CHARGE_OF = new RegExp(String.raw`\b${CHARGED}s?(?: (?!(?:the |our |your )?(?:car|vehicle)s?\b)[\w']+){0,3}?${VERB}(?: (?:not|still|also|always|now|both))* free\b|\bcancell?(?:ation|ing)\b[^.!?]{0,30}\bfree\b|\b(?:is|are) (?:the |our |your )?${CHARGED}s? free\b`);
 
 /** The places in these words where "free" is said of availability. */
 export function freeSpots(words) {

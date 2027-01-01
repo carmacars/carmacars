@@ -585,6 +585,23 @@ test('REQ-1518: the agent says the price the extend page shows, and never that n
   assert.match((await say('The price of your Sonata extension is not set yet.')).error.message, /has a price on their page/);
 });
 
+test('REQ-1551: somebody who drives for Uber gets the weekly price, nobody else, and never another amount', async () => {
+  const { handle } = await import('./mcp-relay.mjs');
+  const convo = 'l:11111111-1111-4111-8111-111111111111';
+  const say = async (asked, body) => {
+    const f = async (url, init) => { const { name } = JSON.parse(init.body).params;
+      const out = { message_thread: { convo, items: [{ at: new Date().toISOString(), dir: 'in', channel: 'sms', body: asked }], context: { kind: 'lead', bookings: [] } }, get_settings: RECORD.get_settings }[name] ?? { preview_id: 'p1' };
+      return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
+    const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo, body } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
+    return r.error?.message ?? 'passed';
+  };
+  const week = 'Our 2021 Jetta is $400 a week for Uber, tax included. Want it?';
+  assert.equal(await say('Do you have a car for Uber?', week), 'passed');
+  assert.equal(await say('I do DoorDash full time, 2 weeks', 'Two weeks is $800, tax included. Want it?'), 'passed');
+  assert.match(await say('Do you have a car for the weekend?', week), /\$400 is not on any record/);
+  assert.match(await say('Do you have a car for Uber?', 'Our 2021 Jetta is $350 a week for Uber. Want it?'), /\$350 is not on any record/);
+});
+
 test('REQ-1464: a message never says that no money is needed while the booking asks for it, and the day gives an early warning', async () => {
   const { deniesMoney } = await import('./plain-words.mjs');
   const { dayAlmostUsed } = await import('./agent.mjs');

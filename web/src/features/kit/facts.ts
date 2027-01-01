@@ -243,9 +243,10 @@ export function vehicleFacts(x: VehicleIn, v: KitValues, tags: Set<string>) {
   if (x.modelNames?.length) v.modelList = listOf(x.modelNames.slice(0, 5));
   if (x.evModels) { v.evModels = x.evModels; tags.add('make-ev'); }
   if (x.hybridModels) { v.hybridModels = x.hybridModels; tags.add('make-hybrid'); }
-  if (x.firstYear && x.lastYear) { v.firstYear = String(x.firstYear); v.lastYear = String(x.lastYear); if (x.firstYear !== x.lastYear) tags.add('span'); }
-  if (x.yearsCount) v.yearsCount = x.yearsCount;
-  if (x.bestYear) v.bestYear = String(x.bestYear);
+  if (x.firstYear && x.lastYear) { v.firstYear = String(x.firstYear); if (x.firstYear !== x.lastYear) { v.lastYear = String(x.lastYear); tags.add('span'); } }
+  // One model year reads "from 2015 to 2015, 1 model years" in these lines: they are left out (REQ-1516).
+  if (x.yearsCount && x.yearsCount > 1) v.yearsCount = x.yearsCount;
+  if (x.bestYear && x.yearsCount !== 1) v.bestYear = String(x.bestYear);
   if (x.trimNames?.length) { v.trimList = listOf(x.trimNames.slice(0, 5)); v.trimCount = x.trimNames.length; tags.add('trims'); if (x.trimNames.length > 1) tags.add('manytrims'); }
   if (x.trimRank && x.trimCount) { v.trimRank = x.trimRank; v.trimOf = x.trimCount; tags.add(x.trimCount === 1 ? 'onlytrim' : x.trimRank === 1 ? 'entrytrim' : x.trimRank === x.trimCount ? 'toptrim' : 'midtrim'); }
   // the powertrain: the most efficient one (the specs table lists every one)

@@ -132,7 +132,7 @@ function RowBody({ r, ctx, small = false }: { r: WorkRow; ctx: Ctx; small?: bool
   const inset = car || big ? 0 : size + 12;
   const plain = !r.note && !r.act && !r.pills?.length;
   const hot = r.urgent && !r.rightCalm;
-  const figure = r.right ? <View style={{ alignItems: big ? 'flex-start' : 'flex-end', maxWidth: big ? '100%' : 120 }}><Text style={[s.right, hot && { color: color.red }, r.right === '0' && { color: color.quiet }]}>{r.right}</Text>{r.rightSub ? <Text style={[s.sub, !big && { textAlign: 'right' }, hot && { color: color.red }]}>{r.rightSub}</Text> : null}</View> : null;
+  const figure = r.right ? <View style={{ alignItems: big ? 'flex-start' : 'flex-end', maxWidth: big || car ? '100%' : 120 }}><Text style={[s.right, !big && { textAlign: 'right' }, hot && { color: color.red }, r.right === '0' && { color: color.quiet }]}>{r.right}</Text>{r.rightSub ? <Text style={[s.sub, !big && { textAlign: 'right' }, hot && { color: color.red }]}>{r.rightSub}</Text> : null}</View> : null;
   return (
     <View>
       {r.pick}

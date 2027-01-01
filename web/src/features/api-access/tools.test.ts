@@ -760,6 +760,6 @@ test('REQ-1469: money is chased once a day, unless the amount is new or they hav
 });
 
 test('REQ-1550: a message never calls a car, a date or a time free; no-charge words stay', () => {
-  for (const s of ['The Civic is free on Saturday.', 'Which cars are free for your dates?', 'Your Tesla Model 3 is free', 'Is the Malibu free?', 'Both are free']) assert.match(plainWords(s) ?? '', /REQ-1550/, s);
+  for (const s of ['The Civic is free on Saturday.', 'Which cars are free for your dates?', 'Your Tesla Model 3 is free', 'Is the Malibu free?', 'Both are free', 'busy lists the days the car is not free', 'Delivery is booked and the car is free']) assert.match(plainWords(s) ?? '', /REQ-1550/, s);
   for (const s of ['Delivery is free.', 'Delivery to the airport is free for your dates', 'Tolls are free on that road', 'You have a free rental day.', 'The Civic is available on Saturday.']) assert.doesNotMatch(plainWords(s) ?? '', /REQ-1550/, s);
 });

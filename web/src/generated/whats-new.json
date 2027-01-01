@@ -2145,6 +2145,7 @@
      "Calls in the browser on an iPhone: if the call screen says \"Mic off: tap to turn on\", tap once and the other person hears you again.",
      "Ticket checks: when a car's plate is corrected, its returned rentals are searched again under the right plate. If the old plate looks real and a deposit is held, a To do asks whether it was ever on the car, and the deposit waits for the answer.",
      "Ticket checks: a ticket that came by mail no longer counts as a search of that city. The car is still checked there before its deposit goes back.",
+     "\"Owner document uploaded\" now comes only when an owner really uploaded something.",
      "A renter who accepted an offer and has not paid yet is answered by an agent that knows their booking, not by the general reply.",
      "Renters see How pickup works on their booking: the place, the car and its plate, and how to check in.",
      "Recording cash asks who took it. Leave it empty when it was you.",
@@ -2153,6 +2154,7 @@
      "A renter who reports a fault hears what we do about it. Agents no longer ask them for updates or photos of it.",
      "A Navigator price under $160 a day is brought back to $160 a day by itself.",
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
+     "The Sales agent takes turns between offers, leads, site visits and customers who went quiet.",
      "The Sales agent now follows up forms that were not sent. When you write or call somebody yourself, it waits two days.",
      "The Sales agent sees two accounts with the same phone number as one customer.",
      "The Sales agent follows up your leads, requests and offers 2 to 4 times. When you write or call somebody yourself, it waits two days.",
@@ -2189,13 +2191,17 @@
      "Alerts open the exact booking, message or task.",
      "Make an offer for a renter with an open request changes that request. Tick \"A second rental\" for another car as well.",
      "One alert for each job or waiting customer, with the name and the time in plain words.",
+     "A booking whose pickup or return nobody recorded has one To do until it is recorded, not a new one every hour.",
      "Booking, Documents: Replace driver swaps an additional driver before the pickup. The total stays the same unless the new age changes the young driver fee.",
      "When a renter asks for a partner's car and one of ours fits, the Sales agent offers ours. Ask for OPCF 27 or credit card coverage first when none fits.",
      "You get one message about 3 hours before each pickup: booking number, renter's name, delivery address, and the check-in and check-out times.",
      "The job screen shows the check-in and the check-out of the rental together.",
      "Renters who do not answer come as one To do, \"Call about money owed\".",
      "You now get reward points on major holidays. See them under Rewards.",
-     "Finance: when a deposit is refunded, its booking shows only what is left to give back. A second refund or release of the same money is refused."
+     "A return a day or more from the booked end asks one thing first: is the car here? Tick \"The car is here and the time is right\" and save again.",
+     "Old photos are fine for a pickup. Record a return only when the car is back.",
+     "Finance: when a deposit is refunded, its booking shows only what is left to give back. A second refund or release of the same money is refused.",
+     "Uber and delivery drivers: offer one of our own sedans at $400 a week, tax included, for one week or more."
     ],
     "admins": [
      "Tickets: the pay link on a Toronto parking ticket now opens the city's parking page.",
@@ -2211,6 +2217,7 @@
      "The Lincoln Navigator is never priced under $160 a day before tax, whatever the discount, code or typed price. An Admin can allow less on one booking, with a reason.",
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
      "Staff list, Actions: Change phone number. Job texts and calls go to the new number at once, and the person is emailed.",
+     "New leads and visits to the site get their follow-up the same day, also when many older customers wait.",
      "People who typed in a booking request, contact or sign-up form and did not send it get up to three follow-ups by text and email. Each one says how to stop.",
      "A customer with two accounts and one phone number gets one follow-up, not two.",
      "The list of customers to follow up is made faster, so the site has less work every 10 minutes.",
@@ -2226,6 +2233,8 @@
      "The fleet report and the fleet count hold only cars on our own policy, not partners' cars. January's report was made again.",
      "Renters can book by type of car. The request says \"Booked by type\". If its car is taken, the site moves them to a similar one at the same price.",
      "A new To do says when a type has no car left to offer.",
+     "In the app, Payments > Automatic releases shows its switch, the limits and each item.",
+     "In the app, a booking's Protection Plan takes the policy number.",
      "While you preview another portal, your own alerts, messages, calls and menu keep working.",
      "A renter's own charge on a rental an insurer pays for, such as a toll or a ticket, is collected from the renter as usual.",
      "A booking paid more than its bill is reported the same day, and its later charges use that money before the card.",
@@ -2248,6 +2257,8 @@
      "Changing a renter's request keeps one booking number and sends no \"New request\" alert.",
      "One alert for each late job, missing signature, ID or waiting customer, not one every few minutes.",
      "\"Deploy finished\" alerts are gone. You hear only about one that failed.",
+     "A booking whose pickup or return nobody recorded has one To do until it is recorded, not a new one every hour.",
+     "The offer an extension To do closes by itself once the rental is extended, returned or cancelled.",
      "Renters get one email before a pickup, and no agreement email for a correction of our own.",
      "\"Call\" To dos now close by themselves once somebody called or answered the customer.",
      "If nobody calls within two hours, an agent settles it in writing.",
@@ -2259,6 +2270,7 @@
      "Winter tires are offered only on a car with a winter set on record: add the set under Maintenance, the car, Tires.",
      "A request for a partner's car looks at our own cars first. If one fits, the Sales agent offers it and you get no To do.",
      "The To do \"Is the car free?\" now has the short message for the partner's chat, ready to copy.",
+     "You get one To do when WhatsApp unlinks the server, so you know that no message goes to the partners or the team group. It closes by itself when it is linked again.",
      "Staff get an automatic text only when they did not open its alert, and the welcome texts to customers cost half as much.",
      "The Finance agent asks renters for what they owe, every day from 9 am to 8 pm, with a pay link.",
      "Write \"do not chase\" in a booking's notes and it asks nothing for that booking.",
@@ -2270,7 +2282,12 @@
      "Emails from insurers now update the insurance rentals by themselves, like calls.",
      "If the insurer has another car than the one driven, nothing with that car is sent. Correct it, or tell them and press They were told under Car and dates.",
      "A deposit can't be paid back twice. When a deposit is refunded, its booking shows only what is left to give back.",
-     "A car still out with money over 5 days late comes as a To do. Close it to leave the car with the renter: it comes back after a week if it is still not paid."
+     "A car still out with money over 5 days late comes as a To do. Close it to leave the car with the renter: it comes back after a week if it is still not paid.",
+     "An insurance rental has a Hold button. While it is on, nothing goes to the insurer. An Admin presses Lift the hold.",
+     "A booking paid in two payments keeps a To do for each refund and for the deposit release.",
+     "\"Cancel by CarmaCars\" works again, and a booking cancelled after its refund was sent no longer asks for the same refund twice.",
+     "A late car with an agreed return time can be offered for the days after it.",
+     "A renter whose two accounts were joined can get offers again."
     ],
     "renters": [
      "Your booking page says where to go, which car to look for, how to check in and when to return.",
@@ -2283,6 +2300,9 @@
      "When your price counts a part of a day as a day, your receipt and your trip page say when the car is due back.",
      "Fewer and clearer emails before a pickup and after a change to your booking.",
      "A make's page shows the towns we deliver to, how far they are and the delivery fee."
+    ],
+    "investors": [
+     "Your figures in the app stand side by side and are easier to read."
     ],
     "owners": [
      "\"Speak instead of typing\" works in the chat and in pop-up windows.",
