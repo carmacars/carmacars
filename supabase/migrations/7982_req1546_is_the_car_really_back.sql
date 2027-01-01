@@ -30,6 +30,7 @@ create function app.return_time_check(p jsonb) returns void
 declare v text;
 begin
   if p ->> 'kind' is distinct from 'return' or coalesce(p ->> 'return_confirmed', '') = 'true' then return; end if;
+  if nullif(p ->> 'at', '')::timestamptz > now() + interval '5 minutes' then return; end if;  -- a time in the future has its own refusal
   v := app.return_time_doubt(p ->> 'booking', nullif(p ->> 'at', '')::timestamptz);
   if v is not null then raise exception '% Confirm that the car is here and the time is right', v using errcode = '23514'; end if;
 end $$;
