@@ -15,3 +15,6 @@ Migration 7971.
 
 ## For staff
 - You now get reward points on major holidays. See them under Rewards.
+
+## Guides
+`admin/advertising-and-owner-recruitment`: holiday greetings add points for owners and staff, and the two-day limit.
