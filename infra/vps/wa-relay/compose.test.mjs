@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { messageFor, owed, postsFrom, MAX_LINES, pairExpired, PAIR_TTL_MS } from './compose.mjs';
+import { answerFor, messageFor, owed, postsFrom, MAX_LINES, pairExpired, PAIR_TTL_MS } from './compose.mjs';
 
 const rel = (date, staff) => ({ date, seq: 0, summary: 's', sections: staff ? { staff } : { owners: ['x'] } });
 
@@ -38,4 +38,14 @@ test('lines that ship later the same day are posted too, each line once (REQ-104
 test('a pair request is dropped after one pair run, so the server stops asking WhatsApp for codes (REQ-1215)', () => {
   assert.equal(pairExpired(0, PAIR_TTL_MS), false);
   assert.equal(pairExpired(0, PAIR_TTL_MS + 1), true);
+});
+test('in a partner\'s chat only an answer to our own question is read (REQ-1532)', () => {
+  const one = [{ id: 'a', message: 'M1' }], two = [...one, { id: 'b', message: 'M2' }];
+  const reply = (text, stanzaId) => ({ extendedTextMessage: { text, contextInfo: { stanzaId } } });
+  assert.deepEqual(answerFor(reply('Yes', 'M2'), two), { id: 'b', text: 'Yes', quoted: true });
+  assert.equal(answerFor(reply('Yes', 'OTHER'), one), null);
+  assert.deepEqual(answerFor({ conversation: 'available' }, one), { id: 'a', text: 'available', quoted: false });
+  assert.equal(answerFor({ conversation: 'available' }, two), null);
+  assert.equal(answerFor({ conversation: 'x'.repeat(61) }, one), null);
+  assert.equal(answerFor({ imageMessage: {} }, one), null);
 });

@@ -51,3 +51,14 @@ export const postsFrom = (text) => text.split('\n').flatMap((l) => {
  *  for another code until it refused all of them (rate-overlimit, Dec 18 to 23), so the number could never be linked. */
 export const PAIR_TTL_MS = 10 * 60_000;
 export const pairExpired = (writtenMs, nowMs) => nowMs - writtenMs > PAIR_TTL_MS;
+
+/** REQ-1532: the question a message in a partner's chat answers. `open`: our questions in that chat, [{ id, message }]. A reply to one of
+ * them, or a short message while only one is open; anything else is not read. */
+export function answerFor(msg, open) {
+  const ext = msg?.extendedTextMessage;
+  const text = (msg?.conversation ?? ext?.text ?? '').trim();
+  if (!text) return null;
+  const quotedId = ext?.contextInfo?.stanzaId;
+  if (quotedId) { const q = open.find((x) => x.message === quotedId); return q ? { id: q.id, text: text.slice(0, 300), quoted: true } : null; }
+  return open.length === 1 && text.length <= 60 ? { id: open[0].id, text, quoted: false } : null;
+}

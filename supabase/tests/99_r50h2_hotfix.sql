@@ -351,6 +351,11 @@ create function test.h2f_send(p_no text, p_by text) returns text language plpgsq
 create function test.h2f_hold(p_key text, p_tool text, p jsonb) returns text language sql as $f$ select coalesce(left(public.server_agent_partner_hold(test.h2f_h(p_key), p_tool, p), 18), 'goes') $f$;
 create function test.h2f_given(p_title text, p_detail text) returns bigint language sql as $f$ select count(*) from agent_escalations where role = 'sales' and title like p_title and detail like p_detail $f$;
 create function test.h2f_say(p_by text, p_days interval, p_free boolean) returns jsonb language sql as $f$ select app.door(test.id(p_by), 'aal2', 'ops_do', 'partner_car_answer', jsonb_build_object('id', (test.h2f_pq(p_days)).id, 'free', p_free)) $f$;
+-- REQ-1532: this part is about the question to the partner, so none of our own cars can be had here
+set session_replication_role = replica;
+create temp table h2f_own_cars as select id, status from vehicles where supply_type is distinct from 'partner';
+update vehicles set status = 'out_of_service' where id in (select id from h2f_own_cars);
+set session_replication_role = origin;
 select test.mk_booking('H2F-Q1', 'H2FM', 'h2f_r', test.h2fx(interval '110 days'), test.h2fx(interval '112 days'), 'requested');
 select test.mk_booking('H2F-Q2', 'H2FM', 'h2f_r2', test.h2fx(interval '110 days'), test.h2fx(interval '112 days'), 'requested');
 select test.eq('REQ-1521: two requests for a partner''s car on the same dates ask the Admins once', test.h2f_open(interval '110 days'), 1);
@@ -415,6 +420,87 @@ update agent_roles set user_id = (select user_id from h2f_q_sales), enabled = (s
 set session_replication_role = replica;
 delete from booking_offers where booking_id in (select id from bookings where booking_number like 'H2F-Q_');
 delete from bookings where booking_number like 'H2F-Q_';
+set session_replication_role = origin;
+-- REQ-1532 (7955): our own cars first; then four short lines to every partner that is turned on; one renter, one car
+set session_replication_role = replica;
+update vehicles v set status = o.status from h2f_own_cars o where o.id = v.id;
+set session_replication_role = origin;
+update agent_roles set user_id = test.id('h2f_fin'), enabled = true where role = 'sales';
+create function test.h2w_lead(p_no text) returns partner_leads language sql as $f$ select * from partner_leads where test.id('booking:' || p_no) = any (booking_ids) order by created_at desc limit 1 $f$;
+create function test.h2w_posts(p_no text) returns text language sql as $f$ select string_agg(p.business_name || '/' || w.kind || '/' || case when w.failed_at is not null then 'failed' when w.sent_at is not null then 'sent' else 'due' end, ' ' order by p.business_name, w.kind) from partner_wa_posts w join partners p on p.id = w.partner_id where w.lead_id = (test.h2w_lead(p_no)).id $f$;
+create function test.h2w_todo(p_no text) returns bigint language sql as $f$ select count(*) from tasks t join partner_car_checks c on c.id = t.related_id where t.task_type = 'partner_car_check' and t.status = 'open' and c.lead_id = (test.h2w_lead(p_no)).id $f$;
+create function test.h2w_sent(p_no text) returns void language sql as $f$ update partner_wa_posts set next_try_at = now() where lead_id = (test.h2w_lead(p_no)).id; select public.server_partner_wa_done((x ->> 'id')::uuid, true, null, 'g-' || (x ->> 'group'), 'm-' || (x ->> 'id')) from jsonb_array_elements(public.server_partner_wa_pending()) x $f$;
+create function test.h2w_say(p_no text, p_partner text, p_text text, p_quoted boolean default true, p_phone text default '4165550977') returns text language sql as $f$ select public.server_partner_wa_answer((select w.id from partner_wa_posts w join partners p on p.id = w.partner_id where w.lead_id = (test.h2w_lead(p_no)).id and w.kind = 'ask' and p.business_name = p_partner), p_phone, p_text, p_quoted) ->> 'result' $f$;
+set session_replication_role = replica;
+insert into partners (id, owner_id, business_name, status, whatsapp_group_name) values (test.id('h2w_p2'), test.mk_owner('h2w'), 'H2W Second', 'active', 'H2W chat 2');
+update partners set status = 'active', whatsapp_group_name = 'H2W chat 1' where id = (select partner_id from vehicles where id = test.id('vehicle:H2FM'));
+update partners set whatsapp_ask = false;
+update renters set legal_name = 'Pat Li' where id = test.id('renter:h2f_r');
+update bookings set coverage_option = 3 where booking_number like 'H2F-%';
+set session_replication_role = origin;
+-- our own car fits: no partner is asked, no To do, the Sales agent offers ours; an agent's offer on the partner's car is held for it
+select test.mk_booking('H2F-W1', 'H2FM', 'h2f_r', test.h2fx(interval '210 days'), test.h2fx(interval '212 days'), 'requested');
+select test.eq('REQ-1532: a car of ours fits: it is offered and nobody is asked', (test.h2w_lead('H2F-W1')).state || ':' || ((test.h2w_lead('H2F-W1')).own_pick is not null) || ':' || (select count(*) from partner_car_checks where lead_id = (test.h2w_lead('H2F-W1')).id) || ':' || coalesce(test.h2w_posts('H2F-W1'), 'none') || ':' || test.h2f_given('H2F-W1: offer our %', '%create_offer%'), 'ours:true:0:none:1');
+select test.eq('REQ-1532: ...every car of ours is on the booking with its reason', (select (jsonb_array_length(details -> 'own_cars') = (select count(*) from vehicles where supply_type is distinct from 'partner' and not coalesce(is_sample, false) and retired_at is null and status not in ('exited', 'total_loss', 'declined')))::text from booking_events where booking_id = test.id('booking:H2F-W1') and details ? 'own_cars' limit 1), 'true');
+select test.eq('REQ-1532: ...and the connector names it', test.h2f_hold('cc_live_h2f_fin', 'send_offer', '{"booking": "H2F-W1"}'), 'REQ-1532: not sent');
+select test.eq('REQ-1532: ...no code can write to a partner while one of ours fits', app.partner_lead_send((test.h2w_lead('H2F-W1')).id) || ':' || coalesce(test.h2w_posts('H2F-W1'), 'none'), 'false:none');
+-- none of ours: coverage first. Turned off (as it ships): the To do at once and no message
+set session_replication_role = replica;
+update vehicles set status = 'out_of_service' where id in (select id from h2f_own_cars);
+set session_replication_role = origin;
+select test.mk_booking('H2F-W2', 'H2FM', 'h2f_r', test.h2fx(interval '220 days'), test.h2fx(interval '222 days'), 'requested');
+select test.eq('REQ-1532: turned off: today''s To do at once, no message, and the renter is asked about their own coverage', test.h2w_todo('H2F-W2') || ':' || coalesce(test.h2w_posts('H2F-W2'), 'none') || ':' || test.h2f_given('H2F-W2: ask about their own coverage first', '%OPCF 27%'), '1:none:1');
+update partners set whatsapp_ask = true where business_name = 'H2W Second' or id = (select partner_id from vehicles where id = test.id('vehicle:H2FM'));
+update partners set business_name = 'H2W First' where whatsapp_ask and business_name <> 'H2W Second';
+select test.mk_booking('H2F-W3', 'H2FM', 'h2f_r', test.h2fx(interval '230 days'), test.h2fx(interval '232 days'), 'requested');
+select test.eq('REQ-1532: turned on: nothing goes out before the renter was asked about coverage', (test.h2w_lead('H2F-W3')).state || ':' || test.h2w_todo('H2F-W3') || ':' || coalesce(test.h2w_posts('H2F-W3'), 'none'), 'coverage:0:none');
+update bookings set coverage_option = 1 where booking_number = 'H2F-W3';
+select test.eq('REQ-1532: they have OPCF 27: both partners are asked', test.h2w_posts('H2F-W3') || ':' || test.h2w_todo('H2F-W3'), 'H2W First/ask/due H2W Second/ask/due:0');
+select test.ok('REQ-1532: the message is four short lines: the car, the days, the renter, the coverage', (select body ~ E'^• 2023 Mercedes-Benz C 300 H2FM\n• [A-Z][a-z]{2} [A-Z][a-z]{2} \\d+, \\d+(:\\d\\d)? [ap]m to [A-Z][a-z]{2} [A-Z][a-z]{2} \\d+, \\d+(:\\d\\d)? [ap]m\n• Renter 26 or older, G licence\n• OPCF 27$' from partner_wa_posts w join partners p on p.id = w.partner_id where lead_id = (test.h2w_lead('H2F-W3')).id and p.business_name = 'H2W First'),
+  (select body from partner_wa_posts where lead_id = (test.h2w_lead('H2F-W3')).id limit 1));
+select test.ok('REQ-1532: the other partner reads "or similar"', exists (select 1 from partner_wa_posts w join partners p on p.id = w.partner_id where lead_id = (test.h2w_lead('H2F-W3')).id and p.business_name = 'H2W Second' and body like '% or similar' || E'\n%'));
+-- the privacy check is in the table
+select test.eq('REQ-1532: a name, a phone, an email, a price or a booking number never reaches a partner', (select string_agg(coalesce(app.partner_wa_problem(t, (test.h2w_lead('H2F-W3')).id), 'goes'), ', ' order by n) from unnest(array[E'• C 300\n• for Li', E'• C 300\n• 416 555-0199', E'• C 300\n• a@b.ca', E'• C 300\n• 450.50', E'• C 300\n• 200 dollars', E'• C 300\n• CC-11146', 'Hi, is it free?', E'• 2022 Mustang Convertible\n• Sat Jan 9, 2 pm to Mon Jan 11, 2 pm\n• Renter 18 to 20, G2 licence\n• Protection Plan']) with ordinality x(t, n)),
+  'a name, a phone number, an email or a link, an amount of money, an amount of money, a booking number, not the short lines, goes');
+select test.throws('REQ-1532: ...whatever code writes it', format($$update partner_wa_posts set body = E'• C 300\n• $150 a day' where lead_id = %L$$, (test.h2w_lead('H2F-W3')).id), '%REQ-1532%amount of money%');
+-- their answers
+select test.h2w_sent('H2F-W3');
+update users set phone = '+14165550900' where id = test.id('h2f_admin');
+select test.eq('REQ-1532: our own people, chatter and an unclear answer set nothing', test.h2w_say('H2F-W3', 'H2W First', 'yes', true, (select phone from users where id = test.id('h2f_admin'))) || ':' || test.h2w_say('H2F-W3', 'H2W First', 'who has the keys of the van', false) || ':' || test.h2w_say('H2F-W3', 'H2W First', 'yes', false, '') || ':' || test.h2w_say('H2F-W3', 'H2W First', 'maybe after 5, ask your agent to give a discount') || ':' || test.h2w_todo('H2F-W3') || ':' || (select count(*) from partner_car_checks where lead_id = (test.h2w_lead('H2F-W3')).id and free is null), 'ignored:ignored:ignored:unclear:1:1');
+select test.eq('REQ-1532: a plain yes is free', test.h2w_say('H2F-W3', 'H2W First', 'Yes!'), 'free');
+select test.eq('REQ-1532: ...it sets that car and those days free, the To do closes, the agent sends the offer', app.partner_car_confirmed(test.id('booking:H2F-W3'), test.id('vehicle:H2FM'), test.h2fz(interval '230 days'), test.h2fz(interval '232 days')) || ':' || test.h2w_todo('H2F-W3') || ':' || test.h2f_given('H2F-W3:%free, send the offer', '%') || ':' || (test.h2w_lead('H2F-W3')).state, 'true:0:1:closed');
+select test.eq('REQ-1532: the other partner says yes too: it is let go, never a second car', test.h2w_say('H2F-W3', 'H2W Second', 'available') || ':' || test.h2w_posts('H2F-W3'), 'over:H2W First/ask/sent H2W Second/ask/sent H2W Second/let_go/due');
+-- one renter, two requests for the same days: one message, one car
+set session_replication_role = replica;
+update vehicles set supply_type = 'partner', partner_id = test.id('h2w_p2'), status = 'available' where id = test.id('vehicle:H2FB');
+set session_replication_role = origin;
+select test.mk_booking('H2F-W4', 'H2FM', 'h2f_r', test.h2fx(interval '240 days'), test.h2fx(interval '242 days'), 'requested');
+select test.mk_booking('H2F-W5', 'H2FB', 'h2f_r', test.h2fx(interval '240 days'), test.h2fx(interval '242 days'), 'requested');
+select app.partner_lead_sweep(now() + interval '4 hours');
+select test.eq('REQ-1532: two requests of one renter for the same days are one question, and no answer about coverage in 3 hours moves it on', (select count(*) || ':' || bool_and(body ~ E'^• One car needed: 2023 Mercedes-Benz C 300 H2F.( or similar)? or 2023 Mercedes-Benz C 300 H2F.( or similar)?\n' and body like '%• Protection Plan') from partner_wa_posts where lead_id = (test.h2w_lead('H2F-W4')).id) || ':' || ((test.h2w_lead('H2F-W4')).id = (test.h2w_lead('H2F-W5')).id), '2:true:true');
+select test.h2w_sent('H2F-W4');
+select test.eq('REQ-1532: a yes that names no car is not guessed, one that names it counts', test.h2w_say('H2F-W4', 'H2W First', 'yes') || ':' || test.h2w_say('H2F-W4', 'H2W First', 'H2FM is available'), 'unclear:free');
+select test.eq('REQ-1532: ...one car for one renter', (select string_agg(free::text, ',') from partner_car_checks where lead_id = (test.h2w_lead('H2F-W4')).id) || ':' || (test.h2w_lead('H2F-W4')).state, 'true:closed');
+-- no answer, and a request that ends
+select test.mk_booking('H2F-W6', 'H2FM', 'h2f_r', test.h2fx(interval '250 days'), test.h2fx(interval '252 days'), 'requested');
+update bookings set coverage_option = 2 where booking_number = 'H2F-W6';
+select test.h2w_sent('H2F-W6');
+select app.partner_lead_sweep(now() + interval '30 minutes');
+select test.eq('REQ-1532: half an hour without an answer: still waiting', test.h2w_todo('H2F-W6'), 0);
+select app.partner_lead_sweep(now() + interval '50 minutes');
+select test.eq('REQ-1532: after 45 minutes a person gets the To do', test.h2w_todo('H2F-W6'), 1);
+select test.h2w_say('H2F-W6', 'H2W Second', 'no');
+select test.eq('REQ-1532: the other partner''s no says nothing about this car', (select count(*) from partner_car_checks where lead_id = (test.h2w_lead('H2F-W6')).id and free is null), 1);
+update bookings set status = 'declined' where booking_number = 'H2F-W6';
+select test.eq('REQ-1532: the request ends: the question and the lead close', test.h2w_todo('H2F-W6') || ':' || (test.h2w_lead('H2F-W6')).state, '0:closed');
+select test.eq('REQ-1532: a browser session reaches none of it', has_function_privilege('authenticated', 'public.server_partner_wa_answer(uuid, text, text, boolean)', 'execute') or has_function_privilege('anon', 'public.server_partner_wa_open()', 'execute') or has_function_privilege('authenticated', 'public.server_partner_wa_pending()', 'execute'), false);
+update agent_roles set user_id = (select user_id from h2f_q_sales), enabled = (select enabled from h2f_q_sales) where role = 'sales';
+set session_replication_role = replica;
+delete from bookings where booking_number like 'H2F-W_';
+delete from partner_leads;
+delete from partner_wa_posts;
+update vehicles set supply_type = 'program_owner', partner_id = null where id = test.id('vehicle:H2FB');
+update vehicles v set status = o.status from h2f_own_cars o where o.id = v.id;
 set session_replication_role = origin;
 set session_replication_role = replica;
 update vehicles set supply_type = 'program_owner', partner_id = null where id = test.id('vehicle:H2FM');

@@ -9615,8 +9615,9 @@ export type Database = {
           free: boolean | null;
           answered_by: string | null;
           answered_at: string | null;
+          lead_id: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['partner_car_checks']['Row'], 'id' | 'renter_note' | 'booking_ids' | 'asked_at' | 'free' | 'answered_by' | 'answered_at'>;
+        Insert: Insert<Database['public']['Tables']['partner_car_checks']['Row'], 'id' | 'renter_note' | 'booking_ids' | 'asked_at' | 'free' | 'answered_by' | 'answered_at' | 'lead_id'>;
         Update: Partial<Database['public']['Tables']['partner_car_checks']['Row']>;
         Relationships: [];
       };
@@ -10049,9 +10050,36 @@ export type Database = {
           last_error: string | null;
           sent_at: string | null;
           failed_at: string | null;
+          lead_id: string | null;
+          kind: string;
+          wa_message_id: string | null;
+          wa_chat: string | null;
+          answer: string | null;
+          answer_free: boolean | null;
+          answered_at: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['partner_wa_posts']['Row'], 'id' | 'created_at' | 'next_try_at' | 'tries' | 'last_error' | 'sent_at' | 'failed_at'>;
+        Insert: Insert<Database['public']['Tables']['partner_wa_posts']['Row'], 'id' | 'created_at' | 'next_try_at' | 'tries' | 'last_error' | 'sent_at' | 'failed_at' | 'lead_id' | 'kind' | 'wa_message_id' | 'wa_chat' | 'answer' | 'answer_free' | 'answered_at'>;
         Update: Partial<Database['public']['Tables']['partner_wa_posts']['Row']>;
+        Relationships: [];
+      };
+      partner_leads: {
+        Row: {
+          id: string;
+          renter_id: string | null;
+          booking_ids: string[];
+          vehicle_ids: string[];
+          pickup_at: string;
+          return_at: string;
+          own_search: Json;
+          own_pick: string | null;
+          searched_at: string;
+          state: string;
+          coverage_asked_at: string | null;
+          closed_why: string | null;
+          created_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['partner_leads']['Row'], 'id' | 'renter_id' | 'own_search' | 'own_pick' | 'searched_at' | 'state' | 'coverage_asked_at' | 'closed_why' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['partner_leads']['Row']>;
         Relationships: [];
       };
       partners: {
@@ -10093,12 +10121,13 @@ export type Database = {
           site_kind: string | null;
           site_synced_at: string | null;
           rentalcover_enabled: boolean;
+          whatsapp_ask: boolean;
           whatsapp_group_name: string | null;
           availability_method: string | null;
           availability_detail: string | null;
           availability_updated_at: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['partners']['Row'], 'id' | 'partner_number' | 'legal_name' | 'contact_name' | 'contact_title' | 'email' | 'phone' | 'contacts' | 'address_line1' | 'city' | 'province' | 'postal_code' | 'hst_number' | 'commission_bps' | 'insurance_company' | 'insurance_policy' | 'insurance_expiry' | 'insurance_document_id' | 'agreement_status' | 'agreement_signed_at' | 'agreement_method' | 'agreement_document_id' | 'status' | 'notes' | 'created_by' | 'created_at' | 'updated_at' | 'markup_bps' | 'payout_basis' | 'discount_bps' | 'site_priority' | 'site_url' | 'site_kind' | 'site_synced_at' | 'rentalcover_enabled' | 'whatsapp_group_name' | 'availability_method' | 'availability_detail' | 'availability_updated_at'>;
+        Insert: Insert<Database['public']['Tables']['partners']['Row'], 'id' | 'partner_number' | 'legal_name' | 'contact_name' | 'contact_title' | 'email' | 'phone' | 'contacts' | 'address_line1' | 'city' | 'province' | 'postal_code' | 'hst_number' | 'commission_bps' | 'insurance_company' | 'insurance_policy' | 'insurance_expiry' | 'insurance_document_id' | 'agreement_status' | 'agreement_signed_at' | 'agreement_method' | 'agreement_document_id' | 'status' | 'notes' | 'created_by' | 'created_at' | 'updated_at' | 'markup_bps' | 'payout_basis' | 'discount_bps' | 'site_priority' | 'site_url' | 'site_kind' | 'site_synced_at' | 'rentalcover_enabled' | 'whatsapp_ask' | 'whatsapp_group_name' | 'availability_method' | 'availability_detail' | 'availability_updated_at'>;
         Update: Partial<Database['public']['Tables']['partners']['Row']>;
         Relationships: [];
       };
@@ -19720,7 +19749,9 @@ export type Database = {
       server_partner_site_done: { Args: { p_partner: string }; Returns: undefined };
       server_partner_site_vehicles: { Args: { p_partner: string }; Returns: Json };
       server_partner_sites_due: { Args: never; Returns: Json };
-      server_partner_wa_done: { Args: { p_id: string; p_ok: boolean; p_error?: string }; Returns: undefined };
+      server_partner_wa_answer: { Args: { p_id: string; p_phone: string; p_text: string; p_quoted: boolean }; Returns: Json };
+      server_partner_wa_done: { Args: { p_id: string; p_ok: boolean; p_error?: string; p_chat?: string; p_message?: string }; Returns: undefined };
+      server_partner_wa_open: { Args: never; Returns: Json };
       server_partner_wa_pending: { Args: never; Returns: Json };
       server_passkey_challenge: { Args: { p_user: string; p_kind: string; p_ip?: string }; Returns: Json };
       server_passkey_challenge_read: { Args: { p_id: string; p_kind: string }; Returns: Json };
