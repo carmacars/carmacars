@@ -30,7 +30,7 @@ type Found = { id: string; legal_name: string; email: string | null; mobile: str
 type Line = { id: string; charge_type: string; description: string | null; amount_cents: number; hst_cents: number; hst_applies?: boolean; stage: string; charged_to_renter: boolean; booking_addon_id?: string | null; addon_code?: string | null };
 type Priced = { booking_number: string; billable_days: number; hst_bps?: number; rate_applied: string | null; rental_charge_cents: number; deposit_cents: number; hst_at_booking_cents: number; total_due_at_booking_cents: number;
   renter_due_at_booking_cents: number | null; km_allowance_total: number | null; overage_cents_per_km: number; pickup_place: string | null; return_place: string | null; rate_sheet_rental_cents: number | null; price_flags: string[]; lines: Line[]; vehicle: { name: string } | null; pickup_at: string; return_at: string };
-type Sent = { booking_number: string; total_cents: number; expires_at: string; notified: boolean; text?: { ok: boolean; reason?: string } | null; price_flags?: string[]; book_now?: { status: 'approved' | 'requested' | 'already' } | null };
+type Sent = { booking_number: string; changed_request?: boolean; total_cents: number; expires_at: string; notified: boolean; text?: { ok: boolean; reason?: string } | null; price_flags?: string[]; book_now?: { status: 'approved' | 'requested' | 'already' } | null };
 type AddonOption = { id: string; code: string; name: string; description: string | null; pricing_unit: 'per_trip' | 'per_day' | 'per_hour'; unit_price_cents: number; max_days: number | null; cap_cents: number | null; min_hours: number | null;
   lead_time_hours: number; max_per_booking: number; needs_confirmation: boolean; non_refundable_after_lead: boolean; available: number | null; notice_ok: boolean };
 type AddonChoice = { code: string; quantity: number; hours?: number | null };
@@ -81,7 +81,7 @@ function Dates({ label, value, onChange, error, testID, min }: { label: string; 
   );
 }
 
-function RenterOnFile({ renterId, returnIso, call }: { renterId: string | null; returnIso: string; call: <T>(n: string, b: Record<string, unknown>) => Promise<Res<T>> }) {
+function RenterOnFile({ renterId, returnIso, call, separate, onSeparate }: { separate: boolean; onSeparate: (v: boolean) => void; renterId: string | null; returnIso: string; call: <T>(n: string, b: Record<string, unknown>) => Promise<Res<T>> }) {
   const [p, setP] = useState<RenterProfile | null>(null);
   useEffect(() => {
     let live = true;
@@ -94,7 +94,8 @@ function RenterOnFile({ renterId, returnIso, call }: { renterId: string | null; 
   const flags = profileFlags(p, { todayIso: torontoDay(), returnIso: returnIso.slice(0, 10) || null, staff: true });
   return (
     <View testID="oc-on-file">
-      {open.map((o) => <Small key={o.booking_number} style={{ color: color.red }}>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {when(o.return_at)}. Turn that request into the offer (Requests) instead of making a second one.</Small>)}
+      {open.map((o) => <Small key={o.booking_number} style={{ color: color.red }}>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {when(o.return_at)}.</Small>)}
+      {open.length > 0 ? <Check label="A second rental. Leave this off to change the request they have." on={separate} onChange={onSeparate} testID="oc-on-file-separate" /> : null}
       {p.licence ? <Small>Licence on file: {licenceWords(p.licence, true)}</Small> : null}
       {p.address ? <Small>Home address: {addressWords(p.address)}</Small> : null}
       {p.drivers.length > 0 ? <Small>Drivers named before: {p.drivers.map((x) => x.full_name).join(', ')}</Small> : null}
@@ -274,6 +275,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
   const bps = priced?.booking.hst_bps ?? null;
   const pricedLines = priced?.booking.lines;
   const hstSig = JSON.stringify((pricedLines ?? []).filter((x) => x.stage === 'booking').map((x) => [x.booking_addon_id && x.addon_code ? `addon:${x.addon_code}` : lineKey({ charge_type: x.charge_type }), x.hst_applies ?? x.hst_cents !== 0]));
+  const [separate, setSeparate] = useState(false);
   const payload = useMemo(() => {
     const after = taxMode === 'after';
     const flags = new Map(JSON.parse(hstSig) as Array<[string, boolean]>);
@@ -284,9 +286,10 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
     if (leadId) pl.lead = leadId;
     const c = typedC.map((x, i) => ({ label: x.label.trim(), amount_cents: cc.cents[String(i)], hst: x.hst }));
     const w: Record<string, unknown> = waive && waiveReason.trim().length >= 3 ? { waive_short_notice: true, short_notice_waive_reason: waiveReason.trim() } : {};
+    if (separate) w.separate_rental = true;
     const wall = { pickup_at: instant(f.pickup_at), return_at: instant(f.return_at) };
     return (editFees && c.length ? { ...pl, ...w, ...wall, custom_fees: c, fee_reason: pl.fee_reason ?? (f.fee_reason.trim() || 'Agreed with the renter') } : { ...pl, ...w, ...wall }) as typeof pl;
-  }, [f, role, days, addons, editFees, customs, taxMode, bps, hstSig, totalCents, solvedW, waive, waiveReason, leadId]);
+  }, [f, role, days, addons, editFees, customs, taxMode, bps, hstSig, totalCents, solvedW, waive, waiveReason, leadId, separate]);
   const payloadKey = JSON.stringify({ ...payload, expires_at: null });
   const seq = useRef(0);
   useEffect(() => {
@@ -387,7 +390,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
     const ch = offerChannels(f);
     return (
       <Appear><View testID="offer-sent">
-        <H2>{sent.book_now?.status === 'approved' ? `Booking ${sent.booking_number} booked` : `Offer ${sent.booking_number} sent`}</H2>
+        <H2>{sent.book_now?.status === 'approved' ? `Booking ${sent.booking_number} booked` : `Offer ${sent.booking_number} ${sent.changed_request ? 'changed and ' : ''}sent`}</H2>
         {sent.book_now?.status === 'approved' ? <View testID="oc-booked-now"><Notice tone="ok">Booked without the renter&apos;s approval: the car is held and the booking waits for payment. The renter gets one link to sign and pay.</Notice></View> : null}
         {sent.book_now?.status === 'requested' ? <View testID="oc-book-now-asked"><Notice tone="warn">Book it now is waiting for an Admin: once they approve, the booking waits for payment and the renter gets the Sign and pay link. Until then the offer is out as usual.</Notice></View> : null}
         <P2>{sent.notified ? `The renter has the link${ch.email ? ' by email' : ''}${ch.email && ch.text ? ' and' : ''}${ch.text ? ' by text' : ''}.` : 'Not sent to the renter: tell them yourself, or press Send again later from the booking.'}
@@ -401,7 +404,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
           <Button label="Sign and pay on this device" onPress={() => ctx.open(`${base}/bookings/${encodeURIComponent(sent.booking_number)}/sign-now`)} testID="oc-sign-now" />
         </View>
         <Button label="Open the booking" variant="outline" onPress={() => ctx.open(`${base}/bookings/${encodeURIComponent(sent.booking_number)}`)} testID="offer-open" />
-        <Button label="Send another" variant="outline" onPress={() => { setSent(null); setChosen(null); setQ(''); setF((s) => ({ ...s, renter_id: null, full_name: '', email: '', mobile: '', date_of_birth: '', message: '', note: '', price_mode: 'sheet', price_total: '', price_day: '', price_reason: '' })); }} />
+        <Button label="Send another" variant="outline" onPress={() => { setSent(null); setSeparate(false); setChosen(null); setQ(''); setF((s) => ({ ...s, renter_id: null, full_name: '', email: '', mobile: '', date_of_birth: '', message: '', note: '', price_mode: 'sheet', price_total: '', price_day: '', price_reason: '' })); }} />
       </View></Appear>
     );
   }
@@ -507,7 +510,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
             <Small>{chosen.email} · {chosen.mobile} · {chosen.bookings ? `${chosen.bookings} past rental${chosen.bookings === 1 ? '' : 's'}` : 'no rental yet'}{chosen.card ? ` · card ${chosen.card.brand} ${chosen.card.last4}` : ''}</Small>
             <Button label="Renter profile: all past activity" variant="ghost" onPress={() => ctx.open(base === '/admin' ? `/admin/renters/${chosen.id}` : `/staff/renters?id=${chosen.id}`)} testID="oc-renter-profile" />
             <Button label="Change" variant="outline" onPress={() => { setChosen(null); set('renter_id')(null); }} /></View>
-          <RenterOnFile renterId={chosen.id} returnIso={f.return_at} call={call} />
+          <RenterOnFile renterId={chosen.id} returnIso={f.return_at} call={call} separate={separate} onSeparate={setSeparate} />
         </>) : !adding ? (<>
           <Field label="Find the renter" placeholder="Name, phone or email" value={q} onChangeText={setQ} autoCapitalize="none" autoCorrect={false} testID="oc-q" help="Type 3 or more letters or digits." error={needOf('renter')?.say} />
           {found.length > 0 ? <View testID="oc-found">{found.map((r) => (

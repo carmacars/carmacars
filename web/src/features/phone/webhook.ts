@@ -89,6 +89,8 @@ export async function signQuoLegacy(raw: string, secret: string, tsMs = Date.now
 // ---------------------------------------------------------------- the payload
 /** One event in the shape the database takes (app.server_phone_event). */
 export interface PhoneEvent {
+  /** REQ-1536: a WhatsApp message in the conversation of the person's texts */
+  via?: 'whatsapp';
   event_id: string | null;
   type: string;
   quo_id: string | null;

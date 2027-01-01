@@ -194,7 +194,7 @@ button.pu-bar { cursor: pointer; }
 
 /* ---------------------------------------------------------------- status pill */
 .pu-pill { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.3rem 0.6rem; border-radius: var(--ui-r-pill); background: var(--grey-100); color: var(--text); white-space: nowrap; }
-.pu-pill::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: var(--ui-r-pill); background: currentColor; }
+.pu-pill::before { content: ""; flex: none; width: 0.5rem; height: 0.5rem; border-radius: var(--ui-r-pill); background: currentColor; }
 .pu-pill--live { background: var(--ui-ok-bg); color: var(--pu-ok); }
 .pu-pill--ready { background: var(--grey-100); color: var(--black); }
 .pu-pill--service { background: var(--ui-warn-bg); color: var(--ui-warn); }

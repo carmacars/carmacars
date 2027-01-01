@@ -74,7 +74,7 @@ def _agents(g, admin):
                   'Agents answer chat escalations and auto-reply hand-offs for the role their words name, and take jobs staff send them. They are off until you switch them on.',
                   blurb='Switch an agent on, give it instructions, and read what it did.')
         g.steps([
-            f'Open {P("Settings", "Site health", "Agent desk")}. It has two tabs, {B("Desk")} and {B("Activity")}. On Desk the cards are {B("Tell an agent")}, {B("The agents")}, {B("WhatsApp with the owners")} and {B("Agent desk")}.',
+            f'Open {P("Settings", "Site health", "Agent desk")}. It has three tabs, {B("Desk")}, {B("Activity")} and {B("Review")}. On Desk the cards are {B("Tell an agent")}, {B("The agents")}, {B("WhatsApp with the owners")} and {B("Agent desk")}.',
             f'The first time, press {B("Set up all agents")}. It makes an account and a key for every agent, then shows {B("Copy the keys")}: press it once and run the key script on the office PC. The keys are shown only once.',
             f'To talk to an agent, use {B("Talk to this agent")} on its card: type a message and press {B("Send")}. Its answer appears under your message.',
             f'Each agent shows On or Off. Check its {B("Agent account (an Admin account with its own API key)")}, add {B("Extra instructions for this agent")} and set {B("Runs an hour at most")}.',
@@ -88,6 +88,9 @@ def _agents(g, admin):
             f'Press {B("Undo it")}. The change is put back in your name.',
         ])
         g.para('Messages and money cannot be undone. Nor can a record that changed since.')
+        g.task('Review')
+        g.para(f'Each morning the agents\' messages and work of the day before are checked. The {B("Review")} tab lists what was wrong, with promises that are still open first. Open a name to read the conversation.')
+        g.para(f'{B("Details")} shows the agent\'s words and the new rule it learned. If a line is right as it was, press {B("Not a mistake")}: the line goes and the rule is switched off.')
         g.warn('Money, settings, staff and accepting an offer are in no agent\'s role. Each agent runs on its own Admin account and key, so keep the key private.')
     else:
         g.chapter('Ask an agent',

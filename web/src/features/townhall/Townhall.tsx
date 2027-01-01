@@ -1,4 +1,5 @@
 import { longClockTo } from '@/lib/clock';
+import { clock as clockWords } from '@/lib/dates';
 import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
@@ -34,7 +35,7 @@ export async function TownhallDeck({ userId, aal, base, week }: { userId: string
         <Act action="calls_mode" payload={{ mode: v.in_site ? 'link' : 'in_site' }} label={v.in_site ? 'Switch to the outside link' : 'Back to the call in the site'} refresh={refresh}
           confirm={v.in_site ? 'Everyone joins through the outside call link (Program settings) until you switch back. Use it when the call in the site is down.' : undefined}
           done={v.in_site ? 'Switched: Join opens the outside link.' : 'Back: the call is in the site.'} testId="calls-mode-deck" /></div>}
-      <p className="small" data-testid="townhall-when">Every {WEEKDAY[v.weekday] ?? 'week'} at {v.time} Toronto time. Field applicants&apos; live calls take the hour before.</p>
+      <p className="small" data-testid="townhall-when">Every {WEEKDAY[v.weekday] ?? 'week'} at {clockWords(v.time)} Toronto time. Field applicants&apos; live calls take the hour before.</p>
       {v.admin && <Act action="townhall_schedule" label="Change the day or time" refresh={refresh} done="Saved: the reminders and the field calls follow." testId="townhall-schedule"
         fields={[{ name: 'weekday', label: 'Day', type: 'select', required: true, value: String(v.weekday), options: [1, 2, 3, 4, 5, 6, 7].map((d) => [String(d), WEEKDAY[d]!] as [string, string]) },
           { name: 'time', label: 'Time (Toronto, HH:MM)', type: 'text', required: true, value: v.time }]} />}

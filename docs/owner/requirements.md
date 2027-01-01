@@ -6709,8 +6709,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'api_text_send')
 
 ### REQ-524 When somebody calls us on WhatsApp, tell them to call the regular phone line
-- Status: done
-- Proof: supabase/migrations/5804_req524_whatsapp_call_reply.sql:26 (server_whatsapp_call_claim); web/src/app/api/webhooks/meta/route.ts:40 (one reply per call id)
+- Status: in progress
+- Proof: open again since Jan 1 2027 (REQ-1536): the number stays on the phone app and WhatsApp calls ring only there, so the site cannot see a call to answer it. The Meta call reply never ran (the number was never connected) and is removed.
 - Test: GAP
 - Asked: Nov 29 14:07
 - Owner: "Anytime somebody calls us on WhatsApp, tell them to call us back on the regular phone line."
@@ -12485,7 +12485,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Dec 25, 10:41 to 10:44 UTC: 4 connector timeouts, all photo_standard for the whole fleet: it grows with the photos and reached 8 s. 7742 builds each car's listing row once and answers what it finished in 4 s with next_offset. Test: supabase/tests/99_req288_no_blip_rollback.sql.
 - Dec 25, 14:26 to 14:54 UTC: 14 more photo_standard timeouts, and at 14:49 two place pages: after any photo or car edit each place page rebuilt every car (2 to 5 s) until the 10 minute job ran. 7743 makes the pages read the kept list. The 24 hours start again on Dec 26 00:00 UTC.
 - Dec 25, 15:05 UTC: a renter's booking page timed out: its layered read ran the inner read 60 times a view. 7746 runs each layer once, in 57 functions. Test: supabase/tests/99_req288_no_blip_rollback.sql.
-- Live check: sql select now() > timestamptz '2026-12-27 00:00+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2026-12-26 00:00+00')
+- Jan 1 2027: the 24 hours from Dec 26 failed: 9 timeouts on the email campaigns page (REQ-1405) and 31 of the money checklist job up to Jan 1 16:45 UTC (7887, REQ-1446, live 18:02 UTC). Also fixed by others: the agents' address (7919) and Messages (REQ-1519, REQ-1523). Open: 5 public page visits (Dec 27 to 31) gave up while the database had no slow call. Where the time went was only in the server log, which each deploy clears, so the error now ends with it: no turn, no answer, or the website was stalled. Test: web/src/lib/db/postgrest.test.ts. The 24 hours start again on Jan 1 19:00 UTC.
+- Live check: sql select now() > timestamptz '2027-01-02 19:00+00' and not exists (select 1 from client_errors where kind = 'server' and created_at > timestamptz '2027-01-01 19:00+00')
 - Live check: sql select not exists (select 1 from client_errors where kind = 'crash' and path like '/cars%' and created_at > timestamptz '2026-12-14 02:05+00')
 
 ### REQ-1056 Owners choose: invoices off the payout, or pay them first and get the full payout
@@ -14978,11 +14979,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from marketing_contacts m where app.email_suppressed(m.email, true) and app.marketing_can_email(m.email))
 
 ### REQ-1106 A request turns into an instant booking when the profile is complete (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 16:48 UTC (the owner)
 - Owner: "Make sure everyone that submits a request gets notified that they can complete their profile to turn it into an instant booking. And make sure that requests can turn into instant booking once profile details all get completed. And make it very clear on the profile page what details are missing to complete the profile."
 - Rule: the request email, text and sent page say it and link to the profile. When profile and ID are complete, each open standard request whose car can be booked instantly, is free and has the same price becomes an instant booking: the renter gets the offer to approve, sign and pay. We never approve for the renter (REQ-128). A request a person must finish (a main driver missing, a changed price, an offer that already went out and came back) stays a request. The Profile page (web and app) opens with every missing detail and one action each.
-- Proof: Live since Dec 25 2026 (4z87) and its live checks passed at 00:51 UTC (run 51697022217); stays in progress until a real request has turned into an instant booking (Dec 25 17:02 UTC, run 51818531886: none yet, and no open request of a renter with a complete profile is stuck). 7593 dropped the instant booking line from the request text on Dec 25: supabase/migrations/7752_req1106_822_request_text_all_points.sql puts it back. supabase/migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs
+- Proof: Live since Dec 25 2026 (4z87) and its live checks passed at 00:51 UTC (run 51697022217); a real request turned into an instant booking on Dec 26 2026: CC-11030, offer by itself after the licence passed, then approved, signed and paid by the renter; CC-11142 and CC-11145 did it on Jan 1 2027. 7593 dropped the instant booking line from the request text on Dec 25: supabase/migrations/7752_req1106_822_request_text_all_points.sql puts it back. supabase/migrations/7531_req1106_request_to_instant.sql; web/src/features/portal/ProfileChecklist.tsx; apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1106); web/src/features/booking/book-choice.test.ts
 - Done when: on the live site a renter with an open request completes the last detail and gets the offer, and the Profile page lists exactly what is missing.
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'renters_request_to_instant' and tgenabled <> 'D')
@@ -16148,7 +16149,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "It's also not clear enough for people that are submitting a request that they can turn their request into an offer right away, aka like book right away, if they just complete the profile. It has to become a very clear like final step on the request process, and it has to also become a thing that pops up when you're signed in and looking at your request."
 - Found: a first-time renter could not do it at all: the conversion (REQ-1106) waited for a person to approve the selfie. The page after a request said it in a line of text, under "Optional".
 - Rule: on the website and in the app the page after a request opens with "Final step: Book right away": what is left (home address, mobile number, licence front and back, selfie) and one button to one page that takes all of it. The last photo or an approved licence turns the request into an offer by itself; a licence a person must look at says so. The renter approves the offer (REQ-128). A signed-in renter with an open request sees it as a pop-up, at most once a day for a request, closed with one tap, and as the next step. It is optional: a request needs no payment and no ID. It is said only where it is true: a car booked by request, a changed price, taken dates, an insurer rental or a blocked renter reads "A person sends you an offer". The email, the text and the notice say the same and open that page. No offer goes out by itself, and nothing is promised, when the face check doubts the selfie, a person refused a selfie of this renter and the ID is not approved since, or the licence (or the name and birth date) is that of another renter who may not book instantly: a person looks first. The same while a salesperson is answering the request, and for a renter only a person writes to (REQ-1414). A renter verified before sends the licence again when the one on file ends before the return, and a new photo waits until it is approved. Photos sent before this release never make an offer by themselves; the button stays. A car we do not have yet (status onboarding, which the handover refuses, and never handed to a renter), or no longer have, is booked by request: no "Book right away" and no "Book instantly" (7862; Dec 26: two real requests for such a car were told to book right away, nothing was sold).
-- Proof: live since Dec 26 05:35 UTC (5z30), live audit run 51903881098 passed; three real request emails that day carried the final step. Waits for one real request that turns into an offer, and for the app build. supabase/migrations/7790_req1420_book_right_away_final_step.sql, 7862_req1420_no_book_now_for_a_car_we_do_not_have.sql; web/src/features/booking/book-now.ts, BookNow.tsx; web/src/server/portal/next-step.ts; web/src/app/account/bookings/[number]/verify/page.tsx; apps/carmacars-native/src/ui/renter/book-now.tsx; emails/src/emails/renter_request_received.mjs
+- Proof: live since Dec 26 05:35 UTC (5z30), live audit run 51903881098 passed; three real request emails that day carried the final step. Real requests have turned into offers by themselves (read Jan 1 2027): CC-11030 on Dec 26 got its offer 11 minutes after the request email, once the licence passed, and was confirmed and paid 24 minutes after the request; CC-11142 and CC-11145 on Jan 1. Waits only for the app version with this change (1.0.41) to be in the App Store. supabase/migrations/7790_req1420_book_right_away_final_step.sql, 7862_req1420_no_book_now_for_a_car_we_do_not_have.sql; web/src/features/booking/book-now.ts, BookNow.tsx; web/src/server/portal/next-step.ts; web/src/app/account/bookings/[number]/verify/page.tsx; apps/carmacars-native/src/ui/renter/book-now.tsx; emails/src/emails/renter_request_received.mjs
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1420); web/tests/e2e/handover-signing-licence.spec.ts; web/src/features/booking/book-choice.test.ts
 - Done when: it is live, a renter with an open request sees the pop-up once and the final step after a request on a phone, and one real request has turned into an offer after the renter finished the profile.
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'verification_uploads_zz_instant' and tgenabled <> 'D')
@@ -16456,7 +16457,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7846_req1446_money_releases_by_checklist.sql, supabase/migrations/7847_req1446_a_moved_statement_says_where_it_went.sql, /admin/money-auto
 - Test: supabase/tests/99_req352_money_followups.sql, web/src/server/payout-steps.test.ts
 - Done when: live, the report lists the real open items with their checklists, the owner has turned it on, and a passing item has been sent once with no Admin press.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7855') and exists (select 1 from money_auto)
+- Live check: sql select exists (select 1 from money_auto where failed_runs = 0 and last_ok_at > now() - interval '40 minutes' and last_run_ms < 6000)
 - 7881 (Dec 26): an unsearched city also holds a release by a person (an Admin can override with a reason, as for tolls), and a returned rental that holds money gets a deposit review even when the booking says no deposit. Proof: `supabase/migrations/7881_req1446_no_release_before_the_ticket_search.sql`. Test: `supabase/tests/99_req352_money_followups.sql`.
 - 7887 (Jan 1 2027): the report timed out because one question per deposit read the whole audit log; it now uses the index, and a run that fails twice in a row raises an Admin To do. Proof: `supabase/migrations/7887_req1446_the_release_report_stays_fast.sql`. Test: `supabase/tests/99_req352_money_followups.sql`.
 - Settle before the switch is ever turned on (Jan 1 2027): a deposit moved from a booking that later went to another renter, and that left no "Moved from" payment, is no longer seen by the not-moved check (7887).
@@ -17289,6 +17290,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req352_money_followups.sql (REQ-1544)
 - Done when: live, no address has two marketing emails sent within 48 hours.
 
+
+
 ### REQ-1527 Every licence is checked with its province before the car goes out (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 11:42 am Toronto (the owner, in chat)
@@ -17312,6 +17315,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from notification_catalogue where code = 'staff_field_job_soon' and is_enabled and over_when = 'job') and app.field_job_soon_at('2027-03-10T20:00Z') = '2027-03-10T17:00Z'
 - Done when: live, the next pickup sends its person one message with these facts before its time, and the job screen shows both legs.
 
+### REQ-1530 The agents keep their word, and a fresh reader checks their work every day (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 11:43 am Toronto (the owner, in the project chat)
+- Owner: "you have to do an audit of all of the messages the agents have done and all the work they've done to make sure that it's working properly. Because I picked up on some stuff that is just like ridiculous. I'm sure if there's like, you know, a fresh set of eyes auditing everything and making edits, then that would be amazing. And it would, you know, obviously iterate into a better version of itself."
+- Found: of 370 agent messages read, 112 promised something next (an offer, a call, an answer, news), and no record said whether it ever came; one customer was told about ten times that a price and a link were on the way and never got an offer. Each sign-in code we text counted as staff writing, so the agents kept silent for two hours after it. One booking had five open hand-backs. Nothing read the messages of the agents after they went out.
+- Done when: a promise in an agent's message that is not kept in time gets one agent run, three hours later a second run by another agent, and only what both could not settle stands on one Admin list that closes itself (the owner, Jan 1, 12:19 pm: "The agents should be trying to solve everything on their own. They shouldn't be giving me more homework."); every morning the messages and the work of the day before are checked (written over a person, the same link again and again, the standard line in place of an answer, work only said), and a second reader on a stronger model goes through the conversations; Admin, Agent desk, Review shows what was found; its rules reach the agents, and an Admin can strike one out.
+- Proof: built and tested in 7953 on Jan 1 2027; waits for its release, then the check on the live site
+- Live check: sql select exists (select 1 from agent_findings where kind = 'review' and at > now() - interval '2 days') and not app.quo_fixed_text('CarmaCars here') and app.quo_fixed_text('CarmaCars code: 123456')
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1530), office-agent/review.test.mjs
+
+### REQ-1531 We do what we say and sell what we have: replace a driver, winter tires only where there are some (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:19 pm Toronto (the owner, in the project chat)
+- Owner: "The agents should be trying to solve everything on their own. They shouldn't be giving me more homework. They're trying to make my life easier, not harder."
+- Found: a renter asked on a call to change the additional driver and we said yes. The agents then said five times that it was being done, but the site had no button and no tool for it, for anybody, so the booking still showed the old driver at the pickup. And a renter paid $15 a day for winter tires on a car with all-season tires (the owner, Jan 1, 12:27 pm: "It has all seasons"), because the site offered them on every car with no tire record.
+- Done when: an Admin, customer service and the Customer service and Sales agents replace an additional driver before the pickup with a name, date of birth, email and mobile; the new driver gets their own signing link and is checked at the handover; the total stays the same unless the new age changes the young driver fee, and a higher total waits for the renter's yes; a signature already given stays in the record; an agent says it is changed only after it is; winter tires are offered only on a car with a winter set on record, on the car or stored.
+- Proof: built and tested in 7954 on Jan 1 2027; waits for its release, then the check on the live site
+- Live check: sql select app.api_action('replace_driver') ->> 'name' = 'booking_driver_replace' and to_regprocedure('app.booking_driver_replace(uuid,jsonb)') is not null
+- Test: supabase/tests/99_licence_reader.sql, supabase/tests/99_r50h2_winter_tire.sql (REQ-1531)
+
 ### REQ-1540 Every page is offered to every search engine, and search recovers (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027 17:30 to 17:32 UTC (the owner)
@@ -17326,3 +17349,40 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/00_owner_settings.sql (REQ-1540), supabase/tests/99_req785_crawler_errors.sql (sections 15 and 16), web/src/features/accident-help/content.test.ts (the indexes), web/src/lib/platform/node-edge.test.ts (Brave)
 - Done when: live, a page of each kind REQ-1522 left out says index and is in a sitemap, Google and Bing are sent the lists again, the sitemaps are checked from end to end and what is wrong is fixed, the causes of the fall are written here in order with what was done about each, and two weekly rows by page type are stored.
 - Live check: sql select s.search_scope = 'full' and s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.sitemap_place_ring is null from app.settings() s
+
+### REQ-1529 Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)
+- Owner: "there's an insane amount of errors and issues in the emails and in the alerts and notifications for each business, which has to be fixed ASAP" and "there's a lot of alerts that I click on and it just doesn't go anywhere in the app. Like, you have to do a full audit of all of the automated texts, emails, alerts. There's also just a lot of repetitive alerts that are just kind of weird."
+- Owner (17:24): "every time an agent is changing a request, it shows up as a new request, which isn't correct either."
+- Owner (17:37): "Why am I getting a bunch of agent answered alerts"
+- Found: alerts pointed at lists, at pages their reader is refused, or at nothing, and installed phone apps did not get the address of a tapped alert. "Make an offer" always made a second booking beside the request, and the alert for a new request goes out for every booking made. Every task given to an agent told whoever gave it when it finished, on the phone too.
+- Rule: an alert opens its own record for the person who gets it, or is not pointed there. An offer for a renter with an open request or unpaid offer for about those dates changes it, keeps its number and history, and is never announced as new; a second rental is said (separate_rental). A finished agent task alerts nobody; one that needs a person makes its To do, which is the one alert.
+- Still open: repeated and oddly worded alerts, late or wrong messages to renters, a tap proven on the iPhone Simulator, and the same checks on the hub and the 8 Almash brands.
+- Proof: supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts
+- Test: supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, web/src/features/alerts/types.test.ts
+- Done when: live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')
+
+### REQ-1535 Staff are messaged in the app first, then by WhatsApp, then by text (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:10 pm Toronto (the owner)
+- Owner: "Staff should be getting messaged through their app or website, and the fallback should be WhatsApp and then text. Texts are costly, so we should try to minimize how many texts we're sending."
+- Found: staff texts are a very small part of the cost; texts to renters and leads are nearly all of it (the figures went to the owner, not into this public file). Each automatic staff text went at the same moment as its app alert, never after it. Field staff had no device alert at all for a car that is not back, a shift or a meeting, and an office person who also does field work had none for their jobs. Three automatic welcome texts were two parts each for a few letters.
+- Rule: an automatic text to a staff member waits while the alert on their phone or browser is tried: 5 minutes when urgent, an hour for paperwork, else 10 minutes. They opened that alert: no text. Not opened, or no alert device: the text goes. WhatsApp comes before the text once the number is connected (REQ-1536). A text a person wrote, a sign-in code and a customer's text do not wait. Curly quotes and long dashes become plain signs, because one of them makes a text cost up to twice as much.
+- Proof: supabase/migrations/7959_req1535_staff_app_first.sql; waits for its release, then the check on the live site
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'phone_outbox_zzzz_app_first' and tgenabled <> 'D') and app.text_plain(chr(8217)) = ''''
+- Test: supabase/tests/99_booking_moments.sql (REQ-1535), supabase/tests/99_phone_gate.sql (the welcome text fits in one part)
+- Done when: on the live site an automatic staff text whose alert was opened is not sent, one whose alert was not opened goes after its wait, and a new welcome text fits in one part.
+
+### REQ-1536 WhatsApp answers staff, owners and renters the way texts do (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:10 pm Toronto (the owner)
+- Owner: "And the WhatsApp for Karma Cars should respond to staff and owners and renters the same way that the texts do, right?"
+- Owner (12:18 pm, on a decision card): chose "Meta's official connection" for how the number connects. The card said: little or no monthly fee if Meta approves us directly, or about US$59 through a provider; no ban risk; he verifies the business and scans a code; groups stay by hand.
+- Owner (12:35 pm, on a decision card): chose "Telnyx, no monthly fee" as the company that links the number to Meta. Telnyx is used for WhatsApp only.
+- Found: the number is on the phone app and was never connected to the site. Parts of the answer path exist (the Meta webhook, the code answers), but WhatsApp messages are in no waiting list, and the STOP, staff number, insurer and "only a person writes to this renter" checks do not read them.
+- Rule: a WhatsApp message joins the same conversation as the person's texts, so the same order (code, the site's own AI, agents, people) and the same limits apply, and the answer goes back on WhatsApp. What staff type on the phone counts as our answer. Groups are never answered. Nobody links, moves or registers the number but the owner.
+- Proof: supabase/migrations/7960_req1536_whatsapp_like_texts.sql, web/src/server/phone.ts, web/src/integrations/whatsapp.ts, web/src/app/api/webhooks/whatsapp/route.ts; nothing changes until the number is connected
+- Test: supabase/tests/99_booking_moments.sql (REQ-1536), web/src/features/phone/phone.test.ts
+- Done when: with the number connected, a renter, an owner and a staff member each get on WhatsApp the answer the same words would get by text, STOP and person-only hold there, and a message typed on the phone stops the automatic answer.

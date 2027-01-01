@@ -70,6 +70,8 @@ test('the message: a visible alert, its page in data.url, high priority, grouped
   assert.equal(msg.message.apns.payload.aps.category, 'ccm');
   assert.equal((fcmMessage({ token: 't', payload: { url: '/admin/messages?filter=all&c=g%3A7' } }) as Msg).message.apns.payload.aps.category, 'ccm');
   assert.equal((fcmMessage({ token: 't', payload: { url: '/account/messages?c=r:42' } }) as Msg).message.apns.payload.aps.category, 'cc');
+  // REQ-1529: the page again where an iPhone's alert library reads it, for the buttons of the app builds already installed
+  assert.deepEqual(msg.message.apns.payload.body, { url: '/staff/messages?c=r:42', tag: '', code: 'msg_renter_wrote' });
   assert.equal(alertConvo('/admin/messages?filter=all&c=g%3A7'), 'g:7');
   assert.equal(alertConvo('/staff/messages'), null);
   assert.equal(alertConvo(undefined), null);
