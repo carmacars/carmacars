@@ -81,8 +81,8 @@ export type ShotResult = { ok: true; shot: Shot } | { ok: false; reason: 'cancel
  *  are tried, as the website's toStandardImage does, still 2,000 px so every line stays readable. */
 export async function takePhoto(o: { front?: boolean; library?: boolean; target?: number } = {}): Promise<ShotResult> {
   try {
-    const perm = o.library ? await ImagePicker.requestMediaLibraryPermissionsAsync() : await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) return { ok: false, reason: 'denied' };
+    // the phone's own photo picker needs no permission: only the camera asks
+    if (!o.library && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return { ok: false, reason: 'denied' };
     const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.9, exif: false, cameraType: o.front ? ImagePicker.CameraType.front : ImagePicker.CameraType.back };
     const r = o.library ? await ImagePicker.launchImageLibraryAsync(opts) : await ImagePicker.launchCameraAsync(opts);
     const a = r.canceled ? null : r.assets[0];

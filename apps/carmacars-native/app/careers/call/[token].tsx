@@ -1,3 +1,4 @@
+import { sentence } from '@/logic/words';
 import { Text } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
@@ -24,7 +25,7 @@ export default function InterviewCall() {
       {load.loading ? <Busy /> : load.error && !load.data ? <Failed message={load.error} onRetry={load.reload} /> : (
         <Appear>
           <H1>{peek?.first_name ? CAREER.callTitleName(peek.first_name) : CAREER.callTitle}</H1>
-          {peek?.starts_at ? <Text style={[type.body, { marginBottom: space.md }]} testID="guest-when">{peek.role_title}: {at(peek.starts_at)}.</Text> : null}
+          {peek?.starts_at ? <Text style={[type.body, { marginBottom: space.md }]} testID="guest-when">{peek.role_title}: {sentence(at(peek.starts_at))}</Text> : null}
           {!peek ? <Notice tone="bad">{CAREER.callWords.not_found}</Notice> : null}
           {peek && peek.state !== 'open' ? <Notice tone="warn">{`${CAREER.callWords[peek.state] ?? CAREER.callWords.not_found}${peek.state === 'early' && peek.opens_at ? CAREER.opensAt(at(peek.opens_at)) : ''}`}</Notice> : null}
           {!media ? <Notice tone="warn">{CAREER.noMedia}</Notice> : null}

@@ -34,11 +34,14 @@ export default function Cancel() {
   );
   if (c.mode === 'cancelled' || done) return (
     <Screen grouped testID="cancelled"><Stack.Screen options={{ title: `Booking ${number}` }} />
-      <Notice tone="ok" title="Booking cancelled">{done ? 'We have your cancellation. Any refund is sent to your card within 10 business days.' : c.cancelled_text ?? ''}</Notice>
+      <Notice tone="ok" title="Booking cancelled">{done ? 'We have your cancellation. Any refund goes back the way you paid, within 10 business days.' : c.cancelled_text ?? ''}</Notice>
       {done ? <Button label="Back to the booking" onPress={toTrip} /> : <Button label="Your trips" onPress={() => router.replace('/trips' as never)} />}
     </Screen>
   );
-  if (c.mode === 'none') return <Screen grouped><Stack.Screen options={{ title: `Booking ${number}` }} /><Button label="Back to the booking" onPress={toTrip} /></Screen>;
+  if (c.mode === 'none') return <Screen grouped testID="cancel-none"><Stack.Screen options={{ title: `Booking ${number}` }} />
+    <Text accessibilityRole="header" style={TITLE}>Nothing to cancel</Text>
+    <Section><P>A booking can be cancelled here until the rental starts. To bring the car back early, call or message us.</P><Button label="Back to the booking" onPress={toTrip} /></Section>
+  </Screen>;
   return (
     <Screen grouped testID="cancel" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />

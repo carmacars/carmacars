@@ -38,9 +38,13 @@ function KeyedScroll({ ref, ...props }) {
     return () => { stop(); up.remove(); down.remove(); };
   }, [page]);
   const both = React.useCallback((v) => { me.current = v; if (typeof ref === 'function') return ref(v); if (ref) ref.current = v; return undefined; }, [ref]);
+  // REQ-1435: after a form gives way to one line ("Signed"), an iPhone leaves the page where it was, with that line under the
+  // title bar. What fits on the screen starts at its top again (a place above 0 is the list's top, CarmaListTop)
+  const room = React.useRef(0);
+  const shrunk = (w, h) => { if (moved.current && at.current > 0 && room.current > 0 && h <= room.current && !field()) me.current?.scrollTo({ y: -1000, animated: true }); props.onContentSizeChange?.(w, h); };
   // any change of this value puts the room at the list's foot back to it
   const inset = ghost ? { ...props.contentInset, bottom: (props.contentInset?.bottom ?? 0) + (ghost % 2 ? 0.01 : 0) } : props.contentInset;
-  return React.createElement(RN.ScrollView, { automaticallyAdjustKeyboardInsets: kb === undefined, ...props, contentInset: inset, ref: both, onScroll: (e) => { moved.current = true; at.current = e.nativeEvent.contentOffset.y; props.onScroll?.(e); } });
+  return React.createElement(RN.ScrollView, { automaticallyAdjustKeyboardInsets: kb === undefined, ...props, contentInset: inset, ref: both, onContentSizeChange: shrunk, onLayout: (e) => { room.current = e.nativeEvent.layout.height; props.onLayout?.(e); }, onScroll: (e) => { moved.current = true; at.current = e.nativeEvent.contentOffset.y; props.onScroll?.(e); } });
 }
 const ScrollView = RN.Platform.OS === 'ios' ? (props) => React.createElement(props.horizontal ? RN.ScrollView : KeyedScroll, props) : RN.ScrollView;
 module.exports = { InKeyboard, ScrollView };

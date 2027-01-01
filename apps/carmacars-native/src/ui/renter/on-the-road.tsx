@@ -1,3 +1,4 @@
+import { sentence } from '@/logic/words';
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { getFlag, locate, setFlag } from '@/native';
@@ -31,7 +32,7 @@ export function OnTheRoad({ number, back }: { number: string; /** the return pla
         {at ? <Button label="Walk to my car" size="sm" flat onPress={() => go(mapsTo(at, Platform.OS === 'ios'))} testID="parked-go" /> : null}
         <Button label={at ? 'Parked somewhere new' : 'Save where I parked'} variant="outline" size="sm" flat busy={busy} onPress={() => void park()} testID="parked-save" />
       </Row>
-      {at ? <Small>Spot saved at {clock(at.at)}. Only this phone knows it.</Small> : null}
+      {at ? <Small>Spot saved at {sentence(clock(at.at))} Only this phone knows it.</Small> : null}
       {err ? <Small accessibilityLiveRegion="assertive" style={{ color: color.red }}>{err}</Small> : null}
     </View>
   );

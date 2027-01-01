@@ -283,7 +283,7 @@ interface Consent { n: number; code: string; title: string; text: string }
 const LIC_KINDS: Array<[string, string]> = [['licence_front', 'Licence, front'], ['licence_back', 'Licence, back'], ['selfie', 'Selfie with the licence']];
 const first = (n: string) => n.split(' ')[0];
 
-export const SignNow: ClientComp<{ s: SigningState; base: string; agreement?: ReactNode; consents: Consent[]; terms: Term[]; staffName: string; pickupPrinted?: boolean }> = ({ p, kids, ctx }) => {
+export const SignNow: ClientComp<{ s: SigningState; base: string; agreement?: ReactNode; consents: Consent[]; terms: Term[]; staffName: string; pickupPrinted?: boolean; /** for the staff member only: gone once the device is handed over */ notice?: ReactNode }> = ({ p, kids, ctx }) => {
   const s = p.s;
   const [who, setWho] = useState<Signer | null>(null);
   const [mode, setMode] = useState<'staff' | 'signer' | 'done'>('staff');
@@ -307,6 +307,7 @@ export const SignNow: ClientComp<{ s: SigningState; base: string; agreement?: Re
   );
   return (
     <View testID="sign-now-staff">
+      {p.notice}
       {waiting.length > 0 ? <Small testID="sign-now-pickup" style={{ marginBottom: space.md }}>{p.pickupPrinted ? 'The agreement shows the check-in readings (time, kilometres and fuel out): signing now makes them part of the signed copy.' : 'Signing at pickup? Record the odometer and fuel on the check-in first: the agreement then shows them and the signed copy holds them.'}</Small> : null}
       {waiting.length === 0 ? <View testID="sign-now-all-signed"><Notice tone="ok" title="Everyone has signed" /><Button label="Back to the booking" variant="outline" onPress={() => ctx.open(p.base)} /></View> : null}
       {s.signers.map((g) => (

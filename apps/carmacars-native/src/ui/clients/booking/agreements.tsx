@@ -1,3 +1,4 @@
+import { sentence } from '@/logic/words';
 import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -301,7 +302,7 @@ export const DisputePack: ClientComp<{ v: DisputePackView; docBase: string }> = 
   return (
     <View testID="dispute-pack-panel">
       <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>Dispute evidence pack</Text>
-      {pk ? <Small testID="dispute-pack-due">{pk.status === 'submitted' ? `Submitted ${when(pk.submitted_at)}.` : pk.due_at ? <>Due <B>{when(pk.due_at)}</B>. {pk.document_id ? 'Download it, submit it in the Airwallex dashboard, then mark it submitted.' : 'It is being built.'}</> : 'No deadline set yet.'}</Small>
+      {pk ? <Small testID="dispute-pack-due">{pk.status === 'submitted' ? `Submitted ${sentence(when(pk.submitted_at))}` : pk.due_at ? <>Due <B>{when(pk.due_at)}</B>. {pk.document_id ? 'Download it, submit it in the Airwallex dashboard, then mark it submitted.' : 'It is being built.'}</> : 'No deadline set yet.'}</Small>
         : <Hint>No pack yet. Set the deadline to prepare it.</Hint>}
       {p.docBase && pk?.document_id ? <Button label="Download the pack" variant="outline" onPress={() => ctx.open(`${p.docBase}/${pk.document_id}`)} testID="dispute-pack-download" /> : null}
       <View testID="dispute-pack-checklist" style={{ marginVertical: space.sm }}>

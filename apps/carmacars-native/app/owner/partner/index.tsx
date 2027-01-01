@@ -1,3 +1,4 @@
+import { sentence } from '@/logic/words';
 import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp } from '@/app-state';
@@ -78,7 +79,7 @@ export default function PartnerDesk() {
         <SortedList list="owner-partner-agreements" rows={d.agreements}>{(a) => (
           <Card key={a.id} testID="partner-agreement-row">
             <Text style={type.h3}>{`${a.booking_number}: ${a.vehicle}`}</Text>
-            <Small>{`${when(a.pickup_at)} to ${when(a.return_at)}. ${a.renter_signed_at ? `Renter signed ${when(a.renter_signed_at)}.` : 'The renter has not signed yet.'}${a.partner_signed_at ? ` You signed ${when(a.partner_signed_at)}${a.partner_signer_name ? ` (${a.partner_signer_name})` : ''}.` : ''}`}</Small>
+            <Small>{`${when(a.pickup_at)} to ${sentence(when(a.return_at))} ${a.renter_signed_at ? `Renter signed ${sentence(when(a.renter_signed_at))}` : 'The renter has not signed yet.'}${a.partner_signed_at ? ` You signed ${when(a.partner_signed_at)}${a.partner_signer_name ? ` (${a.partner_signer_name})` : ''}.` : ''}`}</Small>
             {a.document_id ? <Button label="Read the agreement" variant="outline" busy={doc.busy !== null} onPress={() => void doc.open(a.document_id!)} /> : null}
             {a.sign ? <>
               <Small style={{ marginVertical: 8 }}>{P.signNote}</Small>

@@ -1,24 +1,25 @@
 import { useMemo, useRef, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Platform, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { forgetLoaded, useAct, useApp, useLoad } from '@/app-state';
-import { CLEANLINESS, DAMAGE_KINDS, emptyDraft, firstProblem, LOCATIONS, reportPayload, saysName, sections, shotName, type Damage, type Draft, type JobFacts } from '@/logic/field';
+import { carPhotos, CLEANLINESS, closeupSeq, DAMAGE_KINDS, emptyDraft, firstProblem, LOCATIONS, nextDamage, reportPayload, sections, type Damage, type Draft, type JobFacts } from '@/logic/field';
 import { FUEL_EIGHTHS } from '@/shared';
 import { clock, when } from '@/logic/format';
 import { locate, openSite, photoProblem, takePhoto } from '@/native';
-import { NOT_KEPT, queuePhoto, sendPhoto, sendWaitingPhotos, useJobPhotos } from '@/photo-queue';
+import { NOT_KEPT, queuePhoto, queuePhotos, sendPhoto, sendWaitingPhotos, useJobPhotos } from '@/photo-queue';
 import { useKept } from '@/ui/use-kept';
 import { PhotosWaiting } from '@/ui/clients/sfield/parts';
-import { color, space, textSize, type } from '@/theme';
+import { color, space, type } from '@/theme';
 import { Badge, Busy, Button, Card, Check, Chip, Failed, Field, H2, Notice, Row, Screen, Small, Wrap } from '@/ui/kit';
 import { Avatar, IconTile, Pill, RAISED } from '@/ui/look';
 import { keep } from '@/logic/keep';
 import { CarThumb } from '@/ui/clients/phone/work';
 import type { CarPic } from '../../../../../web/src/features/phone/Phone.tsx';
 import { SignaturePad } from '@/ui/inputs';
+import { pickMedia } from '@/ui/account/media';
 
-// A field job: the handover checklist. Photos of each required shot with the phone's camera (each saved to the job's
-// report as it is taken, with the time and the place), the odometer, fuel and keys, any damage, the licence and card
+// A field job: the handover checklist. Photos of the car in any order, many at once (REQ-1371; each saved to the
+// job's report in the background, with the time and the place), the odometer, fuel and keys, any damage, the licence and card
 // checks, and both signatures; then one button. The database completes the pickup or the return in one step and refuses
 // anything missing, exactly as on the site; an interrupted job opens where it was left.
 interface Job {
@@ -26,15 +27,14 @@ interface Job {
   report_kind: 'pickup' | 'return' | 'ready' | null; details_later?: boolean;
   /** the car's picture (REQ-1323) */ pic?: CarPic | null;
   vehicle: { name: string; plate: string | null; colour: string | null; odometer_km: number | null };
-  booking: null | { booking_number: string; status: string; unattended: boolean; odometer_out_km: number | null; renter: { name: string; mobile: string | null } | null; drivers: Array<{ name: string; role: string; verified: boolean }>; extras: string[] };
+  booking: null | { booking_number: string; status: string; unattended: boolean; odometer_out_km: number | null; renter: { name: string; mobile: string | null } | null; drivers: Array<{ name: string; role: string; verified: boolean }>; card?: { last4: string | null } | null; extras: string[] };
   ready: null | { identity: boolean; coverage: boolean; agreement: boolean; deposit: string; signed?: boolean };
-  shots: Array<{ seq: number; shot: string; guide: string | null }>;
-  report: null | { odometer_km: number | null; fuel_pct: number | null; keys_count: number | null; cleanliness: string | null; completed_at: string | null; photos: Array<{ seq: number; shot: string }>; damages: Damage[]; problems: string[] };
+  report: null | { odometer_km: number | null; fuel_pct: number | null; keys_count: number | null; cleanliness: string | null; completed_at: string | null; photos: Array<{ seq: number; shot: string; storage_path?: string }>; damages: Damage[]; problems: string[] };
   defaults?: { odometer_km?: number | null; fuel_pct?: number | null } | null;
 }
 
 /** Never brought back after a restart: a signature and what was looked at belong to this handover, now. */
-const FRESH = ['renter_signature_ref', 'staff_signature_ref', 'licence_seen', 'card_seen', 'shotsDone'];
+const FRESH = ['renter_signature_ref', 'staff_signature_ref', 'licence_seen', 'card_seen', 'photos', 'closeups'];
 
 export default function JobScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -45,14 +45,16 @@ export default function JobScreen() {
   const [block, setBlock] = useState<string | null>(null);
   const signing = useRef<{ renter?: number; staff?: number }>({});
   const [sending, setSending] = useState<{ renter?: boolean; staff?: boolean }>({});
+  const [adding, setAdding] = useState(false);
   const [finished, setFinished] = useState<string | null>(null);
   const j = job.data;
   // REQ-1321: what was typed stays on this phone until the job is complete (an app closed in a garage loses nothing); a
   // value the server changed since then wins. The photos done are the server's plus those on this phone.
   const [kept, setKept, dropKept] = useKept<Draft | null>(j ? `field-job.${id}` : 'field-job', j ? emptyDraft(j.report, j.defaults) : null, FRESH, true);
   const q = useJobPhotos(id);
-  const d: Draft | null = kept && j ? { ...kept, shotsDone: j.shots.filter((x) => q.has(x.shot, x.seq) || j.report?.photos.some((y) => y.shot === x.shot)).map((x) => x.shot) } : null;
-  const facts: JobFacts | null = useMemo(() => (j ? { kind: j.report_kind, shots: j.shots, unattended: !!j.booking?.unattended, detailsLater: !!j.details_later, odometerOutKm: j.booking?.odometer_out_km ?? null } : null), [j]);
+  const d: Draft | null = kept && j ? { ...kept, photos: new Set([...carPhotos(j.report?.photos).map((x) => x.storage_path ?? String(x.seq)), ...q.added]).size + q.waiting.filter((x) => x.mode === 'add').length,
+    closeups: kept.damages.map((x) => x.label).filter((l) => q.has('damage_closeup', closeupSeq(l)) || j.report?.photos.some((y) => y.shot === 'damage_closeup' && y.seq === closeupSeq(l))) } : null;
+  const facts: JobFacts | null = useMemo(() => (j ? { kind: j.report_kind, unattended: !!j.booking?.unattended, detailsLater: !!j.details_later, odometerOutKm: j.booking?.odometer_out_km ?? null, noCard: !j.booking?.card } : null), [j]);
 
   if (job.loading) return <Busy label="Loading the job" />;
   if (!j || !facts) return <Failed message={job.error ?? 'This job could not be loaded.'} onRetry={job.reload} />;
@@ -67,13 +69,34 @@ export default function JobScreen() {
     const s = await run('start', {});
     if (s.ok) job.reload();
   };
-  const shoot = async (shot: { seq: number; shot: string }, label?: string) => {
+  const closeUp = async (x: Damage, i: number) => {
     setError(null);
+    if (x.description.trim().length < 3) { setError(`Damage ${i + 1}: describe it first, then photograph it.`); return; }
     const [p, fix] = await Promise.all([takePhoto(), locate(4000)]);
     if (!p.ok) { setError(photoProblem(p)); return; }
-    const ok = await queuePhoto({ job: id, seq: shot.seq, shot: shot.shot, fields: { taken_at: p.shot.takenAt, width: String(p.shot.width), height: String(p.shot.height),
-      ...(fix ? { latitude: String(fix.lat), longitude: String(fix.lng) } : {}), ...(label ? { damage_label: label } : {}) } }, p.shot);
+    const ok = await queuePhoto({ job: id, seq: closeupSeq(x.label), shot: 'damage_closeup', fields: { taken_at: p.shot.takenAt, width: String(p.shot.width), height: String(p.shot.height),
+      ...(fix ? { latitude: String(fix.lat), longitude: String(fix.lng) } : {}), damage_label: x.label, damages: JSON.stringify([x]) } }, p.shot);
     if (!ok) setError(NOT_KEPT);
+  };
+  // `adding`: the job is not completed while picked photos are still being put in the queue
+  const addPhotos = async (camera: boolean) => { setError(null); setAdding(true); try { await takeIn(camera); } finally { setAdding(false); } };
+  const takeIn = async (camera: boolean) => {
+    // looked up while the camera opens; a photo never waits for an unanswered question about the location
+    const place = Promise.race([locate(4000), new Promise<null>((none) => setTimeout(() => none(null), 6000))]);
+    const at = async () => { const fix = await place; return { taken_at: new Date().toISOString(), ...(fix ? { latitude: String(fix.lat), longitude: String(fix.lng) } : {}) }; };
+    if (!camera) {
+      const x = await pickMedia(24, false);
+      if (!x.ok) { if (x.message) setError(x.message); } else if (!(await queuePhotos(id, await at(), x.files))) setError(NOT_KEPT);
+      return;
+    }
+    // the camera opens again after each photo until it is closed
+    for (;;) {
+      const p = await takePhoto();
+      if (!p.ok) { setError(photoProblem(p)); return; }
+      if (!(await queuePhotos(id, await at(), [p.shot]))) { setError(NOT_KEPT); return; }
+      if (Platform.OS === 'web') return; // the preview has no camera to close
+      await new Promise((done) => setTimeout(done, 700)); // the iPhone drops a camera asked for while the last one still slides away
+    }
   };
   const sign = async (who: 'renter' | 'staff', file: string | null) => {
     if (!file) { signing.current[who] = (signing.current[who] ?? 0) + 1; setSending((x) => ({ ...x, [who]: false })); set(who === 'renter' ? { renter_signature_ref: null } : { staff_signature_ref: null }); return; }
@@ -91,6 +114,7 @@ export default function JobScreen() {
     if (!d) return;
     const problem = firstProblem(facts, d);
     if (problem) { setError(problem); return; }
+    if (adding) { setError('Wait for the photos you just added.'); return; }
     if (q.refused.length) { setError('A photo was refused. Take it again or remove it first.'); return; }
     if (q.waiting.length) { sendWaitingPhotos(); setError(`Wait for the photos to finish sending (${q.waiting.length} left).`); return; }
     const r = await run(j.report_kind === 'pickup' ? 'complete_handover' : 'complete_return', { report: reportPayload(facts, d) });
@@ -98,15 +122,18 @@ export default function JobScreen() {
   };
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/' as never));
   const stop = async () => { const r = await run('block_handover', { reason: block ?? '' }); if (r.ok) { forgetLoaded('field.'); leave(); } };
+  const foot = started && !done && !!d && (j.report_kind === 'pickup' || j.report_kind === 'return');
   const parts = d ? sections(facts, d) : [];
   const partDone = (k: string) => parts.find((s) => s.key === k)?.done ?? false;
   const head = (k: string, t: string) => <Row style={{ justifyContent: 'space-between', marginTop: space.lg, marginBottom: space.sm }}><Text style={[type.h2, { flexShrink: 1 }]}>{t}</Text><View style={{ flexShrink: 0 }}><Badge label={partDone(k) ? 'Done' : 'To do'} tone={partDone(k) ? 'ok' : 'red'} /></View></Row>;
 
   return (
     <Screen grouped testID="field-job" onRefresh={job.reload} refreshing={job.refreshing}
-      footer={started && !done && d && (j.report_kind === 'pickup' || j.report_kind === 'return') ? (<>
+      footer={foot && d ? (<>
+        {/* the reason stands at the button: at the top of the page nobody at the signatures saw it */}
+        {error ? <Notice tone="bad">{error}</Notice> : null}
         <Button label={j.report_kind === 'pickup' ? 'Complete the handover' : 'Complete the return'} onPress={() => void complete()} busy={busy === 'complete_handover' || busy === 'complete_return'} testID="complete" />
-        {firstProblem(facts, d) ? <Small style={{ textAlign: 'center' }}>{firstProblem(facts, d)}</Small> : null}
+        {firstProblem(facts, d) && firstProblem(facts, d) !== error ? <Small style={{ textAlign: 'center' }}>{firstProblem(facts, d)}</Small> : null}
       </>) : undefined}>
       <Stack.Screen options={{ title }} />
       <View style={[RAISED, { padding: 14, gap: 10, marginBottom: 12 }]}>
@@ -120,7 +147,7 @@ export default function JobScreen() {
         {started && !done && parts.length ? <View accessible accessibilityRole="progressbar" accessibilityLabel={`${parts.filter((x) => x.done).length} of ${parts.length} parts done`} style={{ flexDirection: 'row', gap: 4 }}>
           {parts.map((x) => <View key={x.key} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: x.done ? color.ok : color.hair }} />)}</View> : null}
       </View>
-      {error ? <Notice tone="bad">{error}</Notice> : null}
+      {error && !foot ? <Notice tone="bad">{error}</Notice> : null}
       {finished ? <Notice tone="ok" title="Done">{finished}</Notice> : null}
       {j.booking ? (
         <Card style={{ marginTop: space.md }}>
@@ -144,20 +171,10 @@ export default function JobScreen() {
       ) : j.report_kind !== 'pickup' && j.report_kind !== 'return' ? (
         <Notice tone="warn" title="This job's checklist is on carmacars.ca"><Button label="Open it" onPress={() => void openSite(`/staff/field/jobs/${id}`, config?.site_url)} /></Notice>
       ) : !d ? <Busy /> : (<>
-        {head('photos', `Photos (${j.shots.filter((s) => d.shotsDone.includes(s.shot)).length} of ${j.shots.length})`)}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          {j.shots.map((s) => {
-            const got = d.shotsDone.includes(s.shot);
-            return (
-              <View key={s.shot} style={{ width: '48%', flexGrow: 1 }}>
-                <Card onPress={() => void shoot(s)} label={`${shotName(s.shot)}${got ? ', taken' : ', to take'}`} style={{ marginBottom: 0, flexGrow: 1, borderColor: got ? color.ok : color.line, padding: space.md }} testID={`shot-${s.shot}`}>
-                  <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flexShrink: 1, fontSize: textSize.sub, lineHeight: 20 }]}>{shotName(s.shot)}</Text><Text style={{ color: got ? color.ok : color.muted, fontSize: 18 }}>{got ? (q.waiting.some((x) => x.shot === s.shot && x.seq === s.seq) ? '…' : '✓') : '＋'}</Text></Row>
-                  {s.guide && !saysName(s.guide, s.shot) ? <Text style={type.small} numberOfLines={2}>{s.guide}</Text> : null}
-                </Card>
-              </View>
-            );
-          })}
-        </View>
+        {head('photos', d.photos ? `Photos (${d.photos})` : 'Photos')}
+        <Small style={{ marginBottom: space.sm }}>All sides, inside, the dashboard and any damage, in any order. The camera opens again after each photo: close it when you are done.</Small>
+        <Button label="Take photos" onPress={() => void addPhotos(true)} disabled={adding} testID="shoot-photos" />
+        <Button label="Pick many from the camera roll" variant="outline" onPress={() => void addPhotos(false)} disabled={adding} testID="add-photos" />
         <PhotosWaiting job={id} />
 
         {head('readings', 'Odometer, fuel and keys')}
@@ -174,17 +191,17 @@ export default function JobScreen() {
           <Card key={i}>
             <Wrap>{LOCATIONS.map((l) => <Chip key={l} label={l} on={x.location === l} onPress={() => set({ damages: d.damages.map((y, k) => (k === i ? { ...y, location: l } : y)) })} />)}</Wrap>
             <Wrap style={{ marginVertical: space.sm }}>{DAMAGE_KINDS.map((k) => <Chip key={k} label={k} on={x.kind === k} onPress={() => set({ damages: d.damages.map((y, n) => (n === i ? { ...y, kind: k } : y)) })} />)}</Wrap>
-            <Field label="What it is" value={x.description} onChangeText={(v) => set({ damages: d.damages.map((y, n) => (n === i ? { ...y, description: v, label: v.slice(0, 60) } : y)) })} placeholder="4 cm scratch, left of the plate" />
+            <Field label="What it is" value={x.description} onChangeText={(v) => set({ damages: d.damages.map((y, n) => (n === i ? { ...y, description: v } : y)) })} placeholder="4 cm scratch, left of the plate" />
             <Check label="New since the last report" on={x.is_new} onChange={(v) => set({ damages: d.damages.map((y, n) => (n === i ? { ...y, is_new: v } : y)) })} />
-            <Row><Button label="Photograph it" variant="outline" onPress={() => void shoot({ seq: 500 + i, shot: 'damage' }, x.description.slice(0, 60) || x.location)} style={{ flex: 1 }} /><Button label="Remove" variant="outline" onPress={() => set({ damages: d.damages.filter((_, n) => n !== i) })} style={{ flex: 1 }} /></Row>
+            <Row><Button label={d.closeups.includes(x.label) ? 'Photographed: take again' : 'Photograph it'} variant="outline" onPress={() => void closeUp(x, i)} style={{ flex: 1 }} testID={`closeup-${x.label}`} />{/* what is on the report stays on it */ d.closeups.includes(x.label) || j.report?.damages.some((y) => y.label === x.label) ? null : <Button label="Remove" variant="outline" onPress={() => set({ damages: d.damages.filter((_, n) => n !== i) })} style={{ flex: 1 }} />}</Row>
           </Card>
         ))}
-        <Button label="Add damage" variant="outline" onPress={() => set({ damages: [...d.damages, { label: '', location: 'other', description: '', kind: 'scratch', size_cm: null, position: null, is_new: true }] })} testID="add-damage" />
+        <Button label="Add damage" variant="outline" onPress={() => set({ damages: [...d.damages, { label: nextDamage(d.damages), location: 'other', description: '', kind: 'scratch', size_cm: null, position: null, is_new: true }] })} testID="add-damage" />
 
         {parts.some((s) => s.key === 'checks') ? (<>
           {head('checks', 'Licence and card')}
           <Check label="I saw the driver's licence and it matches the booking" on={d.licence_seen} onChange={(v) => set({ licence_seen: v })} testID="licence-seen" />
-          <Check label="I saw the card and it is in the renter's name" on={d.card_seen} onChange={(v) => set({ card_seen: v })} testID="card-seen" />
+          {facts?.noCard ? null : <Check label="I saw the card and it is in the renter's name" on={d.card_seen} onChange={(v) => set({ card_seen: v })} testID="card-seen" />}
         </>) : null}
 
         {head('signatures', 'Signatures')}

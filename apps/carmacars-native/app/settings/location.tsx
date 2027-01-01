@@ -1,3 +1,4 @@
+import { sentence } from '@/logic/words';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
@@ -70,7 +71,7 @@ export default function LocationSettings() {
               onPress={() => void run('policy', policyBody(s.policy!.version), 'Accepted. Your copy of the policy is on its way by email.')} />
           </View>
         ) : null}
-        {staff && policyAccepted(s) ? <Small>Electronic monitoring policy accepted on {when(s.policy!.accepted_at!)}. Your copy was emailed to you and is always sent (it cannot be turned off).</Small> : null}
+        {staff && policyAccepted(s) ? <Small>Electronic monitoring policy accepted on {sentence(when(s.policy!.accepted_at!))} Your copy was emailed to you and is always sent (it cannot be turned off).</Small> : null}
       </Card>
 
       <ListGroup foot={permLine ? undefined : 'We keep only where you are now, plus the points of each job, pickup or return for 30 days. No history.'}>

@@ -1,3 +1,4 @@
+import { sentence } from '@/logic/words';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { when } from '@/logic/format';
@@ -24,7 +25,7 @@ export default function PartnerInvite() {
     <Screen testID="partner-invite">
       <Stack.Screen options={{ title: 'Partner invite' }} />
       {p.ok ? <>
-        <P>{`Register ${p.business_name ?? 'your company'} as a CarmaCars partner. This link works once, until ${when(p.expires_at)}.`}</P>
+        <P>{`Register ${p.business_name ?? 'your company'} as a CarmaCars partner. This link works once, until ${sentence(when(p.expires_at))}`}</P>
         <InviteClaim token={token} business={p.business_name} email={p.email} />
       </> : <Small testID="partner-invite-bad">{WHY[p.reason]}</Small>}
     </Screen>
