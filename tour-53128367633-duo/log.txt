@@ -46,3 +46,7 @@ admin: signed in
 12:27:15 admin 6/12 /bookings
 12:28:27 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
 12:29:43 admin 8/12 /s?path=%2Fadmin%2Fcalendar
+cs: signed in
+12:31:05 cs 1/12 /more
+12:32:38 cs 2/12 /s?path=%2Fstaff
+12:34:12 cs 3/12 /s?path=%2Fstaff%2Fmessages
