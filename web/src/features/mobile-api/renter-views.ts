@@ -148,7 +148,7 @@ export interface ExtOffers {
   late: { minutes: number; owed_cents: number } | null; card: { brand: string; last4: string } | null;
   /** 1201: the booking's all-in price a day (fees and HST included), what each added day costs */
   per_day_cents?: number | null;
-  /** REQ-1500: a request that still waits: why, and what the renter can do */
+  /** REQ-1520: a request that still waits: why, and what the renter can do */
   open?: { waits?: string | null } | null;
 }
 /** What one tap on an extension offer did (the site's extendWithOption). */

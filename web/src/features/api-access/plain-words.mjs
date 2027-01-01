@@ -371,7 +371,7 @@ export function offerNote(words) {
   return odd ? `"${odd}": the offer shows the price, the deposit and the dates by itself. Leave amounts, percentages, days, times and the deposit out of its note.` : null;
 }
 
-/** REQ-1500 (Dec 31): "the price is not set" and "don't send an e-Transfer" went to a renter whose page showed the price. ext: the bookings with an
+/** REQ-1520 (Dec 31): "the price is not set" and "don't send an e-Transfer" went to a renter whose page showed the price. ext: the bookings with an
  *  extension price: { number, page, open }. */
 export function deniesExtension(body, ext = []) {
   const x = tidy(body), e = ext?.find((i) => i.open) ?? ext?.[0];

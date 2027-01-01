@@ -1,4 +1,4 @@
-# REQ-1500: an extension approves itself and is paid at once
+# REQ-1520: an extension approves itself and is paid at once
 
 An extension is approved at once and paid on the same page. A deposit hold, an unpaid balance or a licence date that is not on file no longer holds it. When something does (a licence or insurance proof that ends too soon, or a paid next renter who is being moved), the page says what and what to do. The site checks waiting requests every 5 minutes.
 

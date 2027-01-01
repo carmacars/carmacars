@@ -515,7 +515,7 @@ test('REQ-1276: an agent is sent only the tools it may use, and every tool its r
   assert.equal((await names(null)).length, 3, 'no list: as before');
 });
 
-test('REQ-1500: the agent says the price the extend page shows, and never that none is set or not to pay', async () => {
+test('REQ-1520: the agent says the price the extend page shows, and never that none is set or not to pay', async () => {
   const { deniesExtension } = await import('./plain-words.mjs');
   const ext = [{ number: 'CC-1', page: 'carmacars.ca/account/bookings/CC-1/extend', open: { total_cents: 32366 } }];
   for (const s of ['The price for the extra days is not set on your booking yet.', "Please don't send an e-Transfer yet.", "The amount isn't confirmed yet.", 'Do not pay anything now.', 'The price for the extra days is not set.', 'Please hold off on sending the payment.', "We don't have the price yet."]) assert.match(deniesExtension(s, ext) ?? s, /has a price on their page/, s);
