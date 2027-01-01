@@ -68,6 +68,7 @@ name: vps-ops
 #                        sessions show signs of guessing. Yes, no or unknown only: no count, address, name or email.
 #   etransfer-audit      read only: how each bank e-Transfer email reached the site, and e-Transfers counted twice. Booking and
 #                        receipt numbers, amounts and yes/no checks only: no names or addresses (public logs).
+#   ext-check            read only (REQ-1499): do calls to staff extensions ring anybody: yes, no or unknown only, people as letters
 #   app-push-check       read only (REQ-1364): do the phones of Admins and staff have alerts on, what did Firebase and Apple answer, and
 #                        are Dynamic Island cards registered. Yes or no, error codes, app versions and ages only (public logs).
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
@@ -77,7 +78,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, greeting-check, update-rehearsal, server-update-check, server-update-db, server-update-db-back, server-update-caddy, server-update-caddy-back, server-backup-copy, drive-backup-run, drive-backup-restore-test, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, app-push-check, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit]
+        options: [backup-report, greeting-check, update-rehearsal, server-update-check, server-update-db, server-update-db-back, server-update-caddy, server-update-caddy-back, server-backup-copy, drive-backup-run, drive-backup-restore-test, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, app-push-check, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit, ext-check]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; server-update - type UPDATE; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -654,6 +655,39 @@ jobs:
           P "select case when sent_at is not null then 'sent' when failed_at is not null then 'failed' else 'waiting' end, count(*), max(tries) from agent_wa_outbox where created_at > now() - interval '24 hours' group by 1"
           REMOTE
 
+  ext-check:
+    # REQ-1499: yes, no or an age word only (public logs): no name, number, extension or count. People are letters.
+    if: inputs.action == 'ext-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Do calls to staff extensions ring anybody (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAtq -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | sed -E 's/[0-9]{5,}/#/g' | head -n 60; }
+          AGE="case when %s is null then 'never' when %s > now() - interval '2 minutes' then 'now' when %s > now() - interval '1 day' then 'within 1 day' when %s > now() - interval '7 days' then 'within 7 days' else 'older' end"
+          age() { printf '%s' "${AGE//%s/$1}"; }
+          echo "== an extension voicemail opened: ever, last 7 days, last 2 days"
+          P "select count(*) > 0, coalesce(bool_or(created_at > now() - interval '7 days'), false), coalesce(bool_or(created_at > now() - interval '2 days'), false) from staff_voicemails"
+          echo "== voicemails of 30 days: the call rang first (marked missed), it never rang (still ringing), other; each yes or no"
+          P "select coalesce(bool_or(a.status = 'missed' or a.missed), false), coalesce(bool_or(a.status = 'ringing'), false), coalesce(bool_or(a.id is null), false) from staff_voicemails v left join phone_activity a on a.quo_id = v.call_sid where v.created_at > now() - interval '30 days'"
+          echo "== a Twilio call came in: last 30 days, one was answered by a staff member, one is stuck on ringing"
+          P "select count(*) > 0, coalesce(bool_or(staff_user_id is not null), false), coalesce(bool_or(status = 'ringing' and started_at < now() - interval '1 hour'), false) from phone_activity where kind = 'call' and direction = 'in' and quo_id like 'CA%' and started_at > now() - interval '30 days'"
+          echo "== each extension holder (letter, field only, account phone is Canada or US, phone confirmed, portal last ready to ring, app alerts on, voicemail in 30 days)"
+          P "select chr(64 + row_number() over (order by l.user_id)::int), not exists (select 1 from user_roles r where r.user_id = l.user_id and r.role::text in ('va', 'admin')), coalesce(app.phone_e164(u.phone) ~ '^\\+1[2-9]', false), u.phone_verified_at is not null, $(age p.seen_at), exists (select 1 from push_subscriptions s where s.user_id = l.user_id and s.kind = 'fcm'), exists (select 1 from staff_voicemails v where v.user_id = l.user_id and v.created_at > now() - interval '30 days') from staff_phone_lines l join users u on u.id = l.user_id left join voice_presence p on p.user_id = l.user_id where l.extension is not null and app.voice_staff_ok(l.user_id) and u.email not like '%@agents.invalid' order by l.user_id"
+          echo "== phone keys set in the website"
+          for k in TWILIO_ACCOUNT_SID TWILIO_API_KEY TWILIO_API_SECRET TWILIO_AUTH_TOKEN TWILIO_CALLER_ID TWILIO_TWIML_APP_SID TWILIO_PUSH_CREDENTIAL_IOS TWILIO_PUSH_CREDENTIAL_ANDROID; do docker exec carmacars-web sh -c "[ -n \"\${$k:-}\" ] && echo $k yes || echo $k no" 2>&1 | head -1; done
+          echo "== after 7905: an extension call came in, a phone rang, somebody answered, one reached voicemail with nothing ringing (7 days; an error before 7905 is live)"
+          P "select count(*) > 0, coalesce(bool_or(rang_seconds >= 5), false), coalesce(bool_or(answered_at is not null), false), coalesce(bool_or(voicemail_at is not null and rang_seconds < 5), false) from app.ext_calls where started_at > now() - interval '7 days'"
+          echo "== extension holders whose phone can ring: all, some or none"
+          P "select case when bool_and(app.ext_phone(user_id) is not null) then 'all' when bool_or(app.ext_phone(user_id) is not null) then 'some' else 'none' end from staff_phone_lines where extension is not null"
+          true
+          REMOTE
+          echo "::notice title=ext-check::done (read only)"
+
   app-push-check:
     # REQ-1364: public logs, so yes or no, error codes, app versions and rough ages only: never a person, a token or a count.
     if: inputs.action == 'app-push-check'
@@ -1058,6 +1092,11 @@ jobs:
           T "email_waits" "select count(*) from app.email_waits(now())"
           T "agent_waits" "select count(*) from app.agent_waits($V, now())"
           T "agent_waits again" "select count(*) from app.agent_waits($V, now())"
+          # REQ-1514: the calls with insurers, read again in every round; and the whole round, written nowhere (rolled back)
+          C="from phone_activity a join phone_threads t on t.id = a.thread_id where a.kind = 'call' and not a.missed and a.started_at > now() - interval '3 days' and a.ended_at is not null and coalesce(a.duration_seconds, 0) >= 45"
+          T "insurer calls: calls of 3 days" "select count(*) $C"
+          T "insurer calls: known number" "select count(*) filter (where t.insurer_id is not null or app.insurer_number(t.number)) $C"
+          T "insurer calls: a claim number heard on an unknown number" "select count(*) filter (where t.match_kind = 'unknown' and jsonb_typeof(a.transcript) = 'array' and exists (select 1 from app.insurer_open_claims(now()) o where length(regexp_replace(coalesce(o.insurer_claim_number, ''), '\D', '', 'g')) >= 7 and position(regexp_replace(o.insurer_claim_number, '\D', '', 'g') in regexp_replace(app.call_side(a.transcript), '\D', '', 'g')) > 0)) $C"
           # REQ-1497: the list of cars every Sales, Customer service and Fleet run starts with. Times and counts only.
           T "cars_now_words, twice: characters, time" "select length(app.cars_now_words(now(), true)); select length(app.cars_now_words(now(), false))"
           Q() { echo "== $1"; docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $2; rollback;" 2>&1 | grep -vE '^(BEGIN|SET|ROLLBACK)$' | cut -c1-160; }

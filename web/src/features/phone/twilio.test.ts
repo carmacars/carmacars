@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { bridgeTwiml, callToken, dialOutcome, extGatherTwiml, extVoicemailTwiml, hangupTwiml, mainLineTwiml, identityUser, noAnswerTwiml, recordingKey, recordingReady, recordingUrls, ringBrowsersTwiml, signedUrlCandidates, staffIdentity, startCallForm, toE164,
+import { bridgeTwiml, callToken, dialOutcome, extGatherTwiml, extNext, extPhoneTwiml, extScreenTwiml, extVoicemailTwiml, hangupTwiml, mainLineTwiml, identityUser, noAnswerTwiml, recordingKey, recordingReady, recordingUrls, ringBrowsersTwiml, signedUrlCandidates, staffIdentity, startCallForm, toE164,
   twilioReady, twilioSignature, verifyCallToken, verifyTwilioSignature, voiceAccessToken, voicemailKey } from './twilio.ts';
 
 // Twilio's documented scheme, computed here independently with Node's own HMAC: the full URL, then each POST parameter
@@ -247,6 +247,28 @@ test('an unanswered extension: the greeting and a voicemail, never another call 
 test('a voicemail is kept under its own id', () => {
   assert.equal(voicemailKey('0F8FAD5B-D9CB-469F-A165-70867728950E'), 'calls/voicemail/0f8fad5b-d9cb-469f-a165-70867728950e.mp3');
   assert.throws(() => voicemailKey('../x'));
+});
+
+// REQ-1499 (Dec 31 2026): extension calls went straight to voicemail because nobody had the portal open
+test('an extension rings the portal and the app, then that person\'s phone, then voicemail', () => {
+  const portal = { leg: 'portal', callStatus: 'in-progress', accepted: false, phone: '+14165550188' } as const;
+  assert.equal(extNext({ ...portal, dialStatus: 'no-answer' }), 'phone');
+  assert.equal(extNext({ ...portal, dialStatus: 'failed' }), 'phone');
+  assert.equal(extNext({ ...portal, dialStatus: 'completed' }), 'done');
+  assert.equal(extNext({ ...portal, dialStatus: 'busy' }), 'voicemail'); // declined, or on another call
+  assert.equal(extNext({ ...portal, dialStatus: 'no-answer', phone: null }), 'voicemail');
+  assert.equal(extNext({ ...portal, dialStatus: 'canceled', callStatus: 'completed' }), 'hung_up');
+  const phone = { ...portal, leg: 'phone' } as const;
+  assert.equal(extNext({ ...phone, dialStatus: 'completed', accepted: true }), 'done');
+  assert.equal(extNext({ ...phone, dialStatus: 'completed' }), 'voicemail'); // a carrier's voicemail picked up: nobody pressed 1
+  assert.equal(extNext({ ...phone, dialStatus: 'no-answer' }), 'voicemail'); // never a third ring, never the main line (REQ-544)
+  const u = 'https://carmacars.ca/api/webhooks/twilio/';
+  const x = extPhoneTwiml({ phone: '+14165550188', callerId: '+16475550100', actionUrl: `${u}ext-end?ext=12&leg=phone`, screenUrl: `${u}ext-screen?ext=12`, ringingUrl: `${u}ring-answer?leg=phone` });
+  assert.match(x, /<Dial timeout="20" answerOnBridge="true" callerId="\+16475550100" action="[^"]*ext-end\?ext=12&amp;leg=phone"/);
+  assert.match(x, /<Number url="[^"]*ext-screen\?ext=12" method="POST" statusCallbackEvent="ringing"[^>]*>\+14165550188<\/Number><\/Dial><\/Response>$/);
+  assert.throws(() => extPhoneTwiml({ phone: '911', callerId: '+16475550100', actionUrl: u, screenUrl: u, ringingUrl: u }));
+  assert.match(extScreenTwiml(`${u}ext-accept`), /<Gather input="dtmf" numDigits="1"[^>]*><Say[^>]*>CarmaCars call on your extension\. Press 1 to take it\.<\/Say>.*<\/Gather><Hangup\/>/);
+  assert.match(ringBrowsersTwiml({ ring: [{ identity: `staff_${'a'.repeat(32)}`, who: 'Sam' }], callerId: null, actionUrl: u, answeredUrl: u, ringing: true }), /statusCallbackEvent="ringing answered"/);
 });
 
 // REQ-766 (Dec 4): no extension entered on the Twilio line: the Quo main line, no staff browser

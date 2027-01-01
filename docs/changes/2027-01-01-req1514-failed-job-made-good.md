@@ -1,0 +1,15 @@
+# REQ-1514: a failed job is made good, and the site errors since December 29
+
+The monthly fleet report failed every hour on December 31: one insured car has no VIN on file, and the list refused it. The report now lists the car without its VIN, names it in the Finance To do, and a report that failed on its day is made at the next run. A job whose last run failed keeps the site check "Scheduled jobs" red until it has run well: before, the check was green again an hour after the last try.
+
+Also fixed: Apple Pay on Chrome and Edge (its window was blocked), a page that broke in an older browser, and the agents' round that was cut off when the server was busy. A phone that cannot read a file, a scanner's broken form and "someone else paid first" no longer count as crashes.
+
+## Guides
+No guide change: no button, page or menu path changes.
+
+## For Admin
+- The site check "Scheduled jobs" stays red until a failed job has run well again.
+- The fleet report To do names each insured car with no VIN on file.
+
+## For Finance
+- The fleet report To do names each insured car with no VIN on file. Add the VIN before the report goes out.

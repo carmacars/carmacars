@@ -22562,7 +22562,7 @@
     "owner_quote": "\"Go ahead and do all of those for me. Make sure the agents are always able to do this stuff without me having to ask, and make sure that there's some sort of workflow inputted so that the insurance calls are already pulling out information and updating the insurance bookings when possible.\"",
     "rule": "a figure is saved only when the insurer's own words hold it. Unclear, conflicting, or with the invoice already sent: one To do for the call. A sent invoice never changes by itself. CC-10737 and the stand-in bookings are left alone.",
     "done_when": "live, and the next real call with an insurer changed its rentals with nobody asking.",
-    "proof": "built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql, office-agent/briefs/cs.md \"INSURER CALLS\", web/src/features/api-access/tools.ts (insurer_call_record)",
+    "proof": "7901 live since Dec 31 2026; 7924 built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql, supabase/migrations/7924_req1495_the_last_day_they_said.sql, office-agent/briefs/cs.md \"INSURER CALLS\", web/src/features/api-access/tools.ts (insurer_call_record)",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1495)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')"
@@ -22577,7 +22577,7 @@
     "owner_quote": "\"And we've been over this. You don't have to email renters their new invoices and agreements and stuff on insurance replacement rentals. You just have to send it to insurance.\" and \"The only thing you have to update renters on the transport rentals is the final date that they're authorized for.\"",
     "rule": "on a rental an insurer pays for, the site writes nothing to the renter by itself about a changed agreement, price, fee or cover, whoever changes the booking. The first agreement to sign still goes out, and a person can still send a version again. When the last day authorized changes, the customer service agent texts it to the renter once. How invoices go to the insurer stays as it is. An agent may tell the renter the authorized day also when it is before the return on the booking, and a shorter authorization never moves the return or charges the renter by itself.",
     "done_when": "live, and an insurance rental changed with no agreement email to the renter and one text with the new last day.",
-    "proof": "built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md \"LAST DAY AUTHORIZED\"",
+    "proof": "7901 live since Dec 31 2026; 7924 built, not live: supabase/migrations/7924_req1495_the_last_day_they_said.sql, supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md \"LAST DAY AUTHORIZED\"",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1496), office-agent/agent.test.mjs (REQ-1496)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')"
@@ -22610,5 +22610,53 @@
     "proof": null,
     "test": "supabase/tests/99_req814_automated_senders.sql, web/src/features/money/etransfer-notice.test.ts",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1514",
+    "title": "A job that fails is fixed for good, and a failed job is never hidden (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 31 2026 17:47 UTC (the owner)",
+    "owner_quote": "\"Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type.\"",
+    "rule": "a car without a VIN is listed and the To do names it. A monthly report that failed on its day is made at the next run. A job whose last run failed keeps the site check \"Scheduled jobs\" red until it has run well (35 days at most). No :is(), :has() or :where() in a selector that code passes to the browser (eslint refuses it). The agents' round reads each transcript once and has 30 seconds.",
+    "done_when": "live, January's fleet report is prepared, and a day passes with no agent round cut off.",
+    "proof": "supabase/migrations/7919_req1514_a_failed_job_is_made_good.sql, web/src/lib/security/csp.ts, web/eslint.config.mjs, web/src/components/CookieBanner.tsx, web/src/portable/motion/runtime.ts, web/src/features/portal/PayForm.tsx",
+    "test": "supabase/tests/05_jobs.sql (REQ-1514 part), supabase/tests/99_req785_crawler_errors.sql, supabase/tests/99_req600_insurer_rental_edits.sql, web/src/lib/security/csp.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from fleet_reports where report_month = date '2027-01-01' and status <> 'draft')",
+      "sql select not exists (select 1 from job_runs where job_name = 'fleet-report-prepare' and status = 'failed')",
+      "sql select not exists (select 1 from job_runs j where j.status = 'failed' and j.job_name <> 'fleet-report-prepare' and coalesce(j.finished_at, j.started_at) > now() - interval '35 days' and not exists (select 1 from job_runs n where n.job_name = j.job_name and n.started_at > j.started_at and n.status = 'succeeded'))"
+    ]
+  },
+  {
+    "id": "REQ-1512",
+    "title": "CarmaCars ranks for car searches, in Google and in AI answers, and a drop is seen within a week (Dec 31 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 31 2026 17:35 UTC (the owner)",
+    "owner_quote": "\"The SEO is also just dog shit, and so is AEO and GEO for those cars.\" and, 17:47 UTC: \"Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type.\"",
+    "rule": "rankings take weeks. Nobody reports a ranking as better before the weekly figures show it.",
+    "done_when": "live, each pair above answers with one page, every pair's second address redirects, a weekly row is stored, and clicks from searches without our name are higher in two weekly rows in a row than in the 28 days to Dec 28.",
+    "proof": "built, not live: supabase/migrations/7916_req1512_one_page_for_one_search.sql, supabase/migrations/7917_req1512_the_search_week.sql, web/src/features/places/data.ts",
+    "test": "supabase/tests/99_req785_crawler_errors.sql (section 15)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7917')"
+    ]
+  },
+  {
+    "id": "REQ-1499",
+    "title": "A call to a staff extension rings (Dec 31 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 31 2026 (the owner, allowed message from his other project)",
+    "owner_quote": "\"Calls to staff extensions go straight to voicemail and never ring. Make them ring.\" \"Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type.\"",
+    "rule": "when a call reached voicemail and no phone rang, the site check \"Staff extensions\" alerts the Admins at once and names the extension. It closes with that extension's next call that rings, or once that person has a phone number. It measures a ring of 5 seconds or more, so a phone that is off but takes longer to reach its carrier's voicemail can count as a ring.",
+    "done_when": "live, a real call to an extension rang a phone and was answered with 1, and the site check is ok.",
+    "proof": "built, not live: supabase/migrations/7905_req1499_extensions_ring.sql, web/src/server/twilio-call.ts (extWebhook, extEndWebhook, extScreenWebhook, extAcceptWebhook), web/src/features/phone/twilio.ts (extNext, extPhoneTwiml, extScreenTwiml)",
+    "test": "supabase/tests/99_req543_staff_extensions.sql (4b), web/src/features/phone/twilio.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7905')",
+      "sql select exists (select 1 from uptime_checks where key = 'staff_extensions' and status = 'ok')"
+    ]
   }
 ]
