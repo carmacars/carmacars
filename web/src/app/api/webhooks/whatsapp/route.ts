@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     const reply = (text: string) => sendWhatsapp({ key, from, to: m.their_number!, text });
     if (m.direction === 'in') {
       // once per message: a delivery sent again does nothing twice
-      if (!(await rpc('server_whatsapp_call_claim', { p_call: m.event_id }, SR))) return;
+      if (!(await rpc('server_whatsapp_call_claim', { p_call: m.event_id }, SR).catch((e: unknown) => { note('claim')(e); return true; }))) return;
       // REQ-1018: a vendor invoice photo or PDF from an Admin, Finance or Fleet number: sorted to its car and owner, answered
       const filed = d.file ? await vendorInvoiceFromWhatsApp(d.file, { key, from }).catch(note('vendor invoice')) : null;
       if (filed) { await reply(filed); return; }

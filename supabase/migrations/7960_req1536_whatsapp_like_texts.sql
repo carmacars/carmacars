@@ -105,7 +105,8 @@ select pg_temp.patch_fn('app.server_phone_due_pre0096(integer)'::regprocedure, $
 create function app.whatsapp_claim(p_limit integer) returns jsonb
 language sql security definer set search_path to 'public', 'app', 'pg_temp' as $$
   with due as (
-    select o.id from phone_outbox o where o.status = 'queued' and o.send_after <= now() and o.kind <> 'notify' and (o.kind <> 'auto_reply' or app.one_message_waits('sms', o.to_number))
+    select o.id from phone_outbox o where o.status = 'queued' and o.send_after <= now() and o.kind <> 'notify'
+       and not exists (select 1 from auto_replies a where a.outbox_id = o.id and (not app.one_message_waits('sms', o.to_number) or (a.model = 'own-booking' and app.own_booking_facts('sms', o.to_number) ->> 'number' is null)))
        and app.text_door(o.id) ->> 'via' = 'whatsapp' order by o.send_after limit greatest(p_limit, 1) for update of o skip locked),
   took as (update phone_outbox o set status = 'sending', locked_at = now() from due where o.id = due.id returning o.id, o.to_number, o.body)
   select coalesce(jsonb_agg(jsonb_build_object('id', id, 'to', to_number, 'body', body)), '[]'::jsonb) from took
