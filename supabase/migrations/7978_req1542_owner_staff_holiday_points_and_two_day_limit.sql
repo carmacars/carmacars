@@ -126,7 +126,9 @@ select pg_temp.patch_fn('app.job_marketing(timestamptz)'::regprocedure,
 -- to that address in the two days before. Admins are left out: their tests.
 select pg_temp.patch_fn('app.outbox_claim_0018(integer, timestamptz)'::regprocedure,
   $o$    elsif (not app.cf_email_available(p_now)$o$,
-  $n$    elsif r.category = 'marketing' and r.audience = 'renter' and exists (select 1 from notification_outbox y
+  $n$    elsif r.category = 'marketing' and r.audience = 'renter'
+          and r.code not in ('sales_form_follow_up', 'renter_recovery_request', 'renter_promo_expiry_1d')   -- they asked us for a car, or the code ends tomorrow
+          and exists (select 1 from notification_outbox y
               where y.category = 'marketing' and lower(y.to_address) = lower(r.to_address) and y.id <> r.id and y.status in ('sent', 'sending')
                 and coalesce(y.sent_at, y.locked_at) > p_now - interval '48 hours')
           and not exists (select 1 from users u where lower(u.email) = lower(r.to_address) and app.user_is_admin(u.id)) then

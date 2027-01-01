@@ -219,8 +219,11 @@ select test.ok('the renter rewards read says the day they were given', (app.comm
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, status, sent_at)
 values ('marketing_promo', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2a', 'sent', test.hg_at('2032-06-01 10:00'));
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
+values ('renter_recovery_request', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2r', test.hg_at('2032-06-02 10:00'));
+insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
 values ('marketing_promo', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2b', test.hg_at('2032-06-02 10:00'));
 select count(*) from app.outbox_claim(200, test.hg_at('2032-06-02 11:00'));
+select test.ok('an answer to somebody who asked us for a car does not wait', (select status_reason from notification_outbox where dedupe_key = 'hg2r') is distinct from 'another marketing email in the last 2 days');
 select test.eq('a second marketing email within two days waits',
   (select status || ' ' || status_reason from notification_outbox where dedupe_key = 'hg2b'), 'delayed another marketing email in the last 2 days');
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
