@@ -160,6 +160,8 @@ export async function simulate(o) {
       // a record of this person (/account/bookings/<number>) is opened on EVERY page the code has for it (pay, sign, return), before any row of somebody else
       const theirs = new Map(); const wholeRecord = (p, at) => { const q = p.split(/[?#]/)[0]; const t = typeOf(q, routes); const rs = t.split('/'); const i = rs.findIndex((x) => x.startsWith('[')); if (i < 1 || /\.\.\./.test(rs[i])) return; const head = rs.slice(0, i + 1).join('/'); const val = q.split('/')[i]; const had = theirs.get(head) ?? new Set(); if (had.has(val) || had.size >= 3) return; had.add(val); theirs.set(head, had);
         const all = routes.filter((x) => x === head || (x.startsWith(`${head}/`) && !x.slice(head.length).includes('['))).map((x) => { const y = x.split('/'); y[i] = val; return y.join('/'); }).filter((x) => x !== q && !known.has(x) && within.test(x) && !never.test(x)); for (const x of all) { known.add(x); soft.set(x, 'a record of this person'); } queue.splice(at + 1, 0, ...all); };
+      // the person's own portal first: staff of one brand ran out of time on the other portal's pages, which only sent them home
+      const portal = (p) => `/${p.split(/[/?#]/)[1] ?? ''}`; if (portal(start) !== '/') { const rest = queue.splice(1); queue.push(...rest.filter((p) => portal(p) === portal(start)), ...rest.filter((p) => portal(p) !== portal(start))); }
       const openSignIn = () => !!signIn && /\/(sign-?in|login)\b/i.test(new URL(page.url()).pathname) && !/sign-?in|login/i.test(current);
       const mix = process.env.SIM_MIX === '1'; // at night: another order each time, so a run that is out of time still gets everywhere in a few nights
       for (let i = 0; i < queue.length && res.pages.length < maxPages + soft.size; i++) {
