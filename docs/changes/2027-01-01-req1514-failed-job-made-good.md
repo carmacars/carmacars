@@ -8,6 +8,7 @@ On the first of a month, the booking page, the home page and the car list could 
 
 ## Guides
 No guide change: no button, page or menu path changes.
+- A report of a page that does not match, sent from a page of an earlier release (a tab the browser brought back), is kept as a stale build: no To do, no count as a crash.
 
 ## For Admin
 - The site check "Scheduled jobs" stays red until a failed job has run well again.
