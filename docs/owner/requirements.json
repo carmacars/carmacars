@@ -22371,14 +22371,16 @@
     "id": "REQ-1475",
     "title": "Changes customers asked for about the AI and the site's wording (Dec 27 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 28 2026 00:04 UTC (the owner)",
     "owner_quote": "\"We've also had some complaints about the AI with different customers, so you should listen to those calls and, apply the changes that they're asking.\"",
     "rule": null,
     "done_when": "each line above is changed or the owner has declined it, and a new call or test for that case shows the change.",
-    "proof": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
-    "test": null,
-    "live_checks": []
+    "proof": "supabase/migrations/7952_req1475_texts_say_where_what_and_when.sql, web/src/features/portal/PickupSteps.tsx, web/src/server/licence-read.ts",
+    "test": "supabase/tests/99_booking_moments.sql (REQ-1475), supabase/tests/99_extend_offers.sql",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7952') and app.sms_text_for('renter_pickup_soon', '{}', 'renter', null) ->> 'body' like 'CarmaCars automatic message:%'"
+    ]
   },
   {
     "id": "REQ-1476",
@@ -23121,6 +23123,86 @@
     ]
   },
   {
+    "id": "REQ-1533",
+    "title": "A New Year message to vehicle owners on WhatsApp (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 11:54 am to 11:59 am Toronto (the owner)",
+    "owner_quote": "\"send out a message to all of the vehicle owners saying Happy New Year. And tell them that we opened up a new location which is currently undergoing improvements or renovations, and encourage them to visit us. don't make it seem like we have a ton of money. Make sure that it's a modest message and not flashy.\" Then: \"This should be a WhatsApp message in all of its groups, not an email. And you should have some sort of like inspiring or clever quote for New Year's.\" Then: \"Make the New Year's part longer and more inspiring. But I really like that quote. Maybe something along the lines of karma would be good.\" Then: \"That paragraph about like what believe whatever is just way too long. Just put in another like clever quote along like that has something to do with karma and cars.\"",
+    "rule": null,
+    "done_when": "the wording he approved is posted once in each current owner's own WhatsApp group from the CarmaCars number, and he has the list of owners with no group.",
+    "proof": "not sent; waits for his OK on the wording",
+    "test": null,
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1534",
+    "title": "Owners get a greeting by itself on every major holiday (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 11:54 am Toronto (the owner)",
+    "owner_quote": "\"make sure this gets automated in the future for all holidays that are major.\"",
+    "rule": "extends REQ-1406 (no second system). Words only, short: one or two clever lines and one wish. No code, points or sales talk. Off until he approves the texts.",
+    "done_when": "on each major holiday every current owner gets one greeting with no person doing anything, the texts are the ones he approved, and an owner who also rents gets one, not two.",
+    "proof": "not built. He chose WhatsApp groups from the laptop (card, Jan 1 2027, 12:00 pm Toronto); texts wait for his OK (https://claude.ai/artifact/SXwmNqq66Ydz2Zg62iKo1v)",
+    "test": null,
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1542",
+    "title": "Owners and staff get holiday reward points too (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 12:05 pm Toronto (the owner)",
+    "owner_quote": "\"But I think you should like mention like points to their account, like for rewards for renters and staff and owners.\"",
+    "rule": "on each of the ten holidays owners and staff are greeted, each current owner and active staff member gets the renter holiday points (100, changed in the same Admin setting) on a rewards account under their own login, once per person per holiday. Points are added before any greeting goes, and a message names them only to somebody who has them. Admins get none.",
+    "done_when": "live, on Family Day every current owner and active staff member has the points and their greeting says so.",
+    "proof": "built in 7978; waits for its release",
+    "test": "supabase/tests/99_req352_money_followups.sql (REQ-1542)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1543",
+    "title": "The approved holiday lines are in the renter holiday emails (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 12:05 pm Toronto (the owner, on the ten holiday texts)",
+    "owner_quote": "\"Those are all great, and in fact, you should probably send it to all renters too.\" and \"Yeah, don't send 2 emails in 2 days.\"",
+    "rule": "the ten approved lines are the renter greeting words; code and points stay. Good Friday is added. No second New Year email on Jan 1 2027.",
+    "done_when": "live, the Family Day email reads with the approved line.",
+    "proof": "built in 7978; waits for its release",
+    "test": "Test: GAP (words)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1544",
+    "title": "No two marketing emails within two days (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 12:06 pm Toronto (the owner)",
+    "owner_quote": "\"Yeah, don't send 2 emails in 2 days. That's stupid, I agree.\"",
+    "rule": "one address gets at most one marketing email in any 48 hours. Booking, payment and pickup messages are not marketing and are not affected.",
+    "done_when": "live, no address has two marketing emails sent within 48 hours.",
+    "proof": "built in 7978; waits for its release",
+    "test": "supabase/tests/99_req352_money_followups.sql (REQ-1544)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1529",
+    "title": "Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)",
+    "owner_quote": "\"there's an insane amount of errors and issues in the emails and in the alerts and notifications for each business, which has to be fixed ASAP\" and \"there's a lot of alerts that I click on and it just doesn't go anywhere in the app. Like, you have to do a full audit of all of the automated texts, emails, alerts. There's also just a lot of repetitive alerts that are just kind of weird.\"",
+    "rule": "an alert opens its own record for the person who gets it, or is not pointed there. An offer for a renter with an open request or unpaid offer for about those dates changes it, keeps its number and history, and is never announced as new; a second rental is said (separate_rental). A finished agent task alerts nobody; one that needs a person makes its To do, which is the one alert.",
+    "done_when": "live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.",
+    "proof": "supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, supabase/migrations/7972_req1529_one_alert_per_matter.sql, supabase/migrations/7973_req1529_right_message_at_the_right_time.sql, supabase/migrations/7974_req1529_how_often_each_alert_repeats.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts",
+    "test": "supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')"
+    ]
+  },
+  {
     "id": "REQ-1527",
     "title": "Every licence is checked with its province before the car goes out (Jan 1 2027)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -23191,21 +23273,6 @@
     "test": "supabase/tests/00_owner_settings.sql (REQ-1540), supabase/tests/99_req785_crawler_errors.sql (sections 15 and 16), web/src/features/accident-help/content.test.ts (the indexes), web/src/lib/platform/node-edge.test.ts (Brave)",
     "live_checks": [
       "sql select s.search_scope = 'full' and s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.sitemap_place_ring is null from app.settings() s"
-    ]
-  },
-  {
-    "id": "REQ-1529",
-    "title": "Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)",
-    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
-    "asked": "Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)",
-    "owner_quote": "\"there's an insane amount of errors and issues in the emails and in the alerts and notifications for each business, which has to be fixed ASAP\" and \"there's a lot of alerts that I click on and it just doesn't go anywhere in the app. Like, you have to do a full audit of all of the automated texts, emails, alerts. There's also just a lot of repetitive alerts that are just kind of weird.\"",
-    "rule": "an alert opens its own record for the person who gets it, or is not pointed there. An offer for a renter with an open request or unpaid offer for about those dates changes it, keeps its number and history, and is never announced as new; a second rental is said (separate_rental). A finished agent task alerts nobody; one that needs a person makes its To do, which is the one alert.",
-    "done_when": "live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.",
-    "proof": "supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts",
-    "test": "supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, web/src/features/alerts/types.test.ts",
-    "live_checks": [
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')"
     ]
   },
   {

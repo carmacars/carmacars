@@ -17269,6 +17269,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built and tested in 7963 on Jan 1 2027; waits for its release, then the check on the live site. Five renters were asked by the customer service agent the same day, before the release.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7963')
 - Test: supabase/tests/99_req352_money_followups.sql (REQ-1539), office-agent/agent.test.mjs (REQ-1539)
+
 ### REQ-1533 A New Year message to vehicle owners on WhatsApp (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 11:54 am to 11:59 am Toronto (the owner)
@@ -17322,7 +17323,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: an alert opens its own record for the person who gets it, or is not pointed there. An offer for a renter with an open request or unpaid offer for about those dates changes it, keeps its number and history, and is never announced as new; a second rental is said (separate_rental). A finished agent task alerts nobody; one that needs a person makes its To do, which is the one alert.
 - Rule (7972): every staff alert rule says how often it may repeat (staff_alert_rules.repeats); rules about the same matter share one alert; every title and text passes app.alert_plain. A renter at the pickup place keeps ringing every 10 minutes.
 - Still open: a tap proven on the iPhone Simulator, and the same checks on the hub and the 8 Almash brands.
-- Proof: supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7972_req1529_one_alert_per_matter.sql, supabase/migrations/7973_req1529_right_message_at_the_right_time.sql, supabase/migrations/7974_req1529_how_often_each_alert_repeats.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts
+- Proof: supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, supabase/migrations/7972_req1529_one_alert_per_matter.sql, supabase/migrations/7973_req1529_right_message_at_the_right_time.sql, supabase/migrations/7974_req1529_how_often_each_alert_repeats.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts
 - Test: supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts
 - Done when: live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')
@@ -17384,20 +17385,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/00_owner_settings.sql (REQ-1540), supabase/tests/99_req785_crawler_errors.sql (sections 15 and 16), web/src/features/accident-help/content.test.ts (the indexes), web/src/lib/platform/node-edge.test.ts (Brave)
 - Done when: live, a page of each kind REQ-1522 left out says index and is in a sitemap, Google and Bing are sent the lists again, the sitemaps are checked from end to end and what is wrong is fixed, the causes of the fall are written here in order with what was done about each, and two weekly rows by page type are stored.
 - Live check: sql select s.search_scope = 'full' and s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.sitemap_place_ring is null from app.settings() s
-
-### REQ-1529 Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)
-- Status: in progress
-- Asked: Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)
-- Owner: "there's an insane amount of errors and issues in the emails and in the alerts and notifications for each business, which has to be fixed ASAP" and "there's a lot of alerts that I click on and it just doesn't go anywhere in the app. Like, you have to do a full audit of all of the automated texts, emails, alerts. There's also just a lot of repetitive alerts that are just kind of weird."
-- Owner (17:24): "every time an agent is changing a request, it shows up as a new request, which isn't correct either."
-- Owner (17:37): "Why am I getting a bunch of agent answered alerts"
-- Found: alerts pointed at lists, at pages their reader is refused, or at nothing, and installed phone apps did not get the address of a tapped alert. "Make an offer" always made a second booking beside the request, and the alert for a new request goes out for every booking made. Every task given to an agent told whoever gave it when it finished, on the phone too.
-- Rule: an alert opens its own record for the person who gets it, or is not pointed there. An offer for a renter with an open request or unpaid offer for about those dates changes it, keeps its number and history, and is never announced as new; a second rental is said (separate_rental). A finished agent task alerts nobody; one that needs a person makes its To do, which is the one alert.
-- Still open: repeated and oddly worded alerts, late or wrong messages to renters, a tap proven on the iPhone Simulator, and the same checks on the hub and the 8 Almash brands.
-- Proof: supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts
-- Test: supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, web/src/features/alerts/types.test.ts
-- Done when: live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')
 
 ### REQ-1535 Staff are messaged in the app first, then by WhatsApp, then by text (Jan 1 2027)
 - Status: in progress
