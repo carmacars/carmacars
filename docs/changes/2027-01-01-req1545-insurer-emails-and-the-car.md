@@ -6,7 +6,7 @@
 - While the insurer's paperwork names another car than the one driven, the invoice, the estimate, a fax and an adjuster email with that car are refused. They go once the car is corrected, or once a person recorded that the insurer was told the car driven.
 
 ## Guides
-Insurance replacements: The car driven and the vehicle authorized.
+`admin/insurance-replacements-rates-and-billing`: The car driven and the vehicle authorized.
 
 ## For Admin
 - Emails from insurers now update the insurance rentals by themselves, like calls.
