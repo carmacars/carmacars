@@ -152,6 +152,12 @@ select test.ok('REQ-1529: its history says what it was before', exists (select 1
 insert into test.sw293 select 'rq3', test.swsent(jsonb_build_object('vehicle_id', test.swcar('car2'), 'rental_charge_cents', 11000, 'price_reason', 'Agreed by phone'));
 select test.eq('REQ-1529: an offer already out is changed too, at the agreed price', (select b.vehicle_id = test.swcar('car2') and b.status = 'offered' and b.rental_charge_cents = 11000 and b.id = (test.sw('rq3') ->> 'booking_id')::uuid
   from bookings b where b.id = test.swrq()), true);
+-- the price on screen is the price sent: a preview of a change is priced as that change, and changes nothing
+insert into test.sw293 select 'rqp', app.staff_offer_preview(test.id('sw293_admin'), jsonb_build_object('renter_id', (test.swb()).renter_id, 'vehicle_id', test.swcar('car2'),
+  'pickup_at', date_trunc('hour', now()) + interval '31 days', 'return_at', date_trunc('hour', now()) + interval '33 days', 'coverage_option', 3,
+  'pickup_location', jsonb_build_object('kind', 'our_location'), 'return_location', jsonb_build_object('kind', 'our_location')));
+select test.eq('REQ-1529: the preview is of the same booking', test.sw('rqp') #>> '{booking,booking_number}', (select booking_number from bookings where id = test.swrq()));
+select test.eq('REQ-1529: dates two weeks later are another trip', app.renter_open_request((test.swb()).renter_id, test.swcar('car2'), now() + interval '45 days', now() + interval '47 days'), null);
 insert into test.sw293 select 'rq4', test.swsent('{"separate_rental": true}');
 select test.eq('REQ-1529: a separate rental is a second booking, and neither is a new request', (test.sw('rq4') ->> 'booking_id' <> test.swrq()::text) || ' ' || test.swnew(), 'true 1');
 select test.eq('REQ-1529: the renter is told "we got your request" once', (select count(*)::integer from app_events e where e.code = 'renter_request_received'

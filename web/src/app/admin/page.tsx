@@ -11,6 +11,7 @@ import { TodayBoard, boardTiles, dayWords as longDay, type Dash } from '@/featur
 import { phoneFigures } from '@/features/admin/today/board';
 import { PhoneOrder, PhoneSlot, PhoneTop, PhoneWork, type WorkRow } from '@/features/phone/Work';
 import { bookingPics, carPics } from '@/server/car-pics';
+import { redirect } from 'next/navigation';
 import { Prompts } from '@/features/admin/todo/Prompts';
 import type { Todo } from '@/features/admin/todo/types';
 import { Teams } from '@/features/admin/todo/Teams';
@@ -166,17 +167,17 @@ export default async function AdminToDo({ searchParams }: { searchParams: Promis
   );
 }
 
-// REQ-1529: an alert about a To do opens that To do alone, with its buttons. One that is done says so.
+// REQ-1529: an alert about a To do opens that To do alone, with its buttons. One that is not in that list (done, or worked elsewhere) opens its record.
 async function OneToDo({ userId, task }: { userId: string; task: string }) {
   const mine = ((await door<Todo>(userId, 'ops_read', 'admin_todo')).prompts ?? []).filter((p) => p.task_id === task);
+  if (!mine.length) redirect(`/admin/tasks?task=${task}`);
   const [byCar, byBooking] = await Promise.all([carPics(mine), bookingPics(mine.map((p) => p.booking_number))]);
   return (
     <>
-      <PageHead title={mine.length ? 'One To do' : 'This is not on your list now'} kicker="From an alert">
+      <PageHead title="One To do" kicker="From an alert">
         <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin">All To do</Link>
-        {!mine.length && <Link prefetch={false} className="btn btn--primary btn--sm" href={`/admin/tasks?task=${task}`} data-testid="todo-one-record">See what happened to it</Link>}
       </PageHead>
-      {mine.length > 0 && <section className="pt-card adm-card adm-needs" data-testid="todo-one"><Prompts prompts={mine} pics={{ ...byCar, ...byBooking }} /></section>}
+      <section className="pt-card adm-card adm-needs" data-testid="todo-one"><Prompts prompts={mine} pics={{ ...byCar, ...byBooking }} /></section>
     </>);
 }
 

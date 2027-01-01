@@ -197,6 +197,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   const pricedLines = priced?.booking.lines;
   // each line's HST flag, as a string so a new price with the same lines does not make a new payload (and a new price)
   const hstSig = JSON.stringify((pricedLines ?? []).filter((x) => x.stage === 'booking').map((x) => [x.booking_addon_id && x.addon_code ? `addon:${x.addon_code}` : lineKey({ charge_type: x.charge_type }), x.hst_applies ?? x.hst_cents !== 0]));
+  const [separate, setSeparate] = useState(false);
   const payload = useMemo(() => {
     const after = taxMode === 'after';
     const flags = new Map(JSON.parse(hstSig) as Array<[string, boolean]>);
@@ -207,8 +208,9 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
     if (leadId) p.lead = leadId;
     const c = typedC.map((x, i) => ({ label: x.label.trim(), amount_cents: cc.cents[String(i)], hst: x.hst }));
     const w: Record<string, unknown> = waive && waiveReason.trim().length >= 3 ? { waive_short_notice: true, short_notice_waive_reason: waiveReason.trim() } : {};
+    if (separate) w.separate_rental = true;
     return (editFees && c.length ? { ...p, ...w, custom_fees: c, fee_reason: p.fee_reason ?? (f.fee_reason.trim() || 'Agreed with the renter') } : { ...p, ...w }) as typeof p;
-  }, [f, role, days, addons, editFees, customs, taxMode, bps, hstSig, totalCents, solvedW, waive, waiveReason, leadId]);
+  }, [f, role, days, addons, editFees, customs, taxMode, bps, hstSig, totalCents, solvedW, waive, waiveReason, leadId, separate]);
   const payloadKey = JSON.stringify({ ...payload, expires_at: null });
   // the price and the renter's view, from the database, as you type
   const seq = useRef(0);
@@ -293,7 +295,6 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   const [tried, setTried] = useState(false);
   // r35a: one send at a time (a double tap made two offers), and never on a price still being worked out for changed dates
   const sending = useRef(false);
-  const [separate, setSeparate] = useState(false);
   const send = (draft = false) => { if (sending.current) return; sending.current = true; run(async () => {
     try {
     setErr(null); setTried(true);
@@ -303,7 +304,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
     if (!draft && priced && !fresh) { setErr('The price is still updating for what you changed: check it and send again.'); return; }
     if (!draft && totalCents !== null && !totalSendable(totalSt)) { setErr('The total typed does not add up yet: see the note under the total, or clear it.'); return; }
     const o = ownerChoicePayload(ownerChoice, owner);
-    const r = await offersDo<Sent & { booking_id: string }>('offer_create', draft ? { ...payload, ...o, draft: true } : { ...payload, ...o, ...(separate ? { separate_rental: true } : {}), ...(bookNow ? { book_now: true } : {}) }, [`${base}/bookings`]);
+    const r = await offersDo<Sent & { booking_id: string }>('offer_create', draft ? { ...payload, ...o, draft: true } : { ...payload, ...o, ...(bookNow ? { book_now: true } : {}) }, [`${base}/bookings`]);
     if (!r.ok) { setErr(r.message); return; }
     if (draftId) void draftClose(draftId, 'done');
     if (draft) { router.push(`${base}/bookings/${encodeURIComponent(r.data.booking_number)}?tab=review`, scrollOption(`${base}/bookings/${encodeURIComponent(r.data.booking_number)}?tab=review`)); return; }
