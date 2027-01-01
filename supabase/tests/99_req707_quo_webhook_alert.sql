@@ -78,6 +78,11 @@ select test.eq('REQ-1529: no alert about a record opens a bare list',
   (select string_agg(code || ' ' || entity || ' ' || p, ', ' order by code) from req653
     where app.alert_entity_kind(entity) in ('booking', 'record') and p !~ '[?#]' and app.alert_route_static(p)
       and p !~ '^/staff/field' and pg_temp.rec_exists(entity, entity_id) and not (entity in ('user', 'users', 'staff') and entity_id = user_id)), null);
+-- 7958: an owner's bill, for somebody who only works in Finance (the owner's page is not theirs)
+select test.ok('REQ-1529: Finance opens an owner''s bill on Owner money',
+  (select count(*) > 0 and bool_and(app.alert_path_for(sp.user_id, '/staff/money', 'staff_owner_invoice_failed', 'owner_invoice', i.id, null) like '/staff/owner-money?tab=invoices%')
+     from staff_profiles sp cross join (select id from owner_invoices order by created_at limit 1) i
+    where sp.is_active and sp.staff_type = 'va' and sp.functions = array['finance'] and not app.user_is_admin(sp.user_id)));
 -- its reader may open it: the page is for their work (app.staff_page_fns), a To do is in a queue they work
 select test.eq('REQ-1529: no staff alert opens a page its reader is refused',
   (select string_agg(code || ' ' || p, ', ' order by code) from req653 where p like '/staff%' and not app.staff_may_open(user_id, p)), null);
