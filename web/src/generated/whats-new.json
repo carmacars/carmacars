@@ -2170,6 +2170,8 @@
      "One switch changes it: Settings > Vehicle pages > Search scope. Around February 26 a To do asks you to keep it or go back to every page.",
      "Viewing as someone now opens their Messages and shows every part of their pages.",
      "What you open stays unread for them, and nothing can be sent or changed.",
+     "A task you give an agent about a customer goes out: one message for each task is no longer stopped by the daily text limits.",
+     "Give an agent the exact words in quotes and it sends those, or tells you why it can't.",
      "Fewer false error alerts: a failure is reported once, and only when something is broken."
     ],
     "staff": [
@@ -2210,7 +2212,8 @@
      "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first.",
      "When you book by type, the day price beside your request is the same as in the list of types.",
      "The phone number box in a car's photos closes with one press.",
-     "Ask for more time and pay right away on the same page. Delivery is not charged again."
+     "Ask for more time and pay right away on the same page. Delivery is not charged again.",
+     "When your price counts a part of a day as a day, your receipt and your trip page say when the car is due back."
     ],
     "owners": [
      "\"Speak instead of typing\" works in the chat and in pop-up windows."
