@@ -22629,5 +22629,21 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7917')"
     ]
+  },
+  {
+    "id": "REQ-1499",
+    "title": "A call to a staff extension rings (Dec 31 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 31 2026 (the owner, allowed message from his other project)",
+    "owner_quote": "\"Calls to staff extensions go straight to voicemail and never ring. Make them ring.\" \"Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type.\"",
+    "rule": "when a call reached voicemail and no phone rang, the site check \"Staff extensions\" alerts the Admins at once and names the extension. It closes with that extension's next call that rings, or once that person has a phone number. It measures a ring of 5 seconds or more, so a phone that is off but takes longer to reach its carrier's voicemail can count as a ring.",
+    "done_when": "live, a real call to an extension rang a phone and was answered with 1, and the site check is ok.",
+    "proof": "built, not live: supabase/migrations/7905_req1499_extensions_ring.sql, web/src/server/twilio-call.ts (extWebhook, extEndWebhook, extScreenWebhook, extAcceptWebhook), web/src/features/phone/twilio.ts (extNext, extPhoneTwiml, extScreenTwiml)",
+    "test": "supabase/tests/99_req543_staff_extensions.sql (4b), web/src/features/phone/twilio.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7905')",
+      "sql select exists (select 1 from uptime_checks where key = 'staff_extensions' and status = 'ok')"
+    ]
   }
 ]

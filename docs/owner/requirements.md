@@ -16832,6 +16832,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req785_crawler_errors.sql (section 15)
 - Done when: live, each pair above answers with one page, every pair's second address redirects, a weekly row is stored, and clicks from searches without our name are higher in two weekly rows in a row than in the 28 days to Dec 28.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7917')
+
 ### REQ-1499 A call to a staff extension rings (Dec 31 2026)
 - Status: in progress
 - Asked: Dec 31 2026 (the owner, allowed message from his other project)
