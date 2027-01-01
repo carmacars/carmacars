@@ -16,7 +16,7 @@ import { depositAutoText, type DepositAuto } from './deposit-auto-text';
 import { DateInput } from '@/components/DateInput';
 import { depositNext, depositWord, isDeposit, paidTotals, rentalDue } from './money-panels';
 import { CHARGE_REASONS, reasonText, type ChargeReasons } from './charge-reasons';
-import { depositDue, depositStateLine, type DepositState } from './deposit-state';
+import { depositDue, depositOnInvoice, depositStateLine, type DepositState } from './deposit-state';
 import { BookingTips, type TipRow } from './BookingTips';
 import { OwnerUseCharges, type OwnerUse } from './OwnerUseCharges';
 import { CardPausedNote } from './CardPausedNote';
@@ -59,6 +59,8 @@ export interface Money {
   can_confirm: boolean;
   /** r48 part 2 (3052): the deposit for each way of paying it (e-Transfer and cash doubled), and what is owed or over */
   deposit_state?: DepositState | null;
+  /** 7980 (REQ-1528): what a draft invoice will take of the deposit, and what sent ones took */
+  deposit_on_draft_cents?: number; deposit_on_invoice_cents?: number;
   /** r48 part 2 (3053): the booking's tips and who gets them */
   tips?: TipRow[]; tips_on?: boolean;
   /** 5255 (REQ-163): the tip the renter chose while card payments are off, to record when it is received */
@@ -125,6 +127,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
     : (m.debit_deposit?.takes && m.debit_deposit.cents ? m.debit_deposit.cents : m.deposit_cents);
   // 3052: a deposit taken in part by e-Transfer or cash: the rest is still owed (a top-up)
   const depOwed = m.deposit_state?.owed_cents ?? 0;
+  const onInvoice = depositOnInvoice(m.deposit_on_draft_cents, m.deposit_on_invoice_cents, fmt);
   const dueDeposit = depositDue(m.deposit_state ?? null, m.deposit_cents);
   const openPart = (c: string) => (c === 'balance' ? due : m.parts.find((p) => p.covers === c)?.open_cents ?? 0);
   // Collect $X rental: how, and for what part (rental and fees by default)
@@ -368,6 +371,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
             <div><dt>Amount</dt><dd data-testid="bm-deposit">{fmt(depAmount)}</dd></div>
             <div><dt>Method</dt><dd>{depMethod}</dd></div>
             {depositStateLine(m.deposit_state ?? null, fmt) && <div><dt>By method</dt><dd data-testid="bm-deposit-state">{depositStateLine(m.deposit_state ?? null, fmt)}</dd></div>}
+            {onInvoice && <div><dt>On an invoice</dt><dd data-testid="bm-deposit-invoice">{onInvoice}</dd></div>}
             {!!m.deposit_state?.over_cents && <div><dt>Over</dt><dd data-testid="bm-deposit-over">over, to return {fmt(m.deposit_state.over_cents)}</dd></div>}
             {!!m.deposit_state?.owed_cents && <div><dt>Under</dt><dd data-testid="bm-deposit-under">under, still owed {fmt(m.deposit_state.owed_cents)}</dd></div>}
             {dep?.held_as_charge && <div data-testid="bm-held-as-charge"><dt>Why charged</dt><dd>The card processor&apos;s hold lasts 7 days, shorter than this rental, so the deposit was charged. Release refunds it; Capture keeps what is owed and refunds the rest.</dd></div>}

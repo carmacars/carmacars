@@ -14046,7 +14046,7 @@
   "status": "in progress",
   "asked": "Jan 1 2027 16:40 UTC (the owner)",
   "done_when": "live, a draft invoice for a returned booking with a held deposit shows the amount left to pay, no email is made for it, and once sent its card page asks for the amount left.",
-  "reason": "migrations/7949_req1528_deposit_off_an_invoice.sql, web/src/features/finance/InvoiceBuilder.tsx, web/src/features/finance/GeneralInvoices.tsx, web/src/features/documents/pdf.ts",
+  "reason": "migrations/7980_req1528_deposit_on_an_invoice_is_not_given_back.sql, migrations/7949_req1528_deposit_off_an_invoice.sql, web/src/features/finance/InvoiceBuilder.tsx, web/src/features/finance/GeneralInvoices.tsx, web/src/features/documents/pdf.ts",
   "test": "supabase/tests/99_r49fin_finance.sql (REQ-1528), web/tests/e2e/finance-invoices-record.spec.ts"
  },
  {

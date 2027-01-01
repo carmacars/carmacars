@@ -113,6 +113,14 @@ test('Finance: Invoices tab, the deposit chip and Record a payment (Admin), then
   const told = () => sql`select i.status, i.deposit_cents::int dep, d.applied_cents::int used, (select count(*)::int from notification_outbox o where o.entity_id = i.id) mails
     from partner_invoices i join deposits d on d.booking_id = i.booking_id where i.booking_id = ${b.id}`;
   expect((await told())[0]).toMatchObject({ status: 'draft', dep: held, used: 0, mails: 0 });
+  // 7980: the Money tab says so, and that part is not "over, to return"
+  const tab = await ctx.newPage();
+  await tab.goto(`/admin/bookings/${b.number}?tab=money`, { waitUntil: 'networkidle' });
+  await expect(tab.getByTestId('bm-deposit-invoice')).toContainText('Do not give it back', { timeout: 30_000 });
+  await expect(tab.getByTestId('bm-deposit-over')).toHaveCount(0);
+  await noOverflow(tab);
+  if (process.env.E2E_SHOTS) await tab.getByTestId('bm-deposit-panel').screenshot({ path: `${process.env.E2E_SHOTS}/money-${tab.viewportSize()!.width}.png` });
+  await tab.close();
   await page.getByTestId('gi-link').click();
   const pay = page.getByTestId('gi-pay-url').getByRole('link');
   await expect(pay).toBeVisible({ timeout: 30_000 });

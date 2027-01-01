@@ -17032,11 +17032,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: an invoice for a booking can take the held deposit off, all of it or a part. The editor, the PDF, the email and the card page show the total, the deposit and what is left to pay. The card page asks only for what is left.
 - Rule: a saved draft sends nothing, is not seen by the renter and moves no money. The deposit comes off when the invoice is sent or its link is made. Until then the draft keeps that part of the deposit from being given back.
 - Rule: only money we hold counts, and only once the rental is over. A card hold is not money yet: it is captured first. Voiding the deposit line on the invoice puts the money back on the deposit.
+- Found (Jan 1 2027, the first real draft): the Money tab still said a part was "over, to return". The normal release refused, but an Admin could approve a refund of the deposit's own payment, or release it with a typed reason, while an invoice used that money.
+- Rule: money an invoice takes, a draft or a sent one, does not go back to the renter any other way, by nobody. The draft or the deposit line is voided first. The Money tab says it is on an invoice, and only what is free as over (7980).
 - Done when: live, a draft invoice for a returned booking with a held deposit shows the amount left to pay, no email is made for it, and once sent its card page asks for the amount left.
-- Proof: supabase/migrations/7949_req1528_deposit_off_an_invoice.sql, web/src/features/finance/InvoiceBuilder.tsx, web/src/features/finance/GeneralInvoices.tsx, web/src/features/documents/pdf.ts
+- Proof: supabase/migrations/7980_req1528_deposit_on_an_invoice_is_not_given_back.sql, supabase/migrations/7949_req1528_deposit_off_an_invoice.sql, web/src/features/finance/InvoiceBuilder.tsx, web/src/features/finance/GeneralInvoices.tsx, web/src/features/documents/pdf.ts
 - Test: supabase/tests/99_r49fin_finance.sql (REQ-1528), web/tests/e2e/finance-invoices-record.spec.ts
-- Seen: Jan 1 2027, live in 6z03 since 2:07 pm Toronto. The live editor, opened on a returned booking with a $1,000 deposit, shows $3,390.00 less $1,000.00, left to pay $2,390.00 (nothing saved). The email and the app's invoice screen looked at on a local copy. Still to see live: the first real draft saved with no email, and its card page once sent.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7949')
+- Seen: Jan 1 2027, live in 6z03 since 2:07 pm Toronto. The live editor, opened on a returned booking with a $1,000 deposit, shows $3,390.00 less $1,000.00, left to pay $2,390.00 (nothing saved). The email and the app's invoice screen looked at on a local copy. The first real draft was saved at 2:28 pm and no email, text or message was made for it. Still to see live: 7980, and the card page of a sent one.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7980')
 
 ### REQ-1523 A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)
 - Status: in progress

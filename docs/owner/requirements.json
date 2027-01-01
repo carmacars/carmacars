@@ -22837,12 +22837,12 @@
     "status": "in progress",
     "asked": "Jan 1 2027 16:40 UTC (the owner)",
     "owner_quote": "\"Make a website edit where u can offset the deposit and don't send it to him until I tell u to. I want the keys to be returned first\"",
-    "rule": "only money we hold counts, and only once the rental is over. A card hold is not money yet: it is captured first. Voiding the deposit line on the invoice puts the money back on the deposit.",
+    "rule": "money an invoice takes, a draft or a sent one, does not go back to the renter any other way, by nobody. The draft or the deposit line is voided first. The Money tab says it is on an invoice, and only what is free as over (7980).",
     "done_when": "live, a draft invoice for a returned booking with a held deposit shows the amount left to pay, no email is made for it, and once sent its card page asks for the amount left.",
-    "proof": "supabase/migrations/7949_req1528_deposit_off_an_invoice.sql, web/src/features/finance/InvoiceBuilder.tsx, web/src/features/finance/GeneralInvoices.tsx, web/src/features/documents/pdf.ts",
+    "proof": "supabase/migrations/7980_req1528_deposit_on_an_invoice_is_not_given_back.sql, supabase/migrations/7949_req1528_deposit_off_an_invoice.sql, web/src/features/finance/InvoiceBuilder.tsx, web/src/features/finance/GeneralInvoices.tsx, web/src/features/documents/pdf.ts",
     "test": "supabase/tests/99_r49fin_finance.sql (REQ-1528), web/tests/e2e/finance-invoices-record.spec.ts",
     "live_checks": [
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7949')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7980')"
     ]
   },
   {
