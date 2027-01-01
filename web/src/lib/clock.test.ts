@@ -28,8 +28,8 @@ test('a sentence that ends in a time has one full stop, on the site and in the a
   assert.equal(render('Why: {{r}}. Next', { r: 'Card declined.' }), 'Why: Card declined. Next');
   assert.equal(render('Why: {{r}}. Next', { r: 'Card declined' }), 'Why: Card declined. Next');
   // a time put straight before a full stop: {when(x)}. or ${clockTo(x)}. must be {stop(when(x))}
-  const timed = String.raw`(?:when|at|time|hhmm|fmtWhen|stamp|clock|dateTime|whenTo|\w*[cC]lockTo)\((?:[^()\n]|\([^()\n]*\))*(?<!, false)\)`;
-  const bare = new RegExp(String.raw`(?:\{${timed}\}(?:<\/[a-zA-Z]+>)?|(?:\{| \? )${timed}(?:\}\`)? : ''\})\.(?=[\s\`<"')]|$)`, 'm');
+  const timed = String.raw`(?:\w*[wW]hen|at|time|hhmm|stamp|clock|dateTime|whenTo|\w*[cC]lockTo)\((?:[^()\n]|\([^()\n]*\))*(?<!, false)\)`;
+  const bare = new RegExp(String.raw`(?:\{${timed}\}(?:<\/[a-zA-Z]+>)?|(?:\{| \? )${timed}(?:\}\`)? : (?:'(?:[^'\n]*[^'\n.!?])?'|"(?:[^"\n]*[^"\n.!?])?")\})\.(?=[\s\`<"')$]|$)`, 'm');
   const root = new URL('../../../', import.meta.url);
   const found = ['web/src', 'apps/carmacars-native/src', 'apps/carmacars-native/app'].flatMap((d) => readdirSync(new URL(d, root), { recursive: true }).map((f) => `${d}/${String(f)}`))
     .filter((f) => /\.tsx?$/.test(f) && !f.includes('.test.')).filter((f) => bare.test(readFileSync(new URL(f, root), 'utf8')));
