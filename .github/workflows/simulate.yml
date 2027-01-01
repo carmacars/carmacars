@@ -1,6 +1,6 @@
 # REQ-1516: the full simulation. Every portal on a local copy with made-up people: every page type scrolled, every button, link,
 # menu and form pressed. It reports only new faults, in one issue that closes itself when none are left. Nothing waits for it:
-# it never holds a release. audits.yml starts it each night on the branch the live website runs. No pictures are kept (public repo).
+# it never holds a release and takes at most 4 machines. A push runs it only when its message has "[sim]". audits.yml starts it each night on the branch the live website runs. No pictures are kept (public repo).
 name: simulate
 on:
   workflow_dispatch:
@@ -18,6 +18,7 @@ env:
 
 jobs:
   site:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[sim]')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs: { jobs: '${{ steps.p.outputs.jobs }}' }
@@ -47,7 +48,7 @@ jobs:
     needs: site
     runs-on: ubuntu-24.04
     timeout-minutes: 120
-    strategy: { fail-fast: false, max-parallel: 12, matrix: { include: '${{ fromJSON(needs.site.outputs.jobs) }}' } }
+    strategy: { fail-fast: false, max-parallel: 4, matrix: { include: '${{ fromJSON(needs.site.outputs.jobs) }}' } }
     name: ${{ matrix.who }} ${{ matrix.size }} ${{ matrix.n }}
     env: { DATABASE_URL: 'postgresql://postgres@127.0.0.1:54322/carmacars' }
     steps:
