@@ -1,0 +1,6 @@
+ok    admin, app open: /admin/bookings/S-00042
+ok    admin, app behind: /admin/bookings/S-00042
+ok    admin, app closed: /admin/bookings/S-00042
+ok    admin, app open: /admin/messages?c=r:f2dd4984-c61b-4844-ac80-e1a705d8db04
+ok    admin, app behind: /admin/messages?c=r:f2dd4984-c61b-4844-ac80-e1a705d8db04
+ok    admin, app closed: /admin/messages?c=r:f2dd4984-c61b-4844-ac80-e1a705d8db04
