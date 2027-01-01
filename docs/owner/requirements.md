@@ -17330,6 +17330,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: an automatic text to a staff member waits while the alert on their phone or browser is tried: 5 minutes when urgent, an hour for paperwork, else 10 minutes. They opened that alert: no text. Not opened, or no alert device: the text goes. WhatsApp comes before the text once the number is connected (REQ-1536). A text a person wrote, a sign-in code and a customer's text do not wait. Curly quotes and long dashes become plain signs, because one of them makes a text cost up to twice as much.
 - Proof: supabase/migrations/7959_req1535_staff_app_first.sql; waits for its release, then the check on the live site
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'phone_outbox_zzzz_app_first' and tgenabled <> 'D') and app.text_plain(chr(8217)) = ''''
+- Live check: sql select not exists (select 1 from phone_outbox o where o.created_at > '2027-01-01 19:40+00' and app.staff_text_person(o) is not null and app.staff_text_device(app.staff_text_person(o), o.sms_kind) and o.status = 'sent' and o.sent_at < o.created_at + interval '4 minutes')
+- Live check: sql select exists (select 1 from phone_outbox o where o.created_at > '2027-01-01 19:40+00' and o.status_reason like 'not sent: they opened the alert%')
+- Live check: sql select exists (select 1 from phone_outbox o where o.created_at > '2027-01-01 19:40+00' and app.staff_text_person(o) is not null and app.staff_text_device(app.staff_text_person(o), o.sms_kind) and o.status = 'sent' and o.sent_at >= o.created_at + interval '4 minutes')
+- Live check: sql select coalesce((select length(o.body) <= 160 from phone_outbox o where o.sms_kind = 'contact_confirm' and o.created_at > '2027-01-01 19:40+00' order by o.created_at desc limit 1), false)
 - Test: supabase/tests/99_booking_moments.sql (REQ-1535), supabase/tests/99_phone_gate.sql (the welcome text fits in one part)
 - Done when: on the live site an automatic staff text whose alert was opened is not sent, one whose alert was not opened goes after its wait, and a new welcome text fits in one part.
 
