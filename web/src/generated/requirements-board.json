@@ -13656,7 +13656,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 20:27 UTC (the owner)",
   "done_when": "on the live site an e-Transfer up to $1 over what is owed is recorded by itself within minutes, and every new To do \"Match e-Transfer\" from a proven bank email shows that the AI and the agent looked first.",
-  "reason": "migrations/7866_req1468_etransfer_slightly_over.sql; migrations/7867_req1468_etransfer_ai_then_agent.sql; web/src/server/etransfer-judge.ts",
+  "reason": "migrations/7866_req1468_etransfer_slightly_over.sql; migrations/7867_req1468_etransfer_ai_then_agent.sql; migrations/7880_req1468_typed_by_hand_is_said.sql; web/src/server/etransfer-judge.ts",
   "test": "supabase/tests/99_h57e_money.sql (REQ-1468)"
  },
  {
@@ -13693,17 +13693,17 @@
   "id": "REQ-1473",
   "title": "The customer service agent must not refuse an extension over an unpaid offer (CC-10993, Dec 27 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner)",
   "done_when": "asked to extend a car that only an unpaid offer or unpaid booking follows, the agent says yes and gives the extend link; a test or a replayed case shows it; a request that cannot get an offer is answered within 10 minutes with what is needed.",
-  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
+  "reason": "the rule is live in the agents' instructions since REQ-1489 and REQ-1518 (office-agent/briefs/cs.md, office-agent/briefs/common.md: the renter who has the car keeps it, whoever is booked next, paid or not), and an extension approves itself. Not seen yet: a real renter asking w...",
   "test": ""
  },
  {
   "id": "REQ-1474",
   "title": "An extension charges one-time fees again (pricing fault, Dec 27 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner: \"you at least document these issues for the future\")",
   "done_when": "the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.",
   "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
@@ -13733,11 +13733,11 @@
   "id": "REQ-1477",
   "title": "Check-in screen is zoomed and unusable on iPhone (BR-510, BR-511, Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 28 2026 00:04 UTC (the owner: \"There's also been bug reports.\")",
   "done_when": "check-in completes on a 390 wide iPhone Safari screen without sideways scrolling or zoom, and both reports are closed in Admin.",
-  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
-  "test": ""
+  "reason": "",
+  "test": "web/tests/e2e/handover-signing-licence.spec.ts"
  },
  {
   "id": "REQ-1478",
@@ -13885,9 +13885,9 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)",
-  "done_when": "an offer for this car under $160 a day before tax is refused without an owner's yes.",
-  "reason": "live since Dec 30 2026 as an extra instruction of Sales and Customer service (Admin > Agent desk)",
-  "test": ""
+  "done_when": "an offer for this car under $160 a day before tax is brought back to $160 a day, unless an Admin allows a lower price on that booking and says why.",
+  "reason": "migrations/7956_req1494_lowest_price_of_one_car.sql; since Dec 30 2026 also an extra instruction of Sales and Customer service (Admin > Agent desk)",
+  "test": "supabase/tests/99_r35h_price_limits.sql"
  },
  {
   "id": "REQ-1510",
@@ -14038,6 +14038,16 @@
   "done_when": "live, a day passes with no alert about a fault that is none, no failed live check that is out of date, and no issue comment that repeats the one before.",
   "reason": ".github/workflows/catalog.yml, .github/self-heal/heal.mjs, .github/workflows/vps-health.yml, web/src/lib/self-heal/decide.ts, web/src/lib/client-error/noise.ts, web/src/features/booking/TypeRail.tsx, the checks of REQ-106, 427, 822, 985, 1146 and 1384",
   "test": "web/src/lib/self-heal/decide.test.ts, web/src/lib/client-error/noise.test.ts"
+ },
+ {
+  "id": "REQ-1528",
+  "title": "A held deposit comes off an invoice in the invoice editor, and nothing is sent until Send is pressed (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027 16:40 UTC (the owner)",
+  "done_when": "live, a draft invoice for a returned booking with a held deposit shows the amount left to pay, no email is made for it, and once sent its card page asks for the amount left.",
+  "reason": "migrations/7949_req1528_deposit_off_an_invoice.sql, web/src/features/finance/InvoiceBuilder.tsx, web/src/features/finance/GeneralInvoices.tsx, web/src/features/documents/pdf.ts",
+  "test": "supabase/tests/99_r49fin_finance.sql (REQ-1528), web/tests/e2e/finance-invoices-record.spec.ts"
  },
  {
   "id": "REQ-1523",
@@ -14205,8 +14215,8 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Jan 1 2027, 10:49 am Toronto (the project coordinator, for the owner)",
-  "done_when": "an agent that works on a task a person gave it about a customer may send that customer one message past \"one text in 24 hours\" and \"twice today\", once for each task; the news that a car is not back goes once by text when it went only in the portal; the renter with a late car, and the one who waits for it, can be answered 5 minutes after a person wrote, not 30. The stop list, paused phone provider, wording checks and the pause after a person wrote stay. An agent that gets exact words sends those or hands back.",
-  "reason": "built and tested in 7943 on Jan 1 2027; waits for its release, then the check on the live site",
+  "done_when": "an agent that works on a task a person gave it about a customer may send that customer one message past \"one text in 24 hours\" and \"twice today\", once for each task; the news that a car is not back goes once by text when it went only in the portal; the renter with a late car, and the one who waits for it, can be answered 5 minutes after a person wrote, not 30. The stop list, paused phone provider, wording checks and the pause after a person wrote stay. An agent that gets exact words sends those or hands back: no other words go out, and a time in them counts as known. A customer who wrote today and still waits gets a plain, true update about their own booking without an owner's OK: an Admin may complete an answer 5 minutes after our last message, and an agent too while they wait for a late car; three in a row at most. Money, discounts, refunds, new prices and promised times still need a yes.",
+  "reason": "built and tested in 7943 and 7946 (the exact words) on Jan 1 2027; waits for its release, then the check on the live site",
   "test": "supabase/tests/99_req556_manager_invite_door.sql and 99_overdue_returns.sql (REQ-1524), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs"
  },
  {
