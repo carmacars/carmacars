@@ -14056,7 +14056,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 5:07 pm Toronto (the owner, with a screenshot of the texts about CC-11066)",
   "done_when": "live, and no agent text follows a staff text inside two hours.",
-  "reason": "built, not live: migrations/7912_req1505_agents_learn_from_staff.sql, web/src/features/api-access/plain-words.mjs (personHasThem), office-agent/mcp-relay.mjs, office-agent/briefs/common.md",
+  "reason": "live Jan 1 2027 (5z83): a staff text typed in the phone service shows as \"Staff (typed in the phone service)\", and the monitor raised its To do about older agent messages sent before the guard. Still to see: two days with no new message in that report.: migrations/7912_req1505_agents_learn_from_...",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1505), office-agent/agent.test.mjs (REQ-1505)"
  },
  {
