@@ -4,7 +4,7 @@
 // while the runner's plain fetch to the same /api/mcp worked. This relay speaks MCP over stdio (one JSON-RPC message per line)
 // and forwards every request to the site with the agent's key, through that same fetch, with the same retries.
 //   env: CARMA_SITE, CARMA_RELAY_KEY (this agent's key), CARMA_RELAY_LOG (optional file for one line per failure)
-import { amountsIn, badSwitch, falseConfirmed, promisesAgain, carTalk, givenWords, NOT_THE_WORDS, noContext, personHasThem, carNotBack, carWords, comparable, deadEnd, switchList, deniesMoney, deniesExtension, differs, emptyPromise, notYourTurn, offerNote, plainWords, promisesCall, rentalPitch, saidBefore, sentToday, urgentNow } from './plain-words.mjs';
+import { amountsIn, badSwitch, callPromised, falseConfirmed, promisesAgain, carTalk, givenWords, NOT_THE_WORDS, noContext, personHasThem, carNotBack, carWords, comparable, deadEnd, switchList, deniesMoney, deniesExtension, differs, emptyPromise, notYourTurn, offerNote, plainWords, promisesCall, rentalPitch, saidBefore, sentToday, urgentNow } from './plain-words.mjs';
 import { appendFileSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';

@@ -162,7 +162,7 @@ declare
   v_hour integer := extract(hour from p_now at time zone 'America/Toronto');
   v_date text := to_char(p_now at time zone 'America/Toronto', 'YYYY-MM-DD');
 begin
-  delete from app.collect_people;
+  delete from app.collect_people where true;   -- the live database refuses a delete without a where
   insert into app.collect_people select distinct o.renter_id from app.collect_owed(p_now) o where o.hold is null;
   if v_hour >= 20 then   -- what nobody took by 8 pm is not sent tonight: tomorrow makes its own
     update agent_escalations set status = 'cancelled', outcome = 'Too late today', finished_at = now() where status = 'queued' and role = 'finance' and source = 'routine' and source_ref like 'chase:%';

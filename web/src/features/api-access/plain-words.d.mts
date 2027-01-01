@@ -20,3 +20,4 @@ export function givenWords(body: unknown, task: unknown): 'given' | 'other' | nu
 export const NOT_THE_WORDS: string;
 export function falseConfirmed(body: unknown, held?: string[]): string | null;
 export function promisesAgain(body: unknown): string | null;
+export function callPromised(body: unknown, items?: Array<{ at?: string; dir?: string; channel?: string; body?: string | null }>, now?: number): string | null;

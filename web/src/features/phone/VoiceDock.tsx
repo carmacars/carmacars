@@ -66,7 +66,7 @@ export function VoiceDock({ quiet, dialer }: { quiet?: boolean; dialer?: boolean
     <div className="vc-pad" data-testid={testId}>{KEYS.map(([k, sub]) => <button key={k} type="button" className="vc-key" onClick={() => press(k)} aria-label={k === '*' ? 'Star' : k === '#' ? 'Pound' : k}>
       <span className="vc-key__n">{k}</span><span className="vc-key__s" aria-hidden="true">{sub}</span></button>)}</div>
   );
-  const status = st.phase === 'ringing_in' ? 'Incoming call' : st.phase === 'starting' ? 'Starting the call...' : st.phase === 'calling' ? 'Calling from the CarmaCars number...'
+  const status = st.tapMic ? 'Mic off: tap to turn on' : st.phase === 'ringing_in' ? 'Incoming call' : st.phase === 'starting' ? 'Starting the call...' : st.phase === 'calling' ? 'Calling from the CarmaCars number...'
     : st.phase === 'in_call' ? (st.held ? 'On hold' : clock(now - (st.since ?? now))) : '';
   // REQ-638: a call (not one still ringing in) shrinks to a bar: the portal and the Call helper stay usable, the call goes on
   if (st.min && (st.phase === 'starting' || st.phase === 'calling' || st.phase === 'in_call')) {

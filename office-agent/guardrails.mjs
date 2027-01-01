@@ -17,6 +17,9 @@ export function guardCall(role, tool, input) {
 const BOOKING_READS = ['get_booking', 'get_booking_invoice', 'list_bookings', 'list_requests', 'car_calendar', 'get_agreement', 'get_insurer_rental'];
 const RECORD_READS = ['message_thread', 'list_comms', 'list_chats', 'get_call_recording'];
 const PAYMENT_READS = ['get_booking_invoice', 'etransfer_receipts', 'airwallex_find_payments', 'list_payouts'];
+/** A lead or a number with no renter behind it has no booking to read: the record of the car we offer them is what the message rests on. */
+const CAR_READS = ['get_car', 'list_cars'];
+const NO_BOOKING = /^[lp]:/i;
 const DATE_PRICE_WRITES = ['create_offer', 'send_offer', 'revise_offer', 'update_request'];
 const PAYMENT_WRITES = ['prepare_money_action', 'request_refund', 'etransfer_receipt_match'];
 const MESSAGE_WRITES = ['reply_message', 'send_text'];
@@ -49,7 +52,9 @@ export function runGuard(role) {
     const needs = [];
     if (DATE_PRICE_WRITES.includes(t) || (MESSAGE_WRITES.includes(t) && STATES_FACTS.test(String(input?.body ?? '')))) {
       // a message about a discount code, or an owner's next step, states what that record shows (REQ-1391, REQ-1374); an offer still needs the booking
-      if (!read(BOOKING_READS) && !(MESSAGE_WRITES.includes(t) && (seen.has('find_promo_code') || seen.has('owner_next_step')))) needs.push('the booking or request (get_booking, list_bookings or list_requests)');
+      const newcomer = t === 'reply_message' && NO_BOOKING.test(String(input?.convo ?? input?.conversation ?? input?.key ?? ''));
+      if (!read(BOOKING_READS) && !(MESSAGE_WRITES.includes(t) && (seen.has('find_promo_code') || seen.has('owner_next_step'))) && !(newcomer && read(CAR_READS)))
+        needs.push(newcomer ? 'the car you offer (get_car), or their booking when they have one (list_bookings)' : 'the booking or request (get_booking, list_bookings or list_requests)');
       if (!read(RECORD_READS)) needs.push('our own messages and calls with them (message_thread or list_comms)');
     }
     if (MESSAGE_WRITES.includes(t) && STOPS_A_SALE.test(String(input?.body ?? '')) || STOPS_A_SALE.test(String(input?.message ?? ''))) {
