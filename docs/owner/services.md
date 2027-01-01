@@ -19,10 +19,11 @@ CI check: `node scripts/check-services.mjs` (allow list: `scripts/services-allow
 - Google Search Console (API, sitemaps, URL inspection) and its bulk data export to BigQuery (REQ-785): clicks and impressions only, inside BigQuery's free tier (10 GB storage, 1 TB queries a month). Crawler errors come from our own server count, not from Google.
 - Google Wallet API (REQ-922): approved Dec 8 2026 to create Passes in the Google Pay and Wallet Console (case 05855360). Unlocks the stamp card and other passes in a renter's Google Wallet. Setup state: memory file carmacars-google-wallet.
 - Approvals found in the rent@ Services folder (Dec 12 read): Apple Developer Program (Dec 6) and App Store Connect API access (Dec 6, builds reach TestFlight); Twilio Business Profile approved (Dec 6); Quo US carrier registration for texting US numbers, received Dec 6 (approval not seen yet); Google Cloud paid account (Nov 14); Google Business Profile account live (Sep 17). Not approved yet: TikTok audit, Quo US registration.
+- WhatsApp on our own number: Telnyx, for WhatsApp only (REQ-1536, the owner's choice on Jan 1 2027: no monthly fee, a small fee a message on top of Meta's). Code: web/src/integrations/whatsapp.ts. Calls and texts stay with Quo and Twilio.
 
 ## Not used (remove, never add)
 - Vercel, for any brand.
 - The Claude or Anthropic API on the site or in CI (the CI review above uses the subscription; only the office role agents above use an API key, on the plan's credits), the Gemini API or any paid Google AI.
 - Stripe (account closed) and Helcim (rejected), and the Stripe card reader. Old payment records stay readable.
-- Telnyx and Twilio fax.
+- Telnyx for anything but WhatsApp, and Twilio fax.
 - OCR (REQ-835): carmacars-ocr on the server (tesseract, infra/vps/ai/ocr), read before any model; photos never leave the server.

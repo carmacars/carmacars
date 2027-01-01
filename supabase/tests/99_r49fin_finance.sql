@@ -236,6 +236,29 @@ select test.throws('REQ-1528: not while the car is out', $$select test.x49m('x49
 set session_replication_role = replica;   -- the return itself is tested elsewhere
 update bookings set status = 'returned', checked_in_at = '2026-12-04 10:00-05' where id = test.id('booking:X49M-D');
 set session_replication_role = origin;
+-- 7980: that money is not given back another way: not by a refund of its own payment, not by an Admin past the blockers
+insert into payments (id, booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
+select test.id('x49m_dpay'), b.id, b.renter_id, 'deposit', 'charge', 'e_transfer', 100000, 'succeeded', now() from bookings b where b.id = test.id('booking:X49M-D');
+create function test.x49m_refund(p_cents bigint) returns text language sql as $$ insert into refunds (booking_id, payment_id, reason, amount_cents, status, requested_by, approved_by)
+  values (test.id('booking:X49M-D'), test.id('x49m_dpay'), 'other', p_cents, 'approved', test.id('x49_admin'), test.id('x49_admin')) returning status $$;
+create function test.x49m_money() returns text language sql as $$ select (m #>> '{deposit_state,over_cents}') || '/' || (m ->> 'deposit_on_draft_cents') || '/' || (m ->> 'deposit_on_invoice_cents')
+  from app.booking_money(test.id('x49_admin'), '{"booking": "X49M-D"}') m $$;
+create function test.x49m_try(p_sql text) returns text language plpgsql as $$ declare v text; begin execute p_sql into v; return v; exception when others then return sqlerrm; end $$;
+-- the tolls and tickets are checked: only the invoice is left to say no. Undone after, so the answers are kept and read below it
+begin;
+create or replace function app.deposit_blockers(p_booking uuid) returns jsonb language sql stable as $$ select '[{"kind": "invoice", "label": "A draft invoice"}]'::jsonb $$;
+insert into booking_statements (booking_id, statement_number, kind) values (test.id('booking:X49M-D'), 'X49M-ST', 'check_in');
+select test.x49m_try('select test.x49m_refund(50000)') as x49_t1,
+  test.x49m_try($$select app.settle_deposit(test.id('booking:X49M-D'), test.id('x49_admin'), '{"override_reason": "the Money tab says to return it"}')$$) as x49_t2 \gset
+update partner_invoices set deposit_cents = 70000 where id = (select (v ->> 'id')::uuid from x49m_k where k = 'dinv');
+select test.x49m_try('select test.x49m_refund(30000)') as x49_t3 \gset
+select test.x49m_try($$select app.settle_deposit(test.id('booking:X49M-D'), test.id('x49_admin'), '{"hold_back_cents": 70000, "hold_back_reason": "on the invoice", "hold_back_until": "2026-12-10", "override_reason": "the Money tab says to return it"}')$$) as x49_t4,
+  app.invoice_deposit_state(test.id('booking:X49M-D')) ->> 'held_cents' as x49_t5 \gset
+rollback;
+select test.ok('REQ-1528: a refund of the deposit does not take what a draft uses', :'x49_t1' like '%$0.00 of it can go back%');
+select test.ok('REQ-1528: nor does an Admin release it with a reason', :'x49_t2' like 'Only $0.00 of this deposit is free%');
+select test.eq('REQ-1528: what the draft leaves can go back, once, and an invoice then counts it as gone', :'x49_t3' || '/' || (:'x49_t4' like '%$300.00 was refunded%') || '/' || :'x49_t5', 'approved/true/70000');
+select test.eq('REQ-1528: the Money tab says it is on a draft, with nothing over to return', test.x49m_money(), '0/100000/0');
 update deposits set held_back_cents = 40000, held_back_reason = 'X49 tolls' where booking_id = test.id('booking:X49M-D');
 update x49m_k set v = test.x49m('x49_fin', 'invoice_send', jsonb_build_object('id', v ->> 'id')) where k = 'dinv';
 select test.eq('REQ-1528: sent, the deposit is off once, the email and the pay page ask for the rest', (select (v ->> 'balance_cents') || '/' || test.x49m_dep() || '/' ||
@@ -251,6 +274,8 @@ select test.lives('REQ-1528: sent again', $$select test.x49m('x49_fin', 'invoice
 select test.eq('REQ-1528: sending again takes nothing more, and the renter sees what the deposit paid', test.x49m_dep() || '/' ||
   (public.server_renter_after_trip(test.id('booking:X49M-D'), test.id('x49m_r')) #>> '{charges,0,from_deposit_cents}'), '100000/0/settled/100000');
 select test.eq('REQ-1528: nothing of it is left to give back or to take off again', app.deposit_held_cents(test.id('booking:X49M-D')) || '/' || (app.invoice_deposit_state(test.id('booking:X49M-D')) ->> 'available_cents'), '0/0');
+select test.throws('REQ-1528: a refund of the deposit is refused once the invoice took it', $$select test.x49m_refund(50000)$$, '$0.00 of it can go back');
+select test.eq('REQ-1528: the Money tab says the invoice took it', test.x49m_money(), '0/0/100000');
 select test.eq('REQ-1528: a card pays only what is left', (select public.server_invoice_card_paid(jsonb_build_object('id', v ->> 'id', 'intent_id', 'int_x49m_d', 'status', 'succeeded', 'currency', 'cad', 'amount_cents', 339000)) ->> 'reason' from x49m_k where k = 'dinv'), 'amount_mismatch');
 create function test.x49m_undep() returns jsonb language sql as $$ select test.x49m('x49_fin', 'partner_invoice_pay', jsonb_build_object('id', v ->> 'id', 'void_payment', (select p.id from partner_invoice_payments p where p.invoice_id = (v ->> 'id')::uuid and p.method = 'deposit'))) from x49m_k where k = 'dinv' $$;
 select test.eq('REQ-1528: voiding that line asks for it all again and puts the money back, once', (test.x49m_undep() ->> 'balance_cents') || '/' || (test.x49m_undep() ->> 'balance_cents') || '/' || test.x49m_dep(), '339000/339000/0/0/captured');

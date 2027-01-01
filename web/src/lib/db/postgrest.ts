@@ -64,6 +64,11 @@ export const ANON_DEADLINE_MS = 6_000;
 /** the code an abandoned call is reported with: the database's statement timeout, never tried again at run time */
 export const DEADLINE_CODE = '57014';
 
+/** REQ-1059: where a public page's call spent its deadline, as the words its error ends with. The server log that says it in
+ *  numbers is gone at the next deploy; the error itself is kept. Late: the timer itself came late, so the website was stalled. */
+export const gaveUpWhere = (start: number, turnAt: number, now: number, deadlineMs: number): string =>
+  now - start > deadlineMs + 1_000 ? ' (the website was stalled)' : turnAt ? ' (no answer in time)' : ' (no turn in time)';
+
 /** REQ-1523: a call made while an Admin views as somebody: sent as GET, which PostgREST runs in a read-only transaction, so the
  *  database itself refuses a write (25006), whatever the function is. An argument left null is left out, so its default counts:
  *  a function a page reads with gives an argument that may be null a default. */

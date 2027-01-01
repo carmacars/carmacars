@@ -46,7 +46,9 @@ export interface VoiceState { phase: VoicePhase; who?: string; number?: string; 
   /** REQ-1324: the dialer's tab */
   tab?: DialTab;
   /** REQ-715: an outgoing call dropped on the phone service's socket: one tap calls the same person again */
-  redial?: boolean }
+  redial?: boolean;
+  /** REQ-1059: the browser opens the microphone only after a tap, so the other person hears nothing until then */
+  tapMic?: boolean }
 
 // REQ-763 (Dec 4): 50 or more staff tabs open at once. Only one tab of a browser holds the phone that rings (the lead,
 // lib/tabs/lead.ts): one Twilio registration and one presence beat per browser instead of one per tab, so a ring is one
@@ -163,6 +165,28 @@ function problemText(e: unknown): string {
   return voiceErrorText(e as { code?: number; message?: string } | null);
 }
 
+/** REQ-1059 (Jan 1: "A user gesture is required" on an iPhone): when a headset comes or goes, the SDK stops the microphone and asks
+ *  for it again by itself. Safari may allow that only after a tap, and the call went on in silence. The request now waits for the
+ *  next tap, and the call screen says so; a tap after the call ended opens nothing. */
+const needsTap = (e: unknown): boolean => (e as { name?: string } | null)?.name === 'InvalidAccessError';
+const nextTap = () => new Promise<void>((resolve) => {
+  const on = () => { for (const k of ['click', 'touchend', 'keydown']) document.removeEventListener(k, on, true); resolve(); };
+  for (const k of ['click', 'touchend', 'keydown']) document.addEventListener(k, on, true);
+});
+async function openMicrophone(c: MediaStreamConstraints): Promise<MediaStream> {
+  const onCall = () => !!(current || incoming) || state.phase === 'starting';
+  for (;;) {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia(c);
+      if (state.tapMic) set({ ...state, tapMic: false });
+      return s;
+    } catch (e) { if (!needsTap(e)) throw e; }
+    if (onCall()) { set({ ...state, tapMic: true }); await nextTap(); }
+    // noise.ts leaves a cancelled request out of the error list
+    if (!onCall()) throw new DOMException('The microphone request was cancelled: no call is on', 'AbortError');
+  }
+}
+
 /** The phone of this page: made once (and registered for incoming calls when this person rings). */
 async function ensureDevice(first?: TokenAnswer): Promise<TwilioDevice | null> {
   if (device) return device;
@@ -171,7 +195,7 @@ async function ensureDevice(first?: TokenAnswer): Promise<TwilioDevice | null> {
     if (!t.ok) { set({ phase: state.phase === 'starting' ? 'problem' : state.phase, message: t.message }); deviceP = null; return null; }
     let Ctor: DeviceCtor;
     try { Ctor = await loadSdk(); } catch (e) { set({ phase: 'problem', message: e instanceof Error ? e.message : 'The phone did not load.' }); deviceP = null; return null; }
-    const d = new Ctor(t.token, { closeProtection: 'A call is on: leaving this page ends it.', codecPreferences: ['opus', 'pcmu'], appName: 'carmacars-staff', tokenRefreshMs: 120_000 });
+    const d = new Ctor(t.token, { getUserMedia: openMicrophone, closeProtection: 'A call is on: leaving this page ends it.', codecPreferences: ['opus', 'pcmu'], appName: 'carmacars-staff', tokenRefreshMs: 120_000 });
     d.on('tokenWillExpire', () => { void token().then((n) => { if (n.ok) d.updateToken(n.token); }); });
     d.on('incoming', (c: unknown) => {
       const call = c as TwilioCall;

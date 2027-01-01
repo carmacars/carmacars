@@ -1,6 +1,6 @@
 import 'server-only';
 import { required } from '@/lib/env';
-import { ANON_DEADLINE_MS, DEADLINE_CODE, directRest, Lane, neverReached, postgrestRpc, RpcError, withBuildRetry } from './postgrest';
+import { ANON_DEADLINE_MS, DEADLINE_CODE, directRest, gaveUpWhere, Lane, neverReached, postgrestRpc, RpcError, withBuildRetry } from './postgrest';
 import { DbError, type Backend } from './repo';
 
 // Supabase backend: one POST to PostgREST per call (postgrest.ts), the request supabase-js's rpc() makes,
@@ -53,6 +53,7 @@ export function supabaseBackend(): Backend {
         // REQ-1059 (Dec 25: a page gave up while the database had no slow call): was the time spent waiting for a turn or for the answer?
         if (e instanceof RpcError && e.code === DEADLINE_CODE && o.role === 'anon') {
           console.error(`[db] gave up: ${fn} turn ${(turnAt || Date.now()) - start} ms, answer ${turnAt ? Date.now() - turnAt : 0} ms, ${publicLane.inUse} in use, ${publicLane.waiting} in line`);
+          throw new DbError(e.message + gaveUpWhere(start, turnAt, Date.now(), o.deadlineMs ?? ANON_DEADLINE_MS), e.code, e.hint);
         }
         if (e instanceof RpcError) throw new DbError(e.message, e.code, e.hint);
         throw e;
