@@ -66,14 +66,15 @@ end $$;
 -- after the quiet hours and the person's own choices, before the time it is due is noted (send_latency)
 create trigger phone_outbox_zzzz_app_first before insert on phone_outbox for each row execute function app.tg_staff_app_first();
 
--- they opened the alert of the same kind about the same booking (the one without a booking is one a day for each person)
+-- they opened the alert of the same kind about the same booking (handover_unfinished has no booking: it is one a day for
+-- each person; any other text without a booking just waits and goes)
 create function app.staff_text_seen(o phone_outbox) returns boolean
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
   select exists (
     select 1 from notifications n left join app_events e on e.id = n.event_id
      where n.user_id = app.staff_text_person(o) and n.read_at is not null and n.created_at > o.created_at - interval '15 minutes'
        and (n.code = 'staff_' || o.sms_kind or e.payload ->> 'rule' in (o.sms_kind, 'booking_' || o.sms_kind))
-       and (o.booking_id is null or o.booking_id = e.entity_id or o.booking_id::text = e.payload ->> 'booking_id'))
+       and ((o.booking_id is null and o.sms_kind = 'handover_unfinished') or o.booking_id = e.entity_id or o.booking_id::text = e.payload ->> 'booking_id'))
 $$;
 
 select pg_temp.patch_fn('app.text_drop_reason(phone_outbox,timestamptz)'::regprocedure,
