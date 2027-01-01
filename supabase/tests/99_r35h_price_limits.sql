@@ -91,6 +91,10 @@ update program_settings set lead_time_enabled = false;
 select set_config('app.staff_pricing', 'on', false);
 select test.eq('PL a price typed by staff below the minimum ($50 for one day) is brought back to $98',
   (select test.pl_rental(q) || '/' || test.pl_line(q) from (select app.price_quote(test.id('vehicle:pl_a'), test.base(2) + interval '14 days', test.base(2) + interval '15 days', '{"staff_rental_charge_cents": 5000}') q) x), '9800/4800');
+-- REQ-1494: a week and a month agreed at $10 a day are brought back to the minimum for every day
+select test.eq('PL a typed price for 7 and for 30 days is held at the minimum a day too',
+  (select string_agg((test.pl_rental(q) / (q ->> 'billable_days')::int)::text, ',' order by d)
+     from unnest(array[7, 30]) d, lateral (select app.price_quote(test.id('vehicle:pl_a'), test.base(2) + interval '14 days', test.base(2) + interval '14 days' + d * interval '1 day', jsonb_build_object('staff_rental_charge_cents', d * 1000)) q) x), '9800,9800');
 select set_config('app.staff_pricing', '', false);
 
 -- ================================================================ a request: promo code, owner booking, the Admin override
