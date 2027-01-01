@@ -457,6 +457,38 @@ select test.dg_paid('DG-27', 40000, 'extension');
 insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, server_action, created_at) select id, renter_id, 'deposit', 'refund', 'card', 100, 'pending', 'refund_deposit', now() - interval '60 days' from bookings where id = test.dgb('DG-27');
 select test.dg_statement('DG-27', 'smoking', 25000);
 select test.eq('REQ-1517 an extension paid by hand: $282.50 is owed in full and followed up', app.booking_balance_open(test.dgb('DG-27')) || '/' || app.booking_over_cents(test.dgb('DG-27')) || '/' || (public.server_balance_next(test.dgb('DG-27')) ->> 'action' <> 'wait'), '28250/0/true');
+-- DG-28: an insurer pays the rental by cheque, a little more than its price: none of it is the renter's, so nothing is over and the renter's later charge is still collected
+select test.mk_booking('DG-28', 'DGM', 'dgx_r', test.dgl(-39), test.dgl(-33), 'returned', null, 'standard', null, null, test.dgl(-33));
+insert into insurers (name) values ('DG insurer');
+begin;
+set local session_replication_role = replica;   -- the bill is the insurer's from the start, which its own form does
+delete from payments where booking_id = test.dgb('DG-28') and purpose <> 'deposit';
+update bookings set bill_to = 'insurer', insurer_id = (select id from insurers where name = 'DG insurer'), insurer_claim_number = 'DG-28', insurer_share_cents = total_due_at_booking_cents - insurer_hst_cents + 5000 where id = test.dgb('DG-28');
+commit;
+insert into test.dg select 'i28', to_jsonb(app.draft_insurer_invoice(test.dgb('DG-28'), test.id('dgx_fin')));
+update insurer_invoices set status = 'sent', sent_at = now(), sent_by = test.id('dgx_fin') where id = (test.dgv('i28') #>> '{}')::uuid;
+select app.record_insurer_payment(id, total_cents, test.id('dgx_fin'), 'cheque', now() - interval '3 hours', 'DG cheque') from insurer_invoices where id = (test.dgv('i28') #>> '{}')::uuid;
+select test.dg_statement('DG-28', 'smoking', 25000);
+select app.overpaid_watch(now() + interval '2 hours');
+select test.eq('REQ-1517 paid by an insurer''s cheque: nothing over, no To do, the renter paid nothing of it, and the $282.50 billed to the renter is still owed and followed up',
+  app.booking_over_cents(test.dgb('DG-28')) || '/' || (select count(*) from tasks where booking_id = test.dgb('DG-28') and task_type = 'booking_overpaid') || '/' || app.booking_rental_paid_cents(test.dgb('DG-28')) || '/' ||
+  app.later_money_spare(test.dgb('DG-28')) || '/' || app.booking_balance_open(test.dgb('DG-28')) || '/' || (public.server_balance_next(test.dgb('DG-28')) ->> 'action' not in ('wait', 'none')) || '/' ||
+  (select (app.booking_pay_schedule(test.dgb('DG-28')) #>> '{insurer,paid_cents}')::bigint = total_cents from insurer_invoices where booking_id = test.dgb('DG-28')), '0/0/0/0/28250/true/true');
+-- the renter pays that charge: even. What they pay on top of it is theirs, and only that is reported
+select test.dg_paid('DG-28', 28250);
+select test.eq('REQ-1517 the renter pays their own charge on it: nothing owed, nothing over', app.booking_balance_open(test.dgb('DG-28')) || '/' || app.booking_over_cents(test.dgb('DG-28')), '0/0');
+select test.dg_paid('DG-28', 10000, 'booking_total');
+select app.overpaid_watch(now() + interval '2 hours');
+select test.eq('REQ-1517 the renter pays $100 too much on it: the To do names the $100 alone', app.booking_over_cents(test.dgb('DG-28')) || '/' ||
+  (select count(*) from tasks where booking_id = test.dgb('DG-28') and task_type = 'booking_overpaid' and status = 'open' and title like '%paid $100.00 more%'), '10000/1');
+select test.eq('REQ-1517 cancelled, it would give back what the renter paid, not the insurer''s cheque', (app.preview_cancellation(test.dgb('DG-28')) ->> 'total_paid_cents')::bigint, 38250::bigint);
+-- the bill goes back to the renter after the insurer paid: the cheque still pays the rental, and the $100 stays the renter's
+begin;
+set local session_replication_role = replica;
+update bookings set bill_to = 'renter', insurer_share_cents = 0, insurer_hst_cents = 0 where id = test.dgb('DG-28');
+commit;
+select test.eq('REQ-1517 the bill goes back to the renter: the rental is paid, nobody asks the renter for it, $100 over as before',
+  (app.booking_pay_schedule(test.dgb('DG-28')) ->> 'open_cents') || '/' || app.booking_over_cents(test.dgb('DG-28')) || '/' || app.booking_amount_owed(test.dgb('DG-28')) || '/' || app.booking_part_open(test.dgb('DG-28'), 'balance'), '0/10000/0/0');
 -- a pay link staff sent before the statement: once the same charge is billed and paid, it takes nothing
 insert into payment_requests (id, booking_id, renter_id, kind, covers, channel, amount_cents, reason, status, token_sha256, expires_at, created_by, created_at)
 select test.id('q:DG-21'), id, renter_id, 'charge', 'later', 'email', 28250, 'Smoking', 'open', repeat('e', 64), now() + interval '2 days', test.id('dgx_fin'), now() - interval '1 day' from bookings where id = test.dgb('DG-21');
