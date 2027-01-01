@@ -22606,7 +22606,7 @@
     "live_checks": []
   },
   {
-    "id": "REQ-1499",
+    "id": "REQ-1510",
     "title": "A past renter is welcome back (Dec 30 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -22703,5 +22703,18 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7903')"
     ]
+  },
+  {
+    "id": "REQ-1511",
+    "title": "Size up a car problem: a car that still drives is not a big issue (Dec 31 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 31 2026, 11:18 am Toronto (the owner, in his other project, passed on by the coordinator)",
+    "owner_quote": "\"You have to stop making it a big deal when a customer reports an issue. And like, you should be able to like, you know, sense how big an issue really is. If they're still able to drive, then it's not a big issue.\"",
+    "rule": "a cosmetic fault, a missing trim piece, a low tire that holds air or a small light is one check job at most and a calm answer. No swap offer, no alert to an owner, no car taken off. Only a car that can't be driven, or a report about brakes, steering, smoke, an airbag or a wheel, goes to a person at once.",
+    "done_when": "a report about a car that still drives raises no owner alert and no swap, and the renter gets one calm answer.",
+    "proof": "office-agent/briefs/common.md (the car problem line)",
+    "test": "GAP",
+    "live_checks": []
   }
 ]

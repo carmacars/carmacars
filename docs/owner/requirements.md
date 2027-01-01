@@ -16795,7 +16795,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP
 - Done when: an offer for this car under $160 a day before tax is refused without an owner's yes.
 
-### REQ-1499 A past renter is welcome back (Dec 30 2026)
+### REQ-1510 A past renter is welcome back (Dec 30 2026)
 - Status: in progress
 - Asked: Dec 30 2026 22:09 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR3aS9rcZWb5L8FPVq6Sg5Se)
 - Owner: "In fact, we're almost always okay with people renting again."
@@ -16871,3 +16871,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1497 part), supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs (REQ-1497)
 - Done when: live, and a customer who asked for a car that is out was offered another one of the list in the first answer.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7903')
+
+### REQ-1511 Size up a car problem: a car that still drives is not a big issue (Dec 31 2026)
+- Status: in progress
+- Asked: Dec 31 2026, 11:18 am Toronto (the owner, in his other project, passed on by the coordinator)
+- Owner: "You have to stop making it a big deal when a customer reports an issue. And like, you should be able to like, you know, sense how big an issue really is. If they're still able to drive, then it's not a big issue."
+- Rule: a cosmetic fault, a missing trim piece, a low tire that holds air or a small light is one check job at most and a calm answer. No swap offer, no alert to an owner, no car taken off. Only a car that can't be driven, or a report about brakes, steering, smoke, an airbag or a wheel, goes to a person at once.
+- Proof: office-agent/briefs/common.md (the car problem line)
+- Test: GAP
+- Done when: a report about a car that still drives raises no owner alert and no swap, and the renter gets one calm answer.
