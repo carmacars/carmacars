@@ -7,3 +7,19 @@ public: signed out
 11:45:20 public 6/10 /book
 11:45:40 public 7/10 /saved
 11:46:02 public 8/10 /list-your-car/apply
+11:46:23 public 9/10 /info/how-it-works
+11:46:41 public 10/10 /info/faq
+renter: signed in
+typing-renter-1-upright: the box was at {"y":810.4999993741512,"ok":true,"x":179.00000509619713}, is at {"ok":true,"x":179.00000509619713,"y":509.49999937415123} of 874
+  the app heard: will show at 539, a field false; did show at 539, a field true; will show at 539, a field true; did show at 539, a field true; keyboard away; keyboard away; will show at 539, a field true; did show at 539, a field true
+typing-renter-2-upright: the box was at {"y":810.5000184476376,"ok":true,"x":179.00000509619713}, is at {"y":509.49998793005943,"ok":true,"x":179.00000509619713} of 874
+  the app heard: keyboard away; keyboard away; will show at 539, a field false; will show at 539, a field false; did show at 539, a field true; did show at 539, a field true
+typing-renter-3-upright: the box was at {"ok":true,"x":201,"y":693.6666495005289}, is at {"ok":true,"x":201,"y":481.666649500529} of 874
+  the app heard: keyboard away; keyboard away; keyboard away; keyboard away; will show at 539, a field false; will show at 539, a field false; did show at 539, a field true; did show at 539, a field true
+renter: signed in
+11:48:45 renter 1/12 /more
+11:49:34 renter 2/12 /trips
+11:49:50 renter 3/12 /trip/S-00001/chat
+11:50:13 renter 4/12 /chat
+11:50:34 renter 5/12 /trip/S-00001
+11:50:53 renter 6/12 /cars
