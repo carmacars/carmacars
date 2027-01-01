@@ -2147,7 +2147,9 @@
      "The fleet report To do names each insured car with no VIN on file.",
      "Renters can book by type of car. The request says \"Booked by type\". If its car is taken, the site moves them to a similar one at the same price.",
      "A new To do says when a type has no car left to offer.",
-     "A booking paid more than its bill is reported the same day, and its later charges use that money before the card."
+     "A booking paid more than its bill is reported the same day, and its later charges use that money before the card.",
+     "Extensions are approved by the site at once. You get an urgent To do only when one is stuck or a renter could not pay.",
+     "An added day no longer includes the delivery or pickup fee."
     ],
     "staff": [
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
@@ -2156,10 +2158,13 @@
      "A request can say \"Booked by type\": the site picked the car. Change it only to a similar car at the same price.",
      "A renter who only wants \"a sedan\" or \"an SUV\" can pick a type on the Cars page, and the site picks the car.",
      "New To do \"paid more than it was billed\": compare the payments with the charges, then prepare the refund or add the missing charge. It closes by itself once they agree.",
-     "A charge you take right after a return is no longer taken again by the automatic charge."
+     "A charge you take right after a return is no longer taken again by the automatic charge.",
+     "A renter's extension is approved and payable at once. You are asked only when something stands in the way, and the To do says what.",
+     "A car whose renter asked to keep it is not free until their new return. Unpaid offers on those days move to another car."
     ],
     "renters": [
-     "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first."
+     "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first.",
+     "Ask for more time and pay right away on the same page. Delivery is not charged again."
     ]
    }
   }
