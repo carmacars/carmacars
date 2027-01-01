@@ -1,6 +1,6 @@
 -- 7954 (REQ-1531, Jan 1 2027): a renter asked on a call to change the additional driver. We said yes, and the agents told them
--- five times it was being done, but nothing on the site could do it: no button, no tool. Customer service, an Admin and the
--- Customer service agent now replace an additional driver before the pickup, with the new driver's name, date of birth, email
+-- five times it was being done, but nothing on the site could do it: no button, no tool. Customer service, Sales, an Admin and
+-- their agents now replace an additional driver before the pickup, with the new driver's name, date of birth, email
 -- and mobile. The old driver's signature stays in the signed agreement; the new driver signs for themselves and is checked at
 -- the handover like everybody else. The price moves only when the driver's age changes the young driver fee, and never up
 -- before the renter agreed.
@@ -22,10 +22,13 @@ declare
   v_before bigint;
   v_after bigint;
   v_n integer;
+  v_ref jsonb;
+  v_offer boolean := false;
 begin
-  if not (app.user_is_admin(p_by) or app.user_va_has(p_by, 'cs')) then raise exception 'Customer service or an Admin replaces a driver' using errcode = '42501'; end if;
-  select * into b from bookings where id = (p ->> 'booking')::uuid for update;
+  if not (app.user_is_admin(p_by) or app.user_va_has(p_by, 'cs', 'sales')) then raise exception 'Customer service, Sales or an Admin replaces a driver' using errcode = '42501'; end if;
+  select * into b from bookings where id::text = p ->> 'booking' or booking_number = upper(btrim(coalesce(p ->> 'booking', ''))) for update;
   if b.id is null then raise exception 'Booking not found' using errcode = 'P0002'; end if;
+  v_ref := jsonb_build_object('booking', b.id::text);
   if b.status::text not in ('requested', 'offered', 'pending_payment', 'confirmed') then
     raise exception 'Booking % is %: an additional driver is replaced before the pickup', b.booking_number, replace(b.status::text, '_', ' ') using errcode = '23514';
   end if;
@@ -47,6 +50,7 @@ begin
 
   if v_name is null or v_name !~ '\S\s+\S' then raise exception 'The new driver''s full name, as on the licence, is needed' using errcode = '22023'; end if;
   if v_email is null or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'The new driver''s email is needed: they sign with it' using errcode = '22023'; end if;
+  if v_mobile is null then raise exception 'The new driver''s mobile number is needed, with the area code' using errcode = '22023'; end if;
   begin v_dob := (p ->> 'date_of_birth')::date; exception when others then v_dob := null; end;
   if v_dob is null then raise exception 'The new driver''s date of birth is needed (YYYY-MM-DD, from the licence)' using errcode = '22023'; end if;
   v_age := app.age_on(v_dob, app.local_date(b.pickup_at));
@@ -65,7 +69,7 @@ begin
   values (b.id, v_driver, 'additional', v_name, v_dob, v_age, v_band) returning id into v_bd;
   -- an unsigned line on the agreement becomes the new driver's, and the old link stops working; a signature already given stays as it was given
   update rental_agreement_signers g set booking_driver_id = v_bd, driver_id = v_driver, signer_name = v_name, signer_email = v_email, user_id = null,
-         link_version = g.link_version + 1, link_expires_at = null, link_sent_at = null, link_sent_by = null, link_sent_count = 0
+         link_version = g.link_version + 1, link_expires_at = now() + make_interval(hours => (app.settings()).booking_driver_link_hours), link_sent_at = null, link_sent_by = null, link_sent_count = 0
    where g.booking_driver_id = o.id and g.signed_at is null;
   update rental_agreement_signers g set booking_driver_id = null where g.booking_driver_id = o.id;
   insert into rental_agreement_signers (agreement_id, signer_role, booking_driver_id, driver_id, signer_name, signer_email)
@@ -74,17 +78,25 @@ begin
   update agreement_version_signers g set status = 'void' from agreement_versions v where v.id = g.version_id and v.booking_id = b.id and g.booking_driver_id = o.id and g.status = 'waiting';
   -- the same fee lines, now in the new driver's name; the young driver fee follows the age
   update booking_line_items l set driver_id = v_driver, description = replace(l.description, o.full_name, v_name)
-   where l.booking_id = b.id and l.driver_id = o.driver_id and l.voided_at is null and l.stage = 'booking'
-     and (l.charge_type = 'additional_driver' or v_band is not distinct from o.age_band);
+   where l.booking_id = b.id and l.driver_id = o.driver_id and l.voided_at is null and l.stage in ('booking', 'extension')
+     and (l.stage = 'extension' or l.charge_type = 'additional_driver' or v_band is not distinct from o.age_band);
   delete from booking_drivers where id = o.id;
   if v_band is distinct from o.age_band then
-    perform app.sync_booking_price(b.id);
+    begin
+      perform app.sync_booking_price(b.id);
+    exception when check_violation then
+      -- an offer is out: its next version goes with the new total, as when a main driver is added (7422)
+      if app.offer_edit_begin(v_ref, p_by) is null then raise; end if;
+      perform app.sync_booking_price(b.id);
+      v_offer := true;
+    end;
   end if;
   select total_due_at_booking_cents into v_after from bookings where id = b.id;
   if v_after > v_before and not coalesce((p ->> 'fee_agreed')::boolean, false) then
     raise exception 'The new driver''s age adds % to the total (young driver fee). Tell the renter, and call again with fee_agreed true once they say yes', app.money_text(v_after - v_before)
       using errcode = '23514';
   end if;
+  if v_offer then perform app.offer_edit_end(v_ref, p_by, 'We changed the additional driver on your offer: please check the new total.'); end if;
   perform app.log_booking_event(b.id, 'booking_change', b.status::text, b.status::text, null, format('%s replaced %s as an additional driver', v_name, o.full_name), p_by, 'staff',
     jsonb_build_object('old_driver_id', o.driver_id, 'driver_id', v_driver, 'total_before_cents', v_before, 'total_after_cents', v_after));
   insert into audit_log (actor_user_id, action, entity_table, entity_id, before, after)
@@ -113,3 +125,8 @@ select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$
   if p_call = 'admin_do' and p_name = 'staff_message' then$n$);
 select pg_temp.patch_fn('app.api_action(text)'::regprocedure, 'select case p_tool', $n$select case p_tool
     when 'replace_driver' then '{"call":"ops_do","name":"booking_driver_replace","target":"booking"}'::jsonb$n$);
+
+-- The same day: a renter paid $15 a day for winter tires on a car that is on all-season tires. The add-on was offered on
+-- every car with no tire record, as if it had a winter set. It is offered now only where a winter set is on record, on the
+-- car or stored (Admin > Maintenance > the car > Tires).
+select pg_temp.patch_fn('app.addon_applies(addons,vehicles,timestamptz)'::regprocedure, $o$app.maint_winter_state(v.id) = 'none')$o$, $n$app.maint_winter_state(v.id) in ('none', 'unknown'))$n$);

@@ -455,7 +455,7 @@ export const LICENCE_TOOLS: Tool[] = [
 LICENCE_TOOLS.push(
   // REQ-1531 (7954)
   write('replace_driver', 'Replace an additional driver', 'Put a new additional driver on a booking in place of one who is not coming, before the pickup (Admin > the booking > Documents > Drivers). Needs the new driver\'s full name as on the licence, date of birth, email and mobile: take them from what the renter already sent, and ask only for what is missing. The old driver\'s fees carry over, so the total stays the same unless the new driver\'s age changes the young driver fee; a higher total is refused until the renter said yes (fee_agreed true). The new driver signs from a link by email, and the licence is checked at the handover: never ask for an upload again. The main driver is not replaced here. Say it is done only after this answers ok.',
-    ['booking', 'full_name', 'date_of_birth', 'email'], { ...booking, full_name: str('The new driver\'s full name, as on the licence'), date_of_birth: str('YYYY-MM-DD, from the licence'), email: str('The new driver\'s email: they sign with it'), mobile: str('The new driver\'s mobile'),
+    ['booking', 'full_name', 'date_of_birth', 'email', 'mobile'], { ...booking, full_name: str('The new driver\'s full name, as on the licence'), date_of_birth: str('YYYY-MM-DD, from the licence'), email: str('The new driver\'s email: they sign with it'), mobile: str('The new driver\'s mobile'),
       old_driver: str('Who is replaced (full name); needed only with two or more additional drivers'), fee_agreed: { type: 'boolean', description: 'true only when the renter agreed to the higher young driver fee' } })
 );
 TOOLS.push(...LICENCE_TOOLS);

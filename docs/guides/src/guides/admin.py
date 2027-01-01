@@ -2005,7 +2005,7 @@ def build():
         'Tires are due soon at 4 mm of tread or 5.5 years old, overdue at 3 mm or 6 years.',
         'The swap follows Ontario: winter tires on by December 1 (reminder from November 1), off after April 1 (reminder from April 1, overdue after May 1). All-weather tires need no swap.',
     ])
-    g.tip('The Winter tires add-on is offered only on cars with a winter set (on the car or stored), or with no tire record yet. A car on winter tires says so on the add-on.')
+    g.tip('The Winter tires add-on is offered only on cars with a winter set on record (on the car or stored). Add the set on the car first. A car on winter tires says so on the add-on.')
     g.task('The odometer')
     g.bullets([
         'The current odometer is the highest reading from handover and return reports, field staff moves, the rental\'s odometer out and in, listing photos, the car record, services and readings added by hand.',

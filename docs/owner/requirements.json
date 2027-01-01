@@ -23088,15 +23088,15 @@
   },
   {
     "id": "REQ-1531",
-    "title": "An additional driver can be replaced before the pickup (Jan 1 2027)",
+    "title": "We do what we say and sell what we have: replace a driver, winter tires only where there are some (Jan 1 2027)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
     "asked": "Jan 1 2027, 12:19 pm Toronto (the owner, in the project chat)",
     "owner_quote": "\"The agents should be trying to solve everything on their own. They shouldn't be giving me more homework. They're trying to make my life easier, not harder.\"",
     "rule": null,
-    "done_when": "an Admin, customer service and the Customer service and Sales agents replace an additional driver before the pickup with a name, date of birth, email and mobile; the new driver gets their own signing link and is checked at the handover; the total stays the same unless the new age changes the young driver fee, and a higher total waits for the renter's yes; a signature already given stays in the record; an agent says it is changed only after it is.",
+    "done_when": "an Admin, customer service and the Customer service and Sales agents replace an additional driver before the pickup with a name, date of birth, email and mobile; the new driver gets their own signing link and is checked at the handover; the total stays the same unless the new age changes the young driver fee, and a higher total waits for the renter's yes; a signature already given stays in the record; an agent says it is changed only after it is; winter tires are offered only on a car with a winter set on record, on the car or stored.",
     "proof": "built and tested in 7954 on Jan 1 2027; waits for its release, then the check on the live site",
-    "test": "supabase/tests/99_licence_reader.sql (REQ-1531)",
+    "test": "supabase/tests/99_licence_reader.sql, supabase/tests/99_r50h2_winter_tire.sql (REQ-1531)",
     "live_checks": [
       "sql select app.api_action('replace_driver') ->> 'name' = 'booking_driver_replace' and to_regprocedure('app.booking_driver_replace(uuid,jsonb)') is not null"
     ]

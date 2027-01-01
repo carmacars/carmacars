@@ -110,8 +110,8 @@ select test.id('ag:lic-r'), 'additional_driver', d.id, d.driver_id, d.full_name,
 create temp table lic_r as select total_due_at_booking_cents c from bookings where id = test.id('booking:LIC-R');
 create function pg_temp.swap(p_who uuid, p jsonb) returns jsonb language sql as $$ select app.door(p_who, 'aal2', 'ops_do', 'booking_driver_replace', jsonb_build_object('booking', test.id('booking:LIC-R')) || p) $$;
 select test.ok('REQ-1531: the old driver is charged as a young additional driver', (select count(*) = 2 from booking_line_items where booking_id = test.id('booking:LIC-R') and driver_id = test.id('driver:lic_old') and voided_at is null));
-select test.throws('REQ-1531: the renter cannot call it', format($$select pg_temp.swap(%L, '{"full_name": "New Friend", "date_of_birth": "2007-03-03", "email": "new@example.test"}')$$, test.id('lic_walt')), '');
-select test.throws('REQ-1531: a date of birth is needed', format($$select pg_temp.swap(%L, '{"full_name": "New Friend", "email": "new@example.test"}')$$, test.id('lic_admin')), 'date of birth');
+select test.throws('REQ-1531: the renter cannot call it', format($$select pg_temp.swap(%L, '{"full_name": "New Friend", "date_of_birth": "2007-03-03", "email": "new@example.test", "mobile": "6475550113"}')$$, test.id('lic_walt')), '');
+select test.throws('REQ-1531: a date of birth is needed', format($$select pg_temp.swap(%L, '{"full_name": "New Friend", "email": "new@example.test", "mobile": "6475550113"}')$$, test.id('lic_admin')), 'date of birth');
 select test.eq('REQ-1531: same age band, same total', (select (r ->> 'new_driver') || '/' || ((r ->> 'total_after_cents')::bigint = (select c from lic_r))::text
   from pg_temp.swap(test.id('lic_admin'), '{"full_name": "New Friend", "date_of_birth": "2007-03-03", "email": "New@Example.test", "mobile": "6475550112"}') r), 'New Friend/true');
 select test.eq('REQ-1531: the new driver is on the booking, unchecked; the old one is gone', (select string_agg(full_name || ':' || role || ':' || (identity_verified_on is null)::text, ',' order by role desc) from booking_drivers
@@ -127,11 +127,26 @@ insert into signature_records (id, signature_request_id, signer_role, signer_nam
 values (test.id('rec:lic-r'), test.id('sr:lic-r'), 'additional_driver', 'New Friend', 'New Friend', repeat('0', 64), 'I agree', now());
 update rental_agreement_signers set signed_at = now(), signature_record_id = test.id('rec:lic-r') where agreement_id = test.id('ag:lic-r');
 select test.eq('REQ-1531: an older driver costs less', (select ((r ->> 'total_after_cents')::bigint < (r ->> 'total_before_cents')::bigint)::text
-  from pg_temp.swap(test.id('lic_admin'), '{"full_name": "Older Friend", "date_of_birth": "1985-03-03", "email": "older@example.test"}') r), 'true');
+  from pg_temp.swap(test.id('lic_admin'), '{"full_name": "Older Friend", "date_of_birth": "1985-03-03", "email": "older@example.test", "mobile": "6475550113"}') r), 'true');
 select test.eq('REQ-1531: a given signature is kept, the new driver signs too', (select string_agg(signer_name || ':' || (signed_at is not null)::text, ',' order by signer_name) from rental_agreement_signers
   where agreement_id = test.id('ag:lic-r')), 'New Friend:true,Older Friend:false');
-select test.throws('REQ-1531: a higher total waits for the renter''s yes', format($$select pg_temp.swap(%L, '{"full_name": "Third Friend", "date_of_birth": "2007-03-03", "email": "third@example.test"}')$$, test.id('lic_admin')), 'Tell the renter');
+select test.throws('REQ-1531: a higher total waits for the renter''s yes', format($$select pg_temp.swap(%L, '{"full_name": "Third Friend", "date_of_birth": "2007-03-03", "email": "third@example.test", "mobile": "6475550113"}')$$, test.id('lic_admin')), 'Tell the renter');
 select test.eq('REQ-1531: nothing changed by the refusal', (select full_name from booking_drivers where booking_id = test.id('booking:LIC-R') and role = 'additional'), 'Older Friend');
+select test.throws('REQ-1531: a mobile is needed (and a booking number works)', $$select app.booking_driver_replace(test.id('lic_admin'), jsonb_build_object('booking', (select booking_number from bookings where id = test.id('booking:LIC-R')),
+  'full_name', 'Fourth Friend', 'date_of_birth', '1985-03-03', 'email', 'fourth@example.test', 'mobile', '12'))$$, 'mobile number is needed');
+-- an offer that is out takes the new total in its next version
+select test.mk_renter('lic_offer');
+select test.mk_booking('LIC-O', 'LICCAR4', 'lic_offer', '2031-08-02 10:00', '2031-08-05 10:00', 'requested');
+update bookings set request_details = '{}'::jsonb where id = test.id('booking:LIC-O');
+insert into drivers (id, renter_id, full_name, date_of_birth, email) select test.id('driver:lic_old2'), renter_id, 'Older Pal', date '1980-01-05', 'pal@example.test' from bookings where id = test.id('booking:LIC-O');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
+values (test.id('booking:LIC-O'), test.id('driver:lic_offer'), 'renter', 'Lic Offer', date '1990-05-05', 41, '26_plus'), (test.id('booking:LIC-O'), test.id('driver:lic_old2'), 'additional', 'Older Pal', date '1980-01-05', 51, '26_plus');
+select app.sync_booking_price(test.id('booking:LIC-O'));
+select app.send_offer(test.id('booking:LIC-O'), test.id('lic_admin'));
+create temp table lic_o as select (r ->> 'total_after_cents')::bigint > (r ->> 'total_before_cents')::bigint as up
+  from app.booking_driver_replace(test.id('lic_sales'), jsonb_build_object('booking', test.id('booking:LIC-O'), 'full_name', 'Young Pal', 'date_of_birth', '2008-01-05', 'email', 'young@example.test', 'mobile', '6475550114', 'fee_agreed', true)) r;
+select test.eq('REQ-1531: with an offer out and the renter''s yes, the next version goes with the higher total',
+  (select (select up from lic_o)::text || '/' || status::text || '/' || current_offer_version from bookings where id = test.id('booking:LIC-O')), 'true/offered/2');
 select test.ok('REQ-1531: the connector tool runs it, and customer service''s agent may use it', app.api_action('replace_driver') ->> 'name' = 'booking_driver_replace'
   and position('replace_driver' in pg_get_functiondef('app.agent_guard_pre7313(text,text,boolean)'::regprocedure)) = 0);
 
