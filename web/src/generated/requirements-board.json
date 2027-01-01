@@ -11320,6 +11320,16 @@
   "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1232 block)"
  },
  {
+  "id": "REQ-1552",
+  "title": "The Finance agent pays tickets by itself, for good (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "not started",
+  "asked": "Jan 1 2027 22:38 UTC (the owner, in the WhatsApp group)",
+  "done_when": "on the live site a ticket within the limit is paid by the Finance agent without a person, the payment is on its notice, and each refusal is tested.",
+  "reason": "",
+  "test": ""
+ },
+ {
   "id": "REQ-1224",
   "title": "Field staff are told of every field job (Dec 19 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

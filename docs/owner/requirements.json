@@ -18811,6 +18811,19 @@
     ]
   },
   {
+    "id": "REQ-1552",
+    "title": "The Finance agent pays tickets by itself, for good (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "not started",
+    "asked": "Jan 1 2027 22:38 UTC (the owner, in the WhatsApp group)",
+    "owner_quote": "\"Figure out a permanent solution to this so the finance agent can pay tickets\"",
+    "rule": "no agent or thread types a card number, and no site block is worked around. The owner connects the payment source once. The checks are code, each with a test: a limit per ticket and per week, the ticket matches a car and a rental, its notice is on file, never twice for one notice, each payment recorded on its notice. Nothing pays for real before the owner approves the way and its limit.",
+    "done_when": "on the live site a ticket within the limit is paid by the Finance agent without a person, the payment is on its notice, and each refusal is tested.",
+    "proof": null,
+    "test": null,
+    "live_checks": []
+  },
+  {
     "id": "REQ-1224",
     "title": "Field staff are told of every field job (Dec 19 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
