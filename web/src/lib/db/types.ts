@@ -14413,8 +14413,10 @@ export type Database = {
           updated_at: string;
           pref_type: string | null;
           over_when: string | null;
+          repeats: string | null;
+          matter: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['staff_alert_rules']['Row'], 'who' | 'tier' | 'topic' | 'enabled' | 'wired' | 'fixed' | 'hint' | 'sort' | 'updated_at' | 'pref_type' | 'over_when'>;
+        Insert: Insert<Database['public']['Tables']['staff_alert_rules']['Row'], 'who' | 'tier' | 'topic' | 'enabled' | 'wired' | 'fixed' | 'hint' | 'sort' | 'updated_at' | 'pref_type' | 'over_when' | 'repeats' | 'matter'>;
         Update: Partial<Database['public']['Tables']['staff_alert_rules']['Row']>;
         Relationships: [];
       };
@@ -19377,6 +19379,7 @@ export type Database = {
       server_cf_email_result: { Args: { p: Json }; Returns: Json };
       server_change_facts: { Args: { p_request: string; p_by: string }; Returns: Json };
       server_channel_feed: { Args: { p_token: string }; Returns: Json };
+      server_channel_history: { Args: { p: Json }; Returns: Json };
       server_chat_ai_reply: { Args: { p_token: string; p: Json }; Returns: Json };
       server_chat_callback: { Args: { p_token: string; p_asked?: boolean; p_ip?: string }; Returns: Json };
       server_chat_contact: { Args: { p_token: string; p: Json }; Returns: Json };

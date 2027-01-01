@@ -19,6 +19,8 @@ import { returnReportable, selfPickupOffered } from '@/features/returns/claim';
 import { Back, PriceBreakdown } from '@/features/portal/Blocks';
 import { AddToCalendar } from '@/features/portal/AddToCalendar';
 import { PickupCountdown } from '@/features/portal/PickupCountdown';
+import { PickupSteps } from '@/features/portal/PickupSteps';
+import { ourPlace } from '@/features/portal/our-place';
 import { requestNow } from '@/features/va/lanes';
 import { googleWalletReady, walletReady } from '@/server/wallet';
 import { InfoReply } from '@/features/portal/InfoReply';
@@ -235,6 +237,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {/* r50 hotfix 2: Add to calendar (Apple, Google, Outlook, .ics) from the offer on; the live countdown once the booking is confirmed */}
       {countdownOn && <section className="stack" aria-label="Your pickup" data-testid="pickup-block">
         {b.status === 'confirmed' && <PickupCountdown until={b.pickup_at} initialMs={pickupLeft} place={placeText(b.pickup_place ?? addr, b.pickup_method, true)} />}
+        {b.status === 'confirmed' && <PickupSteps b={b} place={ourPlace(b.pickup_place, addr)} tel={tel} phone={phone} />}
         <div className="row"><AddToCalendar number={b.booking_number} car={`${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`} pickup={b.pickup_at} ret={b.return_at} place={placeText(b.pickup_place ?? addr, b.pickup_method, true)} /></div>
       </section>}
       {!['cancelled', 'declined', 'expired', 'closed', 'no_show'].includes(b.status) ? (
