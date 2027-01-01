@@ -2187,6 +2187,7 @@
      "Changing a renter's request keeps one booking number and sends no \"New request\" alert.",
      "One alert for each late job, missing signature, ID or waiting customer, not one every few minutes.",
      "\"Deploy finished\" alerts are gone. You hear only about one that failed.",
+     "Renters get one email before a pickup, and no agreement email for a correction of our own.",
      "Every page is offered to search engines again. The limit to the strong pages of this morning is off.",
      "Settings > Search shows what Google has and has not by kind of page, with its reason, and how it was last Monday."
     ],
@@ -2241,7 +2242,8 @@
      "When you book by type, the day price beside your request is the same as in the list of types.",
      "The phone number box in a car's photos closes with one press.",
      "Ask for more time and pay right away on the same page. Delivery is not charged again.",
-     "When your price counts a part of a day as a day, your receipt and your trip page say when the car is due back."
+     "When your price counts a part of a day as a day, your receipt and your trip page say when the car is due back.",
+     "Fewer and clearer emails before a pickup and after a change to your booking."
     ],
     "owners": [
      "\"Speak instead of typing\" works in the chat and in pop-up windows."

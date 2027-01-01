@@ -89,6 +89,14 @@ select test.eq('return soon: and not also the 24-hour "ends tomorrow" reminder',
 select test.eq('return soon: the insurer-billed rental still tells the renter', test.bm_events('renter_return_soon', 'BM-INS'), 1::bigint);
 select test.eq('pickup soon: "see you at 1:30 pm today", and not the day-before reminder as well',
   test.bm_events('renter_pickup_soon', 'BM-SOON') || '/' || test.bm_events('renter_booking_reminder', 'BM-SOON'), '1/0');
+-- 7975: with somebody assigned, "Pickup today" says it all: not a second email at the same moment
+insert into field_jobs (kind, booking_id, vehicle_id, scheduled_at, assigned_to) select 'handover', b.id, b.vehicle_id, b.pickup_at, (select user_id from staff_profiles limit 1) from bookings b
+ where b.booking_number = 'BM-SOON' and not exists (select 1 from field_jobs j where j.booking_id = b.id and j.kind = 'handover');
+update field_jobs set assigned_to = coalesce(assigned_to, (select user_id from staff_profiles limit 1)) where booking_id = test.id('booking:BM-SOON') and kind = 'handover';
+update bookings set pickup_at = pickup_at + interval '5 minutes', coverage_confirmed_at = now() where id = test.id('booking:BM-SOON');
+select app.notify_reminders(test.bm_at('12:01'));
+select test.eq('pickup soon: a moved pickup with somebody assigned and nothing missing gets "Pickup today" only',
+  test.bm_events('renter_pickup_soon', 'BM-SOON') || '/' || (test.bm_events('renter_pickup_details', 'BM-SOON') > 0) || '/' || app.ntf_missing_items(test.id('booking:BM-SOON')), '1/true/');
 select test.eq('trip started: no "you''re all set" while nobody recorded the handover (7391, REQ-1274: the renter may still be waiting)', test.bm_events('renter_trip_started', 'BM-UNREC'), 0::bigint);
 select test.eq('trip started: never after the rental-started email', test.bm_events('renter_trip_started', 'BM-STARTED'), 0::bigint);
 select test.eq('cancelled and returned rentals get nothing at their end',
