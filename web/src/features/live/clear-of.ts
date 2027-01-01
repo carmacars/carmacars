@@ -44,8 +44,8 @@ export function keepClear(box: HTMLElement, also = ''): () => void {
   };
   const look = () => {
     let lift: number | null = null;
-    // never changes shape under a finger or the keyboard
-    const fits = !box.querySelector('.ccw-bubble') ? [''] : box.contains(document.activeElement) ? [box.dataset.fit ?? ''] : FITS;
+    // under a finger or the keyboard it never grows back, and gets smaller only when it would be out of sight
+    const fits = !box.querySelector('.ccw-bubble') ? [''] : FITS.slice(box.contains(document.activeElement) ? FITS.indexOf(box.dataset.fit ?? '') : 0);
     for (const f of fits) { box.dataset.fit = f; lift = place(); if (lift !== null) break; }
     box.style.translate = lift ? `0 ${-lift}px` : '';
     box.style.visibility = lift === null ? 'hidden' : '';
