@@ -132,6 +132,16 @@ test('the wizard keeps a draft and resumes it', async ({ page }) => {
   await expect(page.getByTestId('request-car')).toHaveValue('type:luxury_sedan');
   await page.getByTestId('request-car').selectOption('honda-civic');
   await expect(page.getByTestId('rq-type-note')).toHaveCount(0);
+  // REQ-1514: a page kept from before the 1st of a month drew last month, the browser the new one (React #418, Jan 1 2027)
+  const errors = watch(page);
+  await page.clock.setFixedTime('2031-03-01T10:00:00-05:00');
+  await page.goto('/book/honda-civic', { waitUntil: 'networkidle' });
+  await expect(page.locator('.req__cal .cal__title')).toHaveText('March and April');
+  await page.goto('/cars', { waitUntil: 'networkidle' });   // on a phone its calendar is behind Filters: the page alone is checked
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.locator('.daterange .datefield').first().click();
+  await expect(page.locator('.popover .cal__title')).toContainText('March');
+  expect(errors).toEqual([]);
 });
 
 test('car page: calendar shows the turnaround, estimate comes from the database, bar carries the total', async ({ page }) => {
