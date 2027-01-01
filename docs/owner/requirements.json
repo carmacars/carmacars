@@ -23235,5 +23235,18 @@
     "proof": "supabase/migrations/7960_req1536_whatsapp_like_texts.sql, web/src/server/phone.ts, web/src/integrations/whatsapp.ts, web/src/app/api/webhooks/whatsapp/route.ts; nothing changes until the number is connected",
     "test": "supabase/tests/99_booking_moments.sql (REQ-1536), web/src/features/phone/phone.test.ts",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1538",
+    "title": "Agents finish on their own and seldom ask a person (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 12:24 pm Toronto",
+    "owner_quote": "\"There are way too many agent needs a person notifications. This is just ridiculous. The whole goal of the agent should be to accomplish everything from A to Z on its own and get customers to book.\"",
+    "rule": null,
+    "done_when": "a run stopped by a send limit waits and tries again (twice) before anybody is asked; one alert a booking; work at the car goes to the field person and what only we can fix goes to Tech; brakes, steering, smoke, airbag, wheel, an accident and money out still reach a person at once; the day's number of alerts is in the 8 pm summary with what still waits, and over 5 a day raises a Tech To do.",
+    "proof": "built and tested in 7962 on Jan 1 2027; waits for its release, then the count on the live site",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql and office-agent/agent.test.mjs (REQ-1538)",
+    "live_checks": []
   }
 ]

@@ -17355,6 +17355,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7960_req1536_whatsapp_like_texts.sql, web/src/server/phone.ts, web/src/integrations/whatsapp.ts, web/src/app/api/webhooks/whatsapp/route.ts; nothing changes until the number is connected
 - Test: supabase/tests/99_booking_moments.sql (REQ-1536), web/src/features/phone/phone.test.ts
 - Done when: with the number connected, a renter, an owner and a staff member each get on WhatsApp the answer the same words would get by text, STOP and person-only hold there, and a message typed on the phone stops the automatic answer.
+
 ### REQ-1538 Agents finish on their own and seldom ask a person (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 12:24 pm Toronto
