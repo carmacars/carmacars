@@ -29,10 +29,10 @@ create function app.chase_touches(p_at timestamptz[], p_from timestamptz) return
    where x.before is null or x.at - x.before > interval '1 hour'
 $$;
 
--- did this run send the customer something?
+-- did this run send the customer something? (a preview is in the log as <tool>:preview, and the log leaves out confirm)
 create function app.agent_run_wrote(p_actions jsonb) returns boolean language sql immutable as $$
   select exists (select 1 from jsonb_array_elements(case when jsonb_typeof(p_actions) = 'array' then p_actions else '[]'::jsonb end) a
-                  where a ->> 'ok' = 'true' and a #>> '{args,confirm}' = 'true' and a ->> 'tool' in ('reply_message', 'send_text', 'send_offer', 'create_offer', 'revise_offer', 'reopen_offer'))
+                  where a ->> 'ok' = 'true' and a ->> 'tool' in ('reply_message', 'send_text', 'send_offer', 'create_offer', 'revise_offer', 'reopen_offer'))
 $$;
 
 -- nothing was late before these rules were there
@@ -41,7 +41,7 @@ do $$ begin execute format('create function app.chase_from() returns timestamptz
 drop function app.chase_count(timestamptz);
 drop function app.chase_rows(timestamptz);
 create function app.chase_rows(p_now timestamptz default now())
-returns table(convo text, grp text, ref text, last_out timestamptz, by_today text, runs integer, state text, due_at timestamptz, of_runs integer, via text, visit_at timestamptz)
+returns table(convo text, grp text, ref text, last_out timestamptz, by_today text, runs integer, state text, due_at timestamptz, of_runs integer, via text, visit_at timestamptz, phone text)
 language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' set jit to 'off' as $$
 #variable_conflict use_column
 declare
@@ -79,19 +79,19 @@ begin
        and exists (select 1 from app.msg_items_raw(x.convo, 60) i where i.dir = 'in' and i.at > p_now - interval '14 days')
     union all
     -- somebody who rented from us, sent a request or wrote to us, and looked at the site again; with only an account, whoever our offers by email may go to
-    (select distinct on (c.convo) c.convo, 'visit',
-           (select string_agg(app.vehicle_name(k.id), ', ') from (select u.id from unnest(array_remove(v.current_vehicle_id || coalesce(v.cars_viewed, '{}'), null)) with ordinality u(id, n) group by u.id order by min(u.n) limit 3) k),
-           v.started_at, v.last_seen_at
+    (select v.convo, 'visit', v.cars, v.started_at, v.last_seen_at from (select distinct on (c.convo) c.convo, v.renter_id, v.started_at, v.last_seen_at,
+           (select string_agg(app.vehicle_name(k.id), ', ') from (select u.id from unnest(array_remove(v.current_vehicle_id || coalesce(v.cars_viewed, '{}'), null)) with ordinality u(id, n) group by u.id order by min(u.n) limit 3) k) as cars
       from visitor_sessions v
       left join lateral (select l.id from leads l where lower(btrim(l.email)) = lower(btrim(v.known_email)) and l.merged_into is null and l.created_at > p_now - interval '6 months'
                             and l.kind in ('contact', 'chat', 'phone', 'other', 'chauffeur') and l.source not in ('unfinished_form', 'visitor_signal', 'discount_game', 'email')
                           order by l.created_at desc limit 1) l on v.renter_id is null and v.known_email is not null
       cross join lateral (select coalesce('r:' || v.renter_id, 'l:' || l.id) as convo) c
      where v.last_seen_at > p_now - interval '5 days' and v.last_seen_at <= p_now and v.exclude_reason is null and v.audience is distinct from 'owner' and c.convo is not null
-       and (v.renter_id is null or exists (select 1 from bookings b where b.renter_id = v.renter_id and not app.booking_is_test(b.id)
+     order by c.convo, v.last_seen_at desc) v
+     -- once a person: the check of an account is the slow part
+     where (v.renter_id is null or exists (select 1 from bookings b where b.renter_id = v.renter_id and not app.booking_is_test(b.id)
                                               and (b.created_at > p_now - interval '6 months' or b.status in ('returned', 'closed') and b.return_at > p_now - interval '24 months'))
-            or exists (select 1 from renters r where r.id = v.renter_id and app.marketing_can_email(r.email) and app.marketing_inquiry_ok(lower(btrim(r.email)))))
-     order by c.convo, v.last_seen_at desc)
+            or exists (select 1 from renters r where r.id = v.renter_id and app.marketing_can_email(r.email) and app.marketing_inquiry_ok(lower(btrim(r.email))))))
     union all
     select 'l:' || l.id, 'lead', null, l.created_at, l.created_at from leads l
      where l.status in ('new', 'contacted', 'qualified') and l.merged_into is null and l.created_at > p_now - interval '21 days'
@@ -122,9 +122,12 @@ begin
      and (r.is_blocked or r.sms_opt_out_at is not null
           -- they say they paid and we are checking it, or the booking says no email
           or exists (select 1 from etransfer_reports e join bookings b on b.id = e.booking_id where b.renter_id = r.id and e.status = 'open')
-          or exists (select 1 from bookings b where b.renter_id = r.id and b.do_not_email and b.status in ('requested', 'offered', 'tentative', 'pending_payment')))
+          or exists (select 1 from bookings b where b.renter_id = r.id and b.do_not_email and b.status in ('requested', 'offered', 'tentative', 'pending_payment', 'expired')))
     -- unsubscribed from our offers by email
     union select 'e:' || s.email from email_suppressions s where s.lifted_at is null and s.reason <> 'bounce'
+    -- turned our offers off in their account
+    union select k.key from users u left join renters r on r.user_id = u.id cross join lateral (values ('e:' || app.person_email(u.email)), ('e:' || app.person_email(r.email)), ('t:' || app.person_phone(r.mobile))) k(key)
+     where u.marketing_unsubscribed_at is not null and k.key is not null
     -- STOP on WhatsApp
     union select 't:+' || ltrim(w.sender, '+') from auto_replies w where w.channel = 'whatsapp' and w.question ~* '^\W*(stop|stopall|unsubscribe)\W*$'
   ), other as materialized (   -- no sale to look for, unless they have an open request or offer with us
@@ -192,7 +195,10 @@ begin
                         union all select w.created_at, 'out', 'whatsapp', w.body, w.status <> 'failed', false, 'code' from social_outbox w
                                    where w.channel = 'whatsapp' and w.created_at > p_now - interval '45 days' and 't:+' || ltrim(w.to_sender, '+') = any (o.keys)
                         union all select w.created_at, 'in', 'whatsapp', w.question, false, false, 'them' from auto_replies w
-                                   where w.channel = 'whatsapp' and w.created_at > p_now - interval '45 days' and 't:+' || ltrim(w.sender, '+') = any (o.keys)) z
+                                   where w.channel = 'whatsapp' and w.created_at > p_now - interval '45 days' and 't:+' || ltrim(w.sender, '+') = any (o.keys)
+                        -- the site answered it there
+                        union all select w.created_at + interval '1 second', 'out', 'whatsapp', w.answer, true, false, 'code' from auto_replies w
+                                   where w.channel = 'whatsapp' and w.status = 'sent' and w.answer is not null and w.created_at > p_now - interval '45 days' and 't:+' || ltrim(w.sender, '+') = any (o.keys)) z
                  where z.at <= p_now) i) s
   ), counted as materialized (
     select n.*,
@@ -212,21 +218,21 @@ begin
              c.last_out + case when c.last_by = 'person' then greatest(c.gaps[c.sent + 1], interval '48 hours') else c.gaps[c.sent + 1] end,
              c.last_in + interval '1 hour', app.chase_from()) as due_at
       from counted c
+  ), sent_to as (   -- a chat is left behind when the page closes: the same person is written to in the conversation that reaches them
+    select n.*, case when left(n.convo, 2) = 'c:' then coalesce((select x from unnest(n.convos) x where left(x, 2) in ('r:', 'l:', 'p:') order by position(left(x, 1) in 'rlp') limit 1), n.convo) else n.convo end as target from timed n
   )
-  -- a chat is left behind when the page closes: the same person is written to in the conversation that reaches them
-  select case when left(n.convo, 2) = 'c:' then coalesce((select x from unnest(n.convos) x where left(x, 2) in ('r:', 'l:', 'p:') order by position(left(x, 1) in 'rlp') limit 1), n.convo) else n.convo end,
-         n.grp, n.ref, n.last_out, n.by_today, n.sent::integer,
+  select n.target, n.grp, n.ref, n.last_out, n.by_today, n.sent::integer,
          case when n.theirs then 'waits for our answer'
               when n.ran_today or n.outs >= 2 then 'done today'
               when n.busy then 'with an agent'
               when n.sent >= cardinality(n.gaps) or n.in_month >= 6 then 'followed up'
-              when n.blank >= 2 then 'nothing to send'
+              when n.blank >= 2 or left(n.target, 2) <> 'c:' and not n.has_phone and not n.has_mail then 'nothing to send'
               when n.due_at > p_now then 'resting'
               else 'due' end,
          n.due_at, cardinality(n.gaps),
-         case when n.has_phone and not n.mail_only and (n.last_channel is distinct from 'sms' or not n.has_mail) then 'sms' when n.has_mail then 'email' else 'chat' end,
-         n.visit_at
-    from timed n;
+         case when n.has_phone and not n.mail_only and (n.last_channel is distinct from 'sms' or not n.has_mail or left(n.target, 2) in ('c:', 'p:')) then 'sms' when n.has_mail and left(n.target, 2) <> 'c:' then 'email' else 'chat' end,
+         n.visit_at, case when not n.mail_only then (select substr(k.key, 3) from unnest(n.keys) k(key) where k.key like 't:+%' limit 1) end
+    from sent_to n;
 end $$;
 
 -- numbers only, for the live report
@@ -241,18 +247,22 @@ $$;
 
 -- WhatsApp: the first message to somebody must be one that Meta approved. Off until the number is linked (docs/runbooks/social-connections.md).
 alter table program_settings add column follow_up_whatsapp boolean not null default false;
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
 comment on column program_settings.follow_up_whatsapp is 'REQ-1500: the third follow-up goes by WhatsApp. Needs the number id, WHATSAPP_TOKEN and the two templates approved by Meta.';
 alter table social_outbox add column template text check (template in ('carmacars_offer_open', 'carmacars_still_looking')), add column template_params text[];
 
-create function app.chase_whatsapp(p_convo text, p_grp text, p_ref text) returns boolean
+-- p_phone is the number the list counts and checks for STOP
+create function app.chase_whatsapp(p_convo text, p_grp text, p_ref text, p_phone text) returns boolean
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare
   ps program_settings := app.settings();
-  v_to text; v_name text; v_first text; v_base text := 'https://carmacars.ca'; b bookings;
+  v_to text := ltrim(p_phone, '+'); v_name text; v_first text; v_base text := 'https://carmacars.ca'; b bookings;
 begin
   if not ps.follow_up_whatsapp or nullif(btrim(ps.auto_reply_whatsapp_phone_id), '') is null then return false; end if;
-  select substr(k, 4) into v_to from unnest(app.convo_person(p_convo)) k where k like 't:+%' limit 1;
   if v_to is null then return false; end if;
+  -- one went today: nothing more today; Meta refused one lately: the agent writes instead
+  if exists (select 1 from social_outbox w where w.channel = 'whatsapp' and w.template is not null and w.to_sender = v_to and w.created_at > now() - interval '20 hours') then return true; end if;
+  if exists (select 1 from social_outbox w where w.channel = 'whatsapp' and w.template is not null and w.to_sender = v_to and w.status = 'failed' and w.created_at > now() - interval '30 days') then return false; end if;
   select coalesce((select r.legal_name from renters r where 'r:' || r.id = p_convo), (select l.name from leads l where 'l:' || l.id = p_convo)) into v_name;
   v_first := coalesce(nullif(initcap(split_part(btrim(regexp_replace(coalesce(v_name, ''), '[^[:alpha:] ''-]', '', 'g')), ' ', 1)), ''), 'there');
   if p_grp = 'offer' then select x.* into b from bookings x where x.booking_number = any (string_to_array(p_ref, ', ')) and x.status in ('offered', 'pending_payment', 'tentative') order by x.pickup_at limit 1; end if;
@@ -280,7 +290,7 @@ select pg_temp.patch_fn('app.agent_chase(timestamptz)'::regprocedure, '60 - coun
 select pg_temp.patch_fn('app.agent_chase(timestamptz)'::regprocedure, $q$order by position(left(c.grp, 1) in 'orql'), c.last_out desc nulls last limit v_room loop$q$,
   $q$order by app.chase_rank(c.grp), c.due_at desc limit v_room loop
     -- the third one by WhatsApp, once it is linked: no agent is needed for it
-    if x.runs = 2 and app.chase_whatsapp(x.convo, x.grp, x.ref) then n := n + 1; continue; end if;$q$);
+    if x.runs = 2 and app.chase_whatsapp(x.convo, x.grp, x.ref, x.phone) then n := n + 1; continue; end if;$q$);
 select pg_temp.patch_fn('app.agent_chase(timestamptz)'::regprocedure, $q$when 'quiet' then 'Follow up a customer who went quiet' else$q$,
   $q$when 'expired' then 'Follow up an offer that ran out: ' || x.ref when 'quiet' then 'Follow up a customer who went quiet' when 'visit' then 'Follow up a visit to our site' else$q$);
 select pg_temp.patch_fn('app.agent_chase(timestamptz)'::regprocedure, $q$This is follow-up %s of 3.',$q$, $q$This is follow-up %s of %s. Send it with by: %s.%s',$q$);
@@ -292,14 +302,16 @@ select pg_temp.patch_fn('app.agent_chase(timestamptz)'::regprocedure, $q$case wh
 -- REQ-1459 lets an agent text a number once in 24 hours without an answer. A follow-up that the list above found due goes out: three hours after the text
 -- before at least, two in 24 hours and six in 30 days at most, counted over all agents and since the person last wrote.
 create function app.chase_text_ok(p_by uuid, p_number text) returns boolean
-language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
-  select exists (select 1 from agent_escalations e where e.status = 'running' and e.claimed_by = p_by and e.source = 'routine' and e.source_ref like 'chase:%'
-                    and 't:' || p_number = any (app.convo_person(split_part(substr(e.source_ref, 7), '@', 1))))
-     and (select coalesce(max(o.created_at) <= now() - interval '3 hours', true) and count(*) filter (where o.created_at > now() - interval '24 hours') < 2 and count(*) < 6
+language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+begin
+  if not exists (select 1 from agent_escalations e where e.status = 'running' and e.claimed_by = p_by and e.source = 'routine' and e.source_ref like 'chase:%'
+                    and 't:' || p_number = any (app.convo_person(split_part(substr(e.source_ref, 7), '@', 1)))) then return false; end if;
+  perform pg_advisory_xact_lock(7906, hashtext(p_number));   -- two sends at once: the second counts the first
+  return (select coalesce(max(o.created_at) <= now() - interval '3 hours', true) and count(*) filter (where o.created_at > now() - interval '24 hours') < 2 and count(*) < 6
             from phone_outbox o
            where o.to_number = p_number and o.created_at > now() - interval '30 days' and o.status <> 'skipped' and exists (select 1 from agent_roles r where r.user_id = o.sent_by)
-             and not exists (select 1 from phone_activity p join phone_threads t on t.id = p.thread_id where t.number = p_number and p.direction = 'in' and p.started_at > o.created_at))
-$$;
+             and not exists (select 1 from phone_activity p join phone_threads t on t.id = p.thread_id where t.number = p_number and p.direction = 'in' and p.started_at > o.created_at));
+end $$;
 do $$
 declare f regprocedure;
 begin   -- the layer names differ between databases: found by its words
@@ -310,7 +322,7 @@ end $$;
 
 -- the "Win back" To do a week after an offer ran out: the list follows it from the first hours. The lead is still made.
 select pg_temp.patch_fn('app.expired_offers_to_leads(timestamptz)'::regprocedure, $q$      v_task := app.raise_task(p_type => 'expired_offer_lead',$q$,
-  $q$      if exists (select 1 from agent_roles a where a.role = 'sales' and a.enabled and a.user_id is not null) then n := n + 1; continue; end if;   -- 7906
+  $q$      if exists (select 1 from agent_roles a where a.role = 'sales' and a.enabled and a.user_id is not null) and not app.convo_person_only('r:' || r.renter_id) then n := n + 1; continue; end if;   -- 7906
       v_task := app.raise_task(p_type => 'expired_offer_lead',$q$);
 
 -- the monitor: a follow-up that is a day late is one Admin To do, which closes by itself
@@ -337,9 +349,9 @@ begin
 end $$;
 
 revoke all on function app.chase_rank(text), app.chase_gaps(text), app.chase_touches(timestamptz[], timestamptz), app.agent_run_wrote(jsonb), app.chase_from(), app.chase_rows(timestamptz), app.chase_count(timestamptz),
-  app.chase_whatsapp(text, text, text), app.chase_text_ok(uuid, text), app.chase_watch(timestamptz) from public, anon, authenticated;
+  app.chase_whatsapp(text, text, text, text), app.chase_text_ok(uuid, text), app.chase_watch(timestamptz) from public, anon, authenticated;
 grant execute on function app.chase_rank(text), app.chase_gaps(text), app.chase_touches(timestamptz[], timestamptz), app.agent_run_wrote(jsonb), app.chase_from(), app.chase_rows(timestamptz), app.chase_count(timestamptz),
-  app.chase_whatsapp(text, text, text), app.chase_text_ok(uuid, text), app.chase_watch(timestamptz) to service_role;
+  app.chase_whatsapp(text, text, text, text), app.chase_text_ok(uuid, text), app.chase_watch(timestamptz) to service_role;
 
 do $$
 begin

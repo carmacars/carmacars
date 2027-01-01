@@ -404,7 +404,24 @@ select public.server_auto_reply_record('{"channel": "whatsapp", "sender": "14165
 select test.eq('REQ-1500: STOP on WhatsApp stops every channel, and raises nothing', test.h2f_next('2027-02-14 11:00 America/Toronto') || (select count(*) from tasks where created_at >= now() and detail ilike '%STOP%'), 'nobody0');
 delete from auto_replies where sender like '%4165550176';
 -- WhatsApp takes the third one, only when it is switched on and linked
-select test.eq('REQ-1500: WhatsApp is off until the number is linked', app.chase_whatsapp('r:' || test.id('renter:h2f_r71'), 'expired', 'H2F-A3')::text, 'false');
+select test.eq('REQ-1500: WhatsApp is off until the number is linked', app.chase_whatsapp('r:' || test.id('renter:h2f_r71'), 'expired', 'H2F-A3', '+14165550176')::text, 'false');
+create function test.h2f_wa() returns text language sql as $f$ select app.chase_whatsapp('r:' || test.id('renter:h2f_r71'), 'expired', 'H2F-A3', '+14165550176')::text $f$;
+create temp table h2f_w (n serial, got text);
+update program_settings set follow_up_whatsapp = true, auto_reply_whatsapp_phone_id = '100000000000001' where id = (app.settings()).id;
+insert into h2f_w (got) values (test.h2f_wa()); insert into h2f_w (got) values (test.h2f_wa());
+insert into h2f_w (got) select count(*)::text from social_outbox where to_sender = '14165550176';
+update social_outbox set status = 'failed', created_at = now() - interval '21 hours' where to_sender = '14165550176';
+insert into h2f_w (got) values (test.h2f_wa());
+select test.eq('REQ-1500: one WhatsApp follow-up a day, and after one that Meta refused the agent writes instead', (select string_agg(got, ',' order by n) from h2f_w), 'true,true,1,false');
+delete from social_outbox where to_sender = '14165550176';
+update program_settings set follow_up_whatsapp = false, auto_reply_whatsapp_phone_id = null where id = (app.settings()).id;
+-- what a run sent: the log has a preview as its own tool and leaves confirm out
+select test.eq('REQ-1500: a run that sent counts, a preview or a refusal does not', (select string_agg(app.agent_run_wrote(x::jsonb)::text, ',' order by n) from (values
+  (1, '[{"ok": true, "tool": "reply_message", "args": {"to": "x"}}]'), (2, '[{"ok": true, "tool": "reply_message:preview", "args": {}}]'), (3, '[{"ok": false, "tool": "send_text", "args": {}}]'), (4, 'null')) v(n, x)), 'true,false,false,false');
+-- turned our offers off in their account: nothing by any channel
+update users set marketing_unsubscribed_at = now() where id = (select user_id from renters where id = test.id('renter:h2f_r71'));
+select test.eq('REQ-1500: who turned our offers off in their account gets nothing', test.h2f_next('2027-02-14 11:00 America/Toronto'), 'nobody');
+update users set marketing_unsubscribed_at = null where id = (select user_id from renters where id = test.id('renter:h2f_r71'));
 -- a follow-up that is due may text again, three hours after the text before, two a day, six in all; anything else may not
 insert into agent_escalations (role, source, source_ref, title, status, claimed_by) values ('sales', 'routine', 'chase:r:' || test.id('renter:h2f_r71') || '@x', 'x', 'running', test.id('h2f_admin'));
 create function test.h2f_may(variadic h integer[]) returns text language plpgsql as $f$
@@ -414,6 +431,9 @@ begin
   v := app.chase_text_ok(test.id('h2f_admin'), '+14165550176')::text; delete from phone_outbox where to_number = '+14165550176'; return v;
 end $f$;
 select test.eq('REQ-1500: the limits of a follow-up by text', concat_ws(',', test.h2f_may(2), test.h2f_may(20), test.h2f_may(4, 20), test.h2f_may(30, 60, 90, 120, 150), test.h2f_may(30, 60, 90, 120, 150, 180), app.chase_text_ok(test.id('h2f_admin'), '+14165550199')::text), 'false,true,false,true,false,false');
+create function test.h2f_lock() returns boolean language plpgsql as $f$ begin perform app.chase_text_ok(test.id('h2f_admin'), '+14165550176');
+  return exists (select 1 from pg_locks where locktype = 'advisory' and pid = pg_backend_pid() and classid = 7906); end $f$;
+select test.ok('REQ-1500: two sends at once to one number wait for each other', test.h2f_lock());
 delete from agent_escalations where source_ref like 'chase:%';
 update bookings set status = 'expired', notes = null where booking_number = 'H2F-A3';
 -- REQ-1501 (7907): the chat writes up to four times, each time something else, never on a payment page

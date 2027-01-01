@@ -152,8 +152,9 @@ export function ChatWidget() {
       const wait = greetingWait({ after: greetAfter(after), start: g.start, now: Date.now(), done: g.done, shown: g.n, last: g.last });
       if (wait === null) return;
       t = setTimeout(() => {
+        if (greetVisit().done) return;   // No thanks, pressed while this one waited
         void browserRpc<Greeting>('chat_greeting', { p_page: page, p_step: step, p_back: Boolean(g.back) }).then((r) => {
-          if (!live || !r?.text) return;
+          if (!live || !r?.text || greetVisit().done) return;
           greetSave({ n: step, last: Date.now(), ...(step >= GREETINGS ? { done: true } : {}) });
           setBubble((b) => (b?.kind === 'invite' ? b : { kind: 'greeting', text: r.text!, page, step, back: g.back }));
           setGreeted(step);

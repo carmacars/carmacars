@@ -13878,5 +13878,25 @@
   "done_when": "live, and a customer who asked for a car that is out was offered another one of the list in the first answer.",
   "reason": "migrations/7902_req1497_every_run_knows_the_cars.sql, migrations/7903_req1497_nobody_who_lost_a_car_waits.sql, office-agent/agent.mjs, office-agent/plain-words.mjs (deadEnd), office-agent/mcp-relay.mjs",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1497 part), supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs (REQ-1497)"
+ },
+ {
+  "id": "REQ-1500",
+  "title": "Every lead, request, offer and known visitor gets 2 to 4 follow-ups, over several days and channels (Dec 31 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 12:35 pm Toronto (the owner)",
+  "done_when": "live, a real lead and a real unpaid offer got a second message on another channel, and no follow-up is more than a day late.",
+  "reason": "built, not live: migrations/7906_req1500_two_to_four_follow_ups.sql, office-agent/briefs/sales.md \"CHASE\", web/src/server/social-outbox-send.ts",
+  "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1500), office-agent/agent.test.mjs, web/src/features/phone/phone.test.ts"
+ },
+ {
+  "id": "REQ-1501",
+  "title": "Live chat writes to every visitor 2 to 4 times while they look (Dec 31 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 12:35 pm Toronto (the owner, the same message as REQ-1500)",
+  "done_when": "live, and a visitor who stays five minutes sees a second message.",
+  "reason": "built, not live: migrations/7907_req1501_chat_writes_again.sql, web/src/features/live/ChatWidget.tsx, web/src/features/live/greeting.ts",
+  "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1501)"
  }
 ]

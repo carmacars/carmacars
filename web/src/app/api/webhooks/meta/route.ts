@@ -59,15 +59,16 @@ export async function POST(req: Request) {
         } catch (e) { console.warn(`vendor invoice bot: ${e instanceof Error ? e.message.slice(0, 120) : 'error'}`); }
       }
       for (const m of msgs) {
-        if (!cfg.on[m.channel]) continue;
         // a WhatsApp delivery for another number of the account is not ours to answer
         if (m.channel === 'whatsapp' && m.to && cfg.whatsapp_phone_id && m.to !== cfg.whatsapp_phone_id) continue;
+        // REQ-1500: STOP counts also while the automatic answers are off
+        if (m.channel === 'whatsapp' && (await whatsappStop(m.sender, m.text).catch(() => false))) continue;
+        if (!cfg.on[m.channel]) continue;
         const send = (text: string) => sendMetaReply({ channel: m.channel, to: m.sender, text, version: cfg.graph_version, pageToken: cfg.page_token,
           whatsappToken: env().WHATSAPP_TOKEN ?? null, whatsappPhoneId: cfg.whatsapp_phone_id });
         try {
           // REQ-1174 (7221): an Admin's own WhatsApp number tells an agent what to do; the reply says where it went
           if (m.channel === 'whatsapp') {
-            if (await whatsappStop(m.sender, m.text)) continue;
             const t = await agentTellWhatsapp(m.sender, m.text).catch(() => ({ handled: false }) as { handled: boolean; reply?: string });
             if (t.handled) { if (t.reply) await send(t.reply); continue; }
           }
