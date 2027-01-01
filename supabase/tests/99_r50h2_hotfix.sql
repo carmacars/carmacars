@@ -505,6 +505,68 @@ create function test.h2f_lock() returns boolean language plpgsql as $f$ begin pe
 select test.ok('REQ-1500: two sends at once to one number wait for each other', test.h2f_lock());
 delete from agent_escalations where source_ref like 'chase:%';
 update bookings set status = 'expired', notes = null where booking_number = 'H2F-A3';
+-- REQ-1500, forms not sent (7934): typed in a form and never sent it: three follow-ups, only new forms, never an owner, staff or an office
+create function test.h2f_form(nm text, form text, mail text, tel text, t timestamptz, mkt boolean default false) returns void language sql as $f$
+  insert into leads (kind, name, email, phone, message, source, payload, created_at, consent_marketing, consent_text, consent_at)
+  values (case form when 'contact' then 'contact' else 'other' end, nm, mail, tel, 'Typed into a form and not sent yet.', 'unfinished_form', jsonb_build_object('form', form), t, mkt, case when mkt then 'Yes' end, case when mkt then now() end) $f$;
+select test.h2f_form('h2f form', 'booking_request', 'h2f.form@gmail.example.test', '+14165550181', '2027-02-02 09:00 America/Toronto');
+select test.h2f_form('h2f form no', f, f || '.h2f@gmail.example.test', null, '2027-02-02 09:00 America/Toronto') from unnest(array['owner_application', 'owner_lead', 'game', 'phone_gate']) f;
+select test.h2f_form('h2f form no', 'contact', 'claims@h2fins.example.test', null, '2027-02-02 09:00 America/Toronto');
+insert into insurer_adjusters (insurer_id, name, email) select id, 'H2f Adjuster', 'claims@h2fins.example.test' from insurers order by id limit 1;
+select test.h2f_form('h2f form no', 'contact', (select lower(email) from users where id = test.id('h2f_admin')), null, '2027-02-02 09:00 America/Toronto');
+select test.h2f_form('h2f form no', 'contact', 'h2f.old@gmail.example.test', null, app.chase_from() - interval '1 minute');
+select test.h2f_form('h2f form box', 'phone_gate', null, '+14165550182', '2027-02-02 09:00 America/Toronto', true);
+create function test.h2f_f(t timestamptz, nm text default 'h2f form') returns text language sql as $f$ select coalesce(string_agg(concat_ws(':', c.grp, c.state, c.runs || ' of ' || c.of_runs, c.via), ','), 'nobody') from app.chase_rows(t) c where c.convo in (select 'l:' || id from leads where name = nm) $f$;
+select test.eq('REQ-1500 forms: an owner, a game not claimed, a number without the offers box, an adjuster, staff and a form from before get nothing; a number given with the box ticked does',
+  test.h2f_f('2027-02-02 12:30 America/Toronto', 'h2f form no') || ' / ' || test.h2f_f(app.chase_from() + interval '4 hours', 'h2f form no') || ' / ' || test.h2f_f('2027-02-02 12:30 America/Toronto', 'h2f form box'), 'nobody / nobody / form:due:0 of 3:sms');
+create temp table h2f_fl (n serial, got text);
+create function test.h2f_fmail(t timestamptz) returns void language sql as $f$ insert into app_events (code, entity, payload, created_at, processed_at) values ('sales_form_follow_up', 'lead_reply', jsonb_build_object('to', 'h2f.form@gmail.example.test', 'answer', 'The van is free.', 'by', test.id('h2f_admin')), t, t) $f$;
+insert into h2f_fl (got) values (test.h2f_f('2027-02-02 11:00 America/Toronto')), (test.h2f_f('2027-02-02 12:30 America/Toronto'));
+insert into phone_threads (number, last_at) values ('+14165550181', '2027-02-02 13:00 America/Toronto');
+create function test.h2f_ftext(t timestamptz, dir text default 'out') returns void language sql as $f$ insert into phone_activity (thread_id, kind, direction, body, started_at, sent_by, sms_kind) select id, 'text', dir, 'CarmaCars: the van is free.', t, case dir when 'out' then test.id('h2f_admin') end, case dir when 'out' then 'staff' end from phone_threads where number = '+14165550181' $f$;
+select test.h2f_ftext('2027-02-02 13:00 America/Toronto');
+insert into h2f_fl (got) values (test.h2f_f('2027-02-03 11:00 America/Toronto'));
+select test.h2f_fmail('2027-02-03 11:00 America/Toronto');
+insert into h2f_fl (got) values (test.h2f_f('2027-02-06 11:00 America/Toronto'));
+select test.h2f_ftext('2027-02-06 11:00 America/Toronto');
+insert into h2f_fl (got) values (test.h2f_f('2027-02-10 11:00 America/Toronto'));
+-- they type in another form: one more, four in a month in all; then an answer of theirs ends the group
+select test.h2f_form('h2f form', 'contact', 'h2f.form@gmail.example.test', '+14165550181', '2027-02-10 09:00 America/Toronto');
+insert into h2f_fl (got) values (test.h2f_f('2027-02-10 13:00 America/Toronto'));
+select test.h2f_fmail('2027-02-10 13:00 America/Toronto');
+insert into h2f_fl (got) values (test.h2f_f('2027-02-12 13:00 America/Toronto'));
+select test.eq('REQ-1500 forms: text, email, text, then done; another form adds one and no more: four in a month', (select string_agg(got, ' / ' order by n) from h2f_fl),
+  'form:resting:0 of 3:sms / form:due:0 of 3:sms / form:due:1 of 3:email / form:due:2 of 3:sms / form:followed up:3 of 3:email / form:due:0 of 3:email / form:followed up:1 of 3:sms');
+-- one stop ends both, and so does an answer
+create temp table h2f_fs (n serial, got text);
+insert into email_suppressions (email, scope, reason) values ('h2f.form@gmail.example.test', 'marketing', 'unsubscribe');
+insert into h2f_fs (got) values (test.h2f_f('2027-02-10 13:00 America/Toronto'));
+select test.throws('REQ-1500 forms: unsubscribed from the emails: no text either', format('select app.api_text_send(%L, %L)', test.id('h2f_admin'), '{"to": "+14165550181", "body": "The van is free."}'), '%unsubscribed%');
+delete from email_suppressions where email = 'h2f.form@gmail.example.test';
+update phone_threads set opted_out_at = now() where number = '+14165550181';
+insert into h2f_fs (got) values (test.h2f_f('2027-02-10 13:00 America/Toronto'));
+delete from app_events where code = 'sales_form_follow_up' and payload ->> 'to' = 'h2f.form@gmail.example.test';
+select test.throws('REQ-1500 forms: STOP by text: no email either', format('select app.email_answer_send(%L, %L, null, null, %L)', test.id('h2f_admin'), 'h2f.form@gmail.example.test', 'The van is free on Friday.'), '%may not go to this address%');
+update phone_threads set opted_out_at = null where number = '+14165550181';
+-- what they get: the unsubscribe link, never "you wrote to us"; the text says who, where and how to stop, once
+select app.email_answer_send(test.id('h2f_admin'), 'h2f.form@gmail.example.test', 'Sam Test', null, 'The van is free on Friday.');
+create temp table h2f_ev as select id from app_events where processed_at is null and code <> 'sales_form_follow_up';   -- only this one is turned into an email here
+update app_events set processed_at = now() where id in (select id from h2f_ev);
+select app.process_events(1000);
+update app_events set processed_at = null where id in (select id from h2f_ev);
+select test.eq('REQ-1500 forms: the email is an offer email with its unsubscribe link', (select string_agg(concat_ws(':', o.code, o.category, o.status, o.unsubscribe_token is not null, o.payload ->> 'unsubscribe_url' like '%' || o.unsubscribe_token || '%', o.payload ->> 'answer_text'), ',')
+  from notification_outbox o where o.to_address = 'h2f.form@gmail.example.test' and o.payload ->> 'answer_text' like '%Friday%'), 'sales_form_follow_up:marketing:queued:t:t:The van is free on Friday.');
+select test.eq('REQ-1500 forms: the text names us, our page and STOP, once', (app.api_text_send(test.id('h2f_admin'), '{"to": "+14165550181", "body": "The van is free: carmacars.ca/cars/van"}') ->> 'body') || ' | ' || app.text_with_stop(app.text_with_stop('It is CarmaCars. Hi.')),
+  'CarmaCars: The van is free: carmacars.ca/cars/van Reply STOP to get no more texts. carmacars.ca/contact | It is CarmaCars. Hi. Reply STOP to get no more texts. carmacars.ca/contact');
+-- an account that only looked gets the same email from an agent; a person who asked us gets a plain answer
+create temp table h2f_by as select app.api_msg_reply(test.id('h2f_admin'), jsonb_build_object('convo', 'r:' || test.id('renter:h2f_r73'), 'by', 'portal', 'body', 'The Malibu is free this weekend.')) ->> 'by' as got;
+insert into h2f_fs (got) values ((select got from h2f_by) || ':' || (select count(*) from app_events where code = 'sales_form_follow_up' and payload ->> 'answer' like 'The Malibu%') || ':' || (select count(*) from app.msg_items_raw('r:' || test.id('renter:h2f_r73'), 10) i where i.body like 'The Malibu%'));
+select test.h2f_ftext('2027-02-10 12:00 America/Toronto', 'in');
+insert into h2f_fs (got) values (app.asked_us_nothing('t:+14165550181')::text || ',' || app.asked_us_nothing('e:' || (select lower(email) from renters where id = test.id('renter:h2f_r71')))::text || ',' || app.asked_us_nothing('e:nobody.h2f@gmail.example.test')::text || ',' || split_part(test.h2f_f('2027-02-10 13:00 America/Toronto'), ':', 2));
+select test.eq('REQ-1500 forms: one stop ends both; an account that only looked gets the offer email; who wrote or booked is answered as before', (select string_agg(got, ' / ' order by n) from h2f_fs), 'nobody / nobody / email:1:1 / false,false,false,waits for our answer');
+delete from phone_outbox where to_number = '+14165550181';
+update leads set status = 'closed', closed_reason = 'test' where name like 'h2f form%';
+delete from insurer_adjusters where email = 'claims@h2fins.example.test';
 -- REQ-1501 (7907): the chat writes up to four times, each time something else, never on a payment page
 select test.ok('REQ-1501: four different chat messages, a welcome back, and none on a payment page or after the fourth',
   (select count(distinct public.chat_greeting('/cars', i) ->> 'text') = 4 from generate_series(1, 4) i) and public.chat_greeting('/cars', 1, true) ->> 'text' ilike 'welcome back%'

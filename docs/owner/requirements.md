@@ -17066,13 +17066,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule (when): the first 3 hours after an offer, a request, a lead or an expired offer and 1 hour after a visit, then about 1, 2 to 3 and 3 to 5 days later, by day only. After a person of ours wrote or called, the agents wait two days.
 - Rule (channels): text and email take turns. Live chat is REQ-1501. WhatsApp takes the third one once the number is linked and Meta approved the two messages (docs/runbooks/social-connections.md); until then it is off.
 - Rule (a visit by somebody who only has an account): by email only, and only to whom our offers by email may go.
-- Rule (stop): at once when they answer, book, pay, say no, send STOP, unsubscribe, or a person takes over. Never an owner, an insurer, a supplier, or a renter only a person writes to. A form that was typed and never sent gets live chat only, unless the owner decides otherwise.
+- Owner (Jan 1 2027, 5:52 am Toronto, his answer on a card that asked "Text or email people who typed in a form but never sent it?" and named the anti-spam law): "2 to 4 emails and texts" ("They are followed up like a sent request. This carries the highest risk of spam complaints and fines.")
+- Rule (stop): at once when they answer, book, pay, say no, send STOP, unsubscribe, or a person takes over. Never an owner, an insurer, a supplier, or a renter only a person writes to.
+- Rule (a form typed and never sent, 7934): three follow-ups by text and email in turn, 3 hours after the form, then about one and three days later; before them the site's one email with the link to continue. The booking request, the contact form, the sign-up form, and the phone number box only with its offers box ticked. Not an owner's form (the owners' own follow-ups), not a discount game that was not claimed. Never an address of staff, an owner, an insurer, a partner or an office. Only forms typed since the follow-ups went live, and none older than ten days.
+- Rule (who asked us nothing: a form not sent, or an account that never booked or wrote): the database itself puts CarmaCars, our contact page and STOP in every text, and sends every email as an offer email with the unsubscribe link. One stop ends both. At most four messages in 30 days.
 - Rule (limits): replaces "an agent texts a number only once in 24 hours without an answer" of REQ-1459 for a follow-up that is due: then 3 hours apart at least, and two in 24 hours at most. The other limits stay.
 - Rule (monitor): a follow-up a day late raises one Admin To do that says how many and why. It closes by itself.
-- Proof: built, not live: supabase/migrations/7906_req1500_two_to_four_follow_ups.sql, office-agent/briefs/sales.md "CHASE", web/src/server/social-outbox-send.ts
+- Proof: live since Jan 1 (5z85): supabase/migrations/7906_req1500_two_to_four_follow_ups.sql. Built, not live: supabase/migrations/7934_req1500_forms_not_sent.sql, emails/src/emails/sales_form_follow_up.mjs, office-agent/briefs/sales.md "CHASE", web/src/server/social-outbox-send.ts
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1500), office-agent/agent.test.mjs, web/src/features/phone/phone.test.ts
-- Done when: live, a real lead and a real unpaid offer got a second message on another channel, and no follow-up is more than a day late.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7906')
+- Done when: live, a real lead and a real unpaid offer got a second message on another channel, a form not sent got one with its way to stop, and no follow-up is more than a day late.
+- Live check: sql select count(*) = 2 from supabase_migrations.schema_migrations where version in ('7906', '7934')
 
 ### REQ-1501 Live chat writes to every visitor 2 to 4 times while they look (Dec 31 2026)
 - Status: in progress

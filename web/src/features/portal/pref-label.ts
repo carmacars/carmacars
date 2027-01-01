@@ -22,6 +22,7 @@ const NAMES: Record<string, string> = {
   marketing_new_vehicles: 'New cars',
   marketing_greeting: 'Holiday greetings',
   marketing_promo: 'Holiday, sale and event offers',
+  sales_form_follow_up: 'A note when you looked for a car',
   renter_rewards_near_tier: 'Rewards: close to your next tier',
   renter_rewards_waiting: 'Rewards: your points are waiting',
   renter_rewards_statement: 'Rewards: your monthly points',
