@@ -4,7 +4,7 @@
 -- Now the website always rings the portal and the app (a closed app is woken by its push), then the phone on the person's own
 -- account (Canada or US), then the voicemail as before (REQ-544: never the main line, never anyone else).
 -- app.ext_calls keeps, for each extension call, whether a phone really rang. The site check "Staff extensions" fails as soon as
--- a call reached voicemail and nothing rang, and closes with that extension's next call that rings.
+-- a call reached voicemail and nothing rang, and closes with that extension's next call that rings, or once the person has a phone.
 -- No applied migration is edited: functions are wrapped (_pre7905) or patched with a guard. SCHEMA_MARKER 7905.
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
@@ -57,7 +57,7 @@ $$;
 revoke all on function app.ext_rings_words(uuid) from public, anon, authenticated;
 grant execute on function app.ext_rings_words(uuid) to service_role;
 select pg_temp.patch_fn('app.my_line_read(uuid)'::regprocedure, $o$'how', app.staff_ext_how(l.extension),$o$,
-  $n$'how', app.staff_ext_how(l.extension) || ' ' || app.ext_rings_words(p_user),$n$);
+  $n$'how', concat_ws(' ', app.staff_ext_how(l.extension), app.ext_rings_words(p_user)),$n$);
 
 -- ================================================================ 2. did a phone ring
 create table app.ext_calls (
@@ -65,6 +65,7 @@ create table app.ext_calls (
   user_id uuid not null references public.users (id) on delete cascade,
   extension text not null,
   started_at timestamptz not null default now(),
+  had_phone boolean not null,
   ringing_leg text check (ringing_leg in ('portal', 'phone')),
   ringing_at timestamptz,
   rang_seconds integer not null default 0,
@@ -96,7 +97,7 @@ begin
     select l.user_id into v_user from staff_phone_lines l where l.extension = p ->> 'ext' and app.voice_staff_ok(l.user_id);
     if v_user is null then return jsonb_build_object('ok', false); end if;
     delete from app.ext_calls where started_at < now() - interval '90 days';
-    insert into app.ext_calls (call_sid, user_id, extension) values (v_sid, v_user, p ->> 'ext') on conflict (call_sid) do nothing;
+    insert into app.ext_calls (call_sid, user_id, extension, had_phone) values (v_sid, v_user, p ->> 'ext', app.ext_phone(v_user) is not null) on conflict (call_sid) do nothing;
   end if;
   select * into c from app.ext_calls where call_sid = v_sid for update;
   if c.call_sid is null then return jsonb_build_object('ok', false); end if;
@@ -106,7 +107,8 @@ begin
         update app.ext_calls set ringing_leg = v_leg, ringing_at = clock_timestamp() where call_sid = v_sid;
       end if;
     when 'ring_end' then
-      if c.ringing_leg = v_leg then
+      -- a portal or app not opened for 30 days may still be known to Twilio: its ring is heard by nobody
+      if c.ringing_leg = v_leg and (v_leg = 'phone' or exists (select 1 from voice_presence vp where vp.user_id = c.user_id and vp.seen_at > now() - interval '30 days')) then
         update app.ext_calls set rang_leg = case when x.s >= rang_seconds then v_leg else rang_leg end, rang_seconds = greatest(rang_seconds, x.s), ringing_leg = null, ringing_at = null
           from (select greatest(extract(epoch from clock_timestamp() - c.ringing_at)::integer, case when coalesce((p ->> 'declined')::boolean, false) then 5 else 0 end) as s) x
          where call_sid = v_sid;
@@ -133,17 +135,17 @@ grant execute on function app.server_ext_event(jsonb), public.server_ext_event(j
 -- ================================================================ 3. the site check
 insert into uptime_checks (key, label, kind, path, sort, advice) values
   ('staff_extensions', 'Staff extensions', 'internal', null, 14,
-   'A caller entered a staff extension, no phone of that person rang, and the call went to voicemail. That person needs a Canada or US phone number on their account (Admin > Staff), or the CarmaCars app signed in with calls allowed. It closes by itself with the next call to that extension that rings.')
+   'A caller entered a staff extension, no phone of that person rang, and the call went to voicemail. That person needs a Canada or US phone number on their account (Admin > Staff), or the CarmaCars app signed in with calls allowed. It closes by itself once they have a phone number, or with the next call to that extension that rings.')
 on conflict (key) do nothing;
 
--- the extensions whose latest call of the last day reached voicemail with nothing ringing; null: none. No name, no caller.
+-- the extensions whose latest call reached voicemail with nothing ringing; null: none. No name, no caller.
 create function app.ext_calls_silent(p_now timestamptz default now()) returns text
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select 'A call went to voicemail and no phone rang: ' || string_agg(format('extension %s (%s)', x.extension, to_char(x.voicemail_at at time zone 'America/Toronto', 'Mon DD HH24:MI')), ', ' order by x.voicemail_at)
     from (select distinct on (c.user_id) c.* from app.ext_calls c
-           where c.started_at > p_now - interval '24 hours' and c.hung_up_at is null and (c.voicemail_at is not null or c.answered_at is not null)
+           where c.started_at > p_now - interval '90 days' and c.hung_up_at is null and (c.voicemail_at is not null or c.answered_at is not null)
            order by c.user_id, c.started_at desc) x
-   where x.answered_at is null and x.rang_seconds < 5 and app.voice_staff_ok(x.user_id)
+   where x.answered_at is null and x.rang_seconds < 5 and app.voice_staff_ok(x.user_id) and (x.had_phone or app.ext_phone(x.user_id) is null)
   having count(*) > 0
 $$;
 revoke all on function app.ext_calls_silent(timestamptz) from public, anon, authenticated;

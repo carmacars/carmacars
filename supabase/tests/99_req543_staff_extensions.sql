@@ -81,6 +81,11 @@ update app.ext_calls set started_at = now() - interval '3 minutes' where call_si
 select pg_temp.ev('b', 'start'); select pg_temp.ev('b', 'ringing', '{"leg": "portal"}'); select pg_temp.ev('b', 'ring_end', '{"leg": "portal"}'); select pg_temp.ev('b', 'voicemail');
 select test.eq('voicemail, and the ring ended at once (nothing rang): the check fails', pg_temp.check_now(), 'failing');
 select test.ok('it names the extension, never the person or the caller', (select last_detail like '%no phone rang: extension ' || pg_temp.ext('se43_sales') || ' (%' and last_detail not like '%' || app.staff_display_name(test.id('se43_sales')) || '%' from uptime_checks where key = 'staff_extensions'));
+select test.ok('the alarm waits for no second check, as the app alerts do', pg_get_functiondef('app.uptime_notify(timestamptz)'::regprocedure) like '%''app_alerts'', ''staff_extensions''%');
+select test.eq('it stays open until something changes, not for a day', app.ext_calls_silent(now() + interval '20 days') is not null, true);
+update app.ext_calls set had_phone = false where call_sid = 'CA' || repeat('b', 32);
+select test.eq('a phone number on the account closes it', app.ext_calls_silent(), null::text);
+update app.ext_calls set had_phone = true where call_sid = 'CA' || repeat('b', 32);
 select test.ok('an open alarm at once, and no restart by the self-heal engine', exists (select 1 from site_alerts where check_key = 'staff_extensions' and resolved_at is null)
   and not exists (select 1 from app.heal_signals() x where x.key = 'staff_extensions'));
 update app.ext_calls set started_at = now() - interval '2 minutes' where call_sid = 'CA' || repeat('b', 32);

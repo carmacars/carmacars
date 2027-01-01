@@ -412,10 +412,10 @@ const isCall = (sid: string | null | undefined): sid is string => /^CA[0-9a-f]{3
 
 /** REQ-1499 (7905): what happened in an extension call, so the site check can tell when no phone rang. */
 async function extEvent(callSid: string | null | undefined, kind: 'start' | 'ringing' | 'ring_end' | 'answered' | 'voicemail' | 'hung_up' | 'state',
-  more: { ext?: string; leg?: ExtLeg; declined?: boolean } = {}): Promise<boolean> {
-  if (!isCall(callSid)) return false;
-  const r = (await rpc('server_ext_event', { p: { call_sid: callSid, kind, ...more } as unknown as Json }, SR).catch(() => null)) as unknown as { answered?: boolean } | null;
-  return r?.answered === true;
+  more: { ext?: string; leg?: ExtLeg; declined?: boolean } = {}): Promise<boolean | null> {
+  if (!isCall(callSid)) return null;
+  const r = (await rpc('server_ext_event', { p: { call_sid: callSid, kind, ...more } as unknown as Json }, SR).catch(() => null)) as unknown as { ok?: boolean; answered?: boolean } | null;
+  return r?.ok ? r.answered === true : null; // null: not known
 }
 
 /** The blanket greeting and a voicemail for the person; they are alerted at once. Never forwarded anywhere (REQ-544). The
@@ -473,7 +473,7 @@ export async function extEndWebhook(req: Request): Promise<Response> {
   const accepted = await extEvent(params.CallSid, 'ring_end', { leg, declined: status === 'busy' });
   const r = (await rpc('server_ext_ring', { p: { ext, from: params.From ?? null } as unknown as Json }, SR).catch(() => null)) as unknown as ExtRing | null;
   const phone = r?.found ? extPhone(c, params, r) : null;
-  const next = extNext({ leg, dialStatus: status, callStatus: params.CallStatus, accepted: accepted || params.DialBridged === 'true', phone });
+  const next = extNext({ leg, dialStatus: status, callStatus: params.CallStatus, accepted: accepted === true || params.DialBridged === 'true', phone });
   if (next === 'done') {
     await extEvent(params.CallSid, 'answered', { leg });
     await logIncoming(params, 'call.completed', { completed_at: new Date().toISOString(), duration: Number(params.DialCallDuration ?? '0') || 0 });
@@ -497,6 +497,7 @@ export async function extScreenWebhook(req: Request): Promise<Response> {
 export async function extAcceptWebhook(req: Request): Promise<Response> {
   const params = await formOf(req);
   if (!params || !(await signed(req, params))) return xmlResponse(hangupTwiml(), 403);
+  if (params.Digits !== '1') await extEvent(query(req, 'call'), 'ring_end', { leg: 'phone', declined: true });
   if (params.Digits !== '1') return xmlResponse('<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>');
   await extEvent(query(req, 'call'), 'answered', { leg: 'phone' });
   return xmlResponse('<?xml version="1.0" encoding="UTF-8"?><Response/>');
@@ -555,7 +556,11 @@ export async function inRecordingWebhook(req: Request): Promise<Response> {
   const r = recordingReady(params);
   if (!r) return new Response(null, { status: 204 });
   // REQ-1499: a staff phone picked up but 1 was never pressed (a carrier's voicemail): that is not a recording of the call
-  if (query(req, 'leg') === 'phone' && !(await extEvent(query(req, 'call'), 'state'))) { await deleteAtTwilio(cfg(), r.sid); return new Response(null, { status: 204 }); }
+  if (query(req, 'leg') === 'phone') {
+    const answered = await extEvent(query(req, 'call'), 'state');
+    if (answered === null) return new Response('not known yet', { status: 500 }); // Twilio asks again; nothing is deleted
+    if (!answered) { await deleteAtTwilio(cfg(), r.sid); return new Response(null, { status: 204 }); }
+  }
   for (const sid of [params.CallSid, params.ParentCallSid]) {
     if (!sid || !/^CA[0-9a-f]{32}$/i.test(sid)) continue;
     const id = (await rpc('server_twilio_inbound_id', { p_call_sid: sid }, SR).catch(() => null)) as unknown as string | null;
