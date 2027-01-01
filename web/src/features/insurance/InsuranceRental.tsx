@@ -123,6 +123,8 @@ export function InsuranceRental({ x, base, added, packReady = false, cars = [], 
         fields={[{ name: 'return_at', label: 'New return', type: 'datetime', required: true, value: b.return_at }, { name: 'reason', label: 'Reason', value: 'The insurer extended the rental' },
           // REQ-975: every extension is a new authorization line
           { name: 'authorized_days', label: 'Days authorized in all', type: 'number', min: 1, max: 400, hint: 'Empty: the days of the new dates' },
+          // REQ-1496: the day the renter is told
+          { name: 'authorized_through', label: 'Last day covered', type: 'date', hint: 'With days typed: the day the insurer said. The renter is told it' },
           { name: 'daily_rate_cents', label: 'Daily rate authorized', type: 'money', value: x.rates?.authorized.daily_rate_cents ?? b.authorized_daily_rate_cents, hint: 'Empty: unchanged' },
           { name: 'authorized_on', label: 'Authorized on', type: 'date', value: today() }, { name: 'authorization_reference', label: 'Authorization reference (optional)' }]} />
       {/* REQ-1206: the car the renter drives, from the fleet: its owner is paid; the insurer's paperwork keeps the vehicle authorized */}
@@ -277,6 +279,7 @@ function RatesCard({ r, n, refresh, classes }: { r: NonNullable<InsRental['rates
         { name: 'authorized_class', label: 'Class authorized (its rate sheet)', type: 'select', value: a.class_code ?? '', options: [['', 'The class of the car driven'], ...classes.map((c) => [c.code, c.label] as [string, string])] },
         { name: 'authorized_daily_rate_cents', label: 'Daily rate authorized', type: 'money', value: a.daily_rate_cents },
         { name: 'authorized_days', label: 'Days authorized in all', type: 'number', min: 1, max: 400, value: a.days },
+        { name: 'authorized_through', label: 'Last day covered', type: 'date', hint: 'The day the insurer said. The renter is told it' },
         { name: 'authorized_on', label: 'Authorized on', type: 'date', required: true, value: today() },
         { name: 'authorization_reference', label: 'Authorization reference (optional)' }, { name: 'authorization_note', label: 'Note (optional)' }]} />}>
       {r.budget?.over ? <p className="alert alert--warn small" role="alert" data-testid="ins-budget-over"><span>The invoice ({$(r.budget.billed_cents)}) is over the policy&apos;s rental budget ({$(r.budget.budget_cents ?? 0)}).</span></p> : null}
