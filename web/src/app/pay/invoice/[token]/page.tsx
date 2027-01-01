@@ -21,6 +21,7 @@ export default async function InvoicePay({ params, searchParams }: { params: Pro
     <div className="pt"><div className="wrap pt__body stack" style={{ maxWidth: '36rem' }} data-testid="invoice-closed">
       <h1 className="d2">This invoice is not open</h1><p>The link may be old, or the invoice was replaced. Reply to the invoice email and we will help.</p>
     </div></div>);
+  const off = inv.deposit_cents ?? 0;   // REQ-1528
   const card = inv.balance_cents > 0 && inv.cards_on && await cardPaymentsOn();
   return (
     <div className="pt"><div className="wrap pt__body stack" style={{ maxWidth: '36rem' }} data-testid="invoice-pay">
@@ -32,7 +33,7 @@ export default async function InvoicePay({ params, searchParams }: { params: Pro
       {sp.paid === '1' && <p className="alert alert--ok" role="status"><span>Payment received. Thank you.</span></p>}
       <section className="pt-card stack">
         <ul className="stack">{inv.lines.map((l, i) => <li key={i} className="row" style={{ justifyContent: 'space-between' }}><span>{l.description}{Number(l.quantity) !== 1 ? ` x ${l.quantity}` : ''}</span><span>{$(l.amount_cents)}</span></li>)}</ul>
-        <p className="small">Before HST {$(inv.subtotal_cents)} · HST {$(inv.hst_cents)} · <b>Total {$(inv.total_cents)}</b>{inv.paid_cents > 0 ? ` · received ${$(inv.paid_cents)}` : ''}</p>
+        <p className="small">Before HST {$(inv.subtotal_cents)} · HST {$(inv.hst_cents)} · <b>Total {$(inv.total_cents)}</b>{off > 0 ? ` · your deposit -${$(off)}` : ''}{inv.paid_cents > off ? ` · received ${$(inv.paid_cents - off)}` : ''}{off > 0 && inv.balance_cents > 0 && <> · <b>Left to pay {$(inv.balance_cents)}</b></>}</p>
         { }
         <p><a className="link" href={`/api/partner-invoice/${token}`} target="_blank" rel="noreferrer">Open the invoice (PDF)</a></p>
       </section>

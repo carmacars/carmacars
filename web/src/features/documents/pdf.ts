@@ -167,7 +167,8 @@ export function partnerInvoiceBlocks(f: Row): Block[] {
       s(l.description) + (l.percent_bps != null && l.base_cents != null ? ` (${pct(l.percent_bps)} of ${dollars(l.base_cents)})` : ''),
       l.percent_bps != null ? '1' : String(n(l.quantity)), dollars(l.amount_cents), l.hst ? dollars(l.hst_cents) : 'No HST']) },
     { t: 'table', head: ['Totals', ''], kv: true, rows: [['Before HST', dollars(f.subtotal_cents)], ['HST (13%)', dollars(f.hst_cents)], ['**Total**', `**${dollars(f.total_cents)}**`],
-      ...pays.map((p) => [`Received by ${label(p.method)} on ${day(p.received_on)}`, dollars(-n(p.amount_cents))] as [string, string]),
+      ...(f.status === 'draft' && n(f.deposit_cents) > 0 ? [['Deposit taken off', dollars(-n(f.deposit_cents))] as [string, string]] : []),
+      ...pays.map((p) => [p.method === 'deposit' ? 'Deposit taken off' : `Received by ${label(p.method)} on ${day(p.received_on)}`, dollars(-n(p.amount_cents))] as [string, string]),
       ['**Balance due**', `**${dollars(f.state === 'void' ? 0 : Math.max(0, n(f.balance_cents)))}**`]] }
   ];
   if (f.notes) blocks.push({ t: 'p', text: s(f.notes) });

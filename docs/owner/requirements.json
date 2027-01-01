@@ -2894,7 +2894,7 @@
     "proof": "web/src/features/fleet/FleetBrowser.tsx:224-228 (the arrow folds and opens Dates and filters on phone and desktop)",
     "test": "GAP",
     "live_checks": [
-      "view /cars has \"Hide dates and filters\""
+      "view /cars has \"See prices, set times and sort\""
     ]
   },
   {
@@ -7178,7 +7178,8 @@
     "proof": "web/src/features/fleet/fleet-copy.ts:4 (Trending first, the default), 0352 (fleet_trending_scores, fleet_pin), 2891 (own low-occupancy cars first, hidden bookings excluded), 5931",
     "test": "GAP",
     "live_checks": [
-      "view /cars has \"Trending\"",
+      "code web/src/features/fleet/fleet-copy.ts has \"SORTS = [['featured', 'Trending']\"",
+      "code web/src/features/fleet/FleetBrowser.tsx has \"? p.get('sort')! : 'featured'\"",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_pin')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_trending_scores')"
     ]
@@ -13308,7 +13309,7 @@
     "proof": "web/src/features/booking/RequestNotice.tsx, web/src/features/booking/request-copy.ts:4, emails/src/emails/renter_request_received.mjs:14, supabase/migrations/7593_req822_request_text_estimate_and_offer.sql (6412 had dropped the estimate and the offer from the text), web/src/features/academy/practice/runs-job.ts. Car page, price panel, form, sent page, portal view and chat reply seen at 375 and 1440 on Dec 24. Dec 25, live in 4z95: the notice seen on a car page and the request form at 375 and 1440; the text says it is a request, an estimate and that an offer follows (live check).",
     "test": "web/src/features/booking/request-copy.test.ts",
     "live_checks": [
-      "sql select body ilike '%not a booking%' and body ilike '%estimate%' and body ilike '%send you an offer%' from sms_templates where code = 'renter_request_received'"
+      "sql select body ilike '%not a booking%' and body ilike '%estimate%' and body like '%{{next_step}}%' and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosrc like '%A salesperson will send you an offer%') from sms_templates where code = 'renter_request_received'"
     ]
   },
   {
@@ -16009,7 +16010,7 @@
     "test": "GAP: wording only (testing rule: no tests for wording)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6412')",
-      "sql select exists (select 1 from sms_templates where code = 'renter_request_received' and body ilike '%complete your profile%' and body ilike '%instant booking%')"
+      "sql select exists (select 1 from sms_templates where code = 'renter_request_received' and body like '%{{next_step}}%') and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosrc like '%finish your profile and your request turns into an offer%')"
     ]
   },
   {
@@ -17734,8 +17735,7 @@
     "proof": "supabase/migrations/6790_req1146_admin_removes_fees.sql (app.booking_fees_change, app.short_notice_waive, app.lead_time_remove); web/src/features/money/fee-remove.ts, BookingEdit.tsx, BookingFees.tsx; apps/carmacars-native/src/ui/clients/money/pure.ts, BookingEdit.tsx, BookingFees.tsx.",
     "test": "supabase/tests/99_r38_short_notice_waiver.sql (REQ-1146 section); web/src/features/money/money-panels.test.ts (REQ-1146).",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc where proname = 'lead_time_remove')",
-      "sql select exists (select 1 from bookings where booking_number = 'CC-10293' and total_due_at_booking_cents >= 185000 and total_due_at_booking_cents % 92500 = 0)"
+      "sql select exists (select 1 from pg_proc where proname = 'lead_time_remove')"
     ]
   },
   {
@@ -18757,7 +18757,7 @@
     "owner_quote": "\"And that finance is actually actively checking 407, all jurisdictions for tickets and downloading statements, paying the fines, disputing them sometimes, and then billing them against customer's deposits and if there's no deposit then charging them. And make sure that km overage automatically does the same as well and same with gas as well.\"",
     "rule": "changes REQ-1040 (\"dispute every single one\" becomes \"disputing them sometimes\"). A notice is disputed only with grounds (the plate is not one of our cars, or the same charge is on another notice); Finance may still dispute any notice. Every other notice gets an Admin To do to pay the issuer (money out is only prepared; one To do per 407 statement) and the renter is charged at once. Every hour from 8 am to 9 pm Toronto the system charges each confirmed renter match and, a day after a return, the km overage, fuel and other return charges: the deposit first, the rest stays owed and the deposit guard emails the pay link. It never releases a deposit. A return is confirmed by itself when nothing new is damaged and both readings are there; otherwise Fleet gets a To do. A return older than the automatic limit (14 days) gets a Finance To do to bill or waive. Missing odometer or fuel readings make a Fleet To do. The Finance role agent gets the deposit check sweep (407 account statement download and upload, every ticket place), each notice with grounds and each charge that did not go through as its own work.",
     "done_when": "on the live site the 38 renter 407 tolls stuck at \"dispute it first\" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.",
-    "proof": "supabase/migrations/7630_req1219_readings_after_the_return.sql (app.booking_readings_write, booking_readings_set, the one screen after a return); web/src/features/handover/HandoverReport.tsx (Correct the readings); web/src/features/api-access/tools.ts (correct_readings)",
+    "proof": "supabase/migrations/7957_req1219_the_right_page_to_pay_a_ticket.sql",
     "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1219 blocks: grounds, the job, the return charges)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7296')",
@@ -21129,7 +21129,7 @@
     "proof": "supabase/migrations/7744_req1384_admins_check_returns.sql (live Dec 25); supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; checked live Dec 25: releases are refused for an open claim, a missing return check and an unconfirmed e-Transfer, each with its reason, and the review To do has its due day; the first notice to Admins was sent Dec 25 (live audit run 51820744719)",
     "test": "supabase/tests/99_r35r_deposit_review.sql (section 9b)",
     "live_checks": [
-      "sql select to_regprocedure('app.deposit_message_blockers(uuid)') is not null and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_blockers' and p.prosrc like '%etransfer_reports%')",
+      "sql select to_regprocedure('app.deposit_message_blockers(uuid)') is not null and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname ~ '^deposit_blockers' and p.prosrc like '%etransfer_reports%')",
       "sql select exists (select 1 from notifications where code = 'staff_deposit_review_due' and url like '%/admin/deposit-reviews') or exists (select 1 from staff_profiles sp where sp.is_active and sp.functions && array['fleet'])"
     ]
   },
@@ -22288,9 +22288,9 @@
     "status": "in progress",
     "asked": "Dec 26 2026 20:27 UTC (the owner)",
     "owner_quote": "\"You shouldn't ever be asking me that question. You should just be matching it automatically. And it should be done through code, and then through the website AI, and then through an agent, and then you ask a human. There's a lot of steps before you ask a human.\"",
-    "rule": "the AI and the agent only point at a booking. The database decides: a proven e-Transfer, a booking with its own evidence, at most $20 over what is owed (an agent also takes an amount the texts of that booking name, paid before the extra day is added), never when another booking fits as well, never for a sender who is another customer, an owner or a partner, never the same e-Transfer twice. Each one is written in the booking history with who matched it and why, and voiding the payment puts the e-Transfer back.",
+    "rule": "a sender (two words or more) whose e-Transfer was recorded for one renter, and only that one, counts as that renter's own name when the amount is exactly what is owed (7880). Never when the name is another renter's, a driver's of another renter, an owner's or a partner's, nor when another renter owes, wrote about or reported the same amount, nor when the name ever paid for a second renter. Learned only from a person's confirmation or a booking number, and forgotten when that payment is voided or refunded.",
     "done_when": "on the live site an e-Transfer up to $1 over what is owed is recorded by itself within minutes, and every new To do \"Match e-Transfer\" from a proven bank email shows that the AI and the agent looked first.",
-    "proof": "supabase/migrations/7866_req1468_etransfer_slightly_over.sql; supabase/migrations/7867_req1468_etransfer_ai_then_agent.sql; web/src/server/etransfer-judge.ts",
+    "proof": "supabase/migrations/7866_req1468_etransfer_slightly_over.sql; supabase/migrations/7867_req1468_etransfer_ai_then_agent.sql; supabase/migrations/7880_req1468_typed_by_hand_is_said.sql; web/src/server/etransfer-judge.ts",
     "test": "supabase/tests/99_h57e_money.sql (REQ-1468)",
     "live_checks": []
   },
@@ -22341,20 +22341,20 @@
     "id": "REQ-1473",
     "title": "The customer service agent must not refuse an extension over an unpaid offer (CC-10993, Dec 27 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 28 2026 00:04 UTC (the owner)",
     "owner_quote": "\"you told them that the car is not available, when in reality, I think it might be, I'm not too sure. But just make sure you fix, or you at least document these issues for the future.\"",
     "rule": null,
     "done_when": "asked to extend a car that only an unpaid offer or unpaid booking follows, the agent says yes and gives the extend link; a test or a replayed case shows it; a request that cannot get an offer is answered within 10 minutes with what is needed.",
-    "proof": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
-    "test": null,
+    "proof": "the rule is live in the agents' instructions since REQ-1489 and REQ-1518 (office-agent/briefs/cs.md, office-agent/briefs/common.md: the renter who has the car keeps it, whoever is booked next, paid or not), and an extension approves itself. Not seen yet: a real renter asking while only an unpaid offer follows.",
+    "test": "GAP",
     "live_checks": []
   },
   {
     "id": "REQ-1474",
     "title": "An extension charges one-time fees again (pricing fault, Dec 27 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 28 2026 00:04 UTC (the owner: \"you at least document these issues for the future\")",
     "owner_quote": null,
     "rule": "the delivery and pickup fees are left out of the price of an added day (built with REQ-1518).",
@@ -22395,14 +22395,16 @@
     "id": "REQ-1477",
     "title": "Check-in screen is zoomed and unusable on iPhone (BR-510, BR-511, Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 28 2026 00:04 UTC (the owner: \"There's also been bug reports.\")",
     "owner_quote": null,
     "rule": null,
     "done_when": "check-in completes on a 390 wide iPhone Safari screen without sideways scrolling or zoom, and both reports are closed in Admin.",
-    "proof": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
-    "test": null,
-    "live_checks": []
+    "proof": "live since Jan 1 2027 with REQ-1503 (5z85): web/src/styles/field.css; both reports are closed in Admin",
+    "test": "web/tests/e2e/handover-signing-licence.spec.ts",
+    "live_checks": [
+      "code web/src/styles/field.css has \"REQ-1503 (BR-510, BR-511)\""
+    ]
   },
   {
     "id": "REQ-1478",
@@ -22600,10 +22602,12 @@
     "asked": "Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)",
     "owner_quote": "\"The minimum price on the Navigator is $160 a day.\"",
     "rule": "with the public 10% code NEWYEAR27 (to Jan 10 2027) an agreed price before the code is at least $178 a day, so that the code never takes it under $160.",
-    "done_when": "an offer for this car under $160 a day before tax is refused without an owner's yes.",
-    "proof": "live since Dec 30 2026 as an extra instruction of Sales and Customer service (Admin > Agent desk)",
-    "test": "GAP",
-    "live_checks": []
+    "done_when": "an offer for this car under $160 a day before tax is brought back to $160 a day, unless an Admin allows a lower price on that booking and says why.",
+    "proof": "supabase/migrations/7956_req1494_lowest_price_of_one_car.sql; since Dec 30 2026 also an extra instruction of Sales and Customer service (Admin > Agent desk)",
+    "test": "supabase/tests/99_r35h_price_limits.sql",
+    "live_checks": [
+      "sql select exists (select 1 from vehicles where id = '8baf094e-da21-4d8f-9182-8f43417e6f0b' and price_min_daily_cents = 16000)"
+    ]
   },
   {
     "id": "REQ-1510",
@@ -22811,6 +22815,36 @@
       "sql select s.search_scope = 'strong' and not s.vpage_buy_index and s.sitemap_place_ring = 100 from app.settings() s",
       "page /sitemap-vehicles-makes.xml status 200",
       "page /sitemap-vehicles-own-1.xml status 404"
+    ]
+  },
+  {
+    "id": "REQ-1526",
+    "title": "An error alert is about a real fault, and it is said once (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027 16:44 UTC (the owner)",
+    "owner_quote": "\"there's an insane amount of errors and issues in the emails and in the alerts and notifications for each business, which has to be fixed ASAP, even on the Search Console stuff.\"",
+    "rule": "failed runs reach the owner as one email a day (almash, REQ-154), not one for each run.",
+    "done_when": "live, a day passes with no alert about a fault that is none, no failed live check that is out of date, and no issue comment that repeats the one before.",
+    "proof": ".github/workflows/catalog.yml, .github/self-heal/heal.mjs, .github/workflows/vps-health.yml, web/src/lib/self-heal/decide.ts, web/src/lib/client-error/noise.ts, web/src/features/booking/TypeRail.tsx, the checks of REQ-106, 427, 822, 985, 1146 and 1384",
+    "test": "web/src/lib/self-heal/decide.test.ts, web/src/lib/client-error/noise.test.ts",
+    "live_checks": [
+      "code web/src/lib/self-heal/decide.ts has \"export function saidBefore\""
+    ]
+  },
+  {
+    "id": "REQ-1528",
+    "title": "A held deposit comes off an invoice in the invoice editor, and nothing is sent until Send is pressed (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027 16:40 UTC (the owner)",
+    "owner_quote": "\"Make a website edit where u can offset the deposit and don't send it to him until I tell u to. I want the keys to be returned first\"",
+    "rule": "only money we hold counts, and only once the rental is over. A card hold is not money yet: it is captured first. Voiding the deposit line on the invoice puts the money back on the deposit.",
+    "done_when": "live, a draft invoice for a returned booking with a held deposit shows the amount left to pay, no email is made for it, and once sent its card page asks for the amount left.",
+    "proof": "supabase/migrations/7949_req1528_deposit_off_an_invoice.sql, web/src/features/finance/InvoiceBuilder.tsx, web/src/features/finance/GeneralInvoices.tsx, web/src/features/documents/pdf.ts",
+    "test": "supabase/tests/99_r49fin_finance.sql (REQ-1528), web/tests/e2e/finance-invoices-record.spec.ts",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7949')"
     ]
   },
   {
