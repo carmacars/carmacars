@@ -18,3 +18,5 @@ export declare function differs(body: unknown, opts?: { bookings?: { pickup_at: 
 export declare function brief(text: unknown, max?: number): string;
 export function givenWords(body: unknown, task: unknown): 'given' | 'other' | null;
 export const NOT_THE_WORDS: string;
+export function falseConfirmed(body: unknown, held?: string[]): string | null;
+export function promisesAgain(body: unknown): string | null;
