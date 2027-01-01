@@ -79,3 +79,30 @@ PID    COMMAND          %CPU MEM
 443    Spotlight        0.0  73M 
 1718   PosterBoard      0.0  71M 
 2331   MercuryPosterExt 0.0  70M 
+Fri Jan  1 11:57:10 UTC 2027
+11:57  up 27 mins, 1 user, load averages: 76.50 127.59 119.28
+/dev/disk2s5   320Gi   206Gi    93Gi    69%    1.9M  972M    0%   /System/Volumes/Data
+Load Avg: 86.63, 128.85, 119.77 
+CPU usage: 57.29% user, 42.70% sys, 0.0% idle 
+SharedLibs: 181M resident, 59M data, 30M linkedit.
+MemRegions: 96431 total, 826M resident, 105M private, 521M shared.
+PhysMem: 6993M used (2105M wired, 2674M compressor), 157M unused.
+VM: 331T vsize, 6144M framework vsize, 480(0) swapins, 34908(0) swapouts.
+Networks: packets: 5107508/6758M in, 275871/65M out.
+Disks: 1273547/35G read, 305953/14G written.
+
+PID    COMMAND          %CPU MEM 
+60273  CarmaCars        0.0  290M
+1499   SimRenderServer  0.0  200M
+1502   SimMetalHost     0.0  192M
+1575   SpringBoard      0.0  169M
+26914  Gestures-Runner  0.0  145M
+1504   SimMetalHost     0.0  111M
+26462  xcodebuild       0.0  100M
+1034   Runner.Worker    0.0  90M 
+2705   MobileCal        0.0  80M 
+1029   Runner.Listener  0.0  75M 
+443    Spotlight        0.0  73M 
+1718   PosterBoard      0.0  71M 
+2331   MercuryPosterExt 0.0  70M 
+1596   backboardd       0.0  67M 
