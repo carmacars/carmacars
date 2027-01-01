@@ -13856,7 +13856,7 @@
   "status": "in progress",
   "asked": "Dec 30 2026 22:06 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURFZvhRQ4EPdC7r9w98K4hYd)",
   "done_when": "live, and the next real call with an insurer changed its rentals with nobody asking.",
-  "reason": "built, not live: migrations/7901_req1495_insurer_calls_update_their_rentals.sql, office-agent/briefs/cs.md \"INSURER CALLS\", web/src/features/api-access/tools.ts (insurer_call_record)",
+  "reason": "7901 live since Dec 31 2026; 7924 built, not live: migrations/7901_req1495_insurer_calls_update_their_rentals.sql, migrations/7924_req1495_the_last_day_they_said.sql, office-agent/briefs/cs.md \"INSURER CALLS\", web/src/features/api-access/tools.ts (insurer_cal...",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1495)"
  },
  {
@@ -13866,7 +13866,7 @@
   "status": "in progress",
   "asked": "Dec 30 2026 22:18 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURHJ4pYtvwpG8kuoS7w4UfYH, and 22:19 UTC, cmsg_01VfHNze1tXFscE8wFFwjMURT6KtmFBoH5EJNXef79Tu8X)",
   "done_when": "live, and an insurance rental changed with no agreement email to the renter and one text with the new last day.",
-  "reason": "built, not live: migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md \"LAST DAY AUTHORIZED\"",
+  "reason": "7901 live since Dec 31 2026; 7924 built, not live: migrations/7924_req1495_the_last_day_they_said.sql, migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md \"LAST DAY AUTHORIZED\"",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1496), office-agent/agent.test.mjs (REQ-1496)"
  },
  {
@@ -13880,53 +13880,53 @@
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1497 part), supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs (REQ-1497)"
  },
  {
-  "id": "REQ-1499",
+  "id": "REQ-1504",
   "title": "The agents learn from how staff answer (Dec 31 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 31 2026 12:10 pm Toronto (the owner, sent from his other project)",
   "done_when": "live, and a staff correction of an agent shows up as a rule the next day with no person asking.",
-  "reason": "built, not live: migrations/7905_req1500_agents_learn_from_staff.sql, office-agent/agent.mjs (learn)",
-  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1499), office-agent/agent.test.mjs (REQ-1499)"
+  "reason": "built, not live: migrations/7912_req1505_agents_learn_from_staff.sql, office-agent/agent.mjs (learn)",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1504), office-agent/agent.test.mjs (REQ-1504)"
  },
  {
-  "id": "REQ-1500",
+  "id": "REQ-1505",
   "title": "A staff text typed in the phone service is a person's, and no agent overrules a person (Dec 31 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 31 2026 5:07 pm Toronto (the owner, with a screenshot of the texts about CC-11066)",
   "done_when": "live, and no agent text follows a staff text inside two hours.",
-  "reason": "built, not live: migrations/7905_req1500_agents_learn_from_staff.sql, web/src/features/api-access/plain-words.mjs (personHasThem), office-agent/mcp-relay.mjs, office-agent/briefs/common.md",
-  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1500), office-agent/agent.test.mjs (REQ-1500)"
+  "reason": "built, not live: migrations/7912_req1505_agents_learn_from_staff.sql, web/src/features/api-access/plain-words.mjs (personHasThem), office-agent/mcp-relay.mjs, office-agent/briefs/common.md",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1505), office-agent/agent.test.mjs (REQ-1505)"
  },
  {
-  "id": "REQ-1501",
+  "id": "REQ-1506",
   "title": "The agents size up a car problem (Dec 31 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 31 2026 11:18 am Toronto (the owner, sent from his other project)",
   "done_when": "live, and no agent message tells a renter not to drive or calls a brake, steering, smoke, airbag or wheel problem safe.",
   "reason": "built, not live: web/src/features/api-access/plain-words.mjs (carTalk), office-agent/briefs/common.md",
-  "test": "office-agent/agent.test.mjs (REQ-1501)"
+  "test": "office-agent/agent.test.mjs (REQ-1506)"
  },
  {
-  "id": "REQ-1502",
+  "id": "REQ-1507",
   "title": "A return time agreed by text reaches the booking (Dec 31 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 31 2026 5:07 pm Toronto (the owner, with a screenshot of the texts about CC-11066, where the late emails kept going)",
   "done_when": "live, and a time agreed by text shows on the booking with no late email after it.",
-  "reason": "built, not live: migrations/7905_req1500_agents_learn_from_staff.sql",
-  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1502)"
+  "reason": "built, not live: migrations/7912_req1505_agents_learn_from_staff.sql",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1507)"
  },
  {
-  "id": "REQ-1503",
+  "id": "REQ-1508",
   "title": "A mistake gets a permanent fix (Dec 31 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 31 2026 12:47 pm Toronto (the owner, sent from his other project)",
   "done_when": "every fix of the Dec 31 asks above has its cause, its test or monitor, and says so.",
-  "reason": "built, not live: this section and the tests of REQ-1499 to 1502",
+  "reason": "built, not live: this section and the tests of REQ-1504 to 1507",
   "test": ""
  }
 ]

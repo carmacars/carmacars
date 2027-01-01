@@ -22562,7 +22562,7 @@
     "owner_quote": "\"Go ahead and do all of those for me. Make sure the agents are always able to do this stuff without me having to ask, and make sure that there's some sort of workflow inputted so that the insurance calls are already pulling out information and updating the insurance bookings when possible.\"",
     "rule": "a figure is saved only when the insurer's own words hold it. Unclear, conflicting, or with the invoice already sent: one To do for the call. A sent invoice never changes by itself. CC-10737 and the stand-in bookings are left alone.",
     "done_when": "live, and the next real call with an insurer changed its rentals with nobody asking.",
-    "proof": "built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql, office-agent/briefs/cs.md \"INSURER CALLS\", web/src/features/api-access/tools.ts (insurer_call_record)",
+    "proof": "7901 live since Dec 31 2026; 7924 built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql, supabase/migrations/7924_req1495_the_last_day_they_said.sql, office-agent/briefs/cs.md \"INSURER CALLS\", web/src/features/api-access/tools.ts (insurer_call_record)",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1495)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')"
@@ -22577,7 +22577,7 @@
     "owner_quote": "\"And we've been over this. You don't have to email renters their new invoices and agreements and stuff on insurance replacement rentals. You just have to send it to insurance.\" and \"The only thing you have to update renters on the transport rentals is the final date that they're authorized for.\"",
     "rule": "on a rental an insurer pays for, the site writes nothing to the renter by itself about a changed agreement, price, fee or cover, whoever changes the booking. The first agreement to sign still goes out, and a person can still send a version again. When the last day authorized changes, the customer service agent texts it to the renter once. How invoices go to the insurer stays as it is. An agent may tell the renter the authorized day also when it is before the return on the booking, and a shorter authorization never moves the return or charges the renter by itself.",
     "done_when": "live, and an insurance rental changed with no agreement email to the renter and one text with the new last day.",
-    "proof": "built, not live: supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md \"LAST DAY AUTHORIZED\"",
+    "proof": "7901 live since Dec 31 2026; 7924 built, not live: supabase/migrations/7924_req1495_the_last_day_they_said.sql, supabase/migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md \"LAST DAY AUTHORIZED\"",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1496), office-agent/agent.test.mjs (REQ-1496)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7901')"
@@ -22599,7 +22599,7 @@
     ]
   },
   {
-    "id": "REQ-1499",
+    "id": "REQ-1504",
     "title": "The agents learn from how staff answer (Dec 31 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -22607,12 +22607,12 @@
     "owner_quote": "\"The agents have to look at how we respond and use it to learn what mistakes they're making and how they should be responding instead.\"",
     "rule": "once a day the agents compare what they wrote with what staff wrote to the same customer, write short rules and keep each case as a test in the database. No customer detail goes into the repository.",
     "done_when": "live, and a staff correction of an agent shows up as a rule the next day with no person asking.",
-    "proof": "built, not live: supabase/migrations/7905_req1500_agents_learn_from_staff.sql, office-agent/agent.mjs (learn)",
-    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1499), office-agent/agent.test.mjs (REQ-1499)",
+    "proof": "built, not live: supabase/migrations/7912_req1505_agents_learn_from_staff.sql, office-agent/agent.mjs (learn)",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1504), office-agent/agent.test.mjs (REQ-1504)",
     "live_checks": []
   },
   {
-    "id": "REQ-1500",
+    "id": "REQ-1505",
     "title": "A staff text typed in Quo is a person's, and no agent overrules a person (Dec 31 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -22620,12 +22620,12 @@
     "owner_quote": "\"Why is this happening.\"",
     "rule": "a text typed in Quo is recorded and shown as written by a person. For two hours after a person wrote or spoke with a customer, no agent writes to them unless the customer asked something that nobody has answered for 30 minutes. An agent never contradicts what a person said. A safety worry goes to staff, never to the customer. A monitor reports any agent message that went over a person.",
     "done_when": "live, and no agent text follows a staff text inside two hours.",
-    "proof": "built, not live: supabase/migrations/7905_req1500_agents_learn_from_staff.sql, web/src/features/api-access/plain-words.mjs (personHasThem), office-agent/mcp-relay.mjs, office-agent/briefs/common.md",
-    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1500), office-agent/agent.test.mjs (REQ-1500)",
+    "proof": "built, not live: supabase/migrations/7912_req1505_agents_learn_from_staff.sql, web/src/features/api-access/plain-words.mjs (personHasThem), office-agent/mcp-relay.mjs, office-agent/briefs/common.md",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1505), office-agent/agent.test.mjs (REQ-1505)",
     "live_checks": []
   },
   {
-    "id": "REQ-1501",
+    "id": "REQ-1506",
     "title": "The agents size up a car problem (Dec 31 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -22634,11 +22634,11 @@
     "rule": "a car that still drives is a small problem: a short calm answer and a staff check. No agent tells a renter not to drive. For brakes, brake lights, steering, smoke, an airbag or a wheel, nobody says the car is safe either, and a person takes it at once.",
     "done_when": "live, and no agent message tells a renter not to drive or calls a brake, steering, smoke, airbag or wheel problem safe.",
     "proof": "built, not live: web/src/features/api-access/plain-words.mjs (carTalk), office-agent/briefs/common.md",
-    "test": "office-agent/agent.test.mjs (REQ-1501)",
+    "test": "office-agent/agent.test.mjs (REQ-1506)",
     "live_checks": []
   },
   {
-    "id": "REQ-1502",
+    "id": "REQ-1507",
     "title": "A return time agreed by text reaches the booking (Dec 31 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -22646,12 +22646,12 @@
     "owner_quote": "\"Why is this happening.\"",
     "rule": "when a person agrees a later return time by text, the booking is marked with it, so no late email or late fee goes out against it. Money and dates do not change otherwise.",
     "done_when": "live, and a time agreed by text shows on the booking with no late email after it.",
-    "proof": "built, not live: supabase/migrations/7905_req1500_agents_learn_from_staff.sql",
-    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1502)",
+    "proof": "built, not live: supabase/migrations/7912_req1505_agents_learn_from_staff.sql",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1507)",
     "live_checks": []
   },
   {
-    "id": "REQ-1503",
+    "id": "REQ-1508",
     "title": "A mistake gets a permanent fix (Dec 31 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
     "status": "in progress",
@@ -22659,7 +22659,7 @@
     "owner_quote": "\"Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type.\"",
     "rule": "every fix states its cause and ships with a test or a monitor. A stopgap is called a stopgap.",
     "done_when": "every fix of the Dec 31 asks above has its cause, its test or monitor, and says so.",
-    "proof": "built, not live: this section and the tests of REQ-1499 to 1502",
+    "proof": "built, not live: this section and the tests of REQ-1504 to 1507",
     "test": "GAP",
     "live_checks": []
   }
