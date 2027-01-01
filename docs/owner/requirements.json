@@ -23070,5 +23070,20 @@
     "live_checks": [
       "sql select app.rental_days_words(2, '2026-12-31T00:00Z', '2027-01-01T15:00Z') like '2 rental days, return by %'"
     ]
+  },
+  {
+    "id": "REQ-1537",
+    "title": "One early message before each pickup, and both legs on the job screen (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 12:17 pm Toronto (the owner, in the team's WhatsApp group, answering a field staff member; passed on by the project coordinator)",
+    "owner_quote": "\"do it\"",
+    "rule": "the messages about a new or a changed job carry the same facts. The job screen shows the check-in and the check-out of the rental, each with its time and place, and opens the other job when it is theirs and near.",
+    "done_when": "live, the next pickup sends its person one message with these facts before its time, and the job screen shows both legs.",
+    "proof": "built in supabase/migrations/7961_req1537_an_early_message_before_each_pickup.sql, web/src/app/staff/field/jobs/[id]/page.tsx and the phone app's job screen; waits for its release, then the check on the live site",
+    "test": "supabase/tests/99_r35w_booking_ops.sql (REQ-1537), web/tests/e2e/staff.spec.ts (both legs on the job screen)",
+    "live_checks": [
+      "sql select exists (select 1 from notification_catalogue where code = 'staff_field_job_soon' and is_enabled and over_when = 'job') and app.field_job_soon_at('2027-03-10T20:00Z') = '2027-03-10T17:00Z'"
+    ]
   }
 ]

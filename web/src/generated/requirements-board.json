@@ -14208,5 +14208,15 @@
   "done_when": "wherever a renter reads the days of a rental whose booked time is shorter than those days (receipt, confirmation, offer, trip page, estimate, app), it says \"2 rental days\" with the return date and time beside it. No price changes. The agreement and staff screens stay: the return time is in the row above.",
   "reason": "built and tested in 7944 on Jan 1 2027; waits for its release, then the check on the live site",
   "test": "supabase/tests/09_operations.sql (REQ-1525)"
+ },
+ {
+  "id": "REQ-1537",
+  "title": "One early message before each pickup, and both legs on the job screen (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 12:17 pm Toronto (the owner, in the team's WhatsApp group, answering a field staff member; passed on by the project coordinator)",
+  "done_when": "live, the next pickup sends its person one message with these facts before its time, and the job screen shows both legs.",
+  "reason": "built in migrations/7961_req1537_an_early_message_before_each_pickup.sql, web/src/app/staff/field/jobs/[id]/page.tsx and the phone app's job screen; waits for its release, then the check on the live site",
+  "test": "supabase/tests/99_r35w_booking_ops.sql (REQ-1537), web/tests/e2e/staff.spec.ts (both legs on the job screen)"
  }
 ]

@@ -58,11 +58,11 @@ def build():
         'Hold fewer shifts than the minimum for the coming week and you get a reminder each day until you claim more.',
     ])
 
-    g.task('Open a job')
+    g.task('Open a job', 'About 3 hours before a pickup you get one message: the booking number, the renter\'s name, the delivery address, and the check-in and check-out times. Tap it to open the job.')
     g.steps([
         'The card shows the kind, the time, the car, the plate and colour.',
         f'The address, with {B("Open in maps")} for directions, and a button to call the renter.',
-        'For a handover: the booking, the renter\'s name and phone, the Card on File and the licence on file.',
+        'For a handover: the booking with its check-in and check-out times and places, the renter\'s name and phone, the Card on File and the licence on file.',
         f'Press {B("Acknowledge")} so the office knows you have it. Then press {B("Start")} when you are with the car.',
     ], shot=S('field/02-job-phone', 0, 640, 390, 2110, pins=[(1, 370, 1100), (2, 370, 1255), (3, 370, 1385), (4, 370, 2045)]))
 
