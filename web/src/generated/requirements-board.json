@@ -14086,7 +14086,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 17:10 UTC (the owner), again 17:47 UTC",
   "done_when": "one full run has covered every portal, each fault it found is fixed or has an owner, and the nightly run reports no old fault again.",
-  "reason": "built, not live: web/tests/simulate (tool.mjs, look.mjs, run.mjs, report.mjs, issue.mjs, known/), .github/workflows/simulate.yml, .github/workflows/audits.yml (starts it each night)",
+  "reason": "built, not live: web/tests/simulate (tool.mjs, look.mjs, run.mjs, report.mjs, issue.mjs, known/), .github/workflows/simulate.yml, .github/workflows/audits.yml (starts it each night); Jan 1: 1,400 pages and 44,175 presses on the website, 390 screens of the app looked at, and ap...",
   "test": "web/tests/simulate/selftest.mjs (planted faults are found, a good page has none)"
  },
  {

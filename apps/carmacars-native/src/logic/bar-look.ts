@@ -1,7 +1,7 @@
 // REQ-1323: the symbol of a page's own header button, by the words the page gives it: Apple's own symbol on an iPhone (sf),
 // the app's line icon on Android. No symbol: the words themselves stand in the bar. No imports.
 const LOOKS: Array<[RegExp, string, string]> = [
-  [/^(add|new|start|log|make|write|invite)\b/i, 'plus', 'plus'],
+  [/^(add|new|start|log|make|write|invite|record|issue)\b/i, 'plus', 'plus'],
   [/^(send|email)\b/i, 'paperplane', 'mail'],
   [/^(read)\b/i, 'doc.viewfinder', 'camera'],
   [/^(download|import|build)\b/i, 'square.and.arrow.down', 'down'],
