@@ -25,3 +25,30 @@ PID    COMMAND          %CPU MEM
 2166   healthappd       0.0  45M 
 1504   SimMetalHost     0.0  41M 
 2302   FitnessWidget    0.0  40M 
+Fri Jan  1 11:45:56 UTC 2027
+11:46  up 16 mins, 1 user, load averages: 183.03 143.08 103.25
+/dev/disk2s5   320Gi   205Gi    93Gi    69%    1.9M  977M    0%   /System/Volumes/Data
+Load Avg: 187.27, 144.62, 104.03 
+CPU usage: 61.18% user, 38.81% sys, 0.0% idle 
+SharedLibs: 122M resident, 23M data, 11M linkedit.
+MemRegions: 90487 total, 903M resident, 68M private, 554M shared.
+PhysMem: 7034M used (2104M wired, 2945M compressor), 118M unused.
+VM: 328T vsize, 6144M framework vsize, 92(0) swapins, 15004(0) swapouts.
+Networks: packets: 2171147/2849M in, 171712/36M out.
+Disks: 1055905/29G read, 276589/9407M written.
+
+PID    COMMAND          %CPU MEM 
+28871  CarmaCars        0.0  421M
+1499   SimRenderServer  0.0  248M
+1502   SimMetalHost     0.0  192M
+1575   SpringBoard      0.0  168M
+1504   SimMetalHost     0.0  99M 
+26462  xcodebuild       0.0  95M 
+1034   Runner.Worker    0.0  90M 
+26914  Gestures-Runner  0.0  83M 
+1596   backboardd       0.0  77M 
+1029   Runner.Listener  0.0  76M 
+443    Spotlight        0.0  73M 
+2330   Family           0.0  60M 
+162    WindowServer     0.0  54M 
+2319   WidgetRenderer_D 0.0  54M 
