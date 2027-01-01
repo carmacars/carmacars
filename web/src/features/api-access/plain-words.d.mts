@@ -4,7 +4,7 @@ export declare const EMAIL_MAX: number;
 export declare function strangeAddress(body: unknown, places: string[] | null | undefined): string | null;
 export declare function linksIn(x: unknown): string[];
 export declare function sentences(body: unknown): number;
-export declare function plainWords(body: unknown, opts?: { places?: string[] | null; text?: boolean; owner?: boolean; sent?: string[]; length?: boolean }): string | null;
+export declare function plainWords(body: unknown, opts?: { places?: string[] | null; text?: boolean; owner?: boolean; sent?: string[]; length?: boolean; staff?: boolean }): string | null;
 export type ThreadItem = { dir?: string | null; channel?: string | null; at: string; body?: string | null; by?: string | null };
 export declare function sentToday(items: ThreadItem[] | null | undefined, now?: number): string[];
 export declare function chasedToday(body: unknown, items: ThreadItem[] | null | undefined, now?: number): string | null;

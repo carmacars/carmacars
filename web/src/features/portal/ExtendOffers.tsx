@@ -39,7 +39,7 @@ export function ExtendOffers({ data, children }: { data: ExtOffers; children?: R
       <p className="ext-done__when">{at(done.newReturnAt)}</p>
       <p className="small">{done.state === 'paid'
         ? `Paid ${$(done.totalCents)}. Your new return time is confirmed, and the reminders follow it.`
-        : 'Our team checks the calendar and confirms shortly. Once approved, you pay here. Until then your return time stays as it was.'}</p>
+        : 'Your extension page says what it waits for. You pay there as soon as it is approved. Until then your return time stays as it was.'}</p>
       <a className="btn btn--primary" href={`/account/bookings/${encodeURIComponent(data.booking_number)}`}>Back to the booking</a>
     </div>
   );
@@ -55,7 +55,7 @@ export function ExtendOffers({ data, children }: { data: ExtOffers; children?: R
       <fieldset className="ext__set">
         <legend className="vh">How much longer do you need?</legend>
         {data.available_until_text && <p className="small muted ext__until" data-testid="extend-until" data-guide="extend-until">{data.available_until_text}</p>}
-        {data.per_day_cents ? <p className="small ext__perday" data-testid="extend-per-day">Each added day: <b>{$(data.per_day_cents)}</b>, your booking&apos;s price a day with its fees and HST included. A few hours cost the hourly rate, never more than a day.</p> : null}
+        {data.per_day_cents ? <p className="small ext__perday" data-testid="extend-per-day">Each added day: <b>{$(data.per_day_cents)}</b>, your booking&apos;s price a day with its fees and HST included. Delivery is not charged again. A few hours cost the hourly rate, never more than a day.</p> : null}
         <div className="ext__grid">
           {/* order: the shortest extension first */ shown.map((x) => {
             const id = `ext-${x.code}`;

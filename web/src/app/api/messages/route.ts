@@ -24,6 +24,8 @@ export async function GET(req: Request) {
   try { return NextResponse.json(await msgRead(w, u.searchParams.get('what') ?? '', p), { headers: H }); }
   catch (e) {
     if (u.searchParams.get('what') === 'unread') return NextResponse.json({ n: 0 }, { headers: H });
+    // REQ-1519: a database that gave up is not "not permitted" (server/messenger has already reported it)
+    if (/statement timeout|database is busy/i.test(words(e))) return NextResponse.json({ error: 'Messages took too long to load. Try again.' }, { status: 503, headers: H });
     return NextResponse.json({ error: words(e) }, { status: 403, headers: H });
   }
 }

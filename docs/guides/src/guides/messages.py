@@ -17,7 +17,7 @@ def staff(g, admin=False, field=False):
     g.steps([
         f'Open {B("Messages")} ({where}). The number on it is how many conversations have something you have not read.',
         'Type a name, a booking number, a car or a word in the search box at the top of the list.'
-        + ('' if field else f' The chips narrow the list: {B("Unread")}, {B("Waiting")} (the customer wrote last, with how long), {B("Handed to me")}, {B("Customers")} and {B("Staff chats")}.'),
+        + ('' if field else f' Whoever is waiting for an answer is on top. The chips narrow the list: {B("Needs answer")} (the customer wrote last, with how long), {B("Unread")}, {B("Handed to me")}, {B("Renters")}, {B("Owners")}, {B("Leads")} and {B("Staff chats")}.'),
         f'Press {B("Pin")} to keep a conversation at the top, {B("Mute")} to stop its alerts.',
         ('You see the conversations about the bookings of your jobs.' if field else
          'An Admin sees every conversation. Customer service, Fleet and Finance see every customer; Sales see their leads and their bookings; field staff the bookings of their jobs.'),

@@ -30,7 +30,7 @@ export interface QuickReply { id: string; label: string; body: string }
 export interface Person { id: string; name: string }
 
 export const KIND_WORDS: Record<Kind, string> = { r: 'Renter', o: 'Owner', l: 'Lead', p: 'Texts and calls', c: 'Live chat', g: 'Staff chat' };
-export const FILTERS = [['all', 'All'], ['unread', 'Unread'], ['waiting', 'Waiting'], ['mine', 'Handed to me'], ['customers', 'Customers'], ['staff', 'Staff chats']] as const;
+export const FILTERS = [['all', 'All'], ['waiting', 'Needs answer'], ['unread', 'Unread'], ['mine', 'Handed to me'], ['renters', 'Renters'], ['owners', 'Owners'], ['leads', 'Leads'], ['staff', 'Staff chats']] as const;
 export type Filter = (typeof FILTERS)[number][0];
 const CHANNEL: Record<string, string> = { sms: 'Text', email: 'Email', portal: 'Portal', whatsapp: 'WhatsApp', chat: 'Live chat', call: 'Call', form: 'Form', note: 'Staff note', staff: '' };
 export const channelWord = (c: string) => CHANNEL[c] ?? c;
@@ -105,10 +105,12 @@ export function waitWords(iso: string | null, now: number): string | null {
 /** A day line between bubbles when the day changes (Toronto). */
 export function dayOf(iso: string): string { return new Date(iso).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Toronto' }); }
 
-/** The list as the person sorts it: pinned first, then the newest; "Waiting" sorts the longest wait first. */
+/** The list as the person sorts it: pinned first, then whoever is waiting for an answer (longest first), then the newest.
+ *  "Needs answer" is the longest wait first. */
 export function sortRows(rows: Row[], filter: Filter): Row[] {
   const t = (s: string | null) => (s ? new Date(s).getTime() : 0);
-  return [...rows].sort((a, b) => (filter === 'waiting' ? t(a.waiting_since) - t(b.waiting_since) : Number(b.pinned) - Number(a.pinned) || t(b.last_at) - t(a.last_at)));
+  return [...rows].sort((a, b) => (filter === 'waiting' ? t(a.waiting_since) - t(b.waiting_since) : Number(b.pinned) - Number(a.pinned) || Number(!!b.waiting_since) - Number(!!a.waiting_since)
+    || (a.waiting_since && b.waiting_since ? t(a.waiting_since) - t(b.waiting_since) : t(b.last_at) - t(a.last_at))));
 }
 
 /** The kinds of file Messages takes, read from the file's own bytes; null: refused. */

@@ -427,6 +427,31 @@ test('field staff open a check-out from their job card in one tap', async ({ bro
   await expect(page.getByTestId('ready-open')).toBeVisible({ timeout: 15_000 });
   await page.getByTestId('ready-open').click();
   await expect(page.getByTestId('ready-check')).toBeVisible();
+  // REQ-1503 (BR-510, BR-511): with something still to fix, the checklist was wider than the phone in the staff portal too.
+  // Every part of the page stays inside the screen, and nothing inside it is cut off at the side.
+  const fleet = await mkUser(sql, 'fcf', 'va', 'fleet');
+  const office = await ctx(browser, true);
+  await signIn(office, fleet.email, '/staff');
+  for (const [p, path] of [[page, `/staff/field/jobs/${job!.id}`], [office, '']] as const) {
+    let at: string = path;
+    if (p === office) {
+      await sql`update booking_drivers set identity_method = null, identity_verified_on = null where booking_id = ${req.booking_id}`;
+      const [o] = await sql`select app.handover_open(${fleet.id}::uuid, ${req.booking_id}::uuid, 'pickup') id`;
+      at = `/staff/bookings/${req.booking_number}/handover/${o!.id}`;
+    }
+    for (const width of [375, 390]) {
+      await p.setViewportSize({ width, height: 812 });
+      await p.goto(at, { waitUntil: 'networkidle' });
+      await expect(p.getByTestId('checklist')).toBeVisible({ timeout: 20_000 });
+      await p.evaluate(() => document.querySelectorAll('[data-testid="checklist"] details').forEach((d) => { (d as HTMLDetailsElement).open = true; }));
+      // what a real booking brings and the seeded one does not: a long choice list, a button that does not wrap, a long plate
+      await p.evaluate(() => document.querySelectorAll('[data-testid="checklist"] section, [data-testid="checklist"] .fd-checks > li').forEach((s) => s.insertAdjacentHTML('beforeend',
+        `<label class="field"><select class="select"><option>${'A very long choice '.repeat(6)}</option></select></label><button class="btn btn--sm" type="button">${'A button that does not wrap '.repeat(3)}</button><b>${'W'.repeat(60)}</b>`)));
+      const wide = await p.getByTestId('checklist').evaluate((root) => [root, ...root.querySelectorAll('*')].filter((e) => !e.closest('.vh')
+        && (e.getBoundingClientRect().right > window.innerWidth + 1 || e.getBoundingClientRect().left < -1)).map((e) => `${e.tagName}.${e.className} ${Math.round(e.getBoundingClientRect().right)} ${(e.textContent ?? '').slice(0, 50)}`));
+      expect(wide, `${at} at ${width} px`).toEqual([]);
+    }
+  }
   await sql.end();
 });
 

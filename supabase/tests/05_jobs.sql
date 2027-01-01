@@ -71,6 +71,16 @@ select test.eq('J fleet-report: a car with no VIN does not stop the report', app
 select test.eq('J fleet-report: it is on the list, and the To do names it',
   (select count(*) from fleet_report_vehicles f join fleet_reports r on r.id = f.fleet_report_id where r.report_month = date '2028-07-01' and f.vehicle_id = test.id('vehicle:R1') and f.vin is null)
   || '/' || (select detail like '%No VIN on file%' || app.vehicle_name(test.id('vehicle:R1')) || '%' from tasks where dedupe_key = 'fleet_report:2028-07'), '1/true');
+-- 7929: a partner's car is insured on the partner's policy: not on our report, not in the count, whatever its mark says
+create temp table n1514 as select app.fleet_count(date '2028-07-01') as n;
+insert into partners (id, owner_id, business_name) select '15140000-0000-4000-8000-000000000001', owner_id, 'REQ-1514 Partner Cars' from vehicles where id = test.id('vehicle:R1');
+update vehicles set supply_type = 'partner', partner_id = '15140000-0000-4000-8000-000000000001' where id = test.id('vehicle:R1');
+select app.build_fleet_report(date '2028-07-01');
+select test.eq('J fleet-report: a partner''s car is not on our list and not in the count',
+  (select (r.vehicle_count = k.n - 1) || '/' || (app.fleet_count(date '2028-07-01') = k.n - 1) || '/' || (select count(*) from fleet_report_vehicles f where f.fleet_report_id = r.id and f.vehicle_id = test.id('vehicle:R1'))
+     from fleet_reports r, n1514 k where r.report_month = date '2028-07-01'), 'true/true/0');
+update vehicles set supply_type = 'program_owner', partner_id = null where id = test.id('vehicle:R1');
+delete from partners where id = '15140000-0000-4000-8000-000000000001';
 update vehicles v set vin = k.vin, plate = k.plate, fleet_policy_removed_on = k.fleet_policy_removed_on from r1514 k where v.id = k.id;
 -- a report that failed on its day is made in its month, once
 insert into job_runs (job_name, run_key, status, started_at, finished_at, error) values ('fleet-report-prepare', '2028-08', 'failed', now() - interval '20 hours', now() - interval '20 hours', 'test');

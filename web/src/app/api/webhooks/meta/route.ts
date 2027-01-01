@@ -3,7 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { incomingCalls, incomingMedia, incomingMessages, sendMetaReply, verifyMetaSignature } from '@/integrations/meta-messaging';
 import { vendorInvoiceFromWhatsApp } from '@/server/vendor-invoice-bot';
-import { autoReply, inboundAck } from '@/server/auto-reply';
+import { autoReply, whatsappStop, inboundAck } from '@/server/auto-reply';
 import { agentTellWhatsapp } from '@/server/agents';
 import { sameSecret } from '@/lib/security/same-origin';
 
@@ -59,9 +59,11 @@ export async function POST(req: Request) {
         } catch (e) { console.warn(`vendor invoice bot: ${e instanceof Error ? e.message.slice(0, 120) : 'error'}`); }
       }
       for (const m of msgs) {
-        if (!cfg.on[m.channel]) continue;
         // a WhatsApp delivery for another number of the account is not ours to answer
         if (m.channel === 'whatsapp' && m.to && cfg.whatsapp_phone_id && m.to !== cfg.whatsapp_phone_id) continue;
+        // REQ-1500: STOP counts also while the automatic answers are off
+        if (m.channel === 'whatsapp' && (await whatsappStop(m.sender, m.text).catch(() => false))) continue;
+        if (!cfg.on[m.channel]) continue;
         const send = (text: string) => sendMetaReply({ channel: m.channel, to: m.sender, text, version: cfg.graph_version, pageToken: cfg.page_token,
           whatsappToken: env().WHATSAPP_TOKEN ?? null, whatsappPhoneId: cfg.whatsapp_phone_id });
         try {

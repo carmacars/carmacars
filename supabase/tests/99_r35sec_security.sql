@@ -46,7 +46,7 @@ select test.eq('functions: the server may run every function in public and app',
 -- here on purpose, with the reason in its migration; extension functions (pg_trgm, btree_gist) are left out.
 create temporary table r35sec_anon_ok (name text primary key);
 insert into r35sec_anon_ok values
-  ('addons_for_car'), ('app_links'), ('article'), ('articles_public'), ('booking_car'), ('booking_cars'), ('business_rating'),
+  ('addons_for_car'), ('app_links'), ('article'), ('articles_public'), ('booking_car'), ('booking_cars'), ('car_type_prices'), ('business_rating'),
   ('calc_billable_days'), ('calc_booking_split'), ('calc_bps'), ('calc_buyout_price'), ('calc_cancellation'), ('calc_capped_per_day'),
   ('calc_claim_result'), ('calc_damage_billing'), ('calc_deposit_method'), ('calc_election_effective_month'), ('calc_extension'),
   ('calc_fee_days'), ('calc_fuel_charge'), ('calc_hst'), ('calc_investment_return'), ('calc_kickback'), ('calc_late_return'),

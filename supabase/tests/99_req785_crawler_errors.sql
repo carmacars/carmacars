@@ -511,6 +511,23 @@ select test.eq('15 no sitemap lists a second address, and the other pages of the
        jsonb_array_elements(public.place_sitemap('rental', t, g)) e) x
     where path in ('/car-rental/toronto-on', '/car-rental/suv-rental/toronto-on', '/car-rental/yzq-airport', '/car-rental/car-subscription/toronto-on', '/car-rental/suv-rental/yzq-airport')),
   '/car-rental/car-subscription/toronto-on /car-rental/suv-rental/yzq-airport');
+select test.eq('15 a place with no landing page keeps all its rental pages in both lists (7933)',
+  (select string_agg(path, ' ' order by path) from app.sitemap_priority_cache where path in ('/car-rental/r1512-town-on', '/car-rental/suv-rental/r1512-town-on')) || ' | ' ||
+  (select string_agg(distinct e ->> 'path', ' ' order by e ->> 'path') from generate_series(1, 1 + (select max(id) from places) / (select place_sitemap_file_urls from app.settings())) g, unnest(array['car-rental', 'suv-rental']) t,
+     jsonb_array_elements(public.place_sitemap('rental', t, g)) e where e ->> 'path' like '%/r1512-town-on'),
+  '/car-rental/r1512-town-on /car-rental/suv-rental/r1512-town-on | /car-rental/r1512-town-on /car-rental/suv-rental/r1512-town-on');
+
+-- 7933: fewer pages offered to Google is one To do, told once
+select app.sitemap_rows_refresh();
+select test.eq('15 every kind of list is counted', (select string_agg(family, ',' order by family) from app.sitemap_counts_now() where urls > 0 and family in ('main list', 'site pages: landing', 'place pages: rental', 'place pages: sale')),
+  'main list,place pages: rental,place pages: sale,site pages: landing');
+insert into app.sitemap_counts values ('2031-02-10', 'r1512 gone', 1000), ('2031-02-10', 'r1512 few', 9);
+select test.eq('15 a kind of page gone from the lists is told, a few pages are not', app.job_sitemap_counts('2031-02-11 15:00+00'), 'fell: r1512 gone went from 1000 to 0.');
+-- the better days stay in the window for a week: the same fall is not told again on any of them, nor after
+select app.job_sitemap_counts('2031-02-11 15:00+00'::timestamptz + g * interval '6 hours') from generate_series(1, 40) g;
+select test.eq('15 and it is one To do, however often it is checked', (select count(*) from tasks where dedupe_key like 'sitemap_fall:%'), 1::bigint);
+insert into app.sitemap_counts values ('2031-02-24', 'r1512 gone', 500);
+select test.eq('15 a new fall is told again', app.job_sitemap_counts('2031-02-25 15:00+00'), 'fell: r1512 gone went from 500 to 0.');
 
 -- the week: no figures is a fault; then a good week, a fall, and a second run on the same Monday
 delete from app.gsc_page_query; delete from app.gsc_url_inspection; delete from web_phrase_answers; delete from app.ai_answer_checks;
