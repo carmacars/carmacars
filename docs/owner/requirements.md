@@ -17034,6 +17034,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, a draft invoice for a returned booking with a held deposit shows the amount left to pay, no email is made for it, and once sent its card page asks for the amount left.
 - Proof: supabase/migrations/7949_req1528_deposit_off_an_invoice.sql, web/src/features/finance/InvoiceBuilder.tsx, web/src/features/finance/GeneralInvoices.tsx, web/src/features/documents/pdf.ts
 - Test: supabase/tests/99_r49fin_finance.sql (REQ-1528), web/tests/e2e/finance-invoices-record.spec.ts
+- Seen: Jan 1 2027, live in 6z03 since 2:07 pm Toronto. The live editor, opened on a returned booking with a $1,000 deposit, shows $3,390.00 less $1,000.00, left to pay $2,390.00 (nothing saved). The email and the app's invoice screen looked at on a local copy. Still to see live: the first real draft saved with no email, and its card page once sent.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7949')
 
 ### REQ-1523 A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)
