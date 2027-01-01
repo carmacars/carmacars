@@ -16775,8 +16775,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 29 2026 22:33 UTC (the owner)
 - Owner: "Which bank dispute is there? and the finance agent should be able to handle deposits and bank disputes."
 - Rule: the Finance agent does the whole job (ticket, toll and damage check, deposit review, preparing the release, dispute evidence and its submission). Customer service still writes to the renter (REQ-1217). Money going out is still only prepared for approval. No deposit goes back before tickets, tolls and damage are checked.
-- Proof: built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Also blocked: the database still refuses airwallex_dispute_submit to every agent (app.agent_guard_pre7411), so a person sends the evidence. Blocked part: no tool records a partner cost, so those To dos still need a person.
-- Test: office-agent/agent.test.mjs (roles)
+- Proof: built: office-agent/roles.json, office-agent/briefs/finance.md, and 7981 on Jan 1 2027 (the Finance agent sends the evidence of an Airwallex dispute itself, a complete file only, one answer per dispute; the To do goes to Finance). Waits for its release, then the first real dispute. Blocked part: no tool records a partner cost, so those To dos still need a person.
+- Test: supabase/tests/99_req741_airwallex.sql (REQ-1486), office-agent/agent.test.mjs (roles)
 - Done when: it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.
 
 ### REQ-1487 No price or pay link while the renter's insurer is asked (Dec 29 2026)

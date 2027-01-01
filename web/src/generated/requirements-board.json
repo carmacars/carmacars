@@ -13826,8 +13826,8 @@
   "status": "in progress",
   "asked": "Dec 29 2026 22:33 UTC (the owner)",
   "done_when": "it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.",
-  "reason": "built, not live: office-agent/roles.json, office-agent/briefs/finance.md. Also blocked: the database still refuses airwallex_dispute_submit to every agent (app.agent_guard_pre7411), so a person sends the evidence. Blocked part: no tool records a partner cost, so those To dos s...",
-  "test": "office-agent/agent.test.mjs (roles)"
+  "reason": "built: office-agent/roles.json, office-agent/briefs/finance.md, and 7981 on Jan 1 2027 (the Finance agent sends the evidence of an payment account provider dispute itself, a complete file only, one answer per dispute; the To do goes to Finance). Waits for its release, then the first real dis...",
+  "test": "supabase/tests/99_req741_airwallex.sql (REQ-1486), office-agent/agent.test.mjs (roles)"
  },
  {
   "id": "REQ-1487",

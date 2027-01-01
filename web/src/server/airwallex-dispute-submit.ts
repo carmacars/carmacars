@@ -14,7 +14,7 @@ import { AWX_FILE_LIMIT, challengeBody, evidenceFiles, type AwxDocType } from '@
 // sets the dispute to evidence_submitted (server_dispute_airwallex_sent). No money moves.
 const SR = { role: 'service_role' as const };
 
-export interface DisputeTarget { pack_id: string; booking_id: string; booking_number: string; dispute_ref: string | null; intent_id: string | null; amount_cents: number }
+export interface DisputeTarget { pack_id: string; booking_id: string; booking_number: string; dispute_ref: string | null; intent_id: string | null; amount_cents: number; complete_only?: boolean }
 
 export async function disputeTarget(by: string, booking: string): Promise<DisputeTarget> {
   return (await rpc('server_dispute_airwallex_target' as never, { p_by: by, p_booking: booking } as never, SR)) as unknown as DisputeTarget;
@@ -45,6 +45,8 @@ export async function submitDisputeToAirwallex(by: string, booking: string): Pro
     const up = await a.api.uploadFile(f.name, bytes, f.mime, `Dispute evidence ${t.booking_number}`);
     if (up?.file_id) ids[f.type].push(up.file_id); else skipped.push(f.name);
   }
+  // REQ-1486: an agent sends the whole file or nothing
+  if (t.complete_only && skipped.length) throw new Error(`Nothing was sent: ${skipped.join(', ')} could not be read or is over 10 MB. Hand this back with the deadline and these names`);
   // Airwallex takes one answer per dispute: none without the cardholder's ID
   if (!ids.CUSTOMER.length) throw new Error(`No ID image of the renter could be sent (JPG, PNG or WEBP up to 10 MB${skipped.length ? `; not sent: ${skipped.join(', ')}` : ''}): add it to the pack, or send the PDF from the Airwallex dashboard and press Mark submitted`);
   const disputeId = d.id;

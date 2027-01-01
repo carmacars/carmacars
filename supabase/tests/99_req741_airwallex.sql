@@ -118,6 +118,39 @@ select test.eq('dispute submit: a pack not built yet is refused', test.xa_call('
 select test.throws('dispute submit: customer service may not', $$select public.server_dispute_airwallex_target(test.id('xa_cs'), 'XA-2')$$, 'An Admin sends dispute evidence');
 select test.ok('dispute submit: only the server records it', not has_function_privilege('authenticated', 'public.server_dispute_airwallex_sent(uuid, uuid, jsonb)', 'execute')
   and not has_function_privilege('authenticated', 'public.server_dispute_airwallex_target(uuid, text)', 'execute'));
+-- REQ-1486 (7981): the Finance agent sends it, with a complete file only
+select test.mk_user('xa_agent', 'admin'), test.mk_user('xa_agent2', 'admin');
+update agent_roles set user_id = null where role in ('finance', 'sales');
+update agent_roles set user_id = test.id('xa_agent'), enabled = true where role = 'finance';
+update agent_roles set user_id = test.id('xa_agent2'), enabled = true where role = 'sales';
+select app.api_key_create(test.id('xa_admin'), test.id('xa_agent'), 'xa agent', array['admin:read', 'admin:write'], encode(sha256('xa-agent'::bytea), 'hex'), 'cc_live_xb_');
+select app.api_key_create(test.id('xa_admin'), test.id('xa_agent2'), 'xa agent 2', array['admin:read', 'admin:write'], encode(sha256('xa-agent2'::bytea), 'hex'), 'cc_live_xc_');
+select public.server_dispute_pack_built(k.id, '{"path": "disputes/xa2.pdf", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "size": 10}'::jsonb) from dispute_packs k where k.booking_id = test.id('booking:XA-2') and k.dispute_id = (select id from disputes where processor_dispute_ref = 'dsp_xa0002');
+select test.eq('REQ-1486: the built file of an Airwallex dispute is a To do for Finance', (select t.queue || ':' || t.title from tasks t where t.task_type = 'dispute_pack_ready' and t.booking_id = test.id('booking:XA-2') order by t.created_at desc limit 1), 'finance:Card dispute: check the evidence pack and send it to Airwallex');
+select test.ok('REQ-1486: an incomplete file is not sent by the agent, and it hears what is missing', (app.api_call(encode(sha256('xa-agent'::bytea), 'hex'), 'airwallex_dispute_submit', '{"booking": "XA-2"}') ->> 'error') like 'The file of XA-2 is not complete: The renter''s licence, front and back, The renter''s selfie, The signed rental agreement.%');
+set session_replication_role = replica;
+insert into documents (id, kind, title, storage_bucket, storage_path, booking_id) values (test.id('xa_doc'), 'rental_agreement', 'Signed agreement XA-2', 'documents', 'x/xa2', test.id('booking:XA-2'));
+insert into verification_uploads (booking_id, kind, document_id, driver_id) select test.id('booking:XA-2'), k, test.id('xa_doc'), gen_random_uuid() from unnest(array['licence_front', 'licence_back', 'selfie']) k;
+set session_replication_role = origin;
+select test.eq('REQ-1486: a complete file: the Finance agent gets the preview, another agent is refused', (app.api_call(encode(sha256('xa-agent'::bytea), 'hex'), 'airwallex_dispute_submit', '{"booking": "XA-2"}') #>> '{result,run}') || ':' ||
+  (app.api_call(encode(sha256('xa-agent2'::bytea), 'hex'), 'airwallex_dispute_submit', '{"booking": "XA-2"}') ->> 'error'), 'airwallex_dispute_preview:Only the Finance agent sends dispute evidence');
+select test.eq('REQ-1486: the guard lets Finance through and nobody else', coalesce(app.agent_guard(encode(sha256('xa-agent'::bytea), 'hex'), 'airwallex_dispute_submit', true), 'yes') || ':' || coalesce(app.agent_guard(encode(sha256('xa-agent2'::bytea), 'hex'), 'airwallex_dispute_submit', true), 'yes'),
+  'yes:This tool is not allowed for an agent: a person does it in Admin.');
+select test.throws('REQ-1486: no other agent, whatever the way in', $$select app.dispute_airwallex_target(test.id('xa_agent2'), 'XA-2')$$, 'Only the Finance agent');
+update disputes set evidence_due_at = now() - interval '1 hour' where processor_dispute_ref = 'dsp_xa0002';
+select test.throws('REQ-1486: not after the deadline', $$select app.dispute_airwallex_target(test.id('xa_agent'), 'XA-2')$$, 'deadline of this dispute has passed');
+update disputes set evidence_due_at = now() + interval '5 days' where processor_dispute_ref = 'dsp_xa0002';
+create function test.xa_send() returns jsonb language plpgsql as $$
+declare v_key text := encode(sha256('xa-agent'::bytea), 'hex'); v_id text;
+begin
+  v_id := app.api_call(v_key, 'airwallex_dispute_submit', '{"booking": "XA-2"}') #>> '{result,preview_id}';
+  return app.api_call(v_key, 'airwallex_dispute_submit', jsonb_build_object('booking', 'XA-2', 'confirm', true, 'preview_id', v_id));
+end $$;
+create temp table xa_sent as select 1 as n, test.xa_send() as r;
+insert into xa_sent select 2, test.xa_send();
+select test.eq('REQ-1486: confirmed once it goes out; a second one at the same time does not', (select string_agg(coalesce(r #>> '{result,run}', r ->> 'error'), '|' order by n) from xa_sent), 'airwallex_dispute|The evidence of this dispute is being sent now: look again in 15 minutes');
+update disputes set evidence_submitted_at = now() where processor_dispute_ref = 'dsp_xa0002';
+select test.throws('REQ-1486: one answer per dispute, also with a newer pack', $$select app.dispute_airwallex_target(test.id('xa_agent'), 'XA-2')$$, 'takes one answer');
 select test.eq('the Stripe tools still answer (history)', test.xa_call('stripe_find_payments', '{}'::jsonb) #>> '{result,run}', 'stripe_find');
 
 -- ================================================================ 8. the pairing sweep (REQ-580)
