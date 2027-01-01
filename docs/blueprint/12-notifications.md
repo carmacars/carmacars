@@ -183,6 +183,7 @@ Every catalogue code, and what fires it. "Job" names are the scheduled jobs in `
 | `staff_job_failed` | A `job_runs` row is marked failed | At once to both admins, once per job per day |
 | `staff_weekly_summary` | Monday 07:45 | To both admins |
 | `staff_field_job_assigned` | `createFieldJob`, `reassignFieldJob`, a re-shoot or retake request | At once to the assignee |
+| `staff_field_job_soon` | `app.field_job_soon_sweep` (every run of the reminders, 7961) | Once, about 3 hours before a pickup or delivery, to the person who holds the job |
 | `staff_field_job_changed` | A job's time, place or vehicle changes, or it is cancelled or reassigned | At once to the person who held it |
 | `staff_field_jobs_today` | Daily 07:00 to each field staff member with a job that day | |
 | `staff_field_jobs_tomorrow` | Daily 18:00 to each field staff member with a job the next day | |
