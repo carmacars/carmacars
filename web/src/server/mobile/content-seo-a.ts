@@ -8,7 +8,6 @@ import type { Trail } from '@/features/seo/meta';
 import { hubAnswerLead } from '@/features/seo/landing-ld';
 import { getPlaceRoots, hubPath, type Hub, type Vertical } from '@/features/places/data';
 import { isAutoService } from '@/features/places/copy';
-import { alsoSearched } from '@/features/places/synonyms';
 import { rpc } from '@/lib/db/repo';
 import { placeForm } from './seo-b/forms';
 import { money } from '@/lib/format';
@@ -180,7 +179,6 @@ async function hubDoc(h: Hub): Promise<Built> {
   const { getTerms } = await import('@/features/places/data');
   const x = await hubData(h);
   const { words: w, s, c, v, wide, auto, showForm, rentLinks, related, text, fleet, depth, faq, kitLocal, where, allTerms, svc, trail } = x;
-  const also = alsoSearched(h.term.synonyms);
   const served = v === 'rental' && h.term.served === 'yes';
   const facts: Array<[string, string]> = [
     ...(!wide && h.delivery.km !== null ? [[`From ${h.origin.label === 'our location' ? 'us' : 'central Toronto'}`, `${Math.round(h.delivery.km)} km`] as [string, string]] : []),
@@ -204,7 +202,7 @@ async function hubDoc(h: Hub): Promise<Built> {
   const [rv, biz, sv] = await Promise.all([reviews(), business(v === 'rental' ? { dailyCents: h.counts.min_daily_cents, weeklyCents: h.counts.min_weekly_cents, monthlyCents: h.counts.min_monthly_cents, deliveryCents: h.delivery.fee_from_cents ?? null } : undefined),
     services(v === 'detailing' ? 'detailing' : v === 'bodyshop' ? 'bodyshop' : v === 'rental' ? 'rental' : null, h.path)]);
   return { title: c.h1, eyebrow: head(trail), h1: c.h1, dark: true, ...(v === 'rental' ? { actions: heroActions() } : {}),
-    lead: [...c.lead, ...(also ? [also] : []), ...(h.operating?.length ? [`We operate in ${h.operating.map((y) => y.name).join(', ')}.`] : []), ...(h.disclaimer ? [h.disclaimer] : [])].join('\n\n'),
+    lead: [...c.lead, ...(h.operating?.length ? [`We operate in ${h.operating.map((y) => y.name).join(', ')}.`] : []), ...(h.disclaimer ? [h.disclaimer] : [])].join('\n\n'),
     blocks: [
       ...(h.operating?.length ? [{ t: 'links', chips: true, items: h.operating.map((y) => ({ label: y.name, to: hubPath(v, h.term, y) })) } as PageBlock] : []),
       ...(served ? [] : [{ t: 'cta', label: auto ? 'Rent a car meanwhile' : v === 'bodyshop' ? 'Rent a replacement car' : 'Rent a car', to: rentLinks[0]?.path ?? '/cars' } as PageBlock]),

@@ -8,7 +8,7 @@ import { withEpoch } from './lastmod';
 import { coreScope, memo, strongScope } from './scope';
 import { TRACKER_PATHS } from '@/features/trackers/pages';
 import { noteSitemapRows } from '@/server/notes';
-import { busyReason, familiesOf, FIXED, languagesFile, listedPlaceFile, ownFileCount, ownFileRows, pagePaths, SOFTWARE_PATH, tierFileCount, tierFileRows, type TierLists } from './sitemap-paths';
+import { busyReason, familiesOf, FIXED, languagesFile, laterIndex, listedPlaceFile, ownFileCount, ownFileRows, pagePaths, SOFTWARE_PATH, tierFileCount, tierFileRows, type TierLists } from './sitemap-paths';
 import { trackerOn } from '@/features/services/data';
 import { PARTNER_PLACES_PER_FILE, partnerFileCount, partnerFileUrls } from '@/features/partner-pages/content';
 
@@ -248,7 +248,7 @@ const sm = (loc: string, last: string | null | undefined) => `<sitemap><loc>${es
 async function siteEntries(): Promise<string[]> {
   // R23, Core: no place files (the place pages are out of the crawl scope; the landing pages have their own file)
   const core = await coreScope();
-  const [all, places, prio, fam, langs, partners, lists] = await Promise.all([rows(), core ? Promise.resolve([] as PlaceFile[]) : placeFiles(true), priorityRows(), familyRows(true), languageRows(true), partnerFiles(), core || (await strongScope()) ? null : tierLists()]);
+  const [all, places, prio, fam, langs, partners] = await Promise.all([rows(), core ? Promise.resolve([] as PlaceFile[]) : placeFiles(true), priorityRows(), familyRows(true), languageRows(true), partnerFiles()]);
   const hubs = await hubRows(all, true);
   return [...SITEMAPS.flatMap((name) => {
     const e = entries(name, all, prio, hubs, core, fam, langs);
@@ -256,8 +256,7 @@ async function siteEntries(): Promise<string[]> {
     if (name === 'priority') return chunk(e, PRIORITY_CHUNK).map((c, i) => sm(sitemapUrl.priority(i + 1), lastOf(c)));
     return [sm(`${siteUrl()}/sitemap-${name}.xml`, lastOf(e))];
   }), ...places.slice(0, 49_000).map((f) => sm(sitemapUrl.places(f.file), iso(f.lastmod))),
-    ...Array.from({ length: Math.min(partners, 1000) }, (_, i) => sm(sitemapUrl.partners(i + 1), null)),
-    ...Array.from({ length: lists ? ownFileCount(lists) : 0 }, (_, i) => sm(sitemapUrl.vehicles(`own-${i + 1}`), null))];
+    ...Array.from({ length: Math.min(partners, 1000) }, (_, i) => sm(sitemapUrl.partners(i + 1), null))];
 }
 /** The list in parts of n (at least one part, so an empty priority list is still one valid, empty file). */
 export function chunk<T>(list: T[], n: number): T[][] {
@@ -274,19 +273,25 @@ export async function robotsSitemaps(): Promise<string[]> {
   return [sitemapUrl.index(1), ...Array.from({ length: n - 1 }, (_, i) => sitemapUrl.index(i + 2)), ...children];
 }
 
+/** What the indexes after /sitemap.xml hold: the renting and owning files, then the vehicle files past the renting tree's makes, models and years. */
+async function laterFiles(): Promise<{ own: number; head: number; total: number }> {
+  const [sh, scoped] = await Promise.all([shape(), Promise.all([coreScope(), strongScope()])]);
+  const lists = scoped.some(Boolean) ? null : await tierLists();
+  return { own: lists ? ownFileCount(lists) : 0, head: sh.trees.length ? sh.base.length : 0, total: numberFiles(sh, 0, 0).total };
+}
 /** How many index files there are (robots.txt names each). */
 export async function indexCount(): Promise<number> {
-  const [site, v] = await Promise.all([siteEntries(), vIndex(0, 1)]);
-  return Math.max(1, Math.ceil((site.length + (v?.total ?? 0)) / INDEX_SIZE));
+  const l = await laterFiles();
+  return 1 + Math.ceil((l.own + l.total - l.head) / INDEX_SIZE);
 }
-/** Index file n (1 is /sitemap.xml): the site's sitemaps and the place files first, then the vehicle files in the
- *  database's order. */
+/** Index file n (1 is /sitemap.xml): the site's sitemaps, the place files and the renting tree's makes, models and years; the rest in the
+ *  later ones (laterIndex). */
 export async function sitemapIndex(n = 1): Promise<Response> {
-  const all = await siteEntries();
-  const site = n === 1 ? all : [];
-  const offset = n === 1 ? 0 : (n - 1) * INDEX_SIZE - all.length;
-  const v = await vIndex(offset, INDEX_SIZE - site.length);
-  const files = (v?.files ?? []).map((f) => sm(sitemapUrl.vehicles(f.file), iso(f.lastmod)));
+  const l = await laterFiles();
+  const site = n === 1 ? await siteEntries() : [];
+  const at = n === 1 ? { own: [0, 0], offset: 0, limit: l.head } : laterIndex(n, { own: l.own, head: l.head, size: INDEX_SIZE });
+  for (let i = at.own[0]!; i < at.own[1]!; i++) site.push(sm(sitemapUrl.vehicles(`own-${i + 1}`), null));
+  const files = (await vIndex(at.offset, at.limit)).files.map((f) => sm(sitemapUrl.vehicles(f.file), iso(f.lastmod)));
   if (!site.length && !files.length) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${site.join('')}${files.join('')}</sitemapindex>\n`, { headers: XML });
 }

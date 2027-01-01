@@ -63,7 +63,9 @@ const children = locsOf(idx.text);
 const nested = children.filter((c) => !/^\/sitemap-[a-z0-9.-]+\.xml$/.test(new URL(c).pathname));
 if (nested.length) warn('gsc', `${nested.length} children of /sitemap.xml are not at the site's root (first: ${nested[0]}): Google ignores them`);
 const isHead = (u) => /^\/sitemap-(priority-\d+|[a-z]+)\.xml$/.test(new URL(u).pathname);
-const head = [`${BASE}/sitemap.xml`, ...children.filter(isHead)];
+// REQ-1540: the indexes of the other files too (robots.txt names them): every page is reachable from the property
+const later = [...new Set((await get(`${BASE}/robots.txt`)).text.match(/^Sitemap:\s*\S+\/sitemap-index-\d+\.xml$/gim) ?? [])].map((l) => l.replace(/^Sitemap:\s*/i, '')).filter((u) => u.startsWith(BASE + '/')).slice(0, 5);
+const head = [`${BASE}/sitemap.xml`, ...children.filter(isHead), ...later];
 const rest = children.filter((u) => !isHead(u));
 notice('gsc index', `/sitemap.xml lists ${children.length} files: ${head.length - 1} priority and site files, ${rest.length} place and vehicle files (${idx.ms} ms)`);
 
