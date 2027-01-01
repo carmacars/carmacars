@@ -364,7 +364,7 @@ def build():
     g.task('Card disputes: the evidence pack', 'Everything that proves the rental, in one PDF for Stripe.')
     g.steps([
         'When a card payment is disputed, the evidence pack is built by itself: the signed agreements with their certificates, the check-out and check-in reports with photos, kilometres and fuel, the licence, the payments and charges, every message to the renter, and the card checks from Stripe. It is staged in Stripe as the dispute\'s evidence, and To do gets an urgent task.',
-        f'Open the booking: the Rental agreements card shows the pack. Press {B("Download")} to check it, then {B("Submit to Stripe")} before the evidence date.',
+        f'Open the booking: the Rental agreements card shows the pack. Press {B("Download")} to check it, then {B("Send to Airwallex")} before the evidence date. The Finance agent does this by itself when the file is complete: the renter\'s licence front and back, the selfie and the signed agreement.',
         f'{B("Build the dispute evidence pack")} makes one at any time (an Admin or Finance).',
     ])
 

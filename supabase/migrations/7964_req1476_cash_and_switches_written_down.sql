@@ -147,7 +147,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
                      or (t.words ~* '\mdeposit\M' and b.deposit_cents > 0 and b.deposit_waived_at is null and not exists (select 1 from deposits d where d.booking_id = b.id)))
               else b.status::text in ('on_rent', 'returned') and t.at > b.pickup_at and coalesce(b.car_since, '-infinity') < t.at - interval '7 days'
                 and not exists (select 1 from booking_vehicle_swaps s where s.booking_id = b.id and s.swapped_at > t.at - interval '7 days') end
-   order by b.id, t.what, t.at desc
+   order by b.id, t.what, t.note, t.at desc   -- words somebody said or wrote win over a note
 $$;
 
 insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, description, auto_close, auto_close_note) values

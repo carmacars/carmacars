@@ -791,6 +791,13 @@ select test.eq('REQ-1476: recorded: the To do closes', (select string_agg(t.stat
 update bookings set notes = 'He paid cash at the lot' where booking_number = 'MF-O4';
 select app.unrecorded_watch(now());
 select test.eq('REQ-1476: a To do that was closed stays closed', (select count(*)::integer from tasks t where t.task_type = 'cash_not_recorded' and t.status = 'open' and t.booking_id = test.id('booking:MF-O4')), 0);
+-- a note saved after it never hides words somebody wrote
+insert into phone_threads (number, match_kind, renter_id) values ('+14165551302', 'renter', test.id('renter:mf_o2')) on conflict (number) do update set renter_id = excluded.renter_id;
+insert into phone_activity (thread_id, renter_id, kind, direction, body, started_at) select t.id, test.id('renter:mf_o2'), 'text', 'in', 'MF-O2: I paid cash yesterday', '2031-06-20 10:00 America/Toronto' from phone_threads t where t.number = '+14165551302';
+set session_replication_role = replica;
+update bookings set notes = 'He paid cash at the lot', updated_at = '2031-06-20 11:00 America/Toronto' where booking_number = 'MF-O2';
+set session_replication_role = origin;
+select test.eq('REQ-1476: what a renter wrote wins over a note', (select string_agg(s.what || ' ' || s.in_note, ',') from app.unrecorded_said('2031-06-20 12:00 America/Toronto') s where s.booking_number = 'MF-O2'), 'cash false');
 -- an e-Transfer received by somebody who left is matched as before
 select test.lives('REQ-1476: only cash asks who took it', format($$select app.record_booking_payment(%L, '{"booking": "MF-O8", "covers": "rental", "method": "e_transfer", "reference": "MFO6ET", "amount_cents": 1000, "taken_by": "Nobody Here"}')$$, test.id('mf_agent')));
 -- the car

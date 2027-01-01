@@ -4217,13 +4217,15 @@ export type Database = {
           opened_at: string;
           evidence_due_at: string | null;
           evidence_submitted_at: string | null;
+          evidence_claimed_at: string | null;
+          reopened_at: string | null;
           evidence_document_ids: string[];
           owner_revenue_withheld_cents: number;
           owner_revenue_reversed_cents: number;
           resolved_at: string | null;
           created_at: string;
         };
-        Insert: Insert<Database['public']['Tables']['disputes']['Row'], 'id' | 'booking_id' | 'processor_dispute_ref' | 'reason' | 'status' | 'opened_at' | 'evidence_due_at' | 'evidence_submitted_at' | 'evidence_document_ids' | 'owner_revenue_withheld_cents' | 'owner_revenue_reversed_cents' | 'resolved_at' | 'created_at'>;
+        Insert: Insert<Database['public']['Tables']['disputes']['Row'], 'id' | 'booking_id' | 'processor_dispute_ref' | 'reason' | 'status' | 'opened_at' | 'evidence_due_at' | 'evidence_submitted_at' | 'evidence_claimed_at' | 'reopened_at' | 'evidence_document_ids' | 'owner_revenue_withheld_cents' | 'owner_revenue_reversed_cents' | 'resolved_at' | 'created_at'>;
         Update: Partial<Database['public']['Tables']['disputes']['Row']>;
         Relationships: [];
       };

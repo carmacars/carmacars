@@ -805,7 +805,7 @@ export const MONEY_5350_TOOLS: Tool[] = [
     ['booking', 'due_at'], { ...booking, due_at: { type: 'string', format: 'date-time', description: 'The evidence deadline' } }),
   write('dispute_pack_mark_submitted', 'Mark a dispute pack submitted', 'After the owner submitted the built pack in the Airwallex dashboard: marks it submitted and closes the To do. Admins only.', ['booking'], { ...booking }),
   // REQ-811 (7313)
-  write('airwallex_dispute_submit', 'Send dispute evidence to Airwallex', 'Send the built dispute pack of a booking to Airwallex on the card dispute itself: the renter\'s licence and selfie and the condition report photos as files, the agreement, dates and amounts as text. Then the pack is marked submitted and the dispute shows evidence submitted. Airwallex takes one answer per dispute. Refused when the pack is not built, already submitted, or the disputed payment was not taken through Airwallex. Admins only; no agent. No money moves.', ['booking'], { ...booking })
+  write('airwallex_dispute_submit', 'Send dispute evidence to Airwallex', 'Send the built dispute pack of a booking to Airwallex on the card dispute itself: the renter\'s licence and selfie and the condition report photos as files, the agreement, dates and amounts as text. Then the pack is marked submitted and the dispute shows evidence submitted. Airwallex takes one answer per dispute. Refused when the pack is not built, already submitted, or the disputed payment was not taken through Airwallex. Admins, and the Finance agent when the file is complete (licence front and back and selfie of the renter, signed agreement). No money moves.', ['booking'], { ...booking })
 ];
 TOOLS.push(...MONEY_5350_TOOLS);
 

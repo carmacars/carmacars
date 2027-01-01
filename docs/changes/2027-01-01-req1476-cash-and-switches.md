@@ -3,7 +3,7 @@
 A recorded cash payment now says who took it. A change of the car during a rental always leaves a record. When somebody writes or says that cash was paid or a car was switched and nothing is recorded, one To do opens, and the renter is not asked for that money until it is settled.
 
 ## Guides
-- `admin/money`: Record a payment
+- `admin/requests-offers-and-bookings`: Record a payment
 - `va/finance`: Failed payments
 
 ## For admin
