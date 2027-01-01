@@ -553,9 +553,9 @@ test('REQ-1478: the relay reads from the booking that the car is not back, and h
   const { handle } = await import('./mcp-relay.mjs');
   const at = (m) => new Date(Date.now() - m * 60_000).toISOString();
   const book = { booking_number: 'CC-2', car: 'Sonata', status: 'confirmed', pickup_at: '2026-12-28T15:30:00Z', return_at: '2027-01-02T15:30:00Z', total_due_cents: 100, owed_cents: 0, paid_cents: 100, deposit_cents: 50000, price_lines: [] };
-  let extra = {};
+  let extra = {}, task = {};
   const f = async (url, init) => { const { name } = JSON.parse(init.body).params;
-    const out = { message_thread: { items: [{ at: at(20), dir: 'in', channel: 'sms', body: 'Is it ready?' }, { at: at(9), dir: 'out', channel: 'sms', body: 'Yes, at 10:30 am.' }], context: { bookings: [{ number: 'CC-2', status: 'confirmed' }] } },
+    const out = { message_thread: { ...task, items: [{ at: at(20), dir: 'in', channel: 'sms', body: 'Is it ready?' }, { at: at(9), dir: 'out', channel: 'sms', body: 'Yes, at 10:30 am.' }], context: { bookings: [{ number: 'CC-2', status: 'confirmed' }] } },
       get_booking: { ...book, ...extra }, get_settings: { site: { street_address: '1571 The Queensway, Unit D, Toronto' } }, reply_message: { preview_id: 'p' } }[name];
     return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
   const say = (body) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo: 'CC-2', body } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
@@ -567,6 +567,11 @@ test('REQ-1478: the relay reads from the booking that the car is not back, and h
   assert.match(ok.result.content[0].text, /THE CAR IS NOT BACK/);
   extra = { next_renter_waits: { booking_number: 'CC-3', pickup_at: '2026-12-28T17:00:00Z' } };
   assert.ok((await say('Another renter has it at 12 pm. What time can you bring the Sonata back?')).result, 'the renter with the car is asked');
+  // REQ-1524: a person gave the exact words, with a time the booking does not have: those go, no others
+  task = { person_asked: true, person_words: 'CC-2: send exactly "The Sonata reaches you between 2 and 2:30 pm today."' };
+  assert.match((await say(news)).error.message, /exact words/);
+  assert.ok((await say('The Sonata reaches you between 2 and 2:30 pm today.')).result, 'the exact words go');
+  task = {};
   // REQ-1480 (CC-11068): after somebody told them the car is not back, saying it again is not news; a new offer is
   const told = [{ at: at(20), dir: 'in', channel: 'sms', body: 'Today please' }, { at: at(9), dir: 'out', by: 'Agent', channel: 'sms', body: news }];
   const { urgentNow } = await import('./plain-words.mjs');
@@ -710,6 +715,11 @@ test('REQ-1505: a person who wrote keeps the customer for two hours; their newer
   assert.equal(personHasThem([at(60, 'out', 'See you then.', 'Sam (typed in Quo)'), at(40, 'in', 'Where do I park?')], now), null, 'an open question of 30 minutes');
   assert.match(personHasThem([at(60, 'out', 'See you then.', 'Sam'), at(40, 'in', 'Thanks!')], now), /stands/);
   assert.equal(personHasThem([at(130, 'out', 'See you then.', 'Sam')], now), null);
+  // REQ-1524: the next renter waits for the car today: 5 minutes
+  const late = [at(12, 'out', 'We need the car back before 11:30', 'Sam'), at(8, 'in', 'I am not close enough')];
+  assert.match(personHasThem(late, now), /stands/);
+  assert.equal(personHasThem(late, now, { waits: true }), null);
+  assert.match(personHasThem([late[0], at(3, 'in', 'I am not close enough')], now, { waits: true }), /stands/);
 });
 
 test('REQ-1506: no message tells a renter to stop driving or calls a brake problem safe', async () => {

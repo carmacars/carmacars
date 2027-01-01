@@ -1775,7 +1775,7 @@ select test.eq('REQ-1459: a message may name our office and the places of this p
   (select string_agg(((f -> 'places') ? '25 Main Street North, Brampton')::text || '/' || ((f -> 'places') ? (select street_address from site_settings limit 1))::text || '/' || (f ->> 'owner'), ' ')
      from po1411 p cross join lateral (values (public.server_message_facts(jsonb_build_object('convo', 'r:' || p.id))), (public.server_message_facts(jsonb_build_object('to', p.phone)))) x(f)),
   'true/true/false true/true/false');
-select test.eq('REQ-1459: a stranger''s number gives our office only', public.server_message_facts('{"to": "+14165550199"}') - 'by' - 'emails' - 'staff' - 'cars_out' - 'holds_next',
+select test.eq('REQ-1459: a stranger''s number gives our office only', public.server_message_facts('{"to": "+14165550199"}') - 'by' - 'emails' - 'staff' - 'cars_out' - 'holds_next' - 'person_asked' - 'person_words',
   jsonb_build_object('places', (select jsonb_agg(street_address) from (select street_address from site_settings limit 1) s), 'owner', false, 'items', '[]'::jsonb));
 -- "We'll give you a call" is true only when the call is a To do for an Admin with the number: the check opens nothing, twice is one To do
 update agent_roles set enabled = true, user_id = test.id('rq6150_agent_cs') where role = 'cs';
@@ -2040,3 +2040,52 @@ select test.eq('REQ-1507: days are not a clock time', app.time_in_words('Sure, k
 select test.eq('REQ-1507: a refusal about something else keeps the agreed time', app.time_in_words('I can''t keep it for 3 days, I''ll bring it back at 5', pg_temp.ps_at('2031-12-31 16:30')), pg_temp.ps_at('2031-12-31 17:00'));
 select test.eq('REQ-1504: a plate and an address are taken out', app.lesson_scrub('Car BXYZ 123 at 12 King Street', null), 'Car [plate] at [address]');
 select test.ok('REQ-1504: the agent''s key reaches its cases', (public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'lesson_pairs', '{}', 'test') ->> 'ok')::boolean);
+
+-- REQ-1524 (7943): a person gave the agent this customer: one text passes "once in 24 hours", then the limit is back
+-- (the texts of 2031 above are done with)
+delete from phone_outbox where to_number = '+14165551500';
+delete from phone_activity where thread_id = test.id('ps1500_t');
+insert into phone_outbox (thread_id, to_number, body, kind, sent_by, status, created_at)
+values (test.id('ps1500_t'), '+14165551500', 'Your offer is still open.', 'staff', test.id('rq6150_agent_cs'), 'sent', now() - interval '3 hours');
+create function pg_temp.ps_send(p_body text) returns jsonb language sql as $$
+  select app.api_text_send(test.id('rq6150_agent_cs'), jsonb_build_object('to', '+14165551500', 'body', p_body)) $$;
+create function pg_temp.ps_item(p_source text, p_ref text, p_title text, p_detail text) returns void language sql as $$
+  update agent_escalations set status = 'done', finished_at = now() where title like '%ps1524';
+  insert into agent_escalations (role, source, source_ref, title, detail, status, claimed_by, claimed_at, created_at)
+  values ('cs', p_source, p_ref, p_title || ' ps1524', p_detail, 'running', test.id('rq6150_agent_cs'), now(), now()) $$;
+select pg_temp.ps_item('todo', 'x', 'Follow up PS-1500', 'PS-1500');
+select test.throws('REQ-1524: a run of the site''s own keeps the limit', $$select pg_temp.ps_send('Is it still a yes?')$$, 'already texted this number');
+select pg_temp.ps_item('staff', null, 'Text PS-15001', 'PS-15001');
+select test.ok('REQ-1524: a task about another booking opens nothing', not app.agent_person_asked(array['t:+14165551500']));
+select pg_temp.ps_item('staff', null, 'Passed on: text PS-1500', 'PS-1500');
+select test.ok('REQ-1524: a task passed on by an agent opens nothing', not app.agent_person_asked(array['t:+14165551500']));
+select pg_temp.ps_item('staff', null, 'CC-1: late. PS-1500 waits for it', 'Send exactly "It is late."');
+select test.ok('REQ-1524: exact words are for the customer named first', app.agent_person_asked(array['t:+14165551500']) and app.agent_person_words(array['t:+14165551500']) is null);
+update agent_escalations set title = left('PS-1500: send exactly "' || repeat('The car comes later today. ', 12) || '"', 200), detail = 'PS-1500: send exactly "' || repeat('The car comes later today. ', 12) || '"' where title like '%ps1524' and status = 'running';
+select test.eq('REQ-1524: a long task is read once, whole', length(app.agent_person_words(array['t:+14165551500'])), 348);
+delete from agent_escalations where detail like 'PS-1500: send exactly "The car comes later today.%';
+select pg_temp.ps_item('inbox', 'r:' || test.id('renter:ps1500') || '@1', 'The help is in: the code', null);
+select test.ok('REQ-1524: the answer of a person is for that customer, and gives no exact words', app.agent_person_words(array['t:+14165551500']) is null and app.agent_person_asked(array['t:+14165551500'], test.id('rq6150_agent_cs')) and not app.agent_person_asked(array['t:+14165551501']));
+select pg_temp.ps_item('staff', null, 'Text PS-1500: it comes later', null);
+select test.ok('REQ-1524: the message check and the agent see it', (public.server_message_facts('{"to": "+14165551500"}') ->> 'person_asked')::boolean
+  and (app.api_msg_thread(test.id('rq6150_agent_cs'), jsonb_build_object('convo', 'r:' || test.id('renter:ps1500'))) ->> 'person_asked')::boolean
+  and public.server_message_facts('{"to": "+14165551500"}') ->> 'person_words' like 'Text PS-1500: it comes later%');
+select test.ok('REQ-1524: a person''s task passes the limit', pg_temp.ps_send('It comes a little later today.') is not null);
+update agent_escalations set claimed_at = clock_timestamp() + interval '1 second' where title like '%ps1524' and status = 'running';   -- the run starts again after a crash
+select test.throws('REQ-1524: once, also when the run starts again', $$select pg_temp.ps_send('And one more thing.')$$, 'already texted this number');
+update agent_escalations set status = 'done', finished_at = now() where title like '%ps1524';
+delete from phone_outbox where to_number = '+14165551500';
+-- a late car that the next renter waits for: the renter's answer to staff is open after 5 minutes, not 30
+insert into phone_activity (thread_id, kind, direction, quo_id, body, started_at) values
+  (test.id('ps1500_n'), 'text', 'in', 'ps1524in', 'I am not close enough to bring it by then', now() - interval '6 minutes');
+update phone_activity set started_at = now() - interval '9 minutes' where quo_id = 'ps1500now';
+select test.ok('REQ-1524: no car waits: 30 minutes', app.person_has_them('+14165551501'));
+create function pg_temp.ps_waits() returns boolean language plpgsql as $$
+declare v boolean;
+begin
+  create or replace function app.car_waits_now(p_number text, p_now timestamptz default now()) returns boolean language sql stable as 'select true';
+  v := app.person_has_them('+14165551501');
+  raise exception '%', v;
+exception when raise_exception then return sqlerrm::boolean;   -- the stand-in is undone here
+end $$;
+select test.ok('REQ-1524: a car that somebody waits for: 5 minutes', not pg_temp.ps_waits());

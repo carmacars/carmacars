@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, SUPPLIER_QUOTE_TOOLS, FIELD_JOB_TOOLS, claimFileKind } from './tools.ts';
 import { promiseHeld, promiseIn } from './promises.ts';
+import { givenWords } from './plain-words.mjs';
 import { BASELINE_SQL, baselineFn } from '../../lib/db/baseline-sql.ts';
 
 test('every tool names a known scope, and only the update tools write', () => {
@@ -660,6 +661,21 @@ test('REQ-1459: the connector holds every message of an agent or a thread to our
   assert.match((await go('send_text', { body: 'The A35 is yours today.' }, answered))!, /Send nothing now/);
   assert.equal(await go('send_text', { body: 'Sorry, we are at 1571 The Queensway, Unit D.' }, answered), null, 'a mistake is put right at once');
   assert.ok(await go('send_text', { body: 'Sorry, we are at 1571 The Queensway, Unit D.' }, answered, true), 'not by an agent');
+  // REQ-1524: a person gave the agent this customer: one answer goes, and only an agent's; its wording is checked as before
+  const twice = { items: [...answered.items, ...answered.items], person_asked: true };
+  assert.equal(await go('send_text', { body: 'The code comes off at checkout.' }, twice, true), null);
+  assert.match((await go('send_text', { body: 'The code comes off at checkout.' }, { ...twice, person_asked: false }, true))!, /twice today/);
+  assert.match((await go('send_text', { body: 'The code comes off at checkout.' }, twice, false))!, /twice today/);
+  assert.match((await go('send_text', { body: 'We have a BMW through our partner.' }, twice, true))!, /our cars/);
+  // the exact words of a person go out, also with a time that is not on the booking while the car is out; no others do
+  const task = { ...twice, cars_out: ['CC-1'], person_words: 'CC-1: send exactly these words: \u201cThe SUV reaches you between 2 and 2:30 pm today.\u201d' };
+  assert.equal(await go('send_text', { body: 'The SUV reaches you between 2 and 2:30 pm today.' }, task, true), null);
+  const gw = (body: string, t: string) => givenWords(body, t);
+  assert.equal(gw('It comes at 2 pm', 'CC-1 said "no" twice, so send exactly "It comes at 2 pm."'), 'given');
+  assert.equal(gw('We have no time yet.', 'Send exactly "It comes at 2 pm."'), 'other');
+  assert.equal(gw('I will refund $200 today', 'CC-1 wrote: "I will refund $200 today". Is that right?'), null, 'a quote of the customer is not for sending');
+  assert.equal(gw('At 2 pm.', 'CC-1 asked "Where is my car? I need it." Tell them exactly when.'), null);
+  assert.match((await go('send_text', { body: 'The SUV reaches you between 2 and 2:30 pm today.' }, { ...task, person_words: null }, true))!, /not back/);
   // a work text to our own staff does not wait an hour; the wording rules stay
   assert.equal(await go('send_text', { body: 'The Tucson is back at 7 pm.' }, { ...answered, staff: true }), null);
   assert.match((await go('send_text', { body: 'The Tucson is back at 7 pm.' }, { ...answered, staff: false }))!, /Send nothing now/);
@@ -701,6 +717,9 @@ test('REQ-1478: while the car is still out no message confirms a pickup, and the
   assert.equal(await go('The Sonata is here now. Come at 11:30 am.', { items: [ours(10, news)] }), null, 'the next news may go at once');
   assert.match((await go('Are you on your way?', { items: [ours(10, 'The Sonata is here now. Come at 11:30 am.')] }))!, /Send nothing now/, 'then it is their turn');
   assert.match((await go(news, { ...out, items: [ours(50, news), ours(40, news), ours(30, news)] }))!, /twice today/);
+  const portal = (m: number) => ({ ...ours(m, news), channel: 'portal' });
+  assert.equal(await go(news, { ...out, items: [ours(90, 'Your car is booked.'), portal(30)] }), null, 'REQ-1524: told in the portal only, so the text goes, once');
+  assert.match((await go(news, { ...out, items: [portal(30), ours(20, news)] }))!, /twice today/);
   // the renter who has the car is asked when it comes back, once in three hours
   const ask = 'Could you bring the Sonata back before 10:30 am, and what time can you be here?';
   assert.equal(await go(ask, { holds_next: true, items: [ours(700, 'What time can you bring it back?'), ours(20, 'Your booking is on.')] }), null);
