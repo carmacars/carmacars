@@ -219,11 +219,13 @@ select test.ok('the renter rewards read says the day they were given', (app.comm
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, status, sent_at)
 values ('marketing_promo', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2a', 'sent', test.hg_at('2032-06-01 10:00'));
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
-values ('renter_recovery_request', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2r', test.hg_at('2032-06-02 10:00'));
+values ('renter_recovery_request', 'marketing', 5, 'renter', 'hg_three@example.test', 'hg2r', test.hg_at('2032-06-02 10:00'));
+insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, status, sent_at)
+values ('marketing_promo', 'marketing', 5, 'renter', 'hg_three@example.test', 'hg3a', 'sent', test.hg_at('2032-06-01 10:00'));
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
 values ('marketing_promo', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2b', test.hg_at('2032-06-02 10:00'));
 select count(*) from app.outbox_claim(200, test.hg_at('2032-06-02 11:00'));
-select test.ok('an answer to somebody who asked us for a car does not wait', (select status_reason from notification_outbox where dedupe_key = 'hg2r') is distinct from 'another marketing email in the last 2 days');
+select test.ok('an answer to somebody who asked us for a car does not wait', (select status from notification_outbox where dedupe_key = 'hg2r') = 'sending');
 select test.eq('a second marketing email within two days waits',
   (select status || ' ' || status_reason from notification_outbox where dedupe_key = 'hg2b'), 'delayed another marketing email in the last 2 days');
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
@@ -688,7 +690,7 @@ update agent_roles set user_id = test.id('mf_agent'), enabled = true where role 
 update agent_roles set user_id = test.id('mf_cs'), enabled = true where role = 'cs';
 update agent_roles set user_id = test.id('mf_sales'), enabled = true where role = 'sales';
 select test.mk_renter(n) from unnest(array['mf_o1', 'mf_o2', 'mf_o3', 'mf_o4', 'mf_o5', 'mf_o6', 'mf_o7', 'mf_o8']) n;
-update renters set mobile = '+1416555' || (1300 + substr(email, 5, 1)::integer) where email like 'mf_o%';
+update renters set mobile = '+1416555' || (1300 + substr(email, 5, 1)::integer) where email ~ '^mf_o[0-9]';
 -- nothing paid: the rental is owed in full
 create function test.mf_open(p_n text, p_r text, p_status booking_status) returns void language plpgsql as $$
 begin

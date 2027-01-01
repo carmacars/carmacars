@@ -43,7 +43,7 @@ select test.eq('an improper return: $250 plus HST, company revenue, waiting for 
   (select amount_cents || '/' || hst_cents || '/' || evidence_status || '/' || array_to_string(evidence_missing, ',') from booking_line_items
     where booking_id = test.id('booking:FE-1') and charge_type = 'improper_return_fee'), '25000/3250/needs_evidence/improper_proof');
 select test.eq('a To do asks Field for exactly what is missing (the fleet queue)',
-  (select queue || '/' || (title like 'Field: Evidence needed:%')::text || '/' || (detail like '%photos or the Tracker location at the return%')::text from tasks
+  (select queue || '/' || (title like 'Add proof for the %')::text || '/' || (detail like '%photos or the Tracker location at the return%')::text from tasks
     where dedupe_key = 'fee_evidence:' || (select id from booking_line_items where booking_id = test.id('booking:FE-1') and charge_type = 'improper_return_fee') and status = 'open'),
   'fleet/true/true');
 select app.fee_evidence_attach(test.id('fe_fleet'), jsonb_build_object('line', (select id from booking_line_items where booking_id = test.id('booking:FE-1') and charge_type = 'improper_return_fee'),
