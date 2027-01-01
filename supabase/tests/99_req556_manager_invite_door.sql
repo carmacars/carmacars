@@ -93,8 +93,10 @@ begin
   perform test.eq('finish done', r ->> 'status', 'done');
   perform test.eq('the run logged the connector call', (select jsonb_array_length(actions) from agent_escalations where title like 'Find the renter%'), 1);
 end $$;
-select test.ok('the asker gets a notice with the answer',
-  exists (select 1 from notifications where user_id = test.id('rq6150_staff') and code = 'staff_agent_answer' and body like 'Found him%'));
+-- REQ-1529 (7951): "Why am I getting a bunch of agent answered alerts": a finished task is on the Agent desk, and alerts nobody
+select test.ok('REQ-1529: a finished agent task alerts nobody, and its answer is on the Agent desk',
+  not exists (select 1 from notifications where code = 'staff_agent_answer')
+  and exists (select 1 from agent_escalations where title like 'Find the renter%' and status = 'done' and outcome like 'Found him%' and asked_by = test.id('rq6150_staff')));
 select test.eq('staff cannot cancel another person''s request', (select count(*)::integer from agent_escalations where status = 'queued' and asked_by = test.id('rq6150_other')), 1);
 select test.throws('staff cannot cancel another person''s request', format($$ select public.server_agent_cancel(%L, %L) $$, test.id('rq6150_staff'),
   (select id from agent_escalations where asked_by = test.id('rq6150_other'))), 'Unknown item');
@@ -1598,7 +1600,7 @@ select pg_temp.rq('owner commission', $$select app.sales_owner_commission_reques
 select pg_temp.rq('owner commission declined', $$select app.owner_recruit_decide(test.id('rq1338_admin'), jsonb_build_object('id', (select id from owner_recruit_requests where owner_id = test.id('owner:rq1338_o')), 'decision', 'decline', 'note', 'Too high'))$$, 'rq1338_sales', '/staff/owners');
 select pg_temp.rq('a lead''s phone', $$select app.lead_phone_ask(test.id('rq1338_sales'), jsonb_build_object('lead', test.id('lead:rq1338')))$$, 'rq1338_admin', '/admin/sales-leads/');
 select pg_temp.rq('deposit waiver', $$select app.deposit_waive_request(test.id('rq1338_cs'), '{"booking": "RQ1338-1", "reason": "Repeat renter"}')$$, 'rq1338_admin', '/admin/bookings/RQ1338-1');
-select pg_temp.rq('refund', $$select app.door(test.id('rq1338_fin'), 'aal2', 'va_do', 'request_refund', '{"booking": "RQ1338-1", "amount_cents": 5000, "reason": "goodwill", "note": "late car"}')$$, 'rq1338_admin', '/admin/bookings/RQ1338-1');
+select pg_temp.rq('refund', $$select app.door(test.id('rq1338_fin'), 'aal2', 'va_do', 'request_refund', '{"booking": "RQ1338-1", "amount_cents": 5000, "reason": "goodwill", "note": "late car"}')$$, 'rq1338_admin', '/admin?todo=');   -- 7950: the To do with its buttons
 -- 7799 (REQ-1428): $339 of rental and a $500 deposit paid, a refund of $50 waits: the same again, or more than the $289 left, is refused
 insert into payments (booking_id, kind, purpose, method, amount_cents, status) values (test.id('booking:RQ1338-1'), 'charge', 'deposit', 'e_transfer', 50000, 'succeeded');
 create function pg_temp.rf7799(p_who text, p_cents integer) returns text language sql as $$
@@ -1617,7 +1619,7 @@ do $$ begin
   exception when check_violation then perform test.ok('7799: what is left may be asked, and a refund made in the processor''s dashboard counts', true); end;
   delete from payments where booking_id = test.id('booking:RQ1338-1') and kind = 'refund';
 end $$;
-select pg_temp.rq('a To do for the Admins', $$select app.task_create(test.id('rq1338_cs'), '{"title": "Rq1338 order key tags", "queue": "admin"}')$$, 'rq1338_admin', '/admin/tasks');
+select pg_temp.rq('a To do for the Admins', $$select app.task_create(test.id('rq1338_cs'), '{"title": "Rq1338 order key tags", "queue": "admin"}')$$, 'rq1338_admin', '/admin?todo=');
 select app.task_create(test.id('rq1338_cs'), '{"title": "Rq1338 urgent keys", "queue": "admin", "priority": "urgent"}');
 select app.process_events();
 select test.eq('an urgent To do tells the Admins once: no second notice beside the urgent email',

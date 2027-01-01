@@ -82,6 +82,8 @@ export function fcmMessage(d: FcmDue): Record<string, unknown> {
   const p = d.payload ?? {};
   const tag = text(p.tag, 64);
   const data: Record<string, string> = { url: text(p.url, 500) || '/', tag, code: text(p.code, 80) };
+  // `body` beside aps (REQ-1529): on an iPhone the app's alert library reads an alert's values from there and nowhere else, so
+  // without it the app builds already on phones got no page for Open, Reply and Remind me in an hour.
   return {
     message: {
       token: d.token,
@@ -92,7 +94,7 @@ export function fcmMessage(d: FcmDue): Record<string, unknown> {
         notification: { channel_id: 'alerts', color: '#d0111b', ...(tag ? { tag } : {}), default_sound: true } },
       apns: { headers: { 'apns-priority': '10', 'apns-push-type': 'alert', ...(tag ? { 'apns-collapse-id': tag } : {}) },
         // content-available: the app also reads its widget's figures again (REQ-1123)
-        payload: { aps: { sound: 'default', 'content-available': 1, category: alertConvo(data.url) ? REPLY_CATEGORY : 'cc', ...(d.urgent ? { 'interruption-level': 'time-sensitive' } : {}) } } }
+        payload: { body: data, aps: { sound: 'default', 'content-available': 1, category: alertConvo(data.url) ? REPLY_CATEGORY : 'cc', ...(d.urgent ? { 'interruption-level': 'time-sensitive' } : {}) } } }
     }
   };
 }

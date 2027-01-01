@@ -133,6 +133,31 @@ update bookings set vehicle_id = test.swcar('car1') where id = (test.swb()).id;
 -- REQ-1233 (7351): the caller pop-up's renter lists the bookings with their numbers
 select test.ok('the caller''s bookings list the number', exists (select 1 from jsonb_array_elements(app.caller_renter((test.swb()).renter_id) -> 'bookings') x where x ->> 'number' = (test.swb()).booking_number));
 
+-- REQ-1529 (7951): an offer on another car for a renter whose request is open changes that request: one entry, no second "New request"
+insert into test.sw293 select 'rq', to_jsonb(app.request_booking((test.swb()).renter_id, test.swcar('car2'), date_trunc('hour', now()) + interval '30 days', date_trunc('hour', now()) + interval '32 days',
+  'standard'::booking_type, null, 'web', null, null, null, 'collected', 'returned', null, null));
+create function test.swrq() returns uuid language sql stable as $$ select (test.sw('rq') #>> '{}')::uuid $$;
+create function test.swsent(p jsonb) returns jsonb language sql as $$
+  select app.door(test.id('sw293_admin'), 'aal2', 'ops_do', 'offer_create', jsonb_build_object('renter_id', (test.swb()).renter_id, 'vehicle_id', test.swcar('car3'),
+    'pickup_at', date_trunc('hour', now()) + interval '31 days', 'return_at', date_trunc('hour', now()) + interval '33 days', 'coverage_option', 3, 'message', 'The first car is not free',
+    'pickup_location', jsonb_build_object('kind', 'our_location'), 'return_location', jsonb_build_object('kind', 'our_location')) || p) $$;
+create function test.swnew() returns integer language sql stable security definer as $$ select count(*)::integer from app_events e where e.payload ->> 'rule' = 'booking_requested'
+  and e.payload ->> 'booking_id' in (select id::text from bookings where renter_id = (test.swb()).renter_id) $$;
+select test.eq('REQ-1529: the renter''s own request is announced once', test.swnew(), 1);
+insert into test.sw293 select 'rq2', test.swsent('{}');
+select test.eq('REQ-1529: another car and other dates keep the same request', (test.sw('rq2') ->> 'booking_id') || ' ' || (test.sw('rq2') ->> 'changed_request'), test.swrq() || ' true');
+select test.ok('REQ-1529: it has the new car and dates, the plan, and the offer is out', exists (select 1 from bookings b where b.id = test.swrq() and b.status = 'offered' and b.vehicle_id = test.swcar('car3')
+  and b.pickup_at = date_trunc('hour', now()) + interval '31 days' and b.coverage_option = 3 and b.rental_charge_cents = 30000 and b.offer_expires_at > now()));
+select test.ok('REQ-1529: its history says what it was before', exists (select 1 from booking_events e where e.booking_id = test.swrq() and e.note like 'The request was changed. Before: 2024 Kia Forte%'));
+insert into test.sw293 select 'rq3', test.swsent(jsonb_build_object('vehicle_id', test.swcar('car2'), 'rental_charge_cents', 11000, 'price_reason', 'Agreed by phone'));
+select test.eq('REQ-1529: an offer already out is changed too, at the agreed price', (select b.vehicle_id = test.swcar('car2') and b.status = 'offered' and b.rental_charge_cents = 11000 and b.id = (test.sw('rq3') ->> 'booking_id')::uuid
+  from bookings b where b.id = test.swrq()), true);
+insert into test.sw293 select 'rq4', test.swsent('{"separate_rental": true}');
+select test.eq('REQ-1529: a separate rental is a second booking, and neither is a new request', (test.sw('rq4') ->> 'booking_id' <> test.swrq()::text) || ' ' || test.swnew(), 'true 1');
+select test.eq('REQ-1529: the renter is told "we got your request" once', (select count(*)::integer from app_events e where e.code = 'renter_request_received'
+  and e.payload ->> 'booking_id' in (select id::text from bookings where renter_id = (test.swb()).renter_id)), 1);
+update bookings set status = 'cancelled' where id in (test.swrq(), (test.sw('rq4') ->> 'booking_id')::uuid);
+
 -- ================================================================ cleanup
 update program_settings p set weekend_premium_bps = s.weekend_premium_bps from sw293_prog s where p.id = s.id;
 -- the three cars' weekend rate equals daily (allowed only while the premium was 0): raise it, so the rule of

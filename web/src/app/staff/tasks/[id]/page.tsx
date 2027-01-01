@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Task', path: '/staff', noindex: true, description: 'One task: take it, do it, wait, escalate or hand it over.' });
 
 const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
-type Sheet = Task & { notes: Array<{ body: string; at: string; by: string | null }>; rule: { description: string | null; completion_rule: string | null } | null; escalation_reason?: string | null };
+type Sheet = Task & { notes: Array<{ body: string; at: string; by: string | null }>; rule: { description: string | null; completion_rule: string | null } | null; escalation_reason?: string | null; may_work?: boolean };
 
 // The task sheet (05-va.md section 1.2).
 export default async function TaskSheet({ params }: { params: Promise<{ id: string }> }) {
@@ -20,7 +20,8 @@ export default async function TaskSheet({ params }: { params: Promise<{ id: stri
   const { read, list, user } = await vaPage(`/staff/tasks/${id}`);
   const [x, staff] = await Promise.all([read<Sheet | null>('task', { id }), list<{ user_id: string; full_name: string; staff_type: string }>('staff_directory', { limit: 200 })]);
   if (!x) notFound();
-  const open = ['open', 'in_progress', 'waiting'].includes(x.status);
+  // REQ-1529: who asked for it reads it here; only its queue works it
+  const open = ['open', 'in_progress', 'waiting'].includes(x.status) && x.may_work !== false;
   const work = taskHref(x);
   const R = [`/staff/tasks/${id}`, '/staff'];
   return (
