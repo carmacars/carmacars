@@ -66,7 +66,8 @@ export function DateInput({ type, value: valueProp, defaultValue, min: minProp, 
         el.style.position = 'fixed'; el.style.right = 'auto'; el.style.bottom = 'auto';
         el.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
         const below = r.bottom + 8, above = r.top - 8 - h;
-        el.style.top = Math.max(8, (below + h > window.innerHeight - 8 && above >= 8) ? above : below) + 'px';
+        // no room under the field nor above it: as low as the whole calendar still shows (its days and Clear were below the screen)
+        el.style.top = Math.max(8, below + h <= window.innerHeight - 8 ? below : above >= 8 ? above : window.innerHeight - 8 - h) + 'px';
       };
       place();
       window.addEventListener('resize', place); window.addEventListener('scroll', place, true);

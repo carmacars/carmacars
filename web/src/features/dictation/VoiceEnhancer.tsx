@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import '@/features/bug-report/bug-report.css';
 import { supportsRecording, useDictation } from '@/features/bug-report/dictate';
 import { joinSpoken, speakSpot } from '@/features/bug-report/dictate-core';
@@ -38,13 +39,26 @@ export function VoiceEnhancer() {
     window.addEventListener('scroll', onMove, true); window.addEventListener('resize', onMove);
     return () => { document.removeEventListener('focusin', onIn); document.removeEventListener('focusout', onOut); window.removeEventListener('scroll', onMove, true); window.removeEventListener('resize', onMove); };
   }, [dict.state]);
+  // REQ-1516: an open window lies over the whole page and nothing outside it can be pressed: the button goes into the window of its box
+  const own = useRef<HTMLSpanElement | null>(null);
+  const home = box?.el.closest<HTMLDialogElement>('dialog[open]') ?? null;
+  useLayoutEffect(() => { // a window that is moved or scaled measures "fixed" from its own corner
+    const b = own.current; if (!b || !box) return;
+    // a panel that floats over the page (the chat) has its own height: the button stands just above it
+    let up = 40; for (let n = box.el.parentElement; n; n = n.parentElement) { const c = getComputedStyle(n); if (c.position === 'fixed') { up = Math.max(up, (parseInt(c.zIndex, 10) || 0) + 1); break; } }
+    b.style.zIndex = String(up);
+    b.style.margin = '0'; if (!home) return;
+    const r = b.getBoundingClientRect(); const x = document.documentElement.clientWidth - box.right - r.right, y = box.top - r.top;
+    if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5) b.style.margin = `${y}px ${-x}px 0 0`;
+  }, [box, home]);
   if (!box || !document.contains(box.el)) return null;
-  return (
-    <span data-voice-button style={{ position: 'fixed', top: box.top, right: box.right, zIndex: 40, display: 'flex', gap: '0.5rem', alignItems: 'center', maxWidth: 'calc(100vw - 1rem)' }} data-testid="voice-enhancer">
+  const button = (
+    <span ref={own} data-voice-button style={{ position: 'fixed', top: box.top, right: box.right, zIndex: 40, display: 'flex', gap: '0.5rem', alignItems: 'center', maxWidth: 'calc(100vw - 1rem)' }} data-testid="voice-enhancer">
       {dict.state === 'listening'
         ? <button type="button" className="btn btn--sm br-mic br-mic--on" onClick={dict.stop} aria-pressed="true">Stop speaking</button>
         : <button type="button" className="btn btn--sm br-mic" onClick={() => { target.current = box.el; dict.start(); }} disabled={dict.state === 'transcribing'}>{dict.state === 'transcribing' ? 'Turning your voice into text…' : 'Speak instead of typing'}</button>}
       {dict.note ? <span className="small err" role="alert">{dict.note}</span> : null}
     </span>
   );
+  return home ? createPortal(button, home) : button;
 }

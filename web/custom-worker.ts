@@ -5,7 +5,7 @@
 import { default as handler } from './.open-next/worker.js';
 import { callPage, cspHeader, embeddable, mediaOrigins, newNonce, securityHeaders, voicePage } from './src/lib/security/csp';
 import { roundGeo } from './src/features/live-map/config';
-import { ADMIN_AREA_HEADER, isAdminArea, viewAsRefusal, viewAsWriteRefused } from './src/lib/security/view-as-guard';
+import { ADMIN_AREA_HEADER, adminThemselves, viewAsRefusal, viewAsWriteRefused } from './src/lib/security/view-as-guard';
 import { crossSiteRefusal, crossSiteWriteRefused, unusedFrameworkPath } from './src/lib/security/request-guard';
 import { foreignOrigin, sameSecret } from './src/lib/security/same-origin';
 import { refreshSession } from './src/lib/auth/edge-refresh';
@@ -463,7 +463,7 @@ const worker = {
     if (crossSiteWriteRefused(request.method, request.url, request.headers.get('origin'), request.headers.get('sec-fetch-site'))) return crossSiteRefusal(securityHeaders());
     // An Admin viewing as someone is read only: every write outside the Admin portal stops here
     // (src/lib/security/view-as-guard.ts). Server actions are POSTs, so this covers all of them.
-    if (viewAsWriteRefused(request.method, path, request.headers.get('cookie'))) return viewAsRefusal(request.headers.has('next-action'), securityHeaders());
+    if (viewAsWriteRefused(request.method, path, request.headers.get('cookie'), request.headers.get('referer'), new URL(request.url).host)) return viewAsRefusal(request.headers.has('next-action'), securityHeaders());
     // R48 integration: a staff portal page with no session is a real 307 to sign in, here, not a redirect streamed as 200 from
     // inside a loading.tsx boundary (src/lib/edge/portal-gate.ts)
     const signIn = portalSignIn(request.method, request.url, request.headers);
@@ -481,10 +481,11 @@ const worker = {
     // R48: a portal page's path for its layout, which refuses above the loading boundary (src/server/portal-access.ts);
     // never the client's own value
     const portalPath = portalPathHeader(path, new URL(request.url).search);
-    if (req.headers.has(ADMIN_AREA_HEADER) || isAdminArea(path) || req.headers.has(PATH_HEADER) || portalPath) {
+    const own = adminThemselves(path, request.headers.get('referer'), new URL(request.url).host);
+    if (req.headers.has(ADMIN_AREA_HEADER) || own || req.headers.has(PATH_HEADER) || portalPath) {
       const h = new Headers(req.headers);
       h.delete(ADMIN_AREA_HEADER);
-      if (isAdminArea(path)) h.set(ADMIN_AREA_HEADER, '1');
+      if (own) h.set(ADMIN_AREA_HEADER, '1');
       h.delete(PATH_HEADER);
       if (portalPath) h.set(PATH_HEADER, portalPath);
       req = new Request(req, { headers: h });

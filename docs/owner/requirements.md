@@ -15791,7 +15791,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48_plates_present.sql (7732 block)
 - Done when: every car with a live studio view shows all its real photos on the live site.
 
-
 ### REQ-1392 Alerts on a shared phone (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 25 2026 (found while the iPhone features went into the other business apps, and checked here)
@@ -16189,7 +16188,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_licence_reader.sql
 - Done when: live, a clear licence uploaded for an open booking is approved with no person, the renter gets the approval message, and the booking page shows nothing under review for the ID.
 
-
 ### REQ-1422 Every page is offered to Google, on CarmaCars and on every Almash build (Dec 25 2026)
 - Status: in progress
 - Asked: Dec 26 2026 02:44 UTC (the owner)
@@ -16498,7 +16496,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, and a car with an accepted, unpaid booking shows free for those dates and can be offered and paid by somebody else.
 - Live check: sql select to_regprocedure('app.booking_money_in(public.bookings)') is not null and to_regprocedure('app.booking_accepted_takes_car()') is null
 
-
 ### REQ-1465 Apply the ChatGPT ranking reel (Dec 26 2026)
 - Status: done
 - Asked: Dec 26 2026 19:21 UTC (the owner)
@@ -16542,7 +16539,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1466 part)
 - Done when: it is live and a car marked as keeping is not counted in "cars late back".
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7863')
-
 
 ### REQ-1468 An e-Transfer is matched by code, then the website AI, then an agent, and only then a person (Dec 26 2026)
 - Status: in progress
@@ -17011,6 +17007,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/97_deposit_guard.sql (REQ-1517), supabase/tests/82_handover_signing_licence.sql (REQ-1517), web/src/server/money-steps.test.ts (REQ-1517)
 - Done when: live, every returned rental was checked for a double charge and for the wrong deposit sentence with the amounts reported, and no automatic charge was made for a charge already paid in the first week.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7923')
+
+### REQ-1516 A full simulation of every portal and page, every night (Dec 31 2026)
+- Status: in progress
+- Asked: Dec 31 2026 17:10 UTC (the owner), again 17:47 UTC
+- Owner: "And we also need to do a full simulation ... for every single portal and page for scrolling and clicking and everything, because there's still some bugs to be worked out." "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again."
+- Rule: a made-up person of every portal (public, renter, owner, investor, Admin, each staff function, field) opens every page type on a local copy, on a phone and a computer, scrolls it to the end, presses every button, link, menu and form, and signs where there is a signature box. It runs every night apart from the release checks, holds no release, and reports only faults that are new, in one issue that closes itself. No pictures and no record values are kept: the repository is public.
+- Proof: built, not live: web/tests/simulate (tool.mjs, look.mjs, run.mjs, report.mjs, issue.mjs, known/), .github/workflows/simulate.yml, .github/workflows/audits.yml (starts it each night)
+- Test: web/tests/simulate/selftest.mjs (planted faults are found, a good page has none)
+- Done when: one full run has covered every portal, each fault it found is fixed or has an owner, and the nightly run reports no old fault again.
+- Live check: owner none: the run works on a local copy; its state is the newest run of simulate.yml
 
 ### REQ-1504 The agents learn from how staff answer (Dec 31 2026)
 - Status: in progress

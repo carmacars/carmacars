@@ -1,0 +1,90 @@
+# REQ-1516: the full simulation. Every portal on a local copy with made-up people: every page type scrolled, every button, link,
+# menu and form pressed. It reports only new faults, in one issue that closes itself when none are left. Nothing waits for it:
+# it never holds a release and takes at most 4 machines. A push runs it only when its message has "[sim]". audits.yml starts it each night on the branch the live website runs. No pictures are kept (public repo).
+name: simulate
+on:
+  workflow_dispatch:
+    inputs:
+      who: { description: 'People, as a pattern (admin|renter). Empty is everyone', type: string, default: '' }
+      minutes: { description: 'Longest time for one person on one size', type: string, default: '12' }
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/simulate.yml', 'web/tests/simulate/**']
+permissions: { contents: read, issues: write }
+concurrency: { group: 'simulate-${{ github.ref }}', cancel-in-progress: false }
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  CARMACARS_LOCAL_DIR: /tmp/cc-local
+
+jobs:
+  site:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[sim]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs: { jobs: '${{ steps.p.outputs.jobs }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: node emails/build.mjs > /dev/null
+      - uses: ./.github/actions/full-stack
+        with: { build: only }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-build
+          retention-days: 1
+          compression-level: 0
+          path: |
+            ${{ runner.temp }}/site-build.tgz
+            ${{ runner.temp }}/site-db.tgz
+      - id: p
+        env: { WHO: '${{ inputs.who }}' }
+        run: |
+          node -e '
+          const w = new RegExp(`^(${process.env.WHO || ".*"})$`); const all = ["public","renter","owner","investor","admin","cs","sales","finance","fleet","field"];
+          const j = all.filter((x) => w.test(x)).flatMap((who) => { const n = { admin: 4, cs: 2, sales: 2, finance: 2, fleet: 2 }[who] ?? 1; const of = n > 1 ? n * 3 : 1;
+            return ["phone","computer"].flatMap((size) => Array.from({ length: n }, (_, i) => ({ who, size, n: i + 1, parts: of > 1 ? `${[0, 1, 2].map((k) => i * 3 + k)}/${of}` : "0/1" }))); });
+          console.log(`jobs=${JSON.stringify(j)}`);' >> "$GITHUB_OUTPUT"
+
+  simulate:
+    needs: site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy: { fail-fast: false, max-parallel: 4, matrix: { include: '${{ fromJSON(needs.site.outputs.jobs) }}' } }
+    name: ${{ matrix.who }} ${{ matrix.size }} ${{ matrix.n }}
+    env: { DATABASE_URL: 'postgresql://postgres@127.0.0.1:54322/carmacars' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: node emails/build.mjs > /dev/null
+      - uses: ./.github/actions/full-stack
+        with: { build: prebuilt }
+      - name: A busy day with made-up people
+        run: node apps/carmacars-native/scripts/walk-day.mjs
+      - name: Simulate
+        working-directory: web
+        env:
+          SIM_OUT: ${{ github.workspace }}/sim-out
+          SIM_SIZES: ${{ matrix.size }}
+          SIM_MINUTES: ${{ inputs.minutes || '60' }}
+          SIM_MIX: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+        run: node --experimental-strip-types --no-warnings tests/simulate/run.mjs --who ${{ matrix.who }} --parts ${{ matrix.parts }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'sim-${{ matrix.who }}-${{ matrix.size }}-${{ matrix.n }}', path: 'sim-out/*.json', retention-days: 7, if-no-files-found: warn }
+
+  report:
+    needs: [site, simulate]
+    if: ${{ !cancelled() && needs.site.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'sim-*', path: results }
+      - run: node web/tests/simulate/report.mjs results --md report.md --json report.json > /dev/null && cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: report, path: 'report.*', retention-days: 30 }
+      - name: One issue with what is new
+        if: github.event_name == 'workflow_dispatch'
+        env: { GH_TOKEN: '${{ github.token }}', JOBS: '${{ needs.simulate.result }}' }
+        run: node web/tests/simulate/issue.mjs report.json report.md

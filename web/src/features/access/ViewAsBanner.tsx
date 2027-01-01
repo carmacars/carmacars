@@ -23,7 +23,7 @@ export function ViewAsBanner() {
   return (
     <div className="viewas" role="region" aria-label="Viewing as" data-testid="view-as-banner">
       <div className="viewas__in">
-        <span>{admin ? <>You are viewing other portals as {name}. Here in Admin you are yourself.</> : <>Viewing as {name}, read only.</>}</span>
+        <span className="viewas__who">{admin ? <>Here you are yourself. Other portals: as {name}.</> : <>Viewing as {name}, read only.</>}</span>
         <form method="post" action="/api/view-as/exit"><button className="btn btn--sm" type="submit" data-testid="view-as-exit">Exit</button></form>
       </div>
     </div>
