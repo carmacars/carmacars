@@ -32,9 +32,15 @@ end $$;
 create function app.collect_owed(p_now timestamptz default now(), p_renter uuid default null)
 returns table (booking_id uuid, booking_number text, renter_id uuid, rental_cents bigint, later_cents bigint, pay_max bigint, since timestamptz, hold text)
 language sql stable security definer set search_path = public, app, pg_temp as $$
+  with marked as materialized (   -- app.person_only, read once for everybody (it reads every note of every booking at each call)
+    select coalesce(array_agg(distinct k.key) filter (where k.key is not null), '{}') as keys
+      from bookings b join renters r on r.id = b.renter_id left join users u on u.id = r.user_id
+      cross join lateral (values ('e:' || lower(btrim(r.email))), ('e:' || lower(btrim(u.email))), ('t:' || app.phone_e164(r.mobile)), ('t:' || app.phone_e164(u.phone))) k(key)
+     where b.notes ~* '(only a person writes|do not reply) to this renter'
+  )
   select b.id, b.booking_number, b.renter_id, m.rental, m.later, m.pay_max, greatest(m.since, b.pickup_at, (select max(coalesce(x.approved_at, x.requested_at)) from booking_extensions x where x.booking_id = b.id and x.declined_at is null and x.total_cents > 0)),
          case when b.notes ~* '\mdo not chase\M' then 'a note says: do not chase'
-              when app.convo_person_only('r:' || b.renter_id) then 'only a person writes to this renter'
+              when app.convo_person('r:' || b.renter_id) && (select k.keys from marked k) or app.convo_insurer('r:' || b.renter_id) then 'only a person writes to this renter'
               when b.do_not_email then 'nothing is sent for this booking'
               when app.insurer_request_open(b.id) then 'the insurer has not answered yet'
               when exists (select 1 from bookings y join etransfer_reports e on e.booking_id = y.id where y.renter_id = b.renter_id and e.status = 'open') then 'they say they paid: being checked'
@@ -45,7 +51,8 @@ language sql stable security definer set search_path = public, app, pg_temp as $
          end
     from bookings b
     cross join lateral (select case when b.status::text = 'closed' then 0 else app.payreq_part_max(b.id, 'balance') end as open, app.booking_later_payable(b.id) as later offset 0) o
-    cross join lateral (select app.booking_pay_schedule(b.id, p_now) as s where o.open > 0) p
+    -- asked once, and only when there is a rental part: it is the slow one
+    cross join lateral (select case when o.open > 0 then app.booking_pay_schedule(b.id, p_now) end as s offset 0) p
     cross join lateral (
       select case when coalesce(p.s ->> 'plan', '') in ('weekly', 'biweekly', 'monthly') and b.status::text in ('confirmed', 'on_rent')
                   then case when p.s ->> 'state' = 'overdue' then least(o.open, greatest(coalesce((p.s #>> '{next,cents}')::bigint, 0), 0)) else 0 end
@@ -53,7 +60,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
              o.later, case when o.open >= 500 then o.open else o.later end as pay_max,
              least(case when o.open > 0 then (p.s #>> '{next,due_at}')::timestamptz end,
                    case when o.later > 0 then (select max(st.issued_at) from booking_line_items l join booking_statements st on st.id = l.statement_id
-                                                where l.booking_id = b.id and l.voided_at is null and l.charged_to_renter and l.stage <> 'booking') end) as since) m
+                                                where l.booking_id = b.id and l.voided_at is null and l.charged_to_renter and l.stage <> 'booking') end) as since offset 0) m
    where b.status::text in ('confirmed', 'on_rent', 'returned', 'closed') and b.booking_type::text <> 'owner' and b.bill_to = 'renter' and b.insurer_claim_number is null and b.insurer_id is null and b.renter_id is not null and not coalesce(b.is_placeholder, false)
      and (p_renter is null or b.renter_id = p_renter) and b.pickup_at <= p_now and b.return_at > p_now - interval '18 months' and not app.booking_is_test(b.id)
      and (o.open > 0 or o.later > 0) and m.rental + m.later >= 500   -- a few cents are left alone
