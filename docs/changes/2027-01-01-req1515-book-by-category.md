@@ -7,7 +7,8 @@ If the car is taken or lost before it is paid, the site moves the request to ano
 Migration 7920: `app.car_types`, `public.car_type_prices`, `app.car_type_move`, `app.car_type_keep`, `app.car_type_check`.
 
 ## Guides
-Renter guide: "Let us pick the car". Staff guide: what "Booked by type" means on a request.
+- `renter/find-a-car-and-send-a-request`: let us pick the car.
+- `va/customer-service`: what "Booked by type" means on a request.
 
 ## For Renters
 - Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first.
