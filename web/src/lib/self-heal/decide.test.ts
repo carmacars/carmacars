@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SAFE_ACTIONS, decide, learnedActions, type LedgerEntry, type Probe, type Runbook } from './decide.ts';
+import { saidBefore, SAFE_ACTIONS, decide, learnedActions, type LedgerEntry, type Probe, type Runbook } from './decide.ts';
 
 const raw = JSON.parse(readFileSync(new URL('../../../../.github/self-heal/runbook.json', import.meta.url), 'utf8')) as Record<string, unknown>;
 delete raw._about;
@@ -64,4 +64,10 @@ test('the ledger: a start when first seen, an end when gone', () => {
   assert.ok(p.ledger.some((e) => e.signature === 'site_slow' && e.event === 'start'));
   assert.deepEqual(p.ended, ['cron_failed:gsc']);
   assert.ok(p.ledger.some((e) => e.signature === 'cron_failed:gsc' && e.event === 'end' && e.outcome === 'recovered'));
+});
+
+test('REQ-1526: an open issue that already names the failed run gets no second comment, and a new run does', () => {
+  const said = ['Seen: gsc.yml run 1 failed. It did not help.\n\nRun: a', 'Recovered', null];
+  assert.equal(saidBefore('Seen: gsc.yml run 1 failed. It did not help.', said), true);
+  assert.equal(saidBefore('Seen: gsc.yml run 2 failed. It did not help.', said), false);
 });

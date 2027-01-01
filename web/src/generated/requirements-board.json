@@ -14030,6 +14030,16 @@
   "test": "supabase/tests/99_req785_crawler_errors.sql (section 16), supabase/tests/00_owner_settings.sql, web/src/lib/edge/scraper-guard.test.ts"
  },
  {
+  "id": "REQ-1526",
+  "title": "An error alert is about a real fault, and it is said once (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027 16:44 UTC (the owner)",
+  "done_when": "live, a day passes with no alert about a fault that is none, no failed live check that is out of date, and no issue comment that repeats the one before.",
+  "reason": ".github/workflows/catalog.yml, .github/self-heal/heal.mjs, .github/workflows/vps-health.yml, web/src/lib/self-heal/decide.ts, web/src/lib/client-error/noise.ts, web/src/features/booking/TypeRail.tsx, the checks of REQ-106, 427, 822, 985, 1146 and 1384",
+  "test": "web/src/lib/self-heal/decide.test.ts, web/src/lib/client-error/noise.test.ts"
+ },
+ {
   "id": "REQ-1523",
   "title": "A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

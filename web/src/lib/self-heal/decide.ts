@@ -136,3 +136,8 @@ export function decide(p: Probe, runbook: Runbook, ledger: LedgerEntry[], now: D
   }
   return plan;
 }
+
+/** An open issue already says this (its text, or a comment on it): a new comment would only be one more email. */
+export function saidBefore(body: string, said: Array<string | null | undefined>): boolean {
+  return said.some((x) => String(x ?? '').startsWith(body));
+}

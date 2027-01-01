@@ -2169,7 +2169,8 @@
      "Google is now offered only our strong pages: cars, main cities, airports, guides and model pages. Every other page still opens for visitors.",
      "One switch changes it: Settings > Vehicle pages > Search scope. Around February 26 a To do asks you to keep it or go back to every page.",
      "Viewing as someone now opens their Messages and shows every part of their pages.",
-     "What you open stays unread for them, and nothing can be sent or changed."
+     "What you open stays unread for them, and nothing can be sent or changed.",
+     "Fewer false error alerts: a failure is reported once, and only when something is broken."
     ],
     "staff": [
      "Ticket checks: a ticket that came by mail no longer counts as a search of that city. The car is still checked there before its deposit goes back.",

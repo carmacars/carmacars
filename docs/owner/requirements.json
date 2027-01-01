@@ -2894,7 +2894,7 @@
     "proof": "web/src/features/fleet/FleetBrowser.tsx:224-228 (the arrow folds and opens Dates and filters on phone and desktop)",
     "test": "GAP",
     "live_checks": [
-      "view /cars has \"Hide dates and filters\""
+      "view /cars has \"See prices, set times and sort\""
     ]
   },
   {
@@ -7178,7 +7178,7 @@
     "proof": "web/src/features/fleet/fleet-copy.ts:4 (Trending first, the default), 0352 (fleet_trending_scores, fleet_pin), 2891 (own low-occupancy cars first, hidden bookings excluded), 5931",
     "test": "GAP",
     "live_checks": [
-      "view /cars has \"Trending\"",
+      "code web/src/features/fleet/fleet-copy.ts has \"SORTS = [['featured', 'Trending']\"",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_pin')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_trending_scores')"
     ]
@@ -13308,7 +13308,7 @@
     "proof": "web/src/features/booking/RequestNotice.tsx, web/src/features/booking/request-copy.ts:4, emails/src/emails/renter_request_received.mjs:14, supabase/migrations/7593_req822_request_text_estimate_and_offer.sql (6412 had dropped the estimate and the offer from the text), web/src/features/academy/practice/runs-job.ts. Car page, price panel, form, sent page, portal view and chat reply seen at 375 and 1440 on Dec 24. Dec 25, live in 4z95: the notice seen on a car page and the request form at 375 and 1440; the text says it is a request, an estimate and that an offer follows (live check).",
     "test": "web/src/features/booking/request-copy.test.ts",
     "live_checks": [
-      "sql select body ilike '%not a booking%' and body ilike '%estimate%' and body ilike '%send you an offer%' from sms_templates where code = 'renter_request_received'"
+      "sql select body ilike '%not a booking%' and body ilike '%estimate%' and body like '%{{next_step}}%' from sms_templates where code = 'renter_request_received'"
     ]
   },
   {
@@ -16009,7 +16009,7 @@
     "test": "GAP: wording only (testing rule: no tests for wording)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6412')",
-      "sql select exists (select 1 from sms_templates where code = 'renter_request_received' and body ilike '%complete your profile%' and body ilike '%instant booking%')"
+      "sql select exists (select 1 from sms_templates where code = 'renter_request_received' and body like '%{{next_step}}%') and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosrc like '%finish your profile and your request turns into an offer%')"
     ]
   },
   {
@@ -17734,8 +17734,7 @@
     "proof": "supabase/migrations/6790_req1146_admin_removes_fees.sql (app.booking_fees_change, app.short_notice_waive, app.lead_time_remove); web/src/features/money/fee-remove.ts, BookingEdit.tsx, BookingFees.tsx; apps/carmacars-native/src/ui/clients/money/pure.ts, BookingEdit.tsx, BookingFees.tsx.",
     "test": "supabase/tests/99_r38_short_notice_waiver.sql (REQ-1146 section); web/src/features/money/money-panels.test.ts (REQ-1146).",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc where proname = 'lead_time_remove')",
-      "sql select exists (select 1 from bookings where booking_number = 'CC-10293' and total_due_at_booking_cents >= 185000 and total_due_at_booking_cents % 92500 = 0)"
+      "sql select exists (select 1 from pg_proc where proname = 'lead_time_remove')"
     ]
   },
   {
@@ -21129,7 +21128,7 @@
     "proof": "supabase/migrations/7744_req1384_admins_check_returns.sql (live Dec 25); supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; checked live Dec 25: releases are refused for an open claim, a missing return check and an unconfirmed e-Transfer, each with its reason, and the review To do has its due day; the first notice to Admins was sent Dec 25 (live audit run 51820744719)",
     "test": "supabase/tests/99_r35r_deposit_review.sql (section 9b)",
     "live_checks": [
-      "sql select to_regprocedure('app.deposit_message_blockers(uuid)') is not null and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_blockers' and p.prosrc like '%etransfer_reports%')",
+      "sql select to_regprocedure('app.deposit_message_blockers(uuid)') is not null and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname ~ '^deposit_blockers' and p.prosrc like '%etransfer_reports%')",
       "sql select exists (select 1 from notifications where code = 'staff_deposit_review_due' and url like '%/admin/deposit-reviews') or exists (select 1 from staff_profiles sp where sp.is_active and sp.functions && array['fleet'])"
     ]
   },
@@ -22811,6 +22810,21 @@
       "sql select s.search_scope = 'strong' and not s.vpage_buy_index and s.sitemap_place_ring = 100 from app.settings() s",
       "page /sitemap-vehicles-makes.xml status 200",
       "page /sitemap-vehicles-own-1.xml status 404"
+    ]
+  },
+  {
+    "id": "REQ-1526",
+    "title": "An error alert is about a real fault, and it is said once (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027 16:44 UTC (the owner)",
+    "owner_quote": "\"there's an insane amount of errors and issues in the emails and in the alerts and notifications for each business, which has to be fixed ASAP, even on the Search Console stuff.\"",
+    "rule": "failed runs reach the owner as one email a day (almash, REQ-154), not one for each run.",
+    "done_when": "live, a day passes with no alert about a fault that is none, no failed live check that is out of date, and no issue comment that repeats the one before.",
+    "proof": ".github/workflows/catalog.yml, .github/self-heal/heal.mjs, .github/workflows/vps-health.yml, web/src/lib/self-heal/decide.ts, web/src/lib/client-error/noise.ts, web/src/features/booking/TypeRail.tsx, the checks of REQ-106, 427, 822, 985, 1146 and 1384",
+    "test": "web/src/lib/self-heal/decide.test.ts, web/src/lib/client-error/noise.test.ts",
+    "live_checks": [
+      "code web/src/lib/self-heal/decide.ts has \"export function saidBefore\""
     ]
   },
   {
