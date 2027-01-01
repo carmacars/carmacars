@@ -14096,7 +14096,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 17:10 UTC (the owner)",
   "done_when": "live on the site and in the app, a booking by type was priced, sent and offered with the car we picked, and the same type was kept when the car changed.",
-  "reason": "built, not live yet: migrations/7920_req1515_book_by_category.sql, web/src/features/booking/category.ts, RequestWizard.tsx, TypeRail.tsx, apps/carmacars-native/src/ui/book/TypeRow.tsx",
+  "reason": "website live Jan 1 2027 09:16 UTC (train 5z83), looked at live at 375 and 1440 px: each type shows a price or \"none right now\", and with dates the car we picked and the full price. The app has it with its next store build (no over-the-air updates). migrations/7920_req...",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1515 part), web/src/features/booking/wizard-car.test.ts"
  },
  {
