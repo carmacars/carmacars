@@ -67,3 +67,30 @@ owner: signed in
 14:43:39 owner 6/12 /owner/vehicles
 14:44:20 owner 7/12 /owner/statements
 14:44:43 owner 8/12 /owner/invoices
+14:45:02 owner 9/12 /owner/documents
+14:45:18 owner 10/12 /owner/payouts
+14:45:36 owner 11/12 /owner/vehicles/add
+14:45:54 owner 12/12 /owner/guide
+field: signed in
+14:46:47 field 1/12 /more
+14:47:25 field 2/12 /s?path=%2Fstaff%2Ffield
+14:47:41 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
+14:48:00 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
+14:48:19 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
+14:48:48 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
+14:49:15 field 7/12 /s?path=%2Fstaff%2Ffield%2Fnow
+14:49:39 field 8/12 /s?path=%2Fstaff%2Ffield%2Fhelp
+14:49:56 field 9/12 /s?path=%2Fstaff%2Ffield%2Fguide
+14:50:27 field 10/12 /s?path=%2Fstaff%2Ffield%2Ftraining
+14:50:43 field 11/12 /s?path=%2Fstaff%2Ffield%2Fprofile
+14:51:03 field 12/12 /s?path=%2Fstaff%2Ffield%2Frewards
+renter: signed in
+14:51:34 renter-text 1/5 /trips
+14:51:38 renter-text 2/5 /trip/S-00001/chat
+14:51:41 renter-text 3/5 /chat
+14:51:44 renter-text 4/5 /trip/S-00001
+14:51:46 renter-text 5/5 /cars
+admin: signed in
+14:52:07 admin-text 1/5 /todo
+14:52:10 admin-text 2/5 /s?path=%2Fadmin%2Fmessages
+14:52:13 admin-text 3/5 /s?path=%2Fadmin%2Fsettings
