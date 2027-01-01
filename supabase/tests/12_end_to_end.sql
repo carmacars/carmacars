@@ -211,7 +211,7 @@ select test.eq('X no email of the flows is missing a variable',
 select test.eq('X the renter of the first booking: one email per action, from request to the charges added by hand (two lines, two emails; the extension payment has its receipt, as the catalogue says)',
   test.e2_mail(test.ba('e2:1')),
   'renter_agreement_signed=1 renter_booking_confirmed=1 renter_extension_approved=1 renter_extension_confirmed=1 '
-  || 'renter_extension_requested=1 renter_extra_charge=2 renter_identity_approved=1 renter_offer_ready=1 renter_payment_receipt=1 renter_rental_started=1 '
+  || 'renter_extra_charge=2 renter_identity_approved=1 renter_offer_ready=1 renter_payment_receipt=1 renter_rental_started=1 '
   || 'renter_request_received=1 renter_return_complete=1');
 select test.eq('X the renter of the second booking: the calendar change and their own request each give one email per step, never two',
   test.e2_mail(test.ba('e2:2')),

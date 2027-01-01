@@ -43,6 +43,14 @@ language sql security definer set search_path = public, app, pg_temp as $$
 $$;
 select pg_temp.patch_fn('app.request_extension(uuid,uuid,timestamptz,text)'::regprocedure, $o$    -- the renter pays in the same panel; the confirmation follows the payment$o$,
   $n$    perform app.extension_licence_todo(p_booking);   -- 7930
+    -- the renter did not ask on the page (staff or an agent did it for them): they are told it is ready to pay, as when a person approves it
+    if not app.is_booking_renter(p_booking, p_by) then
+      perform app.emit_event('renter_extension_approved', 'booking_extension', v_id,
+        jsonb_build_object('booking_id', p_booking, 'booking_number', b.booking_number, 'new_return_at', p_new_return,
+                           'previous_return_at', b.return_at, 'total_cents', (v ->> 'total_cents')::bigint,
+                           'pay_before', case when b.return_at > now() then b.return_at else p_new_return end),
+        'renter_extension_approved:' || v_id || ':approved');
+    end if;
     -- the renter pays in the same panel; the confirmation follows the payment$n$);
 
 -- ================================================================ 2. a request that waited is approved as soon as nothing stands in its way
