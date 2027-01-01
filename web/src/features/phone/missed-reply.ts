@@ -23,6 +23,8 @@ const RULES: Array<[string, RegExp]> = [
   ['rent', /\b(rent(al|ing)?|book(ing)?|reserv\w+|available|availability|price|prices|quote|how much|rates?|need a (car|van|truck|suv)|looking for a)\b/i]
 ];
 const ACCIDENT = /\b(accident|crash(ed)?|collision|(on|caught) fire|smoking|police|towed|tow truck|broke(n)? down|break ?down|flat|(tire|tyre) (blew|burst|popped)|blew out|(wo|do|does|did|is|are)(n'?t| not) start(ing)?|dead battery|battery (is |was )?dead|warning light|stolen|hurt|injur(y|ed)|(check )?engine light|hit (me|us|my|the car|your car|a (pole|car|curb|wall|deer|person|tree))|damaged|side of the (road|highway))\b/i;
+/** The police call about one of our cars: a person calls back, nothing automatic is written (Jan 1: "charged" read as a payment question). */
+const IS_POLICE = /\b(constable|detective|sergeant|badge (number|no)|(police|provincial) officer|(this is|it'?s|it is|i'?m|i am|calling)\b[\w ]{0,40}? (from|with) (the )?(\w+ ){0,3}(police|o\.? ?p\.? ?p)\b)/i;
 /** They say they are the insurer. */
 const IS_INSURER = /\b((an?|the|your) (claims? )?(adjuster|examiner|appraiser) (with|from|at|for)|(claims?|rental) (department|representative|specialist|examiner) (at|with|from|here|calling)|(this is|i'?m|i am|calling|call|name is [\w ]{1,40}) (from|with|at) [\w ]{0,40}insurance|(this is|calling from) (the )?claims?( department)?)\b/i;
 /** Words an insurer and a renter both use: from a number we do not know, it may be an insurer. */
@@ -50,6 +52,7 @@ const STUCK = /\b(stuck|still waiting|next step|did ?n[o']?t (go|work)|does ?n[o
 /** They ask whether we or the car will be late: that is about the handover, not a change they want (REQ-1357). */
 const CAR_LATE = /\b((will|is|are|would)\b[^.?!]{0,6}?\b(the |my )?(car|delivery|vehicle|driver|it|you)|(car|delivery|vehicle|driver|it|you( guys)?)('s|'re| is| are| will| would| might| may| going| gonna))\b[^.?!]{0,20}?\blate\b/gi;
 export function topicOf(voicemail: string, b: MissedBooking | null = null): string {
+  if (!b && IS_POLICE.test(voicemail)) return 'police';
   if (IS_INSURER.test(voicemail) || (!b && (INSURER_WORDS.test(voicemail) || FOR_CLIENT.test(voicemail)))) return 'insurer';
   if (ACCIDENT.test(voicemail) && (b?.status === 'on_rent' || !NEEDS_CAR.test(voicemail))) return 'accident';
   const rest = voicemail.replace(CAR_LATE, ' ');
@@ -109,6 +112,7 @@ function plan(c: MissedCall, vm: string): MissedPlan {
     case 'spam': return say(null, { why: 'a sales or machine call' });
     // nothing automatic is sent to an insurance company
     case 'insurer': return say(null, { person: true, urgent: today || (ACCIDENT.test(vm) && !c.hold && !IS_INSURER.test(vm)), why: 'The voicemail is about an insurance claim, so nothing automatic was sent' });
+    case 'police': return say(null, { person: true, urgent: true, why: 'The police called, so nothing automatic was sent. An owner calls them back' });
     case 'accident': return say('If anyone is hurt or in danger, call 911 first. We will call you right away. Reply here with where you are and what happened.',
       { person: true, urgent: true, why: 'An accident, a breakdown or the police' });
     case 'payment': return say(`${facts}Reply here with a screenshot of it.`,
