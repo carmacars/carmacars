@@ -8,6 +8,8 @@
 The bar with the next step on a renter's phone no longer lies over the last footer line (Cookie choices).
 - Found and fixed: after an Admin opened a preview of another portal ("view as"), the Admin's own pages got a refusal from every call for alerts, messages, calls and live chat until the preview ended. A call that an Admin page makes is the Admin now (`adminThemselves`, view-as-guard.ts); every other portal stays read only. On a phone the red bar lay over the menu; it is one row now and menus open under it.
 - Found and fixed: "Check out the car" and "Check in the car" (Next step) did nothing on the Messages, Documents and Extras tabs of a booking: they open the Overview with that panel now.
+- Found and fixed: on a computer the calendar of a date field half way down the page hung below the screen: its last weeks, Clear and Done could not be pressed (expenses, insurer rates, events, card payment). It now moves up until all of it shows.
+- Found and fixed: between 1024 and 1344 px the bookings list cut off the dates, the total and who pays. Five figures inside a card stood on each other. On a phone the car filter of Fleet tracking was white on white.
 
 ## Guides
 
@@ -19,6 +21,8 @@ No guide names anything that changed.
 
 ## For staff
 
+- On a small laptop the bookings list shows the dates, the total and who pays.
+- The calendar of a date field always shows whole.
 - On a booking, "Check in the car" and "Check out the car" work from every tab.
 - "Speak instead of typing" works inside pop-up windows too, for example when you report a bug.
 
