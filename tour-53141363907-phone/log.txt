@@ -1,2 +1,16 @@
 public: signed out
 14:18:17 public 1/10 /more
+14:19:04 public 2/10 /
+14:19:25 public 3/10 /cars
+14:19:45 public 4/10 /car/bmw-x4
+14:20:07 public 5/10 /chat
+14:20:29 public 6/10 /book
+14:20:46 public 7/10 /saved
+14:21:03 public 8/10 /list-your-car/apply
+14:21:22 public 9/10 /info/how-it-works
+14:21:43 public 10/10 /info/faq
+renter: signed in
+typing-renter-1-upright: the box was at {"y":810.4999993741512,"x":179.00000509619713,"ok":true}, is at {"y":509.49999937415123,"ok":true,"x":179.00000509619713} of 874
+  the app heard: will show at 539, a field false; did show at 539, a field true; will show at 539, a field true; did show at 539, a field true; keyboard away; keyboard away; will show at 539, a field true; did show at 539, a field true
+typing-renter-2-upright: the box was at {"x":179.00000509619713,"ok":true,"y":810.5000184476376}, is at {"y":509.49998793005943,"x":179.00000509619713,"ok":true} of 874
+  the app heard: keyboard away; keyboard away; keyboard away; will show at 539, a field false; will show at 539, a field false; did show at 539, a field true; did show at 539, a field true
