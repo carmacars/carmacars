@@ -13936,7 +13936,7 @@
   "status": "in progress",
   "asked": "Dec 30 2026 22:06 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURFZvhRQ4EPdC7r9w98K4hYd)",
   "done_when": "live, and the next real call with an insurer changed its rentals with nobody asking.",
-  "reason": "7901 live since Dec 31 2026; 7924 built, not live: migrations/7901_req1495_insurer_calls_update_their_rentals.sql, migrations/7924_req1495_the_last_day_they_said.sql, office-agent/briefs/cs.md \"INSURER CALLS\", web/src/features/api-access/tools.ts (insurer_cal...",
+  "reason": "7901 live since Dec 31 2026, 7924 since Jan 1 2027: migrations/7901_req1495_insurer_calls_update_their_rentals.sql, migrations/7924_req1495_the_last_day_they_said.sql, office-agent/briefs/cs.md \"INSURER CALLS\", web/src/features/api-access/tools.ts (insurer_ca...",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1495)"
  },
  {
@@ -13946,7 +13946,7 @@
   "status": "in progress",
   "asked": "Dec 30 2026 22:18 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURHJ4pYtvwpG8kuoS7w4UfYH, and 22:19 UTC, cmsg_01VfHNze1tXFscE8wFFwjMURT6KtmFBoH5EJNXef79Tu8X)",
   "done_when": "live, and an insurance rental changed with no agreement email to the renter and one text with the new last day.",
-  "reason": "7901 live since Dec 31 2026; 7924 built, not live: migrations/7924_req1495_the_last_day_they_said.sql, migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md \"LAST DAY AUTHORIZED\"",
+  "reason": "7901 live since Dec 31 2026, 7924 since Jan 1 2027: migrations/7924_req1495_the_last_day_they_said.sql, migrations/7901_req1495_insurer_calls_update_their_rentals.sql part 5 and 6, office-agent/briefs/cs.md \"LAST DAY AUTHORIZED\"",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1496), office-agent/agent.test.mjs (REQ-1496)"
  },
  {
@@ -14258,5 +14258,15 @@
   "done_when": "live, a page of each kind REQ-1522 left out says index and is in a sitemap, search engine and Bing are sent the lists again, the sitemaps are checked from end to end and what is wrong is fixed, the causes of the fall are written here in order with what was done about each, and two weekly rows by page type are stored.",
   "reason": "built Jan 1: migrations/7965_req1540_every_page_in_search_again.sql, migrations/7966_req1540_indexed_by_kind_of_page.sql, web/src/features/seo/sitemap.ts, web/src/lib/edge/bot-shield.ts; waits for its release, then the check on the live site",
   "test": "supabase/tests/00_owner_settings.sql (REQ-1540), supabase/tests/99_req785_crawler_errors.sql (sections 15 and 16), web/src/features/accident-help/content.test.ts (the indexes), web/src/lib/platform/node-edge.test.ts (Brave)"
+ },
+ {
+  "id": "REQ-1545",
+  "title": "An insurer's email updates its rental, and nothing goes to an insurer with the wrong car (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 30 2026 22:06 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURFZvhRQ4EPdC7r9w98K4hYd); widened to emails and to the car by the coordinator, Jan 1 2027 18:57 and 19:03 UTC",
+  "done_when": "live, a real insurer email changed its rental with nobody asking, and a rental whose cars differ shows the warning and refuses to send.",
+  "reason": "built, not live: migrations/7979_req1545_insurer_emails_and_the_car_told.sql, office-agent/briefs/cs.md \"INSURER EMAILS\", web/src/features/insurance/InsuranceRental.tsx (They were told), web/src/features/api-access/tools.ts",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1545)"
  }
 ]
