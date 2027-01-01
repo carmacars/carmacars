@@ -41,9 +41,14 @@ test('every agent brief carries the Dec 12 owner rules', async () => {
 test('the digest keeps recent rules only', async () => {
   const { digest } = await import('../scripts/agent-rules-digest.mjs');
   const md = '### REQ-1 Old\n- Asked: Nov 1 2026 (x)\n- Rule: old rule.\n### REQ-2 New\n- Asked: Dec 12 2026 (x)\n- Rule: new   rule\n  here.\n### REQ-3 No rule\n- Asked: Dec 12 2026\n';
-  const out = digest(md, new Date(Date.UTC(2026, 11, 12, 20)), 2);
+  const out = digest(md.replace('new   rule', 'new   rule for agents'), new Date(Date.UTC(2026, 11, 12, 20)), 2);
   assert.match(out, /REQ-2 New: new rule/);
   assert.doesNotMatch(out, /REQ-1|REQ-3/);
+  // REQ-1524: one copy of a rule, and none that is not for the agents
+  const left = [], day = '\n- Asked: Dec 12 2026 (x)\n- Rule: ';
+  const some = digest(`### REQ-4 A${day}an agent asks once.\n### REQ-5 B${day}an agent waits.\n### REQ-6 C${day}the map is blue.\n### REQ-7 D${day}no red cars.\n- Agents: yes\n### REQ-8 E${day}agents restart.\n- Agents: no\n`, new Date(Date.UTC(2026, 11, 12, 20)), 2, 'Ask once (REQ-4).', left);
+  assert.deepEqual([...some.matchAll(/^- (REQ-\d+)/gm)].map((m) => m[1]), ['REQ-5', 'REQ-7']);
+  assert.deepEqual(left, ['REQ-6']);
 });
 
 // REQ-1071: the General Admin agent is preview-only; each blocked action is tried.
@@ -341,6 +346,26 @@ test('REQ-1423: no role is told to say that nobody is at the shop or that a time
   // REQ-1428: a refund is asked once, and nothing that can wait is texted at night
   assert.match(brief('finance'), /Before request_refund \(REQ-1428\), read the renter's messages/);
   assert.match(brief('common'), /from 10 pm to 8 am Toronto/);
+});
+test('REQ-1524: the instructions stay short, and no model answer in them is one that the checks refuse', async () => {
+  const w = await import('./plain-words.mjs');
+  const { holdingFor, HOLDING } = await import('./mcp-relay.mjs');
+  const common = readFileSync(new URL('./briefs/common.md', import.meta.url), 'utf8');
+  assert.ok(Buffer.byteLength(common) <= 20_000, 'common.md is read at every run: replace a line, do not add one');
+  const say = [...common.matchAll(/^SAY: "(.+)"$/gm)].map((m) => m[1].replace('LINK', 'carmacars.ca/account/bookings/CC-1/offer'));
+  assert.ok(say.length >= 9);
+  for (const s of say) for (const [name, why] of Object.entries({ plain: w.plainWords(s, { places: ['1571 The Queensway, Unit D, Toronto'] }), car: w.carTalk(s), theirs: w.falseConfirmed(s, []), promise: w.emptyPromise(s), context: w.noContext(s) })) assert.equal(why, null, `${name}: ${s}`);
+  // the holding line fits the question, and none of them counts as an answer
+  const line = (asked, o) => holdingFor(asked, o);
+  assert.match(line('How do I pay the deposit?'), /payments/);
+  assert.match(line('Can I keep it 2 more days?'), /keep the car longer/);
+  assert.match(line('Where do I sign?'), /agreement/);
+  assert.doesNotMatch(line('I no longer need the car'), /longer/);
+  assert.match(line('Will you keep the deposit?'), /payments/);
+  assert.equal(line('What time do you open?'), HOLDING);
+  for (const l of [line('I want a refund for my payment'), line('The brakes are grinding'), line('When am I paid?', { owner: true }), line('Any SUV?', { booked: false })]) assert.equal(l, "Got your message, thanks! We're on it.");
+  const now = Date.now(), at = (m) => new Date(now - m * 60_000).toISOString();
+  for (const q of ['pay', 'extend', 'sign', 'hi', 'refund']) assert.equal(w.notYourTurn([{ dir: 'in', channel: 'sms', at: at(9), body: q }, { dir: 'out', channel: 'sms', at: at(5), body: line(q) }], now), null, q);
 });
 
 // REQ-1443 (owner, Dec 26 2026): "the agents should always reply ... If they need help, then they still respond."
