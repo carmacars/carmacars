@@ -6,7 +6,7 @@ The website approved its first owner application in 14 seconds, correctly. Two t
 - The welcome email no longer says "we are checking your car" beside "approved". It says what to do next.
 
 ## Guides
-None: no screen changed.
+No guide change: no screen changed.
 
-## For cs
+## For staff
 - "Owner document uploaded" now comes only when an owner really uploaded something.
