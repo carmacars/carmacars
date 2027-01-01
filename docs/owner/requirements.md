@@ -17104,3 +17104,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built, not live: web/src/styles/field.css
 - Test: web/tests/e2e/handover-signing-licence.spec.ts
 - Done when: live, and the check-in screen at 375 and 390 px is not wider than the phone.
+
+### REQ-1519 Messages opens fast and never fails quietly (Jan 1 2027)
+- Status: in progress
+- Asked: Dec 31 2026 12:11 pm and 12:47 pm Toronto (the owner, with REQ-1509)
+- Owner: "And the email sorting and the email filtering in the inbox is not that great either. That has to be improved as well."
+- Owner: "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: on Jan 1 the Admin Messages list took 8 to 10 seconds and often failed with a statement timeout. Cause: the check of who typed a text (7912) read the whole sent-text log once for every outbound text in the list. The chip filters of 7913 cost nothing measurable.
+- Done when: on the live site the Messages list loads in under 3 seconds, five times in a row with no timeout, and a failed load raises a To do.
+- Proof: built on claude/project-thread-8awv0s-1519 (migration 7931); 23.5 s to 0.6 s on made-up data; waiting for its release.
+- Test: supabase/tests/99_req556_manager_invite_door.sql (the list never reads the whole sent-text log; a failed load is a To do)

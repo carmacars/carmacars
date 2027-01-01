@@ -11,6 +11,7 @@ import { staffDoor, staffReply } from '@/server/phone';
 import { viewAs } from '@/server/view-as';
 import type { Side } from '@/features/messenger/model';
 import { ownerReply } from '@/features/owner-help/help';
+import { onRequestError } from '@/instrumentation';
 
 // Messages (REQ-982, REQ-983; migration 6490): every read and action of the Messages screen, for the website's
 // /api/messages and the app's mobile actions (server/mobile). The database checks who may open a conversation
@@ -55,7 +56,15 @@ export async function msgRead(w: Who, what: string, p: Record<string, unknown>):
   if (what === 'cars') return carPictures(w, p);
   if (what === 'pics') return bookingPics(await bookingsSeen(w, p)); // REQ-1425: the photo of each car's card on the website
   if (!(w.side === 'staff' ? STAFF_READS : CUSTOMER_READS).has(what)) throw new Error('Unknown read');
-  return call(w, what, p);
+  try { return await call(w, what, p); } catch (e) { await reportDown(e); throw e; }
+}
+
+/** REQ-1519: a list or conversation that fails to load, on the website or in the app, goes to the error list and raises a
+ *  To do (server_error_log). The database's own refusals ("not yours to open") are answers, not failures. */
+const REFUSAL = /Messages are for staff|not yours to open|Unknown conversation|not in this conversation/i;
+async function reportDown(e: unknown): Promise<void> {
+  if (e instanceof Error && REFUSAL.test(e.message)) return;
+  await onRequestError(e, { path: '/api/messages', method: 'GET', headers: {} }, { routePath: '/api/messages', routeType: 'route' });
 }
 
 /** The message has gone: marking the conversation answered must not make it read as not sent. */
