@@ -1,3 +1,14 @@
 {
- "/owner | after a press: words wider than button | Earnings by month and forecast: button.pu-bar | ": "the amount stands above its bar on purpose, outside the narrow bar"
+ "/* | after a press: broken picture | *Remove* | *": "the small picture is taken away as it is removed",
+ "/account/rewards/follow/* | *": "leads to our page on another site, which a test copy cannot open",
+ "/admin/company-documents* | *odd words | *": "the page explains the words in double brackets on purpose",
+ "/admin/guide* | *odd words | *": "the page explains the words in double brackets on purpose",
+ "/admin/logs* | *odd words | *": "the page explains the words in double brackets on purpose",
+ "/admin/settings/* | *odd words | *": "the page explains the words in double brackets on purpose",
+ "/admin/settings/forms | server answers with an error | * | 404 GET /api/staff/form-template/*": "the form's own file is kept in the live storage, a test copy does not have it",
+ "/admin/vehicles/tracking | covered at the end* | *": "a list that scrolls in its own frame",
+ "/cars | covered by another part | *Talk to a person > Close | *": "the dark area around the sheet is the button, its middle lies under the sheet",
+ "/owner | after a press: words wider than button | Earnings by month and forecast: button.pu-bar | ": "the amount stands above its bar on purpose, outside the narrow bar",
+ "/staff/fleet/map | covered at the end* | *": "a list that scrolls in its own frame",
+ "/staff/messages | covered at the end* | *": "a list that scrolls in its own frame"
 }

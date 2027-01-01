@@ -10,6 +10,7 @@ The bar with the next step on a renter's phone no longer lies over the last foot
 - Found and fixed: "Check out the car" and "Check in the car" (Next step) did nothing on the Messages, Documents and Extras tabs of a booking: they open the Overview with that panel now.
 - Found and fixed: on a computer the calendar of a date field half way down the page hung below the screen: its last weeks, Clear and Done could not be pressed (expenses, insurer rates, events, card payment). It now moves up until all of it shows.
 - Found and fixed: between 1024 and 1344 px the bookings list cut off the dates, the total and who pays. Five figures inside a card stood on each other. On a phone the car filter of Fleet tracking was white on white.
+- Found and fixed: on a phone the box that ticks every ended trip was not shown (a button does it now), and two pairs of buttons touched (guide chapters, car terms).
 
 ## Guides
 

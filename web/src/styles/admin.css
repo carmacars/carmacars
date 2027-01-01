@@ -154,6 +154,8 @@ a.adm-tile:hover { border-color: var(--black); }
 .dc.is-holding .dc__kind { border-color: var(--red-600); background: var(--red-600); }
 .dc--placeholder { color: var(--text-2); }
 .adm-late { color: var(--red-700); font-weight: 700; }
+.et-all { justify-self: start; }
+@media (min-width: 48rem) { .et-all { display: none; } }
 
 /* forms */
 .adm-form { display: grid; gap: var(--s-3); }
