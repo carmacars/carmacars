@@ -161,7 +161,7 @@ end $$;
 
 create or replace function app.booking_balance_open(p_booking uuid) returns bigint
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  select (case when o.cents <= 0 then 0 else greatest(0, o.cents - app.later_money_spare(p_booking)) end)::bigint from (select app.later_lines_open(p_booking) as cents) o
+  select (case when o.cents <= 0 then 0 else greatest(0, o.cents - app.later_money_spare(p_booking)) end)::bigint from (select app.later_lines_open(p_booking) as cents offset 0) o
 $$;
 
 -- the rental's own money leaves out what the later charges take (one rule for both, so no money counts twice). A goodwill refund of a part was
@@ -231,11 +231,25 @@ create function app.refund_moves_lines() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare p payments; l record; v_to uuid; v_over bigint;
 begin
-  if new.status not in ('pending_approval', 'approved', 'processing', 'paid') or (tg_op = 'UPDATE' and old.status = new.status) then return null; end if;
+  if tg_op = 'UPDATE' and old.status = new.status then return null; end if;
+  -- a refund that is not going out after all: the money covers the charges again
+  if new.status not in ('pending_approval', 'approved', 'processing', 'paid') then
+    if tg_op = 'UPDATE' then perform app.later_lines_closed(new.booking_id, now()); end if;
+    return null;
+  end if;
   -- money that paid charges is going back: their statement is open again
   if app.booking_balance_open(new.booking_id) > 0 then
     update booking_statements s set paid_at = null where s.booking_id = new.booking_id and s.paid_at is not null
        and exists (select 1 from booking_line_items o where o.statement_id = s.id and o.payment_id is null and o.voided_at is null and o.charged_to_renter and app.line_open_cents(o.id) > 0);
+  end if;
+  -- the claim's ledger only grows: when that money has really gone back, a person takes it into account before the claim is settled
+  if new.status = 'paid' and app.booking_balance_open(new.booking_id) > 0 then
+    for l in select c.id, c.claim_number, e.amount_cents, b.booking_number, b.renter_id from claim_ledger_entries e join claims c on c.id = e.claim_id join booking_line_items o on o.id = e.line_item_id join bookings b on b.id = o.booking_id
+              where o.booking_id = new.booking_id and o.payment_id is null and o.voided_at is null and e.description = 'Paid by the renter, from money already in' loop
+      perform app.raise_task(p_type => 'deposit_money_review', p_title => format('Claim %s counts %s that went back to the renter of %s', l.claim_number, app.fmt_money(l.amount_cents), l.booking_number),
+        p_detail => 'The charge was covered by money already on the booking, and that money was refunded. The renter owes the charge again. Take it into account before the claim is settled.',
+        p_booking => new.booking_id, p_renter => l.renter_id, p_related_table => 'claims', p_related_id => l.id, p_dedupe => 'deposit_money_review:claim:' || l.id || ':' || new.id);
+    end loop;
   end if;
   select * into p from payments where id = new.payment_id and purpose = 'post_rental' and kind = 'charge' and status = 'succeeded';
   if p.id is null then return null; end if;
@@ -287,7 +301,8 @@ declare r record;
 begin
   for r in select p.id, p.created_at, p.amount_cents, b.booking_number, b.renter_id from payments p join bookings b on b.id = p.booking_id
             where p.booking_id = p_booking and p.purpose = 'post_rental' and p.kind = 'charge' and p.status in ('pending', 'requires_action') and p.created_at < now() - interval '1 day'
-              and not exists (select 1 from tasks t where t.related_id = p.id and t.task_type = 'deposit_money_review' and t.status in ('open', 'in_progress', 'waiting')) loop
+              and not exists (select 1 from tasks t where t.related_id = p.id and t.task_type = 'deposit_money_review' and t.status in ('open', 'in_progress', 'waiting'))
+              and not exists (select 1 from tasks t where t.dedupe_key = 'deposit_money_review:payment:' || p.id || ':' || floor(extract(epoch from now() - p.created_at) / 604800)) loop
     perform app.raise_task(p_type => 'deposit_money_review', p_title => format('Booking %s: a card charge of %s has had no answer for more than a day', r.booking_number, app.fmt_money(r.amount_cents)),
       p_detail => 'Look in Airwallex if it went through, and record the result on the booking (Money). Nothing else is charged by itself until then.',
       p_booking => p_booking, p_renter => r.renter_id, p_related_table => 'payments', p_related_id => r.id,
@@ -362,7 +377,7 @@ begin
   end loop;
   perform app.use_later_money(p.booking_id);
   perform app.log_booking_event(b.id, 'adjusted', b.status::text, b.status::text, null,
-    format('The automatic charge of %s to the saved card was not made: %s', app.fmt_money(p.amount_cents), case when p.server_action = 'deposit_charge' then 'the deposit is already taken or waived' when (p_check ->> 'old')::boolean then 'the bank has no such charge, and it is too old to try again' else 'the renter already paid' end),
+    format('The automatic charge of %s to the saved card was not made: %s', app.fmt_money(p.amount_cents), case when p.server_action = 'deposit_charge' then 'the deposit is already taken or waived' when (p_check ->> 'old')::boolean then 'the bank has no such charge. What is still owed is collected as a new charge' else 'the renter already paid' end),
     null, 'system', jsonb_build_object('payment_id', p.id) || p_check);
 end $$;
 

@@ -430,12 +430,25 @@ insert into test.dg select 'n26', public.server_balance_next(test.dgb('DG-26'));
 select test.eq('REQ-1517 no answer for weeks: one charge only, and the To dos say so', (test.dgv('n26') ->> 'action') || '/' ||
   (select count(*) from payments where booking_id = test.dgb('DG-26') and server_action = 'balance_charge') || '/' ||
   (select string_agg(task_type, ',' order by task_type) from tasks where booking_id = test.dgb('DG-26') and status = 'open' and task_type like 'deposit_money%'), 'wait/1/deposit_money_review,deposit_money_stuck');
+update tasks set status = 'done', completed_at = now(), completed_by = test.id('dgx_admin') where booking_id = test.dgb('DG-26') and task_type = 'deposit_money_review' and status = 'open';
+select app.charge_no_answer_todo(test.dgb('DG-26'));
+select test.eq('REQ-1517 a To do somebody closed does not come back the same week', (select count(*) from tasks where booking_id = test.dgb('DG-26') and status = 'open' and task_type = 'deposit_money_review'), 0::bigint);
 select test.eq('REQ-1517 past the limit it is looked up, never charged', (select public.server_money_action((test.dg_auto('DG-26')).id) ->> 'lookup_only') || '/' ||
   (public.server_deposit_guard_sweep() -> 'payments' ? (test.dg_auto('DG-26')).id::text), 'true/true');
 select public.server_money_action_finish((test.dg_auto('DG-26')).id, '{"ok": false, "not_made": true}');
 select test.eq('REQ-1517 never made: ended, and the charge is open again', (select status from test.dg_auto('DG-26')) || '/' || app.booking_balance_open(test.dgb('DG-26')), 'cancelled/28250');
 select app.overpaid_watch(now());
 select test.eq('REQ-1517 its To dos close', (select count(*) from tasks where booking_id = test.dgb('DG-26') and status = 'open' and task_type like 'deposit_money%'), 0::bigint);
+-- DG-24 again: the money that covered the charge is asked back, the refund is refused, asked again and paid
+insert into incidents (id, kind, vehicle_id, booking_id) select test.id('inc:DG-24'), 'damage_at_return', vehicle_id, id from bookings where id = test.dgb('DG-24');
+insert into claims (id, incident_id, vehicle_id, owner_id, path) select test.id('cl:DG-24'), test.id('inc:DG-24'), v.id, v.owner_id, 'at_cost' from bookings b join vehicles v on v.id = b.vehicle_id where b.id = test.dgb('DG-24');
+insert into claim_ledger_entries (claim_id, kind, amount_cents, description, line_item_id) select test.id('cl:DG-24'), 'renter_at_cost', 25000, 'Paid by the renter, from money already in', id from booking_line_items where booking_id = test.dgb('DG-24') and statement_id is not null;
+insert into refunds (id, booking_id, payment_id, reason, amount_cents, status, requested_by) select test.id('rf:DG-24'), test.dgb('DG-24'), id, 'goodwill', 50000, 'pending_approval', test.id('dgx_fin') from payments where booking_id = test.dgb('DG-24') and amount_cents = 50000 and kind = 'charge' limit 1;
+select test.eq('REQ-1517 the money is asked back: the charge is open again', app.booking_balance_open(test.dgb('DG-24')) || '/' || (select count(*) from booking_statements where booking_id = test.dgb('DG-24') and paid_at is null), '28250/1');
+update refunds set status = 'rejected' where id = test.id('rf:DG-24');
+select test.eq('REQ-1517 the refund is refused: the charge is paid again', app.booking_balance_open(test.dgb('DG-24')) || '/' || (select count(*) from booking_statements where booking_id = test.dgb('DG-24') and paid_at is null), '0/0');
+insert into refunds (booking_id, payment_id, reason, amount_cents, status, requested_by, approved_by, approved_at, paid_at) select booking_id, payment_id, reason, amount_cents, 'paid', requested_by, test.id('dgx_admin'), now(), now() from refunds where id = test.id('rf:DG-24');
+select test.eq('REQ-1517 the money went back: a person is told that the claim still counts it', (select count(*) from tasks where booking_id = test.dgb('DG-24') and status = 'open' and title like 'Claim % counts $250.00 that went back%'), 1::bigint);
 -- DG-27: an extension paid by hand is not money left over: the later charge is still collected, and a stuck deposit refund does not hold it back
 select test.mk_booking('DG-27', 'DGO', 'dgx_r', test.dgl(-19), test.dgl(-13), 'returned', null, 'standard', null, null, test.dgl(-13));
 insert into booking_line_items (booking_id, charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage)
