@@ -19828,6 +19828,7 @@ export type Database = {
       server_partner_wa_answer: { Args: { p_id: string; p_phone: string; p_text: string; p_quoted: boolean }; Returns: Json };
       server_partner_wa_done: { Args: { p_id: string; p_ok: boolean; p_error?: string; p_chat?: string; p_message?: string }; Returns: undefined };
       server_partner_wa_open: { Args: never; Returns: Json };
+      server_wa_relay_linked: { Args: { p_linked: boolean; p_new_link_at?: string }; Returns: undefined };
       server_partner_wa_pending: { Args: never; Returns: Json };
       server_passkey_challenge: { Args: { p_user: string; p_kind: string; p_ip?: string }; Returns: Json };
       server_passkey_challenge_read: { Args: { p_id: string; p_kind: string }; Returns: Json };

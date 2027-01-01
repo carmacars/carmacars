@@ -624,6 +624,18 @@ update partners set whatsapp_ask = false where business_name = 'H2W First';
 select test.mk_booking('H2F-WE', 'H2FM', 'h2f_r', test.h2fx(interval '310 days'), test.h2fx(interval '312 days'), 'requested');
 select test.eq('REQ-1532: no partner is asked before the renter was asked about coverage', (test.h2w_lead('H2F-WE')).state || ':' || test.h2w_todo('H2F-WE') || ':' || coalesce(test.h2w_posts('H2F-WE'), 'none'), 'coverage:1:none');
 update partners set whatsapp_ask = true where business_name = 'H2W First';
+-- 7998: WhatsApp unlinks the server: one To do, closed when it is linked again; the next time is a new one
+select public.server_wa_relay_linked(true), public.server_wa_relay_linked(false), public.server_wa_relay_linked(false);
+select test.eq('REQ-1532: WhatsApp unlinked the server: an Admin gets one To do', (select string_agg(queue || '/' || status, ',') from tasks where task_type = 'wa_unlinked'), 'admin/open');
+select public.server_wa_relay_linked(true), public.server_wa_relay_linked(false);
+select test.eq('REQ-1532: ...it closes when it is linked again, and the next time is a new one', (select string_agg(status::text, ',' order by status::text) from tasks where task_type = 'wa_unlinked'), 'done,open');
+insert into agent_wa_outbox (to_phone, body, ref, created_at) values ('+14165550100', 'Old news', 'h2f:old', now() - interval '1 hour'), ('+14165550100', 'New', 'h2f:new', now() + interval '1 minute');
+select public.server_wa_relay_linked(true);
+select test.eq('REQ-1532: a short break keeps the agents'' messages', (select count(*)::integer from agent_wa_outbox where ref = 'h2f:old' and failed_at is null), 1);
+select public.server_wa_relay_linked(true, now());
+select test.eq('REQ-1532: a new link ends the ones written before it', (select string_agg(ref, ',') from agent_wa_outbox where ref in ('h2f:old', 'h2f:new') and failed_at is null), 'h2f:new');
+delete from tasks where task_type = 'wa_unlinked';
+delete from agent_wa_outbox where ref in ('h2f:old', 'h2f:new');
 -- two renters, one car, the same days
 select test.mk_renter('h2w_r2');
 update renters set legal_name = 'May Benz', date_of_birth = '1990-01-01' where id = test.id('renter:h2w_r2');

@@ -1,0 +1,9 @@
+# REQ-1532: WhatsApp unlinked the server
+
+WhatsApp can unlink the server that posts from the CarmaCars number: a new phone, a new connection of the number, or a person in Linked devices. Nothing goes out then, and nobody saw it. The server now tells the site, and an Admin gets one To do with the steps. It closes by itself when it is linked again. Connecting the number to Telnyx (REQ-1536) unlinks it once. After a new link, the agents' WhatsApp messages written before it do not go out.
+
+## Guides
+No guide change: a new kind of To do, with its steps in it.
+
+## For Admin
+- You get one To do when WhatsApp unlinks the server, so you know that no message goes to the partners or the team group. It closes by itself when it is linked again.
