@@ -12,8 +12,8 @@ const files = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); retur
 const runs = files(dir).map((f) => JSON.parse(readFileSync(f, 'utf8'))).filter((r) => r.faults && r.size); const names = [...new Set(runs.map((r) => r.name))].sort(); const sum = []; let md = ''; let fresh = 0;
 const esc = (s) => String(s).replace(/\|/g, '/').replace(/[<>`]/g, '').replace(/@/g, '(at)').slice(0, 110);
 for (const name of names) {
-  const mine = runs.filter((r) => r.name === name); const file = join(knownDir, `${name}.json`); const known = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
-  const tests = Object.keys(known).map((k) => [k, new RegExp(`^${k.split('*').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`)]); const hit = new Set(); const all = new Map();
+  const mine = runs.filter((r) => r.name === name); const file = join(knownDir, `${name}.json`); const known = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}; const every = existsSync(join(knownDir, 'all.json')) ? JSON.parse(readFileSync(join(knownDir, 'all.json'), 'utf8')) : {}; // what a test copy does in every build
+  const tests = [...Object.keys(known), ...Object.keys(every)].map((k) => [k, new RegExp(`^${k.split('*').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`)]); const hit = new Set(); const all = new Map();
   for (const f of mine.flatMap((r) => r.faults)) { const k = keyOf(f); const x = all.get(k) ?? { ...f, key: k, on: new Set(), n: 0 }; x.on.add(`${f.who} ${f.size}`); x.n++; all.set(k, x); }
   const isNew = [...all.values()].filter((x) => { const t = tests.find(([, r]) => r.test(x.key)); if (t) hit.add(t[0]); return !t; }); fresh += isNew.length;
   if (arg('accept') && isNew.length) { for (const x of isNew) known[x.key] = arg('accept'); mkdirSync(knownDir, { recursive: true }); writeFileSync(file, `${JSON.stringify(Object.fromEntries(Object.entries(known).sort()), null, 1)}\n`); }

@@ -39,15 +39,16 @@ jobs:
         run: |
           node -e '
           const w = new RegExp(`^(${process.env.WHO || ".*"})$`); const all = ["public","renter","owner","investor","admin","cs","sales","finance","fleet","field"];
-          const j = all.filter((x) => w.test(x)).flatMap((who) => ["phone","computer"].map((size) => ({ who, size })));
+          const j = all.filter((x) => w.test(x)).flatMap((who) => { const n = { admin: 4, cs: 2, sales: 2, finance: 2, fleet: 2 }[who] ?? 1; const of = n > 1 ? n * 3 : 1;
+            return ["phone","computer"].flatMap((size) => Array.from({ length: n }, (_, i) => ({ who, size, n: i + 1, parts: of > 1 ? `${[0, 1, 2].map((k) => i * 3 + k)}/${of}` : "0/1" }))); });
           console.log(`jobs=${JSON.stringify(j)}`);' >> "$GITHUB_OUTPUT"
 
   simulate:
     needs: site
     runs-on: ubuntu-24.04
     timeout-minutes: 120
-    strategy: { fail-fast: false, max-parallel: 6, matrix: { include: '${{ fromJSON(needs.site.outputs.jobs) }}' } }
-    name: ${{ matrix.who }} ${{ matrix.size }}
+    strategy: { fail-fast: false, max-parallel: 12, matrix: { include: '${{ fromJSON(needs.site.outputs.jobs) }}' } }
+    name: ${{ matrix.who }} ${{ matrix.size }} ${{ matrix.n }}
     env: { DATABASE_URL: 'postgresql://postgres@127.0.0.1:54322/carmacars' }
     steps:
       - uses: actions/checkout@v4
@@ -63,10 +64,10 @@ jobs:
           SIM_SIZES: ${{ matrix.size }}
           SIM_MINUTES: ${{ inputs.minutes || '60' }}
           SIM_MIX: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
-        run: node --experimental-strip-types --no-warnings tests/simulate/run.mjs --who ${{ matrix.who }}
+        run: node --experimental-strip-types --no-warnings tests/simulate/run.mjs --who ${{ matrix.who }} --parts ${{ matrix.parts }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'sim-${{ matrix.who }}-${{ matrix.size }}', path: 'sim-out/*.json', retention-days: 7, if-no-files-found: warn }
+        with: { name: 'sim-${{ matrix.who }}-${{ matrix.size }}-${{ matrix.n }}', path: 'sim-out/*.json', retention-days: 7, if-no-files-found: warn }
 
   report:
     needs: [site, simulate]

@@ -13,9 +13,10 @@ for (const who of arg('who', Object.keys(PEOPLE).join(',')).split(',')) {
   const p = PEOPLE[who]; const hubs = who === 'admin' ? ADMIN_HUBS : ['cs', 'sales', 'finance', 'fleet'].includes(who) ? hubsFor(STAFF_HUBS, [who]) : [];
   const also = [...(who === 'admin' ? ADMIN_SECTIONS.flatMap((s) => sectionItems(s, hubs)).map((x) => x.href) : []), ...hubs.flatMap((h) => [...h.tabs, ...(h.actions ?? [])].map((t) => t.href))];
   const email = who === 'public' ? '' : await account(who);
-  await simulate({ browser, site, name: 'carmacars', who, out, start: p.start, also, pages: who === 'public' ? 160 : 500, within: who === 'public' ? `^/(?!${PORTAL}(/|$))` : who === 'renter' ? '^/(account|trip)(/|$)' : `^${p.start}(/|$|\\?)`,
+  // --parts 0,1,2/12: a portal of hundreds of pages is shared out; these parts run side by side in this browser
+  const [mine, of] = arg('parts', '0/1').split('/'); await Promise.all(mine.split(',').map((k) => simulate({ part: [Number(k), Number(of)], browser, site, name: 'carmacars', who, out, start: p.start, also, pages: who === 'public' ? 160 : 500, within: who === 'public' ? `^/(?!${PORTAL}(/|$))` : who === 'renter' ? '^/(account|trip)(/|$)' : `^${p.start}(/|$|\\?)`,
     signIn: email ? async (page) => { await page.goto(`${site}/sign-in`); await page.waitForTimeout(1500); const f = page.locator('form:has(input[type=password])').first(); await f.locator('input[type=email]').fill(email); await f.locator('input[type=password]').fill(PW); await f.locator('button[type=submit]').click(); await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 60000 }); } : undefined
-  }).catch((e) => console.log(`carmacars ${who}: stopped, ${String(e.message).split('\n')[0].slice(0, 120)}`));
+  }).catch((e) => console.log(`carmacars ${who}: stopped, ${String(e.message).split('\n')[0].slice(0, 120)}`))));
 }
 const clean = (v) => (typeof v !== 'string' ? v : privateName(v) ? '(a name)' : v.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '(email)').replace(/\$\s?[\d,.]+/g, '$0').replace(/\d{5,}/g, '0'));
 for (const f of readdirSync(out).filter((x) => x.endsWith('.json'))) { const file = path.join(out, f); const r = JSON.parse(readFileSync(file, 'utf8')); for (const x of [...(r.faults ?? []), ...(r.once ?? [])]) { x.t = clean(x.t); x.at = clean(x.at); } writeFileSync(file, JSON.stringify(r)); }
