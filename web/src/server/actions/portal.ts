@@ -372,13 +372,19 @@ export async function previewExtension(number: string, newReturn: string): Promi
   } catch (e) { return fail(dbMessage(e)); }
 }
 
+/** REQ-1500: a renter who cannot ask or pay for an extension is in the site's errors; 7906 raises a To do when it stays unpaid. */
+async function extensionFailed<T extends { ok: false; message: string }>(number: string, what: 'request' | 'pay', f: T): Promise<T> {
+  await rpc('server_error_log', { p: { path: `/account/bookings/${number.toUpperCase()}/extend`, message: `extension ${what} failed: ${f.message}` } }, { ...SR, skipViewAs: true }).catch(() => null);
+  return f;
+}
+
 export async function requestExtension(number: string, newReturn: string, note: string): Promise<R> {
   try {
     const { userId, b } = await mine(number);
     await rpc('renter_request_extension', { p_booking: b.id, p_by: userId, p_new_return: newReturn, p_note: (note ?? '').trim().slice(0, 500) || undefined }, SR);
     refresh(number);
     return { ok: true, data: null };
-  } catch (e) { return fail(dbMessage(e)); }
+  } catch (e) { return extensionFailed(number, 'request', fail(dbMessage(e))); }
 }
 
 // Pay an approved extension with the Card on File (0480: also after the return time while the car is still out).
@@ -400,9 +406,10 @@ export async function payExtension(number: string, extensionId: string): Promise
   try {
     const { userId, b } = await mine(number);
     const r = await chargeExtension(number, b.id, userId, extensionId);
-    if (r.ok) refresh(number);
+    if (!r.ok) return extensionFailed(number, 'pay', r);
+    refresh(number);
     return r;
-  } catch (e) { return fail(dbMessage(e)); }
+  } catch (e) { return extensionFailed(number, 'pay', fail(dbMessage(e))); }
 }
 
 /** 0482: an approved extension paid by card on Stripe's own form (/pay/<token>), when there is no Card on File or it
@@ -423,9 +430,9 @@ async function extensionLink(number: string, userId: string, extensionId: string
 export async function extensionPayLink(number: string, extensionId: string): Promise<R<{ url: string }>> {
   try {
     const { userId } = await mine(number);
-    const off = await cardOffMessage('the extension'); if (off) return fail(off, 'card_off');
+    const off = await cardOffMessage('the extension'); if (off) return extensionFailed(number, 'pay', fail(off, 'card_off'));
     return { ok: true, data: { url: await extensionLink(number, userId, extensionId) } };
-  } catch (e) { return fail(dbMessage(e)); }
+  } catch (e) { return extensionFailed(number, 'pay', fail(dbMessage(e))); }
 }
 
 /** 0480: one tap on an offer. Approved at once when nothing needs a person, then paid with the Card on File, or with a
@@ -446,9 +453,10 @@ export async function extendWithOption(number: string, option: string): Promise<
       return { ok: true, data: { state: 'link', ...base, extensionId: r.extension_id, url: await extensionLink(number, userId, r.extension_id) } };
     }
     const paid = await chargeExtension(number, b.id, userId, r.extension_id);
+    if (!paid.ok) await extensionFailed(number, 'pay', paid);
     refresh(number);
     return { ok: true, data: paid.ok ? { state: 'paid', ...base } : { state: 'approved', ...base, extensionId: r.extension_id, message: paid.message } };
-  } catch (e) { return fail(dbMessage(e)); }
+  } catch (e) { return extensionFailed(number, 'pay', fail(dbMessage(e))); }
 }
 
 /** An extension that is not paid yet is taken back: its pay link closes and the renter picks another length. */

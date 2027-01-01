@@ -364,6 +364,16 @@ export function offerNote(words) {
   return odd ? `"${odd}": the offer shows the price, the deposit and the dates by itself. Leave amounts, percentages, days, times and the deposit out of its note.` : null;
 }
 
+/** REQ-1500 (Dec 31): "the price is not set" and "don't send an e-Transfer" went to a renter whose page showed the price. ext: the bookings with an
+ *  extension price: { number, page, open }. */
+export function deniesExtension(body, ext = []) {
+  const x = tidy(body), e = ext?.find((i) => i.open) ?? ext?.[0];
+  if (!e) return null;
+  const noPrice = /\b(?:price|amount|cost|total)\b[^.!?]{0,60}\b(?:(?:is|has)(?: not|n't)(?: been)?(?: yet)?|not(?: yet)?) (?:set|confirmed|ready|available|calculated|finali[sz]ed)\b|\bno (?:price|amount) (?:is |has been )?(?:set|yet)\b|\b(?:don't|do not) have (?:a|the|an|your)(?: \w+)? (?:price|amount)\b/i.test(x);
+  const noPay = !!e.open && /\b(?:don't|do not|please don't|hold off (?:on )?)\s*(?:send|sending|pay|paying|make|making)\b[^.!?]{0,40}\b(?:e-?transfer|payment|yet|now|anything|money)\b/i.test(x);
+  return noPrice || noPay ? `The extension of ${e.number} has a price on their page. Read get_booking (extension), say that price and the new return, and send ${e.page}. Never tell them that no price is set or not to pay.` : null;
+}
+
 /** Why a message differs from this person's open bookings as they are now, or null (Dec 26: "$500", "a 3% fee" and "return Monday" went out
  *  after the booking had other values). cents: the amounts of the bookings. deposits: their deposits, by credit and by debit. seen and
  *  percents: what the records gave in this run (a listed rate, a promo code). */

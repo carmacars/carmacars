@@ -843,3 +843,53 @@ select test.ok('keeps the car: then the extension is approved, or the To do says
            where e.status = 'approved' and t.status = 'done' or t.status = 'open' and t.detail like 'The next renter moved. Still to check:%'));
 -- a closed calendar is never moved
 select test.eq('keeps the car: two bookings after, or a closed calendar, is refused as before', app.next_renter_in_way(test.id('booking:OR-STAY'), test.or_t(interval '4 days')::timestamptz), null::uuid);
+
+-- ================================================================ REQ-1500 (7906): an extension approves itself and is paid at once
+select test.mk_user('xa_cs', 'va', 'cs');
+update agent_roles set user_id = test.id('xa_cs') where role = 'cs';
+select test.mk_vehicle('XAA', 'or_o');
+select test.mk_vehicle('XAB', 'or_o');
+select test.mk_renter('xa_has'); select test.mk_renter('xa_wants');
+select test.mk_booking('XA-HAS', 'XAA', 'xa_has', test.or_t(- interval '2 days'), test.or_t(interval '5 hours'), 'on_rent');
+select test.mk_booking('XA-OFFER', 'XAA', 'xa_wants', test.or_t(interval '2 days'), test.or_t(interval '4 days'), 'offered');
+update drivers set licence_expiry = null where renter_id = test.id('renter:xa_has');
+delete from booking_drivers where booking_id = test.id('booking:XA-HAS');
+create function test.xa_free(p_ignore text default null) returns boolean language sql as $$
+  select app.vehicle_is_available(test.id('vehicle:XAA'), test.or_t(interval '1 day')::timestamptz, test.or_t(interval '2 days')::timestamptz, case when p_ignore is not null then test.id('booking:' || p_ignore) end) $$;
+select test.ok('REQ-1500: before they ask, the days after the return are on offer', test.xa_free());
+create table xa_ext as select app.request_extension(test.id('booking:XA-HAS'), test.id('or_fleet'), test.or_t(interval '3 days')::timestamptz) as id;
+select test.eq('REQ-1500: no licence date on file: approved at once with a price, the licence is asked for, nobody reviews it',
+  (select e.status || '/' || (e.total_cents > 0) || '/' || (select count(*) from tasks t where t.dedupe_key = 'live_rental_identity:' || e.booking_id and t.status = 'open')
+          || '/' || (select count(*) from tasks t where t.dedupe_key = 'review_extension:' || e.id and t.status = 'open') from booking_extensions e join xa_ext x on x.id = e.id), 'approved/true/1/0');
+select test.eq('REQ-1500: the agent reads the price of the page, and that it is paid now',
+  (select (f #>> '{open,total_cents}' = e.total_cents::text) || '/' || (f #>> '{open,state}') || '/' || (f ->> 'page') from booking_extensions e join xa_ext x on x.id = e.id, app.booking_extension_facts(test.id('booking:XA-HAS')) f),
+  'true/approved: the renter pays this amount on the page now/carmacars.ca/account/bookings/XA-HAS/extend');
+select test.eq('REQ-1500: the car is kept for them: not free for somebody else, free for their own booking', test.xa_free() || '/' || test.xa_free('XA-HAS'), 'false/true');
+select test.ok('REQ-1500: and the reason says why', app.vehicle_blocker(test.id('vehicle:XAA'), test.or_t(interval '1 day')::timestamptz, test.or_t(interval '2 days')::timestamptz) is not null);
+select test.ok('REQ-1500: after the new return it is on offer again', app.vehicle_is_available(test.id('vehicle:XAA'), test.or_t(interval '4 days')::timestamptz, test.or_t(interval '6 days')::timestamptz));
+select app.offers_on_cars_out();
+select test.ok('REQ-1500: the unpaid offer on those days is made again on another car', exists (select 1 from tasks t where t.booking_id = test.id('booking:XA-OFFER') and t.status = 'open' and t.title like 'Offer another car for XA-OFFER: the renter of % keeps it'));
+-- a payment that fails
+insert into client_errors (path, message, kind, created_at) values ('/account/bookings/XA-HAS/extend', 'extension pay failed: The card was declined.', 'server', now() - interval '5 minutes');
+update booking_extensions set requested_at = now() - interval '30 minutes' where id = (select id from xa_ext);
+select test.eq('REQ-1500: a failed payment is left alone for 10 minutes', app.extension_watch(), 0);
+create table xa_n as select app.extension_watch(now() + interval '6 minutes') || '/' || app.extension_watch(now() + interval '6 minutes') as n;
+select test.eq('REQ-1500: then one urgent To do, once', (select n from xa_n) || '/' || (select count(*) from tasks where dedupe_key = 'extension_pay:' || (select id from xa_ext) and priority = 'urgent' and status = 'open'), '1/0/1');
+update booking_extensions set status = 'lapsed' where id = (select id from xa_ext);
+select app.extension_watch();
+select test.eq('REQ-1500: it closes by itself, and the car is on offer again', (select status::text from tasks where dedupe_key = 'extension_pay:' || (select id from xa_ext)) || '/' || test.xa_free(), 'done/true');
+-- a request that waits, and then nothing stands in its way
+update program_settings set extension_auto_approve = false where id = (app.settings()).id;
+update xa_ext set id = app.request_extension(test.id('booking:XA-HAS'), test.id('or_fleet'), test.or_t(interval '3 days')::timestamptz);
+select test.eq('REQ-1500: a waiting request tells the renter and the agent so, with the price',
+  (select (f #>> '{open,state}') || '/' || ((f #>> '{open,total_cents}')::bigint > 0) from app.booking_extension_facts(test.id('booking:XA-HAS')) f), 'waits: Our team is looking at it now. You pay here as soon as it is approved./true');
+select test.eq('REQ-1500: it is not approved while something stands in its way', app.extensions_recheck() || '/' || app.extension_watch(), '0/0');
+update booking_extensions set requested_at = now() - interval '11 minutes' where id = (select id from xa_ext);
+update xa_n set n = app.extension_watch() || '/' || app.extension_watch();
+select test.eq('REQ-1500: waiting 11 minutes: one error in the log and one urgent To do', (select n from xa_n)
+  || '/' || (select count(*) from client_errors where path = '/account/bookings/XA-HAS/extend' and message like 'extension stuck:%')
+  || '/' || (select priority::text from tasks where dedupe_key = 'extension_stuck:' || (select id from xa_ext) and status = 'open'), '1/0/1/urgent');
+update program_settings set extension_auto_approve = true where id = (app.settings()).id;
+update xa_n set n = app.extensions_recheck() || '/' || app.extension_watch();
+select test.eq('REQ-1500: nothing stands in its way any more: approved by the site', (select n from xa_n) || '/' || (select e.status || '/' || (e.total_cents > 0) from booking_extensions e join xa_ext x on x.id = e.id)
+  || '/' || (select count(*) from tasks where dedupe_key in ('extension_stuck:' || (select id from xa_ext), 'review_extension:' || (select id from xa_ext)) and status = 'open'), '1/0/approved/true/0');

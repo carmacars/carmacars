@@ -283,7 +283,7 @@ def build():
     g.steps([
         f'On your booking, press {B("Extend")}.',
         f'Choose the new return date and time, then press {B("See the price")}.',
-        f'Press {B("Request extension")}. Once we approve it, press {B("Pay for the extension")} before your current return time.',
+        f'Press {B("Request extension")}. Most requests are approved at once: pay on the same page, before your current return time. When one waits, the page says why and what to do.',
     ], shot=S('renter/11-extend-desktop', 0, 280, 960, 760, pins=[(2, 330, 555), (3, 145, 634)]), fig_w=3.9)
     g.warn('Ask before your current return time. One rental can be at most 30 days.')
 

@@ -22356,14 +22356,16 @@
     "id": "REQ-1474",
     "title": "An extension charges one-time fees again (pricing fault, Dec 27 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 28 2026 00:04 UTC (the owner: \"you at least document these issues for the future\")",
     "owner_quote": null,
-    "rule": null,
-    "done_when": "the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.",
-    "proof": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
-    "test": null,
-    "live_checks": []
+    "rule": "the delivery and pickup fees are left out of the price of an added day (built with REQ-1500).",
+    "done_when": "live, and an added day on a booking with a delivery fee costs the same as on one without it.",
+    "proof": "supabase/migrations/7906_req1500_an_extension_approves_itself.sql (app.booking_day_price)",
+    "test": "supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7906')"
+    ]
   },
   {
     "id": "REQ-1475",
@@ -22596,6 +22598,21 @@
     "test": "supabase/tests/99_overdue_returns.sql (REQ-1497 part), supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs (REQ-1497)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7903')"
+    ]
+  },
+  {
+    "id": "REQ-1500",
+    "title": "An extension approves itself and is paid at once (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 31 2026 (the owner)",
+    "owner_quote": "\"Approve his request that is a bad workflow. It should be auto approved\" \"Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again.\" Dec 29: \"obviously don't charge delivery again\".",
+    "rule": "the site approves an extension at once and the renter pays on the same page. A deposit hold, an unpaid balance or a licence date that is not on file no longer holds it (the licence is asked for by itself). It still waits when a licence or insurance proof on file is known to end before the new return, when an insurer pays, or while a paid next renter is moved to a similar car (REQ-1489); the page then says which and what to do. Waiting requests are checked again every 5 minutes and approved as soon as nothing stands in the way. Agents read the same price as the page and may not say that none is set. A car whose renter asked to keep it is not free for anybody else until the new return, and unpaid offers on those days move to another car. Delivery and pickup fees are never part of an added day.",
+    "done_when": "live, and a real renter's extension was approved without a person and paid on the page.",
+    "proof": "supabase/migrations/7906_req1500_an_extension_approves_itself.sql, web/src/server/actions/portal.ts (extensionFailed), office-agent/mcp-relay.mjs, office-agent/plain-words.mjs (deniesExtension)",
+    "test": "supabase/tests/99_overdue_returns.sql (REQ-1500 part), supabase/tests/99_extend_offers.sql, supabase/tests/99_r35h_extension_all_in.sql, office-agent/agent.test.mjs (REQ-1500)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7906')"
     ]
   }
 ]

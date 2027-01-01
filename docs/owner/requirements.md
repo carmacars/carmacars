@@ -16592,14 +16592,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: asked to extend a car that only an unpaid offer or unpaid booking follows, the agent says yes and gives the extend link; a test or a replayed case shows it; a request that cannot get an offer is answered within 10 minutes with what is needed.
 
 ### REQ-1474 An extension charges one-time fees again (pricing fault, Dec 27 2026)
-- Status: not started
-- Waits on: the owner's choice below
+- Status: in progress
 - Asked: Dec 28 2026 00:04 UTC (the owner: "you at least document these issues for the future")
 - What happens: an extension costs the booking's whole total divided by its days, times the added days (app.extension_all_in, supabase/migrations/0001_baseline_schema.sql:64306). One-time fees such as delivery are part of that total.
 - Example: CC-10993 paid $736.08 for 4 days, so 2 added days cost $368.04. That includes $56.50 of the $113 delivery fee, and the booking note says the car was picked up at the shop. The booking has not been changed.
-- Choice for the owner: price added days without one-time fees (recommended), or keep the all-in price.
-- Proof: not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.
-- Done when: the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.
+- Owner's choice (Dec 29 2026): "obviously don't charge delivery again".
+- Rule: the delivery and pickup fees are left out of the price of an added day (built with REQ-1500).
+- Proof: supabase/migrations/7906_req1500_an_extension_approves_itself.sql (app.booking_day_price)
+- Test: supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql
+- Done when: live, and an added day on a booking with a delivery fee costs the same as on one without it.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7906')
 
 ### REQ-1475 Changes customers asked for about the AI and the site's wording (Dec 27 2026)
 - Status: not started
@@ -16789,3 +16791,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1497 part), supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs (REQ-1497)
 - Done when: live, and a customer who asked for a car that is out was offered another one of the list in the first answer.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7903')
+
+### REQ-1500 An extension approves itself and is paid at once (Jan 1 2027)
+- Status: in progress
+- Asked: Dec 31 2026 (the owner)
+- Owner: "Approve his request that is a bad workflow. It should be auto approved" "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again." Dec 29: "obviously don't charge delivery again".
+- Found (Dec 31, one renter on a Cadillac): the request of 5:18 am waited for a person until 11:20 am. The page showed the price with no way to pay, by design, while a request waits. The agent could not read that price, so it said that none was set and not to send an e-Transfer. The car was offered to others for the same days. No failure was logged.
+- Rule: the site approves an extension at once and the renter pays on the same page. A deposit hold, an unpaid balance or a licence date that is not on file no longer holds it (the licence is asked for by itself). It still waits when a licence or insurance proof on file is known to end before the new return, when an insurer pays, or while a paid next renter is moved to a similar car (REQ-1489); the page then says which and what to do. Waiting requests are checked again every 5 minutes and approved as soon as nothing stands in the way. Agents read the same price as the page and may not say that none is set. A car whose renter asked to keep it is not free for anybody else until the new return, and unpaid offers on those days move to another car. Delivery and pickup fees are never part of an added day.
+- Monitor: every 5 minutes. A request waiting 10 minutes (an hour when the page names the step), an approval with no price, or a failed payment still unpaid after 10 minutes is in the site's errors and raises one urgent To do.
+- Proof: supabase/migrations/7906_req1500_an_extension_approves_itself.sql, web/src/server/actions/portal.ts (extensionFailed), office-agent/mcp-relay.mjs, office-agent/plain-words.mjs (deniesExtension)
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1500 part), supabase/tests/99_extend_offers.sql, supabase/tests/99_r35h_extension_all_in.sql, office-agent/agent.test.mjs (REQ-1500)
+- Done when: live, and a real renter's extension was approved without a person and paid on the page.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7906')
+
