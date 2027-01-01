@@ -22973,10 +22973,10 @@
     "owner_quote": "\"Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type.\"",
     "rule": null,
     "done_when": "on the live site the Messages list loads five times in a row with no timeout, and a failed load raises a To do. The first target of under 3 seconds was dropped on Jan 1 by the project coordinator (not the owner): about 4 seconds is accepted, and saving each summary is taken up if the list gets slower or stops loading.",
-    "proof": "live in 5z90 (7931, 7937). Jan 1 13:37Z, quiet server: five loads at 4.1 to 5.2 s, unread 4.0 s, no timeout. The failed-load To do is proven by the test, not seen live.",
+    "proof": "live in 5z90 (7931, 7937). Jan 1 13:37Z, quiet server: five loads at 4.1 to 5.2 s, unread 4.0 s, no timeout (seen in an Admin session). The failed-load To do is proven by the test, not seen live.",
     "test": "supabase/tests/99_req556_manager_invite_door.sql (the list never reads the whole sent-text log; a failed load is a To do)",
     "live_checks": [
-      "Jan 1 2027 13:37Z, Admin session on carmacars.ca/admin/messages: five list loads, all 200, 4.1 to 5.2 s."
+      "sql select to_regclass('public.phone_outbox_quo_message_idx') is not null and to_regclass('public.phone_outbox_number_time_idx') is not null"
     ]
   }
 ]
