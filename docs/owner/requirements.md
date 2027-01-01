@@ -15646,7 +15646,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: applications that were waiting before this went live are not touched, and the deploy writes to nobody.
 - Rule: the first and last month invoice of a car the website approved is made once the owner has signed, for the amount in the signed schedule. Before that nothing is invoiced and nobody is asked.
 - Rule: an owner's answer about an application and an account opened without a car go to Sales. A corrected address or plate before signing raises no To do: the change is in the audit log and the agreement is made again with it.
-- Proof: supabase/migrations/7690_req1385_owner_applications_settle.sql, web/src/server/actions/owner-billing.ts
+- Found (Jan 1 2027): the first real application (Dec 29) was approved 14 seconds after it was sent, on the price list, with no tracker fee, no invoice and no To do. Two faults beside it: opening the signing page raised three "Owner document uploaded" To dos though nobody uploaded anything, and the welcome email said "we are checking your car" and "approved" together.
+- Rule: a file the website makes to be signed raises no To do. What waits to be sent when the website approves is dropped, and the approval email names one next step.
+- Proof: supabase/migrations/7990_req1385_first_automatic_approval.sql, supabase/migrations/7690_req1385_owner_applications_settle.sql, web/src/server/actions/owner-billing.ts
 - Test: supabase/tests/99_r50h2_referral_credits.sql (REQ-1385 block)
 - Done when: on the live site a new application on standard terms is approved without a person within 15 minutes, one with other terms waits with the reason, and none of the six sign-up To do kinds is raised for an Admin when the website or Sales can settle it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7690') and (app.settings()).owner_auto_approve

@@ -10,14 +10,15 @@ export default {
   trigger: 'An Admin approves an owner application the owner sent themselves (Admin > Owners and partners > Applications > Approve): the owner is active, each car has the terms the Admin confirmed, the agreements open for one signature in the owner portal, and only the invoices the Admin chose are sent (their own emails go too). An application staff entered for the owner gets owner_car_set_up instead.',
   timing: 'Immediate',
   subject: 'Approved: your {{vehicle_name}} can join CarmaCars',
-  preheader: 'Sign your documents and pay the first invoice in your owner portal.',
+  preheader: 'Your owner portal shows the one thing to do next.',
   ref: 'Owner application {{application_number}}',
   body: [
     hero('Application approved', 'Welcome to CarmaCars, {{first_name}}', 'We approved application {{application_number}} for your {{vehicle_name}}.'),
     h('What happens next'),
     steps(
-      ['Sign your documents', 'Your agreements are filled in from your application. Check the key values and sign them all with one signature in your owner portal.'],
-      ['Pay the first invoice', 'When we send it: the first and last month amount we agreed. You can pay by card, pre-authorized debit or e-Transfer from the invoice page.'],
+      ['Do your next step', 'Your owner portal shows one thing at a time. We email you each time it is your turn.'],
+      ['Sign your documents', 'They are filled in from your application, with your fees. Read them before you sign.'],
+      ['Pay the first invoice', 'The first and last month amount. We email you when it is ready, and you pay from the invoice page.'],
       ['We book the registry visit', 'We email you the date and what to bring.'],
     ),
     when('invoice_count', [p('Your first invoice is in your owner portal, and we sent it to you in a separate email.')]),
