@@ -2199,6 +2199,7 @@
     ],
     "renters": [
      "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first.",
+     "When you book by type, the day price beside your request is the same as in the list of types.",
      "The phone number box in a car's photos closes with one press.",
      "Ask for more time and pay right away on the same page. Delivery is not charged again."
     ],

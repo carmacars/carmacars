@@ -20,6 +20,8 @@ const perDay = (cents: number) => `$${(cents / 100).toLocaleString('en-CA', { mi
 /** A type's line in the list: "Economy sedan, from $60 a day" (no price on an insurance replacement, REQ-1442) */
 export const typeLine = (t: TypePrice, noPrice = false) => (t.state === 'none' ? `${t.label} (${TYPE.none.toLowerCase()})` : noPrice || !t.from_cents ? t.label : `${t.label}, from ${perDay(t.from_cents)}`);
 export const fromLine = (t: TypePrice) => (t.state === 'none' || !t.from_cents ? TYPE.none : `From ${perDay(t.from_cents)}`);
+/** The "From $X a day" of the summary before dates are chosen: the type's own price, as its line says, never the lower month rate of the car picked for it */
+export const fromCentsOf = (type: TypePrice | null, car: { from: number } | null | undefined) => (type ? type.from_cents ?? 0 : car?.from ?? 0);
 /** What is wrong with the type chosen, in words; '' when a car is picked */
 export const typeProblem = (t: TypePrice | null) => (!t || t.state === 'free' ? '' : t.state === 'taken'
   ? `No ${low(t.label)} is free for these dates. Change the dates or choose another type.` : `We have no ${low(t.label)} right now. Choose another type or a car.`);
