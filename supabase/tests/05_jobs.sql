@@ -73,7 +73,7 @@ select test.eq('J fleet-report: it is on the list, and the To do names it',
   || '/' || (select detail like '%No VIN on file%' || app.vehicle_name(test.id('vehicle:R1')) || '%' from tasks where dedupe_key = 'fleet_report:2028-07'), '1/true');
 -- 7929: a partner's car is insured on the partner's policy: not on our report, not in the count, whatever its mark says
 create temp table n1514 as select app.fleet_count(date '2028-07-01') as n;
-insert into partners (id, business_name) values ('15140000-0000-4000-8000-000000000001', 'REQ-1514 Partner Cars');
+insert into partners (id, owner_id, business_name) select '15140000-0000-4000-8000-000000000001', owner_id, 'REQ-1514 Partner Cars' from vehicles where id = test.id('vehicle:R1');
 update vehicles set supply_type = 'partner', partner_id = '15140000-0000-4000-8000-000000000001' where id = test.id('vehicle:R1');
 select app.build_fleet_report(date '2028-07-01');
 select test.eq('J fleet-report: a partner''s car is not on our list and not in the count',

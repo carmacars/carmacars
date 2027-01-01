@@ -19,15 +19,28 @@ select pg_temp.patch_fn('app.build_fleet_report(date, uuid)'::regprocedure, $o$w
 select pg_temp.patch_fn('app.build_fleet_report(date, uuid)'::regprocedure, $o$where v.fleet_policy_removed_on > v_prev$o$,
   $n$where v.supply_type <> 'partner' and not v.is_sample and v.fleet_policy_removed_on > v_prev$n$);
 
--- a report that was made and not sent yet is made again, and its To do names only the cars still on it
+-- what is set against that count: the week's rented time in the Admin's weekly summary (our cars only), and the warning when a car leaves
+select pg_temp.patch_fn('app.notify_weekly_summary(uuid, timestamptz)'::regprocedure, $o$and b.pickup_at < z and b.return_at > a)$o$,
+  $n$and b.pickup_at < z and b.return_at > a
+             and exists (select 1 from vehicles w where w.id = b.vehicle_id and w.supply_type <> 'partner' and not w.is_sample))$n$);
+select pg_temp.patch_fn('app.notify_weekly_summary(uuid, timestamptz)'::regprocedure, $o$and b.pickup_at < a and b.return_at > pa)$o$,
+  $n$and b.pickup_at < a and b.return_at > pa
+             and exists (select 1 from vehicles w where w.id = b.vehicle_id and w.supply_type <> 'partner' and not w.is_sample))$n$);
+select pg_temp.patch_fn('app.watch_fleet_minimum()'::regprocedure, $o$if (tg_op = 'UPDATE' and ($o$,
+  $n$if (tg_op = 'UPDATE' and new.supply_type <> 'partner' and not new.is_sample and ($n$);
+select pg_temp.patch_fn('app.ntf_vehicle_exits_after()'::regprocedure, $o$and v.management_mode <> 'turo_only')$o$,
+  $n$and v.management_mode <> 'turo_only' and v.supply_type <> 'partner' and not v.is_sample)$n$);
+
+-- a report that was made and not sent yet is made again, and the line 7919 put in its To do names only the cars still on it: that line
+-- alone is replaced (people and agents write on lines of their own)
 do $$
-declare r record;
+declare r record; v_words text;
 begin
   for r in select id, report_month from fleet_reports where status = 'prepared' and report_month >= app.month_start(app.today()) loop
     perform app.build_fleet_report(r.report_month);
-    update tasks t set detail = nullif(btrim(concat_ws(' ', nullif(btrim(regexp_replace(t.detail, '\s*No VIN on file, add it before the report goes out: .*$', '')), ''),
-             (select 'No VIN on file, add it before the report goes out: ' || string_agg(app.vehicle_name(f.vehicle_id), ', ' order by f.make, f.model) || '.'
-                from fleet_report_vehicles f where f.fleet_report_id = r.id and f.vin is null and f.change <> 'removed'))), '')
+    select 'No VIN on file, add it before the report goes out: ' || string_agg(app.vehicle_name(f.vehicle_id), ', ' order by f.make, f.model) || '.' into v_words
+      from fleet_report_vehicles f where f.fleet_report_id = r.id and f.vin is null and f.change <> 'removed';
+    update tasks t set detail = nullif(btrim(regexp_replace(t.detail, 'No VIN on file, add it before the report goes out: [^\n]*', coalesce(v_words, ''))), '')
      where t.dedupe_key = 'fleet_report:' || to_char(r.report_month, 'YYYY-MM') and t.status in ('open', 'in_progress', 'waiting');
   end loop;
 end $$;
