@@ -19603,6 +19603,7 @@ export type Database = {
       server_money_auto_refund_step: { Args: { p_send: string; p_step: string; p?: Json }; Returns: Json };
       server_money_auto_report: { Args: { p_kind: string; p_item: string; p_ok: boolean; p_detail: string }; Returns: undefined };
       server_money_auto_result: { Args: { p_send: string; p: Json }; Returns: Json };
+      server_money_auto_run: { Args: { p_error?: string; p_ms: number }; Returns: undefined };
       server_money_auto_set: { Args: { p_by: string; p_aal: string; p_mode: string }; Returns: Json };
       server_money_auto_unconfirmed: { Args: { p_by: string; p_owner: string }; Returns: Json };
       server_money_auto_view: { Args: { p_by: string }; Returns: Json };
