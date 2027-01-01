@@ -284,9 +284,18 @@ select test.eq('ticket sweep: the search is kept for the rental without a review
 select test.ok('ticket sweep: once every city is searched late enough, an old rental with nothing held leaves the list (7877)',
   test.dgb('RR-N') is not null and app.drr_sweep_rows(now(), now())::text like '%RR-N%' and test.rr_all_searched('RR-N') not like '%RR-N%', null);
 select test.ok('ticket sweep: with a deposit still held it stays (7877)', test.rr_all_searched('RR-N', true) like '%RR-N%', null);
-create temp table rr_k1 as select test.rr_check(jsonb_build_object('place', 'ajax', 'result', 'ticket', 'plates', jsonb_build_array((select plate from vehicles where id = test.id('vehicle:RRA'))),
+-- REQ-1231 (7942): a ticket known from its mailed notice is no search of the plate
+create temp table rr_kb as select count(*) n from deposit_review_ticket_checks where place_key in ('ajax', 'vaughan');
+create temp table rr_k0 as select test.rr_check(jsonb_build_object('place', p, 'result', 'ticket', 'note', 'Mailed notice', 'plates', jsonb_build_array((select plate from vehicles where id = test.id('vehicle:RRA'))),
+  'notice_number', 'ML-' || p, 'amount_cents', 4000 + length(p), 'occurred_at', (select pickup_at + length(p) * interval '2 hours' from bookings where id = test.dgb('RR-1')))) r from unnest(array['ajax', 'vaughan']) p;
+select test.eq('ticket sweep: a mailed ticket is logged, also at a place that needs its number, and no rental counts as searched',
+  (select count(*) from toll_tickets where notice_number in ('ML-ajax', 'ML-vaughan')) || '/' || (select sum((r ->> 'bookings_checked')::integer) from rr_k0) || '/' ||
+  (select count(*) filter (where place_key in ('ajax', 'vaughan')) - (select n from rr_kb) + count(*) filter (where toll_ticket_id in (select id from toll_tickets where notice_number like 'ML-%')) from deposit_review_ticket_checks) || '/' ||
+  (select count(*) from jsonb_array_elements(app.ticket_sweep_state(test.id('rr_fin')) -> 'places_left') x where x ->> 'key' = 'ajax' and x ->> 'lookup' = 'unknown') || '/' ||
+  (select count(*) from deposit_review_sweeps where place_results ? 'ajax' and run_on = (select max(run_on) from deposit_review_sweeps)), '2/0/0/1/0');
+create temp table rr_k1 as select test.rr_check(jsonb_build_object('place', 'ajax', 'result', 'ticket', 'searched', true, 'plates', jsonb_build_array((select plate from vehicles where id = test.id('vehicle:RRA'))),
   'notice_number', 'AJ-77', 'amount_cents', 3000, 'occurred_at', (select pickup_at + interval '5 hours' from bookings where id = test.dgb('RR-1')))) r;
-create temp table rr_k2 as select test.rr_check(jsonb_build_object('place', 'ajax', 'result', 'ticket', 'plates', jsonb_build_array((select plate from vehicles where id = test.id('vehicle:RRA'))),
+create temp table rr_k2 as select test.rr_check(jsonb_build_object('place', 'ajax', 'result', 'ticket', 'searched', true, 'plates', jsonb_build_array((select plate from vehicles where id = test.id('vehicle:RRA'))),
   'notice_number', 'aj 77', 'amount_cents', 3000, 'occurred_at', (select pickup_at + interval '5 hours' from bookings where id = test.dgb('RR-1')))) r;
 select test.eq('ticket sweep: a ticket is logged once, tied to the booking that had the car, and the same number again is not a second one',
   (select (r ->> 'already_logged') from rr_k1) || '/' || (select (r ->> 'already_logged') from rr_k2) || '/' || (select count(*) from toll_tickets where notice_number ilike 'aj%77') || '/' ||
