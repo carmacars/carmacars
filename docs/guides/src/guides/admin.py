@@ -334,7 +334,7 @@ def build():
         'The renter gets the same report (without these buttons) by email and in their Documents. Late by shows on the booking and in the Bookings list.',
     ])
 
-    g.task('Signatures on the spot, or by link', 'The renter or an additional driver signs the rental agreement on your device, or on their own phone.')
+    g.task('Signatures on the spot, or by link', 'The renter or an additional driver signs the rental agreement on your device, or on their own phone. The renter brings another person before the pickup? On **Documents**, press **Replace driver** beside the additional driver; the new one signs from their email.')
     g.steps([
         f'While a signature is missing, the booking shows {B("Sign now on this device")}, {B("Email the signing link")} and {B("Text the signing link")}.',
         f'No agreement made yet (the renter has not saved their details at home)? {B("Sign now on this device")} still shows: press {B("Prepare the agreement to sign now")} and it is made on the spot.',
@@ -2007,7 +2007,7 @@ def build():
         'Tires are due soon at 4 mm of tread or 5.5 years old, overdue at 3 mm or 6 years.',
         'The swap follows Ontario: winter tires on by December 1 (reminder from November 1), off after April 1 (reminder from April 1, overdue after May 1). All-weather tires need no swap.',
     ])
-    g.tip('The Winter tires add-on is offered only on cars with a winter set (on the car or stored), or with no tire record yet. A car on winter tires says so on the add-on.')
+    g.tip('The Winter tires add-on is offered only on cars with a winter set on record (on the car or stored). Add the set on the car first. A car on winter tires says so on the add-on.')
     g.task('The odometer')
     g.bullets([
         'The current odometer is the highest reading from handover and return reports, field staff moves, the rental\'s odometer out and in, listing photos, the car record, services and readings added by hand.',

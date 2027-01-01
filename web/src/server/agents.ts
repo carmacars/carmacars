@@ -1,6 +1,6 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
-import type { AgentOverview } from '@/features/agents/model';
+import type { AgentOverview, Review } from '@/features/agents/model';
 import { activityWords, type Activity, type Changes } from '@/features/agents/activity';
 import { TOOLS } from '@/features/api-access/tools';
 import { newSecret, secretPrefix, sha256Hex } from '@/features/api-access/tools';
@@ -56,6 +56,10 @@ export async function agentActivity(adminId: string, p: { role?: string; kind?: 
   const reads = TOOLS.filter((x) => x.readOnly).map((x) => x.name);
   const a = (await rpc('server_agent_activity', { p_admin: adminId, p: { ...p, reads } }, SR)) as unknown as Activity;
   return { ...a, rows: a.rows.map((r) => ({ ...r, what: activityWords(r, (n) => TOOLS.find((x) => x.name === n)?.title) })) };
+}
+/** REQ-1530 (7953): what the daily check found. wrong: the line an Admin calls no mistake. */
+export async function agentReview(adminId: string, wrong?: string): Promise<Review> {
+  return (await rpc('server_agent_review', { p_admin: adminId, p: wrong ? { wrong } : {} }, SR)) as unknown as Review;
 }
 /** Puts one agent action back. confirm false: only says what would change. */
 export async function agentActionUndo(adminId: string, call: number, confirm: boolean): Promise<{ done: boolean; changes: Changes }> {

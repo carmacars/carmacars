@@ -38,7 +38,7 @@ const BY_ROLE: Partial<Record<PushRole, Partial<Record<Topic, [string, string]>>
     alerts: ['Incidents', 'Damage, accidents and anything urgent about your cars.']
   },
   investor: { payments: ['Returns paid', 'When a return is paid to you.'] },
-  field: { handovers: ['My jobs', 'A job is assigned or changed, and the day\'s list.'], payments: ['My pay', 'When your pay or commission is paid.'] },
+  field: { handovers: ['My jobs', 'A job is assigned or changed, and the day\'s list.'], payments: ['My pay', 'When your pay or commission is paid.'], alerts: ['Urgent alerts and my shifts', 'A car that is not back, a shift offer or change, a meeting.'] },
   admin: { alerts: ['Urgent alerts', 'Incidents, disputes, failed jobs, approvals and site alerts.'] }
 };
 
@@ -53,11 +53,13 @@ const SHOWN: Record<PushRole, Topic[]> = {
   owner: ['requests', 'bookings', 'payments', 'alerts', 'documents'],
   investor: ['payments', 'documents', 'messages'],
   staff: ['requests', 'bookings', 'payments', 'messages', 'alerts', 'leads', 'visitors'],
-  field: ['handovers', 'payments'],
+  field: ['handovers', 'alerts', 'payments'],
   admin: ['requests', 'bookings', 'payments', 'messages', 'alerts', 'leads', 'visitors']
 };
-export function topicsFor(role: PushRole): Topic[] {
-  return SHOWN[role] ?? SHOWN.renter;
+export function topicsFor(role: PushRole, defaults: Topic[] = []): Topic[] {
+  const shown = SHOWN[role] ?? SHOWN.renter;
+  // REQ-1535: an office person who also does field work sees the field topics too
+  return role === 'staff' && defaults.includes('handovers') ? [...shown, 'handovers'] : shown;
 }
 
 /** A short name for this device, so a person can tell their devices apart ("iPhone, Safari"). */

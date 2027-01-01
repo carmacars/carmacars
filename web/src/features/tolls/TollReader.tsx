@@ -150,7 +150,7 @@ export function TollReader({ base }: { base: '/admin' | '/staff' }) {
   return (
     <div className="stack" data-testid="toll-reader">
       <section className="pt-card adm-card adm-form" aria-labelledby="tr-1"><h2 className="d4" id="tr-1">The notice or statement</h2>
-        <p className="small muted">A PDF with text is read from its text with the issuer&apos;s reading profile. A scan or a photo is read by the vision model{ctx ? ` (${ctx.vision.used.toLocaleString('en-CA')} of ${ctx.vision.limit.toLocaleString('en-CA')} neurons used today)` : ''}. A CSV uses its column mapping.</p>
+        <p className="small muted">A PDF with text is read from its text with the issuer&apos;s reading profile. A scan or a photo is read by the site&apos;s own reader. A CSV uses its column mapping.</p>
         <div className="adm-fields">
           <div className="field adm-field adm-field--wide"><label className="label" htmlFor="tr-file">File (PDF, JPEG, PNG or CSV, under 15 MB)</label>
             <input className="input" id="tr-file" type="file" accept="application/pdf,image/jpeg,image/png,.csv,text/csv" data-testid="toll-read-file" disabled={busy}
