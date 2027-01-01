@@ -239,16 +239,18 @@ function serviceFaq(tw: Twin, name: string, dims: ReturnType<typeof dimsFor>): A
  *  term's own record (place_hub), then every make. REQ-1540: it was a list of makes with one line of text, the same for every term. */
 export const termIndexData = cache(async (tree: Tree) => {
   const term = tree.term!, rental = term.kind === 'rental';
-  const [makes, h, t] = await Promise.all([rpc('vehicle_makes', {}) as unknown as Promise<MakeRow[] | null>, getHub(term.kind, term.slug, 'toronto-on').catch(() => null), getTokens()]);
+  const [makes, h, t] = await Promise.all([rpc('vehicle_makes', {}) as unknown as Promise<MakeRow[] | null>, getHub(term.kind, term.slug, 'toronto-on'), getTokens()]);
   // a term with a written Toronto page has its facts on the province's page
-  const hub = h?.term?.title ? h : h ? await getHub(term.kind, term.slug, 'ontario').then((x) => (x?.term?.title ? x : null)).catch(() => null) : null;
+  const hub = h?.term?.title ? h : h ? await getHub(term.kind, term.slug, 'ontario').then((x) => (x?.term?.title ? x : null)) : null;
   const local = h?.redirect ?? h?.term?.canonical_path ?? h?.path;
   const note = hub?.term.intent_note ? fill(hub.term.intent_note, t) : '';
-  const cars = rental ? (hub?.cars ?? []).slice(0, 6) : [];
-  const n = hub?.counts?.car_count ?? cars.length, low = rental ? hub?.counts?.min_daily_cents : hub?.service?.from_price_cents;
-  const facts = ([['Our cars', rental && n ? String(n) : ''], [rental ? 'From' : 'Price', low ? (rental ? `${money(low)} a day` : `from ${money(low)}`) : '']] as Array<[string, string]>).filter(([, v]) => v);
+  // a service with a driver (chauffeur, limo) is on request: our self-drive cars and day rates are not its price
+  const drive = rental && hub?.term.served === 'yes';
+  const cars = drive ? (hub?.cars ?? []).slice(0, 6) : [];
+  const n = hub?.counts?.car_count ?? cars.length, low = drive ? hub?.counts?.min_daily_cents : rental ? null : hub?.service?.from_price_cents;
+  const facts = ([['Our cars', drive && n ? String(n) : ''], [rental ? 'From' : 'Price', low ? (rental ? `${money(low)} a day` : `from ${money(low)}`) : '']] as Array<[string, string]>).filter(([, v]) => v);
   return { label: term.name, h1: `${term.name} by make and model`, lead: `${note} Choose your make below, then the model and the year: each page has that car's own figures.`.trim(), facts, cars,
-    about: hub?.service?.description ? fill(hub.service.description, t) : '', local: local ? { href: local, label: `${term.name} in Toronto: prices and how it works` } : null,
+    disclaimer: hub?.disclaimer ?? '', about: hub?.service?.description ? fill(hub.service.description, t) : '', local: local ? { href: local, label: `${term.name} in Toronto` } : null,
     related: (hub?.related_terms ?? []).slice(0, 8).map((x) => ({ href: x.path, label: x.title })),
     faq: (hub?.term.faq ?? []).map((q) => ({ question: fill(q.question, t), answer: fill(q.answer, t) })), makes: makes ?? [] };
 });
@@ -261,25 +263,24 @@ export async function TermIndex({ tree }: { tree: Tree }) {
     <div className="p-vehicle" data-page="term-index">
       <JsonLd graph={[breadcrumbLd(trail, tree.base), ...(d.faq.length ? [faqLd(d.faq)] : [])]} />
       <VehicleHead trail={trail} h1={d.h1} lead={d.lead} img="/sample-photos/studio/sedan/grey/lead/CARMACARS.svg" alt="A car in the studio, a representative image" facts={d.facts} cta={['#h-makes', 'Choose a make']} />
-      {d.cars.length > 0 && <section className="section on-grey" aria-labelledby="h-term-cars"><div className="wrap stack"><h2 className="d3" id="h-term-cars">Our cars for {lowerTerm(d.label)}</h2>
+      {d.cars.length > 0 && <section className="section on-grey" aria-labelledby="h-term-cars"><div className="wrap stack"><h2 className="d3" id="h-term-cars">{d.label}: our cars</h2>
         <ul className="fleet-grid fleet-grid--3">{d.cars.map((x) => <li key={x.slug}><CarCard c={x} labels={labels} /></li>)}</ul></div></section>}
       <div className="wrap vp-body">
-        {(d.about || d.local) && <section className="vp-sec" aria-labelledby="h-term-about"><h2 className="d3" id="h-term-about">About {lowerTerm(d.label)}</h2>
+        {(d.about || d.local || d.disclaimer) && <section className="vp-sec" aria-labelledby="h-term-about"><h2 className="d3" id="h-term-about">{d.label}: about the service</h2>
           {d.about && <p>{d.about}</p>}
+          {d.disclaimer && <p className="small muted">{d.disclaimer}</p>}
           {d.local && <p><Link prefetch={false} className="link" href={d.local.href}>{d.local.label}</Link></p>}
           {d.related.length > 0 && <ul className="chips">{d.related.map((x) => <li key={x.href}><Link prefetch={false} className="chip" href={x.href}>{x.label}</Link></li>)}</ul>}</section>}
         <section className="vp-sec" aria-labelledby="h-makes"><h2 className="d3" id="h-makes">Makes</h2>
           <SectionChart c={makesChart(d.makes)} />
           <ul className="chips">{d.makes.map((m) => <li key={m.slug}><Link prefetch={false} className="chip" href={`${tree.base}/${m.slug}`}>{m.name}</Link></li>)}</ul></section>
-        {d.faq.length > 0 && <Questions items={d.faq} title={`Questions about ${lowerTerm(d.label)}`} />}
+        {d.faq.length > 0 && <Questions items={d.faq} title={`${d.label}: questions`} />}
       </div>
       {/* r50 hotfix 2: the tracker, owner, chauffeur and rental offers on every search page */}
-      <ServicePromo pageKey={tree.base} />
+      {!d.faq.length && <ServicePromo pageKey={tree.base} />}
     </div>
   );
 }
-/** "Airport Car Rental" in a sentence; a name with its own capitals or digits (SUV, 01 Motors) stays. */
-const lowerTerm = (s: string) => s.split(' ').map((w) => (/^[A-Z][a-z'-]*$/.test(w) && !/^(Uber|Lyft|Motors|Pearson|Toronto|Ontario|Canada)$/.test(w) ? w.toLowerCase() : w)).join(' ');
 
 /** TwinView's data and words (the website's page and the app's native page, REQ-844). */
 export async function twinData(tw: Twin) {

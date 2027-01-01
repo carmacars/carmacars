@@ -91,7 +91,9 @@ export async function vehiclePage(base: 'cars' | 't' | 'buy', seg: string[]): Pr
 async function termIndex(tree: Parameters<typeof termIndexData>[0]): Promise<Built> {
   const d = await termIndexData(tree);
   return { title: d.label, h1: d.h1, lead: d.lead, dark: true, blocks: [...(d.facts.length ? [{ t: 'facts', rows: d.facts, dark: true } as PageBlock] : []),
-    ...(d.about ? [{ t: 'p', text: d.about } as PageBlock] : []), ...(d.local ? [{ t: 'links', items: [{ label: d.local.label, to: d.local.href }] } as PageBlock] : []),
+    ...(d.cars.length ? [{ t: 'links', title: 'Our cars', items: d.cars.map((x) => ({ label: [x.year, x.make, x.model].filter(Boolean).join(' '), to: x.path, note: `${money(x.daily_rate_cents)} a day` })) } as PageBlock] : []),
+    ...(d.about ? [{ t: 'p', text: d.about } as PageBlock] : []), ...(d.disclaimer ? [{ t: 'p', text: d.disclaimer, tone: 'small' } as PageBlock] : []),
+    ...(d.local || d.related.length ? [{ t: 'links', items: [...(d.local ? [{ label: d.local.label, to: d.local.href }] : []), ...d.related.map((x) => ({ label: x.label, to: x.href }))] } as PageBlock] : []),
     { t: 'links', title: 'Makes', chips: true, items: d.makes.map((m) => ({ label: m.name, to: `${tree.base}/${m.slug}` })) }, ...(d.faq.length ? await questions(d.faq, 'Questions') : []), ...await services(null, tree.base)] };
 }
 
