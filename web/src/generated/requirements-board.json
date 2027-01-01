@@ -14040,6 +14040,16 @@
   "test": "supabase/tests/97_deposit_guard.sql (REQ-1517), supabase/tests/82_handover_signing_licence.sql (REQ-1517), web/src/server/money-steps.test.ts (REQ-1517)"
  },
  {
+  "id": "REQ-1516",
+  "title": "A full simulation of every portal and page, every night (Dec 31 2026)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 17:10 UTC (the owner), again 17:47 UTC",
+  "done_when": "one full run has covered every portal, each fault it found is fixed or has an owner, and the nightly run reports no old fault again.",
+  "reason": "built, not live: web/tests/simulate (tool.mjs, look.mjs, run.mjs, report.mjs, issue.mjs, known/), .github/workflows/simulate.yml, .github/workflows/audits.yml (starts it each night)",
+  "test": "web/tests/simulate/selftest.mjs (planted faults are found, a good page has none)"
+ },
+ {
   "id": "REQ-1504",
   "title": "The agents learn from how staff answer (Dec 31 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
