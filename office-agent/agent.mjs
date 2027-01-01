@@ -15,7 +15,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ask, Ledger, DEFAULT_MODEL } from './sdk-runner.mjs';
 import { runGuard } from './guardrails.mjs';
-import { forward, handsOff, HOLDING, PAUSED } from './mcp-relay.mjs';
+import { forward, handsOff, holdingFor, isHolding, PAUSED } from './mcp-relay.mjs';
 import { notYourTurn } from './plain-words.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -244,11 +244,11 @@ export async function answerAnyway(item, tool, paused = PAUSED) {
   // we wrote or spoke after their last message (REQ-1459)
   if (notYourTurn(th.items) || (th.context?.bookings ?? []).some((b) => handsOff(b.number))) return false;
   // the same words never go out twice in six hours
-  if (said.some((i) => i.dir === 'out' && String(i.body ?? '').includes(HOLDING) && Date.now() - Date.parse(i.at) < 6 * 3_600_000)) return false;
+  if (said.some((i) => i.dir === 'out' && isHolding(i.body) && Date.now() - Date.parse(i.at) < 6 * 3_600_000)) return false;
   for (const b of (th.context?.bookings ?? []).slice(0, 5)) {
     if (KEEP_AWAY.test(JSON.stringify(await tool('get_booking', { booking_number: b.number })))) return false;
   }
-  const a = { convo, body: HOLDING };
+  const a = { convo, body: holdingFor(last.body, { booked: (th.context?.bookings ?? []).length > 0, owner: /^o:/i.test(convo) }) };
   const p = await tool('reply_message', a);
   if (!p.preview_id) return false;
   await tool('reply_message', { ...a, confirm: true, preview_id: p.preview_id });

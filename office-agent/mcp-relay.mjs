@@ -61,6 +61,19 @@ const GIVES = /\bfree\b|\brefund(?!able)|\bcredit(?!\s+card)|\bwaiv|\bdiscount|\
 const PLAIN = /\ba person (?:on our team )?will (?:confirm|review|check|look at) (?:(?:any|the|your|about|a|or|and|credit|refund|charge|fee|adjustment|balance|question)s?\b[ ,]*)+(?:here)?(?=\s*(?:[.!?]|$))|\b(?:is|are) not (?:be )?charged until you (?:approve|accept)|\bwill not be charged until you (?:approve|accept)|\ba hold, not a charge\b|\bdeductible is not refund(?:ed|able)(?=\s*(?:[.!?]|$))/gi;
 /** Always allowed after a stopped message, so that nobody is left without a word. */
 export const HOLDING = 'Got your message, thanks! Your offer, payment and booking are here: carmacars.ca/account';
+/** REQ-1524 (the agent audit, Jan 1 2027): the same line went to a car owner, to somebody with no booking and to one whose car had broken down. It fits
+ *  what they asked, and every one of these still counts as no answer (app.msg_stall, notYourTurn), so a person or an agent answers after it. */
+const ON_IT = 'Got your message, thanks! We\'re on it.';
+const HOLDS = [
+  [/\b(?:refund|money back|cancel\w*|complain\w*|lawyer|scam|accident|crash\w*|collision|hit|stolen|tow\w*|stuck|stranded|flat|broke\w*|dead|brakes?|steering|smoke|airbag|engine|warning|won't (?:start|open|lock)|locked out|police)\b/i, ON_IT],
+  [/\bexten[ds]\w*\b|\bkeep (?:it|the (?!deposit|money)|this)\b|\b(?:longer|extra|another|one more|more) (?:days?|weeks?)\b|(?<!\bno )\blonger\b/i, 'Got your message, thanks! Your booking and the page to keep the car longer are here: carmacars.ca/account'],
+  [/\b(?:pay|paid|payment|e-?transfer|etransfer|deposit|invoice|receipt|charged?|owe)\b/i, 'Got your message, thanks! Your payments and what is left to pay are here: carmacars.ca/account'],
+  [/\b(?:sign|signed|signing|agreement|contract|licen[cs]e|id|selfie|upload\w*)\b/i, 'Got your message, thanks! Your agreement and the steps left are here: carmacars.ca/account']
+];
+/** booked: they have a booking, request or offer. Without one, and for a car owner, there is nothing for them on the account page. */
+export const holdingFor = (asked, { booked = true, owner = false } = {}) => owner || !booked ? ON_IT : HOLDS.find(([re]) => re.test(String(asked ?? '').replace(/\u2019/g, "'")))?.[1] ?? HOLDING;
+export const isHolding = (body) => [HOLDING, ...HOLDS.map(([, line]) => line)].some((line) => String(body ?? '').includes(line));
+const onlyHolding = (body) => isHolding(body) && [HOLDING, ...HOLDS.map(([, line]) => line)].includes(String(body).trim());
 const REWRITE = 'Answer the parts that the records show (prices on the offer, dates, what they need to do) and give the price and the link. Leave the rest for your hand-back.';
 /** true: no agent writes to a customer. The message goes through every check and is then handed back as a draft (REQ-1459, Dec 26). */
 export const PAUSED = false;
@@ -222,7 +235,7 @@ async function record(convo, opts) {
   const asked = String((th.items ?? []).filter((i) => i.dir === 'in' && i.body).at(-1)?.body ?? '').slice(0, 400);
   // REQ-1485: a car owner, or a lead about listing their own car
   const carOwner = th.context?.kind === 'owner' || /^owner_/.test(th.context?.lead_kind ?? '');
-  return { carOwner, fleet, mine, asked, now, cents, last, deposits, percents, due, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: th.person_asked ? null : notYourTurn(th.items, Date.now(), { waits: out.length > 0 }), items: th.items, words: th.person_words ?? null, after: th.person_task_after === true, held, out, ext, holds, hands: open.some((b) => handsOff(b.number)) };
+  return { any: books.length > 0, carOwner, fleet, mine, asked, now, cents, last, deposits, percents, due, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: th.person_asked ? null : notYourTurn(th.items, Date.now(), { waits: out.length > 0 }), items: th.items, words: th.person_words ?? null, after: th.person_task_after === true, held, out, ext, holds, hands: open.some((b) => handsOff(b.number)) };
 }
 /** REQ-1459: "We'll give you a call" is true only when an Admin has that call as a To do with the number. The site opens it (check: only says
  * whether it can). Returns why the words may not go, or null. */
@@ -292,9 +305,12 @@ export async function handle(msg, opts) {
     const stop = (message) => ({ jsonrpc: '2.0', id: msg.id, error: { code: -32001, message } });
     const a = msg.params.arguments ?? {};
     if (!['reply_message', 'send_text'].includes(msg.params.name)) return stop('REQ-1409: a message in this item was stopped because it promised money or time. Make no offer and no decline now: answer the customer in words, then hand back to a person.');
-    if (String(a.body ?? '').trim() === HOLDING) delete a.subject;
+    if (onlyHolding(a.body)) delete a.subject;
     else {
-      if (state.held >= TRIES) return stop(`REQ-1443: not sent. Send exactly these words, then hand back to a person: "${HOLDING}"`);
+      if (state.held >= TRIES) {
+        const r = a.convo || a.booking ? await record(a.convo ?? a.booking, opts).catch(() => null) : null;
+        return stop(`REQ-1443: not sent. Send exactly these words, then hand back to a person: "${r ? holdingFor(r.asked, { booked: r.any, owner: /^o:/i.test(a.convo ?? '') }) : HOLDING}"`);
+      }
       const word = [a.subject, a.body].map((x) => GIVES.exec(String(x ?? '').replace(PLAIN, ' '))?.[0]).find(Boolean);
       if (word) { state.held += 1; return stop(`REQ-1443: not sent, because of the words "${word}". Leave out everything about money given back or time given away. ${REWRITE}`); }
     }
@@ -336,7 +352,7 @@ export async function handle(msg, opts) {
     if (a.confirm && !was) return no('REQ-1459: not sent. Preview the message in this run first.');
     if (was && was !== rec.text) return no(`REQ-1455: not sent. The booking or the conversation changed after your preview. Read what follows, correct your message and preview it again.\n${rec.text}`);
     // the holding line is plain, so only whose turn it is counts
-    const owner = /^o:/i.test(convo), why = body === HOLDING ? (rec.hands ? 'Another thread has this customer today.' : owner ? null : rec.turn) : wrong(body, rec, state, { owner, text: !(a.by === 'email' || /^e:/i.test(convo)), sms: tool === 'send_text' });
+    const owner = /^o:/i.test(convo), why = onlyHolding(body) ? (rec.hands ? 'Another thread has this customer today.' : owner ? null : rec.turn) : wrong(body, rec, state, { owner, text: !(a.by === 'email' || /^e:/i.test(convo)), sms: tool === 'send_text' });
     if (why) { note('REQ-1459: stopped'); return no(`REQ-1459: not sent. ${why}\n${rec.text}`); }
     if (promisesCall(body)) {
       const no2 = await call(convo, body, paused || !a.confirm, rec.asked, opts);

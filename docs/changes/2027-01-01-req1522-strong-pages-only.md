@@ -12,5 +12,4 @@
 - `admin/search-car-pages-landing-pages-and-guides`
 
 ## For Admin
-- Google is now offered only our strong pages: cars, main cities, airports, guides and model pages. Every other page still opens for visitors.
-- One switch changes it: Settings > Vehicle pages > Search scope. Around February 26 a To do asks you to keep it or go back to every page.
+- The morning's limit to the strong pages was taken back the same day: every page is offered to search engines.
