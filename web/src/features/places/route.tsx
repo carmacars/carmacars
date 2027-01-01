@@ -8,7 +8,6 @@ import { metaOr, titleFromPath } from '@/features/seo/meta-fallback';
 // a term whose landing page covers Toronto sends Toronto's page to that landing page; a synonym sends its page to its
 // group's (2402). The database says where (app.public_place_hub, REQ-1512).
 export async function loadHub(vertical: Vertical, term: string, place: string) {
-  if (vertical === 'rental' && term === 'car-rental') permanentRedirect(`/car-rental/${place}`);
   const h = await getHub(vertical, term, place);
   if (!h) {
     const to = await fullPlacePath(vertical, term, place);
@@ -17,6 +16,7 @@ export async function loadHub(vertical: Vertical, term: string, place: string) {
   }
   // 2402, REQ-1512: any other address of a page moves to it
   if (h.redirect) permanentRedirect(h.redirect);
+  if (vertical === 'rental' && term === 'car-rental') permanentRedirect(`/car-rental/${place}`);
   return h;
 }
 /** r47: a failed read gives plain metadata instead of failing the page (React #441, features/seo/meta-fallback.ts);
