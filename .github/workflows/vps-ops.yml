@@ -492,10 +492,12 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          echo "-- cancelled since Jan 1 15:30: time, reason, functions"
-          docker logs -t --since 2027-01-01T15:30:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|canceling statement due to (statement|lock) timeout|PL/pgSQL function [a-z_0-9.]+|SQL function "[a-z_0-9]+"|"public"\."[a-z_0-9]+"' | awk '/^202/{t=substr($0,6,14);if(on)l++;if(l>8)on=0;next}/^cancel/{printf "\n%s %s ",t,$5;on=1;n=0;l=0;next}on&&n++<9{gsub(/PL\/pgSQL function|SQL function/,"");printf "%s ",$0}' | tail -48 | cut -c1-420
-          echo; echo "-- agent op over 2 s: hour, count, longest"
-          docker logs -t --since 2026-12-30T00:00:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."server_agent_op"' | awk '/^202/{t=substr($0,6,8);next}/^dur/{d=$2;next}d!=""{c[t]++;if(d>m[t])m[t]=d;if(d>6000)b[t]++;d=""}END{for(k in c)print k,c[k],int(m[k]),b[k]+0}' | sort | tail -60
+          for w in "2026-12-27T22:56:05 2026-12-27T22:56:20" "2026-12-30T02:18:52 2026-12-30T02:19:10" "2026-12-31T06:03:12 2026-12-31T06:03:32" "2026-12-31T17:30:08 2026-12-31T17:30:26" "2026-12-31T18:25:03 2026-12-31T18:25:22" "2027-01-01T08:45:28 2027-01-01T08:45:45"; do set -- $w; echo "== $1"
+          docker logs -t --since $1Z --until $2Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|"public"\."[a-z_0-9]+"|canceling statement due to [a-z]+|still waiting for [A-Za-z]+|acquired [A-Za-z]+Lock|cron job [0-9]+ starting' | awk '/^202/{t=substr($0,12);next}/^dur/{d=int($2);next}/^"pub/{if(d){print t,d,$0;d=""};next}{print t,$0}' | head -22
+          P "select j.jobname, to_char(d.start_time,'HH24:MI:SS'), round(extract(epoch from d.end_time-d.start_time)::numeric,1) s from cron.job_run_details d join cron.job j using (jobid) where d.start_time < '$2+00' and d.end_time > '$1+00' and d.start_time > '$1+00'::timestamptz - interval '10 min' order by 3 desc limit 8"
+          done
+          echo "-- public reads over 2 s since Dec 31: name, count, longest"
+          docker logs -t --since 2026-12-31T00:00:00Z supabase-db 2>&1 | grep -oE 'duration: [0-9.]+ ms|"public"\."(vehicle|place|landing|hub|public|seo|t_)[a-z_0-9]*"' | awk '/^dur/{d=$2;next}d!=""{c[$0]++;if(d>m[$0])m[$0]=d;d=""}END{for(k in c)print k,c[k],int(m[k])}' | sort -k2 -nr | head -20
           echo "== done"
           REMOTE
   db-explain:
