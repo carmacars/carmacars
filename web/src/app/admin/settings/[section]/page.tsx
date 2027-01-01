@@ -318,12 +318,12 @@ export default async function Section({ params, searchParams }: { params: Promis
       answer?: IxAnswer; sweep?: IxAnswer & { next_round: string | null; streak_429: number } };
       neurons: { seo: number; all: number; seo_cap: number; all_cap: number }; min_real_cars: number };
     type Cov = Array<{ day: string; inspected: number; known?: number; indexed: number; crawled: number; discovered: number; unknown?: number; priority_inspected?: number; priority_indexed?: number }>;
-    type Fam = Array<{ week: string; kind: string; inspected: number; known: number; indexed: number; indexed_of_known: number | null }>;
-    type Week = { week_of: string; other_clicks: number; name_clicks: number; other_page_one: number; main_checked: number; main_indexed: number; ai: Record<string, { named: number; asked: number }>; falls: string[] };
-    const [o, po, cov, fam, weeks] = await Promise.all([door<Ov>(user.id, 'admin_read', 'seo_overview'), door<PlacesOverview>(user.id, 'admin_read', 'place_overview').catch(() => null),
+    type Kinds = Array<{ kind: string; checked: number; indexed: number; read_not_kept: number; not_read_yet: number; not_known: number; other: number }>;
+    type Week = { week_of: string; other_clicks: number; name_clicks: number; other_page_one: number; main_checked: number; main_indexed: number; ai: Record<string, { named: number; asked: number }>; falls: string[]; pages: Kinds };
+    const [o, po, cov, kinds, weeks] = await Promise.all([door<Ov>(user.id, 'admin_read', 'seo_overview'), door<PlacesOverview>(user.id, 'admin_read', 'place_overview').catch(() => null),
       rpc('server_gsc_coverage_trend', { p_admin: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Cov).catch(() => [] as Cov),
-      // REQ-851 (6580): the same sample by week and kind of page; the place sitemap ring grows when the place family passes half
-      rpc('server_gsc_family_weeks', { p_admin: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Fam).catch(() => [] as Fam),
+      // REQ-1540 (7966): the sample of the last 28 days by kind of page, with Google's reason; each Monday's is in the week's row
+      rpc('server_gsc_page_types', { p_admin: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Kinds).catch(() => [] as Kinds),
       // REQ-1512 (7917): one row a week; a fall is an Admin To do
       rpc('server_seo_weeks', { p_admin: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Week[]).catch(() => [] as Week[])]);
     const pc = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : '');
@@ -357,12 +357,12 @@ export default async function Section({ params, searchParams }: { params: Promis
           { key: 'unknown', label: 'Unknown to Google', num: true, render: (r) => String(r.unknown ?? '') }]} />
           : <p className="small muted">No sample yet: the Search Console check inspects about 150 addresses each run (every three hours).</p>}
       </Card>
-      <Card title="Indexed share by page family (last 4 weeks)" testId="seo-families">
-        <p className="small muted">The same sample by kind of page.</p>
-        {fam.length ? <Table list="seo-coverage-weeks" rows={fam as unknown as R[]} rowKey={(r) => `${String(r.week)}-${String(r.kind)}`} cols={[{ key: 'week', label: 'Week from', render: (r) => String(r.week) }, { key: 'kind', label: 'Family', render: (r) => String(r.kind) },
-          { key: 'inspected', label: 'Inspected', num: true }, { key: 'known', label: 'Known to Google', num: true },
-          { key: 'indexed', label: 'Indexed (of known)', render: (r) => `${String(r.indexed)} (${pc(Number(r.indexed), Number(r.known))})` }]} />
-          : <p className="small muted">No sample by family yet.</p>}
+      <Card title="In Google by kind of page (last 28 days)" testId="seo-families">
+        {kinds.length ? <Table list="seo-page-kinds" rows={kinds as unknown as R[]} rowKey={(r) => String(r.kind)} cols={[{ key: 'kind', label: 'Kind of page' }, { key: 'checked', label: 'Checked', num: true },
+          { key: 'indexed', label: 'Indexed', render: (r) => `${String(r.indexed)} (${pc(Number(r.indexed), Number(r.checked))})` },
+          { key: 'before', label: 'Indexed, last Monday', render: (r) => { const b = weeks[0]?.pages?.find((x) => x.kind === r.kind); return b ? `${b.indexed} of ${b.checked}` : ''; } },
+          { key: 'not_read_yet', label: 'Not read yet', num: true }, { key: 'read_not_kept', label: 'Read, not kept', num: true }, { key: 'not_known', label: 'Not known', num: true }, { key: 'other', label: 'Other reason', num: true }]} />
+          : <p className="small muted">No page checked yet.</p>}
       </Card>
       </>}
       {cur === 'copy' && <>

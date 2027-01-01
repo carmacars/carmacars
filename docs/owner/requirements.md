@@ -16208,7 +16208,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 26 2026 02:44 UTC (the owner)
 - Owner: "Make sure Karma Cards is offering every single page, then use the same rules for the other Almash builds." (Karma Cards: CarmaCars, dictated.) It answers the question whether the sites should offer Google only their strong pages.
-- Changed Jan 1 2027 10:53 UTC by REQ-1522 (his choice on a card): on CarmaCars this is paused until about Feb 26 2027, when he decides again. Until then only the strong pages are offered. It stays as it is for the other brands.
+- Changed Jan 1 2027 by REQ-1522 and back the same day by REQ-1540: this rule stands on every brand, CarmaCars included.
 - Rule: every page that exists says index and is in a sitemap. Nothing is held back for being thin, small or far away. Out on purpose: removed pages (one permanent redirect to the closest live page, REQ-858), private and signed-in pages, example cars, careers while no role is open, a language that is not fully translated, synonym terms (they forward) and tools (compare, saved). The 5 billion page cap stays. This replaces REQ-1153's strong pages only and REQ-851's short sitemap list.
 - Rule: a crawler's visit to a sitemap file must not load the database: the big files are worked out from one stored list.
 - Risk told to the owner: Google dropped about 2.7 million of these pages in one day in its November update, so offering them again does not make Google keep them.
@@ -16997,19 +16997,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from uptime_checks where key = 'staff_extensions' and status = 'ok')
 
 ### REQ-1522 Google is offered only the strong pages for 8 weeks (Jan 1 2027)
-- Status: in progress
+- Status: done
 - Asked: Jan 1 2027 10:53 UTC (the owner, on a decision card)
 - Owner: chose "Only the strong pages for 8 weeks" on the question "Keep offering Google all 15.8 million pages, or only the strong ones?". The choice read: "Cars, main cities, airports, guides and model pages stay on Google. Thin pages still open for visitors, and I can switch them back. It takes weeks to show."
+- Changed Jan 1 2027 17:32 UTC by REQ-1540 ("I disagree with making it only the strong pages"): taken back. Every page is offered again and nobody is asked on Feb 26. The rules below describe what the switch does if it is ever used, not what is on.
 - Rule: until about Feb 26 2027 this stands in place of REQ-1422 on CarmaCars. The other brands keep REQ-1422: the question was about CarmaCars only.
 - Rule: a page outside the strong list opens for people (200), says noindex, is in no sitemap and is never closed in robots.txt. The list is written in one place, migration 7936 and docs/changes/2027-01-01-req1522-strong-pages-only.md.
 - Rule: a page people found in Google (a click, or 5 showings at place 20 or better) stays in search, whatever kind it is.
 - Rule: one switch turns it on and back (Settings > Vehicle pages > Search scope). Nothing switches by itself: after 8 weeks one Admin To do asks for the decision.
 - Proof: live Jan 1 (train 5z91), read on the live site at 12:35 UTC: 11 kinds of page left out answer 200 with noindex, 11 strong kinds and 45 drawn addresses of the sitemaps answer 200 and say index, the sitemaps name 22,277 addresses, sitemap-vehicles-own-1.xml answers 404: supabase/migrations/7936_req1522_only_the_strong_pages_for_eight_weeks.sql, supabase/migrations/7938_req1522_strong_pages_on.sql, web/src/features/seo/scope.ts
 - Test: supabase/tests/99_req785_crawler_errors.sql (section 16), supabase/tests/00_owner_settings.sql, web/src/lib/edge/scraper-guard.test.ts
-- Done when: live, a page of each kind left out answers 200 with noindex and is in no sitemap, a page of each strong kind says index, a page with clicks outside the list says index, and on about Feb 26 2027 the owner has decided what follows with the weekly figures in front of him.
-- Live check: sql select s.search_scope = 'strong' and not s.vpage_buy_index and s.sitemap_place_ring = 100 from app.settings() s
-- Live check: page /sitemap-vehicles-makes.xml status 200
-- Live check: page /sitemap-vehicles-own-1.xml status 404
+- Done when: the switch works both ways (it was on, live, Jan 1 from 12:32 UTC until REQ-1540 is live) and REQ-1540 is on.
+- Live check: superseded REQ-1540 every page is offered again
 
 ### REQ-1526 An error alert is about a real fault, and it is said once (Jan 1 2027)
 - Status: in progress
@@ -17290,3 +17289,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built and tested in 7954 on Jan 1 2027; waits for its release, then the check on the live site
 - Live check: sql select app.api_action('replace_driver') ->> 'name' = 'booking_driver_replace' and to_regprocedure('app.booking_driver_replace(uuid,jsonb)') is not null
 - Test: supabase/tests/99_licence_reader.sql, supabase/tests/99_r50h2_winter_tire.sql (REQ-1531)
+
+### REQ-1540 Every page is offered to every search engine, and search recovers (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027 17:30 to 17:32 UTC (the owner)
+- Owner (17:30): "Make sure that Bing and Brave are getting every single page that we've ever built and that are all live." (17:31) "across all businesses, not just caramel cars."
+- Owner (17:32:01): "I disagree with making it only the strong pages, to be honest. It should be all the pages. You should just be improving what's getting indexed and non-indexed."
+- Owner (17:32:43): "maybe the sitemaps have to be improved. I don't really know what you have to do here, but you have to do something because the SEO is doing way, way worse across all websites, I think."
+- Rule: every live page says index, is in one sitemap file and is offered to Google, Bing and Brave alike. This takes back REQ-1522. Nobody proposes strong pages only again: a page that is left out of an index is improved (own content, links to it, one address), not hidden.
+- Rule: what an engine was offered and what it has taken are reported as two numbers.
+- Rule: every week the site stores, by page type, how many pages it asked Google about, how many are indexed and how many are not, with the reason.
+- Proof: built Jan 1: supabase/migrations/7965_req1540_every_page_in_search_again.sql, supabase/migrations/7966_req1540_indexed_by_kind_of_page.sql, web/src/features/seo/sitemap.ts, web/src/lib/edge/bot-shield.ts; waits for its release, then the check on the live site
+- Causes, heaviest first: (1) likely: Google's core updates of November and December and its spam update of December 8, which act on sites with very many similar pages; the dates match the falls. Done: the lists of searches that its spam rules describe ("Also searched as") are off every page; the rest is the work on each page's own content. (2) proven: our cut of pages outside Ontario in the middle of November. (3) proven: Google got "Busy" answers from November 25 to December 5; fixed then, no server error since. (4) proven: thin pages were set to noindex on December 14, and again for some hours on January 1. Done: every page is offered again (7965). (5) proven by Bing: almost no other website links to us. Open: the listings that need the owner's sign-in. (6) likely: /sitemap.xml named tens of thousands of files with the strong ones among them. Done: it holds the strong files alone, the rest are in the next indexes. (7) proven: Brave's crawler has a new name that the site did not know. Done.
+- Test: supabase/tests/00_owner_settings.sql (REQ-1540), supabase/tests/99_req785_crawler_errors.sql (sections 15 and 16), web/src/features/accident-help/content.test.ts (the indexes), web/src/lib/platform/node-edge.test.ts (Brave)
+- Done when: live, a page of each kind REQ-1522 left out says index and is in a sitemap, Google and Bing are sent the lists again, the sitemaps are checked from end to end and what is wrong is fixed, the causes of the fall are written here in order with what was done about each, and two weekly rows by page type are stored.
+- Live check: sql select s.search_scope = 'full' and s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.sitemap_place_ring is null from app.settings() s
