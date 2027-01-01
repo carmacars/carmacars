@@ -542,3 +542,10 @@ select app.inbound_email_store('{"message_id":"<t1509-2@x>","from":"two.t1509@pe
 select app.email_to_a_person(e.id) from inbound_emails e where e.message_id in ('<t1509-1@x>', '<t1509-2@x>');
 select test.eq('two people with one subject get two open To dos', (select count(*) from tasks t join inbound_emails e on t.dedupe_key = 'email_person:' || e.id where e.message_id like '<t1509-%' and t.status = 'open'), 2::bigint);
 select test.ok('the monitor leaves the email readable on Unmatched', exists (select 1 from app.inbound_unmatched(now() - interval '1 day') where from_address = 'hal.h1509@gmail.com'));
+
+-- REQ-1509 (7971): a sender set aside stays set aside, and a pitch to rental businesses is not a rental ask.
+select test.ok('a pitch to rental businesses is not an ask', not app.email_wants_us('Free demo assistant', 'I made a demo AI assistant for car rental businesses. It answers customers 24 hours.'));
+select test.ok('a rental is still one', app.email_wants_us(null, 'I would like a rental next week.'));
+select app.inbound_email_store('{"message_id":"<a1509@x>","from":"aside.a1509@people.example","subject":"Your order","body":"Your internet order is in."}');
+insert into leads (kind, name, email, status, source) values ('contact', 'Aside Sender', 'aside.a1509@people.example', 'spam', 'email');
+select test.eq('a set aside sender makes no new lead', app.email_lead_capture('{"from":"aside.a1509@people.example","subject":"Your order","body":"Your internet order is in.","inbox":"rent","ref":"<a1509@x>"}') ->> 'skipped', 'a person sorts it');
