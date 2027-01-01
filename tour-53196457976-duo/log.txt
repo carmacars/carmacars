@@ -7,3 +7,6 @@ public: signed out
 22:16:15 public 6/10 /book
 22:19:00 public 7/10 /saved
 22:20:51 public 8/10 /list-your-car/apply
+22:21:56 public 9/10 /info/how-it-works
+22:23:17 public 10/10 /info/faq
+duo: 66 checks, 0 failed, 0 close(s), 0 screen(s) not reached

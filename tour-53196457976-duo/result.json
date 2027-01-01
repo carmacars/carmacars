@@ -1,0 +1,10 @@
+{
+ "kind": "duo",
+ "checks": 66,
+ "failed": [],
+ "crashes": [],
+ "not_reached": [],
+ "not_in_the_answers": [
+  "POST /api/m/v1/book/addons 46cddb044e3c5daa000a0306"
+ ]
+}
