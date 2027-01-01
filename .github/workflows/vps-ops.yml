@@ -1417,41 +1417,25 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: EXPLAIN of the rent-vs-own page calls (read only, plans and counts only)
-        continue-on-error: true
+      - name: Where the release report's time goes (read only, function names and milliseconds)
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
-          Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 400; }
-          echo "== plans (a read only transaction, 60 s limit, the plan of every statement inside each function)"
-          Q <<'SQL'
+          docker exec -i supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' <<'SQL' 2>&1 | head -n 90
           \timing on
           begin read only;
-          set local statement_timeout = '60s';
-          load 'auto_explain';
-          set local auto_explain.log_min_duration = 20;
-          set local auto_explain.log_nested_statements = on;
-          set local auto_explain.log_analyze = on;
-          set local auto_explain.log_timing = on;
-          set local client_min_messages = log;
-          explain (analyze, summary on) select public.rent_vs_own_page('bmw', 'x3', 2024, null);
-          explain (analyze, summary on) select public.rent_vs_own_page('kia', 'sorento', 2024, 'stouffville-on');
-          explain (analyze, summary on) select public.rent_vs_own_page('hyundai', 'kona', 2024, 'thornhill-on');
-          select count(*) as city_places from public.places where kind = 5;
-          explain (analyze, summary on) select public.rent_vs_own_inputs('BMW', 'X3', 2024, null);
-          explain (analyze, summary on) select public.vehicle_specs_for('BMW', 'X3', 2024);
+          set local statement_timeout = '120s';
+          set local track_functions = 'all';
+          select 'candidates', kind, count(*) from app.money_auto_candidates() group by kind;
           rollback;
-          SQL
-          echo "== table sizes"
-          Q <<'SQL'
-          select relname, n_live_tup, n_dead_tup, last_autovacuum, last_autoanalyze from pg_stat_user_tables
-           where relname in ('vehicle_catalog_makes', 'vehicle_catalog_models', 'vehicle_catalog_years', 'vehicle_specs', 'ownership_costs') order by relname;
-          SQL
-          echo "== mean time per call (pg_stat_statements)"
-          Q <<'SQL'
-          select calls, round(mean_exec_time) as mean_ms, round(max_exec_time) as max_ms, left(regexp_replace(query, '\s+', ' ', 'g'), 90) as q from pg_stat_statements
-           where query ~ 'rent_vs_own_(page|inputs)|vehicle_specs_for' order by total_exec_time desc limit 8;
+          begin read only;
+          set local statement_timeout = '120s';
+          set local track_functions = 'all';
+          with t as materialized (select c.kind, clock_timestamp() a, length(app.money_auto_eval(c.kind, c.item_id)::text) l, clock_timestamp() b from app.money_auto_candidates() c)
+          select 'eval', kind, count(*), round(avg(extract(epoch from b - a) * 1000)) mean_ms, round(max(extract(epoch from b - a) * 1000)) max_ms from t group by kind;
+          select schemaname || '.' || funcname, calls, round(total_time) total_ms, round(self_time) self_ms from pg_stat_xact_user_functions order by self_time desc limit 40;
+          rollback;
           SQL
           REMOTE
 
