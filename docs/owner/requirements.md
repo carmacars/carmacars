@@ -17021,6 +17021,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: .github/workflows/catalog.yml, .github/self-heal/heal.mjs, .github/workflows/vps-health.yml, web/src/lib/self-heal/decide.ts, web/src/lib/client-error/noise.ts, web/src/features/booking/TypeRail.tsx, the checks of REQ-106, 427, 822, 985, 1146 and 1384
 - Test: web/src/lib/self-heal/decide.test.ts, web/src/lib/client-error/noise.test.ts
 - Live check: code web/src/lib/self-heal/decide.ts has "export function saidBefore"
+
 ### REQ-1528 A held deposit comes off an invoice in the invoice editor, and nothing is sent until Send is pressed (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027 16:40 UTC (the owner)

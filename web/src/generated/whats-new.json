@@ -2144,6 +2144,7 @@
      "Tickets: the notice page now says when a photo or PDF of the notice is missing. The renter is charged once it is attached and the car is back.",
      "If the automatic release check fails twice in a row, a To do says so. It closes when the check works again.",
      "Agents no longer tell a renter to stop driving, call a car safe, or ask for updates about a fault.",
+     "The Lincoln Navigator is never priced under $160 a day before tax, whatever the discount, code or typed price. An Admin can allow less on one booking, with a reason.",
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
      "Staff list, Actions: Change phone number. Job texts and calls go to the new number at once, and the person is emailed.",
      "People who typed in a booking request, contact or sign-up form and did not send it get up to three follow-ups by text and email. Each one says how to stop.",
@@ -2175,12 +2176,14 @@
      "What you open stays unread for them, and nothing can be sent or changed.",
      "A task you give an agent about a customer goes out: one message for each task is no longer stopped by the daily text limits.",
      "Give an agent the exact words in quotes and it sends those, or tells you why it can't.",
-     "Fewer false error alerts: a failure is reported once, and only when something is broken."
+     "Fewer false error alerts: a failure is reported once, and only when something is broken.",
+     "An invoice for a booking can take the held deposit off. Save the draft and nobody is told until you send it."
     ],
     "staff": [
      "Ticket checks: a ticket that came by mail no longer counts as a search of that city. The car is still checked there before its deposit goes back.",
      "A renter who waits for their insurer's approval gets no price, offer or pay link from an agent.",
      "A renter who reports a fault hears what we do about it. Agents no longer ask them for updates or photos of it.",
+     "A Navigator price under $160 a day is brought back to $160 a day by itself.",
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
      "The Sales agent now follows up forms that were not sent. When you write or call somebody yourself, it waits two days.",
      "The Sales agent sees two accounts with the same phone number as one customer.",
@@ -2210,7 +2213,8 @@
      "Messages opens in about a second again.",
      "Messages puts who has waited in the last two weeks on top. Older waits sit by their date.",
      "Messages puts who has waited in the last two weeks on top. Older waits sit by their date.",
-     "The Sales agent offers a partner's car only after an Admin has confirmed it for those dates. Your own offer still goes at once: check with the partner before you send it."
+     "The Sales agent offers a partner's car only after an Admin has confirmed it for those dates. Your own offer still goes at once: check with the partner before you send it.",
+     "Finance: an invoice for a booking can take the held deposit off. Save the draft and nobody is told until you send it."
     ],
     "renters": [
      "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first.",
