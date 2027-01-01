@@ -492,8 +492,16 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          echo "-- 23:59:50 to 00:01:00: slow and cancelled, name, ms"
-          docker logs -t --since 2026-12-26T23:59:50Z --until 2026-12-27T00:01:10Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|duration: [0-9.]+ ms|canceling statement due to [a-z ]+|still waiting for [A-Za-z]+Lock|"public"\."[a-z_]+"|select app\.[a-z_]+|(create|alter|drop|refresh) [a-z_$.]+' -i | awk '/^2026/{t=substr($0,12);n=0;next}/^duration|^cancel|^still/{printf "\n%s %s ",t,$0;n=0;on=1;next}on&&n++<2{printf "| %s ",$0}' | tail -50
+          echo "-- db container started"; docker inspect -f '{{.State.StartedAt}}' supabase-db carmacars-web
+          echo "-- cancelled since Dec 31: time, reason, functions"
+          docker logs -t --since 2026-12-31T00:00:00Z supabase-db 2>&1 | grep -oE '^[^ ]{19}|canceling statement due to (statement|lock) timeout|PL/pgSQL function [a-z_0-9.]+|SQL function "[a-z_0-9]+"|"public"\."[a-z_0-9]+"' | awk '/^202/{t=substr($0,6,14);on=0;next}/^cancel/{printf "\n%s %s ",t,$5;on=1;n=0;next}on&&n++<7{gsub(/PL\/pgSQL function|SQL function/,"");printf "%s ",$0}' | tail -45
+          echo; echo "-- calls over 3 s since Jan 1 18:03: name, count, longest ms"
+          docker logs -t --since 2027-01-01T18:03:30Z supabase-db 2>&1 | grep -oE 'duration: [0-9.]+ ms|"public"\."[a-z_0-9]+"' | awk '/^dur/{d=$2;next}d!=""{if(d>3000){c[$0]++;if(d>m[$0])m[$0]=d};d=""}END{for(k in c)print k,c[k],int(m[k])}' | sort -k3 -nr | head -25
+          echo "-- jobs over 8 s in 6 hours"
+          P "select j.jobname, count(*), round(max(extract(epoch from d.end_time-d.start_time))::numeric,1) from cron.job_run_details d join cron.job j using (jobid) where d.start_time > now() - interval '6 hours' and d.end_time-d.start_time > interval '8 seconds' group by 1 order by 3 desc"
+          echo "-- give-up log lines"
+          docker logs -t carmacars-web 2>&1 | grep -oE '^[^ ]{19}|\[db\] gave up: [a-z_]+ turn [0-9]+ ms, answer [0-9]+ ms, [0-9]+ in use, [0-9]+ in line' | grep -B1 gave | tail -16
+          uptime
           echo "== done"
           REMOTE
   db-explain:
