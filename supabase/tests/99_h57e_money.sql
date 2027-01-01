@@ -597,6 +597,8 @@ insert into test.h57 select 'f_owes', to_jsonb(test.h57_part(20) = test.h57_part
 select test.h57_in('f22in', 'Aurel Minibank', test.h57_part(22));
 select test.eq('REQ-1468: two renters owe the same, one was paid for by this sender before: never the first one''s by memory',
   (test.h57v('f_owes') #>> '{}') || '/' || test.h57_paid(repeat('f', 20)) || '/' || (select count(*) from etransfer_receipts e where e.id = (test.h57v('f22in') ->> 'id')::uuid and e.booking_id = (test.h57b(repeat('f', 20))).id), 'true/none/0');
+-- that one was placed on the other renter by their text, so this name now paid for two: give it another name, the rest is about one renter
+update etransfer_receipts set sender_name = 'Oakley Senior' where id = (test.h57v('f22in') ->> 'id')::uuid;
 create function test.h57_known20() returns text language plpgsql as $$   -- the second booking of that renter, with and without the other renter's report
 declare v text; v_id uuid := (test.h57v('f14odd') ->> 'id')::uuid; w text;
 begin
