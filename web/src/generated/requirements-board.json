@@ -14136,7 +14136,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 12:35 pm Toronto (the owner)",
   "done_when": "live, a real lead and a real unpaid offer got a second message on another channel, a form not sent got one with its way to stop, and no follow-up is more than a day late.",
-  "reason": "live since Jan 1 (5z85): migrations/7906_req1500_two_to_four_follow_ups.sql. Built, not live: migrations/7934_req1500_forms_not_sent.sql, emails/src/emails/sales_form_follow_up.mjs, office-agent/briefs/sales.md \"CHASE\", web/src/server/social-outbox-send.ts",
+  "reason": "live since Jan 1: migrations/7906_req1500_two_to_four_follow_ups.sql (5z85), migrations/7934_req1500_forms_not_sent.sql (5z90). Built, not live: migrations/7945_req1500_one_line_per_phone.sql. Also emails/src/emails/sales_form_follow_up.mjs, office-a...",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1500), office-agent/agent.test.mjs, web/src/features/phone/phone.test.ts"
  },
  {
@@ -14146,7 +14146,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 12:35 pm Toronto (the owner, the same message as REQ-1500)",
   "done_when": "live, and a visitor who stays five minutes sees a second message.",
-  "reason": "built, not live: migrations/7907_req1501_chat_writes_again.sql, web/src/features/live/ChatWidget.tsx, web/src/features/live/greeting.ts",
+  "reason": "live since Jan 1 (5z85): migrations/7907_req1501_chat_writes_again.sql, web/src/features/live/ChatWidget.tsx, web/src/features/live/greeting.ts",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1501)"
  },
  {
@@ -14215,7 +14215,7 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Jan 1 2027, 11:43 am Toronto (the owner, in the project chat)",
-  "done_when": "a promise in an agent's message that is not kept in time gets one agent run, and after three more hours stands on one Admin list that closes itself; every morning the messages and the work of the day before are checked (written over a person, the same link again and again, the standard line in place of an answer, work only said), and a second reader on a stronger model goes through the conversations; Admin, Agent desk, Review shows what was found; its rules reach the agents, and an Admin can strike one out.",
+  "done_when": "a promise in an agent's message that is not kept in time gets one agent run, three hours later a second run by another agent, and only what both could not settle stands on one Admin list that closes itself (the owner, Jan 1, 12:19 pm: \"The agents should be trying to solve everything on their own. They shouldn't be giving me more homework.\"); every morning the messages and the work of the day before are checked (written over a person, the same link again and again, the standard line in place of an answer, work only said), and a second reader on a stronger model goes through the conversations; Admin, Agent desk, Review shows what was found; its rules reach the agents, and an Admin can strike one out.",
   "reason": "built and tested in 7953 on Jan 1 2027; waits for its release, then the check on the live site",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1530), office-agent/review.test.mjs"
  }
