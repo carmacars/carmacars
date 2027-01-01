@@ -1,4 +1,5 @@
 'use client';
+import { stop } from '@/lib/clock';
 import { useEffect, useState } from 'react';
 import { haptic } from '@/lib/native/bridge';
 import { stateLine, type MyLocation } from '@/features/live-map/people';
@@ -58,7 +59,7 @@ export function LocationCard({ initial, className = 'pt-card' }: { initial: MyLo
             {busy === 'policy' ? 'Saving…' : 'I have read it and accept'}</button></p>
         </div>
       )}
-      {staff && accepted && <p className="small muted" data-testid="location-policy-done">Electronic monitoring policy accepted on {when(s.policy!.accepted_at!)}. Your copy was emailed to you and is always sent (it cannot be turned off).</p>}
+      {staff && accepted && <p className="small muted" data-testid="location-policy-done">Electronic monitoring policy accepted on {stop(when(s.policy!.accepted_at!))} Your copy was emailed to you and is always sent (it cannot be turned off).</p>}
       <div className="pa__grid">
         <label className="option pa__opt">
           <input type="checkbox" role="switch" checked={s.sharing_on !== false} disabled={!!busy || (s.locked && s.sharing_on !== false)} data-testid="location-switch"

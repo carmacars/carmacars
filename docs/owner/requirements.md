@@ -17056,6 +17056,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Seen: Jan 1 2027, live in 6z03 since 2:07 pm Toronto. The live editor, opened on a returned booking with a $1,000 deposit, shows $3,390.00 less $1,000.00, left to pay $2,390.00 (nothing saved). The email and the app's invoice screen looked at on a local copy. The first real draft was saved at 2:28 pm and no email, text or message was made for it. Still to see live: 7980, and the card page of a sent one.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7980')
 
+### REQ-1547 A deposit is never paid back twice (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027 20:18 UTC (found in the REQ-1528 work; the fix asked for under the owner's standing rule below)
+- Owner (Dec 31, 12:47 pm): "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: a refund of the deposit's own payment never changed the deposit. It still said held, so a later release could pay the same money again, and a deposit already released could be refunded. The same refund was also taken off the rent paid and the owner's share. Checked on the site's records on Jan 1 2027: no deposit was paid back twice. One was sent by hand and never recorded, so its release still waits.
+- Rule: a refund of a deposit's payment is written on the deposit when it is approved, and put back when it is declined or fails. A refund or a release of money that is not there any more is refused. A refund made in the card processor's own dashboard is written down the same way. A card hold is released, never refunded. Money in beside the deposit (paid twice) goes back without touching the deposit.
+- Done when: live, migrations 7983 and 7989 are applied, and the next deposit refund that is approved lowers what its booking shows as held.
+- Proof: supabase/migrations/7983_req1547_a_refunded_deposit_is_not_held.sql, supabase/migrations/7989_req1547_refunds_already_decided.sql
+- Test: supabase/tests/99_r49fin_finance.sql (REQ-1547)
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7989')
+
 ### REQ-1523 A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)
 - Status: in progress
 - Asked: Dec 31 2026 17:47 UTC (the owner; found by the REQ-1519 alert of Jan 1 13:36 UTC)
@@ -17361,9 +17372,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: an alert opens its own record for the person who gets it, or is not pointed there. An offer for a renter with an open request or unpaid offer for about those dates changes it, keeps its number and history, and is never announced as new; a second rental is said (separate_rental). A finished agent task alerts nobody; one that needs a person makes its To do, which is the one alert.
 - Rule (7972): every staff alert rule says how often it may repeat (staff_alert_rules.repeats); rules about the same matter share one alert; every title and text passes app.alert_plain. A renter at the pickup place keeps ringing every 10 minutes.
 - Rule (7975): what was really sent to eight renters was compared with the code. An email never shows a field name of ours, our note to staff, or an empty value; a correction nobody has to read is not emailed.
+- Rule (Jan 1, full stops): a time or a typed reason that ends its own sentence is followed by no second full stop, on a page, in the app or in an email (stop() in web/src/lib/clock.ts, emails/src/engine.mjs).
 - Still open: a tap proven on the iPhone Simulator, and the same checks on the hub and the 8 Almash brands.
-- Proof: supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, supabase/migrations/7972_req1529_one_alert_per_matter.sql, supabase/migrations/7973_req1529_right_message_at_the_right_time.sql, supabase/migrations/7974_req1529_how_often_each_alert_repeats.sql, supabase/migrations/7975_req1529_what_a_real_renter_read.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts
-- Test: supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, supabase/tests/99_booking_moments.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts
+- Proof: supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, supabase/migrations/7972_req1529_one_alert_per_matter.sql, supabase/migrations/7973_req1529_right_message_at_the_right_time.sql, supabase/migrations/7974_req1529_how_often_each_alert_repeats.sql, supabase/migrations/7975_req1529_what_a_real_renter_read.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts, web/src/lib/clock.ts, emails/src/engine.mjs, apps/carmacars-native/scripts/sim-taps.mjs
+- Test: supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, supabase/tests/99_booking_moments.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts, web/src/lib/clock.test.ts
 - Done when: live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')
 

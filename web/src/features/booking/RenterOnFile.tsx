@@ -1,4 +1,5 @@
 'use client';
+import { stop } from '@/lib/clock';
 import { useEffect, useState } from 'react';
 import Link from '@/components/Link';
 import { when } from '@/features/agreement/model';
@@ -25,7 +26,7 @@ export function RenterOnFile({ renterId, returnIso, onDrivers, base, testId = 'r
   return (
     <div className="small stack" data-testid={testId} style={{ gap: 'var(--s-1)' }}>
       {base && /* order: the request already open */ open.map((o) => <span key={o.booking_number} className="alert alert--warn" data-testid={`${testId}-request`}>
-        <span>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {when(o.return_at)}. <Link prefetch={false} className="link" href={`${base}/bookings/${o.booking_number}?tab=review`}>Open it</Link></span></span>)}
+        <span>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {stop(when(o.return_at))} <Link prefetch={false} className="link" href={`${base}/bookings/${o.booking_number}?tab=review`}>Open it</Link></span></span>)}
       {/* REQ-1529: the offer changes the open request; a second car is said, never guessed */ onSeparate && open.length > 0 && <label className="check"><input type="checkbox" checked={!!separate} onChange={(e) => onSeparate(e.target.checked)} data-testid={`${testId}-separate`} /> <span>A second rental. Leave this off to change the request they have.</span></label>}
       {p.licence && <span>Licence on file: {licenceWords(p.licence, true)}</span>}
       {p.address && <span>Home address: {addressWords(p.address)}</span>}

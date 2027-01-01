@@ -1,3 +1,4 @@
+import { stop as oneStop } from '../../../logic/stop';
 import { Icon } from '@/ui/icons';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -267,7 +268,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
             {ready && !depositOk ? <Small testID="ready-deposit-missing" style={{ fontFamily: font.semi, color: color.ink }}>No deposit yet: take it now.</Small> : null}
             {autoText ? <Small testID="ready-deposit-auto">{autoText}</Small> : null}
             {ready && !depositOk && ready.deposit_link ? <Small testID="ready-deposit-link">{(ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)
-              ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${linkWhen((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${linkWhen(ready.deposit_link.opened_at)}` : ', not opened yet'}.`
+              ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${linkWhen((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${oneStop(linkWhen(ready.deposit_link.opened_at))}` : ', not opened yet.'}`
               : ready.deposit_link.error ? `The deposit link was not sent: ${ready.deposit_link.error}.` : ''}</Small> : null}</CheckRow>
           <Button label="Check again" variant="outline" onPress={ctx.reload} testID="ready-refresh" />
           {ready && !readyOk ? <Button label="Stop: do not release the car" onPress={() => block('The ready check failed')} /> : null}
