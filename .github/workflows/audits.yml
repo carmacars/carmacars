@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write   # starts simulate.yml
   contents: read
 
 concurrency:
@@ -34,6 +35,11 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo "ref=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"; exit 0; fi
           b="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/release/" --jq 'map(.ref|sub("refs/heads/";""))|.[]' | grep -vxE 'release/(registry|size-probe)' | while read -r r; do echo "$(gh api "repos/$GITHUB_REPOSITORY/commits/$r" --jq .commit.committer.date) $r"; done | sort | tail -1 | cut -d' ' -f2)"
           echo "ref=${b:-main}" >> "$GITHUB_OUTPUT"
+      # REQ-1516: the full simulation has its own workflow and report; it starts here because schedules run only from main
+      - if: github.actor == 'github-actions[bot]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/simulate.yml/dispatches" -f ref="$GITHUB_REF_NAME"
       # REQ-088 (Dec 25): all ten jobs took about 360 runner minutes every night. The timed run (on-live.yml, started by
       # github-actions) now does a third a night, so every page is still crawled twice a week; Sunday has none. A person
       # who presses Run workflow gets all of them.
