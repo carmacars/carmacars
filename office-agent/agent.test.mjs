@@ -515,6 +515,25 @@ test('REQ-1276: an agent is sent only the tools it may use, and every tool its r
   assert.equal((await names(null)).length, 3, 'no list: as before');
 });
 
+test('REQ-1518: the agent says the price the extend page shows, and never that none is set or not to pay', async () => {
+  const { deniesExtension } = await import('./plain-words.mjs');
+  const ext = [{ number: 'CC-1', page: 'carmacars.ca/account/bookings/CC-1/extend', open: { total_cents: 32366 } }];
+  for (const s of ['The price for the extra days is not set on your booking yet.', "Please don't send an e-Transfer yet.", "The amount isn't confirmed yet.", 'Do not pay anything now.', 'The price for the extra days is not set.', 'Please hold off on sending the payment.', "We don't have the price yet."]) assert.match(deniesExtension(s, ext) ?? s, /has a price on their page/, s);
+  for (const s of ['Your extension to Sunday is approved: $323.66. Pay here: carmacars.ca/account/bookings/CC-1/extend', 'You can pay by e-Transfer.', "Don't worry, the car stays with you.", "You don't pay delivery again, just $323 now.", "You don't pay anything extra for delivery.", "The total is $324 with tax and your new return isn't confirmed until you pay.", 'Do not send a second e-Transfer, we have your payment.', "If you don't pay now the extension lapses."]) assert.equal(deniesExtension(s, ext), null, s);
+  assert.equal(deniesExtension('The price is not set yet.', []), null);
+  const { handle } = await import('./mcp-relay.mjs');
+  const convo = 'r:11111111-1111-4111-8111-111111111111';
+  const g = { booking_number: 'CC-1', car: '2021 Hyundai Sonata', status: 'on_rent', pickup_at: '2026-12-26T20:00:00Z', return_at: '2026-12-31T19:30:00Z', total_due_cents: 50000, owed_cents: 0, paid_cents: 50000, deposit_cents: 50000, price_lines: [],
+    extension: { page: ext[0].page, per_day_cents: 10789, open: { new_return_at: '2027-01-03T19:30:00Z', total_cents: 32366, state: 'approved: the renter pays this amount on the page now' }, prices: [] } };
+  const f = async (url, init) => { const { name } = JSON.parse(init.body).params;
+    const out = { message_thread: { convo, items: [{ at: '2026-12-31T16:00:00Z', dir: 'in', channel: 'sms', body: 'How much for the extra days?' }], context: { bookings: [{ number: 'CC-1', status: 'on_rent' }] } }, get_booking: g, get_settings: RECORD.get_settings }[name] ?? { preview_id: 'p1' };
+    return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
+  const say = (body) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo, body } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
+  const ok = await say(`Your Sonata extension to Sunday, January 3 at 2:30 pm is approved. It is $323.66 with tax. Pay here: ${ext[0].page}`);
+  assert.match(ok.result?.content[0].text ?? ok.error.message, /ASKED TO EXTEND to 2027-01-03/);
+  assert.match((await say('The price of your Sonata extension is not set yet.')).error.message, /has a price on their page/);
+});
+
 test('REQ-1464: a message never says that no money is needed while the booking asks for it, and the day gives an early warning', async () => {
   const { deniesMoney } = await import('./plain-words.mjs');
   const { dayAlmostUsed } = await import('./agent.mjs');
@@ -659,6 +678,14 @@ test('REQ-1497: every run starts with our cars, and "that car is not free" never
   for (const good of ['Your payment came in and the Jetta is booked for you from Friday.', 'Delivery of the car is not free: it is $40 each way.', 'The Tucson is not available, but you can book it from Jan 11.',
     'The Jetta is not available today, it is free from Thursday at 2:30 pm.', 'You can keep the car, it is not booked by us: carmacars.ca/account/bookings/CC-10001/extend']) assert.equal(deadEnd(good, cars), null, good);
   for (const bare of ['The Tucson is out on another rental.', 'We do not have the Tucson right now.', 'Sorry, that one is not available.', 'The Tucson is not available from Dec 31 to Jan 3.']) assert.match(deadEnd(bare, cars) ?? '', /REQ-1497/, bare);
+  // Dec 31: cars that are not ours were refused twice with nothing offered, and "what car models are available" got no car
+  for (const bare of ["Hi Sam, the Tesla Model Y is not free for Sun, Jan 3 to Mon, Jan 4, so we can't offer it then. Would another day work? Send us the dates and we'll check.",
+    "Sorry, Sam, we can't offer the Tesla Model Y or the Porsche Macan for Sun, Jan 3 to Mon, Jan 4. Send us the days you'd like instead."]) assert.match(deadEnd(bare, cars) ?? '', /REQ-1497/, bare);
+  assert.equal(deadEnd("The Tesla is not free Jan 3 to 4. The 2018 GMC Yukon is: $89 a day.", cars), null);
+  const which = "Hey, I'm wondering what  car models are available during Jan 3-4 2027";
+  assert.match(deadEnd('Got your message, thanks! Your offer, payment and booking are here: carmacars.ca/account', cars, which) ?? '', /REQ-1497/);
+  assert.equal(deadEnd('For Jan 3 to 4 we have the 2018 GMC Yukon at $89 a day: carmacars.ca/cars/2018-gmc-yukon-xl', cars, which), null);
+  assert.equal(deadEnd('Your payment came in, thanks.', cars, 'Did my payment arrive?'), null);
   // the relay: refused once with the cars, and the second try of the run goes
   const { handle } = await import('./mcp-relay.mjs');
   process.env.CARMA_CARS = cars;

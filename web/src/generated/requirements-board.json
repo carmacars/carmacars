@@ -13703,11 +13703,11 @@
   "id": "REQ-1474",
   "title": "An extension charges one-time fees again (pricing fault, Dec 27 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner: \"you at least document these issues for the future\")",
-  "done_when": "the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.",
-  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
-  "test": ""
+  "done_when": "live, and an added day on a booking with a delivery fee costs the same as on one without it.",
+  "reason": "migrations/7925_req1518_an_extension_approves_itself.sql (app.booking_day_price)",
+  "test": "supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql"
  },
  {
   "id": "REQ-1475",
@@ -13878,6 +13878,16 @@
   "done_when": "live, and a customer who asked for a car that is out was offered another one of the list in the first answer.",
   "reason": "migrations/7902_req1497_every_run_knows_the_cars.sql, migrations/7903_req1497_nobody_who_lost_a_car_waits.sql, office-agent/agent.mjs, office-agent/plain-words.mjs (deadEnd), office-agent/mcp-relay.mjs",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1497 part), supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs (REQ-1497)"
+ },
+ {
+  "id": "REQ-1518",
+  "title": "An extension approves itself and is paid at once (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Dec 31 2026 (the owner)",
+  "done_when": "live, and a real renter's extension was approved without a person and paid on the page.",
+  "reason": "migrations/7925_req1518_an_extension_approves_itself.sql, web/src/server/actions/portal.ts (extensionFailed), office-agent/mcp-relay.mjs, office-agent/plain-words.mjs (deniesExtension)",
+  "test": "supabase/tests/99_overdue_returns.sql (REQ-1518 part), supabase/tests/99_extend_offers.sql, supabase/tests/99_r35h_extension_all_in.sql, office-agent/agent.test.mjs (REQ-1518)"
  },
  {
   "id": "REQ-1514",

@@ -278,21 +278,28 @@ export function switchList(wanted, fleet) {
 /** REQ-1497 (Dec 30: "Can I rent the Tucson again?" got "not available", and no other car). Why a message that says a car is not free may not
  *  go, or null. cars: the list the run started with. The words may stay when they name another car of the list, or a link to a car or to the
  *  renter's extend page. */
-const DENIES = /(?:\bnot|n't|\bno longer)\b[^.!?]{0,20}\b(?:available|free|for rent)\b|\bunavailable\b|\b(?:is|are|already) (?:fully |already )?(?:booked|taken|rented)\b|\bout on (?:a|another) rental\b|(?:\bdo not|\bdon't|\bno longer) have (?:the|that|this)\b/i;
+const DENIES = /(?:\bnot|n't|\bno longer)\b[^.!?]{0,20}\b(?:available|free|for rent)\b|\bunavailable\b|\b(?:is|are|already) (?:fully |already )?(?:booked|taken|rented)\b|\bout on (?:a|another) rental\b|(?:\bdo not|\bdon't|\bno longer) have (?:the|that|this)\b|(?:\bcan't|\bcannot|\bcan not|\bunable to) (?:offer|rent)\b/i;
+// a car that is not one of ours (Dec 31: a Tesla, a Porsche Macan and a convertible of a partner were refused twice with nothing offered)
+const MAKES = /\b(?:acura|alfa|audi|bmw|bentley|buick|cadillac|chevrolet|chevy|chrysler|dodge|ferrari|ford|genesis|gmc|honda|hyundai|infiniti|jaguar|jeep|kia|lamborghini|land rover|range rover|lexus|lincoln|maserati|mazda|mercedes|mini|mitsubishi|nissan|porsche|ram|subaru|tesla|toyota|volkswagen|vw|volvo)\b/i;
+const ASKS_CARS = /\b(?:what|which|any)\b[^.!?]{0,40}\b(?:cars?|models?|vehicles?|suvs?)\b[^.!?]{0,40}\b(?:available|free|have)\b|\bwhat (?:do you have|is|are|'s)\b[^.!?]{0,30}\b(?:available|free)\b/i;
 const OTHER_THING = /\bfor you\b|\byour (?:booking|payment|rental|offer|deposit)\b|\b(?:delivery|parking|fees?|tolls?|charge|cost|cards?)\b/i;
 /** "it is free from Thursday", "book it from Jan 11", "back on Friday": the day their car can be had is an answer too. */
 const FROM_DAY = /(?<!(?:\bnot|n't|\blonger|\bbe) )\b(?:free|available|book it|have it|back)\b(?: again)?(?: (?:from|on|after|by|as of|starting))? (?:on )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:mon|tue|wed|thu|fri|sat|sun)\b|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d|tomorrow|tonight)/i;
-export function deadEnd(body, cars = '') {
+export function deadEnd(body, cars = '', asked = '') {
   const x = tidy(body);
   const lines = String(cars).split('\n').filter((l) => /^- .*\(free /.test(l)).map((l) => ({ car: l.slice(2, l.indexOf(' (free ')), text: l.slice(2) }));
+  // they asked which cars we have, and the answer names none (Dec 31: "Got your message, thanks! Your offer ... are here")
+  const which = lines.length && ASKS_CARS.test(tidy(asked)) && !lines.some((l) => names(x, l.car)) && !/carmacars\.ca\/cars\//i.test(x);
+  if (which && !MAKES.test(x.split(/(?<=[.!?])\s+/).filter((s) => !DENIES.test(s)).join(' '))) return bare(lines);
   if (!lines.length || !DENIES.test(x) || FROM_DAY.test(x) || /carmacars\.ca\/(?:cars\/|account\/bookings\/[\w-]+\/extend)/i.test(x)) return null;
   const rest = x.split(/(?<=[.!?])\s+/), no = rest.filter((s) => DENIES.test(s) && !OTHER_THING.test(s));
   const all = [...lines.map((l) => l.car), ...(String(cars).split('NOT FREE in these 14 days: ')[1] ?? '').split('; ').map((c) => c.split(' (until')[0])].filter(Boolean);
-  if (!no.some((s) => /\b(?:car|vehicle|suv|van|truck|that one|this one)\b/i.test(s) || all.some((c) => names(s, c)))) return null;
+  if (!no.some((s) => /\b(?:car|vehicle|suv|van|truck|that one|this one)\b/i.test(s) || MAKES.test(s) || all.some((c) => names(s, c)))) return null;
   const denied = new Set(all.filter((c) => names(no.join(' '), c)));
   if (lines.some((l) => names(x, l.car) && (!denied.has(l.car) || rest.some((s) => !DENIES.test(s) && names(s, l.car))))) return null;
-  return `Do not end on "not free" (REQ-1497): in the same message name one or two of our free cars of a similar class or price, with the days, the price and the link, or say from when the car they asked for is free. Our cars: ${lines.map((l) => l.text).join('; ')}`;
+  return bare(lines);
 }
+const bare = (lines) => `Do not end on "not free" (REQ-1497): in the same message name one or two of our free cars of a similar class or price, with the days, the price and the link, or say from when the car they asked for is free. Our cars: ${lines.map((l) => l.text).join('; ')}`;
 
 /** The first whole sentences of an automatic answer that fit a text: a long answer is cut where a sentence ends, never in a word. */
 export function brief(text, max = TEXT_MAX) {
@@ -385,6 +392,17 @@ export function offerNote(words) {
   const x = tidy(words);
   const odd = /\$\s?\d[\d,.]*|\b\d[\d,.]* ?(?:(?:dollars|bucks|cad|percent)\b|%)|\b\d{1,2}(?::\d{2})? ?[ap]\.?m\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b/i.exec(x)?.[0] ?? NO_DEPOSIT.exec(x)?.[0];
   return odd ? `"${odd}": the offer shows the price, the deposit and the dates by itself. Leave amounts, percentages, days, times and the deposit out of its note.` : null;
+}
+
+/** REQ-1518 (Dec 31): "the price is not set" and "don't send an e-Transfer" went to a renter whose page showed the price. ext: the bookings with an
+ *  extension price: { number, page, open }. */
+export function deniesExtension(body, ext = []) {
+  const x = tidy(body), e = ext?.find((i) => i.open) ?? ext?.[0];
+  if (!e) return null;
+  const noPrice = /\b(?:price|amount|cost|total)\b(?: (?:for|of) [^.!?$]{1,50}?)? (?:(?:is|has|was)(?: not|n't)(?: been)?|not)(?: yet)? (?:set|confirmed|ready|available|calculated|finali[sz]ed)\b|\bno (?:price|amount) (?:is |has been )?(?:set|yet)\b|\b(?:don't|do not) have (?:a|the|an|your)(?: \w+)? (?:price|amount)\b/i.test(x);
+  // an order not to pay, not "you don't pay delivery again" or "don't send a second e-Transfer"
+  const noPay = !!e.open && /(?:^|[.!?,:;] ?|\bplease |\bso |\bbut |\band )(?:please )?(?:(?:don't|do not) (?:send|pay|make)|hold off on (?:sending|paying|making))(?: (?:the|an?|any|your|us))*(?: (?:e-?transfer|payment|money|anything|it|yet|now|until))\b(?! (?:extra|again|twice|more))/i.test(x);
+  return noPrice || noPay ? `The extension of ${e.number} has a price on their page. Read get_booking (extension), say that price and the new return, and send ${e.page}. Never tell them that no price is set or not to pay.` : null;
 }
 
 /** Why a message differs from this person's open bookings as they are now, or null (Dec 26: "$500", "a 3% fee" and "return Monday" went out
