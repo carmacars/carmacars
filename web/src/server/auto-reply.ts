@@ -35,6 +35,13 @@ async function record(p: Record<string, unknown>): Promise<Outcome> {
   return { status: r.status, answer: r.status === 'sent' || r.status === 'queued' ? String(p.answer ?? '') || null : null, reason: r.reason, send: r.send ?? [], handoff_text: r.handoff_text ?? null };
 }
 
+/** REQ-1500: STOP on WhatsApp is kept, and the follow-ups (app.chase_rows) write to that number no more. */
+export async function whatsappStop(sender: string, text: string): Promise<boolean> {
+  if (!/^\W*(stop|stopall|unsubscribe)\W*$/i.test(text)) return false;
+  await record({ channel: 'whatsapp', sender, question: text.trim().slice(0, 40), status: 'skipped', reason: 'asked for no more messages' });
+  return true;
+}
+
 /** Answers one question when the site may, or hands it to staff. Never throws: a failure is recorded and nothing is sent. */
 export async function autoReply(channel: Channel, sender: string, question: string, { ownOnly = false }: { ownOnly?: boolean } = {}): Promise<Outcome> {
   const text = question.replace(/\s+/g, ' ').trim().slice(0, 1000);

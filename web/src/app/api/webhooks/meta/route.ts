@@ -3,7 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { incomingCalls, incomingMedia, incomingMessages, sendMetaReply, verifyMetaSignature } from '@/integrations/meta-messaging';
 import { vendorInvoiceFromWhatsApp } from '@/server/vendor-invoice-bot';
-import { autoReply, inboundAck } from '@/server/auto-reply';
+import { autoReply, whatsappStop, inboundAck } from '@/server/auto-reply';
 import { agentTellWhatsapp } from '@/server/agents';
 import { sameSecret } from '@/lib/security/same-origin';
 
@@ -67,6 +67,7 @@ export async function POST(req: Request) {
         try {
           // REQ-1174 (7221): an Admin's own WhatsApp number tells an agent what to do; the reply says where it went
           if (m.channel === 'whatsapp') {
+            if (await whatsappStop(m.sender, m.text)) continue;
             const t = await agentTellWhatsapp(m.sender, m.text).catch(() => ({ handled: false }) as { handled: boolean; reply?: string });
             if (t.handled) { if (t.reply) await send(t.reply); continue; }
           }
