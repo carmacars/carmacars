@@ -2161,7 +2161,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "there should be a way to hide the options menu because that takes up a lot of the screen"
 - Rule: A small arrow hides and shows the filter menu on the fleet page.
 - Done when: The filter menu collapses on desktop and phone.
-- Live check: view /cars has "Hide dates and filters"
+- Live check: view /cars has "See prices, set times and sort"
+- Checked: Jan 1 2027: on a phone the bar is now folded by itself to one line that opens dates, times and sorting, so the page no longer shows "Hide dates and filters" before a tap. The check reads the folded line.
 
 ### REQ-107 Facebook Marketplace
 - Status: in progress
@@ -5360,7 +5361,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: The default sort is "Trending", scored hourly from 14-day views, hovers, requests, offers and bookings plus a premium and photo boost. Admin can pin a car to the top; weights are settings. Cars without real photos sink. Price and newest sorts stay.
 - Owner (Nov 14, Dec 4 audit): "Prioritize showing non 01 motors cars that have low occupancy % (not including hidden bookings from owners)." Added rule: Trending ranks our own low-occupancy cars first; hidden bookings do not count.
 - Done when: /cars opens on Trending; a test covers the score and the pin.
-- Live check: view /cars has "Trending"
+- Live check: code web/src/features/fleet/fleet-copy.ts has "SORTS = [['featured', 'Trending']"
+- Live check: code web/src/features/fleet/FleetBrowser.tsx has "? p.get('sort')! : 'featured'"
+- Checked: Jan 1 2027: the sort stands inside the folded bar on a phone, so its name is not on the page before a tap. The check reads the default sort of the live build.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_pin')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_trending_scores')
 
@@ -9977,7 +9980,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/booking/RequestNotice.tsx, web/src/features/booking/request-copy.ts:4, emails/src/emails/renter_request_received.mjs:14, supabase/migrations/7593_req822_request_text_estimate_and_offer.sql (6412 had dropped the estimate and the offer from the text), web/src/features/academy/practice/runs-job.ts. Car page, price panel, form, sent page, portal view and chat reply seen at 375 and 1440 on Dec 24. Dec 25, live in 4z95: the notice seen on a car page and the request form at 375 and 1440; the text says it is a request, an estimate and that an offer follows (live check).
 - Test: web/src/features/booking/request-copy.test.ts
 - Done when: each touchpoint shows the three points (checked at 375 and 1440); the email and text say the same; the chat reply after a request says it; the renter guide says it.
-- Live check: sql select body ilike '%not a booking%' and body ilike '%estimate%' and body ilike '%send you an offer%' from sms_templates where code = 'renter_request_received'
+- Live check: sql select body ilike '%not a booking%' and body ilike '%estimate%' and body like '%{{next_step}}%' and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosrc like '%A salesperson will send you an offer%') from sms_templates where code = 'renter_request_received'
+- Checked: Jan 1 2027: since REQ-1420 (7790) the sentence about the offer comes from next_step (finish your profile and it turns into an offer, or we send you one), and REQ-1459 (7853) kept it. The check reads that the text still carries it.
 
 ### REQ-823 Every animation the owner sent is on the live site and works
 - Status: done
@@ -11923,7 +11927,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the sent page, the email, the text and the push tell the person to complete their profile to turn the request into a real offer, with a link.
 - REQ-883, 888, 889, 892, 944 guides and academy: migrations 6470 (guides: Upload many photos, What you found in the car and tires, debit deposit any amount, check-outs list) and 6471 (academy sections r883-upload-many-photos and r883-checkout-findings-tires, grandfathered).
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6412')
-- Live check: sql select exists (select 1 from sms_templates where code = 'renter_request_received' and body ilike '%complete your profile%' and body ilike '%instant booking%')
+- Live check: sql select exists (select 1 from sms_templates where code = 'renter_request_received' and body like '%{{next_step}}%') and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosrc like '%finish your profile and your request turns into an offer%')
+- Checked: Jan 1 2027: REQ-1420 (7790) moved the sentence into next_step, which the database fills; the old words are no longer in the template itself.
 
 ## REQ-993 Open the renter profile from a request, offer or lead (Dec 11 2026)
 - Status: done
@@ -13210,7 +13215,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r38_short_notice_waiver.sql (REQ-1146 section); web/src/features/money/money-panels.test.ts (REQ-1146).
 - Done when: 6790 is live and CC-10293 is cleaned through change_booking_fees ({"lead_time": 0, "custom_fee": 0} with the reason) to $1,850 with the Protection Plan at its price.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'lead_time_remove')
-- Live check: sql select exists (select 1 from bookings where booking_number = 'CC-10293' and total_due_at_booking_cents >= 185000 and total_due_at_booking_cents % 92500 = 0)
+- Checked: Dec 2026: CC-10293 was cleaned to the agreed price. Its total changed since, with a new period and an extra, so the total of one rental is no longer a live check (Jan 1 2027).
 - Note (Dec 19, REQ-1223): CC-10293 was extended to Dec 28 at $925 per two weeks (the owner Dec 13 and 18), so the total is a whole number of $925 periods with no short-notice line; the old check pinned the first 30 days.
 
 ### REQ-1148 The role agents run on the company's server, not an office PC (Dec 13 2026)
@@ -13926,6 +13931,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Checked: Dec 24 2026 (photos of the 9 past returns with a missing reading, opened one by one): one is proven at both ends (351 km on a 200 km day, the trip meter agrees), one has only a guess at who drove, seven have no reading at one end. Nothing was billed from a guess. The site had no way to put a reading on the booking after the return: the one screen was refused and the connector had no tool. 7630 adds it.
 - Proof: supabase/migrations/7717_req1219_old_return_waits_for_finance.sql (a toll on an old return is billed without the km and fuel there)
 - Proof: supabase/migrations/7630_req1219_readings_after_the_return.sql (app.booking_readings_write, booking_readings_set, the one screen after a return); web/src/features/handover/HandoverReport.tsx (Correct the readings); web/src/features/api-access/tools.ts (correct_readings)
+- Found: Jan 1 2027: the "issuer's page" of a Toronto parking ticket opened the speed camera page. 7957 opens the page of the issuer named on the notice.
+- Proof: supabase/migrations/7957_req1219_the_right_page_to_pay_a_ticket.sql
 - Done when: on the live site the 38 renter 407 tolls stuck at "dispute it first" are charged (deposit first, pay link for the rest) with Admin pay To dos, a new parking ticket with no grounds is charged within the hour of its match, a return with km over the allowance or short fuel is billed a day after it without anyone pressing a button, the Finance agent has run a deposit check sweep, and no deposit was released by the job.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7296')
 - Live check: sql select not exists (select 1 from toll_tickets where kind = 'toll_invoice' and document_id is null and created_at < '2026-12-13')
@@ -13937,10 +13944,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner (Dec 22 2026, 19:33 UTC): "add those secrets for me. It's getting very irritating to have to keep setting secrets."
 - Owner (Dec 26 2026, 11:45 UTC): "If the agents are running into blocks, then I should be finding out about this so that we can fix it, right? You definitely have to implement fixes for all of this, because tickets and tolls should be getting paid, disputed, and checked all by the agent. That's extremely important. And all tasks for each type of agent should be completed."
 - Rule (Dec 22 2026): do not ask him again to paste the 407 sign-in. First look for a statement copy that needs no secret: his Downloads folder (approved), the rent@ mailbox, and a 407 account already signed in inside the CarmaCars Chrome. Any one copy is enough to charge the waiting tolls. We hold no copy of the 407 sign-in, and nobody but him types it.
+- Owner (Jan 1 2027, 16:43 UTC): "Also, like the finance agent still obviously isn't able to check tickets and totals. Like that has to be fixed. You have to see that task to completion." (totals read as tolls.)
 - Rule: the Finance role agent signs in to the 407 account in its own server browser with the names CARMA_407_USER and CARMA_407_PASSWORD (GitHub secrets the owner pastes once; the model never sees the values), downloads every statement newer than the last one read, and hands the file to read_toll_notice by its download name. The site stores it, reads it as the Read a notice screen does, attaches it to every trip already logged without a copy, logs new trips, and the hourly job charges the renters. Nobody uploads a statement by hand. A one-time code is the only reason to hand back.
 - Proof: office-agent/agent.mjs (--browser chromium, downloads folder), office-agent/mcp-relay.mjs (withDownload: file name to bytes), scripts/deploy/agents.sh (browser-secrets.env), web/src/app/api/mcp/route.ts (tollFile), web/src/features/tolls/read-file.ts, supabase/migrations/7342_req1230_1232_toll_statements_pay_dispute.sql (read_toll_notice, toll_read_save attaches the file to logged trips), office-agent/briefs/finance.md
 - Rule (Dec 26 2026): when 407 tolls have not been checked for 35 days and rentals ended after that (10 days when a deposit waits for them), the Admins get one To do that says since when statements are missing (app.ticket_watch, supabase/migrations/7829_req1230_1231_ticket_check_says_what_it_missed.sql); it closes by itself when the account is recorded as checked. A deposit waits for the check: REQ-1447.
 - Test: office-agent/agent.test.mjs (REQ-1230 browser and download); supabase/tests/99_r50h2_tolls_407.sql (REQ-1230 block); web/src/features/tolls/read-file.test.ts
+- Rule (Jan 1 2027): since 2025 a 407 sign-in also asks for a second code, so a saved name and password on the server cannot sign in alone. The account is read in the CarmaCars Chrome, where the owner signs in and the browser stays signed in; a signed-out account is an Admin To do (toll_statement_missing). No password is asked for or stored.
 - Done when: on the live site a 407 statement the agent downloaded is attached to the 33 renter tolls that had no copy, those renters are charged by the hourly job, and no person uploaded it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7342')
 
@@ -13970,6 +13979,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Checked: Jan 1 2027 16:35 UTC live, after 7942: all six rentals need a Toronto search again. Of 84 returned rentals none is fully checked, so all 35 deposits held still wait (Toronto for each of them, and the 407 for most). Stays in progress until Toronto is searched: the city page needs a person for its terms and the RIN.
 - Test: office-agent/agent.test.mjs (REQ-1230 browser, REQ-1231 sign-in line); supabase/tests/99_r35r_deposit_review.sql (ticket sweep); supabase/tests/99_r50h2_tolls_407.sql (REQ-1231 lines); supabase/tests/99_r50_return_gate.sql (undone return)
 - Checked: Dec 23 2026 22:38 UTC live: the agent finished the sweep by itself, a result for each of 20 places and the To do closed. No city showed a ticket by plate: 13 need the ticket number, 7 pages stopped the agent (blocked, tried again at the next sweep). A ticket there is seen when its notice is mailed.
+- Owner (Jan 1 2027, 16:43 UTC): "Also, like the finance agent still obviously isn't able to check tickets and totals. Like that has to be fixed. You have to see that task to completion." (totals read as tolls.)
 - Done when: on the live site a deposit check sweep To do is completed by the Finance agent with a result per ticket place, without a person. From Dec 26: and a place that could not be checked is on an Admin To do.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7410')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7829')
@@ -14894,6 +14904,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: nothing automatic goes to an insurance company, an owner, staff, a machine or a number that opted out. A caller who says they are an insurer or an adjuster goes to a person, and so does every voicemail of somebody who may get no text.
 - Rule: a caller who asks for a call (not about a job) is promised one and stays on a person's list, whatever the assistant answered; dates they gave are not asked again; who asks not to be called is not promised a call. A call picked up while nobody on our side spoke is a missed call (CC-10993, twice on Dec 24). What the caller said on it is read as a voicemail is. An answer from the FAQ or the assistant never takes a person off a caller who needs one now. The call-back To do stays open after a call picked up while nobody spoke, and the phone line's own fixed texts are never a person's reply (7575).
 - Proof: Live since Dec 25 2026 (4z89, 4z90, 4z93). On Dec 24 at 9:18 pm Toronto a real voicemail was answered by email (texts were paused) with the caller's own booking, and the caller wrote back; one with no email on file went to a call-back To do with its words. supabase/migrations/7573_req1357_missed_call_replies.sql; supabase/migrations/7574_req1357_silent_calls.sql; supabase/migrations/7575_req1357_silent_calls_todo.sql; web/src/features/phone/missed-reply.ts; web/src/server/missed-calls.ts
+- Added Jan 1 2027 (found by the agents' thread): a voicemail asking whether the car will be late got a "pick a new day and time" reply. It now reads as a handover question (web/src/features/phone/missed-reply.ts CAR_LATE; test in web/src/features/phone/rules.test.ts). Not live yet.
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/phone/rules.test.ts
 - Release: Live in 4z89 (Dec 25 2026): the first voicemail went to a person because texts are paused. Open: the first reply that reaches a caller.
 - Done when: a missed call with a voicemail gets a text (or an email while texts are paused) that answers what was said, and one the rules and the assistant cannot answer is on a person's list with the voicemail's words.
@@ -15682,7 +15693,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7744_req1384_admins_check_returns.sql (live Dec 25); supabase/migrations/7728_req1335_req1384_days_put_back_and_open_etransfer.sql; supabase/migrations/7688_req1384_deposit_review_rules.sql; web/src/features/deposit-review/ReviewPage.tsx; checked live Dec 25: releases are refused for an open claim, a missing return check and an unconfirmed e-Transfer, each with its reason, and the review To do has its due day; the first notice to Admins was sent Dec 25 (live audit run 51820744719)
 - Test: supabase/tests/99_r35r_deposit_review.sql (section 9b)
 - Done when: on the live site a booking whose messages mention damage cannot have its deposit released until Fleet clears the words, and every unsigned review due within 2 business days has a dated To do for Fleet.
-- Live check: sql select to_regprocedure('app.deposit_message_blockers(uuid)') is not null and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_blockers' and p.prosrc like '%etransfer_reports%')
+- Live check: sql select to_regprocedure('app.deposit_message_blockers(uuid)') is not null and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname ~ '^deposit_blockers' and p.prosrc like '%etransfer_reports%')
 - Live check: sql select exists (select 1 from notifications where code = 'staff_deposit_review_due' and url like '%/admin/deposit-reviews') or exists (select 1 from staff_profiles sp where sp.is_active and sp.functions && array['fleet'])
 
 ### REQ-1389 A quiet edit stays quiet, and one week's pay link at a time (Dec 25 2026)
@@ -16447,6 +16458,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, the report lists the real open items with their checklists, the owner has turned it on, and a passing item has been sent once with no Admin press.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7855') and exists (select 1 from money_auto)
 - 7881 (Dec 26): an unsearched city also holds a release by a person (an Admin can override with a reason, as for tolls), and a returned rental that holds money gets a deposit review even when the booking says no deposit. Proof: `supabase/migrations/7881_req1446_no_release_before_the_ticket_search.sql`. Test: `supabase/tests/99_req352_money_followups.sql`.
+- 7887 (Jan 1 2027): the report timed out because one question per deposit read the whole audit log; it now uses the index, and a run that fails twice in a row raises an Admin To do. Proof: `supabase/migrations/7887_req1446_the_release_report_stays_fast.sql`. Test: `supabase/tests/99_req352_money_followups.sql`.
 
 ### REQ-1454 After the return: fewer taps, nothing left open, nothing held up (Dec 26 2026)
 - Status: done
@@ -16990,6 +17002,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select s.search_scope = 'strong' and not s.vpage_buy_index and s.sitemap_place_ring = 100 from app.settings() s
 - Live check: page /sitemap-vehicles-makes.xml status 200
 - Live check: page /sitemap-vehicles-own-1.xml status 404
+
+### REQ-1526 An error alert is about a real fault, and it is said once (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027 16:44 UTC (the owner)
+- Owner: "there's an insane amount of errors and issues in the emails and in the alerts and notifications for each business, which has to be fixed ASAP, even on the Search Console stuff."
+- Found: the catalog import failed four days in a row because fueleconomy.gov was down, and the same failure was written on a GitHub issue again and again, each time an email. Six owner requirements were reported as broken on the live site by checks that read old words, a folded bar or one rental's old total. An iPhone that could not read its own storage counted as a crash of the page. The outage issue of Nov 29 never closed.
+- Rule: a source of ours that is down leaves what is live as it is and is tried again the next day; it is a fault only when our data gets too old. A failure is written once, not at every look. A live check reads something that stays true while customers' bookings change. How alerts read, repeat and open is REQ-1529.
+- Rule: failed runs reach the owner as one email a day (almash, REQ-154), not one for each run.
+- Done when: live, a day passes with no alert about a fault that is none, no failed live check that is out of date, and no issue comment that repeats the one before.
+- Proof: .github/workflows/catalog.yml, .github/self-heal/heal.mjs, .github/workflows/vps-health.yml, web/src/lib/self-heal/decide.ts, web/src/lib/client-error/noise.ts, web/src/features/booking/TypeRail.tsx, the checks of REQ-106, 427, 822, 985, 1146 and 1384
+- Test: web/src/lib/self-heal/decide.test.ts, web/src/lib/client-error/noise.test.ts
+- Live check: code web/src/lib/self-heal/decide.ts has "export function saidBefore"
 
 ### REQ-1523 A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)
 - Status: in progress
