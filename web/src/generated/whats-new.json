@@ -2171,6 +2171,7 @@
      "You get one To do when follow-ups are more than a day late. It closes by itself.",
      "Jobs close by themselves when the pickup or return is recorded. Site health shows any job without a person close to its time and any alert sent after its event.",
      "Settings > Search now shows one line a week: clicks from searches, searches on page one, main pages in Google and AI answers that name us. If one falls, you get a To do on Monday.",
+     "If the number of pages we offer to Google falls by more than a tenth, you get a To do the same day.",
      "Partner cars and sample cars can no longer be booked instantly, and the site no longer sends an offer on them by itself. Every new one is covered without a setting.",
      "Data health has a new line: Instant bookings on partner or sample cars.",
      "The site check \"Scheduled jobs\" stays red until a failed job has run well again.",

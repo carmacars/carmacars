@@ -14006,7 +14006,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 17:35 UTC (the owner)",
   "done_when": "live, each pair above answers with one page, every pair's second address redirects, a weekly row is stored, and clicks from searches without our name are higher in two weekly rows in a row than in the 28 days to Dec 28.",
-  "reason": "built, not live: migrations/7916_req1512_one_page_for_one_search.sql, migrations/7917_req1512_the_search_week.sql, web/src/features/places/data.ts",
+  "reason": "live Jan 1 (train 5z81): migrations/7916_req1512_one_page_for_one_search.sql, migrations/7917_req1512_the_search_week.sql; not live: migrations/7933_req1512_the_lists_keep_every_place.sql, web/src/features/places/data.ts",
   "test": "supabase/tests/99_req785_crawler_errors.sql (section 15)"
  },
  {
