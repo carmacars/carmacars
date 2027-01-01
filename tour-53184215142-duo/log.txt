@@ -54,3 +54,7 @@ owner: signed in
 21:19:33 owner 4/12 /owner/money
 21:21:25 owner 5/12 /chat
 21:22:59 owner 6/12 /owner/vehicles
+field: signed in
+21:25:25 field 1/12 /more
+21:26:51 field 2/12 /s?path=%2Fstaff%2Ffield
+21:28:36 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
