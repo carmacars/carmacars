@@ -84,6 +84,7 @@ export function SkipPhotos({ booking, kind, at, km: km0 = '', fuel: fuel0 = '', 
   const [sure, setSure] = useState(false);
   const [timeDoubted, setTimeDoubted] = useState(false);
   const [here, setHere] = useState(false);
+  useEffect(() => { setHere(false); }, [at]); // another time is asked about again
   const send = () => run(async () => {
     const problem = skipProblem(typed, km, fuel);
     if (problem) { setMsg({ ok: false, text: problem }); return; }
@@ -202,6 +203,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
   const [sure, setSure] = useState(false);
   const [timeDoubted, setTimeDoubted] = useState(false);
   const [here, setHere] = useState(false);
+  useEffect(() => { setHere(false); }, [at]); // another time is asked about again
   const go = () => run(async () => {
     setMsg(null);
     const problem = readingProblem(reading);
@@ -212,7 +214,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
     setMsg(r.ok ? { ok: true, text: (onBehalf ? `Entered for ${people.find((x) => x.id === onBehalf)?.name ?? 'the field person'}, who gets the credit. ` : '') + (pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.') } : { ok: false, text: r.message });
     if (!r.ok && isOdometerDoubt(r.message)) setDoubted(true);
     if (!r.ok && isReturnDoubt(r.message)) setTimeDoubted(true);
-    if (r.ok) { p.onSaved?.(); setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setDashUri(null); setSelfieUri(null); ctx.reload(); }
+    if (r.ok) { p.onSaved?.(); setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setDashUri(null); setSelfieUri(null); setTimeDoubted(false); setHere(false); ctx.reload(); }
   });
   const angles = ANGLES.filter(([k]) => !['odometer', 'fuel'].includes(k));
   return (

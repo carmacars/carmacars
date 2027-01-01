@@ -190,6 +190,9 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
   const filed = new Set((j.report?.photos ?? []).filter((p) => p.shot !== 'damage_closeup' && !p.shot.startsWith('clean_')).map((p) => p.storage_path));
   const sending = added.filter((x) => x.state !== 'done' && (x.state !== 'failed' || x.retry)).length;
   const count = new Set([...filed, ...added.flatMap((x) => (x.result ? [String(x.result.path)] : []))]).size + sending;
+  // REQ-1546: a check-out that waited for its photos was refused over its time: the reason and the tick are here
+  const held = box.waiting(group);
+  const heldDoubt = held?.state === 'failed' && !held.retry && isReturnDoubt(held.error ?? '') ? held.error : undefined;
   const refused = added.find((x) => x.state === 'failed' && !x.retry)?.error;
   const addPhotos = (files: File[]) => {
     for (const f of files) {
@@ -256,6 +259,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
         const choice = late ? choicePayload(lateChoice, late) : null;
         const x = await fieldAct<{ booking_status: string; minutes_late?: number; late?: { status?: string; problem?: string } | null }>('complete_return', { job: jobId, report: { ...strip(r), ...(choice ? { late_choice: choice } : {}), ...(isBack ? { return_confirmed: true } : {}) } });
         if (!x.ok) { setMsg(x.message); if (isReturnDoubt(x.message)) setTimeDoubted(true); return; }
+        if (heldDoubt) void outbox.clear(group);
         setDone(later ? 'Check-out details saved. The kilometre and fuel charges follow the readings; Fleet reviews the photos.'
           : `Checked out. The kilometre and fuel charges are on the return statement; Fleet reviews the photos.${afterReturnText(x.data.late)} The deposit is not given back today: Finance settles it once tolls and tickets have had time to come in (about 7 days), and any damage you marked keeps it held.`);
       }
@@ -431,8 +435,8 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
           {x.body}
         </section>
       ))}
-      {(msg ?? saveMsg) && <p className="alert alert--error" role="alert" data-testid="checklist-message"><span>{msg ?? saveMsg}</span></p>}
-      {timeDoubted && <label className="check"><input type="checkbox" checked={isBack} onChange={(e) => setIsBack(e.target.checked)} data-testid="return-here" /> <span>{RETURN_SURE}</span></label>}
+      {(msg ?? saveMsg ?? heldDoubt) && <p className="alert alert--error" role="alert" data-testid="checklist-message"><span>{msg ?? saveMsg ?? heldDoubt}</span></p>}
+      {(timeDoubted || heldDoubt) && <label className="check"><input type="checkbox" checked={isBack} onChange={(e) => setIsBack(e.target.checked)} data-testid="return-here" /> <span>{RETURN_SURE}</span></label>}
       {tip && !(msg ?? saveMsg) && <p className="alert alert--warn" role="status" data-testid="checklist-tip"><span>{tip}</span></p>}
       <div className="fd-bar fd-bar--one">
         {!can && <button className="btn btn--ghost fd-bar__need" type="button" onClick={() => go(needed[0]?.id ?? 'photos')} data-testid="still-needed">

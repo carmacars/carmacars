@@ -17249,9 +17249,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Jan 1 2027, 3:14 pm Toronto (the thread that audits every agent message and job, for the owner)
 - Owner (Dec 31, standing): "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
 - Found: returns were entered from old photos while the cars were still out. One was on a rental with four more weeks to run; one was saved 14 days late and made a late charge. A return entered like this shows the car as free.
-- Rule: a return more than a day before the booked end, or more than a day after it, is refused once and asks for a tick: "The car is here and the time is right". The field screen, the photo checklist, the connector and the agents all meet the same check in the database. A real late return is one tap more.
+- Rule: a return more than a day before the booked end, or more than a day after it, is refused once and asks for a tick: "The car is here and the time is right". The one-screen return, Record now, the old photos, the field checklist, the Override, the connector and the agents all meet the same check in the database. A real late return is one tap more.
 - Found with it: the tick for a very high odometer (REQ-1300) was shown on the one-screen handover but never sent, so that return stayed refused.
-- Done when: live, an early return without the confirmation is refused on each of the three ways to record one, and no return is recorded from old photos for a car that is still out.
+- Done when: live, an early return without the confirmation is refused on each way to record one, and no return is recorded from old photos for a car that is still out.
 - Proof: built in 7982 on Jan 1 2027; waits for its release, then the check on the live site
 - Live check: sql select exists (select 1 from pg_proc where pronamespace = 'app'::regnamespace and proname = 'return_time_check') and pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) like '%return_time_check%'
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1546)

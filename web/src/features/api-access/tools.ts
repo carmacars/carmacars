@@ -815,7 +815,8 @@ TOOLS.push(...MONEY_5350_TOOLS);
 export const OVERRIDE_HANDOVER_TOOLS: Tool[] = [
   write('override_handover', 'Record a pickup or a return with an override', 'Record a pickup or a return that happened past the checks that refuse it (the booking page\'s Override and record): the car\'s owner has not signed its agreement or Schedule A, the rental agreement or the check-in report is not signed, the deposit is not taken, the coverage is not confirmed, and so on. The preview lists every check passed. kind pickup (the car is still out) or return; for a trip already over use record_past_trip. Logged in the booking history and the audit log with the reason; the Admins get an alert. Admins only.',
     ['booking', 'kind', 'reason'], { ...booking, kind: { type: 'string', enum: ['pickup', 'return'] }, at: when('When it happened (not in the future)'),
-      odometer_km: { type: 'integer', minimum: 0 }, fuel_pct: { type: 'integer', minimum: 0, maximum: 100 }, reason: str('Why it is recorded past its checks (5 characters or more)') })
+      odometer_km: { type: 'integer', minimum: 0 }, fuel_pct: { type: 'integer', minimum: 0, maximum: 100 }, reason: str('Why it is recorded past its checks (5 characters or more)'),
+      return_confirmed: { type: 'boolean', description: 'A return only: true when a person said the car is here and the time is right' } })
 ];
 TOOLS.push(...OVERRIDE_HANDOVER_TOOLS);
 

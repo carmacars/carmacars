@@ -23097,8 +23097,8 @@
     "status": "in progress",
     "asked": "Jan 1 2027, 3:14 pm Toronto (the thread that audits every agent message and job, for the owner)",
     "owner_quote": null,
-    "rule": "a return more than a day before the booked end, or more than a day after it, is refused once and asks for a tick: \"The car is here and the time is right\". The field screen, the photo checklist, the connector and the agents all meet the same check in the database. A real late return is one tap more.",
-    "done_when": "live, an early return without the confirmation is refused on each of the three ways to record one, and no return is recorded from old photos for a car that is still out.",
+    "rule": "a return more than a day before the booked end, or more than a day after it, is refused once and asks for a tick: \"The car is here and the time is right\". The one-screen return, Record now, the old photos, the field checklist, the Override, the connector and the agents all meet the same check in the database. A real late return is one tap more.",
+    "done_when": "live, an early return without the confirmation is refused on each way to record one, and no return is recorded from old photos for a car that is still out.",
     "proof": "built in 7982 on Jan 1 2027; waits for its release, then the check on the live site",
     "test": "supabase/tests/99_overdue_returns.sql (REQ-1546)",
     "live_checks": [

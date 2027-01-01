@@ -401,7 +401,8 @@ select test.throws('return: and on the field checklist', format($$select public.
 select test.eq('return: the car stays on rent', (select status::text from bookings where booking_number = 'OR-14'), 'on_rent');
 select test.eq('return: on time or hours off is never asked; 14 days late is, with the days', concat_ws('/',
   app.return_time_doubt('OR-14', now() + interval '2 days') is null, app.return_time_doubt('OR-14', now() + interval '30 hours') is null,
-  app.return_time_doubt('OR-14', now() + interval '16 days 1 hour') like '%back 14 days late%', app.return_time_doubt('OR-14', now() + interval '16 days', false) is null), 't/t/t/t');
+  app.return_time_doubt('OR-14', now() + interval '16 days 1 hour') like '%back 14 days late%', app.return_time_doubt('OR-15', now() + interval '60 days') is null), 't/t/t/t');
+select test.throws('return: the Override asks it too', $$select test.or_back('handover_override', '{"booking": "OR-14"}')$$, 'Is the car really back?');
 select test.mk_vehicle('ORRB', 'or_o');
 select test.mk_booking('OR-RB', 'ORRB', 'or_r', test.or_t(- interval '2 days'), test.or_t(interval '5 days'), 'on_rent');
 select test.or_back('handover_record_now', '{"booking": "OR-RB", "return_confirmed": true}');

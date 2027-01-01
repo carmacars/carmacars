@@ -21,7 +21,9 @@ export function SkipPhotos({ booking, kind, at, km: km0 = '', fuel: fuel0 = '', 
   const [sure, setSure] = useState(false);
   // REQ-1546: the same for a return a day or more from the booked end
   const [timeDoubted, setTimeDoubted] = useState(false);
-  const [here, setHere] = useState(false);
+  // the time it was ticked for: another time is asked about again
+  const [hereFor, setHereFor] = useState<string | null>(null);
+  const here = hereFor === (at ?? '');
   const send = () => start(async () => {
     const problem = skipProblem(typed, km, fuel);
     if (problem) { setMsg({ ok: false, text: problem }); return; }
@@ -44,7 +46,7 @@ export function SkipPhotos({ booking, kind, at, km: km0 = '', fuel: fuel0 = '', 
         </div>
         <p className="small muted">The time is the one above. The skip and the reason go on the report, and Fleet gets a task to add the photos later.</p>
         {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
-        {timeDoubted && <label className="check"><input type="checkbox" checked={here} onChange={(e) => setHere(e.target.checked)} data-testid={`${testId}-here`} /> <span>{RETURN_SURE}</span></label>}
+        {timeDoubted && <label className="check"><input type="checkbox" checked={here} onChange={(e) => setHereFor(e.target.checked ? at ?? '' : null)} data-testid={`${testId}-here`} /> <span>{RETURN_SURE}</span></label>}
         {doubted && <label className="check"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} data-testid={`${testId}-sure`} /> <span>I checked the dash: the odometer is right</span></label>}
         <button className="btn btn--ghost btn--sm" type="button" onClick={send} disabled={pending || msg?.ok === true} title={msg?.ok ? 'Recorded' : pending ? 'Wait for the save to finish' : undefined} data-testid={`${testId}-go`}>{pending ? 'Saving' : 'Record without photos'}</button>
       </div>
