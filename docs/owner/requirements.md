@@ -17112,10 +17112,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule (who asked us nothing: a form not sent, or an account that never booked or wrote): the database itself puts CarmaCars, our contact page and STOP in every text, and sends every email as an offer email with the unsubscribe link. One stop ends both. At most four messages in 30 days.
 - Rule (limits): replaces "an agent texts a number only once in 24 hours without an answer" of REQ-1459 for a follow-up that is due: then 3 hours apart at least, and two in 24 hours at most. The other limits stay.
 - Rule (monitor): a follow-up a day late raises one Admin To do that says how many and why. It closes by itself.
-- Proof: live since Jan 1 (5z85): supabase/migrations/7906_req1500_two_to_four_follow_ups.sql. Built, not live: supabase/migrations/7934_req1500_forms_not_sent.sql, emails/src/emails/sales_form_follow_up.mjs, office-agent/briefs/sales.md "CHASE", web/src/server/social-outbox-send.ts
+- Rule (one person, 7945): the same renter, the same email or the same phone is one person, for every kind of follow-up: one line, the nearest to a sale; unsubscribed with one account stops the other. Not a number of our staff.
+- Checked Jan 1, 11:15 am Toronto: 34 follow-ups ran; two real unpaid offers got the second message on another channel (email, then text); nobody who sent STOP, no owner and no renter only a person writes to got one. Found: one person with two accounts got two in two hours, and the list took over 30 seconds (both 7945). Still to see: a real lead's second message and a form not sent.
+- Proof: live since Jan 1: supabase/migrations/7906_req1500_two_to_four_follow_ups.sql (5z85), supabase/migrations/7934_req1500_forms_not_sent.sql (5z90). Built, not live: supabase/migrations/7945_req1500_one_line_per_phone.sql. Also emails/src/emails/sales_form_follow_up.mjs, office-agent/briefs/sales.md "CHASE", web/src/server/social-outbox-send.ts
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1500), office-agent/agent.test.mjs, web/src/features/phone/phone.test.ts
 - Done when: live, a real lead and a real unpaid offer got a second message on another channel, a form not sent got one with its way to stop, and no follow-up is more than a day late.
-- Live check: sql select count(*) = 2 from supabase_migrations.schema_migrations where version in ('7906', '7934')
+- Live check: sql select count(*) = 3 from supabase_migrations.schema_migrations where version in ('7906', '7934', '7945')
 
 ### REQ-1501 Live chat writes to every visitor 2 to 4 times while they look (Dec 31 2026)
 - Status: in progress
@@ -17123,7 +17125,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "It should be 2, 3, maybe even 4 times per lead and per request and per website visits and everything. It should be live chat messages"
 - Found: the chat greeted a visitor once per visit, after 45 seconds, and never again.
 - Rule: while a visitor stays on the site the chat writes up to four times: at 45 seconds, then 2, 4 and 6 minutes after the one before. Each one is different and is about the page they are on; somebody who comes back is welcomed back. It stops when they chat or press No thanks. Never over a discount game, in a portal, or on a booking, signing or payment page. With no free place on the screen the message is shown small, then only the chat button with a 1 on it: on the car list and the FAQ the message used to hide the button too (found Jan 1). Somebody we do not know can be reached in no other way.
-- Proof: built, not live: supabase/migrations/7907_req1501_chat_writes_again.sql, web/src/features/live/ChatWidget.tsx, web/src/features/live/greeting.ts
+- Proof: live since Jan 1 (5z85): supabase/migrations/7907_req1501_chat_writes_again.sql, web/src/features/live/ChatWidget.tsx, web/src/features/live/greeting.ts
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1501)
 - Done when: live, and a visitor who stays five minutes sees a second message.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7907')
