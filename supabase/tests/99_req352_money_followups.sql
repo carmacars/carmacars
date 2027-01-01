@@ -764,7 +764,8 @@ select test.eq('REQ-1539: money we gave back is not asked for again: one To do f
 -- ================================================================ REQ-1476 (7964): cash and a switched car are written down
 select test.eq('REQ-1476: a sentence that says it happened, not a question, a wish, a condition or a not', (select string_agg(case when app.says_it_happened(b, w) is null then '0' else '1' end, '' order by n) from (values
   (1, 'cash', 'Hi. I gave Jamal the cash on Friday'), (2, 'cash', 'paid $320 cash when I picked it up'), (3, 'cash', 'J''ai payé comptant hier'), (4, 'cash', 'Can I pay cash?'), (5, 'cash', 'He didn''t pay cash'), (6, 'cash', 'if paid by cash the deposit is doubled'),
-  (7, 'switch', 'We swapped the car to the Jetta'), (8, 'switch', 'The car was switched on Monday'), (9, 'switch', 'Can we switch cars?')) v(n, w, b)), '111000110');
+  (7, 'switch', 'We swapped the car to the Jetta'), (8, 'switch', 'The car was switched on Monday'), (9, 'switch', 'Can we switch cars?'),
+  (10, 'cash', 'I have not received the refund, I paid cash'), (11, 'cash', 'I paid cash yesterday, not e-transfer'), (12, 'cash', 'I paid the parking ticket in cash'), (13, 'cash', 'The renter asked whether the cash was received')) v(n, w, b)), '1110001101100');
 insert into phone_threads (number, match_kind, renter_id) values ('+14165551304', 'renter', test.id('renter:mf_o4')) on conflict (number) do update set renter_id = excluded.renter_id;
 insert into phone_activity (thread_id, renter_id, kind, direction, body, started_at)
 select t.id, test.id('renter:mf_o4'), 'text', 'in', 'Hello. I already paid cash to the guy at the lot', '2031-06-07 10:00 America/Toronto' from phone_threads t where t.number = '+14165551304';
@@ -784,6 +785,12 @@ select test.eq('REQ-1476: the payment keeps who took it, and who recorded it whe
 select test.ok('REQ-1476: a tool that records cash must say who took it', (app.api_call('none', 'record_payment', '{"booking": "MF-O4", "method": "cash", "amount_cents": 1000}') ->> 'error') like 'Cash: say who took it%');
 select app.unrecorded_watch('2031-06-07 13:00 America/Toronto');
 select test.eq('REQ-1476: recorded: the To do closes', (select string_agg(t.status, ',') from tasks t where t.task_type = 'cash_not_recorded'), 'done');
+-- a person closed it: a note is not asked about again when the booking is edited later
+update bookings set notes = 'He paid cash at the lot' where booking_number = 'MF-O4';
+select app.unrecorded_watch(now());
+select test.eq('REQ-1476: a To do that was closed stays closed', (select count(*)::integer from tasks t where t.task_type = 'cash_not_recorded' and t.status = 'open' and t.booking_id = test.id('booking:MF-O4')), 0);
+-- an e-Transfer received by somebody who left is matched as before
+select test.lives('REQ-1476: only cash asks who took it', format($$select app.record_booking_payment(%L, '{"booking": "MF-O8", "covers": "rental", "method": "e_transfer", "reference": "MFO6ET", "amount_cents": 1000, "taken_by": "Nobody Here"}')$$, test.id('mf_agent')));
 -- the car
 insert into phone_threads (number, match_kind, renter_id) values ('+14165551301', 'renter', test.id('renter:mf_o1')) on conflict (number) do update set renter_id = excluded.renter_id;
 insert into phone_activity (thread_id, renter_id, kind, direction, body, started_at)
@@ -796,3 +803,8 @@ set constraints all deferred;
 select test.eq('REQ-1476: a car changed during a rental is written down, whatever changed it', (select string_agg(s.from_vehicle_id || '>' || s.to_vehicle_id, ',') from booking_vehicle_swaps s where s.booking_id = test.id('booking:MF-O1')), test.id('vehicle:car_mf_o1') || '>' || test.id('vehicle:car_mf_o7'));
 select app.unrecorded_watch('2031-06-04 12:00 America/Toronto');
 select test.eq('REQ-1476: recorded: that To do closes too', (select string_agg(t.status, ',') from tasks t where t.task_type = 'switch_not_recorded'), 'done');
+-- the insurance car put right from the pickup on is a correction: no switch row, so every day goes to the owner of the car they drove
+select test.mk_renter('mf_o9'), test.mk_vehicle('car_mf_o9', 'mf_owner'), test.mk_vehicle('car_mf_o9b', 'mf_owner');
+select test.mf_open('MF-O9', 'mf_o9', 'on_rent');
+select app.insurer_car_driven_set(test.id('mf_cs'), test.id('booking:MF-O9'), jsonb_build_object('vehicle_id', test.id('vehicle:car_mf_o9b')));
+select test.eq('REQ-1476: an insurance car put right from the pickup on is no switch', (select (b.vehicle_id = test.id('vehicle:car_mf_o9b')) || ':' || (select count(*) from booking_vehicle_swaps s where s.booking_id = b.id) from bookings b where b.booking_number = 'MF-O9'), 'true:0');

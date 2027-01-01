@@ -140,7 +140,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
   const [ch, setCh] = useState({ amount: '', code: '', note: '' });
   const [rel, setRel] = useState('');
   const [ret, setRet] = useState<Record<string, string>>({});
-  const done = (at: 'rental' | 'deposit', ok: boolean, text: string) => { setMsg({ ok, text, at }); if (ok) { setOpen(''); router.refresh(); } };
+  const done = (at: 'rental' | 'deposit', ok: boolean, text: string) => { setMsg({ ok, text, at }); if (ok) { setOpen(''); setTakenBy(''); router.refresh(); } };
   const offlineReturns = m.payments.filter((p) => p.purpose === 'deposit' && p.kind === 'refund' && p.status === 'pending' && ['cash', 'e_transfer'].includes(p.method));
   const toggle = (o: Open) => setOpen(open === o ? '' : o);
   const rentalRows = m.payments.filter((p) => !isDeposit(p) && p.purpose !== 'tip');
