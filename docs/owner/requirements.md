@@ -16459,6 +16459,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7855') and exists (select 1 from money_auto)
 - 7881 (Dec 26): an unsearched city also holds a release by a person (an Admin can override with a reason, as for tolls), and a returned rental that holds money gets a deposit review even when the booking says no deposit. Proof: `supabase/migrations/7881_req1446_no_release_before_the_ticket_search.sql`. Test: `supabase/tests/99_req352_money_followups.sql`.
 - 7887 (Jan 1 2027): the report timed out because one question per deposit read the whole audit log; it now uses the index, and a run that fails twice in a row raises an Admin To do. Proof: `supabase/migrations/7887_req1446_the_release_report_stays_fast.sql`. Test: `supabase/tests/99_req352_money_followups.sql`.
+- Settle before the switch is ever turned on (Jan 1 2027): a deposit moved from a booking that later went to another renter, and that left no "Moved from" payment, is no longer seen by the not-moved check (7887).
 
 ### REQ-1454 After the return: fewer taps, nothing left open, nothing held up (Dec 26 2026)
 - Status: done
@@ -16564,7 +16565,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found: a renter was asked for one amount and sent the next whole dollar. The bank's email was proven, the name was the renter's and one booking was waiting for it, but the code took only the exact amount. After 10 minutes it would have been a To do (REQ-1354): nothing stood between the code and a person.
 - Rule: (1) code records it when the sender is proven, the booking is certain and the amount is what is owed or up to $1 more; an exact fit always wins over a near one. The extra goes with the deposit, so it is given back with it; with no deposit it stays on the booking as paid ahead. (2) After 5 minutes the website AI reads the bookings it could be, with their texts, and names one or none. (3) Then the Finance agent does the same with every record it can read. (4) A person is asked only when all three did not place it, or 40 minutes have passed, and the To do says what the AI and the agent found.
 - Rule: the AI and the agent only point at a booking. The database decides: a proven e-Transfer, a booking with its own evidence, at most $20 over what is owed (an agent also takes an amount the texts of that booking name, paid before the extra day is added), never when another booking fits as well, never for a sender who is another customer, an owner or a partner, never the same e-Transfer twice. Each one is written in the booking history with who matched it and why, and voiding the payment puts the e-Transfer back.
-- Proof: supabase/migrations/7866_req1468_etransfer_slightly_over.sql; supabase/migrations/7867_req1468_etransfer_ai_then_agent.sql; web/src/server/etransfer-judge.ts
+- Rule: a payment of that renter typed by hand around that day, with no bank email of its own, stops every automatic match, and the To do says so first (7880).
+- Rule: a sender (two words or more) whose e-Transfer was recorded for one renter, and only that one, counts as that renter's own name when the amount is exactly what is owed (7880). Never when the name is another renter's, a driver's of another renter, an owner's or a partner's, nor when another renter owes, wrote about or reported the same amount, nor when the name ever paid for a second renter. Learned only from a person's confirmation or a booking number, and forgotten when that payment is voided or refunded.
+- Known gaps: the same money typed by hand as cash or by cheque is not seen; nor is one on a second record of the same renter; a part payment whose message names a wrong booking number goes to that booking.
+- Proof: supabase/migrations/7866_req1468_etransfer_slightly_over.sql; supabase/migrations/7867_req1468_etransfer_ai_then_agent.sql; supabase/migrations/7880_req1468_typed_by_hand_is_said.sql; web/src/server/etransfer-judge.ts
 - Test: supabase/tests/99_h57e_money.sql (REQ-1468)
 - Done when: on the live site an e-Transfer up to $1 over what is owed is recorded by itself within minutes, and every new To do "Match e-Transfer" from a proven bank email shows that the AI and the agent looked first.
 
@@ -16604,13 +16608,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every text and email to a customer that follows a thread's finding shows an agent, code or the website AI as its author.
 
 ### REQ-1473 The customer service agent must not refuse an extension over an unpaid offer (CC-10993, Dec 27 2026)
-- Status: not started
+- Status: in progress
 - Asked: Dec 28 2026 00:04 UTC (the owner)
 - Owner: "you told them that the car is not available, when in reality, I think it might be, I'm not too sure. But just make sure you fix, or you at least document these issues for the future."
 - What happened: the customer service agent refused the same extension twice on Dec 27 (2:22 pm and 7:01 pm Toronto). The car was free: its calendar held only this booking. The one other claim on it was the unpaid offer CC-11045. A person corrected it at 7:03 pm and the booking was extended.
 - Likely cause (not proven): office-agent/briefs/cs.md line 6 says "Another booking follows on that car: say when it must be back", with no exception for an unpaid offer. office-agent/briefs/common.md line 45 says an unpaid offer never takes a car (REQ-1460).
 - Related, same evening: request CC-11050 had no email on file, the Sales agent reported that no offer could be sent (not checked in code), and nobody told the renter for 1 hour 40 minutes. The hourly job limit and the offer link that customer service cannot send are being handled in separate work.
-- Proof: not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.
+- Proof: the rule is live in the agents' instructions since REQ-1489 and REQ-1518 (office-agent/briefs/cs.md, office-agent/briefs/common.md: the renter who has the car keeps it, whoever is booked next, paid or not), and an extension approves itself. Not seen yet: a real renter asking while only an unpaid offer follows.
+- Test: GAP
 - Done when: asked to extend a car that only an unpaid offer or unpaid booking follows, the agent says yes and gives the extend link; a test or a replayed case shows it; a request that cannot get an offer is answered within 10 minutes with what is needed.
 
 ### REQ-1474 An extension charges one-time fees again (pricing fault, Dec 27 2026)
@@ -16624,7 +16629,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql
 - Done when: live, and an added day on a booking with a delivery fee costs the same as on one without it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7925')
-- Status: not started
 - Owner (Dec 29 2026 23:28 UTC, the answer): "obviously don't charge delivery again"
 - Decided: an extension never includes the delivery fee. The short-notice fee stays (the owner did not mention it). CC-10879 was priced by hand this way.
 - Asked: Dec 28 2026 00:04 UTC (the owner: "you at least document these issues for the future")
@@ -16656,11 +16660,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a car switch cannot be done without the booking recording it, and cash taken by staff is recorded the same day with who took it, or a To do says it is missing.
 
 ### REQ-1477 Check-in screen is zoomed and unusable on iPhone (BR-510, BR-511, Dec 26 2026)
-- Status: not started
+- Status: done
 - Asked: Dec 28 2026 00:04 UTC (the owner: "There's also been bug reports.")
 - What happens: two staff bug reports, severity blocks work. On iPhone Safari (390 wide) the check-in (handover) page of CC-11030 is oversized and check-in cannot be done. BR-511 also logged "Load failed" on the staff home page.
-- Proof: not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.
+- Proof: live since Jan 1 2027 with REQ-1503 (5z85): web/src/styles/field.css; both reports are closed in Admin
+- Test: web/tests/e2e/handover-signing-licence.spec.ts
 - Done when: check-in completes on a 390 wide iPhone Safari screen without sideways scrolling or zoom, and both reports are closed in Admin.
+- Live check: code web/src/styles/field.css has "REQ-1503 (BR-510, BR-511)"
 
 ### REQ-1478 No agent or email confirms a pickup while the car is still out, and an agreed return time counts (Dec 28 2026)
 - Status: in progress
@@ -16822,11 +16828,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)
 - Owner: "The minimum price on the Navigator is $160 a day."
-- Finding: the car record shows no lowest price field, only its rates ($360 a day, $5,000 a month).
+- Finding (corrected Jan 1 2027): every car has its own lowest price a day (vehicles.price_min_daily_cents, migration 1205), and the quote holds weekly, monthly, promo and typed prices to it. It was empty for this car.
 - Rule: with the public 10% code NEWYEAR27 (to Jan 10 2027) an agreed price before the code is at least $178 a day, so that the code never takes it under $160.
-- Proof: live since Dec 30 2026 as an extra instruction of Sales and Customer service (Admin > Agent desk)
-- Test: GAP
-- Done when: an offer for this car under $160 a day before tax is refused without an owner's yes.
+- Proof: supabase/migrations/7956_req1494_lowest_price_of_one_car.sql; since Dec 30 2026 also an extra instruction of Sales and Customer service (Admin > Agent desk)
+- Test: supabase/tests/99_r35h_price_limits.sql
+- Live check: sql select exists (select 1 from vehicles where id = '8baf094e-da21-4d8f-9182-8f43417e6f0b' and price_min_daily_cents = 16000)
+- Done when: an offer for this car under $160 a day before tax is brought back to $160 a day, unless an Admin allows a lower price on that booking and says why.
 
 ### REQ-1510 A past renter is welcome back (Dec 30 2026)
 - Status: in progress
