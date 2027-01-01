@@ -43,6 +43,9 @@ test('missed call: an accident says 911 first and alerts a person; a new renter 
   const r = planReply(missed('Hi, do you have an SUV available this weekend')); assert.ok(r.ask && !r.person && /carmacars\.ca\/cars/.test(r.answer!));
   assert.equal(planReply(missed(null, { texted: true })).answer, null, 'the phone line texted them: nothing more to say');
   const o = planReply(missed('Hey it is me again, thanks')); assert.ok(o.ask && o.person, 'unsure: the assistant, then a person');
+  // REQ-1357: asking if the car will be late is no request to change the booking
+  for (const v of ['Hi, just wondering if the car would be late', 'Is the delivery going to be late?', 'Are you guys running late?']) assert.equal(topicOf(v, bk), 'handover', v);
+  for (const v of ['I am running late', "I'll be about an hour late", 'Can I return it late tonight?', 'I will bring the car back late']) assert.equal(topicOf(v, bk), 'change', v);
   assert.equal(topicOf('I want to keep it another week'), 'change');
   assert.ok(dress({ name: 'ACME LTD 22', voicemail: null }, 'word '.repeat(200)).length <= 300);
   assert.match(dress({ name: 'ACME LTD 22', voicemail: null }, 'x'), /^Hi, it's CarmaCars/);

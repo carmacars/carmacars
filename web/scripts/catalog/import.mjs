@@ -325,7 +325,14 @@ function coverage(c, trimPages) {
 
 // ---------------------------------------------------------------- main
 const t0 = Date.now();
-const csv = await epaCsv();
+// REQ-1526: the government site being down is not our fault and the live catalog stays as it is: exit code 75, and the workflow
+// tries again tomorrow. An address that moved (404) or a file that cannot be read still fails at once.
+const csv = await epaCsv().catch((e) => {
+  const why = String(e?.message ?? e);
+  if (!/^(5\d\d|429) |fetch failed|timeout|aborted|terminated/i.test(why)) throw e;
+  console.log(`source down: ${why.slice(0, 200)}`);
+  process.exit(75);
+});
 console.log(`epa: ${csv.length} bytes in ${Math.round((Date.now() - t0) / 1000)} s`);
 const rows = parseCsv(csv);
 console.log(`epa: ${rows.length} rows parsed`);

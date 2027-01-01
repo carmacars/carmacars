@@ -203,6 +203,17 @@ jobs:
           # the fingerprint follows the problems, so the next run emails only when they change
           if [ -n "$num" ]; then gh issue edit "$num" -R "$GITHUB_REPOSITORY" --body "$body" >/dev/null; echo "outage issue #$num updated"; exit 0; fi
           gh issue create -R "$GITHUB_REPOSITORY" --label outage --title "Outage: the CarmaCars server is failing its checks" --body "$body"
+      # REQ-1526: self-heal closes only its own issues, so this one stayed open from Nov 29 to Jan 1 with the server well
+      - name: Close the outage issue when every check passes
+        if: always() && steps.check.outputs.failed == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # two good checks in a row, so a fault that comes and goes does not open and close it each time
+          [ "$(gh run list -R "$GITHUB_REPOSITORY" -w vps-health.yml -L 5 --json conclusion,status --jq '[.[] | select(.status == "completed")][0].conclusion // ""')" = success ] || exit 0
+          for n in $(gh issue list -R "$GITHUB_REPOSITORY" --label outage --state open --json number,title --jq '.[] | select(.title == "Outage: the CarmaCars server is failing its checks") | .number'); do
+            gh issue close "$n" -R "$GITHUB_REPOSITORY" --reason completed
+          done
       - name: Result
         if: always()
         run: '[ "${{ steps.check.outputs.failed }}" = false ]'

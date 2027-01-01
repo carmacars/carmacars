@@ -12,7 +12,7 @@ const SR = { role: 'service_role' as const };
 export interface InvoiceLine { description: string; quantity: number; unit_cents: number; hst: boolean; amount_cents: number }
 export interface PublicInvoice {
   id: string; invoice_number: string; general: boolean; status: string; state: string; to_name: string; issued_on: string | null; due_on: string | null;
-  subtotal_cents: number; hst_cents: number; total_cents: number; paid_cents: number; balance_cents: number; view_token: string; notes: string | null;
+  subtotal_cents: number; hst_cents: number; total_cents: number; paid_cents: number; balance_cents: number; deposit_cents?: number; view_token: string; notes: string | null;
   lines: InvoiceLine[]; cards_on: boolean; company: { name?: string; payee?: string; etransfer?: string | null; hst_number?: string | null } | null;
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
