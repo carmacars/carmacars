@@ -23252,7 +23252,7 @@
     "status": "done",
     "asked": "Jan 1 2027, 12:19 pm Toronto (the owner, in the project chat)",
     "owner_quote": "\"The agents should be trying to solve everything on their own. They shouldn't be giving me more homework. They're trying to make my life easier, not harder.\"",
-    "rule": null,
+    "rule": "a renter who questions all-season tires is told plainly that they are all-season tires and may get the winter tire charge back (an Admin approves it). Bringing a car back early earns no refund: quote agreement 3.2 and link /cancellation-policy. The site still offers the add-on only on a car with a winter set on record.",
     "done_when": "an Admin, customer service and the Customer service and Sales agents replace an additional driver before the pickup with a name, date of birth, email and mobile; the new driver gets their own signing link and is checked at the handover; the total stays the same unless the new age changes the young driver fee, and a higher total waits for the renter's yes; a signature already given stays in the record; an agent says it is changed only after it is; winter tires are offered only on a car with a winter set on record, on the car or stored.",
     "proof": "live in 6z04 since Jan 1 2027, 2:38 pm Toronto: supabase/migrations/7954_req1531_replace_an_additional_driver.sql. The live audit passes and \"Replace driver\" shows on a booking before its pickup",
     "test": "supabase/tests/99_licence_reader.sql, supabase/tests/99_r50h2_winter_tire.sql (REQ-1531)",
