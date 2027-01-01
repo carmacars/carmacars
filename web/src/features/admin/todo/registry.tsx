@@ -63,6 +63,12 @@ export const TASK_PROMPTS: Record<string, (p: Prompt) => ReactNode> = {
         confirm="The invoice's balance is charged to the owner's card on file now, once. The owner is emailed the receipt." done="Done: see the result on the invoice." />
       {p.invoice_number && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/invoices/${encodeURIComponent(p.invoice_number)}`} data-testid={`todo-act-${p.key}-open`}>Open the invoice</Link>}
     </span>) : null),
+  // REQ-1521 (7935): a renter wants a partner's car: the Admin asks the partner, then answers here; the Sales agent does the rest
+  partner_car_check: (p) => (p.related_id ? (
+    <span className="adm-actions">
+      <Act ops action="partner_car_answer" payload={{ id: p.related_id, free: true }} label="It's free" variant="primary" refresh={['/admin']} testId={`todo-act-${p.key}-free`} done="The Sales agent sends the offer now." />
+      <Act ops action="partner_car_answer" payload={{ id: p.related_id, free: false }} label="It's taken" refresh={['/admin']} testId={`todo-act-${p.key}-taken`} done="The Sales agent offers another car now." />
+    </span>) : null),
   override_approve: (p) => (p.related_id ? (
     <span className="adm-actions">
       <Act ops action="override_decide" payload={{ id: p.related_id, decision: 'approve' }} label="Approve" variant="primary" refresh={['/admin']} testId={`todo-act-${p.key}-approve`} done="Approved." />
