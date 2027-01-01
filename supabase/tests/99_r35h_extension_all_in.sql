@@ -128,3 +128,19 @@ update bookings set bill_to = 'insurer', insurer_id = test.id('insurer:hz'), ins
 select test.eq('insurer-billed: priced as before (regular)', test.hz_prev('CC-HZ4', interval '1 day') ->> 'pricing', 'regular');
 
 update program_settings set extension_discount_bps = 0, extension_short_discount_bps = 0 where id = (app.settings()).id;
+
+-- REQ-1474 (7925): an extension approved before the change, with the delivery in its price: a pay link that works keeps the amount shown; once it lapsed the price drops
+insert into booking_extensions (booking_id, seq, status, previous_return_at, new_return_at, previous_days, new_days, previous_rental_charge_cents,
+    new_rental_charge_cents, rental_difference_cents, fees_difference_cents, hst_cents, total_cents, requested_by, lines, pricing, regular_total_cents, auto_approved, approved_at)
+  select b.id, 90, 'approved', b.return_at, b.return_at + interval '1 day', 4, 5, 40000, 54400, 14400, 0, 1872, 16272, test.id('hz_r'), '[]', 'regular', 16272, true, now() - interval '3 days'
+    from bookings b where b.booking_number = 'CC-HZ1';
+update bookings set bill_to = 'renter' where booking_number = 'CC-HZ1';
+insert into payment_requests (booking_id, extension_id, kind, covers, amount_cents, status, token_sha256, reason, channel, created_by, expires_at)
+  select e.booking_id, e.id, 'charge', 'extension', e.total_cents, 'open', encode(sha256('hz-old-link'::bytea), 'hex'), 'Extension', 'link', test.id('hz_admin'), now() + interval '1 hour'
+    from booking_extensions e where e.booking_id = test.id('booking:CC-HZ1') and e.seq = 90;
+select app.extensions_recheck();
+select test.eq('an older approval whose pay link works keeps the amount shown', (select total_cents from booking_extensions where booking_id = test.id('booking:CC-HZ1') and seq = 90), 16272::bigint);
+select app.extensions_recheck(now() + interval '2 hours');
+select test.eq('once the link lapsed, the delivery is out of its price and its lines add up to it',
+  (select e.total_cents || '/' || (select sum((l ->> 'amount_cents')::bigint + (l ->> 'hst_cents')::bigint) from jsonb_array_elements(e.lines) l)
+     from booking_extensions e where e.booking_id = test.id('booking:CC-HZ1') and e.seq = 90), (select round(total / 4.0) || '/' || round(total / 4.0) from hz));

@@ -58,6 +58,7 @@ create function app.extensions_recheck(p_now timestamptz default now()) returns 
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare r record; v jsonb; n integer := 0; v_by uuid := (select a.user_id from agent_roles a where a.role = 'cs');
 begin
+  perform app.extensions_drop_delivery(p_now);
   if v_by is null then return 0; end if;
   for r in select e.id, e.booking_id, e.new_return_at from booking_extensions e join bookings b on b.id = e.booking_id
             where e.status = 'requested' and not coalesce(e.rolling, false) and b.bill_to = 'renter' and b.status in ('confirmed', 'on_rent') and e.previous_return_at = b.return_at
@@ -174,24 +175,30 @@ select pg_temp.patch_fn('app.extension_offers(uuid,timestamptz)'::regprocedure, 
 select pg_temp.patch_fn('app.preview_booking_change(uuid,jsonb)'::regprocedure, 'jsonb_build_object(''per_day_cents'', (a ->> ''per_day_cents'')::bigint', 'jsonb_build_object(''per_day_cents'', (app.booking_day_price(p_booking) ->> ''per_day_cents'')::bigint');
 select pg_temp.patch_fn('app.booking_staff_edit_pre2370(uuid,jsonb)'::regprocedure, '(app.booking_all_in(b.id) ->> ''per_day_cents'')', '(app.booking_day_price(b.id) ->> ''per_day_cents'')');
 
--- an extension that is approved and not paid yet gets the price without the delivery; a pay link that is open keeps its amount
-do $$
+-- an extension approved before this change and not paid yet gets the price without the delivery. A pay link that still works keeps the amount
+-- the renter was shown (the card processor holds it); once it has lapsed, the next round of extensions_recheck lowers the price.
+do $do$ begin execute format($f$
+create function app.extensions_drop_delivery(p_now timestamptz default now()) returns void
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare r record; v jsonb;
 begin
   for r in select e.id, e.booking_id, e.new_return_at, e.total_cents from booking_extensions e join bookings b on b.id = e.booking_id
-            where e.status = 'approved' and not coalesce(e.rolling, false) and b.bill_to = 'renter' and b.status in ('confirmed', 'on_rent') and b.return_at = e.previous_return_at
+            where e.status = 'approved' and e.approved_at < %L and not coalesce(e.rolling, false) and b.bill_to = 'renter' and b.status in ('confirmed', 'on_rent') and b.return_at = e.previous_return_at
               and exists (select 1 from booking_line_items x where x.booking_id = b.id and x.charge_type in ('delivery', 'pickup') and x.stage = 'booking' and x.voided_at is null and x.charged_to_renter and x.amount_cents > 0)
-              and not exists (select 1 from payment_requests p where p.extension_id = e.id and p.status = 'open') loop
+              and not exists (select 1 from payment_requests p where p.extension_id = e.id and p.status = 'open' and p.expires_at > p_now) loop
     begin
       v := app.preview_extension(r.booking_id, r.new_return_at);
       if coalesce((v ->> 'total_cents')::bigint, 0) between 1 and r.total_cents - 1 then
         update booking_extensions set new_rental_charge_cents = (v ->> 'new_rental_charge_cents')::bigint, rental_difference_cents = (v ->> 'rental_difference_cents')::bigint, fees_difference_cents = (v ->> 'fees_difference_cents')::bigint,
           hst_cents = (v ->> 'hst_cents')::bigint, total_cents = (v ->> 'total_cents')::bigint, lines = v -> 'lines', regular_total_cents = (v ->> 'regular_total_cents')::bigint where id = r.id;
       end if;
-    exception when others then raise warning '7925: an approved extension kept its price: %', sqlerrm;
+    exception when others then raise warning '7925: an approved extension kept its price: %%', sqlerrm;
     end;
   end loop;
-end $$;
+end $$ $f$, now()); end $do$;
+revoke all on function app.extensions_drop_delivery(timestamptz) from public, anon, authenticated;
+grant execute on function app.extensions_drop_delivery(timestamptz) to service_role;
+select app.extensions_drop_delivery();
 
 -- ================================================================ 5. a request left waiting, or one nobody can pay, is an error somebody sees
 create function app.extension_watch(p_now timestamptz default now()) returns integer
