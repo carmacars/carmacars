@@ -71,6 +71,8 @@ name: vps-ops
 #   ext-check            read only (REQ-1499): do calls to staff extensions ring anybody: yes, no or unknown only, people as letters
 #   app-push-check       read only (REQ-1364): do the phones of Admins and staff have alerts on, what did Firebase and Apple answer, and
 #                        are Dynamic Island cards registered. Yes or no, error codes, app versions and ages only (public logs).
+#   text-cost            read only (REQ-1535): texts sent in 30 days and their parts by who got them, staff texts by kind, and if the app
+#                        alert reached the same person first. Totals only, people as letters (public logs).
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -78,7 +80,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, greeting-check, update-rehearsal, server-update-check, server-update-db, server-update-db-back, server-update-caddy, server-update-caddy-back, server-backup-copy, drive-backup-run, drive-backup-restore-test, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, app-push-check, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit, ext-check]
+        options: [backup-report, greeting-check, update-rehearsal, server-update-check, server-update-db, server-update-db-back, server-update-caddy, server-update-caddy-back, server-backup-copy, drive-backup-run, drive-backup-restore-test, api-answers, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, app-push-check, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit, ext-check, text-cost]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; server-update - type UPDATE; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
@@ -902,6 +904,65 @@ jobs:
           P "select count(*) filter (where direction = 'in'), count(*) filter (where direction = 'out') from phone_activity where kind = 'text' and started_at >= now() - interval '90 days'"
           REMOTE
           echo "::notice title=call-volume::$(sed -n '/^== last 90 days/{n;n;n;p}' /tmp/cv.txt) (calls | numbers | staff lines)"
+
+  text-cost:
+    # REQ-1535: totals only (public logs): no number, name or text. People are letters.
+    if: inputs.action == 'text-cost'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Texts of 30 days by who got them (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          export PGOPTIONS='-c statement_timeout=60s'
+          docker exec -i supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' <<'SQL' 2>&1 | sed -E 's/[0-9]{7,}/#/g' | head -n 150
+          begin;
+          create temp table t on commit drop as
+            select o.id, o.kind, coalesce(o.sms_kind, '') sms_kind, o.status, o.created_at, o.sent_at, o.booking_id, o.to_number,
+                   case when o.sent_by is null then 'automatic' when su.email like '%@agents.invalid' then 'agent' else 'person' end as by,
+                   st.id as staff_id,
+                   case when st.id is not null then 'staff' when exists (select 1 from owners w where app.phone_e164(w.phone) = o.to_number) then 'owner' else 'renter or lead' end as who,
+                   -- a text with a sign outside plain GSM goes in parts of 67, else 153
+                   case when o.body ~ '[^\x01-\x7f]' then case when length(o.body) <= 70 then 1 else ceil(length(o.body) / 67.0) end
+                        else case when length(o.body) <= 160 then 1 else ceil(length(o.body) / 153.0) end end as parts
+              from phone_outbox o left join users su on su.id = o.sent_by
+              left join lateral (select u.id from users u where u.phone = o.to_number and exists (select 1 from user_roles r where r.user_id = u.id and r.role::text in ('admin', 'va', 'field')) order by u.created_at limit 1) st on true
+             where o.created_at > now() - interval '30 days';
+          set local transaction read only;
+          \echo == sent in 30 days: who, by, texts, parts
+          select who, by, count(*), sum(parts) from t where status = 'sent' group by 1, 2 order by 1, 4 desc;
+          \echo == sent per week: week, who, texts, parts
+          select date_trunc('week', created_at)::date, who, count(*), sum(parts) from t where status = 'sent' group by 1, 2 order by 1, 2;
+          \echo == staff texts by kind: by, kind, texts, parts, people
+          select by, kind || '/' || sms_kind, count(*), sum(parts), count(distinct staff_id) from t where status = 'sent' and who = 'staff' group by 1, 2 order by 4 desc limit 40;
+          \echo == owner texts by kind
+          select by, kind || '/' || sms_kind, count(*), sum(parts) from t where status = 'sent' and who = 'owner' group by 1, 2 order by 4 desc limit 20;
+          \echo == renter and lead texts by kind
+          select by, kind || '/' || sms_kind, count(*), sum(parts) from t where status = 'sent' and who = 'renter or lead' group by 1, 2 order by 4 desc limit 25;
+          \echo == not sent in 30 days: who, status, texts
+          select who, status, count(*) from t where status <> 'sent' group by 1, 2 order by 3 desc limit 12;
+          \echo == automatic staff texts: an app alert sent to the same person within 15 minutes, its notice opened within 15 and 60 minutes (texts, alert, opened 15, opened 60)
+          select count(*), count(*) filter (where p.sent), count(*) filter (where p.r15), count(*) filter (where p.r60) from t
+            left join lateral (select bool_or(x.status = 'sent') sent, bool_or(n.read_at < x.sent_at + interval '15 minutes') r15, bool_or(n.read_at < x.sent_at + interval '60 minutes') r60
+                                 from push_outbox x left join notifications n on n.id = x.notification_id where x.user_id = t.staff_id and x.created_at between t.created_at - interval '15 minutes' and t.created_at + interval '15 minutes') p on true
+           where t.status = 'sent' and t.who = 'staff' and t.by = 'automatic';
+          \echo == active staff and admins, each a letter: role, phone on file, app devices, browsers, last alert sent, last error, notices 30 days, read, read within 15 min, texts to them, alerts sent
+          select chr(64 + row_number() over (order by u.created_at)::int), (select string_agg(r.role::text, '+' order by r.role::text) from user_roles r where r.user_id = u.id and r.role::text in ('admin', 'va', 'field')),
+                 u.phone is not null, count(ps.id) filter (where ps.kind = 'fcm'), count(ps.id) filter (where ps.kind = 'web'), max(ps.last_sent_at)::date, left(max(coalesce(ps.last_error, '')), 60),
+                 (select count(*) from notifications n where n.user_id = u.id and n.created_at > now() - interval '30 days'), (select count(*) from notifications n where n.user_id = u.id and n.created_at > now() - interval '30 days' and n.read_at is not null),
+                 (select count(*) from notifications n where n.user_id = u.id and n.created_at > now() - interval '30 days' and n.read_at < n.created_at + interval '15 minutes'),
+                 (select count(*) from t where t.staff_id = u.id and t.status = 'sent'), (select count(*) from push_outbox x where x.user_id = u.id and x.status = 'sent')
+            from users u left join push_subscriptions ps on ps.user_id = u.id
+           where u.status = 'active' and u.email not like '%@agents.invalid' and exists (select 1 from user_roles r where r.user_id = u.id and r.role::text in ('admin', 'va', 'field')) group by u.id order by u.created_at limit 40;
+          \echo == settings: push on, whatsapp answers on, whatsapp number id set, sms answers on
+          select s.push_enabled, s.auto_reply_whatsapp, s.auto_reply_whatsapp_phone_id is not null, s.auto_reply_sms from (select (app.settings()).*) s;
+          rollback;
+          SQL
+          REMOTE
+          echo "::notice title=text-cost::done, totals in the log"
 
   api-answers:
     # REQ-1359: yes, no or unknown only (public logs): never a count, an address or a person.
