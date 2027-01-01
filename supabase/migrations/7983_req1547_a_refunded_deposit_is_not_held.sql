@@ -17,6 +17,7 @@ begin
 end $$;
 
 alter table refunds add column deposit_id uuid references deposits(id), add column deposit_taken_cents bigint not null default 0 check (deposit_taken_cents >= 0);
+create index refunds_deposit_id_fk on refunds (deposit_id);
 comment on column refunds.deposit_id is 'The deposit this refund is written on (7983); empty while it is not decided, declined or failed';
 
 -- every deposit of one chain: the rental it was taken on, and the rentals it was carried to
