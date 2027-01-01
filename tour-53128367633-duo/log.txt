@@ -50,3 +50,6 @@ cs: signed in
 12:31:05 cs 1/12 /more
 12:32:38 cs 2/12 /s?path=%2Fstaff
 12:34:12 cs 3/12 /s?path=%2Fstaff%2Fmessages
+12:36:07 cs 4/12 /s?path=%2Fstaff%2Fbookings
+12:37:18 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
+12:39:09 cs 6/12 /s?path=%2Fstaff%2Frequests
