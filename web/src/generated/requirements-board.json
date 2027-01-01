@@ -14148,5 +14148,15 @@
   "done_when": "on the live site the Messages list loads in under 3 seconds, five times in a row with no timeout, and a failed load raises a To do.",
   "reason": "built on claude/project-thread-8awv0s-1519 (migration 7931); 23.5 s to 0.6 s on made-up data; waiting for its release.",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (the list never reads the whole sent-text log; a failed load is a To do)"
+ },
+ {
+  "id": "REQ-1521",
+  "title": "A person confirms a partner's car with the partner before an agent offers it (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027 10:52 UTC (the owner, on a decision card in the thread of REQ-1513)",
+  "done_when": "live, a request for a partner's car gets one To do, no agent offer goes out before its answer, and the offer goes out after \"It's free\".",
+  "reason": "migrations/7935_req1521_partner_car_confirmed_first.sql, web/src/app/api/mcp/route.ts, web/src/features/admin/todo/registry.tsx, office-agent/briefs/sales.md",
+  "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1521)"
  }
 ]

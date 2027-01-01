@@ -9603,6 +9603,22 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['partner_agreements']['Row']>;
         Relationships: [];
       };
+      partner_car_checks: {
+        Row: {
+          id: string;
+          vehicle_id: string;
+          pickup_at: string;
+          return_at: string;
+          renter_note: string | null;
+          asked_at: string;
+          free: boolean | null;
+          answered_by: string | null;
+          answered_at: string | null;
+        };
+        Insert: Insert<Database['public']['Tables']['partner_car_checks']['Row'], 'id' | 'renter_note' | 'asked_at' | 'free' | 'answered_by' | 'answered_at'>;
+        Update: Partial<Database['public']['Tables']['partner_car_checks']['Row']>;
+        Relationships: [];
+      };
       partner_crm_blocks: {
         Row: {
           block_id: string;
@@ -19135,6 +19151,7 @@ export type Database = {
       server_agent_insurer_hold: { Args: { p_hash: string; p_tool: string; p_args: Json }; Returns: string };
       server_agent_op: { Args: { p_hash: string; p_op: string; p_args: Json; p_client?: string }; Returns: Json };
       server_agent_overview: { Args: { p_user: string }; Returns: Json };
+      server_agent_partner_hold: { Args: { p_hash: string; p_tool: string; p_args: Json }; Returns: string };
       server_agent_person_only: { Args: { p_hash: string; p_args: Json }; Returns: string };
       server_agent_set_role: { Args: { p_admin: string; p_role: string; p_user: string; p_enabled: boolean; p_note?: string; p_max?: number }; Returns: Json };
       server_agent_setup_make: { Args: { p_admin: string; p_hashes: Json }; Returns: Json };

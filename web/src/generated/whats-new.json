@@ -2161,7 +2161,8 @@
      "A renter's extension is approved and payable at once. You are asked only when something stands in the way, and the To do says what.",
      "A car whose renter asked to keep it is not free until their new return. Unpaid offers on those days move to another car.",
      "Messages opens in about a second again.",
-     "Messages opens in about a second again."
+     "Messages opens in about a second again.",
+     "The Sales agent offers a partner's car only after an Admin has confirmed it for those dates. Your own offer still goes at once: check with the partner before you send it."
     ],
     "admins": [
      "Agents no longer tell a renter to stop driving, call a car safe, or ask for updates about a fault.",
@@ -2183,7 +2184,8 @@
      "Extensions are approved by the site at once. You get an urgent To do only when one is stuck or a renter could not pay.",
      "An added day no longer includes the delivery or pickup fee.",
      "Messages opens in about a second again.",
-     "If it ever fails to load, you get a To do the same day."
+     "If it ever fails to load, you get a To do the same day.",
+     "A request for a partner's car gives you one To do: ask the partner, then press It's free or It's taken. The Sales agent does the rest."
     ],
     "renters": [
      "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first.",

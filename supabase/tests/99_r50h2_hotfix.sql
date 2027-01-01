@@ -305,7 +305,9 @@ select test.eq('REQ-1513: the car page says which car can be booked instantly: o
 select test.throws('REQ-1513: the database refuses the instant flag on it, whoever writes it', $$update bookings set instant_book = true where booking_number = 'H2F-P1'$$, '%booked by request%');
 select test.throws('REQ-1513: ...and a first offer that nobody sent', $$select app.issue_offer(test.id('booking:H2F-P1'), null, 'x', null)$$, '%booked by request%');
 select test.eq('REQ-1513: the profile page is told that this request cannot turn into an instant booking', (select r ->> 'instant' from jsonb_array_elements(public.server_profile_missing(test.id('h2f_r')) -> 'requests') r where r ->> 'booking_number' = 'H2F-P1'), 'false');
+update agent_roles set user_id = null where role = 'sales';   -- the Admin is a person here
 select app.send_offer(test.id('booking:H2F-P1'), test.id('h2f_admin'), null, null);
+update agent_roles set user_id = test.id('h2f_admin') where role = 'sales';
 select app.issue_offer(test.id('booking:H2F-P1'), null, 'a promo code makes a new version', null);
 select test.eq('REQ-1513: a person still sends its offer, a promo code still makes the next version, and the daily check counts neither', (select status::text || ':' || current_offer_version from bookings where booking_number = 'H2F-P1') || ':' || test.h2f_dh(), 'offered:2:0');
 -- an instant booking made before the release stays as it is (none is cancelled), and the daily check names it
@@ -337,6 +339,60 @@ update owners set instant_book_off = true where id = (select owner_id from vehic
 set session_replication_role = origin;
 select app.job_request_offers();
 select test.eq('REQ-1513: code sends no offer on a partner car with the switch off either (7889 did)', test.h2f_car('H2F-O2') || ':' || test.h2f_got('H2F-O2'), 'M:requested:requested:false:0:open');
+-- REQ-1521 (7935): an agent offers a partner's car (H2FM) only after an Admin said that it is free for those dates
+create temp table h2f_q_sales as select user_id, enabled from agent_roles where role = 'sales';
+update agent_roles set user_id = test.id('h2f_fin'), enabled = true where role = 'sales';
+create temp table h2f_t as select date_trunc('minute', now()) as t;   -- one moment for the whole part: the dates are compared between statements
+create function test.h2fx(p interval) returns text language sql as $f$ select to_char((t + p) at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI') from h2f_t $f$;
+create function test.h2fz(p interval) returns timestamptz language sql as $f$ select test.h2fx(p)::timestamp at time zone 'America/Toronto' $f$;
+create function test.h2f_pq(p_days interval) returns partner_car_checks language sql as $f$ select * from partner_car_checks where pickup_at = test.h2fz(p_days) order by asked_at desc limit 1 $f$;
+create function test.h2f_open(p_days interval) returns bigint language sql as $f$ select count(*) from tasks t join partner_car_checks c on c.id = t.related_id where t.task_type = 'partner_car_check' and t.queue = 'admin' and t.status = 'open' and c.pickup_at = test.h2fz(p_days) $f$;
+create function test.h2f_send(p_no text, p_by text) returns text language plpgsql as $f$ begin perform app.send_offer(test.id('booking:' || p_no), test.id(p_by), null, null); return 'sent'; exception when others then return left(sqlerrm, 20); end $f$;
+create function test.h2f_hold(p_key text, p_tool text, p jsonb) returns text language sql as $f$ select coalesce(left(public.server_agent_partner_hold(test.h2f_h(p_key), p_tool, p), 18), 'goes') $f$;
+create function test.h2f_given(p_title text, p_detail text) returns bigint language sql as $f$ select count(*) from agent_escalations where role = 'sales' and title like p_title and detail like p_detail $f$;
+create function test.h2f_say(p_by text, p_days interval, p_free boolean) returns jsonb language sql as $f$ select app.door(test.id(p_by), 'aal2', 'ops_do', 'partner_car_answer', jsonb_build_object('id', (test.h2f_pq(p_days)).id, 'free', p_free)) $f$;
+select test.mk_booking('H2F-Q1', 'H2FM', 'h2f_r', test.h2fx(interval '110 days'), test.h2fx(interval '112 days'), 'requested');
+select test.mk_booking('H2F-Q2', 'H2FM', 'h2f_r2', test.h2fx(interval '110 days'), test.h2fx(interval '112 days'), 'requested');
+select test.eq('REQ-1521: two requests for a partner''s car on the same dates ask the Admins once', test.h2f_open(interval '110 days'), 1);
+select test.eq('REQ-1521: ...and alert them once', (select count(*) from app_events where payload ->> 'rule' = 'partner_car_check' and payload ->> 'task_id' is null and entity_id = (select id from tasks where related_id = (test.h2f_pq(interval '110 days')).id)), 1);
+select test.eq('REQ-1521: until the answer an agent''s offer is refused by the database and by the connector, an Admin''s key is not held', test.h2f_send('H2F-Q1', 'h2f_fin') || ':' || test.h2f_hold('cc_live_h2f_fin', 'send_offer', '{"booking": "H2F-Q1"}') || ':' || test.h2f_hold('cc_live_h2f_full', 'send_offer', '{"booking": "H2F-Q1"}'), 'REQ-1521: nobody has:REQ-1521: not sent:goes');
+select test.ok('REQ-1521: the agent is told what to write, never that it is a partner''s car', (select w like '%we are checking that the car is free%' and w like '%Never say partner%' and w not like '%H2F Partner%' from (select public.server_agent_partner_hold(test.h2f_h('cc_live_h2f_fin'), 'send_offer', '{"booking": "H2F-Q1"}') w) x));
+select test.throws('REQ-1521: an offer by any other way is refused too', $$select app.issue_offer(test.id('booking:H2F-Q1'), test.id('h2f_fin'), 'x', null)$$, 'REQ-1521%');
+select test.throws('REQ-1521: an agent does not answer', $$select test.h2f_say('h2f_fin', interval '110 days', true)$$, '%Only an Admin%');
+select test.throws('REQ-1521: ...and nobody closes the To do without an answer', $$select app.complete_task((select id from tasks where related_id = (test.h2f_pq(interval '110 days')).id), test.id('h2f_admin'), 'done', true)$$, '%It''s free or It''s taken%');
+select test.eq('REQ-1521: an Admin says it is free: the To do closes and the Sales agent gets both requests', (test.h2f_say('h2f_admin', interval '110 days', true) ->> 'agent_told') || ':' || test.h2f_open(interval '110 days') || ':' || test.h2f_given('H2F-Q_:%free, send the offer', '%'), '2:0:2');
+select test.throws('REQ-1521: it is answered once', $$select test.h2f_say('h2f_admin', interval '110 days', false)$$, '%already answered%');
+select test.eq('REQ-1521: ...and now its offer goes', test.h2f_hold('cc_live_h2f_fin', 'send_offer', '{"booking": "H2F-Q1"}') || ':' || test.h2f_send('H2F-Q1', 'h2f_fin'), 'goes:sent');
+-- other dates, another car
+select test.eq('REQ-1521: a yes is for those dates only', app.partner_car_confirmed(null, test.id('vehicle:H2FM'), test.h2fz(interval '110 days'), test.h2fz(interval '112 days')) || ':' || app.partner_car_confirmed(null, test.id('vehicle:H2FM'), test.h2fz(interval '110 days'), test.h2fz(interval '113 days')), 'true:false');
+update bookings set pickup_at = test.h2fz(interval '120 days'), return_at = test.h2fz(interval '122 days') where booking_number = 'H2F-Q2';
+select test.eq('REQ-1521: a request moved to other dates is asked again', test.h2f_open(interval '120 days') || ':' || test.h2f_send('H2F-Q2', 'h2f_fin'), '1:REQ-1521: nobody has');
+select test.eq('REQ-1521: it is taken: the agent is told to offer another car, and no offer goes', (test.h2f_say('h2f_admin', interval '120 days', false) ->> 'agent_told') || ':' || test.h2f_given('H2F-Q2:%taken, offer another', '%') || ':' || test.h2f_send('H2F-Q2', 'h2f_fin'), '1:1:REQ-1521: nobody has');
+-- an offer made from nothing, and a booking moved to such a car
+select test.eq('REQ-1521: create_offer and a move to such a car are held and asked; our own car is not', test.h2f_hold('cc_live_h2f_fin', 'create_offer', jsonb_build_object('vehicle_id', test.id('vehicle:H2FM'), 'renter', '{"full_name": "Ann Lead"}'::jsonb, 'pickup_at', test.h2fz(interval '130 days'), 'return_at', test.h2fz(interval '131 days')))
+  || ':' || test.h2f_open(interval '130 days') || ':' || (test.h2f_pq(interval '130 days')).renter_note || ':' || test.h2f_hold('cc_live_h2f_fin', 'create_offer', jsonb_build_object('vehicle_id', test.id('vehicle:H2FB'), 'pickup_at', test.h2fz(interval '130 days'), 'return_at', test.h2fz(interval '131 days')))
+  || ':' || test.h2f_hold('cc_live_h2f_fin', 'send_offer', jsonb_build_object('booking', 'H2F-Q1', 'changes', jsonb_build_object('return_at', test.h2fz(interval '114 days')))), 'REQ-1521: not sent:1:Ann Lead:goes:REQ-1521: not sent');
+select test.eq('REQ-1521: ...and the answer goes to the agent with the name', (test.h2f_say('h2f_admin', interval '130 days', true) ->> 'agent_told') || ':' || test.h2f_given('%', 'Ann Lead asked for%create_offer%'), '1:1');
+-- a person's offer needs no answer and is one; a request that ends takes its question with it
+select test.mk_booking('H2F-Q3', 'H2FM', 'h2f_r', test.h2fx(interval '140 days'), test.h2fx(interval '142 days'), 'requested');
+select test.mk_booking('H2F-Q4', 'H2FM', 'h2f_r', test.h2fx(interval '150 days'), test.h2fx(interval '152 days'), 'requested');
+select test.eq('REQ-1521: a person''s offer goes at once and closes the question', test.h2f_open(interval '140 days') || ':' || test.h2f_send('H2F-Q3', 'h2f_admin') || ':' || test.h2f_open(interval '140 days') || ':' || test.h2f_hold('cc_live_h2f_fin', 'revise_offer', '{"booking": "H2F-Q3"}'), '1:sent:0:goes');
+update bookings set status = 'declined' where booking_number = 'H2F-Q4';
+select test.eq('REQ-1521: a declined request closes its question', test.h2f_open(interval '150 days') || ':' || (select count(*) from partner_car_checks where pickup_at = test.h2fz(interval '150 days')), '0:0');
+-- an accepted offer nobody paid: "still free" only when somebody confirmed it
+set session_replication_role = replica;
+update bookings set status = 'pending_payment', rental_pay_method = 'card', offer_approved_at = now() - interval '9 days' where booking_number in ('H2F-Q1', 'H2F-Q3');
+update booking_offers set status = 'approved' where booking_id in (test.id('booking:H2F-Q1'), test.id('booking:H2F-Q3'));
+delete from payments where booking_id in (test.id('booking:H2F-Q1'), test.id('booking:H2F-Q3'));
+set session_replication_role = origin;
+insert into partner_car_checks (vehicle_id, pickup_at, return_at, free, answered_at) values (test.id('vehicle:H2FM'), test.h2fz(interval '140 days'), test.h2fz(interval '142 days'), false, now() + interval '1 minute');
+select app.expire_unpaid(now() + interval '20 days');
+select test.eq('REQ-1521: an unpaid booking is offered again on a confirmed car, never on one that is taken', (select string_agg(status::text, ':' order by booking_number) from bookings where booking_number in ('H2F-Q1', 'H2F-Q3')), 'offered:expired');
+update agent_roles set user_id = (select user_id from h2f_q_sales), enabled = (select enabled from h2f_q_sales) where role = 'sales';
+set session_replication_role = replica;
+delete from booking_offers where booking_id in (select id from bookings where booking_number like 'H2F-Q_');
+delete from bookings where booking_number like 'H2F-Q_';
+set session_replication_role = origin;
 set session_replication_role = replica;
 update vehicles set supply_type = 'program_owner', partner_id = null where id = test.id('vehicle:H2FM');
 set session_replication_role = origin;
