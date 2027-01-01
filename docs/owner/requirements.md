@@ -16791,3 +16791,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1497 part), supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs (REQ-1497)
 - Done when: live, and a customer who asked for a car that is out was offered another one of the list in the first answer.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7903')
+
+### REQ-1514 A job that fails is fixed for good, and a failed job is never hidden (Jan 1 2027)
+- Status: in progress
+- Asked: Dec 31 2026 17:47 UTC (the owner)
+- Owner: "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: the job fleet-report-prepare failed every hour on Dec 31 from 8:04 am: one insured car has no VIN on file and the report's list did not allow that. At midnight the job was no longer due, so January's report was never made, and the site check said "No failed run in the last hour". Site errors since Dec 29: Apple Pay's window on Chrome was blocked by our security policy; an older browser refused a selector with :is() and the home page broke (the same class as REQ-1343); the agents' round was cut off at 8 seconds 9 times since 7901 added 1.5 seconds to it; and three kinds of report that are not a fault of the site were counted as crashes.
+- Rule: a car without a VIN is listed and the To do names it. A monthly report that failed on its day is made at the next run. A job whose last run failed keeps the site check "Scheduled jobs" red until it has run well (35 days at most). No :is(), :has() or :where() in a selector that code passes to the browser (eslint refuses it). The agents' round reads each transcript once and has 30 seconds.
+- Proof: supabase/migrations/7919_req1514_a_failed_job_is_made_good.sql, web/src/lib/security/csp.ts, web/eslint.config.mjs, web/src/components/CookieBanner.tsx, web/src/portable/motion/runtime.ts, web/src/features/portal/PayForm.tsx
+- Test: supabase/tests/05_jobs.sql (REQ-1514 part), supabase/tests/99_req785_crawler_errors.sql, supabase/tests/99_req600_insurer_rental_edits.sql, web/src/lib/security/csp.test.ts
+- Done when: live, January's fleet report is prepared, and a day passes with no agent round cut off.
+- Live check: sql select exists (select 1 from fleet_reports where report_month = date '2027-01-01' and status <> 'draft')
+- Live check: sql select not exists (select 1 from job_runs where job_name = 'fleet-report-prepare' and status = 'failed')
+- Live check: sql select not exists (select 1 from job_runs j where j.status = 'failed' and j.job_name <> 'fleet-report-prepare' and coalesce(j.finished_at, j.started_at) > now() - interval '35 days' and not exists (select 1 from job_runs n where n.job_name = j.job_name and n.started_at > j.started_at and n.status = 'succeeded'))

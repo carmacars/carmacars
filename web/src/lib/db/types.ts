@@ -5199,12 +5199,12 @@ export type Database = {
           year: number;
           make: string;
           model: string;
-          vin: string;
+          vin: string | null;
           plate: string | null;
           date_added: string | null;
           date_removed: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['fleet_report_vehicles']['Row'], 'id' | 'change' | 'plate' | 'date_added' | 'date_removed'>;
+        Insert: Insert<Database['public']['Tables']['fleet_report_vehicles']['Row'], 'id' | 'change' | 'vin' | 'plate' | 'date_added' | 'date_removed'>;
         Update: Partial<Database['public']['Tables']['fleet_report_vehicles']['Row']>;
         Relationships: [];
       };

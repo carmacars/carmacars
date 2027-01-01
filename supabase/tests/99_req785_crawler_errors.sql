@@ -130,15 +130,16 @@ select test.eq('9b a #418 with translator hints is translation; with clean hints
             app.client_error_kind('Minified React error #418', 'hints html[lang class] body[] foreign[div next-route-announcer] font=0 tel=2 rJ@x')), 'translation|crash');
 delete from client_errors where path = '/req1059/lens';
 select public.server_error_log(jsonb_build_object('path', '/req1059/lens', 'message', 'POST route /api/lens: aborted'));
-select test.eq('9c a device that cannot read a file or the camera is foreign', app.client_error_kind('NotReadableError: The I/O read operation failed.'), 'foreign');
+select test.eq('9c a device that cannot read a file or the camera is foreign', app.client_error_kind('NotReadableError: The I/O read operation failed.') || '|' || app.client_error_kind('The I/O read operation failed.'), 'foreign|foreign');
 select test.eq('9b an upload the phone stopped sending (": aborted") is network', (select kind from client_errors where path = '/req1059/lens'), 'network');
 delete from client_errors where path = '/req1059/lens';
 delete from client_errors where path like '/req910/%';
 select public.server_error_log(jsonb_build_object('path', '/req910/sitemap.xml', 'message', 'GET route /sitemap-files/vehicles/[file]: failed to pipe response'));
 select public.server_error_log(jsonb_build_object('path', '/req910/a', 'message', 'GET render /req910: boom for ana@example.com'));
 select public.server_error_log(jsonb_build_object('path', '/req910/a', 'message', 'GET render /req910: boom for bo@example.com', 'user_id', test.id('crawl_sales')));
-select test.eq('9 a client that hung up is network, a page that failed is server',
-  (select string_agg(kind, ',' order by kind) from client_errors where path like '/req910/%'), 'network,server,server');
+select public.server_error_log(jsonb_build_object('path', '/req910/Config', 'message', 'POST render /_not-found/page: Failed to parse body as FormData.'));
+select test.eq('9 a client that hung up is network, a scanner''s broken form is foreign (REQ-1514), a page that failed is server',
+  (select string_agg(kind, ',' order by kind) from client_errors where path like '/req910/%'), 'foreign,network,server,server');
 select test.eq('9 site_errors groups after masking: one group, two people, both roles, emails hidden',
   (select format('%s|%s|%s|%s', x ->> 'count', x ->> 'people', x -> 'roles', x ->> 'message')
      from jsonb_array_elements(app.site_errors(test.id('crawl_admin'), '{"path": "/req910/a", "hours": 1}') -> 'items') x),
