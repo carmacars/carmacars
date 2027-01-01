@@ -72,3 +72,9 @@ begin
   perform pg_temp.patch_fn(v[1], $o$and rf.refund_of = 'booking_change' and rf.status in$o$,
     $n$and (rf.refund_of = 'booking_change' or rf.status in ('approved', 'processing') and not exists (select 1 from payments x where x.id = rf.payment_id and x.purpose = 'deposit')) and rf.status in$n$);
 end $$;
+
+-- REQ-490: two records of one renter were joined (Dec 31 2026), and the next offer, matched by email, landed on the closed one: the renter then counted
+-- as blocked and got no offer at all. A match is the record that was kept.
+select pg_temp.patch_fn('app.renter_match(text,text)'::regprocedure, $o$   order by r.created_at$o$, $n$   order by r.merged_into nulls first, r.created_at$n$);
+select pg_temp.patch_fn('app.renter_match(text,text)'::regprocedure, $o$  select r.* from renters r left join users u on u.id = r.user_id$o$,
+  $n$  select k.* from renters r left join users u on u.id = r.user_id join renters k on k.id = coalesce(r.merged_into, r.id)$n$);

@@ -366,6 +366,9 @@ select test.eq('the booking moved to the kept record', (test.drinsb()).renter_id
 select test.eq('the other record points at the kept one', (select merged_into from renters where id = test.mia(2)), test.mia(1));
 select test.eq('and is blocked', (select is_blocked from renters where id = test.mia(2)), true);
 select test.eq('the merge is in the change history', (select count(*) from renter_edits where renter_id = test.mia(1) and after ? 'merged_from'), 1::bigint);
+-- REQ-490 (7982): an offer matched by the email or phone of the closed record goes to the kept one
+update renters set created_at = created_at - interval '1 year' where id = test.mia(2);
+select test.eq('a match is the record that was kept, also when the closed one is older', (app.renter_match(null, '416-555-0190')).id, test.mia(1));
 select test.throws('merged twice: refused', format($$ select app.renter_merge(test.id('dr_cs'), '{"keep":"%s","merge":"%s"}'::jsonb) $$, test.mia(1), test.mia(2)), '%already merged%');
 
 -- ================================================================ 7. each later period charged to the saved card; the delivery priced from the address; the offer's sign-in link
