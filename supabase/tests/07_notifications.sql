@@ -457,11 +457,11 @@ select test.eq('E it stops marketing for the account and the address; queued mar
 select test.eq('E she no longer has marketing consent, express or implied',
   app.has_marketing_consent(test.id('nt_cara'), 'express')::text || '/' || app.has_marketing_consent(test.id('nt_cara'), 'implied')::text, 'false/false');
 select app.ntf_emit('renter_review_request', 'booking', test.id('booking:NT-9'), 'test', jsonb_build_object('booking_id', test.id('booking:NT-9')));
-select app.ntf_emit('renter_booking_reminder', 'booking', test.id('booking:NT-9'), 'test', jsonb_build_object('booking_id', test.id('booking:NT-9')));
+select app.ntf_emit('renter_return_complete', 'booking', test.id('booking:NT-9'), 'test', jsonb_build_object('booking_id', test.id('booking:NT-9')));
 select test.flush();
 select test.eq('E marketing to an unsubscribed address is suppressed; her transactional email still goes',
   (select status from notification_outbox where code = 'renter_review_request' and booking_id = test.id('booking:NT-9') and dedupe_key like '%:test|%') || '/' ||
-  (select status from notification_outbox where code = 'renter_booking_reminder' and booking_id = test.id('booking:NT-9') and dedupe_key like '%:test|%'), 'suppressed/queued');
+  (select status from notification_outbox where code = 'renter_return_complete' and booking_id = test.id('booking:NT-9') and dedupe_key like '%:test|%'), 'suppressed/queued');
 -- preferences
 select test.login(test.id('nt_rob'));
 select test.throws('E a renter cannot turn off a booking email', $$select app.set_notification_preference('renter_booking_confirmed', false, true)$$, 'cannot be turned off');
@@ -809,7 +809,16 @@ select app.ntf_emit(c, 'promo_code', test.id('nt_promo'), 'nt07', jsonb_build_ob
 select test.flush();
 delete from promo_codes where id = test.id('nt_promo');
 -- the proof of coverage reminder (0070)
+-- each of these two goes while it is not over (REQ-1502): the car not out yet, then the car out
+create temp table nt_keep as select id, status, handed_over_at, checked_in_at from bookings where id = test.id('booking:NT-9');
+set session_replication_role = replica;
+update bookings set status = 'confirmed', handed_over_at = null, checked_in_at = null where id = test.id('booking:NT-9');
+set session_replication_role = origin;
 select app.emit_event('renter_coverage_needed', 'booking', test.id('booking:NT-9'), '{"hours": 24}', 'renter_coverage_needed:nt');
+select test.flush();
+set session_replication_role = replica;
+update bookings b set status = k.status, handed_over_at = k.handed_over_at, checked_in_at = k.checked_in_at from nt_keep k where b.id = k.id;
+set session_replication_role = origin;
 select test.flush();
 -- a new version of the rental agreements and the signing code (0154)
 insert into agreement_versions (id, booking_id, version_no, kind, material, status, changes, snapshot, snapshot_sha)
@@ -831,8 +840,16 @@ select app.capture_contact(jsonb_build_object('visitor_id', test.id('nt_cap_vid'
 select app.capture_send_continue((select id from users where email = 'nt.capture@example.test'), (select id from contact_captures where email = 'nt.capture@example.test'));
 -- the review request program's four emails (0146), built once here (suite 91 tests when they are sent)
 select app.review_request_row(test.id('booking:NT-9'));
+set session_replication_role = replica;
+update bookings set status = 'on_rent', checked_in_at = null where id = test.id('booking:NT-9');
+set session_replication_role = origin;
+select app.ntf_emit('renter_trip_checkin', 'booking', test.id('booking:NT-9'), 'nt07', jsonb_build_object('booking_id', test.id('booking:NT-9')));
+select test.flush();
+set session_replication_role = replica;
+update bookings b set status = k.status, handed_over_at = k.handed_over_at, checked_in_at = k.checked_in_at from nt_keep k where b.id = k.id;
+set session_replication_role = origin;
 select app.ntf_emit(c, 'booking', test.id('booking:NT-9'), 'nt07', jsonb_build_object('booking_id', test.id('booking:NT-9')))
-  from unnest(array['renter_trip_checkin', 'renter_review_ask', 'renter_review_reminder', 'renter_review_final']) c;
+  from unnest(array['renter_review_ask', 'renter_review_reminder', 'renter_review_final']) c;
 select test.flush();
 -- the owner recruitment email (0167): a dealer that published its address (suite 99 ads tests the consent rules)
 select app.recruit_consent_add(test.id('nt_admin'), jsonb_build_object('lead', (r ->> 'id'), 'channel', 'email', 'basis', 'implied_published', 'method', 'published',

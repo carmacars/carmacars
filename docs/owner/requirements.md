@@ -16789,3 +16789,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1497 part), supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs (REQ-1497)
 - Done when: live, and a customer who asked for a car that is out was offered another one of the list in the first answer.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7903')
+
+### REQ-1502 Jobs and alerts come before the event, never after it (Dec 31 2026)
+- Status: in progress
+- Asked: Dec 31 2026 17:47 UTC (the owner)
+- Owner: "A lot of the alerts and notifications are just weirdly timed. Like, for example, I'm getting an alert now saying the job has been assigned to Jamal for the return check-in from yesterday at 1 p.m. when that car has already gone out again. It should have been assigned before the car came back, not after." "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: a pickup or return recorded with "details later" never closed its job, so the job stayed open for weeks. Any later touch of it (the screen opened for the photos, the photos given to somebody) sent "Job assigned" again. No alert asked if the thing it is about was already over. The detail was planned only after the return.
+- Rule: recording the pickup or the return closes its job, without an alert. Undoing a return opens the job again. Photos still missing are a "photos to add" job, never a new job.
+- Rule: a pickup, return and detail job exists, with a person on it, from the moment the booking is confirmed or on the road. When the return time moves, the return and the detail move with it, also when somebody already opened the screen.
+- Rule: every alert, email, text and push names when it is over, or that it never is. It is checked when it is made and again when it is sent. A new kind of alert with no such answer fails the tests.
+- Proof: built, not live: supabase/migrations/7908_req1502_jobs_close_with_the_event.sql, supabase/migrations/7909_req1502_no_alert_after_the_event.sql
+- Test: supabase/tests/99_r35w_booking_ops.sql (REQ-1502 part)
+- Done when: live, no job is open for a pickup or return already recorded, and a week passes with no alert sent after its event.
+- Live check: sql select not exists (select 1 from field_jobs j join bookings b on b.id = j.booking_id where j.status not in ('done', 'cancelled') and j.kind = 'return_check_in' and not j.catch_up and b.checked_in_at is not null)
+
+### REQ-1503 The check-in screen fits a phone (Dec 31 2026)
+- Status: in progress
+- Asked: Dec 31 2026 17:47 UTC (the coordinator for the owner), from BR-510 and BR-511
+- Rule: on a phone the check-in checklist is never wider than the screen: every sentence wraps, every button can be reached without moving the page sideways, with a long plate or name too.
+- Proof: built, not live: web/src/styles/field.css
+- Test: web/tests/e2e/handover-signing-licence.spec.ts
+- Done when: live, and the check-in screen at 375 and 390 px is not wider than the phone.
