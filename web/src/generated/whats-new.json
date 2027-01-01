@@ -2118,6 +2118,20 @@
      "A renter who lost their car to somebody else gets another offer or a plain answer, also when the first try sent nothing."
     ]
    }
+  },
+  "u20270101": {
+   "date": "2027-01-01",
+   "seq": 0,
+   "summary": "What went live on January 1, 2027.",
+   "sections": {
+    "admins": [
+     "Partner cars and sample cars can no longer be booked instantly, and the site no longer sends an offer on them by itself. Every new one is covered without a setting.",
+     "Data health has a new line: Instant bookings on partner or sample cars."
+    ],
+    "staff": [
+     "A request for a partner car always waits for you or the Sales agent: check that the car is there, then send the offer."
+    ]
+   }
   }
  }
 }

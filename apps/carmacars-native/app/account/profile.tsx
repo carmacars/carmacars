@@ -43,7 +43,7 @@ export default function Profile() {
             </View>
           </View>
           {/* REQ-852: a complete profile with a verified ID is Rewards Gold and books instantly */}
-          {rn?.identity_status !== 'verified' ? <Small style={{ marginBottom: 6 }}>With a complete profile and a verified ID you are Rewards Gold, you can book instantly, and an open request turns into an instant booking when the car is still free at the same price.</Small> : null}
+          {rn?.identity_status !== 'verified' ? <Small style={{ marginBottom: 6 }}>With a complete profile and a verified ID you are Rewards Gold: you book cars marked for instant booking at once, and an open request for one can turn into an instant booking.</Small> : null}
           <Small>Your legal name is locked once you are verified: ask for a change under Your name and password. You change your email under Sign-in below.</Small>
         </Section>
         <Section title="Contact details" icon="home" fold={!!(rn?.mobile && rn.address_line1)} delay={40}>
