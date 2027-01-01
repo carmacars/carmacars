@@ -750,7 +750,7 @@ select test.throws('REQ-1496: new days through the connector need the last day',
 select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq14n('jeep'), 'authorized_days', 22)) is not null as rq14_x \gset
 select app.insurer_calls_sweep('2026-03-23 17:00-04');
 select count(*) as rq14_counted from agent_escalations where source_ref like 'end:%' and split_part(source_ref, ':', 2) in (select id::text from test.rq14b) \gset
-select app.insurer_auth_record(null, (select id from test.rq14b where k = 'jeep'), 'change', '{"authorized_through": "2026-03-28"}') is not null as rq14_x \gset
+select app.insurer_tool_run(test.id('rq6_cs'), 'insurer_rental_update', jsonb_build_object('booking', test.rq14n('jeep'), 'authorized_through', '2026-03-28')) is not null as rq14_x \gset
 select app.insurer_calls_sweep('2026-03-23 17:05-04');
 select string_agg(right(source_ref, 10), ',' order by source_ref) as rq14_ends from agent_escalations where source_ref like 'end:' || (select id from test.rq14b where k = 'jeep') || ':%' \gset
 rollback;

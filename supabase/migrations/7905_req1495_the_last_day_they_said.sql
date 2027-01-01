@@ -18,10 +18,11 @@ select pg_temp.patch_fn('app.insurer_auth_record(uuid,uuid,text,jsonb)'::regproc
 
 -- the connector asks for the last day with new days
 select pg_temp.patch_fn('app.insurer_tool_run(uuid,text,jsonb)'::regprocedure, E'begin\n  return case p_tool', $n$begin
-  if p_tool = 'insurer_rental_update' and nullif(a ->> 'authorized_days', '') is not null and nullif(a ->> 'authorized_through', '') is null
+  if p_tool in ('insurer_rental_update', 'insurer_rental_extend') and nullif(a ->> 'authorized_days', '') is not null and nullif(a ->> 'authorized_through', '') is null
      and (app.insurer_booking(a ->> 'booking')).insurer_authorized_days is distinct from (a ->> 'authorized_days')::integer then
     raise exception 'Give authorized_through with new days: the last day the insurer covers (yyyy-mm-dd). The renter is told that day.' using errcode = '22023';
   end if;
+  if p_tool = 'insurer_rental_update' and nullif(a ->> 'authorized_through', '') is not null then a := a || '{"record_authorization": true}'; end if;   -- a last day on its own is an authorization
   return case p_tool$n$);
 
 -- fault "unknown" with no words for it is nothing said about fault, not a question for a person
@@ -31,7 +32,7 @@ select pg_temp.patch_fn('app.insurer_call_record(uuid,jsonb)'::regprocedure, $o$
 
 -- the renter is told a day that was said, never one counted from the days
 select pg_temp.patch_fn('app.insurer_calls_sweep(timestamptz)'::regprocedure,
-  $o$(z.covered_to is not null or z.created_at > timestamptz '2026-12-31 05:00+00')$o$, $n$z.covered_to is not null$n$);
+  $o$(z.covered_to is not null or z.created_at > timestamptz '2026-12-31 05:00+00')$o$, $n$(z.covered_to is not null and z.days is not distinct from k.insurer_authorized_days)$n$);
 
 -- the rental of that call: the insurer said January 5
 do $$ declare v uuid; begin
