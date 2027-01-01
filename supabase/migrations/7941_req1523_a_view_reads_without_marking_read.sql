@@ -14,18 +14,27 @@ select pg_temp.patch_fn('public.server_msg(uuid,text,jsonb)'::regprocedure,
   $o$'file_get', 'typing') then delete from msg_badge where user_id = p_user; end if;$o$,
   $n$'file_get', 'typing') and not (p_call = 'thread' and coalesce((p ->> 'peek')::boolean, false)) then delete from msg_badge where user_id = p_user; end if;$n$);
 
+-- a read-only transaction refuses the statement itself, also when it would write no row
+select pg_temp.patch_fn('public.server_msg(uuid,text,jsonb)'::regprocedure,
+  $o$    insert into msg_state (user_id, convo, read_at) select p_user, v_convo, now() where not coalesce((p ->> 'peek')::boolean, false)
+      on conflict (user_id, convo) do update set read_at = now(), updated_at = now();$o$,
+  $n$    if not coalesce((p ->> 'peek')::boolean, false) then insert into msg_state (user_id, convo, read_at) values (p_user, v_convo, now())
+      on conflict (user_id, convo) do update set read_at = now(), updated_at = now(); end if;$n$);
+
 select pg_temp.patch_fn('public.server_msg_renter(uuid,text,jsonb)'::regprocedure,
   $o$    insert into msg_state (user_id, convo, read_at) values (p_user, v_convo, now()) on conflict (user_id, convo) do update set read_at = now(), updated_at = now();
     return jsonb_build_object('booking', b.booking_number$o$,
-  $n$    insert into msg_state (user_id, convo, read_at) select p_user, v_convo, now() where not coalesce((p ->> 'peek')::boolean, false)
-      on conflict (user_id, convo) do update set read_at = now(), updated_at = now();
+  $n$    if not coalesce((p ->> 'peek')::boolean, false) then
+      insert into msg_state (user_id, convo, read_at) values (p_user, v_convo, now()) on conflict (user_id, convo) do update set read_at = now(), updated_at = now();
+    end if;
     return jsonb_build_object('booking', b.booking_number$n$);
 
 select pg_temp.patch_fn('public.server_msg_owner(uuid,text,jsonb)'::regprocedure,
   $o$    insert into msg_state (user_id, convo, read_at) values (p_user, v_convo, now()) on conflict (user_id, convo) do update set read_at = now(), updated_at = now();
     return jsonb_build_object(
       'items'$o$,
-  $n$    insert into msg_state (user_id, convo, read_at) select p_user, v_convo, now() where not coalesce((p ->> 'peek')::boolean, false)
-      on conflict (user_id, convo) do update set read_at = now(), updated_at = now();
+  $n$    if not coalesce((p ->> 'peek')::boolean, false) then
+      insert into msg_state (user_id, convo, read_at) values (p_user, v_convo, now()) on conflict (user_id, convo) do update set read_at = now(), updated_at = now();
+    end if;
     return jsonb_build_object(
       'items'$n$);
