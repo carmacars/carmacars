@@ -14009,7 +14009,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: no agent or thread types a card number, and no site block is worked around. The owner connects the payment source once. The checks are code, each with a test: a limit per ticket and per week, the ticket matches a car and a rental, its notice is on file, never twice for one notice, each payment recorded on its notice. Nothing pays for real before the owner approves the way and its limit.
 - Facts (read Jan 1 2027): Toronto takes Visa or Mastercard online (2.35% fee), a mailed cheque with the violation number on it, or a person at a counter; no bank payee is listed and its page refuses our server. Its older payment platform, which kept saved bank details, was to close by June 2 2025. Mississauga and Richmond Hill take a card online, a mailed cheque or a counter visit. The 407 takes pre-authorized debit and a bank payee. Airwallex virtual cards are off for our key, and would still need a card number typed on each city's page.
 - Recommended: a cheque printed and mailed by a service our server calls (a new service, so it needs the owner's yes), for a ticket with at least 8 business days left; anything closer, larger or unclear stays an Admin To do. The 407 by pre-authorized debit on the account.
-- Proof: none yet: waits for the owner to approve the way to pay and its limit (sent Jan 1 2027)
+- Proof: not built: the owner has to approve the way to pay and its limit first (sent Jan 1 2027); facts read on the issuers' pages that day
 - Done when: on the live site a ticket within the limit is paid by the Finance agent without a person, the payment is on its notice, and each refusal is tested.
 
 ### REQ-1224 Field staff are told of every field job (Dec 19 2026)
