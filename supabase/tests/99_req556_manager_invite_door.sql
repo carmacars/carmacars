@@ -1907,6 +1907,11 @@ select test.mk_booking('OW-1463', 'OW1463', 'ow1463', '2031-09-04 10:00', '2031-
 select test.eq('REQ-1463: the one open booking, by phone and by email', (select string_agg(concat_ws('/', r ->> 'number', r ->> 'status', (r ->> 'return') ~ '10:00'), ' ') from (values
     (public.server_own_booking('{"channel": "sms", "sender": "+14165551471"}')), (public.server_own_booking('{"channel": "email", "sender": "ow1463@ow1463.test"}'))) x(r)), 'OW-1463/confirmed/t OW-1463/confirmed/t');
 select test.eq('REQ-1463: the answer step hears that they have one', (app.inbound_ack('{"channel": "sms", "sender": "+14165551471", "body": "What is the address?"}') ->> 'answer') || '/' || (app.inbound_ack('{"channel": "sms", "sender": "+14165551471", "body": "What is the address?"}') ->> 'own'), 'false/true');
+select test.mk_renter('ow1463p', false);
+update renters set mobile = '416-555-1473', email = 'ow1463p@ow1463p.test' where id = test.id('renter:ow1463p');
+select test.mk_booking('OW-1463P', 'OW1463', 'ow1463p', '2031-11-04 10:00', '2031-11-06 10:00', 'pending_payment', 20000);
+select test.eq('REQ-1463 (7977): accepted and not paid yet counts too, by text and by email: an agent answers', (select string_agg((app.inbound_ack(jsonb_build_object('channel', c, 'sender', s, 'body', 'When is the car available')) - 'sent' - 'why')::text, ' ') from (values
+    ('sms', '+14165551473'), ('email', 'ow1463p@ow1463p.test')) x(c, s)), '{"own": true, "answer": false} {"own": true, "answer": false}');
 update bookings set deposit_cents = 0 where booking_number = 'OW-1463';
 select test.eq('REQ-1463: a booking without a deposit asks for none', public.server_own_booking('{"channel": "sms", "sender": "+14165551471"}') -> 'deposit_card_cents', 'null'::jsonb);
 -- one automatic answer reads one message: with two that wait, in either order, an agent has both

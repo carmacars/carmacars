@@ -6,6 +6,8 @@ A request for a partner's car now searches every car of ours for those days firs
 
 A plain yes or no in the chat sets that car free or taken for those days. Anything else, no answer in 45 minutes, or a message that did not go is the To do "Is the (car) free?" as before. One renter gets one car: the first yes closes the other questions, and a second partner who said yes is told that the car is not needed.
 
+An offer for our car changes the request itself (REQ-1529). When the renter refuses it, the agent asks for the partner's car from that same booking, and the site then checks that car.
+
 Asking in the chats is off for every partner. Until an Admin turns it on, the To do comes at once as today, now with the four lines to copy. The Navigator has its lowest price of $160 a day on file (REQ-1494).
 
 Only a comparable car of ours counts (REQ-1482, on list prices). Our car not offered in two hours, a partner with "one like it", and a yes that is taken back each become a To do for an Admin.

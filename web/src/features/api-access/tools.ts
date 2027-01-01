@@ -771,7 +771,12 @@ export const RENTAL_TOOLS: Tool[] = [
     ['vehicle_id', 'status', 'reason'], { vehicle_id: id('The car'), status: str('The new status, for example available'), reason: str('Why it changes') }),
   // 6563 (REQ-1041): a car's plate (the call of 5212, REQ-141)
   write('set_car_plate', 'Set a car\'s plate', 'Set or correct the plate on file for a car of ours (2 to 8 letters or digits as on the ownership permit; spaces dropped, upper case; not a placeholder such as TBD). Refused when another car in the fleet has it. Closes the car\'s "Plate needed" To do and lets it be published and handed over. Admins only; logged before and after.',
-    ['vehicle_id', 'plate'], { vehicle_id: id('The car'), plate: str('The plate, as on the ownership permit') })
+    ['vehicle_id', 'plate'], { vehicle_id: id('The car'), plate: str('The plate, as on the ownership permit') }),
+  // 7976 (REQ-1541): who supplies a car, as the Admin car page changes it
+  write('set_car_supply', 'Change who supplies a car', 'Change who supplies a car (the Admin car page, Change who supplies it): company (ours), partner (a partner rental company, by name, number or id) or program_owner (with owner_id). Refused while the car has an open booking, a signed owner schedule or owner invoices. Bookings already made keep their split. Admins only; logged before and after.',
+    ['vehicle_id', 'supply_type'], { vehicle_id: id('The car'), supply_type: { type: 'string', enum: ['company', 'partner', 'program_owner'] }, partner: str('The partner\'s business name or partner number (for a partner car)'),
+      partner_id: id('The partner, when the name is not enough'), owner_id: id('The owner (for a program owner\'s car)'),
+      commission_bps: { type: 'integer', minimum: 0, maximum: 10000, description: 'This car\'s own commission, 2000 is 20%. Empty: the partner\'s' } })
 ];
 TOOLS.push(...RENTAL_TOOLS);
 

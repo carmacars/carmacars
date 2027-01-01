@@ -239,22 +239,40 @@ begin
   perform app.raise_task(p_type => 'partner_lead', p_queue => 'admin', p_title => left(p_title, 200), p_detail => p_detail, p_booking => p_booking, p_dedupe => 'partner_lead:' || p_key);
 end $$;
 
+-- the partner's car a lead is about. An offer for another car changes the request itself (REQ-1529), so the booking may hold ours by now
+create function app.partner_lead_car(p_lead uuid) returns uuid
+language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select coalesce((select b.vehicle_id from bookings b where b.id = any (l.booking_ids) and b.vehicle_id = any (l.vehicle_ids) and b.status in ('requested', 'offered', 'tentative', 'pending_payment') order by b.created_at desc limit 1),
+                  l.vehicle_ids[cardinality(l.vehicle_ids)]) from partner_leads l where l.id = p_lead
+$$;
+-- how an agent asks for that car and those days on the booking
+create function app.partner_lead_call(p_lead uuid, p_booking uuid) returns text
+language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select case when b.status = 'requested' and b.vehicle_id = app.partner_lead_car(l.id) and b.pickup_at = l.pickup_at and b.return_at = l.return_at then 'call send_offer on ' || b.booking_number
+              else format('call revise_offer on %s with vehicle_id %s, pickup_at %s, return_at %s', b.booking_number, app.partner_lead_car(l.id),
+                to_char(l.pickup_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), to_char(l.return_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')) end
+    from partner_leads l, bookings b where l.id = p_lead and b.id = p_booking
+$$;
+
 -- our own car fits: the Sales agent offers it. null when no agent takes it
 create function app.partner_ours_tell(p_lead uuid, p_key text default '') returns uuid
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
-declare l partner_leads; b bookings; v_pick jsonb; v_rental bigint;
+declare l partner_leads; b bookings; v_pick jsonb; v_rental bigint; v_asked text;
 begin
   select * into l from partner_leads where id = p_lead;
   select * into b from bookings where id = any (l.booking_ids) order by created_at desc limit 1;
   select x into v_pick from jsonb_array_elements(l.own_search) x where (x ->> 'vehicle_id')::uuid = l.own_pick;
+  v_asked := app.vehicle_name(app.partner_lead_car(l.id));
   if (v_pick ->> 'daily_cents')::bigint < (v_pick ->> 'list_daily_cents')::bigint then
     v_rental := round((app.price_quote(l.own_pick, (v_pick ->> 'pickup_at')::timestamptz, l.return_at, '{}'::jsonb) ->> 'rental_charge_cents')::numeric * (v_pick ->> 'daily_cents')::numeric / (v_pick ->> 'list_daily_cents')::numeric);
   end if;
   return app.agent_enqueue('sales', 'todo', 'partner_ours:' || l.id || ':' || l.own_pick || p_key, left(format('%s: offer our %s', b.booking_number, v_pick ->> 'car'), 200),
     format('%s asked for the %s. Our own %s fits and comes first. Read the conversation, then send the renter one offer for it with create_offer: vehicle_id %s, pickup %s Toronto, return %s Toronto%s, with the coverage they asked for. '
-      'One short line in message: this car is ready for them, and first to pay gets it. They refuse it and still want the %s: call send_offer on %s; the site then checks that car. Never say partner and never have two open offers for the same days.',
-      b.booking_number, app.vehicle_name(b.vehicle_id), v_pick ->> 'car', l.own_pick, to_char((v_pick ->> 'pickup_at')::timestamptz at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'),
-      to_char(l.return_at at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), case when v_rental is null then '' else format(', rental_charge_cents %s (the rate of the car they asked for, agreed)', v_rental) end, app.vehicle_name(b.vehicle_id), b.booking_number), null, 2);
+      'That changes %s itself: decline nothing. One short line in message: this car is ready for them, and first to pay gets it. They refuse it after that and still want the %s: call revise_offer on %s with vehicle_id %s, pickup_at %s, return_at %s; the site then checks that car. '
+      'Never say partner and never have two open offers for the same days.',
+      b.booking_number, v_asked, v_pick ->> 'car', l.own_pick, to_char((v_pick ->> 'pickup_at')::timestamptz at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'),
+      to_char(l.return_at at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), case when v_rental is null then '' else format(', rental_charge_cents %s (the rate of the car they asked for, agreed)', v_rental) end, b.booking_number, v_asked, b.booking_number, app.partner_lead_car(l.id),
+      to_char(l.pickup_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), to_char(l.return_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')), null, 2);
 end $$;
 
 -- asks each partner that is turned on; false when the car's own partner could not be asked
@@ -312,11 +330,11 @@ begin
   if l.id is null or l.state = 'closed' or l.own_pick is not null then return; end if;
   select * into b from bookings where id = any (l.booking_ids) order by created_at limit 1;
   v_on := exists (select 1 from vehicles v join partners pr on pr.id = v.partner_id where v.id = any (l.vehicle_ids) and pr.whatsapp_ask);
-  if l.state <> 'partners' and not p_cover_done and b.status = 'requested' and b.bill_to = 'renter' and coalesce(b.coverage_option, 3) = 3 then
+  if l.state <> 'partners' and not p_cover_done and b.status in ('requested', 'offered') and b.bill_to = 'renter' and coalesce(b.coverage_option, 3) = 3 then
     if l.coverage_asked_at is null and app.agent_enqueue('sales', 'todo', 'partner_cover:' || l.id, left(format('%s: ask about their own coverage first', b.booking_number), 200),
          format('%s wants the %s, and none of our own cars fits. Read the conversation, then ask the renter in one short message: do they have OPCF 27 on their own insurance, or a credit card with rental coverage? '
-           'We can often use that in place of the Protection Plan. Once they answered, either way, call send_offer on %s: the site then checks the car. They have one of the two: say so in your summary, a person changes the coverage on %s. '
-           'Never refuse them for it, never say partner, and do not promise the car.', b.booking_number, app.vehicle_name(b.vehicle_id), b.booking_number, b.booking_number), null, 2) is not null then
+           'We can often use that in place of the Protection Plan. Once they answered, either way, %s: the site then checks the car. They have one of the two: say so in your summary, a person changes the coverage on %s. '
+           'Never refuse them for it, never say partner, and do not promise the car.', b.booking_number, app.vehicle_name(app.partner_lead_car(l.id)), app.partner_lead_call(l.id, b.id), b.booking_number), null, 2) is not null then
       update partner_leads set state = 'coverage', coverage_asked_at = now() where id = l.id;
       if v_on then return; end if;
     elsif l.state = 'coverage' and v_on then return;
@@ -472,6 +490,13 @@ begin
 end $$;
 create trigger bookings_partner_cover after update of coverage_option on public.bookings for each row when (new.coverage_option is distinct from old.coverage_option) execute function app.booking_partner_cover();
 
+-- an agent asked for a partner's car on a booking, and the booking then went to a car of ours (one offer changes the request, REQ-1529): it waits no more
+select pg_temp.patch_fn('app.booking_partner_car()'::regprocedure, $o$  if tg_op = 'UPDATE' then $o$, $n$  if tg_op = 'UPDATE' and new.vehicle_id is distinct from old.vehicle_id and not app.is_partner_car(new.vehicle_id) then   -- 7955
+    for x in update partner_car_checks set booking_ids = array_remove(booking_ids, new.id) where free is null and new.id = any (booking_ids) returning id, renter_note loop
+      if x.renter_note is null and not exists (select 1 from app.partner_car_waiting(x.id)) then perform app.partner_car_drop(x.id, 'The renter was offered one of our own cars'); end if;
+    end loop;
+  end if;
+  if tg_op = 'UPDATE' then $n$);
 -- a fault in the search or the question never stops a request: a person asks the partner then
 select pg_temp.patch_fn('app.booking_partner_car()'::regprocedure, $o$    perform app.partner_car_ask(new.vehicle_id, new.pickup_at, new.return_at, new.id);$o$,
   $n$    begin perform app.partner_car_ask(new.vehicle_id, new.pickup_at, new.return_at, new.id);
@@ -515,6 +540,9 @@ begin
       when v_free and w.status <> 'requested' then format('The %s on %s is confirmed free for its dates. Make the change you were stopped on now. Nothing left to change: finish saying so and write nothing to the renter.', v_car, w.booking_number)
       when v_free
       then format('The %s on %s is confirmed free for its dates. Read the conversation, then send its offer now with send_offer. If somebody already sent it, finish saying so.', v_car, w.booking_number)
+      when w.status in ('requested', 'offered')
+      then format('The %s on %s is taken for its dates: never offer it for them and never say that it is free. Send the renter an offer now for one of these with create_offer, with one line in message (the first car is not available, this one is): %s. That changes %s itself: never decline or withdraw it. None fits: write that to them with the next days that a car like it is free.',
+                  v_car, w.booking_number, coalesce(app.other_cars_words(w.id), 'look at OUR CARS for one of a similar class and price'), w.booking_number)
       else format('The %s on %s is taken for its dates: never offer it for them and never say that it is free. Send the renter an offer now for one of these, with one line in message (the first car is not available, this one is): %s. Then decline_request the old request with silent true (withdraw_offer first when it has an open offer). None fits: write that to them with the next days that a car like it is free.',
                   v_car, w.booking_number, coalesce(app.other_cars_words(w.id), 'look at OUR CARS for one of a similar class and price')) end;
     if app.agent_enqueue('sales', 'todo', c.id::text || ':' || w.booking_number, left(format('%s: the %s is %s', w.booking_number, v_car, case when v_free then 'free, send the offer' else 'taken, offer another' end), 200), v_what, null, 2) is not null
@@ -682,7 +710,7 @@ begin
     continue when x.offered;
     if x.searched_at > p_now - interval '2 hours' and (exists (select 1 from agent_escalations e where e.source_ref = 'partner_ours:' || x.id || ':' || x.own_pick || ':2') or app.partner_ours_tell(x.id, ':2') is not null) then continue; end if;
     perform app.partner_lead_alert(x.booking_ids[1], x.id || ':ours', format('Offer our %s', app.vehicle_name(x.own_pick)),
-      format('They asked for the %s. Our own %s fits and no offer went out yet: send it.', (select app.vehicle_name(b.vehicle_id) from bookings b where b.id = x.booking_ids[1]), app.vehicle_name(x.own_pick)));
+      format('They asked for the %s. Our own %s fits and no offer went out yet: send it.', app.vehicle_name(app.partner_lead_car(x.id)), app.vehicle_name(x.own_pick)));
   end loop;
   -- nobody is waited for any more
   for x in select l.id from partner_leads l where l.state = 'partners' and not exists (select 1 from partner_car_checks c where c.lead_id = l.id and c.free is null)
@@ -708,7 +736,7 @@ select pg_temp.patch_fn('public.server_agent_partner_hold(text,text,jsonb)'::reg
      where l.state <> 'closed' and l.own_pick is not null and b.id = any (l.booking_ids) and l.pickup_at = v_from and l.return_at = v_to and (x ->> 'vehicle_id')::uuid = l.own_pick limit 1;
   end if;
   if (v_own ->> 'fits')::boolean then
-    return format('REQ-1532: not sent. Our own cars come first: offer our %s (vehicle_id %s, pickup %s Toronto, %s a day). They said no to it in words: send that one offer all the same, then call this again for the car they want. Never say partner.',
+    return format('REQ-1532: not sent. Our own cars come first: offer our %s (vehicle_id %s, pickup %s Toronto, %s a day). They said no to it in words: send that one offer all the same, then call revise_offer with the vehicle_id, pickup_at and return_at of the car they want. Never say partner.',
       v_own ->> 'car', v_own ->> 'vehicle_id', to_char((v_own ->> 'pickup_at')::timestamptz at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), app.fmt_money((v_own ->> 'daily_cents')::bigint));
   end if;
   if b.id is null then$n$);
@@ -718,7 +746,7 @@ do $$
 declare f text;
 begin
   for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-            where s.nspname || '.' || p.proname = any (array['app.renter_birth', 'app.own_car_search', 'app.partner_time_words', 'app.partner_lead_text', 'app.partner_wa_problem', 'app.partner_wa_plain', 'app.partner_wa_guard', 'app.partner_lead_alert', 'app.partner_ours_tell', 'app.partner_check_hand_over', 'app.partner_lead_offered',
+            where s.nspname || '.' || p.proname = any (array['app.renter_birth', 'app.own_car_search', 'app.partner_time_words', 'app.partner_lead_text', 'app.partner_wa_problem', 'app.partner_wa_plain', 'app.partner_wa_guard', 'app.partner_lead_alert', 'app.partner_lead_car', 'app.partner_lead_call', 'app.partner_ours_tell', 'app.partner_check_hand_over', 'app.partner_lead_offered',
               'app.partner_lead_note', 'app.partner_lead_send', 'app.partner_car_todo', 'app.partner_lead_next', 'app.partner_lead_open', 'app.partner_car_ask', 'app.partner_lead_close', 'app.partner_let_go',
               'app.booking_partner_lead', 'app.booking_partner_cover', 'app.partner_answer_words', 'app.partner_car_settle', 'app.partner_lead_sweep', 'public.server_partner_wa_answer', 'public.server_partner_wa_open',
               'public.server_partner_wa_done', 'public.server_partner_wa_pending']) loop

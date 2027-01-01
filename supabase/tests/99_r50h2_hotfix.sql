@@ -444,6 +444,39 @@ select test.eq('REQ-1532: a car of ours fits: it is offered and nobody is asked'
 select test.eq('REQ-1532: ...every car of ours is on the booking with its reason', (select (jsonb_array_length(details -> 'own_cars') = (select count(*) from vehicles where supply_type is distinct from 'partner' and not coalesce(is_sample, false) and retired_at is null and status not in ('exited', 'total_loss', 'declined')))::text from booking_events where booking_id = test.id('booking:H2F-W1') and details ? 'own_cars' limit 1), 'true');
 select test.eq('REQ-1532: ...and the connector names it', test.h2f_hold('cc_live_h2f_fin', 'send_offer', '{"booking": "H2F-W1"}'), 'REQ-1532: not sent');
 select test.eq('REQ-1532: ...no code can write to a partner while one of ours fits', app.partner_lead_send((test.h2w_lead('H2F-W1')).id) || ':' || coalesce(test.h2w_posts('H2F-W1'), 'none'), 'false:none');
+-- REQ-1529: the offer for ours changes the request itself. They refuse it: the partner is asked from the same booking, for the car and days
+-- they asked for, and a move back to ours ends that question
+select test.mk_booking('H2F-WR', 'H2FM', 'h2f_r', test.h2fx(interval '260 days'), test.h2fx(interval '262 days'), 'requested');
+create temp table h2w_rt (n serial, got text);
+create temp table h2w_own as select (test.h2w_lead('H2F-WR')).own_pick as car;
+select app.door(test.id('h2f_admin'), 'aal2', 'ops_do', 'offer_create', jsonb_build_object('renter_id', test.id('renter:h2f_r'), 'vehicle_id', (select car from h2w_own), 'pickup_at', test.h2fz(interval '260 days'), 'return_at', test.h2fz(interval '262 days'), 'source', 'phone'));
+insert into h2w_rt (got) select (b.vehicle_id = (select car from h2w_own)) || ':' || b.status || ':' || (select count(*) from bookings x where x.renter_id = b.renter_id and x.pickup_at = b.pickup_at) || ':' || (test.h2w_lead('H2F-WR')).state
+  from bookings b where b.booking_number = 'H2F-WR';
+select test.eq('REQ-1532: our car goes out on the same booking number, and the lead stays', (select got from h2w_rt where n = 1), 'true:offered:1:ours');
+select test.ok('REQ-1532: ...the agent was told the partner''s car and days by id', test.h2f_given('H2F-WR: offer our %', '%asked for the %' || app.vehicle_name(test.id('vehicle:H2FM')) || '%revise_offer on H2F-WR with vehicle_id ' || test.id('vehicle:H2FM') || '%') = 1);
+set session_replication_role = replica;
+create temp table h2w_st as select id, status from vehicles where supply_type is distinct from 'partner';
+update vehicles set status = 'out_of_service' where id in (select id from h2w_st) and id <> (select car from h2w_own);
+set session_replication_role = origin;
+create function test.h2w_ask() returns text language sql as $f$ select test.h2f_hold('cc_live_h2f_fin', 'revise_offer', jsonb_build_object('booking', 'H2F-WR', 'vehicle_id', test.id('vehicle:H2FM'), 'pickup_at', test.h2fz(interval '260 days'), 'return_at', test.h2fz(interval '262 days'))) $f$;
+insert into h2w_rt (got) values (test.h2w_ask());
+select test.eq('REQ-1532: they refuse ours: the site checks the partner''s car from the booking that holds ours', (select got from h2w_rt order by n desc limit 1) || ':' || ((test.h2w_lead('H2F-WR')).own_pick is null) || ':' || (select count(*) from partner_car_checks where free is null and test.id('booking:H2F-WR') = any (booking_ids)), 'REQ-1521: not sent:true:1');
+select test.eq('REQ-1532: ...their own coverage is asked first, by the car they want', test.h2f_given('H2F-WR: ask about their own coverage first', '%wants the ' || app.vehicle_name(test.id('vehicle:H2FM')) || '%revise_offer on H2F-WR with vehicle_id ' || test.id('vehicle:H2FM') || '%'), 1);
+select app.partner_car_settle(c, false, test.id('h2f_admin'), 'H2W') from partner_car_checks c where c.free is null and test.id('booking:H2F-WR') = any (c.booking_ids);
+select test.eq('REQ-1532: taken: the agent keeps the offer that is out', test.h2f_given('H2F-WR: the %', '%do not move H2F-WR to it%'), 1);
+delete from partner_car_checks where test.id('booking:H2F-WR') = any (booking_ids);
+select test.h2w_ask();
+select app.partner_car_settle(c, true, test.id('h2f_admin'), 'H2W') from partner_car_checks c where c.free is null and test.id('booking:H2F-WR') = any (c.booking_ids);
+select app.door(test.id('h2f_admin'), 'aal2', 'admin_do', 'offer_revise', jsonb_build_object('booking', 'H2F-WR', 'vehicle_id', test.id('vehicle:H2FM')));
+select test.eq('REQ-1532: free: the same booking goes to the partner''s car', test.h2f_car('H2F-WR'), 'M:offered');
+-- an agent waits for another of its days, and the booking goes to ours: nobody waits for that question any more
+delete from partner_car_checks where vehicle_id = test.id('vehicle:H2FM') and pickup_at = test.h2fz(interval '260 days');
+insert into partner_car_checks (vehicle_id, pickup_at, return_at, booking_ids) values (test.id('vehicle:H2FM'), test.h2fz(interval '259 days'), test.h2fz(interval '262 days'), array[test.id('booking:H2F-WR')]);
+select app.door(test.id('h2f_admin'), 'aal2', 'admin_do', 'offer_revise', jsonb_build_object('booking', 'H2F-WR', 'vehicle_id', (select car from h2w_own)));
+select test.eq('REQ-1532: back to one of ours: the question is over', test.h2f_car('H2F-WR') || ':' || (select count(*) from partner_car_checks where free is null and test.id('booking:H2F-WR') = any (booking_ids)), 'D:offered:0');
+set session_replication_role = replica;
+update vehicles v set status = s.status from h2w_st s where s.id = v.id;
+set session_replication_role = origin;
 -- booked by type: the price we wrote to them stays
 set session_replication_role = replica;
 update rate_cards set daily_rate_cents = 12500 where vehicle_id = test.id('vehicle:H2FB');

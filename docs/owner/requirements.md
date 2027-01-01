@@ -16069,6 +16069,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Decided: a plain question about the sender's own booking (address, times, more days, how to pay, what is owed, the deposit) is answered in code from the booking. A message that says or asks anything more goes on whole. A question about our rules ("Is there a deposit?") may be answered from the FAQ, which REQ-266 left to a person; their own payment, refund or complaint still goes on.
 - Proof: office-agent/mcp-relay.mjs (onlyUsable), supabase/migrations/7864_req1463_code_answers_first.sql, web/src/features/auto-reply/own-booking.ts
 - Test: office-agent/agent.test.mjs, web/src/features/auto-reply/faq.test.ts, supabase/tests/99_req556_manager_invite_door.sql
+- Found (Jan 1 2027): a renter who had accepted an offer and not paid yet was taken for somebody without a booking. Two texts of one question got the general answer, which reads one message alone, and the second named other cars (CC-11142). Fixed in 7977: a booking waiting for payment counts, so an agent answers.
 - Done when: for each channel the share answered at each step is measured on the live site, every channel goes through the four steps in order, and a day of replies shows no simple question (price, dates, address, hours, deposit, documents) answered by an agent.
 
 ### REQ-1462 A call we made is never a missed call (Dec 26 2026)
@@ -17234,3 +17235,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built and tested in 7944 on Jan 1 2027; waits for its release, then the check on the live site
 - Live check: sql select app.rental_days_words(2, '2026-12-31T00:00Z', '2027-01-01T15:00Z') like '2 rental days, return by %'
 - Test: supabase/tests/09_operations.sql (REQ-1525)
+
+### REQ-1541 The Admin connector changes who supplies a car (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 1:20 pm Toronto (the project coordinator, after the owner's correction below)
+- Owner (Dec 30, 4:48 pm): "The BMW is a partner car belonging to 01 Motors."
+- Found: the car stayed on file as ours. The Admin car page could already change it (Change who supplies it); the connector could not, and production changes by Claude go through the connector only.
+- Done when: the connector has set_car_supply (preview, then confirm), under the same rules as the page, an agent's key is refused, and the BMW M850i is on file as 01 Motors'.
+- Proof: built and tested in 7976 on Jan 1 2027; waits for its release, then the car is moved with it. supabase/migrations/7976_req1541_who_supplies_a_car_from_the_connector.sql, web/src/features/api-access/tools.ts
+- Live check: sql select app.api_action('set_car_supply') ->> 'name' = 'vehicle_set_supply'
+- Test: supabase/tests/99_r50h2_avail.sql (REQ-1541), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs
