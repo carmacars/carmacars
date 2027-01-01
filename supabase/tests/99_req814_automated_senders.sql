@@ -548,4 +548,5 @@ select test.ok('a pitch to rental businesses is not an ask', not app.email_wants
 select test.ok('a rental is still one', app.email_wants_us(null, 'I would like a rental next week.'));
 select app.inbound_email_store('{"message_id":"<a1509@x>","from":"aside.a1509@people.example","subject":"Your order","body":"Your internet order is in."}');
 insert into leads (kind, name, email, status, source) values ('contact', 'Aside Sender', 'aside.a1509@people.example', 'spam', 'email');
+insert into lead_contacts (lead_id, by_user, channel, note) select l.id, test.id('c999_admin'), 'note', 'Not a customer' from leads l where l.email = 'aside.a1509@people.example';
 select test.eq('a set aside sender makes no new lead', app.email_lead_capture('{"from":"aside.a1509@people.example","subject":"Your order","body":"Your internet order is in.","inbox":"rent","ref":"<a1509@x>"}') ->> 'skipped', 'a person sorts it');

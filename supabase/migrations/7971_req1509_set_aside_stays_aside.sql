@@ -13,10 +13,10 @@ select pg_temp.patch_fn('app.email_lead_capture(jsonb)'::regprocedure, $o$where 
 
 -- "rental businesses", "rental software": words about our trade, not a rental
 select pg_temp.patch_fn('app.email_wants_us(text,text)'::regprocedure, $o$(rent|renting|rental|reserve|lease)\M'$o$,
-  $n$(rent|renting|rental|reserve|lease)\M(?!\s+(business|compan|agenc|industry|software|platform))'$n$);
+  $n$(rent|renting|rental|reserve|lease)\M(?!\s+(businesses|companies|agencies|industry|software|platform))'$n$);
 
 select pg_temp.patch_fn('app.email_wants_us(text,text)'::regprocedure, $o$(rental|rentals|for rent|to rent|available|availability)\M'$o$,
-  $n$(rental|rentals|for rent|to rent|available|availability)\M(?!\s+(business|compan|agenc|industry|software|platform))'$n$);
+  $n$(rental|rentals|for rent|to rent|available|availability)\M(?!\s+(businesses|companies|agencies|industry|software|platform))'$n$);
 
 -- one email from the sweep: a renter's insurance claim letter, sent from an address we did not have. It goes on their booking.
 update inbound_emails e set lead_id = null, filed_as = 'renter', renter_id = b.renter_id, booking_id = b.id
