@@ -1,11 +1,11 @@
--- REQ-1520 (the owner, Dec 31 2026: "Approve his request that is a bad workflow. It should be auto approved"). A renter who had the car and a
+-- REQ-1518 (the owner, Dec 31 2026: "Approve his request that is a bad workflow. It should be auto approved"). A renter who had the car and a
 -- card asked for three more days at 5:18 am. No licence date was on file, so the request waited for a person, the page showed the price with
 -- no way to pay, and the agent said that no price was set. Now the request is approved at once and paid on the same page.
 
 create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_fn); n integer := (length(d) - length(replace(d, p_old, ''))) / length(p_old);
 begin
-  if n <> 1 then raise exception '7930: % is there % times in %', left(p_old, 80), n, p_fn; end if;
+  if n <> 1 then raise exception '7925: % is there % times in %', left(p_old, 80), n, p_fn; end if;
   execute replace(d, p_old, p_new);
 end $$;
 
@@ -18,7 +18,7 @@ select pg_temp.patch_fn('app.extension_auto_refusal(uuid,jsonb)'::regprocedure, 
     when exists (select 1 from booking_drivers d where d.booking_id = b.id and (d.licence_expiry is null or d.licence_expiry < v_until))
       or (not exists (select 1 from booking_drivers d where d.booking_id = b.id)
           and not exists (select 1 from drivers d where d.renter_id = b.renter_id and d.is_account_holder and d.licence_expiry >= v_until))
-      then$o$, $n$    when exists (select 1 from booking_drivers d where d.booking_id = b.id and d.licence_expiry < v_until)   -- 7930
+      then$o$, $n$    when exists (select 1 from booking_drivers d where d.booking_id = b.id and d.licence_expiry < v_until)   -- 7925
       or (not exists (select 1 from booking_drivers d where d.booking_id = b.id)
           and exists (select 1 from drivers d where d.renter_id = b.renter_id and d.is_account_holder and d.licence_expiry < v_until))
       then$n$);
@@ -26,7 +26,7 @@ select pg_temp.patch_fn('app.confirm_extension_payment(uuid,jsonb,bigint,timesta
     when e.new_days > v_set.deposit_hold_max_days
          and exists (select 1 from deposits d where d.booking_id = b.id and d.method = 'card_hold' and d.status = 'held') then 'capture_deposit_first'
   end;$o$, $n$
-  end;   -- 7930: a hold is renewed before it ends, it never refuses a payment$n$);
+  end;   -- 7925: a hold is renewed before it ends, it never refuses a payment$n$);
 
 -- the licence that is not on file is asked for, once, while the rental goes on
 create function app.extension_licence_todo(p_booking uuid) returns void
@@ -42,7 +42,7 @@ language sql security definer set search_path = public, app, pg_temp as $$
      and not exists (select 1 from tasks t where t.dedupe_key = 'live_rental_identity:' || b.id and t.status in ('open', 'in_progress', 'waiting'))
 $$;
 select pg_temp.patch_fn('app.request_extension(uuid,uuid,timestamptz,text)'::regprocedure, $o$    -- the renter pays in the same panel; the confirmation follows the payment$o$,
-  $n$    perform app.extension_licence_todo(p_booking);   -- 7930
+  $n$    perform app.extension_licence_todo(p_booking);   -- 7925
     -- the renter did not ask on the page (staff or an agent did it for them): they are told it is ready to pay, as when a person approves it
     if not app.is_booking_renter(p_booking, p_by) then
       perform app.emit_event('renter_extension_approved', 'booking_extension', v_id,
@@ -67,7 +67,7 @@ begin
       continue when not coalesce((v ->> 'ok')::boolean, false) or app.extension_auto_refusal(r.booking_id, v) is not null;
       perform app.approve_extension(r.id, v_by);
       perform app.extension_licence_todo(r.booking_id);
-      update tasks set status = 'done', completed_at = now(), completion_note = 'Approved by the site: nothing stands in its way (7930)' where dedupe_key = 'review_extension:' || r.id and status in ('open', 'in_progress', 'waiting');
+      update tasks set status = 'done', completed_at = now(), completion_note = 'Approved by the site: nothing stands in its way (7925)' where dedupe_key = 'review_extension:' || r.id and status in ('open', 'in_progress', 'waiting');
       n := n + 1;
     exception when others then raise warning 'extension % checked again: %', r.id, sqlerrm;
     end;
@@ -97,10 +97,10 @@ language sql stable security definer set search_path = public, app, pg_temp as $
    order by x.until desc limit 1
 $$;
 select pg_temp.patch_fn('app.vehicle_is_available(uuid,timestamptz,timestamptz,uuid)'::regprocedure, $o$  return app.vehicle_is_available_pre7366($o$,
-  $n$  if p_to > now() and not app.offer_override_on() and app.car_kept_by(p_vehicle, p_from, p_to, p_ignore_booking) is not null then return false; end if;   -- 7930
+  $n$  if p_to > now() and not app.offer_override_on() and app.car_kept_by(p_vehicle, p_from, p_to, p_ignore_booking) is not null then return false; end if;   -- 7925
   return app.vehicle_is_available_pre7366($n$);
 select pg_temp.patch_fn('app.vehicle_blocker(uuid,timestamptz,timestamptz,uuid)'::regprocedure, $o$  return v;
-end$o$, $n$  return coalesce(v, case when p_to > now() then app.car_kept_by(p_vehicle, p_from, p_to, p_ignore_booking) end);   -- 7930
+end$o$, $n$  return coalesce(v, case when p_to > now() then app.car_kept_by(p_vehicle, p_from, p_to, p_ignore_booking) end);   -- 7925
 end$n$);
 select pg_temp.patch_fn('app.vehicle_blocker(uuid,timestamptz,timestamptz,uuid)'::regprocedure, 'then return app.car_out_blocker(p_vehicle, p_ignore_booking); end if;', 'then v := app.car_out_blocker(p_vehicle, p_ignore_booking); end if;');
 -- the lists of cars count from the new return
@@ -135,7 +135,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
    where e.booking_id = p_booking and e.status = 'requested' order by e.seq desc limit 1
 $$;
 select pg_temp.patch_fn('app.extension_offers(uuid,timestamptz)'::regprocedure, $o$  if v is null or b.id is null or$o$,
-  $n$  if v -> 'open' ->> 'status' = 'requested' then v := jsonb_set(v, '{open,waits}', coalesce(to_jsonb(app.extension_wait_words(p_booking)), '"We are approving it now. Open this page again in a few minutes to pay."'::jsonb)); end if;   -- 7930
+  $n$  if v -> 'open' ->> 'status' = 'requested' then v := jsonb_set(v, '{open,waits}', coalesce(to_jsonb(app.extension_wait_words(p_booking)), '"We are approving it now. Open this page again in a few minutes to pay."'::jsonb)); end if;   -- 7925
   if v is null or b.id is null or$n$);
 
 -- get_booking: the open request and the price of each length, as the extend page shows them
@@ -153,7 +153,7 @@ select pg_temp.patch_fn('app.api_call_pre0732(text,text,jsonb,text)'::regprocedu
       v_result := app.api_booking_row(v_id);
 
     when 'update_booking', 'update_request' then$o$, $n$      v_target := 'booking ' || (a ->> 'booking_number');
-      v_result := app.api_booking_row(v_id) || jsonb_build_object('extension', app.booking_extension_facts(v_id));   -- 7930
+      v_result := app.api_booking_row(v_id) || jsonb_build_object('extension', app.booking_extension_facts(v_id));   -- 7925
 
     when 'update_booking', 'update_request' then$n$);
 
@@ -169,7 +169,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 $$;
 revoke all on function app.booking_day_price(uuid) from public, anon, authenticated;
 grant execute on function app.booking_day_price(uuid) to service_role;
-select pg_temp.patch_fn('app.extension_all_in(uuid,numeric)'::regprocedure, 'a jsonb := app.booking_all_in(p_booking);', 'a jsonb := app.booking_day_price(p_booking);   -- 7930');
+select pg_temp.patch_fn('app.extension_all_in(uuid,numeric)'::regprocedure, 'a jsonb := app.booking_all_in(p_booking);', 'a jsonb := app.booking_day_price(p_booking);   -- 7925');
 select pg_temp.patch_fn('app.extension_offers(uuid,timestamptz)'::regprocedure, '(app.booking_all_in(p_booking) ->> ''per_day_cents'')', '(app.booking_day_price(p_booking) ->> ''per_day_cents'')');
 select pg_temp.patch_fn('app.preview_booking_change(uuid,jsonb)'::regprocedure, 'jsonb_build_object(''per_day_cents'', (a ->> ''per_day_cents'')::bigint', 'jsonb_build_object(''per_day_cents'', (app.booking_day_price(p_booking) ->> ''per_day_cents'')::bigint');
 select pg_temp.patch_fn('app.booking_staff_edit_pre2370(uuid,jsonb)'::regprocedure, '(app.booking_all_in(b.id) ->> ''per_day_cents'')', '(app.booking_day_price(b.id) ->> ''per_day_cents'')');
@@ -188,7 +188,7 @@ begin
         update booking_extensions set new_rental_charge_cents = (v ->> 'new_rental_charge_cents')::bigint, rental_difference_cents = (v ->> 'rental_difference_cents')::bigint, fees_difference_cents = (v ->> 'fees_difference_cents')::bigint,
           hst_cents = (v ->> 'hst_cents')::bigint, total_cents = (v ->> 'total_cents')::bigint, lines = v -> 'lines', regular_total_cents = (v ->> 'regular_total_cents')::bigint where id = r.id;
       end if;
-    exception when others then raise warning '7930: an approved extension kept its price: %', sqlerrm;
+    exception when others then raise warning '7925: an approved extension kept its price: %', sqlerrm;
     end;
   end loop;
 end $$;
@@ -198,7 +198,7 @@ create function app.extension_watch(p_now timestamptz default now()) returns int
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare r record; n integer := 0;
 begin
-  update tasks t set status = 'done', completed_at = now(), completion_note = 'The extension is approved, paid or over (7930)'
+  update tasks t set status = 'done', completed_at = now(), completion_note = 'The extension is approved, paid or over (7925)'
     from booking_extensions e
    where t.dedupe_key = 'extension_stuck:' || e.id and t.status in ('open', 'in_progress', 'waiting') and not (e.status = 'requested' or e.status = 'approved' and coalesce(e.total_cents, 0) <= 0);
   for r in select e.id, e.booking_id, b.booking_number, b.vehicle_id, b.renter_id, e.status, e.requested_by, e.requested_at, null::text as waits
@@ -224,7 +224,7 @@ begin
   end loop;
   -- approved, a payment failed (the website logged it) and 10 minutes later it is still not paid, or the card page was opened and half an hour later
   -- nothing was paid: a person helps
-  update tasks t set status = 'done', completed_at = now(), completion_note = 'The extension is paid or over (7930)'
+  update tasks t set status = 'done', completed_at = now(), completion_note = 'The extension is paid or over (7925)'
     from booking_extensions e where t.dedupe_key = 'extension_pay:' || e.id and t.status in ('open', 'in_progress', 'waiting') and e.status <> 'approved';
   for r in select e.id, e.booking_id, b.booking_number, b.vehicle_id, b.renter_id, f.message
              from booking_extensions e join bookings b on b.id = e.booking_id
@@ -242,7 +242,7 @@ begin
   return n;
 end $$;
 select pg_temp.patch_fn('app.offers_on_cars_out(timestamptz)'::regprocedure, $o$  perform app.extensions_after_move();   -- 7900$o$, $n$  perform app.extensions_after_move();   -- 7900
-  perform app.extensions_recheck(p_now);   -- 7930
+  perform app.extensions_recheck(p_now);   -- 7925
   perform app.extension_watch(p_now);$n$);
 
 revoke all on function app.extension_licence_todo(uuid), app.extensions_recheck(timestamptz), app.extension_asked_until(uuid, timestamptz), app.car_kept_by(uuid, timestamptz, timestamptz, uuid),

@@ -28,7 +28,7 @@ select test.eq('an extension never lowers the rate: the offer''s discount is a P
   (select column_default from information_schema.columns where table_name = 'program_settings' and column_name = 'extension_discount_bps'), '0');
 -- (another file may have set it to test the setting: the default again)
 update program_settings set extension_discount_bps = 0 where id = (app.settings()).id;
--- 1201 replaced this rule: an extension costs the booked period's all-in price a day ($525.45 + $70, not the $50 delivery (7930), with
+-- 1201 replaced this rule: an extension costs the booked period's all-in price a day ($525.45 + $70, not the $50 delivery (7925), with
 -- HST, over 7 days), in one line, HST included, nothing off
 select test.ok('an extension of 7 days: the booked period''s all-in price again without the delivery ($672.86), one line, nothing off',
   (select (v ->> 'all_in')::boolean and (v ->> 'total_cents')::bigint = 67286 and (v ->> 'discount_bps')::int = 0

@@ -194,7 +194,7 @@ async function record(convo, opts) {
     for (const c of [...all, g.deposit_cents * 2, g.owed_cents + g.deposit_cents, g.owed_cents + g.deposit_cents * 2]) if (Number.isFinite(c)) cents.add(Math.abs(c));
     open.push({ number: g.booking_number, pickup_at: g.pickup_at, return_at: g.return_at });
     mine.push(g.car);
-    // REQ-1520: the extension they asked for and the price of each length, as their extend page shows them
+    // REQ-1518: the extension they asked for and the price of each length, as their extend page shows them
     const x = g.extension, asks = [x?.open, ...(x?.prices ?? [])].filter(Boolean);
     for (const c of [x?.per_day_cents, ...asks.map((p) => p.total_cents)]) if (c > 0) cents.add(c);
     // the dates of the other lengths only when they ask about more time

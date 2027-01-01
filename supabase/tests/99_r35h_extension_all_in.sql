@@ -18,7 +18,7 @@ select test.mk_booking('CC-HZ1', 'HZA', 'hz_r', to_char(now() at time zone 'Amer
 update booking_line_items set payment_id = null where booking_id = test.id('booking:CC-HZ1');
 select test.mk_line('CC-HZ1', 'coverage_sold', 6000, false);
 select test.mk_line('CC-HZ1', 'delivery', 5000, false);
--- hz: what an added day is worked out from: everything but the delivery, which happens once (7930)
+-- hz: what an added day is worked out from: everything but the delivery, which happens once (7925)
 create temp table hz as select sum(amount_cents + hst_cents)::bigint as total, sum(hst_cents)::bigint as hst
   from booking_line_items where booking_id = test.id('booking:CC-HZ1') and stage = 'booking' and voided_at is null and charged_to_renter and charge_type <> 'delivery';
 grant select on hz to public;

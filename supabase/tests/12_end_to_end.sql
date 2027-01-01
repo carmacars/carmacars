@@ -92,7 +92,7 @@ select test.eq('B (item 4) a calendar extension is priced at the booking''s all-
      from booking_extensions where id = test.e2('ext'))
   || '/' || (select ((r ->> 'difference_cents')::bigint = (select total_cents from booking_extensions where id = test.e2('ext')))::text from test.e2_ext),
   'approved/2>3/true/true/true/rental_charge/true');
--- REQ-1520: it approved itself, nobody has to press anything before the renter pays
+-- REQ-1518: it approved itself, nobody has to press anything before the renter pays
 create table test.e2_extpaid as select app.confirm_extension_payment(test.e2('ext'), '{"payment_id": "pi_e2x", "charge_id": "ch_e2x"}',
                                                           (select total_cents from booking_extensions where id = test.e2('ext'))) as r;
 select test.eq('B the extension is paid before the return time and the booking moves',

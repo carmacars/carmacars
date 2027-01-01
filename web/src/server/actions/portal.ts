@@ -372,7 +372,7 @@ export async function previewExtension(number: string, newReturn: string): Promi
   } catch (e) { return fail(dbMessage(e)); }
 }
 
-/** REQ-1520: a renter who cannot ask or pay for an extension is in the site's errors; 7930 raises a To do when it stays unpaid. */
+/** REQ-1518: a renter who cannot ask or pay for an extension is in the site's errors; 7925 raises a To do when it stays unpaid. */
 async function extensionFailed<T extends { ok: false; message: string }>(number: string, what: 'request' | 'pay', f: T): Promise<T> {
   await rpc('server_error_log', { p: { path: `/account/bookings/${number.toUpperCase()}/extend`, message: `extension ${what} failed: ${f.message}` } }, { ...SR, skipViewAs: true }).catch(() => null);
   return f;

@@ -1129,7 +1129,7 @@ select test.throws('E another renter cannot ask to extend this booking',
   $$select app.request_extension(test.ba('e1'), test.ba_user('gus.green@example.test'), test.wsoon('13 days'))$$, 'Only the renter of this booking, or staff');
 select test.throws('E an extension that cannot go ahead is refused when asked for',
   $$select app.request_extension(test.ba('e1'), test.ba_user('sam.stone@example.test'), test.wsoon('40 days'))$$, 'total length stays at 30 days or less');
--- REQ-1520: a request is approved at once; the rest of this part is about one that waits for a person
+-- REQ-1518: a request is approved at once; the rest of this part is about one that waits for a person
 update program_settings set extension_auto_approve = false where id = (app.settings()).id;
 insert into test.ba_ids values ('e1:x', app.request_extension(test.ba('e1'), test.ba_user('sam.stone@example.test'), test.wsoon('13 days'), 'One more weekend'));
 select test.eq('E the renter asks: the request is on record, priced, with who asked',
@@ -1213,13 +1213,13 @@ select test.keep('lapse1', to_jsonb(app.lapse_extensions(test.wsoon('10 days 1 m
 select test.keep('lapse2', to_jsonb(app.lapse_extensions(test.wsoon('10 days 1 minute'))));
 select test.eq('E requests still open at their return time lapse when the check runs, once',
   (test.out('lapse1') #>> '{}') || '/' || (test.out('lapse2') #>> '{}') || '/' || (select status from booking_extensions where id = test.ba('e2:x4')), '1/0/lapsed');
--- over 7 days in total with a card hold: paid like any other (REQ-1520: the hold is renewed before it ends, 0541)
+-- over 7 days in total with a card hold: paid like any other (REQ-1518: the hold is renewed before it ends, 0541)
 select test.ba_confirmed('e4', 'vic.vance@example.test', 'BA3', test.wsoon('3 days'), test.wsoon('8 days'));
 insert into deposits (booking_id, amount_cents, method, status, taken_at, hold_expires_at) values (test.ba('e4'), 100000, 'card_hold', 'held', now(), now() + interval '7 days');
 insert into test.ba_ids values ('e4:x', app.request_extension(test.ba('e4'), test.id('ba_cs'), test.wsoon('11 days'), 'asked by phone'));
 select app.approve_extension(test.ba('e4:x'), test.id('ba_cs'));
 select test.keep('e4:c', app.confirm_extension_payment(test.ba('e4:x'), '{"payment_id": "pi_e4x"}', (select total_cents from booking_extensions where id = test.ba('e4:x'))));
-select test.eq('E an extension past 7 days in total with a card hold: paid and confirmed, the hold stays as it is (REQ-1520)',
+select test.eq('E an extension past 7 days in total with a card hold: paid and confirmed, the hold stays as it is (REQ-1518)',
   (select v ->> 'ok' from test.out('e4:c') v)
   || '/' || (select status || ':' || (confirmed_by is null) from booking_extensions where id = test.ba('e4:x'))
   || '/' || (select status from deposits where booking_id = test.ba('e4') and method = 'card_hold')
