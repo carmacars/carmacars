@@ -19,8 +19,6 @@ end $$;
 
 -- the older posts were never sent: none of them goes out now
 update partner_wa_posts set failed_at = now(), last_error = 'Replaced by 7955' where sent_at is null and failed_at is null;
--- REQ-1494: the lowest price of the Navigator, $160 a day, in the field the site already has for it
-update vehicles set price_min_daily_cents = 16000 where make = 'Lincoln' and model = 'Navigator' and supply_type is distinct from 'partner' and not is_sample and price_min_daily_cents is null;
 alter table public.partners add column whatsapp_ask boolean not null default false;
 comment on column public.partners.whatsapp_ask is '7955 (REQ-1532): the site asks this partner in its WhatsApp chat by itself. Off until an Admin turns it on.';
 select pg_temp.patch_fn('app.partner_save(uuid,jsonb)'::regprocedure, $o$           whatsapp_group_name = case when$o$,

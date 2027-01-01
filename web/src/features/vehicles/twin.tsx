@@ -241,7 +241,7 @@ export async function TermIndex({ tree }: { tree: Tree }) {
   return (
     <div className="p-vehicle" data-page="term-index">
       <JsonLd graph={[breadcrumbLd(trail, tree.base)]} />
-      <VehicleHead trail={trail} h1={`${label}: every make, model and year`} lead={`${label} for every car: its own figures from the EPA and NHTSA, by place and colour.`} img="/sample-photos/studio/sedan/grey/lead/CARMACARS.svg" alt="A car in the studio, a representative image" facts={[]} cta={['#h-makes', 'Choose a make']} also={tree.term?.also} />
+      <VehicleHead trail={trail} h1={`${label}: every make, model and year`} lead={`${label} for every car: its own figures from the EPA and NHTSA, by place and colour.`} img="/sample-photos/studio/sedan/grey/lead/CARMACARS.svg" alt="A car in the studio, a representative image" facts={[]} cta={['#h-makes', 'Choose a make']} />
       <GlanceBand stats={indexStats(makes)} />
       <div className="wrap vp-body"><section className="vp-sec" aria-labelledby="h-makes"><h2 className="d3" id="h-makes">Makes</h2>
         <SectionChart c={makesChart(makes)} />
@@ -317,7 +317,7 @@ export async function TwinView(tw: Twin) {
   return (
     <div className="p-vehicle" data-page={`${tree.term ? `term-${mode}` : 'buy'}-${p.level.replace('_', '-')}`}>
       <JsonLd graph={[breadcrumbLd(trail, path), ...(ld ? [ld] : []), ...(faq.length ? [faqLd(faq)] : [])]} />
-      <VehicleHead trail={trail} h1={h1} lead={lead} img={img} alt={`${full} in the studio, a representative image`} photo={photo} also={tree.term?.also}
+      <VehicleHead trail={trail} h1={h1} lead={lead} img={img} alt={`${full} in the studio, a representative image`} photo={photo}
         cta={mode === 'sale' ? (x.for_sale.length ? ['#h-sale', 'See the cars for sale'] : ['#find', finance ? 'Ask about it' : 'Find me this car']) : svc ? ['#find', 'Request it'] : ['#inventory', 'See cars to rent']} facts={[]} />
       <GlanceBand d={depth} stats={[
         ...(p.level === 'make' ? makeStats((p as MakePage).models) : []), ...(p.level === 'model' ? modelStats((p as ModelPage).years) : []),

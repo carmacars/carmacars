@@ -95,6 +95,33 @@ test('Finance: Invoices tab, the deposit chip and Record a payment (Admin), then
   await expect(page.getByTestId('qp-received-by')).not.toHaveValue('');
   await page.getByTestId('qp-go').click();
   await expect(page.getByTestId('qp-result')).toContainText(b.number, { timeout: 30_000 });
+
+  // REQ-1528: after the return, the held deposit comes off an invoice. The draft tells nobody; its link asks only for the rest
+  await sql.begin(async (t) => { await t`set local session_replication_role = replica`; await t`update bookings set status = 'returned', checked_in_at = now() where id = ${b.id}`; });
+  const [{ held }] = (await sql`select app.deposit_held_cents(${b.id})::int held`) as unknown as [{ held: number }];
+  expect(held).toBeGreaterThan(0);
+  await page.goto(`/admin/finance?tab=invoices&new=1&booking=${b.number}`, { waitUntil: 'networkidle' });
+  await page.getByTestId('gi-l0-desc').fill('Towing');
+  await page.getByTestId('gi-l0-price').fill('3000');
+  await page.getByTestId('gi-deposit-all').click();
+  const left = `$${((339_000 - held) / 100).toLocaleString('en-CA', { minimumFractionDigits: 2 })}`;
+  await expect(page.getByTestId('gi-totals')).toContainText(`Left to pay ${left}`);
+  await noOverflow(page);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/draft-${page.viewportSize()!.width}.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Save the draft' }).click();
+  await expect(page.getByTestId('gi-draft-note')).toContainText('Nothing is sent yet', { timeout: 30_000 });
+  const told = () => sql`select i.status, i.deposit_cents::int dep, d.applied_cents::int used, (select count(*)::int from notification_outbox o where o.entity_id = i.id) mails
+    from partner_invoices i join deposits d on d.booking_id = i.booking_id where i.booking_id = ${b.id}`;
+  expect((await told())[0]).toMatchObject({ status: 'draft', dep: held, used: 0, mails: 0 });
+  await page.getByTestId('gi-link').click();
+  const pay = page.getByTestId('gi-pay-url').getByRole('link');
+  await expect(pay).toBeVisible({ timeout: 30_000 });
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/sent-${page.viewportSize()!.width}.png`, fullPage: true });
+  expect((await told())[0]).toMatchObject({ status: 'sent', used: held, mails: 0 });
+  await page.goto(new URL((await pay.getAttribute('href'))!).pathname, { waitUntil: 'networkidle' });
+  await expect(page.getByTestId('invoice-pay')).toContainText(`${left} due`);
+  await expect(page.getByTestId('invoice-pay')).toContainText('your deposit -');
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/pay-${page.viewportSize()!.width}.png`, fullPage: true });
   await ctx.close();
 
   // 3. the Finance role: the same tab, lists, no New owner invoice

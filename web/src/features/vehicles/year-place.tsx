@@ -119,7 +119,7 @@ export async function MatrixView({ p, tree = CARS_TREE }: { p: YearPlacePage; tr
     <div className="p-vehicle" data-page="vehicle-year-place" data-tree={tree.base}>
       <JsonLd graph={[breadcrumbLd(trail, path), productLd({ name, make: p.make.name, model: p.model.name, year: p.year, path, image: img, description: lead, inv: p.inventory,
         fuel: sp[0] ? fuelWord(sp[0].fuel) : undefined, body: p.vclass, extra: vehicleProps(sp, dimsFor(p.dims, p.model.name)), photo, offers: tree.base === '/cars' }), ...(faq.length ? [faqLd(faq)] : [])]} />
-      <VehicleHead trail={trail} h1={F(h.h1)} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={tree.term?.also ?? (tree.base === '/cars' ? p.also : null)}
+      <VehicleHead trail={trail} h1={F(h.h1)} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo}
         facts={[['Combined', use ? use.split(', or')[0]! : ''], ['From us', p.city.km !== null ? `${p.city.km} km` : ''], ['Our cars', String(p.inventory.exact.length)]].filter(([, v]) => v) as Array<[string, string]>} />
       <KitToc items={depth.sections.map((s) => [s.heading.replace(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:? ?`), '').replace(/^./, (c) => c.toUpperCase()) || s.heading, `h-depth-${s.id}`])} />
       <div className="wrap vp-body">

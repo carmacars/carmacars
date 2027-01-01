@@ -10,7 +10,6 @@ import { money } from '@/lib/format';
 import { fill, getTokensLite as getTokens, replyText, siteUrl } from '@/lib/site';
 import { KitText } from '@/features/kit/KitText';
 import { hubCopy, isAutoService } from './copy';
-import { alsoSearched } from './synonyms';
 import { hubPath, type Hub, type Vertical } from './data';
 import { PlaceLeadForm } from './PlaceLeadForm';
 import { photoLd, StockFigure } from '@/features/vehicles/photo';
@@ -80,8 +79,6 @@ export async function HubPage({ h }: { h: Hub }) {
               : <><a className="btn btn--primary btn--lg" href={showForm ? '#request' : '#cars'}>{showForm ? 'Send a request' : 'See the cars'}</a>
                 <Link prefetch={false} className="btn btn--ghost btn--lg" href={rentLinks[0]?.path ?? '/cars'}>{auto ? 'Rent a car meanwhile' : v === 'bodyshop' ? 'Rent a replacement car' : 'Rent a car'}</Link></>}
           </p>
-          {/* 2402: the group's synonyms, one page for all of them */}
-          {alsoSearched(h.term.synonyms) && <p className="small muted landing__also" data-testid="also-searched">{alsoSearched(h.term.synonyms)}</p>}
           {photo && <StockFigure p={photo} alt={photo.alt ?? c.h1} className="landing__photo" sizes="(min-width: 48rem) 40rem, 100vw" note="Illustrative photo" />}
         </div>
       </section>

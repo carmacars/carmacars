@@ -419,3 +419,70 @@ update bookings set status = 'on_rent', handed_over_at = pickup_at where id = te
 set session_replication_role = origin;
 select app.field_jobs_tidy();
 select test.ok('jobs: recorded later as still out: its return job is open again', exists (select 1 from field_jobs where booking_id = test.b('rwV') and kind = 'return_check_in' and status = 'scheduled'));
+
+-- ================================================================== REQ-1537 (7961): one early message before each pickup
+select test.eq('soon: 3 hours before; at 7 pm the evening before when that is before 8 am, and at 7 pm when it is after 9 pm',
+  (select string_agg(to_char(app.field_job_soon_at(x.t::timestamp at time zone 'America/Toronto') at time zone 'America/Toronto', 'DD HH24:MI'), ',' order by x.t)
+     from (values ('2027-03-10 00:30'), ('2027-03-10 10:59'), ('2027-03-10 11:00'), ('2027-03-10 15:00')) x(t)), '09 19:00,09 19:00,10 08:00,10 12:00');
+create table test.rw_noon as select (case when (now() at time zone 'America/Toronto')::time < time '11:00' then 0 else 1 end + (now() at time zone 'America/Toronto')::date + time '12:00') at time zone 'America/Toronto' as at;
+select test.rq_new('rwEarly', 'rw_p', 'RWD', test.rw_local(interval '120 days'), test.rw_local(interval '122 days'));
+select test.op_confirm('rwEarly', 'rw_p');
+select app.process_events(5000);
+set session_replication_role = replica;
+select test.rw_dates('rwEarly', (select at + interval '2 hours' from test.rw_noon), (select at + interval '3 days' from test.rw_noon), 'confirmed', null);
+update field_jobs j set scheduled_at = case when j.kind = 'handover' then b.pickup_at else b.return_at end, kind = case when j.kind = 'handover' then 'delivery' else j.kind end,
+       place = case when j.kind = 'handover' then '12 Test Street, Toronto' else j.place end, assigned_to = test.id('rw_jam'), status = 'scheduled'
+  from bookings b where b.id = test.b('rwEarly') and j.booking_id = b.id and j.kind in ('handover', 'return_check_in');
+set session_replication_role = origin;
+select app.emit_event('staff_field_job_assigned', 'field_job', j.id, jsonb_build_object('recipient_user_id', j.assigned_to, 'job_id', j.id), 'test:soon:' || j.id) from field_jobs j where j.booking_id = test.b('rwEarly') and j.kind = 'delivery';
+update app_events set created_at = (select at - interval '10 minutes' from test.rw_noon) where dedupe_key like 'test:soon:%';
+create or replace function test.rw_soon() returns bigint language sql as $$ select count(*) from app_events e join field_jobs j on j.id = e.entity_id where e.code = 'staff_field_job_soon' and j.booking_id = test.b('rwEarly') $$;
+select app.field_job_soon_sweep((select at from test.rw_noon));
+select test.eq('soon: told a moment ago that the job is theirs: no second message', test.rw_soon(), 0::bigint);
+update app_events set created_at = now() - interval '2 days' where code in ('staff_field_job_assigned', 'staff_field_job_changed') and entity_id in (select id from field_jobs where booking_id = test.b('rwEarly'));
+select app.field_job_soon_sweep((select at from test.rw_noon));
+select app.field_job_soon_sweep((select at from test.rw_noon));
+select app.field_job_soon_sweep((select at + interval '10 hours' from test.rw_noon));
+select app.process_events(5000);
+select test.eq('soon: one message, to the person who holds the job and nobody else, with the booking, the renter, the address and both times',
+  (select count(*) || '/' || bool_and(n.user_id = test.id('rw_jam')) || '/' || bool_and(n.title like 'Pickup % at ' || app.fmt_time(b.pickup_at) || ': ' || b.booking_number || ', ' || r.legal_name) || '/' ||
+          bool_and(n.body like b.booking_number || ', ' || r.legal_name || '. Deliver to 12 Test Street, Toronto. Check-in %' || app.fmt_time(b.pickup_at) || '. Check-out %' || app.fmt_time(b.return_at) || '. %')
+     from notifications n join field_jobs j on j.id = n.entity_id join bookings b on b.id = j.booking_id join renters r on r.id = b.renter_id
+    where n.code = 'staff_field_job_soon' and b.id = test.b('rwEarly')), '1/true/true/true');
+select test.eq('job screen: the check-in and the check-out of the rental, and only a job that is theirs and near opens',
+  (select string_agg((l ->> 'leg') || ':' || (l ->> 'open') || ':' || ((l ->> 'at')::timestamptz = case l ->> 'leg' when 'pickup' then b.pickup_at else b.return_at end), ',' order by l ->> 'leg')
+     from bookings b, jsonb_array_elements(app.field_read(test.id('rw_jam'), 'job', jsonb_build_object('id', (select id from field_jobs where booking_id = b.id and kind = 'delivery'))) #> '{booking,legs}') l where b.id = test.b('rwEarly')),
+  'pickup:true:true,return:false:true');
+update app_events set created_at = now() - interval '1 hour' where code = 'staff_field_job_soon' and entity_id in (select id from field_jobs where booking_id = test.b('rwEarly'));
+create or replace function test.rw_soon_over() returns text language sql as $$ select app.alert_over(e, now()) from app_events e join field_jobs j on j.id = e.entity_id where e.code = 'staff_field_job_soon' and j.booking_id = test.b('rwEarly') $$;
+select test.ok('soon: before the pickup it is not over', test.rw_soon_over() is null);
+set session_replication_role = replica;
+update field_jobs set scheduled_at = scheduled_at + interval '1 hour' where booking_id = test.b('rwEarly') and kind = 'delivery';
+select test.eq('soon: held while the time moved: over', test.rw_soon_over(), 'the pickup has another time');
+update field_jobs set scheduled_at = now() - interval '5 minutes' where booking_id = test.b('rwEarly') and kind = 'delivery';
+select test.eq('soon: held until after the pickup: over', test.rw_soon_over(), 'the pickup time has passed');
+update field_jobs j set scheduled_at = b.pickup_at from bookings b where b.id = j.booking_id and b.id = test.b('rwEarly') and j.kind = 'delivery';
+set session_replication_role = origin;
+-- the job goes to somebody else: who lost it reads no name and no address
+select test.mk_user('rw_ann', 'field');
+update field_jobs set assigned_to = test.id('rw_ann') where booking_id = test.b('rwEarly') and kind = 'delivery';
+select app.process_events(5000);
+select test.eq('changed: who lost the job does not read the renter or the address, who got it does',
+  (select string_agg(n.code || ':' || (n.body like '%12 Test Street%') || ':' || (concat(n.title, n.body) like '%' || r.legal_name || '%'), ',' order by n.code) from notifications n join field_jobs j on j.id = n.entity_id join bookings b on b.id = j.booking_id join renters r on r.id = b.renter_id
+    where b.id = test.b('rwEarly') and j.kind = 'delivery' and ((n.code = 'staff_field_job_changed' and n.user_id = test.id('rw_jam') and n.body like '%off your list%') or (n.code = 'staff_field_job_assigned' and n.user_id = test.id('rw_ann')))),
+  'staff_field_job_assigned:true:true,staff_field_job_changed:false:false');
+update app_events set created_at = now() - interval '2 days' where entity_id in (select id from field_jobs where booking_id = test.b('rwEarly')) and code like 'staff_field_job_%d';
+select test.eq('changed: no part of what the one who lost the job is sent holds the address or the renter',
+  (select count(*) || '/' || bool_or(to_jsonb(o)::text like '%12 Test Street%' or to_jsonb(o)::text like '%' || r.legal_name || '%') || '/' || bool_and((o.payload ->> 'job_cancelled')::boolean)
+     from notification_outbox o join field_jobs j on j.id = o.entity_id join bookings b on b.id = j.booking_id join renters r on r.id = b.renter_id
+    where b.id = test.b('rwEarly') and j.kind = 'delivery' and o.code = 'staff_field_job_changed' and to_jsonb(o)::text like '%off your list%'), '1/false/true');
+-- a new time is a new message; a car that is out already is not
+update field_jobs set scheduled_at = scheduled_at + interval '5 minutes' where booking_id = test.b('rwEarly') and kind = 'delivery';
+update app_events set created_at = now() - interval '2 days' where code = 'staff_field_job_changed' and entity_id in (select id from field_jobs where booking_id = test.b('rwEarly'));
+select app.field_job_soon_sweep((select at from test.rw_noon));
+set session_replication_role = replica;
+update bookings set status = 'on_rent', handed_over_at = now() where id = test.b('rwEarly');
+update field_jobs set scheduled_at = scheduled_at + interval '5 minutes' where booking_id = test.b('rwEarly') and kind = 'delivery';
+set session_replication_role = origin;
+select app.field_job_soon_sweep((select at from test.rw_noon));
+select test.eq('soon: another time is told once more; a car that is out already is not', test.rw_soon(), 2::bigint);

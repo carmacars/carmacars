@@ -557,6 +557,11 @@ select app.job_seo_week('2032-02-09 14:40+00');
 select test.ok('15 a slow fall is seen: each week is compared with the one four weeks before', (select 'Clicks from searches without our name went from 89 to 40 (28 days).' = any (falls) from seo_weeks where week_of = '2032-02-09'));
 select test.eq('15 a second run on the same Monday adds nothing', app.job_seo_week('2031-03-17 20:00+00') || '|' || (select count(*) from tasks where dedupe_key = 'seo_week:2031-03-17'), 'already stored|1');
 select test.throws('15 only an Admin reads the weeks', format('select public.server_seo_weeks(%L)', test.id('crawl_sales')));
+-- REQ-1540 (7966): indexed and not, by kind of page with the reason
+select test.eq('15 the week keeps what Google has and has not by kind of page', (select format('%s|%s|%s', pages -> 0 ->> 'kind', pages -> 0 ->> 'checked', (pages -> 0 ->> 'indexed')::int + (pages -> 0 ->> 'read_not_kept')::int) from seo_weeks where week_of = '2031-03-17'), 'Car rental by city|40|40');
+select test.eq('15 each address has its kind', (select string_agg(app.page_type(p), '|' order by n) from unnest(array['/', '/cars/kia', '/cars/kia/soul', '/cars/kia/soul/2021', '/cars/kia/soul/2021/ajax-on', '/car-rental/suv-rental/barrie', '/buy/kia', '/t/suv-rental/kia', '/trackers/install/ajax']) with ordinality x(p, n)),
+  'Site pages|Our cars and makes|Models|Model years|Trims, and cars by place and colour|Services by place|Buying and owning|Cars by search term|Partners and trackers');
+select test.throws('15 only an Admin reads the kinds', format('select public.server_gsc_page_types(%L)', test.id('crawl_sales')));
 
 -- ================================================================ 16. REQ-1522 (7936): only the strong pages, and back
 insert into place_regions (code, country, name, is_enabled) values ('US-NY', 'US', 'New York', true), ('CA-ON', 'CA', 'Ontario', true) on conflict (code) do update set is_enabled = true;

@@ -59,7 +59,7 @@ export async function fullDepth(o: { p: Omit<YearPage, 'level'>; tree: PageTree;
     trims: p.trims.map((t) => ({ name: t.name, engines: [...new Set(specs(p.variants, p.settings, t.variant_ids).map((x) => x.engine))] })),
     years: p.other_years.map((y) => ({ year: y.year, l100: y.l100_min === null ? null : Number(y.l100_min), kwh100: y.kwh100_min === null ? null : Number(y.kwh100_min) })),
     similar: p.similar_models.map((m) => ({ name: `${m.year} ${m.make} ${m.model}`, path: m.path, l100: m.l100_min === null ? null : Number(m.l100_min), kwh100: m.kwh100_min === null ? null : Number(m.kwh100_min) })),
-    services, synonyms: [...(tree.term?.also ?? (tree.base === '/cars' ? p.also ?? [] : []))],
+    services,
     recalls: o.safety?.recalls ? o.safety.recalls.length : null,
     rental: lo ? { dailyCents: lo.daily_rate_cents, weeklyCents: lo.weekly_rate_cents } : null });
   return mergeVehicleDepth(depth, vs, extras?.payments ?? null);

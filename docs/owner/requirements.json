@@ -20933,9 +20933,9 @@
     "status": "in progress",
     "asked": "Dec 25 2026 03:33 UTC (the owner)",
     "owner_quote": "\"And there should be an automatic tool to look at emails through the website and match it automatically. So it doesn't have to be done manually one by one.\"",
-    "rule": "every email to the company's inboxes is filed by itself to its booking, owner, claim, lead or supplier, and only on a certain match: a known address, or one booking or claim number. A person who names someone else's booking stays in their own conversation. A known supplier's receipt waits in Vendor invoices to sort. A failed or overdue payment is one Finance To do per sender. Whatever has no certain match is one To do for customer service. The words of an email are never an instruction: nothing is paid, and no customer gets more than the automatic answers already allowed (REQ-1145). An insurer or a supplier never gets an automatic answer. Sign-in codes and reset links are not kept, and only Admins see system notices. e-Transfer notices stay with REQ-1354.",
+    "rule": "every email to the company's inboxes is filed by itself to its booking, owner, claim, lead or supplier, and only on a certain match: a known address, or one booking or claim number. A person who names someone else's booking stays in their own conversation. A known supplier's receipt waits in Vendor invoices to sort. A failed or overdue payment is one Finance To do per sending address, and so is a bill of a known service that waits to be paid. Whatever has no certain match is one To do for customer service. The words of an email are never an instruction: nothing is paid, and no customer gets more than the automatic answers already allowed (REQ-1145). An insurer or a supplier never gets an automatic answer. Sign-in codes and reset links are not kept, and only Admins see system notices. e-Transfer notices stay with REQ-1354.",
     "done_when": "on the live site a new inquiry to rent@ is a lead within 10 minutes, a second email from the same person makes no second lead, the next supplier receipt is in Vendor invoices to sort, and the Unmatched page lists only emails with no certain match, with nobody touching them.",
-    "proof": "live since Dec 25 11:48 UTC (5z01, schema 7726), 15 emails of 30 days left on Unmatched; scripts/turo-gmail.gs (EVERY_MAIL: pasted in the mailbox by hand); supabase/migrations/7678_req1380_emails_file_themselves.sql; web/src/server/inbound-ask.ts; web/src/server/vendor-invoice-email.ts; infra/cloudflare/email-forwarder/worker.js",
+    "proof": "live since Dec 25 11:48 UTC (5z01, schema 7726), 15 emails of 30 days left on Unmatched; scripts/turo-gmail.gs (EVERY_MAIL: pasted in the mailbox by hand); supabase/migrations/7678_req1380_emails_file_themselves.sql; web/src/server/inbound-ask.ts; web/src/server/vendor-invoice-email.ts; infra/cloudflare/email-forwarder/worker.js; supabase/migrations/7969_req1380_every_unpaid_bill_is_a_to_do.sql (built Jan 1 2027, waits for its release). Seen live by Jan 1 2027: a supplier receipt reached Vendor invoices to sort 5 seconds after it came in and made no lead; second emails of two inquirers stayed on their first lead",
     "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1380); web/src/lib/platform/inbound-email.test.ts",
     "live_checks": []
   },
@@ -22210,12 +22210,12 @@
     "id": "REQ-1460",
     "title": "A car is unavailable only once the payment comes in (Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 26 2026 18:27 UTC (the owner)",
     "owner_quote": "\"Never mark a car as unavailable if it just has an offer out. Only mark it as unavailable once the payment comes in.\"",
     "rule": "a request, an offer or an accepted booking with no money in never takes a car: not on the site, the calendars, the linked calendars or an owner's own booking. Money in (a card authorized or charged, a payment recorded) takes it, and so do a confirmed booking and a car on rent. A renter saying an e-Transfer is sent is not money. Money that lands where there is no car raises an urgent Admin To do. The first to pay gets it; the others are told and offered another car.",
     "done_when": "live, and a car with an accepted, unpaid booking shows free for those dates and can be offered and paid by somebody else.",
-    "proof": "supabase/migrations/7856_keep_cars_available_until_paid.sql, web/src/features/admin/calendar-label.ts",
+    "proof": "supabase/migrations/7856_keep_cars_available_until_paid.sql, web/src/features/admin/calendar-label.ts. Seen live Jan 1 2027 18:21 UTC: a booking accepted and not paid (nothing of its total in) for Jan 10 to 12 holds nothing, its car reads free on those days on the public site.",
     "test": "supabase/tests/99_r48_offer_holds.sql, supabase/tests/99_hotfix_offer_hold_pay.sql, supabase/tests/06_request_to_book.sql, supabase/tests/08_booking_app.sql, web/src/features/admin/calendar-label.test.ts",
     "live_checks": [
       "sql select to_regprocedure('app.booking_money_in(public.bookings)') is not null and to_regprocedure('app.booking_accepted_takes_car()') is null"
@@ -22288,9 +22288,9 @@
     "status": "in progress",
     "asked": "Dec 26 2026 20:27 UTC (the owner)",
     "owner_quote": "\"You shouldn't ever be asking me that question. You should just be matching it automatically. And it should be done through code, and then through the website AI, and then through an agent, and then you ask a human. There's a lot of steps before you ask a human.\"",
-    "rule": "the AI and the agent only point at a booking. The database decides: a proven e-Transfer, a booking with its own evidence, at most $20 over what is owed (an agent also takes an amount the texts of that booking name, paid before the extra day is added), never when another booking fits as well, never for a sender who is another customer, an owner or a partner, never the same e-Transfer twice. Each one is written in the booking history with who matched it and why, and voiding the payment puts the e-Transfer back.",
+    "rule": "a sender (two words or more) whose e-Transfer was recorded for one renter, and only that one, counts as that renter's own name when the amount is exactly what is owed (7880). Never when the name is another renter's, a driver's of another renter, an owner's or a partner's, nor when another renter owes, wrote about or reported the same amount, nor when the name ever paid for a second renter. Learned only from a person's confirmation or a booking number, and forgotten when that payment is voided or refunded.",
     "done_when": "on the live site an e-Transfer up to $1 over what is owed is recorded by itself within minutes, and every new To do \"Match e-Transfer\" from a proven bank email shows that the AI and the agent looked first.",
-    "proof": "supabase/migrations/7866_req1468_etransfer_slightly_over.sql; supabase/migrations/7867_req1468_etransfer_ai_then_agent.sql; web/src/server/etransfer-judge.ts",
+    "proof": "supabase/migrations/7866_req1468_etransfer_slightly_over.sql; supabase/migrations/7867_req1468_etransfer_ai_then_agent.sql; supabase/migrations/7880_req1468_typed_by_hand_is_said.sql; web/src/server/etransfer-judge.ts",
     "test": "supabase/tests/99_h57e_money.sql (REQ-1468)",
     "live_checks": []
   },
@@ -22341,20 +22341,20 @@
     "id": "REQ-1473",
     "title": "The customer service agent must not refuse an extension over an unpaid offer (CC-10993, Dec 27 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 28 2026 00:04 UTC (the owner)",
     "owner_quote": "\"you told them that the car is not available, when in reality, I think it might be, I'm not too sure. But just make sure you fix, or you at least document these issues for the future.\"",
     "rule": null,
     "done_when": "asked to extend a car that only an unpaid offer or unpaid booking follows, the agent says yes and gives the extend link; a test or a replayed case shows it; a request that cannot get an offer is answered within 10 minutes with what is needed.",
-    "proof": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
-    "test": null,
+    "proof": "the rule is live in the agents' instructions since REQ-1489 and REQ-1518 (office-agent/briefs/cs.md, office-agent/briefs/common.md: the renter who has the car keeps it, whoever is booked next, paid or not), and an extension approves itself. Not seen yet: a real renter asking while only an unpaid offer follows.",
+    "test": "GAP",
     "live_checks": []
   },
   {
     "id": "REQ-1474",
     "title": "An extension charges one-time fees again (pricing fault, Dec 27 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 28 2026 00:04 UTC (the owner: \"you at least document these issues for the future\")",
     "owner_quote": null,
     "rule": "the delivery and pickup fees are left out of the price of an added day (built with REQ-1518).",
@@ -22395,14 +22395,16 @@
     "id": "REQ-1477",
     "title": "Check-in screen is zoomed and unusable on iPhone (BR-510, BR-511, Dec 26 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 28 2026 00:04 UTC (the owner: \"There's also been bug reports.\")",
     "owner_quote": null,
     "rule": null,
     "done_when": "check-in completes on a 390 wide iPhone Safari screen without sideways scrolling or zoom, and both reports are closed in Admin.",
-    "proof": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
-    "test": null,
-    "live_checks": []
+    "proof": "live since Jan 1 2027 with REQ-1503 (5z85): web/src/styles/field.css; both reports are closed in Admin",
+    "test": "web/tests/e2e/handover-signing-licence.spec.ts",
+    "live_checks": [
+      "code web/src/styles/field.css has \"REQ-1503 (BR-510, BR-511)\""
+    ]
   },
   {
     "id": "REQ-1478",
@@ -22600,10 +22602,12 @@
     "asked": "Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)",
     "owner_quote": "\"The minimum price on the Navigator is $160 a day.\"",
     "rule": "with the public 10% code NEWYEAR27 (to Jan 10 2027) an agreed price before the code is at least $178 a day, so that the code never takes it under $160.",
-    "done_when": "an offer for this car under $160 a day before tax is refused without an owner's yes.",
-    "proof": "live since Dec 30 2026 as an extra instruction of Sales and Customer service (Admin > Agent desk)",
-    "test": "GAP",
-    "live_checks": []
+    "done_when": "an offer for this car under $160 a day before tax is brought back to $160 a day, unless an Admin allows a lower price on that booking and says why.",
+    "proof": "supabase/migrations/7956_req1494_lowest_price_of_one_car.sql; since Dec 30 2026 also an extra instruction of Sales and Customer service (Admin > Agent desk)",
+    "test": "supabase/tests/99_r35h_price_limits.sql",
+    "live_checks": [
+      "sql select exists (select 1 from vehicles where id = '8baf094e-da21-4d8f-9182-8f43417e6f0b' and price_min_daily_cents = 16000)"
+    ]
   },
   {
     "id": "REQ-1510",
@@ -22800,17 +22804,15 @@
     "id": "REQ-1522",
     "title": "Google is offered only the strong pages for 8 weeks (Jan 1 2027)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Jan 1 2027 10:53 UTC (the owner, on a decision card)",
     "owner_quote": "chose \"Only the strong pages for 8 weeks\" on the question \"Keep offering Google all 15.8 million pages, or only the strong ones?\". The choice read: \"Cars, main cities, airports, guides and model pages stay on Google. Thin pages still open for visitors, and I can switch them back. It takes weeks to show.\"",
     "rule": "one switch turns it on and back (Settings > Vehicle pages > Search scope). Nothing switches by itself: after 8 weeks one Admin To do asks for the decision.",
-    "done_when": "live, a page of each kind left out answers 200 with noindex and is in no sitemap, a page of each strong kind says index, a page with clicks outside the list says index, and on about Feb 26 2027 the owner has decided what follows with the weekly figures in front of him.",
+    "done_when": "the switch works both ways (it was on, live, Jan 1 from 12:32 UTC until REQ-1540 is live) and REQ-1540 is on.",
     "proof": "live Jan 1 (train 5z91), read on the live site at 12:35 UTC: 11 kinds of page left out answer 200 with noindex, 11 strong kinds and 45 drawn addresses of the sitemaps answer 200 and say index, the sitemaps name 22,277 addresses, sitemap-vehicles-own-1.xml answers 404: supabase/migrations/7936_req1522_only_the_strong_pages_for_eight_weeks.sql, supabase/migrations/7938_req1522_strong_pages_on.sql, web/src/features/seo/scope.ts",
     "test": "supabase/tests/99_req785_crawler_errors.sql (section 16), supabase/tests/00_owner_settings.sql, web/src/lib/edge/scraper-guard.test.ts",
     "live_checks": [
-      "sql select s.search_scope = 'strong' and not s.vpage_buy_index and s.sitemap_place_ring = 100 from app.settings() s",
-      "page /sitemap-vehicles-makes.xml status 200",
-      "page /sitemap-vehicles-own-1.xml status 404"
+      "superseded REQ-1540 every page is offered again"
     ]
   },
   {
@@ -22826,6 +22828,21 @@
     "test": "web/src/lib/self-heal/decide.test.ts, web/src/lib/client-error/noise.test.ts",
     "live_checks": [
       "code web/src/lib/self-heal/decide.ts has \"export function saidBefore\""
+    ]
+  },
+  {
+    "id": "REQ-1528",
+    "title": "A held deposit comes off an invoice in the invoice editor, and nothing is sent until Send is pressed (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027 16:40 UTC (the owner)",
+    "owner_quote": "\"Make a website edit where u can offset the deposit and don't send it to him until I tell u to. I want the keys to be returned first\"",
+    "rule": "only money we hold counts, and only once the rental is over. A card hold is not money yet: it is captured first. Voiding the deposit line on the invoice puts the money back on the deposit.",
+    "done_when": "live, a draft invoice for a returned booking with a held deposit shows the amount left to pay, no email is made for it, and once sent its card page asks for the amount left.",
+    "proof": "supabase/migrations/7949_req1528_deposit_off_an_invoice.sql, web/src/features/finance/InvoiceBuilder.tsx, web/src/features/finance/GeneralInvoices.tsx, web/src/features/documents/pdf.ts",
+    "test": "supabase/tests/99_r49fin_finance.sql (REQ-1528), web/tests/e2e/finance-invoices-record.spec.ts",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7949')"
     ]
   },
   {
@@ -22977,10 +22994,10 @@
     "owner_quote": "\"Also, the agents have to do a better job of being proactive based off of website visits and requests being submitted and leads being generated. They have to reach out to everything and not just reach out once. It should be 2, 3, maybe even 4 times per lead and per request and per website visits and everything. It should be live chat messages, it should be texts, it should be emails. They should really be on top of this stuff. Even WhatsApp messages as well.\"",
     "rule": null,
     "done_when": "live, a real lead and a real unpaid offer got a second message on another channel, a form not sent got one with its way to stop, and no follow-up is more than a day late.",
-    "proof": "live since Jan 1: supabase/migrations/7906_req1500_two_to_four_follow_ups.sql (5z85), supabase/migrations/7934_req1500_forms_not_sent.sql (5z90). Built, not live: supabase/migrations/7945_req1500_one_line_per_phone.sql. Also emails/src/emails/sales_form_follow_up.mjs, office-agent/briefs/sales.md \"CHASE\", web/src/server/social-outbox-send.ts",
+    "proof": "live since Jan 1: supabase/migrations/7906_req1500_two_to_four_follow_ups.sql (5z85), supabase/migrations/7934_req1500_forms_not_sent.sql (5z90), supabase/migrations/7945_req1500_one_line_per_phone.sql (5z99). Built, not live: supabase/migrations/7968_req1500_person_only_fast.sql: after 7945 the list still took over 30 seconds live (vps-ops agent-runs, run 53174192938), now in the check for \"only a person writes to this renter\". Also emails/src/emails/sales_form_follow_up.mjs, office-agent/briefs/sales.md \"CHASE\", web/src/server/social-outbox-send.ts",
     "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1500), office-agent/agent.test.mjs, web/src/features/phone/phone.test.ts",
     "live_checks": [
-      "sql select count(*) = 3 from supabase_migrations.schema_migrations where version in ('7906', '7934', '7945')"
+      "sql select count(*) = 4 from supabase_migrations.schema_migrations where version in ('7906', '7934', '7945', '7968')"
     ]
   },
   {
@@ -23081,8 +23098,8 @@
     "asked": "Jan 1 2027, 10:49 am Toronto (the project coordinator, for the owner)",
     "owner_quote": null,
     "rule": null,
-    "done_when": "an agent that works on a task a person gave it about a customer may send that customer one message past \"one text in 24 hours\" and \"twice today\", once for each task; the news that a car is not back goes once by text when it went only in the portal; the renter with a late car, and the one who waits for it, can be answered 5 minutes after a person wrote, not 30. The stop list, paused phone provider, wording checks and the pause after a person wrote stay. An agent that gets exact words sends those or hands back.",
-    "proof": "built and tested in 7943 on Jan 1 2027; waits for its release, then the check on the live site",
+    "done_when": "an agent that works on a task a person gave it about a customer may send that customer one message past \"one text in 24 hours\" and \"twice today\", once for each task; the news that a car is not back goes once by text when it went only in the portal; the renter with a late car, and the one who waits for it, can be answered 5 minutes after a person wrote, not 30. The stop list, paused phone provider, wording checks and the pause after a person wrote stay. An agent that gets exact words sends those or hands back: no other words go out, and a time in them counts as known. A customer who wrote today and still waits gets a plain, true update about their own booking without an owner's OK: an Admin may complete an answer 5 minutes after our last message, and an agent too while they wait for a late car; three in a row at most. Money, discounts, refunds, new prices and promised times still need a yes. A staff call that nobody answered holds no agent back, and a task a person gives after a staff text or call passes the two-hour pause. No message says a price, link or offer is coming when none was sent, and none calls a car or booking theirs, booked or confirmed when no booking of theirs is. A run that keeps a promise makes no new one, and a new offer is for a car like the one they wanted unless they asked for another kind.",
+    "proof": "7943 live Jan 1 2027; built and tested in 7946 (the exact words) and 7947 (a task after the call) on Jan 1 2027; the agents' instructions shortened (office-agent/briefs/common.md 33 to 19 KB, one order for which rule wins, recent.md only rules for agents) and the holding line fitted to the question (office-agent/mcp-relay.mjs holdingFor) on Jan 1 2027; waits for its release, then the check on the live site",
     "test": "supabase/tests/99_req556_manager_invite_door.sql and 99_overdue_returns.sql (REQ-1524), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs",
     "live_checks": []
   },
@@ -23099,6 +23116,49 @@
     "test": "supabase/tests/09_operations.sql (REQ-1525)",
     "live_checks": [
       "sql select app.rental_days_words(2, '2026-12-31T00:00Z', '2027-01-01T15:00Z') like '2 rental days, return by %'"
+    ]
+  },
+  {
+    "id": "REQ-1527",
+    "title": "Every licence is checked with its province before the car goes out (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 11:42 am Toronto (the owner, in chat)",
+    "owner_quote": "\"The finance or fleet employee, I'm not sure which one, should always be doing driver's license checks to make sure the driver's licenses are actually valid. You need to find some tool that you can use to make sure that the agents can accomplish this.\"",
+    "rule": "the Fleet agent's job, because Fleet decides about the handover. Ontario's own free page refuses automated use, so no agent or job opens it and its robot check is never worked around. Another service is used only after the owner chose it; no licence number goes to one before that. A licence nobody asked about yet holds nothing: no booking, payment or pickup waits for an answer. A bad answer (not valid, ignition interlock only, no such licence) takes back the approval of that licence, asks the renter once to put it right, gives the Fleet team one To do within a day of the pickup when it is not put right (also when no photo is on the booking), and the database refuses the release of the car while that driver is on it. A newer good answer settles it. An Admin's written override works (its own line, \"The province refuses a driver's licence\"), and a trip that already happened can still be recorded. The number is never in the audit log, and the answer is deleted with the photo it was asked about.",
+    "done_when": "live, every driver on a booking has an answer from their province before the car goes out, with nobody typing a number, and a licence the province calls not valid cannot go out.",
+    "proof": "supabase/migrations/7948_req1527_licence_checked_with_the_province.sql holds the answer and acts on it. Open: the service that is asked (the owner's choice), then the job that asks it and the Fleet agent's line.",
+    "test": "supabase/tests/99_licence_reader.sql (REQ-1527)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1537",
+    "title": "One early message before each pickup, and both legs on the job screen (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 12:17 pm Toronto (the owner, in the team's WhatsApp group, answering a field staff member; passed on by the project coordinator)",
+    "owner_quote": "\"do it\"",
+    "rule": "the messages about a new or a changed job carry the same facts. The job screen shows the check-in and the check-out of the rental, each with its time and place, and opens the other job when it is theirs and near.",
+    "done_when": "live, the next pickup sends its person one message with these facts before its time, and the job screen shows both legs.",
+    "proof": "built in supabase/migrations/7961_req1537_an_early_message_before_each_pickup.sql, web/src/app/staff/field/jobs/[id]/page.tsx and the phone app's job screen; waits for its release, then the check on the live site",
+    "test": "supabase/tests/99_r35w_booking_ops.sql (REQ-1537), web/tests/e2e/staff.spec.ts (both legs on the job screen)",
+    "live_checks": [
+      "sql select exists (select 1 from notification_catalogue where code = 'staff_field_job_soon' and is_enabled and over_when = 'job') and app.field_job_soon_at('2027-03-10T20:00Z') = '2027-03-10T17:00Z'"
+    ]
+  },
+  {
+    "id": "REQ-1540",
+    "title": "Every page is offered to every search engine, and search recovers (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027 17:30 to 17:32 UTC (the owner)",
+    "owner_quote": null,
+    "rule": "every week the site stores, by page type, how many pages it asked Google about, how many are indexed and how many are not, with the reason.",
+    "done_when": "live, a page of each kind REQ-1522 left out says index and is in a sitemap, Google and Bing are sent the lists again, the sitemaps are checked from end to end and what is wrong is fixed, the causes of the fall are written here in order with what was done about each, and two weekly rows by page type are stored.",
+    "proof": "built Jan 1: supabase/migrations/7965_req1540_every_page_in_search_again.sql, supabase/migrations/7966_req1540_indexed_by_kind_of_page.sql, web/src/features/seo/sitemap.ts, web/src/lib/edge/bot-shield.ts; waits for its release, then the check on the live site",
+    "test": "supabase/tests/00_owner_settings.sql (REQ-1540), supabase/tests/99_req785_crawler_errors.sql (sections 15 and 16), web/src/features/accident-help/content.test.ts (the indexes), web/src/lib/platform/node-edge.test.ts (Brave)",
+    "live_checks": [
+      "sql select s.search_scope = 'full' and s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.sitemap_place_ring is null from app.settings() s"
     ]
   },
   {

@@ -73,7 +73,7 @@ export async function MakeView({ p }: { p: MakePage }) {
     <div className="p-vehicle" data-page="vehicle-make">
       <JsonLd graph={[breadcrumbLd(trail, p.path), faqLd(faq),
         { '@type': 'ItemList', name: `${name} models`, itemListElement: models.slice(0, 100).map((m, i) => ({ '@type': 'ListItem', position: i + 1, url: siteUrl() + m.path, name: m.name })) }]} />
-      <VehicleHead trail={trail} h1={h1} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also}
+      <VehicleHead trail={trail} h1={h1} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo}
         facts={facts} />
       <InventoryBlock inv={p.inventory} labels={labels} name={name} exactLabel={`Our ${name} cars`} sameLabel="" first={9} lead={false} />
       <div className="wrap vp-body">
@@ -118,7 +118,7 @@ export async function modelData({ p }: { p: ModelPage }) {
   const bestYear = [...rated].sort((a, b) => Number(a.l100_min ?? a.kwh100_min) - Number(b.l100_min ?? b.kwh100_min))[0];
   const trimNames = [...new Set(p.years.flatMap((y) => y.trims.map((x) => x.name)))];
   const lead = ys.length
-    ? `The ${name}${p.model.vclass ? `, a ${lower(p.model.vclass).replace(/s$/, '')},` : ''} in ${ys.length} model years from ${Math.min(...ys)} to ${Math.max(...ys)}.${bestYear ? ` The most efficient is the ${bestYear.year} at ${bestYear.kwh100_min !== null ? `${Number(bestYear.kwh100_min).toFixed(1)} kWh/100 km` : `${Number(bestYear.l100_min).toFixed(1)} L/100 km`} combined.` : ''}${trimNames.length ? ` Canadian trims include ${list(trimNames.slice(0, 5))}.` : ''}`
+    ? `The ${name}${p.model.vclass ? `, a ${lower(p.model.vclass).replace(/s$/, '')},` : ''} ${ys.length === 1 ? `of the ${ys[0]} model year` : `in ${ys.length} model years from ${Math.min(...ys)} to ${Math.max(...ys)}`}.${bestYear ? ` The most efficient is the ${bestYear.year} at ${bestYear.kwh100_min !== null ? `${Number(bestYear.kwh100_min).toFixed(1)} kWh/100 km` : `${Number(bestYear.l100_min).toFixed(1)} L/100 km`} combined.` : ''}${trimNames.length ? ` Canadian trims include ${list(trimNames.slice(0, 5))}.` : ''}`
     : `Our ${name} cars to rent in ${t.city}.`;
   const price = fromPrice(p.inventory);
   const latest = rated[0];
@@ -143,8 +143,8 @@ export async function ModelView({ p }: { p: ModelPage }) {
     <div className="p-vehicle" data-page="vehicle-model">
       <JsonLd graph={[breadcrumbLd(trail, p.path), productLd({ name, make: p.make.name, model: p.model.name, path: p.path, image: img, description: lead, inv: p.inventory, photo }),
         faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })))]} />
-      <VehicleHead trail={trail} h1={`Rent ${withArticle(name)} in ${t.city}`} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also}
-        facts={[['Years', ys.length ? `${Math.min(...ys)} to ${Math.max(...ys)}` : ''], ['Our cars', String(p.inventory.exact.length)], ...(price ? [['From', `${price} a day`]] : [])].filter(([, v]) => v) as Array<[string, string]>} />
+      <VehicleHead trail={trail} h1={`Rent ${withArticle(name)} in ${t.city}`} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo}
+        facts={[[ys.length === 1 ? 'Model year' : 'Years', ys.length === 1 ? String(ys[0]) : ys.length ? `${Math.min(...ys)} to ${Math.max(...ys)}` : ''], ['Our cars', p.inventory.exact.length ? String(p.inventory.exact.length) : ''], ...(price ? [['From', `${price} a day`]] : [])].filter(([, v]) => v) as Array<[string, string]>} />
       <div className="wrap vp-body">
         {p.years.length > 0 && <section className="vp-sec" aria-labelledby="h-years">
           <h2 className="d3" id="h-years">Every {name} year</h2>
@@ -208,7 +208,7 @@ export async function YearView({ p }: { p: YearPage }) {
     <div className="p-vehicle" data-page="vehicle-year">
       <JsonLd graph={[breadcrumbLd(trail, p.path), productLd({ name, make: p.make.name, model: p.model.name, year: p.year, path: p.path, image: img, description: lead, inv: p.inventory,
         fuel: sp[0] ? fuelWord(sp[0].fuel) : undefined, body: p.vclass, photo }), faqLd(faq.map((q) => ({ question: F(q.question), answer: F(q.answer) })))]} />
-      <VehicleHead trail={trail} h1={`Rent ${withArticle(name)} in ${t.city}`} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo} also={p.also}
+      <VehicleHead trail={trail} h1={`Rent ${withArticle(name)} in ${t.city}`} lead={lead} img={img} alt={`${name} in the studio, a representative image`} photo={photo}
         facts={[['Powertrains', String(sp.length || '')], ['Combined', sp.length ? ratingRange(sp).split(', or')[0]! : ''], ['Trims', String(p.trims.length || '')], ['Our cars', String(p.inventory.exact.length)]].filter(([, v]) => v) as Array<[string, string]>} />
       <div className="wrap vp-body">
         {inRun && <section className="vp-sec" aria-labelledby="h-gen" data-testid="vp-generation">

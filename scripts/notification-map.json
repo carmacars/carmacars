@@ -123,6 +123,7 @@
   "staff.data_check": {"staff_field": "staff_data_check"},
   "staff.details_missing": {"staff_field": "staff_details_needed", "staff_va_cs": "staff_details_needed", "staff_va_finance": "staff_details_needed", "staff_va_fleet": "staff_details_needed", "staff_va_sales": "staff_details_needed"},
   "field.job_assigned": {"staff_field": "staff_field_job_assigned"},
+  "field.job_soon": {"staff_field": "staff_field_job_soon"},
   "field.job_changed": {"staff_field": "staff_field_job_changed"},
   "field.jobs_today": {"staff_field": "staff_field_jobs_today"},
   "field.jobs_tomorrow": {"staff_field": "staff_field_jobs_tomorrow"},
