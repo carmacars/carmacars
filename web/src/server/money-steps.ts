@@ -19,6 +19,8 @@ export interface MoneyFacts {
   skip_processor: boolean;
   idempotency_key: string;
   attempts: number;
+  /** REQ-1517: nothing is owed for it any more, but it was asked before with no answer: look it up, charge nothing */
+  lookup_only?: boolean;
 }
 
 export type MoneyStep =
@@ -27,7 +29,7 @@ export type MoneyStep =
   | { call: 'capture'; intentId: string; amountCents: number; key: string }
   | { call: 'cancel'; intentId: string; key: string }
   | { call: 'refund'; intentId: string | null; chargeId: string | null; amountCents: number; key: string; metadata: Record<string, string> }
-  | { call: 'charge'; customerId: string; methodId: string; amountCents: number; key: string; description: string; metadata: Record<string, string> };
+  | { call: 'charge' | 'lookup'; customerId: string; methodId: string; amountCents: number; key: string; description: string; metadata: Record<string, string> };
 
 const WHY: Record<MoneyAction, string> = {
   capture_deposit: 'deposit', protect_capture: 'deposit', release_hold: 'deposit', refund_deposit: 'deposit refund',
@@ -55,15 +57,17 @@ export function stepFor(f: MoneyFacts): MoneyStep {
     case 'charge_card':
     case 'balance_charge':
     case 'deposit_charge':
-      if (!f.customer_id || !f.method_id) return { call: 'none', reason: 'No saved card' };
-      return { call: 'charge', customerId: f.customer_id, methodId: f.method_id, amountCents: f.amount_cents, key: f.idempotency_key,
+      if (!f.lookup_only && (!f.customer_id || !f.method_id)) return { call: 'none', reason: 'No saved card' };
+      return { call: f.lookup_only ? 'lookup' : 'charge', customerId: f.customer_id ?? '', methodId: f.method_id ?? '', amountCents: f.amount_cents, key: f.idempotency_key,
         description: `CarmaCars booking ${f.booking_number}: ${WHY[f.action]}`,
         metadata: { booking_id: f.booking_id, purpose: 'deposit_guard', payment_id: f.payment_id, action: f.action } };
   }
 }
 
 /** What public.server_money_action_finish is told. */
-export interface MoneyOutcome { ok: boolean; error?: string | null; intent_status?: string | null; intent_id?: string | null; charge_id?: string | null; refund_id?: string | null; refund_status?: string | null; /** REQ-1446: the processor surely did not make it */ refused?: boolean }
+export interface MoneyOutcome { ok: boolean; error?: string | null; intent_status?: string | null; intent_id?: string | null; charge_id?: string | null; refund_id?: string | null; refund_status?: string | null; /** REQ-1446: the processor surely did not make it */ refused?: boolean;
+  /** REQ-1517: a card charge with no clear answer: it waits, and is asked again under its key */ unclear?: boolean;
+  /** REQ-1517: looked up, and the processor did not take it */ not_made?: boolean }
 
 /** Stripe's answer, in the words the database records. A capture or a charge is done only when the intent succeeded;
  *  a release only when it is canceled; a refund when Stripe accepted it (the bank may confirm it later). */
@@ -73,6 +77,10 @@ export function outcomeOf(step: MoneyStep, r: { status?: string; id?: string; ch
     case 'none': return { ok: false, refused: true, error: step.reason };
     case 'capture':
     case 'charge':
+    case 'lookup':
+      // looked up: one the bank has not answered may still take the money; any other one took nothing (an open one waits for a card for ever)
+      if (step.call === 'lookup' && r.status !== 'succeeded' && r.status !== 'processing') return { ok: false, not_made: true };
+      if (step.call !== 'capture' && r.status === 'processing') return { ok: false, unclear: true, intent_status: r.status, error: 'The bank has not answered yet' };
       return r.status === 'succeeded' ? { ok: true, intent_id: r.id ?? null, charge_id: r.chargeId ?? null, intent_status: r.status }
         : { ok: false, intent_status: r.status ?? null, error: r.lastError ?? `Stripe answered ${r.status ?? 'nothing'}` };
     case 'cancel':

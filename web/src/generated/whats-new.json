@@ -2118,6 +2118,43 @@
      "A renter who lost their car to somebody else gets another offer or a plain answer, also when the first try sent nothing."
     ]
    }
+  },
+  "u20261231": {
+   "date": "2026-12-31",
+   "seq": 0,
+   "summary": "What went live on December 31, 2026.",
+   "sections": {
+    "staff": [
+     "Your extension now rings the portal and the app, then your own phone. Your phone shows our number: press 1 to take the call.",
+     "No Canada or US phone number on your account? Add it on Profile, or keep the app signed in with calls allowed."
+    ],
+    "admins": [
+     "The site check \"Staff extensions\" alerts you when a caller reached a voicemail and no phone rang."
+    ]
+   }
+  },
+  "u20270101": {
+   "date": "2027-01-01",
+   "seq": 0,
+   "summary": "What went live on January 1, 2027.",
+   "sections": {
+    "admins": [
+     "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
+     "Settings > Search now shows one line a week: clicks from searches, searches on page one, main pages in Google and AI answers that name us. If one falls, you get a To do on Monday.",
+     "Partner cars and sample cars can no longer be booked instantly, and the site no longer sends an offer on them by itself. Every new one is covered without a setting.",
+     "Data health has a new line: Instant bookings on partner or sample cars.",
+     "The site check \"Scheduled jobs\" stays red until a failed job has run well again.",
+     "The fleet report To do names each insured car with no VIN on file.",
+     "A booking paid more than its bill is reported the same day, and its later charges use that money before the card."
+    ],
+    "staff": [
+     "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
+     "A request for a partner car always waits for you or the Sales agent: check that the car is there, then send the offer.",
+     "The fleet report To do names each insured car with no VIN on file. Add the VIN before the report goes out.",
+     "New To do \"paid more than it was billed\": compare the payments with the charges, then prepare the refund or add the missing charge. It closes by itself once they agree.",
+     "A charge you take right after a return is no longer taken again by the automatic charge."
+    ]
+   }
   }
  }
 }

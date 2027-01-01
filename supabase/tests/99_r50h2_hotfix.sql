@@ -268,6 +268,11 @@ select test.mk_booking('H2F-BACK', 'H2FD', 'h2f_r2', test.h2ft(interval '-9 days
 set session_replication_role = replica;
 update bookings set checked_in_at = now() - interval '3 days' where booking_number = 'H2F-BACK';
 set session_replication_role = origin;
+select app.job_request_offers();
+select test.eq('REQ-1513: ...a partner car that came back is still not the other car that code offers', test.h2f_car('H2F-O1') || ':' || test.h2f_got('H2F-O1'), 'A:requested:requested:false:0:open');
+set session_replication_role = replica;
+update vehicles set supply_type = 'program_owner', partner_id = null where id = test.id('vehicle:H2FD');
+set session_replication_role = origin;
 select app.job_request_offers(); select app.job_request_offers();
 select test.eq('REQ-1470: the asked car is late: one offer goes out on the car that came back, at that car''s own price, and the To do closes', test.h2f_car('H2F-O1') || ':' || test.h2f_got('H2F-O1')
   || ':' || (select (b.daily_rate_cents = rc.daily_rate_cents) || ':' || (o.message like 'The % is not available for your dates. The %') from bookings b join booking_offers o on o.booking_id = b.id join rate_cards rc on rc.vehicle_id = b.vehicle_id and rc.effective_to is null where b.booking_number = 'H2F-O1'),
@@ -277,6 +282,64 @@ select test.mk_booking('H2F-O2', 'H2FM', 'h2f_r72', test.h2ft(interval '90 days'
 update bookings set created_at = now() - interval '2 minutes' where booking_number = 'H2F-O2';
 select test.eq('REQ-1470: the choice of car reads the renter''s age at the pickup', (select app.booking_young(id) from bookings where booking_number = 'H2F-O2')::text, ((select date_of_birth from renters where id = test.id('renter:h2f_r72')) > now() + interval '90 days' - interval '21 years')::text);
 insert into tasks (queue, task_type, title, booking_id) values ('cs', 'booking_request', 'H2F-O2', test.id('booking:H2F-O2'));
+-- REQ-1513 (7918): H2FM is a partner's car here. Its owner's switch is on, as it is for every new partner: the car decides, not the switch
+update owners set instant_book_off = false where id = (select owner_id from vehicles where id = test.id('vehicle:H2FM'));
+create temp table h2f_ro (n serial, got text);
+create function test.h2f_ro(p_sql text) returns void language plpgsql as $f$ declare r text; begin execute p_sql into r; insert into h2f_ro (got) values (r); exception when others then insert into h2f_ro (got) values (sqlerrm); end $f$;
+create function test.h2f_dh() returns text language sql as $f$ select c ->> 'count' from jsonb_array_elements(app.data_health(now()) -> 'checks') c where c ->> 'key' = 'instant_request_only' $f$;
+select test.mk_booking('H2F-P1', 'H2FM', 'h2f_r', test.h2ft(interval '95 days'), test.h2ft(interval '97 days'), 'requested');
+update bookings set created_at = now() - interval '2 minutes' where booking_number = 'H2F-P1';
+select app.job_request_offers();
+select test.h2f_ro(x) from unnest(array[
+  $q$select app.vehicle_instant_ok(test.id('vehicle:H2FM'))::text$q$,
+  $q$select public.server_instant_book('H2F-P1', test.id('h2f_r')) ->> 'instant'$q$,
+  $q$select public.server_instant_book_pre5113('H2F-P1', test.id('h2f_r')) ->> 'reason'$q$,
+  $q$select public.server_book_choice('H2F-P1', 'instant', test.id('h2f_r')) ->> 'instant'$q$,
+  $q$select app.request_to_instant(test.id('booking:H2F-P1')) ->> 'reason'$q$,
+  $q$select app.request_auto_offer(test.id('booking:H2F-P1')) ->> 'reason'$q$,
+  $q$select app.request_instant_path(test.id('booking:H2F-P1')) ->> 'reason'$q$,
+  $q$select b.status || ':' || b.instant_book || ':' || (select count(*) from booking_offers o where o.booking_id = b.id) from bookings b where b.booking_number = 'H2F-P1'$q$]) with ordinality u(x, o) order by o;
+select test.eq('REQ-1513: a partner car with the owner''s switch on: every way to an instant booking or an offer by itself is refused, and the request stays a request', (select string_agg(got, ' ' order by n) from h2f_ro),
+  'false false This car is booked by request: a person or an agent sends its offer (REQ-1513) false This car is booked by request This car is booked by request This car is booked by request requested:false:0');
+select test.eq('REQ-1513: the car page says which car can be booked instantly: ours, never a partner''s', (public.car_page('h2f-own-car') ->> 'instant_book') || ':' || (public.car_page('h2f-01-motors') ->> 'instant_book'), 'true:false');
+select test.throws('REQ-1513: the database refuses the instant flag on it, whoever writes it', $$update bookings set instant_book = true where booking_number = 'H2F-P1'$$, '%booked by request%');
+select test.throws('REQ-1513: ...and a first offer that nobody sent', $$select app.issue_offer(test.id('booking:H2F-P1'), null, 'x', null)$$, '%booked by request%');
+select test.eq('REQ-1513: the profile page is told that this request cannot turn into an instant booking', (select r ->> 'instant' from jsonb_array_elements(public.server_profile_missing(test.id('h2f_r')) -> 'requests') r where r ->> 'booking_number' = 'H2F-P1'), 'false');
+select app.send_offer(test.id('booking:H2F-P1'), test.id('h2f_admin'), null, null);
+select app.issue_offer(test.id('booking:H2F-P1'), null, 'a promo code makes a new version', null);
+select test.eq('REQ-1513: a person still sends its offer, a promo code still makes the next version, and the daily check counts neither', (select status::text || ':' || current_offer_version from bookings where booking_number = 'H2F-P1') || ':' || test.h2f_dh(), 'offered:2:0');
+-- an instant booking made before the release stays as it is (none is cancelled), and the daily check names it
+set session_replication_role = replica;
+update bookings set instant_book = true where booking_number = 'H2F-P1';
+set session_replication_role = origin;
+update bookings set instant_book = true, return_place = return_place where booking_number = 'H2F-P1';
+select test.eq('REQ-1513: an older instant booking on such a car is not changed, and the daily check names it', (select instant_book::text from bookings where booking_number = 'H2F-P1') || ':' || test.h2f_dh(), 'true:1');
+-- an instant booking of our own car that a person moves to a partner's car
+select test.mk_booking('H2F-P2', 'H2FB', 'h2f_r', test.h2ft(interval '98 days'), test.h2ft(interval '99 days'), 'requested');
+create temp table h2f_own as select public.server_instant_book('H2F-P2', test.id('h2f_r')) ->> 'instant' as got;
+select test.eq('REQ-1513: the same renter still books our own car instantly', (select got from h2f_own) || ':' || (select instant_book::text from bookings where booking_number = 'H2F-P2'), 'true:true');
+set session_replication_role = replica;
+update bookings set instant_book = false where booking_number = 'H2F-P1';
+set session_replication_role = origin;
+update bookings set status = 'requested' where booking_number = 'H2F-P2';
+update bookings set vehicle_id = test.id('vehicle:H2FM') where booking_number = 'H2F-P2';
+select test.eq('REQ-1513: ...moved to a partner car it is an ordinary booking', (select instant_book::text from bookings where booking_number = 'H2F-P2'), 'false');
+-- a sample car, the same
+update vehicles set is_sample = true, sample_bookable = true where id = test.id('vehicle:H2FB');
+select test.mk_booking('H2F-P3', 'H2FB', 'h2f_r', test.h2ft(interval '100 days'), test.h2ft(interval '101 days'), 'requested');
+select test.eq('REQ-1513: a sample car is refused by the same rule', app.vehicle_instant_ok(test.id('vehicle:H2FB')) || ':' || (public.server_instant_book_pre5113('H2F-P3', test.id('h2f_r')) ->> 'reason' like 'This car is booked by request%') || ':' || (select status::text from bookings where booking_number = 'H2F-P3'), 'false:true:requested');
+select test.throws('REQ-1513: ...and by the table', $$update bookings set instant_book = true where booking_number = 'H2F-P3'$$, '%booked by request%');
+set session_replication_role = replica;
+delete from booking_offers where booking_id in (test.id('booking:H2F-P1'), test.id('booking:H2F-P2'));
+delete from bookings where booking_number in ('H2F-P1', 'H2F-P2', 'H2F-P3');
+update vehicles set is_sample = false where id = test.id('vehicle:H2FB');
+update owners set instant_book_off = true where id = (select owner_id from vehicles where id = test.id('vehicle:H2FM'));
+set session_replication_role = origin;
+select app.job_request_offers();
+select test.eq('REQ-1513: code sends no offer on a partner car with the switch off either (7889 did)', test.h2f_car('H2F-O2') || ':' || test.h2f_got('H2F-O2'), 'M:requested:requested:false:0:open');
+set session_replication_role = replica;
+update vehicles set supply_type = 'program_owner', partner_id = null where id = test.id('vehicle:H2FM');
+set session_replication_role = origin;
 select app.job_request_offers();
 select test.eq('REQ-1470: code offers a car whose instant booking is off, as an offer, never as an instant booking', test.h2f_car('H2F-O2') || ':' || test.h2f_got('H2F-O2'), 'M:offered:offered:false:1:done');
 set session_replication_role = replica;

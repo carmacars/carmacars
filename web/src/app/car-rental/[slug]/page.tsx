@@ -16,7 +16,7 @@ import { langAlternates } from '@/features/i18n/data';
 import { money } from '@/lib/format';
 import { fill, getTokens, siteUrl } from '@/lib/site';
 import OG from '@/features/seo/og-images.json';
-import { getHub } from '@/features/places/data';
+import { fullPlacePath, getHub } from '@/features/places/data';
 import { HubPage, hubMeta } from '@/features/places/HubPage';
 import { DepthSections, GlanceBand } from '@/features/seo/Depth';
 import { factStat } from '@/features/seo/board';
@@ -55,8 +55,13 @@ async function load(slug: string) {
     const root = /-([a-z]{2,3})(?:-\d+)?$/.exec(slug)?.[1];
     const to = root && root !== 'on' ? rootOfCode(root) : null;
     if (to) permanentRedirect(`/car-rental/${to}`);
+    // REQ-858: a landing page switched off moves to the place's own page ("brampton" to "brampton-on")
+    const own = await fullPlacePath('rental', 'car-rental', slug);
+    if (own) permanentRedirect(own);
     notFound();
   }
+  // REQ-1512: a place with a landing page has that one page
+  if (hub.redirect) permanentRedirect(hub.redirect);
   return { p: null, hub };
 }
 export async function generateMetadata({ params }: Params) {

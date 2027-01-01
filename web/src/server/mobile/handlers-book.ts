@@ -129,7 +129,7 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
         description: (c.description ?? '').split(/\n{2,}/).filter(Boolean), keySpecs: CC.keySpecs(c), from: money(CC.fromDay(c)),
         guideline: c.guideline_rates ? CC.GUIDELINE_NOTE : null, code: c.car_code ? CC.carCodeNote(c.car_code) : null,
         clarity: c.guideline_rates ? [] : CC.priceClarity(c, { monthDays: t.monthDays!, hst: t.hst! }), trust: c.taking_requests ? CC.TRUST.map(([, x]) => x) : [],
-        popular: c.popular && !c.is_sample ? CC.POPULAR : null, note: c.is_sample ? CC.EXAMPLE_NOTE : CC.REQUEST_NOTE, example: !!c.is_sample, cta: CC.CTA,
+        popular: c.popular && !c.is_sample ? CC.POPULAR : null, note: c.is_sample ? CC.EXAMPLE_NOTE : CC.requestNote(c), example: !!c.is_sample, cta: CC.CTA,
         nav: CC.NAV.filter(([id]) => id !== 'dates' || c.taking_requests),
         rates: CC.rates(c, F), specs: { ...CC.specs(c, classText), features: c.features }, included: CC.included(c, F),
         need: CC.need(c, F, { ydA, ydB, addPerDay }).map(([k, v]) => [k, v] as [string, string]), needLink: CC.NEED_LINK,

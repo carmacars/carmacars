@@ -5,7 +5,7 @@ import { cache } from 'react';
 import { rpc } from '@/lib/db/repo';
 import { faqItems, fill, getClasses, getFacts, getFleet, getSettings, getTokens, siteUrl } from '@/lib/site';
 import type { ChauffeurServices } from '@/features/chauffeur/schema';
-import { hubPath, placesKnown } from '@/features/places/data';
+import { hubPath, landingPlaces } from '@/features/places/data';
 import { napAddress } from './business';
 import { getArticles, getSeoPages } from './data';
 import { factsUpdated } from './lastmod';
@@ -28,7 +28,7 @@ export const getEntityFacts = cache(async (): Promise<EntityFacts> => {
   const [s, f, t, fleet, classes, pages, articles, faq, chauffeur, known] = await Promise.all([
     getSettings(), getFacts(), getTokens(), getFleet(), getClasses(), getSeoPages().catch(() => []), getArticles().catch(() => []),
     faqItems('home.faq').catch(() => []), (rpc('chauffeur_services', {}) as unknown as Promise<ChauffeurServices>).catch(() => null),
-    placesKnown(['toronto']).catch(() => [] as string[])
+    landingPlaces().catch(() => null)
   ]);
   const epoch = await contentEpoch();
   const tracker = await trackerFacts().catch(() => null);
@@ -43,7 +43,7 @@ export const getEntityFacts = cache(async (): Promise<EntityFacts> => {
   // the page summaries, guides and questions carry {{tokens}}; one this build does not know is dropped, never shown raw
   const F = (x: string) => { try { return fill(x, t); } catch { return x.replace(/\{\{\w+\}\}/g, '').replace(/\s+/g, ' ').trim(); } };
   const link = (p: { name: string; path: string; summary?: string }): FactLink => ({ name: F(p.name), path: p.path, ...(p.summary ? { note: F(p.summary) } : {}) });
-  const toronto = known.includes('toronto');
+  const toronto = known?.get('toronto');
 
   const services: FactLink[] = [
     { name: `Car rental in ${s.city}`, path: '/car-rental', note: 'Every way to rent, by place and by need' },
@@ -52,7 +52,7 @@ export const getEntityFacts = cache(async (): Promise<EntityFacts> => {
     ...(ch ? [{ name: 'Chauffeur service by the hour', path: '/chauffeur' }] : []),
     ...ix.filter((p) => p.slug === 'insurance-replacement').map((p) => ({ name: 'Insurance replacement rental', path: p.path, note: 'A car while yours is repaired; we can bill your insurer when the adjuster approves' })),
     ...(toronto ? WORK_TERMS.map((slug) => ({ name: slug === 'uber-eats-car-rental' ? 'Car rental for Uber Eats and delivery work' : 'Car rental for Uber and rideshare drivers',
-      path: hubPath('rental', slug, 'toronto'), note: 'Weekly and monthly rates; not affiliated with or endorsed by Uber or any other platform' })) : []),
+      path: hubPath('rental', slug, toronto), note: 'Weekly and monthly rates; not affiliated with or endorsed by Uber or any other platform' })) : []),
     { name: 'Car detailing', path: '/detailing' },
     { name: 'Auto body shop and collision repair', path: '/body-shop' },
     ...CHAUFFEUR_OWNER_FACTS, ...TURO_FACT_ENTRIES,

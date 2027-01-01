@@ -14,7 +14,7 @@ export async function MyLine({ userId, call, className }: { userId: string; call
   return (
     <section className={className} aria-labelledby="line-t" data-testid="my-line"><h2 className="d4" id="line-t">Your extension</h2>
       <p>Extension <b className="num" data-testid="my-ext">{l.extension}</b>. {l.how ?? 'How callers reach it is being set up; you get an alert when it is ready.'}</p>
-      <p className="small muted">A call to your extension rings your browser phone in the portal and the app while you are signed in. Keep a staff page open on your shift. A call you miss goes to your voicemail below.</p>
+      <p className="small muted">A call you miss goes to your voicemail below.</p>
       {l.script && <p className="small" data-testid="my-ext-script"><b>Nobody answers your call?</b> Leave this voicemail: &ldquo;{l.script}&rdquo;</p>}
       <h3 className="d5">Voicemails</h3>
       {l.voicemails.length === 0 ? <p className="small muted">No voicemails yet.</p>
