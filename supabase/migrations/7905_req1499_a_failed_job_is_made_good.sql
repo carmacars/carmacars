@@ -13,8 +13,7 @@ begin
   execute replace(v, p_old, p_new);
 end $$;
 
--- 1. A car with no VIN on file is still on the policy
-alter table fleet_report_vehicles alter column vin drop not null;
+-- 1. A car with no VIN on file is still on the policy: the last line of this file (it locks the table)
 
 -- 2. A report that failed on its own day is made at the next run, also in its month; and the To do names the cars to complete
 select pg_temp.patch_fn('app.job_fleet_report_prepare(timestamptz)'::regprocedure,
@@ -70,3 +69,5 @@ $o$exists (select 1 from app.insurer_open_claims(p_now) o where length(regexp_re
 $n$cardinality(v_claims) > 0
                       and exists (select 1 from (select regexp_replace(app.call_side(a.transcript), '\D', '', 'g') as said offset 0) c, unnest(v_claims) k(d) where position(k.d in c.said) > 0))$n$);
 alter function public.server_agent_op(text, text, jsonb, text) set statement_timeout = '30s';
+
+alter table fleet_report_vehicles alter column vin drop not null;   -- 1
