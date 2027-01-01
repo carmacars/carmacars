@@ -116,7 +116,7 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
   const many = side === 'renter' ? rows?.length ?? 0 : 0;
   useEffect(() => { if (many) void m.read<Pics>('renter', 'pics').then(setCars, () => undefined); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [many]);
 
-  const sorted = Msg.sortRows(rows ?? [], filter);
+  const sorted = Msg.sortRows(rows ?? [], filter, now);
   const sel = sorted.find((r) => r.convo === key) ?? null;
   const two = tablet && side !== 'owner';
   const bare = side === 'renter' && !q && rows !== null && !rows.length;

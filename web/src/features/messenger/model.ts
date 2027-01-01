@@ -109,7 +109,7 @@ export function dayOf(iso: string): string { return new Date(iso).toLocaleDateSt
  *  first), then the newest. An older wait keeps its place by date, so it never sits above today's. "Needs answer" holds
  *  them all in the same order. */
 const FRESH_MS = 14 * 24 * 60 * 60 * 1000;
-export function sortRows(rows: Row[], filter: Filter, now: number = Date.now()): Row[] {
+export function sortRows(rows: Row[], filter: Filter, now: number): Row[] {
   const t = (s: string | null) => (s ? new Date(s).getTime() : 0);
   const fresh = (r: Row) => !!r.waiting_since && now - t(r.waiting_since) <= FRESH_MS;
   return [...rows].sort((a, b) => (filter === 'waiting' ? 0 : Number(b.pinned) - Number(a.pinned))
