@@ -301,8 +301,8 @@ async function work(role) {
     const run = await runClaude(role, system(role, n.label, n.note, hb.text, n.lessons), prompt(n.item, role, n.cars), dir, n.cars);
     const { noAnswer, ...res } = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `The agent stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
     if (!noAnswer) await holding(role, n.item);
-    // REQ-1484: a daily round's summary asks nobody: each thing in it has its own To do
-    if (n.item.source === 'routine' && res.result === 'hand_back') { res.result = 'done'; delete res.block; }
+    // REQ-1484: a daily round's summary asks nobody: each thing in it has its own To do. REQ-1539: one renter who questions what they owe is no summary
+    if (n.item.source === 'routine' && !/^Ask for what is owed/.test(n.item.title ?? '') && res.result === 'hand_back') { res.result = 'done'; delete res.block; }
     await site(role, 'finish', { id: n.item.id, ...res });
     log(role, 'finished', n.item.number, res.result);
   } finally { rmSync(dir, { recursive: true, force: true }); }

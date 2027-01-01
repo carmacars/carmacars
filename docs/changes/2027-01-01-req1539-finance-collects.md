@@ -3,7 +3,7 @@
 The Finance agent now writes to each renter with an amount that is due, with a pay link, up to six times in about three weeks. It takes a part when they offer one, waits for the day they name, and stops when it is paid. It charges no card and gives no discount.
 
 ## Guides
-- va: Money, "Money a renter owes"
+- `va/finance`: Money a renter owes
 
 ## For admin
 - The Finance agent asks renters for what they owe, every day from 9 am to 8 pm, with a pay link.

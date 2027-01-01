@@ -710,6 +710,22 @@ select test.mf_said('mf_o1', 'outbound', 'Your rental still has $339.00 owing, n
 select app.collect_watch('2031-07-02 12:00 America/Toronto');
 select test.eq('REQ-1539: six without an answer: no more, and one To do for a call',
   test.mf_row1('2031-07-02 12:00 America/Toronto') || ' ' || (select count(*) || ':' || bool_and(t.detail like '%MF-O1: %asked 6 times%') from tasks t where t.task_type = 'collect_no_answer' and t.status = 'open'), 'no answer:6:sms 1:true');
+-- one person with two accounts: what one was asked today counts for the other; a hand-back waits for the person; nothing at 8 pm
+update renters set mobile = (select mobile from renters where email like 'mf_o1@%') where email like 'mf_o7@%';
+set session_replication_role = replica;
+update bookings set status = 'on_rent', renter_id = test.id('renter:mf_o7') where booking_number = 'MF-O7';
+set session_replication_role = origin;
+insert into agent_escalations (role, source, source_ref, title, status, created_at) values ('finance', 'routine', 'chase:r:' || test.id('renter:mf_o7') || '@twin', 'mf twin', 'queued', '2031-07-20 10:00 America/Toronto');
+select test.eq('REQ-1539: two accounts with one phone are one person: one line, done today', (select count(*) || ':' || min(r.state) from app.collect_rows('2031-07-20 12:00 America/Toronto') r where r.refs in ('MF-O1', 'MF-O7')), '1:done today');
+select app.agent_collect('2031-07-20 20:05 America/Toronto');
+select test.eq('REQ-1539: what was not sent by 8 pm is not sent at night', (select status from agent_escalations where title = 'mf twin'), 'cancelled');
+insert into tasks (queue, task_type, title, related_table, related_id) select 'finance', 'agent_handback', 'mf question', 'agent_escalations', e.id from agent_escalations e where e.title = 'mf twin';
+select test.eq('REQ-1539: a question handed to a person stops the requests until it is closed', (select min(r.state) from app.collect_rows('2031-07-21 12:00 America/Toronto') r where r.refs in ('MF-O1', 'MF-O7')), 'a person looks at it');
+update tasks set status = 'cancelled', completed_at = now() where title = 'mf question';
+set session_replication_role = replica;
+update bookings set status = 'closed' where booking_number = 'MF-O7';
+update renters set mobile = null where email like 'mf_o7@%';
+set session_replication_role = origin;
 -- the pay link: only Finance and customer service, only for the person of their item, never more than is owed, nobody on hold
 update bookings set pickup_at = now() - interval '10 days', return_at = now() - interval '7 days' where booking_number in ('MF-O1', 'MF-O2', 'MF-O3');
 update agent_escalations set status = 'cancelled' where status = 'running';
