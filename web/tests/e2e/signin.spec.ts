@@ -227,11 +227,20 @@ test('view as: an Admin opens each portal as one of its people, read only, recor
   const refused = await page.request.post('/owner/profile', { data: 'x', headers: { 'content-type': 'text/plain' } });
   expect(refused.status()).toBe(403);
   expect(await refused.text()).toMatch(/^Read only/);
+  // REQ-1523: Messages opens in a view, leaves the conversation unread for the person, and nothing is sent from it
+  const msgs = async (side: string, what: string, more = '') => page.request.get(`/api/messages?side=${side}&what=${what}${more}`);
+  await sql`insert into messages (direction, channel, body, owner_id, status) select 'outbound', 'portal', 'm1523 for the owner', o.id, 'sent' from owners o where o.user_id = ${owner.id}`;
+  const thread = await msgs('owner', 'thread');
+  expect(await thread.text()).toContain('m1523 for the owner');
+  expect(await (await msgs('owner', 'unread')).json()).toEqual({ n: 1 });
+  expect((await sql`select count(*)::int n from msg_state where user_id = ${owner.id}`)[0]!.n).toBe(0);
+  expect((await page.request.post('/api/messages', { data: { side: 'owner', action: 'send', body: 'x' } })).status()).toBe(403);
   // the staff portal in a function they cover; their switcher shows as they see it (0325), on the function viewed
   await open('va-fleet', va, '/staff');
   await expect(page.getByTestId('account-email')).toHaveText('Val Viewed');
   await expect(page.getByTestId('fn-switch')).toBeVisible();
   await expect(page.locator('.adm__who')).toContainText('Fleet');
+  expect((await msgs('staff', 'list')).status()).toBe(200);
   await open('field', field, '/staff/field');
   await expect(page.locator('h1').first()).toBeVisible();
   await open('investor', investor, '/investor');
@@ -239,6 +248,7 @@ test('view as: an Admin opens each portal as one of its people, read only, recor
   // the renter portal reads with the renter's identity (row-level security, a token made for them)
   await open('account', renter, '/account');
   await expect(page.getByTestId('account-email')).toHaveText(renter.email);
+  expect((await msgs('renter', 'list')).status()).toBe(200);
   // in Admin the Admin is themselves, and Admin actions still work
   await page.goto('/admin');
   await expect(page.getByTestId('view-as-banner')).toContainText('Here you are yourself');

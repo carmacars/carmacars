@@ -31,6 +31,13 @@ test('signed-in call carries the session token; service role its key', async () 
   assert.equal(h(m.calls[1]!.init).Authorization, 'Bearer service');
   assert.equal(h(m.calls[1]!.init).apikey, 'service');
 });
+test('REQ-1523: a call made while viewing as somebody is a GET, which PostgREST runs read only', async () => {
+  const m = mock(200, '1');
+  await postgrestRpc(m.f, T, 'server_msg_owner', { p_user: 'u1', p_call: 'thread', p: { peek: true }, p_ids: ['a', 'b"c'], p_none: null, p_n: 0 }, { role: 'service_role', readOnly: true });
+  const u = new URL(m.calls[0]!.url);
+  assert.deepEqual([m.calls[0]!.init.method, m.calls[0]!.init.body, m.calls[0]!.init.cache], ['GET', undefined, 'no-store']);
+  assert.deepEqual(Object.fromEntries(u.searchParams), { p_user: 'u1', p_call: 'thread', p: '{"peek":true}', p_ids: '{"a","b\\"c"}', p_n: '0' });
+});
 test('null and void results', async () => {
   assert.equal(await postgrestRpc(mock(200, 'null').f, T, 'f', {}, { role: 'anon' }), null);
   assert.equal(await postgrestRpc(mock(204, '').f, T, 'f', {}, { role: 'anon' }), null);

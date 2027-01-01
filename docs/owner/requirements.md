@@ -16985,6 +16985,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /sitemap-vehicles-makes.xml status 200
 - Live check: page /sitemap-vehicles-own-1.xml status 404
 
+### REQ-1523 A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)
+- Status: in progress
+- Asked: Dec 31 2026 17:47 UTC (the owner; found by the REQ-1519 alert of Jan 1 13:36 UTC)
+- Owner: "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: an Admin viewing as a renter, an owner or a staff member could not open Messages. The guard allowed only database calls on a list of names, and about 50 reads that pages had gained since (Messages, the balance, the walkthrough, the signing checklist) were refused as writes. Most pages hide such a failure, so the view had parts missing with no word of it.
+- Rule: no list decides. A call made for the person being viewed that is not a known read runs in a read-only transaction: every read works, and the database refuses a write. A conversation opened in a view stays unread for the person.
+- Done when: live, an Admin viewing as somebody opens Messages, and no new "Read only while viewing" error is logged for a page for a day.
+- Proof: web/src/server/view-as.ts, web/src/lib/db/repo.ts, web/src/lib/db/postgrest.ts, web/src/lib/db/local.ts, web/src/server/messenger.ts, supabase/migrations/7941_req1523_a_view_reads_without_marking_read.sql
+- Test: web/src/lib/db/postgrest.test.ts, supabase/tests/99_r48_site_calls.sql (REQ-1523), web/tests/e2e/signin.spec.ts (view as)
+- Live check: sql select (select bool_and(pg_get_functiondef(p.oid) like '%peek%') and count(*) = 3 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('server_msg', 'server_msg_renter', 'server_msg_owner'))
+
 ### REQ-1513 No instant booking on a partner's car or a sample car (Dec 31 2026)
 - Status: in progress
 - Asked: Dec 31 2026 19:01 UTC (the owner, in his other project; copied to the thread by the coordinator)

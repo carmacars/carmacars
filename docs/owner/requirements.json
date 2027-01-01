@@ -22812,6 +22812,21 @@
     ]
   },
   {
+    "id": "REQ-1523",
+    "title": "A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 31 2026 17:47 UTC (the owner; found by the REQ-1519 alert of Jan 1 13:36 UTC)",
+    "owner_quote": "\"Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type.\"",
+    "rule": "no list decides. A call made for the person being viewed that is not a known read runs in a read-only transaction: every read works, and the database refuses a write. A conversation opened in a view stays unread for the person.",
+    "done_when": "live, an Admin viewing as somebody opens Messages, and no new \"Read only while viewing\" error is logged for a page for a day.",
+    "proof": "web/src/server/view-as.ts, web/src/lib/db/repo.ts, web/src/lib/db/postgrest.ts, web/src/lib/db/local.ts, web/src/server/messenger.ts, supabase/migrations/7941_req1523_a_view_reads_without_marking_read.sql",
+    "test": "web/src/lib/db/postgrest.test.ts, supabase/tests/99_r48_site_calls.sql (REQ-1523), web/tests/e2e/signin.spec.ts (view as)",
+    "live_checks": [
+      "sql select (select bool_and(pg_get_functiondef(p.oid) like '%peek%') and count(*) = 3 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('server_msg', 'server_msg_renter', 'server_msg_owner'))"
+    ]
+  },
+  {
     "id": "REQ-1513",
     "title": "No instant booking on a partner's car or a sample car (Dec 31 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
