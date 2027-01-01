@@ -794,14 +794,14 @@ update agent_escalations set status = 'done', finished_at = '2027-02-19 12:05 Am
 select app.agent_chase('2027-02-19 12:10 America/Toronto');
 insert into h2f_place (got) select test.h2f_turns('h2f turnq %') || ' quiet, ' || test.h2f_turns('h2f turnn %') || ' new';
 delete from agent_escalations where source_ref like 'chase:%'; update leads set status = 'spam' where name like 'h2f turn%';
--- the other way: twenty new leads and two quiet customers, one due for more than a day: that one is in the first round
+-- the other way: twenty new leads, twelve quiet customers due since last night and one due for three days: that one is in the first round
 select test.h2f_new_leads('h2f turnm ', 20, '2027-02-19 08:00 America/Toronto');
-select test.h2f_quiet('h2f turnl ', 1, '2027-02-16 20:00 America/Toronto'), test.h2f_quiet('h2f turno ', 1, '2027-02-14 10:00 America/Toronto');
+select test.h2f_quiet('h2f turnl ', 12, '2027-02-16 20:00 America/Toronto'), test.h2f_quiet('h2f turno ', 1, '2027-02-14 10:00 America/Toronto');
 create temp table h2f_turnx as select count(*) filter (where c.grp = 'lead') as leads, count(*) filter (where c.grp = 'quiet') as quiet from app.chase_rows('2027-02-19 12:00 America/Toronto') c where c.state = 'due' and c.convo in (select 'l:' || id from leads where name like 'h2f turn%');
 select app.agent_chase('2027-02-19 12:00 America/Toronto');
 insert into h2f_place (got) select x.leads || ' leads and ' || x.quiet || ' quiet due: ' || (test.h2f_turns('h2f turnm %') between 1 and 7)::text || ', ' || test.h2f_turns('h2f turno %') from h2f_turnx x;
 select test.eq('REQ-1500: each group has a place in the queue: a new lead does not wait behind the quiet ones, nor a quiet one that is a day late behind the new leads',
-  (select string_agg(got, ' / ' order by n) from h2f_place), '7 quiet / 7 quiet, 1 new / 20 leads and 2 quiet due: true, 1');
+  (select string_agg(got, ' / ' order by n) from h2f_place), '7 quiet / 7 quiet, 1 new / 20 leads and 13 quiet due: true, 1');
 delete from agent_escalations where source_ref like 'chase:%'; update leads set status = 'spam' where name like 'h2f turn%';
 create temp table h2f_plan (n serial, got text);
 create function test.h2f_next(t timestamptz) returns text language sql as $f$ select coalesce(string_agg(concat_ws(':', c.grp, c.state, c.runs, c.via), ','), 'nobody') from app.chase_rows(t) c where c.convo = 'r:' || test.id('renter:h2f_r71') $f$;
