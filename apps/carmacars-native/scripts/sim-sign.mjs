@@ -34,7 +34,7 @@ await hand.shot(`${out}/1-open.jpg`);
 const reach = async (label, id) => { for (let i = 0; i < 12; i++) { const f = await hand.place(label, id); say(`     ${label}: ${f.ok ? Math.round(f.y) : 'not there'} of ${Math.round(h)}`); if (!f.ok) return f; if (f.y > 150 && f.y < h * 0.55) return f; const by = Math.max(-h * 0.35, Math.min(h * 0.35, f.y - h * 0.42)) * (i < 3 ? 0.45 : 0.25); await hand.swipe(w - 24, h * 0.42 + by / 2, w - 24, h * 0.42 - by / 2); await sleep(900); } return hand.place(label, id); };
 for (const [label, text] of FIELDS) {
   const f = await reach(label); const seen = f.ok && f.y > 130 && f.y < h * 0.6; check(seen, `the field "${label}" is there, clear of the title and the keyboard`); if (!seen) continue;
-  await hand.tap(f.x, f.y); await sleep(900); for (const c of text) await hand.type(c); await sleep(500); // letter by letter, as a person does
+  await hand.tap(f.x, f.y); await sleep(900); await hand.type(text); await sleep(500); // all at once: slow letters hid that fast ones land in the wrong place (Jan 1)
 }
 await hand.shot(`${out}/2-typed.jpg`); await hand.type('\n'); await sleep(900);
 const pad = await reach(PAD); check(pad.ok, 'the signature box is there'); await sleep(800);

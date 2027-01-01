@@ -3,7 +3,7 @@
 export const PATH = 'app:/link/sign/document/sample';
 export const PAD = 'Draw your signature. Draw with a finger.';
 export const AGREE = 'I agree to sign this document electronically.';
-export const FIELDS = [['Street address', '1 Sample Street'], ['City', 'Toronto'], ['Postal code', 'M5V 1A1'], ['Emergency contact', 'Alex Sample'], ['Your full legal name', 'Sam Sample']];
+export const FIELDS = [['Street address', '1 Sample Street near the quiet lake'], ['City', 'Toronto'], ['Postal code', 'M5V 1A1'], ['Emergency contact', 'Alex Sample from the next town'], ['Your full legal name', 'Sam Sample']];
 /** from and to, as parts of the box: up, down, up, and sideways (iOS 26 took that one as "go back" and closed the page) */
 export const STROKES = [[0.15, 0.82, 0.2, 0.18], [0.36, 0.18, 0.42, 0.82], [0.58, 0.82, 0.63, 0.18], [0.65, 0.57, 0.91, 0.45]];
 export const signed = { sent: null };

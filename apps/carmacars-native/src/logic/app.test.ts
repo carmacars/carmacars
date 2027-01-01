@@ -207,6 +207,12 @@ test('REQ-1123: the app and its widget share one keychain group, and the sign-in
   assert.equal(screen.split('@implementation CarmaListTop').length, 2);
   assert.equal(screen.split('#import <objc/runtime.h>').length, 2);
   assert.match(screen, /fmax\(y, -bar\)/);
+  // REQ-1323: a list goes to another page only after its first bar let go of it, and fast letters stay in order: both hang on React Native's own names
+  assert.equal(screen.split('[CarmaListTop list:').length, 3);
+  const rn = join(root, 'node_modules/react-native/React/Fabric/Mounting/ComponentViews');
+  assert.match(readFileSync(join(rn, 'TextInput/RCTTextInputComponentView.mm'), 'utf8'), /- \(BOOL\)_textOf:\(NSAttributedString \*\)newText equals:/);
+  assert.match(readFileSync(join(rn, 'TextInput/RCTTextInputComponentView.mm'), 'utf8'), /\*_backedTextInputView;/);
+  assert.match(readFileSync(join(rn, 'ScrollView/RCTScrollViewComponentView.mm'), 'utf8'), /- \(void\)prepareForRecycle/);
   // REQ-1428: a sideways stroke in a signature box went back and closed the page: every view that takes a drag itself is named,
   // and the swipe back does not start in one
   const { OWN_DRAG } = await import('../ui/hold-page.ts');
