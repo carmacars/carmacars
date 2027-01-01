@@ -14208,5 +14208,15 @@
   "done_when": "wherever a renter reads the days of a rental whose booked time is shorter than those days (receipt, confirmation, offer, trip page, estimate, app), it says \"2 rental days\" with the return date and time beside it. No price changes. The agreement and staff screens stay: the return time is in the row above.",
   "reason": "built and tested in 7944 on Jan 1 2027; waits for its release, then the check on the live site",
   "test": "supabase/tests/09_operations.sql (REQ-1525)"
+ },
+ {
+  "id": "REQ-1538",
+  "title": "Agents finish on their own and seldom ask a person (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 12:24 pm Toronto",
+  "done_when": "a run stopped by a send limit waits and tries again (twice) before anybody is asked; one alert a booking; work at the car goes to the field person and what only we can fix goes to Tech; brakes, steering, smoke, airbag, wheel, an accident and money out still reach a person at once; the day's number of alerts is in the 8 pm summary with what still waits, and over 5 a day raises a Tech To do.",
+  "reason": "built and tested in 7962 on Jan 1 2027; waits for its release, then the count on the live site",
+  "test": "supabase/tests/99_req1538_agent_alerts.sql and office-agent/agent.test.mjs (REQ-1538)"
  }
 ]

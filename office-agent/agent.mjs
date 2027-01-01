@@ -181,8 +181,10 @@ async function runClaude(role, sys, text, dir, cars = '') {
   return missing && parseResult(first.out).result === 'failed' ? go() : first;
 }
 
-/** REQ-1484: what a summary says when a person has nothing to do: we already wrote, the To do is closed, or somebody else answered. */
-const NOTHING_LEFT = /(?:already (?:texted|wrote|sent|answered|replied) (?:them|this|to them)?[^.]{0,40}(?:today|24 hours|hour|minutes)|already texted this number|one text (?:a|per) (?:day|24 hours)|two (?:texts|messages) a day|to do is already (?:done|cancelled|closed)|somebody here wrote to them|nothing (?:more )?(?:is )?(?:needed|to do))/i;
+/** REQ-1484: what a summary says when a person has nothing to do: we already wrote, the To do is closed, or somebody else answered.
+ *  A daily limit is not here: the site waits it out and tries again (REQ-1538, 7962). */
+const NOTHING_LEFT = /(?:already (?:texted|wrote|sent|answered|replied) (?:them|this|to them)?[^.]{0,40}(?:today|24 hours|hour|minutes)|to do is already (?:done|cancelled|closed)|somebody here wrote to them|nothing (?:more )?(?:is )?(?:needed|to do))/i;
+const DAILY_LIMIT = /24.?hours?|one text (?:a|per) day|two (?:texts|messages) a day|twice (?:today|a day)/i;
 const FOR_A_PERSON = /refund|money back|(?:send|sent|give)[^.]{0,30}\bback\b|collision|crash|smoke|deposit|charg|waiv|lawyer|police|injur|accident|damage|safety|unsafe|brake|call/i;
 /** REQ-1488: tires are changed before the booking, so a swap is nobody's alert. A flat or a tire that is a fault still is. */
 const TIRE_SWAP = /winter t[iy]res?|t[iy]res?[^.]{0,30}(?:swap|chang)|(?:swap|chang)[^.]{0,30}t[iy]res?/i;
@@ -210,7 +212,7 @@ export function parseResult(out) {
     return { result: r.result, summary: String(r.summary ?? '').slice(0, 3900) || 'No summary given.', ...(typeof r.block === 'string' && r.result !== 'done' ? { block: r.block.slice(0, 40) } : {}), ...(r.customer === 'no_answer_needed' ? { noAnswer: true } : {}),
       // REQ-1484: another agent can do it, or nothing is left for anybody: no person is asked
       ...(r.result === 'hand_back' && otherAgent(r) ? { to: otherAgent(r) } : {}),
-      ...(r.result === 'hand_back' && [undefined, 'texts_off', 'other'].includes(r.block) && NOTHING_LEFT.test(String(r.summary ?? '')) && !FOR_A_PERSON.test(String(r.summary ?? '')) ? { result: 'done', block: undefined } : {}),
+      ...(r.result === 'hand_back' && [undefined, 'texts_off', 'other'].includes(r.block) && NOTHING_LEFT.test(String(r.summary ?? '')) && !DAILY_LIMIT.test(String(r.summary ?? '')) && !FOR_A_PERSON.test(String(r.summary ?? '')) ? { result: 'done', block: undefined } : {}),
       ...(r.result === 'hand_back' && TIRE_SWAP.test(String(r.summary ?? '')) && !TIRE_FAULT.test(String(r.summary ?? '')) && !FOR_A_PERSON.test(String(r.summary ?? '')) && !PERSON_BLOCKS.includes(r.block) ? { result: 'done', block: undefined, to: undefined } : {}) };
   } catch { return { result: 'failed', summary: `The agent's RESULT line could not be read: ${m[1].slice(0, 400)}` }; }
 }
