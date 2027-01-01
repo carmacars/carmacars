@@ -21,7 +21,7 @@ update notification_catalogue c set over_when = m.w from (values
   ('job', array['staff_field_job_assigned', 'staff_field_job_changed']),
   -- before the car goes out
   ('pickup_time', array['renter_pickup_soon', 'renter_pickup_details', 'renter_booking_reminder']),
-  ('pickup', array['renter_identity_needed', 'renter_coverage_needed', 'renter_driver_link', 'staff_pickup_unrecorded', 'staff_pickup_unrecorded_admin']),
+  ('pickup', array['renter_identity_needed', 'renter_coverage_needed', 'staff_pickup_unrecorded', 'staff_pickup_unrecorded_admin']),
   -- before the car is back
   ('return_time', array['renter_return_soon', 'renter_return_reminder', 'renter_return_details']),
   ('return', array['renter_return_due', 'renter_late_return_first', 'renter_late_return_final', 'renter_trip_checkin', 'renter_driving_notice',
@@ -37,7 +37,7 @@ update notification_catalogue c set over_when = m.w from (values
   ('status:proposed', array['renter_change_proposed', 'renter_change_proposal_reminder']),
   ('status:approved', array['renter_extension_approved']),
   ('status:open', array['renter_request_needs_info']),
-  ('signed', array['renter_agreement_ready']),
+  ('signed', array['renter_agreement_ready', 'renter_driver_link']),
   ('review', array['staff_identity_review']),
   ('task', array['staff_approval_needed']),
   ('answered', array['staff_chat_waiting']),
@@ -57,10 +57,10 @@ update notification_catalogue set over_when = 'never' where over_when is null;
 
 update staff_alert_rules r set over_when = m.w from (values
   ('job', array['job_assigned', 'job_started', 'job_late', 'field_job_not_covered']),
-  ('pickup', array['agreement_unsigned_pickup', 'insurance_missing', 'insurer_claim_missing', 'renter_waiting_at_pickup', 'card_declined_pickup']),
+  ('pickup', array['agreement_unsigned_pickup', 'insurance_missing', 'insurer_claim_missing', 'renter_waiting_at_pickup']),
   ('return_time', array['booking_return_soon']),
   ('return', array['booking_return_due', 'booking_not_back', 'tracker_afterhours']),
-  ('request', array['booking_requested', 'request_note']),
+  ('request', array['booking_requested']),
   ('offer', array['offer_expiring']),
   ('offer_back', array['staff_offer_reopen_ask']),
   ('unpaid', array['finance_payment_due']),
@@ -74,8 +74,8 @@ update staff_alert_rules r set over_when = m.w from (values
   ('site', array['ses_sandbox', 'texts_not_sending']),
   ('meeting', array['meeting_soon']),
   ('escalated', array['escalation', 'escalation_duty']),
-  ('day', array['handover_unfinished', 'handover_unfinished_fleet', 'finance_hold_expiring', 'finance_deposit_return_due', 'dispute_deadline', 'cash_summary', 'evening_wrap',
-                'morning_brief_admin', 'morning_brief_staff', 'staff_late', 'staff_clock_reminder', 'team_followup_overdue', 'req_stale']),
+  ('day', array['cash_summary', 'evening_wrap',
+                'morning_brief_admin', 'morning_brief_staff', 'staff_late', 'staff_clock_reminder', 'req_stale']),
   ('hours:1', array['admin_call_soon', 'townhall_soon', 'insurer_on_call', 'insurer_on_call_admin', 'win_visitors_live']),
   ('hours:3', array['interview_reminder', 'townhall_reminder', 'staff_idle', 'staff_va_idle', 'staff_break_long', 'field_clock_open', 'visitor_signal', 'staff_hot_visitor'])
 ) m(w, rules) where r.rule = any (m.rules);
@@ -145,8 +145,8 @@ begin
   elsif w = 'site' then
     return case when e.entity = 'site_alert' and exists (select 1 from site_alerts s where s.id = e.entity_id and s.resolved_at is not null) then 'the problem is solved' end;
   elsif w = 'signed' then
-    return case when exists (select 1 from rental_agreement_signers g where g.id = nullif(e.payload ->> 'signer_id', '')::uuid and g.signed_at is not null) then 'already signed'
-                when exists (select 1 from rental_agreements a where a.id = e.entity_id and a.status in ('voided', 'superseded')) then 'the agreement was replaced' end;
+    return case when exists (select 1 from rental_agreement_signers g where g.id = case when e.entity = 'rental_agreement_signer' then e.entity_id else nullif(e.payload ->> 'signer_id', '')::uuid end and g.signed_at is not null) then 'already signed'
+                when exists (select 1 from rental_agreements a where a.id = case when e.entity = 'rental_agreement_signer' then (select g.agreement_id from rental_agreement_signers g where g.id = e.entity_id) else e.entity_id end and a.status in ('voided', 'superseded')) then 'the agreement was replaced' end;
   elsif w = 'meeting' then
     return case when exists (select 1 from meetings m where m.id = e.entity_id and (m.status = 'cancelled' or m.starts_at < v_now)) then 'the meeting is over or cancelled' end;
   elsif w = 'interview' then
@@ -188,7 +188,7 @@ begin
   if b.id is null then return null; end if;
   -- the notice carries the time it was made for (":1767225600"): another time now, another notice
   if w in ('pickup_time', 'return_time', 'return') then
-    v_epoch := substring(e.dedupe_key from '[:a-z](\d{10})(?:$|:|\|)')::bigint;
+    v_epoch := substring(e.dedupe_key from ':r?(\d{10})(?:$|:|\|)')::bigint;   -- a whole part of the key, never digits inside an id
   end if;
   if w in ('pickup', 'pickup_time', 'return', 'return_time', 'visit', 'deposit', 'review') and b.status in ('cancelled', 'no_show', 'declined', 'expired') then
     return 'the booking is ' || replace(b.status::text, '_', ' ');
@@ -213,7 +213,11 @@ begin
     when 'offer_back' then
       if b.status not in ('expired', 'cancelled', 'requested', 'declined') then return 'the booking is open again'; end if;
     when 'unpaid' then
+      if e.entity = 'booking_statement' then   -- what is owed after the trip: its own statement says, not the booking's first payment
+        return (select case when t.paid_at is not null or t.charges_cents + t.hst_cents - t.deposit_applied_cents - t.charged_to_card_cents <= 0 then 'already paid' end from booking_statements t where t.id = e.entity_id);
+      end if;
       if b.status in ('cancelled', 'no_show', 'declined') then return 'the booking is ' || replace(b.status::text, '_', ' '); end if;
+      if e.payload ->> 'rule' = 'finance_payment_due' then return case when app.booking_owed_cents(b.id) = 0 then 'already paid' end; end if;
       if b.status not in ('requested', 'offered', 'pending_payment') and coalesce(app.booking_part_open(b.id, 'rental'), 0) + coalesce(app.booking_part_open(b.id, 'fees'), 0) <= 0 then return 'already paid'; end if;
     when 'deposit' then
       if b.deposit_waived_at is not null or exists (select 1 from deposits d where d.booking_id = b.id and d.status in ('held', 'captured')) then return 'the deposit is settled'; end if;
@@ -265,8 +269,8 @@ select pg_temp.patch_fn('app.outbox_claim(integer,timestamptz)'::regprocedure,
     from (select x.id, app.alert_over(app.message_event(x.event_id, x.code, x.entity, x.entity_id, x.booking_id, x.payload, x.created_at), p_now) why
             from notification_outbox x join notification_catalogue c on c.code = x.code and c.over_when <> 'never'
            where x.status in ('queued', 'delayed') and x.send_after <= p_now and x.created_at < now() - interval '1 minute'
-           order by x.send_after limit 300) q
-   where o.id = q.id and q.why is not null;
+           order by x.send_after limit 2000) q
+   where o.id = q.id and q.why is not null and o.status in ('queued', 'delayed');
   return query select * from app.outbox_claim_pre7315(p_limit, p_now);$n$);
 
 select pg_temp.patch_fn('app.server_push_due(integer,text[])'::regprocedure,
@@ -275,9 +279,13 @@ select pg_temp.patch_fn('app.server_push_due(integer,text[])'::regprocedure,
     from (select x.id, app.alert_over(app.message_event(n.event_id, n.code, n.entity, n.entity_id, null, null, n.created_at), now()) why
             from push_outbox x join notifications n on n.id = x.notification_id join notification_catalogue c on c.code = n.code and c.over_when <> 'never'
            where x.status = 'queued' and x.send_after <= now() and x.created_at < now() - interval '1 minute'
-           order by x.send_after limit 300) q
-   where o.id = q.id and q.why is not null;
+           order by x.send_after limit 2000) q
+   where o.id = q.id and q.why is not null and o.status = 'queued';
   perform app.push_quiet_summary(now());$n$);
+
+-- a driver added during the rental still signs: the link is over when it is signed or replaced, not at the pickup time
+select pg_temp.patch_fn('app.outbox_stale_reason_pre5161(notification_outbox,timestamptz)'::regprocedure,
+  $o$'renter_identity_needed', 'renter_coverage_needed', 'renter_driver_link')$o$, $n$'renter_identity_needed', 'renter_coverage_needed')$n$);
 
 -- a text made from an email or an in-app notice is over with it; one written for its person says what it is about
 select pg_temp.patch_fn('app.text_drop_reason(phone_outbox,timestamptz)'::regprocedure,

@@ -94,6 +94,14 @@ select pg_temp.patch_fn('app.field_job_after_write()'::regprocedure,
   $n$  if coalesce(current_setting('app.jobs_quiet', true), '') = 'on' then null;   -- 7908
   elsif tg_op = 'INSERT' then
     if new.assigned_to is not null$n$);
+-- closing a collection from the booking's record is not somebody driving the car back now
+select pg_temp.patch_fn('app.field_job_after_write()'::regprocedure,
+  $o$if new.status = 'done' and new.kind = 'pickup_from_renter' and new.assigned_to is not null then$o$,
+  $n$if new.status = 'done' and new.kind = 'pickup_from_renter' and new.assigned_to is not null and coalesce(current_setting('app.jobs_settling', true), '') <> 'on' then$n$);
+-- a perk reached while old jobs are closed is told with the person's next finished job
+select pg_temp.patch_fn('app.staff_perk_after_work()'::regprocedure,
+  $o$  if v_user is null then return null; end if;$o$,
+  $n$  if v_user is null or coalesce(current_setting('app.jobs_quiet', true), '') = 'on' then return null; end if;   -- 7908$n$);
 select pg_temp.patch_fn('app.sa_field_job()'::regprocedure,
   $o$    v_line := replace(new.kind$o$,
   $n$    if app.field_job_quiet(new) or new.catch_up or coalesce(current_setting('app.jobs_quiet', true), '') = 'on' then return null; end if;   -- 7908
@@ -107,11 +115,18 @@ select pg_temp.patch_fn('app.field_jobs_sync_pre0283(uuid)'::regprocedure,
                                  when app.local_date(auto_at) <> app.local_date(v_at) then scheduled_at + (v_at - auto_at)   /* 7908 */
                                  else scheduled_at end,$n$);
 
+select pg_temp.patch_fn('app.bookings_field_jobs_auto()'::regprocedure,
+  $o$    perform app.field_jobs_sync(new.id);$o$,
+  $n$    perform set_config('app.return_was', case when tg_op = 'UPDATE' then old.return_at::text else '' end, true);   -- 7908
+    perform app.field_jobs_sync(new.id);
+    perform set_config('app.return_was', '', true);$n$);
+
 create or replace function app.field_jobs_sync(p_booking uuid) returns integer
  language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare
   b bookings;
   n integer;
+  v_was timestamptz := nullif(current_setting('app.return_was', true), '')::timestamptz;
 begin
   select * into b from bookings where id = p_booking;
   if b.is_placeholder then
@@ -121,13 +136,14 @@ begin
   end if;
   if b.status = 'on_rent' and b.return_at > now() and coalesce((app.settings()).field_jobs_auto, false) then
     -- 7908: a return opened on a phone (in progress), and then extended, waits for its new time again; a return job made by hand
-    -- for an earlier day than the booking's return follows too
+    -- follows when the booking's return moves to a later day (app.return_was: the return before this change), never on another edit
     update field_jobs j
        set status = 'scheduled', acknowledged_at = null, started_at = null, scheduled_at = b.return_at,
            auto_at = case when j.auto_created then b.return_at else j.auto_at end
      where j.booking_id = b.id and j.kind in ('return_check_in', 'pickup_from_renter') and not j.catch_up
-       and ((j.status = 'in_progress' and app.local_date(b.return_at) > app.local_date(coalesce(j.auto_at, j.scheduled_at)))
-            or (j.status in ('scheduled', 'acknowledged') and not j.auto_created and app.local_date(j.scheduled_at) < app.local_date(b.return_at)));
+       and ((j.status = 'in_progress' and app.local_date(b.return_at) > app.local_date(coalesce(j.auto_at, v_was)))
+            or (j.status in ('scheduled', 'acknowledged') and not j.auto_created and app.local_date(v_was) < app.local_date(b.return_at))
+            or (j.status in ('scheduled', 'acknowledged') and not j.auto_created and v_was is distinct from b.return_at and v_was is not null and j.scheduled_at > b.return_at));
   end if;
   n := app.field_jobs_sync_pre0283(p_booking);
   perform app.detail_plan(p_booking);
@@ -149,33 +165,33 @@ declare
 begin
   select * into b from bookings where id = p_booking;
   if b.id is null then return 0; end if;
+  perform set_config('app.jobs_settling', 'on', true);
   for j in select * from field_jobs x
             where x.status not in ('done', 'cancelled')
               and ((x.booking_id = b.id and not x.catch_up)
                    -- every detail before this handover, of whichever rental: the car is gone
                    or (x.kind = 'detail' and x.vehicle_id = b.vehicle_id and x.booking_id is distinct from b.id and x.status <> 'in_progress'
-                       and b.status = 'on_rent' and b.handed_over_at is not null and x.scheduled_at < b.return_at))
+                       and b.status = 'on_rent' and b.handed_over_at is not null and x.scheduled_at < b.return_at
+                       -- never a clean somebody books for the middle of this rental
+                       and x.created_at < b.handed_over_at and (x.auto_created or x.booking_id is not null or x.scheduled_at < b.handed_over_at)))
             order by x.scheduled_at for update loop
     if j.booking_id is distinct from b.id then
       if j.scheduled_at < now() - interval '2 hours' then perform set_config('app.silent', 'on', true); perform set_config('app.jobs_quiet', 'on', true); end if;
-      update field_jobs set status = 'cancelled', cancel_reason = 'The car went out again' where id = j.id;
+      update field_jobs set status = 'cancelled', cancel_reason = 'The car went out again' where id = j.id and status not in ('done', 'cancelled');
     elsif b.status in ('cancelled', 'no_show', 'declined', 'expired') then
       if j.scheduled_at < now() - interval '2 hours' then perform set_config('app.silent', 'on', true); perform set_config('app.jobs_quiet', 'on', true); end if;
-      update field_jobs set status = 'cancelled', cancel_reason = 'Booking ' || b.status where id = j.id;
+      update field_jobs set status = 'cancelled', cancel_reason = 'Booking ' || b.status where id = j.id and status not in ('done', 'cancelled');
     elsif app.leg_recorded(j.kind, b.id) then
       v_at := least(case when j.kind in ('handover', 'delivery') then coalesce(b.handed_over_at, b.pickup_at) else coalesce(b.checked_in_at, b.return_at) end, now());
       if v_at < now() - interval '2 hours' then perform set_config('app.silent', 'on', true); perform set_config('app.jobs_quiet', 'on', true); end if;
-      update field_jobs set status = 'done', completed_at = v_at, started_at = least(coalesce(started_at, v_at), v_at) where id = j.id;
-      -- a collected car is driven back at once: a drive closed long after the fact is not still going on
-      if v_at < now() - interval '12 hours' then
-        update vehicle_moves set ended_at = greatest(started_at, v_at) where field_job_id = j.id and ended_at is null;
-      end if;
+      update field_jobs set status = 'done', completed_at = v_at, started_at = least(coalesce(started_at, v_at), v_at) where id = j.id and status not in ('done', 'cancelled');
     else
       continue;
     end if;
     perform set_config('app.silent', v_was, true); perform set_config('app.jobs_quiet', v_quiet, true);
     n := n + 1;
   end loop;
+  perform set_config('app.jobs_settling', '', true);
   return n;
 end $$;
 
@@ -218,7 +234,8 @@ begin
               and (b.status in ('cancelled', 'no_show', 'declined', 'expired') or app.leg_recorded(j.kind, j.booking_id))
             union
            select b.id from field_jobs j join bookings b on b.vehicle_id = j.vehicle_id and b.id is distinct from j.booking_id
-            where j.kind = 'detail' and j.status in ('scheduled', 'acknowledged') and b.status = 'on_rent' and b.handed_over_at is not null and j.scheduled_at < b.return_at loop
+            where j.kind = 'detail' and j.status in ('scheduled', 'acknowledged') and b.status = 'on_rent' and b.handed_over_at is not null and j.scheduled_at < b.return_at
+              and j.created_at < b.handed_over_at and (j.auto_created or j.booking_id is not null or j.scheduled_at < b.handed_over_at) loop
     begin n := n + app.field_jobs_settle(r.id, p_now);
     exception when others then raise warning 'jobs of booking % not settled: %', r.id, sqlerrm; end;
   end loop;
