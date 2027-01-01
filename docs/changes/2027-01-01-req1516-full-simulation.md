@@ -6,19 +6,26 @@
 - Found and fixed: the day names and figures under the visitor bars of a staff home page stood on each other on a tablet and a small laptop.
 
 The bar with the next step on a renter's phone no longer lies over the last footer line (Cookie choices).
+- Found and fixed: after an Admin opened a preview of another portal ("view as"), the Admin's own pages got a refusal from every call for alerts, messages, calls and live chat until the preview ended. A call that an Admin page makes is the Admin now (`adminThemselves`, view-as-guard.ts); every other portal stays read only. On a phone the red bar lay over the menu; it is one row now and menus open under it.
+- Found and fixed: "Check out the car" and "Check in the car" (Next step) did nothing on the Messages, Documents and Extras tabs of a booking: they open the Overview with that panel now.
 
 ## Guides
 
 No guide names anything that changed.
 
-## For the public site
+## For renters
 
 - The phone number box in a car's photos closes with one press.
 
 ## For staff
 
+- On a booking, "Check in the car" and "Check out the car" work from every tab.
 - "Speak instead of typing" works inside pop-up windows too, for example when you report a bug.
 
 ## For owners
 
 - "Speak instead of typing" works in the chat and in pop-up windows.
+
+## For admins
+
+- While you preview another portal, your own alerts, messages, calls and menu keep working.

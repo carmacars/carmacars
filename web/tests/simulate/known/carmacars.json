@@ -1,3 +1,4 @@
 {
- "/owner | after a press: words wider than button | Earnings by month and forecast: button.pu-bar | ": "the amount stands above its bar on purpose, outside the narrow bar"
+ "/owner | after a press: words wider than button | Earnings by month and forecast: button.pu-bar | ": "the amount stands above its bar on purpose, outside the narrow bar",
+ "/admin/vehicles/tracking | words nearly invisible | button.carf__toggle | ": "the filter is switched off for the moment while the cars are read"
 }

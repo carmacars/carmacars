@@ -15,6 +15,7 @@ export const kind = (p) => { const [a, q = ''] = p.split('#')[0].split('?'); con
 /** Generated public pages share a type by their first part and depth: one type can have millions of addresses. */
 export const family = (p) => { const s = p.split(/[?#]/)[0].split('/').filter(Boolean); return s.length < 2 ? p.split(/[?#]/)[0] : `/${s[0]}/${s.slice(1).map(() => '*').join('/')}`; };
 const norm = (t) => String(t ?? '').replace(UUID, 'x').replace(/[\w-]*\d[\w-]*/g, '#').replace(/\s+/g, ' ').trim().slice(0, 90);
+let signing = Promise.resolve();
 export const keyOf = (f) => [f.page, f.k, norm(f.at), /error|answers|dead link/.test(f.k) ? norm(f.t) : ''].join(' | ');
 
 const SEL = 'button,[role=button],[role=tab],[role=switch],[role=menuitem],[role=menuitemradio],[role=option],[role=combobox],[role=radio],summary,input[type=checkbox],input[type=radio],input[type=submit],select';
@@ -93,20 +94,23 @@ export async function simulate(o) {
     const add = async (list, f, label) => { const x = { k: f.k, t: f.t ?? '', at: label ?? f.at ?? '', page: kind(current), path: current, who, size }; const key = keyOf(x); if (list.some((y) => keyOf(y) === key)) return; if (list === res.faults && !process.env.SIM_NO_SHOTS && shots++ < 60) { x.shot = `${name}-${who}-${size}-${shots}.jpg`.replace(/[^\w.-]/g, '_'); await page.screenshot({ path: `${out}/shots/${x.shot}`, type: 'jpeg', quality: 55 }).catch(() => {}); } list.push(x); };
     const settle = async (most = 2500, calm = 160) => { const end = Date.now() + most; let since = Date.now(); while (Date.now() < end) { await wait(40); if (going.size) since = Date.now(); else if (Date.now() - since >= calm) return; } };
     const news = async () => { // What's new, a cookie notice or a tour may lie over the page on a first visit
-      for (let i = 0; i < 2; i++) { const x = page.locator('[data-testid=whats-new-dismiss],[data-testid=whats-new] button').last(); if (!await x.isVisible().catch(() => false)) break; await page.locator('[data-testid=whats-new-body]').evaluate((e) => { e.scrollTop = e.scrollHeight; }).catch(() => {}); await wait(250); await x.click({ timeout: 1500 }).catch(() => {}); await wait(250); }
+      for (let i = 0; i < 8; i++) { // the button answers once the end was read, and the next update follows
+        const x = page.locator('[data-testid=whats-new-dismiss],[data-testid=whats-new] button').last(); if (!await x.isVisible().catch(() => false)) break;
+        await page.locator('[data-testid=whats-new-body]').evaluate((e) => { e.scrollTop = e.scrollHeight; e.dispatchEvent(new Event('scroll')); }).catch(() => {}); await x.click({ timeout: 1500 }).catch(() => {}); await wait(250); }
       await page.evaluate(() => { const e = [...document.querySelectorAll('button')].find((x) => /^(accept all|accept|ok|okay|got it|only needed|necessary only|essential only|only essential|decline|reject all|no thanks)$/i.test(x.textContent.trim()) && x.checkVisibility() && x.closest('[class*=cookie i],[id*=cookie i],[data-testid*=cookie i],[class*=consent i],[aria-label*=cookie i]')); e?.click(); }).catch(() => {});
     };
-    const open = async (p) => { const r = await page.goto(site + p, { timeout: 45000 }).catch((e) => (/Download is starting/.test(e.message) ? { status: () => 200, file: true } : { status: () => 0, why: e.message })); await settle(); await news(); await noTour(); await noTray(); return { status: r?.status() ?? 200, why: r?.why, file: r?.file || (r?.headers && !/html/.test(r.headers()['content-type'] ?? 'html')) }; };
+    const open = async (p) => { for (const n of o.forget ?? []) await ctx.clearCookies({ name: n }); const r = await page.goto(site + p, { timeout: 45000 }).catch((e) => (/Download is starting/.test(e.message) ? { status: () => 200, file: true } : { status: () => 0, why: e.message })); await settle(); if (r && !await page.locator('h1').first().isVisible().catch(() => false)) await page.locator('h1').first().waitFor({ timeout: 6000 }).catch(() => {}); /* a slow page still shows its grey bars */ await news(); await noTour(); await noTray(); return { status: r?.status() ?? 200, why: r?.why, file: r?.file || (r?.headers && !/html/.test(r.headers()['content-type'] ?? 'html')) }; };
     const list = () => page.evaluate(LIST, SEL).catch(() => []); const at = (k) => page.locator(`[data-zz=${JSON.stringify(k)}]`).first(); const sees = async (k) => { if (await at(k).isVisible().catch(() => false)) return true; await list(); return at(k).isVisible().catch(() => false); };
     const words = () => page.evaluate(() => document.body.innerText).catch(() => ''); const box = () => page.locator('dialog[open]:not(.gm-card),[role=dialog]:not(.gm-card):visible').last();
     const noTour = async () => { const x = page.locator('.gm-card__x').first(); if (await x.isVisible().catch(() => false)) await x.click({ timeout: 1000 }).catch(() => {}); }; // the guide's card stays on every page until it is closed
     const noTray = async () => { for (const t of ['.akup-tray', '[data-upload-tray]']) { const r = page.locator(`${t} button`).filter({ hasText: /^(remove|discard|dismiss|close)/i }); for (let i = 0; i < 4 && await r.first().isVisible().catch(() => false); i++) await r.first().click({ timeout: 1000 }).catch(() => {}); } }; // a refused upload stays until a person answers it
     const closeBox = async () => { // true when nothing is open any more
-      await noTray();
+      await news(); await noTray();
       await noTour(); for (let i = 0; i < 3; i++) { const d = box(); if (!await d.isVisible().catch(() => false)) return true; await page.keyboard.press('Escape').catch(() => {}); await wait(250); if (!await d.isVisible().catch(() => false)) continue; const c = d.getByRole('button', { name: /close|cancel|not now|done|skip|×|back|dismiss|no thanks|keep/i }).first(); if (await c.isVisible().catch(() => false)) { await c.click({ timeout: 1500 }).catch(() => {}); await wait(300); } }
       return !await box().isVisible().catch(() => false);
     };
-    const signAgain = async () => { if (signIn) await signIn(page, ctx).catch(async () => { await wait(3000); await signIn(page, ctx); }); }; // a slow test copy gets a second try
+    // One at a time: a test copy's stand-in for the sign-in service holds ONE person, and two who sign in at once swap places. A slow copy gets a second try
+    const signAgain = async () => { if (!signIn) return; const turn = signing.then(() => signIn(page, ctx)).catch(async () => { await wait(3000); await signIn(page, ctx); }); signing = turn.catch(() => {}); await turn; };
     /** Presses one control that can be seen now, and says what a person would complain about. */
     const press = async (it, filled) => {
       const found = []; const el = at(it.k); errors = []; const a0 = acts; const url0 = page.url(); await page.evaluate(() => { window.__act = 0; }).catch(() => {});
