@@ -13,7 +13,7 @@ The bar with the next step on a renter's phone no longer lies over the last foot
 
 ## Guides
 
-No guide names anything that changed.
+No guide change: no button or path got another name.
 
 ## For renters
 
