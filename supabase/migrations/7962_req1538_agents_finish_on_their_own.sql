@@ -7,11 +7,6 @@
 --   5. The day's number of alerts is counted against a target of 5 and raises a Tech To do when it is over.
 -- Everything here wraps the live functions, so later patches to them stay.
 
-alter table agent_escalations add column not_before timestamptz;
-alter table agent_escalations add column waits integer not null default 0;
-comment on column agent_escalations.not_before is '7962 (REQ-1538): a send limit held the run; it is taken again after this time.';
-comment on column agent_escalations.waits is '7962 (REQ-1538): how many times a send limit made it wait (at most 2).';
-
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -240,3 +235,9 @@ grant execute on function app.agent_safety_words(text), app.agent_money_out(text
   app.agent_item_booking(text, text, text), app.agent_same_customer(text, text), app.agent_wrote_since(text, timestamptz), app.agent_note_handback(uuid, text), app.agent_note_handback_pre7962(uuid, text), app.agent_op(text, text, jsonb, text),
   app.agent_op_pre7962(text, text, jsonb, text), app.agent_asks_a_person(tasks), app.agent_alerts_count(timestamptz), app.agent_alerts_check(timestamptz), app.agent_alerts_line(timestamptz)
   to service_role;
+
+-- last: the lock on the queue is held only for an instant
+alter table agent_escalations add column not_before timestamptz;
+alter table agent_escalations add column waits integer not null default 0;
+comment on column agent_escalations.not_before is '7962 (REQ-1538): a send limit held the run; it is taken again after this time.';
+comment on column agent_escalations.waits is '7962 (REQ-1538): how many times a send limit made it wait (at most 2).';
