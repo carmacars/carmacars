@@ -269,4 +269,4 @@ when the train merges, which is the point: the release thread resolves it before
 - Dec 28: REQ-1472 to 1477: documented owner asks (agents write to customers, extension refusal and pricing, AI complaints, car switches, BR-510/511), branch claude/project-thread-j9icmx. Next free REQ: 1478.
 
 - Jan 1: REQ-1533, REQ-1534 = owner New Year message and owner holiday greetings (branch claude/project-thread-12h58x). No migration taken yet.
-- Jan 1: REQ-1543 to REQ-1544 and migration 7978 = owner and staff holiday points, approved holiday lines, two days between marketing emails (branch claude/project-thread-12h58x). Next free migration 7979, next free REQ 1545.
+- Jan 1: REQ-1542 to REQ-1544 and migration 7978 = owner and staff holiday points, approved holiday lines, two days between marketing emails (branch claude/project-thread-12h58x). Next free migration 7979, next free REQ 1545.
