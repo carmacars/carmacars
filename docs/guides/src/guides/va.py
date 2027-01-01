@@ -377,6 +377,7 @@ def build():
         f'A deposit taken in cash or by e-Transfer is given back the same way: the task Give the deposit back the way it came; then press {B("Returned")} with the reference or receipt number.',
     ])
 
+    g.task('Money a renter owes', f'The Finance agent asks for it: every day from 9 am to 8 pm it writes to each renter with an amount that is due, up to six times in about three weeks, with a pay link. Write {B("do not chase")} in the booking\'s notes, with the reason, and it asks nothing for that booking. Take the words out and it starts again. Renters who do not answer come as one To do, "Call about money owed".')
     g.task('Settle a deposit', f'The deposit is never given back by itself. Finance or an Admin settles it after the return: on the booking\'s Money tab, under Deposit, press {B("Settle the deposit")}. When the Check-out statement is not issued yet, the form asks for it first: press {B("Issue the statement")}.')
     g.steps([
         'The form shows the deposit, what is still available, the charges owed from the statement and what is taken from the deposit for them. What the deposit does not cover is charged to the card on file; with no card (or a card declined), the renter gets a pay link by email and text, and Finance has a task until it is paid.',
