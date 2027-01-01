@@ -22597,5 +22597,20 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7903')"
     ]
+  },
+  {
+    "id": "REQ-1515",
+    "title": "Book by category: pick a type of car and we pick the car (Dec 31 2026)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Dec 31 2026 17:10 UTC (the owner)",
+    "owner_quote": "\"And also, we need a feature across all Almash builds and even Karma Cars to have a book or purchase by category. [...] Or for Karma Cars, it'll just be like sedan, and then we pick a sedan for you, like an economy sedan. Kind of like how Enterprise does it. These are all things that need to be built out like ASAP.\"",
+    "rule": "a type with nothing free says so in plain words and shows no price. A daily check raises one To do when a type that had cars has none left to offer at all.",
+    "done_when": "live on the site and in the app, a booking by type was priced, sent and offered with the car we picked, and the same type was kept when the car changed.",
+    "proof": "built, not live yet: supabase/migrations/7920_req1515_book_by_category.sql, web/src/features/booking/category.ts, RequestWizard.tsx, TypeRail.tsx, apps/carmacars-native/src/ui/book/TypeRow.tsx",
+    "test": "supabase/tests/99_overdue_returns.sql (REQ-1515 part), web/src/features/booking/wizard-car.test.ts",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7920')"
+    ]
   }
 ]

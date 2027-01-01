@@ -136,13 +136,13 @@ const SHARED_READS = new Set<string>([
   // REQ-939 (Dec 12): the earnings calculator's numbers on /list-your-car, read on every render (first byte 1.2 s, LCP 10.8 s)
   'owner_calc_data',
   // REQ-318 (Dec 23): /book priced the whole fleet for its car list on every render (0.85 s, first byte 1.2 s), and /cars read its make lists
-  'booking_cars', 'coverage_affiliate_public', 'vehicle_makes', 'vehicle_fleet_makes',
+  'booking_cars', 'car_type_prices', 'coverage_affiliate_public', 'vehicle_makes', 'vehicle_fleet_makes',
   // REQ-899: a car page's calendar, read through /api/availability when the browser's own read failed twice
   'public_vehicle_calendar'
 ]);
 /** REQ-847: a car published, priced or taken off shows within a minute (the other shared reads: SHARED_TTL_MS) */
 // REQ-899: the cars free for a pair of dates, the same for every visitor: kept 60 s (search_available prices every car, 2.5 s on an idle database)
-const SHARED_TTL: Partial<Record<string, number>> = { fleet: 60_000, booking_cars: 60_000, search_available: 60_000, public_vehicle_calendar: 60_000, owner_calc_data: 3600_000 };
+const SHARED_TTL: Partial<Record<string, number>> = { fleet: 60_000, booking_cars: 60_000, car_type_prices: 60_000, search_available: 60_000, public_vehicle_calendar: 60_000, owner_calc_data: 3600_000 };
 /** r50 hotfix 2 (Nov 25: hundreds of "site_settings_public gave up" and "vehicle_tiers gave up" after each restart of the
  *  website): a shared read is one call for every visitor, and with no copy yet in memory (a restart) every page waits on
  *  it. It gets longer than a page's own read (ANON_DEADLINE_MS) to come back while the database is busy, so one slow
@@ -159,6 +159,8 @@ export const BROWSER_FUNCTIONS = new Set<FnName>([
   'chat_greeting',
   // the request form's car when another one is chosen, and the real car for a sample car's dates (0102)
   'booking_car', 'sample_car_match',
+  // REQ-1515: the car we pick for a type, and its price
+  'car_type_prices',
   // the car card's photos on hover or swipe (src/lib/card-photos.ts)
   'vehicle_photos_public',
   // the earnings calculator at the start of the owner application (0354)

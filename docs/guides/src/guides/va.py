@@ -131,7 +131,7 @@ def build():
         'Waiting shows how long the renter has waited. Open the booking number.',
     ], shot=S('va-cs/03-requests-desktop', 0, 60, 1440, 700, pins=[(1, 390, 172), (2, 760, 270)]))
     g.steps([
-        'On the Review tab, check the request: the car is free, the renter, the places. The offer is already filled in from the request and the rate sheet.',
+        'On the Review tab, check the request: the car is free, the renter, the places. The offer is already filled in from the request and the rate sheet. "Booked by type" means the renter asked for a kind of car and the site picked it: any change is to a similar car at the same price.',
         f'Only if something must change: open "Change the car, dates, price or extras (only if needed)", change it, then {B("Save without sending")} (or {B("Send the offer")} when it is ready).',
         f'Add a message and press {B("Send the offer")}. Within your limit you can also use {B("Approve (within my limit)")} or {B("Approve and send the pay link")}.',
         f'Can\'t do it? {B("Decline")} with Reason and any alternative. Need to know more? {B("Ask the renter")}.',

@@ -7,6 +7,7 @@ import { noFilters, searchCars, type Hit } from '@/logic/search';
 import { color, radius, space, textSize, type } from '@/theme';
 import { Appear, Badge, Card, Row, Small } from '@/ui/kit';
 import { img } from '@/ui/book/img';
+import { TypeRow } from '@/ui/book/TypeRow';
 import { EDGE, GAP, IconTile, RAISED, SectionHead } from '@/ui/look';
 
 // A car as a card (the fleet list, the Home tab's rail, a deal's cars): the website's CarCard, drawn natively.
@@ -70,6 +71,7 @@ export function CarRail({ title, lead, limit = 7 }: { title?: string; lead?: str
           <Text style={[type.label, { color: color.red, fontSize: textSize.sm }]}>Open the fleet</Text>
         </Pressable>
       </ScrollView>
+      <TypeRow tint={color.grouped} />
     </View>
   );
 }

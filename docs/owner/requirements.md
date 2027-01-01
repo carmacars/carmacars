@@ -16789,3 +16789,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1497 part), supabase/tests/99_req556_manager_invite_door.sql, office-agent/agent.test.mjs (REQ-1497)
 - Done when: live, and a customer who asked for a car that is out was offered another one of the list in the first answer.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7903')
+
+### REQ-1515 Book by category: pick a type of car and we pick the car (Dec 31 2026)
+- Status: in progress
+- Asked: Dec 31 2026 17:10 UTC (the owner)
+- Owner: "And also, we need a feature across all Almash builds and even Karma Cars to have a book or purchase by category. [...] Or for Karma Cars, it'll just be like sedan, and then we pick a sedan for you, like an economy sedan. Kind of like how Enterprise does it. These are all things that need to be built out like ASAP."
+- Owner (17:47 UTC): "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Rule: the renter picks a type (economy sedan, SUV, 7-seat SUV, pickup and so on) and dates, sees the price, and we pick the car. One database rule picks for the website, the app and staff: our own cars first, a 01 Motors car only when ours are all booked, then any other, always the cheapest that is free. Never a sample car, one in the shop or one that is not with us. Only payment holds a car (REQ-1460). Cars booked by request only stay by request (REQ-1513).
+- Rule: the price shown is the price. If the picked car is taken or lost before it is paid, the site moves the request to another car of the same type at the same price, and says so. No agent moves a booking made by type to a lower type; a person may, when the renter asked for it.
+- Rule: a type with nothing free says so in plain words and shows no price. A daily check raises one To do when a type that had cars has none left to offer at all.
+- Proof: built, not live yet: supabase/migrations/7920_req1515_book_by_category.sql, web/src/features/booking/category.ts, RequestWizard.tsx, TypeRail.tsx, apps/carmacars-native/src/ui/book/TypeRow.tsx
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1515 part), web/src/features/booking/wizard-car.test.ts
+- Done when: live on the site and in the app, a booking by type was priced, sent and offered with the car we picked, and the same type was kept when the car changed.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7920')
