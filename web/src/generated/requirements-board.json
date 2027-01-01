@@ -13656,7 +13656,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 20:27 UTC (the owner)",
   "done_when": "on the live site an e-Transfer up to $1 over what is owed is recorded by itself within minutes, and every new To do \"Match e-Transfer\" from a proven bank email shows that the AI and the agent looked first.",
-  "reason": "migrations/7866_req1468_etransfer_slightly_over.sql; migrations/7867_req1468_etransfer_ai_then_agent.sql; web/src/server/etransfer-judge.ts",
+  "reason": "migrations/7866_req1468_etransfer_slightly_over.sql; migrations/7867_req1468_etransfer_ai_then_agent.sql; migrations/7880_req1468_typed_by_hand_is_said.sql; web/src/server/etransfer-judge.ts",
   "test": "supabase/tests/99_h57e_money.sql (REQ-1468)"
  },
  {

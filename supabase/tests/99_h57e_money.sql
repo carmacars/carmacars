@@ -550,9 +550,100 @@ select app.record_booking_payment(test.id('h57_admin'), jsonb_build_object('book
 select test.h57_in('e18in', 'Zelda Kirkbride', test.h57_rent(repeat('e', 18)));
 select test.eq('REQ-1468: a hand payment on the renter''s other booking, as a bank transfer, another amount: a person looks', (test.h57v('e18in') ->> 'status') || '/' || test.h57_epick('e18in', 18, 'the Finance agent'),
   'unmatched/was already written down by hand around that day, with no bank email of its own: a person checks whether it is this one');
+-- the To do says so first, also when the message names the booking and it becomes a Check e-Transfer
+select test.h57_in('e18oth', 'Zelda Kirkbride', 1234);
+select test.h57_in('e18num', 'Zelda Kirkbride', 4321, jsonb_build_object('memo', (test.h57b(repeat('e', 18))).booking_number));
+update etransfer_receipts set created_at = now() - interval '11 minutes' where id in ((test.h57v('e18in') ->> 'id')::uuid, (test.h57v('e18oth') ->> 'id')::uuid);
+select app.etransfer_receipt_unmatched_ask((test.h57v(k) ->> 'id')::uuid) from (values ('e18in'), ('e18num'), ('e18oth')) x(k);
+select test.eq('REQ-1468: the To do about money that may be typed by hand already says so before anything else', (select string_agg(r.status || ' ' || (exists (
+    select 1 from tasks t where t.status = 'open' and (t.id = any (r.todo_task_ids) or (t.related_table = 'etransfer_reports' and t.related_id = r.report_id))
+      and t.detail ~ '^CHECK FIRST: \$50\.00 on CC-[0-9]+ was already written down by hand'))::text, '|' order by r.sender_name, r.amount_cents desc)
+  from etransfer_receipts r where r.id in ((test.h57v('e18in') ->> 'id')::uuid, (test.h57v('e18num') ->> 'id')::uuid, (test.h57v('e18oth') ->> 'id')::uuid)), 'matched true|matched true|unmatched true');
 -- a number in the message is not enough when the sender's own booking waits for exactly this
 select test.h57_in('e16in', 'Wanda Isherwood', test.h57_erent(16), jsonb_build_object('memo', (test.h57b(repeat('e', 17))).booking_number));
 select test.eq('REQ-1468: the number of another renter''s booking, and the sender''s own booking owes exactly this: not recorded', (test.h57v('e16in') ->> 'status') || '/' || test.h57_paid(repeat('e', 17)) || '/' || test.h57_paid(repeat('e', 16)), 'unmatched/none/none');
+-- (each of these bookings has its own length, so no two owe the same)
+-- a bank account's name that paid for one renter before is that renter's; one word, or one that paid for two renters, is not
+select test.h57_offer(repeat('f', n), w, 'f' || n || '.h57@example.test', make_interval(days => 310 + (n - 14) * 8), make_interval(days => n - 10)) from (values (14, 'Aurelio Bastos Pinheiro'), (15, 'Aurelio Bastos Pinheiro'), (16, 'Clementine Durrell'), (17, 'Dorian Eastwick')) v(n, w);
+update bookings set renter_id = (test.h57b(repeat('f', 14))).renter_id where id = (test.h57b(repeat('f', 15))).id;
+create function test.h57_part(p_n integer) returns bigint language sql stable as $$ select test.h57_rent(repeat('f', p_n)) $$;
+-- the first one: a person confirms whose it is
+create function test.h57_first(p_in text, p_name text, p_n integer) returns text language plpgsql as $$
+begin
+  perform test.h57_in(p_in, p_name, test.h57_part(p_n));
+  perform app.etransfer_receipt_decide(test.id('h57_admin'), jsonb_build_object('receipt', test.h57v(p_in) ->> 'receipt_number', 'decision', 'match', 'booking', (test.h57b(repeat('f', p_n))).booking_number, 'covers', 'rental'));
+  return app.etransfer_decide(test.id('h57_admin'), jsonb_build_object('booking', (test.h57b(repeat('f', p_n))).booking_number, 'decision', 'received'), 'aal2') ->> 'status';
+end $$;
+select test.h57_first('f14in', 'Aurel Minibank', 14);
+select test.h57_in('f15in', 'AUREL MINIBANK', test.h57_part(15));
+select test.eq('REQ-1468: the same sender''s next e-Transfer is recorded by itself', test.h57v('f15in') ->> 'status' || '/' || (select match_how like '%this sender paid for this renter before%' from etransfer_receipts where id = (test.h57v('f15in') ->> 'id')::uuid), 'recorded/true');
+-- a renter who paid for a friend once stays himself, and any other amount of a known sender is no proof
+select test.h57_offer(repeat('f', 18), 'Lucinda Farraday', 'f18.h57@example.test', make_interval(days => 234));
+select test.h57_offer(repeat('f', 19), 'Magnus Thorvald', 'f19.h57@example.test', make_interval(days => 240));
+create function test.h57_late(p_n integer) returns text language sql as $$   -- a second booking of that renter
+  select test.h57_offer(repeat('f', p_n + 6), (select legal_name from renters where id = (test.h57b(repeat('f', p_n))).renter_id), 'x' || p_n || '.h57@example.test', make_interval(days => 246 + p_n), '2 days')::text;
+  update bookings set renter_id = (test.h57b(repeat('f', p_n))).renter_id where id = (test.h57b(repeat('f', p_n + 6))).id;
+  select 'ok' $$;
+select test.h57_in('f18in', 'Magnus Thorvald', 5000, jsonb_build_object('memo', (test.h57b(repeat('f', 18))).booking_number));
+select test.h57_in('f18own', 'Magnus Thorvald', test.h57_part(18));   -- what is left on the friend's booking, exactly
+select test.h57_late(14);
+select test.h57_in('f14odd', 'Aurel Minibank', 6100);
+select test.eq('REQ-1468: a renter who once paid for a friend pays his own booking; a known sender''s other amount is not recorded by itself',
+  (select b.booking_number = (test.h57b(repeat('f', 19))).booking_number from etransfer_receipts e left join bookings b on b.id = e.booking_id where e.id = (test.h57v('f18own') ->> 'id')::uuid)::text || '/' || (test.h57v('f14odd') ->> 'status'), 'true/unmatched');
+-- another renter owes the same and says who sent it: what we remember never beats it, and nothing is recorded on the first renter
+select test.h57_offer(repeat('f', 22), 'Nerissa Oakley', 'f22.h57@example.test', make_interval(days => 302), '2 days');
+select test.h57_text(repeat('f', 22), '+14165550929', format('my dad just sent the %s e-transfer', app.fmt_money(test.h57_part(22))));
+insert into test.h57 select 'f_owes', to_jsonb(test.h57_part(20) = test.h57_part(22));
+select test.h57_in('f22in', 'Aurel Minibank', test.h57_part(22));
+select test.eq('REQ-1468: two renters owe the same, one was paid for by this sender before: never the first one''s by memory',
+  (test.h57v('f_owes') #>> '{}') || '/' || test.h57_paid(repeat('f', 20)) || '/' || (select count(*) from etransfer_receipts e where e.id = (test.h57v('f22in') ->> 'id')::uuid and e.booking_id = (test.h57b(repeat('f', 20))).id), 'true/none/0');
+create function test.h57_known20() returns text language plpgsql as $$   -- the second booking of that renter, with and without the other renter's report
+declare v text; v_id uuid := (test.h57v('f14odd') ->> 'id')::uuid; w text;
+begin
+  begin
+    update etransfer_receipts set amount_cents = test.h57_part(20) where id = v_id;
+    update bookings set is_placeholder = true where id = (test.h57b(repeat('f', 22))).id;   -- not a candidate
+    select case when bool_or(k.name_full) then 'yes' else 'no' end into v from app.etransfer_candidates(v_id) k where k.booking_id = (test.h57b(repeat('f', 20))).id;
+    insert into etransfer_reports (booking_id, amount_cents, covers, reported_by, proof_document_id)
+    values ((test.h57b(repeat('f', 17))).id, test.h57_part(20), 'rental', test.id('h57_admin'), (select min(d.id::text)::uuid from documents d));
+    select case when bool_or(k.name_full) then 'yes' else 'no' end into w from app.etransfer_candidates(v_id) k where k.booking_id = (test.h57b(repeat('f', 20))).id;
+    raise exception using errcode = 'P0H57';
+  exception when sqlstate 'P0H57' then return v || '/' || w; end;
+end $$;
+-- what teaches: only a person's confirmation or a number; not a payment since voided or refunded; and a second renter of that name always counts
+create function test.h57_knows() returns text language sql as $$
+  select case when app.etransfer_payer((test.h57v('f14odd') ->> 'id')::uuid) = (test.h57b(repeat('f', 14))).renter_id then 'yes' else 'no' end $$;
+create function test.h57_mem(p_sql text) returns text language plpgsql as $$   -- what is remembered after one change, which is then undone
+declare v text;
+begin
+  begin
+    execute p_sql;
+    v := test.h57_knows();
+    raise exception using errcode = 'P0H57';
+  exception when sqlstate 'P0H57' then return v; end;
+end $$;
+create temp table h57_f as select e.id receipt, m.id manual, m.payment_id, m.booking_id, (select id from bookings where id = (test.h57b(repeat('f', 17))).id) other
+  from etransfer_receipts e join manual_payments m on m.booking_id = e.booking_id and m.voided_at is null and m.amount_cents = e.amount_cents where e.id = (test.h57v('f14in') ->> 'id')::uuid;
+grant select on h57_f to public;
+select test.eq('REQ-1468: remembered: as it is / placed by the site on a text / voided / refunded / another renter paid once, by the site, on a text',
+  test.h57_knows() || '/' || test.h57_mem($$update etransfer_receipts set match_how = 'Recorded by the site: the exact amount is in its texts' where id = (select receipt from h57_f)$$)
+  || '/' || test.h57_mem($$select app.void_manual_payment(test.id('h57_admin'), (select manual from h57_f), 'h57 wrong booking')$$)
+  || '/' || test.h57_mem($$insert into refunds (booking_id, payment_id, reason, amount_cents, status) select booking_id, payment_id, 'other', 100, 'pending_approval' from h57_f$$)
+  || '/' || test.h57_mem($$update etransfer_receipts set status = 'recorded', match_how = 'Recorded by the site: the exact amount is in its texts', booking_id = (select other from h57_f), sender_name = 'Aurel Minibank'
+                             where id = (test.h57v('f18in') ->> 'id')::uuid$$), 'yes/no/no/no/no');
+-- the second renter's payment is voided and the job puts it back on the list: that renter still counts, for that e-Transfer and any other
+select test.eq('REQ-1468: a payment for a second renter that was voided still makes the sender unsure', test.h57_mem($$with x as (
+    update etransfer_receipts set status = 'unmatched', booking_id = null, sender_name = 'Aurel Minibank', not_on = array[(select other from h57_f)] where id = (test.h57v('f18in') ->> 'id')::uuid returning 1) select 1 from x$$)
+  || '/' || test.h57_mem($$update etransfer_receipts set not_on = array[(select other from h57_f)] where id = (test.h57v('f14odd') ->> 'id')::uuid$$), 'no/no');
+-- another renter's open report of that amount stops it too
+select test.eq('REQ-1468: a sender we know, and another renter reported this amount: not by memory', (select test.h57_known20() ), 'yes/no');
+-- a notice that is not proven, on a booking with a payment typed by hand: its To do says so as well
+select test.h57_in('e18unp', 'Zelda Kirkbride', 3900, jsonb_build_object('verified', false, 'memo', (test.h57b(repeat('e', 18))).booking_number));
+select test.eq('REQ-1468: the To do of a notice not proven names the payment typed by hand', (select bool_or(t.detail like 'CHECK FIRST:%')::text from etransfer_receipts r join tasks t on t.status = 'open'
+  and (t.id = any (r.todo_task_ids) or (t.related_table = 'etransfer_reports' and t.related_id = r.report_id)) where r.id = (test.h57v('e18unp') ->> 'id')::uuid), 'true');
+select test.h57_first('f16in', 'Aurel Minibank', 16);
+select test.h57_in('f17in', 'Aurel Minibank', test.h57_part(17));
+select test.eq('REQ-1468: a sender who paid for two renters is neither''s', test.h57v('f17in') ->> 'status' || '/' || (select count(*) from app.etransfer_candidates((test.h57v('f17in') ->> 'id')::uuid) k where k.name_full), 'unmatched/0');
 update agent_roles set user_id = null, enabled = false where role = 'finance';
 
 -- voided: back on the list, and never placed there again by itself
