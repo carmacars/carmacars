@@ -8,6 +8,8 @@
 select test.suite('08 booking app');
 -- 0066: winter tires are an add-on offered October to April; this suite prices them on dates all year, so here every month
 update addons set available_months = '{}' where code = 'winter_tire';
+-- REQ-1531 (7954): the cars of these files have no tire record; the rule that needs one is tested in 99_r50h2_winter_tire.sql
+update program_settings set maint_winter_addon_link = false;
 
 -- ------------------------------------------------------------------ helpers and fixture
 create or replace function test.at(p_local text) returns timestamptz

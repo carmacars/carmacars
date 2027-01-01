@@ -43,7 +43,7 @@ export function PushAlertsCard({ publicKey, portal, initial, className = 'pt-car
   const on = d.status === 'on';
   // the app is in the stores: phones download it instead of the browser steps (never when this device already has alerts on)
   const app = !on && d.status !== 'loading' && typeof navigator !== 'undefined' ? storeLink(navigator.userAgent, state.store, navigator.maxTouchPoints) : null;
-  const shown = topicsFor(state.role);
+  const shown = topicsFor(state.role, state.defaults);
   const others = state.devices.filter((x) => x.device && x.id && !(on && x.this));
 
   const deviceOnly = on && !!d.endpoint && own !== null;

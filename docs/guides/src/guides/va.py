@@ -283,7 +283,7 @@ def build():
     g.task('A change to a confirmed booking')
     g.para('On a booking\'s Changes tab you can propose new dates, times or another car, as an Admin does: set the change, '
            f'write the reason, press {B("Preview the price")}, then {B("Send to the renter")}. The renter has 48 hours to accept and sign the '
-           'amendment. You also send a new signing link to an additional driver from the booking screen.')
+           'amendment. You also send a new signing link to an additional driver from the booking screen. When the renter brings somebody else, open **Documents**, then press **Replace driver** beside that additional driver: the new name, date of birth, email and mobile are enough, and the total stays the same unless the new age changes the young driver fee.')
 
     g.task('A late return')
     g.para('A booking past its return time shows the late return panel. Work it in order:')

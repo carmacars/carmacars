@@ -7,6 +7,7 @@
       "update_request",
       "update_renter",
       "resend_agreement",
+      "replace_driver",
       "withdraw_offer",
       "decline_request",
       "complete_todo",
@@ -30,6 +31,7 @@
       "withdraw_offer",
       "decline_request",
       "resend_agreement",
+      "replace_driver",
       "complete_todo",
       "reply_message",
       "send_text"
