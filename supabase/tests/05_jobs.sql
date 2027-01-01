@@ -79,9 +79,10 @@ select test.eq('J fleet-report: the failed August report is made on August 1, on
 insert into job_runs (job_name, run_key, status, started_at, finished_at, error) values ('fleet-report-prepare', '2028-10', 'failed', now() - interval '20 hours', now() - interval '20 hours', 'test');
 select app.build_fleet_report(date '2028-10-01');
 update fleet_reports set status = 'sent', sent_at = now() where report_month = date '2028-10-01';
-select test.eq('J fleet-report: on October 31 the November report goes first, the failed October one the hour after midnight of another day',
-  app.job_fleet_report_prepare(test.at('2028-10-31 08:04')) || '/' || app.job_fleet_report_prepare(test.at('2028-10-30 09:04')) || '/' ||
-  (select string_agg(to_char(report_month, 'MM') || status, ',' order by report_month) from fleet_reports where report_month in (date '2028-10-01', date '2028-11-01')), 'succeeded/succeeded/10sent,11prepared');
+select test.eq('J fleet-report: on October 31 the November report goes first', app.job_fleet_report_prepare(test.at('2028-10-31 08:04')), 'succeeded');
+select test.eq('J fleet-report: at another hour the failed October one is settled, not made again', app.job_fleet_report_prepare(test.at('2028-10-30 09:04')), 'succeeded');
+select test.eq('J fleet-report: November is prepared and October stays as it was sent',
+  (select string_agg(to_char(report_month, 'MM') || status, ',' order by report_month) from fleet_reports where report_month in (date '2028-10-01', date '2028-11-01')), '10sent,11prepared');
 -- a job that failed and was not made good stays on the site check, not only for an hour
 insert into job_runs (job_name, run_key, status, started_at, finished_at, error) values ('test-monthly', 'r1499', 'failed', now() - interval '20 hours', now() - interval '20 hours', 'test');
 select app.uptime_internal(now());
