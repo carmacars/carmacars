@@ -5,6 +5,8 @@
 --   2. When it is due and they opened the alert, it is not sent. Every other case sends it: nothing here can lose a message.
 --   3. Typographic signs (curly quotes, long dashes, the one-sign ellipsis) make a text go out in parts of 67 letters in place of 153. They become plain.
 --   4. The three automatic welcome texts (a form, a lead, a request) fit in one text each (they were two).
+--   5. The alert must ring first: field staff had no phone or browser alert for a car that is not back, a shift or a meeting (topic alerts),
+--      and an office person who also does field work had none for their jobs (topic handovers). Both topics were not even on their list.
 -- WhatsApp comes between the two with REQ-1536, once the number is connected.
 set local check_function_bodies = off;
 
@@ -18,14 +20,15 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
--- the staff member a text is for: an automatic one with an alert beside it (a code to sign in, or a text a person wrote, has none)
+-- the staff member an automatic text of app.staff_text is for: each of those has an alert beside it. A text that stands in for an email (kind
+-- notify) is not one: it has its own rule (app alerts instead of texts), may hold several notices in one, and an email takes over when it is skipped
 create function app.staff_text_person(o phone_outbox) returns uuid
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
   select u.id from users u
    where o.sent_by is null and u.status = 'active'
      and (u.id = o.user_id or (o.user_id is null and u.phone = o.to_number))
      and exists (select 1 from user_roles r where r.user_id = u.id and r.role::text in ('admin', 'va', 'field'))
-     and (o.kind = 'staff' or (o.kind = 'notify' and exists (select 1 from notification_catalogue c where c.code = o.sms_kind and c.audience like 'staff%' and c.push_topic is not null)))
+     and o.kind = 'staff' and coalesce(o.sms_kind, '') not in ('', 'contact_confirm', 'lead_welcome', 'request_welcome')
    order by u.created_at limit 1
 $$;
 
@@ -36,13 +39,23 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
               else interval '10 minutes' end
 $$;
 
+-- a device of theirs that takes this kind of alert and has not been refusing them
+create function app.staff_text_device(p_user uuid, p_kind text) returns boolean
+language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select coalesce((app.settings()).push_enabled, true) and exists (
+    select 1 from push_subscriptions p
+     where p.user_id = p_user and p.refusals = 0
+       and coalesce((select r.topic from staff_alert_rules r where r.rule in (p_kind, 'booking_' || p_kind) and r.enabled order by r.rule limit 1),
+                    (select c.push_topic from notification_catalogue c where c.code = 'staff_' || p_kind)) = any (coalesce(p.topics, app.push_topics(p_user))))
+$$;
+
 create function app.tg_staff_app_first() returns trigger
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare v_user uuid;
 begin
-  if new.status <> 'queued' or new.kind not in ('staff', 'notify') or new.sent_by is not null then return new; end if;
+  if new.status <> 'queued' or new.kind <> 'staff' or new.sent_by is not null then return new; end if;
   v_user := app.staff_text_person(new);
-  if v_user is not null and coalesce((app.settings()).push_enabled, true) and exists (select 1 from push_subscriptions p where p.user_id = v_user) then
+  if v_user is not null and app.staff_text_device(v_user, new.sms_kind) then
     new.send_after := greatest(new.send_after, now()) + app.staff_text_wait(coalesce(new.sms_kind, ''), coalesce(new.urgent, false));
   end if;
   return new;
@@ -53,21 +66,19 @@ end $$;
 -- after the quiet hours and the person's own choices, before the time it is due is noted (send_latency)
 create trigger phone_outbox_zzzz_app_first before insert on phone_outbox for each row execute function app.tg_staff_app_first();
 
--- they opened the alert about the same thing: the same event, or the same kind about the same booking
+-- they opened the alert of the same kind about the same booking (the one without a booking is one a day for each person)
 create function app.staff_text_seen(o phone_outbox) returns boolean
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
   select exists (
     select 1 from notifications n left join app_events e on e.id = n.event_id
      where n.user_id = app.staff_text_person(o) and n.read_at is not null and n.created_at > o.created_at - interval '15 minutes'
-       and (n.event_id = (select x.event_id from notification_outbox x where x.id = o.notification_id)
-            or (coalesce(o.sms_kind, '') <> ''
-                and (n.code in (o.sms_kind, 'staff_' || o.sms_kind) or e.payload ->> 'rule' in (o.sms_kind, 'booking_' || o.sms_kind))
-                and (o.booking_id is null or o.booking_id = e.entity_id or o.booking_id::text = e.payload ->> 'booking_id'))))
+       and (n.code = 'staff_' || o.sms_kind or e.payload ->> 'rule' in (o.sms_kind, 'booking_' || o.sms_kind))
+       and (o.booking_id is null or o.booking_id = e.entity_id or o.booking_id::text = e.payload ->> 'booking_id'))
 $$;
 
 select pg_temp.patch_fn('app.text_drop_reason(phone_outbox,timestamptz)'::regprocedure,
   $o$  return app.text_drop_reason_pre7573(o, p_now);$o$,
-  $n$  if o.kind in ('staff', 'notify') and o.sent_by is null and app.staff_text_seen(o) then   -- 7959
+  $n$  if o.kind = 'staff' and o.sent_by is null and app.staff_text_seen(o) then   -- 7959
     return 'not sent: they opened the alert in the app or on the website';
   end if;
   return app.text_drop_reason_pre7573(o, p_now);$n$);
@@ -96,3 +107,17 @@ select pg_temp.patch_fn('app.lead_first_touch()'::regprocedure, $o$Save us as a 
 select pg_temp.patch_fn('app.request_first_touch()'::regprocedure,
   $o$Any question? Just reply here. Save us as a contact: https://carmacars.ca/carmacars.vcf Reply STOP to opt out.'$o$,
   $n$Save us as a contact: carmacars.ca/carmacars.vcf Reply STOP to opt out.'$n$);
+
+-- 5. the topics
+select pg_temp.patch_fn('app.push_default_topics(text)'::regprocedure, $o$array['handovers', 'payments']$o$, $n$array['handovers', 'payments', 'alerts']$n$);
+select pg_temp.patch_fn('app.push_user_defaults(uuid)'::regprocedure, $o$then array['leads', 'visitors']::text[] else '{}'::text[] end$o$,
+  $n$then array['leads', 'visitors']::text[] else '{}'::text[] end
+         || case when app.push_role(p_user) = 'staff' and exists (select 1 from user_roles r where r.user_id = p_user and r.role::text = 'field') then array['handovers', 'payments']::text[] else '{}'::text[] end$n$);
+-- a choice saved before could not hold a topic that was not on the list: it gets the one it missed, once
+update push_preferences p set topics = p.topics || array['alerts'], updated_at = now()
+ where app.push_role(p.user_id) = 'field' and not 'alerts' = any (p.topics);
+update push_subscriptions p set topics = p.topics || array['alerts'] where p.topics is not null and app.push_role(p.user_id) = 'field' and not 'alerts' = any (p.topics);
+update push_preferences p set topics = p.topics || array['handovers'], updated_at = now()
+ where app.push_role(p.user_id) = 'staff' and not 'handovers' = any (p.topics) and exists (select 1 from user_roles r where r.user_id = p.user_id and r.role::text = 'field');
+update push_subscriptions p set topics = p.topics || array['handovers']
+ where p.topics is not null and app.push_role(p.user_id) = 'staff' and not 'handovers' = any (p.topics) and exists (select 1 from user_roles r where r.user_id = p.user_id and r.role::text = 'field');

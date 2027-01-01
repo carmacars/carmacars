@@ -23079,7 +23079,7 @@
     "asked": "Jan 1 2027, 12:10 pm Toronto (the owner)",
     "owner_quote": "\"Staff should be getting messaged through their app or website, and the fallback should be WhatsApp and then text. Texts are costly, so we should try to minimize how many texts we're sending.\"",
     "rule": "an automatic text to a staff member waits while the alert on their phone or browser is tried: 5 minutes when urgent, an hour for paperwork, else 10 minutes. They opened that alert: no text. Not opened, or no alert device: the text goes. WhatsApp comes before the text once the number is connected (REQ-1536). A text a person wrote, a sign-in code and a customer's text do not wait. Curly quotes and long dashes become plain signs, because one of them makes a text cost up to twice as much.",
-    "done_when": "on the live site an automatic staff text whose alert was opened is not sent, one whose alert was not opened goes after its wait, and the text-cost report shows fewer parts for each welcome text.",
+    "done_when": "on the live site an automatic staff text whose alert was opened is not sent, one whose alert was not opened goes after its wait, and a new welcome text fits in one part.",
     "proof": "supabase/migrations/7959_req1535_staff_app_first.sql; waits for its release, then the check on the live site",
     "test": "supabase/tests/99_booking_moments.sql (REQ-1535), supabase/tests/99_phone_gate.sql (the welcome text fits in one part)",
     "live_checks": [

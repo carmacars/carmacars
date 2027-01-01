@@ -14215,7 +14215,7 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Jan 1 2027, 12:10 pm Toronto (the owner)",
-  "done_when": "on the live site an automatic staff text whose alert was opened is not sent, one whose alert was not opened goes after its wait, and the text-cost report shows fewer parts for each welcome text.",
+  "done_when": "on the live site an automatic staff text whose alert was opened is not sent, one whose alert was not opened goes after its wait, and a new welcome text fits in one part.",
   "reason": "migrations/7959_req1535_staff_app_first.sql; waits for its release, then the check on the live site",
   "test": "supabase/tests/99_booking_moments.sql (REQ-1535), supabase/tests/99_phone_gate.sql (the welcome text fits in one part)"
  },

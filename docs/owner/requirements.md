@@ -17200,12 +17200,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Jan 1 2027, 12:10 pm Toronto (the owner)
 - Owner: "Staff should be getting messaged through their app or website, and the fallback should be WhatsApp and then text. Texts are costly, so we should try to minimize how many texts we're sending."
-- Found: in 30 days about 1,500 texts went out in about 2,760 parts, and a part costs one US cent: about US$28. Staff texts were 67 of those parts. Renters and leads were nearly all of the rest, 1,168 parts in the last week. Each automatic staff text went at the same moment as its app alert, never after it. Three automatic welcome texts were two parts each for a few letters.
+- Found: staff texts are a very small part of the cost; texts to renters and leads are nearly all of it (the figures went to the owner, not into this public file). Each automatic staff text went at the same moment as its app alert, never after it. Field staff had no device alert at all for a car that is not back, a shift or a meeting, and an office person who also does field work had none for their jobs. Three automatic welcome texts were two parts each for a few letters.
 - Rule: an automatic text to a staff member waits while the alert on their phone or browser is tried: 5 minutes when urgent, an hour for paperwork, else 10 minutes. They opened that alert: no text. Not opened, or no alert device: the text goes. WhatsApp comes before the text once the number is connected (REQ-1536). A text a person wrote, a sign-in code and a customer's text do not wait. Curly quotes and long dashes become plain signs, because one of them makes a text cost up to twice as much.
 - Proof: supabase/migrations/7959_req1535_staff_app_first.sql; waits for its release, then the check on the live site
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'phone_outbox_zzzz_app_first' and tgenabled <> 'D') and app.text_plain(chr(8217)) = ''''
 - Test: supabase/tests/99_booking_moments.sql (REQ-1535), supabase/tests/99_phone_gate.sql (the welcome text fits in one part)
-- Done when: on the live site an automatic staff text whose alert was opened is not sent, one whose alert was not opened goes after its wait, and the text-cost report shows fewer parts for each welcome text.
+- Done when: on the live site an automatic staff text whose alert was opened is not sent, one whose alert was not opened goes after its wait, and a new welcome text fits in one part.
 
 ### REQ-1536 WhatsApp answers staff, owners and renters the way texts do (Jan 1 2027)
 - Status: in progress

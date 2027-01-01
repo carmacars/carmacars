@@ -173,6 +173,12 @@ select test.eq('app first: the opened alert stops its own text only', test.bm_dr
 update notifications n set read_at = now() where n.user_id = test.id('bm_field') and n.code = 'staff_pickup_unrecorded' and n.entity_id = test.id('booking:BM-UNREC');
 select test.ok('app first: and the other one once it is opened', test.bm_drop('normal') like 'not sent: they opened%');
 select test.eq('app first: somebody else opening it does not stop the Admin''s text', (select coalesce(app.text_drop_reason(o), 'sends') from test.bm_text('bm_admin', 'BM-END', 'not_back', 'admin') o), 'sends');
+insert into user_roles (user_id, role) values (test.id('bm_field'), 'va') on conflict do nothing;
+select test.ok('app first: an office person who also does field work gets their jobs on the device, field work alone gets urgent alerts',
+  app.push_topics(test.id('bm_field')) @> array['handovers', 'alerts'] and app.push_default_topics('field') @> array['handovers', 'alerts']);
+delete from user_roles where user_id = test.id('bm_field') and role::text = 'va';
+update push_subscriptions set topics = array['leads'] where endpoint = 'fcm:bm-1535-token-0123456789-bm_field';
+select test.eq('app first: a device with this kind of alert turned off is no reason to wait', (select (o.send_after <= o.created_at)::text from test.bm_text('bm_field', 'BM-END', 'not_back', 'off') o), 'true');
 select test.eq('app first: a text a person wrote, a renter''s text and a form''s confirmation do not wait',
   (select bool_and(o.send_after <= o.created_at) from (select (app.phone_outbox_put('+16475550142', 'Call me', 'staff', p_by => test.id('bm_admin'))).* union all select (app.phone_outbox_put('+16475550177', 'Hello', 'staff', p_sms_kind => 'contact_confirm')).*) o)::text, 'true');
 delete from phone_outbox where dedupe_key like 'bm-1535:%' or (to_number, body) in (('+16475550142', 'Call me'), ('+16475550177', 'Hello'));
