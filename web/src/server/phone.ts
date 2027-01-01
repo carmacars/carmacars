@@ -76,8 +76,8 @@ export async function handleQuoWebhook(raw: string, header: (n: string) => strin
     // seconds, so wait a little); 2. the answer; 3. the team: REQ-1062 makes the lead, the 6780 watch alerts if nothing went out
     await new Promise((ok) => setTimeout(ok, ACK_WAIT_MS));
     const ack = await inboundAck('sms', ev.their_number!, null, ev.text!);
-    if (!ack.answer) return;
-    const o = await autoReply('sms', ev.their_number!, ev.text!);
+    if (!ack.answer && !ack.own) return;
+    const o = await autoReply('sms', ev.their_number!, ev.text!, { ownOnly: !ack.answer });
     if (o.send.length) await sendTexts(o.send);
   } : ev.voicemail_text?.trim() && !r.duplicate && !r.ignored && !isLate(ev.at) ? async () => {
     // REQ-1357: a voicemail's words arrived: it is answered now, not at the next five-minute run

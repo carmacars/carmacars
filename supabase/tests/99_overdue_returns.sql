@@ -156,7 +156,27 @@ select test.ok('still out: the booking itself can be extended', app.vehicle_is_a
 select test.eq('self report: odometer, fuel and a photo do not complete the trip by themselves',
   public.server_return_claim_submit(test.or_tok('OR-3'), jsonb_build_object('odometer_km', 30500, 'fuel_pct', 50, 'photos', jsonb_build_array(test.or_photo('OR-3'))), null) ->> 'status', 'pending');
 select test.eq('self report: the booking is still on rent', (select status::text from bookings where booking_number = 'OR-3'), 'on_rent');
-select test.ok('self report: the car stays refused', not app.vehicle_is_available(test.id('vehicle:OQX'), now() + interval '10 days', now() + interval '12 days'));
+select test.eq('self report (7896): the car stays refused today, and is free from the next day',
+  app.vehicle_is_available(test.id('vehicle:OQX'), now() + interval '1 second', now() + interval '1 day') || ':' || app.vehicle_is_available(test.id('vehicle:OQX'), now() + interval '2 days', now() + interval '3 days'), 'false:true');
+insert into messages (renter_id, channel, direction, body, occurred_at) values (test.id('renter:or_r'), 'portal', 'inbound', 'It was jerking and says low oil', now());
+create table or_checks as select app.complaint_checks() as first;
+select test.eq('self report (7896): a fault that the renter wrote about does not take the car off, and staff get one job to check a car',
+  app.vehicle_is_available(test.id('vehicle:OQX'), now() + interval '2 days', now() + interval '3 days') || ':' || (select first from or_checks) || ':' || app.complaint_checks()
+    || ':' || (select count(*) from field_jobs j join bookings b on b.id = j.booking_id where b.renter_id = test.id('renter:or_r') and j.kind = 'other' and j.auto_created), 'true:1:0:1');
+drop table or_checks;
+-- something unsafe reaches a person at once, and the check is due before the next pickup
+insert into messages (renter_id, channel, direction, body, occurred_at) values (test.id('renter:or_r'), 'portal', 'inbound', 'The steering is loose and it pulls to one side', now());
+select app.offers_on_cars_out();
+select app.offers_on_cars_out();
+select test.eq('unsafe report (7896): one urgent To do that a person closes, one email to the Admins, the check due within 2 hours, and the car stays on offer',
+  (select count(*) || ':' || min(t.priority::text) || ':' || min(k.auto_close::text) || ':' || bool_and(exists (select 1 from notification_outbox o where o.dedupe_key like 'admin_now|task:' || t.id || '|%')) || ':' || bool_and(t.due_at <= now() + interval '2 hours') from tasks t join task_rules k on k.task_type = t.task_type where t.dedupe_key like 'incident:unsafe:%' and t.renter_id = test.id('renter:or_r') and t.status = 'open')
+    || ':' || (select count(*) || ':' || bool_and(j.scheduled_at <= now() + interval '2 hours') from field_jobs j join bookings b on b.id = j.booking_id where b.renter_id = test.id('renter:or_r') and j.kind = 'other' and j.auto_created)
+    || ':' || app.vehicle_is_available(test.id('vehicle:OQX'), now() + interval '2 days', now() + interval '3 days'), '1:urgent:person:true:true:1:true:true');
+delete from tasks where dedupe_key like 'incident:unsafe:%' and renter_id = test.id('renter:or_r');
+delete from field_jobs j using bookings b where b.id = j.booking_id and b.renter_id = test.id('renter:or_r') and j.kind = 'other';
+set session_replication_role = replica;
+delete from messages where renter_id = test.id('renter:or_r') and (body like 'It was jerking%' or body like 'The steering is loose%');
+set session_replication_role = default;
 select test.mk_booking('OR-4', 'OQY', 'or_r', test.or_t(- interval '5 days'), test.or_t(- interval '1 day'), 'returned');
 select app.return_check_open(test.id('booking:OR-4'), 'message_evidence', 'or: closed on a message');
 select test.ok('unconfirmed return: the car takes nothing', not app.vehicle_is_available(test.id('vehicle:OQY'), now() + interval '10 days', now() + interval '12 days'));
@@ -523,6 +543,10 @@ select test.eq('overdue: rent given back for another reason is owed', test.or_ow
 select test.mk_owner('nr_o');
 select test.mk_vehicle('NRA', 'nr_o');
 select test.mk_vehicle('NRB', 'nr_o');
+select test.mk_vehicle('NRC', 'nr_o');
+select test.mk_vehicle('NRX', 'nr_o');
+insert into vehicle_listings (vehicle_id, slug, headline, status, home_area, seats) select test.id('vehicle:' || v), 'nr-' || lower(v), 'nr ' || v, 'published', 'Leslieville', 5 from unnest(array['NRA', 'NRB', 'NRC', 'NRX']) v;
+update rate_cards set daily_rate_cents = 40000 where vehicle_id = test.id('vehicle:NRX');   -- not comparable
 select test.mk_renter('nr_r');
 create function test.nr_now() returns timestamptz language sql immutable as $$ select timestamptz '2027-03-10 10:00 America/Toronto' $$;
 create function test.nr_t(p interval) returns text language sql stable as $$
@@ -530,8 +554,10 @@ create function test.nr_t(p interval) returns text language sql stable as $$
 select test.mk_booking('NR-1', 'NRA', 'nr_r', test.nr_t(- interval '3 days'), test.nr_t(interval '2 days'), 'on_rent');
 select test.mk_booking('NR-2', 'NRB', 'nr_r', test.nr_t(- interval '2 days'), test.nr_t(interval '1 day'), 'on_rent');
 create function test.nr_types(p text) returns text language sql stable as $$
-  select coalesce(string_agg(t.task_type || '/' || t.status, ',' order by t.task_type, t.dedupe_key), '') from tasks t
+  select coalesce(string_agg(t.task_type || '/' || t.status, ',' order by t.task_type, t.dedupe_key, t.status::text), '') from tasks t
    where t.booking_id = test.id('booking:' || p) and t.task_type in ('extend_ask', 'next_rental') $$;
+create function test.nr_car(p text) returns text language sql stable as $$
+  select coalesce(string_agg(t.task_type || ':' || t.status, ',' order by t.created_at, t.id), '') from tasks t where t.vehicle_id = test.id('vehicle:' || p) and t.task_type = 'next_rental' $$;
 create function test.nr_close(p text, p_note text, p_at timestamptz) returns void language sql as $$
   update tasks set status = 'done', completed_at = p_at, completion_note = p_note
    where booking_id = test.id('booking:' || p) and task_type = 'extend_ask' and status = 'open' $$;
@@ -539,6 +565,7 @@ create function test.nr_close(p text, p_note text, p_at timestamptz) returns voi
 select app.job_next_rental(test.nr_now());
 select app.job_next_rental(test.nr_now());
 select test.eq('the renter is asked first, once, and nothing is looked for yet', test.nr_types('NR-1'), 'extend_ask/open'::text);
+select test.eq('REQ-1483: a car that nobody has gets its To do, one that is out waits for the renter''s answer', test.nr_car('NRC') || '/' || test.nr_car('NRA'), 'next_rental:open/'::text);
 select test.nr_close('NR-1', 'ASKED by portal', test.nr_now());
 select test.nr_close('NR-2', 'RETURNING: said so by text', test.nr_now());
 select app.job_next_rental(test.nr_now() + interval '1 hour');
@@ -548,7 +575,12 @@ select app.job_next_rental(test.nr_now() + interval '7 hours');
 select test.eq('no answer for 6 hours: the chase', test.nr_types('NR-1'), 'extend_ask/done,extend_ask/open'::text);
 select test.mk_booking('NR-3', 'NRB', 'nr_r', test.nr_t(interval '2 days'), test.nr_t(interval '3 days'), 'offered');
 select app.job_next_rental(test.nr_now() + interval '8 hours');
-select test.eq('the Sales To do closes itself once a rental follows', test.nr_types('NR-2'), 'extend_ask/done,next_rental/done'::text);
+select test.eq('REQ-1483: an unpaid offer does not fill the car', test.nr_types('NR-2'), 'extend_ask/done,next_rental/open'::text);
+set session_replication_role = replica;
+update bookings set status = 'confirmed' where id = test.id('booking:NR-3');
+set session_replication_role = default;
+select app.job_next_rental(test.nr_now() + interval '8 hours');
+select test.eq('REQ-1483: a paid rental within a day of the return closes it', test.nr_types('NR-2'), 'extend_ask/done,next_rental/done'::text);
 select test.nr_close('NR-1', 'EXTENDING: will pay tonight', test.nr_now() + interval '9 hours');
 select app.job_next_rental(test.nr_now() + interval '20 hours');
 select test.eq('an extending renter is not asked again and the car is not offered', test.nr_types('NR-1'), 'extend_ask/done,extend_ask/done'::text);
@@ -559,7 +591,409 @@ select 'cs', 'todo', id::text, 'x', 'x', 'failed', test.nr_now() + interval '22 
  where booking_id = test.id('booking:NR-1') and task_type = 'extend_ask' and status = 'open';
 select app.job_next_rental(test.nr_now() + interval '29 hours');
 select test.eq('a run that ended without closing its To do does not stall the asking', test.nr_types('NR-1'), 'extend_ask/done,extend_ask/done,extend_ask/done,extend_ask/open'::text);
+set session_replication_role = replica;
 update bookings set status = 'expired' where id = test.id('booking:NR-3');
+set session_replication_role = default;
 select app.job_next_rental(test.nr_now() + interval '9 hours');
 select test.eq('an offer that expired brings the next rental To do back', test.nr_types('NR-2'), 'extend_ask/done,next_rental/done,next_rental/open'::text);
+-- REQ-1483: who asked and never got a car, written to about a similar car only; back again the next day; the summary and the follow-ups name it
+select test.mk_renter('nr_ask'), test.mk_renter('nr_dear'), test.mk_renter('nr_stop');
+select test.mk_booking('NR-A1', 'NRB', 'nr_ask', test.nr_t(- interval '9 days'), test.nr_t(- interval '8 days'), 'expired');
+select test.mk_booking('NR-A2', 'NRX', 'nr_dear', test.nr_t(- interval '9 days'), test.nr_t(- interval '8 days'), 'expired');
+select test.mk_booking('NR-A3', 'NRB', 'nr_stop', test.nr_t(- interval '9 days'), test.nr_t(- interval '8 days'), 'expired');
+update bookings set created_at = test.nr_now() - interval '12 days' where booking_number in ('NR-A1', 'NR-A2', 'NR-A3');
+update renters set sms_opt_out_at = now() where id = test.id('renter:nr_stop');
+update renters set mobile = '+1416555' || (180 + n) || '1' from unnest(array['nr_ask', 'nr_dear']) with ordinality x(l, n) where id = test.id('renter:' || l);
+insert into tasks (queue, task_type, title, vehicle_id) values ('fleet', 'offer_hold', 'nr: held', test.id('vehicle:NRX'));
+insert into agent_escalations (role, source, source_ref, title, detail, status, finished_at)
+select 'sales', 'todo', id::text, 'x', 'x', 'handed_back', test.nr_now() + interval '1 hour' from tasks where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental';
+update tasks set created_at = test.nr_now() where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental';
+select app.job_next_rental(test.nr_now() + interval '10 hours');
+select test.eq('REQ-1483: nothing new at night', (select count(*) from tasks where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open')::integer, 0);
+select app.job_next_rental(test.nr_now() + interval '24 hours'); select app.job_next_rental(test.nr_now() + interval '24 hours');
+select test.eq('REQ-1483: the next day the car that still sits is back once, and a hand-back does not stop it; a car on hold gets no new one',
+  (select count(*) from tasks where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open') || ':' || (select count(*) from tasks where vehicle_id = test.id('vehicle:NRX') and task_type = 'next_rental' and status = 'open'), '1:0'::text);
+select test.eq('REQ-1483: it names who asked for a similar car, once; never who wanted a much dearer one or sent STOP',
+  (select count(*) filter (where detail like '%' || test.id('renter:nr_ask') || '%') || ':' || count(*) filter (where detail like '%' || test.id('renter:nr_dear') || '%') || ':' || count(*) filter (where detail like '%' || test.id('renter:nr_stop') || '%')
+     from tasks where task_type = 'next_rental' and status = 'open'), '1:0:0'::text);
+select test.ok('REQ-1483: the 8 pm summary and the follow-ups name the car that sits', app.cars_to_fill_line(test.nr_now() + interval '24 hours') like '%NRC%' and app.cars_to_fill_words(test.nr_now() + interval '24 hours') like '%carmacars.ca/cars/nr-nrc%');
 select test.eq('the Sales agent gets the next rental To do', app.agent_todo_role('next_rental', 'sales'), 'sales'::text);
+-- REQ-1497: the list that every run starts with, and a car's To do that comes back when its days change or an offer on it ends
+update tasks set status = 'done', completed_at = test.nr_now() + interval '24 hours', completion_note = 'Nobody yet' where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+update tasks set created_at = test.nr_now() + interval '24 hours' where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and completion_note = 'Nobody yet';
+create function test.nr_open() returns integer language sql stable as $$ select count(*)::integer from tasks where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open' $$;
+create temp table nr_seen (n serial, open integer);
+select app.job_next_rental(test.nr_now() + interval '28 hours'); insert into nr_seen (open) select test.nr_open();
+select test.mk_booking('NR-P1', 'NRC', 'nr_dear', test.nr_t(interval '6 days'), test.nr_t(interval '8 days'), 'confirmed');
+select app.job_next_rental(test.nr_now() + interval '26 hours'); insert into nr_seen (open) select test.nr_open();   -- 3 hours apart
+select app.job_next_rental(test.nr_now() + interval '28 hours'); insert into nr_seen (open) select test.nr_open();
+update tasks set status = 'done', completed_at = test.nr_now() + interval '28 hours', completion_note = 'Nobody yet', created_at = test.nr_now() + interval '28 hours' where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+select app.job_next_rental(test.nr_now() + interval '32 hours'); insert into nr_seen (open) select test.nr_open();
+select test.mk_booking('NR-P2', 'NRC', 'nr_ask', test.nr_t(interval '3 days'), test.nr_t(interval '4 days'), 'expired');
+update bookings set offer_expires_at = test.nr_now() + interval '31 hours' where booking_number = 'NR-P2';
+select app.job_next_rental(test.nr_now() + interval '32 hours'); insert into nr_seen (open) select test.nr_open();
+select test.eq('REQ-1497: a car is asked for again when its days change or an offer on it ended, 3 hours apart, and not when nothing changed',
+  (select string_agg(open::text, ',' order by n) from nr_seen), '0,0,1,0,1'::text);
+select test.mk_vehicle(v, 'nr_o') from unnest(array['NRL', 'NRU', 'NRK', 'NRZ']) v;
+insert into vehicle_listings (vehicle_id, slug, headline, status, home_area, seats) select test.id('vehicle:' || v), 'nr-' || lower(v), 'nr ' || v, 'published', 'Leslieville', 5 from unnest(array['NRL', 'NRU', 'NRK', 'NRZ']) v;
+select test.mk_booking('NR-L', 'NRL', 'nr_r', test.nr_t(- interval '3 days'), test.nr_t(interval '20 hours'), 'on_rent');
+select test.mk_booking('NR-L2', 'NRL', 'nr_dear', test.nr_t(interval '40 hours'), test.nr_t(interval '5 days'), 'confirmed');   -- late, and somebody waits
+select test.mk_booking('NR-U', 'NRU', 'nr_stop', test.nr_t(- interval '6 days'), test.nr_t(- interval '3 days'), 'confirmed');
+insert into vehicle_calendar_blocks (vehicle_id, starts_at, ends_at, reason, source) values (test.id('vehicle:NRK'), test.nr_now(), test.nr_now() + interval '6 days', 'repair', 'staff');
+update vehicles set exit_date = app.local_date(test.nr_now()) + 10 where id = test.id('vehicle:NRZ');
+create temp table nr_list as select app.cars_now_words(test.nr_now() + interval '24 hours') as w, app.cars_now_words(test.nr_now() + interval '24 hours', true) as fleet;
+create function test.nr_part(p_from text, p_to text) returns text language sql as $$ select split_part(split_part(w, p_from, 2), p_to, 1) from nr_list $$;
+select test.eq('REQ-1497: free until the next paid rental, the days after it and after a repair, a late car with a next renter, one never recorded only from tomorrow, a car that leaves only until then',
+  concat_ws(':', test.nr_part('FREE NOW:', 'COMING BACK') ilike '%NRC (free now until%', test.nr_part('GAPS AND LATER', 'NOT SURE') ilike '%NRC (free from%', test.nr_part('GAPS AND LATER', 'NOT SURE') ilike '%NRK (free from%',
+    test.nr_part('NOT SURE (', 'NOT FREE in') ilike '%NRL (past its return)%', test.nr_part('FREE NOW:', 'NOT SURE (') ilike '%NRU (free from%never recorded%', test.nr_part('FREE NOW:', 'COMING BACK') ilike '%NRZ (free now until%'), 't:t:t:t:t:t'::text);
+select test.eq('REQ-1497: the list has no renter and no booking number; Fleet gets the number of a car to settle',
+  (select (w ~ 'NR-')::text || ':' || (fleet ilike '%NRL (past its return, NR-L)%')::text || ':' || (select count(*) from renters r where r.id in (test.id('renter:nr_r'), test.id('renter:nr_dear'), test.id('renter:nr_stop')) and position(r.legal_name in w || fleet) > 0) from nr_list), 'false:true:0'::text);
+select app.job_next_rental(test.nr_now() + interval '32 hours');
+select test.eq('REQ-1497: a late car with a next renter gets no next rental To do', test.nr_car('NRL'), ''::text);
+-- a To do that an agent run left open is tried again after 3 hours, the same day, although nothing changed
+update tasks set status = 'done', completed_at = test.nr_now() + interval '48 hours', completion_note = 'No longer needed: test', created_at = test.nr_now() where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental';
+select app.job_next_rental(test.nr_now() + interval '48 hours');
+update tasks set created_at = test.nr_now() + interval '48 hours' where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+insert into agent_escalations (role, source, source_ref, title, detail, status, finished_at)
+select 'sales', 'todo', id::text, 'x', 'x', 'handed_back', test.nr_now() + interval '48 hours 5 minutes' from tasks where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+create temp table nr_left as select test.nr_open() as before, id from tasks where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+select app.job_next_rental(test.nr_now() + interval '50 hours');
+create temp table nr_left2 as select count(*) as same from tasks t join nr_left l on l.id = t.id where t.status = 'open';
+select app.job_next_rental(test.nr_now() + interval '52 hours');
+select test.eq('REQ-1497: a car task that a run left open waits 3 hours, then a new one comes the same day',
+  (select before from nr_left) || ':' || (select same from nr_left2) || ':' || (select t.status from tasks t join nr_left l on l.id = t.id) || ':' || test.nr_open(), '1:1:done:1'::text);
+-- a run that failed has told a person: that car waits for the next day
+update tasks set created_at = test.nr_now() + interval '52 hours' where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+insert into agent_escalations (role, source, source_ref, title, detail, status, finished_at)
+select 'sales', 'todo', id::text, 'x', 'x', 'failed', test.nr_now() + interval '52 hours 5 minutes' from tasks where vehicle_id = test.id('vehicle:NRC') and task_type = 'next_rental' and status = 'open';
+select app.job_next_rental(test.nr_now() + interval '56 hours');
+select test.eq('REQ-1497: after a failed run the car is not tried again the same day', test.nr_open(), 0);
+
+-- ---------------------------------------------------------------- REQ-1466: a renter keeping the car is not late
+select test.mk_vehicle('ORKP', 'or_o');
+select test.mk_booking('OR-KEEP', 'ORKP', 'or_r', test.or_t(- interval '3 days'), test.or_t(- interval '3 hours'), 'on_rent');
+select test.ok('keeping: an unmarked car past its time is late',
+  (select (x ->> 'late')::boolean from jsonb_array_elements(app.handovers_today(test.id('or_fleet'))) x where x ->> 'booking_number' = 'OR-KEEP'));
+select public.door(test.id('or_fleet'), null, 'ops_do', 'keeping_set', jsonb_build_object('booking', test.id('booking:OR-KEEP'), 'pay_by', now() + interval '2 days'));
+select test.ok('keeping: listed as waiting for payment, not late',
+  (select bool_and(not (x ->> 'late')::boolean and x ->> 'keeping_until' is not null)
+     from jsonb_array_elements(app.handovers_today(test.id('or_fleet'))) x where x ->> 'booking_number' = 'OR-KEEP'));
+select test.ok('keeping: the Admin overview moves it out of Late',
+  (select not (d -> 'late') @> '[{"booking_number":"OR-KEEP"}]' and (d -> 'keeping') @> '[{"booking_number":"OR-KEEP"}]'
+     from app.admin_dashboard_0030(test.id('or_admin')) d));
+select public.door(test.id('or_fleet'), null, 'ops_do', 'keeping_set', jsonb_build_object('booking', test.id('booking:OR-KEEP')));
+select test.ok('keeping: cleared, the car is late again', app.keeping_until(test.id('booking:OR-KEEP')) is null);
+delete from booking_keeping where booking_id = test.id('booking:OR-KEEP');
+insert into tasks (task_type, queue, title, status, booking_id, dedupe_key, completion_note, completed_at)
+select 'extend_ask', 'cs', 'keeping?', 'done', b.id, 'extend_ask:' || b.id || ':' || floor(extract(epoch from b.return_at))::bigint || ':1', 'EXTENDING: will pay tonight', now()
+  from bookings b where b.id = test.id('booking:OR-KEEP');
+select test.ok('keeping: an EXTENDING answer counts to the end of the day, then the car is late',
+  app.keeping_until(test.id('booking:OR-KEEP')) is not null and app.keeping_until(test.id('booking:OR-KEEP'), now() + interval '2 days') is null);
+-- the connector marks it too: a preview changes nothing, the confirm does (REQ-1466)
+delete from tasks where booking_id = test.id('booking:OR-KEEP') and task_type = 'extend_ask';
+create temp table keep_ps as select api_access_enabled e from program_settings;
+update program_settings set api_access_enabled = true where id is not null;
+select app.api_key_create(test.id('or_admin'), test.id('or_admin'), 'Keep', array['admin:read', 'admin:write'], encode(sha256(convert_to('cc_live_or_keep', 'UTF8')), 'hex'), 'cc_live_or_k');
+create temp table keep_args as select jsonb_build_object('booking', (select booking_number from bookings where id = test.id('booking:OR-KEEP')), 'pay_by', now() + interval '1 day') a;
+create temp table keep_prev as select app.api_call(encode(sha256(convert_to('cc_live_or_keep', 'UTF8')), 'hex'), 'mark_keeping_car', a, 'test') r from keep_args;
+select test.ok('keeping: the connector preview changes nothing: ' || (select coalesce(r ->> 'error', 'ok') from keep_prev),
+  (select (r ->> 'ok')::boolean from keep_prev) and app.keeping_until(test.id('booking:OR-KEEP')) is null);
+select app.api_call(encode(sha256(convert_to('cc_live_or_keep', 'UTF8')), 'hex'), 'mark_keeping_car',
+  a || jsonb_build_object('confirm', true, 'preview_id', (select r #>> '{result,preview_id}' from keep_prev)), 'test') from keep_args;
+select test.ok('keeping: the confirmed connector call marks it', app.keeping_until(test.id('booking:OR-KEEP')) is not null);
+update program_settings set api_access_enabled = (select e from keep_ps) where id is not null;
+-- a weekly rental paid to date is waiting for its next week, not late, and the owner is not told it is not back (7885)
+delete from booking_keeping where booking_id = test.id('booking:OR-KEEP');
+delete from tasks where booking_id = test.id('booking:OR-KEEP') and task_type = 'extend_ask';
+select test.ok('weekly: without the weekly plan the car is late', app.keeping_until(test.id('booking:OR-KEEP')) is null);
+insert into rolling_rentals (booking_id) values (test.id('booking:OR-KEEP'));
+select test.ok('weekly: paid to date, it is waiting for payment to the end of the day, then late',
+  app.keeping_until(test.id('booking:OR-KEEP')) is not null and app.keeping_until(test.id('booking:OR-KEEP'), now() + interval '2 days') is null);
+select app.job_r49_notices(now());
+select test.ok('weekly: the owner is not told the car is not back',
+  not exists (select 1 from app_events where code = 'owner_late_return' and entity_id = test.id('booking:OR-KEEP')));
+insert into booking_line_items (booking_id, charge_type, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage)
+values (test.id('booking:OR-KEEP'), 'rental_charge', 1, 500000, 500000, false, 0, (select revenue_class from fee_types where code = 'rental_charge'), 'booking');
+select test.ok('weekly: owing a day or more, the car is late', app.keeping_until(test.id('booking:OR-KEEP')) is null);
+delete from booking_line_items where booking_id = test.id('booking:OR-KEEP') and amount_cents = 500000;
+update rolling_rentals set end_at = (select return_at from bookings where id = booking_id) where booking_id = test.id('booking:OR-KEEP');
+select test.ok('weekly: after notice the car is late', app.keeping_until(test.id('booking:OR-KEEP')) is null);
+select app.job_r49_notices(now());
+select test.ok('weekly: and then the owner is told',
+  exists (select 1 from app_events where code = 'owner_late_return' and entity_id = test.id('booking:OR-KEEP')));
+
+-- ---------------------------------------------------------------- REQ-1478 (7892): an agreed later return, and the next renter whose car is not back
+select test.mk_vehicle('ORNB', 'or_o');
+select test.mk_renter('or_next');
+update renters set mobile = '+14165550187' where id = test.id('renter:or_next');
+create function test.or_noon() returns timestamptz language sql stable as $$ select ((date_trunc('day', now() at time zone 'America/Toronto')
+  + case when extract(hour from now() at time zone 'America/Toronto') < 12 then interval '12 hours' else interval '36 hours' end) at time zone 'America/Toronto') $$;
+-- the next booking is made while the car is still in time, then its return passes
+select test.mk_booking('OR-OUT', 'ORNB', 'or_r', test.or_t(- interval '47 hours'), test.or_t(interval '5 minutes'), 'on_rent');
+select test.mk_booking('OR-NEXT', 'ORNB', 'or_next', to_char((test.or_noon() + interval '2 hours') at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), test.or_t(interval '4 days'), 'confirmed');
+update bookings set return_at = now() - interval '3 hours' where id = test.id('booking:OR-OUT');
+select test.eq('not back: the next booking names the rental that has the car',
+  app.car_still_out(test.id('booking:OR-NEXT'), test.or_noon()) ->> 'booking_number', 'OR-OUT');
+select test.eq('not back: the renter with the car is known as the one the next waits for',
+  app.next_renter_of(test.id('booking:OR-OUT'), test.or_noon()) ->> 'booking_number', 'OR-NEXT');
+select test.ok('not back: the booking an agent reads shows it on both sides',
+  app.api_booking_row(test.id('booking:OR-NEXT')) -> 'car_still_out' is not distinct from coalesce(app.car_still_out(test.id('booking:OR-NEXT')), 'null')
+  and app.api_booking_row(test.id('booking:OR-OUT')) ? 'next_renter_waits');
+select test.ok('not back: the message check knows both renters',
+  (select (n -> 'cars_out' = '["OR-NEXT"]') = (app.car_still_out(test.id('booking:OR-NEXT')) is not null) and not (n ->> 'holds_next')::boolean and (o ->> 'holds_next')::boolean = (app.next_renter_of(test.id('booking:OR-OUT')) is not null)
+     from public.server_message_facts(jsonb_build_object('convo', 'r:' || test.id('renter:or_next'))) n, public.server_message_facts(jsonb_build_object('convo', 'r:' || test.id('renter:or_r'))) o));
+select app.notify_reminders_pre0970(test.or_noon());
+select test.ok('not back: no email says that the car is ready',
+  not exists (select 1 from app_events where entity_id = test.id('booking:OR-NEXT') and code in ('renter_pickup_soon', 'renter_booking_reminder')));
+select app.notify_reminders_pre0970(test.or_noon() + interval '4 hours');
+select test.ok('not back: and none that says "you are all set" after the pickup time',
+  not exists (select 1 from app_events where entity_id = test.id('booking:OR-NEXT') and code = 'renter_trip_started'));
+select app.notify_booking_staff_pre0540(test.or_noon() + interval '4 hours');
+select app.job_presumed_out(test.or_noon() + interval '4 hours');
+select test.ok('not back (7893): nobody is asked to record this pickup or mark a no-show',
+  not exists (select 1 from tasks where booking_id = test.id('booking:OR-NEXT') and task_type like 'pickup_unrecorded%'));
+select test.ok('not back: a pickup days away is not touched', app.car_still_out(test.id('booking:OR-NEXT'), test.or_noon() - interval '9 hours') is null);
+create temp table or_before as select return_at, handed_over_at from bookings where id = test.id('booking:OR-OUT');
+-- REQ-1483: late with a pickup nobody recorded is out all the same; the unpaid offer after it goes to Sales, once
+set session_replication_role = replica;
+update bookings set status = 'confirmed', return_at = now() - interval '2 hours', handed_over_at = null where id = test.id('booking:OR-OUT');
+set session_replication_role = default;
+select test.mk_renter('or_unpaid');
+select test.mk_booking('OR-UNPAID', 'ORNB', 'or_unpaid', test.or_t(interval '3 hours'), test.or_t(interval '20 hours'), 'offered');
+select app.offers_on_cars_out(); select app.offers_on_cars_out();
+select test.eq('REQ-1483: the unpaid offer on it gets one To do for another car',
+  (select count(*) || ':' || min(status) || ':' || bool_and(detail like '%Never tell them not to come%') from tasks where booking_id = test.id('booking:OR-UNPAID') and task_type = 'reoffer_booking'), '1:open:true'::text);
+select test.eq('REQ-1483: and the car takes no new offer', app.car_out_blocker(test.id('vehicle:ORNB')) like 'OR-OUT is still out%', true);
+insert into messages (renter_id, channel, direction, body, occurred_at) values (test.id('renter:or_r'), 'portal', 'inbound', 'I returned the car', now());
+select test.eq('REQ-1483: the renter says it is back: free from the next day, not today',
+  app.back_by_word(test.id('vehicle:ORNB'), now() + interval '2 days') || ':' || app.back_by_word(test.id('vehicle:ORNB'), now()), 'true:false'::text);
+set session_replication_role = replica;
+delete from messages where renter_id = test.id('renter:or_r') and body = 'I returned the car';
+set session_replication_role = default;
+update bookings set status = 'expired' where id = test.id('booking:OR-UNPAID');
+select app.offers_on_cars_out();
+select test.ok('REQ-1483: over, and the To do closes', not exists (select 1 from tasks where booking_id = test.id('booking:OR-UNPAID') and task_type = 'reoffer_booking' and status = 'open'));
+set session_replication_role = replica;
+update bookings b set status = 'on_rent', return_at = w.return_at, handed_over_at = w.handed_over_at from or_before w where b.id = test.id('booking:OR-OUT');
+set session_replication_role = default;
+-- a To do for customer service, once for a pickup time, in the hours that we write to renters
+select app.next_renter_waits_sweep(test.or_noon());
+select app.next_renter_waits_sweep(test.or_noon());
+select test.eq('not back: one To do to tell the next renter',
+  (select count(*) from tasks where booking_id = test.id('booking:OR-NEXT') and task_type = 'next_renter_waits' and status = 'open')::integer, 1);
+-- a later return that staff agreed: nothing late goes to the renter, dates and money stay
+create temp table or_was as select return_at, (select count(*) from booking_line_items l where l.booking_id = b.id) n from bookings b where id = test.id('booking:OR-OUT');
+create temp table or_said as select public.door(test.id('or_fleet'), null, 'ops_do', 'keeping_set',
+  jsonb_build_object('booking', test.id('booking:OR-OUT'), 'agreed', true, 'pay_by', test.or_noon() + interval '6 hours')) r;
+select test.eq('agreed: the answer names the next renter whose pickup comes first',
+  (select r #>> '{next_renter_waits,booking_number}' from or_said), 'OR-NEXT');
+select test.ok('agreed: the dates and the money do not change',
+  (select b.return_at = w.return_at and (select count(*) from booking_line_items l where l.booking_id = b.id) = w.n from bookings b, or_was w where b.id = test.id('booking:OR-OUT')));
+select test.ok('agreed: no late email to this renter, and the mark ends half a day after that time',
+  app.renter_chase_paused(test.id('booking:OR-OUT'), now()) and not app.renter_chase_paused(test.id('booking:OR-OUT'), now() + interval '3 days'));
+select test.throws('agreed: the final notice is refused',
+  $$select app.late_action(test.id('or_fleet'), test.id('booking:OR-OUT'), 't14', '{}')$$, 'later return time');
+select test.eq('agreed: the next renter still waits', app.car_still_out(test.id('booking:OR-NEXT'), test.or_noon()) ->> 'booking_number', 'OR-OUT');
+-- back in time for the next pickup: nobody waits
+select public.door(test.id('or_fleet'), null, 'ops_do', 'keeping_set', jsonb_build_object('booking', test.id('booking:OR-OUT'), 'agreed', true, 'pay_by', test.or_noon() + interval '1 hour'));
+select test.ok('agreed before the next pickup: nobody waits', app.car_still_out(test.id('booking:OR-NEXT'), test.or_noon()) is null);
+delete from booking_keeping where booking_id = test.id('booking:OR-OUT');
+set session_replication_role = replica;
+update bookings set status = 'returned', checked_in_at = now() where id = test.id('booking:OR-OUT');
+set session_replication_role = default;
+select app.next_renter_waits_sweep(test.or_noon());
+select test.ok('back: nobody waits and the To do closes',
+  app.car_still_out(test.id('booking:OR-NEXT'), test.or_noon()) is null
+  and not exists (select 1 from tasks where booking_id = test.id('booking:OR-NEXT') and task_type = 'next_renter_waits' and status = 'open'));
+select app.job_presumed_out(test.or_noon() + interval '4 hours');
+select test.ok('back (7893): then the pickup is asked for as always',
+  exists (select 1 from tasks where booking_id = test.id('booking:OR-NEXT') and task_type = 'pickup_unrecorded'));
+-- the pickup emails say what we have
+select test.mk_booking('OR-DEP', 'ORNB', 'or_next', test.or_t(interval '9 days'), test.or_t(interval '11 days'), 'confirmed');
+update bookings set deposit_cents = 100000, deposit_pay_method = 'e_transfer' where id = test.id('booking:OR-DEP');
+create function test.or_step() returns text language sql stable as $$
+  select app.ntf_payload_pre0460('renter_pickup_details', e, '{}'::jsonb) ->> 'deposit_step' from app_events e where e.entity_id = test.id('booking:OR-DEP') limit 1 $$;
+select app.ntf_emit('renter_pickup_details', 'booking', test.id('booking:OR-DEP'), 'or-dep', jsonb_build_object('booking_id', test.id('booking:OR-DEP')));
+select test.ok('deposit: asked for while it is not in: ' || coalesce(test.or_step(), 'none'), test.or_step() like '%before the keys change hands%');
+insert into deposits (booking_id, amount_cents, method, paid_method, status) values (test.id('booking:OR-DEP'), 100000, 'offline', 'e_transfer', 'held');
+select test.ok('deposit: never asked for again: ' || coalesce(test.or_step(), 'none'), test.or_step() like '%paid by e-Transfer. We have it%');
+
+-- REQ-1489: the renter who has the car keeps it, and the next one moves to a similar car (7900)
+select test.mk_user('or_cs', 'va', 'cs');
+update agent_roles set user_id = test.id('or_cs') where role = 'cs';
+select test.mk_vehicle('ORZA', 'or_o');
+select test.mk_vehicle('ORZB', 'or_o');
+select test.mk_renter('or_stay');
+select test.mk_renter('or_second');
+select test.mk_booking('OR-STAY', 'ORZA', 'or_stay', test.or_t(- interval '2 days'), test.or_t(interval '2 days'), 'on_rent');
+select test.mk_booking('OR-SECOND', 'ORZA', 'or_second', test.or_t(interval '3 days'), test.or_t(interval '5 days'), 'confirmed');
+select test.ok('keeps the car: the plain check still names the car as booked', not (app.preview_extension(test.id('booking:OR-STAY'), test.or_t(interval '4 days')::timestamptz) ->> 'ok')::boolean);
+select test.ok('keeps the car: the one-tap offer is open too', (select (x ->> 'available')::boolean from jsonb_array_elements(app.extension_offers(test.id('booking:OR-STAY')) -> 'options') x where x ->> 'code' = '3d'));
+create table or_ext as select app.request_extension(test.id('booking:OR-STAY'), test.id('or_fleet'), test.or_t(interval '4 days')::timestamptz) as id;
+select test.eq('keeps the car: the request is taken, not approved yet, with one urgent To do to move the next renter',
+  (select e.status || '/' || t.priority || '/' || (t.title like 'Move OR-SECOND to a similar car, so that OR-STAY keeps%') || '/' || (select count(*) from tasks x where x.booking_id = e.booking_id and x.task_type = 'review_extension')
+     from or_ext o join booking_extensions e on e.id = o.id join tasks t on t.dedupe_key = 'review_extension:' || e.id), 'requested/urgent/true/1');
+select test.eq('keeps the car: nothing is approved while the next renter is still on it', app.extensions_after_move() || '/' || (select e.status from booking_extensions e join or_ext o on o.id = e.id), '0/requested');
+create table or_total as select total_due_at_booking_cents as c from bookings where booking_number = 'OR-SECOND';
+select app.booking_staff_edit(test.id('or_cs'), jsonb_build_object('booking', 'OR-SECOND', 'changes', jsonb_build_object('vehicle_id', test.id('vehicle:ORZB')), 'reason', 'They agreed to a similar car'));
+select test.eq('keeps the car: the next renter moves at the price they had', (select (b.vehicle_id = test.id('vehicle:ORZB')) || '/' || (b.total_due_at_booking_cents = o.c) from bookings b, or_total o where b.booking_number = 'OR-SECOND'), 'true/true');
+select app.extensions_after_move();
+select test.ok('keeps the car: then the extension is approved, or the To do says what is still to check: ' || (select e.status || ' ' || t.status || ' ' || t.detail from or_ext o join booking_extensions e on e.id = o.id join tasks t on t.dedupe_key = 'review_extension:' || e.id),
+  exists (select 1 from or_ext o join booking_extensions e on e.id = o.id join tasks t on t.dedupe_key = 'review_extension:' || e.id
+           where e.status = 'approved' and t.status = 'done' or t.status = 'open' and t.detail like 'The next renter moved. Still to check:%'));
+-- a closed calendar is never moved
+select test.eq('keeps the car: two bookings after, or a closed calendar, is refused as before', app.next_renter_in_way(test.id('booking:OR-STAY'), test.or_t(interval '4 days')::timestamptz), null::uuid);
+
+-- ---------------------------------------------------------------- REQ-1515: book by type (7920). Fixtures "ct".
+select test.mk_owner('ct_o');
+select test.mk_vehicle(v, 'ct_o') from unnest(array['CTA', 'CTB', 'CTC', 'CTM', 'CTS', 'CTD']) v;
+create function test.ct_id(p text) returns uuid language sql stable as $$ select test.id('vehicle:' || p) $$;
+insert into vehicle_listings (vehicle_id, slug, headline, status, home_area, seats)
+select test.ct_id(v), 'ct-' || lower(v), 'ct ' || v, 'published', 'Leslieville', 5 from unnest(array['CTA', 'CTB', 'CTC', 'CTM', 'CTS', 'CTD']) v;
+update vehicles set class = 'economy' where id in (select test.ct_id(v) from unnest(array['CTA', 'CTB', 'CTC', 'CTM', 'CTS']) v);
+insert into vehicle_class_links (vehicle_id, class_code) select test.ct_id(v), 'sedan' from unnest(array['CTA', 'CTB', 'CTC', 'CTM', 'CTS', 'CTD']) v on conflict do nothing;
+insert into partners (business_name, owner_id) select '01 Motors', test.id('owner:ct_o') where not exists (select 1 from partners where lower(business_name) = '01 motors');
+update vehicles set supply_type = 'partner', partner_id = (select id from partners where lower(business_name) = '01 motors' limit 1) where id = test.ct_id('CTM');
+update vehicles set is_sample = true where id = test.ct_id('CTS');
+-- a day: our cars 60, 70 and 80; the 01 Motors car 40; the sample 20; the other type 30
+update rate_cards r set daily_rate_cents = x.c, weekend_rate_cents = x.c, weekly_rate_cents = x.c * 7, monthly_rate_cents = x.c * 30
+  from (values ('CTA', 6000), ('CTB', 7000), ('CTC', 8000), ('CTM', 4000), ('CTS', 2000), ('CTD', 3000)) x(v, c) where r.vehicle_id = test.ct_id(x.v);
+update vehicles set class = 'premium' where id = test.ct_id('CTD');
+update vehicles set allows_18_to_20 = upper(right(model, 3)) <> 'CTA' where id in (select test.ct_id(v) from unnest(array['CTA', 'CTB', 'CTC', 'CTM', 'CTS', 'CTD']) v);
+create function test.ct_at(p integer) returns timestamptz language sql stable as $$ select (app.local_date(now()) + p + time '10:00') at time zone 'America/Toronto' $$;
+create function test.ct_pick(p_options jsonb default '{}') returns text language sql as $$
+  select coalesce((select upper(v.model) from vehicles v where v.id = (app.car_type_pick('economy_sedan', test.ct_at(20), test.ct_at(23), p_options) ->> 'vehicle_id')::uuid), 'none') $$;
+create function test.ct_state(p_type text, p_pickup timestamptz default test.ct_at(20)) returns jsonb language sql as $$
+  select app.car_type_prices(p_pickup, case when p_pickup is not null then test.ct_at(23) end, '{}', p_type) -> 0 $$;
+-- the other files of this suite leave economy cars too: only ours here
+update vehicle_listings set status = 'draft' where slug not like 'ct-%' and app.car_in_type(vehicle_id, 'economy_sedan');
+create table ct_got (n serial, got text);
+insert into ct_got (got) values (test.ct_pick()), (test.ct_pick('{"drivers": [{"role": "renter", "age_band": "18_to_20"}]}'));
+select test.eq('by type: the cheapest of our own cars, though a 01 Motors car and a sample car cost less; for a driver of 18 to 20 the cheapest that takes one',
+  (select string_agg(right(got, 3), ',' order by n) from ct_got), 'CTA,CTB');
+select test.eq('by type: the price shown is the quote of the picked car, and names it, never how many we have',
+  (select (s -> 'total_cents') = (app.price_quote(test.ct_id('CTA'), test.ct_at(20), test.ct_at(23), '{}') -> 'total_cents') and s ->> 'state' = 'free' and s ->> 'slug' = 'ct-cta' and not s ? 'count' from test.ct_state('economy_sedan') s), true);
+select test.mk_renter(r) from unnest(array['ct_1', 'ct_2', 'ct_3', 'ct_4', 'ct_5']) r;
+select test.mk_booking('CT-B' || v, 'CT' || v, 'ct_5', to_char(test.ct_at(20) at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), to_char(test.ct_at(23) at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), 'confirmed')
+  from unnest(array['A', 'B', 'C']) v;
+truncate ct_got;
+insert into ct_got (got) values (right(test.ct_pick(), 3));
+select test.mk_booking('CT-BM', 'CTM', 'ct_5', to_char(test.ct_at(20) at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), to_char(test.ct_at(23) at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), 'confirmed');
+insert into ct_got (got) select (s ->> 'state') || (s ? 'total_cents') || (s ->> 'from_cents') from test.ct_state('economy_sedan') s;
+insert into ct_got (got) select (s ->> 'state') || (s ? 'slug') from test.ct_state('van', null) s;
+select test.eq('by type: a 01 Motors car only when ours are all booked; then it says none for these dates, with no price for them; a type with no real car says none',
+  (select string_agg(got, ' / ' order by n) from ct_got), 'CTM / takenfalse6000 / nonefalse');
+update bookings set pickup_at = pickup_at + interval '60 days', return_at = return_at + interval '60 days' where booking_number in ('CT-BA', 'CT-BB', 'CT-BC', 'CT-BM');
+
+-- a request by type keeps it, and only when the car sent is of the type
+create function test.ct_req(p_key text, p_car text, p_type text) returns jsonb language sql as $$
+  select app.submit_booking_request(jsonb_build_object('request_key', 'ct-key-' || p_key, 'vehicle_id', test.ct_id(p_car), 'pickup_at', test.ct_at(20), 'return_at', test.ct_at(23), 'booking_type', 'standard',
+    'coverage_option', 1, 'coverage_choice', jsonb_build_object('opcf27_ack', true), 'details', jsonb_build_object('source', 'web', 'category', p_type),
+    'renter', jsonb_build_object('full_name', 'Type ' || initcap(p_key), 'date_of_birth', '1991-06-06', 'email', 'ct.' || p_key || '@example.test', 'mobile', '416-555-01' || (60 + length(p_key)), 'licence_class', 'G', 'licence_issuer', 'ON'),
+    'additional_drivers', '[]'::jsonb, 'consents', jsonb_build_object('terms', jsonb_build_object('accepted', true, 'version', 't', 'text', 'I agree.'), 'privacy', jsonb_build_object('accepted', true, 'version', 'p', 'text', 'I agree.')))) $$;
+create table ct_bk as select k, (test.ct_req(k, c, t) ->> 'booking_id')::uuid as id from (values ('a', 'CTA', 'economy_sedan'), ('bb', 'CTD', 'economy_sedan'), ('ccc', 'CTA', 'economy_sedan')) x(k, c, t);
+create function test.ct_b(p text) returns bookings language sql stable as $$ select b from bookings b join ct_bk x on x.id = b.id where x.k = p $$;
+select test.eq('by type: the type stays with the request, and not when the car sent is of another type',
+  (select string_agg(coalesce(b.request_details ->> 'category', 'none'), ',' order by x.k) from ct_bk x join bookings b on b.id = x.id), 'economy_sedan,none,economy_sedan');
+select test.eq('by type: the request email names the type', (select app.notification_payload('renter_request_received', jsonb_populate_record(null::app_events, jsonb_build_object('id', 1, 'code', 'renter_request_received', 'entity', 'booking', 'entity_id', (test.ct_b('a')).id, 'payload', '{}'::jsonb)), '{"audience": "renter", "name": "T"}') ->> 'car_type'), 'Economy sedan');
+
+-- the car is lost before it is paid: another of the type, the same price, one new offer. The dearer car keeps the first price.
+create table ct_was as select x.k, b.total_due_at_booking_cents as total, b.deposit_cents as deposit from ct_bk x join bookings b on b.id = x.id;
+select app.issue_offer((test.ct_b('a')).id, null, 'first', null);
+select test.eq('by type: nothing moves while the car is free', app.car_type_keep() || '/' || (select vehicle_id = test.ct_id('CTA') from test.ct_b('a')), '0/true');
+select test.mk_booking('CT-PAID', 'CTA', 'ct_5', to_char(test.ct_at(21) at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), to_char(test.ct_at(22) at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), 'confirmed');
+-- money that is in is never offered another car by the site: a person settles it
+insert into payments (booking_id, renter_id, purpose, kind, method, status, amount_cents) select id, renter_id, 'booking_total', 'charge', 'e_transfer', 'succeeded', 100 from test.ct_b('a');
+select test.eq('by type: a booking with money in stays on its car', app.car_type_keep() || '/' || (select vehicle_id = test.ct_id('CTA') from test.ct_b('a')), '0/true');
+update payments set status = 'failed' where booking_id = (test.ct_b('a')).id;
+select app.car_type_keep();
+select test.eq('by type: a lost car is replaced by the next of the type at the same total and deposit, with a new offer that says so, once',
+  (select upper(right(v.model, 3)) || '/' || (b.total_due_at_booking_cents = w.total and b.deposit_cents = w.deposit) || '/' || b.status || '/' || o.version || '/' || (o.vehicle_id = b.vehicle_id and o.total_cents = w.total)
+          || '/' || (o.message ilike 'You booked by type: economy sedan. The % CTA is not free any more, so we picked the % CTB for you at the same price.%') || '/' || app.car_type_keep()
+     from test.ct_b('a') b join vehicles v on v.id = b.vehicle_id join ct_was w on w.k = 'a' join booking_offers o on o.booking_id = b.id and o.status = 'sent'), 'CTB/true/offered/2/true/true/0');
+-- a request with no offer yet: it moves, and the changed rates are not a changed price
+update bookings set created_at = now() - interval '5 minutes' where id = (test.ct_b('ccc')).id;
+select app.request_auto_offer((test.ct_b('ccc')).id);
+select test.eq('by type: a request whose car was lost moves at the same price and its offer goes out: that is not a changed price',
+  (select upper(right(v.model, 3)) || '/' || (b.total_due_at_booking_cents = w.total) || '/' || b.status from test.ct_b('ccc') b join vehicles v on v.id = b.vehicle_id join ct_was w on w.k = 'ccc'), 'CTB/true/offered');
+-- none left of the type: nothing is sent, never another type, never a dearer price
+select test.mk_booking('CT-PAID' || v, 'CT' || v, 'ct_5', to_char(test.ct_at(21) at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), to_char(test.ct_at(22) at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), 'confirmed') from unnest(array['B', 'C']) v;
+select test.eq('by type: with our cars gone, a 01 Motors car needs a yes first: no offer goes out by itself, and no other type is offered',
+  app.car_type_keep() || '/' || (select count(*) from booking_offers where booking_id = (test.ct_b('ccc')).id) || '/' || (select upper(right(model, 3)) from vehicles where id = (test.ct_b('ccc')).vehicle_id), '0/1/CTB');
+-- an agent keeps the type, a person may change it
+update booking_offers set status = 'withdrawn' where booking_id = (test.ct_b('a')).id and status = 'sent';
+update bookings set status = 'requested' where id = (test.ct_b('a')).id;
+select test.eq('by type: one step up keeps the type, a dearer car of another kind does not (SUV, sedan)',
+  (select string_agg(app.car_type_keeps(jsonb_populate_record(null::bookings, jsonb_build_object('vehicle_id', gen_random_uuid(), 'request_details', jsonb_build_object('category', c))), test.ct_id('CTD'))::text, ',' order by c) from unnest(array['economy_sedan', 'suv']) c), 'true,false');
+update vehicle_class_links set class_code = 'suv' where vehicle_id = test.ct_id('CTD') and class_code = 'sedan';
+select test.throws('by type: an agent cannot move it to another kind', format('select app.adjust_booking(%L, %L, %L)', (test.ct_b('a')).id, test.id('or_cs'), jsonb_build_object('vehicle_id', test.ct_id('CTD'))), '%booked by type: Economy sedan%');
+-- a type with none left to book at all: one To do, closed when a car is back
+update vehicles set status = 'out_of_service' where id in (select test.ct_id(v) from unnest(array['CTA', 'CTB', 'CTC', 'CTM']) v);
+truncate ct_got;
+select app.car_type_check();
+select app.car_type_check();
+insert into ct_got (got) select count(*) || ' ' || max(t.status) from tasks t where t.dedupe_key like 'car_type_empty:economy_sedan:%';
+update vehicles set status = 'available' where id = test.ct_id('CTA');
+select app.car_type_check();
+insert into ct_got (got) select count(*) || ' ' || max(t.status) from tasks t where t.dedupe_key like 'car_type_empty:economy_sedan:%';
+select test.eq('by type: a type that runs empty raises one To do, and it closes when a car can be booked again', (select string_agg(got, ' / ' order by n) from ct_got), '1 open / 1 done');
+
+-- ================================================================ REQ-1518 (7925): an extension approves itself and is paid at once
+select test.mk_user('xo_cs', 'va', 'cs');
+update agent_roles set user_id = test.id('xo_cs') where role = 'cs';
+select test.mk_vehicle('XAA', 'or_o');
+select test.mk_vehicle('XAB', 'or_o');
+select test.mk_renter('xa_has'); select test.mk_renter('xa_wants');
+select test.mk_booking('XA-HAS', 'XAA', 'xa_has', test.or_t(- interval '2 days'), test.or_t(interval '5 hours'), 'on_rent');
+select test.mk_booking('XA-OFFER', 'XAA', 'xa_wants', test.or_t(interval '2 days'), test.or_t(interval '4 days'), 'offered');
+update drivers set licence_expiry = null where renter_id = test.id('renter:xa_has');
+delete from booking_drivers where booking_id = test.id('booking:XA-HAS');
+create function test.xa_free(p_ignore text default null) returns boolean language sql as $$
+  select app.vehicle_is_available(test.id('vehicle:XAA'), test.or_t(interval '1 day')::timestamptz, test.or_t(interval '2 days')::timestamptz, case when p_ignore is not null then test.id('booking:' || p_ignore) end) $$;
+select test.ok('REQ-1518: before they ask, the days after the return are on offer', test.xa_free());
+create table xa_ext as select app.request_extension(test.id('booking:XA-HAS'), test.id('or_fleet'), test.or_t(interval '3 days')::timestamptz) as id;
+select test.eq('REQ-1518: no licence date on file: approved at once with a price, the licence is asked for, nobody reviews it',
+  (select e.status || '/' || (e.total_cents > 0) || '/' || (select count(*) from tasks t where t.dedupe_key = 'live_rental_identity:' || e.booking_id and t.status = 'open')
+          || '/' || (select count(*) from tasks t where t.dedupe_key = 'review_extension:' || e.id and t.status = 'open') from booking_extensions e join xa_ext x on x.id = e.id), 'approved/true/1/0');
+select test.eq('REQ-1518: the agent reads the price of the page, and that it is paid now',
+  (select (f #>> '{open,total_cents}' = e.total_cents::text) || '/' || (f #>> '{open,state}') || '/' || (f ->> 'page') from booking_extensions e join xa_ext x on x.id = e.id, app.booking_extension_facts(test.id('booking:XA-HAS')) f),
+  'true/approved: the renter pays this amount on the page now/carmacars.ca/account/bookings/XA-HAS/extend');
+select test.eq('REQ-1518: the car is kept for them: not free for somebody else, free for their own booking', test.xa_free() || '/' || test.xa_free('XA-HAS'), 'false/true');
+select test.ok('REQ-1518: and the reason says why', app.vehicle_blocker(test.id('vehicle:XAA'), test.or_t(interval '1 day')::timestamptz, test.or_t(interval '2 days')::timestamptz) is not null);
+update bookings set overlap_override_at = now(), overlap_override_by = test.id('or_cs'), overlap_override_reason = 'The Admin allowed it' where booking_number = 'XA-OFFER';
+select test.ok('REQ-1518: an overlap an Admin allowed goes on', test.xa_free('XA-OFFER'));
+update bookings set overlap_override_at = null, overlap_override_by = null, overlap_override_reason = null where booking_number = 'XA-OFFER';
+select test.mk_booking('XA-OTHER', 'XAB', 'xa_wants', test.or_t(interval '10 days'), test.or_t(interval '11 days'), 'confirmed');
+select test.ok('REQ-1518: a paid booking of another car is not moved onto it', not test.xa_free('XA-OTHER'));
+create table xa_hold as select app.extension_asked_until(e.booking_id, e.previous_return_at - interval '30 hours') = e.new_return_at as fresh, null::boolean as old from booking_extensions e join xa_ext x on x.id = e.id;
+update booking_extensions set requested_at = now() - interval '4 days' where id = (select id from xa_ext);
+update xa_hold set old = (select app.extension_asked_until(e.booking_id, e.previous_return_at - interval '30 hours') = e.new_return_at from booking_extensions e join xa_ext x on x.id = e.id);
+select test.eq('REQ-1518: a new request holds the later days; one that stays unpaid for a day does not while the return is more than a day away', (select fresh || '/' || old from xa_hold), 'true/false');
+update booking_extensions set requested_at = now() where id = (select id from xa_ext);
+select test.ok('REQ-1518: after the new return it is on offer again', app.vehicle_is_available(test.id('vehicle:XAA'), test.or_t(interval '4 days')::timestamptz, test.or_t(interval '6 days')::timestamptz));
+select app.offers_on_cars_out();
+select test.ok('REQ-1518: the unpaid offer on those days is made again on another car', exists (select 1 from tasks t where t.booking_id = test.id('booking:XA-OFFER') and t.status = 'open' and t.title like 'Offer another car for XA-OFFER: the renter of % keeps it'));
+-- a payment that fails
+insert into client_errors (path, message, kind, created_at) values ('/account/bookings/XA-HAS/extend', 'extension pay failed: The card was declined.', 'server', now() - interval '5 minutes');
+update booking_extensions set requested_at = now() - interval '30 minutes' where id = (select id from xa_ext);
+select test.eq('REQ-1518: a failed payment is left alone for 10 minutes', app.extension_watch(), 0);
+create table xa_n as select app.extension_watch(now() + interval '6 minutes') || '/' || app.extension_watch(now() + interval '6 minutes') as n;
+select test.eq('REQ-1518: then one urgent To do, once', (select n from xa_n) || '/' || (select count(*) from tasks where dedupe_key = 'extension_pay:' || (select id from xa_ext) and priority = 'urgent' and status = 'open'), '1/0/1');
+update booking_extensions set status = 'lapsed' where id = (select id from xa_ext);
+select app.extension_watch();
+select test.eq('REQ-1518: it closes by itself, and the car is on offer again', (select status::text from tasks where dedupe_key = 'extension_pay:' || (select id from xa_ext)) || '/' || test.xa_free(), 'done/true');
+-- a request that waits, and then nothing stands in its way
+update program_settings set extension_auto_approve = false where id = (app.settings()).id;
+update xa_ext set id = app.request_extension(test.id('booking:XA-HAS'), test.id('or_fleet'), test.or_t(interval '3 days')::timestamptz);
+select test.eq('REQ-1518: a waiting request tells the renter and the agent so, with the price',
+  (select (f #>> '{open,state}') || '/' || ((f #>> '{open,total_cents}')::bigint > 0) from app.booking_extension_facts(test.id('booking:XA-HAS')) f), 'waits: Our team is looking at it now. You pay here as soon as it is approved./true');
+select test.eq('REQ-1518: it is not approved while something stands in its way', app.extensions_recheck() || '/' || app.extension_watch(), '0/0');
+update booking_extensions set requested_at = now() - interval '11 minutes' where id = (select id from xa_ext);
+update xa_n set n = app.extension_watch() || '/' || app.extension_watch();
+select test.eq('REQ-1518: waiting 11 minutes: one error in the log and one urgent To do', (select n from xa_n)
+  || '/' || (select count(*) from client_errors where path = '/account/bookings/XA-HAS/extend' and message like 'extension stuck:%')
+  || '/' || (select priority::text from tasks where dedupe_key = 'extension_stuck:' || (select id from xa_ext) and status = 'open'), '1/0/1/urgent');
+update program_settings set extension_auto_approve = true where id = (app.settings()).id;
+update xa_n set n = app.extensions_recheck() || '/' || app.extension_watch();
+select test.eq('REQ-1518: nothing stands in its way any more: approved by the site', (select n from xa_n) || '/' || (select e.status || '/' || (e.total_cents > 0) from booking_extensions e join xa_ext x on x.id = e.id)
+  || '/' || (select count(*) from tasks where dedupe_key in ('extension_stuck:' || (select id from xa_ext), 'review_extension:' || (select id from xa_ext)) and status = 'open'), '1/0/approved/true/0');

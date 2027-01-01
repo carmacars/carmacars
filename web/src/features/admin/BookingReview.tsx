@@ -472,7 +472,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
     if (!r.ok && r.wentThrough) { setDone(action === 'send_offer' ? 'The first try went through: the offer is sent. The screen is refreshed.' : 'The first try went through: saved. The screen is refreshed.'); answer(true, action === 'send_offer' ? 'Sent' : 'Saved'); router.refresh(); return; }
     if (!r.ok) { saved.current = false; setProblem(r.message); ovrOn.current = false; answer(false); return; }
     const bn = action === 'send_offer' ? (r.data as { book_now?: { status?: string } } | null)?.book_now?.status : undefined;
-    setDone(bn === 'approved' ? 'Booked without the renter\'s approval: the car is held and the booking waits for payment. The renter has one link to sign and pay; or have them sign and pay on this device.'
+    setDone(bn === 'approved' ? 'Booked without the renter\'s approval: the booking waits for payment (the car is taken once it is paid). The renter has one link to sign and pay; or have them sign and pay on this device.'
       : bn === 'requested' ? 'Offer sent. Book it now waits for an Admin\'s approval.'
       : action === 'send_offer' ? 'Offer sent. The renter has it by email and in their account.' : 'Saved. Nothing was sent to the renter.');
     saved.current = true;
@@ -590,7 +590,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
               {sendable && !out && needChoice && !va && <SourcedChoice id="rv" value={choice} onChange={setChoice} optional />}
               {sendable && !needChoice && <p className="small muted" data-testid="review-choice">{b.sales_claim_by ? 'Someone said they sourced this client: an Admin decides.' : b.sales_choice === 'sourced' ? 'Marked "I sourced this client".' : 'Entered for CarmaCars.'}</p>}
               {sendable && !out && <div className="field adm-field" data-testid="review-book-now-field"><label className="check" htmlFor="rv-book-now"><input id="rv-book-now" type="checkbox" role="switch" className="switch" checked={bookNow} onChange={(e) => setBookNow(e.target.checked)} data-testid="review-book-now" /> <span>{va ? 'Book it now (no renter approval): an Admin approves first' : 'Book it now (no renter approval)'}</span></label>
-                <p className="hint">{va ? 'An Admin approves it in one tap; then the booking waits for payment and the renter gets the link to sign and pay.' : 'The offer becomes the booking at once: the car is held, and the renter gets one link to sign and pay (or signs and pays on this device).'}</p></div>}
+                <p className="hint">{va ? 'An Admin approves it in one tap; then the booking waits for payment and the renter gets the link to sign and pay.' : 'The offer is approved at once, the car is taken once it is paid, and the renter gets one link to sign and pay (or signs and pays on this device).'}</p></div>}
               <fieldset className="adm-fields" disabled={!editable}>
                 <legend className="pt-kicker">Rates and discounts</legend>
                 <S k="booking_type" l="Rate type" options={[['standard', 'Standard'], ['non_refundable', 'Non-refundable']]} />
@@ -677,7 +677,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
         <aside className="adm-renter-view" aria-label="The offer as the renter sees it" data-testid="renter-preview">
           <p className="pt-kicker">The offer as the renter sees it</p>
           <h3 className="d4">Your offer for the {shown.vehicle?.name}</h3>
-          <p className="pt-note small"><b>This offer does not hold the car until you approve it.</b> Once you approve, the car is booked for you; sign the agreement and pay before pickup.</p>
+          <p className="pt-note small"><b>The car is yours once your payment is in. First to pay gets it.</b> Approve, sign the agreement and pay before pickup.</p>
           {String(v.message).trim() && <div><b className="small">Message from our team</b><p className="small">{String(v.message)}</p></div>}
           {diffs.length > 0 && <ul className="pt-changes">{diffs.map(([k, a, z]) => <li key={k}><span className="small muted">{k}</span><span><del>{a}</del> <span className="vh">changed to</span> <ins>{z}</ins></span></li>)}</ul>}
           <dl className="pt-dl small">

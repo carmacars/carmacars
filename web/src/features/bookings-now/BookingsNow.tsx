@@ -41,7 +41,7 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
   const moneyCents = (money7 ?? []).reduce((n, r) => n + (r.pay?.next?.cents ?? 0), 0), moneyLate = (money7 ?? []).filter((r) => r.pay?.state === 'overdue').length;
   const href = (n: string) => (base ? `${base}/bookings/${encodeURIComponent(n)}` : null);
   const back = by(b.back), going = by(b.going);
-  const backGroups: Array<[string, Rental[]]> = [['Overdue', back.filter((r) => r.due === 'overdue')], ['Today', back.filter((r) => r.due === 'today')], ['Tomorrow', back.filter((r) => r.due === 'tomorrow')]];
+  const backGroups: Array<[string, Rental[]]> = [['Overdue', back.filter((r) => r.due === 'overdue')], ['Extending, waiting for payment', back.filter((r) => r.due === 'keeping')], ['Today', back.filter((r) => r.due === 'today')], ['Tomorrow', back.filter((r) => r.due === 'tomorrow')]];
   const cars = b.cars.filter((c) => kept.has(c.id)), free = cars.filter((c) => c.state === 'free'), shop = cars.filter((c) => c.state === 'maintenance');
 
   return (
@@ -101,7 +101,7 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
             <div key={g} className="bn-group">
               <h3 className={`bn-group__h${g === 'Overdue' ? ' is-red' : ''}`}>{g}</h3>
               <ul className="bn-rows">{/* order: the car due back first */ /* cars: filtered above */ rows.map((r) => {
-                const c = countdown(r.return_at, now);
+                const c = r.due === 'keeping' ? { text: 'waiting for payment', late: false } : countdown(r.return_at, now);
                 return (
                   <li key={r.booking_id} className={`bn-row${c.late ? ' is-late' : ''}`} data-testid={`bn-back-${r.number}`}>
                     <Time big={when(r.return_at, now).replace(/^(Today|Tomorrow) /, '')} small={c.text} late={c.late} />
@@ -187,7 +187,7 @@ const closeFields: Field[] = [
   { name: 'signature_override_reason', label: 'Admin: no renter signature on the check-in report, because', type: 'text', wide: true, hint: 'An Admin only. Recorded on the booking.' }];
 
 function OutRow({ r, now, href, full, mark, refresh }: { r: Rental; now: number; href: string | null; full: boolean; mark: boolean; refresh: string[] }) {
-  const c = countdown(r.return_at, now);
+  const c = r.due === 'keeping' ? { text: '', late: false } : countdown(r.return_at, now);
   const p = nextPay(r.pay, now);
   const dep = depositWords(r.deposit);
   const tone = r.due === 'overdue' ? ' is-overdue' : r.due === 'today' ? ' is-today' : '';
@@ -202,7 +202,7 @@ function OutRow({ r, now, href, full, mark, refresh }: { r: Rental; now: number;
       <div className="bn-out__due">
         <span className="bn-k">Due back</span>
         <b className="bn-out__when">{when(r.return_at, now)}</b>
-        <span className={`bn-pill${c.late ? ' bn-pill--red' : r.due === 'today' ? ' bn-pill--dark' : ''}`}>{c.late ? `Overdue ${c.text.replace(' late', '')}` : `Due ${c.text}`}</span>
+        <span className={`bn-pill${c.late ? ' bn-pill--red' : r.due === 'today' ? ' bn-pill--dark' : ''}`}>{r.due === 'keeping' ? 'Waiting for payment' : c.late ? `Overdue ${c.text.replace(' late', '')}` : `Due ${c.text}`}</span>
       </div>
       {full && <div className={`bn-out__pay is-${p.tone}`}>
         <span className="bn-k">Next payment</span>
@@ -212,7 +212,7 @@ function OutRow({ r, now, href, full, mark, refresh }: { r: Rental; now: number;
       {full && <div className="bn-out__dep"><span className="bn-k">Deposit</span><span className={dep.ok ? '' : 'bn-red'}>{dep.text}</span></div>}
       <div className="bn-out__at"><span className="bn-k">Out at</span><span>{[km(r.km_out), fuel(r.fuel_out) && `fuel\u00a0${fuel(r.fuel_out)}`].filter(Boolean).join(' · ') || 'not recorded'}</span>
         {/* r32: one tap when the car is back (overdue or due today); the database decides who may */}
-        {!r.unrecorded && (r.due === 'overdue' || r.due === 'today') && <ReturnedButton booking={r.booking_id} number={r.number} refresh={refresh} testId={`bn-returned-${r.number}`} />}</div>
+        {!r.unrecorded && (r.due === 'overdue' || r.due === 'keeping' || r.due === 'today') && <ReturnedButton booking={r.booking_id} number={r.number} refresh={refresh} testId={`bn-returned-${r.number}`} />}</div>
     </article>
   );
 }

@@ -118,6 +118,7 @@ select test.throws('REQ-1117 a returned booking is not put back on rent by a pla
 select test.throws('REQ-1117 only an Admin undoes a return',
   $$select app.booking_undo_return(test.id('rg_fleet'), '{"booking":"UR-1","reason":"Renter still has the car"}')$$, '');
 select test.throws('REQ-1117 the reason is needed', $$select app.booking_undo_return(test.id('rg_admin'), '{"booking":"UR-1"}')$$, 'Say why');
+insert into deposit_review_ticket_checks (booking_id, place_key, place_name, result, checked_by) values (test.id('booking:UR-1'), 'toronto', 'Toronto', 'none_found', test.id('rg_admin'));
 select test.eq('REQ-1117 the Admin door undoes it: back on rent',
   public.door(test.id('rg_admin'), 'aal2', 'admin_do', 'booking_undo_return', '{"booking":"UR-1","reason":"Renter still has the car"}') ->> 'status', 'on_rent');
 select test.ok('REQ-1117 the check-out is cleared and the car is on rent again',
@@ -126,6 +127,7 @@ select test.ok('REQ-1117 the check-out is cleared and the car is on rent again',
 select test.ok('REQ-1117 the deposit release and the detail To dos are cancelled',
   not exists (select 1 from tasks where booking_id = test.id('booking:UR-1') and task_type in ('release_deposit', 'schedule_detail') and status in ('open', 'in_progress', 'waiting'))
   and exists (select 1 from tasks where booking_id = test.id('booking:UR-1') and task_type = 'release_deposit' and status = 'cancelled'));
+select test.eq('REQ-1231 the ticket searches of a return that was undone are gone (7877)', (select count(*) from deposit_review_ticket_checks where booking_id = test.id('booking:UR-1')), 0::bigint);
 select test.ok('REQ-1117 the charge assessed at the check-out is voided',
   (select voided_at is not null from booking_line_items where booking_id = test.id('booking:UR-1') and charge_type = 'fuel'));
 select test.ok('REQ-1117 audit log and booking history', exists (select 1 from audit_log where action = 'booking_undo_return' and entity_id = test.id('booking:UR-1')::text));

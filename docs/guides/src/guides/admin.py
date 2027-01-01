@@ -329,6 +329,7 @@ def build():
         f'Not charging one? Press {B("Waive")} beside it and give the reason: it stays waived if the charges are worked out again.',
         f'The time was wrong? Press {B("Correct the check-in time")} (or the check-out time) with the reason: lateness and the late charges follow, and the history keeps both times. The odometer or fuel is missing or wrong? Press {B("Correct the readings")}, type what the dashboard photo shows and where it comes from. The km and fuel are worked out again and billed by themselves a day after the return.',
         f'Marked returned by mistake while the renter still has the car? An Admin presses {B("Undo the return")} with the reason: the booking is back on rent, the check-out is cleared and its deposit release To dos are cancelled. Nothing is sent to the renter.',
+        f'The renter is keeping the car but has not paid yet? On the booking press {B("Keeping the car: waiting for payment")} and give the pay-by time. It then shows as Extending, waiting for payment, not late, until that time. {B("Not keeping it")} takes the mark off. Late notices still go. Did you agree a later return? Press {B("Agreed a later return time")} and give the time: no late emails go to the renter.',
         'The renter gets the same report (without these buttons) by email and in their Documents. Late by shows on the booking and in the Bookings list.',
     ])
 
@@ -1612,7 +1613,7 @@ def build():
           'page keeps its current text and it is tried again later.', label='Good to know')
     g.task('Landing pages and guides', f'{P("Settings", "All settings")}, then Search.')
     g.steps([
-        'Today: the Workers AI used for search copy and in all, and IndexNow (addresses waiting and sent).',
+        'Search by week: one line each Monday with the clicks from searches, the searches that show us on page one, the main pages in Google and the AI answers that name us. When one falls, Admin gets a To do. Below it, Today: IndexNow (addresses waiting and sent).',
         'Car copy: every real car, who wrote its text, and whether its facts changed since.',
         'Landing pages: each place and way of renting, whether it is in search, its cars and who wrote it. A page for a way of renting (monthly, SUV) goes into search once enough real cars match it (Program settings).',
         f'{B("AI answers")} (a tab beside Status, Copy and Places): ask ChatGPT, Gemini, Perplexity, Claude and Brave AI each of the 30 accident questions listed there, tick the answers that name CarmaCars and press {B("Save this run")}. The table above the form shows, by week and engine, how many of the 30 named us.',

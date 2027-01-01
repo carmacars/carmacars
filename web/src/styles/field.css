@@ -436,3 +436,12 @@
 .fd-id__shot figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-1); font-weight: 600; }
 .fd-id__yes { min-height: 3.5rem; font-size: 1.125rem; }
 .fd-go-card__money { list-style: none; margin: var(--sp-3) 0 0; padding: var(--sp-2) 0 0; border-top: 1px solid currentColor; }
+
+/* REQ-1503 (BR-510, BR-511): on an iPhone the checklist stood about 650 px wide on a 390 px screen. A grid with no columns of its own
+   grows to its widest child, and every line then stretches with it. Each column of the checklist is the screen's width, whatever is
+   put in it: a long choice list, a button that does not wrap, a long name or plate. */
+.fd-staff, .fd-one { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.fd-one, .fd-one :is(.fd-flow__head, .fd-sec, .fd-checks, .fd-shots, .fd-fixrow, .fd-choices, .fd-form, .fd-act, .fd-upload, .fd-shoot, .fd-sheet),
+.fd-staff > .fd-card { grid-template-columns: minmax(0, 1fr); }
+.fd-one :is(section, fieldset, details, label, select, input, textarea, img, canvas, button, .btn) { min-width: 0; max-width: 100%; }
+.fd-one .btn { white-space: normal; }

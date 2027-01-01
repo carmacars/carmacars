@@ -5,7 +5,8 @@ import type { AddonChoice, Channel, Place } from './web.ts';
 export interface Driver { first: string; last: string; email: string; licClass: string; dobY: string; dobM: string; dobD: string }
 export interface Address { label: string; placeId: string; session?: string }
 export interface RequestForm {
-  car: string; from: string; to: string; tf: string; tt: string;
+  /** category: REQ-1515, booked by type: the car is the one we picked */
+  car: string; category: string; from: string; to: string; tf: string; tt: string;
   pickupAt: Place; pickupAddress: Address; pickupAirport: string; returnAt: Place; returnAddress: Address; returnAirport: string;
   first: string; last: string; email: string; phone: string; dobY: string; dobM: string; dobD: string;
   drivers: Driver[]; referrer: string; referrerKey: string; heardAbout: string;
@@ -17,7 +18,7 @@ export interface RequestForm {
 }
 /** The empty form (schema.ts emptyRequest). */
 export const emptyRequest = (car = ''): RequestForm => ({
-  car, from: '', to: '', tf: '10:00', tt: '10:00', pickupAt: 'ours', pickupAddress: { label: '', placeId: '' }, pickupAirport: '', returnAt: 'ours', returnAddress: { label: '', placeId: '' }, returnAirport: '',
+  car, category: '', from: '', to: '', tf: '10:00', tt: '10:00', pickupAt: 'ours', pickupAddress: { label: '', placeId: '' }, pickupAirport: '', returnAt: 'ours', returnAddress: { label: '', placeId: '' }, returnAirport: '',
   first: '', last: '', email: '', phone: '', dobY: '', dobM: '', dobD: '', drivers: [], referrer: '', referrerKey: '', heardAbout: '',
   licClass: '', licIssuer: '', coverage: '', coverageCard: '', coverageCardAck: false, opcfAck: false,
   insInsurer: '', insClaim: '', insAdjuster: '', insAdjPhone: '', insAdjEmail: '', insAtFault: '', insDrivable: '', bookingType: 'standard', winter: false, babySeats: 0, notes: '', addons: [],

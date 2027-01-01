@@ -21,6 +21,6 @@ export default {
   ],
   sample: {
     tier_name: 'Gold', points_12m: '1,240', tier_reason: 'Your profile is complete and your ID is verified, so Gold is yours. Thank you for trusting us with it.', rewards_url: 'https://carmacars.ca/account/rewards',
-    perks: [{ label: 'Instant Book', detail: 'Book without sending a request: the car is yours at once, then you sign and pay.' }],
+    perks: [{ label: 'Instant Book', detail: 'Book a car marked for instant booking without sending a request: it is yours at once, then you sign and pay.' }],
   },
 };

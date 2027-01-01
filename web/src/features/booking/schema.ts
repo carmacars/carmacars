@@ -14,6 +14,8 @@ export const driverSchema = z.object({ first: z.string().trim().default(''), las
 
 export const requestShape = z.object({
   car: z.string().trim().default(''),
+  // REQ-1515: booked by type ("economy_sedan"): the car above is the one we picked; '' when the person chose the car
+  category: z.string().regex(/^[a-z0-9_]{0,20}$/).catch('').default(''),
   from: z.string().default(''), to: z.string().default(''), tf: z.string().default('10:00'), tt: z.string().default('10:00'),
   pickupAt: z.enum(['ours', 'owner', 'delivery', 'airport']).default('ours'), pickupAddress: place.default({ label: '', placeId: '' }), pickupAirport: z.string().default(''),
   returnAt: z.enum(['ours', 'owner', 'delivery', 'airport']).default('ours'), returnAddress: place.default({ label: '', placeId: '' }), returnAirport: z.string().default(''),

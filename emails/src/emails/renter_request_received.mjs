@@ -21,6 +21,8 @@ export default {
     facts(
       ['Pickup place', '{{pickup_place}}'],
       ['Return place', '{{return_place}}'],
+      // REQ-1515: booked by type (7920)
+      { label: 'You booked by type', value: '{{car_type}}. We picked this car. If it has to change, you get a similar one at the same price.', when: 'car_type' },
       { label: 'Estimate', value: '{{estimate_amount}} with HST. This is an estimate.', when: 'estimate_amount' },
     ),
     // REQ-1420: the final step first, only when the database says this request can become an offer by itself (7790)
@@ -51,5 +53,5 @@ export default {
       ], [small('Your licence is on file. Nothing more is needed from you until our offer arrives.')]),
     ]),
   ],
-  sample: { estimate_amount: '$468.95', insurance_replacement: false, book_now: true, next_step: 'Final step to book right away: finish your profile and your request turns into an offer by itself.' },
+  sample: { estimate_amount: '$468.95', car_type: 'Economy sedan', insurance_replacement: false, book_now: true, next_step: 'Final step to book right away: finish your profile and your request turns into an offer by itself.' },
 };

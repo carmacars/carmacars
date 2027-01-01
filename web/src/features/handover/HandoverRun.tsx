@@ -33,6 +33,7 @@ export async function HandoverRun({ userId, aal, job, number, base }: { userId: 
         ? <div className="fd-screen stack" role="status" data-testid="field-done" data-guide="ho-done">
             <h2 className="d3">{pickup ? 'Checked in. The rental has started; the renter gets the photo report by email.'
               : 'Checked out. The kilometre and fuel charges are on the return statement; Fleet reviews the photos. A late return is charged only once someone chooses how, on the booking.'}</h2>
+            {j.details_later && <p className="small" data-testid="job-details-owed">The photos and readings are still to add: open the photo report.</p>}
             <p className="fd-line is-ok" data-testid="job-done"><span aria-hidden="true">✓</span> Done {j.job.completed_at ? when(j.job.completed_at) : ''}</p>
             <Link prefetch={false} className="btn btn--primary fd-wide" href={`${base}/report`} data-testid="checklist-back">See the photo report</Link></div>
         : <Checklist j={j} back={`${base}/report`} backLabel="See the photo report" here={{ signNow: `${base}/sign-now`, self: `${base}/handover/${job}` }} />}

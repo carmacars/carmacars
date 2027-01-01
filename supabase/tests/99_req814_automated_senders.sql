@@ -507,3 +507,38 @@ select id, test.id('renter:c1442_wrong'), 'text', 'in', 'c1442 own', timestamptz
 update renters set mobile = '4165550778' where id = test.id('renter:c1442_right');
 select app.renter_contact_update(test.id('c999_admin'), jsonb_build_object('renter_id', test.id('renter:c1442_wrong'), 'changes', jsonb_build_object('phone', '4165550779')));
 select test.eq('a phone the renter had themselves keeps its history', (select renter_id from phone_activity where body = 'c1442 own'), test.id('renter:c1442_wrong'));
+
+-- REQ-1509 (7913): only renters and owners reach Sales.
+
+select test.ok('a rental ask', app.email_wants_us('Car Rental Inquiry - Dec 26', 'Hello, is a Civic available?'));
+select test.ok('asks in words', app.email_wants_us('Dates', 'I need a car today, pickup downtown.'));
+select test.ok('offers a car', app.email_wants_us('Interested in providing my vehicle', 'I would like to list my SUV with your program.'));
+select test.ok('a supplier pitch is not', not app.email_wants_us('Body and paint estimates', 'We run a body shop. Send the year, make and model. https://x.example/car-rental'));
+select test.ok('a telecom order is not', not app.email_wants_us('We received your order', 'Thank you for choosing our business internet.'));
+select test.ok('a sign quote is not', not app.email_wants_us('Re: New Submission from Website', 'Thanks for reaching out, our manager will contact you.'));
+select test.ok('a profile notice with a link is not', not app.email_wants_us('Re: correct the address', 'Done: https://example.test/profile/car-rental/x'));
+
+select app.inbound_email_store('{"message_id":"<s1509@x>","from":"quotes.s1509@people.example","subject":"Your estimate","body":"Epoxy floor for the shop."}');
+select test.eq('no lead from a supplier', app.email_lead_capture('{"from":"quotes.s1509@people.example","subject":"Your estimate","body":"Epoxy floor for the shop.","inbox":"rent","ref":"<s1509@x>"}') ->> 'skipped', 'a person sorts it');
+select test.eq('so nothing in Sales', (select count(*) from leads where email = 'quotes.s1509@people.example'), 0::bigint);
+select test.ok('and it waits on Unmatched', exists (select 1 from app.inbound_unmatched(now() - interval '1 day') where from_address = 'quotes.s1509@people.example'));
+
+select app.inbound_email_store('{"message_id":"<r1509@x>","from":"nora.r1509@people.example","subject":"Weekly rental quote","body":"I want to rent an SUV next week."}');
+select app.email_lead_capture('{"from":"nora.r1509@people.example","subject":"Weekly rental quote","body":"I want to rent an SUV next week.","inbox":"rent","ref":"<r1509@x>"}');
+select test.eq('a rental ask is a lead', (select count(*) from leads where email = 'nora.r1509@people.example'), 1::bigint);
+
+select app.inbound_email_store('{"message_id":"<d1509@x>","from":"dee.d1509@people.example","subject":"Urgent waiting for deposit","body":"Where is my deposit?"}');
+select app.email_lead_capture('{"from":"dee.d1509@people.example","subject":"Urgent waiting for deposit","body":"Where is my deposit?","inbox":"rent","ref":"<d1509@x>"}');
+select test.eq('a deposit email is its own high To do', (select count(*) from tasks t join inbound_emails e on t.dedupe_key = 'email_person:' || e.id where e.message_id = '<d1509@x>' and t.priority = 'high'), 1::bigint);
+
+-- the monitor: a person's email filed as automatic
+select app.inbound_email_store('{"message_id":"<h1509@x>","from":"hal.h1509@gmail.com","subject":"Final demand","body":"Return my deposit.","automated":true}');
+select test.ok('the monitor finds it', app.email_hidden_people() >= 1);
+select test.eq('and only once', app.email_hidden_people(), 0);
+select test.ok('ordinary asks', app.email_wants_us(null, 'Is the Range Rover available Friday?') and app.email_wants_us(null, 'Do you have a Mustang this Saturday?')
+  and app.email_wants_us('Hi', E'I would like to\nrent from you') and app.email_wants_us('Platform', 'I have a 2022 Porsche I would like to put on it.'));
+select app.inbound_email_store('{"message_id":"<t1509-1@x>","from":"one.t1509@people.example","subject":"Deposit","body":"Refund please"}');
+select app.inbound_email_store('{"message_id":"<t1509-2@x>","from":"two.t1509@people.example","subject":"Deposit","body":"Refund please"}');
+select app.email_to_a_person(e.id) from inbound_emails e where e.message_id in ('<t1509-1@x>', '<t1509-2@x>');
+select test.eq('two people with one subject get two open To dos', (select count(*) from tasks t join inbound_emails e on t.dedupe_key = 'email_person:' || e.id where e.message_id like '<t1509-%' and t.status = 'open'), 2::bigint);
+select test.ok('the monitor leaves the email readable on Unmatched', exists (select 1 from app.inbound_unmatched(now() - interval '1 day') where from_address = 'hal.h1509@gmail.com'));

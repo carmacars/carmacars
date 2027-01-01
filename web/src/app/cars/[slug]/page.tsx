@@ -210,7 +210,7 @@ export default async function CarPage({ params }: Params) {
               {c.popular && !c.is_sample && <p className="small car-top__popular" data-testid="car-popular"><b>{CC.POPULAR.lead}</b> {CC.POPULAR.body} <a className="link" href="#h-sim">{CC.POPULAR.link}</a> {CC.POPULAR.after}</p>}
               {c.is_sample
                 ? <p className="small car-top__example-note" data-testid="example-car-note">{CC.EXAMPLE_NOTE}</p>
-                : <p className="small muted">{CC.REQUEST_NOTE}</p>}
+                : <p className="small muted">{CC.requestNote(c)}</p>}
             </div>
           </div>
         </div>

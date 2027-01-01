@@ -380,13 +380,34 @@ select test.ok('deposit: way_back stops it', test.stops($b$update payments set m
 select test.ok('card refund: once_asked stops it', test.stops($b$insert into refunds select (jsonb_populate_record(null::refunds, to_jsonb(r) || jsonb_build_object('id', gen_random_uuid(), 'awx_request_id', gen_random_uuid()::text))).* from refunds r where r.id = test.id('refund:r1')$b$, $e$select app.money_auto_refund_checks(test.id('refund:r1'))$e$, 'once_asked'), null);
 create temp table mc_places as select id, deposit_review_ticket_places p from program_settings;
 update program_settings set deposit_review_ticket_places = '[]';
-select test.ok('an empty list of places holds it, never passes it', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))) like '%Toronto and every city%', null);
+select test.ok('an empty list of places holds it, never passes it', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))) like '%Every city that can be searched%', null);
 update program_settings s set deposit_review_ticket_places = m.p from mc_places m where m.id = s.id;
 delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key not in ('toronto', 'burlington', 'richmond_hill');
+select test.ok('a city nobody has looked up yet is not clear by waiting (7871)', not app.tickets_clear(test.id('booking:MC-3')), null);
+update program_settings s set deposit_review_ticket_places = (select jsonb_agg(case when x ->> 'key' in ('toronto', 'burlington', 'richmond_hill') then x else x || '{"lookup": "number"}' end) from jsonb_array_elements(s.deposit_review_ticket_places) x);
 select test.ok('a city with no search is clear when no notice has come', app.tickets_clear(test.id('booking:MC-3')), null);
 select test.ok('Richmond Hill is searched by plate, so it needs its own check (REQ-1231, 7854)', test.stops($b$delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key = 'richmond_hill'$b$, $e$select jsonb_build_object('checks', jsonb_build_array(jsonb_build_object('k', 'tickets', 'ok', app.tickets_clear(test.id('booking:MC-3')))))$e$, 'tickets'), null);
 delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3') and place_key = 'toronto';
 select test.ok('Toronto needs its own check', not app.tickets_clear(test.id('booking:MC-3')), null);
+-- 7881: a person cannot release it either, and money held makes the review even with the deposit waived on the booking
+do $$
+declare v_kind boolean; v_review boolean;
+begin
+  begin
+    update program_settings set deposit_review_required = true;
+    v_kind := exists (select 1 from jsonb_array_elements(app.deposit_blockers(test.id('booking:MC-3'))) x where x ->> 'kind' = 'ticket_check' and x ->> 'label' like '%Toronto%');
+    update bookings set status = 'returned', deposit_cents = 0 where id = test.id('booking:MC-3');
+    delete from deposit_review_ticket_checks where booking_id = test.id('booking:MC-3');
+    delete from deposit_review_items where booking_id = test.id('booking:MC-3');
+    delete from deposit_reviews where booking_id = test.id('booking:MC-3');
+    update deposits set amount_cents = amount_cents where booking_id = test.id('booking:MC-3');
+    v_review := exists (select 1 from deposit_reviews where booking_id = test.id('booking:MC-3'));
+    raise exception 'undo';
+  exception when others then if sqlerrm <> 'undo' then raise; end if;
+  end;
+  perform test.ok('an unsearched city holds a release by a person', v_kind, null);
+  perform test.ok('held money makes the review when the booking says no deposit', v_review, null);
+end $$;
 insert into deposit_review_ticket_checks (booking_id, place_key, place_name, result, checked_by) values (test.id('booking:MC-3'), 'toronto', 'Toronto', 'none_found', test.id('mc_fin'));
 update money_auto set renter_item_cap_cents = 50000;
 select test.ok('over the limit is held', test.failed(app.money_auto_deposit_checks(test.id('booking:MC-3'))) like '%within the limit%', null);

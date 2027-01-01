@@ -12,30 +12,30 @@ export default {
   timing: 'When the statement is issued, within 7 business days of check-out',
   source: 'T9',
   subject: 'Your final statement for booking {{booking_number}}',
-  preheader: 'Charges {{charges_total}}. Deposit returned {{deposit_returned}}.',
+  preheader: 'The full account of your rental. Charges {{charges_total}}.',
   ref: 'Booking {{booking_number}}',
   body: [
-    hero('Final statement', 'Your statement and deposit', 'Here is the full account for your rental of the {{vehicle_name}}, {{first_name}}.'),
-    figure('Deposit returned', '{{deposit_returned}}', '{{deposit_return_note}}'),
+    hero('Final statement', 'Your final statement', 'Here is the full account for your rental of the {{vehicle_name}}, {{first_name}}.'),
+    when('has_deposit_taken', figure('Deposit returned', '{{deposit_returned}}', '{{deposit_return_note}}')),
     when('has_charges', [
       h('Charges after return'),
       price({ each: 'statement_lines', total: ['Total charges', '{{charges_total}}'] }),
     ], [
       p('There are no charges after return. Thank you for bringing the car back as you found it.'),
     ]),
-    h('Your deposit'),
-    facts(
+    // REQ-1517: the deposit only when one was taken; the card charge in any case
+    when('has_deposit_taken', [h('Your deposit'), facts(
       ['Deposit taken', '{{deposit_amount}}'],
       ['Applied to charges', '{{deposit_applied}}'],
       { label: 'Held back', value: '{{deposit_held_back}}. {{holdback_reason}} We apply or release it within {{holdback_days}} days of check-out.', when: 'has_holdback' },
       ['Returned', '{{deposit_returned}}'],
-      { label: 'Charged to card ending {{card_last4}}', value: '{{card_charged}}', when: 'has_card_charge' },
-    ),
+    )]),
+    when('has_card_charge', facts(['Charged to card ending {{card_last4}}', '{{card_charged}}'])),
     button('View statement and records', '@booking_statement'),
     small('Each charge comes with its record: photos, a receipt or a shop estimate. If a line looks wrong, reply to this email and tell us which one. Tolls and tickets can reach us weeks later. If one does, we send you a copy of the notice with the charge.'),
   ],
   sample: {
-    has_charges: true,
+    has_charges: true, has_deposit_taken: true,
     statement_lines: [
       { label: 'Fuel, 12 litres at pump price plus 25%', amount: '$27.60' },
       { label: 'Refuelling service fee', amount: '$25.00' },

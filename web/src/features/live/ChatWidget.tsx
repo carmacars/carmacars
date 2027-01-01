@@ -8,7 +8,7 @@ import { clockTo } from '@/lib/clock';
 import { browserRpc } from '@/lib/browser-rpc';
 import { onBeaconReply, pageContext, sessionId, setChatOpen, visitorId, type BeaconReply } from './beacon';
 import { SavedAsYouType, useCapture } from '@/features/capture/useCapture';
-import { greetingAllowed, greetingWait } from './greeting';
+import { greetingAllowed, greetingWait, GREETINGS } from './greeting';
 import { aiWriting } from './ai-writing';
 import { keepClear } from './clear-of';
 import { CARD, CHAT, chatStatus, contactAsk, PERSON_TAIL, typeAsk, withoutCarLines, type ChatUiShown } from './chat-words';
@@ -34,17 +34,19 @@ const device = () => (matchMedia('(max-width: 599px)').matches ? 'phone' : match
 
 // The greeting (0100): after chat_greeting_seconds on the site (45 by default, counted from the visit's first page in
 // this tab), a small preview on the chat button with a first message from CarmaCars, for the page it opens on (the car
-// on a car page, the service on a service page). Once a visit, never over a discount game (it waits for the game to
+// on a car page, the service on a service page). Up to four times a visit, each one different (REQ-1501), never over a discount game (it waits for the game to
 // close; the games' watcher marks <html data-cc-game> and sends cc:game), never in the portals, booking or payment
 // pages (the database answers no greeting there). Automated browsers get it only when a test asks (cc_chat_greet_e2e).
 const GREET = 'cc_chat_greet';
-type GreetVisit = { start: number; done?: boolean; after?: number };
+type GreetVisit = { start: number; done?: boolean; after?: number; n?: number; last?: number; back?: boolean };
+const BACK = 'cc_chat_seen';
 const greetVisit = (): GreetVisit => {
   try {
     const g = JSON.parse(sessionStorage.getItem(GREET) ?? 'null') as GreetVisit | null;
     if (g && typeof g.start === 'number') return g;
-    const n = { start: Date.now() };
+    const n = { start: Date.now(), back: localStorage.getItem(BACK) === '1' };
     sessionStorage.setItem(GREET, JSON.stringify(n));
+    localStorage.setItem(BACK, '1');
     return n;
   } catch { return { start: Date.now() }; }
 };
@@ -72,7 +74,9 @@ export function ChatWidget() {
   const [typing, setTyping] = useState(false);
   const [unread, setUnread] = useState(0);
   const [cfg, setCfg] = useState<NonNullable<BeaconReply['cfg']>>({ chat: true, greet_after: 0, greet_text: '' });
-  const [bubble, setBubble] = useState<{ kind: 'greeting' | 'invite'; text: string; from?: string; token?: string; page?: string } | null>(null);
+  const [bubble, setBubble] = useState<{ kind: 'greeting' | 'invite'; text: string; from?: string; token?: string; page?: string; step?: number; back?: boolean } | null>(null);
+  // REQ-1501: counts the greetings shown, so the next one is planned
+  const [greeted, setGreeted] = useState(0);
   // a discount game is on screen: the greeting stays hidden until it closes (0100)
   const [gameOpen, setGameOpen] = useState(false);
   const [error, setError] = useState('');
@@ -134,23 +138,26 @@ export function ChatWidget() {
     return () => removeEventListener('cc:game', f);
   }, []);
 
-  // the greeting (0100), once a visit, for the page it opens on. When it opens comes from the database (asked once a
+  // the greeting (0100), up to four times a visit (REQ-1501), for the page it opens on. When it opens comes from the database (asked once a
   // visit, or from the beacon's reply when there is one); its words are asked for the page it opens on.
   useEffect(() => {
     if (!cfg.chat || conv || open || !greetingAllowed(path ?? '/') || greetAutomated()) return;
     const g = greetVisit();
     if (g.done) return;
     const page = storedPath(path ?? '/')!;
+    const step = (g.n ?? 0) + 1;
     let live = true;
     let t: ReturnType<typeof setTimeout> | undefined;
     const plan = (after: number) => {
-      const wait = greetingWait({ after: greetAfter(after), start: g.start, now: Date.now(), done: g.done });
+      const wait = greetingWait({ after: greetAfter(after), start: g.start, now: Date.now(), done: g.done, shown: g.n, last: g.last });
       if (wait === null) return;
       t = setTimeout(() => {
-        void browserRpc<Greeting>('chat_greeting', { p_page: page }).then((r) => {
-          if (!live || !r?.text) return;
-          greetDone();
-          setBubble((b) => b ?? { kind: 'greeting', text: r.text!, page });
+        if (greetVisit().done) return;   // No thanks, pressed while this one waited
+        void browserRpc<Greeting>('chat_greeting', { p_page: page, p_step: step, p_back: Boolean(g.back) }).then((r) => {
+          if (!live || !r?.text || greetVisit().done) return;
+          greetSave({ n: step, last: Date.now(), ...(step >= GREETINGS ? { done: true } : {}) });
+          setBubble((b) => (b?.kind === 'invite' ? b : { kind: 'greeting', text: r.text!, page, step, back: g.back }));
+          setGreeted(step);
         }).catch(() => undefined);
       }, wait);
     };
@@ -158,7 +165,7 @@ export function ChatWidget() {
     if (typeof known === 'number') plan(known);
     else void browserRpc<Greeting>('chat_greeting', { p_page: page }).then((r) => { if (!live || !r) return; greetSave({ after: r.after }); plan(r.after); }).catch(() => undefined);
     return () => { live = false; if (t) clearTimeout(t); };
-  }, [cfg, conv, open, path]);
+  }, [cfg, conv, open, path, greeted]);
 
   // new messages: every 3 seconds while open, every 15 while folded away
   useEffect(() => {
@@ -171,7 +178,8 @@ export function ChatWidget() {
   // REQ-1317: the folded button and its greeting never cover a control of the page
   const box = useRef<HTMLDivElement>(null);
   const folded = !open && (cfg.chat || !!conv || !!bubble);
-  useEffect(() => (folded && box.current ? keepClear(box.current) : undefined), [folded, path]);
+  const talking = !!bubble;
+  useEffect(() => (folded && box.current ? keepClear(box.current) : undefined), [folded, path, talking]);
   // REQ-1158: an open chat sits above the discount game's bar (live check: the bar covered the contact sheet on a phone)
   useEffect(() => { document.documentElement.toggleAttribute('data-cc-chat', open); return () => document.documentElement.removeAttribute('data-cc-chat'); }, [open]);
   useEffect(() => { setChatOpen(Boolean(conv && conv.status !== 'closed')); }, [conv]);
@@ -202,13 +210,13 @@ export function ChatWidget() {
 
   // REQ-1316: opening the box and sending at once on a slow line opened two conversations, and the second lost what was said first
   const opening = useRef<Promise<Conv | null> | null>(null);
-  const start = (opts: { greeting?: boolean; greetingPage?: string; token?: string } = {}) =>
+  const start = (opts: { greeting?: boolean; greetingPage?: string; greetingStep?: number; greetingBack?: boolean; token?: string } = {}) =>
     (opening.current ??= openConversation(opts).finally(() => { opening.current = null; }));
-  const openConversation = async (opts: { greeting?: boolean; greetingPage?: string; token?: string } = {}) => {
+  const openConversation = async (opts: { greeting?: boolean; greetingPage?: string; greetingStep?: number; greetingBack?: boolean; token?: string } = {}) => {
     setError('');
     const ctx = pageContext(path);
     const r = await post<{ ok: boolean; error?: string; token: string; number: string; status: Conv['status']; has_contact: boolean; on_shift: boolean; messages: Msg[]; types?: string[] }>({
-      action: 'open', vid: visitorId(), sid: sessionId(), page: storedPath(path), slug: ctx.slug, greeting: opts.greeting, greeting_page: storedPath(opts.greetingPage), token: opts.token ?? conv?.token, device: device() });
+      action: 'open', vid: visitorId(), sid: sessionId(), page: storedPath(path), slug: ctx.slug, greeting: opts.greeting, greeting_page: storedPath(opts.greetingPage), greeting_step: opts.greetingStep, greeting_back: opts.greetingBack, token: opts.token ?? conv?.token, device: device() });
     if (!r.ok) { setError(r.error === 'limited' ? CHAT.limited : CHAT.unavailable); return null; }
     store.set(r.token);
     setTypes(r.types ?? []);
@@ -226,7 +234,7 @@ export function ChatWidget() {
     const b = bubble;
     setBubble(null);
     if (from === 'invite' && b?.token) { await start({ token: b.token }); return; }
-    if (!conv || conv.status === 'closed') await start({ greeting: from === 'greeting', greetingPage: from === 'greeting' ? b?.page : undefined });
+    if (!conv || conv.status === 'closed') await start({ greeting: from === 'greeting', greetingPage: from === 'greeting' ? b?.page : undefined, greetingStep: b?.step, greetingBack: b?.back });
   };
 
   // `say`: what a button says for the visitor; the box keeps what they were writing
@@ -289,7 +297,7 @@ export function ChatWidget() {
           <p>{bubble.kind === 'invite' && bubble.from ? <b>{bubble.from} from CarmaCars: </b> : bubble.kind === 'greeting' ? <b className="ccw-bubble__from">CarmaCars</b> : null}{bubble.text}</p>
           <div className="ccw-bubble__btns">
             <button type="button" className="btn btn--primary btn--sm" onClick={() => void openChat(bubble.kind)}>Reply</button>
-            <button type="button" className="btn btn--quiet btn--sm" onClick={() => setBubble(null)}>No thanks</button>
+            <button type="button" className="btn btn--quiet btn--sm" onClick={() => { greetDone(); setBubble(null); }}>No thanks</button>
           </div>
         </div>
       )}
@@ -370,7 +378,7 @@ export function ChatWidget() {
       )}
       {!(banner && !conv && !bubble) && (
         <button type="button" ref={launcher} className="ccw-launch" aria-label={open ? "Close chat" : "Open chat"} aria-expanded={open} aria-controls="ccw-panel" data-testid="chat-open"
-          onClick={() => (open ? setOpen(false) : void openChat())}>
+          onClick={() => (open ? setOpen(false) : void openChat(bubble?.kind))}>
           <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" /></svg>
           <span>{open ? 'Close chat' : 'Chat'}</span>
           {unread > 0 && !open && <span className="ccw-badge" aria-label={`${unread} new`}>{unread}</span>}

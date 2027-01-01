@@ -1,6 +1,6 @@
 import Link from '@/components/Link';
 import { Act, type Field } from '@/features/admin/Act';
-import { Card } from '@/features/admin/ui';
+import { Card, t } from '@/features/admin/ui';
 import { door } from '@/server/door';
 import { lateLabel } from './late';
 import { handoverPanelView, SIGNING_STATUSES } from './panel';
@@ -47,6 +47,9 @@ export async function HandoverPanel({ b, base, userId, aal, canHandover, canSign
   // 2710: a late return is a choice (extension, extra days, the late fee, a custom amount, waived), never a charge by itself
   const lateReturn = b.checked_in_at && late && ['returned', 'closed'].includes(b.status)
     ? await door<LateReturn | null>(userId, 'ops_read', 'late_return', { booking: b.id }, aal).catch(() => null) : null;
+  // REQ-1466: a renter keeping the car is waiting for payment, not late
+  const keeping = canHandover && (b.status === 'on_rent' || (b.status === 'confirmed' && !!late))
+    ? await door<{ until: string | null; note: string | null; may_mark: boolean; agreed?: boolean }>(userId, 'ops_read', 'keeping', { booking: b.id }, aal).catch(() => null) : null;
   // 0195: the check-in or check-out reports recorded now whose photos and readings come later
   const pending = canHandover && ['on_rent', 'returned', 'closed'].includes(b.status)
     ? ((await door<{ details_pending?: Array<'pickup' | 'return'> }>(userId, 'ops_read', 'handover_report', { booking: b.id }, aal).catch(() => null))?.details_pending ?? []) : [];
@@ -57,9 +60,17 @@ export async function HandoverPanel({ b, base, userId, aal, canHandover, canSign
   if (!v.show) return claim;
   return (<>
     {claim}
-    <Card title="Check-in, check-out and signing" testId="handover-panel" tone={late ? 'warn' : b.status === 'confirmed' || b.status === 'on_rent' ? 'next' : undefined}>
+    <Card title="Check-in, check-out and signing" testId="handover-panel" tone={late && !keeping?.until ? 'warn' : b.status === 'confirmed' || b.status === 'on_rent' ? 'next' : undefined}>
       <div className="stack">
-        {late && !lateReturn?.late && <p className="adm-late" data-testid="booking-late"><b>{late}</b>{b.checked_in_at ? '' : '. Check the car out as soon as it is back. A late return is not charged by itself: you choose how when the car is back.'}</p>}
+        {keeping?.until && <p data-testid="booking-keeping">{keeping.agreed ? <><b>Later return agreed.</b> Back by</> : <><b>Extending, waiting for payment.</b> Pay by</>} {t(keeping.until)}{keeping.note ? `: ${keeping.note}` : ''}.</p>}
+        {keeping?.may_mark && <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
+          <Act ops action="keeping_set" payload={{ booking: b.id }} label={keeping.until ? 'Change the pay-by time' : 'Keeping the car: waiting for payment'} testId="keeping-set" refresh={[base]}
+            done="Saved. The car is not counted as late until then." fields={[{ name: 'pay_by', label: 'Pay by (within 7 days)', type: 'datetime', required: true }, { name: 'note', label: 'What the renter said', type: 'text', wide: true }]} />
+          <Act ops action="keeping_set" payload={{ booking: b.id, agreed: true }} label="Agreed a later return time" testId="keeping-agreed" refresh={[base]}
+            done="Saved. No late emails go to the renter." fields={[{ name: 'pay_by', label: 'Back by (within 7 days)', type: 'datetime', required: true, hint: 'If another renter has the car next, tell them or move this time. Nothing is charged by itself.' }, { name: 'note', label: 'What was agreed', type: 'text', wide: true }]} />
+          {(keeping.until || keeping.agreed) && <Act ops action="keeping_set" payload={{ booking: b.id }} label="Not keeping it" testId="keeping-clear" refresh={[base]} done="Saved." />}
+        </div>}
+        {late && !keeping?.until && !lateReturn?.late && <p className="adm-late" data-testid="booking-late"><b>{late}</b>{b.checked_in_at ? '' : '. Check the car out as soon as it is back. A late return is not charged by itself: you choose how when the car is back.'}</p>}
         {lateReturn?.late && <section aria-label="Late return" data-testid="booking-late"><h3 className="d4">Late return</h3><LateReturnDecide late={lateReturn} refresh={[base]} /></section>}
         {(v.checkout || v.checkin || v.report || v.signNow) && <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
           {v.checkout && <Act ops action="handover_open" payload={{ booking: b.id, kind: 'pickup' }} label="Start the check-in (pickup)" variant="primary" go={`${base}/handover/{job}`} testId="checkout-start" />}

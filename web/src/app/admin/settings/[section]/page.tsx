@@ -319,15 +319,26 @@ export default async function Section({ params, searchParams }: { params: Promis
       neurons: { seo: number; all: number; seo_cap: number; all_cap: number }; min_real_cars: number };
     type Cov = Array<{ day: string; inspected: number; known?: number; indexed: number; crawled: number; discovered: number; unknown?: number; priority_inspected?: number; priority_indexed?: number }>;
     type Fam = Array<{ week: string; kind: string; inspected: number; known: number; indexed: number; indexed_of_known: number | null }>;
-    const [o, po, cov, fam] = await Promise.all([door<Ov>(user.id, 'admin_read', 'seo_overview'), door<PlacesOverview>(user.id, 'admin_read', 'place_overview').catch(() => null),
+    type Week = { week_of: string; other_clicks: number; name_clicks: number; other_page_one: number; main_checked: number; main_indexed: number; ai: Record<string, { named: number; asked: number }>; falls: string[] };
+    const [o, po, cov, fam, weeks] = await Promise.all([door<Ov>(user.id, 'admin_read', 'seo_overview'), door<PlacesOverview>(user.id, 'admin_read', 'place_overview').catch(() => null),
       rpc('server_gsc_coverage_trend', { p_admin: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Cov).catch(() => [] as Cov),
       // REQ-851 (6580): the same sample by week and kind of page; the place sitemap ring grows when the place family passes half
-      rpc('server_gsc_family_weeks', { p_admin: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Fam).catch(() => [] as Fam)]);
+      rpc('server_gsc_family_weeks', { p_admin: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Fam).catch(() => [] as Fam),
+      // REQ-1512 (7917): one row a week; a fall is an Admin To do
+      rpc('server_seo_weeks', { p_admin: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Week[]).catch(() => [] as Week[])]);
     const pc = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : '');
     const { cur, bar } = tabsOf([['status', 'Status'], ['copy', 'Copy'], ['places', 'Places'], ['ai', 'AI answers']] as const);
     return (<>{head}{bar}
       {cur === 'status' && <>
       <p className="small muted">Car pages, landing pages and guides are written by the site&apos;s own model and published by themselves. A field you change is locked.</p>
+      <Card title="Search by week" testId="seo-weeks">
+        {weeks.length ? <Table list="seo-weeks" rows={weeks as unknown as R[]} rowKey={(r) => String(r.week_of)} cols={[{ key: 'week_of', label: 'Week' },
+          { key: 'other_clicks', label: 'Clicks, other searches', num: true }, { key: 'name_clicks', label: 'Clicks, our name', num: true }, { key: 'other_page_one', label: 'Searches on page one', num: true },
+          { key: 'main_indexed', label: 'Main pages indexed', render: (r) => `${String(r.main_indexed)} of ${String(r.main_checked)}` },
+          { key: 'ai', label: 'AI answers that name us', render: (r) => { const a = Object.values((r as unknown as Week).ai); return a.length ? `${a.reduce((n, x) => n + x.named, 0)} of ${a.reduce((n, x) => n + x.asked, 0)}` : 'Not asked'; } },
+          { key: 'falls', label: 'Fell', render: (r) => (r as unknown as Week).falls.length || '' }]} />
+          : <p className="small muted">The first row comes on Monday.</p>}
+      </Card>
       <Card title="Today" testId="seo-today"><Kv rows={[
         ['IndexNow', `${o.indexnow.waiting} addresses waiting, ${o.indexnow.sent_7d} sent in 7 days${o.indexnow.last?.at ? `, last ${t(o.indexnow.last.at)} (${String(o.indexnow.last.status ?? '')})` : ''}`],
         // R23 (0220): the changed pages and the sweep each with their last answer and back-off
@@ -725,6 +736,9 @@ export default async function Section({ params, searchParams }: { params: Promis
           {(r.profile as R | null) && <Act action="staff_rename" payload={{ user_id: r.id }} label="Change name" title={`Change ${String(r.full_name ?? '')}'s name`} submitLabel="Save the name"
             testId={`rename-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Saved: the name on their account and agreements is changed."
             fields={[{ name: 'full_name', label: 'Full name', type: 'text', required: true, value: String(r.full_name ?? ''), hint: 'As it should appear on their agreements.' }, { name: 'reason', label: 'Reason (kept in the log)', type: 'text' }]} />}
+          {(r.profile as R | null) && r.status === 'active' && <Act action="staff_phone_set" payload={{ user_id: r.id }} label="Change phone number" title={`Change ${String(r.full_name ?? '')}'s phone number`} submitLabel="Save the number"
+            testId={`phone-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Saved: job texts and calls go to the new number. They are emailed about it."
+            fields={[{ name: 'phone', label: 'New mobile number', type: 'text', required: true, hint: 'Canadian or US, 10 digits.' }, { name: 'reason', label: 'Reason (kept in the log)', type: 'text', required: true }]} />}
           {(r.profile as R | null)?.va_function ? <>
             <Link prefetch={false} className="link small" href={`/admin/staff/${String(r.id)}/scorecard`}>Scorecard</Link>
             <Link prefetch={false} className="link small" href={`/admin/staff/${String(r.id)}/sales`} data-testid={`sales-${String(r.email)}`}>Sales</Link>

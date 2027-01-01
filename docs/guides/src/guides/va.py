@@ -131,7 +131,7 @@ def build():
         'Waiting shows how long the renter has waited. Open the booking number.',
     ], shot=S('va-cs/03-requests-desktop', 0, 60, 1440, 700, pins=[(1, 390, 172), (2, 760, 270)]))
     g.steps([
-        'On the Review tab, check the request: the car is free, the renter, the places. The offer is already filled in from the request and the rate sheet.',
+        'On the Review tab, check the request: the car is free, the renter, the places. The offer is already filled in from the request and the rate sheet. "Booked by type" means the renter asked for a kind of car and the site picked it: any change is to a similar car at the same price.',
         f'Only if something must change: open "Change the car, dates, price or extras (only if needed)", change it, then {B("Save without sending")} (or {B("Send the offer")} when it is ready).',
         f'Add a message and press {B("Send the offer")}. Within your limit you can also use {B("Approve (within my limit)")} or {B("Approve and send the pay link")}.',
         f'Can\'t do it? {B("Decline")} with Reason and any alternative. Need to know more? {B("Ask the renter")}.',
@@ -695,7 +695,8 @@ def build():
     g.task('Unmatched calls, texts and emails', f'Open {P("Renters", "Unmatched")}: calls and texts from numbers nobody knows, and emails to rent@ from addresses on no renter or owner, '
            f'from the last 30 days. Someone paying for a friend is the usual case. Press {B("Tie to a booking")} and type the booking number: its calls and texts, or the email, '
            f'show on that booking and its renter. {B("Tie to a renter")} takes their email or phone. A shop we buy from: {B("A supplier")} with its name, and its next receipts file themselves. Spam and wrong numbers: {B("Not a customer")} with the reason. '
-           'Emails with a certain match file themselves, so only the rest are here; the To do for them closes when the list is empty.')
+           'Emails with a certain match file themselves, so only the rest are here; the To do for them closes when the list is empty. '
+           'Sales gets an email as a lead only when it asks to rent or offers a car. One about a deposit, refund or legal step is its own high priority To do: answer it the same day.')
     g.para('Quo\'s contacts follow the site: everyone on the site with a phone number is a contact in Quo under the same name, added or updated within about five minutes. '
            'Change a name or number on the site, not in Quo: the site\'s version is sent again.')
     g.para('Which calls you see: the call pop-up shows only your own calls, the ones you place from the site and the ones you answer, including a call to your extension. A call another person is on, or one nobody has answered, does not show on your screen. An Admin sees every call.')

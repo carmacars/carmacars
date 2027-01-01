@@ -73,14 +73,17 @@ export function incomingCalls(body: unknown): IncomingCall[] {
 
 const GRAPH = 'https://graph.facebook.com';
 /** An answer back on the channel it came from. */
-export async function sendMetaReply(o: { channel: MetaChannel; to: string; text: string; version: string; pageToken?: string | null; whatsappToken?: string | null; whatsappPhoneId?: string | null },
+export async function sendMetaReply(o: { channel: MetaChannel; to: string; text: string; version: string; pageToken?: string | null; whatsappToken?: string | null; whatsappPhoneId?: string | null; template?: string | null; params?: string[] | null },
   f: typeof fetch = fetch): Promise<{ ok: boolean; error?: string }> {
   const text = o.text.slice(0, o.channel === 'whatsapp' ? 4096 : 1000);
   let url: string, token: string | null | undefined, body: J;
   if (o.channel === 'whatsapp') {
     if (!o.whatsappPhoneId) return { ok: false, error: 'no WhatsApp number id' };
     url = `${GRAPH}/${o.version}/${o.whatsappPhoneId}/messages`; token = o.whatsappToken;
-    body = { messaging_product: 'whatsapp', to: o.to, type: 'text', text: { body: text, preview_url: false } };
+    // REQ-1500: a first message to somebody who did not write in the last 24 hours must be one of the templates Meta approved
+    body = o.template
+      ? { messaging_product: 'whatsapp', to: o.to.replace(/^\+/, ''), type: 'template', template: { name: o.template, language: { code: 'en' }, components: [{ type: 'body', parameters: (o.params ?? []).map((t) => ({ type: 'text', text: t })) }] } }
+      : { messaging_product: 'whatsapp', to: o.to, type: 'text', text: { body: text, preview_url: false } };
   } else {
     url = `${GRAPH}/${o.version}/me/messages`; token = o.pageToken;
     body = { recipient: { id: o.to }, messaging_type: 'RESPONSE', message: { text } };

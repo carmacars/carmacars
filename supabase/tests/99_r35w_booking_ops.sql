@@ -269,3 +269,101 @@ select test.eq('accident: more photos after it is sent',
   (public.server_renter_accident_media(test.id('rw_r'), jsonb_build_object('incident', (select r ->> 'incident_id' from rw_acc), 'media',
      jsonb_build_array(jsonb_build_object('bucket', 'condition-photos', 'path', 'bookings/' || test.b('rwR') || '/accident/' || gen_random_uuid() || '.png')))) ->> 'added'), '1');
 select test.eq('accident: the booking shows the report to its renter', jsonb_array_length(public.server_renter_accidents(test.b('rwR'), test.id('rw_r'))), 1);
+
+-- ---------------------------------------------------------------- 9. jobs and alerts before the event, never after it (REQ-1502, 7927, 7928)
+select test.eq('over: every message of the site says when it is over (a new one sets over_when in its migration)',
+  (select coalesce(string_agg(x, ', '), '') from (select code from notification_catalogue where over_when is null union all select 'rule ' || rule from staff_alert_rules where over_when is null) q(x)), '');
+create function test.rw_job(p_booking text, p_kind text) returns field_jobs language sql stable as $$
+  select j from field_jobs j where j.booking_id = test.b(p_booking) and j.kind = any (case p_kind when 'pickup' then array['handover', 'delivery'] when 'return' then array['return_check_in', 'pickup_from_renter'] else array[p_kind] end)
+   order by j.created_at desc limit 1 $$;
+select test.mk_user('rw_jam', 'field');
+update program_settings set field_jobs_auto = true;
+select test.rq_new('rwT', 'rw_q', 'RWC', test.rw_local(interval '70 days'), test.rw_local(interval '73 days'));
+select test.op_confirm('rwT', 'rw_q');
+update field_jobs set assigned_to = test.id('rw_jam') where booking_id = test.b('rwT');
+select test.op_handover('rwT', 'rw_admin', test.rw_local(interval '70 days'), 41000);
+select test.eq('jobs: the handover''s job is done, and the return and the detail are planned before the car is back',
+  (test.rw_job('rwT', 'pickup')).status || ':' || (test.rw_job('rwT', 'return')).status || ':' || (test.rw_job('rwT', 'detail')).status || ':'
+  || ((test.rw_job('rwT', 'detail')).scheduled_at >= (select return_at from bookings where id = test.b('rwT'))), 'done:scheduled:scheduled:true');
+select test.eq('jobs: a detail of a later day is told by the day''s list, not by its own alert',
+  (select count(*) from app_events where entity = 'field_job' and entity_id = (test.rw_job('rwT', 'detail')).id), 0::bigint);
+-- what a person arranged by hand during the rental stays as arranged: an early collection, and a clean in the middle of the rental
+create temp table rw_hand as select gen_random_uuid() early, gen_random_uuid() wash;
+insert into field_jobs (id, kind, booking_id, vehicle_id, assigned_to, scheduled_at) select h.early, 'pickup_from_renter', b.id, b.vehicle_id, test.id('rw_jam'), b.return_at - interval '1 day' from rw_hand h, bookings b where b.id = test.b('rwT');
+insert into field_jobs (id, kind, vehicle_id, assigned_to, scheduled_at, created_at) select h.wash, 'detail', b.vehicle_id, test.id('rw_jam'), b.return_at - interval '1 day', b.handed_over_at + interval '1 minute' from rw_hand h, bookings b where b.id = test.b('rwT');
+update bookings set return_place = 'Another door' where id = test.b('rwT');
+select app.field_jobs_tidy();
+select test.eq('jobs: an edit of the booking moves no early collection, and the sweep takes no clean off during the rental',
+  (select (j.scheduled_at < b.return_at) || ':' || j.status || ':' || d.status from rw_hand h join field_jobs j on j.id = h.early join field_jobs d on d.id = h.wash join bookings b on b.id = j.booking_id), 'true:scheduled:scheduled');
+delete from field_jobs where id in (select early from rw_hand union select wash from rw_hand);
+-- the return is opened on a phone, and then the renter extends
+update field_jobs set assigned_to = test.id('rw_jam') where booking_id = test.b('rwT') and status = 'scheduled';
+update field_jobs set status = 'in_progress', started_at = now(), scheduled_at = now() where id = (test.rw_job('rwT', 'return')).id;
+update bookings set return_at = return_at + interval '2 days', billable_days = calc_billable_days(pickup_at, return_at + interval '2 days'),
+       km_allowance_total = km_allowance_per_day * calc_billable_days(pickup_at, return_at + interval '2 days') where id = test.b('rwT');
+select test.eq('jobs: an extension moves the opened return and the detail to the new time',
+  (select (r).status || ':' || ((r).scheduled_at = b.return_at) || ':' || ((d).scheduled_at >= b.return_at) from bookings b, (select test.rw_job('rwT', 'return') r, test.rw_job('rwT', 'detail') d) q where b.id = test.b('rwT')), 'scheduled:true:true');
+-- an alert made for that return, still waiting when the return is recorded
+set session_replication_role = replica;
+update bookings set pickup_at = now() - interval '3 days', handed_over_at = now() - interval '3 days', return_at = now() - interval '5 minutes', original_return_at = now() - interval '5 minutes', booked_at = now() - interval '9 days',
+       billable_days = calc_billable_days(now() - interval '3 days', now() - interval '5 minutes'), km_allowance_total = km_allowance_per_day * calc_billable_days(now() - interval '3 days', now() - interval '5 minutes') where id = test.b('rwT');
+set session_replication_role = origin;
+update app_events set processed_at = now() where processed_at is null;
+create temp table rw_ev as select app.staff_alert('booking_not_back', 'booking', test.b('rwT'), 'stage:' || (select extract(epoch from return_at)::bigint from bookings where id = test.b('rwT')), 'Not back', 'x', '{}'::jsonb) id,
+  app.ntf_emit('renter_payment_receipt', 'booking', test.b('rwT'), 'rw', jsonb_build_object('booking_id', test.b('rwT'))) other;
+select test.ok('over: while the car is out the alert is not over', (select app.alert_over(e) is null from app_events e where e.id = (select id from rw_ev)));
+create temp table rw_now as select test.rw_do('rw_admin', 'handover_record_now', jsonb_build_object('booking', test.b('rwT'), 'kind', 'return', 'reason', 'Photos come later')) r;
+select test.eq('jobs: a return recorded now, details later, closes its job at the time of the return',
+  (select (j).status || ':' || ((j).completed_at = b.checked_in_at) from bookings b, (select test.rw_job('rwT', 'return') j) q where b.id = test.b('rwT')), 'done:true');
+select app.process_events(5000);
+select test.eq('over: the "not back" alert is dropped, a receipt is not',
+  (select process_note from app_events where id = (select id from rw_ev)) || '/' || (select process_note like 'outbox%' from app_events where id = (select other from rw_ev)), 'over: the car is already back/true');
+-- photos asked for after the trip: never a new job
+insert into test.rw_mark values ('t', clock_timestamp());
+create temp table rw_give as select test.rw_do('rw_admin', 'handover_missing_assign', jsonb_build_object('booking', test.b('rwT'), 'kind', 'return', 'staff', test.id('rw_jam'))) r;
+select test.eq('jobs: photos after the return are a catch-up: told as photos to add, never as a job assigned',
+  (select (j).catch_up::text from (select test.rw_job('rwT', 'return') j) q) || '/' ||
+  (select string_agg(coalesce(e.payload ->> 'rule', e.code), ',' order by e.id) from app_events e where e.entity = 'field_job' and e.created_at >= test.rw_since('t')), 'true/handover_unfinished');
+insert into notification_outbox (event_id, code, category, priority, audience, to_address, entity, entity_id, booking_id, dedupe_key, status, sent_at)
+  select app.emit_event('renter_return_due', 'booking', test.b('rwT'), jsonb_build_object('booking_id', test.b('rwT')), 'rw-late'), 'renter_return_due', 'transactional', 2, 'renter', 'rw@example.test',
+         'booking', test.b('rwT'), test.b('rwT'), 'rw-late', 'sent', now() + interval '20 minutes';
+select test.ok('watch: data health shows it', exists (select 1 from app.job_alert_faults(now() + interval '30 minutes') f where f.kind = 'told_after' and f.line like '%went out after it was over%')
+  and exists (select 1 from jsonb_array_elements(app.data_health() -> 'checks') c where c ->> 'key' = 'job_alerts'));
+-- what stays due is never over: money of the closed trip, a driver's link during the rental, a declined card
+insert into booking_statements (kind, statement_number, booking_id, charges_cents, hst_cents, sent_at) values ('later_charge', 'RW-ST-1', test.b('rwQ'), 30000, 3900, now() - interval '9 days');
+select test.eq('over: an unpaid statement is still chased, a paid one is not; a driver added in the rental and a declined card are told',
+  (select (app.alert_over(app.message_event(null, 'renter_balance_overdue', 'booking_statement', s.id, s.booking_id, null, now() - interval '1 day')) is null) || ':' ||
+     (app.alert_over(app.message_event(null, 'renter_driver_link', 'rental_agreement_signer', gen_random_uuid(), test.b('rwT'), null, now() - interval '1 hour')) is null) || ':' ||
+     app.alert_over_when('staff_alert_urgent', '{"rule": "card_declined_pickup"}') from booking_statements s where s.booking_id = test.b('rwQ')), 'true:true:never');
+-- a message held for quiet hours is asked again when it is sent
+update notification_outbox set status = 'queued', sent_at = null, send_after = now() - interval '1 minute', created_at = now() - interval '5 minutes' where dedupe_key = 'rw-late';
+create temp table rw_claim as select * from app.outbox_claim(500);
+select test.eq('over: a held email is not sent after the return', (select status || ':' || status_reason from notification_outbox where dedupe_key = 'rw-late'), 'skipped:over: the car is already back');
+-- a cancelled booking's job: told while it is ahead, and only then
+select test.rq_new('rwU', 'rw_p', 'RWD', test.rw_local(interval '80 days'), test.rw_local(interval '82 days'));
+select test.op_confirm('rwU', 'rw_p');
+update field_jobs set assigned_to = test.id('rw_jam'), status = 'in_progress', started_at = now() where booking_id = test.b('rwU') and kind in ('handover', 'delivery');
+set session_replication_role = replica;
+update bookings set pickup_at = now() - interval '5 hours', return_at = now() + interval '40 hours', billable_days = calc_billable_days(now() - interval '5 hours', now() + interval '40 hours'),
+       km_allowance_total = km_allowance_per_day * calc_billable_days(now() - interval '5 hours', now() + interval '40 hours') where id = test.b('rwU');
+update bookings set status = 'no_show' where id = test.b('rwU');
+set session_replication_role = origin;
+select app.field_jobs_tidy();
+select test.eq('jobs: the 5 minute sweep closes every open job of a no-show, one that was started too',
+  (select string_agg(distinct status, ',') from field_jobs where booking_id = test.b('rwU')), 'cancelled');
+-- what was left open from earlier trips (as on the day of the release): closed from the booking's record, and nobody is told anything
+insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at, status, started_at) select k.kind, b.id, b.vehicle_id, test.id('rw_jam'), b.return_at, k.status, case when k.status = 'in_progress' then now() end
+  from bookings b, (values ('return_check_in', 'in_progress'), ('handover', 'scheduled')) k(kind, status) where b.id = test.b('rwQ');
+set session_replication_role = replica;
+update bookings set pickup_at = pickup_at - interval '3 days', return_at = return_at - interval '3 days', handed_over_at = handed_over_at - interval '3 days', checked_in_at = checked_in_at - interval '3 days' where id = test.b('rwQ');
+update field_jobs set status = 'scheduled', completed_at = null, scheduled_at = now() - interval '2 days' where booking_id = test.b('rwU') and kind in ('handover', 'delivery');
+set session_replication_role = origin;
+update field_jobs set catch_up = false where booking_id = test.b('rwQ') and status in ('in_progress', 'scheduled');
+select app.process_events(5000);
+create temp table rw_told as select (select count(*) from notifications) + (select count(*) from notification_outbox) + (select count(*) from phone_outbox) + (select count(*) from staff_digest_items) n;
+select app.field_jobs_tidy();
+select app.process_events(5000);
+select test.eq('jobs: old jobs close at the time of their event, with no message to anybody',
+  (select string_agg(distinct j.status || ':' || (j.completed_at is not null), ',') from field_jobs j where j.booking_id = test.b('rwQ') and j.kind in ('return_check_in', 'handover') and j.status <> 'cancelled') || '/' ||
+  (select count(*) from field_jobs j where j.booking_id = test.b('rwU') and j.status not in ('done', 'cancelled')) || '/' ||
+  ((select count(*) from notifications) + (select count(*) from notification_outbox) + (select count(*) from phone_outbox) + (select count(*) from staff_digest_items) - (select n from rw_told)), 'done:true/0/0');

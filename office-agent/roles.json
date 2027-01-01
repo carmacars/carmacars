@@ -10,6 +10,7 @@
       "withdraw_offer",
       "decline_request",
       "complete_todo",
+      "insurer_call_record",
       "reply_message",
       "send_text"
     ]
@@ -66,6 +67,7 @@
       "record_ticket_check",
       "read_toll_notice",
       "etransfer_receipt_match", "sort_vendor_invoice",
+      "dispute_pack_prepare", "airwallex_dispute_submit",
       "complete_todo",
       "update_claim"
     ]

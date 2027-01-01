@@ -1,18 +1,18 @@
 // REQ-1106 (owner Dec 12): the profile page shows exactly which details are missing, with a bar and one action each. Pure
 // (no imports): the web Profile tab and the phone app read the same words. The data is public.server_profile_missing (7531).
 export interface MissingItem { key: string; label: string; done: boolean; state?: string }
-export interface ProfileMissing { complete: boolean; items: MissingItem[]; requests: Array<{ booking_number: string }> }
+export interface ProfileMissing { complete: boolean; items: MissingItem[]; requests: Array<{ booking_number: string; /** the car can be booked at once (7918) */ instant?: boolean }> }
 
 export function missingSummary(m: ProfileMissing): { done: number; total: number; percent: number; left: MissingItem[]; line: string } {
   const total = m.items.length;
   const left = m.items.filter((i) => !i.done);
   const done = total - left.length;
-  const open = m.requests.length;
+  const open = m.requests.some((r) => r.instant === true);
   const line = m.complete
     ? 'Your profile is complete.'
     : open
       ? `${done} of ${total} done. Finish the rest and your request turns into an instant booking by itself.`
-      : `${done} of ${total} done. Finish the rest and you can book instantly.`;
+      : `${done} of ${total} done. Finish the rest and you can book cars marked for instant booking at once.`;
   return { done, total, percent: total ? Math.round((done / total) * 100) : 0, left, line };
 }
 

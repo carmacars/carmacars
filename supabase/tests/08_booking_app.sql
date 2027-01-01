@@ -15,7 +15,7 @@ language sql immutable as $$ select p_local::timestamp at time zone 'America/Tor
 
 -- an instant so far from the top of the current hour (pickups must be in the future)
 create function test.soon(p_offset interval) returns timestamptz
-language sql stable as $$ select date_trunc('hour', now()) + p_offset $$;
+language sql stable as $$ select ((date_trunc('hour', now()) at time zone 'America/Toronto') + p_offset) at time zone 'America/Toronto' $$;   -- the same clock time in Toronto: a rental over the March clock change is no hour longer
 
 -- the extension examples price days at the daily and the weekend rates: they were worked out from a Monday, so their
 -- dates start from the next Monday (today when it is one) and the amounts do not depend on the day the suite runs
@@ -736,9 +736,9 @@ select test.eq('P an amount other than what the renter owes at booking is refuse
   'false/amount_mismatch/void_authorization/83055/71100');
 select test.eq('P a payment for an offer version that is not the approved one is refused',
   (select (v ->> 'reason') || '/' || (v ->> 'action') from test.ba_pay('f1', null, 2) v), 'offer_changed/void_authorization');
-select test.eq('P nothing was recorded by those attempts, each is in the history, and the booking still waits (accepted: it holds the car, 0540)',
+select test.eq('P nothing was recorded by those attempts, each is in the history, and the booking still waits (unpaid: the car stays available, 7856)',
   (select count(*) from payments where booking_id = test.ba('f1')) || '/' || (select count(*) from booking_events where booking_id = test.ba('f1') and kind = 'payment_refused')
-  || '/' || test.ba_st('f1') || '/' || app.vehicle_is_available(test.id('vehicle:BA8'), test.wsoon('10 days'), test.wsoon('17 days')), '0/4/pending_payment/false');
+  || '/' || test.ba_st('f1') || '/' || app.vehicle_is_available(test.id('vehicle:BA8'), test.wsoon('10 days'), test.wsoon('17 days')), '0/4/pending_payment/true');
 select test.keep('f1:paid', test.ba_pay('f1', null, null, 'evt_f1'));
 select test.eq('P signed, the right amount, the car free: the payment is recorded and the booking confirmed in one step; the server may capture',
   (select (v ->> 'ok') || '/' || (v ->> 'status') || '/' || (v ->> 'action') || '/' || (v ->> 'amount_cents') from test.out('f1:paid') v) || '/' || test.ba_st('f1'),
@@ -807,7 +807,7 @@ select test.throws('SG a signed copy is never replaced',
   $$select app.attach_signed_agreement(test.ba_sigreq('f1'), 'agreements/bookings/f1/signed-2.pdf', test.sha('signed f1 again'))$$, 'never replaced');
 
 -- ------------------------------------------------------------------ the race: two renters, one car, the same dates
--- 0540: the first renter to accept gets the car (accepted is booked); the other offer goes back to staff at once
+-- 7856: the first renter to PAY gets the car; accepting takes nothing from the other
 select test.ba_new('b1', 'hal.hill@example.test', 'BA5', test.soon('20 days'), test.soon('27 days'));
 select test.ba_new('b2', 'ivy.ince@example.test', 'BA5', test.soon('22 days'), test.soon('29 days'));
 select app.send_offer(test.ba('b1'), test.id('ba_cs'));
@@ -815,11 +815,11 @@ select app.send_offer(test.ba('b2'), test.id('ba_cs'));
 select test.eq('RACE both renters have an offer for the same car and overlapping dates; an offer does not hold the car',
   test.ba_st('b1') || ' ' || test.ba_st('b2') || ' ' || app.vehicle_is_available(test.id('vehicle:BA5'), test.soon('20 days'), test.soon('29 days')), 'offered offered true');
 select app.approve_offer(test.ba('b1'), (select current_offer_version from bookings where id = test.ba('b1')), (select r.user_id from bookings b join renters r on r.id = b.renter_id where b.id = test.ba('b1')));
-select test.eq('RACE the first to accept has booked the car; the other went back to staff at that moment',
+select test.eq('RACE one renter accepts: the car stays available and the other offer stays out',
   test.ba_st('b1') || ' ' || test.ba_st('b2') || ' ' || app.vehicle_is_available(test.id('vehicle:BA5'), test.soon('20 days'), test.soon('29 days'))
-  || ' ' || (select status from booking_offers where booking_id = test.ba('b2') order by version desc limit 1), 'pending_payment requested false withdrawn');
-select test.throws('RACE the second renter can no longer accept', format($$select app.approve_offer(%L, 1, %L)$$, test.ba('b2'),
-  (select r.user_id from bookings b join renters r on r.id = b.renter_id where b.id = test.ba('b2'))), 'no open offer');
+  || ' ' || (select status from booking_offers where booking_id = test.ba('b2') order by version desc limit 1), 'pending_payment offered true sent');
+select test.lives('RACE the second renter can accept too, while the first has not paid', format($$select app.approve_offer(%L, 1, %L)$$, test.ba('b2'),
+  (select r.user_id from bookings b join renters r on r.id = b.renter_id where b.id = test.ba('b2'))));
 select test.ba_open('b1'); select test.ba_sign('b1');
 select test.ba_pay('b1');
 select test.eq('RACE the first renter pays: confirmed', (select (v ->> 'ok') || '/' || (v ->> 'action') from test.out('pay:b1') v) || '/' || test.ba_st('b1'), 'true/capture/confirmed');
@@ -1129,6 +1129,8 @@ select test.throws('E another renter cannot ask to extend this booking',
   $$select app.request_extension(test.ba('e1'), test.ba_user('gus.green@example.test'), test.wsoon('13 days'))$$, 'Only the renter of this booking, or staff');
 select test.throws('E an extension that cannot go ahead is refused when asked for',
   $$select app.request_extension(test.ba('e1'), test.ba_user('sam.stone@example.test'), test.wsoon('40 days'))$$, 'total length stays at 30 days or less');
+-- REQ-1518: a request is approved at once; the rest of this part is about one that waits for a person
+update program_settings set extension_auto_approve = false where id = (app.settings()).id;
 insert into test.ba_ids values ('e1:x', app.request_extension(test.ba('e1'), test.ba_user('sam.stone@example.test'), test.wsoon('13 days'), 'One more weekend'));
 select test.eq('E the renter asks: the request is on record, priced, with who asked',
   (select status || '/' || seq || '/' || previous_days || '>' || new_days || '/' || rental_difference_cents || '/' || fees_difference_cents || '/' || hst_cents || '/' || total_cents
@@ -1211,21 +1213,18 @@ select test.keep('lapse1', to_jsonb(app.lapse_extensions(test.wsoon('10 days 1 m
 select test.keep('lapse2', to_jsonb(app.lapse_extensions(test.wsoon('10 days 1 minute'))));
 select test.eq('E requests still open at their return time lapse when the check runs, once',
   (test.out('lapse1') #>> '{}') || '/' || (test.out('lapse2') #>> '{}') || '/' || (select status from booking_extensions where id = test.ba('e2:x4')), '1/0/lapsed');
--- over 7 days in total: the card hold is captured first
+-- over 7 days in total with a card hold: paid like any other (REQ-1518: the hold is renewed before it ends, 0541)
 select test.ba_confirmed('e4', 'vic.vance@example.test', 'BA3', test.wsoon('3 days'), test.wsoon('8 days'));
 insert into deposits (booking_id, amount_cents, method, status, taken_at, hold_expires_at) values (test.ba('e4'), 100000, 'card_hold', 'held', now(), now() + interval '7 days');
 insert into test.ba_ids values ('e4:x', app.request_extension(test.ba('e4'), test.id('ba_cs'), test.wsoon('11 days'), 'asked by phone'));
 select app.approve_extension(test.ba('e4:x'), test.id('ba_cs'));
-select test.eq('E an extension past 7 days in total with a card hold: the preview says the hold must be captured, and the payment is refused until it is',
-  (select v ->> 'deposit_hold_capture_needed' from app.preview_extension(test.ba('e4'), test.wsoon('11 days')) v)
-  || '/' || (select v ->> 'reason' from app.confirm_extension_payment(test.ba('e4:x'), '{"payment_id": "pi_e4x"}', (select total_cents from booking_extensions where id = test.ba('e4:x'))) v),
-  'true/capture_deposit_first');
-update deposits set status = 'captured', captured_cents = 100000 where booking_id = test.ba('e4');
 select test.keep('e4:c', app.confirm_extension_payment(test.ba('e4:x'), '{"payment_id": "pi_e4x"}', (select total_cents from booking_extensions where id = test.ba('e4:x'))));
-select test.eq('E once the hold is captured as a charged Deposit the extension is confirmed, and says so',
+select test.eq('E an extension past 7 days in total with a card hold: paid and confirmed, the hold stays as it is (REQ-1518)',
   (select v ->> 'ok' from test.out('e4:c') v)
-  || '/' || (select status || ':' || deposit_hold_captured || ':' || (confirmed_by is null) from booking_extensions where id = test.ba('e4:x'))
-  || '/' || (select billable_days from bookings where id = test.ba('e4')), 'true/confirmed:true:true/8');
+  || '/' || (select status || ':' || (confirmed_by is null) from booking_extensions where id = test.ba('e4:x'))
+  || '/' || (select status from deposits where booking_id = test.ba('e4') and method = 'card_hold')
+  || '/' || (select billable_days from bookings where id = test.ba('e4')), 'true/confirmed:true/held/8');
+update program_settings set extension_auto_approve = true where id = (app.settings()).id;
 
 -- ------------------------------------------------------------------ change requests on a confirmed booking
 select test.ba_confirmed('ch', 'wes.west@example.test', 'BA8', test.soon('50 days'), test.soon('57 days'));
