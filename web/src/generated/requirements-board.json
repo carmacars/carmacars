@@ -13886,7 +13886,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 12:11 pm and 12:47 pm Toronto (the owner)",
   "done_when": "on the live site a supplier, telecom or sales email makes no lead, a rental or owner ask still does, the Dec 30 demand shows to customer service with a To do, its false receipt is set aside, and Messages puts who is waiting on top.",
-  "reason": "",
+  "reason": "built on claude/project-thread-8awv0s (migrations 7913, 7914); waiting for its release and the live checks in Done when.",
   "test": "supabase/tests/99_req814_automated_senders.sql, web/src/features/money/etransfer-notice.test.ts"
  },
  {
