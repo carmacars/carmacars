@@ -135,7 +135,7 @@ export async function trackersPage(path: string): Promise<PageDoc | null> {
   }
   let m = /^\/trackers\/install\/([a-z0-9-]{2,80})$/.exec(path);
   if (m) {
-    const h = await (await import('@/features/places/data')).getPlace(m[1]!).catch(() => null);
+    const h = await (await import('@/features/places/data')).getHub('rental', 'car-rental', m[1]!).catch(() => null);
     if (!h?.place) return null;
     const p = h.place;
     const km = h.delivery.km !== null && h.delivery.km !== undefined ? Math.round(h.delivery.km) : null;

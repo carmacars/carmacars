@@ -15,17 +15,18 @@ end $$;
 create index places_landing_idx on public.places (landing_slug) where landing_slug is not null;
 
 -- the landing page of each place: the airport by its code, else the Ontario city, neighbourhood or landmark of that name (a city before
--- a neighbourhood, the larger one first). A landing page that is switched off or gone lets its place go.
+-- a neighbourhood, the larger one first); the place it already has stays. A landing page that is switched off, gone or not written yet
+-- lets its place go (public_seo_page shows a page only once it has text).
 create function app.places_link_landings() returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare n integer;
 begin
   with want as (
     select distinct on (w.slug) w.slug, p.id
-      from (select s.slug, s.facts ->> 'airport_code' iata, lower(regexp_replace(s.name, ' \(.*\)$', '')) nm from seo_pages s where s.kind = 'location' and s.is_active) w
+      from (select s.slug, s.facts ->> 'airport_code' iata, lower(regexp_replace(s.name, ' \(.*\)$', '')) nm from seo_pages s where s.kind = 'location' and s.is_active and s.copy <> '{}'::jsonb) w
       join places p on p.is_active and p.region_id = (select id from place_regions where code = 'CA-ON')
        and case when w.iata is not null then p.kind = 7 and p.iata = w.iata else p.kind in (5, 6, 8) and lower(p.name) = w.nm end
-     order by w.slug, p.kind, p.population desc nulls last, p.id),
+     order by w.slug, (p.landing_slug = w.slug) desc nulls last, p.kind, p.population desc nulls last, p.id),
   one as (select distinct on (id) id, slug from want order by id, slug)
   update places p set landing_slug = o.slug
     from places q left join one o on o.id = q.id
@@ -39,7 +40,7 @@ begin
   perform app.places_link_landings();
   return null;
 end $$;
-create trigger seo_pages_link_places after insert or delete or update of slug, kind, name, is_active, facts on public.seo_pages
+create trigger seo_pages_link_places after insert or delete or update of slug, kind, name, is_active, facts, copy on public.seo_pages
   for each statement execute function app.seo_pages_link_places();
 
 -- the landing page that is a rental term's page for Toronto: the first term of each landing page. The others keep their own page, because
@@ -48,7 +49,7 @@ create function app.place_term_landing(p_term text) returns text
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select t.landing_slug from place_terms t
    where t.slug = p_term and t.vertical = 'rental' and t.canonical_slug is null and t.is_active
-     and exists (select 1 from seo_pages s where s.slug = t.landing_slug and app.seo_page_indexable(s))
+     and exists (select 1 from seo_pages s where s.slug = t.landing_slug and app.seo_page_indexable(s) and s.copy <> '{}'::jsonb)
      and not exists (select 1 from place_terms o where o.landing_slug = t.landing_slug and o.vertical = 'rental' and o.canonical_slug is null and o.is_active
                         and (o.sort_order, o.slug) < (t.sort_order, t.slug))
 $$;
@@ -67,6 +68,7 @@ select pg_temp.patch_fn('app.place_brief(places)'::regprocedure,
   '''region_name'', (select r.name from place_regions r where r.id = p.region_id))',
   '''region_name'', (select r.name from place_regions r where r.id = p.region_id))
          || case when p.landing_slug is null then ''{}''::jsonb else jsonb_build_object(''landing_slug'', p.landing_slug) end');
+select pg_temp.patch_fn('public.place_directory_page(integer)'::regprocedure, 'jsonb_build_object(''slug'', p.slug,', 'jsonb_build_object(''slug'', p.slug, ''landing_slug'', p.landing_slug,');
 -- a landing page says which place it is, so its place pages are linked from it
 select pg_temp.patch_fn('app.public_seo_links()'::regprocedure,
   '''path'', app.seo_page_path(p.slug))',
@@ -82,7 +84,8 @@ select pg_temp.patch_fn('public.place_terms_public()'::regprocedure, '''lead_kin
   '''lead_kind'', t.lead_kind, ''landing_path'', app.seo_page_path(app.place_term_landing(t.slug)))');
 
 -- any other address of a page moves to it. A place is found by its own slug or by its landing page's; the landing page itself reads its
--- place by its own slug and gets the whole hub.
+-- place by its own slug. A place's base page answers with its facts too: the website before this release reads them (it goes live a few
+-- minutes after the migration), and so does the tracker's install page of the place.
 alter function app.public_place_hub(text, text, text) rename to public_place_hub_pre7916;
 create function app.public_place_hub(p_vertical text, p_term text, p_place text) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
@@ -93,12 +96,13 @@ begin
   select * into t from place_terms where slug = v_term and vertical = p_vertical and is_active;
   if p.id is null or t.slug is null or not app.place_enabled(p) then return app.public_place_hub_pre7916(p_vertical, p_term, coalesce(p.slug, p_place)); end if;
   v_to := app.place_hub_link(t.vertical, t.slug, p);
-  if v_to <> app.place_hub_path(t.vertical, lower(btrim(p_term)), v_asked) then
+  if v_to <> app.place_hub_path(t.vertical, lower(btrim(p_term)), v_asked) and not (t.vertical = 'rental' and lower(btrim(p_term)) = 'car-rental') then
     return jsonb_build_object('redirect', v_to, 'path', app.place_hub_path(t.vertical, lower(btrim(p_term)), v_asked),
                               'term', jsonb_build_object('slug', lower(btrim(p_term)), 'vertical', t.vertical, 'canonical_path', v_to));
   end if;
   v := app.public_place_hub_pre7916(p_vertical, p_term, p.slug);
-  return case when v is null then null else v || jsonb_build_object('path', v_to) end;
+  return case when v is null then null else v || jsonb_build_object('path', v_to)
+    || case when v_to = app.place_hub_path(t.vertical, t.slug, v_asked) then '{}'::jsonb else jsonb_build_object('redirect', v_to) end end;
 end $$;
 
 -- the sitemaps leave out what moved

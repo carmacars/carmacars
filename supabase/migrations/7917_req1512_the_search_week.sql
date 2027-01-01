@@ -80,7 +80,9 @@ begin
     v_falls := v_falls || format('The AI engines were not asked the renter questions%s: the Growth agent missed it.', case when v_renter is null then '' else ' since ' || to_char(v_renter, 'FMMonth FMDD') end);
   end if;
 
-  select * into o from seo_weeks where week_of < v_week order by week_of desc limit 1;
+  -- against four weeks ago: each figure of Google covers 28 days, so next to last week's a halving looks like a fifth. Until there are four
+  -- weeks, against the first one. A week without figures is no measure
+  select * into o from seo_weeks where week_of < v_week and window_end is not null and main_checked > 0 order by week_of <= v_week - 28 desc, case when week_of <= v_week - 28 then week_of end desc nulls last, week_of limit 1;
   if o.week_of is not null and w.window_end > o.window_end then
     if o.other_clicks >= 10 and w.other_clicks <= o.other_clicks * 0.8 then
       v_falls := v_falls || format('Clicks from searches without our name went from %s to %s (28 days).', o.other_clicks, w.other_clicks); end if;
@@ -92,9 +94,9 @@ begin
   if o.main_checked > 0 and w.main_checked > 0 and w.main_indexed <= o.main_indexed - 5
      and w.main_indexed::numeric / w.main_checked <= o.main_indexed::numeric / o.main_checked - 0.05 then
     v_falls := v_falls || format('Main pages in Google''s index went from %s of %s to %s of %s.', o.main_indexed, o.main_checked, w.main_indexed, w.main_checked); end if;
-  -- only the checks both weeks have, each asked again since
+  -- only the checks both weeks have, each asked again since, in full
   select sum((e.value ->> 'named')::int), sum((o.ai -> e.key ->> 'named')::int) into v_now, v_was
-    from jsonb_each(w.ai) e where o.ai ? e.key and e.value ->> 'on' > o.ai -> e.key ->> 'on';
+    from jsonb_each(w.ai) e where o.ai ? e.key and e.value ->> 'on' > o.ai -> e.key ->> 'on' and (e.value ->> 'asked')::int >= (o.ai -> e.key ->> 'asked')::int;
   if v_was - v_now >= 3 then v_falls := v_falls || format('AI answers that name us went from %s to %s.', v_was, v_now); end if;
 
   insert into seo_weeks (week_of, at, window_end, name_clicks, other_clicks, other_impressions, other_page_one, main_checked, main_indexed, ai, falls)

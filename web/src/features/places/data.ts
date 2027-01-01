@@ -17,7 +17,7 @@ export interface HubTerm { slug: string; vertical: Vertical; phrase: string; tit
   synonyms?: string[] }
 export interface Hub {
   term: HubTerm; path: string;
-  /** 2402: a synonym's page: the group's page it answers 301 with (the read has nothing else) */
+  /** 2402, REQ-1512: the page this address moves to. A synonym's read has nothing else; a place's base page has its facts too */
   redirect?: string;
   /** 2402: on a country page, its provinces that are on (where we operate: Ontario) */
   operating?: PlaceBrief[] | null;
@@ -60,12 +60,6 @@ export function hubPath(vertical: Vertical, term: string | Pick<TermRow, 'slug' 
   if (vertical === 'rental' && t.slug === 'car-rental') return `/car-rental/${place.landing_slug ?? place.slug}`;
   if (vertical === 'rental' && place.landing_slug === 'toronto' && t.landing_path) return t.landing_path;
   return `${VERTICAL_ROOT[vertical]}/${t.slug}/${place.slug}`;
-}
-/** REQ-1512: the car rental hub of a place by either of its slugs (a place with a landing page answers its own slug with that page). */
-export async function getPlace(slug: string): Promise<Hub | null> {
-  const h = await getHub('rental', 'car-rental', slug);
-  const to = h?.redirect ? await getHub('rental', 'car-rental', h.redirect.split('/').pop()!) : h;
-  return to && !to.redirect ? to : null;
 }
 
 export interface TermRow { slug: string; vertical: Vertical; phrase: string; title: string; landing_slug: string | null; service_code: string | null; lead_kind?: string | null;

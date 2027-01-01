@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { TRACKER_PLACE as W } from '@/features/site-pages/pages-b';
 import { seoMeta } from '@/features/seo/meta';
 import { metaOr, titleFromPath } from '@/features/seo/meta-fallback';
-import { getPlace } from '@/features/places/data';
+import { getHub } from '@/features/places/data';
 import { KitFacts, KitSection } from '@/features/seo/kit/Kit';
 import { TrackerTemplate, loadTracker, trackerFacts } from '@/features/trackers/TrackerPage';
 import { everyone, monthlySentence, offer, PriceSentence } from '@/features/trackers/pages';
@@ -18,7 +18,7 @@ type Params = { params: Promise<{ place: string }> };
 
 async function load(place: string) {
   if (!/^[a-z0-9-]{2,80}$/.test(place)) notFound();
-  const h = await getPlace(place).catch(() => null);
+  const h = await getHub('rental', 'car-rental', place).catch(() => null);
   if (!h?.place) notFound();
   return h;
 }
