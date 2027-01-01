@@ -83,6 +83,8 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
       {done && <section className="fd-card fd-finish" data-testid="job-done"><span className="fd-finish__mark" aria-hidden="true"><FdIcon name="check" /></span>
         <h2 className="d3">{j.report_kind === 'pickup' ? 'Checked in' : j.report_kind === 'return' ? 'Checked out' : 'Done'}</h2>
         <p className="small">{[j.job.completed_at ? when(j.job.completed_at) : '', j.report_kind === 'pickup' ? 'The rental has started' : j.report_kind === 'return' ? 'Fleet reviews the photos. The deposit is settled later' : ''].filter(Boolean).join(' · ')}</p>
+        {/* REQ-1502: recorded now, details later: the job is over, the photos are still owed */}
+        {b && j.details_later && <p className="small" data-testid="job-details-owed">The photos and readings are still to add. <Link prefetch={false} className="link" href={`/staff/field/old-photos?booking=${b.booking_number}`}>Add the photos</Link></p>}
         <Link prefetch={false} className={`btn ${j.report_kind === 'return' && card?.clean && !card.clean.done ? 'btn--ghost' : 'btn--primary'} fd-wide`} href="/staff/field" data-testid="job-next">Back to my work</Link></section>}
       {!running && <header className="fd-next fd-jobhead" data-testid="job-head">
         <div className="fd-next__when">

@@ -123,6 +123,15 @@ test('the wizard keeps a draft and resumes it', async ({ page }) => {
   // REQ-1287: a link to another car starts at step 1 and keeps what was chosen
   await page.goto('/book/toyota-corolla');
   await expect(page.locator('#rq-airport1')).not.toHaveValue('', { timeout: 10_000 });
+  // REQ-1515: a link to a type: we pick the car and its price shows; the chosen step is kept after a reload
+  const days = futureRange(200);
+  await page.goto(`/book?type=luxury_sedan&from=${days.from}&to=${days.to}`);
+  await expect(page.getByTestId('rq-type-note')).toContainText('or similar', { timeout: 15_000 });
+  await expect(page.locator('.req__sum summary b')).toContainText('$', { timeout: 15_000 });
+  await page.reload();
+  await expect(page.getByTestId('request-car')).toHaveValue('type:luxury_sedan');
+  await page.getByTestId('request-car').selectOption('honda-civic');
+  await expect(page.getByTestId('rq-type-note')).toHaveCount(0);
   // REQ-1514: a page kept from before the 1st of a month drew last month, the browser the new one (React #418, Jan 1 2027)
   const errors = watch(page);
   await page.clock.setFixedTime('2031-03-01T10:00:00-05:00');

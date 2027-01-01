@@ -204,9 +204,9 @@ update bookings set card_on_file_id = null where booking_number = 'EX-BAL';
 select test.eq('nothing unpaid and no card on file: approved at once',
   app.extension_auto_refusal(test.id('booking:EX-BAL'), app.preview_extension(test.id('booking:EX-BAL'), (select return_at + interval '1 day' from bookings where booking_number = 'EX-BAL'))), null::text);
 select test.mk_line('EX-BAL', 'rental_charge', 5000, false);
-select test.eq('an unpaid balance and no card on file: a request for staff',
+select test.eq('REQ-1518: an unpaid balance and no card on file: approved at once, the balance stays owed',
   app.extension_auto_refusal(test.id('booking:EX-BAL'), app.preview_extension(test.id('booking:EX-BAL'), (select return_at + interval '1 day' from bookings where booking_number = 'EX-BAL'))),
-  'An unpaid balance and no card on file');
+  null::text);
 update bookings set card_on_file_id = test.id('card:ex_lena') where booking_number = 'EX-BAL';
 select test.eq('an unpaid balance with a card on file: approved at once',
   app.extension_auto_refusal(test.id('booking:EX-BAL'), app.preview_extension(test.id('booking:EX-BAL'), (select return_at + interval '1 day' from bookings where booking_number = 'EX-BAL'))), null::text);

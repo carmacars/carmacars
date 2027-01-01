@@ -50,6 +50,8 @@ const SQL = BASELINE_SQL
   + readFileSync(new URL('../../../../supabase/migrations/7760_req1388_photo_hide_move.sql', import.meta.url), 'utf8')
   // REQ-1466 (7882): mark_keeping_car
   + readFileSync(new URL('../../../../supabase/migrations/7882_req1466_mark_keeping_from_the_connector.sql', import.meta.url), 'utf8')
+  // REQ-1498 (7904): set_staff_phone
+  + readFileSync(new URL('../../../../supabase/migrations/7904_req1498_admin_changes_a_staff_phone.sql', import.meta.url), 'utf8')
   // REQ-1398 (7757): credit_owner_invoice
   + readFileSync(new URL('../../../../supabase/migrations/7757_req1398_credit_note_reaches_the_payout.sql', import.meta.url), 'utf8');
 
@@ -636,6 +638,7 @@ test('REQ-1409: the connector asks before the call runs, and an agent\'s key is 
   assert.match(route, /if \(held\) return json\(fail\(msg\.id, -32001, held\)\);/);
   assert.ok(route.indexOf('await promiseHeld(') > 0 && route.indexOf('await promiseHeld(') < route.indexOf('await callTool(hash, name'));
   assert.ok(route.indexOf("rpc('server_agent_person_only'") > 0 && route.indexOf("rpc('server_agent_person_only'") < route.indexOf('await callTool(hash, name'));   // REQ-1414
+  assert.ok(route.indexOf("rpc('server_agent_insurer_hold'") > 0 && route.indexOf("rpc('server_agent_insurer_hold'") < route.indexOf('await callTool(hash, name'));   // REQ-1487
   const brief = readFileSync(new URL('../../../../office-agent/briefs/common.md', import.meta.url), 'utf8');
   assert.match(brief, /Never promise free days/);
 });
@@ -647,6 +650,7 @@ test('REQ-1459: the connector holds every message of an agent or a thread to our
   const go = (tool: string, args: Record<string, unknown>, o = {}, agent = false) => plainHeld(tool, args, facts(o), async () => agent);
   assert.equal(await go('get_booking', {}), null);
   assert.match((await go('send_text', { to: '416-555-0100', body: "We are at 1571 McLean's Way." }))!, /not an address of ours/);
+  assert.equal(await go('send_text', { body: 'You now have the 2021 Hyundai Sonata N Line.' }), null, 'REQ-1487: a car, not a street');
   assert.match((await go('send_offer', { message: 'We have a BMW through our partner.' }))!, /our cars/);
   assert.match((await go('reply_message', { body: 'a '.repeat(200) }))!, /too long/);
   assert.equal(await go('reply_message', { body: 'The agreement is long. '.repeat(20), by: 'email' }), null, 'an email may explain more');
@@ -659,6 +663,25 @@ test('REQ-1459: the connector holds every message of an agent or a thread to our
   assert.equal(await go('send_text', { body: 'The Tucson is back at 7 pm.' }, { ...answered, staff: true }), null);
   assert.match((await go('send_text', { body: 'The Tucson is back at 7 pm.' }, { ...answered, staff: false }))!, /Send nothing now/);
   assert.match((await go('send_text', { body: "Go to 1571 McLean's Way." }, { staff: true }))!, /not an address of ours/);
+});
+
+test('REQ-1492, REQ-1493: no message tells a renter not to drive, says the car is safe, or asks about its fault', async () => {
+  const { plainHeld } = await import('./promises.ts');
+  const go = (body: string, o = {}) => plainHeld('send_text', { body }, async () => ({ places: [], by: 'sms', owner: false, items: [], ...o }), async () => true);
+  const held: [RegExp, string[]][] = [
+    [/REQ-1492/, ["Please bring it there and don't drive it until the brake lights are checked.", 'Sorry Andy, please ignore my last text. Do not drive the Ram until the brake lights are checked.', 'Please stop driving the car.',
+      "You shouldn't be driving it.", 'We ask you not to drive it for now.', 'Keep the truck parked until we call.', 'Avoid driving until then.', 'The Macan is fine to drive.', "It's safe to keep driving it.", 'You are okay to drive it until Monday.',
+      "Don't drive it to work until we fix the brakes.", 'Please do not drive it for the next few days.', "Don't drive it under any circumstances.", "Please don't drive it with the brake light on.", 'Please stop using the car.', 'You can safely drive it.', 'The car is safe to drive to the shop.']],
+    [/REQ-1493/, ['Is the warning light still on?', 'Did the tire pressure warning come back again?', 'Can you send us a photo of the headlight?', 'What kind of noise is it?', "How's the steering?", 'Let us know if the warning comes back.', "What's wrong with the car?"]]
+  ];
+  for (const [why, list] of held) for (const body of list) assert.match((await go(body)) ?? 'sent', why, body);
+  const fine = ["Please don't drive over the 200 km a day limit.", "Please don't drive it off road or out of Canada.", "Don't let anyone else drive it.", 'Never drive without your licence.', 'It is fine to drive to Ottawa.', 'You are okay to drive it to Quebec.',
+    'Do you still want winter tires?', 'Let us know if you have any questions.', 'Please send a photo of your licence.', "What's wrong with the payment link is fixed.", 'We fix the headlight today. What time can you come by?',
+    'Is the Jetta still the one you want?', 'Free parking is right here. Drive safely!', 'You can keep it until Monday at 5 pm.',
+    'Please send photos of the dashboard showing the km and fuel at pickup.', 'Take a photo of the fuel light and odometer when you return it.', 'Please send pictures of all four tires at pickup.', "Please don't drive away until the pickup photos are done.",
+    'Never drive on Highway 407 unless you have a transponder.', 'Please keep the car parked in a safe place overnight.', 'You are good to drive once the agreement is signed.', "Don't drive it to the US.", "Please don't drive it for Uber."];
+  for (const body of fine) assert.equal(await go(body), null, body);
+  assert.equal(await go("Jamal, don't drive the Ram. Is the brake light still on?", { staff: true }), null, 'our own staff are asked');
 });
 
 test('REQ-1478: while the car is still out no message confirms a pickup, and the news that it is not back may go at once', async () => {

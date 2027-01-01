@@ -14,3 +14,16 @@ Everything the site needs is built. Each line below is an account step that need
 Warning for the WhatsApp line: the CarmaCars number 289-312-5991 is in use on WhatsApp Web by staff and by the linked-device relay (REQ-890). A number on the WhatsApp Cloud API cannot also be used in the normal app unless Meta's "coexistence" is switched on for it. Register it with coexistence on, or use a second number for the Cloud API, or staff lose WhatsApp Web on it.
 
 Check after the clicks: send a text question to the business number and a message to the Page and to Instagram; Admin > Settings > Program > AI auto-replies shows each one (sent or handed to staff) at once.
+
+## WhatsApp follow-ups (REQ-1500)
+
+Built and off. The third follow-up to a renter or a lead goes by WhatsApp once all four steps are done:
+
+1. The number is on the WhatsApp Cloud API (the table above, with coexistence or a second number). Its phone number id is in Program settings and `WHATSAPP_TOKEN` is a GitHub secret.
+2. Meta Business Manager > WhatsApp Manager > Message templates > Create template, twice. Category Marketing, language English, no header, no buttons:
+   - Name `carmacars_offer_open`. Body: `Hi {{1}}, your CarmaCars offer for the {{2}} is still open. The first to pay gets it: {{3}} Reply STOP to get no more messages.` Samples: Sam, 2021 Hyundai Sonata, https://carmacars.ca/account/bookings/CC-10000/offer
+   - Name `carmacars_still_looking`. Body: `Hi {{1}}, it is CarmaCars. Are you still looking for a car? See our cars and send us your dates: {{2}} Reply STOP to get no more messages.` Samples: Sam, https://carmacars.ca/cars
+3. Both show Active (Meta usually takes minutes, up to a day). The WhatsApp account has a payment method: Meta charges for each marketing message.
+4. Admin > Settings > Program settings: switch on "Follow-ups: the third one goes by WhatsApp".
+
+A message Meta refuses three times becomes a To do for customer service. Meta wants the person's consent to marketing on WhatsApp.

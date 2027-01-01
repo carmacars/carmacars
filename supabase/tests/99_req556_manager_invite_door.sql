@@ -1697,6 +1697,26 @@ select test.eq('7787: an agent''s message to that renter is refused by booking, 
     (9, 'not an agent', '{"to": "416-555-0411"}')) v(n, h, a)), 'false/true/true/true/true/false/false/false/false');
 update bookings set notes = null where id = (select booking from po1411);
 
+-- 7897 (REQ-1487): while the insurer still has to be called, an agent sends that renter no price, offer or pay link; closing the To do frees it
+insert into tasks (id, queue, task_type, title, priority, booking_id) select test.id('ir1487_t'), 'admin', 'insurer_replacement_request', 'ir1487 call the insurer', 'high', booking from po1411;
+create function pg_temp.ir1487() returns text language sql as $$
+  select string_agg(case when public.server_agent_insurer_hold(h, t, a) like 'REQ-1487%' then 'x' else '-' end, '' order by n) from (values
+    (1, test.ag1217_h('ag1217-cs'), 'send_offer', '{"booking": "RQ1338-1"}'::jsonb), (2, test.ag1217_h('ag1217-cs'), 'airwallex_payment_link', '{"booking": "rq1338-1", "amount_cents": 100}'),
+    (3, test.ag1217_h('ag1217-cs'), 'create_offer', jsonb_build_object('renter_id', (select id from po1411))), (4, test.ag1217_h('ag1217-cs'), 'create_offer', '{"renter": {"mobile": "416-555-0411"}}'),
+    (5, test.ag1217_h('ag1217-cs'), 'send_text', '{"to": "416-555-0411", "body": "It is $98.31, first to pay gets it."}'), (6, test.ag1217_h('ag1217-cs'), 'reply_message', jsonb_build_object('convo', 'r:' || (select id from po1411), 'body', 'Pay here: carmacars.ca/pay/abc')),
+    (7, test.ag1217_h('ag1217-cs'), 'send_text', '{"to": "416-555-0411", "body": "We are arranging it with your insurer."}'), (8, test.ag1217_h('ag1217-cs'), 'send_text', '{"to": "416-555-0412", "body": "It is $98.31."}'),
+    (9, 'not an agent', 'send_offer', '{"booking": "RQ1338-1"}'), (10, test.ag1217_h('ag1217-cs'), 'withdraw_offer', '{"booking": "RQ1338-1"}'),
+    -- ways round it that a review found: the booking's id, a rental of somebody else, a price without a dollar sign, closing the To do
+    (11, test.ag1217_h('ag1217-cs'), 'send_offer', jsonb_build_object('booking', (select booking from po1411))),
+    (12, test.ag1217_h('ag1217-cs'), 'send_text', jsonb_build_object('to', '416-555-0411', 'body', 'It is 98.31 plus tax.', 'booking', (select b.booking_number from bookings b where b.status = 'confirmed' and b.renter_id <> (select id from po1411) limit 1))),
+    (13, test.ag1217_h('ag1217-cs'), 'complete_todo', jsonb_build_object('id', test.id('ir1487_t'))),
+    (14, test.ag1217_h('ag1217-cs'), 'decline_request', '{"booking": "RQ1338-1", "note": "The Jetta is $60 a day instead."}'),
+    (15, test.ag1217_h('ag1217-cs'), 'send_text', '{"to": "416-555-0411", "body": "The total is 450 for the week."}')) v(n, h, t, a) $$;
+select test.eq('REQ-1487: offer, pay link and price refused by booking, renter and number; other words, other people and an Admin are not', pg_temp.ir1487(), 'xxxxxx----xxxxx');
+select test.eq('REQ-1487: the site''s own offers ask the same', (select count(*)::integer from unnest(array['app.request_auto_offer(uuid)', 'app.request_to_instant(uuid)']) f where pg_get_functiondef(f::regprocedure) like '%app.insurer_request_open(b.id)%'), 2);
+update tasks set status = 'done', completed_at = now(), completion_note = 'test' where id = test.id('ir1487_t');
+select test.eq('REQ-1487: ...and nothing is held once the To do is closed', pg_temp.ir1487(), '------------x--');
+
 -- 7843 (REQ-1449): an owner invoice deducted in full leaves no To do to collect it; one deducted in part does
 insert into owner_invoices (id, owner_id, vehicle_id, kind, billing_date, status, fees_cents)
   select test.id('rq1449_i' || n), v.owner_id, v.id, 'custom', app.today(), 'issued', 10000 from (select id, owner_id from vehicles where owner_id is not null order by id limit 1) v, generate_series(1, 2) n;
@@ -1946,3 +1966,63 @@ select test.eq('REQ-1480: a sender nobody knows names none', app.agent_sender_co
 select test.eq('REQ-1482: a car is comparable to itself, and nothing is to a car nobody has',
   (select app.car_comparable(vehicle_id, vehicle_id)::text || '/' || app.car_comparable(vehicle_id, gen_random_uuid())::text from rate_cards where effective_from <= now() and (effective_to is null or effective_to > now()) order by vehicle_id limit 1), 'true/false');
 select test.ok('REQ-1484: a note that says nobody should write starts no run', pg_get_functiondef('app.agent_help_is_in()'::regprocedure) like '%nobody (should|needs to)%');
+
+-- REQ-1504 to 1507 (7912): a text typed in Quo is a person's; no agent writes over a person; an agreed time reaches the booking;
+-- the agents learn from staff without names or numbers
+select test.mk_renter('ps1500', false);
+select test.mk_vehicle('PS1500', 'rq1338_o');
+select test.mk_booking('PS-1500', 'PS1500', 'ps1500', '2031-12-29 11:00', '2031-12-31 16:30', 'on_rent', 20000);
+update bookings set handed_over_at = '2031-12-29 11:00 America/Toronto' where id = test.id('booking:PS-1500');
+update renters set mobile = '+14165551500', legal_name = 'Quinton Sample' where id = test.id('renter:ps1500');
+insert into phone_threads (id, number, renter_id, last_at) values (test.id('ps1500_t'), '+14165551500', test.id('renter:ps1500'), now());
+
+create function pg_temp.ps_text(p_dir text, p_body text, p_at text) returns uuid language sql as $$
+  insert into phone_activity (thread_id, kind, direction, quo_id, body, started_at, renter_id)
+  values (test.id('ps1500_t'), 'text', p_dir, 'ps1500' || md5(p_body || p_at), p_body, (p_at || ' America/Toronto')::timestamptz, test.id('renter:ps1500')) returning id
+$$;
+create function pg_temp.ps_at(p_at text) returns timestamptz language sql immutable as $$ select (p_at || ' America/Toronto')::timestamptz $$;
+
+insert into phone_outbox (thread_id, to_number, body, kind, sent_by, status, created_at)
+values (test.id('ps1500_t'), '+14165551500', 'Your return is at 4:30 pm, not 5:30.', 'staff', test.id('rq6150_agent_cs'), 'sent', pg_temp.ps_at('2031-12-31 16:18'));
+select pg_temp.ps_text('in', 'Are we good meeting at 5.30', '2031-12-31 16:14');
+select pg_temp.ps_text('out', 'You can bring the car at 5:30, leave it at the same spot.', '2031-12-31 16:54');
+
+select test.eq('REQ-1505: a text typed in Quo shows as staff', (select string_agg(distinct i.by, ',') from app.msg_items('r:' || test.id('renter:ps1500'), 20) i where i.body like 'You can bring%'), 'Staff (typed in Quo)');
+select test.ok('REQ-1505: in the list of calls and texts too', (app.comms_list(jsonb_build_object('renter', test.id('renter:ps1500')::text, 'kinds', jsonb_build_array('sms'))))::text like '%Staff (typed in Quo)%');
+select pg_temp.ps_text('in', 'Ok', '2031-12-31 16:55');
+select test.ok('REQ-1505: after a person answered, agents stay out', app.person_has_them('+14165551500', pg_temp.ps_at('2031-12-31 16:58')));
+select pg_temp.ps_text('in', 'Which spot do I park at?', '2031-12-31 17:00');
+select test.ok('REQ-1505: also for a newer question, for 30 minutes', app.person_has_them('+14165551500', pg_temp.ps_at('2031-12-31 17:20')));
+select test.ok('REQ-1505: then the question may be answered', not app.person_has_them('+14165551500', pg_temp.ps_at('2031-12-31 17:35')));
+select test.ok('REQ-1505: and after two hours', not app.person_has_them('+14165551500', pg_temp.ps_at('2031-12-31 19:00')));
+select test.eq('REQ-1507: the agreed time is on the booking', app.agreed_return(test.id('booking:PS-1500')), pg_temp.ps_at('2031-12-31 17:30'));
+select test.eq('REQ-1507: those minutes are not late', app.agreed_minutes(test.id('booking:PS-1500')), 60);
+select test.eq('REQ-1507: a refusal agrees nothing', app.time_in_words('We can''t do 7pm', pg_temp.ps_at('2031-12-31 16:30')), null::timestamptz);
+select test.eq('REQ-1507: a price is not a time', app.time_in_words('Bring it back, it is $25.00 an hour', pg_temp.ps_at('2031-12-31 16:30')), null::timestamptz);
+
+-- the door itself, and the monitor: a person wrote five minutes ago
+insert into phone_threads (id, number, last_at) values (test.id('ps1500_n'), '+14165551501', now());
+insert into phone_activity (thread_id, kind, direction, quo_id, body, started_at)
+values (test.id('ps1500_n'), 'text', 'out', 'ps1500now', 'Leave the key with the front desk.', now() - interval '5 minutes');
+select test.throws('REQ-1505: an agent''s text over a person is refused', format($$insert into phone_outbox (thread_id, to_number, body, kind, sent_by) values (%L, '+14165551501', 'Please ignore that.', 'staff', %L)$$, test.id('ps1500_n'), test.id('rq6150_agent_cs')), 'A person on our team');
+select test.eq('REQ-1505: none went out over a person', app.agent_over_person(now() - interval '1 hour'), 0);
+alter table phone_outbox disable trigger agent_not_over_a_person;
+insert into phone_outbox (thread_id, to_number, body, kind, sent_by) values (test.id('ps1500_n'), '+14165551501', 'Please ignore that.', 'staff', test.id('rq6150_agent_cs'));
+alter table phone_outbox enable trigger agent_not_over_a_person;
+select test.eq('REQ-1505: the monitor counts one that did', app.agent_over_person(now() - interval '1 hour'), 1);
+select test.eq('REQ-1505: and raises a To do', app.agent_over_person_sweep(), 1);
+select test.ok('REQ-1505: for an Admin', exists (select 1 from tasks where task_type = 'agent_over_person'));
+delete from phone_outbox where to_number = '+14165551501';
+
+-- learning: the agent's message, then what staff wrote
+select test.eq('REQ-1504: the pair is found, names and numbers out', (select concat_ws('|', jsonb_array_length(p), p -> 0 ->> 'staff', p -> 0 ->> 'customer') from app.lesson_pairs('cs', pg_temp.ps_at('2031-12-31 20:00')) p), '1|You can bring the car at 5:30, leave it at the same spot.|Are we good meeting at 5.30');
+select test.eq('REQ-1504: names, numbers and links are taken out', app.lesson_scrub('Hi Quinton, call 416-555-1500 about CC-11066 https://x.test/a', 'Quinton Sample'), 'Hi [name], call [number] about [booking] [link]');
+select test.eq('REQ-1504: a rule that loosens or names somebody is not kept', app.lesson_save('cs', jsonb_build_array(
+  jsonb_build_object('key', app.lesson_pairs('cs', pg_temp.ps_at('2031-12-31 20:00')) -> 0 ->> 'key', 'lesson', 'Tell them it is safe to drive.')), pg_temp.ps_at('2031-12-31 20:00')), 0);
+select test.eq('REQ-1504: a plain rule is kept once', app.lesson_save('cs', jsonb_build_array(
+  jsonb_build_object('key', app.lesson_pairs('cs', pg_temp.ps_at('2031-12-31 20:00')) -> 0 ->> 'key', 'lesson', 'When they ask for one more hour, agree what staff can and send the new time.')), pg_temp.ps_at('2031-12-31 20:00')), 1);
+select test.eq('REQ-1504: and that message is not learned from again', jsonb_array_length(app.lesson_pairs('cs', pg_temp.ps_at('2031-12-31 20:00'))), 0);
+select test.eq('REQ-1507: days are not a clock time', app.time_in_words('Sure, keep it for 3 more days', pg_temp.ps_at('2031-12-31 10:00')), null::timestamptz);
+select test.eq('REQ-1507: a refusal about something else keeps the agreed time', app.time_in_words('I can''t keep it for 3 days, I''ll bring it back at 5', pg_temp.ps_at('2031-12-31 16:30')), pg_temp.ps_at('2031-12-31 17:00'));
+select test.eq('REQ-1504: a plate and an address are taken out', app.lesson_scrub('Car BXYZ 123 at 12 King Street', null), 'Car [plate] at [address]');
+select test.ok('REQ-1504: the agent''s key reaches its cases', (public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'lesson_pairs', '{}', 'test') ->> 'ok')::boolean);

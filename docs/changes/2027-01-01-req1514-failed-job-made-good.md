@@ -12,6 +12,7 @@ No guide change: no button, page or menu path changes.
 ## For Admin
 - The site check "Scheduled jobs" stays red until a failed job has run well again.
 - The fleet report To do names each insured car with no VIN on file.
+- The fleet report and the fleet count hold only cars on our own policy, not partners' cars. January's report was made again.
 
 ## For Finance
 - The fleet report To do names each insured car with no VIN on file. Add the VIN before the report goes out.

@@ -9,6 +9,14 @@ const clean = (s: string | undefined | null, max: number): string | null => {
   return t ? t.slice(0, max) : null;
 };
 
+// REQ-1412/Dec 30 2026: a renter's email demanding their deposit back ("Interac", "deposited") was read as the bank's
+// notice, filed as automatic and seen by nobody. An email is a notice only from a bank or Interac (or signed by Interac).
+const BANKS = /@([a-z0-9-]+\.)*(interac\.ca|rbc\.com|rbcroyalbank\.com|royalbank\.com|td\.com|cibc\.com|scotiabank\.com|bmo\.com|tangerine\.ca|simplii\.com|nbc\.ca|bnc\.ca|desjardins\.com|eqbank\.ca|atb\.com|meridiancu\.ca|vancity\.com|wealthsimple\.com|koho\.ca|neofinancial\.com)>?\s*$/i;
+export const bankSender = (from: string): boolean => BANKS.test(from.trim());
+/** The notice in an email, or null: only from a bank or Interac, or signed by Interac. */
+export const emailNotice = (from: string, signed: boolean, subject: string, body: string): EtransferNotice | null =>
+  (signed || bankSender(from) ? parseEtransferNotice(subject, body) : null);
+
 /** A notice of money RECEIVED by Interac e-Transfer (not one we sent, not a request, not a reminder). */
 export function isReceivedNotice(text: string): boolean {
   const t = text.replace(/\s+/g, ' ');

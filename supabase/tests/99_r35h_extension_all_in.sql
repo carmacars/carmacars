@@ -18,19 +18,20 @@ select test.mk_booking('CC-HZ1', 'HZA', 'hz_r', to_char(now() at time zone 'Amer
 update booking_line_items set payment_id = null where booking_id = test.id('booking:CC-HZ1');
 select test.mk_line('CC-HZ1', 'coverage_sold', 6000, false);
 select test.mk_line('CC-HZ1', 'delivery', 5000, false);
+-- hz: what an added day is worked out from: everything but the delivery, which happens once (7925)
 create temp table hz as select sum(amount_cents + hst_cents)::bigint as total, sum(hst_cents)::bigint as hst
-  from booking_line_items where booking_id = test.id('booking:CC-HZ1') and stage = 'booking' and voided_at is null and charged_to_renter;
+  from booking_line_items where booking_id = test.id('booking:CC-HZ1') and stage = 'booking' and voided_at is null and charged_to_renter and charge_type <> 'delivery';
 grant select on hz to public;
 create or replace function test.hz_prev(p_number text, p_span interval) returns jsonb language sql stable as $$
   select app.preview_extension(b.id, b.return_at + p_span) from bookings b where b.booking_number = p_number $$;
 
 select test.eq('the booked period''s all-in price: the lines with HST, 4 days, the price a day',
-  (select (a ->> 'total_cents') || '/' || (a ->> 'days') || '/' || (a ->> 'per_day_cents') from app.booking_all_in(test.id('booking:CC-HZ1')) a),
+  (select (a ->> 'total_cents') || '/' || (a ->> 'days') || '/' || (a ->> 'per_day_cents') from app.booking_day_price(test.id('booking:CC-HZ1')) a),
   (select total || '/4/' || round(total / 4.0) from hz));
 select test.eq('1 day: the all-in price a day, one line', (select (v ->> 'total_cents') || '/' || jsonb_array_length(v -> 'lines') from test.hz_prev('CC-HZ1', interval '1 day') v),
   (select round(total / 4.0) || '/1' from hz));
 select test.eq('3 days: 3 x the all-in price a day', (test.hz_prev('CC-HZ1', interval '3 days') ->> 'total_cents')::bigint, (select round(total * 3 / 4.0)::bigint from hz));
-select test.eq('10 days: 10 x the all-in price a day (one-time delivery averaged in)', (test.hz_prev('CC-HZ1', interval '10 days') ->> 'total_cents')::bigint, (select round(total * 10 / 4.0)::bigint from hz));
+select test.eq('10 days: 10 x the all-in price a day (the delivery is not charged again: REQ-1474)', (test.hz_prev('CC-HZ1', interval '10 days') ->> 'total_cents')::bigint, (select round(total * 10 / 4.0)::bigint from hz));
 select test.ok('the price grows with the length (1 to 20 days)',
   not exists (select 1 from generate_series(2, 20) n where (test.hz_prev('CC-HZ1', make_interval(days => n)) ->> 'total_cents')::bigint
                                                         < (test.hz_prev('CC-HZ1', make_interval(days => n - 1)) ->> 'total_cents')::bigint));

@@ -31,6 +31,8 @@ export function strangeAddress(body, places) {
     // "2024 Drive", "5 minute drive": no name of a street; "2018 Honda ... Way" is a car's year only with a make after it, so years are read too
     if (!name.length && !/^(?:queensway|kingsway|esplanade)$/i.test(m[3])) continue;
     if (/^(?:minutes?|hours?|days?|weeks?|km)$/i.test(name[0] ?? '')) continue;
+    // REQ-1487: "2021 Hyundai Sonata N Line" is a car: a renter was not told of their new car for it (Dec 29)
+    if (isYear(m[1]) && /\b(?:N|R|S|GT|ST)[- ]Line$/i.test(m[0])) continue;
     found.push([m[0], m[1], name[0] ?? m[3].toLowerCase()]);
   }
   for (const m of text.matchAll(AT)) if (!isYear(m[1]) && !NOT_A_STREET.test(words(m[2])[0] ?? '')) found.push([m[0].replace(/^.*?(?=\d)/, ''), m[1], words(m[2])[0]]);
@@ -59,6 +61,16 @@ const CALLS = /\b(?:we|i|someone|somebody|he|she|they)(?:'ll| will|'re going to|
 export const promisesCall = (body) => CALLS.test(tidy(body));
 /** REQ-1481 (the owner, Dec 29: "the agent shouldn't be telling the guy not to come. Instead, it should be offering him a different vehicle."). */
 const TURN_AWAY = /(?<!\bif you )\b(?:(?:please )?(?:don't|do not) (?:(?:come|head) (?:in|by|down|yet|today|now|out)|drive (?:in|by|down|over here|out here)\b)|hold off (?:on )?coming|(?:please )?(?:don't|do not) come(?=[.!,]|$))/i;
+/** REQ-1492 (the owner, Dec 30: "Stop telling people they can't drive their cars"): no message tells a renter to leave the car they pay for.
+ *  A rule of the rental (not over the km, not off road, not out of the country, not without a licence) is no such message. */
+const THE_CAR = '(?: (?:it|(?:the|your|this|that) (?:[\\w-]+ )?[\\w-]+))?';
+const RULE = '(?:over|past|more|faster|above|beyond|off|out|outside|across|into|by|down|away|after|drunk|impaired|uninsured|without|unless|under the influence|in(?! (?:this|its|that|the meantime))|to(?! (?:work|home|school|the shop|the office|the garage|a garage|us|our))|with (?:alcohol|an?y? |more|no |pets?|expired|suspended)|on (?:the )?(?:\\d|highway|hwy|toll|any |ice|gravel|unpaved|private|a |an )|for (?:uber|lyft|ride|hire|money|pay|deliver|commercial|doordash|skip|any))';
+const DONT_DRIVE = new RegExp(`\\b(?:(?:don't|do not|never|shouldn't|should not|better not|best not|please not|not to|stop|avoid|hold off on)(?: (?:be|keep|please|yet|continue|continue to|to|even))? driv(?:e|ing)\\b(?!${THE_CAR} ${RULE})|(?:don't|do not|stop|avoid|hold off on) us(?:e|ing) (?:the|your|this) (?:car|vehicle|truck|suv|van)\\b(?! (?:for|to|as|in|off|outside|over|without|unless|after)\\b)|(?:leave|keep) (?:it|(?:the|your) (?:[\\w-]+ )?[\\w-]+) parked (?:there |here )?(?:until|till|for now))`, 'i');
+/** The other half of REQ-1492: nobody who has not seen the car says that it is safe. "Fine to drive to Ottawa" is about a place. */
+const SAFE_DRIVE = /\bsafe (?:for you )?to (?:keep |still )?driv(?:e|ing)\b(?!(?: (?:it|(?:the|your) [\w-]+))? (?:in|at)\b)|\b(?:fine|okay|ok|good) (?:for you )?to (?:keep |still )?driv(?:e|ing)\b(?!(?: (?:it|(?:the|your) [\w-]+))? (?:to|out|into|in|across|up|with|at|from|there|once|when|after|if|as soon)\b)|\bcan (?:still )?safely (?:keep )?driv(?:e|ing)\b|\bdriv(?:e|ing) (?:it |the car )?safely (?:for now|until|till|as is)\b/i;
+/** REQ-1493 (the owner, Dec 30: "Stop asking customers for updates regarding issues with their cars."). */
+const FAULT = '(?:warning|(?:brake|check engine|tire|low|dash|head|tail)?[ -]?lights?|headlights?|taillights?|brakes?|(?:tire )?pressure|noise|squeal\\w*|leak\\w*|smoke|steering|vibrat\\w*|coolant|overheat\\w*)';
+const ASKS_FAULT = new RegExp(`\\b(?:is|are|does|do|did|has|have)\\b[^.!?]{0,50}\\b${FAULT}\\b[^.!?]{0,40}\\b(?:still|again|now|back|gone|on|off|better|worse|working|fixed|happening)\\b[^.!?]*\\?|\\bstill\\b(?! (?:want|need|like))[^.!?]{0,40}\\b${FAULT}\\b[^.!?]*\\?|\\bhow(?:'s| is| are) (?:the|your) ${FAULT}\\b[^.!?]*\\?|\\bwhat(?:'s| is)? (?:exactly )?(?:is )?wrong with (?:it|the|your)\\b(?! (?:payment|link|page|card|licence|photo|site|code|upload))|\\bwhat (?:kind of |exact )?(?:noise|warning|light)\\b[^.!?]*\\?|\\b(?:send|share|text|take|get)\\b(?![^.!?]*\\b(?:pick ?-?up|return|odometer|fuel|gas|km)\\b)[^.!?]{0,30}\\b(?:photos?|pictures?|pics?|videos?)\\b[^.!?]{0,30}\\b(?:${FAULT}|tire|fault)\\b|\\b(?:tell us|let us know|text us|message us)\\b[^.!?]{0,20}\\bif\\b[^.!?]{0,30}\\b${FAULT}\\b`, 'i');
 const NOT_BOOKED = /\bnothing is (?:booked|confirmed|held|reserved)\b/i;
 
 /** The links of a message, as they are compared: no https, no tail. */
@@ -72,8 +84,8 @@ export function sentences(body) {
 
 /** Why a message to a customer may not go out, in words its writer can act on, or null.
  *  places: our office and the booking's own places. text: false for an email. owner: a car owner reads it (a partner agreement may be named).
- *  sent: our earlier messages in this conversation. length false: only the words are checked. */
-export function plainWords(body, { places = null, text = true, owner = false, sent = [], length = true } = {}) {
+ *  staff: one of our own people reads it. sent: our earlier messages in this conversation. length false: only the words are checked. */
+export function plainWords(body, { places = null, text = true, owner = false, staff = false, sent = [], length = true } = {}) {
   const x = tidy(body);
   if (!x) return null;
   if (places?.length) {
@@ -91,6 +103,12 @@ export function plainWords(body, { places = null, text = true, owner = false, se
   if (w) return `"${w}": we are there. Never say that a time or somebody at the shop is not confirmed.`;
   w = owner ? null : found(TURN_AWAY);
   if (w) return `"${w}": never turn a customer away. Offer one named car that is free for their time (car_calendar) and what to do to take it.`;
+  w = owner || staff ? null : found(DONT_DRIVE);
+  if (w) return `"${w}": never tell a renter to stop driving a car they pay for (REQ-1492). Say what we do about it and when it is fixed or swapped. Brakes, lights, steering, smoke, an airbag or a wheel: hand back with "SAFETY" first, and a person calls them.`;
+  w = owner || staff ? null : found(SAFE_DRIVE);
+  if (w) return `"${w}": never say that a car is safe to drive (REQ-1492). Say what we do about it; a person who knows the car answers that question.`;
+  w = owner || staff ? null : found(ASKS_FAULT);
+  if (w) return `"${w}": never ask a renter about a problem with their car, and no photo of it (REQ-1493). Say what we do about it, and put the facts they gave in your hand-back.`;
   w = owner ? null : found(OWES_NOTHING);
   if (w) return `"${w}": never say that damage costs the renter nothing. The rental agreement has them pay it up to the $2,500 deductible, and they claim it from the Protection Plan.`;
   if (text) {
@@ -136,6 +154,29 @@ export function notYourTurn(items, now = Date.now()) {
   const last = Math.max(newest(after), newest((items ?? []).filter((i) => spoke(i) && at(i) > wrote)));
   const min = Math.floor((now - last) / 60_000);
   return last && min < 60 ? `Somebody here wrote to them or spoke with them ${Math.max(0, min)} minutes ago, after their last message. Send nothing now: finish as done, and say who answered.` : null;
+}
+
+/** REQ-1505 (the owner, Dec 31, on a renter told to ignore what staff had just typed): a person's message or call. Their side stands for two
+ *  hours; a newer question of the customer opens it again only after 30 minutes with no answer of a person (7912 holds the same at the door). */
+const NOT_A_PERSON = /^(?:agent\b|assistant\b|carmacars\b)/i;
+/** Their words that ask nothing: an ok or a thank you after what the person said. */
+const DONE_TALKING = /^\W*(?:(?:ok(?:ay)?|k|yes|sure|thanks?|thank you|thx|ty|no problem|np|great|perfect|cool|got it|sounds good|you too|bye|so much)\b\W*)+$/i;
+export function personHasThem(items, now = Date.now()) {
+  const at = (i) => Date.parse(i.at) || 0;
+  const last = Math.max(0, ...(items ?? []).filter((i) => i.dir === 'out' && i.by && !NOT_A_PERSON.test(i.by) && i.channel !== 'email' && at(i) <= now).map(at));
+  if (!last || now - last >= 2 * 3_600_000) return null;
+  const open = (items ?? []).some((i) => i.dir === 'in' && at(i) > last && now - at(i) >= 30 * 60_000 && !DONE_TALKING.test(tidy(i.body)));
+  return open ? null : 'A person on our team wrote to them or spoke with them. What they said stands: send nothing, and never correct or overrule it (REQ-1505). A safety worry goes in your hand-back, not to the customer.';
+}
+
+/** REQ-1506 (the owner, Dec 31: "stop making it a big deal when a customer reports an issue"): no message tells a renter to stop driving, and
+ *  none calls a brake, steering, smoke, airbag or wheel problem safe. Why these words may not go, or null. */
+const STOP_DRIVING = /\b(?:do not|don't|please don't|stop|avoid)\b(?: keep| continue)? driv(?:e|ing) (?:it|the|your|that|this)\b|\b(?:do not|don't) drive\b[^.!?]*\buntil\b|\bshould(?:n't| not) be driven\b|\bnot to drive (?:it|the|your)\b/i;
+const CALLED_SAFE = /\b(?:(?:safe|fine|ok|okay|good) to (?:drive|keep driving|use it)|you can (?:keep|continue) driving|don't worry about (?:the |your )?(?:brake|steering|smoke|airbag|wheel)[\w ]*|(?:brake|steering|airbag|wheel)s?(?: light)?s?[^.!?]{0,25}\b(?:is|are|should be) (?:fine|ok|okay|safe|not a problem))\b/i;
+export function carTalk(body) {
+  const x = tidy(body);
+  if (STOP_DRIVING.test(x)) return 'Do not tell them to stop driving (REQ-1506). Say what we are doing about it, and hand back with "SAFETY" first if it is brakes, steering, smoke, an airbag or a wheel.';
+  return CALLED_SAFE.test(x) ? 'Nobody calls it safe (REQ-1506). Say a person is looking at it now, and hand back with "SAFETY" first.' : null;
 }
 
 /** REQ-1478 (the owner, Dec 28: "make sure the agents don't make the mistakes again"): the renter before still has the car. */
@@ -255,21 +296,28 @@ export function switchList(wanted, fleet) {
 /** REQ-1497 (Dec 30: "Can I rent the Tucson again?" got "not available", and no other car). Why a message that says a car is not free may not
  *  go, or null. cars: the list the run started with. The words may stay when they name another car of the list, or a link to a car or to the
  *  renter's extend page. */
-const DENIES = /(?:\bnot|n't|\bno longer)\b[^.!?]{0,20}\b(?:available|free|for rent)\b|\bunavailable\b|\b(?:is|are|already) (?:fully |already )?(?:booked|taken|rented)\b|\bout on (?:a|another) rental\b|(?:\bdo not|\bdon't|\bno longer) have (?:the|that|this)\b/i;
+const DENIES = /(?:\bnot|n't|\bno longer)\b[^.!?]{0,20}\b(?:available|free|for rent)\b|\bunavailable\b|\b(?:is|are|already) (?:fully |already )?(?:booked|taken|rented)\b|\bout on (?:a|another) rental\b|(?:\bdo not|\bdon't|\bno longer) have (?:the|that|this)\b|(?:\bcan't|\bcannot|\bcan not|\bunable to) (?:offer|rent)\b/i;
+// a car that is not one of ours (Dec 31: a Tesla, a Porsche Macan and a convertible of a partner were refused twice with nothing offered)
+const MAKES = /\b(?:acura|alfa|audi|bmw|bentley|buick|cadillac|chevrolet|chevy|chrysler|dodge|ferrari|ford|genesis|gmc|honda|hyundai|infiniti|jaguar|jeep|kia|lamborghini|land rover|range rover|lexus|lincoln|maserati|mazda|mercedes|mini|mitsubishi|nissan|porsche|ram|subaru|tesla|toyota|volkswagen|vw|volvo)\b/i;
+const ASKS_CARS = /\b(?:what|which|any)\b[^.!?]{0,40}\b(?:cars?|models?|vehicles?|suvs?)\b[^.!?]{0,40}\b(?:available|free|have)\b|\bwhat (?:do you have|is|are|'s)\b[^.!?]{0,30}\b(?:available|free)\b/i;
 const OTHER_THING = /\bfor you\b|\byour (?:booking|payment|rental|offer|deposit)\b|\b(?:delivery|parking|fees?|tolls?|charge|cost|cards?)\b/i;
 /** "it is free from Thursday", "book it from Jan 11", "back on Friday": the day their car can be had is an answer too. */
 const FROM_DAY = /(?<!(?:\bnot|n't|\blonger|\bbe) )\b(?:free|available|book it|have it|back)\b(?: again)?(?: (?:from|on|after|by|as of|starting))? (?:on )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:mon|tue|wed|thu|fri|sat|sun)\b|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d|tomorrow|tonight)/i;
-export function deadEnd(body, cars = '') {
+export function deadEnd(body, cars = '', asked = '') {
   const x = tidy(body);
   const lines = String(cars).split('\n').filter((l) => /^- .*\(free /.test(l)).map((l) => ({ car: l.slice(2, l.indexOf(' (free ')), text: l.slice(2) }));
+  // they asked which cars we have, and the answer names none (Dec 31: "Got your message, thanks! Your offer ... are here")
+  const which = lines.length && ASKS_CARS.test(tidy(asked)) && !lines.some((l) => names(x, l.car)) && !/carmacars\.ca\/cars\//i.test(x);
+  if (which && !MAKES.test(x.split(/(?<=[.!?])\s+/).filter((s) => !DENIES.test(s)).join(' '))) return bare(lines);
   if (!lines.length || !DENIES.test(x) || FROM_DAY.test(x) || /carmacars\.ca\/(?:cars\/|account\/bookings\/[\w-]+\/extend)/i.test(x)) return null;
   const rest = x.split(/(?<=[.!?])\s+/), no = rest.filter((s) => DENIES.test(s) && !OTHER_THING.test(s));
   const all = [...lines.map((l) => l.car), ...(String(cars).split('NOT FREE in these 14 days: ')[1] ?? '').split('; ').map((c) => c.split(' (until')[0])].filter(Boolean);
-  if (!no.some((s) => /\b(?:car|vehicle|suv|van|truck|that one|this one)\b/i.test(s) || all.some((c) => names(s, c)))) return null;
+  if (!no.some((s) => /\b(?:car|vehicle|suv|van|truck|that one|this one)\b/i.test(s) || MAKES.test(s) || all.some((c) => names(s, c)))) return null;
   const denied = new Set(all.filter((c) => names(no.join(' '), c)));
   if (lines.some((l) => names(x, l.car) && (!denied.has(l.car) || rest.some((s) => !DENIES.test(s) && names(s, l.car))))) return null;
-  return `Do not end on "not free" (REQ-1497): in the same message name one or two of our free cars of a similar class or price, with the days, the price and the link, or say from when the car they asked for is free. Our cars: ${lines.map((l) => l.text).join('; ')}`;
+  return bare(lines);
 }
+const bare = (lines) => `Do not end on "not free" (REQ-1497): in the same message name one or two of our free cars of a similar class or price, with the days, the price and the link, or say from when the car they asked for is free. Our cars: ${lines.map((l) => l.text).join('; ')}`;
 
 /** The first whole sentences of an automatic answer that fit a text: a long answer is cut where a sentence ends, never in a word. */
 export function brief(text, max = TEXT_MAX) {
@@ -362,6 +410,17 @@ export function offerNote(words) {
   const x = tidy(words);
   const odd = /\$\s?\d[\d,.]*|\b\d[\d,.]* ?(?:(?:dollars|bucks|cad|percent)\b|%)|\b\d{1,2}(?::\d{2})? ?[ap]\.?m\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b/i.exec(x)?.[0] ?? NO_DEPOSIT.exec(x)?.[0];
   return odd ? `"${odd}": the offer shows the price, the deposit and the dates by itself. Leave amounts, percentages, days, times and the deposit out of its note.` : null;
+}
+
+/** REQ-1518 (Dec 31): "the price is not set" and "don't send an e-Transfer" went to a renter whose page showed the price. ext: the bookings with an
+ *  extension price: { number, page, open }. */
+export function deniesExtension(body, ext = []) {
+  const x = tidy(body), e = ext?.find((i) => i.open) ?? ext?.[0];
+  if (!e) return null;
+  const noPrice = /\b(?:price|amount|cost|total)\b(?: (?:for|of) [^.!?$]{1,50}?)? (?:(?:is|has|was)(?: not|n't)(?: been)?|not)(?: yet)? (?:set|confirmed|ready|available|calculated|finali[sz]ed)\b|\bno (?:price|amount) (?:is |has been )?(?:set|yet)\b|\b(?:don't|do not) have (?:a|the|an|your)(?: \w+)? (?:price|amount)\b/i.test(x);
+  // an order not to pay, not "you don't pay delivery again" or "don't send a second e-Transfer"
+  const noPay = !!e.open && /(?:^|[.!?,:;] ?|\bplease |\bso |\bbut |\band )(?:please )?(?:(?:don't|do not) (?:send|pay|make)|hold off on (?:sending|paying|making))(?: (?:the|an?|any|your|us))*(?: (?:e-?transfer|payment|money|anything|it|yet|now|until))\b(?! (?:extra|again|twice|more))/i.test(x);
+  return noPrice || noPay ? `The extension of ${e.number} has a price on their page. Read get_booking (extension), say that price and the new return, and send ${e.page}. Never tell them that no price is set or not to pay.` : null;
 }
 
 /** Why a message differs from this person's open bookings as they are now, or null (Dec 26: "$500", "a 3% fee" and "return Monday" went out

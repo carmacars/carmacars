@@ -12,6 +12,12 @@
 .ccw-bubble p { margin: 0 0 10px; font-size: var(--fs-sm); line-height: var(--lh-body); }
 .ccw-bubble__from { display: block; font-size: var(--fs-2xs); margin-bottom: 2px; }
 .ccw-bubble__btns { display: flex; gap: 8px; flex-wrap: wrap; }
+/* REQ-1501: no room for the greeting and the button (clear-of.ts): the greeting alone, then the button alone with a 1 on it */
+.ccw[data-fit='small'] :is(.ccw-launch, .ccw-bubble__from), .ccw[data-fit='button'] .ccw-bubble { display: none; }
+.ccw[data-fit='small'] .ccw-bubble { padding: 8px 12px; }
+.ccw[data-fit='small'] .ccw-bubble p { margin-bottom: 4px; }
+.ccw[data-fit='button'] .ccw-launch:not(:has(.ccw-badge))::after { content: '1'; position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; border-radius: var(--ui-r-tile); background: var(--red-600);
+  color: var(--white); font-size: var(--fs-2xs); display: inline-flex; align-items: center; justify-content: center; }
 .ccw-panel { width: 380px; max-width: calc(100vw - 32px); height: min(600px, calc(100vh - 96px)); height: min(600px, calc(100dvh - 96px)); display: flex; flex-direction: column; background: var(--white); color: var(--text);
   border: 1px solid var(--line); border-radius: var(--ui-r-card); box-shadow: 0 12px 40px rgb(0 0 0 / 0.25); overflow: hidden; }
 .ccw-panel { position: relative; } /* REQ-1158: the contact sheet is placed inside the panel, not inside the whole widget (which also holds the launcher button) */

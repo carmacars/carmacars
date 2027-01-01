@@ -22,6 +22,8 @@ import { toWizardCar, type BookingCarRow, type WizardCarShape } from './wizard-c
 import { SampleMatch } from './SampleMatch';
 import { FreeInstead } from './FreeInstead';
 import { useNow } from '@/lib/use-toronto-now';
+import { TYPE, TYPE_CODE, typeLine, typeProblem, type TypePrice } from './category';
+import { useTypePick } from './useTypePick';
 import { addDays, clock, longDate, MONTHS, torontoMinutesNow, torontoToday, validIso, validTime } from '@/lib/dates';
 import { money } from '@/lib/format';
 import { photoSrc } from '@/lib/photo';
@@ -56,7 +58,7 @@ export interface CarOption { slug: string; vehicleId: string; label: string; fro
 export interface WizardProps {
   /** the time the page was made (ms): the clock of the first render, the same on the server and in the browser */
   now: number;
-  options: CarOption[]; initialCar: WizardCar | null; initialSlug: string | null; rules: RequestRules; airports: { code: string; name: string; surcharge_cents: number | null }[];
+  options: CarOption[]; /** REQ-1515 */ types?: TypePrice[]; initialCar: WizardCar | null; initialSlug: string | null; rules: RequestRules; airports: { code: string; name: string; surcharge_cents: number | null }[];
   tokens: LabelTokens & Record<'notice' | 'turnaround' | 'offerHours' | 'hst' | 'minAge' | 'licence' | 'addDrvPct' | 'cEarly' | 'c2' | 'nonRef' | 'winter' | 'winterCap' | 'baby' | 'babyCap' | 'maxDays' | 'brand', string>;
   agreeLine: string; ourAddress: string | null;
   /** REQ-711: the business phone for the call-us note on the pricing steps (null when none is set) */
@@ -81,6 +83,7 @@ type Store = { data: RequestData; step: number; token: string | null; draftId: s
 // REQ-1306: on the customer tablet in this tab only (sessionStorage)
 const readStore = (inTab: boolean): Store | null => { try { return JSON.parse((inTab ? sessionStorage : localStorage).getItem(KEY) ?? 'null') as Store | null; } catch { return null; } };
 const writeStore = (inTab: boolean, s: Omit<Store, 'at'>) => { try { (inTab ? sessionStorage : localStorage).setItem(KEY, JSON.stringify({ ...s, at: Date.now() })); } catch { /* private mode */ } };
+const NO_BLOCKS: ReturnType<typeof useBlocks>['blocks'] = [];
 const newKey = () => `web-${crypto.randomUUID()}`;
 
 export function RequestWizard(p: WizardProps) {
@@ -173,13 +176,16 @@ export function RequestWizard(p: WizardProps) {
     const sp = new URLSearchParams(kiosk ? kiosk.query : window.location.search), day = torontoToday();
     const s = readStore(inTab);
     const linkCar = p.initialSlug; const linkFrom = sp.get('from');
-    const fresh = (linkCar && s && s.data.car !== linkCar) || (validIso(linkFrom) && s && linkFrom !== s.data.from);
+    // REQ-1515: /book?type=economy_sedan: the car is picked for the type
+    const linkType = !linkCar && TYPE_CODE.test(sp.get('type') ?? '') && p.types?.some((t) => t.code === sp.get('type')) ? sp.get('type')! : '';
+    const fresh = (linkCar && s && s.data.car !== linkCar) || (linkType && s && s.data.category !== linkType) || (validIso(linkFrom) && s && linkFrom !== s.data.from);
     meta.current = { token: s?.token ?? null, draftId: s?.draftId ?? null, key: s?.key || newKey() };
     // Book instantly or Request: the page's ?how= wins, else what was chosen before the refresh
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (s?.how && !sp.get('how')) setHow(s.how);
     const fromLink: Partial<RequestData> = {};
-    if (linkCar) fromLink.car = linkCar;
+    if (linkCar) { fromLink.car = linkCar; fromLink.category = ''; }
+    if (linkType) { fromLink.category = linkType; fromLink.car = ''; }
     if (validIso(linkFrom) && linkFrom >= day && validIso(sp.get('to')) && sp.get('to')! >= linkFrom) { fromLink.from = linkFrom; fromLink.to = sp.get('to')!; }
     if (validTime(sp.get('tf'))) fromLink.tf = sp.get('tf')!;
     if (validTime(sp.get('tt'))) fromLink.tt = sp.get('tt')!;
@@ -232,7 +238,7 @@ export function RequestWizard(p: WizardProps) {
   const car = cars[d.car] ?? null;
   const option = p.options.find((c) => c.slug === d.car) ?? null;
   useEffect(() => {
-    if (!d.car || cars[d.car] || !p.options.some((c) => c.slug === d.car)) return;
+    if (!d.car || cars[d.car] || !(d.category || p.options.some((c) => c.slug === d.car))) return;
     let live = true; const slug = d.car;
     browserRpc<BookingCarRow | null>('booking_car', { p_slug: slug }).then((r) => {
       if (!live || !r) return;
@@ -241,8 +247,11 @@ export function RequestWizard(p: WizardProps) {
       if (!c.ownerLocation) setD((x) => (x.car === slug ? noOwnerPlace(x) : x));
     }).catch(() => undefined);
     return () => { live = false; };
-  }, [d.car, cars, p.options]);
-  const { blocks } = useBlocks(car?.vehicleId ?? null);
+  }, [d.car, d.category, cars, p.options]);
+  const { blocks: carBlocks } = useBlocks(car?.vehicleId ?? null);
+  // REQ-1515: with a type every day is open: the car is picked for the dates
+  const type = (d.category && p.types?.find((t) => t.code === d.category)) || null;
+  const blocks = type ? NO_BLOCKS : carBlocks;
   // 2541: the card checker (our list and its rules) for credit card coverage
   const [cardList, setCardList] = useState<Array<{ id: string; label: string }> | null>(null);
   const [checked, setChecked] = useState<{ key: string; r: CoverageCardCheck | null } | null>(null);
@@ -258,7 +267,7 @@ export function RequestWizard(p: WizardProps) {
   const set = <K extends keyof RequestData>(k: K, v: RequestData[K]) => { setMoved(true); setD((x) => ({ ...x, [k]: v })); setErrors((e) => { const n = { ...e }; delete n[k as string]; if (k === 'from' || k === 'to') delete n.dates; if (String(k).startsWith('dob')) delete n.dob; return n; }); };
 
   // every way to change the car: a car without its owner's location moves that choice to ours
-  const pickCar = (slug: string) => { setMoved(true); setD((x) => (cars[slug] && !cars[slug]!.ownerLocation ? noOwnerPlace({ ...x, car: slug }) : { ...x, car: slug })); setErrors((er) => { const n = { ...er }; delete n.car; return n; }); };
+  const pickCar = (slug: string) => { setMoved(true); setD((x) => (cars[slug] && !cars[slug]!.ownerLocation ? noOwnerPlace({ ...x, car: slug, category: '' }) : { ...x, car: slug, category: '' })); setErrors((er) => { const n = { ...er }; delete n.car; return n; }); };
 
   const age = ageOn(d.dobY, d.dobM, d.dobD, d.from || today);
   // the non-refundable discount needs the pickup far enough ahead (0241): an earlier choice counts as standard until it is
@@ -284,6 +293,18 @@ export function RequestWizard(p: WizardProps) {
   const coverQuote = coverKey && coverAsked.key === coverKey ? coverAsked.id : null;
   const options = quoteOptions(d, { todayIso: today, bookingType, coverQuote });
   const haveDates = !!(car && d.from && d.to);
+  // REQ-1515: our pick for the type; a car at its owner's place is never promised, because the car can change
+  const [pickTry, setPickTry] = useState(0);
+  const { pick, finding, failed: noPick } = useTypePick({ category: type ? d.category : '', from: d.from, to: d.to, tf: d.tf, tt: d.tt, options }, pickTry);
+  const typeIssue = !type ? '' : noPick ? TYPE.failed : typeProblem(pick);
+  useEffect(() => {
+    if (!pick) return;
+    const slug = pick.state === 'free' ? pick.slug ?? '' : '';
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setD((x) => (x.category !== pick.code || (x.car === slug && x.pickupAt !== 'owner' && x.returnAt !== 'owner') ? x : noOwnerPlace({ ...x, car: slug })));
+    setErrors((e) => { if (!e.car) return e; const n = { ...e }; delete n.car; return n; });
+  }, [pick]);
+  const pickType = (code: string) => { setMoved(true); setD((x) => noOwnerPlace({ ...x, category: code, car: '' })); setErrors((er) => { const n = { ...er }; delete n.car; return n; }); };
   const { options: addonOptions } = useAddonOptions(car?.vehicleId ?? null, haveDates ? d.from : undefined, haveDates ? d.to : undefined, d.tf, d.tt);
   const { q, error: qErr, loading } = useQuote(haveDates ? { vehicleId: car!.vehicleId, from: d.from, to: d.to, tf: d.tf, tt: d.tt, options } : null);
   // discount games (0081): the offer on the add-ons and review steps; a won code goes in the promo code box
@@ -297,6 +318,9 @@ export function RequestWizard(p: WizardProps) {
   function validate(n: number): boolean {
     const all = checkRequest(d, p.rules, { todayIso: torontoToday(), nowMinutes: torontoMinutesNow(), knownCar: !!car || !!option, emailOptional, insuranceIncluded: !!car?.insuranceIncluded });
     if (n === 1 && problem && !all.dates) all.dates = problem;
+    // a driver's age or the delivery can change the pick on a later step: the reason is said at the car
+    if (type && n > 1 && typeIssue) { setErrors({ car: typeIssue }); show(1); return false; }
+    if (type && (finding || typeIssue)) all.car = typeIssue || TYPE.finding;
     // 2670: a card that does not cover this car is said at its step, not after Send (the database refuses it)
     if (!car?.insuranceIncluded && d.coverage === '2' && cardCheck && cardCheck.result !== 'covered' && !all.coverageCard) all.coverageCard = 'This card does not cover this car. Pick another card from the list, or choose OPCF 27 or the Protection Plan.';
     const mine = Object.fromEntries(Object.entries(all).filter(([k]) => stepOfKey(k) === n));
@@ -355,6 +379,7 @@ export function RequestWizard(p: WizardProps) {
     }
     setSending(false);
     if (!r || !r.ok) {
+      if (type) setPickTry((n) => n + 1);   // REQ-1515: the car picked may be the one just taken
       // 2670: nothing typed is lost: the draft is saved at once (this device already has it), whatever the reason
       keep({ data: d, step, ...meta.current, how });
       void saveRequestDraft({ data: d, step, token: meta.current.token }).then((sv) => { if (sv.ok) { meta.current.token = sv.data.token; meta.current.draftId = sv.data.draftId; keep({ data: d, step, ...meta.current, how }); } }).catch(() => undefined);
@@ -405,6 +430,7 @@ export function RequestWizard(p: WizardProps) {
   }, [waiting]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const err = (k: string) => errors[k];
+  const carName = car ? [car.year, car.name].filter(Boolean).join(' ') : '';
   const fieldCls = (k: string, extra = '') => `field${err(k) ? ' has-error' : ''}${extra ? ' ' + extra : ''}`;
   const aria = (k: string, id: string, hint = false) => ({ 'aria-invalid': err(k) ? true : undefined, 'aria-describedby': [hint ? `${id}-hint` : '', err(k) ? `${id}-err` : ''].filter(Boolean).join(' ') || undefined });
   const errEl = (k: string, id: string) => <p className="error" role="alert" id={`${id}-err`}>{err(k) ?? ''}</p>;
@@ -424,7 +450,7 @@ export function RequestWizard(p: WizardProps) {
     return (
       <fieldset className={`stack${err(k) ? ' has-error' : ''}`}><legend className="label">{kind === 'pickup' ? WIZ.whereGet : WIZ.whereReturn}</legend>
         {opt('ours', <>{WIZ.ours}{!noPrice && <> <span className="muted">{WIZ.noCharge}</span></>}</>, p.ourAddress ?? WIZ.oursBody)}
-        {opt('owner', <>{WIZ.owner}{!noPrice && <> <span className="muted">{WIZ.noCharge}</span></>}</>, WIZ.ownerBody, !car?.ownerLocation)}
+        {opt('owner', <>{WIZ.owner}{!noPrice && <> <span className="muted">{WIZ.noCharge}</span></>}</>, WIZ.ownerBody, !!type || !car?.ownerLocation)}
         {opt('delivery', <>{kind === 'pickup' ? WIZ.deliverTo : WIZ.pickFrom}{!noPrice && <> <span className="muted num">{WIZ.plusDistance(fee || WIZ.carFee)}</span></>}</>, kind === 'pickup' ? WIZ.deliverBody : WIZ.pickFromBody)}
         {val === 'delivery' && (
           <div className={fieldCls(addrKey)}>
@@ -461,7 +487,7 @@ export function RequestWizard(p: WizardProps) {
   );
 
   const reviewRows: [string, string, number][] = [
-    [WIZ.rows.car, car ? [car.year, car.name].filter(Boolean).join(' ') : '', 1],
+    [WIZ.rows.car, car ? (type ? `${type.label}: ${TYPE.orSimilar(carName)}` : carName) : '', 1],
     [WIZ.rows.pickup, d.from ? `${longDate(d.from)}, ${clock(d.tf)}, ${placeText(d.pickupAt, d.pickupAddress.label, d.pickupAirport, WIZ.place.deliveredTo)}` : '', 1],
     [WIZ.rows.ret, d.to ? `${longDate(d.to)}, ${clock(d.tt)}, ${placeText(d.returnAt, d.returnAddress.label || d.pickupAddress.label, d.returnAirport, WIZ.place.pickFrom)}` : '', 1],
     [WIZ.rows.driver, `${d.first} ${d.last}${age !== null ? WIZ.atPickup(age) : ''}`, 2], [WIZ.rows.contact, `${d.email}, ${d.phone}`, 2], [WIZ.rows.messages, CHANNEL_LABEL[channel], 2],
@@ -504,7 +530,7 @@ export function RequestWizard(p: WizardProps) {
           })}
         </ol>
         <p className="req__meta small"><span className="strong">{WIZ.stepOf(step, LAST)}</span>{saved && <span className="muted">{WIZ.saved}</span>}
-          {!kiosk && <button type="button" className="link" onClick={() => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } meta.current = { token: null, draftId: null, key: newKey() }; setD({ ...emptyRequest(), car: d.car }); setErrors({}); setRestored(false); show(1); }}>{WIZ.startOver}</button>}</p>
+          {!kiosk && <button type="button" className="link" onClick={() => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } meta.current = { token: null, draftId: null, key: newKey() }; setD({ ...emptyRequest(), car: d.car, category: d.category }); setErrors({}); setRestored(false); show(1); }}>{WIZ.startOver}</button>}</p>
         {restored && <p className="alert alert--ok"><span className="alert__title">{WIZ.kept}</span><span>{WIZ.keptBody}</span></p>}
       </div>
 
@@ -514,14 +540,16 @@ export function RequestWizard(p: WizardProps) {
           <section data-step="1" data-guide="book-step-1" className="req__step stack-lg" aria-labelledby="rs1" hidden={step !== 1}>
             <h2 className="d3" id="rs1" tabIndex={-1}>{WIZ.s1}</h2>
             <div className={fieldCls('car')}><label className="label" htmlFor="rq-car">{WIZ.car}</label>
-              <select className="select" id="rq-car" data-testid="request-car" value={d.car} onChange={(e) => pickCar(e.target.value)} {...aria('car', 'rq-car', !!option && !option.yearConfirmed)}>
-                <option value="">{WIZ.chooseCar}</option>{p.options.map((c) => <option key={c.slug} value={c.slug}>{noPrice ? unpricedLabel(c.label) : c.label}</option>)}
-              </select>{option && !option.yearConfirmed && <p className="hint" id="rq-car-hint">{WIZ.yearLater}</p>}{errEl('car', 'rq-car')}</div>
+              <select className="select" id="rq-car" data-testid="request-car" value={type ? `type:${type.code}` : d.car} onChange={(e) => (e.target.value.startsWith('type:') ? pickType(e.target.value.slice(5)) : pickCar(e.target.value))} {...aria('car', 'rq-car', !type && !!option && !option.yearConfirmed)}>
+                <option value="">{WIZ.chooseCar}</option>
+                {!!p.types?.length && <optgroup label={TYPE.group}>{p.types.map((t) => <option key={t.code} value={`type:${t.code}`} disabled={t.state === 'none'}>{typeLine(t, noPrice)}</option>)}</optgroup>}
+                <optgroup label={TYPE.cars}>{p.options.map((c) => <option key={c.slug} value={c.slug}>{noPrice ? unpricedLabel(c.label) : c.label}</option>)}</optgroup>
+              </select>{type && !typeIssue && <p className="hint" data-testid="rq-type-note" role="status">{finding && !car ? TYPE.finding : TYPE.promise(carName)}</p>}{type && typeIssue && !err('car') && <p className="alert alert--warn" role="status" data-testid="rq-type-none"><span>{typeIssue}</span></p>}{type && noPick && <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPickTry((n) => n + 1)}>{TYPE.again}</button>}{!type && option && !option.yearConfirmed && <p className="hint" id="rq-car-hint">{WIZ.yearLater}</p>}{errEl('car', 'rq-car')}</div>
             {car?.isSample && <SampleMatch noPrice={noPrice} vehicleId={car.vehicleId} name={[car.year, car.name].filter(Boolean).join(' ')} from={d.from} to={d.to} tf={d.tf} tt={d.tt}
               onSwitch={pickCar} />}
             <div className={fieldCls('dates')}>
               <span className="label">{WIZ.dates}</span>
-              <p className="hint">{WIZ.datesHint(p.tokens.maxDays)}</p>
+              <p className="hint">{(type ? TYPE : WIZ).datesHint(p.tokens.maxDays)}</p>
               <div className="req__cal"><Calendar months={2} min={today} today={today} maxDays={p.rules.maxDays} blocks={blocks} from={d.from} to={d.to} onChange={(v) => { set('from', v.from); set('to', v.to); }} /></div>
               <p className="error" role="alert">{err('dates') ?? ''}</p>
               {step === 1 && car && haveDates && clash(d.from, d.tf, d.to, d.tt, blocks) && <FreeInstead noPrice={noPrice} slug={car.slug} daily={car.daily} from={d.from} to={d.to} tf={d.tf} tt={d.tt} blocks={blocks} noticeMinutes={p.rules.noticeMinutes}
@@ -710,7 +738,7 @@ export function RequestWizard(p: WizardProps) {
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {car.cover && <img src={photoSrc(car.cover)} alt="" width={1800} height={1200} loading="lazy" />}
-                  <div><b>{[car.year, car.name].filter(Boolean).join(' ')}</b><span className="small muted">{car.trim}</span></div>
+                  <div><b>{type ? type.label : carName}</b><span className="small muted" data-testid="rq-sum-car">{type ? TYPE.orSimilar(carName) : car.trim}</span></div>
                 </>
               ) : option ? <div><b>{option.label.replace(/, from \$[\d,.]+ a day$/, '')}</b></div> : <p className="muted">{WIZ.chooseToSee}</p>}
             </div>
