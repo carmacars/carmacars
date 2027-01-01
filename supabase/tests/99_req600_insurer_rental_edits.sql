@@ -758,5 +758,5 @@ update agent_roles r set enabled = x.enabled, user_id = x.user_id from rq14_role
 update insurers set is_active = false where name like 'Rq6%';
 update phone_activity set started_at = started_at - interval '3 days', ended_at = coalesce(ended_at, started_at) - interval '3 days'
  where kind = 'call' and started_at > now() - interval '1 day';
--- REQ-1499: the agents' round has its own time limit (PostgREST gives the call the limit its function names), not the 8 seconds of the site's role
+-- REQ-1514: the agents' round has its own time limit (PostgREST gives the call the limit its function names), not the 8 seconds of the site's role
 select test.ok('the agents'' round may take 30 seconds', (select 'statement_timeout=30s' = any (proconfig) from pg_proc where oid = 'public.server_agent_op(text, text, jsonb, text)'::regprocedure));

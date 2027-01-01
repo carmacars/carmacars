@@ -23,7 +23,7 @@ const AIRWALLEX = 'https://static.airwallex.com https://checkout.airwallex.com h
 // risk check to bluewhale.airwallex.com from our page; both were blocked (a local Chromium run under this policy showed
 // each as a violation). The Apple Pay script (SRI-pinned by Airwallex.js) loads from applepay.cdn-apple.com; blocked, the
 // Drop-in turns Apple Pay off. On Chrome and Edge that script shows its scan-with-your-iPhone window in a frame of the same host
-// (REQ-1499, Dec 31 2026: a renter's Apple Pay was blocked by frame-src).
+// (REQ-1514, Dec 31 2026: a renter's Apple Pay was blocked by frame-src).
 const AIRWALLEX_PAGE_CONNECT = 'https://o11y.airwallex.com https://bluewhale.airwallex.com';
 const APPLE_PAY_JS = 'https://applepay.cdn-apple.com';
 

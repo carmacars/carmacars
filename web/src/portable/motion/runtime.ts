@@ -51,7 +51,7 @@ export const MOTION_PAUSE_SCRIPT = `try{if(localStorage.getItem('${PAUSE_KEY}')=
 let later: (el: Element) => void = () => undefined;
 
 // ---------------------------------------------------------------- tabs
-const CURRENT = ['[aria-current="page"]', '[aria-current="true"]', '[aria-selected="true"]', '[aria-pressed="true"]', '.is-on', '.is-active'].map((x) => `:scope > ${x}`).join(',');   // no :is() (REQ-1499)
+const CURRENT = ['[aria-current="page"]', '[aria-current="true"]', '[aria-selected="true"]', '[aria-pressed="true"]', '.is-on', '.is-active'].map((x) => `:scope > ${x}`).join(',');   // no :is() (REQ-1514)
 let tabSizes: ResizeObserver | null = null;
 function placeTabs(bar: HTMLElement, target?: HTMLElement | null) {
   const cur = target ?? bar.querySelector<HTMLElement>(CURRENT);

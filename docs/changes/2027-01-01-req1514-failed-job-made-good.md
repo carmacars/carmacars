@@ -1,4 +1,4 @@
-# REQ-1499: a failed job is made good, and the site errors since December 29
+# REQ-1514: a failed job is made good, and the site errors since December 29
 
 The monthly fleet report failed every hour on December 31: one insured car has no VIN on file, and the list refused it. The report now lists the car without its VIN, names it in the Finance To do, and a report that failed on its day is made at the next run. A job whose last run failed keeps the site check "Scheduled jobs" red until it has run well: before, the check was green again an hour after the last try.
 

@@ -18,7 +18,7 @@ export default defineConfig([
       'no-eval': 'error',
       'no-implied-eval': 'error',
       'no-new-func': 'error',
-      // REQ-1499: an older browser refuses the whole selector and throws (Chrome before 105 :has, before 88 :is and :where), which took
+      // REQ-1514: an older browser refuses the whole selector and throws (Chrome before 105 :has, before 88 :is and :where), which took
       // the page down twice (REQ-1343, Dec 31 2026). In a stylesheet they are fine: only that rule is skipped there.
       'no-restricted-syntax': ['error', ...['Literal[value=', 'TemplateElement[value.raw='].map((s) => ({ selector: `${s}/:(is|has|where)\\u0028/]`, message: 'No :is(), :has() or :where() in a selector for querySelector, matches or closest: write the list out.' }))]
     }

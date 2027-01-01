@@ -138,7 +138,7 @@ select public.server_error_log(jsonb_build_object('path', '/req910/sitemap.xml',
 select public.server_error_log(jsonb_build_object('path', '/req910/a', 'message', 'GET render /req910: boom for ana@example.com'));
 select public.server_error_log(jsonb_build_object('path', '/req910/a', 'message', 'GET render /req910: boom for bo@example.com', 'user_id', test.id('crawl_sales')));
 select public.server_error_log(jsonb_build_object('path', '/req910/Config', 'message', 'POST render /_not-found/page: Failed to parse body as FormData.'));
-select test.eq('9 a client that hung up is network, a scanner''s broken form is foreign (REQ-1499), a page that failed is server',
+select test.eq('9 a client that hung up is network, a scanner''s broken form is foreign (REQ-1514), a page that failed is server',
   (select string_agg(kind, ',' order by kind) from client_errors where path like '/req910/%'), 'foreign,network,server,server');
 select test.eq('9 site_errors groups after masking: one group, two people, both roles, emails hidden',
   (select format('%s|%s|%s|%s', x ->> 'count', x ->> 'people', x -> 'roles', x ->> 'message')

@@ -1058,7 +1058,7 @@ jobs:
           T "email_waits" "select count(*) from app.email_waits(now())"
           T "agent_waits" "select count(*) from app.agent_waits($V, now())"
           T "agent_waits again" "select count(*) from app.agent_waits($V, now())"
-          # REQ-1499: the calls with insurers, read again in every round; and the whole round, written nowhere (rolled back)
+          # REQ-1514: the calls with insurers, read again in every round; and the whole round, written nowhere (rolled back)
           C="from phone_activity a join phone_threads t on t.id = a.thread_id where a.kind = 'call' and not a.missed and a.started_at > now() - interval '3 days' and a.ended_at is not null and coalesce(a.duration_seconds, 0) >= 45"
           T "insurer calls: calls of 3 days" "select count(*) $C"
           T "insurer calls: known number" "select count(*) filter (where t.insurer_id is not null or app.insurer_number(t.number)) $C"
