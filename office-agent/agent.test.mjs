@@ -661,7 +661,7 @@ test('REQ-1485, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sol
   assert.equal(saidBefore('Hey Sam, the Venue is still free for your dates. Want it?', [old, { at: '2026-12-27T16:00:00Z', dir: 'in', body: 'Is it?' }], now), null);
   const { plainWords } = await import('./plain-words.mjs');
   assert.match(plainWords("Sorry, please don't come yet."), /never turn a customer away/);
-  assert.equal(plainWords("The Elantra is free: come at 5:30 pm."), null);
+  assert.equal(plainWords("The Elantra is available: come at 5:30 pm."), null);
   assert.match(plainWords("Please don't drive now: the brakes need a check first."), /REQ-1492/, 'a person answers that, not an agent');
   // REQ-1484: another agent is named, and nothing left to do is not a person's job
   const line = (r) => parseResult(`x\nRESULT ${JSON.stringify(r)}`);

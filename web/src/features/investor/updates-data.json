@@ -112,7 +112,7 @@
     "area": "Website & search",
     "items": [
      "Every page is offered to search engines: each live page may be indexed and is in a sitemap",
-     "The chat shows free cars as cards with photos and totals, takes a like or a not for me, and offers car types and dates as taps",
+     "The chat shows available cars as cards with photos and totals, takes a like or a not for me, and offers car types and dates as taps",
      "Car pages group the model years that are the same car into one generation page, such as \"2020-2021\", and older years lead to it",
      "Every search page offers the GPS tracker, listing your car, a chauffeur and a car rental, each one tap from its form",
      "New pages for renting with your own auto policy (OPCF 27) and for rental companies looking for software",
@@ -277,7 +277,7 @@
      "Open pay links that asked for more than is owed were cancelled at release; Claude's connector can cancel one pay link (an Admin, previewed first, no money moves)",
      "The offer screen is one clear form with one main button, and an offer that is out is changed in place: what staff save stays saved",
      "The fleet calendar is easier to read on a computer and a phone: full car names, the renter and booking number on each bar, clear colours by status and today marked",
-     "Every car on the fleet calendar says whether it is free now, taken days are tinted so white is free, and **Only cars free for these dates** shows the cars you can offer",
+     "Every car on the fleet calendar says whether it is available now, taken days are tinted so white is free, and **Only cars free for these dates** shows the cars you can offer",
      "Every alert opens the exact thing it is about: the booking's messages, the conversation, the visitor, the field job or shift on the board, the person's Academy page; end of day alerts open that role's To do list",
      "An offer is open 12 hours and closes 1 hour before the pickup at the latest; once accepted, the car is held 2 hours for the payment, then freed, and the renter gets a fresh link to pay while the car is still free",
      "Texts and emails go out within a second or two of being queued, whoever queued them; the To do lists, Today, Alerts and the booking lists update by themselves",
