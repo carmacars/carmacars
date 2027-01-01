@@ -78,3 +78,17 @@ end $$;
 select pg_temp.patch_fn('app.renter_match(text,text)'::regprocedure, $o$   order by r.created_at$o$, $n$   order by r.merged_into nulls first, r.created_at$n$);
 select pg_temp.patch_fn('app.renter_match(text,text)'::regprocedure, $o$  select r.* from renters r left join users u on u.id = r.user_id$o$,
   $n$  select k.* from renters r left join users u on u.id = r.user_id join renters k on k.id = coalesce(r.merged_into, r.id)$n$);
+-- The same in the forms that find the account by its email (an offer, a quote, a rental typed in, a request on the website): an email of a joined
+-- account gives the account that was kept. The sign-up form and the contact form keep their own check.
+do $mig$
+declare f record; n integer := 0;
+  v_old constant text := 'select * into u from users where lower(email) = v_email;';
+  v_new constant text := 'select k.* into u from users x join users k on k.id = coalesce(x.merged_into, x.id) where lower(x.email) = v_email;';
+begin
+  for f in select p.oid, pg_get_functiondef(p.oid) as d from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+            where s.nspname = 'app' and p.prokind = 'f' and position(v_old in p.prosrc) > 0 and p.proname <> 'register_account' loop
+    execute replace(f.d, v_old, v_new);
+    n := n + 1;
+  end loop;
+  if n <> 6 then raise exception 'REQ-490: % functions find an account by email, expected 6', n; end if;
+end $mig$;

@@ -394,3 +394,12 @@ select test.ok('a renter who never confirmed the email gets a one-time link in t
   or (select u.email_verified_at is not null from bookings b join renters r on r.id = b.renter_id join users u on u.id = r.user_id where b.id = (test.drv('deliv') ->> 'booking_id')::uuid));
 update users set email_verified_at = now() - interval '2 days' where id = (select r.user_id from bookings b join renters r on r.id = b.renter_id where b.id = (test.drv('deliv') ->> 'booking_id')::uuid);
 select test.ok('one with a confirmed email gets none', app.offer_continue_link((test.drv('deliv') ->> 'booking_id')::uuid) is null);
+
+-- REQ-490 (7982): the closed record's account still holds the email; an offer for the kept renter stays with the kept renter
+insert into users (email, phone, full_name) values ('mia.kept@example.test', '+14165550191', 'Mia Merge'), ('mia.merge@example.test', '+14165550190', 'Mia Merge');
+update users set merged_into = (select id from users where email = 'mia.kept@example.test') where email = 'mia.merge@example.test';
+update renters set user_id = (select id from users where email = 'mia.merge@example.test') where id = test.mia(2);
+update renters set user_id = (select id from users where email = 'mia.kept@example.test') where id = test.mia(1);
+insert into test.dr select 'miaoffer', app.door(test.id('dr_admin'), 'aal2', 'ops_do', 'offer_create', jsonb_build_object('renter_id', test.mia(1), 'vehicle_id', test.drcar(),
+  'pickup_at', date_trunc('hour', now()) + interval '60 days', 'return_at', date_trunc('hour', now()) + interval '63 days', 'notify', false));
+select test.eq('an offer for a renter with two joined accounts is on the kept one', (select renter_id from bookings where id = (test.drv('miaoffer') ->> 'booking_id')::uuid), test.mia(1));

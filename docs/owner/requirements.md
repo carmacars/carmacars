@@ -6196,7 +6196,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 ### REQ-490 Renters with several accounts are merged; one sign-in works with Gmail, iCloud or phone number
 - Status: done
 - Proof: supabase/migrations/0955_r35y_account_merge.sql:236 (renter_auto_merge on the 15-minute job, logged in renter_merges, Admin undo), :363 (server_sign_in_alias: any merged email or the phone signs in); web/src/features/money/RenterMerge.tsx
-- Found Jan 1 2027: after two records were joined, the next offer was matched by email to the closed one, which counts as blocked, so the renter could get no offer. Fixed in 7982: app.renter_match gives the kept record.
+- Found Jan 1 2027: after two records were joined, the next offer was matched by email to the closed one, which counts as blocked, so the renter could get no offer. Fixed in 7982: app.renter_match gives the kept record. The offer, quote, typed-in rental and website request forms, which found the account by its email, now use the kept account too.
 - Test: supabase/tests/86_long_rentals_2.sql
 - Asked: Nov 8 (chat turn 3432; date inferred)
 - Owner: "When renters have multiple accounts, there should be a way for you to just merge them automatically so they can sign in with either Gmail or iCloud or phone number"
