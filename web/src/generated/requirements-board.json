@@ -12723,10 +12723,10 @@
   "id": "REQ-1380",
   "title": "Every email that reaches the company is read and filed by itself (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 25 2026 03:33 UTC (the owner)",
   "done_when": "on the live site a new inquiry to rent@ is a lead within 10 minutes, a second email from the same person makes no second lead, the next supplier receipt is in Vendor invoices to sort, and the Unmatched page lists only emails with no certain match, with nobody touching them.",
-  "reason": "live since Dec 25 11:48 UTC (5z01, schema 7726), 15 emails of 30 days left on Unmatched; scripts/turo-gmail.gs (EVERY_MAIL: pasted in the mailbox by hand); migrations/7678_req1380_emails_file_themselves.sql; web/src/server/inbound-ask.ts; web/src/server/vendor-invoice...",
+  "reason": "",
   "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1380); web/src/lib/platform/inbound-email.test.ts"
  },
  {
@@ -12983,10 +12983,10 @@
   "id": "REQ-1393",
   "title": "Plates covered automatically on every new photo, by our own server (Dec 25 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 7 2026 07:49 UTC (the owner; the gap was found Dec 25 while the live photos were covered by hand)",
   "done_when": "on the live site a new partner photo with a plate is covered within 10 minutes of being copied, a new photo of our own car is covered before it goes public, and a phone photo taken upright shows upright.",
-  "reason": "infra/vps/web/rembg/plates.py; web/src/server/plates.ts; web/src/features/listing/plate-auto.ts; migrations/7722_req1393_plates_on_our_server.sql; migrations/7756_req1393_plate_checks_get_a_turn.sql; migrations/7836_req1393_plate_check_again_after_a_...",
+  "reason": "",
   "test": "web/src/features/listing/plate-auto.test.ts (covered plates look the same at 40, 200 and 800 px; the finder down; the original kept; upright); supabase/tests/99_r41_plates_auto.sql (REQ-1393 block; a full queue of studio steps); web/src/features/listing/r48.test.ts (REQ-1393: a pasted render is covered on the car before the reflection)"
  },
  {
@@ -13713,11 +13713,11 @@
   "id": "REQ-1475",
   "title": "Changes customers asked for about the AI and the site's wording (Dec 27 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner)",
   "done_when": "each line above is changed or the owner has declined it, and a new call or test for that case shows the change.",
-  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
-  "test": ""
+  "reason": "migrations/7952_req1475_texts_say_where_what_and_when.sql, web/src/features/portal/PickupSteps.tsx, web/src/server/licence-read.ts",
+  "test": "supabase/tests/99_booking_moments.sql (REQ-1475), supabase/tests/99_extend_offers.sql"
  },
  {
   "id": "REQ-1476",
@@ -13883,10 +13883,10 @@
   "id": "REQ-1494",
   "title": "The Lincoln Navigator is never priced under $160 a day (Dec 30 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)",
   "done_when": "an offer for this car under $160 a day before tax is brought back to $160 a day, unless an Admin allows a lower price on that booking and says why.",
-  "reason": "migrations/7956_req1494_lowest_price_of_one_car.sql; since Dec 30 2026 also an extra instruction of Sales and Customer service (Admin > Agent desk)",
+  "reason": "",
   "test": "supabase/tests/99_r35h_price_limits.sql"
  },
  {
@@ -14166,7 +14166,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 12:35 pm Toronto (the owner)",
   "done_when": "live, a real lead and a real unpaid offer got a second message on another channel, a form not sent got one with its way to stop, and no follow-up is more than a day late.",
-  "reason": "live since Jan 1: migrations/7906_req1500_two_to_four_follow_ups.sql (5z85), migrations/7934_req1500_forms_not_sent.sql (5z90), migrations/7945_req1500_one_line_per_phone.sql (5z99). Built, not live: migrations/7968_req1500_person_only_fast....",
+  "reason": "live since Jan 1: migrations/7906_req1500_two_to_four_follow_ups.sql (5z85), migrations/7934_req1500_forms_not_sent.sql (5z90). Built, not live: migrations/7945_req1500_one_line_per_phone.sql. Also emails/src/emails/sales_form_follow_up.mjs, office-a...",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1500), office-agent/agent.test.mjs, web/src/features/phone/phone.test.ts"
  },
  {
@@ -14240,6 +14240,76 @@
   "test": "supabase/tests/09_operations.sql (REQ-1525)"
  },
  {
+  "id": "REQ-1539",
+  "title": "The Finance agent collects what renters owe (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 12:24 pm Toronto",
+  "done_when": "live, every renter who owes and is not on hold was asked within a day, the first payments came in through the agent's links, nobody on hold was asked, and no To do \"Nobody asks for money owed\" is open for a week.",
+  "reason": "built and tested in 7963 on Jan 1 2027; waits for its release, then the check on the live site. Five renters were asked by the customer service agent the same day, before the release.",
+  "test": "supabase/tests/99_req352_money_followups.sql (REQ-1539), office-agent/agent.test.mjs (REQ-1539)"
+ },
+ {
+  "id": "REQ-1533",
+  "title": "A New Year message to vehicle owners on WhatsApp (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 11:54 am to 11:59 am Toronto (the owner)",
+  "done_when": "the wording he approved is posted once in each current owner's own WhatsApp group from the CarmaCars number, and he has the list of owners with no group.",
+  "reason": "not sent; waits for his OK on the wording",
+  "test": ""
+ },
+ {
+  "id": "REQ-1534",
+  "title": "Owners get a greeting by itself on every major holiday (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 11:54 am Toronto (the owner)",
+  "done_when": "on each major holiday every current owner gets one greeting with no person doing anything, the texts are the ones he approved, and an owner who also rents gets one, not two.",
+  "reason": "not built. He chose WhatsApp groups from the laptop (card, Jan 1 2027, 12:00 pm Toronto); texts wait for his OK (https://claude.ai/artifact/SXwmNqq66Ydz2Zg62iKo1v)",
+  "test": ""
+ },
+ {
+  "id": "REQ-1542",
+  "title": "Owners and staff get holiday reward points too (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 12:05 pm Toronto (the owner)",
+  "done_when": "live, on Family Day every current owner and active staff member has the points and their greeting says so.",
+  "reason": "built in 7978; waits for its release",
+  "test": "supabase/tests/99_req352_money_followups.sql (REQ-1542)"
+ },
+ {
+  "id": "REQ-1543",
+  "title": "The approved holiday lines are in the renter holiday emails (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 12:05 pm Toronto (the owner, on the ten holiday texts)",
+  "done_when": "live, the Family Day email reads with the approved line.",
+  "reason": "built in 7978; waits for its release",
+  "test": "Test: GAP (words)"
+ },
+ {
+  "id": "REQ-1544",
+  "title": "No two marketing emails within two days (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 12:06 pm Toronto (the owner)",
+  "done_when": "live, no address has two marketing emails sent within 48 hours.",
+  "reason": "built in 7978; waits for its release",
+  "test": "supabase/tests/99_req352_money_followups.sql (REQ-1544)"
+ },
+ {
+  "id": "REQ-1529",
+  "title": "Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)",
+  "done_when": "live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.",
+  "reason": "migrations/7950_req1529_alerts_open_their_own_record.sql, migrations/7951_req1529_a_changed_request_stays_one.sql, migrations/7958_req1529_finance_opens_the_owner_invoice.sql, migrations/7972_req1529_one_alert_per_matter.sql, migrat...",
+  "test": "supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts"
+ },
+ {
   "id": "REQ-1527",
   "title": "Every licence is checked with its province before the car goes out (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -14290,16 +14360,6 @@
   "test": "supabase/tests/00_owner_settings.sql (REQ-1540), supabase/tests/99_req785_crawler_errors.sql (sections 15 and 16), web/src/features/accident-help/content.test.ts (the indexes), web/src/lib/platform/node-edge.test.ts (Brave)"
  },
  {
-  "id": "REQ-1529",
-  "title": "Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)",
-  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
-  "asked": "Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)",
-  "done_when": "live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.",
-  "reason": "migrations/7950_req1529_alerts_open_their_own_record.sql, migrations/7951_req1529_a_changed_request_stays_one.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts",
-  "test": "supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, web/src/features/alerts/types.test.ts"
- },
- {
   "id": "REQ-1535",
   "title": "Staff are messaged in the app first, then by WhatsApp, then by text (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -14318,5 +14378,15 @@
   "done_when": "with the number connected, a renter, an owner and a staff member each get on WhatsApp the answer the same words would get by text, STOP and person-only hold there, and a message typed on the phone stops the automatic answer.",
   "reason": "migrations/7960_req1536_whatsapp_like_texts.sql, web/src/server/phone.ts, web/src/integrations/whatsapp.ts, web/src/app/api/webhooks/whatsapp/route.ts; nothing changes until the number is connected",
   "test": "supabase/tests/99_booking_moments.sql (REQ-1536), web/src/features/phone/phone.test.ts"
+ },
+ {
+  "id": "REQ-1538",
+  "title": "Agents finish on their own and seldom ask a person (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 12:24 pm Toronto",
+  "done_when": "a run stopped by a send limit waits and tries again (twice) before anybody is asked; one alert a booking; work at the car goes to the field person and what only we can fix goes to Tech; brakes, steering, smoke, airbag, wheel, an accident and money out still reach a person at once; the day's number of alerts is in the 8 pm summary with what still waits, and over 5 a day raises a Tech To do.",
+  "reason": "built and tested in 7962 on Jan 1 2027; waits for its release, then the count on the live site",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql and office-agent/agent.test.mjs (REQ-1538)"
  }
 ]

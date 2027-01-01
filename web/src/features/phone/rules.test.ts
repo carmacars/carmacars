@@ -50,6 +50,13 @@ test('missed call: an accident says 911 first and alerts a person; a new renter 
   assert.ok(dress({ name: 'ACME LTD 22', voicemail: null }, 'word '.repeat(200)).length <= 300);
   assert.match(dress({ name: 'ACME LTD 22', voicemail: null }, 'x'), /^Hi, it's CarmaCars/);
 });
+test('REQ-1357: the police get no automatic message, and a person at once, whatever else the words sound like (Jan 1)', () => {
+  for (const v of ['Hi, this is constable Sample, badge number 100. Your vehicle was impounded as the person renting your car was charged. Give me a call back', 'Good morning, it is Sam calling from the Example Provincial Police about a car', 'Detective Sample here, I have a ticket for your car']) {
+    const p = planReply(missed(v)); assert.deepEqual([p.topic, p.answer, p.person, p.urgent, p.ask], ['police', null, true, true, false], v);
+  }
+  assert.equal(topicOf('I got a ticket from the police, do I pay it', { ...bk, status: 'on_rent' }), 'accident');
+  assert.equal(topicOf('I was charged twice for the car'), 'payment');
+});
 test('REQ-1358: who needs a person now is never hidden by another word, and nothing is written to who may not get it', () => {
   const now = (v: string, o: Partial<MissedCall> = {}) => { const p = planReply(missed(v, o)); return [p.topic, p.urgent]; };
   assert.deepEqual(now('I just crashed your car, should I call my insurance company', { booking: { ...bk, status: 'on_rent', pickup_today: false } }), ['accident', true]);

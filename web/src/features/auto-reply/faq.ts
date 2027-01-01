@@ -134,7 +134,8 @@ export function labelled(answer: string, channel: Channel): string {
   const lab = AI_LABEL[channel === 'sms' ? 'sms' : 'other'];
   const max = (channel === 'sms' ? 320 : 1200) - lab.before.length - lab.after.length;
   let a = tidy(answer);
-  if (a.length > max) a = `${a.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
+  // too long: whole sentences or whole lines, never a sentence cut in the middle (REQ-1529)
+  if (a.length > max) { const cut = a.slice(0, max), end = Math.max(cut.lastIndexOf('\n'), ...[...cut.matchAll(/[.!?](?=\s)/g)].map((m) => m.index + 1)); a = end > 40 ? cut.slice(0, end).trim() : `${a.slice(0, max - 1).replace(/\s+\S*$/, '')}…`; }
   return `${lab.before}${a}${lab.after}`;
 }
 

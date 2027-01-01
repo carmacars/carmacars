@@ -449,7 +449,7 @@ select test.eq('only the server runs the part finder', (select count(*) from pg_
 update program_settings set money_sync_day = 3;
 select test.eq('before the sync day: nothing', app.money_sync_tick(timestamptz '2027-03-02 10:00 America/Toronto'), 0);
 select test.eq('on the sync day: raised once', app.money_sync_tick(timestamptz '2027-03-03 10:00 America/Toronto') || '/' || app.money_sync_tick(timestamptz '2027-03-04 10:00 America/Toronto'), '1/0');
-select test.eq('the To do names the unmatched count and the email goes to the Admins at once', (select (t.detail like '%payments are not matched%') || '/' ||
+select test.eq('the To do names the unmatched count when there is one and the email goes to the Admins at once', (select ((t.detail like '%not matched to a booking yet%') = (app.money_in_unmatched_count() > 0)) || '/' ||
   app.admin_email_now('admin_money_sync_due', '{}', null) from tasks t where t.dedupe_key = 'money_sync:2027-02'), 'true/true');
 select test.eq('a month not marked synced shows as missed next month', (select app.money_sync_tick(timestamptz '2027-04-03 10:00 America/Toronto') || '/' ||
   (test.x49m('x49_fin', 'money_sync', '{}') -> 'missed' -> 0 ->> 'month')), '1/2027-02');

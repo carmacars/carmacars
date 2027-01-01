@@ -84,9 +84,9 @@ select test.eq('late fee: the migration''s freeze keeps an existing booking at $
 -- ================================================================ 4. the seven options (5801: 6 hours added)
 -- the booked rate a day: the stored rental charge over its days (a weekend day in the period makes it higher; the weekday of the run never matters)
 create or replace function test.ex_booked(p_number text) returns numeric language sql stable as $$ select rental_charge_cents::numeric / billable_days from bookings where booking_number = p_number $$;
-select test.eq('offers: the seven options, in order (REQ-206: 6 hours is in)',
+select test.eq('offers: the eight options, in order (REQ-206: 6 hours is in; REQ-1475: 2 days too)',
   (select string_agg(o ->> 'code', ' ' order by n) from jsonb_array_elements(app.extension_offers(test.id('booking:EX-850')) -> 'options') with ordinality x(o, n)),
-  '1h 3h 6h 1d 3d 1w 1m');
+  '1h 3h 6h 1d 2d 3d 1w 1m');
 -- 1201: an extension costs the booked period's all-in price a day (its lines with HST over its days), whole days at that
 -- price and the hours left at the hourly late fee with HST, never more than a day; no discount (this file's 5% and 10%
 -- settings are no longer applied)
