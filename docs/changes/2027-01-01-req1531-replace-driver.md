@@ -5,7 +5,7 @@ A renter who brings somebody else no longer needs a new booking. On the booking,
 Winter tires were sold on every car with no tire record. They are offered now only on a car with a winter set on record.
 
 ## Guides
-`va/customer-service`, `admin/requests-offers-and-bookings`: Replace driver. `admin/maintenance`: winter tires.
+`va/customer-service`, `admin/requests-offers-and-bookings`: Replace driver. `admin/maintenance-and-service`: winter tires.
 
 ## For Admin
 - Booking, Documents: Replace driver swaps an additional driver before the pickup.
