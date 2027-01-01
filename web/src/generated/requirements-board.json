@@ -14105,8 +14105,8 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 31 2026 12:35 pm Toronto (the owner)",
-  "done_when": "live, a real lead and a real unpaid offer got a second message on another channel, and no follow-up is more than a day late.",
-  "reason": "built, not live: migrations/7906_req1500_two_to_four_follow_ups.sql, office-agent/briefs/sales.md \"CHASE\", web/src/server/social-outbox-send.ts",
+  "done_when": "live, a real lead and a real unpaid offer got a second message on another channel, a form not sent got one with its way to stop, and no follow-up is more than a day late.",
+  "reason": "live since Jan 1 (5z85): migrations/7906_req1500_two_to_four_follow_ups.sql. Built, not live: migrations/7934_req1500_forms_not_sent.sql, emails/src/emails/sales_form_follow_up.mjs, office-agent/briefs/sales.md \"CHASE\", web/src/server/social-outbox-send.ts",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1500), office-agent/agent.test.mjs, web/src/features/phone/phone.test.ts"
  },
  {
