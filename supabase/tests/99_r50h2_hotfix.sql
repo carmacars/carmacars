@@ -521,7 +521,7 @@ select test.eq('REQ-1500: the list checks the email of who visited, never of eve
 delete from visitor_sessions where renter_id = test.id('renter:h2f_looks');
 -- REQ-1500 (7968): "only a person writes to this renter" reads the bookings with the note and their renters: 1,600 other customers
 -- with 2,000 bookings cost no read of a phone. They are made and taken away again inside the function.
-create function test.h2f_note() returns bigint language plpgsql as $f$
+create function test.h2f_note(p_notes integer) returns bigint language plpgsql as $f$
 declare f oid := 'app.phone_e164(text)'::regprocedure; a bigint; v_cols text;
 begin
   select string_agg(quote_ident(attname), ', ' order by attnum) into v_cols from pg_attribute where attrelid = 'bookings'::regclass and attnum > 0 and not attisdropped and attgenerated = '';
@@ -529,16 +529,16 @@ begin
   insert into users (id, full_name, email, phone) select md5('h2fn' || i)::uuid, 'h2f n', 'h2fn' || i || '@gmail.example.test', '+1416' || lpad(i::text, 7, '0') from generate_series(1, 1600) i;
   insert into renters (id, user_id, legal_name, email, mobile) select u.id, u.id, u.full_name, u.email, u.phone from users u where u.full_name = 'h2f n';
   execute format('insert into bookings (%1$s) select %1$s from (select (jsonb_populate_record(b, jsonb_build_object(''id'', gen_random_uuid(), ''renter_id'', md5(''h2fn'' || (1 + i %% 1600))::uuid, ''booking_number'', ''H2F-N'' || i, ''status'', ''closed'',
-    ''blocks_calendar'', false, ''notes'', repeat(''They call back when they land. '', 40), ''calendar_token'', gen_random_uuid(), ''return_link_token'', gen_random_uuid()))).*
-    from bookings b, generate_series(1, 2000) i where b.booking_number = ''H2F-P1'') x', v_cols);
+    ''blocks_calendar'', false, ''notes'', repeat(''They call back when they land. '', 40) || case when i <= %2$s then ''Only a person writes to this renter'' else '''' end, ''calendar_token'', gen_random_uuid(), ''return_link_token'', gen_random_uuid()))).*
+    from bookings b, generate_series(1, 2000) i where b.booking_number = ''H2F-P1'') x', v_cols, p_notes);
   analyze bookings; analyze renters; analyze users;
   perform set_config('track_functions', 'all', true); a := coalesce(pg_stat_get_xact_function_calls(f), 0);
   perform app.person_only('h2f.nobody@gmail.example.test', '+14165550193');
   raise exception using errcode = 'P0H2F', message = (coalesce(pg_stat_get_xact_function_calls(f), 0) - a)::text;
 exception when sqlstate 'P0H2F' then return sqlerrm::bigint;
 end $f$;
-create temp table h2f_nt as select test.h2f_note() as n;
-select test.eq('REQ-1500: the check for a note reads the renters with the note, not every customer', (select case when n < 100 then 'few' else n || ' phones read' end from h2f_nt), 'few');
+create temp table h2f_nt as select greatest(test.h2f_note(0), test.h2f_note(50)) as n;   -- with fifty notes too: 4 each at most
+select test.eq('REQ-1500: the check for a note reads the renters with the note, not every customer', (select case when n <= 300 then 'few' else n || ' phones read' end from h2f_nt), 'few');
 analyze bookings; analyze renters; analyze users;
 delete from leads where name = 'h2f old lead';
 -- a lead with two lines is one person; their question in one conversation stops the follow-up in all of them; a hand-back stays; nothing left runs at night
