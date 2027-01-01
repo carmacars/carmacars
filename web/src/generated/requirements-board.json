@@ -14126,7 +14126,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 17:47 UTC (the owner)",
   "done_when": "live, no job is open for a pickup or return already recorded, and a week passes with no alert sent after its event.",
-  "reason": "built, not live: migrations/7927_req1502_jobs_close_with_the_event.sql, migrations/7928_req1502_no_alert_after_the_event.sql",
+  "reason": "built, not live: migrations/7927_req1502_jobs_close_with_the_event.sql, migrations/7928_req1502_no_alert_after_the_event.sql, migrations/7932_req1502_trips_nobody_recorded.sql",
   "test": "supabase/tests/99_r35w_booking_ops.sql (REQ-1502 part)"
  },
  {

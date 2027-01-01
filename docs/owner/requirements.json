@@ -22944,7 +22944,7 @@
     "owner_quote": "\"A lot of the alerts and notifications are just weirdly timed. Like, for example, I'm getting an alert now saying the job has been assigned to Jamal for the return check-in from yesterday at 1 p.m. when that car has already gone out again. It should have been assigned before the car came back, not after.\" \"Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type.\"",
     "rule": "every alert, email, text and push names when it is over, or that it never is. It is checked when it is made and again when it is sent. A new kind of alert with no such answer fails the tests.",
     "done_when": "live, no job is open for a pickup or return already recorded, and a week passes with no alert sent after its event.",
-    "proof": "built, not live: supabase/migrations/7927_req1502_jobs_close_with_the_event.sql, supabase/migrations/7928_req1502_no_alert_after_the_event.sql",
+    "proof": "built, not live: supabase/migrations/7927_req1502_jobs_close_with_the_event.sql, supabase/migrations/7928_req1502_no_alert_after_the_event.sql, supabase/migrations/7932_req1502_trips_nobody_recorded.sql",
     "test": "supabase/tests/99_r35w_booking_ops.sql (REQ-1502 part)",
     "live_checks": [
       "sql select not exists (select 1 from field_jobs j join bookings b on b.id = j.booking_id where j.status not in ('done', 'cancelled') and j.kind = 'return_check_in' and not j.catch_up and b.checked_in_at is not null)"

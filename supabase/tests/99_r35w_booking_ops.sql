@@ -367,3 +367,43 @@ select test.eq('jobs: old jobs close at the time of their event, with no message
   (select string_agg(distinct j.status || ':' || (j.completed_at is not null), ',') from field_jobs j where j.booking_id = test.b('rwQ') and j.kind in ('return_check_in', 'handover') and j.status <> 'cancelled') || '/' ||
   (select count(*) from field_jobs j where j.booking_id = test.b('rwU') and j.status not in ('done', 'cancelled')) || '/' ||
   ((select count(*) from notifications) + (select count(*) from notification_outbox) + (select count(*) from phone_outbox) + (select count(*) from staff_digest_items) - (select n from rw_told)), 'done:true/0/0');
+-- a trip nobody recorded (7932): out with no pickup on record, its detail is planned; once the car went out again its jobs are taken off
+create or replace function test.rw_dates(p_ref text, p_out timestamptz, p_back timestamptz, p_status text, p_handed timestamptz) returns void language sql as $$
+  update bookings set pickup_at = p_out, return_at = p_back, original_return_at = p_back, booked_at = p_out - interval '9 days', status = p_status::booking_status, handed_over_at = p_handed,
+         checked_in_at = case when p_status = 'on_rent' then null else checked_in_at end,
+         billable_days = calc_billable_days(p_out, p_back), km_allowance_total = km_allowance_per_day * calc_billable_days(p_out, p_back) where id = test.b(p_ref) $$;
+select test.rq_new('rwV', 'rw_p', 'RWD', test.rw_local(interval '90 days'), test.rw_local(interval '92 days'));
+select test.op_confirm('rwV', 'rw_p');
+select test.rq_new('rwW', 'rw_q', 'RWD', test.rw_local(interval '100 days'), test.rw_local(interval '102 days'));
+select test.op_confirm('rwW', 'rw_q');
+update field_jobs set assigned_to = test.id('rw_jam') where booking_id in (test.b('rwV'), test.b('rwW')) and status = 'scheduled';
+set session_replication_role = replica;
+select test.rw_dates('rwV', now() - interval '2 days', now() + interval '1 day', 'confirmed', null);
+update field_jobs set status = 'in_progress', started_at = now() - interval '2 days', scheduled_at = now() - interval '2 days' where booking_id = test.b('rwV') and kind in ('return_check_in', 'pickup_from_renter');
+set session_replication_role = origin;
+select app.process_events(5000);
+truncate rw_told;
+insert into rw_told select (select count(*) from notifications) + (select count(*) from notification_outbox) + (select count(*) from phone_outbox) + (select count(*) from staff_digest_items);
+select app.field_jobs_tidy();
+select test.eq('jobs: no pickup on record: the return opened long ago waits for the real day, and the detail is planned after it',
+  (select string_agg(j.kind || ':' || j.status || ':' || (j.scheduled_at >= b.return_at), ',' order by j.kind) from field_jobs j join bookings b on b.id = j.booking_id
+    where b.id = test.b('rwV') and j.kind in ('return_check_in', 'pickup_from_renter', 'detail')), 'detail:scheduled:true,return_check_in:scheduled:true');
+update field_jobs set scheduled_at = now() - interval '1 day' where booking_id = test.b('rwV') and kind = 'detail';
+select app.field_jobs_tidy();
+select test.ok('jobs: a detail missed while the car is still out moves behind the return', (select j.scheduled_at >= b.return_at from field_jobs j join bookings b on b.id = j.booking_id where b.id = test.b('rwV') and j.kind = 'detail'));
+set session_replication_role = replica;
+select test.rw_dates('rwV', now() - interval '5 days', now() - interval '2 days', 'confirmed', null);
+update field_jobs set created_at = now() - interval '4 days' where booking_id = test.b('rwV');
+set session_replication_role = origin;
+select app.field_jobs_tidy();
+select test.ok('jobs: due back and nobody recorded anything: its jobs stay open', exists (select 1 from field_jobs where booking_id = test.b('rwV') and kind = 'return_check_in' and status = 'scheduled'));
+set session_replication_role = replica;
+select test.rw_dates('rwW', now() - interval '1 day', now() + interval '3 days', 'on_rent', now() - interval '1 day');
+set session_replication_role = origin;
+select test.eq('over: an alert about that trip is over once the car is with the next renter',
+  app.alert_over(app.message_event(null, 'staff_field_job_assigned', 'field_job', (select id from field_jobs where booking_id = test.b('rwV') and kind = 'return_check_in'), test.b('rwV'), null, now())), 'the pickup or return is already recorded');
+select app.field_jobs_tidy();
+select app.process_events(5000);
+select test.eq('jobs: the car went out again: the jobs of the trip nobody recorded are taken off, never called done, and nobody is told',
+  (select string_agg(distinct status, ',') from field_jobs where booking_id = test.b('rwV')) || '/' || (select status from bookings where id = test.b('rwV')) || '/' ||
+  ((select count(*) from notifications) + (select count(*) from notification_outbox) + (select count(*) from phone_outbox) + (select count(*) from staff_digest_items) - (select n from rw_told)), 'cancelled/confirmed/0');
