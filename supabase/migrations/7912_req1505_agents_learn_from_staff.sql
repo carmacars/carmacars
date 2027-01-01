@@ -63,7 +63,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
            select 1 from phone_activity a join phone_threads t on t.id = a.thread_id
             where t.number = p_number and a.direction = 'in' and a.kind = 'text' and a.started_at > k.at and a.started_at <= p_now - interval '30 minutes'
               and not app.msg_closer(a.body) and coalesce(a.body, '') !~* '^\W*((ok|okay|k|yes|sure|thanks|thank you|no problem|np|great|perfect|cool|got it|sounds good)\M\W*)+$')
-    from (select app.person_touch(p_number, p_now) as at) k
+    from (select app.person_touch(p_number, p_now) as at offset 0) k   -- offset 0: looked up once
 $$;
 
 create function app.tg_agent_not_over_a_person() returns trigger

@@ -16868,6 +16868,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/97_deposit_guard.sql (REQ-1517), supabase/tests/82_handover_signing_licence.sql (REQ-1517), web/src/server/money-steps.test.ts (REQ-1517)
 - Done when: live, every returned rental was checked for a double charge and for the wrong deposit sentence with the amounts reported, and no automatic charge was made for a charge already paid in the first week.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7923')
+
 ### REQ-1504 The agents learn from how staff answer (Dec 31 2026)
 - Status: in progress
 - Asked: Dec 31 2026 12:10 pm Toronto (the owner, sent from his other project)

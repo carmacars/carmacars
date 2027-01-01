@@ -489,6 +489,20 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['agent_escalations']['Row']>;
         Relationships: [];
       };
+      agent_lessons: {
+        Row: {
+          id: string;
+          role: string;
+          lesson: string;
+          example: Json;
+          source_key: string;
+          active: boolean;
+          created_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['agent_lessons']['Row'], 'id' | 'active' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['agent_lessons']['Row']>;
+        Relationships: [];
+      };
       agent_roles: {
         Row: {
           role: string;
