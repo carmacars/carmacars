@@ -6,6 +6,7 @@ import { money } from '@/lib/format';
 import { torontoParts } from '@/lib/dates';
 import { getFacts, getSettings } from '@/lib/site';
 import { when } from '@/features/agreement/model';
+import { rentalDays } from '@/lib/rental-days';
 import { amendmentBlocks, AMENDMENT_STATEMENT, moneyLine } from '@/features/agreement/amendment';
 import { CONSENTS } from '@/features/agreement/extra';
 import { carName, offerChanges } from '@/features/portal/status';
@@ -87,7 +88,7 @@ export async function offerView(user: SessionUser, b: MyBooking): Promise<OfferV
   const trip: Array<[string, string]> = [
     ['Pickup', `${when(o.pickup_at)}, ${placeText(ourPlace(b.pickup_place, addr), b.pickup_method, true)}`],
     ['Return', `${when(o.return_at)}, ${placeText(ourPlace(b.return_place, addr), b.return_method, false)}`],
-    ['Length', `${o.billable_days} days`],
+    ['Length', rentalDays(o.billable_days, o.pickup_at, o.return_at)],
     ['Rate', b.booking_type === 'non_refundable' ? 'Non-refundable (10% off the rental charge)' : 'Standard: cancel under our policy'],
     cardOff ? ['Deposit (refundable)', `${money(depState?.offline_cents ?? o.deposit_cents)} by e-Transfer or cash, given back the same way`]
       : ['Deposit (on the day of pickup)', `${money(o.deposit_cents)}${offlineDeposit ? `; ${money(offlineDeposit)} by e-Transfer, cash or debit` : debitDeposit ? `; ${money(debitDeposit)} with a debit or prepaid card` : ''}`],

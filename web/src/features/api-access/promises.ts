@@ -124,7 +124,8 @@ export function promiseIn(text: string): string | null {
  *  bookings, how the answer goes, and the last day of the conversation. */
 export type MessageFacts = { places: string[]; by: string | null; owner: boolean; items: ThreadItem[]; emails?: ThreadItem[];
   /** 7884: the number of an active staff member (app.staff_number): the pauses between messages are for renters and leads */ staff?: boolean;
-  /** 7892: their bookings whose car the renter before still has, and whether they have a car that the next renter waits for */ cars_out?: string[]; holds_next?: boolean };
+  /** 7892: their bookings whose car the renter before still has, and whether they have a car that the next renter waits for */ cars_out?: string[]; holds_next?: boolean;
+  /** 7943 (REQ-1524): an agent works on an item that a person gave it about this customer, and has sent them nothing in it yet */ person_asked?: boolean };
 /** REQ-1459 (the owner, Dec 26): a message by an agent or a thread names only our own address, says "our cars", leaves nobody to wait for, fits a
  *  text and waits for their answer before the next one. Why it may not go, or null. A thread may put a mistake right at once ("Sorry, ..."). */
 export async function plainHeld(tool: string, args: unknown, facts: () => Promise<MessageFacts>, agent: () => Promise<boolean>): Promise<string | null> {
@@ -134,9 +135,10 @@ export async function plainHeld(tool: string, args: unknown, facts: () => Promis
   const f = await facts();
   // an offer's message and a chosen or usual email are read as an email; a car owner reads about their own agreement
   const text = APPROVABLE.includes(tool) && !f.owner && !/^e:/i.test(String(a.convo ?? '')) && !(a.by === 'email' || (!a.by && tool === 'reply_message' && f.by === 'email'));
-  const turn = text && !f.staff && !urgentNow(a.body, f.items, { out: f.cars_out, holds: f.holds_next }) ? notYourTurn(f.items) : null;
+  const turn = text && !f.staff && !urgentNow(a.body, f.items, { out: f.cars_out, holds: f.holds_next, sms: tool === 'send_text' }) ? notYourTurn(f.items) : null;
   const chased = f.owner || f.staff ? null : keys.map((k) => chasedToday(a[k], [...f.items, ...(f.emails ?? [])])).find(Boolean) ?? null;
-  const why = (turn && !(/^\s*(?:sorry|correction)\b/i.test(String(a.body)) && !(await agent())) ? turn : null) ?? chased
+  const isAgent = turn ? await agent() : false;
+  const why = (turn && !(isAgent ? f.person_asked : /^\s*(?:sorry|correction)\b/i.test(String(a.body))) ? turn : null) ?? chased
     ?? (f.owner || f.staff || !APPROVABLE.includes(tool) ? null : carNotBack(a.body, f.cars_out))
     ?? keys.map((k) => plainWords(a[k], { places: f.places, owner: f.owner, staff: f.staff, text, sent: text && !f.staff ? sentToday(f.items) : [] })).find(Boolean);
   return why ? `REQ-1459: not sent. ${why}` : null;
