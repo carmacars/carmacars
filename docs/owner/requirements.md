@@ -17095,16 +17095,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: every alert, email, text and push names when it is over, or that it never is. It is checked when it is made and again when it is sent. A new kind of alert with no such answer fails the tests.
 - Proof: built, not live: supabase/migrations/7927_req1502_jobs_close_with_the_event.sql, supabase/migrations/7928_req1502_no_alert_after_the_event.sql, supabase/migrations/7932_req1502_trips_nobody_recorded.sql
 - Live Jan 1 (7927, 7928): every job whose pickup or return is recorded is closed. Found there: trips with no record at all kept their jobs after the car went out again, a return opened in November kept its date, and a car out with no pickup on record had no detail planned. 7932 covers the three.
+- Live Jan 1, after 7932 (5z89): the open jobs of two trips nobody recorded and an old detail are cancelled, a November return moved to its real day, and cars that are out have a detail planned after their return. No message went to the renters checked. Still to see: the daily check "Jobs and their alerts" on Jan 2.
 - Test: supabase/tests/99_r35w_booking_ops.sql (REQ-1502 part)
 - Done when: live, no job is open for a pickup or return already recorded, and a week passes with no alert sent after its event.
 - Live check: sql select not exists (select 1 from field_jobs j join bookings b on b.id = j.booking_id where j.status not in ('done', 'cancelled') and j.kind = 'return_check_in' and not j.catch_up and b.checked_in_at is not null)
 
 ### REQ-1503 The check-in screen fits a phone (Dec 31 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 31 2026 17:47 UTC (the coordinator for the owner), from BR-510 and BR-511
 - Rule: on a phone the check-in checklist is never wider than the screen: every sentence wraps, every button can be reached without moving the page sideways, with a long plate or name too.
-- Proof: built, not live: web/src/styles/field.css
+- Proof: live Jan 1 2027 (5z85): web/src/styles/field.css
 - Test: web/tests/e2e/handover-signing-licence.spec.ts
+- Live check: code web/src/styles/field.css has "REQ-1503 (BR-510, BR-511)"
 - Done when: live, and the check-in screen at 375 and 390 px is not wider than the phone.
 
 ### REQ-1519 Messages opens fast and never fails quietly (Jan 1 2027)

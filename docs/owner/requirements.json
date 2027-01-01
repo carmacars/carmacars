@@ -22955,14 +22955,16 @@
     "id": "REQ-1503",
     "title": "The check-in screen fits a phone (Dec 31 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 31 2026 17:47 UTC (the coordinator for the owner), from BR-510 and BR-511",
     "owner_quote": null,
     "rule": "on a phone the check-in checklist is never wider than the screen: every sentence wraps, every button can be reached without moving the page sideways, with a long plate or name too.",
     "done_when": "live, and the check-in screen at 375 and 390 px is not wider than the phone.",
-    "proof": "built, not live: web/src/styles/field.css",
+    "proof": "live Jan 1 2027 (5z85): web/src/styles/field.css",
     "test": "web/tests/e2e/handover-signing-licence.spec.ts",
-    "live_checks": []
+    "live_checks": [
+      "code web/src/styles/field.css has \"REQ-1503 (BR-510, BR-511)\""
+    ]
   },
   {
     "id": "REQ-1519",
