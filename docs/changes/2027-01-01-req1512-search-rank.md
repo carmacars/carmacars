@@ -7,5 +7,8 @@
 - The Search Console sample asks the main pages (landing pages, cars, guides, site pages) in turn, 4 in 10 of each run, so each is asked about once a day.
 - The Growth agent asks the 20 renter searches before the accident questions every week.
 
-## For admins
+## Guides
+- `admin/search-car-pages-landing-pages-and-guides`
+
+## For Admin
 - Settings > Search now shows one line a week: clicks from searches, searches on page one, main pages in Google and AI answers that name us. If one falls, you get a To do on Monday.
