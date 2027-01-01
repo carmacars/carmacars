@@ -2,14 +2,14 @@
 // REQ-1529 (the owner, Jan 1: "a lot of alerts that I click on and it just doesn't go anywhere in the app"): a finger taps real alerts
 // on the iPhone Simulator, for each portal: with the app open, with it behind, and with it closed. The alert has the shape the
 // site sends through Firebase (web/src/lib/push/fcm.ts). It passes when the screen of that exact booking, job, conversation or car
-// is in front. Local seeded people only. Run by apps-native.yml (platform sim-taps, and at the start of sim-tour).
-//   DATABASE_URL=postgresql://postgres@127.0.0.1:54322/<db> node scripts/sim-taps.mjs --udid <simulator> --out build/tour
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+// is in front. Local seeded people only. Run by apps-native.yml (platform sim-taps).
+//   node scripts/sim-taps.mjs --udid <simulator> --answers build/answers --out build/tour
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { replay } from './answers.mjs';
 import { finger } from './fingers.mjs';
-import { account, PW, sql } from './local-people.mjs';
 import { sim, sleep } from './sim-app.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
@@ -18,19 +18,10 @@ mkdirSync(out, { recursive: true });
 const say = (t) => { console.log(t); appendFileSync(`${out}/taps.txt`, `${t}\n`); };
 const bad = []; let checks = 0;
 
-// what each person's alert is about: the page it names, and what only that page shows
-const mail = {}; for (const who of ['admin', 'field', 'renter', 'owner']) mail[who] = await account(who);
-const idOf = async (who) => (await sql`select id from users where email = ${mail[who]}`)[0].id;
-const [b] = await sql`select b.id, b.booking_number as n, b.renter_id, b.vehicle_id from bookings b join renters r on r.id = b.renter_id where r.user_id = ${await idOf('renter')} order by b.booking_number desc limit 1`;
-const [job] = await sql`insert into field_jobs (kind, booking_id, vehicle_id, assigned_to, scheduled_at) values ('other', ${b.id}, ${b.vehicle_id}, ${await idOf('field')}, now() + interval '3 hours') returning id`;
-await sql`insert into messages (direction, channel, body, renter_id, booking_id, status) values ('inbound', 'sms', 'Is there a phone holder in the car?', ${b.renter_id}, ${b.id}, 'received')`;
-const [car] = await sql`select v.id, v.model from vehicles v join owners o on o.id = v.owner_id where o.user_id = ${await idOf('owner')} order by v.created_at, v.id limit 1`;
-const ALERTS = {
-  admin: [{ url: `/admin/bookings/${b.n}`, has: b.n }, { url: `/admin/messages?c=r:${b.renter_id}`, id: 'msg-log' }],
-  field: [{ url: `/staff/field/jobs/${job.id}`, has: b.n }],
-  renter: [{ url: `/account/bookings/${b.n}`, has: b.n }],
-  owner: [{ url: `/owner/vehicles/${car.id}`, has: car.model }]
-};
+// what each person's alert is about (tap-alerts.mjs) and the site's kept answers: a Mac with the site, its database and a Simulator
+// on it stood still for half an hour, twice (Dec 23, Jan 1)
+const dir = arg('answers', 'build/answers'); const people = JSON.parse(readFileSync(`${dir}/alerts.json`, 'utf8'));
+await replay({ dir, port: 3000 });
 
 // the app asks what to do next (src/ui/tour.ts): it is sent back to More before each alert
 let waiting = null; let told = null; let holding;
@@ -48,9 +39,9 @@ async function open(page) {
 }
 const hand = await finger('phone', udid);
 sim('privacy', udid, 'grant', 'location', APP);
-async function begin(who) {
+async function begin({ who, email }) {
   const first = heard(90000); waiting = null;
-  await hand.start({ url: `http://localhost:${PORT}`, email: mail[who], password: PW, more: ['-tourAlerts', '1'] });
+  await hand.start({ url: `http://localhost:${PORT}`, email, password: 'local', more: ['-tourAlerts', '1'] });
   const note = await first; if (note !== 'signed in') throw new Error(`${who}: ${note}`);
   await sleep(1500); await hand.allow();
 }
@@ -73,10 +64,11 @@ async function tap(who, a, how) {
     say(`ok    ${who}, app ${how}: ${a.url}`);
   } catch (e) { bad.push(`${who} ${how} ${a.url}`); say(`FAIL  ${who}, app ${how}: ${a.url}: ${e.message}`); await hand.shot(`${name}-fail.jpg`).catch(() => {}); }
 }
-for (const [who, alerts] of Object.entries(ALERTS)) {
+for (const p of people) {
+  const { who, alerts } = p;
   // a closed app starts again without the script, so that one is each person's last
-  for (const a of alerts) try { await begin(who); for (const how of ['open', 'behind', 'closed']) await tap(who, a, how); } catch (e) { bad.push(`${who} ${a.url}`); say(`FAIL  ${who}: ${e.message}`); }
+  for (const a of alerts) try { await begin(p); for (const how of ['open', 'behind', 'closed']) await tap(who, a, how); } catch (e) { bad.push(`${who} ${a.url}`); say(`FAIL  ${who}: ${e.message}`); }
 }
-await hand.stop(); await sql.end();
+await hand.stop();
 say(bad.length ? `ALERT TAPS: ${bad.length} of ${checks} failed` : `ALERT TAPS PASSED (${checks})`);
 process.exit(bad.length || !checks ? 1 : 0);
