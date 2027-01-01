@@ -136,12 +136,14 @@ export async function plainHeld(tool: string, args: unknown, facts: () => Promis
   const f = await facts();
   // an offer's message and a chosen or usual email are read as an email; a car owner reads about their own agreement
   const text = APPROVABLE.includes(tool) && !f.owner && !/^e:/i.test(String(a.convo ?? '')) && !(a.by === 'email' || (!a.by && tool === 'reply_message' && f.by === 'email'));
-  const turn = text && !f.staff && !urgentNow(a.body, f.items, { out: f.cars_out, holds: f.holds_next, sms: tool === 'send_text' }) ? notYourTurn(f.items) : null;
+  const turn = text && !f.staff && !urgentNow(a.body, f.items, { out: f.cars_out, holds: f.holds_next, sms: tool === 'send_text' }) ? notYourTurn(f.items, Date.now(), { waits: Boolean(f.cars_out?.length) }) : null;
   const chased = f.owner || f.staff ? null : keys.map((k) => chasedToday(a[k], [...f.items, ...(f.emails ?? [])])).find(Boolean) ?? null;
   // only lets them through: whether an agent may send other words is asked where its own task is known (office-agent/mcp-relay.mjs)
   const given = APPROVABLE.includes(tool) && givenWords(a.body, f.person_words) === 'given';
   const isAgent = turn || given ? await agent() : false;
-  const why = (turn && !(isAgent ? f.person_asked : /^\s*(?:sorry|correction)\b/i.test(String(a.body))) ? turn : null) ?? chased
+  // REQ-1524: an Admin who answers somebody that wrote in the last 12 hours does not wait an hour because of an answer that left something out
+  const mayGo = isAgent ? f.person_asked : /^\s*(?:sorry|correction)\b/i.test(String(a.body)) || !notYourTurn(f.items, Date.now(), { waits: true });
+  const why = (turn && !mayGo ? turn : null) ?? chased
     ?? (f.owner || f.staff || (given && isAgent) || !APPROVABLE.includes(tool) ? null : carNotBack(a.body, f.cars_out))
     ?? keys.map((k) => plainWords(a[k], { places: f.places, owner: f.owner, staff: f.staff, text, sent: text && !f.staff ? sentToday(f.items) : [] })).find(Boolean);
   return why ? `REQ-1459: not sent. ${why}` : null;

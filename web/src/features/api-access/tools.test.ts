@@ -676,6 +676,18 @@ test('REQ-1459: the connector holds every message of an agent or a thread to our
   assert.equal(gw('I will refund $200 today', 'CC-1 wrote: "I will refund $200 today". Is that right?'), null, 'a quote of the customer is not for sending');
   assert.equal(gw('At 2 pm.', 'CC-1 asked "Where is my car? I need it." Tell them exactly when.'), null);
   assert.match((await go('send_text', { body: 'The SUV reaches you between 2 and 2:30 pm today.' }, { ...task, person_words: null }, true))!, /not back/);
+  // REQ-1524 (the owner, Jan 1: "This shouldn't need my okay."): our answer left out their question. They wrote today, so an Admin may complete it after
+  // 5 minutes, and an agent too while they wait for a late car; never four in a row, and not to somebody who wrote nothing
+  const min = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+  const asks = { dir: 'in', channel: 'sms', at: min(40), body: 'Can I get a similar car earlier?' }, part = (m: number) => ({ dir: 'out', channel: 'sms', at: min(m), body: 'We ask for the exact time now.' });
+  const full = { body: "The SUV isn't back yet, and no similar car is free sooner." }, other = { body: 'No similar car is free sooner.' };
+  assert.equal(await go('send_text', full, { items: [asks, part(35)] }), null);
+  assert.match((await go('send_text', other, { items: [asks, part(35)] }, true))!, /35 minutes ago/);
+  assert.equal(await go('send_text', other, { items: [asks, part(35)], cars_out: ['CC-1'] }, true), null);
+  assert.match((await go('send_text', other, { items: [asks, part(3)], cars_out: ['CC-1'] }))!, /3 minutes ago/);
+  assert.match((await go('send_text', other, { items: [asks, part(30), part(20), part(10)], cars_out: ['CC-1'] }))!, /twice today/);
+  assert.match((await go('send_text', other, { items: [part(35)], cars_out: ['CC-1'] }))!, /35 minutes ago/);
+  assert.match((await go('send_text', { body: 'You get $50 back through our partner.' }, { items: [asks, part(35)] }))!, /our cars/);
   // a work text to our own staff does not wait an hour; the wording rules stay
   assert.equal(await go('send_text', { body: 'The Tucson is back at 7 pm.' }, { ...answered, staff: true }), null);
   assert.match((await go('send_text', { body: 'The Tucson is back at 7 pm.' }, { ...answered, staff: false }))!, /Send nothing now/);

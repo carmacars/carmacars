@@ -220,7 +220,7 @@ async function record(convo, opts) {
   const asked = String((th.items ?? []).filter((i) => i.dir === 'in' && i.body).at(-1)?.body ?? '').slice(0, 400);
   // REQ-1485: a car owner, or a lead about listing their own car
   const carOwner = th.context?.kind === 'owner' || /^owner_/.test(th.context?.lead_kind ?? '');
-  return { carOwner, fleet, mine, asked, now, cents, last, deposits, percents, due, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: th.person_asked ? null : notYourTurn(th.items), items: th.items, words: th.person_words ?? null, out, ext, holds, hands: open.some((b) => handsOff(b.number)) };
+  return { carOwner, fleet, mine, asked, now, cents, last, deposits, percents, due, bookings: open, places: [office, ...places], sent: sentToday(th.items), turn: th.person_asked ? null : notYourTurn(th.items, Date.now(), { waits: out.length > 0 }), items: th.items, words: th.person_words ?? null, out, ext, holds, hands: open.some((b) => handsOff(b.number)) };
 }
 /** REQ-1459: "We'll give you a call" is true only when an Admin has that call as a To do with the number. The site opens it (check: only says
  * whether it can). Returns why the words may not go, or null. */

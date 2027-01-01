@@ -143,17 +143,20 @@ const spoke = (i) => i.channel === 'call' && /^call, [1-9]/i.test(tidy(i.body));
 
 /** One text at a time (the owner, Dec 26: "too long and spammy"): why nothing may be written now, or null. When the customer wrote after our
  *  last message the answer may go at once, minutes later too. The hour only stops a second text to somebody who has not replied: one short
- *  follow-up may go after it. Whoever wrote or called counts: a person, an agent, a thread or the site. */
-export function notYourTurn(items, now = Date.now()) {
+ *  follow-up may go after it. Whoever wrote or called counts: a person, an agent, a thread or the site.
+ *  waits: this customer waits for an answer or for a car that is late: when they wrote in the last 12 hours it is 5 minutes, and three in a row (REQ-1524; the owner, Jan 1 2027,
+ *  on a plain answer that a limit had stopped: "This shouldn't need my okay"). */
+export function notYourTurn(items, now = Date.now(), { waits = false } = {}) {
   const at = (i) => Date.parse(i.at) || 0, newest = (list) => Math.max(0, ...list.map(at));
   const theirs = (items ?? []).filter((i) => i.dir === 'in' || (live(i) && ASKED.test(tidy(i.body))));
   // REQ-1470: the website's own answer in a chat stops nobody: an agent or a person may follow it at once
   const after = ours(items, now).filter((i) => i.by !== 'Assistant' && !CODE.test(tidy(i.body)) && !ASKED.test(tidy(i.body)) && at(i) > newest(theirs));
-  if (after.length > 1) return 'We already wrote to them twice today with no answer. Send nothing more until they reply: finish as done.';
+  if (waits && now - newest(theirs) >= 12 * 3_600_000) waits = false;
+  if (after.length > (waits ? 2 : 1)) return 'We already wrote to them twice today with no answer. Send nothing more until they reply: finish as done.';
   const wrote = newest(theirs.filter((i) => !spoke(i)));
   const last = Math.max(newest(after), newest((items ?? []).filter((i) => spoke(i) && at(i) > wrote)));
   const min = Math.floor((now - last) / 60_000);
-  return last && min < 60 ? `Somebody here wrote to them or spoke with them ${Math.max(0, min)} minutes ago, after their last message. Send nothing now: finish as done, and say who answered.` : null;
+  return last && min < (waits ? 5 : 60) ? `Somebody here wrote to them or spoke with them ${Math.max(0, min)} minutes ago, after their last message. Send nothing now: finish as done, and say who answered.` : null;
 }
 
 /** REQ-1505 (the owner, Dec 31, on a renter told to ignore what staff had just typed): a person's message or call. Their side stands for two
