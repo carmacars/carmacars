@@ -255,7 +255,21 @@ const CASES = {
     const page = await phone(null); await page.goto(APP + `/link/sign/agreement/${g.link_token}`);
     return [page, async () => { await steps(page, x.name); await page.locator('[data-testid="version-sign"]').filter({ visible: true }).last().click(); await seen(page, 'version-signed').waitFor({ timeout: 40000 });
       const [v] = await sql`select status, method, signature_path sig from agreement_version_signers where id = ${g.id}`; need(v.status === 'signed' && v.method === 'drawn', `the version: ${JSON.stringify(v)}`); return `signed, signature ${await drawnFile(v.sig)} bytes`; }];
-  }
+  },
+  async type() {
+    // REQ-1515: a type of car from the Cars tab to the request: the app gives no car, the server holds one of that type and keeps the promise on the booking
+    const who = await newRenter('Tia Type'); const page = await phone(who.mail); const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+    const tap = async (id) => { await seen(page, id).click(); await page.waitForTimeout(1500); };
+    await page.open(`/book?from=${day(40)}&to=${day(44)}`);
+    return [page, async () => { await tap('request-car'); await page.screenshot({ path: `${out}/type-list.png` }); await tap('rq-type-luxury_suv'); await page.waitForTimeout(4000); await page.screenshot({ path: `${out}/type-1.png`, fullPage: true });
+      const note = await seen(page, 'rq-type-note').innerText(); await tap('rq-next-1');
+      await seen(page, 'rq-phone').fill('6475550171'); await page.getByLabel(/^month/i).filter({ visible: true }).first().click(); await page.getByText('March', { exact: true }).filter({ visible: true }).first().click();
+      await page.getByPlaceholder('DD').filter({ visible: true }).first().fill('14'); await page.getByPlaceholder('YYYY').filter({ visible: true }).first().fill('1990'); await tap('rq-next-2');
+      await page.getByText("Ontario G", { exact: true }).filter({ visible: true }).first().click(); await tap('rq-coverage-3'); await tap('rq-next-3'); await page.screenshot({ path: `${out}/type-4.png` }); await tap('rq-next-4');
+      await page.screenshot({ path: `${out}/type-5.png`, fullPage: true }); await seen(page, 'agree').click(); await tap('rq-send'); await page.waitForTimeout(7000);
+      const [b] = await sql`select b.booking_number n, b.status s, b.request_details ->> 'category' cat, v.body_type body from bookings b join vehicles v on v.id = b.vehicle_id where b.renter_id in (select id from renters where user_id = ${who.id}) order by b.created_at desc limit 1`;
+      need(b?.cat === 'luxury_suv', `the request: ${JSON.stringify(b)}`); return `request sent for a type (${b.cat}), status ${b.s}; said on step 1: ${note}`; }];
+  },
 };
 let bad = 0; if (arg('drawn')) console.log(`the drawing sent: ${readFileSync(arg('drawn')).length} bytes`);
 for (const [name, make] of Object.entries(CASES)) {

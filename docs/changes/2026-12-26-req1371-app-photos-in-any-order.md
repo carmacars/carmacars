@@ -14,6 +14,8 @@
 - An Admin can approve an owner's application in the app, a photo shoot job has its place for the listing photos, an interview call shows the candidate, and unfilled blanks of an agreement are named before signing. These parts of a page did not reach the app before.
 - Dates outside this year show the year, a birthday opens on year wheels, and List your car opens each step at its top and asks for the licence number on the review.
 - A booking paid by e-Transfer or cash asks no look at a card at pickup, the handover names the plate to check first, and a rental that has started says why there is nothing to cancel (REQ-1438).
+- Tabs on a page stand in one line that slides, and a request for a type of car shows no second day price beside the type (REQ-1441, REQ-1515).
+- Test: sign-live-test.mjs case type (a type of car from the list to the sent request);
 - Test: src/logic/staff.test.ts; scripts/sign-live-test.mjs case job (a driver's check-in against a real local site); scripts/offline-test.mjs.
 
 ## For field staff

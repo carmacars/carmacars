@@ -450,7 +450,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                 <Text style={[type.h3, { color: color.ink }]}>{byType?.label ?? (carName || WIZ.chooseCar)}</Text>
                 {byType ? <Text style={type.small} testID="rq-type-note">{finding && !car ? TYPE.finding : typeIssue || TYPE.promise(carName)}</Text> : null}
                 {noPick ? <Text style={s.link} accessibilityRole="button" onPress={() => setPickTry((n) => n + 1)}>{TYPE.again}</Text> : null}
-                {noPrice ? null : car ? <Text style={type.small}>{fromDay(car.from)}</Text> : option ? <Text style={type.small}>{fromDay(option.from)}</Text> : null}
+                {noPrice || byType ? null : car ? <Text style={type.small}>{fromDay(car.from)}</Text> : option ? <Text style={type.small}>{fromDay(option.from)}</Text> : null}
                 {!byType && option && !option.yearConfirmed ? <Text style={type.small}>{WIZ.yearLater}</Text> : null}
               </View>
               <Icon name="down" size={18} tint={color.onDark} />
