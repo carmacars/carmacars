@@ -425,6 +425,7 @@ async function prepare(d: Deps, tool: ToolName, a: Record<string, unknown>): Pro
       if (a.expires_hours) args.expires_at = new Date((d.now ? d.now() : Date.now()) + Number(a.expires_hours) * 3_600_000).toISOString();
       const { price, priced, check } = await priceFromWords(d, a, args, 'Agreed with the customer');
       Object.assign(args, price);
+      if (a.second_rental) args.separate_rental = true;
       if (a.book_now) { args.book_now = true; if (a.book_now_reason) args.book_now_reason = a.book_now_reason; }
       if (!priced.ok) return { out: { type: 'text', text: `The offer cannot be made: ${priced.error}. Nothing was sent.` } };
       if (priced.available === false) return { out: { type: 'question', text: `The ${k.car} is not free from ${shortDate(String(a.pickup_at))} to ${shortDate(String(a.return_at))}. Which other car or dates?`, options: [] } };
