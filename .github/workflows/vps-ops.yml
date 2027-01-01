@@ -1432,8 +1432,10 @@ jobs:
           begin read only;
           set local statement_timeout = '120s';
           set local track_functions = 'all';
-          with t as materialized (select c.kind, clock_timestamp() a, length(app.money_auto_eval(c.kind, c.item_id)::text) l, clock_timestamp() b from app.money_auto_candidates() c where c.kind <> 'refund')
+          with t as materialized (select c.kind, clock_timestamp() a, length(app.money_auto_eval(c.kind, c.item_id)::text) l, clock_timestamp() b from (select * from app.money_auto_candidates() where kind = 'deposit' limit 3) c)
           select 'eval', kind, count(*), round(avg(extract(epoch from b - a) * 1000)) mean_ms, round(max(extract(epoch from b - a) * 1000)) max_ms from t group by kind;
+          select 'audit rows', reltuples::bigint from pg_class where oid = 'public.audit_log'::regclass;
+          select 'audit look', exists (select 1 from audit_log al where al.action = 'deposit_move' and al.after ->> 'to' = gen_random_uuid()::text);
           select schemaname || '.' || funcname, calls, round(total_time) total_ms, round(self_time) self_ms from pg_stat_xact_user_functions order by self_time desc limit 40;
           rollback;
           SQL
