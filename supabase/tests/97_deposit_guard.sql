@@ -401,7 +401,7 @@ select public.server_money_action((test.dg_auto('DG-24')).id);
 select app.overpaid_watch(now() + interval '2 hours');
 select test.eq('REQ-1517 $500 too much paid for the rental, $282.50 billed after it: the card is not charged, nothing is asked for, the To do names the $217.50 left',
   (select status from test.dg_auto('DG-24')) || '/' || (public.server_balance_next(test.dgb('DG-24')) ->> 'action') || '/' ||
-  (select count(*) from tasks where booking_id = test.dgb('DG-24') and task_type = 'booking_overpaid' and status = 'open' and title like '%paid $217.50 more%'), 'cancelled/none/1');
+  (select count(*) from tasks where booking_id = test.dgb('DG-24') and task_type = 'booking_overpaid' and status = 'open' and title like '%paid $217.50 more%') || '/' || (select count(*) from booking_statements where booking_id = test.dgb('DG-24') and paid_at is null), 'cancelled/none/1/0');
 -- DG-25: part paid before, the rest charged and answered: the account is even, for the rental too
 select test.mk_booking('DG-25', 'DGM', 'dgx_r', test.dgl(-19), test.dgl(-13), 'returned', null, 'standard', null, null, test.dgl(-13));
 select test.dg_paid('DG-25', 10000);
@@ -430,6 +430,20 @@ insert into test.dg select 'n26', public.server_balance_next(test.dgb('DG-26'));
 select test.eq('REQ-1517 no answer for weeks: one charge only, and the To dos say so', (test.dgv('n26') ->> 'action') || '/' ||
   (select count(*) from payments where booking_id = test.dgb('DG-26') and server_action = 'balance_charge') || '/' ||
   (select string_agg(task_type, ',' order by task_type) from tasks where booking_id = test.dgb('DG-26') and status = 'open' and task_type like 'deposit_money%'), 'wait/1/deposit_money_review,deposit_money_stuck');
+select test.eq('REQ-1517 past the limit it is looked up, never charged', (select public.server_money_action((test.dg_auto('DG-26')).id) ->> 'lookup_only') || '/' ||
+  (public.server_deposit_guard_sweep() -> 'payments' ? (test.dg_auto('DG-26')).id::text), 'true/true');
+select public.server_money_action_finish((test.dg_auto('DG-26')).id, '{"ok": false, "not_made": true}');
+select test.eq('REQ-1517 never made: ended, and the charge is open again', (select status from test.dg_auto('DG-26')) || '/' || app.booking_balance_open(test.dgb('DG-26')), 'cancelled/28250');
+select app.overpaid_watch(now());
+select test.eq('REQ-1517 its To dos close', (select count(*) from tasks where booking_id = test.dgb('DG-26') and status = 'open' and task_type like 'deposit_money%'), 0::bigint);
+-- DG-27: an extension paid by hand is not money left over: the later charge is still collected, and a stuck deposit refund does not hold it back
+select test.mk_booking('DG-27', 'DGO', 'dgx_r', test.dgl(-19), test.dgl(-13), 'returned', null, 'standard', null, null, test.dgl(-13));
+insert into booking_line_items (booking_id, charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, stage)
+values (test.dgb('DG-27'), 'rental_charge', 'Extension', 1, 40000, 40000, false, 0, 'company_only', 'extension');
+select test.dg_paid('DG-27', 40000, 'extension');
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, server_action, created_at) select id, renter_id, 'deposit', 'refund', 'card', 100, 'pending', 'refund_deposit', now() - interval '60 days' from bookings where id = test.dgb('DG-27');
+select test.dg_statement('DG-27', 'smoking', 25000);
+select test.eq('REQ-1517 an extension paid by hand: $282.50 is owed in full and followed up', app.booking_balance_open(test.dgb('DG-27')) || '/' || app.booking_over_cents(test.dgb('DG-27')) || '/' || (public.server_balance_next(test.dgb('DG-27')) ->> 'action' <> 'wait'), '28250/0/true');
 -- a pay link staff sent before the statement: once the same charge is billed and paid, it takes nothing
 insert into payment_requests (id, booking_id, renter_id, kind, covers, channel, amount_cents, reason, status, token_sha256, expires_at, created_by, created_at)
 select test.id('q:DG-21'), id, renter_id, 'charge', 'later', 'email', 28250, 'Smoking', 'open', repeat('e', 64), now() + interval '2 days', test.id('dgx_fin'), now() - interval '1 day' from bookings where id = test.dgb('DG-21');
