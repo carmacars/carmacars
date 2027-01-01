@@ -17477,7 +17477,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: an email from an insurer about an open claim is read and recorded like a call, with its exact words as the source and our own quoted words left out. A rate we refused in a later email is not saved; a clear last day still is. Figures are saved by themselves only from an email the insurer's own domain signed (DKIM): from any other sender they wait on one To do.
 - Rule: while the car named to the insurer is not the car driven, no invoice, estimate, fax or adjuster email that names it is sent, by email or another way. It goes once the car is corrected, or once a person recorded that the insurer was told the car really driven, with the day and how. An instruction to bill another car does not count, and an agent cannot record it. One To do lists all of them and closes by itself.
 - Limit: an email written in the mailbox itself is not stopped by the site; the To do says so. What an invoice bills is not changed by this (REQ-1206, REQ-1279).
-- Proof: built, not live: supabase/migrations/7979_req1545_insurer_emails_and_the_car_told.sql, office-agent/briefs/cs.md "INSURER EMAILS", web/src/features/insurance/InsuranceRental.tsx (They were told), web/src/features/api-access/tools.ts
+- Proof: live since Jan 1 2027, 4:54 pm Toronto; the refusal seen on four real rentals by previews, a real insurer email not seen yet: supabase/migrations/7979_req1545_insurer_emails_and_the_car_told.sql, office-agent/briefs/cs.md "INSURER EMAILS", web/src/features/insurance/InsuranceRental.tsx (They were told), web/src/features/api-access/tools.ts
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1545), web/src/features/money/etransfer-notice.test.ts (REQ-1545)
 - Done when: live, a real insurer email changed its rental with nobody asking, and a rental whose cars differ shows the warning and refuses to send.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7979')
+
+### REQ-1549 A Hold on an insurance rental stops everything to the insurer (Jan 1 2027)
+- Status: in progress
+- Asked: part of REQ-1545; asked by the coordinator, Jan 1 2027 21:59 UTC
+- Owner: "make sure that there's some sort of workflow inputted so that the insurance calls are already pulling out information and updating the insurance bookings when possible." (Dec 30 2026)
+- Found (Jan 1 2027): the stop of REQ-1545 does not see a car that was named only in an older email. On two rentals only a note said not to send.
+- Rule: one reason puts a rental on hold. While it is on, no invoice, estimate, fax or adjuster email goes to the insurer, by email or another way. Only an Admin lifts it, never an agent. No alert, no To do. A payment that comes in is still recorded.
+- Limit: an email written in the mailbox itself is not stopped by the site.
+- Proof: built, not live: supabase/migrations/7991_req1549_hold_what_goes_to_the_insurer.sql, web/src/features/insurance/InsuranceRental.tsx (Hold, Lift the hold), web/src/features/api-access/tools.ts
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)
+- Done when: live, and the two rentals are on hold and refuse to send.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7991')

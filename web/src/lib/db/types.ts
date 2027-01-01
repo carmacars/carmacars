@@ -6513,6 +6513,17 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['insurer_faxes']['Row']>;
         Relationships: [];
       };
+      insurer_holds: {
+        Row: {
+          booking_id: string;
+          reason: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['insurer_holds']['Row'], 'created_by' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['insurer_holds']['Row']>;
+        Relationships: [];
+      };
       insurer_invoice_versions: {
         Row: {
           id: string;

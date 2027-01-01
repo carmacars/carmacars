@@ -14416,7 +14416,17 @@
   "status": "in progress",
   "asked": "Dec 30 2026 22:06 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMURFZvhRQ4EPdC7r9w98K4hYd); widened to emails and to the car by the coordinator, Jan 1 2027 18:57 and 19:03 UTC",
   "done_when": "live, a real insurer email changed its rental with nobody asking, and a rental whose cars differ shows the warning and refuses to send.",
-  "reason": "built, not live: migrations/7979_req1545_insurer_emails_and_the_car_told.sql, office-agent/briefs/cs.md \"INSURER EMAILS\", web/src/features/insurance/InsuranceRental.tsx (They were told), web/src/features/api-access/tools.ts",
+  "reason": "live since Jan 1 2027, 4:54 pm Toronto; the refusal seen on four real rentals by previews, a real insurer email not seen yet: migrations/7979_req1545_insurer_emails_and_the_car_told.sql, office-agent/briefs/cs.md \"INSURER EMAILS\", web/src/features/insurance/InsuranceR...",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1545), web/src/features/money/etransfer-notice.test.ts (REQ-1545)"
+ },
+ {
+  "id": "REQ-1549",
+  "title": "A Hold on an insurance rental stops everything to the insurer (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "part of REQ-1545; asked by the coordinator, Jan 1 2027 21:59 UTC",
+  "done_when": "live, and the two rentals are on hold and refuse to send.",
+  "reason": "built, not live: migrations/7991_req1549_hold_what_goes_to_the_insurer.sql, web/src/features/insurance/InsuranceRental.tsx (Hold, Lift the hold), web/src/features/api-access/tools.ts",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)"
  }
 ]

@@ -2268,7 +2268,8 @@
      "A renter who got a marketing email in the last two days no longer gets \"your code ends\" on top of it.",
      "Emails from insurers now update the insurance rentals by themselves, like calls.",
      "If the insurer has another car than the one driven, nothing with that car is sent. Correct it, or tell them and press They were told under Car and dates.",
-     "A car still out with money over 5 days late comes as a To do. Close it to leave the car with the renter: it comes back after a week if it is still not paid."
+     "A car still out with money over 5 days late comes as a To do. Close it to leave the car with the renter: it comes back after a week if it is still not paid.",
+     "An insurance rental has a Hold button. While it is on, nothing goes to the insurer. An Admin presses Lift the hold."
     ],
     "renters": [
      "Your booking page says where to go, which car to look for, how to check in and when to return.",
