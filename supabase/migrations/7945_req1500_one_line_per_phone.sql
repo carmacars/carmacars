@@ -16,18 +16,21 @@ end $$;
 
 -- one person = the same renter, the same email or the same phone, whatever the other one is. near: the keys, and the phone typed in the lead itself
 -- (app.convo_person leaves it out when leads with other emails hold it too). It joins and it stops; it is no number to text.
-select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$coalesce(l.keys, app.convo_person(c.convo)) as keys, app.chase_rank(c.grp) as rank from cand c left join list l on l.convo = c.convo
+select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$  ), who as materialized (
+    select c.*, coalesce(l.keys, app.convo_person(c.convo)) as keys, app.chase_rank(c.grp) as rank from cand c left join list l on l.convo = c.convo
   ), whok as materialized (select distinct w.convo, w.keys, w.rank, w.since, k.key from who w cross join lateral unnest(w.keys) k(key)
   ), peer as materialized (   -- everything of the same person: joined on one email or phone, then the rule of app.same_person
 $o$,
-  $n$k.keys, k.keys || n.more as near, app.chase_rank(c.grp) as rank from cand c left join list l on l.convo = c.convo
-      cross join lateral (select coalesce(l.keys, app.convo_person(c.convo)) as keys) k
-      cross join lateral (select array(select 't:' || app.person_phone(d.phone) from leads d where left(c.convo, 2) = 'l:' and d.id = substr(c.convo, 3)::uuid and app.person_phone(d.phone) is not null) as more) n
-  ), whok as materialized (select distinct w.convo, w.keys, w.rank, w.since, k.key from who w cross join lateral unnest(w.near) k(key)
-  ), staff as materialized (   -- 7945: a number of our staff, typed in for a customer, joins nobody
+  $n$  ), staff as materialized (   -- 7945: a number of our staff, typed in for a customer, joins nobody
     select 't:' || app.phone_e164(x.phone) as key
       from users u left join renters r on r.user_id = u.id cross join lateral (values (u.phone), (r.mobile)) x(phone)
      where app.phone_e164(x.phone) is not null and exists (select 1 from user_roles o where o.user_id = u.id and o.role::text in ('admin', 'va', 'field'))
+  ), who as materialized (
+    select c.*, k.keys, k.keys || n.more as near, app.chase_rank(c.grp) as rank from cand c left join list l on l.convo = c.convo
+      cross join lateral (select coalesce(l.keys, app.convo_person(c.convo)) as keys) k
+      cross join lateral (select array(select 't:' || app.person_phone(d.phone) from leads d where left(c.convo, 2) = 'l:' and d.id = substr(c.convo, 3)::uuid and app.person_phone(d.phone) is not null
+                                       except select f.key from staff f) as more) n
+  ), whok as materialized (select distinct w.convo, w.keys, w.rank, w.since, k.key from who w cross join lateral unnest(w.near) k(key) where cardinality(w.keys) > 0   -- one with nothing to write to beats nobody
   ), peer as materialized (   -- everything of the same person: one email or one phone is enough (7945)
 $n$);
 select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$from list l cross join lateral unnest(l.keys) k(key)

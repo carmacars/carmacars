@@ -491,10 +491,20 @@ select test.eq('REQ-1500: two accounts with one phone get one follow-up, a messa
 update renters set sms_opt_out_at = now() where id in (test.id('renter:h2f_p1'), test.id('renter:h2f_p2'));   -- no longer in any list
 -- two leads with two emails and one phone: one line; STOP from that phone stops it
 insert into leads (kind, name, email, phone, message, source, created_at) select 'contact', 'h2f pair ' || i, 'h2f.pair' || i || '@gmail.example.test', '+14165550192', 'Do you have a van?', 'website', '2027-02-01 10:00 America/Toronto' from generate_series(1, 2) i;
+update leads set merged_into = null, status = 'new' where name like 'h2f pair %';   -- as two leads that were not merged when they came in
 create function test.h2f_pair() returns text language sql as $f$ select count(*) || coalesce(':' || max(c.grp), '') from app.chase_rows('2027-02-03 12:00 America/Toronto') c where c.convo in (select 'l:' || id from leads where name like 'h2f pair %') $f$;
 create temp table h2f_pr as select test.h2f_pair() as got;
+-- a newer lead with only that phone, which cannot be written to by itself, does not silence them; nor does a no from a stranger with our staff's number
+insert into leads (kind, name, phone, message, source, created_at) values ('contact', 'h2f pair 3', '+14165550192', 'Call me', 'website', '2027-02-01 12:00 America/Toronto');
+update leads set merged_into = null, status = 'new' where name like 'h2f pair %';
+update h2f_pr set got = got || ' / ' || test.h2f_pair();
+update users set phone = '+14165550192' where id = test.id('h2f_admin');
+insert into leads (kind, name, email, phone, source, do_not_contact_at, created_at) values ('contact', 'h2f stranger', 'h2f.stranger@gmail.example.test', '+14165550192', 'website', now(), '2026-12-01 12:00+00');
+update h2f_pr set got = got || ' / ' || test.h2f_pair();
+update users set phone = (select phone from h2f_ph_was) where id = test.id('h2f_admin');
+delete from leads where name = 'h2f stranger';
 insert into phone_threads (number, opted_out_at) values ('+14165550192', now());
-select test.eq('REQ-1500: two leads with one phone are one person, and STOP from it stops both', (select got from h2f_pr) || ' / ' || test.h2f_pair(), '1:lead / 0');
+select test.eq('REQ-1500: two leads with one phone are one person, and STOP from it stops both', (select got from h2f_pr) || ' / ' || test.h2f_pair(), '1:lead / 1:lead / 2:lead / 0');
 -- under the plan that reads whole tables, which the live database chose: one visit of one account may cost one check, not one for every account or lead
 create function test.h2f_checks() returns bigint language plpgsql set enable_nestloop = off set enable_indexscan = off set enable_bitmapscan = off as $f$
 declare f oid := 'app.marketing_inquiry_ok(text)'::regprocedure; a bigint;
