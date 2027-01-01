@@ -1,4 +1,5 @@
 'use client';
+import { stop } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { GuideMeLink } from '@/features/guide-me/GuideMeLink';
 import { useState, useTransition } from 'react';
@@ -388,7 +389,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
               {!afterReturn && <button className="btn btn--ghost btn--sm" type="button" aria-expanded={open === 'capture'} onClick={() => toggle('capture')} data-testid="bm-capture-open">Keep part (damage/fees)</button>}
               {m.card && !cardsOff && <button className="btn btn--quiet btn--sm" type="button" disabled={pending} data-testid="bm-reauth" onClick={() => run(async () => {
                 const r = await reauthorizeHold({ booking: m.booking_number });
-                done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? `Re-authorized on the saved card${r.data.hold_expires_at ? `: held until ${when(r.data.hold_expires_at)}` : ''}. ${r.data.release_waiting ? 'The bank has not confirmed the release of the old hold yet: it is asked again automatically.' : 'The old hold is released.'}` : r.data.message ?? 'Not re-authorized.') : r.message);
+                done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? `Re-authorized on the saved card${r.data.hold_expires_at ? `: held until ${stop(when(r.data.hold_expires_at))}` : '.'} ${r.data.release_waiting ? 'The bank has not confirmed the release of the old hold yet: it is asked again automatically.' : 'The old hold is released.'}` : r.data.message ?? 'Not re-authorized.') : r.message);
               })}>Re-authorize the hold</button>}</>}
             {(next === 'settle' || (['returned', 'closed'].includes(m.status) && !['Released', 'Partly kept', 'Waived', 'No deposit', 'Hold expired'].includes(word))) && depositSettle}
           </div>

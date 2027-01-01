@@ -300,7 +300,7 @@ export async function renderDisputePack(ev: PackEvidence, io: PackIO): Promise<P
   start('card', 'Card checks (from the card processor)', !!charge, 'The card processor gave no card checks here (none read, or no card charge on the booking)');
   if (charge) {
     w.line(`${(charge.brand ?? '').toUpperCase()} ending ${charge.last4 ?? ''}, ${charge.funding ?? ''}, issued in ${charge.country ?? ''}. Name on the card: ${charge.billing_name ?? 'not given'}. Wallet: ${charge.wallet ?? 'none'}.`);
-    w.line(`CVC check: ${charge.cvc ?? 'not checked'}; address line 1 check: ${charge.line1 ?? 'not checked'}; postal code check: ${charge.postal ?? 'not checked'}; 3D Secure: ${charge.three_ds ?? 'not used'}; Stripe risk level: ${charge.risk ?? 'not given'}${charge.network_tx ? `; network transaction ${charge.network_tx}` : ''}${charge.created ? `; charged ${stamp(new Date(charge.created * 1000).toISOString())}` : ''}. Charge ${ev.card_charge ?? ev.dispute?.charge_id ?? ''}.`);
+    w.line(`CVC check: ${charge.cvc ?? 'not checked'}; address line 1 check: ${charge.line1 ?? 'not checked'}; postal code check: ${charge.postal ?? 'not checked'}; 3D Secure: ${charge.three_ds ?? 'not used'}; Stripe risk level: ${charge.risk ?? 'not given'}${charge.network_tx ? `; network transaction ${charge.network_tx}` : ''}${charge.created ? `; charged ${stop(stamp(new Date(charge.created * 1000).toISOString()))}` : '.'} Charge ${ev.card_charge ?? ev.dispute?.charge_id ?? ''}.`);
     contents.card = true;
   }
 
@@ -371,7 +371,7 @@ export async function renderDisputePack(ev: PackEvidence, io: PackIO): Promise<P
     if (t.clause) w.line(`Clause: ${t.clause}.${t.line_item_id ? ' Charged: see the charges section.' : ' Not charged.'}`, 8);
     for (const x of t.notices) w.line(`Notice to the renter: ${label(x.code)} by ${x.channel}, ${x.status}${x.sent_at ? ` ${stamp(x.sent_at)}` : ` (queued ${stamp(x.queued_at)})`}${x.provider_id ? `, provider message ${x.provider_id}` : ''}.`, 8);
     for (const p of t.readings.slice(0, 40)) w.line(`Tracker ${stamp(p.at)}: ${p.speed_kmh ?? '?'} km/h at ${Number(p.lat).toFixed(5)}, ${Number(p.lng).toFixed(5)}`, 7.5);
-    w.line(`Evidence record ${t.evidence_id}, SHA-256 ${t.sha256 ?? 'pending'}${t.sealed_at ? `, sealed ${stamp(t.sealed_at)}` : ''}.`, 7.5);
+    w.line(`Evidence record ${t.evidence_id}, SHA-256 ${t.sha256 ?? 'pending'}${t.sealed_at ? `, sealed ${stop(stamp(t.sealed_at))}` : '.'}`, 7.5);
   }
   contents.tracker_points = tr.points.length; contents.tracker_events = tevents.length;
 
@@ -380,7 +380,7 @@ export async function renderDisputePack(ev: PackEvidence, io: PackIO): Promise<P
   for (const [i, c] of charges.entries()) {
     w.line(`${i + 1}. ${c.label}: ${money(c.amount_cents, { cents: true })} plus tax ${money(c.hst_cents, { cents: true })}${c.statement ? `, statement ${c.statement.number} of ${stamp(c.statement.issued_at).slice(0, 16)}` : ''}.`, 10, true, 2);
     if (c.description) w.line(c.description, 8.5);
-    w.line(`Clause: ${c.clause}, rental agreement ${c.agreement?.agreement_number ?? b.agreement_number ?? ''}${c.agreement?.template_version ? `, text version ${c.agreement.template_version}` : ''}${c.agreement?.signed_at ? `, signed ${stamp(c.agreement.signed_at)}` : ''}.`, 8.5);
+    w.line(`Clause: ${c.clause}, rental agreement ${c.agreement?.agreement_number ?? b.agreement_number ?? ''}${c.agreement?.template_version ? `, text version ${c.agreement.template_version}` : ''}${c.agreement?.signed_at ? `, signed ${stop(stamp(c.agreement.signed_at))}` : '.'}`, 8.5);
     for (const x of c.notices) w.line(`Notice before billing: ${label(x.code)} by ${x.channel}${x.to ? ` to ${x.to}` : ''}, ${x.status}${x.sent_at ? ` ${stamp(x.sent_at)}` : ''}${x.provider_id ? `, provider message ${x.provider_id}` : ''}.`, 8);
     const found = Object.keys(c.evidence).filter((k) => k !== 'booking_record');
     if (found.length) w.line(`Evidence on record: ${found.map(evidenceLabel).join('; ')}.`, 8);

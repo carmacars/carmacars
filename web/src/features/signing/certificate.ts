@@ -107,7 +107,7 @@ export function certificateLines(c: Certificate): Array<{ text: string; bold?: b
     }
     out.push({ text: '', gap: 4 });
   }
-  if (c.countersign) out.push({ text: `Countersigned for CarmaCars: ${c.countersign.name}${c.countersign.at ? `, ${stamp(c.countersign.at)}` : ''}. ${c.countersign.text}`, size: 8.5, gap: 6 });
+  if (c.countersign) out.push({ text: `Countersigned for CarmaCars: ${c.countersign.name}${c.countersign.at ? `, ${stop(stamp(c.countersign.at))}` : '.'} ${c.countersign.text}`, size: 8.5, gap: 6 });
   out.push({ text: 'Tamper evidence', bold: true, size: 9.5 });
   out.push({ text: `CarmaCars records the SHA-256 of this signed file when it is stored. Anyone holding a copy can check it at ${c.verifyUrl}: a copy changed in any way, even by one character, gives a different SHA-256 and is not found.`, size: 8.5 });
   return out;

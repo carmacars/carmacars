@@ -23,7 +23,8 @@ test('a sentence that ends in a time has one full stop, on the site and in the a
   assert.equal(`Return by ${stop(whenTo('2027-02-12T15:00:00Z'))}`, 'Return by Fri, Feb 12, 2027, 10:00 a.m.');
   assert.equal(stop('Feb 12'), 'Feb 12.');
   // a time put straight before a full stop: {when(x)}. or ${clockTo(x)}. must be {stop(when(x))}
-  const bare = /\{(?:when|at|time|hhmm|fmtWhen|stamp|clock|dateTime|whenTo|\w*[cC]lockTo)\((?:[^()\n]|\([^()\n]*\))*(?<!, false)\)\}(?:<\/[a-zA-Z]+>)?\.(?=[\s`<"')]|$)/m;
+  const timed = String.raw`(?:when|at|time|hhmm|fmtWhen|stamp|clock|dateTime|whenTo|\w*[cC]lockTo)\((?:[^()\n]|\([^()\n]*\))*(?<!, false)\)`;
+  const bare = new RegExp(String.raw`(?:\{${timed}\}(?:<\/[a-zA-Z]+>)?|(?:\{| \? )${timed}(?:\}\`)? : ''\})\.(?=[\s\`<"')]|$)`, 'm');
   const root = new URL('../../../', import.meta.url);
   const found = ['web/src', 'apps/carmacars-native/src', 'apps/carmacars-native/app'].flatMap((d) => readdirSync(new URL(d, root), { recursive: true }).map((f) => `${d}/${String(f)}`))
     .filter((f) => /\.tsx?$/.test(f) && !f.includes('.test.')).filter((f) => bare.test(readFileSync(new URL(f, root), 'utf8')));
