@@ -272,6 +272,8 @@
 
 /* Field jobs board (r35, 0880): the tables keep their columns readable at 1440px and scroll sideways instead of clipping the actions */
 .fj-board { min-width: 0; }
+.fj-board .alert { margin-block: var(--s-3) var(--s-4); }
+.fj-board .alert li:has(> button) { list-style: none; }
 .fj-board .stack > * { min-width: 0; }
 .fj-board .table-scroll { overflow-x: auto; max-width: 100%; }
 .fj-board .adm-table td { vertical-align: top; }

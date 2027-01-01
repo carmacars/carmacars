@@ -579,6 +579,29 @@ select test.h2w_say('H2F-W8', 'H2W First', 'no');
 select test.eq('REQ-1532: one partner''s no leaves the other partner''s answer open', (test.h2w_lead('H2F-W8')).state, 'partners');
 select test.h2w_say('H2F-W8', 'H2W Second', 'yes');
 select test.eq('REQ-1532: ...and their yes to a car like it reaches a person', (select count(*) from tasks where task_type = 'partner_lead' and booking_id = test.id('booking:H2F-W8') and status = 'open') || ':' || coalesce((select string_agg(kind, ',') from partner_wa_posts where lead_id = (test.h2w_lead('H2F-W8')).id and kind = 'let_go'), 'none'), '1:none');
+-- the other partner's yes comes first, then the car's own partner says no: the yes is kept, and the car is let go when nobody needs it
+select test.mk_booking('H2F-WB', 'H2FM', 'h2f_r', test.h2fx(interval '290 days'), test.h2fx(interval '292 days'), 'requested');
+update bookings set coverage_option = 1 where booking_number = 'H2F-WB';
+select test.h2w_sent('H2F-WB');
+select test.h2w_say('H2F-WB', 'H2W Second', 'yes'), test.h2w_say('H2F-WB', 'H2W First', 'no');
+select app.partner_lead_sweep(now());
+select test.eq('REQ-1532: a yes that came before the no is not lost', (test.h2w_lead('H2F-WB')).state || ':' || (select count(*) from tasks where task_type = 'partner_lead' and booking_id = test.id('booking:H2F-WB') and status = 'open' and title = 'H2W Second has a car like it') || ':' || test.h2w_posts('H2F-WB'), 'partners:1:H2W First/ask/sent H2W Second/ask/sent');
+update bookings set status = 'declined' where booking_number = 'H2F-WB';
+select app.partner_lead_sweep(now() + interval '25 minutes');
+select test.eq('REQ-1532: "no longer needed" did not go out: a person tells them', test.h2w_posts('H2F-WB') || ':' || (select count(*) from tasks where task_type = 'partner_lead' and booking_id = test.id('booking:H2F-WB') and title = 'Tell H2W Second the car is not needed'), 'H2W First/ask/sent H2W Second/ask/sent H2W Second/let_go/due:1');
+-- a second car joins after the message went: an answer is about the car in the message only
+select test.mk_booking('H2F-WC', 'H2FM', 'h2f_r', test.h2fx(interval '300 days'), test.h2fx(interval '302 days'), 'requested');
+update bookings set coverage_option = 1 where booking_number = 'H2F-WC';
+select test.h2w_sent('H2F-WC');
+select test.mk_booking('H2F-WD', 'H2FB', 'h2f_r', test.h2fx(interval '300 days'), test.h2fx(interval '302 days'), 'requested');
+select test.h2w_say('H2F-WC', 'H2W Second', 'no'), test.h2w_say('H2F-WC', 'H2W First', 'no');
+select app.partner_lead_sweep(now());
+select test.eq('REQ-1532: a no never settles a car that was not in the message: a person asks for that one', (select string_agg(v.id::text || coalesce(c.free::text, 'open'), ',' order by c.free nulls last) from partner_car_checks c join vehicles v on v.id = c.vehicle_id where c.lead_id = (test.h2w_lead('H2F-WC')).id) || ':' || test.h2w_todo('H2F-WC'), test.id('vehicle:H2FM') || 'false,' || test.id('vehicle:H2FB') || 'open:1');
+-- only the other partner is turned on: the coverage question still comes first
+update partners set whatsapp_ask = false where business_name = 'H2W First';
+select test.mk_booking('H2F-WE', 'H2FM', 'h2f_r', test.h2fx(interval '310 days'), test.h2fx(interval '312 days'), 'requested');
+select test.eq('REQ-1532: no partner is asked before the renter was asked about coverage', (test.h2w_lead('H2F-WE')).state || ':' || test.h2w_todo('H2F-WE') || ':' || coalesce(test.h2w_posts('H2F-WE'), 'none'), 'coverage:1:none');
+update partners set whatsapp_ask = true where business_name = 'H2W First';
 -- two renters, one car, the same days
 select test.mk_renter('h2w_r2');
 update renters set legal_name = 'May Benz', date_of_birth = '1990-01-01' where id = test.id('renter:h2w_r2');

@@ -64,7 +64,7 @@ export function coverLetter(i: LetterInput): Letter {
   }
   if (i.variant === 'etransfer_cash') {
     return { title: `Charge dispute: booking ${i.bookingNumber}`, paragraphs: [
-      `This pack answers the renter's dispute of the charges on booking ${i.bookingNumber}, paid by e-Transfer or cash (${i.paymentsCount} payment(s) recorded with their references).`, rental, proofOfPerson(i), ...ch,
+      `This pack answers the renter's dispute of the charges on booking ${i.bookingNumber}, paid by e-Transfer or cash (${i.paymentsCount} ${i.paymentsCount === 1 ? 'payment recorded with its reference' : 'payments recorded with their references'}).`, rental, proofOfPerson(i), ...ch,
       'Every charge is under a clause the renter signed, was notified before it was billed, and is supported by the evidence listed.'] };
   }
   const base: Record<Reason, { title: string; lead: string; close: string }> = {

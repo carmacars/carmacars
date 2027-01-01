@@ -59,6 +59,7 @@ alter table public.partner_wa_posts drop constraint partner_wa_posts_booking_id_
 alter table public.partner_wa_posts
   add column lead_id uuid references public.partner_leads(id) on delete cascade,
   add column kind text not null default 'ask' check (kind in ('ask', 'let_go')),
+  add column vehicle_ids uuid[] not null default '{}',   -- the cars the message names: an answer is about these only
   add column wa_message_id text,
   add column wa_chat text,
   add column answer text,
@@ -174,7 +175,7 @@ begin
   if p_kind = 'let_go' then return concat_ws(E'\n', '• No longer needed: ' || v_cars, '• ' || v_days); end if;
   v_band := case app.age_band(app.age_on(app.renter_birth(b.id), app.local_date(l.pickup_at))) when '18_to_20' then '18 to 20' when '21_to_25' then '21 to 25' when '26_plus' then '26 or older' end;
   select case when upper(btrim(d.licence_class)) = 'OTHER' then 'licence from ' || case when btrim(d.licence_issuer) ~ '^[[:alpha:]][[:alpha:] .-]{1,29}$' then btrim(d.licence_issuer) end else upper(btrim(d.licence_class)) || ' licence' end into v_lic
-    from drivers d where d.renter_id = b.renter_id and nullif(btrim(d.licence_class), '') is not null order by d.is_account_holder desc, d.updated_at desc limit 1;
+    from drivers d where d.renter_id = b.renter_id and d.is_account_holder and nullif(btrim(d.licence_class), '') is not null order by d.updated_at desc limit 1;
   v_cover := case when b.bill_to = 'insurer' then 'Insurance replacement rental' when b.coverage_option = 1 then 'OPCF 27' when b.coverage_option = 2 then 'Credit card coverage'
                   when b.coverage_option = 4 then 'Insurance included with the car' else 'Protection Plan' end;
   if v_cars is null or v_band is null or v_lic is null then return null; end if;
@@ -286,8 +287,8 @@ begin
     v_text := app.partner_lead_text(l.id, p.id);
     begin
       if v_text is null then continue; end if;
-      insert into partner_wa_posts as w (booking_id, partner_id, group_name, body, lead_id, next_try_at) values (l.booking_ids[1], p.id, p.chat, v_text, l.id, now() + interval '5 minutes')   -- a second request of theirs joins it
-      on conflict (lead_id, partner_id, kind) do update set body = excluded.body, next_try_at = excluded.next_try_at, created_at = now(), tries = 0, failed_at = null, last_error = null where w.sent_at is null;
+      insert into partner_wa_posts as w (booking_id, partner_id, group_name, body, lead_id, vehicle_ids, next_try_at) values (l.booking_ids[1], p.id, p.chat, v_text, l.id, l.vehicle_ids, now() + interval '5 minutes')   -- a second request of theirs joins it
+      on conflict (lead_id, partner_id, kind) do update set body = excluded.body, vehicle_ids = excluded.vehicle_ids, next_try_at = excluded.next_try_at, created_at = now(), tries = 0, failed_at = null, last_error = null where w.sent_at is null;
       v_own := v_own or p.own;
     exception when check_violation then raise warning 'partner message: %', sqlerrm;
     end;
@@ -334,8 +335,11 @@ begin
            'We can often use that in place of the Protection Plan. Once they answered, either way, %s: the site then checks the car. They have one of the two: say so in your summary, a person changes the coverage on %s. '
            'Never refuse them for it, never say partner, and do not promise the car.', b.booking_number, app.vehicle_name(app.partner_lead_car(l.id)), app.partner_lead_call(l.id, b.id), b.booking_number), null, 2) is not null then
       update partner_leads set state = 'coverage', coverage_asked_at = now() where id = l.id;
-      if v_on then return; end if;
-    elsif l.state = 'coverage' and v_on then return;
+      l.state := 'coverage';
+    end if;
+    if l.state = 'coverage' then   -- no chat is asked yet, the other partner's neither. The car's own partner is not turned on: a person can ask now
+      if not v_on then perform app.partner_car_todo(q.id) from partner_car_checks q where q.lead_id = l.id and q.free is null; end if;
+      return;
     end if;
   end if;
   if not app.partner_lead_send(l.id) and not v_on then   -- turned on and not written: app.partner_lead_sweep tries again, then asks a person
@@ -419,6 +423,13 @@ begin
   return true;
 end $$;
 
+-- the car they asked for is taken, and the other partner said yes to one like it: a person asks which
+create function app.partner_like_alert(p_post uuid) returns void
+language sql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select app.partner_lead_alert(w.booking_id, w.lead_id || ':like', format('%s has a car like it', p.business_name),
+           format('The car they asked for is taken, and %s said yes to one like it. Ask which car and its price, then offer that one.', p.business_name))
+    from partner_wa_posts w join partners p on p.id = w.partner_id where w.id = p_post
+$$;
 -- a lead is over: nothing unsent goes out, and a partner who said yes is told that the car is not needed
 create function app.partner_lead_close(p_lead uuid, p_why text, p_kept uuid default null) returns void
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
@@ -541,8 +552,8 @@ begin
       when w.status in ('requested', 'offered')
       then format('The %s on %s is taken for its dates: never offer it for them and never say that it is free. Send the renter an offer now for one of these with create_offer, with one line in message (the first car is not available, this one is): %s. That changes %s itself: never decline or withdraw it. None fits: write that to them with the next days that a car like it is free.',
                   v_car, w.booking_number, coalesce(app.other_cars_words(w.id), 'look at OUR CARS for one of a similar class and price'), w.booking_number)
-      else format('The %s on %s is taken for its dates: never offer it for them and never say that it is free. Send the renter an offer now for one of these, with one line in message (the first car is not available, this one is): %s. Then decline_request the old request with silent true (withdraw_offer first when it has an open offer). None fits: write that to them with the next days that a car like it is free.',
-                  v_car, w.booking_number, coalesce(app.other_cars_words(w.id), 'look at OUR CARS for one of a similar class and price')) end;
+      else format('The %s on %s is taken for its dates: never offer it for them and never say that it is free. Send the renter an offer now for one of these, with one line in message (the first car is not available, this one is): %s. They had accepted %s already, so this is a second booking: then take %s back, withdraw_offer first when it has an open offer, and decline_request on it with silent true. None fits: write that to them with the next days that a car like it is free.',
+                  v_car, w.booking_number, coalesce(app.other_cars_words(w.id), 'look at OUR CARS for one of a similar class and price'), w.booking_number, w.booking_number) end;
     if app.agent_enqueue('sales', 'todo', c.id::text || ':' || w.booking_number, left(format('%s: the %s is %s', w.booking_number, v_car, case when v_free then 'free, send the offer' else 'taken, offer another' end), 200), v_what, null, 2) is not null
     then v_told := v_told + 1; end if;
   end loop;
@@ -560,9 +571,11 @@ begin
     end loop;
     perform app.partner_lead_close(c.lead_id, 'The ' || v_car || ' is free', (select partner_id from vehicles where id = c.vehicle_id));
   elsif c.lead_id is not null and not exists (select 1 from partner_car_checks o where o.lead_id = c.lead_id and o.free is null)
-    and not exists (select 1 from partner_wa_posts o where o.lead_id = c.lead_id and o.kind = 'ask' and o.answer_free is null and o.failed_at is null
+    and not exists (select 1 from partner_wa_posts o where o.lead_id = c.lead_id and o.kind = 'ask' and o.answer_free is distinct from false and o.failed_at is null
                        and o.partner_id <> (select partner_id from vehicles where id = c.vehicle_id)) then   -- the other partner may still have one like it
     perform app.partner_lead_close(c.lead_id, 'Nobody has it free');
+  elsif not v_free and c.lead_id is not null and not exists (select 1 from partner_car_checks o where o.lead_id = c.lead_id and o.free is null) then   -- or already said so
+    perform app.partner_like_alert(o.id) from partner_wa_posts o where o.lead_id = c.lead_id and o.kind = 'ask' and o.answer_free and o.partner_id <> (select partner_id from vehicles where id = c.vehicle_id);
   end if;
   -- others who waited for the same car and days have their answer too
   for x in select o.id from partner_leads o where o.state <> 'closed' and o.id is distinct from c.lead_id and c.vehicle_id = any (o.vehicle_ids) and o.pickup_at = c.pickup_at and o.return_at = c.return_at
@@ -599,12 +612,12 @@ begin
   if not p_quoted and (v_open <> 1 or w.answer_free is not null) then return jsonb_build_object('result', 'ignored'); end if;
   select * into l from partner_leads where id = w.lead_id for update;
   -- two cars in the question: the answer has to name one of them
-  v_n := cardinality(l.vehicle_ids); v_rest := lower(v_text); v_hit := l.vehicle_ids;
+  v_n := cardinality(w.vehicle_ids); v_rest := lower(v_text); v_hit := w.vehicle_ids;
   if v_n > 1 then
     v_hit := '{}';
-    for x in select vv.id, regexp_split_to_array(lower(concat_ws(' ', vv.year::text, vv.make, vv.model, vv.trim)), '[^a-z0-9]+') as words from vehicles vv where vv.id = any (l.vehicle_ids) loop
+    for x in select vv.id, regexp_split_to_array(lower(concat_ws(' ', vv.year::text, vv.make, vv.model, vv.trim)), '[^a-z0-9]+') as words from vehicles vv where vv.id = any (w.vehicle_ids) loop
       foreach k in array x.words loop
-        if length(k) >= 2 and v_rest ~ ('\m' || k || '\M') and not exists (select 1 from vehicles o where o.id = any (l.vehicle_ids) and o.id <> x.id and lower(concat_ws(' ', o.year::text, o.make, o.model, o.trim)) ~ ('\m' || k || '\M')) then
+        if length(k) >= 2 and v_rest ~ ('\m' || k || '\M') and not exists (select 1 from vehicles o where o.id = any (w.vehicle_ids) and o.id <> x.id and lower(concat_ws(' ', o.year::text, o.make, o.model, o.trim)) ~ ('\m' || k || '\M')) then
           v_hit := case when x.id = any (v_hit) then v_hit else v_hit || x.id end;
           v_text := regexp_replace(v_text, '\m' || k || '\M', ' ', 'gi');
         end if;
@@ -612,7 +625,7 @@ begin
     end loop;
   end if;
   v := case when cardinality(v_hit) = 1 or v_n = 1 then app.partner_answer_words(v_text) when app.partner_answer_words(v_text) = false and cardinality(v_hit) = 0 then false end;
-  if v is false and cardinality(v_hit) = 0 then v_hit := l.vehicle_ids; end if;   -- "no" to either
+  if v is false and cardinality(v_hit) = 0 then v_hit := w.vehicle_ids; end if;   -- "no" to either
   -- not a reply to our message: a bare yes counts for 10 minutes, a word like "available" for 2 hours. Later they may mean something else
   if not p_quoted and w.sent_at < now() - (case when v_text ~* '(free|available|taken|booked|rented)' then interval '2 hours' else interval '10 minutes' end) then v := null; end if;
   if v is null and not p_quoted then return jsonb_build_object('result', 'ignored'); end if;   -- they talk about something else
@@ -636,12 +649,11 @@ begin
     if v and not exists (select 1 from vehicles vv where vv.id = any (v_hit) and vv.partner_id = p.id) then   -- a car like it, from the other partner: a person names the car
       perform app.partner_car_todo(q.id, format('%s has a car like it. Ask which car and its price, then offer that one.', p.business_name)) from partner_car_checks q where q.lead_id = l.id and q.free is null;
       if not exists (select 1 from partner_car_checks q where q.lead_id = l.id and q.free is null) then   -- the car itself is taken: this one still helps
-        perform app.partner_lead_alert(l.booking_ids[1], l.id || ':like', format('%s has a car like it', p.business_name),
-          format('The car they asked for is taken, and %s said yes to one like it. Ask which car and its price, then offer that one.', p.business_name));
+        perform app.partner_like_alert(w.id);
       end if;
     end if;
     if v is false and not exists (select 1 from partner_car_checks q where q.lead_id = l.id and q.free is null)
-       and not exists (select 1 from partner_wa_posts o where o.lead_id = l.id and o.kind = 'ask' and o.answer_free is null and o.failed_at is null) then
+       and not exists (select 1 from partner_wa_posts o where o.lead_id = l.id and o.kind = 'ask' and o.answer_free is distinct from false and o.failed_at is null) then
       perform app.partner_lead_close(l.id, 'Nobody has it free');
     end if;
     return jsonb_build_object('result', case when v then 'free' else 'taken' end);
@@ -694,13 +706,18 @@ begin
               and not exists (select 1 from partner_wa_posts w where w.lead_id = l.id) loop
     perform app.partner_lead_send(x.id);   -- the licence came in after the request
   end loop;
-  for x in select c.id, w.sent_at, w.id as post from partner_car_checks c join partner_leads l on l.id = c.lead_id and l.state = 'partners' join vehicles v on v.id = c.vehicle_id
+  for x in select c.id, w.sent_at, w.id as post, w.sent_at is not null and not c.vehicle_id = any (w.vehicle_ids) as late from partner_car_checks c join partner_leads l on l.id = c.lead_id and l.state = 'partners' join vehicles v on v.id = c.vehicle_id
              left join partner_wa_posts w on w.lead_id = l.id and w.partner_id = v.partner_id and w.kind = 'ask'
-            where c.free is null and (w.id is null or w.failed_at is not null or w.sent_at is null and w.created_at < p_now - interval '20 minutes' or w.sent_at < p_now - interval '45 minutes') loop
-    perform app.partner_car_todo(x.id, case when x.sent_at is not null then 'Asked in their chat, no answer yet.' when x.post is not null then 'The message to their chat did not go out.'
+            where c.free is null and (w.id is null or w.failed_at is not null or w.sent_at is null and w.created_at < p_now - interval '20 minutes' or w.sent_at < p_now - interval '45 minutes' or w.sent_at is not null and not c.vehicle_id = any (w.vehicle_ids)) loop
+    perform app.partner_car_todo(x.id, case when x.late then 'They asked for this car after the message went to the chat.' when x.sent_at is not null then 'Asked in their chat, no answer yet.' when x.post is not null then 'The message to their chat did not go out.'
       else (select case when not p.whatsapp_ask then null when nullif(btrim(p.whatsapp_group_name), '') is null then 'No message went out: their chat has no name on the partner page.'
                         when app.partner_lead_text(c.lead_id, p.id) is null then 'No message went to their chat: the licence type or the age is missing.' else 'No message went to their chat: the privacy check stopped it.' end
               from partner_car_checks c join vehicles v on v.id = c.vehicle_id join partners p on p.id = v.partner_id where c.id = x.id) end);
+  end loop;
+  -- a partner who said yes still holds the car
+  for x in select w.id, w.booking_id, w.body, p.business_name from partner_wa_posts w join partners p on p.id = w.partner_id
+            where w.kind = 'let_go' and w.sent_at is null and (w.failed_at is not null or w.created_at < p_now - interval '20 minutes') and w.created_at > p_now - interval '2 days' loop
+    perform app.partner_lead_alert(x.booking_id, x.id || ':let_go', format('Tell %s the car is not needed', x.business_name), format(E'They said yes, and our message did not go out. For their chat:\n%s', x.body));
   end loop;
   -- one of ours fits and no offer went out: the agent is told once more after an hour, then a person
   for x in select l.*, app.partner_lead_offered(l.id) as offered from partner_leads l where l.state = 'ours' and l.own_pick is not null and l.searched_at < p_now - interval '1 hour' and l.pickup_at > p_now
@@ -712,7 +729,7 @@ begin
   end loop;
   -- nobody is waited for any more
   for x in select l.id from partner_leads l where l.state = 'partners' and not exists (select 1 from partner_car_checks c where c.lead_id = l.id and c.free is null)
-              and not exists (select 1 from partner_wa_posts w where w.lead_id = l.id and w.kind = 'ask' and w.answer_free is null and w.failed_at is null and w.created_at > p_now - interval '2 days') loop
+              and not exists (select 1 from partner_wa_posts w where w.lead_id = l.id and w.kind = 'ask' and w.answer_free is distinct from false and w.failed_at is null and w.created_at > p_now - interval '2 days') loop
     perform app.partner_lead_close(x.id, 'Nobody has it free');
   end loop;
 end $$;
@@ -745,7 +762,7 @@ declare f text;
 begin
   for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace s on s.oid = p.pronamespace
             where s.nspname || '.' || p.proname = any (array['app.renter_birth', 'app.own_car_search', 'app.partner_time_words', 'app.partner_lead_text', 'app.partner_wa_problem', 'app.partner_wa_plain', 'app.partner_wa_guard', 'app.partner_lead_alert', 'app.partner_lead_car', 'app.partner_lead_call', 'app.partner_ours_tell', 'app.partner_check_hand_over', 'app.partner_lead_offered',
-              'app.partner_lead_note', 'app.partner_lead_send', 'app.partner_car_todo', 'app.partner_lead_next', 'app.partner_lead_open', 'app.partner_car_ask', 'app.partner_lead_close', 'app.partner_let_go',
+              'app.partner_lead_note', 'app.partner_lead_send', 'app.partner_car_todo', 'app.partner_lead_next', 'app.partner_lead_open', 'app.partner_car_ask', 'app.partner_lead_close', 'app.partner_let_go', 'app.partner_like_alert',
               'app.booking_partner_lead', 'app.booking_partner_cover', 'app.partner_answer_words', 'app.partner_car_settle', 'app.partner_lead_sweep', 'public.server_partner_wa_answer', 'public.server_partner_wa_open',
               'public.server_partner_wa_done', 'public.server_partner_wa_pending']) loop
     execute format('revoke all on function %s from public, anon, authenticated', f);

@@ -71,3 +71,13 @@ create temp table wt5_car as select (app.add_owner_vehicle(test.id('owner:wt5_oo
   '{"vin": "2WTRE7151RA000892", "title_status": "owned_outright", "year": 2021, "make": "Honda", "model": "Civic", "colour": "Grey", "odometer_km": 41000, "tire_size": "205/55R16", "tire_season": "all_season"}'::jsonb, null, null) ->> 'vehicle_id')::uuid id;
 select test.eq('an owner adding a car gives its tires: stored on the car', (select v.tire_size || ':' || v.tire_season from vehicles v join wt5_car c on c.id = v.id), '205/55R16:all_season');
 select test.ok('the VIN list checks and stores them too', position('app.tires_check(x)' in pg_get_functiondef('app.owner_add_vins(uuid, jsonb)'::regprocedure)) > 0);
+
+-- REQ-1531 (7954): winter tires are offered only on a car with a winter set on record, never on one we know nothing about
+update addons set available_months = '{}' where code = 'winter_tire';
+create function pg_temp.wt5_sold() returns boolean language sql as $$ select exists (select 1 from jsonb_array_elements(app.addons_for_car((select id from vehicles where id = test.id('vehicle:WT5A')),
+  timestamptz '2027-01-20 15:00+00', timestamptz '2027-01-22 15:00+00', null)) a where a ->> 'code' = 'winter_tire') $$;
+select test.ok('REQ-1531: no tire record: not offered', not pg_temp.wt5_sold());
+insert into vehicle_tire_sets (vehicle_id, season, on_car) values (test.id('vehicle:WT5A'), 'all_season', true);
+select test.ok('REQ-1531: all-seasons only: not offered', not pg_temp.wt5_sold());
+insert into vehicle_tire_sets (vehicle_id, season, on_car) values (test.id('vehicle:WT5A'), 'winter', false);
+select test.ok('REQ-1531: a winter set stored: offered', pg_temp.wt5_sold());
