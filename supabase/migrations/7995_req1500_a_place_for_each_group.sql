@@ -1,7 +1,7 @@
 -- 7995 (REQ-1500; seen live Jan 1 2027, 5:11 pm)
 -- The Sales agent has eight follow-ups waiting at a time, and the queue took the groups in the order offer, request, expired, quiet, visit, form,
--- lead. With more than a hundred customers who went quiet, ten visits to the site were due all day and none was written to, and a lead of the night
--- before had nothing by the evening. Now each group has a place: the next one comes from the group with the fewest waiting, so a hundred of one
+-- lead. With more than a hundred customers who went quiet, ten visits to the site were due all day and none was written to, and the four
+-- leads had nothing from an agent by 5 pm. Now each group has a place: the next one comes from the group with the fewest waiting, so a hundred of one
 -- group never hold back another. In a group, who is due for 20 hours or more goes first, the longest wait before the others; then the newest.
 -- The limits (eight waiting, 150 a day, the money of the agents, 9 am to 8 pm) stay. Which line a person gets (app.chase_rank) stays.
 -- Tests: supabase/tests/99_r50h2_hotfix.sql (REQ-1500, a place for each group)
