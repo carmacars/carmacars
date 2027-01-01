@@ -484,8 +484,10 @@ export type Database = {
           created_at: string;
           reply_phone: string | null;
           block: string | null;
+          not_before: string | null;
+          waits: number;
         };
-        Insert: Insert<Database['public']['Tables']['agent_escalations']['Row'], 'id' | 'number' | 'source_ref' | 'detail' | 'priority' | 'status' | 'attempts' | 'asked_by' | 'claimed_by' | 'claimed_at' | 'finished_at' | 'outcome' | 'actions' | 'task_id' | 'created_at' | 'reply_phone' | 'block'>;
+        Insert: Insert<Database['public']['Tables']['agent_escalations']['Row'], 'id' | 'number' | 'source_ref' | 'detail' | 'priority' | 'status' | 'attempts' | 'asked_by' | 'claimed_by' | 'claimed_at' | 'finished_at' | 'outcome' | 'actions' | 'task_id' | 'created_at' | 'reply_phone' | 'block' | 'not_before' | 'waits'>;
         Update: Partial<Database['public']['Tables']['agent_escalations']['Row']>;
         Relationships: [];
       };

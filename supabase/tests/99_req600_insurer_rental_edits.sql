@@ -814,6 +814,7 @@ select test.eq('REQ-1545: one car under two names is one car; another model or y
 begin;
 update bookings set insurer_authorized_vehicle = '2023 Audi Q7 or similar' where booking_number = test.rq14n('jeep');
 select array_to_string(array(select jsonb_array_elements_text(app.insurer_car_check(id) -> 'driven')), ', ') as rq15_car from test.rq14b where k = 'jeep' \gset
+update bookings set insurer_authorized_vehicle = '2022 BMW X5' where booking_number = test.rq14n('open');
 select app.insurer_cars_sweep('2026-03-24 12:00-04'), app.insurer_cars_sweep('2026-03-24 12:10-04');
 create function test.rq15err(p text) returns text language plpgsql as $$ begin execute p; return 'ok'; exception when others then return left(sqlerrm, 33); end $$;
 select concat_ws('/', test.rq15err(format($$select app.insurer_invoice_send(test.id('rq6_fin'), '{"booking": "%s", "email": false}')$$, test.rq14n('jeep'))),
@@ -823,15 +824,15 @@ select concat_ws('/', test.rq15err(format($$select app.insurer_invoice_send(test
   test.rq15err(format($$select app.insurer_email_car_assert('%s', 'You approved the Audi Q7, the renter drove a %s')$$, (select id from test.rq14b where k = 'jeep'), regexp_replace(:'rq15_car', '^\d{4} ', '')))) as rq15_stop \gset
 select concat_ws('/', left(test.rq15err(format($$select app.insurer_rental_update(test.id('rq6_admin'), '{"booking": "%s", "car_told": "2023 Audi Q7", "car_told_how": "They said to bill it as the Q7"}')$$, test.rq14n('jeep'))), 9),
   test.rq15err(format($$select app.insurer_rental_update(test.id('rq6_cs'), %L)$$, jsonb_build_object('booking', test.rq14n('jeep'), 'car_told', :'rq15_car', 'car_told_how', 'Email to the adjuster')))) as rq15_no \gset
-select count(*) as rq15_todo from tasks where task_type = 'insurer_car_differs' and booking_id = (select id from test.rq14b where k = 'jeep') and status = 'open' \gset
+select count(*) as rq15_todo from tasks where task_type = 'insurer_car_differs' and status = 'open' and detail like '%' || test.rq14n('jeep') || ': the insurer has the 2023 Audi Q7%' and detail like '%' || test.rq14n('open') || ': the insurer has the 2022 BMW X5%' \gset
 select app.insurer_rental_update(test.id('rq6_admin'), jsonb_build_object('booking', test.rq14n('jeep'), 'car_told', :'rq15_car', 'car_told_on', app.local_date((select b.pickup_at from test.rq14b o join bookings b on b.id = o.id where o.k = 'jeep')), 'car_told_how', 'Email to the adjuster')) is not null as rq15_x \gset
 select app.insurer_cars_sweep('2026-03-24 12:20-04');
 select concat_ws('/', test.rq15err(format($$select app.insurer_invoice_send(test.id('rq6_fin'), '{"booking": "%s", "email": false}')$$, test.rq14n('jeep'))),
-  (select status from tasks where task_type = 'insurer_car_differs' and booking_id = (select id from test.rq14b where k = 'jeep'))) as rq15_go \gset
+  (select count(*) from tasks where task_type = 'insurer_car_differs' and status = 'open' and detail like '%' || test.rq14n('jeep') || '%')) as rq15_go \gset
 rollback;
 select test.eq('REQ-1545: invoice, estimate, adjuster email, fax and the older email button with another car are refused; an email that says which car was driven is not', :'rq15_stop', repeat('The insurer''s paperwork names the/', 5) || 'ok');
 select test.eq('REQ-1545: an order to bill another car is no answer, and an agent cannot record one; one To do', :'rq15_no' || '/' || :'rq15_todo', 'car_told:/A person records what the insurer/1');
-select test.eq('REQ-1545: once the insurer was told the car driven it goes, and the To do closes', :'rq15_go', 'ok/done');
+select test.eq('REQ-1545: once the insurer was told the car driven it goes, and it leaves the To do', :'rq15_go', 'ok/0');
 update agent_roles r set enabled = x.enabled, user_id = x.user_id from rq14_roles x where x.role = r.role;
 
 -- leave nothing for the files that run after this one: its insurers would claim every @example.test sender, and its calls

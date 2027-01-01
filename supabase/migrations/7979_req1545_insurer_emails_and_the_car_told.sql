@@ -18,7 +18,7 @@ end $$;
 update task_rules set title = 'An insurer call or email needs a person', auto_close_note = 'Closes by itself when a later call or email settles its claims (7901, 7979)',
   description = 'Something an insurer said on a call or wrote was unclear, or a call back is owed.' where task_type = 'insurer_call_check';
 insert into task_rules (task_type, queue, title, priority, auto_close, auto_close_note, admin_only, description) values
-  ('insurer_car_differs', 'admin', 'The insurer may not know the car driven', 'high', 'person', 'Closes by itself when the cars match or the insurer was told (7979)',
+  ('insurer_car_differs', 'admin', 'Insurers that may not know the car driven', 'normal', 'person', 'Closes by itself when the cars match or the insurer was told (7979)',
    'only an Admin can decide what an insurer is told', 'The insurer''s paperwork names another car than the one the renter drove.');
 
 -- ---------------------------------------------------------------- 1. one reading, of a call or of an email
@@ -231,6 +231,13 @@ language sql immutable set search_path = public, app, pg_temp as $$
       and t not in ('class', '4matic', 'xdrive', 'quattro', 'awd', '4wd', 'fwd', 'rwd', 'sport', 'premium', 'plus', 'luxury', 'limited', 'hybrid', 'land', 'range', 'rover', 'v6', 'v8', 'se', 'sel', 'le', 'xle')) as w) x
 $$;
 
+-- a car's name with its year: some names leave it out, and another year is another car
+create function app.car_full_name(p_vehicle uuid) returns text
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select case when app.car_year(n.name) is null and v.year is not null then v.year || ' ' || n.name else n.name end
+    from vehicles v cross join lateral (select app.vehicle_name(v.id) as name) n where v.id = p_vehicle
+$$;
+
 -- what the insurer's paperwork names, what was driven, and whether the insurer knows
 create function app.insurer_car_check(p_booking uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
@@ -238,10 +245,10 @@ declare b bookings; ii insurer_invoices; v_named text[] := '{}'; v_driven text[]
 begin
   select * into b from bookings where id = p_booking;
   if b.insurer_id is null or b.vehicle_id is null then return null; end if;
-  select array_agg(s.car order by s.seq) into v_driven from (select app.vehicle_name(g.vehicle_id) as car, min(g.seq) as seq from app.booking_segments(b.id) g group by 1) s where s.car is not null;
-  v_driven := coalesce(v_driven, array[app.vehicle_name(b.vehicle_id)]);
+  select array_agg(s.car order by s.seq) into v_driven from (select app.car_full_name(g.vehicle_id) as car, min(g.seq) as seq from app.booking_segments(b.id) g group by 1) s where s.car is not null;
+  v_driven := coalesce(v_driven, array[app.car_full_name(b.vehicle_id)]);
   if b.insurer_authorized_vehicle is not null then v_named := array[b.insurer_authorized_vehicle];
-  elsif b.insurer_authorized_class is null then v_named := array[app.vehicle_name(b.vehicle_id)]; end if;   -- a class alone names no car
+  elsif b.insurer_authorized_class is null then v_named := array[app.car_full_name(b.vehicle_id)]; end if;   -- a class alone names no car
   -- a car typed on the rental line: "Replacement rental, 2023 Audi Q7"
   ii := app.insurer_live_invoice(b.id);
   if ii.id is not null then
@@ -326,27 +333,32 @@ begin
   x := x || jsonb_build_object('car_check', app.insurer_car_check((x #>> '{booking,id}')::uuid));   -- 7979$n$);
 
 -- one To do for each difference: an email written in the mailbox itself passes no check here
+-- one To do for all of them (the owner gets too many alerts): its list follows the rentals, and it is raised again only for a
+-- difference no earlier To do named. Each send stays stopped either way.
 create function app.insurer_cars_sweep(p_now timestamptz default now()) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
-declare b bookings; t record; c jsonb; v_key text; n integer := 0;
+declare b bookings; c jsonb; v_line text; v_lines text[] := '{}'; v_new boolean := false; v_id uuid; v_detail text;
 begin
-  for t in select k.id, k.booking_id, k.dedupe_key from tasks k where k.task_type = 'insurer_car_differs' and k.status in ('open', 'in_progress', 'waiting') loop
-    c := app.insurer_car_check(t.booking_id);
-    if not coalesce((c ->> 'open')::boolean, false) or t.dedupe_key <> format('insurer_car:%s:%s', t.booking_id, md5(c ->> 'named' || (c ->> 'driven'))) then
-      update tasks set status = 'done', completed_at = now(), completion_note = 'The cars match now, or the insurer was told' where id = t.id;
-    end if;
-  end loop;
-  for b in select * from app.insurer_open_claims(p_now) loop
+  for b in select * from app.insurer_open_claims(p_now) o order by o.booking_number loop
     c := app.insurer_car_check(b.id);
     continue when not coalesce((c ->> 'open')::boolean, false);
-    v_key := format('insurer_car:%s:%s', b.id, md5(c ->> 'named' || (c ->> 'driven')));
-    continue when exists (select 1 from tasks k where k.dedupe_key = v_key);   -- closed by a person: not opened again; the send stays stopped
-    if app.raise_task(p_type => 'insurer_car_differs', p_title => format('Booking %s: the insurer''s paperwork names another car', b.booking_number),
-         p_detail => format(E'Named to the insurer: %s\nDriven: %s\nThe site sends no invoice, estimate or email with that car until the cars match, or until the insurer was told and that is recorded under Car and dates. Do not send it from the mailbox either.',
-           (select string_agg(v, ', ') from jsonb_array_elements_text(c -> 'named') v), (select string_agg(v, ', ') from jsonb_array_elements_text(c -> 'driven') v)),
-         p_booking => b.id, p_dedupe => v_key) is not null then n := n + 1; end if;
+    v_line := format('%s: the insurer has the %s, driven was the %s', b.booking_number, (select string_agg(v, ', the ') from jsonb_array_elements_text(c -> 'named') v), (select string_agg(v, ', then the ') from jsonb_array_elements_text(c -> 'driven') v));
+    v_lines := v_lines || v_line;
+    v_new := v_new or not exists (select 1 from tasks k where k.task_type = 'insurer_car_differs' and position(v_line in k.detail) > 0);
   end loop;
-  return n;
+  select id into v_id from tasks where task_type = 'insurer_car_differs' and status in ('open', 'in_progress', 'waiting') order by created_at limit 1;
+  if cardinality(v_lines) = 0 then
+    update tasks set status = 'done', completed_at = now(), completion_note = 'The cars match now, or the insurer was told' where id = v_id;
+    return 0;
+  end if;
+  v_detail := left(E'Nothing with the wrong car is sent from the site. Correct the car, or tell the insurer and record it under Car and dates. Do not send it from the mailbox either.\n' || array_to_string(v_lines, E'\n'), 6000);
+  if v_id is not null then
+    update tasks set detail = v_detail, updated_at = now() where id = v_id and detail is distinct from v_detail;
+  elsif v_new then
+    perform app.raise_task(p_type => 'insurer_car_differs', p_title => 'Insurance rentals where the insurer has another car', p_detail => v_detail, p_dedupe => 'insurer_cars:' || md5(v_detail));
+    return 1;
+  end if;
+  return 0;
 end $$;
 
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure, $o$  exception when others then raise warning 'insurer_calls_sweep: %', sqlerrm;
@@ -367,7 +379,7 @@ select pg_temp.patch_fn('app.api_call_pre5160(text,text,jsonb,text)'::regprocedu
 
 do $$ declare f text; begin
   foreach f in array array['app.insurer_read_at(insurer_call_reads)', 'app.claim_digits(text)', 'app.insurer_we_objected(bookings,timestamptz)', 'app.insurer_call_todo(uuid,text)', 'app.insurer_emails_sweep(timestamptz)', 'app.car_words(text)',
-    'app.car_words_in(text[],text[])', 'app.cars_same(text,text)', 'app.car_year(text)', 'app.car_name(text)', 'app.car_model_words(text)', 'app.insurer_car_check(uuid)', 'app.insurer_car_assert(uuid)', 'app.insurer_email_car_assert(uuid,text)', 'app.insurer_cars_sweep(timestamptz)'] loop
+    'app.car_words_in(text[],text[])', 'app.cars_same(text,text)', 'app.car_year(text)', 'app.car_name(text)', 'app.car_model_words(text)', 'app.car_full_name(uuid)', 'app.insurer_car_check(uuid)', 'app.insurer_car_assert(uuid)', 'app.insurer_email_car_assert(uuid,text)', 'app.insurer_cars_sweep(timestamptz)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;

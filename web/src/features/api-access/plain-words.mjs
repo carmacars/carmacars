@@ -259,6 +259,16 @@ export const promisesAgain = (body) => {
   return w ? `"${w}": we already promised this customer an answer and this item is there to keep it. Give the answer itself now (the record and the cars you were given have it), or send nothing and hand to the agent who can do it.` : null;
 };
 
+/** REQ-1524 (Jan 1 2027: a caller got "we'll give you a call" five times in ten minutes and nobody called): one promise of a call is enough
+ *  until we spoke. A missed call is no answer to it. */
+export function callPromised(body, items, now = Date.now()) {
+  if (!promisesCall(body)) return null;
+  const times = (items ?? []).map((i) => ({ i, at: Date.parse(i.at) || 0 })).filter(({ at }) => now - at < DAY);
+  const said = times.filter(({ i }) => i.dir === 'out' && i.channel !== 'call' && promisesCall(i.body)).at(-1);
+  if (!said || times.some(({ i, at }) => i.channel === 'call' && at > said.at && !/missed call/i.test(String(i.body ?? '')))) return null;
+  return 'We already told them that we will call, and nobody has called yet: a person has that call as a To do. Do not promise it again. Answer what they asked with facts (a car, its price, the link), or send nothing and finish as done.';
+}
+
 /** REQ-1524 (the agent audit, Jan 1 2027: "the car is yours" went to somebody whose offer was not paid): a car or booking is called theirs,
  *  booked or confirmed only when a booking of theirs is. held: the bookings that are confirmed or on rent. */
 const IS_THEIRS = /\b(?:\w+(?: is|'s) (?:now |all )?yours|(?:car|suv|truck|van|sedan|booking|rental|reservation|pickup|it)(?: is|'s) (?:now |all )?(?:booked|reserved|confirmed|locked in)|you(?:'re| are) (?:now )?(?:all set|booked|confirmed))\b/i;
