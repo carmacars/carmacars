@@ -2191,7 +2191,8 @@
      "Winter tires are offered only on a car with a winter set on record: add the set under Maintenance, the car, Tires.",
      "Staff get an automatic text only when they did not open its alert, and the welcome texts to customers cost half as much.",
      "Every page is offered to search engines again. The limit to the strong pages of this morning is off.",
-     "Settings > Search shows what Google has and has not by kind of page, with its reason, and how it was last Monday."
+     "Settings > Search shows what Google has and has not by kind of page, with its reason, and how it was last Monday.",
+     "A deposit can't be paid back twice. When a deposit is refunded, its booking shows only what is left to give back."
     ],
     "staff": [
      "Ticket checks: a ticket that came by mail no longer counts as a search of that city. The car is still checked there before its deposit goes back.",
@@ -2235,7 +2236,8 @@
      "Make an offer for a renter with an open request changes that request. Tick \"A second rental\" for another car as well.",
      "Booking, Documents: Replace driver swaps an additional driver before the pickup. The total stays the same unless the new age changes the young driver fee.",
      "You get one message about 3 hours before each pickup: booking number, renter's name, delivery address, and the check-in and check-out times.",
-     "The job screen shows the check-in and the check-out of the rental together."
+     "The job screen shows the check-in and the check-out of the rental together.",
+     "Finance: when a deposit is refunded, its booking shows only what is left to give back. A second refund or release of the same money is refused."
     ],
     "renters": [
      "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first.",

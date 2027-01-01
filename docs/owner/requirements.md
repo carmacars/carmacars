@@ -17040,6 +17040,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Seen: Jan 1 2027, live in 6z03 since 2:07 pm Toronto. The live editor, opened on a returned booking with a $1,000 deposit, shows $3,390.00 less $1,000.00, left to pay $2,390.00 (nothing saved). The email and the app's invoice screen looked at on a local copy. The first real draft was saved at 2:28 pm and no email, text or message was made for it. Still to see live: 7980, and the card page of a sent one.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7980')
 
+### REQ-1547 A deposit is never paid back twice (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027 20:18 UTC (found in the REQ-1528 work; the fix asked for under the owner's standing rule below)
+- Owner (Dec 31, 12:47 pm): "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: a refund of the deposit's own payment never changed the deposit. It still said held, so a later release could pay the same money again, and a deposit already released could be refunded. The same refund was also taken off the rent paid and the owner's share. Checked on the site's records on Jan 1 2027: no deposit was paid back twice. One was sent by hand and never recorded, so its release still waits.
+- Rule: a refund of a deposit's payment is written on the deposit when it is approved, and put back when it is declined or fails. A refund or a release of money that is not there any more is refused. A refund made in the card processor's own dashboard is written down the same way. A card hold is released, never refunded. Money in beside the deposit (paid twice) goes back without touching the deposit.
+- Done when: live, migration 7983 is applied, and the next deposit refund that is approved lowers what its booking shows as held.
+- Proof: supabase/migrations/7983_req1547_a_refunded_deposit_is_not_held.sql
+- Test: supabase/tests/99_r49fin_finance.sql (REQ-1547)
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7983')
+
 ### REQ-1523 A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)
 - Status: in progress
 - Asked: Dec 31 2026 17:47 UTC (the owner; found by the REQ-1519 alert of Jan 1 13:36 UTC)

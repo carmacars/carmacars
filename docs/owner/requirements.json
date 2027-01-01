@@ -22846,6 +22846,21 @@
     ]
   },
   {
+    "id": "REQ-1547",
+    "title": "A deposit is never paid back twice (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027 20:18 UTC (found in the REQ-1528 work; the fix asked for under the owner's standing rule below)",
+    "owner_quote": null,
+    "rule": "a refund of a deposit's payment is written on the deposit when it is approved, and put back when it is declined or fails. A refund or a release of money that is not there any more is refused. A refund made in the card processor's own dashboard is written down the same way. A card hold is released, never refunded. Money in beside the deposit (paid twice) goes back without touching the deposit.",
+    "done_when": "live, migration 7983 is applied, and the next deposit refund that is approved lowers what its booking shows as held.",
+    "proof": "supabase/migrations/7983_req1547_a_refunded_deposit_is_not_held.sql",
+    "test": "supabase/tests/99_r49fin_finance.sql (REQ-1547)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7983')"
+    ]
+  },
+  {
     "id": "REQ-1523",
     "title": "A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
