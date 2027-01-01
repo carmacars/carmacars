@@ -14,6 +14,9 @@ All 390 screens of the app, for ten kinds of people, were opened on a test copy 
   partner's car said "stand-in photos". The tool no longer swipes a row while the page is still gliding to it.
 
 - Links that the presses themselves made the copy send (a pay link, a document to sign) are opened by the simulation too.
+- Then every page was looked at as a picture, phone and computer, every role: the switches of the calendar stood cut in half, a car model
+  with one year read "from 2015 to 2015", an investor without an email saw an empty line, a pay run without a month began in the middle
+  of its sentence, and a read toll notice named the model and its use.
 
 ## Guides
 No guide change: the same buttons and pages as before; the app now shows what the website's guide already describes.
