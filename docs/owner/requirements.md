@@ -16845,3 +16845,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, a real call to an extension rang a phone and was answered with 1, and the site check is ok.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7905')
 - Live check: sql select exists (select 1 from uptime_checks where key = 'staff_extensions' and status = 'ok')
+### REQ-1513 No instant booking on a partner's car or a sample car (Dec 31 2026)
+- Status: in progress
+- Asked: Dec 31 2026 19:01 UTC (the owner, in his other project; copied to the thread by the coordinator)
+- Owner: "We shouldn't allow instant booking on partner cars or sample cars"
+- Owner (Dec 31, 12:47 pm): "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: a car was kept off instant booking by a switch on its owner (owners.instant_book_off, 5113), off by default, so a partner added later was not covered. Since 7889 (REQ-1470) code also sent the offer by itself on a partner's car whose switch was off. On Dec 31 and Jan 1 two requests for the same partner car turned into instant bookings by themselves; the first renter drove in and the car was gone, because a partner rents its cars elsewhere too and our calendar does not show it.
+- Rule: a partner's car and a sample car are booked by request only. What the car is decides it (app.car_request_only), not a switch, so a new one is covered by itself. The database refuses an instant booking and a first offer that nobody sent, whatever code asks for it. Code never picks a partner's car as the other car either. A person or an agent can still send an offer. The customer reads a normal request, with no word about a partner. Our own cars keep instant booking. This replaces point 4 of 7889 for a partner's car.
+- Proof: supabase/migrations/7918_req1513_request_only_cars.sql, web/src/features/car/car-copy.ts (requestNote), web/src/features/portal/profile-missing.ts, web/src/app/admin/owners/[id]/page.tsx, office-agent/briefs/sales.md
+- Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1513)
+- Done when: live, a request for a partner's car stays a request until somebody answers it, and the data health check "Instant bookings on partner or sample cars" shows none made after the release.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7918') and (select count(*) from pg_trigger where tgname in ('bookings_request_only_car', 'booking_offers_request_only_car') and tgenabled <> 'D') = 2 and not exists (select 1 from vehicles v where (v.is_sample or v.supply_type = 'partner') and app.vehicle_instant_ok(v.id))
