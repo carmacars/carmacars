@@ -2125,10 +2125,13 @@
    "summary": "What went live on January 1, 2027.",
    "sections": {
     "admins": [
-     "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day."
+     "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
+     "Jobs close by themselves when the pickup or return is recorded. Site health shows any job without a person close to its time and any alert sent after its event."
     ],
     "staff": [
-     "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day."
+     "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
+     "A pickup, return or detail job now reaches you before it is due, and moves when the return time changes. You no longer get alerts about a trip that is already over.",
+     "The check-in checklist fits the phone screen: no more sliding sideways."
     ]
    }
   }
