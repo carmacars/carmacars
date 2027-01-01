@@ -433,6 +433,12 @@ create function test.h2f_mail(t timestamptz) returns void language sql as $f$ in
 select test.h2f_mail('2027-02-02 11:00 America/Toronto'), test.h2f_mail('2027-02-03 11:00 America/Toronto');
 create temp table h2f_ql (n serial, got text);
 insert into h2f_ql (got) values (test.h2f_q('2027-02-04 12:00 America/Toronto')), (test.h2f_q('2027-02-06 12:00 America/Toronto'));
+-- REQ-1509 (7914): an earlier email of theirs that was set aside does not end the follow-ups; real spam does
+insert into leads (kind, name, email, message, source, status, payload, created_at) values ('contact', 'h2f aside', 'h2f.quiet@gmail.example.test', 'Hello', 'email', 'spam', '{"set_aside": {"by": "REQ-1509"}}', '2026-12-01 10:00 America/Toronto');
+create temp table h2f_aside as select test.h2f_q('2027-02-06 12:00 America/Toronto') as got;
+update leads set payload = '{}' where name = 'h2f aside';
+select test.eq('REQ-1509: a lead set aside is not "never contact"', (select got from h2f_aside) || ' / ' || test.h2f_q('2027-02-06 12:00 America/Toronto'), 'quiet:due:1 / nobody');
+delete from leads where name = 'h2f aside';
 select test.h2f_mail('2027-02-06 13:00 America/Toronto'), test.h2f_mail('2027-02-11 13:00 America/Toronto');
 insert into h2f_ql (got) values (test.h2f_q('2027-02-14 12:00 America/Toronto'));
 select test.eq('REQ-1500: a customer who went quiet gets three and then no more', (select string_agg(got, ' / ' order by n) from h2f_ql), 'quiet:resting:1 / quiet:due:1 / quiet:followed up:3');

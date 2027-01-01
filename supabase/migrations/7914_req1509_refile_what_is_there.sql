@@ -1,4 +1,11 @@
 -- 7914 (REQ-1509): the mail already misfiled. Nothing is deleted; "Open again" puts a set-aside lead back.
+create or replace function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
+declare v text := pg_get_functiondef(p_fn);
+begin
+  if (length(v) - length(replace(v, p_old, ''))) / length(p_old) <> 1 then raise exception '7914: % does not hold the text once: %', p_fn, left(p_old, 80); end if;
+  execute replace(v, p_old, p_new);
+end $$;
+
 -- 1. A person's email read as a bank's e-Transfer notice: the false receipt and its To dos are closed, the email goes to a person.
 create temporary table wrong_notice on commit drop as
   select e.id as email_id, r.id as receipt_id, r.todo_task_ids from inbound_emails e
@@ -32,3 +39,7 @@ update leads l
 update inbound_emails set lead_id = null, filed_as = null where lead_id in (select id from not_people) and filed_as = 'lead';
 select app.email_to_a_person(u.id) from app.inbound_unmatched(now() - interval '14 days') u;
 select app.email_unmatched_sync();
+
+-- 3. Set aside is not "do not contact": somebody whose first email asked nothing and who asks to rent later is followed up like anyone (7906 reads spam as never).
+select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$(l.do_not_contact_at is not null or l.status = 'spam')$o$,
+  $n$(l.do_not_contact_at is not null or l.status = 'spam' and not coalesce(l.payload ? 'set_aside', false))$n$);
