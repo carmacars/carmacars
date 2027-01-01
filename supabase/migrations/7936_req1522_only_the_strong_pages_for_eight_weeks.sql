@@ -39,7 +39,17 @@ revoke all on function app.search_scope_follow() from public, anon, authenticate
 grant execute on function app.search_scope_follow() to service_role;
 create trigger program_settings_search_scope before insert or update on program_settings for each row execute function app.search_scope_follow();
 drop trigger program_settings_sitemap_ring on program_settings;
-create trigger program_settings_sitemap_ring after insert or update of sitemap_place_ring, search_scope on program_settings for each statement execute function app.sitemap_ring_trg();
+-- a save that changes neither leaves the list as it is: making it again is the slow part of a save
+create or replace function app.sitemap_ring_trg() returns trigger
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  if tg_op = 'INSERT' and (new.search_scope, new.sitemap_place_ring) is not distinct from
+     (select (p.search_scope, p.sitemap_place_ring) from program_settings p where p.effective_from < new.effective_from order by p.effective_from desc limit 1) then return null; end if;
+  if tg_op = 'UPDATE' and (new.search_scope, new.sitemap_place_ring) is not distinct from (old.search_scope, old.sitemap_place_ring) then return null; end if;
+  perform app.sitemap_ring_refresh();
+  return null;
+end $$;
+create trigger program_settings_sitemap_ring after insert or update of sitemap_place_ring, search_scope on program_settings for each row execute function app.sitemap_ring_trg();
 
 -- ---------------------------------------------------------------- the places of the strong list
 -- Canada, Ontario and its areas; what we deliver to: the regions, the airports and the biggest cities (the setting's count); every place
@@ -95,7 +105,7 @@ revoke all on app.search_earned_path from public, anon, authenticated;
 
 create function app.search_earned_paths_refresh() returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
-declare n integer;
+declare n integer; v_lang text[] := array(select v.path from app.vehicle_language_paths() v);
 begin
   insert into app.search_earned_path (path, clicks, impressions)
   select g.path, max(g.clicks), max(g.impressions)
@@ -111,7 +121,7 @@ begin
       or g.path ~ '^/partners/rental-companies/[^/]+/[^/]+$'
       or (g.path ~ '^/trackers/install/[^/]+$' and exists (select 1 from places p where p.slug = g.a[3] and p.is_active))
       or g.path ~ '^/places/[0-9]+$'
-      or (g.path ~ '^/[a-z]{2,3}(-[a-z]+)?/(t|cars)/' and g.path !~ '^/[a-z-]+/cars/[^/]+/[^/]+/[^/]+$' and public.vehicle_language_ok(regexp_replace(g.path, '^/[a-z-]+', '')))
+      or (g.path ~ '^/[a-z]{2,3}(-[a-z]+)?/(t|cars)/' and g.path !~ '^/[a-z-]+/cars/[^/]+/[^/]+/[^/]+$' and regexp_replace(g.path, '^/[a-z-]+', '') = any (v_lang))
    group by g.path
   on conflict (path) do nothing;
   get diagnostics n = row_count;

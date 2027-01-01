@@ -622,3 +622,13 @@ select test.eq('16 and on again from the same form', (select format('%s|%s|%s', 
 select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"search_scope": "full"}}');
 update program_settings set vpage_buy_index = false where true;
 select test.ok('16 a switch changed by hand is not touched while the scope stays', (select not vpage_buy_index and vpage_term_index from app.settings()));
+-- a save of another setting, as the day's first copy and as a change of it, does not make the list of places again: a place taken out stays out
+delete from app.sitemap_ring_place where place_id = (select min(place_id) from app.sitemap_ring_place);
+create temp table r1522_ring as select count(*) n from app.sitemap_ring_place;
+update program_settings set effective_from = app.today() - 2 where effective_from = app.today() - 1;
+update program_settings set effective_from = app.today() - 1 where effective_from = app.today();
+select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"vpage_buy_index": true}}');
+select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"vpage_buy_index": false}}');
+select test.ok('16 a save of another setting does not make the list of places again',
+  exists (select 1 from program_settings where effective_from = app.today()) and (select count(*) from app.sitemap_ring_place) = (select n from r1522_ring));
+select app.sitemap_ring_refresh();
