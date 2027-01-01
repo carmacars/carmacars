@@ -17010,7 +17010,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 31 2026 5:07 pm Toronto (the owner, with a screenshot of the texts about CC-11066)
 - Owner: "Why is this happening."
 - Rule: a text typed in Quo is recorded and shown as written by a person. For two hours after a person wrote or spoke with a customer, no agent writes to them unless the customer asked something that nobody has answered for 30 minutes. An agent never contradicts what a person said. A safety worry goes to staff, never to the customer. A monitor reports any agent message that went over a person.
-- Proof: built, not live: supabase/migrations/7912_req1505_agents_learn_from_staff.sql, web/src/features/api-access/plain-words.mjs (personHasThem), office-agent/mcp-relay.mjs, office-agent/briefs/common.md
+- Proof: live Jan 1 2027 (5z83): a staff text typed in Quo shows as "Staff (typed in Quo)", and the monitor raised its To do about older agent messages sent before the guard. Still to see: two days with no new message in that report.: supabase/migrations/7912_req1505_agents_learn_from_staff.sql, web/src/features/api-access/plain-words.mjs (personHasThem), office-agent/mcp-relay.mjs, office-agent/briefs/common.md
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1505), office-agent/agent.test.mjs (REQ-1505)
 - Done when: live, and no agent text follows a staff text inside two hours.
 
