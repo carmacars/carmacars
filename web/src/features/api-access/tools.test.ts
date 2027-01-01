@@ -50,6 +50,8 @@ const SQL = BASELINE_SQL
   + readFileSync(new URL('../../../../supabase/migrations/7760_req1388_photo_hide_move.sql', import.meta.url), 'utf8')
   // REQ-1466 (7882): mark_keeping_car
   + readFileSync(new URL('../../../../supabase/migrations/7882_req1466_mark_keeping_from_the_connector.sql', import.meta.url), 'utf8')
+  // REQ-1498 (7904): set_staff_phone
+  + readFileSync(new URL('../../../../supabase/migrations/7904_req1498_admin_changes_a_staff_phone.sql', import.meta.url), 'utf8')
   // REQ-1398 (7757): credit_owner_invoice
   + readFileSync(new URL('../../../../supabase/migrations/7757_req1398_credit_note_reaches_the_payout.sql', import.meta.url), 'utf8');
 

@@ -725,6 +725,9 @@ export default async function Section({ params, searchParams }: { params: Promis
           {(r.profile as R | null) && <Act action="staff_rename" payload={{ user_id: r.id }} label="Change name" title={`Change ${String(r.full_name ?? '')}'s name`} submitLabel="Save the name"
             testId={`rename-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Saved: the name on their account and agreements is changed."
             fields={[{ name: 'full_name', label: 'Full name', type: 'text', required: true, value: String(r.full_name ?? ''), hint: 'As it should appear on their agreements.' }, { name: 'reason', label: 'Reason (kept in the log)', type: 'text' }]} />}
+          {(r.profile as R | null) && r.status === 'active' && <Act action="staff_phone_set" payload={{ user_id: r.id }} label="Change phone number" title={`Change ${String(r.full_name ?? '')}'s phone number`} submitLabel="Save the number"
+            testId={`phone-${String(r.email)}`} refresh={['/admin/settings/staff']} done="Saved: job texts and calls go to the new number. They are emailed about it."
+            fields={[{ name: 'phone', label: 'New mobile number', type: 'text', required: true, hint: 'Canadian or US, 10 digits.' }, { name: 'reason', label: 'Reason (kept in the log)', type: 'text', required: true }]} />}
           {(r.profile as R | null)?.va_function ? <>
             <Link prefetch={false} className="link small" href={`/admin/staff/${String(r.id)}/scorecard`}>Scorecard</Link>
             <Link prefetch={false} className="link small" href={`/admin/staff/${String(r.id)}/sales`} data-testid={`sales-${String(r.email)}`}>Sales</Link>

@@ -280,6 +280,30 @@ select public.server_phone_event(jsonb_build_object('type', 'message.undelivered
 select test.eq('REQ-1471: a number that does not exist: one text is enough, as no other is sent', test.zrh2_dead(), 'done,done,open');
 update phone_threads set opted_out_at = null, opt_out_source = null where number = '+16475550177';
 select test.ok('REQ-1471: the check is the server''s only', not has_function_privilege('authenticated', 'app.staff_phone_check(uuid)', 'execute'));
+-- REQ-1498 (7904): an Admin corrects the number, which closes the alert; the old number signs in no more
+select test.mk_user('zrh2_boss', 'admin'); select test.mk_user('zrh2_boss2', 'admin'); select test.mk_user('zrh2_va', 'va', 'cs');
+create function test.zrh2_set(p_by text, p_who text, p_phone text, p_reason text default 'The old number is dead') returns text language plpgsql as $$
+begin
+  perform app.door(test.id(p_by), 'aal2', 'admin_do', 'staff_phone_set', jsonb_build_object('user_id', test.id(p_who), 'phone', p_phone, 'reason', p_reason));
+  return 'ok';
+exception when others then return sqlstate; end $$;
+update users set phone_verified_at = now() where id = test.id('zrh2_field');
+select test.eq('REQ-1498: staff who are no Admin change nobody''s number', test.zrh2_set('zrh2_va', 'zrh2_field', '6475550174'), '42501');
+select test.eq('REQ-1498: an Admin''s number is changed by that Admin alone', test.zrh2_set('zrh2_boss', 'zrh2_boss2', '6475550174'), '42501');
+select test.eq('REQ-1498: a renter is not on the staff list', test.zrh2_set('zrh2_boss', 'zrh2_rita', '6475550174'), 'P0002');
+select test.eq('REQ-1498: the reason is needed', test.zrh2_set('zrh2_boss', 'zrh2_field', '6475550174', ''), '22023');
+update users set phone = '+16475550173' where id = test.id('zrh2_va');
+select test.eq('REQ-1498: not another staff member''s number', test.zrh2_set('zrh2_boss', 'zrh2_field', '6475550173'), '23505');
+select test.ok('REQ-1498: a refusal changes nothing', (select phone = '+16475550177' and phone_verified_at is not null from users where id = test.id('zrh2_field')));
+select test.eq('REQ-1498: an Admin corrects it', test.zrh2_set('zrh2_boss', 'zrh2_field', '(647) 555-0174'), 'ok');
+select test.ok('REQ-1498: the new number is on the account, not marked verified', (select phone = '+16475550174' and phone_verified_at is null from users where id = test.id('zrh2_field')));
+select test.eq('REQ-1498: the alert closes by itself', test.zrh2_dead(), 'done,done,done');
+select test.ok('REQ-1498: the log has who, before, after and why', exists (select 1 from audit_log where action = 'staff_phone_set' and entity_id = test.id('zrh2_field')::text
+  and actor_user_id = test.id('zrh2_boss') and before ->> 'phone' = '+16475550177' and after ->> 'phone' = '+16475550174' and after ->> 'reason' = 'The old number is dead'));
+select test.ok('REQ-1498: the person is emailed, with the last four digits only', exists (select 1 from app_events where code = 'staff_admin_message' and entity_id = test.id('zrh2_field')
+  and payload ->> 'message_text' like '%ending 0177 to the one ending 0174%'));
+select test.ok('REQ-1498: an agent''s key is refused', pg_get_functiondef('app.agent_guard_pre7313(text,text,boolean)'::regprocedure) like '%''set_staff_phone''%');
+update users set phone = '+16475550177' where id = test.id('zrh2_field');
 delete from tasks where task_type = 'staff_phone_dead' and related_id = test.id('zrh2_field');
 
 -- REQ-1459 follow-up (7884): the pauses between texts are for renters and leads, never for an active staff member's number
