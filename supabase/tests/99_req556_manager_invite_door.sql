@@ -2197,6 +2197,11 @@ select pg_temp.ps_say('2032-03-17 12:10', 'Sorry we missed you by phone. The Jet
 select app.agent_promise_sweep(pg_temp.ps_at('2032-03-17 12:15'));
 select test.eq('REQ-1530: that answer closes the To do', pg_temp.ps_call(), 'done');
 insert into tasks (queue, task_type, title, priority, renter_id, dedupe_key, created_at) values ('admin', 'agent_call', 'Call them', 'urgent', test.id('renter:ps1500'), 'agent_call:+14165551500', pg_temp.ps_at('2032-03-17 13:00'));
+insert into phone_activity (thread_id, renter_id, kind, direction, quo_id, started_at, answered_at, duration_seconds, missed) values
+  (test.id('ps1500_t'), test.id('renter:ps1500'), 'call', 'in', 'ps1530miss', pg_temp.ps_at('2032-03-17 13:02'), null, null, true),
+  (test.id('ps1500_t'), test.id('renter:ps1500'), 'call', 'out', 'ps1530short', pg_temp.ps_at('2032-03-17 13:03'), pg_temp.ps_at('2032-03-17 13:03'), 2, false);
+select app.agent_call_settle(pg_temp.ps_at('2032-03-17 13:04'));
+select test.eq('REQ-1530: a missed call and two seconds of voicemail do not', pg_temp.ps_call(), 'done,open');
 insert into phone_activity (thread_id, renter_id, kind, direction, quo_id, started_at, answered_at, duration_seconds, missed) values (test.id('ps1500_t'), test.id('renter:ps1500'), 'call', 'out', 'ps1530call', pg_temp.ps_at('2032-03-17 13:05'), pg_temp.ps_at('2032-03-17 13:05'), 60, false);
 select app.agent_call_settle(pg_temp.ps_at('2032-03-17 13:10'));
 select test.eq('REQ-1530: and a real call closes it at once', pg_temp.ps_call(), 'done,done');
