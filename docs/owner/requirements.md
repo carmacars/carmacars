@@ -17193,3 +17193,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built and tested in 7944 on Jan 1 2027; waits for its release, then the check on the live site
 - Live check: sql select app.rental_days_words(2, '2026-12-31T00:00Z', '2027-01-01T15:00Z') like '2 rental days, return by %'
 - Test: supabase/tests/09_operations.sql (REQ-1525)
+
+### REQ-1533 A New Year message to vehicle owners on WhatsApp (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 11:54 am to 11:59 am Toronto (the owner)
+- Owner: "send out a message to all of the vehicle owners saying Happy New Year. And tell them that we opened up a new location which is currently undergoing improvements or renovations, and encourage them to visit us. don't make it seem like we have a ton of money. Make sure that it's a modest message and not flashy." Then: "This should be a WhatsApp message in all of its groups, not an email. And you should have some sort of like inspiring or clever quote for New Year's." Then: "Make the New Year's part longer and more inspiring. But I really like that quote. Maybe something along the lines of karma would be good." Then: "That paragraph about like what believe whatever is just way too long. Just put in another like clever quote along like that has something to do with karma and cars."
+- Done when: the wording he approved is posted once in each current owner's own WhatsApp group from the CarmaCars number, and he has the list of owners with no group.
+- Proof: not sent; waits for his OK on the wording
+
+### REQ-1534 Owners get a greeting by itself on every major holiday (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 11:54 am Toronto (the owner)
+- Owner: "make sure this gets automated in the future for all holidays that are major."
+- Rule: extends REQ-1406 (no second system). Words only, short: one or two clever lines and one wish. No code, points or sales talk. Off until he approves the texts.
+- Done when: on each major holiday every current owner gets one greeting with no person doing anything, the texts are the ones he approved, and an owner who also rents gets one, not two.
+- Proof: not built; the way it is sent (WhatsApp groups from the laptop, or email and text by the site) waits for his choice
