@@ -314,7 +314,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   if (sent) return (
     <section className="pt-card stack" aria-labelledby="oc-sent" data-testid="offer-sent" data-guide="offer-sent">
       <h2 className="d3" id="oc-sent">{sent.book_now?.status === 'approved' ? `Booking ${sent.booking_number} booked` : `Offer ${sent.booking_number} sent`}</h2>
-      {sent.book_now?.status === 'approved' && <p className="alert alert--ok" role="status" data-testid="oc-booked-now"><span>Booked without the renter&apos;s approval: the car is held and the booking waits for payment. The renter gets one link to sign and pay.</span></p>}
+      {sent.book_now?.status === 'approved' && <p className="alert alert--ok" role="status" data-testid="oc-booked-now"><span>Booked without the renter&apos;s approval: the booking waits for payment (the car is taken once it is paid). The renter gets one link to sign and pay.</span></p>}
       {sent.book_now?.status === 'requested' && <p className="alert alert--warn" role="status" data-testid="oc-book-now-asked"><span>Book it now is waiting for an Admin: once they approve, the booking waits for payment and the renter gets the Sign and pay link. Until then the offer is out as usual.</span></p>}
       <p>{sent.notified ? `The renter has the link${offerChannels(f).email ? ' by email' : ''}${offerChannels(f).email && offerChannels(f).text ? ' and' : ''}${offerChannels(f).text ? ' by text' : ''}.` : 'Not sent to the renter: tell them yourself, or press Send again later from the booking.'}
         {' '}Total {fmt(sent.total_cents)}, open until {when(sent.expires_at)} The car is reserved once they approve, sign{f.rental_pay === 'card' ? ' and pay' : ' and you record the payment'}.</p>
@@ -325,7 +325,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
         <h3 className="d4" id="oc-ip-t">Customer with you?</h3>
         <ol className="small">
           <li>They open the offer from the email or text just sent and press Approve and continue, on their phone or yours.</li>
-          <li>Once it shows Booked, payment due, press Sign and pay on this device: they sign the agreement and you take the payment.</li>
+          <li>Once it shows Accepted, payment due, press Sign and pay on this device: they sign the agreement and you take the payment.</li>
         </ol>
         <p className="row"><Link prefetch={false} className="btn btn--primary" href={`${base}/bookings/${encodeURIComponent(sent.booking_number)}/sign-now`} data-testid="oc-sign-now">Sign and pay on this device</Link></p>
       </section>
@@ -611,7 +611,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
             <div className="field"><label className="label" htmlFor="oc-note">Internal note (staff only)</label>
               <textarea className="input adm-textarea" id="oc-note" value={f.note} onChange={(e) => set('note')(e.target.value)} /></div></>)}
           <div className="field" data-testid="oc-book-now-field"><label className="check" htmlFor="oc-book-now"><input id="oc-book-now" type="checkbox" role="switch" className="switch" checked={bookNow} onChange={(e) => setBookNow(e.target.checked)} data-testid="oc-book-now" /> <span>Book it now (no renter approval)</span></label>
-            <p className="hint">{admin ? 'The offer becomes the booking at once: the car is held, and the renter gets one link to sign and pay (or signs and pays on this device).' : 'An Admin approves it in one tap; then the booking waits for payment and the renter gets the link to sign and pay.'}</p></div>
+            <p className="hint">{admin ? 'The offer is approved at once and the renter gets one link to sign and pay (or signs and pays on this device). The car is taken once it is paid.' : 'An Admin approves it in one tap; then the booking waits for payment and the renter gets the link to sign and pay.'}</p></div>
           <p className={`oc-ready${missingList.length ? ' is-missing' : ' is-ready'}`} role="status" aria-live="polite" data-testid="oc-ready" data-guide="offer-ready" data-missing={missingList.map((m) => m.field).join(' ')}>{missingList.length ? <>Missing: {missingList.map((m) => m.short).join(', ')}</> : <>Ready to send</>}</p>
           {err && <p className="alert alert--error" role="alert" data-testid="oc-error"><span>{err}</span></p>}
           {pickupPassed(f.pickup_at) && <p className="alert alert--error" role="alert" data-testid="oc-pickup-passed"><span>{PICKUP_PASSED}</span></p>}
@@ -622,7 +622,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
           <section className="oc-renter-below" data-testid="oc-renter-view-d"><p className="pt-kicker">The offer as the renter sees it</p>
             <div className="adm-renter-view" aria-label="The offer as the renter sees it" data-testid="oc-renter-view">
               <h3 className="d4">Your offer for the {b?.vehicle?.name ?? car?.name ?? 'car'}</h3>
-              <p className="pt-note small"><b>This offer does not hold the car until you approve it.</b> Once you approve, the car is booked for you; sign the agreement and {f.rental_pay === 'card' ? 'pay' : 'send your payment'} before pickup.</p>
+              <p className="pt-note small"><b>The car is yours once your payment is in. First to pay gets it.</b> Approve, sign the agreement and {f.rental_pay === 'card' ? 'pay' : 'send your payment'} before pickup.</p>
               {f.message.trim() && <div><b className="small">Message from our team</b><p className="small">{f.message}</p></div>}
               {b && <><dl className="pt-dl small">
                 <div><dt>Pickup</dt><dd>{when(b.pickup_at)}, {ourPlace(b.pickup_place, ourAddr) ?? 'our location'}</dd></div>

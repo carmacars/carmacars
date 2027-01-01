@@ -1,3 +1,4 @@
+import { PLAN_COVERS } from '@/features/protection/plan-covers';
 import 'server-only';
 import { factsUpdated } from '@/features/seo/lastmod';
 import { contentEpoch } from '@/features/seo/facts';
@@ -170,6 +171,7 @@ async function build(page: PageId, t: Tokens, F: (x: string) => string): Promise
         { t: 'table', head: [...R.coverHead], rows: cover },
         { t: 'p', text: [R.cardLimit[0], { label: R.cardLimit[1], to: '/credit-card-rental-coverage' }, R.cardLimit[2]], tone: 'small' },
         { t: 'p', text: F(R.yourJob), tone: 'muted' },
+        { t: 'anchor', id: 'plan' }, { t: 'h', text: PLAN_COVERS.title, level: 3 }, { t: 'p', text: PLAN_COVERS.covered }, { t: 'p', text: PLAN_COVERS.not }, { t: 'p', text: PLAN_COVERS.supplier, tone: 'small' },
         { t: 'anchor', id: 'damage' }, { t: 'h', text: R.damageH },
         { t: 'twofacts', items: R.damage.map(([n, title, body]) => ({ n: F(n), title, body: F(body) })) },
         { t: 'p', text: R.damageNote },

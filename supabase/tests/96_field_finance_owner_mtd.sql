@@ -118,6 +118,17 @@ select test.eq('job read: the facts to resolve the ready check (the driver and t
      from app.door(test.id('fq_field_a'), 'aal2', 'field_read', 'job', jsonb_build_object('id', test.ffjid())) x),
   'Fq R/false/100000/["e_transfer", "cash"]/false/none');
 
+-- REQ-1438: add-ons are ticked at the check-in by whoever runs the fleet, not only by field staff
+insert into booking_addons (booking_id, addon_id, name, fee_type_code, quantity, pricing_unit, unit_price_cents, hst_applies, status, added_via)
+select test.ffb('FF-1'), a.id, a.name, a.fee_type_code, 1, a.pricing_unit, a.price_cents, a.hst_applies, 'confirmed', 'staff'
+  from addons a where not a.prepaid_fuel and a.pricing_unit <> 'per_hour' order by a.sort_order limit 1;
+select test.throws('add-on: someone neither on the job nor running the fleet cannot tick',
+  format($$select app.door(%L, 'aal2', 'field_do', 'addon_tick', jsonb_build_object('id', %L))$$, test.id('fq_cs'), (select id from booking_addons where booking_id = test.ffb('FF-1'))), 'not on your list');
+select app.door(test.id('fq_fleet'), 'aal2', 'field_do', 'addon_tick', jsonb_build_object('id', (select id from booking_addons where booking_id = test.ffb('FF-1'))));
+select test.eq('add-on: the check-in read shows each with its tick',
+  (select (x #>> '{booking,addon_ticks,0,ticked}') || '/' || (x #>> '{booking,addon_ticks,0,id}' is not null)
+     from app.door(test.id('fq_field_a'), 'aal2', 'field_read', 'job', jsonb_build_object('id', test.ffjid())) x), 'true/true');
+
 -- the licence, in person
 select test.throws('identity: only field staff (customer service cannot use the field step)',
   format($$select app.door(%L, 'aal2', 'field_do', 'identity_in_person', jsonb_build_object('job', %L, 'driver', %L))$$, test.id('fq_cs'), test.ffjid(), test.id('driver:fq_r')), 'Only field staff');

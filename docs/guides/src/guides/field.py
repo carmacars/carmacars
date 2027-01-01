@@ -25,11 +25,12 @@ def build():
             f'You land on {B("My jobs")}. Next time, sign in at {U("carmacars.ca/sign-in")} with your Email and Password.',
             f'In your browser\'s menu, choose {B("Add to Home Screen")}. The portal then opens full screen, like an app.',
             f'Open {B("Profile")}, add your mobile number and press {B("Save my phone")}.',
-            f'Press {B("Add it")} on the yellow line at the top, fill in your Home address and Postal code on Profile and press {B("Save my home address")}. You need it before you add a rental or earn a commission.',
+            f'On {B("Profile")}, fill in your Home address and Postal code and press {B("Save my home address")}. You need it before you add a rental or earn a commission.',
         ],
         shot=S('field/04-profile-phone', 0, 640, 390, 1500, pins=[(4, 360, 1300)]),
         note=f'Recommended: on Profile, press {B("Set up two-step sign-in")} and follow the steps with an authenticator app.')
 
+    g.task('Lists')
     g.para(f'Lists open newest first; lists of work open with what waits longest. Change {B("Sort")} and that list opens your way next time, on every device.')
 
     # ---------------------------------------------------------------- 1
@@ -181,6 +182,8 @@ def build():
     g.task('Take the car back')
     g.steps([
         f'Open Check-in when nobody recorded the pickup of a returned car. Press {B("It is back: start the check-out")}. The pickup is recorded at the booked time first.',
+        'Check-in lists the cars of today first, then late ones, then what is coming up.',
+        f'A check-in or check-out you already did stays on Check-in for a week, under {B("Done in the last 7 days")}: for the first day you can tap it to open it again.',
         'Car and keys received: confirm you have the car and its keys.',
         'Odometer, then Fuel or charge, as at pickup.',
         'Keys and extras: count what came back.',

@@ -134,6 +134,15 @@ select test.eq('the text of "ends at": the time, the place and the Extend link',
 select app.notify_reminders(test.bm_at('14:31'));
 select test.eq('return time: the renter is not chased inside the 15 minute grace (0970)',
   test.bm_events('renter_return_due', 'BM-END') || '/' || test.bm_events('renter_late_return_first', 'BM-END'), '0/0');
+-- REQ-1464 (7890): the renter wrote that they are here: the alert asks to check the car
+begin;
+insert into phone_activity (thread_id, kind, direction, body, started_at) select (app.phone_thread_for(rn.mobile)).id, 'text', 'in', 'I am already outside', test.bm_at('14:20') from bookings b join renters rn on rn.id = b.renter_id where b.booking_number = 'BM-END';
+select test.eq('words that say the car is here, and words that do not', (select string_agg(app.says_here_or_left(x)::text, ',' order by n) from unnest(array['I am already outside', 'I dropped the car off',
+  'I parked the car at work, running 2 hours late', 'Keys will be in the box at 8', 'I''m parked at Tim''s, 30 minutes away', 'I am not here yet']) with ordinality u(x, n)), 'true,true,false,false,false,false');
+select app.not_back_alerts(test.bm_at('14:46'));
+select test.eq('a renter who says they are here is not "not back"', (select count(*) filter (where body like '%the renter says the car is here%Check the car and record the return%') || '/' || count(*) filter (where body like '%not back%')
+  from phone_outbox where to_number = '+16475550143' and booking_id = test.id('booking:BM-END') and created_at = now()), '1/0');
+rollback;
 select app.notify_reminders(test.bm_at('14:46'));
 select test.eq('15 minutes late: T13 goes by itself, once (the grace took the return time notice''s place)',
   test.bm_events('renter_late_return_first', 'BM-END') || '/' || test.bm_events('renter_return_due', 'BM-END'), '1/0');

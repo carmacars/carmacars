@@ -89,6 +89,19 @@ select test.throws('a cover file of another car is refused',
     'boxes', '[{"x": 0.4, "y": 0.6, "w": 0.2, "h": 0.08}]'::jsonb, 'processed_path', 'vehicles/someone-else/x.jpg'))$q$, (select rear from rpap), (select rear from rpap)),
   'not this car');
 
+-- 7836 (REQ-1393): the file changed while the check waited: the answer is not used and the photo is asked about again, once
+update vehicle_photos set plate_auto = null where id = (select rear from rpap);
+select app.plate_auto_queue((select rear from rpap));
+create temp table rpa_late as select (test.rpa_job((select rear from rpap))).id as id;
+update listing_jobs set status = 'running', attempts = 1, locked_at = now(), locked_by = 'rpa' where id = (select id from rpa_late);
+update vehicle_photos set processed_path = regexp_replace(processed_path, '[^/]+$', 'made-again.jpg') where id = (select rear from rpap);
+select app.worker_listing_result((select id from rpa_late), '{"ok": true, "provider": "carmacars", "output": {"plate_auto": {"decision": "cover", "applied": false}}}'::jsonb);
+select test.eq('a photo made again while its plate check waited is checked again with its new file',
+  (select string_agg(status || ' ' || (input #>> '{plate,source}' like '%made-again.jpg'), ', ' order by created_at)
+     from listing_jobs where vehicle_photo_id = (select rear from rpap) and kind = 'plate_auto' and id <> (select id from rpa_late) and status in ('queued', 'running')), 'queued true');
+update listing_jobs set status = 'cancelled' where vehicle_photo_id = (select rear from rpap) and kind = 'plate_auto' and status = 'queued';
+update vehicle_photos set plate_auto = jsonb_build_object('who', 'auto', 'decision', 'unsure', 'path', processed_path) where id = (select rear from rpap);
+
 -- the day's AI share used: the job waits an hour, its attempt given back
 update listing_jobs set status = 'running', attempts = 1, locked_at = now(), locked_by = 'rpa' where id = (test.rpa_job((select dash from rpap))).id and status = 'queued';
 update vehicle_photos set plate_status = 'unchecked', plate_auto = null where id = (select dash from rpap);

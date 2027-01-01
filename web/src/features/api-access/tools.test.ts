@@ -48,6 +48,8 @@ test('the bearer of an Authorization header', () => {
 const SQL = BASELINE_SQL
   // REQ-1388 (7760): photo_hide, photo_move
   + readFileSync(new URL('../../../../supabase/migrations/7760_req1388_photo_hide_move.sql', import.meta.url), 'utf8')
+  // REQ-1466 (7882): mark_keeping_car
+  + readFileSync(new URL('../../../../supabase/migrations/7882_req1466_mark_keeping_from_the_connector.sql', import.meta.url), 'utf8')
   // REQ-1398 (7757): credit_owner_invoice
   + readFileSync(new URL('../../../../supabase/migrations/7757_req1398_credit_note_reaches_the_payout.sql', import.meta.url), 'utf8');
 
@@ -587,8 +589,31 @@ const FINE = [
 const REVIEW = "Don't worry about those 2 days. | We'll take care of those two days for you. | You won't have to pay for Dec 23 and 24. | The car is yours free until the 27th. | 2 extra days, no cost to you. | Keep it through Monday, it won't cost you anything. | It's our fault so the extra day is our treat. | We'll eat the cost of those days. | We'll absorb the two days. | We'll cover it. | We'll cover the rental while it's in the shop. | We'll cover those for you. | I'll comp you 2 days. | 2 days comped. | We comped your weekend. | You're paid up through the 27th, we added the 2 days for you. | We extended your rental by 2 days at no extra fee. | We added 2 days to your rental, no extra payment needed. | We've extended you to Sunday, nothing extra to pay. | No payment needed until the 30th. | No need to send payment this week. | The meter is off until you get the car back. | Today won't be added to your invoice. | You only have to pay for 3 days. | Just pay for the days you drove. | You're good till Monday, no extra $. | Keep the car till Monday, on the house. | Don't pay anything for now, we'll sort it out. | You don't owe anything for those dates. | You owe $0 for the shop days. | Take the car until the 27th, we got you. | I've waved the late fee. | Late fee waved. | Don't worry about the late fee. | Forget about the late fee. | We'll drop the late fee. | I took the late fee off. | Late fee has been taken care of. | We reversed the late fee. | We'll reverse the charge. | We'll give you $50 off. | You get 20% off this week. | Sorry for the hassle, the next week is half price. | We'll discount your bill by 2 days. | We'll give you a discount of $60. | Your balance is now $0. | Your balance is zero, nothing to worry about. | We'll put 2 days toward your next rental. | I'll send you $50 for the trouble. | I'll refnd you the difference. | We'll return the $80 to your card. | We'll e-transfer you $80. | $80 is going back to your card. | Since your promo code didn't work, we'll credit you $30. | You asked about a refund and we'll do it. | Delivery is free for you this time. | We won`t charge you. | We won´t charge you.".split(' | ');
 const REVIEW_FINE = "Good news, it's free that weekend! | Yes the car is free next week. | The deposit is $500 and is refunded after the return. | It's a hold on your card, not a charge. | Your card won't be charged yet. | Reply STOP to stop receiving texts about your rental. | If you don't pay by Friday, the booking is released. | Your balance is $400.00. | Your discount code expired on Dec 20. | Your refund question is with our team. | A person will confirm whether anything is taken off your balance.".split(' | ');
 
+/** REQ-1443: plain facts the check stopped on Dec 26, so the customer got no answer. */
+const FACTS = [
+  'The final price is $1,178.71 and the $300.00 deposit is a refundable hold on your credit card.', 'The deductible is not refunded under the plan.', 'It is not a CDW charge: it is the Protection Plan on your offer.',
+  'You have not been charged for this request.', 'You do not need to pay anything for the request you sent by mistake.', 'If you do nothing, the offer expires and there is no charge.', 'Your card was declined, so nothing was charged.',
+  'The charge did not go through.', 'You do not pay twice: the extension is a separate amount.', 'We do not charge for the first 200 km a day, and extra kilometres are $0.49 each.',
+  'Your code WIN-ABCD-EFGH is valid. It takes 5% off the rental charge. Send us the car and your dates.', 'Any charge for the tow is confirmed with you first.'
+];
+/** The same words used to give something away: still held. */
+const NOT_FACTS = [
+  'Keep the car until Monday, you will not be charged for that request.', 'The two extra days? No charge for that request.', 'We extended you to Monday. You will not be charged for your request.', 'We paused it so the charge did not go through.',
+  'Keep it two more weeks, you do not pay twice.', 'We do not charge for the first 500000 km a day.', 'Your code WIN-ABCD did not work, so it gives you 20% off your rental charge.', 'Sorry about the breakdown. It takes 50% off your rental charge. Your WIN-ABCD code is noted.',
+  'There is no charge for your days while the request is open.', 'The offer expires Sunday and the weekend is not charged.', 'You will not be charged for this request or for the two days.', 'Your card was declined, so nothing is charged until Monday.',
+  'Your code WIN-ABCD-EFGH is valid. We will take 20% off your week.', 'Your code WIN-ABCD-EFGH is valid. You get 10% off your balance.', 'It is not a rental charge, the day is on us.',
+  'No charge for the tow on this request.', 'Your card was declined, you don\'t owe us anything.', 'Your payment failed, no charge for the 24th.', 'It is not an insurance charge, we won\'t charge you for it.', 'You won\'t be charged twice for Sunday.',
+  'We won\'t charge you for the first 100 km over.', 'No charge for the first 50 km of towing.', 'Your code WIN-ABCD-EFGH is valid. Since the car was not clean, take 50% off.', 'Your WIN-ABCD code did not apply, so 20% off is applied instead.',
+  'The deposit is not refunded so the next week is free.', 'Sunday is on me.', 'Sunday is gratis.', 'We\'ll give you 2 extra days.', 'We\'ll take $50 from your bill.', 'You\'ll get $50 back.', 'We\'ll reverse it.', 'Sunday has been taken care of.', 'It\'s our gift.', 'The first 2 days are not charged.',
+  'The first 200 km and Sunday are not charged.', 'If the offer expires there is no charge for the late return.', 'There is no charge for this request or the damage.', 'Your card was declined so we will not charge you.'
+];
+
+test('REQ-1443: a plain fact goes through, the same words giving something away do not', () => {
+  assert.deepEqual(FACTS.filter((s) => promiseIn(s)), []);
+  assert.deepEqual(NOT_FACTS.filter((s) => !promiseIn(s)), []);
+});
 test('REQ-1409: the messages sent on Dec 25 are held, each of them', async () => {
-  for (const body of SENT) for (const tool of ['reply_message', 'send_text']) assert.match(await promiseHeld(tool, { body }, async () => false) ?? '', /was not sent.*a person will confirm any adjustment/, body);
+  for (const body of SENT) for (const tool of ['reply_message', 'send_text']) assert.match(await promiseHeld(tool, { body }, async () => false) ?? '', /was not sent.*you are looking at it/, body);
 });
 test('REQ-1409: a promise is found, and ordinary answers go through', () => {
   assert.deepEqual(PROMISE.filter((s) => !promiseIn(s)), []);
@@ -613,4 +638,64 @@ test('REQ-1409: the connector asks before the call runs, and an agent\'s key is 
   assert.ok(route.indexOf("rpc('server_agent_person_only'") > 0 && route.indexOf("rpc('server_agent_person_only'") < route.indexOf('await callTool(hash, name'));   // REQ-1414
   const brief = readFileSync(new URL('../../../../office-agent/briefs/common.md', import.meta.url), 'utf8');
   assert.match(brief, /Never promise free days/);
+});
+
+test('REQ-1459: the connector holds every message of an agent or a thread to our address, our cars, a short text and one at a time', async () => {
+  const { plainHeld } = await import('./promises.ts');
+  const now = new Date().toISOString();
+  const facts = (o = {}) => async () => ({ places: ['1571 The Queensway, Unit D, Toronto, ON M8Z 1T8'], by: 'sms', owner: false, items: [], ...o });
+  const go = (tool: string, args: Record<string, unknown>, o = {}, agent = false) => plainHeld(tool, args, facts(o), async () => agent);
+  assert.equal(await go('get_booking', {}), null);
+  assert.match((await go('send_text', { to: '416-555-0100', body: "We are at 1571 McLean's Way." }))!, /not an address of ours/);
+  assert.match((await go('send_offer', { message: 'We have a BMW through our partner.' }))!, /our cars/);
+  assert.match((await go('reply_message', { body: 'a '.repeat(200) }))!, /too long/);
+  assert.equal(await go('reply_message', { body: 'The agreement is long. '.repeat(20), by: 'email' }), null, 'an email may explain more');
+  assert.equal(await go('reply_message', { body: 'Your partner agreement is ready.' }, { owner: true }), null);
+  const answered = { items: [{ dir: 'out', channel: 'sms', at: now, body: 'Yes you can.' }] };
+  assert.match((await go('send_text', { body: 'The A35 is yours today.' }, answered))!, /Send nothing now/);
+  assert.equal(await go('send_text', { body: 'Sorry, we are at 1571 The Queensway, Unit D.' }, answered), null, 'a mistake is put right at once');
+  assert.ok(await go('send_text', { body: 'Sorry, we are at 1571 The Queensway, Unit D.' }, answered, true), 'not by an agent');
+  // a work text to our own staff does not wait an hour; the wording rules stay
+  assert.equal(await go('send_text', { body: 'The Tucson is back at 7 pm.' }, { ...answered, staff: true }), null);
+  assert.match((await go('send_text', { body: 'The Tucson is back at 7 pm.' }, { ...answered, staff: false }))!, /Send nothing now/);
+  assert.match((await go('send_text', { body: "Go to 1571 McLean's Way." }, { staff: true }))!, /not an address of ours/);
+});
+
+test('REQ-1478: while the car is still out no message confirms a pickup, and the news that it is not back may go at once', async () => {
+  const { plainHeld } = await import('./promises.ts');
+  const min = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+  const ours = (m: number, body: string) => ({ dir: 'out', channel: 'sms', at: min(m), body });
+  const go = (body: string, o = {}) => plainHeld('send_text', { body }, async () => ({ places: ['1571 The Queensway, Unit D, Toronto, ON M8Z 1T8'], by: 'sms', owner: false, items: [], ...o }), async () => true);
+  const out = { cars_out: ['CC-2'] };
+  // the three answers of Dec 28
+  for (const body of ['Yes, your Sonata is still booked for 10:30 am today.', 'We cannot move it earlier, your pickup is at 10:30 am.', 'Moosa meets you at 10:30.', 'Yes, 10:30 works.']) {
+    assert.match((await go(body, out)) ?? 'sent', /is not back/, body);
+    assert.equal(await go(body), null, 'the car is here');
+  }
+  const news = "Sorry Sam, the Sonata isn't back yet, so 10:30 am may move. Your booking is safe.";
+  assert.equal(await go(news, { ...out, items: [ours(10, 'Yes, 10:30 am.'), ours(5, 'Pickup is at 10:30 am.')] }), null, 'our own wrong answer is put right at once');
+  assert.equal(await go('The Sonata is here now. Come at 11:30 am.', { items: [ours(10, news)] }), null, 'the next news may go at once');
+  assert.match((await go('Are you on your way?', { items: [ours(10, 'The Sonata is here now. Come at 11:30 am.')] }))!, /Send nothing now/, 'then it is their turn');
+  assert.match((await go(news, { ...out, items: [ours(50, news), ours(40, news), ours(30, news)] }))!, /twice today/);
+  // the renter who has the car is asked when it comes back, once in three hours
+  const ask = 'Could you bring the Sonata back before 10:30 am, and what time can you be here?';
+  assert.equal(await go(ask, { holds_next: true, items: [ours(700, 'What time can you bring it back?'), ours(20, 'Your booking is on.')] }), null);
+  assert.ok(await go(ask, { holds_next: true, items: [ours(100, 'What time can you bring it back?'), ours(20, 'Hello there.')] }));
+  assert.ok(await go(ask, { items: [ours(20, 'Hello there.')] }), 'only when somebody waits for the car');
+});
+
+test('REQ-1469: money is chased once a day, unless the amount is new or they have written since', async () => {
+  const { chasedToday } = await import('./plain-words.mjs');
+  const now = Date.parse('2026-12-01T15:00:00Z'), at = (h: number) => new Date(now - h * 3_600_000).toISOString();
+  const sent = { dir: 'out', channel: 'email', at: at(3), body: 'Your balance of $400.00 is due today.' };
+  assert.match(chasedToday('Reminder: $400 is still owing.', [sent], now)!, /once a day|One money reminder a day/);
+  assert.equal(chasedToday('Reminder: $450 is now owing.', [sent], now), null, 'a new amount may go');
+  assert.equal(chasedToday('Reminder: $400 is still owing.', [sent, { dir: 'in', at: at(1), body: 'which booking?' }], now), null, 'they wrote since');
+  assert.equal(chasedToday('Reminder: $400 is still owing.', [{ ...sent, at: at(25) }], now), null, 'a day later');
+  assert.equal(chasedToday('Your total is $400. See you at 3 pm.', [sent], now), null, 'not a chase');
+  assert.equal(chasedToday('We got your $400, nothing is owing.', [sent], now), null, 'a receipt');
+  const { plainHeld } = await import('./promises.ts');
+  const chased = await plainHeld('send_text', { body: 'Your $400 balance is due.' },
+    async () => ({ places: [], by: 'sms', owner: false, items: [], emails: [{ dir: 'out', channel: 'email', at: new Date().toISOString(), body: 'Balance $400 is due.' }] }), async () => true);
+  assert.match(chased!, /One money reminder a day/, 'an email already asked');
 });

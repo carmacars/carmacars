@@ -1,0 +1,1 @@
+../web/src/features/api-access/plain-words.mjs

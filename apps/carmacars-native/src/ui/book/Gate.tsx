@@ -120,5 +120,5 @@ const s = StyleSheet.create({
   state: { minWidth: 44, alignItems: 'flex-end' },
   err: { ...type.small, color: color.red, fontFamily: font.semi, minHeight: 20, marginTop: space.xs },
   links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.lg },
-  link: { ...type.small, color: color.red, fontFamily: font.semi }
+  link: { ...type.small, color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red }
 });

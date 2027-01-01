@@ -26,7 +26,7 @@ interface Job {
   report_kind: 'pickup' | 'return' | 'ready' | null; details_later?: boolean;
   /** the car's picture (REQ-1323) */ pic?: CarPic | null;
   vehicle: { name: string; plate: string | null; colour: string | null; odometer_km: number | null };
-  booking: null | { booking_number: string; status: string; unattended: boolean; odometer_out_km: number | null; renter: { name: string; mobile: string | null } | null; drivers: Array<{ name: string; role: string; verified: boolean }>; card?: { last4: string | null } | null; extras: string[] };
+  booking: null | { booking_number: string; status: string; unattended: boolean; odometer_out_km: number | null; renter: { name: string; mobile: string | null } | null; drivers: Array<{ name: string; role: string; verified: boolean }>; extras: string[] };
   ready: null | { identity: boolean; coverage: boolean; agreement: boolean; deposit: string; signed?: boolean };
   shots: Array<{ seq: number; shot: string; guide: string | null }>;
   report: null | { odometer_km: number | null; fuel_pct: number | null; keys_count: number | null; cleanliness: string | null; completed_at: string | null; photos: Array<{ seq: number; shot: string }>; damages: Damage[]; problems: string[] };
@@ -52,7 +52,7 @@ export default function JobScreen() {
   const [kept, setKept, dropKept] = useKept<Draft | null>(j ? `field-job.${id}` : 'field-job', j ? emptyDraft(j.report, j.defaults) : null, FRESH, true);
   const q = useJobPhotos(id);
   const d: Draft | null = kept && j ? { ...kept, shotsDone: j.shots.filter((x) => q.has(x.shot, x.seq) || j.report?.photos.some((y) => y.shot === x.shot)).map((x) => x.shot) } : null;
-  const facts: JobFacts | null = useMemo(() => (j ? { kind: j.report_kind, shots: j.shots, unattended: !!j.booking?.unattended, detailsLater: !!j.details_later, odometerOutKm: j.booking?.odometer_out_km ?? null, noCard: !j.booking?.card } : null), [j]);
+  const facts: JobFacts | null = useMemo(() => (j ? { kind: j.report_kind, shots: j.shots, unattended: !!j.booking?.unattended, detailsLater: !!j.details_later, odometerOutKm: j.booking?.odometer_out_km ?? null } : null), [j]);
 
   if (job.loading) return <Busy label="Loading the job" />;
   if (!j || !facts) return <Failed message={job.error ?? 'This job could not be loaded.'} onRetry={job.reload} />;
@@ -184,7 +184,7 @@ export default function JobScreen() {
         {parts.some((s) => s.key === 'checks') ? (<>
           {head('checks', 'Licence and card')}
           <Check label="I saw the driver's licence and it matches the booking" on={d.licence_seen} onChange={(v) => set({ licence_seen: v })} testID="licence-seen" />
-          {facts?.noCard ? null : <Check label="I saw the card and it is in the renter's name" on={d.card_seen} onChange={(v) => set({ card_seen: v })} testID="card-seen" />}
+          <Check label="I saw the card and it is in the renter's name" on={d.card_seen} onChange={(v) => set({ card_seen: v })} testID="card-seen" />
         </>) : null}
 
         {head('signatures', 'Signatures')}

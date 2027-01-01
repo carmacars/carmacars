@@ -50,7 +50,7 @@ export const AddInvestor: ClientComp<{ defaultBps: number }> = ({ p, ctx }) => {
       <Field label="Amount committed ($, optional)" value={f.committed} onChangeText={set('committed')} keyboardType="decimal-pad" testID="ai-committed" />
       <Field label="Yearly return offered (%)" value={f.roi} onChangeText={set('roi')} keyboardType="decimal-pad" testID="ai-roi" />
       <Info text={infoText('investor_roi') ?? ''} label="About the yearly return offered" />
-      <Check label="Invite now: email them a link to set a password for the investor portal" on={f.invite} onChange={(v) => setF((x) => ({ ...x, invite: v }))} testID="ai-invite" />
+      <Check sw label="Invite now: email them a link to set a password for the investor portal" on={f.invite} onChange={(v) => setF((x) => ({ ...x, invite: v }))} testID="ai-invite" />
       {msg ? <Text accessibilityLiveRegion="polite" testID="ai-msg" style={{ color: msg.ok ? color.body : color.red }}>{msg.text}</Text> : null}
       <Row><Button label={busy ? 'Adding' : f.invite ? 'Add and invite' : 'Add the investor'} busy={busy} onPress={() => void submit()} testID="ai-submit" /><Button variant="ghost" label="Close" onPress={() => setOpen(false)} /></Row>
     </Sheet></Appear>

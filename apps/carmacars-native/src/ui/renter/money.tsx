@@ -1,4 +1,3 @@
-import { sentence } from '@/logic/words';
 import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -51,10 +50,10 @@ export function EtransferBox({ s, title = 'Pay by e-Transfer', onDone }: { s: Et
   return (
     <Section title={title} aside={<Badge label="Interac e-Transfer" tone="muted" />} testID="etransfer-pay">
       {s.card && !s.card.on ? <Small style={{ marginBottom: space.sm }}>Card payments are paused for a short while. Paying by e-Transfer confirms your booking the same way.</Small> : null}
-      {s.open ? <Notice tone="ok"><Text style={[type.body, { color: color.ok }]}><Text style={{ fontFamily: font.semi }}>We have your screenshot ({s.open.report_number}).</Text> {fmt(s.open.amount_cents)} for {coversWords(s.open.covers)}, sent {sentence(when(s.open.reported_at))} We confirm it as soon as it is in the bank and email you.</Text></Notice> : (<>
+      {s.open ? <Notice tone="ok"><Text style={[type.body, { color: color.ok }]}><Text style={{ fontFamily: font.semi }}>We have your screenshot ({s.open.report_number}).</Text> {fmt(s.open.amount_cents)} for {coversWords(s.open.covers)}, sent {when(s.open.reported_at)}. We confirm it as soon as it is in the bank and email you.</Text></Notice> : (<>
         {s.declined ? <Notice tone="warn"><Text style={[type.body, { color: color.warn }]}><Text style={{ fontFamily: font.semi }}>We could not find your e-Transfer of {fmt(s.declined.amount_cents)} yet.</Text> {s.declined.reason}. Send it again, or upload a clearer screenshot below.</Text></Notice> : null}
         {parts.total > 0 ? <>
-          {s.request ? <Small style={{ marginBottom: space.sm }}>We emailed you these details {sentence(when(s.request.sent_at))} Your booking is held while the e-Transfer arrives.</Small> : null}
+          {s.request ? <Small style={{ marginBottom: space.sm }}>We emailed you these details {when(s.request.sent_at)}. Your booking is held while the e-Transfer arrives.</Small> : null}
           <Text style={type.body}>1. <Text style={{ fontFamily: font.semi }}>Send an Interac e-Transfer</Text> from your bank's app.</Text>
           <Text style={[type.body, { marginBottom: space.sm }]}>2. <Text style={{ fontFamily: font.semi }}>Upload the screenshot</Text> of the confirmation below.</Text>
           <View testID="etp-facts">
@@ -126,6 +125,7 @@ export function TipPicker({ number, options, source, onDone }: { number: string;
       <Small style={{ marginBottom: space.sm }}>Optional. It goes to the people who looked after your rental: the person who booked it with you and the one who handed you the car.{options.paid_cents > 0 ? ` You have tipped ${fmt(options.paid_cents)}: thank you!` : ''}</Small>
       {offline && options.pledged ? <Notice tone="ok">{tipPledgeWords(options.pledged, { bookingNumber: number, email: options.e_transfer_email, fmt })}</Notice> : null}
       <Wrap style={{ marginBottom: space.md }}>
+        {/* list: tip amount buttons, not a drop-down */}
         {options.options.map((o) => <Chip key={o.percent_bps} label={`${pctLabel(o.percent_bps)} (${fmt(o.cents)})`} on={choice === String(o.percent_bps)} onPress={() => setChoice(String(o.percent_bps))} testID={`tip-${o.percent_bps}`} />)}
         <Chip label="Another amount" on={choice === 'custom'} onPress={() => setChoice('custom')} testID="tip-custom" />
       </Wrap>

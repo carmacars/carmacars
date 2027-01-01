@@ -137,7 +137,7 @@ export function SignProgress({ items, title = PROGRESS.title }: { items: Progres
     </Card>
   );
 }
-export function SignSummary({ rows, title = PROGRESS.summaryTitle, next }: { rows: SummaryRow[]; title?: string; /** what to do once checked */ next?: string }) {
+export function SignSummary({ rows, title = PROGRESS.summaryTitle }: { rows: SummaryRow[]; title?: string }) {
   const { open } = useApp();
   if (!rows.length) return null;
   return (
@@ -150,7 +150,6 @@ export function SignSummary({ rows, title = PROGRESS.summaryTitle, next }: { row
           {r.fix ? <Text accessibilityRole="link" style={[s.link, { paddingVertical: 12, minHeight: 44, alignSelf: 'flex-start' }]} onPress={() => open(r.fix!)} testID="sign-fix">{PROGRESS.fix}</Text> : null}
         </View>
       ))}
-      {next ? <Small style={{ marginTop: space.sm, color: color.ink }}>{next}</Small> : null}
     </Card>
   );
 }
@@ -370,10 +369,9 @@ export function EsignSteps({ box, onReady }: { box: SignBox; onReady: (r: EsignR
       {codeOk && v.viewed && initialsDone && consentsDone ? (
         <Step n={n0 + (want.length > 0 ? 4 : 3)} title={ESIGN.stepSign} done={!!v.signature}>
           <Field label={ESIGN.fullName} value={fullName} onChangeText={setFullName} autoCapitalize="words" autoComplete="name" testID="esign-full-name" />
-          {/* the line keeps its room: the box below must not move under a finger that draws (REQ-1435) */}
-          <Small style={{ marginTop: -space.sm, marginBottom: space.sm }}>{nameSaved ? ESIGN.nameSaved : ' '}</Small>
-          <SignaturePad key={padKey} label={ESIGN.sigBox} onSigned={drew} />
+          {nameSaved ? <Small style={{ marginTop: -space.sm, marginBottom: space.sm }}>{ESIGN.nameSaved}</Small> : null}
           {mySig && !sigPath && !sigBusy && !sigFailed ? <Button label={ESIGN.reuseSignature} disabled={busy} onPress={() => saveSignature(mySig, ++sigSeq.current)} testID="esign-reuse-signature" /> : null}
+          <SignaturePad key={padKey} label={ESIGN.sigBox} onSigned={drew} />
           {sigBusy ? <Notice>{ESIGN.checking}</Notice> : null}
           {sigFailed && !sigBusy ? <Button label={ESIGN.retry} onPress={() => saveSignature(sigFailed, ++sigSeq.current)} testID="esign-sig-retry" /> : null}
         </Step>
@@ -467,7 +465,7 @@ const s = StyleSheet.create({
   bar: { height: 6, borderRadius: 3, backgroundColor: color.line, marginVertical: space.md, overflow: 'hidden' },
   barFill: { height: 6, borderRadius: 3, backgroundColor: color.red },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, marginTop: 5 },
-  link: { color: color.red, fontFamily: font.semi },
+  link: { color: color.ink, fontFamily: font.semi, textDecorationLine: 'underline', textDecorationColor: color.red },
   step: { borderRadius: radius.md, borderWidth: 1.5, borderColor: color.line, padding: space.md, marginBottom: space.md },
   term: { paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   reuse: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.ink, borderRadius: radius.md, padding: space.sm, alignItems: 'center', marginBottom: space.xs }
@@ -484,7 +482,6 @@ export function WitnessFormScreen({ form, vehicle }: { form: 'C' | 'D'; vehicle?
   const q = useOwnerLoad<WitnessData>(`owner.form${form}:${vehicle ?? ''}`, form === 'C' ? 'owner.formC' : 'owner.formD', vehicle ? { vehicle } : undefined);
   const count = form === 'C' ? 1 : 2;
   const [ready, setReady] = useState<EsignReady | null>(null);
-  const [miss, setMiss] = useState('');
   const [names, setNames] = useState<string[]>(Array(count).fill(''));
   const [saw, setSaw] = useState<boolean[]>(Array(count).fill(false));
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -504,7 +501,7 @@ export function WitnessFormScreen({ form, vehicle }: { form: 'C' | 'D'; vehicle?
   const keyOf = (i: number) => (form === 'C' ? { k: 'witness', s: 'saw' } : { k: `w${i + 1}`, s: `saw${i + 1}` });
   const submit = async () => {
     const fe = witnessErrors(form, d.owner_name ?? '', names, saw);
-    if (!ready) fe.signature = miss || WITNESS_FORM.errSteps(ownerStepsHint(form));
+    if (!ready) fe.signature = WITNESS_FORM.errSteps(ownerStepsHint(form));
     setErrs(fe);
     if (Object.keys(fe).length || !d.open || !ready) return;
     setBusy(true);
@@ -527,7 +524,7 @@ export function WitnessFormScreen({ form, vehicle }: { form: 'C' | 'D'; vehicle?
         <Card testID={`form-${form.toLowerCase()}-sign`}>
           <Text style={[type.h3, { marginBottom: space.sm }]}>{WITNESS_FORM.signTitle(form)}</Text>
           <Text style={[type.h3, { fontSize: 16, marginBottom: space.sm }]}>{WITNESS_FORM.ownerSigns}</Text>
-          <EsignSteps box={d.sign} onReady={(r, m) => { setReady(r); setMiss(m); if (r) setErrs((x) => ({ ...x, signature: '' })); }} />
+          <EsignSteps box={d.sign} onReady={(r) => { setReady(r); if (r) setErrs((x) => ({ ...x, signature: '' })); }} />
           {errs.signature ? <Notice tone="bad">{errs.signature}</Notice> : null}
           {form === 'D' ? <Small style={{ marginBottom: space.sm }}>{hint}</Small> : null}
           {names.map((name, i) => {
@@ -544,7 +541,7 @@ export function WitnessFormScreen({ form, vehicle }: { form: 'C' | 'D'; vehicle?
           })}
           {errs.form ? <Notice tone="bad">{errs.form}</Notice> : null}
           <Small style={{ marginVertical: space.sm }}>{form === 'C' ? WITNESS_FORM.legalC : WITNESS_FORM.legalD}</Small>
-          <Button label={busy ? WITNESS_FORM.signing : WITNESS_FORM.button(form)} busy={busy} disabled={!ready} hint={!ready ? miss || WITNESS_FORM.why(ownerStepsHint(form)) : undefined} onPress={() => void submit()} testID={`form-${form.toLowerCase()}-submit`} />
+          <Button label={busy ? WITNESS_FORM.signing : WITNESS_FORM.button(form)} busy={busy} disabled={!ready} hint={!ready ? WITNESS_FORM.why(ownerStepsHint(form)) : undefined} onPress={() => void submit()} testID={`form-${form.toLowerCase()}-submit`} />
         </Card>
       ) : d.viewing ? <Small>{COMMON.readOnly}</Small> : d.prepare ? <Prepare targets={d.prepare.targets} titles={d.prepare.titles} onDone={q.reload} /> : null}
     </Screen>

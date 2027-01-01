@@ -259,6 +259,9 @@ select test.id('app:fe-' || k), (select id from hiring_roles where slug = 'va-fl
   from (values ('late', interval '0'), ('fresh', interval '60 hours')) v(k, d);
 insert into ai_interviews (application_id, role_id, questions, expires_at, state, live_call_at)
 select a.id, a.role_id, '[]'::jsonb, timestamptz '2026-03-20 10:00-05', 'scored', a.invited_at from job_applications a where a.full_name like 'Fe Book %';   -- both passed the interview and were asked to book a call
+-- its own open slot: without one nobody is invited to book, and the last seeded day was Dec 30 2026 (this test failed from that evening on)
+insert into interview_days (day, start_time, end_time, note) values (date '2099-01-05', '17:30', '18:30', 'fe slot day');
+insert into interview_slots (day_id, starts_at, ends_at) select d.id, timestamptz '2099-01-05 17:30-05', timestamptz '2099-01-05 17:45-05' from interview_days d where d.note = 'fe slot day' on conflict do nothing;
 create temp table fe_fu as select app.hiring_book_followup(timestamptz '2026-03-05 10:00-05') n;
 select test.eq('48 hours with no call booked: one follow-up, a newer invitation none',
   (select n from fe_fu) || '/' || (select string_agg(a.full_name, ',') from app_events e join job_applications a on a.id = e.entity_id
@@ -267,6 +270,7 @@ insert into fe_fu select app.hiring_book_followup(timestamptz '2026-03-05 11:00-
 select test.eq('never a second one to the same person', (select string_agg(n::text, ',') from fe_fu) || '/' || (select count(*) from app_events e
   where e.entity_id = test.id('app:fe-late') and e.dedupe_key like '%:followup'), '1,0/1');
 delete from job_applications where full_name like 'Fe Book %';
+delete from interview_days where note = 'fe slot day';
 
 -- WhatsApp: the member tag, the links, the Sales group for who passed the Sales path
 select test.suite('99 r48 FE: onboarding WhatsApp and the academy');

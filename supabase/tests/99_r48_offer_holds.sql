@@ -1,5 +1,5 @@
--- 99_r48_offer_holds: offers expire in 12 hours and never past 1 hour before pickup; an accepted offer not paid holds the
--- car 2 hours, then the hold ends (2961). Fixtures start with "oh48".
+-- 99_r48_offer_holds: offers expire in 12 hours and never past 1 hour before pickup; an accepted offer not paid lapses
+-- after its time (2961) and never holds the car: only money in does (7856). Fixtures start with "oh48".
 select test.suite('99 r48 offer holds');
 -- the unpaid bookings earlier suites left are not this suite's: the counts below are of its own (the whole-suite run holds many)
 select app.expire_unpaid(now() + interval '1 year', true);
@@ -61,21 +61,21 @@ select set_config('request.jwt.claim.sub', '', false);
 select test.ok('offer: an open offer does not block the car (the first to pay gets it)',
   app.vehicle_is_available(test.id('vehicle:OH48V'), (pg_temp.bk('OH4801')).pickup_at, (pg_temp.bk('OH4801')).return_at, null));
 
--- accepted, not paid: the car is held, until the hold ends
+-- accepted, not paid: the car is NOT held (7856); the acceptance still lapses at its time
 select app.approve_offer(test.id('booking:OH4801'), 1, test.id('oh48_ren'));
 select test.eq('accepted: waiting for payment', (pg_temp.bk('OH4801')).status::text, 'pending_payment');
 select test.eq('accepted (3420): the hold lasts until the offer''s own expiry (12 hours), not 2 hours',
   app.unpaid_hold_until(pg_temp.bk('OH4801')), (select o.expires_at from booking_offers o where o.booking_id = test.id('booking:OH4801') and o.version = 1));
-select test.ok('accepted: the car is held for those dates',
-  not app.vehicle_is_available(test.id('vehicle:OH48V'), (pg_temp.bk('OH4801')).pickup_at, (pg_temp.bk('OH4801')).return_at, null));
+select test.ok('7856: accepted and unpaid, the car stays available',
+  app.vehicle_is_available(test.id('vehicle:OH48V'), (pg_temp.bk('OH4801')).pickup_at, (pg_temp.bk('OH4801')).return_at, null));
 select set_config('request.jwt.claim.sub', test.id('oh48_admin')::text, false);
-select test.eq('accepted: the calendar shows the hold until it ends',
+select test.eq('accepted: the calendar shows when the unpaid acceptance lapses',
   (select e ->> 'hold_until' from jsonb_array_elements(app.admin_calendar(now(), now() + interval '8 days') -> 'vehicles') v, jsonb_array_elements(v -> 'entries') e
     where e ->> 'booking_number' = 'OH4801')::timestamptz, app.unpaid_hold_until(pg_temp.bk('OH4801')));
 select set_config('request.jwt.claim.sub', '', false);
 select test.eq('accepted: nothing ends while the hold runs', app.expire_unpaid(now()), 0);
 
--- the hold ran out (accepted 3 hours ago): the car is free again
+-- the time ran out (accepted 3 hours ago)
 select pg_temp.aged('OH4801', 3);
 select test.ok('hold over: the car is no longer held',
   app.vehicle_is_available(test.id('vehicle:OH48V'), (pg_temp.bk('OH4801')).pickup_at, (pg_temp.bk('OH4801')).return_at, null));
@@ -92,7 +92,7 @@ select test.eq('still free: the same total as the accepted offer',
     where o1.booking_id = test.id('booking:OH4801') and o1.version = 1 and o2.booking_id = o1.booking_id and o2.version = 2), true);
 select test.ok('still free: the renter is texted the link to pay',
   exists (select 1 from phone_outbox x where x.booking_id = test.id('booking:OH4801') and x.dedupe_key = 'unpaid_reopen:' || test.id('booking:OH4801') || ':v2'
-           and x.body like '%pay here to book it%'));
+           and x.body like '%is still free. First to pay gets it%'));
 select test.ok('still free: the booking history says why',
   exists (select 1 from booking_events e where e.booking_id = test.id('booking:OH4801') and e.kind = 'reopened' and e.note like 'Not paid within 120 minutes%'));
 select test.ok('still free: the fresh offer never passes the cut-off before the pickup',
@@ -139,3 +139,87 @@ select test.ok('sweep: logged in the booking history without telling the renter'
   and exists (select 1 from booking_events e where e.booking_id = test.id('booking:OH4806') and e.kind = 'adjusted' and e.to_status = 'expired')
   and not exists (select 1 from booking_events e where e.booking_id = test.id('booking:OH4806') and e.kind = 'offer_expired'));
 
+
+-- 7856 (the owner, Dec 26): an offer out, accepted or not, never makes the car unavailable; the payment coming in does
+select test.mk_vehicle('OH48X', 'oh48_own');
+select pg_temp.req('OH4807', 'OH48X', date_trunc('hour', now()) + interval '20 days', 2);
+select pg_temp.req('OH4808', 'OH48X', date_trunc('hour', now()) + interval '20 days', 2);
+update payments set status = 'cancelled' where booking_id in (test.id('booking:OH4807'), test.id('booking:OH4808'));
+select app.send_offer(test.id('booking:OH4807'), test.id('oh48_cs'));
+select app.send_offer(test.id('booking:OH4808'), test.id('oh48_cs'));
+select app.approve_offer(test.id('booking:OH4807'), 1, test.id('oh48_ren'));
+select test.eq('7856: accepting one offer leaves the other offer out', (pg_temp.bk('OH4808')).status::text, 'offered');
+select test.ok('7856: accepted and unpaid, the car is available',
+  app.vehicle_is_available(test.id('vehicle:OH48X'), (pg_temp.bk('OH4807')).pickup_at, (pg_temp.bk('OH4807')).return_at, null));
+select test.ok('7856: accepted and unpaid, the linked calendars and the owner see the car free',
+  app.owner_booking_blocked(test.id('vehicle:OH48X'), (pg_temp.bk('OH4807')).pickup_at, (pg_temp.bk('OH4807')).return_at) is null);
+select app.approve_offer(test.id('booking:OH4808'), 1, test.id('oh48_ren'));
+select test.eq('7856: a second renter can accept while the first has not paid', (pg_temp.bk('OH4808')).status::text, 'pending_payment');
+insert into payments (booking_id, purpose, kind, amount_cents, status) values (test.id('booking:OH4808'), 'booking_total', 'charge', 1000, 'succeeded');
+select test.ok('7856: the payment came in: the car is taken',
+  not app.vehicle_is_available(test.id('vehicle:OH48X'), (pg_temp.bk('OH4807')).pickup_at, (pg_temp.bk('OH4807')).return_at, test.id('booking:OH4807')));
+-- both have money: only the first takes the car, so it can still be confirmed (no deadlock); a pay link of the other is refused
+insert into payments (booking_id, purpose, kind, amount_cents, status, created_at) values (test.id('booking:OH4807'), 'booking_total', 'charge', 500, 'succeeded', now() + interval '1 minute');
+select test.ok('7856: the later money does not block the first payer',
+  app.vehicle_is_available(test.id('vehicle:OH48X'), (pg_temp.bk('OH4808')).pickup_at, (pg_temp.bk('OH4808')).return_at, test.id('booking:OH4808')));
+select test.ok('7856: the first payer blocks the later one',
+  not app.vehicle_is_available(test.id('vehicle:OH48X'), (pg_temp.bk('OH4807')).pickup_at, (pg_temp.bk('OH4807')).return_at, test.id('booking:OH4807')));
+select test.eq('7856: the paid booking has no lapse time on the calendar', app.booking_hold_until(pg_temp.bk('OH4808')), null::timestamptz);
+
+-- two renters on a pay link seconds apart: the first claims the car, the second is refused before the charge
+select test.mk_vehicle('OH48Y', 'oh48_own');
+select pg_temp.req('OH4809', 'OH48Y', date_trunc('hour', now()) + interval '30 days', 2);
+select pg_temp.req('OH4810', 'OH48Y', date_trunc('hour', now()) + interval '30 days', 2);
+update payments set status = 'cancelled' where booking_id in (test.id('booking:OH4809'), test.id('booking:OH4810'));
+select app.send_offer(test.id('booking:OH4809'), test.id('oh48_cs'));
+select app.send_offer(test.id('booking:OH4810'), test.id('oh48_cs'));
+select app.approve_offer(test.id('booking:OH4809'), 1, test.id('oh48_ren'));
+select app.approve_offer(test.id('booking:OH4810'), 1, test.id('oh48_ren'));
+insert into payment_requests (booking_id, kind, covers, amount_cents, token_sha256, channel, expires_at)
+select test.id('booking:' || n), 'charge', 'rental', 100, encode(sha256(n::bytea), 'hex'), 'link', now() + interval '1 day' from unnest(array['OH4809', 'OH4810']) n;
+select test.eq('7856: the first pay link may be captured',
+  public.server_payreq_still_owed((select id from payment_requests where booking_id = test.id('booking:OH4809'))) ->> 'ok', 'true');
+select test.eq('7856: the second, seconds later, is refused before the charge',
+  public.server_payreq_still_owed((select id from payment_requests where booking_id = test.id('booking:OH4810'))) ->> 'ok', 'false');
+-- money landing on a booking that was pushed back is told to a person
+update bookings set status = 'requested' where booking_number = 'OH4807';
+insert into payments (booking_id, purpose, kind, amount_cents, status) values (test.id('booking:OH4807'), 'booking_total', 'charge', 700, 'succeeded');
+select test.ok('7856: a payment with no car raises an urgent To do',
+  exists (select 1 from tasks where booking_id = test.id('booking:OH4807') and title = 'Paid, no car: OH4807' and priority = 'urgent'));
+
+-- two paid bookings one hour apart (inside the turnaround) never block each other: the first money wins
+select test.mk_vehicle('OH48Z', 'oh48_own');
+update vehicles set turnaround_block_minutes = 120 where id = test.id('vehicle:OH48Z');
+select pg_temp.req('OH4811', 'OH48Z', date_trunc('hour', now()) + interval '40 days', 1);
+select pg_temp.req('OH4812', 'OH48Z', date_trunc('hour', now()) + interval '41 days 1 hour', 1);
+update payments set status = 'cancelled' where booking_id in (test.id('booking:OH4811'), test.id('booking:OH4812'));
+select app.send_offer(test.id('booking:OH4811'), test.id('oh48_cs'));
+select app.send_offer(test.id('booking:OH4812'), test.id('oh48_cs'));
+select app.approve_offer(test.id('booking:OH4811'), 1, test.id('oh48_ren'));
+select app.approve_offer(test.id('booking:OH4812'), 1, test.id('oh48_ren'));
+-- a renter saying the e-Transfer is sent is not money
+alter table etransfer_reports drop constraint etransfer_reports_proof;  -- this file's copy only: no screenshot here
+insert into etransfer_reports (booking_id, amount_cents, covers, status, reported_by)
+values (test.id('booking:OH4812'), 1000, 'rental', 'open', test.id('oh48_ren'));
+select test.eq('7856: a reported e-Transfer does not take the car', app.unpaid_hold_over(pg_temp.bk('OH4812')), true);
+insert into payments (booking_id, purpose, kind, amount_cents, status) values (test.id('booking:OH4811'), 'booking_total', 'charge', 500, 'succeeded');
+insert into payments (booking_id, purpose, kind, amount_cents, status, created_at) values (test.id('booking:OH4812'), 'booking_total', 'charge', 500, 'succeeded', now() + interval '1 minute');
+select test.ok('7856: inside the turnaround, the first payer can still be confirmed',
+  app.vehicle_is_available(test.id('vehicle:OH48Z'), (pg_temp.bk('OH4811')).pickup_at, (pg_temp.bk('OH4811')).return_at, test.id('booking:OH4811')));
+select test.ok('7856: and the later one is refused',
+  not app.vehicle_is_available(test.id('vehicle:OH48Z'), (pg_temp.bk('OH4812')).pickup_at, (pg_temp.bk('OH4812')).return_at, test.id('booking:OH4812')));
+select test.ok('7856: a payment locks the car before the booking',
+  position('for no key update' in pg_get_functiondef('app.record_booking_payment(uuid, jsonb)'::regprocedure)) > 0
+  and position('for no key update' in pg_get_functiondef('public.server_payreq_settle(uuid, jsonb)'::regprocedure)) > 0
+  and position('for no key update' in pg_get_functiondef('app.record_booking_payment(uuid, jsonb, bigint, integer, jsonb, text, uuid)'::regprocedure)) > 0);
+select test.ok('7856: an unpaid booking is not called a double booking',
+  position('app.unpaid_hold_over(b) then ''offered''' in pg_get_functiondef('app.calendar_conflicts_check(uuid, timestamptz)'::regprocedure)) > 0);
+
+-- 7878: money on a cancelled booking is told to a person; the other payment paths take the car first
+update bookings set status = 'cancelled' where booking_number = 'OH4809';
+insert into payments (booking_id, purpose, kind, amount_cents, status) values (test.id('booking:OH4809'), 'booking_total', 'charge', 800, 'succeeded');
+select test.ok('7878: a payment on a cancelled booking raises an urgent To do',
+  exists (select 1 from tasks where booking_id = test.id('booking:OH4809') and title = 'Paid, no car: OH4809' and priority = 'urgent'));
+select test.ok('7878: revive, reopen for edit and record a card payment lock the car',
+  (select bool_and(position('for no key update' in pg_get_functiondef(f::regprocedure)) > 0)
+     from unnest(array['app.booking_revive(uuid, jsonb)', 'app.offer_reopen_for_edit(uuid, uuid, boolean)', 'app.record_card_payment(uuid, jsonb)']) f));

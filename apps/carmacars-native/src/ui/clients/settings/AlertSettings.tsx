@@ -28,7 +28,7 @@ export const AlertSettings: ClientComp<{ initial: Prefs }> = ({ p }) => {
     <Card testID="alert-settings">
       <H3>When alerts reach my phone</H3>
       <View testID="alert-quiet">
-        <Check label="Quiet hours. Non-urgent alerts wait until the quiet hours end. Urgent ones always come at once." on={s.quiet_on} onChange={(v) => { if (!busy) void save({ quiet_on: v, quiet_from: s.quiet_from, quiet_until: s.quiet_until }, v ? 'Quiet hours on.' : 'Quiet hours off.'); }} testID="alert-quiet-on" />
+        <Check sw label="Quiet hours. Non-urgent alerts wait until the quiet hours end. Urgent ones always come at once." on={s.quiet_on} onChange={(v) => { if (!busy) void save({ quiet_on: v, quiet_from: s.quiet_from, quiet_until: s.quiet_until }, v ? 'Quiet hours on.' : 'Quiet hours off.'); }} testID="alert-quiet-on" />
         <Step label="From" value={s.quiet_from} options={HALF} disabled={busy || !s.quiet_on} onChange={(v) => void save({ quiet_on: true, quiet_from: v, quiet_until: s.quiet_until }, 'Saved.')} testID="alert-quiet-from" />
         <Step label="Until" value={s.quiet_until} options={HALF} disabled={busy || !s.quiet_on} onChange={(v) => void save({ quiet_on: true, quiet_from: s.quiet_from, quiet_until: v }, 'Saved.')} testID="alert-quiet-until" />
       </View>

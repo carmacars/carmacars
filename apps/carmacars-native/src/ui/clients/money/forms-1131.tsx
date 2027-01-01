@@ -70,7 +70,7 @@ export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; 
           <Field label="Description" value={l.description} onChangeText={(v) => setLine(i, { description: v })} testID={`gi-l${i}-desc`} />
           <Row style={{ alignItems: 'flex-start' }}><View style={{ flex: 1 }}><Field label="Quantity" value={l.quantity} keyboardType="decimal-pad" onChangeText={(v) => setLine(i, { quantity: v })} /></View>
             <View style={{ flex: 1 }}><Field label="Price ($)" value={l.unit} keyboardType="decimal-pad" onChangeText={(v) => setLine(i, { unit: v })} testID={`gi-l${i}-price`} /></View></Row>
-          <Check label="HST 13%" on={l.hst} onChange={(v) => setLine(i, { hst: v })} />
+          <Check sw label="HST 13%" on={l.hst} onChange={(v) => setLine(i, { hst: v })} />
           {lines.length > 1 ? <Button label="Remove" variant="ghost" size="sm" onPress={() => setLines((ls) => ls.filter((_, j) => j !== i))} /> : null}
         </View>))}
       <Button label="Add a line" variant="outline" size="sm" onPress={() => setLines((ls) => [...ls, blank()])} />

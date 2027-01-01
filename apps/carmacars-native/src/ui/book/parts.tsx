@@ -1,10 +1,12 @@
 import { WEEKDAY } from '@/ui/layout';
+import { KeyboardAvoidingView } from '@/ui/keyboard';
+import { SearchList } from '@/ui/search-list';
 import { Bullets } from '@/ui/bullets';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, Platform, View } from 'react-native';
 import { Modal } from '@/ui/modal';
 import type { BookResponses } from '@/logic/book/web';
-import { CAL, CHOICE, DATE_RANGE, instantWhyNot, REQUEST_ONE_LINE, REQUEST_POINTS, REQUEST_TITLE, WIZ, type BookHow } from '@/logic/book/web';
+import { CAL, CHOICE, DATE_RANGE, instantWhyNot, REQUEST_ONE_LINE, REQUEST_POINTS, REQUEST_POINTS_INSURER, REQUEST_TITLE, WIZ, type BookHow } from '@/logic/book/web';
 import { clock, diffDays, longDate, monthAdd, monthCells, monthTitle, shortDate, SLOTS } from '@/logic/book/dates';
 import { pickDay, type DayInfo } from '@/logic/book/pick';
 import { COLOR } from '@/shared';
@@ -157,7 +159,7 @@ export function TimeSelect({ label, value, onChange, small = false }: { label: s
       <Text style={[type.label, { marginBottom: 6 }, !small && { fontSize: textSize.sub }]}>{label}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${clock(value)}`} onPress={() => setOpen(true)} style={[s.select, small && { minHeight: 46 }]}><Text style={[type.body, { color: color.black }]}>{clock(value)}</Text><Chevron /></Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-        {SLOTS.map((t) => <Choice key={t} label={clock(t)} on={t === value} onPress={() => { onChange(t); setOpen(false); }} />)}
+        <SearchList items={SLOTS} find={clock}>{(t) => <Choice label={clock(t)} on={t === value} onPress={() => { onChange(t); setOpen(false); }} />}</SearchList>
       </Sheet>
     </View>
   );
@@ -171,16 +173,18 @@ export function Sheet({ open, onClose, title, label, children, footer }: { open:
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.scrim} onPress={onClose} accessibilityLabel="Close" />
-      <View style={s.sheet} accessibilityViewIsModal accessibilityLabel={label ?? title}>
-        <View style={s.grip} />
-        {title ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.sm }}>
-            <Text accessibilityRole="header" style={type.h2}>{title}</Text>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={`Close ${title.toLowerCase()}`} hitSlop={10} style={s.icon}><Icon name="close" size={22} /></Pressable>
-          </View>) : null}
-        <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
-        {footer}
-      </View>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flexShrink: 1 }}>
+        <View style={s.sheet} accessibilityViewIsModal accessibilityLabel={label ?? title}>
+          <View style={s.grip} />
+          {title ? (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.sm }}>
+              <Text accessibilityRole="header" style={type.h2}>{title}</Text>
+              <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={`Close ${title.toLowerCase()}`} hitSlop={10} style={s.icon}><Icon name="close" size={22} /></Pressable>
+            </View>) : null}
+          <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          {footer}
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -272,11 +276,12 @@ function Row({ k, v, note }: { k: string; v: string; note?: string }) {
 }
 
 /** REQ-NOTBOOKING: "This is a request, not a booking" (features/booking/RequestNotice.tsx). */
-export function RequestNotice({ line = false }: { line?: boolean }) {
+export function RequestNotice({ line = false, insurer = false }: { line?: boolean; insurer?: boolean }) {
+  const points = insurer ? REQUEST_POINTS_INSURER : REQUEST_POINTS;
   if (line) return <Text style={[type.small, { color: color.ink, marginVertical: space.sm }]}><Text style={{ fontFamily: font.semi }}>Estimate, not final.</Text> {REQUEST_ONE_LINE}</Text>;
   return (
-    <FoldCard icon="info" title={REQUEST_TITLE} sub={REQUEST_POINTS[0]} style={{ marginBottom: 12, marginTop: 2 }}>
-      <Bullets items={REQUEST_POINTS.slice(1)} textStyle={{ fontSize: textSize.sub, lineHeight: 21, color: color.ink }} style={{ gap: space.sm }} />
+    <FoldCard icon="info" title={REQUEST_TITLE} sub={points[0]} style={{ marginBottom: 12, marginTop: 2 }}>
+      <Bullets items={points.slice(1)} textStyle={{ fontSize: textSize.sub, lineHeight: 21, color: color.ink }} style={{ gap: space.sm }} />
     </FoldCard>
   );
 }
@@ -323,7 +328,7 @@ export type AddonRow = BookResponses['book.addons'][number];
 export interface AddonPick { code: string; quantity: number; hours?: number | null }
 /** The add-ons (features/addons/AddonPicker.tsx): a tick for one-per-booking items, a count for seats, the hours for a
  *  chauffeur. The prices are the server's words. */
-export function AddonList({ options, value, onChange }: { options: AddonRow[]; value: AddonPick[]; onChange: (v: AddonPick[]) => void }) {
+export function AddonList({ options, value, onChange, noPrice = false }: { options: AddonRow[]; value: AddonPick[]; onChange: (v: AddonPick[]) => void; noPrice?: boolean }) {
   const [hoursFor, setHoursFor] = useState('');
   const put = (code: string, next: AddonPick | null) => { const rest = value.filter((c) => c.code !== code); onChange(next && next.quantity > 0 ? [...rest, next] : rest); };
   if (!options.length) return <Text style={type.small}>{WIZ.noAddons}</Text>;
@@ -335,7 +340,7 @@ export function AddonList({ options, value, onChange }: { options: AddonRow[]; v
         const n = c?.quantity ?? 0;
         const top = n >= o.max || (o.available !== null && n >= o.available);
         const hours = Array.from({ length: 13 }, (_, i) => i + Math.max(1, Math.ceil(o.min_hours ?? 1))).filter((h) => h <= 14);
-        const title = <Text style={[type.body, { color: color.ink }]}><Text style={{ fontFamily: font.semi }}>{o.name}</Text>{'\n'}<Text style={[type.small, { color: color.ink }]}>{o.price}</Text></Text>;
+        const title = <Text style={[type.body, { color: color.ink }]}><Text style={{ fontFamily: font.semi }}>{o.name}</Text>{noPrice ? null : <Text style={[type.small, { color: color.ink }]}>{'\n'}{o.price}</Text>}</Text>;
         return (
           <View key={o.code} style={[s.addon, !!c && { borderColor: color.black }, !can && { opacity: 0.5 }]}>
             {o.max > 1 ? (
@@ -359,7 +364,7 @@ export function AddonList({ options, value, onChange }: { options: AddonRow[]; v
                 <Text style={type.label}>{WIZ.hours}</Text>
                 <Pressable accessibilityRole="button" onPress={() => setHoursFor(o.code)} style={s.select}><Text style={[type.body, { color: color.black }]}>{WIZ.hoursN(c.hours ?? o.min_hours ?? 1)}</Text><Chevron /></Pressable>
                 <Sheet open={hoursFor === o.code} onClose={() => setHoursFor('')} title={WIZ.hours}>
-                  {hours.map((h) => <Choice key={h} label={WIZ.hoursN(h)} on={(c.hours ?? o.min_hours ?? 1) === h} onPress={() => { put(o.code, { ...c, hours: h }); setHoursFor(''); }} />)}
+                  <SearchList items={hours} find={(h) => WIZ.hoursN(h)}>{(h) => <Choice label={WIZ.hoursN(h)} on={(c.hours ?? o.min_hours ?? 1) === h} onPress={() => { put(o.code, { ...c, hours: h }); setHoursFor(''); }} />}</SearchList>
                 </Sheet>
               </View>
             ) : null}
@@ -408,7 +413,7 @@ const s = StyleSheet.create({
   chev: { width: 8, height: 8, borderRightWidth: 2, borderBottomWidth: 2, borderColor: color.black, transform: [{ rotate: '45deg' }], marginTop: -4, marginRight: 4 },
   select: { minHeight: 50, borderRadius: radius.sm, borderWidth: 1.5, borderColor: GREY[500], backgroundColor: color.white, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
-  sheet: { backgroundColor: color.white, padding: space.lg, paddingBottom: space.xxl, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  sheet: { flexShrink: 1, backgroundColor: color.white, padding: space.lg, paddingBottom: space.xxl, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
   grip: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: color.line, marginBottom: space.md },
   option: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, padding: space.md, marginBottom: space.sm, minHeight: TOUCH },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 1 },

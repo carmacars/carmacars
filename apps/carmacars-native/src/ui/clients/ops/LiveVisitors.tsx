@@ -115,7 +115,7 @@ export const LiveVisitors: ClientComp<{ initial: LiveData; portal: 'admin' | 'va
       <Card>
         <H3>On the site now</H3>
         <Pick label="Sort" value={sort} options={[['score', 'Booking likelihood'], ['recent', 'Most recent']]} onChange={setSort} testID="lv-sort" />
-        <Check label="Hot and warm only" on={only} onChange={setOnly} />
+        <Check sw label="Hot and warm only" on={only} onChange={setOnly} />
         {inVisitors ? (
           <>
             <Pick label="Type" value={kind} options={[['', 'Everyone'], ['chat', 'In a chat'], ['form', 'Form sent'], ['draft', 'Unfinished form'], ['known', 'Known customer'], ['visitor', 'Other visitors']]} onChange={setKind} testID="lv-kind" />

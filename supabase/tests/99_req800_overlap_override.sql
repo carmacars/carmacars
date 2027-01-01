@@ -30,6 +30,7 @@ select app.void_rental_agreements(test.b('r800A'), 'The booking was not paid in 
 update booking_offers set status = 'expired', responded_at = now() where booking_id = test.b('r800A') and status in ('sent', 'approved');
 update bookings set status = 'expired', offer_expires_at = null where id = test.b('r800A');
 select test.r800_offer('r800B', 'ola.b@example.test', interval '31 days', '(289) 555-0872');
+insert into payments (booking_id, purpose, kind, amount_cents, status) values (test.b('r800B'), 'booking_total', 'charge', 1000, 'succeeded');
 
 -- ---------------------------------------------------------------- 1. without the override: refused as before
 select test.throws('no override: revive refused with the booking in the way',

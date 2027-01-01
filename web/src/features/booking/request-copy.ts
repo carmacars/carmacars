@@ -7,6 +7,16 @@ export const REQUEST_POINTS = [
   'The price shown is an estimate. Your final price may be higher or lower.',
   'A salesperson will contact you and send an offer to accept.',
 ] as const;
+// REQ-1442: an insurance replacement: no estimate, no offer price (the email says the same, renter_request_received)
+export const REQUEST_POINTS_INSURER = [
+  'Nothing is booked and nothing is charged yet.',
+  'Your insurer sets the rate. We confirm it with them.',
+  'A salesperson will contact you.',
+] as const;
+export const REQUEST_NEXT_INSURER = [
+  ['We call your insurer', 'We confirm your claim and the rental your insurer approves.'],
+  ['We confirm the car with you', 'Once your insurer approves it, we send you the rental agreement to sign.'],
+] as const;
 export const REQUEST_ONE_LINE = 'The price is an estimate and may go up or down. A salesperson sends you an offer to accept. Nothing is booked until you accept it.';
 export const REQUEST_NEXT = [
   ['We review your request', 'We check the car, the dates and the price.'],

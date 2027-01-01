@@ -119,7 +119,7 @@ function ModeChange({ c, data, paths, onClose, reload }: { c: CarTermsRow; data:
       {list.length > 0 ? <Pick label="Onboarding Method" value={chosen} onChange={(v) => { setMethod(v); setPlan(null); }} options={list.map((o) => [o.method, `${o.label}${o.recommended ? ' (recommended)' : ''}`] as [string, string])} testID="car-mode-method" /> : null}
       {mode === 'managed' ? <Field label="Management fee (Revenue Share, %)" value={share} placeholder="the standard share" keyboardType="decimal-pad" onChangeText={(v) => { setShare(v); setPlan(null); }} testID="car-mode-share" /> : null}
       <WhenField label="From" mode="date" value={from} min={data.today} onChange={(v) => { setFrom(v); setPlan(null); }} testID="car-mode-from" />
-      <Check label="The owner asked for this" on={asked} onChange={(v) => { setAsked(v); setPlan(null); }} testID="car-mode-asked" />
+      <Check sw label="The owner asked for this" on={asked} onChange={(v) => { setAsked(v); setPlan(null); }} testID="car-mode-asked" />
       <Field label="Reason (the owner reads it)" value={reason} onChangeText={setReason} testID="car-mode-reason" />
       {plan ? <View testID="car-mode-plan" accessibilityLiveRegion="polite" style={{ gap: space.xs }}>
         {plan.lines.map((l) => <Line key={l.label}>{`${l.label}: ${l.before} to ${l.after}`}</Line>)}

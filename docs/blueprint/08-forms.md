@@ -49,7 +49,7 @@ Owner: workstream E (`src/features/forms/`, `src/features/documents/`), with the
 | Wizards | Used when a form has more than about 8 fields or natural stages. One step per screen on a phone with a fixed "Continue" button; step names listed on the left on a desktop. Steps can be revisited; later steps are not locked unless they depend on earlier answers |
 | Labels | Always visible above the field. No placeholder used as a label |
 | Keyboards | `inputmode` and `autocomplete` set for every field: `email`, `tel`, `numeric` for odometer and amounts, `postal-code`, `given-name`, `family-name`, `street-address`, `bday`. The browser's autofill is never blocked |
-| Choices | Up to 5 options: radio cards with the whole card tappable. More: a native select on a phone, a searchable list on a desktop |
+| Choices | Up to 5 options: radio cards with the whole card tappable. 6 or more: a searchable drop-down on phone and desktop (REQ-1450) |
 | Dates | Date of birth: three selects (day, month, year). Booking dates: the availability calendar. Other dates: the native date input |
 | Defaults | Every field that has a sensible default has one, listed in the route files |
 | Optional fields | Marked "(optional)". Required fields are not marked with an asterisk alone |

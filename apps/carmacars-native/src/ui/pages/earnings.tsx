@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { SearchList } from '@/ui/search-list';
 import { PanResponder, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useApp } from '@/app-state';
 import { money } from '@/logic/format';
@@ -9,7 +10,6 @@ import { CALC_WORDS as W, DAYS, OWN_COSTS, SHARE, afterOwnCosts, estimate, month
 import { applyHref } from '../../../../../web/src/features/owner/apply-schema.ts';
 import { MAKES, cleanVin, yearChoices } from '../../../../../web/src/features/vin/vin.ts';
 import { Icon } from '@/ui/icons';
-import { OWN_DRAG } from '@/ui/hold-page';
 
 // List your car's earnings calculator (REQ-844 wave 3), as the website's (features/owner/EarningsCalculator.tsx): the car by
 // year, make and model (the models of that make and year from the site's list) or by its VIN (one look-up), the days and
@@ -51,7 +51,7 @@ function Slider({ label, value, min, max, step, out, onChange, testID }: { label
       <View testID={testID} accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ min, max, now: value, text: out }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => onChange(Math.min(max, Math.max(min, value + (e.nativeEvent.actionName === 'increment' ? step : -step))))}
-        onLayout={(e) => { width.current = Math.max(1, e.nativeEvent.layout.width); }} style={s.track} nativeID={OWN_DRAG} {...pan.panHandlers}>
+        onLayout={(e) => { width.current = Math.max(1, e.nativeEvent.layout.width); }} style={s.track} {...pan.panHandlers}>
         <View style={s.rail}><View style={[s.fill, { width: `${pct}%` }]} /></View>
         <View pointerEvents="none" style={[s.thumb, { left: `${pct}%` }]} />
       </View>
@@ -70,7 +70,7 @@ function Select({ label, value, placeholder, options, onChange, disabled, testID
         <Text style={[type.body, { color: shown ? color.ink : color.muted, flex: 1 }]}>{shown ?? placeholder}</Text><Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-        {options.map(([v, l]) => <Choice key={v} label={l} on={v === value} onPress={() => { onChange(v); setOpen(false); }} />)}
+        <SearchList items={options} find={([, l]) => l}>{([v, l]) => <Choice label={l} on={v === value} onPress={() => { onChange(v); setOpen(false); }} />}</SearchList>
       </Sheet>
     </View>
   );

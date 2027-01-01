@@ -34,11 +34,11 @@ export const SoundSettings: ClientComp<{ userId: string }> = ({ p }) => {
     <Card testID="sound-settings">
       <H3>Sounds</H3>
       <Small>A short sound plays while the app is open. Nothing plays for your own actions.</Small>
-      <Check label="Play sounds" on={prefs?.on ?? true} onChange={(on) => { if (prefs) set({ ...prefs, on }); }} testID="sound-on" />
+      <Check sw label="Play sounds" on={prefs?.on ?? true} onChange={(on) => { if (prefs) set({ ...prefs, on }); }} testID="sound-on" />
       {KINDS.map((k) => (
         <View key={k}>
           <Row>
-            <View style={{ flex: 1 }}><Check label={KIND_LABEL[k]} on={prefs ? !prefs.off.includes(k) : true} onChange={(on) => { if (prefs && prefs.on) set({ ...prefs, off: on ? prefs.off.filter((x) => x !== k) : [...prefs.off, k] }); }} testID={`sound-kind-${k}`} /></View>
+            <View style={{ flex: 1 }}><Check sw label={KIND_LABEL[k]} on={prefs ? !prefs.off.includes(k) : true} onChange={(on) => { if (prefs && prefs.on) set({ ...prefs, off: on ? prefs.off.filter((x) => x !== k) : [...prefs.off, k] }); }} testID={`sound-kind-${k}`} /></View>
             <Button label="Hear it" variant="outline" onPress={() => hear(k)} testID={`sound-hear-${k}`} />
           </Row>
         </View>

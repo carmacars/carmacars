@@ -1,4 +1,5 @@
 // Small pieces the fleet counterparts share: a select, a disclosure (details/summary), an (i) help, money and Toronto times.
+import { SearchList } from '@/ui/search-list';
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { color, radius, space, type } from '@/theme';
@@ -32,21 +33,21 @@ export function Info({ text, label = 'More information' }: { text: string; label
 }
 
 /** A select: the chosen option shown; press to list the options as chips */
-export function Select({ label, value, options, onChange, testID, help, info, placeholder = 'Choose' }: { /** the (i) beside the label */ info?: { text: string; label: string }; label: string; value: string; options: Array<[string, string]>; onChange: (v: string) => void; testID?: string; help?: string; placeholder?: string }) {
+export function Select({ label, value, options, onChange, testID, help, aside, placeholder = 'Choose' }: { /** beside the label (an "i") */ aside?: ReactNode; label: string; value: string; options: Array<[string, string]>; onChange: (v: string) => void; testID?: string; help?: string; placeholder?: string }) {
   const [open, setOpen] = useState(false);
   const shown = options.find(([v]) => v === value)?.[1];
   return (
     <View style={{ marginBottom: space.md }}>
-      {info ? <Tip {...info}><Text style={type.label}>{label}</Text></Tip> : <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>}
+      {aside ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}><Text style={type.label}>{label}</Text>{aside}</View> : <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>}
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown ?? placeholder}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}
         style={{ minHeight: 48, borderRadius: radius.sm, borderWidth: 1.5, borderColor: open ? color.ink : color.line, backgroundColor: color.field, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <Text style={[type.body, { flex: 1, color: shown ? color.ink : color.muted }]}>{shown ?? placeholder}</Text>
         <Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       {open ? (
-        <Appear><Wrap style={{ marginTop: space.sm }}>
-          {options.map(([v, l]) => <Chip key={v} label={l} on={v === value} testID={testID ? `${testID}-${v}` : undefined} onPress={() => { onChange(v); setOpen(false); }} />)}
-        </Wrap></Appear>
+        <Appear><View style={{ marginTop: space.sm }}>
+          <SearchList items={options} find={([, l]) => l} frame={(rows) => <Wrap>{rows}</Wrap>}>{([v, l]) => <Chip label={l} on={v === value} testID={testID ? `${testID}-${v}` : undefined} onPress={() => { onChange(v); setOpen(false); }} />}</SearchList>
+        </View></Appear>
       ) : null}
       {help ? <Small style={{ marginTop: space.xs }}>{help}</Small> : null}
     </View>

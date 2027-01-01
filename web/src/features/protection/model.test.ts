@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { changeText, coverageChoiceProblem, planText, resultText, totalText, whatHappens, type ProtectionOption } from './model.ts';
 
 const opt = (o: Partial<ProtectionOption>): ProtectionOption => ({ option: 3, label: 'the CarmaCars Protection Plan', current: false, available: true, problem: null,
@@ -34,6 +35,19 @@ test('the coverage order: card, then OPCF 27, then the plan (2541)', () => {
   assert.match(coverageChoiceProblem(1, null, false, false) ?? '', /upload your auto policy/);
   assert.equal(coverageChoiceProblem(1, null, false, true), null);
   assert.equal(coverageChoiceProblem(3, null, false, false), null);
+});
+
+test('REQ-1448: every place that offers the plan links what it covers, and nothing public names the company behind it', () => {
+  const root = new URL('../../../../', import.meta.url);
+  const read = (f: string) => readFileSync(new URL(f, root), 'utf8');
+  const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const places = ['web/src/features/booking/RequestWizard.tsx', 'web/src/app/account/bookings/[number]/offer/page.tsx', 'web/src/features/money/PayChoice.tsx', 'web/src/features/protection/MyProtection.tsx',
+    'web/src/features/portal/CoverageSection.tsx', 'web/src/features/coverage/CardPicker.tsx',
+    'apps/carmacars-native/src/ui/book/Wizard.tsx', 'apps/carmacars-native/src/ui/renter/booking.tsx', 'apps/carmacars-native/src/ui/renter/verify.tsx'];
+  for (const f of places) assert.match(read(f), /<PlanCovers/, f);
+  for (const f of [...places, 'web/src/features/protection/plan-covers.ts', 'web/src/features/protection/PlanCovers.tsx', 'web/src/app/requirements/page.tsx', 'web/src/server/mobile/content.ts', 'web/src/features/site-pages/copy.ts',
+    'web/src/features/booking/wizard-copy.ts', 'web/src/features/booking/sent-copy.ts', 'web/src/features/coverage/AffiliateNote.tsx', 'web/src/features/chat/policy.ts', 'docs/guides/content/renter.json'])
+    assert.doesNotMatch(code(read(f)), /rentalcover|cover ?genius/i, f);
 });
 
 test('the result line', () => {
