@@ -120,7 +120,7 @@ select test.eq('dispute first: the steps give the issuer page and the booking, d
   || jsonb_path_exists(app.ticket_flow(test.id('rt7:df1'), '/admin'), '$.links[*] ? (@.key == "issuer")')::text || '/'
   || jsonb_path_exists(app.ticket_flow(test.id('rt7:df1'), '/admin'), '$.links[*] ? (@.url == "/admin/bookings/RT7-2?tab=money")')::text || '/'
   || jsonb_path_exists(app.ticket_flow(test.id('rt7:df1'), '/staff'), '$.links[*] ? (@.url == "/staff/bookings/RT7-2/deposit-review")')::text, 'true/true/true/true');
--- REQ-1219 (7955): a parking ticket opened the speed camera page to pay
+-- REQ-1219 (7957): a parking ticket opened the speed camera page to pay
 create function test.rt7_issuer(p_kind text, p_authority text) returns text language plpgsql as $$ declare v text; begin
   update toll_tickets set kind = p_kind, authority = p_authority where id = test.id('rt7:df1');
   select x ->> 'label' into v from jsonb_array_elements(app.ticket_flow(test.id('rt7:df1'), '/admin') -> 'links') x where x ->> 'key' = 'issuer';
