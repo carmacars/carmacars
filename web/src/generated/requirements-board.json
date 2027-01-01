@@ -14206,7 +14206,7 @@
   "status": "in progress",
   "asked": "Jan 1 2027 16:47 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9fBCazxaGxnBAPiYSkWoPH), 16:55 (cmsg_01VfHNze1tXFscE8wFFwjMURUj8Sgny1NhKS8bjp3UKTPE), 16:57 (cmsg_01VfHNze1tXFscE8wFFwjMURQ4unTckygsogRua83ebVqa), 16:59 (cmsg_01VfHNze1tXFscE8wFFwjMURW7coQRSuxtYqJ4fCKNd1ra)",
   "done_when": "live, a request for a partner's car shows our own cars with the reasons and gets our car's offer when one fits; after the owner's yes, one with none of ours shows in both chats as the four lines, and the answer in the chat sets the car free or taken by itself.",
-  "reason": "built, not live yet; sending stays off until the owner's yes, then the poster is linked to the CarmaCars WhatsApp: migrations/7987_req1532_our_cars_first_then_ask_the_partners.sql, infra/vps/wa-relay/relay.mjs, web/src/app/api/whatsapp-relay/partner-requests/route.ts",
+  "reason": "live since Jan 1 2027, 4:54 pm Toronto (release 6z08); sending stays off until the owner's yes, then the poster is linked to the CarmaCars WhatsApp: migrations/7989_req1532_a_late_yes_and_our_own_car.sql (waits for its release), migrations/7987_req1532_our_ca...",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1532), infra/vps/wa-relay/compose.test.mjs"
  },
  {
@@ -14373,10 +14373,10 @@
   "id": "REQ-1541",
   "title": "The Admin connector changes who supplies a car (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Jan 1 2027, 1:20 pm Toronto (the project coordinator, after the owner's correction below)",
   "done_when": "the connector has set_car_supply (preview, then confirm), under the same rules as the page, an agent's key is refused, and the BMW M850i is on file as 01 Motors'.",
-  "reason": "built and tested in 7976 on Jan 1 2027; waits for its release, then the car is moved with it. migrations/7976_req1541_who_supplies_a_car_from_the_connector.sql, web/src/features/api-access/tools.ts",
+  "reason": "",
   "test": "supabase/tests/99_r50h2_avail.sql (REQ-1541), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs"
  },
  {
