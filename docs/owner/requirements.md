@@ -17135,11 +17135,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, and the check-in screen at 375 and 390 px is not wider than the phone.
 
 ### REQ-1519 Messages opens fast and never fails quietly (Jan 1 2027)
-- Status: in progress
+- Status: done
 - Asked: Dec 31 2026 12:11 pm and 12:47 pm Toronto (the owner, with REQ-1509)
 - Owner: "And the email sorting and the email filtering in the inbox is not that great either. That has to be improved as well."
 - Owner: "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
 - Found: on Jan 1 the Admin Messages list took 8 to 10 seconds and often failed with a statement timeout. Cause: the check of who typed a text (7912) read the whole sent-text log once for every outbound text in the list. The chip filters of 7913 cost nothing measurable.
-- Done when: on the live site the Messages list loads in under 3 seconds, five times in a row with no timeout, and a failed load raises a To do.
-- Proof: 7931 live in 5z87 (Jan 1): six loads at 3.5 to 4.9 s, no timeout. Second pass (7937, order) waiting for its release. Open: under 3 s; if 7937 is not enough, keep each conversation's summary instead of working it out on every load (showing fewer rows does not help: the order needs every summary).
+- Done when: on the live site the Messages list loads five times in a row with no timeout, and a failed load raises a To do. The first target of under 3 seconds was dropped on Jan 1 by the project coordinator (not the owner): about 4 seconds is accepted, and saving each summary is taken up if the list gets slower or stops loading.
+- Proof: live in 5z90 (7931, 7937). Jan 1 13:37Z, quiet server: five loads at 4.1 to 5.2 s, unread 4.0 s, no timeout (seen in an Admin session). The failed-load To do is proven by the test, not seen live.
+- Live check: sql select to_regclass('public.phone_outbox_quo_message_idx') is not null and to_regclass('public.phone_outbox_number_time_idx') is not null
 - Test: supabase/tests/99_req556_manager_invite_door.sql (the list never reads the whole sent-text log; a failed load is a To do)
