@@ -7284,6 +7284,21 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['licence_asks']['Row']>;
         Relationships: [];
       };
+      licence_province_checks: {
+        Row: {
+          id: string;
+          driver_id: string;
+          booking_id: string | null;
+          licence_number: string;
+          result: string;
+          source: string;
+          reference: string | null;
+          checked_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['licence_province_checks']['Row'], 'id' | 'booking_id' | 'reference' | 'checked_at'>;
+        Update: Partial<Database['public']['Tables']['licence_province_checks']['Row']>;
+        Relationships: [];
+      };
       licence_read_tries: {
         Row: {
           upload_id: string;
@@ -13705,8 +13720,9 @@ export type Database = {
           main_indexed: number;
           ai: Json;
           falls: string[];
+          pages: Json;
         };
-        Insert: Insert<Database['public']['Tables']['seo_weeks']['Row'], 'at' | 'window_end' | 'name_clicks' | 'other_clicks' | 'other_impressions' | 'other_page_one' | 'main_checked' | 'main_indexed' | 'ai' | 'falls'>;
+        Insert: Insert<Database['public']['Tables']['seo_weeks']['Row'], 'at' | 'window_end' | 'name_clicks' | 'other_clicks' | 'other_impressions' | 'other_page_one' | 'main_checked' | 'main_indexed' | 'ai' | 'falls' | 'pages'>;
         Update: Partial<Database['public']['Tables']['seo_weeks']['Row']>;
         Relationships: [];
       };
@@ -19497,6 +19513,7 @@ export type Database = {
       server_gift_rental_price: { Args: { p_vehicle: string; p_days: number }; Returns: Json };
       server_gsc_coverage_trend: { Args: { p_admin: string }; Returns: Json };
       server_gsc_family_weeks: { Args: { p_admin: string }; Returns: Json };
+      server_gsc_page_types: { Args: { p_admin: string }; Returns: Json };
       server_gsc_sync_begin: { Args: never; Returns: Json };
       server_gsc_sync_finish: { Args: { p: Json }; Returns: Json };
       server_guide_auto_update: { Args: { p: Json }; Returns: Json };
@@ -19566,6 +19583,7 @@ export type Database = {
       server_lens_ingest: { Args: { p: Json }; Returns: Json };
       server_lens_state: { Args: never; Returns: Json };
       server_licence_check_due: { Args: { p_booking: string; p_driver: string; p_side: string; p_path: string }; Returns: boolean };
+      server_licence_province_record: { Args: { p: Json }; Returns: Json };
       server_licence_read_due: { Args: { p_limit: number }; Returns: Json };
       server_licence_read_gate: { Args: never; Returns: Json };
       server_licence_read_record: { Args: { p: Json }; Returns: Json };

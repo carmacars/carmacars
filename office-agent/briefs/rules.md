@@ -16,6 +16,7 @@ Who can rent, and what it costs (Sales, CS): answer these yourself, in a lead, a
 - A request costs nothing. Say the exact total only when you worked it out from the car's rates for their days, and that the offer confirms it.
 
 Signing and ID (CS, Sales)
+- A request needs no payment and no ID. Accepting an offer needs the ID uploaded, not reviewed: never tell a renter that an offer, signing or a payment waits for a review. Only the handover does (REQ-1288).
 - Signing never waits on the ID or signature check. If the site blocks a renter, they can sign at the handover. Never tell a renter they must wait for an ID check before signing.
 - A Protection Plan booking never asks for insurer details.
 

@@ -12,14 +12,15 @@ const PAGES = {
     <label><input type="checkbox" onchange="o.textContent='box'"> A choice</label><select aria-label="Size"><option>Small</option><option>Large</option></select>`),
   '/bad': html(`<button>Dead button</button> <button onclick="w.showModal()">Window with faults</button><dialog id="w"><p>Inside</p><button>Dead inside</button><button onclick="w.close()">Close</button></dialog>
     <form onsubmit="event.preventDefault();if(this.elements[0].value)fetch('/fail',{method:'POST'})"><label>Name <input name="name" required></label><button type="submit">Order</button></form>
-    <label>Small box <input style="font-size:12px"></label> <a href="/missing">Lost page</a> <button onclick="throw new Error('planted')">Throws</button>
+    <div class="stuck row" style="width:200px;overflow-x:auto;touch-action:none;white-space:nowrap">A long row of words that is much wider than its own frame and goes on</div><button style="outline:none" onclick="this.textContent='No ring, pressed'">No ring</button><label>Small box <input style="font-size:12px"></label> <a href="/missing">Lost page</a> <button onclick="throw new Error('planted')">Throws</button>
     <div style="position:relative;height:60px"><button onclick="this.textContent='x'">Under</button><div style="position:absolute;inset:0;background:#fff">A sheet of paper</div></div>`)
 };
 test('planted faults are found, and a good page has none', async () => {
   const srv = createServer((q, r) => { const b = PAGES[q.url]; r.writeHead(b ? 200 : q.url === '/fail' ? 500 : q.url === '/favicon.ico' ? 204 : 404, { 'content-type': 'text/html' }); r.end(b ?? ''); }).listen(0); const site = `http://127.0.0.1:${srv.address().port}`; const browser = await chromium.launch();
-  const t = await simulate({ browser, site, name: 'self', out: mkdtempSync(join(tmpdir(), 'sim-')), sizes: ['phone'], minutes: 3, log: () => {} }); await browser.close(); srv.close();
+  const t = await simulate({ browser, site, name: 'self', out: mkdtempSync(join(tmpdir(), 'sim-')), sizes: ['phone', 'computer'], routes: ['/good', '/never', '/bad', '/'], more: [{ p: '/gone', from: 'sent: app.outbox' }], pictures: true, minutes: 3, log: () => {} }); await browser.close(); srv.close();
   const has = (k, at, page = '/bad') => assert.ok(t.faults.some((f) => f.page === page && f.k.includes(k) && f.at.includes(at)), `${k} at ${at}: ${JSON.stringify(t.faults, null, 1)}`);
   has('nothing happens', 'Dead button'); has('nothing happens', 'Window with faults > Dead inside'); has('server answers with an error', 'Order (filled in)'); has('script error', 'Throws'); has('covered by another part', 'Under'); has('an iPhone zooms in', 'Small box'); has('dead link', 'Lost page');
-  assert.deepEqual(t.faults.filter((f) => f.page !== '/bad'), []); assert.equal(t.pages, 3);
+  assert.deepEqual(t.faults.filter((f) => f.page !== '/bad'), []); assert.equal(t.pages, 6);
+  has('does not move under a finger', 'stuck row'); has('a double press sends it twice', 'Order (filled in)'); has('the Tab key does not show', 'No ring');
 });
 test('ids and numbers are left out of a page type', () => { assert.equal(kind('/staff/orders/B-1042?tab=notes&x=1'), '/staff/orders/x?notes'); });

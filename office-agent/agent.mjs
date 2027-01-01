@@ -15,7 +15,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ask, Ledger, DEFAULT_MODEL } from './sdk-runner.mjs';
 import { runGuard } from './guardrails.mjs';
-import { forward, handsOff, HOLDING, PAUSED } from './mcp-relay.mjs';
+import { forward, handsOff, holdingFor, isHolding, PAUSED } from './mcp-relay.mjs';
 import { notYourTurn } from './plain-words.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -154,10 +154,10 @@ async function alertSpend(role, level) {
   catch (e) { log(role, 'spend alert failed:', e.message); }
 }
 
-async function runClaude(role, sys, text, dir, cars = '') {
+async function runClaude(role, sys, text, dir, cars = '', promised = false) {
   // REQ-1217: the connector through the local stdio relay (the SDK's HTTP client did not connect from the server container)
   const mcpServers = { carmacars: { type: 'stdio', command: process.execPath, args: [join(HERE, 'mcp-relay.mjs')],
-    env: { CARMA_CARS: cars, PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '/tmp', CARMA_SITE: SITE, CARMA_RELAY_KEY: KEYS[role], CARMA_RELAY_WRITE: ['-', ...(ROLES[role].write ?? [])].join(','), CARMA_RELAY_LOG: join(process.env.CARMA_STATE_DIR || HERE, 'relay.log'),
+    env: { CARMA_CARS: cars, ...(promised ? { CARMA_PROMISED: '1' } : {}), PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '/tmp', CARMA_SITE: SITE, CARMA_RELAY_KEY: KEYS[role], CARMA_RELAY_WRITE: ['-', ...(ROLES[role].write ?? [])].join(','), CARMA_RELAY_LOG: join(process.env.CARMA_STATE_DIR || HERE, 'relay.log'),
       CARMA_DOWNLOADS: join(STATE, role === 'finance' ? 'downloads' : `downloads-${role}`) } } };
   let reads;
   try { reads = await readTools(role); } catch (e) { return { code: -1, out: '', err: `tools/list: ${e}` }; }
@@ -244,11 +244,11 @@ export async function answerAnyway(item, tool, paused = PAUSED) {
   // we wrote or spoke after their last message (REQ-1459)
   if (notYourTurn(th.items) || (th.context?.bookings ?? []).some((b) => handsOff(b.number))) return false;
   // the same words never go out twice in six hours
-  if (said.some((i) => i.dir === 'out' && String(i.body ?? '').includes(HOLDING) && Date.now() - Date.parse(i.at) < 6 * 3_600_000)) return false;
+  if (said.some((i) => i.dir === 'out' && isHolding(i.body) && Date.now() - Date.parse(i.at) < 6 * 3_600_000)) return false;
   for (const b of (th.context?.bookings ?? []).slice(0, 5)) {
     if (KEEP_AWAY.test(JSON.stringify(await tool('get_booking', { booking_number: b.number })))) return false;
   }
-  const a = { convo, body: HOLDING };
+  const a = { convo, body: holdingFor(last.body, { booked: (th.context?.bookings ?? []).length > 0, owner: /^o:/i.test(convo) }) };
   const p = await tool('reply_message', a);
   if (!p.preview_id) return false;
   await tool('reply_message', { ...a, confirm: true, preview_id: p.preview_id });
@@ -298,7 +298,7 @@ async function work(role) {
   const dir = mkdtempSync(join(tmpdir(), `agent-${role}-`));
   try {
     const hb = HANDBOOK ? await site(role, 'handbook').catch(() => ({ text: '' })) : { text: '' };
-    const run = await runClaude(role, system(role, n.label, n.note, hb.text, n.lessons), prompt(n.item, role, n.cars), dir, n.cars);
+    const run = await runClaude(role, system(role, n.label, n.note, hb.text, n.lessons), prompt(n.item, role, n.cars), dir, n.cars, n.item.source === 'routine' && /^Keep a promise to /.test(n.item.title ?? ''));
     const { noAnswer, ...res } = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `The agent stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
     if (!noAnswer) await holding(role, n.item);
     // REQ-1484: a daily round's summary asks nobody: each thing in it has its own To do. REQ-1539: one renter who questions what they owe is no summary

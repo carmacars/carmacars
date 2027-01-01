@@ -32,15 +32,9 @@ end $$;
 create function app.collect_owed(p_now timestamptz default now(), p_renter uuid default null)
 returns table (booking_id uuid, booking_number text, renter_id uuid, rental_cents bigint, later_cents bigint, pay_max bigint, since timestamptz, hold text)
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  with marked as materialized (   -- app.person_only, read once for everybody (it reads every note of every booking at each call)
-    select coalesce(array_agg(distinct k.key) filter (where k.key is not null), '{}') as keys
-      from bookings b join renters r on r.id = b.renter_id left join users u on u.id = r.user_id
-      cross join lateral (values ('e:' || lower(btrim(r.email))), ('e:' || lower(btrim(u.email))), ('t:' || app.phone_e164(r.mobile)), ('t:' || app.phone_e164(u.phone))) k(key)
-     where b.notes ~* '(only a person writes|do not reply) to this renter'
-  )
   select b.id, b.booking_number, b.renter_id, m.rental, m.later, m.pay_max, greatest(m.since, b.pickup_at, (select max(coalesce(x.approved_at, x.requested_at)) from booking_extensions x where x.booking_id = b.id and x.declined_at is null and x.total_cents > 0)),
          case when b.notes ~* '\mdo not chase\M' then 'a note says: do not chase'
-              when app.convo_person('r:' || b.renter_id) && (select k.keys from marked k) or app.convo_insurer('r:' || b.renter_id) then 'only a person writes to this renter'
+              when app.convo_person_only('r:' || b.renter_id) then 'only a person writes to this renter'
               when b.do_not_email then 'nothing is sent for this booking'
               when app.insurer_request_open(b.id) then 'the insurer has not answered yet'
               when exists (select 1 from bookings y join etransfer_reports e on e.booking_id = y.id where y.renter_id = b.renter_id and e.status = 'open') then 'they say they paid: being checked'
@@ -220,8 +214,8 @@ select pg_temp.patch_fn('app.agent_guard(text,text,boolean)'::regprocedure, $o$ 
   if p_tool in ('add_rental', 'record_past_trip') then$n$);
 
 -- 5. every agent sees what the person owes; Sales starts no follow-up with somebody Finance asks for money; the old To do is not worked twice --------
-select pg_temp.patch_fn('app.api_msg_thread(uuid,jsonb)'::regprocedure, $o$return t || jsonb_build_object('person_asked',$o$,
-  $n$return t || case when app.user_is_admin(p_by) or exists (select 1 from agent_roles r where r.user_id = p_by) then jsonb_build_object('owes', app.convo_owes(t ->> 'convo')) else '{}'::jsonb end || jsonb_build_object('person_asked',$n$);
+select pg_temp.patch_fn('app.api_msg_thread(uuid,jsonb)'::regprocedure, $o$return t || jsonb_build_object($o$,
+  $n$return t || case when app.user_is_admin(p_by) or exists (select 1 from agent_roles r where r.user_id = p_by) then jsonb_build_object('owes', app.convo_owes(t ->> 'convo')) else '{}'::jsonb end || jsonb_build_object($n$);
 select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$    -- unsubscribed from our offers by email
 $o$, $n$    -- 7963: they owe us money: Finance asks for it, one line a person
     union select unnest(app.convo_person('r:' || o.renter_id)) from (select distinct w.renter_id from app.collect_owed(p_now) w where w.hold is null) o

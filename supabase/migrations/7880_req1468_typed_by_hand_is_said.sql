@@ -25,7 +25,7 @@ select pg_temp.patch_fn('app.etransfer_guess(uuid)', $a$select concat_ws('. ',$a
 create function app.etransfer_warn_typed(p_receipt uuid) returns void
 language sql security definer set search_path = public, app, pg_temp as $$
   update tasks t set detail = left(w.said || '. ' || replace(coalesce(t.detail, ''), w.said || '. ', ''), 6000)
-    from etransfer_receipts r cross join lateral (select app.etransfer_typed_warning(r.id, r.booking_id) said) w
+    from etransfer_receipts r cross join lateral (select app.etransfer_typed_warning(r.id, r.booking_id) said offset 0) w
    where r.id = p_receipt and r.status in ('matched', 'unmatched') and w.said is not null
      and t.status = 'open' and (t.id = any (r.todo_task_ids) or (t.related_table = 'etransfer_reports' and t.related_id = r.report_id))
 $$;

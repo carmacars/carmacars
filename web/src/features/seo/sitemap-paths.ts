@@ -54,6 +54,14 @@ export const keptInSearch = (path: string, earned: string[] | null): boolean => 
  *  renting and owning page ('make/model/year') and whether the tracker's install pages are in search. A file is one slice of (model year, place) pairs, worked out from
  *  its number: no database read for a file. */
 export type TierLists = { years: Array<[string, string | null]>; places: Array<[string, string | null, boolean]>; own: string[]; installs: boolean };
+/** REQ-1540: /sitemap.xml holds the strong files alone (the site's own, the place pages, the makes, models and years), so a crawler is done
+ *  with them before the tens of thousands of files of cars by place, which are in index 2 and on: the owning files (`own` of
+ *  them), then the vehicle files after the first `head`. What index n (from 2) takes of each: nothing is in two indexes. */
+export function laterIndex(n: number, o: { own: number; head: number; size: number }): { own: [number, number]; offset: number; limit: number } {
+  const from = (n - 2) * o.size;
+  const own: [number, number] = [Math.min(from, o.own), Math.min(from + o.size, o.own)];
+  return { own, offset: o.head + Math.max(0, from - o.own), limit: o.size - (own[1] - own[0]) };
+}
 type PathRow = { path: string; lastmod: string | null };
 export const PAIRS_PER_FILE = 50_000;
 const filesOf = (pairs: number): number => Math.ceil(pairs / PAIRS_PER_FILE);

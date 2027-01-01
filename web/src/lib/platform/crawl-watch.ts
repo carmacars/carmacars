@@ -115,7 +115,7 @@ export class Rewarm {
 /** REQ-1182: the AI and search bots the owner wants to see in the log, by the name of the user agent token. Counted by user
  *  agent only (no reverse-DNS check: these companies publish address lists, not host names), so a count can include a
  *  look-alike; it shows that a bot comes and what it is answered, never a verified figure. */
-export const AI_BOTS = ['OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'Claude-SearchBot', 'Claude-User', 'ClaudeBot', 'PerplexityBot', 'Perplexity-User', 'Bravebot',
+export const AI_BOTS = ['OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'Claude-SearchBot', 'Claude-User', 'ClaudeBot', 'PerplexityBot', 'Perplexity-User', 'BraveSearchBot', 'Bravebot',
   'Applebot', 'DuckDuckBot', 'DuckAssistBot', 'YandexBot', 'Amazonbot', 'Meta-ExternalAgent', 'Meta-ExternalFetcher', 'MistralAI-User', 'Google-Extended', 'CCBot', 'Bytespider'] as const;
 /** The token of the AI bot a user agent names, in the list's own spelling; the longer token first (Claude-SearchBot before ClaudeBot). */
 export function aiBot(ua: string | null | undefined): string | null {

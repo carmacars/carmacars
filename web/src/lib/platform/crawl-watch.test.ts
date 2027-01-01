@@ -71,6 +71,7 @@ test('REQ-1182: the AI bot is named by its token, the longer token first, and co
   assert.equal(aiBot('Mozilla/5.0; compatible; Claude-SearchBot/1.0; +claudebot@anthropic.com'), 'Claude-SearchBot');
   assert.equal(aiBot('Mozilla/5.0 AppleWebKit/537.36; compatible; ClaudeBot/1.0'), 'ClaudeBot');
   assert.equal(aiBot('Mozilla/5.0 (compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot)'), 'OAI-SearchBot');
+  assert.equal(aiBot('Mozilla/5.0 (KHTML, like Gecko; compatible; BraveSearchBot/1.0) Chrome/153'), 'BraveSearchBot');
   assert.equal(aiBot('Mozilla/5.0 Chrome/120'), null);
   const w = new AiBotWatch();
   w.record('GPTBot', 200, T); w.record('GPTBot', 503, T); w.record('GPTBot', 404, T);
