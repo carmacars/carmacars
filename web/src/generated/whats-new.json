@@ -2173,6 +2173,7 @@
      "Data health has a new line: Instant bookings on partner or sample cars.",
      "The site check \"Scheduled jobs\" stays red until a failed job has run well again.",
      "The fleet report To do names each insured car with no VIN on file.",
+     "The fleet report and the fleet count hold only cars on our own policy, not partners' cars. January's report was made again.",
      "Renters can book by type of car. The request says \"Booked by type\". If its car is taken, the site moves them to a similar one at the same price.",
      "A new To do says when a type has no car left to offer.",
      "A booking paid more than its bill is reported the same day, and its later charges use that money before the card.",
