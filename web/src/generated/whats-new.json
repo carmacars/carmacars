@@ -2157,6 +2157,10 @@
      "The fleet report To do names each insured car with no VIN on file. Add the VIN before the report goes out.",
      "A request can say \"Booked by type\": the site picked the car. Change it only to a similar car at the same price.",
      "A renter who only wants \"a sedan\" or \"an SUV\" can pick a type on the Cars page, and the site picks the car.",
+     "On a small laptop the bookings list shows the dates, the total and who pays.",
+     "The calendar of a date field always shows whole.",
+     "On a booking, \"Check in the car\" and \"Check out the car\" work from every tab.",
+     "\"Speak instead of typing\" works inside pop-up windows too, for example when you report a bug.",
      "New To do \"paid more than it was billed\": compare the payments with the charges, then prepare the refund or add the missing charge. It closes by itself once they agree.",
      "A charge you take right after a return is no longer taken again by the automatic charge.",
      "A renter's extension is approved and payable at once. You are asked only when something stands in the way, and the To do says what.",
@@ -2183,6 +2187,7 @@
      "The fleet report and the fleet count hold only cars on our own policy, not partners' cars. January's report was made again.",
      "Renters can book by type of car. The request says \"Booked by type\". If its car is taken, the site moves them to a similar one at the same price.",
      "A new To do says when a type has no car left to offer.",
+     "While you preview another portal, your own alerts, messages, calls and menu keep working.",
      "A booking paid more than its bill is reported the same day, and its later charges use that money before the card.",
      "Extensions are approved by the site at once. You get an urgent To do only when one is stuck or a renter could not pay.",
      "An added day no longer includes the delivery or pickup fee.",
@@ -2194,7 +2199,11 @@
     ],
     "renters": [
      "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first.",
+     "The phone number box in a car's photos closes with one press.",
      "Ask for more time and pay right away on the same page. Delivery is not charged again."
+    ],
+    "owners": [
+     "\"Speak instead of typing\" works in the chat and in pop-up windows."
     ]
    }
   }
