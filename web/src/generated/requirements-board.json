@@ -14346,7 +14346,7 @@
   "status": "in progress",
   "asked": "Jan 1 2027 17:30 to 17:32 UTC (the owner)",
   "done_when": "live, a page of each kind REQ-1522 left out says index and is in a sitemap, search engine and Bing are sent the lists again, the sitemaps are checked from end to end and what is wrong is fixed, the causes of the fall are written here in order with what was done about each, and two weekly rows by page type are stored.",
-  "reason": "built Jan 1: migrations/7965_req1540_every_page_in_search_again.sql, migrations/7966_req1540_indexed_by_kind_of_page.sql, web/src/features/seo/sitemap.ts, web/src/lib/edge/bot-shield.ts; waits for its release, then the check on the live site",
+  "reason": "built Jan 1: migrations/7965_req1540_every_page_in_search_again.sql, migrations/7966_req1540_indexed_by_kind_of_page.sql, web/src/features/seo/sitemap.ts, web/src/lib/edge/bot-shield.ts, migrations/7970_req1540_towns_we_deliver_to.sql. LIVE Jan 1 202...",
   "test": "supabase/tests/00_owner_settings.sql (REQ-1540), supabase/tests/99_req785_crawler_errors.sql (sections 15 and 16), web/src/features/accident-help/content.test.ts (the indexes), web/src/lib/platform/node-edge.test.ts (Brave)"
  },
  {
