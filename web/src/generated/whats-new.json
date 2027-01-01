@@ -2182,6 +2182,8 @@
      "Alerts open the exact booking, message or task.",
      "No more \"Agent answered\" alerts: finished agent tasks are on the Agent desk.",
      "Changing a renter's request keeps one booking number and sends no \"New request\" alert.",
+     "\"Call\" To dos now close by themselves once somebody called or answered the customer.",
+     "If nobody calls within two hours, an agent settles it in writing.",
      "Agent desk has a Review tab: what was wrong in the agents' messages and work, with the conversation one tap away.",
      "\"Promises to customers that nobody kept\" is one To do with every open promise. It closes itself when they are kept.",
      "\"An agent wrote over a person\" now names the customers and the words.",
