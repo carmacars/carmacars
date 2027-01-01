@@ -691,6 +691,8 @@ select test.eq('REQ-1539: nothing at night', app.agent_collect('2031-06-04 22:00
 create temp table mf_n as select app.agent_collect('2031-06-04 12:00 America/Toronto') as a, 0 as b;
 update agent_escalations set created_at = '2031-06-04 12:00 America/Toronto' where source_ref like 'chase:%';
 update mf_n set b = app.agent_collect('2031-06-04 12:20 America/Toronto');
+select test.eq('REQ-1539: Sales'' follow-up list knows who owes from the last round', (select count(*) filter (where o.hold is null) || ':' || count(p.renter_id) from (select distinct on (renter_id) renter_id, hold from app.collect_owed('2031-06-04 12:20 America/Toronto') order by renter_id, hold nulls first) o left join app.collect_people p using (renter_id)),
+  (select count(*) || ':' || count(*) from app.collect_people));
 select test.eq('REQ-1539: one item a person a day, with the amount and the car in it', (select a || ':' || b from mf_n) || ':' ||
   (select count(*) from agent_escalations e where e.role = 'finance' and e.title = 'Ask for what is owed: MF-O1' and position(app.fmt_money(app.booking_amount_owed(test.id('booking:MF-O1'))) in e.detail) > 0 and e.detail like '%request 1 of 6%'), '2:0:1');
 -- asked on June 4: next on June 6; their answer waits for us; a promised day is waited for; after six a person calls
