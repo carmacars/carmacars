@@ -87,8 +87,8 @@ export default async function SocialDrafts({ searchParams }: { searchParams: Pro
           </Card>);
       })}
     </div>
-    <Act action="social_draft_save" label="Add a post of your own" testId="ads-add-post" refresh={refresh} done="Added: approve it when ready."
+    <div><Act action="social_draft_save" label="Add a post of your own" testId="ads-add-post" refresh={refresh} done="Added: approve it when ready."
       fields={[{ name: 'slot_date', label: 'Day', type: 'date', value: d.week >= d.today ? d.week : d.today, required: true }, { name: 'caption', label: 'Caption', type: 'textarea', required: true },
-        { name: 'channels', label: 'Channels (instagram, facebook_page)', type: 'text', value: 'instagram, facebook_page' }, { name: 'link', label: 'Link (https://...)', type: 'text' }]} />
+        { name: 'channels', label: 'Channels (instagram, facebook_page)', type: 'text', value: 'instagram, facebook_page' }, { name: 'link', label: 'Link (https://...)', type: 'text' }]} /></div>
   </>);
 }

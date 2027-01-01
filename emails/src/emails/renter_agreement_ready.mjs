@@ -17,7 +17,7 @@ export default {
     hero('Signature needed', 'Your rental agreement is ready to sign', 'Hi {{first_name}}. The agreement for the {{vehicle_name}} needs your signature as {{signer_role}}.'),
     trip(),
     button('Read and sign', '@booking_agreement'),
-    p('Please sign by **{{sign_by}}**. You sign on the CarmaCars website by typing your name or drawing on the screen. You can read and save the agreement before you sign.'),
+    p('Please sign by **{{sign_by}}**. You sign on the CarmaCars website by drawing your signature on the screen. You can read and save the agreement before you sign.'),
     list(
       'The booking is confirmed only when every signature is in and the total is paid.',
       'Every driver ticks the consents for tracking, identity verification and electronic signature.',

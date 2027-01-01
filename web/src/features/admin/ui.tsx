@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import type { ReactNode } from 'react';
+import { Fragment, isValidElement, type ReactNode } from 'react';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
 import { CarFilterBar } from '@/features/car-picker/CarFilter';
@@ -17,6 +17,16 @@ export type Col<T> = { key: string; label: string; num?: boolean; render?: (r: T
  *  remembered per person. `order`: why the page's own order stays (a ranking, a schedule, line items). Both: it opens in the
  *  page's order and the control still offers the others. */
 type Order = { list: ListId; order?: string } | { list?: undefined; order: string };
+
+/** How many characters a cell shows, as far as they can be read before it is drawn (a part that draws itself counts for nothing). */
+const chars = (n: ReactNode): number => typeof n === 'string' || typeof n === 'number' ? String(n).length : Array.isArray(n) ? n.reduce((t: number, x: ReactNode) => t + chars(x), 0)
+  : isValidElement<{ children?: ReactNode }>(n) && (typeof n.type === 'string' || n.type === Fragment) ? chars(n.props.children) : 0;
+/** REQ-1516: a cell with a sentence in it may take a second line, so a long text never pushes the last column (the buttons) out of sight. */
+function cell<T extends Record<string, unknown>>(c: Col<T>, r: T) {
+  const shown = c.render ? c.render(r) : fmt(r[c.key]);
+  const name = [c.num ? 'num' : chars(shown) > 26 ? 'long' : '', c.className ?? '', c.key === 'act' ? 'act' : ''].filter(Boolean).join(' ');
+  return <td key={c.key} role="cell" data-label={c.label} className={name || undefined}>{shown}</td>;
+}
 
 export function Table<T extends Record<string, unknown>>({ cols, rows, empty = 'Nothing here yet.', caption, rowKey, testId, list, order, focus, carOf, limit }: {
   cols: Array<Col<T>>; rows: T[]; empty?: string; caption?: string; rowKey?: (r: T, i: number) => string; testId?: string;
@@ -39,11 +49,11 @@ export function Table<T extends Record<string, unknown>>({ cols, rows, empty = '
   const cut = focus || limit === undefined || rows.length <= limit ? undefined : limit;
   const items = options.length && fields ? rows.map((r, i) => ({ k: keyOf(r, i), v: valuesOf(r, fields), node: (
     <tr role="row" {...mark(r, i)}>
-      {cols.map((c) => <td key={c.key} role="cell" data-label={c.label} className={[c.num ? 'num' : '', c.className ?? ''].join(' ').trim() || undefined}>{c.render ? c.render(r) : fmt(r[c.key])}</td>)}
+      {cols.map((c) => cell(c, r))}
     </tr>) })) : null;
   const plain = items ? null : rows.map((r, i) => (
           <tr key={keyOf(r, i)} role="row" {...mark(r, i)}>
-            {cols.map((c) => <td key={c.key} role="cell" data-label={c.label} className={[c.num ? 'num' : '', c.className ?? ''].join(' ').trim() || undefined}>{c.render ? c.render(r) : fmt(r[c.key])}</td>)}
+            {cols.map((c) => cell(c, r))}
           </tr>));
   return (
     <>

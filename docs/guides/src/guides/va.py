@@ -360,7 +360,7 @@ def build():
     g.task('A payment received another way', 'An owner or renter paid by e-Transfer, cheque, cash or bank transfer.')
     g.steps([
         f'Owner invoice: on {B("Payments, deposits, refunds")}, find it under Owner invoices owing and press {B("Record payment")}.',
-        f'Renter: beside the failed payment, press {B("Paid another way")}. Or open the booking\'s Money tab: under Money by part press {B("Record a payment")}, choose what it is for (the rental, fees, the deposit or a later charge) and how it was paid, then {B("Record it")}.',
+        f'Renter: beside the failed payment, press {B("Paid another way")}. Or open the booking\'s Money tab: under Money by part press {B("Record a payment")}, choose what it is for (the rental, fees, the deposit or a later charge) and how it was paid (for cash, write who took it), then {B("Record it")}.',
         'Choose Paid by, the Date received and the Reference (the cheque number for a cheque). Leave Amount empty for the full balance; type less for a partial payment.',
         f'Add the proof if you have it (a screenshot or a photo of the cheque), then press {B("Record payment")}.',
     ])

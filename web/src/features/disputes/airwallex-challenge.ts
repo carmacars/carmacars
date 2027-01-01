@@ -12,6 +12,8 @@ export const AWX_MAX_PHOTOS = 12;
 
 export type AwxDocType = 'CUSTOMER' | 'ORDER';
 export interface EvidenceFile { bucket: string; path: string; mime: string; type: AwxDocType; name: string }
+/** one of the renter's own ID images, from the database (7981) */
+export interface RenterFile { kind: string; path: string }
 
 const EXT: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 /** the image type of a stored file (its mime, else its extension); null when Airwallex would refuse it */
@@ -42,6 +44,12 @@ export function evidenceFiles(ev: Pick<PackEvidence, 'licence' | 'reports' | 'bo
   }
   return out;
 }
+
+/** REQ-1486: what an agent sends: of the ID images only the renter's own, never another driver's or a partner's */
+export const agentFiles = (files: EvidenceFile[], own: RenterFile[]) => files.filter((f) => f.type !== 'CUSTOMER' || own.some((o) => o.path === f.path));
+/** REQ-1486: the parts that did not go up; an agent sends the answer only when this is empty */
+export const agentGaps = (sent: string[], own: RenterFile[]) =>
+  ([['licence_front', 'licence front'], ['licence_back', 'licence back'], ['selfie', 'selfie']] as const).filter(([k]) => !own.some((o) => o.kind === k && sent.includes(o.path))).map(([, label]) => label);
 
 const day = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }) : null);
 
