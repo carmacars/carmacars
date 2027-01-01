@@ -13886,7 +13886,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 17:47 UTC (the owner)",
   "done_when": "live, January's fleet report is prepared, and a day passes with no agent round cut off.",
-  "reason": "migrations/7919_req1514_a_failed_job_is_made_good.sql, web/src/lib/security/csp.ts, web/eslint.config.mjs, web/src/components/CookieBanner.tsx, web/src/portable/motion/runtime.ts, web/src/features/portal/PayForm.tsx",
-  "test": "supabase/tests/05_jobs.sql (REQ-1514 part), supabase/tests/99_req785_crawler_errors.sql, supabase/tests/99_req600_insurer_rental_edits.sql, web/src/lib/security/csp.test.ts"
+  "reason": "migrations/7919_req1514_a_failed_job_is_made_good.sql, web/src/lib/security/csp.ts, web/eslint.config.mjs, web/src/components/CookieBanner.tsx, web/src/portable/motion/runtime.ts, web/src/features/portal/PayForm.tsx, web/src/features/booking/RequestWizard.tsx, web/src...",
+  "test": "supabase/tests/05_jobs.sql (REQ-1514 part), supabase/tests/99_req785_crawler_errors.sql, supabase/tests/99_req600_insurer_rental_edits.sql, web/src/lib/security/csp.test.ts, web/tests/e2e/request.spec.ts (a page kept from an earlier month)"
  }
 ]

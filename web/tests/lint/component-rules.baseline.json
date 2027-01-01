@@ -10,7 +10,6 @@
  "src/features/alerts/AlertSettings.tsx|clock-in-render|AlertSettings": 1,
  "src/features/alerts/AlertsFeed.tsx|clock-in-render|AlertsFeed": 1,
  "src/features/booking/RenterOnFile.tsx|clock-in-render|RenterOnFile": 1,
- "src/features/booking/RequestWizard.tsx|clock-in-render|RequestWizard": 2,
  "src/features/caller/CallerPopup.tsx|clock-in-render|CallerPopup": 2,
  "src/features/car/CarBooking.tsx|clock-in-render|CarBooking": 1,
  "src/features/car/CarBooking.tsx|clock-in-render|useToday": 1,

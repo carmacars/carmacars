@@ -4,6 +4,8 @@ The monthly fleet report failed every hour on December 31: one insured car has n
 
 Also fixed: Apple Pay on Chrome and Edge (its window was blocked), a page that broke in an older browser, and the agents' round that was cut off when the server was busy. A phone that cannot read a file, a scanner's broken form and "someone else paid first" no longer count as crashes.
 
+On the first of a month, the booking page, the home page and the car list could draw last month's calendar for a moment and then draw the page again. They now show the right month from the start.
+
 ## Guides
 No guide change: no button, page or menu path changes.
 

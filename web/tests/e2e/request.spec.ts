@@ -123,6 +123,17 @@ test('the wizard keeps a draft and resumes it', async ({ page }) => {
   // REQ-1287: a link to another car starts at step 1 and keeps what was chosen
   await page.goto('/book/toyota-corolla');
   await expect(page.locator('#rq-airport1')).not.toHaveValue('', { timeout: 10_000 });
+  // REQ-1514: a page kept from before the 1st of a month drew last month, the browser the new one (React #418, Jan 1 2027)
+  const errors = watch(page);
+  await page.clock.setFixedTime('2031-03-01T10:00:00-05:00');
+  await page.goto('/book/honda-civic', { waitUntil: 'networkidle' });
+  await expect(page.locator('.req__cal .cal__title')).toHaveText('March and April');
+  for (const url of ['/', '/cars']) {
+    await page.goto(url, { waitUntil: 'networkidle' });
+    await page.locator('.daterange .datefield').first().click();
+    await expect(page.locator('.popover .cal__title')).toContainText('March');
+  }
+  expect(errors).toEqual([]);
 });
 
 test('car page: calendar shows the turnaround, estimate comes from the database, bar carries the total', async ({ page }) => {

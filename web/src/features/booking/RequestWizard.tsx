@@ -21,6 +21,7 @@ import { browserRpc } from '@/lib/browser-rpc';
 import { toWizardCar, type BookingCarRow, type WizardCarShape } from './wizard-car';
 import { SampleMatch } from './SampleMatch';
 import { FreeInstead } from './FreeInstead';
+import { useNow } from '@/lib/use-toronto-now';
 import { addDays, clock, longDate, MONTHS, torontoMinutesNow, torontoToday, validIso, validTime } from '@/lib/dates';
 import { money } from '@/lib/format';
 import { photoSrc } from '@/lib/photo';
@@ -53,6 +54,8 @@ export type WizardCar = WizardCarShape;
 /** One line of the car list (0102: public.booking_cars): "2021 Volkswagen Jetta SEL, black, from $60 a day". */
 export interface CarOption { slug: string; vehicleId: string; label: string; from: number; yearConfirmed: boolean; isSample: boolean; instantOk?: boolean }
 export interface WizardProps {
+  /** the time the page was made (ms): the clock of the first render, the same on the server and in the browser */
+  now: number;
   options: CarOption[]; initialCar: WizardCar | null; initialSlug: string | null; rules: RequestRules; airports: { code: string; name: string; surcharge_cents: number | null }[];
   tokens: LabelTokens & Record<'notice' | 'turnaround' | 'offerHours' | 'hst' | 'minAge' | 'licence' | 'addDrvPct' | 'cEarly' | 'c2' | 'nonRef' | 'winter' | 'winterCap' | 'baby' | 'babyCap' | 'maxDays' | 'brand', string>;
   agreeLine: string; ourAddress: string | null;
@@ -86,7 +89,9 @@ export function RequestWizard(p: WizardProps) {
   const inTab = !!kiosk;
   /** the browser's own autofill never offers one customer's details to the next */
   const fillIn = (name: string) => (kiosk ? 'off' : name);
-  const today = torontoToday();
+  // REQ-1514: the page is kept for an hour or more, so the first render uses the clock the page was made with (p.now), and the
+  // browser's own takes over at once. Read here, the first visitor of a month got December from the page and January from the browser.
+  const now = new Date(useNow(p.now, 60_000)), today = torontoToday(now);
   const [d, setD] = useState<RequestData>(() => ({ ...emptyRequest(), car: p.initialSlug ?? '' }));
   const [step, setStep] = useState(1);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -165,7 +170,7 @@ export function RequestWizard(p: WizardProps) {
 
   // start: the link's car and dates win over a saved draft for a different car or dates
   useEffect(() => {
-    const sp = new URLSearchParams(kiosk ? kiosk.query : window.location.search);
+    const sp = new URLSearchParams(kiosk ? kiosk.query : window.location.search), day = torontoToday();
     const s = readStore(inTab);
     const linkCar = p.initialSlug; const linkFrom = sp.get('from');
     const fresh = (linkCar && s && s.data.car !== linkCar) || (validIso(linkFrom) && s && linkFrom !== s.data.from);
@@ -175,7 +180,7 @@ export function RequestWizard(p: WizardProps) {
     if (s?.how && !sp.get('how')) setHow(s.how);
     const fromLink: Partial<RequestData> = {};
     if (linkCar) fromLink.car = linkCar;
-    if (validIso(linkFrom) && linkFrom >= today && validIso(sp.get('to')) && sp.get('to')! >= linkFrom) { fromLink.from = linkFrom; fromLink.to = sp.get('to')!; }
+    if (validIso(linkFrom) && linkFrom >= day && validIso(sp.get('to')) && sp.get('to')! >= linkFrom) { fromLink.from = linkFrom; fromLink.to = sp.get('to')!; }
     if (validTime(sp.get('tf'))) fromLink.tf = sp.get('tf')!;
     if (validTime(sp.get('tt'))) fromLink.tt = sp.get('tt')!;
     if (sp.get('deliver')) fromLink.pickupAt = sp.get('deliver') === 'airport' ? 'airport' : 'delivery';
@@ -189,7 +194,7 @@ export function RequestWizard(p: WizardProps) {
     else if (!kiosk) { try { const g = JSON.parse(localStorage.getItem('cc_game') ?? 'null') as { code?: string } | null; if (g?.code && /^[A-Z0-9-]{3,40}$/.test(g.code)) fromLink.promo = g.code; } catch { /* private mode */ } }
     const apply = (base: RequestData, st: number, was: boolean) => {
       const next = migrateExtras({ ...base, ...fromLink });
-      if (next.from && next.from < today) { next.from = ''; next.to = ''; }
+      if (next.from && next.from < day) { next.from = ''; next.to = ''; }
       setD(next); setStep(fresh ? 1 : Math.min(Math.max(st, 1), LAST)); setRestored(was && !fresh); ready.current = true; setReadyTick((n) => n + 1);
     };
     // a link to another car or other dates starts at step 1 with everything typed kept (the extras belong to the car)
@@ -197,7 +202,7 @@ export function RequestWizard(p: WizardProps) {
     else if (kiosk) apply({ ...emptyRequest(), car: p.initialSlug ?? '' }, 1, false);
     else {
       // 0102: the link's car and dates show at once (the price starts loading) while a draft from another device is looked up
-      setD((x) => { const next = migrateExtras({ ...x, ...fromLink }); if (next.from && next.from < today) { next.from = ''; next.to = ''; } return next; });
+      setD((x) => { const next = migrateExtras({ ...x, ...fromLink }); if (next.from && next.from < day) { next.from = ''; next.to = ''; } return next; });
       // another device: a signed-in person's draft, or the token kept here
       loadRequestDraft(meta.current.token).then((r) => {
         if (touched.current) { if (r.ok && r.data) meta.current.draftId = r.data.draftId; ready.current = true; setReadyTick((n) => n + 1); return; }
@@ -287,10 +292,10 @@ export function RequestWizard(p: WizardProps) {
     : q.promo?.problem ? (/expired|no longer active|used up|already been used/.test(q.promo.problem) ? `${q.promo.problem}. You can still send your request without it.` : `${q.promo.problem}. The code stays yours until it expires.`) : '';
   const game = useBookingGame({ off: !!kiosk || noPrice, step, steps: [4, 5], first: d.first, email: d.email, phone: d.phone, promoApplied: !!(d.promo && q?.promo?.applied), applied: promoText,
     onCode: (code) => set('promo', code) });
-  const problem = haveDates ? timeProblem({ name: car!.name, from: d.from, tf: d.tf, to: d.to, tt: d.tt, blocks, todayIso: today, nowMinutes: torontoMinutesNow(), noticeMinutes: p.rules.noticeMinutes, noticeText: p.tokens.notice, turnaroundText: p.tokens.turnaround }) : '';
+  const problem = haveDates ? timeProblem({ name: car!.name, from: d.from, tf: d.tf, to: d.to, tt: d.tt, blocks, todayIso: today, nowMinutes: torontoMinutesNow(now), noticeMinutes: p.rules.noticeMinutes, noticeText: p.tokens.notice, turnaroundText: p.tokens.turnaround }) : '';
 
   function validate(n: number): boolean {
-    const all = checkRequest(d, p.rules, { todayIso: today, nowMinutes: torontoMinutesNow(), knownCar: !!car || !!option, emailOptional, insuranceIncluded: !!car?.insuranceIncluded });
+    const all = checkRequest(d, p.rules, { todayIso: torontoToday(), nowMinutes: torontoMinutesNow(), knownCar: !!car || !!option, emailOptional, insuranceIncluded: !!car?.insuranceIncluded });
     if (n === 1 && problem && !all.dates) all.dates = problem;
     // 2670: a card that does not cover this car is said at its step, not after Send (the database refuses it)
     if (!car?.insuranceIncluded && d.coverage === '2' && cardCheck && cardCheck.result !== 'covered' && !all.coverageCard) all.coverageCard = 'This card does not cover this car. Pick another card from the list, or choose OPCF 27 or the Protection Plan.';
