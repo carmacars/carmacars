@@ -2118,6 +2118,19 @@
      "A renter who lost their car to somebody else gets another offer or a plain answer, also when the first try sent nothing."
     ]
    }
+  },
+  "u20270101": {
+   "date": "2027-01-01",
+   "seq": 0,
+   "summary": "What went live on January 1, 2027.",
+   "sections": {
+    "admins": [
+     "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day."
+    ],
+    "staff": [
+     "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day."
+    ]
+   }
   }
  }
 }
