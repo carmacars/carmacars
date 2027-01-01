@@ -703,6 +703,12 @@ select test.eq('REQ-1495: a figure needs the insurer''s own words with that numb
   'updated, to check, to check, to check, to check, updated');
 select test.eq('REQ-1495: a day is no amount, a refusal is no yes, and days on top are not days in all', concat_ws(', ', test.rq14try(:'rq14_c', '{"daily_rate_cents": 2600, "quotes": {"rate": "Until March 26."}}'),
   test.rq14try(:'rq14_c', '{"daily_rate_cents": 5400, "quotes": {"rate": "I cannot do 54."}}'), test.rq14try(:'rq14_c', '{"days": 5, "quotes": {"days": "Five more days."}}')), 'to check, to check, to check');
+-- Dec 31 2026: a spoken day comes out as 03/29/2025, month first and with the wrong year; nothing said about fault is no question
+select test.rq14call('ACrq14g', '+18665550101', '2026-03-24 10:30-04', array['us:About 7015550163.', 'them:Last date would be the 03/29/2025.']) as rq14_g \gset
+insert into insurer_call_reads (activity_id) values (:'rq14_g');
+select test.eq('REQ-1495: a day written in numbers is taken with the year of the call, and fault not talked about opens nothing', concat_ws(', ',
+  test.rq14try(:'rq14_g', '{"through": "2026-03-29", "at_fault": "unknown", "quotes": {"through": "Last date would be the 03/29/2025."}}'),
+  test.rq14try(:'rq14_g', '{"through": "2026-03-28", "quotes": {"through": "Last date would be the 03/29/2025."}}')), 'updated, to check');
 update phone_activity set transcript = (select jsonb_agg(e || '{"who": "call"}') from jsonb_array_elements(transcript) e) where id = :'rq14_c';
 select test.eq('REQ-1495: a transcript that does not say who speaks saves nothing', test.rq14try(:'rq14_c', '{"daily_rate_cents": 5000, "quotes": {"rate": "I can do 50."}}'), 'to check');
 update bookings set notes = 'LEAVE THIS CLAIM ALONE' where booking_number = test.rq14n('open');
@@ -737,7 +743,18 @@ select test.eq('REQ-1495: recorded after all, its To do closes', (select status 
 
 -- the renter hears the last day once; an agent that skipped the call leaves it to a person; a later call closes the To do
 select app.insurer_calls_sweep('2026-03-23 16:00-04'); select app.insurer_calls_sweep('2026-03-23 16:30-04');
-select test.eq('REQ-1495: each renter whose last day changed is told once', (select count(*) || '/' || bool_or(source_ref = 'end:' || (select id from test.rq14b where k = 'jeep') || ':2026-03-27') from agent_escalations where source_ref like 'end:%'), '2/true');
+select test.eq('REQ-1495: each renter whose last day changed is told once', (select count(*) || '/' || bool_or(source_ref = 'end:' || (select id from test.rq14b where k = 'jeep') || ':2026-03-27') from agent_escalations where source_ref like 'end:%' and split_part(source_ref, ':', 2) in (select id::text from test.rq14b)), '2/true');
+-- new days typed by a person: the connector asks for the last day, and the renter is told only a day that was said
+begin;
+select test.throws('REQ-1496: new days through the connector need the last day', format($$select app.insurer_tool_run(test.id('rq6_cs'), 'insurer_rental_update', '{"booking": "%s", "authorized_days": 22}')$$, test.rq14n('jeep')), '%Give authorized_through%');
+select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq14n('jeep'), 'authorized_days', 22)) is not null as rq14_x \gset
+select app.insurer_calls_sweep('2026-03-23 17:00-04');
+select count(*) as rq14_counted from agent_escalations where source_ref like 'end:%' and split_part(source_ref, ':', 2) in (select id::text from test.rq14b) \gset
+select app.insurer_auth_record(null, (select id from test.rq14b where k = 'jeep'), 'change', '{"authorized_through": "2026-03-28"}') is not null as rq14_x \gset
+select app.insurer_calls_sweep('2026-03-23 17:05-04');
+select string_agg(right(source_ref, 10), ',' order by source_ref) as rq14_ends from agent_escalations where source_ref like 'end:' || (select id from test.rq14b where k = 'jeep') || ':%' \gset
+rollback;
+select test.eq('REQ-1496: a last day counted from typed days is not told to the renter, the day that was said is', :'rq14_counted' || '/' || :'rq14_ends', '2/2026-03-27,2026-03-28');
 select test.rq14call('ACrq14d', '+18665550103', '2026-03-24 11:00-04', array['us:For 7015550164.', 'them:Mhmm.']) as rq14_d \gset
 select app.insurer_calls_sweep('2026-03-24 11:20-04');
 update agent_escalations set status = 'done', finished_at = now() where source_ref = :'rq14_d';
