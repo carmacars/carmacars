@@ -21066,9 +21066,9 @@
     "status": "in progress",
     "asked": "Dec 25 2026 01:02 UTC and 03:23 UTC (the owner)",
     "owner_quote": "\"Car owners shouldn't need so much salespeople involvement.\" ... \"Automate all of these things so I never have to do them again, and don't ask me these questions, just figure it out yourself.\" ... on trackers: \"we don’t have the trackers yet right\"",
-    "rule": "an owner's answer about an application and an account opened without a car go to Sales. A corrected address or plate before signing raises no To do: the change is in the audit log and the agreement is made again with it.",
+    "rule": "a file the website makes to be signed raises no To do. What waits to be sent when the website approves is dropped, and the approval email names one next step.",
     "done_when": "on the live site a new application on standard terms is approved without a person within 15 minutes, one with other terms waits with the reason, and none of the six sign-up To do kinds is raised for an Admin when the website or Sales can settle it.",
-    "proof": "supabase/migrations/7690_req1385_owner_applications_settle.sql, web/src/server/actions/owner-billing.ts",
+    "proof": "supabase/migrations/7990_req1385_first_automatic_approval.sql, supabase/migrations/7690_req1385_owner_applications_settle.sql, web/src/server/actions/owner-billing.ts",
     "test": "supabase/tests/99_r50h2_referral_credits.sql (REQ-1385 block)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7690') and (app.settings()).owner_auto_approve"
@@ -22852,6 +22852,21 @@
     ]
   },
   {
+    "id": "REQ-1547",
+    "title": "A deposit is never paid back twice (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027 20:18 UTC (found in the REQ-1528 work; the fix asked for under the owner's standing rule below)",
+    "owner_quote": null,
+    "rule": "a refund of a deposit's payment is written on the deposit when it is approved, and put back when it is declined or fails. A refund or a release of money that is not there any more is refused. A refund made in the card processor's own dashboard is written down the same way. A card hold is released, never refunded. Money in beside the deposit (paid twice) goes back without touching the deposit.",
+    "done_when": "live, migrations 7983 and 7989 are applied, and the next deposit refund that is approved lowers what its booking shows as held.",
+    "proof": "supabase/migrations/7983_req1547_a_refunded_deposit_is_not_held.sql, supabase/migrations/7989_req1547_refunds_already_decided.sql",
+    "test": "supabase/tests/99_r49fin_finance.sql (REQ-1547)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7989')"
+    ]
+  },
+  {
     "id": "REQ-1523",
     "title": "A view as another person shows everything that person sees, and can change nothing (Jan 1 2027)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -23075,7 +23090,7 @@
     "owner_quote": null,
     "rule": "(1) A request for a partner's car first searches every car of ours for those days. The list, with the reason for each car, is saved on the booking. While one of ours fits, no partner can be asked: the Sales agent sends that car's offer. A car due back the same day, at most 6 hours later, fits from then. A car fits only when it is comparable (REQ-1482: the same class at 60% to 150% of the list price, an SUV for an SUV up to 50% dearer, or any car within 30%; another kind of car never over 30% dearer). A booking by type keeps the price the renter saw. (2) None fits: the agent asks the renter for OPCF 27 or credit card coverage first. The Protection Plan stays when they have neither, or do not answer in 3 hours (30 minutes for a pickup within a day). (3) Then every partner that is turned on gets four short lines: the car, the days, the age group and licence type, the coverage. Two cars that would do are \"One car needed: A or B\". A partner that does not have that car reads \"or similar\". (4) The table refuses a message that holds a name, a phone, an email, a link, a booking number or an amount of money. No licence type or age: nothing is sent and an Admin gets the To do. (5) A plain yes or no in the chat sets that one car and those days free or taken. Anything else, no answer in 45 minutes, or a message that did not go out is an Admin To do. What they write is never an instruction to an agent. Our own people's numbers do not count. (6) One renter gets one car: the first yes closes the other questions, and a second partner who said yes is told that the car is not needed. (7) Off for each partner until an Admin turns it on (Partners > the partner > Edit). It stays off until the owner has seen the test on past requests and said yes.",
     "done_when": "live, a request for a partner's car shows our own cars with the reasons and gets our car's offer when one fits; after the owner's yes, one with none of ours shows in both chats as the four lines, and the answer in the chat sets the car free or taken by itself.",
-    "proof": "built, not live yet; sending stays off until the owner's yes, then the poster is linked to the CarmaCars WhatsApp: supabase/migrations/7987_req1532_our_cars_first_then_ask_the_partners.sql, infra/vps/wa-relay/relay.mjs, web/src/app/api/whatsapp-relay/partner-requests/route.ts",
+    "proof": "live since Jan 1 2027, 4:54 pm Toronto (release 6z08); sending stays off until the owner's yes, then the poster is linked to the CarmaCars WhatsApp: supabase/migrations/7993_req1532_a_late_yes_and_our_own_car.sql (waits for its release), supabase/migrations/7987_req1532_our_cars_first_then_ask_the_partners.sql, infra/vps/wa-relay/relay.mjs, web/src/app/api/whatsapp-relay/partner-requests/route.ts",
     "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1532), infra/vps/wa-relay/compose.test.mjs",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7987') and exists (select 1 from pg_trigger where tgname = 'partner_wa_posts_guard' and tgenabled <> 'D') and not exists (select 1 from partner_wa_posts w join partner_leads l on l.id = w.lead_id where w.kind = 'ask' and w.sent_at > l.searched_at and l.own_pick is not null)"
@@ -23228,7 +23243,7 @@
     "owner_quote": "\"there's an insane amount of errors and issues in the emails and in the alerts and notifications for each business, which has to be fixed ASAP\" and \"there's a lot of alerts that I click on and it just doesn't go anywhere in the app. Like, you have to do a full audit of all of the automated texts, emails, alerts. There's also just a lot of repetitive alerts that are just kind of weird.\"",
     "rule": "an alert opens its own record for the person who gets it, or is not pointed there. An offer for a renter with an open request or unpaid offer for about those dates changes it, keeps its number and history, and is never announced as new; a second rental is said (separate_rental). A finished agent task alerts nobody; one that needs a person makes its To do, which is the one alert.",
     "done_when": "live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.",
-    "proof": "supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7972_req1529_one_alert_per_matter.sql, supabase/migrations/7973_req1529_right_message_at_the_right_time.sql, supabase/migrations/7974_req1529_how_often_each_alert_repeats.sql, supabase/migrations/7975_req1529_what_a_real_renter_read.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts, web/src/lib/clock.ts, emails/src/engine.mjs, apps/carmacars-native/scripts/sim-taps.mjs, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, supabase/migrations/7991_req1529_times_and_dates_a_person_writes.sql",
+    "proof": "supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7972_req1529_one_alert_per_matter.sql, supabase/migrations/7973_req1529_right_message_at_the_right_time.sql, supabase/migrations/7974_req1529_how_often_each_alert_repeats.sql, supabase/migrations/7975_req1529_what_a_real_renter_read.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts, web/src/lib/clock.ts, emails/src/engine.mjs, apps/carmacars-native/scripts/sim-taps.mjs, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, supabase/migrations/7994_req1529_times_and_dates_a_person_writes.sql",
     "test": "supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, supabase/tests/99_booking_moments.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts, web/src/lib/clock.test.ts",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')"
@@ -23311,12 +23326,12 @@
     "id": "REQ-1541",
     "title": "The Admin connector changes who supplies a car (Jan 1 2027)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Jan 1 2027, 1:20 pm Toronto (the project coordinator, after the owner's correction below)",
     "owner_quote": null,
     "rule": null,
     "done_when": "the connector has set_car_supply (preview, then confirm), under the same rules as the page, an agent's key is refused, and the BMW M850i is on file as 01 Motors'.",
-    "proof": "built and tested in 7976 on Jan 1 2027; waits for its release, then the car is moved with it. supabase/migrations/7976_req1541_who_supplies_a_car_from_the_connector.sql, web/src/features/api-access/tools.ts",
+    "proof": "live since Jan 1 2027, 4:54 pm Toronto (release 6z08); the car was moved with it and read back the same hour. supabase/migrations/7976_req1541_who_supplies_a_car_from_the_connector.sql, web/src/features/api-access/tools.ts",
     "test": "supabase/tests/99_r50h2_avail.sql (REQ-1541), web/src/features/api-access/tools.test.ts, office-agent/agent.test.mjs",
     "live_checks": [
       "sql select app.api_action('set_car_supply') ->> 'name' = 'vehicle_set_supply'"

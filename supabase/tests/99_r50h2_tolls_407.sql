@@ -641,7 +641,7 @@ insert into toll_tickets (kind, plate, authority, occurred_at, amount_cents, sta
 select test.mk_booking('A0-T1', 'DGC3', 'dgx_r', test.dgl(-60), test.dgl(-50), 'returned', null, 'standard', null, null, test.dgl(-50));
 select test.dg_hold('A0-T1', now() + interval '20 days');
 update deposits set status = 'captured', captured_cents = amount_cents where booking_id = test.dgb('A0-T1');
-update payments set status = 'succeeded' where id = test.id('hold:A0-T1');
+update payments set status = 'succeeded', kind = 'charge' where id = test.id('hold:A0-T1');   -- money taken: a hold is not refunded (REQ-1547)
 select test.dg_statement('A0-T1');
 create function test.all407(p text) returns text language sql stable as $$ select coalesce(string_agg(x ->> 'kind', '|'), '-') from jsonb_array_elements(app.deposit_blockers(test.dgb(p))) x $$;
 create function test.acct407(p jsonb, p_user text default 'rt7_fin') returns jsonb language sql as $$ select app.toll_account_check(test.id(p_user), jsonb_build_object('place', '407', 'result', 'complete', 'note', 'read', 'plates', (select jsonb_agg(plate) from vehicles where plate is not null)) || p) $$;

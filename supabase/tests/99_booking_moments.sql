@@ -330,7 +330,7 @@ select test.eq('6557: no marketing to a renter with a car out; a renter with no 
   app.marketing_hold_renter('bm_rita@example.test') || '/' || app.marketing_hold_renter('bm_mia@example.test') || '/' || app.marketing_can_email('bm_rita@example.test'),
   'true/false/false');
 
--- REQ-1529 (7991): a To do writes a time, a day and a caller's words as a person does, and ends with its lead
+-- REQ-1529 (7994): a To do writes a time, a day and a caller's words as a person does, and ends with its lead
 select test.eq('REQ-1529: times, days and quotes read right', app.alert_plain('Ends Jan 3, 03:00 PM, paid to 2026-12-31. At 10:05 am /x?from=2026-12-31') || app.quoted('Call me. ') || app.quoted('Hi'),
   'Ends Jan 3, 3:00 pm, paid to Dec 31, 2026. At 10:05 am /x?from=2026-12-31"Call me.""Hi".');
 select test.eq('REQ-1529: no function writes 03:00 pm', (select count(*) from pg_proc where prokind = 'f' and pronamespace in ('app'::regnamespace, 'public'::regnamespace) and prosrc ~ '(?<!FM)HH12:MI [aA][mM]'), 0::bigint);

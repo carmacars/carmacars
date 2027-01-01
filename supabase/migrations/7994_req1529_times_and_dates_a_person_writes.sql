@@ -17,7 +17,7 @@ begin
     execute replace(regexp_replace(f.d, '(?<!FM)HH12:MI [aA][mM]', 'FMHH12:MI am', 'g'), 'Mon DD, ', 'Mon FMDD, ');
     n := n + 1;
   end loop;
-  if n = 0 then raise exception '7991: no function writes the time this way any more'; end if;
+  if n = 0 then raise exception '7994: no function writes the time this way any more'; end if;
 end $$;
 
 -- 2. whatever reaches staff_alert by another road: the same for a time, and a date in words
@@ -46,7 +46,7 @@ create function app.quoted(p_text text) returns text language sql immutable set 
 $$;
 revoke all on function app.quoted(text) from public, anon, authenticated;
 grant execute on function app.quoted(text) to service_role;
-comment on function app.quoted(text) is 'Somebody''s words in quotes, with one full stop (REQ-1529, 7991).';
+comment on function app.quoted(text) is 'Somebody''s words in quotes, with one full stop (REQ-1529, 7994).';
 select pg_temp.patch_fn(p.oid::regprocedure, $q$format('Voicemail: "%s".', left(btrim(a.voicemail_text), 600))$q$, $q$'Voicemail: ' || app.quoted(left(btrim(a.voicemail_text), 600))$q$),
        pg_temp.patch_fn(p.oid::regprocedure, $q$format('Our automatic reply: "%s".', left(m.answer, 500))$q$, $q$'Our automatic reply: ' || app.quoted(left(m.answer, 500))$q$)
   from pg_proc p where p.proname = 'missed_call_person' and p.pronamespace = 'app'::regnamespace;
