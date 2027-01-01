@@ -12,6 +12,8 @@ declare
   v_old text;
   v_reason text := left(nullif(btrim(coalesce(p ->> 'reason', '')), ''), 500);
   u users;
+  v_ids uuid[];
+  v_n integer := 0;
 begin
   perform app.assert_admin(p_by);
   if exists (select 1 from agent_roles ar where ar.user_id = p_by) then
@@ -43,12 +45,17 @@ begin
   end if;
 
   update users set phone = v, phone_verified_at = null where id = u.id;
-  -- the sign-in service keeps its own copy: without this, whoever has the old number could still sign in with a texted code
-  if to_regclass('auth.users') is not null then
-    execute 'update auth.users set phone = null, phone_confirmed_at = null where id = $1 and phone is not null' using u.id;
+  -- the sign-in service keeps its own copy, also on an account merged into this one (its number opens this account): without
+  -- this, whoever has the old number could still sign in with a texted code. A number that could sign in ends the open sessions.
+  v_ids := array(select x.id from users x where x.id = u.id or x.merged_into = u.id);
+  update users set phone_verified_at = null where id = any (v_ids) and phone_verified_at is not null;
+  if to_regclass('auth.users') is not null and exists (select 1 from information_schema.columns c where c.table_schema = 'auth' and c.table_name = 'users' and c.column_name = 'phone_change') then
+    execute $q$update auth.users set phone = null, phone_confirmed_at = null, phone_change = '', phone_change_token = '' where id = any ($1) and (phone is not null or coalesce(phone_change, '') <> '')$q$ using v_ids;
+    get diagnostics v_n = row_count;
+    if v_n > 0 and to_regclass('auth.sessions') is not null then execute 'delete from auth.sessions where user_id = any ($1)' using v_ids; end if;
   end if;
   if to_regclass('local_auth.users') is not null then
-    execute 'update local_auth.users set phone = null, phone_confirmed_at = null where id = $1 and phone is not null' using u.id;
+    execute 'update local_auth.users set phone = null, phone_confirmed_at = null where id = any ($1) and phone is not null' using v_ids;
   end if;
 
   insert into audit_log (actor_user_id, action, entity_table, entity_id, before, after)

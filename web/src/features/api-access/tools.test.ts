@@ -670,13 +670,16 @@ test('REQ-1492, REQ-1493: no message tells a renter not to drive, says the car i
   const go = (body: string, o = {}) => plainHeld('send_text', { body }, async () => ({ places: [], by: 'sms', owner: false, items: [], ...o }), async () => true);
   const held: [RegExp, string[]][] = [
     [/REQ-1492/, ["Please bring it there and don't drive it until the brake lights are checked.", 'Sorry Andy, please ignore my last text. Do not drive the Ram until the brake lights are checked.', 'Please stop driving the car.',
-      "You shouldn't be driving it.", 'We ask you not to drive it for now.', 'Keep the truck parked until we call.', 'Avoid driving until then.', 'The Macan is fine to drive.', "It's safe to keep driving it.", 'You are okay to drive it until Monday.']],
+      "You shouldn't be driving it.", 'We ask you not to drive it for now.', 'Keep the truck parked until we call.', 'Avoid driving until then.', 'The Macan is fine to drive.', "It's safe to keep driving it.", 'You are okay to drive it until Monday.',
+      "Don't drive it to work until we fix the brakes.", 'Please do not drive it for the next few days.', "Don't drive it under any circumstances.", "Please don't drive it with the brake light on.", 'Please stop using the car.', 'You can safely drive it.', 'The car is safe to drive to the shop.']],
     [/REQ-1493/, ['Is the warning light still on?', 'Did the tire pressure warning come back again?', 'Can you send us a photo of the headlight?', 'What kind of noise is it?', "How's the steering?", 'Let us know if the warning comes back.', "What's wrong with the car?"]]
   ];
   for (const [why, list] of held) for (const body of list) assert.match((await go(body)) ?? 'sent', why, body);
   const fine = ["Please don't drive over the 200 km a day limit.", "Please don't drive it off road or out of Canada.", "Don't let anyone else drive it.", 'Never drive without your licence.', 'It is fine to drive to Ottawa.', 'You are okay to drive it to Quebec.',
     'Do you still want winter tires?', 'Let us know if you have any questions.', 'Please send a photo of your licence.', "What's wrong with the payment link is fixed.", 'We fix the headlight today. What time can you come by?',
-    'Is the Jetta still the one you want?', 'Free parking is right here. Drive safely!', 'You can keep it until Monday at 5 pm.'];
+    'Is the Jetta still the one you want?', 'Free parking is right here. Drive safely!', 'You can keep it until Monday at 5 pm.',
+    'Please send photos of the dashboard showing the km and fuel at pickup.', 'Take a photo of the fuel light and odometer when you return it.', 'Please send pictures of all four tires at pickup.', "Please don't drive away until the pickup photos are done.",
+    'Never drive on Highway 407 unless you have a transponder.', 'Please keep the car parked in a safe place overnight.', 'You are good to drive once the agreement is signed.', "Don't drive it to the US.", "Please don't drive it for Uber."];
   for (const body of fine) assert.equal(await go(body), null, body);
   assert.equal(await go("Jamal, don't drive the Ram. Is the brake light still on?", { staff: true }), null, 'our own staff are asked');
 });

@@ -303,6 +303,19 @@ select test.ok('REQ-1498: the log has who, before, after and why', exists (selec
 select test.ok('REQ-1498: the person is emailed, with the last four digits only', exists (select 1 from app_events where code = 'staff_admin_message' and entity_id = test.id('zrh2_field')
   and payload ->> 'message_text' like '%ending 0177 to the one ending 0174%'));
 select test.ok('REQ-1498: an agent''s key is refused', pg_get_functiondef('app.agent_guard_pre7313(text,text,boolean)'::regprocedure) like '%''set_staff_phone''%');
+-- the sign-in service's own copy, on the account and on one merged into it (a stand-in for Supabase Auth's tables)
+create table auth.users (id uuid primary key, phone text, phone_confirmed_at timestamptz, phone_change text default '', phone_change_token text default '');
+create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid);
+select test.mk_user('zrh2_twin', 'renter');
+update users set merged_into = test.id('zrh2_field') where id = test.id('zrh2_twin');
+insert into auth.users (id) select test.id(x) from unnest(array['zrh2_field', 'zrh2_twin']) x;
+update auth.users set phone = '16475550174', phone_confirmed_at = now() where id = test.id('zrh2_twin');
+insert into auth.sessions (user_id) values (test.id('zrh2_field')), (test.id('zrh2_boss'));
+select test.eq('REQ-1498: changed again', test.zrh2_set('zrh2_boss', 'zrh2_field', '6475550172'), 'ok');
+select test.ok('REQ-1498: the old number opens the account no more, and its open sessions end; nobody else''s do',
+  not exists (select 1 from auth.users where id in (test.id('zrh2_field'), test.id('zrh2_twin')) and phone is not null)
+  and (select array_agg(user_id) = array[test.id('zrh2_boss')] from auth.sessions where user_id in (test.id('zrh2_field'), test.id('zrh2_boss'))));
+drop table auth.users, auth.sessions;
 update users set phone = '+16475550177' where id = test.id('zrh2_field');
 delete from tasks where task_type = 'staff_phone_dead' and related_id = test.id('zrh2_field');
 

@@ -27,13 +27,13 @@ grant execute on function app.insurer_request_open(uuid) to service_role;
 create function public.server_agent_insurer_hold(p_hash text, p_tool text, p_args jsonb) returns text
 language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare
-  v_words text := concat_ws(' ', p_args ->> 'subject', p_args ->> 'body');
+  v_words text := concat_ws(' ', p_args ->> 'subject', p_args ->> 'body', p_args ->> 'note');
   v_convo text; k text[]; b bookings; v_held text; v_phones text[]; v_to text;
   c_write constant text := 'Tell the renter that we are arranging the rental with their insurance company and will write as soon as the insurer answers; ask only for what the insurer needs (claim number, adjuster). A person calls the insurer and closes the To do: do not open another alert for it.';
 begin
-  if p_tool not in ('send_offer', 'create_offer', 'revise_offer', 'reopen_offer', 'airwallex_payment_link', 'reply_message', 'send_text', 'complete_todo') then return null; end if;
-  if p_tool in ('reply_message', 'send_text')
-     and v_words !~* '(\$\s?\d|\d\s?(\$|dollars|bucks|cad\M|/\s?day|(a|per) day|plus (tax|hst))|carmacars\.ca/(pay|account/bookings/[^ ]*/(offer|pay))|first to pay)' then return null; end if;
+  if p_tool not in ('send_offer', 'create_offer', 'revise_offer', 'reopen_offer', 'airwallex_payment_link', 'reply_message', 'send_text', 'withdraw_offer', 'decline_request', 'complete_todo') then return null; end if;
+  if p_tool in ('reply_message', 'send_text', 'withdraw_offer', 'decline_request')
+     and v_words !~* '(\$\s?\d|\d\s?(\$|dollars|bucks|cad\M|/\s?day|(a|per) day|plus (tax|hst))|\mcad\s?\d|\m(total|price|rate) (is|of|comes to|would be) \d|carmacars\.ca/(pay|account/bookings/[^ ]*/(offer|pay))|first to pay)' then return null; end if;
   if not exists (select 1 from api_keys a join agent_roles ar on ar.user_id = a.user_id where a.key_hash = p_hash and a.revoked_at is null) then return null; end if;
   if p_tool = 'complete_todo' then   -- the hold is a person's to lift
     if exists (select 1 from tasks t where t.id::text = lower(btrim(p_args ->> 'id')) and t.task_type = 'insurer_replacement_request') then
