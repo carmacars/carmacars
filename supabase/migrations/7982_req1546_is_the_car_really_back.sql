@@ -48,3 +48,10 @@ select pg_temp.patch_fn('app.field_do_pre7634(uuid,text,jsonb)', $o$    v_out :=
 select pg_temp.patch_fn('app.handover_override(uuid,jsonb)', $o$  return app.handover_override_pre5212(p_by, p);$o$,
   $n$  perform app.return_time_check(p);
   return app.handover_override_pre5212(p_by, p - 'return_confirmed');$n$);
+
+-- REQ-1428: money out prepared for an Admin is one To do for each amount. A booking paid in two payments needs two refunds and a hold release, and the
+-- sweep closed the second and the third as "Duplicate" (Jan 1 2027, twice). Only the same kind and amount on the same booking is the same To do.
+select pg_temp.patch_fn('app.dh_duplicate_tasks()'::regprocedure, $o$partition by t.task_type, t.booking_id, t.vehicle_id, t.owner_id, t.renter_id, t.related_table, t.related_id) n$o$,
+  $n$partition by t.task_type, case when t.task_type = 'api_prepared_money' then t.title end, t.booking_id, t.vehicle_id, t.owner_id, t.renter_id, t.related_table, t.related_id) n$n$);
+select pg_temp.patch_fn('app.dh_duplicate_tasks()'::regprocedure, $o$partition by task_type, booking_id, vehicle_id$o$,
+  $n$partition by task_type, case when task_type = 'api_prepared_money' then title end, booking_id, vehicle_id$n$);

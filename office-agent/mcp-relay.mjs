@@ -184,6 +184,7 @@ const MORE_TIME = /\b(?:extend|extension|longer|keep|more (?:days?|time)|extra (
 const OPEN = ['requested', 'offered', 'tentative', 'pending_payment', 'confirmed', 'on_rent'];
 const money = (c) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const lastDay = (day, at) => { const local = new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); return new Date(Date.parse(at) + Date.parse(day) - Date.parse(local)).toISOString(); };
+const UBER_WEEK = 40000, DRIVES = /\b(?:uber|lyft|door ?dash|skip ?the ?dishes|instacart|ride ?-?shar(?:e|ing)|delivery driv(?:er|ing)|hopp)\b/i;
 async function record(convo, opts) {
   const ask = async (name, args) => { const r = await forward({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, opts); if (refusal(r)) throw new Error(refusal(r)); return JSON.parse(r.result.content[0].text); };
   const th = await ask('message_thread', { convo });
@@ -238,6 +239,8 @@ async function record(convo, opts) {
     if (!due.some((d) => d.number === o.booking)) due.push({ number: o.booking, owed_cents: all, deposit_cents: 0 });
     now.push(`${o.booking}: ${o.car} OWES ${money(all)} now${o.later_for ? ` (${o.later_for})` : ''}`);
   }
+  // REQ-1547: the owner's weekly price for somebody who drives for Uber, Lyft or a delivery app, in their own words; up to 4 weeks. It is never a deposit.
+  if ((th.items ?? []).some((i) => i.dir === 'in' && DRIVES.test(i.body ?? ''))) for (const n of [1, 2, 3, 4]) cents.add(UBER_WEEK * n);
   const total = owes.reduce((n, o) => n + (o.rental_cents ?? 0) + (o.later_cents ?? 0), 0);
   if (total) cents.add(total);
   for (const o of (th.owes ?? []).filter((x) => x.do_not_ask)) now.push(`${o.booking}: ASK FOR NO MONEY, ${o.do_not_ask}`);

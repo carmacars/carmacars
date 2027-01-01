@@ -13137,7 +13137,7 @@
   "asked": "Dec 26 2026 05:44 UTC (found while checking the agents' first night; the owner on Dec 25: agents make no mistakes with renters)",
   "done_when": "the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.",
   "reason": "migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md. Live since 5z32 (Dec 26 07:08 UTC): the preview of a second full refund on the booking where it happened was refused with the reason",
-  "test": "supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs"
+  "test": "supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs"
  },
  {
   "id": "REQ-1443",
@@ -14228,6 +14228,16 @@
   "done_when": "live, an early return without the confirmation is refused on each way to record one, and no return is recorded from old photos for a car that is still out.",
   "reason": "built in 7982 on Jan 1 2027; waits for its release, then the check on the live site",
   "test": "supabase/tests/99_overdue_returns.sql (REQ-1546)"
+ },
+ {
+  "id": "REQ-1547",
+  "title": "Uber and delivery drivers get a car at $400 a week (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 3:37 pm Toronto (the owner, WhatsApp group)",
+  "done_when": "live, a driver who writes gets the weekly price in the first answer and an offer with that total, and nobody else is given it.",
+  "reason": "in the extra instructions of Sales and Customer service since Jan 1 2027, 3:43 pm; built in office-agent/briefs/common.md and office-agent/mcp-relay.mjs; waits for its release and for a real driver",
+  "test": "office-agent/agent.test.mjs (REQ-1547)"
  },
  {
   "id": "REQ-1525",

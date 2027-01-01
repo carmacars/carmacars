@@ -16009,7 +16009,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found: the Finance agent asked for a full refund that an Admin had sent the day before. The Sales agent texted a person about an unfinished request after midnight, and a renter was thanked twice.
 - Rule: a refund request is refused when the refunds on the booking and the new one are more than what was paid. From 10 pm to 8 am an agent texts only a person who just wrote or has a pickup or return at that time.
 - Proof: supabase/migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md. Live since 5z32 (Dec 26 07:08 UTC): the preview of a second full refund on the booking where it happened was refused with the reason
-- Test: supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs
+- Found Jan 1 2027: a booking paid in two payments needs two refunds and a hold release. The sweep closed the second and the third prepared To do as duplicates, twice. Fixed in 7982: only the same kind and amount on the same booking is a duplicate.
+- Test: supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs
 - Done when: the live site refuses a second full refund request, and a night of the agents' texts shows none that could wait.
 
 ### REQ-1443 The agents always reply; needing help never leaves a customer waiting (Dec 26 2026)
@@ -17255,6 +17256,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built in 7982 on Jan 1 2027; waits for its release, then the check on the live site
 - Live check: sql select exists (select 1 from pg_proc where pronamespace = 'app'::regnamespace and proname = 'return_time_check') and pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) like '%return_time_check%'
 - Test: supabase/tests/99_overdue_returns.sql (REQ-1546)
+
+### REQ-1547 Uber and delivery drivers get a car at $400 a week (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 3:37 pm Toronto (the owner, WhatsApp group)
+- Owner: "Uber drivers are going to start messaging us again. Make sure that you're offering them cars at $400 per week."
+- Rule: a person who says that they drive for Uber, Lyft or a delivery app is offered one of our own sedans at $400 a week, for one week or more. Read as tax included, as on the earlier booking at this price, and not for SUVs, trucks or luxury cars: our reading, told to the owner in the group on Jan 1, 3:48 pm.
+- Found with it: the price check refused $400 in a text, because it was on no record. It now takes the weekly price, up to 4 weeks, only when the person wrote that they drive.
+- Done when: live, a driver who writes gets the weekly price in the first answer and an offer with that total, and nobody else is given it.
+- Proof: in the extra instructions of Sales and Customer service since Jan 1 2027, 3:43 pm; built in office-agent/briefs/common.md and office-agent/mcp-relay.mjs; waits for its release and for a real driver
+- Test: office-agent/agent.test.mjs (REQ-1547)
 
 ### REQ-1525 A day count says the return time (Jan 1 2027)
 - Status: in progress

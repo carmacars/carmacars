@@ -501,6 +501,10 @@ select test.ok('prepared: more than what is left is taken off', test.rr_prepare(
 select test.eq('prepared: no money held is taken off', test.rr_prepare('RR-5', '$50.00'), 'cancelled:Not released: no deposit is held on this booking');
 select test.ok('prepared: one already released is done, not refused', test.rr_prepare('RR-2', '$50.00') like 'done:Already released: $%');
 select test.eq('prepared: one the deposit covers stays', test.rr_prepare('RR-8', '$1.00'), 'open:-');
+-- REQ-1428 (Jan 1 2027): two refunds of other amounts on one booking both stay beside the release; the same one twice is one To do
+insert into tasks (task_type, title, booking_id, queue) select 'api_prepared_money', 'Prepared by Claude: refund of ' || x || ' on RR-8', test.dgb('RR-8'), 'admin' from unnest(array['$800.00', '$200.00', '$200.00']) x;
+select app.job_todo_sweep();
+select test.eq('prepared: each amount stays, a second one of the same goes', (select string_agg(substring(title from '\$[0-9.]+') || ':' || status, ' ' order by title, status) from tasks where task_type = 'api_prepared_money' and booking_id = test.dgb('RR-8') and title not like '%99,999%'), '$1.00:open $200.00:cancelled $200.00:open $800.00:open');
 select test.rr_msg('RR-8', 'the door is dented too', now());
 select app.job_todo_sweep();
 select test.ok('prepared: damage in a message takes it off, with the words', (select status || ':' || completion_note from tasks where task_type = 'api_prepared_money' and title like '%$1.00 on RR-8') like 'cancelled:Not released: A message mentions damage%dented%');
