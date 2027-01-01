@@ -17,14 +17,15 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
+-- the older posts were never sent: none of them goes out now
+update partner_wa_posts set failed_at = now(), last_error = 'Replaced by 7955' where sent_at is null and failed_at is null;
+-- REQ-1494: the lowest price of the Navigator, $160 a day, in the field the site already has for it
+update vehicles set price_min_daily_cents = 16000 where make = 'Lincoln' and model = 'Navigator' and supply_type is distinct from 'partner' and not is_sample and price_min_daily_cents is null;
 alter table public.partners add column whatsapp_ask boolean not null default false;
 comment on column public.partners.whatsapp_ask is '7955 (REQ-1532): the site asks this partner in its WhatsApp chat by itself. Off until an Admin turns it on.';
 select pg_temp.patch_fn('app.partner_save(uuid,jsonb)'::regprocedure, $o$           whatsapp_group_name = case when$o$,
   $n$           whatsapp_ask = case when p ? 'whatsapp_ask' then coalesce((p ->> 'whatsapp_ask')::boolean, false) else whatsapp_ask end,   -- 7955
            whatsapp_group_name = case when$n$);
-
--- REQ-1494: the lowest price of the Navigator, $160 a day, in the field the site already has for it
-update vehicles set price_min_daily_cents = 16000 where make = 'Lincoln' and model = 'Navigator' and supply_type is distinct from 'partner' and not is_sample and price_min_daily_cents is null;
 
 -- ---------------------------------------------------------------- the lead: one renter, one need, the cars that would do
 create table public.partner_leads (
@@ -66,8 +67,6 @@ alter table public.partner_wa_posts
   add column answered_at timestamptz;
 create unique index partner_wa_posts_lead on public.partner_wa_posts (lead_id, partner_id, kind);
 create index partner_wa_posts_booking on public.partner_wa_posts (booking_id);
--- the older posts were never sent: none of them goes out now
-update partner_wa_posts set failed_at = now(), last_error = 'Replaced by 7955' where sent_at is null and failed_at is null;
 
 -- ---------------------------------------------------------------- 1. our own cars
 create function app.renter_birth(p_booking uuid) returns date
