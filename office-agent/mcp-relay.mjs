@@ -239,7 +239,7 @@ function wrong(body, rec, state, { owner = false, text = true } = {}) {
   if (rec.hands) return 'Another thread has this customer today. Send nothing: finish as done.';
   const urgent = urgentNow(body, rec.items, rec);
   // once in a run: when nothing fits them, the second try goes
-  const no = owner || rec.carOwner || state.deadEnd ? null : deadEnd(body, process.env.CARMA_CARS);
+  const no = owner || rec.carOwner || state.deadEnd ? null : deadEnd(body, process.env.CARMA_CARS, rec.asked);
   if (no) { state.deadEnd = true; return no; }
   return (owner || urgent ? null : rec.turn) ?? (rec.carOwner ? rentalPitch(body, rec.asked) : null) ?? (urgent ? null : saidBefore(body, rec.items)) ?? emptyPromise(body, state.offered) ?? (owner ? null : noContext(body, rec.fleet) ?? badSwitch(body, rec))
     ?? (owner ? null : carNotBack(body, rec.out)) ?? plainWords(body, { places: rec.places, sent: rec.sent, owner, text })

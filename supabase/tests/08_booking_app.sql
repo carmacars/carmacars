@@ -1129,6 +1129,8 @@ select test.throws('E another renter cannot ask to extend this booking',
   $$select app.request_extension(test.ba('e1'), test.ba_user('gus.green@example.test'), test.wsoon('13 days'))$$, 'Only the renter of this booking, or staff');
 select test.throws('E an extension that cannot go ahead is refused when asked for',
   $$select app.request_extension(test.ba('e1'), test.ba_user('sam.stone@example.test'), test.wsoon('40 days'))$$, 'total length stays at 30 days or less');
+-- REQ-1500: a request is approved at once; the rest of this part is about one that waits for a person
+update program_settings set extension_auto_approve = false where id = (app.settings()).id;
 insert into test.ba_ids values ('e1:x', app.request_extension(test.ba('e1'), test.ba_user('sam.stone@example.test'), test.wsoon('13 days'), 'One more weekend'));
 select test.eq('E the renter asks: the request is on record, priced, with who asked',
   (select status || '/' || seq || '/' || previous_days || '>' || new_days || '/' || rental_difference_cents || '/' || fees_difference_cents || '/' || hst_cents || '/' || total_cents
@@ -1147,6 +1149,7 @@ select test.eq('E a payment before approval is refused: refund it',
 select test.throws('E the renter cannot approve their own extension', $$select app.approve_extension(test.ba('e1:x'), test.ba_user('sam.stone@example.test'))$$, 'Only customer service, fleet or an Admin');
 select test.throws('E nor can a sales assistant', $$select app.approve_extension(test.ba('e1:x'), test.id('ba_sales'))$$, 'Only customer service, fleet or an Admin');
 select test.keep('e1:ap', app.approve_extension(test.ba('e1:x'), test.id('ba_cs')));
+update program_settings set extension_auto_approve = true where id = (app.settings()).id;
 select test.eq('E customer service approves: the new state "approved", who and when, and the renter is told what to pay and by when',
   (select status || '/' || (approved_by = test.id('ba_cs')) || '/' || (approved_at is not null) || '/' || total_cents from booking_extensions where id = test.ba('e1:x'))
   || '/' || (select (payload ->> 'total_cents') || ':' || ((payload ->> 'pay_before')::timestamptz = test.wsoon('10 days')) from app_events where code = 'renter_extension_approved' and entity_id = test.ba('e1:x')),

@@ -678,6 +678,14 @@ test('REQ-1497: every run starts with our cars, and "that car is not free" never
   for (const good of ['Your payment came in and the Jetta is booked for you from Friday.', 'Delivery of the car is not free: it is $40 each way.', 'The Tucson is not available, but you can book it from Jan 11.',
     'The Jetta is not available today, it is free from Thursday at 2:30 pm.', 'You can keep the car, it is not booked by us: carmacars.ca/account/bookings/CC-10001/extend']) assert.equal(deadEnd(good, cars), null, good);
   for (const bare of ['The Tucson is out on another rental.', 'We do not have the Tucson right now.', 'Sorry, that one is not available.', 'The Tucson is not available from Dec 31 to Jan 3.']) assert.match(deadEnd(bare, cars) ?? '', /REQ-1497/, bare);
+  // Dec 31: cars that are not ours were refused twice with nothing offered, and "what car models are available" got no car
+  for (const bare of ["Hi Sam, the Tesla Model Y is not free for Sun, Jan 3 to Mon, Jan 4, so we can't offer it then. Would another day work? Send us the dates and we'll check.",
+    "Sorry, Sam, we can't offer the Tesla Model Y or the Porsche Macan for Sun, Jan 3 to Mon, Jan 4. Send us the days you'd like instead."]) assert.match(deadEnd(bare, cars) ?? '', /REQ-1497/, bare);
+  assert.equal(deadEnd("The Tesla is not free Jan 3 to 4. The 2018 GMC Yukon is: $89 a day.", cars), null);
+  const which = "Hey, I'm wondering what  car models are available during Jan 3-4 2027";
+  assert.match(deadEnd('Got your message, thanks! Your offer, payment and booking are here: carmacars.ca/account', cars, which) ?? '', /REQ-1497/);
+  assert.equal(deadEnd('For Jan 3 to 4 we have the 2018 GMC Yukon at $89 a day: carmacars.ca/cars/2018-gmc-yukon-xl', cars, which), null);
+  assert.equal(deadEnd('Your payment came in, thanks.', cars, 'Did my payment arrive?'), null);
   // the relay: refused once with the cars, and the second try of the run goes
   const { handle } = await import('./mcp-relay.mjs');
   process.env.CARMA_CARS = cars;

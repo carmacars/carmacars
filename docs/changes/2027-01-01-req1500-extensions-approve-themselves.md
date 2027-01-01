@@ -6,8 +6,10 @@ Agents read the same price as the page. A car whose renter asked to keep it is n
 
 A request left waiting, an approval with no price, or a payment that failed is logged as an error and raises one urgent To do.
 
+REQ-1497: an agent that turns down a car that is not one of ours, or is asked which cars we have, names one of our free cars in the same message.
+
 ## Guides
-Renter guide, "Extend your rental"; the extension practice run in the academy.
+`renter/during-your-trip` (Extend your rental); the extension practice run in the academy.
 
 ## For Admin
 - Extensions are approved by the site at once. You get an urgent To do only when one is stuck or a renter could not pay.
