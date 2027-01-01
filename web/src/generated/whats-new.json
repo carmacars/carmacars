@@ -2182,6 +2182,12 @@
      "Alerts open the exact booking, message or task.",
      "No more \"Agent answered\" alerts: finished agent tasks are on the Agent desk.",
      "Changing a renter's request keeps one booking number and sends no \"New request\" alert.",
+     "Agent desk has a Review tab: what was wrong in the agents' messages and work, with the conversation one tap away.",
+     "\"Promises to customers that nobody kept\" is one To do with every open promise. It closes itself when they are kept.",
+     "\"An agent wrote over a person\" now names the customers and the words.",
+     "Two hand-backs about one booking are one To do.",
+     "Booking, Documents: Replace driver swaps an additional driver before the pickup.",
+     "Winter tires are offered only on a car with a winter set on record: add the set under Maintenance, the car, Tires.",
      "Staff get an automatic text only when they did not open its alert, and the welcome texts to customers cost half as much.",
      "Every page is offered to search engines again. The limit to the strong pages of this morning is off.",
      "Settings > Search shows what Google has and has not by kind of page, with its reason, and how it was last Monday."
@@ -2225,6 +2231,7 @@
      "Finance: an invoice for a booking can take the held deposit off. Save the draft and nobody is told until you send it.",
      "Alerts open the exact booking, message or task.",
      "Make an offer for a renter with an open request changes that request. Tick \"A second rental\" for another car as well.",
+     "Booking, Documents: Replace driver swaps an additional driver before the pickup. The total stays the same unless the new age changes the young driver fee.",
      "You get one message about 3 hours before each pickup: booking number, renter's name, delivery address, and the check-in and check-out times.",
      "The job screen shows the check-in and the check-out of the rental together."
     ],

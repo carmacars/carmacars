@@ -149,6 +149,7 @@ $$;
 -- only what is said from this release on: the older ones are with people, and a burst of late messages helps nobody
 do $d$ begin execute format('create function app.promise_since() returns timestamptz language sql immutable as $$ select %L::timestamptz $$', now()); end $d$;
 revoke all on function app.promise_since() from public, anon, authenticated;
+grant execute on function app.promise_since() to service_role;
 -- every 5 minutes, 9 am to 8 pm: the promises whose time is up
 create function app.agent_promise_sweep(p_now timestamptz default now()) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
