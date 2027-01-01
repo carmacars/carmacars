@@ -2143,6 +2143,7 @@
     "admins": [
      "Tickets: the pay link on a Toronto parking ticket now opens the city's parking page.",
      "Tickets: the notice page now says when a photo or PDF of the notice is missing. The renter is charged once it is attached and the car is back.",
+     "When the police leave a voicemail, they get no automatic text, and you are alerted at once to call them back",
      "If the automatic release check fails twice in a row, a To do says so. It closes when the check works again.",
      "Agents no longer tell a renter to stop driving, call a car safe, or ask for updates about a fault.",
      "The Lincoln Navigator is never priced under $160 a day before tax, whatever the discount, code or typed price. An Admin can allow less on one booking, with a reason.",
@@ -2230,6 +2231,7 @@
      "Messages puts who has waited in the last two weeks on top. Older waits sit by their date.",
      "Messages puts who has waited in the last two weeks on top. Older waits sit by their date.",
      "The Sales agent offers a partner's car only after an Admin has confirmed it for those dates. Your own offer still goes at once: check with the partner before you send it.",
+     "When a customer waits for a call, the agents promise it only once: the call itself is the Call the customer To do",
      "Finance: an invoice for a booking can take the held deposit off. Save the draft and nobody is told until you send it.",
      "Alerts open the exact booking, message or task.",
      "Make an offer for a renter with an open request changes that request. Tick \"A second rental\" for another car as well.",
