@@ -492,8 +492,8 @@ jobs:
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
           P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "$1" 2>&1 | head -n 40; }
-          echo "-- shape of that one report: true/false only"
-          P "select ua ~ 'iPhone|iPad' ios, ua ~ 'Android' android, ua ~* 'CarmaCars|Capacitor' app, stack ~* 'twilio' twilio, stack ~ 'getUserMedia' gum, coalesce(length(stack),0) > 50 has_stack, stack ~ '@user-script|webkit-masked' injected from client_errors where message ilike '%user gesture is required%' and created_at > '2026-12-31'"
+          echo "-- files with the new words"; docker exec carmacars-web sh -c 'grep -rl "Mic off: tap to turn on" --include=*.js . 2>/dev/null | grep static | wc -l'
+          echo "-- give-up log lines"; docker logs carmacars-web 2>&1 | grep -cE '\[db\] gave up'
           echo "== done"
           REMOTE
   db-explain:
