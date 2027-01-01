@@ -116,3 +116,7 @@ begin
   execute e;
 end $do$;
 update notification_catalogue set is_enabled = false, trigger_text = 'Off since 7951: a finished agent task shows on the Agent desk only' where code = 'staff_agent_answer';
+
+-- 5. the task after "It's taken" (7935) said to decline the old request after the new offer: that is the same booking now
+select pg_temp.patch_fn('app.partner_car_answer(uuid,jsonb)', $o$ Then decline_request the old request with silent true (withdraw_offer first when it has an open offer). None fits$o$,
+  $n$ That changes their request to the new car under the same booking number: never decline or withdraw it. None fits$n$);

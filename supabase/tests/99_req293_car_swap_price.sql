@@ -162,6 +162,8 @@ insert into test.sw293 select 'rq4', test.swsent('{"separate_rental": true}');
 select test.eq('REQ-1529: a separate rental is a second booking, and neither is a new request', (test.sw('rq4') ->> 'booking_id' <> test.swrq()::text) || ' ' || test.swnew(), 'true 1');
 select test.eq('REQ-1529: the renter is told "we got your request" once', (select count(*)::integer from app_events e where e.code = 'renter_request_received'
   and e.payload ->> 'booking_id' in (select id::text from bookings where renter_id = (test.swb()).renter_id)), 1);
+select test.eq('REQ-1529: no task tells an agent to decline the request its own offer just changed', (select string_agg(p.proname, ', ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'app' and p.prokind = 'f' and p.prosrc ~* 'decline_request the old'), null);
 update bookings set status = 'expired' where id in (test.swrq(), (test.sw('rq4') ->> 'booking_id')::uuid);
 
 -- ================================================================ cleanup

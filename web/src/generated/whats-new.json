@@ -2203,6 +2203,7 @@
      "Messages puts whoever is waiting for an answer on top, with chips for Renters, Owners and Leads.",
      "Other email waits on Unmatched. One about a deposit, refund or legal step is its own high To do: answer it the same day.",
      "Messages puts whoever is waiting on top. The chip \"Waiting\" is now \"Needs answer\".",
+     "A supplier you marked as spam no longer comes back as a new lead with their next email.",
      "A request for a partner car always waits for you or the Sales agent: check that the car is there, then send the offer.",
      "The fleet report To do names each insured car with no VIN on file. Add the VIN before the report goes out.",
      "A request can say \"Booked by type\": the site picked the car. Change it only to a similar car at the same price.",
