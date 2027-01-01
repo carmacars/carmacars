@@ -2007,6 +2007,8 @@ select set_config('test.outbox_reads', coalesce(pg_stat_get_xact_numscans('publi
 select test.ok('REQ-1519: the list has the conversation', exists (select 1 from app.msg_list_rows(test.id('rq6150_admin')) r where r.convo = 'r:' || test.id('renter:ps1500')));
 select test.eq('REQ-1519: and never reads the whole sent-text log', pg_stat_get_xact_numscans('public.phone_outbox'::regclass) - current_setting('test.outbox_reads')::bigint, 0::bigint);
 commit;
+select test.eq('REQ-1519: the checks the list asks for every conversation keep their plan', (select string_agg(l.lanname, ',') from pg_proc p join pg_language l on l.oid = p.prolang
+  where p.oid in ('app.msg_stall(text)'::regprocedure, 'app.msg_closer(text)'::regprocedure)), 'plpgsql,plpgsql');
 select public.server_error_log(jsonb_build_object('path', '/api/messages', 'message', 'canceling statement due to statement timeout'));
 select public.server_error_log(jsonb_build_object('path', '/api/agent', 'message', 'canceling statement due to statement timeout'));
 select test.eq('REQ-1519: a Messages screen that fails is one To do', (select count(*)::integer from tasks where dedupe_key like 'messages_down:%'), 1);

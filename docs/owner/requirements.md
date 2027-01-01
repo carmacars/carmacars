@@ -17114,5 +17114,5 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
 - Found: on Jan 1 the Admin Messages list took 8 to 10 seconds and often failed with a statement timeout. Cause: the check of who typed a text (7912) read the whole sent-text log once for every outbound text in the list. The chip filters of 7913 cost nothing measurable.
 - Done when: on the live site the Messages list loads in under 3 seconds, five times in a row with no timeout, and a failed load raises a To do.
-- Proof: built on claude/project-thread-8awv0s-1519 (migration 7931); 23.5 s to 0.6 s on made-up data; waiting for its release.
+- Proof: 7931 live in 5z87 (Jan 1): six loads at 3.5 to 4.9 s, no timeout. Second pass (7937, order) waiting for its release. Open: under 3 s; if 7937 is not enough, keep each conversation's summary instead of working it out on every load (showing fewer rows does not help: the order needs every summary).
 - Test: supabase/tests/99_req556_manager_invite_door.sql (the list never reads the whole sent-text log; a failed load is a To do)

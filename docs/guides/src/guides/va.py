@@ -208,7 +208,7 @@ def build():
 
     g.task('Messages and Find a renter')
     g.steps([
-        f'{B("Messages")} lists every conversation with the newest first. Open one, type the reply and press {B("Send")} (see the Messages chapter).',
+        f'{B("Messages")} lists every conversation, whoever is waiting first. Open one, type the reply and press {B("Send")} (see the Messages chapter).',
         f'{B("Find a renter")}: search by name, email, phone or booking number.',
         f'To open a renter\'s private details, press {B("Open with a reason")}. The reason is kept in the access log.',
     ], shot=S('va-cs/06-messages-desktop', 0, 60, 1440, 320, pins=[(1, 470, 186)]))
