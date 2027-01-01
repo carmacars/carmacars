@@ -7,9 +7,9 @@ import { lineCents, totals, type DraftLine } from './model';
 // sent is still drawn on the server from the saved invoice.
 export interface PaperProps {
   from: string; billTo: string[]; number?: string | null; dueOn?: string | null; refs?: Array<[string, string]>;
-  lines: DraftLine[]; notes?: string; testId?: string;
+  lines: DraftLine[]; notes?: string; testId?: string; /** REQ-1528: the deposit taken off */ depositCents?: number;
 }
-export function InvoicePaper({ from, billTo, number, dueOn, refs = [], lines, notes, testId }: PaperProps) {
+export function InvoicePaper({ from, billTo, number, dueOn, refs = [], lines, notes, testId, depositCents = 0 }: PaperProps) {
   const t = totals(lines);
   const who = billTo.map((x) => x.trim()).filter(Boolean);
   return (
@@ -41,6 +41,8 @@ export function InvoicePaper({ from, billTo, number, dueOn, refs = [], lines, no
         <div><dt>Before HST</dt><dd>{money(t.subtotal, { cents: true })}</dd></div>
         <div><dt>HST</dt><dd>{money(t.hst, { cents: true })}</dd></div>
         <div className="inv-paper__total"><dt>Total</dt><dd>{money(t.total, { cents: true })}</dd></div>
+        {depositCents > 0 && <><div><dt>Deposit taken off</dt><dd>-{money(depositCents, { cents: true })}</dd></div>
+          <div className="inv-paper__total"><dt>Left to pay</dt><dd>{money(Math.max(0, t.total - depositCents), { cents: true })}</dd></div></>}
       </dl>
       {notes?.trim() ? <p className="inv-paper__note">{notes}</p> : null}
     </aside>

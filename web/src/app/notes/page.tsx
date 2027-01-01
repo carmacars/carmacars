@@ -27,7 +27,7 @@ export default async function NotesPage() {
         <h1 className="d1 landing__h1">{NOTES_WORDS.h1}</h1>
         <p className="lead muted">{NOTES_WORDS.lead}</p>
       </div></section>
-      <div className="wrap art"><ul className="linklist">
+      <div className="wrap art">{posts.length === 0 && <p className="muted">{NOTES_WORDS.none} <Link prefetch={false} className="link" href="/guides">Guides to renting</Link></p>}<ul className="linklist">
         {posts.map((p) => (
           <li key={p.slug}>
             <Link prefetch={false} className="link" href={`${NOTES_PATH}/${p.slug}`}>{p.title}</Link>
