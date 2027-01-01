@@ -4,6 +4,7 @@ import { money } from '@/lib/format';
 import { photoUrl } from '@/lib/photo';
 import { getFleet, getSettings } from '@/lib/site';
 import { when } from '@/features/agreement/model';
+import { partDay, rentalDays } from '@/lib/rental-days';
 import { renterStep } from '@/server/portal/next-step';
 import { instantPath } from '@/server/portal/book-now';
 import { AWAITING_SIGNATURE, STATUS, awaitingSignature, bookingPath, group, nextStep, progress } from '@/features/portal/status';
@@ -78,9 +79,9 @@ export function heroOf(b: BookingSummary | MyBooking, photo: Photo | null, setti
       sub: o.kmDriven !== null && o.kmDriven !== undefined ? `${o.kmDriven.toLocaleString('en-CA')} km driven` : b.km_allowance_total && b.overage_cents_per_km ? `included, then ${c$(b.overage_cents_per_km)} per km` : 'included', href: null },
     { key: 'fuel', label: 'Fuel', value: o.prepaidFuel ? 'Prepaid' : 'Same as pickup', sub: o.prepaidFuel ? 'return it at any level' : 'return it with the same fuel or charge', href: null },
     ...(live && (o.deposit === undefined ? b.deposit_cents > 0 : !!o.deposit) ? [{ key: 'deposit', label: 'Deposit', value: money(o.deposit?.amount_cents ?? b.deposit_cents), sub: o.deposit?.tile ?? 'refundable', href: null }] : []),
-    { key: 'length', label: 'Length', value: `${b.billable_days} ${b.billable_days === 1 ? 'day' : 'days'}`, sub: `${when(b.pickup_at, false)} to ${when(b.return_at, false)}`, href: null }
+    { key: 'length', label: 'Length', value: rentalDays(b.billable_days, b.pickup_at, b.return_at), sub: partDay(b.billable_days, b.pickup_at, b.return_at) ? `return by ${when(b.return_at)}` : `${when(b.pickup_at, false)} to ${when(b.return_at, false)}`, href: null }
   ];
-  return { number: b.booking_number, car: carTitle(b), subtitle: [b.vehicle_colour, b.car_code ? `car code ${b.car_code}` : null].filter(Boolean).join(' · ') || `${b.billable_days} days`,
+  return { number: b.booking_number, car: carTitle(b), subtitle: [b.vehicle_colour, b.car_code ? `car code ${b.car_code}` : null].filter(Boolean).join(' · ') || rentalDays(b.billable_days, b.pickup_at, b.return_at),
     photo: photoOf(photo, `${carTitle(b)}${b.vehicle_colour ? `, ${b.vehicle_colour}` : ''}`), status: statusOf(b),
     clock: clock ? { label: clock.label, until: clock.until, before: clock.before, after: clock.after, initial: clock.initial } : null, tiles };
 }

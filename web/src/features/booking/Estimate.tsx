@@ -5,6 +5,7 @@ import { browserRpc } from '@/lib/browser-rpc';
 import { emitTrack } from '@/lib/track/emit';
 import { clock, shortDate, torontoInstant } from '@/lib/dates';
 import { money } from '@/lib/format';
+import { rentalDays } from '@/lib/rental-days';
 import { upsell, upsellText } from './upsell';
 
 // PriceBreakdown (docs/blueprint/00-overview.md section 6): shows exactly the lines
@@ -79,7 +80,7 @@ export function Estimate({ q, error, loading, from, to, tf, tt, rates, hst, labe
       <div className="estimate__dates">
         <div><span className="xs muted">{W.pickup}</span><b>{shortDate(from)}</b><span className="small">{clock(tf)}</span></div>
         <div><span className="xs muted">{W.return}</span><b>{shortDate(to)}</b><span className="small">{clock(tt)}</span></div>
-        <div className="estimate__days"><b className="num">{q?.billable_days ?? ''}</b><span className="xs">{q ? (q.billable_days === 1 ? 'day' : 'days') : ''}</span></div>
+        <div className="estimate__days"><b className="num">{q?.billable_days ?? ''}</b><span className="xs">{q ? rentalDays(q.billable_days, torontoInstant(from, tf), torontoInstant(to, tt)).replace(/^\d+ /, '') : ''}</span></div>
       </div>
       {error && <p className="alert alert--warn"><span className="alert__title">{W.noPrice}</span><span>{W.noPriceBody}</span></p>}
       {q && q.problems.map((p) => <p key={p.code} className="alert alert--warn"><span>{p.message}</span></p>)}
