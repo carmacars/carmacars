@@ -16804,3 +16804,20 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from fleet_reports where report_month = date '2027-01-01' and status <> 'draft')
 - Live check: sql select not exists (select 1 from job_runs where job_name = 'fleet-report-prepare' and status = 'failed')
 - Live check: sql select not exists (select 1 from job_runs j where j.status = 'failed' and j.job_name <> 'fleet-report-prepare' and coalesce(j.finished_at, j.started_at) > now() - interval '35 days' and not exists (select 1 from job_runs n where n.job_name = j.job_name and n.started_at > j.started_at and n.status = 'succeeded'))
+### REQ-1512 CarmaCars ranks for car searches, in Google and in AI answers, and a drop is seen within a week (Dec 31 2026)
+- Status: in progress
+- Asked: Dec 31 2026 17:35 UTC (the owner)
+- Owner: "The SEO is also just dog shit, and so is AEO and GEO for those cars." and, 17:47 UTC: "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found (28 days to Dec 28): nearly every click came from people who already searched our name. Searches for a car to rent show us on page 2 or lower. Causes, in order of bookings lost:
+  1. Two pages of ours for one search. /car-rental/toronto and /car-rental/toronto-on, /car-rental/suv and /car-rental/suv-rental/toronto-on, and 20 more pairs, each said "index me". The rule that joined them looked for a place named "toronto", and the place is named "toronto-on". The same fault took the nearby stops and the links to every kind of car off our best pages.
+  2. No renter was ever asked for a Google review: the address of our Google reviews was empty in Settings.
+  3. Few other sites name us: 19 listings are not made, 15 of them wait for the owner's sign-in.
+  4. The AI check asked 30 questions about accidents, and none about renting a car.
+  5. The 3-hourly Search Console job runs the old code of main, so server errors that were fixed on Dec 5 stay on the list.
+- Rule: one search has one page. A place or a way of renting with a written page (Admin > Settings > Search) uses that page; its other addresses move to it with one permanent redirect, leave the sitemaps, and our links point straight at it. This follows from the list of written pages by itself when a page is added, renamed or switched off. REQ-1422 stays: every other page is offered to Google.
+- Rule: every Monday the site stores the week: clicks from our name and from other searches, how many of those other searches show us on page one, how many main pages are indexed, and how many AI answers name us. A drop, or a week with no figures, makes an Admin To do that says what fell.
+- Rule: rankings take weeks. Nobody reports a ranking as better before the weekly figures show it.
+- Proof: built, not live: supabase/migrations/7916_req1512_one_page_for_one_search.sql, supabase/migrations/7917_req1512_the_search_week.sql, web/src/features/places/data.ts
+- Test: supabase/tests/99_req785_crawler_errors.sql (section 15)
+- Done when: live, each pair above answers with one page, every pair's second address redirects, a weekly row is stored, and clicks from searches without our name are higher in two weekly rows in a row than in the 28 days to Dec 28.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7917')

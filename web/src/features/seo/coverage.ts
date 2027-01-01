@@ -33,6 +33,14 @@ export function pageKind(path: string): 'car' | 'place' | 'vehicle' | 'guide' | 
   return 'other';
 }
 
+/** REQ-1512: the next k of a list for run number `run`, so the runs in turn cover all of it. */
+export function rotate(list: string[], k: number, run: number): string[] {
+  const n = Math.min(Math.max(k, 0), list.length);
+  // a run is every third hour: the run's own number, not the hour, moves the window
+  const at = n ? (Math.floor(run / 3) * n) % list.length : 0;
+  return Array.from({ length: n }, (_, i) => list[(at + i) % list.length]!);
+}
+
 /** The run's sample: a third from the priority list, the rest from the long tail, each part rotating by `seed` so every
  *  run looks at another slice; each address once. */
 export function pickSample(priority: string[], tail: string[], n: number, seed: number): string[] {

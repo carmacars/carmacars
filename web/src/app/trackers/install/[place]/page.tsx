@@ -19,7 +19,7 @@ type Params = { params: Promise<{ place: string }> };
 async function load(place: string) {
   if (!/^[a-z0-9-]{2,80}$/.test(place)) notFound();
   const h = await getHub('rental', 'car-rental', place).catch(() => null);
-  if (!h || h.redirect || !h.place) notFound();
+  if (!h?.place) notFound();
   return h;
 }
 

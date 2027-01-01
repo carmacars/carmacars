@@ -7,7 +7,7 @@ import { hubAnswerLead } from './landing-ld';
 import type { PriceCard } from './kit/Kit';
 import type { Trail } from './meta';
 import { localFirst } from '@/features/places/copy';
-import { getHub, getTerms, hubPath, placesKnown } from '@/features/places/data';
+import { getHub, getTerms, hubPath, landingPlaces } from '@/features/places/data';
 import { fit } from '@/features/vehicles/content';
 import { money } from '@/lib/format';
 import { fill, getClasses, getFleet, getSettings, getTokens } from '@/lib/site';
@@ -38,12 +38,12 @@ export async function landingData(p: SeoPage) {
   // the place pages of this landing page: the ways to rent here (a place), or this way of renting in the cities (a use)
   const rentTerms = terms.filter((x) => x.vertical === 'rental' && x.slug !== 'car-rental');
   const myTerm = p.kind === 'use' ? rentTerms.find((x) => x.landing_slug === p.slug) : undefined;
-  const citySlugs = p.kind === 'location' ? [p.slug] : (await getSeoLinks().catch(() => [])).filter((l) => l.kind === 'location' && l.slug !== 'toronto' && !/airport|station/.test(l.slug)).map((l) => l.slug);
-  const known = new Set(myTerm || p.kind === 'location' ? await placesKnown(citySlugs).catch(() => []) : []);
-  const cityLinks = (await getSeoLinks().catch(() => [])).filter((l) => known.has(l.slug) && l.slug !== p.slug);
+  const known = await landingPlaces().catch(() => null);
+  const here = p.kind === 'location' ? known?.get(p.slug) : undefined;
+  const cityLinks = myTerm ? (await getSeoLinks().catch(() => [])).filter((l) => l.kind === 'location' && l.slug !== 'toronto' && !/airport|station/.test(l.slug) && known?.has(l.slug)) : [];
   const placeLinks = p.kind === 'location'
-    ? !known.has(p.slug) ? [] : rentTerms.filter((x) => x.landing_slug && x.landing_slug !== 'toronto').slice(0, 10).map((x) => ({ href: hubPath('rental', x.slug, p.slug), label: `${x.title} in ${p.name.replace(/ \(.*\)$/, '')}` }))
-    : myTerm ? cityLinks.slice(0, 10).map((c) => ({ href: hubPath('rental', myTerm.slug, c.slug), label: `${myTerm.title} in ${c.name}` })) : [];
+    ? !here ? [] : rentTerms.filter((x) => x.landing_slug && x.landing_slug !== 'toronto').slice(0, 10).map((x) => ({ href: hubPath('rental', x, here), label: `${x.title} in ${p.name.replace(/ \(.*\)$/, '')}` }))
+    : myTerm ? cityLinks.slice(0, 10).map((c) => ({ href: hubPath('rental', myTerm, known!.get(c.slug)!), label: `${myTerm.title} in ${c.name}` })) : [];
   const F = (x: string) => fill(x, t);
   const labels = Object.fromEntries(classes.map((c) => [c.code, c.label]));
   const trail: Trail = [['Home', '/'], ['Car rental', '/car-rental'], [p.name]];
@@ -52,7 +52,7 @@ export async function landingData(p: SeoPage) {
   const [df, fleet] = await Promise.all([getDepthFacts(), p.cars.length ? Promise.resolve([]) : getFleet().catch(() => [])]);
   const town = p.name.replace(/ \(.*\)$/, '');
   // what is really there: the stops, parking and hotels near the town, its landmarks and its nearest airport (REQ-1045)
-  const hub = p.kind === 'location' && known.has(p.slug) ? await getHub('rental', 'car-rental', p.slug).catch(() => null) : null;
+  const hub = here ? await getHub('rental', 'car-rental', p.slug).catch(() => null) : null;
   const pois = hub?.place ? await getPois(hub.place.lat, hub.place.lng) : [];
   const depth = buildDepth({ path: p.path, facts: df, cars: p.cars.map(depthCar), lows: p, fallbackCars: fleet.map(depthCar).sort((a, b) => a.dailyCents - b.dailyCents),
     place: p.kind === 'location' ? { name: town, label: town, kind: 'city', region: 'CA-ON', km: p.distance_km, originLabel: 'our location', inReach: true, reachKm: 0,
