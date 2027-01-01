@@ -2119,6 +2119,20 @@
     ]
    }
   },
+  "u20261231": {
+   "date": "2026-12-31",
+   "seq": 0,
+   "summary": "What went live on December 31, 2026.",
+   "sections": {
+    "staff": [
+     "Your extension now rings the portal and the app, then your own phone. Your phone shows our number: press 1 to take the call.",
+     "No Canada or US phone number on your account? Add it on Profile, or keep the app signed in with calls allowed."
+    ],
+    "admins": [
+     "The site check \"Staff extensions\" alerts you when a caller reached a voicemail and no phone rang."
+    ]
+   }
+  },
   "u20270101": {
    "date": "2027-01-01",
    "seq": 0,
