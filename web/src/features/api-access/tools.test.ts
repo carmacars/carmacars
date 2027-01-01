@@ -659,6 +659,12 @@ test('REQ-1459: the connector holds every message of an agent or a thread to our
   assert.match((await go('send_text', { body: 'The A35 is yours today.' }, answered))!, /Send nothing now/);
   assert.equal(await go('send_text', { body: 'Sorry, we are at 1571 The Queensway, Unit D.' }, answered), null, 'a mistake is put right at once');
   assert.ok(await go('send_text', { body: 'Sorry, we are at 1571 The Queensway, Unit D.' }, answered, true), 'not by an agent');
+  // REQ-1524: a person gave the agent this customer: one answer goes, and only an agent's; its wording is checked as before
+  const twice = { items: [...answered.items, ...answered.items], person_asked: true };
+  assert.equal(await go('send_text', { body: 'The code comes off at checkout.' }, twice, true), null);
+  assert.match((await go('send_text', { body: 'The code comes off at checkout.' }, { ...twice, person_asked: false }, true))!, /twice today/);
+  assert.match((await go('send_text', { body: 'The code comes off at checkout.' }, twice, false))!, /twice today/);
+  assert.match((await go('send_text', { body: 'We have a BMW through our partner.' }, twice, true))!, /our cars/);
   // a work text to our own staff does not wait an hour; the wording rules stay
   assert.equal(await go('send_text', { body: 'The Tucson is back at 7 pm.' }, { ...answered, staff: true }), null);
   assert.match((await go('send_text', { body: 'The Tucson is back at 7 pm.' }, { ...answered, staff: false }))!, /Send nothing now/);
@@ -700,6 +706,9 @@ test('REQ-1478: while the car is still out no message confirms a pickup, and the
   assert.equal(await go('The Sonata is here now. Come at 11:30 am.', { items: [ours(10, news)] }), null, 'the next news may go at once');
   assert.match((await go('Are you on your way?', { items: [ours(10, 'The Sonata is here now. Come at 11:30 am.')] }))!, /Send nothing now/, 'then it is their turn');
   assert.match((await go(news, { ...out, items: [ours(50, news), ours(40, news), ours(30, news)] }))!, /twice today/);
+  const portal = (m: number) => ({ ...ours(m, news), channel: 'portal' });
+  assert.equal(await go(news, { ...out, items: [ours(90, 'Your car is booked.'), portal(30)] }), null, 'REQ-1524: told in the portal only, so the text goes, once');
+  assert.match((await go(news, { ...out, items: [portal(30), ours(20, news)] }))!, /twice today/);
   // the renter who has the car is asked when it comes back, once in three hours
   const ask = 'Could you bring the Sonata back before 10:30 am, and what time can you be here?';
   assert.equal(await go(ask, { holds_next: true, items: [ours(700, 'What time can you bring it back?'), ours(20, 'Your booking is on.')] }), null);
