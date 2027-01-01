@@ -15216,21 +15216,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: each list in every portal opens newest first, keeps a Sort control and remembers it.
 
 ### REQ-1337 Hot leads show why and alert the salesperson on shift (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: "the salespeople don't see that as the most immediate people" (queue doc section 23)
 - Rule: a hot lead says why it is hot.
-- Proof: migrations 7556_req1337_lead_heat.sql (app.lead_heat: one heat and its reasons for sl_priority, the list and the lead page; app.job_lead_hot; rule lead_hot; app.lead_hot_run, its last run) and 7557_req1337_lead_hot_job.sql; web/src/features/sales-leads/LeadHeat.tsx; apps/carmacars-native/src/ui/clients/leads/LeadHeat.tsx. Live Dec 25 2026 (release 4z99): live check passes and hot leads show their reasons on the live site. Dec 25 2026: the job runs each minute, leads turned hot and the alert went to the Admins in business hours, because nobody in Sales was on shift (yes or no checks on the live database). Open: see one alert reach a salesperson who is on shift.
+- Proof: migrations 7556_req1337_lead_heat.sql (app.lead_heat: one heat and its reasons for sl_priority, the list and the lead page; app.job_lead_hot; rule lead_hot; app.lead_hot_run, its last run) and 7557_req1337_lead_hot_job.sql; web/src/features/sales-leads/LeadHeat.tsx; apps/carmacars-native/src/ui/clients/leads/LeadHeat.tsx. Live Dec 25 2026 (release 4z99): live check passes and hot leads show their reasons on the live site. Dec 25 2026: the job runs each minute, leads turned hot and the alert went to the Admins in business hours, because nobody in Sales was on shift (yes or no checks on the live database). Jan 1 2027: an alert has reached a salesperson, and the alert picks only people on shift (yes or no check on the live database).
 - Test: supabase/tests/99_offer_claims.sql (REQ-1337 block: who hears it, business hours, a gap in the job); web/src/features/sales-leads/model.test.ts
 - Live check: sql select to_regprocedure('app.lead_heat(uuid[],timestamptz)') is not null and exists (select 1 from staff_alert_rules where rule = 'lead_hot') and exists (select 1 from cron.job where jobname = 'carmacars-lead-hot' and active)
 - Done when: each hot lead shows its reasons and a live badge, and the on shift salesperson is alerted.
 
 ### REQ-1338 Every staff request notifies the right person (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 38. Dec 24 2026 20:14 UTC (the owner): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: no staff request waits unseen.
-- Proof: docs/staff-requests.md (each kind, who it notifies, where it is decided, who hears the answer); supabase/migrations/7554_req1338_staff_requests_notify.sql; web/src/features/admin/PayCheckCard.tsx; web/src/features/admin/NameChangeCard.tsx (Settings > Staff); web/src/features/va/tasks.ts (adminTaskHref); docs/changes/2026-12-24-req1338-staff-requests.md. Live Dec 25 2026 (release 4z99): live check passes. Dec 25 2026: a notice of an answer was sent. Open: see one new staff request send its notice.
+- Proof: docs/staff-requests.md (each kind, who it notifies, where it is decided, who hears the answer); supabase/migrations/7554_req1338_staff_requests_notify.sql; web/src/features/admin/PayCheckCard.tsx; web/src/features/admin/NameChangeCard.tsx (Settings > Staff); web/src/features/va/tasks.ts (adminTaskHref); docs/changes/2026-12-24-req1338-staff-requests.md. Live Dec 25 2026 (release 4z99): live check passes. Dec 25 2026: a notice of an answer was sent. Jan 1 2027: a notice of a new request was sent too (yes or no check on the live database).
 - Test: supabase/tests/99_req556_manager_invite_door.sql (99 req1338 staff requests notify); web/src/features/va/tasks.test.ts
 - Live check: sql select (select count(*) from pg_trigger where tgname in ('tasks_staff_request', 'tasks_staff_request_answered') and tgenabled <> 'D') = 2 and (select count(*) from staff_alert_rules where rule in ('staff_request', 'staff_request_decided')) = 2 and to_regprocedure('app.staff_payout_waiting(uuid)') is not null
 - Done when: each kind of staff request is listed with who it notifies, and each notice is sent.
