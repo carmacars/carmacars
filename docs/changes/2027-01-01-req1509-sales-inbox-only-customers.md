@@ -3,7 +3,7 @@
 A stranger's email becomes a lead only when it asks to rent or offers a car. The rest waits on Unmatched. A customer's email is no longer read as a bank e-Transfer notice.
 
 ## Guides
-Messages (new chips and order) and the staff Unmatched task, in docs/guides/src/guides and docs/guides/content.
+`va/messages` and `admin/messages` (new chips and order) and `va/texts-and-calls` (what reaches Sales), in docs/guides/src/guides and docs/guides/content.
 
 ## For sales
 - Your leads from email now hold only people asking to rent or offering a car. Supplier and other mail no longer shows up.
