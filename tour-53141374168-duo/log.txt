@@ -71,3 +71,9 @@ field: signed in
 14:45:54 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
 14:47:21 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
 14:48:11 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
+14:48:52 field 7/12 /s?path=%2Fstaff%2Ffield%2Fnow
+14:49:47 field 8/12 /s?path=%2Fstaff%2Ffield%2Fhelp
+14:50:40 field 9/12 /s?path=%2Fstaff%2Ffield%2Fguide
+14:51:34 field 10/12 /s?path=%2Fstaff%2Ffield%2Ftraining
+renter: signed in
+14:52:52 renter-text 1/5 /trips
