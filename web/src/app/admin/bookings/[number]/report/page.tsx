@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { bookingWord } from '@/lib/booking-word';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
@@ -17,7 +18,7 @@ export default async function AdminReport({ params }: { params: Promise<{ number
   if (!r?.booking_id) notFound();
   const base = `/admin/bookings/${encodeURIComponent(n)}`;
   return (<>
-    <PageHead kicker={<><Link prefetch={false} className="link" href="/admin/bookings">Bookings</Link> · <Link prefetch={false} className="link" href={base}>{n}</Link></>} title="Photo report" purpose="Check-in and check-out: times, km, fuel, photos, damage, charges." />
+    <PageHead kicker={<><Link prefetch={false} className="link" href="/admin/bookings">Bookings</Link> · <Link prefetch={false} className="link" href={base}>{bookingWord(n)}</Link></>} title="Photo report" purpose="Check-in and check-out: times, km, fuel, photos, damage, charges." />
     <HandoverReport r={r} staff canWaive canCorrect canReadings refresh={[`${base}/report`, base]} />
   </>);
 }

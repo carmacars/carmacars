@@ -112,7 +112,7 @@ export const PushAlertsCard: ClientComp<{ publicKey: string | null; portal: Push
     setSaved(r.data.queued ? 'Test alert sent. It should arrive in a few seconds.' : 'No device has alerts on yet.');
   };
 
-  const shown = topicsFor(state.role);
+  const shown = topicsFor(state.role, state.defaults);
   const others = state.devices.filter((x) => x.device && x.id && !(on && x.this));
   return (
     <Card testID="push-card">

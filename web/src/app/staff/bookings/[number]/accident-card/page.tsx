@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { bookingWord } from '@/lib/booking-word';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { vaPage } from '@/server/va';
@@ -20,7 +21,7 @@ export default async function StaffAccidentCard({ params }: { params: Promise<{ 
   if (!d?.booking_id) notFound();
   const base = `/staff/bookings/${encodeURIComponent(n)}`;
   return (<>
-    <PageHead kicker={<><Link prefetch={false} className="link" href="/staff">Queue</Link> · <Link prefetch={false} className="link" href={base}>{n}</Link></>} title="Accident card" purpose="The renter's card: the steps after an accident and the coverage.">
+    <PageHead kicker={<><Link prefetch={false} className="link" href="/staff">Queue</Link> · <Link prefetch={false} className="link" href={base}>{bookingWord(n)}</Link></>} title="Accident card" purpose="The renter's card: the steps after an accident and the coverage.">
       <PrintButton label="Print the card" testId="print-accident-card" />
     </PageHead>
     <div className="ac-print"><AccidentSheet d={d} site={siteUrl()} /></div>

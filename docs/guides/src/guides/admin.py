@@ -334,7 +334,7 @@ def build():
         'The renter gets the same report (without these buttons) by email and in their Documents. Late by shows on the booking and in the Bookings list.',
     ])
 
-    g.task('Signatures on the spot, or by link', 'The renter or an additional driver signs the rental agreement on your device, or on their own phone.')
+    g.task('Signatures on the spot, or by link', 'The renter or an additional driver signs the rental agreement on your device, or on their own phone. The renter brings another person before the pickup? On **Documents**, press **Replace driver** beside the additional driver; the new one signs from their email.')
     g.steps([
         f'While a signature is missing, the booking shows {B("Sign now on this device")}, {B("Email the signing link")} and {B("Text the signing link")}.',
         f'No agreement made yet (the renter has not saved their details at home)? {B("Sign now on this device")} still shows: press {B("Prepare the agreement to sign now")} and it is made on the spot.',
@@ -1141,6 +1141,8 @@ def build():
     g.task('Invoices to anyone', f'{B("Create")} in the top bar, then {B("New invoice")}, or Finance, the Invoices tab. No booking is needed. {B("New invoice")} at the top of a booking or a car, and {B("New invoice for this claim")} on a claim, open the form with who it is for and the car filled in.')
     g.steps([
         f'Type who it is for, the lines (description, quantity, price, HST), the due date and notes. Link a booking, car, owner or claim if it belongs to one. On a returned, cancelled or expired booking, {B("Charge with an invoice")} on the Money tab opens it with the renter filled in; the renter also finds it on Your trips.',
+        f'The booking has a deposit we hold: type how much to take off under {B("Take off the deposit")}, or press {B("Use all of it")}. The form shows what is left to pay. It comes off when you send the invoice, after the return; a hold on a card has to be captured first. To undo it, press {B("Void")} beside it on the sent invoice.',
+        f'Not ready to send? {B("Save the draft")}. Nothing is sent, no money moves, and that part of the deposit is not given back meanwhile.',
         f'{B("Save and send by email")} emails the pay page; {B("Save and get the link")} gives the link to share. The PDF names 18122211 Canada Inc. with the CarmaCars brand.',
         f'The customer pays on the pay page by card when cards are on, or by e-Transfer. A card payment records itself. Record another payment on the invoice, or {B("Void")} it. An invoice with a payment recorded on it: void the payment first.',
     ])
@@ -1623,7 +1625,7 @@ def build():
     g.task('Vehicle pages', f'{P("Settings", "Vehicle pages")}. A page for every make, model, model year and Canadian trim of every year, at carmacars.ca/cars/make/model/year/trim, with our cars below it; each trim also in every place and in 12 colours (a black 2020 Volkswagen Jetta Sportline in Mississauga, for example); every page again for sale (carmacars.ca/buy/...) and for each search term: renting (car hire), sale (financing), detailing (ceramic coating) and body shop (bumper repair), at carmacars.ca/t/term/...')
     g.steps([
         'Pages: how many pages each level and each tier has, the total, and how many are in search. ',
-        f'{B("Search scope")} is the one switch for what Google is offered. {B("Strong pages")} (now, until about February 26, 2027): our cars, the landing pages, guides, airports, every make, model and model year, the main cities, and every page people found in Google. Every other page still opens, but asks Google to leave it out. {B("Full")}: every page. After 8 weeks a To do asks you to decide; nothing switches by itself.',
+        f'{B("Search scope")} is the one switch for what Google is offered. {B("Full")} (now): every page. {B("Strong pages")}: our cars, the landing pages, guides, airports, every make, model and model year, the main cities, and every page people found in Google; every other page still opens, but asks search engines to leave it out. Keep it on Full: every page is offered to every search engine.',
         f'{B("Search scope")} sets the switches of the tiers, and one tier can be changed alone: {B("Index the place pages")}, {B("Index the colour pages")}, {B("Index the search term pages")}, {B("Index the /buy pages")}, {B("Index the detailing pages")}, {B("Index the body shop pages")}. Off, those pages stay visible but leave the sitemaps and search.',
         'The places are the place list of the local search release (every city, town and neighbourhood, with GTA and country levels); until it is filled, the area landing pages. The search terms are edited with them.',
         f'{B("Financing disclaimer")}: the text on financing and leasing pages. CarmaCars never says it lends or leases.',
@@ -2005,7 +2007,7 @@ def build():
         'Tires are due soon at 4 mm of tread or 5.5 years old, overdue at 3 mm or 6 years.',
         'The swap follows Ontario: winter tires on by December 1 (reminder from November 1), off after April 1 (reminder from April 1, overdue after May 1). All-weather tires need no swap.',
     ])
-    g.tip('The Winter tires add-on is offered only on cars with a winter set (on the car or stored), or with no tire record yet. A car on winter tires says so on the add-on.')
+    g.tip('The Winter tires add-on is offered only on cars with a winter set on record (on the car or stored). Add the set on the car first. A car on winter tires says so on the add-on.')
     g.task('The odometer')
     g.bullets([
         'The current odometer is the highest reading from handover and return reports, field staff moves, the rental\'s odometer out and in, listing photos, the car record, services and readings added by hand.',

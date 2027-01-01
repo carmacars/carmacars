@@ -283,7 +283,7 @@ def build():
     g.task('A change to a confirmed booking')
     g.para('On a booking\'s Changes tab you can propose new dates, times or another car, as an Admin does: set the change, '
            f'write the reason, press {B("Preview the price")}, then {B("Send to the renter")}. The renter has 48 hours to accept and sign the '
-           'amendment. You also send a new signing link to an additional driver from the booking screen.')
+           'amendment. You also send a new signing link to an additional driver from the booking screen. When the renter brings somebody else, open **Documents**, then press **Replace driver** beside that additional driver: the new name, date of birth, email and mobile are enough, and the total stays the same unless the new age changes the young driver fee.')
 
     g.task('A late return')
     g.para('A booking past its return time shows the late return panel. Work it in order:')
@@ -368,7 +368,7 @@ def build():
     g.para('The invoice is marked paid or partly paid, the automatic debit stops for that amount and the owner gets a receipt. '
            'Above your single limit the payment needs an Admin. Recorded something wrong? Ask an Admin to void it; you cannot void a payment.')
     g.para('Each month\'s payments recorded by hand are listed under Reconciliation, with the totals by method, to check against the bank.')
-    g.para(f'Any payment, any time: {B("Create")} in the top bar, then {B("Record a payment")}. Split it across bookings or leave the booking empty; it then waits under {B("Unmatched payments")} on Finance until you press {B("Match")}. Finance also writes invoices to anyone ({B("New invoice")}, or {B("Charge with an invoice")} on the Money tab of a returned, cancelled or expired booking), keeps Our claims, sees Expenses by month and marks the monthly sync done.')
+    g.para(f'Any payment, any time: {B("Create")} in the top bar, then {B("Record a payment")}. Split it across bookings or leave the booking empty; it then waits under {B("Unmatched payments")} on Finance until you press {B("Match")}. Finance also writes invoices to anyone ({B("New invoice")}, or {B("Charge with an invoice")} on the Money tab of a returned, cancelled or expired booking; {B("Use all of it")} takes the held deposit off, and {B("Save the draft")} sends nothing), keeps Our claims, sees Expenses by month and marks the monthly sync done.')
     g.para(f'Vendor invoices we paid are sorted to their car and owner by themselves; the ones with no single car or no amount wait under {B("Vendor invoices to sort")} on Expenses (Finance and Fleet): press {B("File")} and pick the car. The owner is charged on a draft owner invoice with the markup and never sees the vendor\'s invoice. Send one from your phone: WhatsApp the photo to the CarmaCars number with the total and the plate in the caption, for example "214.50 hst 24.68 DJXR901 brakes".')
     g.task('Cards, holds and deposits given back', 'On the booking\'s Money tab.')
     g.steps([

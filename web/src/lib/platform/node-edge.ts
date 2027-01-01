@@ -117,9 +117,9 @@ export class KeptRedirects {
 // Dec 4: every long-tail page (/car-rental/mississauga, the Ontario place pages) answered Googlebot "Busy" 503 after the
 // render gate's 3 s wait, so Google dropped pages and slowed its crawl. A crawler that names itself Googlebot or Bingbot
 // is checked the way Google and Bing publish: the address's reverse DNS name is theirs and that name resolves back to the
-// same address. The address is CF-Connecting-IP, which Caddy sets itself for any request not from Cloudflare.
-export const SEARCH_CRAWLER_UA = /Googlebot|Google-InspectionTool|bingbot/i;
-const SEARCH_CRAWLER_HOST = /\.(googlebot\.com|google\.com|search\.msn\.com)$/i;
+// same address (Brave's BraveSearchBot publishes the same check, REQ-1540). The address is CF-Connecting-IP, which Caddy sets itself for any request not from Cloudflare.
+export const SEARCH_CRAWLER_UA = /Googlebot|Google-InspectionTool|bingbot|BraveSearchBot/i;
+const SEARCH_CRAWLER_HOST = /\.(googlebot\.com|google\.com|search\.msn\.com|brave\.app)$/i;
 
 export interface CrawlerDns {
   reverse(ip: string): Promise<string[]>;

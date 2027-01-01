@@ -15,7 +15,7 @@ const SR = { role: 'service_role' as const };
 const call = (fn: string, args: Record<string, unknown>) => rpc(fn as never, args as never, SR) as Promise<unknown>;
 type Card = Pick<PaymentsAdapter, 'retrieveIntent' | 'refund'>;
 export interface MoneyAutoIo { card?: () => Promise<Card>; bank?: AirwallexPayoutsApi | null; settle?: (bookingId: string, actions: AutoClaim['server_actions']) => Promise<{ results: Array<{ ok: boolean; error?: string }> }> }
-export interface MoneyAutoRun { mode: string; checked: number; sent: string[]; held: string[] }
+export interface MoneyAutoRun { mode: string; checked: number; sent: string[]; held: string[]; timedOut?: string }
 
 const result = (send: string, p: Record<string, unknown>) => call('server_money_auto_result', { p_send: send, p });
 
@@ -91,6 +91,21 @@ async function sendCard(c: AutoClaim, card: () => Promise<Card>, settle: NonNull
   }
 }
 
+/** One run of the job, with how it ended kept: two failures in a row raise an Admin To do (7887). */
+export async function recordedMoneyAuto(): Promise<MoneyAutoRun> {
+  const from = Date.now();
+  const note = (p_error?: string) => call('server_money_auto_run', { p_ms: Date.now() - from, ...(p_error ? { p_error } : {}) })
+    .catch((e) => console.error('money-auto: the run could not be noted', errorText(e)));
+  try {
+    const out = await runMoneyAuto();
+    await note(out.timedOut);
+    return out;
+  } catch (e) {
+    await note(errorText(e));
+    throw e;
+  }
+}
+
 export async function runMoneyAuto(io: MoneyAutoIo = {}, limit = 25): Promise<MoneyAutoRun> {
   const bank = io.bank !== undefined ? io.bank : payoutsApi();
   const card = io.card ?? (() => payments() as Promise<Card>);
@@ -125,6 +140,8 @@ export async function runMoneyAuto(io: MoneyAutoIo = {}, limit = 25): Promise<Mo
       out.sent.push(name);
     } catch (e) {
       out.held.push(`${name}: ${errorText(e)}`);
+      // a database time-out on one item is still a failed run
+      if (/statement timeout|gave up/.test(errorText(e))) out.timedOut = errorText(e);
       await call('server_money_auto_report', { p_kind: item.kind, p_item: item.id, p_ok: false, p_detail: 'Airwallex could not be asked' }).catch(() => undefined);
     }
   }
