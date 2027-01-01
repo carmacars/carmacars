@@ -47,10 +47,13 @@ export const wordsOf = (c: Pick<MissedCall, 'voicemail' | 'heard'>) => (c.voicem
 /** They said when: we do not ask for the dates again. */
 const SAID_WHEN = /\b(today|tonight|tomorrow|weekend|(mon|tues|wednes|thurs|fri|satur|sun)day|january|february|april|june|july|august|september|october|november|december|(twenty|thirty)[ -]?(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth)|\d{1,2}(st|nd|rd|th))\b/i;
 const STUCK = /\b(stuck|still waiting|next step|did ?n[o']?t (go|work)|does ?n[o']?t (go|work)|not (going|working)|won'?t (go|work)|can'?t|cannot|unable|declined|error|at the car)\b/i;
+/** They ask whether we or the car will be late: that is about the handover, not a change they want (REQ-1357). */
+const CAR_LATE = /\b((will|is|are|would)\b[^.?!]{0,6}?\b(the |my )?(car|delivery|vehicle|driver|it|you)|(car|delivery|vehicle|driver|it|you( guys)?)('s|'re| is| are| will| would| might| may| going| gonna))\b[^.?!]{0,20}?\blate\b/gi;
 export function topicOf(voicemail: string, b: MissedBooking | null = null): string {
   if (IS_INSURER.test(voicemail) || (!b && (INSURER_WORDS.test(voicemail) || FOR_CLIENT.test(voicemail)))) return 'insurer';
   if (ACCIDENT.test(voicemail) && (b?.status === 'on_rent' || !NEEDS_CAR.test(voicemail))) return 'accident';
-  return RULES.find(([, re]) => re.test(voicemail))?.[0] ?? 'other';
+  const rest = voicemail.replace(CAR_LATE, ' ');
+  return RULES.find(([, re]) => re.test(rest))?.[0] ?? (rest === voicemail ? 'other' : 'handover');
 }
 
 const LIVE = new Set(['on_rent', 'confirmed']);
