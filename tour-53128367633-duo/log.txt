@@ -27,3 +27,8 @@ renter: signed in
 12:09:32 renter 4/12 /chat
 12:11:03 renter 5/12 /trip/S-00001
 12:12:06 renter 6/12 /cars
+CRASH {"who":"renter","path":"/cars","kind":"Command failed: /Users/runner/work/carmacars/carmacars/apps/carmacars-native/build/duoctl/bin/duoctl -d 76F23A9A-4125-41F1-BB30-303F85A79E46 close\nduoctl: the cover screen did not become active after setting the hinge to 0°\n"}
+renter: signed in
+12:14:43 renter 7/12 /account/profile
+12:16:05 renter 8/12 /account/rewards
+12:16:54 renter 9/12 /trip/S-00001/pay
