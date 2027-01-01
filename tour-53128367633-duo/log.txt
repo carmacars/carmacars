@@ -56,3 +56,7 @@ cs: signed in
 12:40:41 cs 7/12 /s?path=%2Fstaff%2Fcalendar
 owner: signed in
 12:42:37 owner 1/12 /more
+12:44:11 owner 2/12 /owner
+12:45:48 owner 3/12 /owner/bookings
+12:46:56 owner 4/12 /owner/money
+12:48:03 owner 5/12 /chat
