@@ -20,7 +20,6 @@ select test.mk_user('ofl_omar', 'owner');       -- applies through the website; 
 select test.mk_owner('ofl_olga');               -- an owner already in the program
 select test.mk_renter('ofl_rita');
 select test.mk_vehicle('oflB', 'ofl_olga');      -- exit notice
-update vehicles set fleet_policy_added_on = app.today() - 30 where id = test.id('vehicle:oflB');   -- under 6 months at the exit, on any day this runs
 select test.mk_vehicle('oflC', 'ofl_olga');      -- listed by field staff, reviewed
 select test.mk_vehicle('oflD', 'ofl_olga');      -- its twin, listed by an Admin
 select test.mk_vehicle('oflE', 'ofl_olga');      -- same model, another colour
@@ -413,6 +412,8 @@ select test.eq('G the limit per network address comes from the settings: the thi
 update program_settings set lead_hourly_limit = 5 where id = (app.settings()).id;
 
 -- ------------------------------------------------------------------ H. exit notice
+-- on the policy for 100 days whatever today is: a fixed Sep 1 2026 was 6 months before the exit date from Jan 1 2027 on
+update vehicles set fleet_policy_added_on = app.today() - 100 where id = test.id('vehicle:oflB');
 create temp table ofl_exit1 as select app.give_exit_notice(test.id('vehicle:oflB'), test.id('ofl_olga'), '{"reason": "Selling"}') as r;
 grant all on ofl_exit1 to authenticated, anon;
 select test.eq('H exit notice from the settings (2 months, REQ-172 5322), transfer-back fees paid by the owner under 6 months on the policy, vehicle under notice, Exit block, task, events',

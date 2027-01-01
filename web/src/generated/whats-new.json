@@ -2125,10 +2125,12 @@
    "summary": "What went live on January 1, 2027.",
    "sections": {
     "admins": [
+     "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
      "Partner cars and sample cars can no longer be booked instantly, and the site no longer sends an offer on them by itself. Every new one is covered without a setting.",
      "Data health has a new line: Instant bookings on partner or sample cars."
     ],
     "staff": [
+     "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
      "A request for a partner car always waits for you or the Sales agent: check that the car is there, then send the offer."
     ]
    }
