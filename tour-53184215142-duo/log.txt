@@ -43,3 +43,5 @@ admin: signed in
 cs: signed in
 21:04:53 cs 1/12 /more
 21:05:56 cs 2/12 /s?path=%2Fstaff
+21:07:57 cs 3/12 /s?path=%2Fstaff%2Fmessages
+21:10:02 cs 4/12 /s?path=%2Fstaff%2Fbookings
