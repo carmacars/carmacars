@@ -17300,3 +17300,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, web/src/features/alerts/types.test.ts
 - Done when: live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7951') and to_regprocedure('app.staff_offer_change_or_create(uuid,jsonb)') is not null and not (select is_enabled from notification_catalogue where code = 'staff_agent_answer')
+
+### REQ-1535 Staff are messaged in the app first, then by WhatsApp, then by text (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:10 pm Toronto (the owner)
+- Owner: "Staff should be getting messaged through their app or website, and the fallback should be WhatsApp and then text. Texts are costly, so we should try to minimize how many texts we're sending."
+- Found: staff texts are a very small part of the cost; texts to renters and leads are nearly all of it (the figures went to the owner, not into this public file). Each automatic staff text went at the same moment as its app alert, never after it. Field staff had no device alert at all for a car that is not back, a shift or a meeting, and an office person who also does field work had none for their jobs. Three automatic welcome texts were two parts each for a few letters.
+- Rule: an automatic text to a staff member waits while the alert on their phone or browser is tried: 5 minutes when urgent, an hour for paperwork, else 10 minutes. They opened that alert: no text. Not opened, or no alert device: the text goes. WhatsApp comes before the text once the number is connected (REQ-1536). A text a person wrote, a sign-in code and a customer's text do not wait. Curly quotes and long dashes become plain signs, because one of them makes a text cost up to twice as much.
+- Proof: supabase/migrations/7959_req1535_staff_app_first.sql; waits for its release, then the check on the live site
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'phone_outbox_zzzz_app_first' and tgenabled <> 'D') and app.text_plain(chr(8217)) = ''''
+- Test: supabase/tests/99_booking_moments.sql (REQ-1535), supabase/tests/99_phone_gate.sql (the welcome text fits in one part)
+- Done when: on the live site an automatic staff text whose alert was opened is not sent, one whose alert was not opened goes after its wait, and a new welcome text fits in one part.
+
+### REQ-1536 WhatsApp answers staff, owners and renters the way texts do (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 12:10 pm Toronto (the owner)
+- Owner: "And the WhatsApp for Karma Cars should respond to staff and owners and renters the same way that the texts do, right?"
+- Owner (12:18 pm, on a decision card): chose "Meta's official connection" for how the number connects. The card said: little or no monthly fee if Meta approves us directly, or about US$59 through a provider; no ban risk; he verifies the business and scans a code; groups stay by hand.
+- Owner (12:35 pm, on a decision card): chose "Telnyx, no monthly fee" as the company that links the number to Meta. Telnyx is used for WhatsApp only.
+- Found: the number is on the phone app and was never connected to the site. Parts of the answer path exist (the Meta webhook, the code answers), but WhatsApp messages are in no waiting list, and the STOP, staff number, insurer and "only a person writes to this renter" checks do not read them.
+- Rule: a WhatsApp message joins the same conversation as the person's texts, so the same order (code, the site's own AI, agents, people) and the same limits apply, and the answer goes back on WhatsApp. What staff type on the phone counts as our answer. Groups are never answered. Nobody links, moves or registers the number but the owner.
+- Proof: supabase/migrations/7960_req1536_whatsapp_like_texts.sql, web/src/server/phone.ts, web/src/integrations/whatsapp.ts, web/src/app/api/webhooks/whatsapp/route.ts; nothing changes until the number is connected
+- Test: supabase/tests/99_booking_moments.sql (REQ-1536), web/src/features/phone/phone.test.ts
+- Done when: with the number connected, a renter, an owner and a staff member each get on WhatsApp the answer the same words would get by text, STOP and person-only hold there, and a message typed on the phone stops the automatic answer.
