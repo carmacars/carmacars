@@ -13,11 +13,13 @@ test('no RESULT line is a failure, never a success', () => {
   assert.equal(parseResult('RESULT {broken').result, 'failed');
 });
 test('no role may move money out, change settings or staff, or accept an offer', () => {
-  const never = ['record_payment', 'etransfer_check', 'stripe_record_paid', 'helcim_record_paid', 'airwallex_record_paid', 'airwallex_payment_link', 'airwallex_import_payouts', 'book_offer_now', 'set_setting',
+  const never = ['record_payment', 'etransfer_check', 'stripe_record_paid', 'helcim_record_paid', 'airwallex_record_paid', 'airwallex_import_payouts', 'book_offer_now', 'set_setting',
     'hire_applicant', 'set_staff_functions', 'rename_staff', 'set_staff_phone', 'end_staff_access', 'restore_staff_access', 'verify_staff_pay_details', 'approve_onboarding', 'reject_onboarding', 'issue_owner_invoice',
     'void_owner_invoice', 'change_owner_terms', 'cancel_booking', 'waive_deposit', 'waive_deposit_decide', 'set_car_rates', 'set_car_fee', 'townhall_set_call_url', 'company_document_upload'];
   const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
   for (const [r, v] of Object.entries(roles)) for (const t of never) assert.ok(!v.write.includes(t), `${r} must not have ${t}`);
+  // REQ-1539: a pay link is made by the two agents that ask for what is owed, and by no other
+  assert.deepEqual(Object.keys(roles).filter((k) => roles[k].write.includes('airwallex_payment_link')), ['cs', 'finance']);
 });
 test('every role has a brief, and the brief says what never to do', () => {
   const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
@@ -157,11 +159,11 @@ test('REQ-1217: a dropped call to the site is tried again, then the error is rai
   n = -10;
   await assert.rejects(fetchRetry('https://x.test', {}, [0, 0], flaky), /fetch failed/);
 });
-test('REQ-1217: customer service, Sales and Fleet answer renters; no other role sends to customers', () => {
+test('REQ-1217, REQ-1539: customer service, Sales and Fleet answer renters, Finance asks for what is owed; no other role sends to customers', () => {
   const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
   const senders = ['cs', 'sales', 'fleet'];
   for (const r of senders) assert.ok(roles[r].write.includes('reply_message') && roles[r].write.includes('send_text'), `${r} answers with reply_message and send_text`);
-  for (const [r, v] of Object.entries(roles)) if (!senders.includes(r)) assert.ok(!v.write.includes('reply_message') && !v.write.includes('send_text'), `${r} sends nothing`);
+  for (const [r, v] of Object.entries(roles)) if (!senders.includes(r)) assert.ok(v.write.includes('reply_message') === (r === 'finance') && !v.write.includes('send_text'), `${r} sends nothing`);
 });
 
 test('REQ-1217: the connector relay answers the handshake itself and forwards tools/list and tools/call with the agent key', async () => {
@@ -278,6 +280,22 @@ test('REQ-1455: a long conversation reaches the agent with its newest lines, and
   assert.match((await call('reply_message', { convo, body: 'We received your $220.00.' })).error.message, /\$220 is not on/);
   await call('etransfer_receipts', {});
   assert.ok((await call('reply_message', { convo, body: 'We received your $220.00.' })).result);
+});
+
+test('REQ-1539: what somebody owes may be named, and the part they offer; never more, and nothing to one we do not chase', async () => {
+  const { handle } = await import('./mcp-relay.mjs');
+  const convo = 'r:11111111-1111-4111-8111-111111111111';
+  let owes = [{ booking: 'CC-9', car: '2021 Kia Forte', pickup_at: '2026-11-16T15:00:00Z', return_at: '2026-11-17T15:00:00Z', status: 'closed', later_cents: 130000, one_link_at_most_cents: 130000, later_for: 'Fuel' }];
+  const f = async (url, init) => { const { name, arguments: a } = JSON.parse(init.body).params;
+    const out = name === 'message_thread' ? { convo, owes, items: [{ at: '2026-12-26T01:00', dir: 'in', by: null, channel: 'sms', body: 'I can send $600 now' }], context: { bookings: [] } }
+      : name === 'get_settings' ? RECORD.get_settings : a.confirm ? { done: true } : { preview_id: 'p' };
+    return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
+  const say = async (body) => (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo, body } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } })).error?.message ?? 'sent';
+  const part = 'Yes, please pay $600.00 of your Kia Forte rental today: https://carmacars.ca/pay/abc. The other $700.00 can follow as soon as you can.';
+  assert.equal(await say(part), 'sent');
+  assert.match(await say('Your Kia Forte rental still has $1,400.00 owing. You can pay here: https://carmacars.ca/pay/abc'), /\$1,400/);
+  owes = [{ booking: 'CC-9', do_not_ask: 'a note says: do not chase' }];
+  assert.match(await say('Your Kia Forte rental still has an amount owing. You can pay here: https://carmacars.ca/pay/abc'), /nobody asks this person/);
 });
 
 test('REQ-1230: the browser is the installed Chromium, and a downloaded 407 file reaches read_toll_notice as bytes, never a path', async () => {
