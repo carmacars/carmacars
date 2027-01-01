@@ -20,6 +20,8 @@ let signing = Promise.resolve();
 export const keyOf = (f) => [f.page, f.k, norm(f.at), /error|answers|dead link/.test(f.k) ? norm(f.t) : ''].join(' | ');
 
 const SEL = 'button,[role=button],[role=tab],[role=switch],[role=menuitem],[role=menuitemradio],[role=option],[role=combobox],[role=radio],summary,input[type=checkbox],input[type=radio],input[type=submit],select';
+// a page that answers 200 and says the record is not this person's: not the page of that type, so never counted as opened
+const NOT_THEIRS = /(could not|couldn.t|cannot|can.t) (find|open)|not found|not in your account|no access/i;
 const BROKE = /something went wrong(?! ?\?)|application error|could not load|unexpected error|page isn.t available|internal server error|this page could not be/i;
 const SKIP = /sign out|log out|sign-out/i; const LATE = /delete|remove|suspend|deactivate|revoke|erase|archive|end access|close (my|the|this) account|cancel (the )?(booking|rental|order|job|request|plan)|turn off|switch off|pause|reset/i;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC', 'base64');
@@ -131,7 +133,7 @@ export async function simulate(o) {
       return { found, moved };
     };
     /** One picture of every page type, for a person to look at: the whole page, up to three screens of it. */
-    const picture = async (type) => { await page.evaluate(() => scrollTo(0, 0)).catch(() => {}); await wait(200); const h = Math.min(await page.evaluate(() => document.documentElement.scrollHeight).catch(() => S.h), S.h * 3); mkdirSync(`${out}/pages`, { recursive: true }); await page.screenshot({ path: `${out}/pages/${`${type === '/' ? '/home' : type}~${who}~${size}`.replace(/[^\w~-]+/g, '_')}.jpg`, type: 'jpeg', quality: 50, scale: 'css', fullPage: true, clip: { x: 0, y: 0, width: S.w, height: h } }).catch(() => {}); };
+    const picture = async (type, n = 1) => { await page.evaluate(() => scrollTo(0, 0)).catch(() => {}); await wait(200); const h = Math.min(await page.evaluate(() => document.documentElement.scrollHeight).catch(() => S.h), S.h * 3); mkdirSync(`${out}/pages`, { recursive: true }); await page.screenshot({ path: `${out}/pages/${`${type === '/' ? '/home' : type}${n > 1 ? `_record${n}` : ''}~${who}~${size}`.replace(/[^\w~-]+/g, '_')}.jpg`, type: 'jpeg', quality: 50, scale: 'css', fullPage: true, clip: { x: 0, y: 0, width: S.w, height: h } }).catch(() => {}); };
     /** The other ways a person touches a page: a finger that swipes it and its rows, a long press, a right click, and the Tab key. */
     const hands = async () => {
       const cdp = await ctx.newCDPSession(page).catch(() => null); if (!cdp) return; const at0 = page.url(); errors = [];
@@ -155,6 +157,9 @@ export async function simulate(o) {
       for (const p of o.samples ?? []) if (!known.has(p)) { known.add(p); queue.push(p); }
       // what the code has a page for, and what the copy wrote in its emails and alerts: opened too. One of these that answers "no" to this person is written down, not a fault
       const routes = o.routes ?? []; const soft = new Map(); for (const { p, from } of o.more ?? []) if (!known.has(p) && within.test(p.split(/[?#]/)[0]) && !never.test(p.split(/[?#]/)[0])) { known.add(p); soft.set(p, from); queue.push(p); }
+      // a record of this person (/account/bookings/<number>) is opened on EVERY page the code has for it (pay, sign, return), before any row of somebody else
+      const theirs = new Map(); const wholeRecord = (p, at) => { const q = p.split(/[?#]/)[0]; const t = typeOf(q, routes); const rs = t.split('/'); const i = rs.findIndex((x) => x.startsWith('[')); if (i < 1 || /\.\.\./.test(rs[i])) return; const head = rs.slice(0, i + 1).join('/'); const val = q.split('/')[i]; const had = theirs.get(head) ?? new Set(); if (had.has(val) || had.size >= 3) return; had.add(val); theirs.set(head, had);
+        const all = routes.filter((x) => x === head || (x.startsWith(`${head}/`) && !x.slice(head.length).includes('['))).map((x) => { const y = x.split('/'); y[i] = val; return y.join('/'); }).filter((x) => x !== q && !known.has(x) && within.test(x) && !never.test(x)); for (const x of all) { known.add(x); soft.set(x, 'a record of this person'); } queue.splice(at + 1, 0, ...all); };
       const openSignIn = () => !!signIn && /\/(sign-?in|login)\b/i.test(new URL(page.url()).pathname) && !/sign-?in|login/i.test(current);
       const mix = process.env.SIM_MIX === '1'; // at night: another order each time, so a run that is out of time still gets everywhere in a few nights
       for (let i = 0; i < queue.length && res.pages.length < maxPages + soft.size; i++) {
@@ -162,6 +167,7 @@ export async function simulate(o) {
         if (mix && i) { const j = i + Math.floor(Math.random() * (queue.length - i)); [queue[i], queue[j]] = [queue[j], queue[i]]; } if (i && !mine(queue[i])) { const j = queue.findIndex((p, n) => n > i && mine(p)); if (j > 0) [queue[i], queue[j]] = [queue[j], queue[i]]; } const path = queue[i]; const own = mine(path); current = path; errors = []; let r = await open(path); if (openSignIn()) { await signAgain(); r = await open(path); }
         if (!i && signIn) { const to = new URL(page.url()).pathname; if (!within.test(to) || openSignIn()) { res.stopped = `could not sign in: ${start} leads to ${to}`; break; } } // never a quiet run that looked at the sign-in page only
         if (soft.has(path) && (r.status >= 400 || r.status === 0 || openSignIn())) { res.refused.push({ p: path, s: r.status, from: soft.get(path) }); continue; }
+        if (soft.has(path) && NOT_THEIRS.test(await page.evaluate(() => [...document.querySelectorAll('h1,h2')].filter((h) => h.checkVisibility?.() ?? true).slice(0, 2).map((h) => h.innerText).join(' ')).catch(() => ''))) { res.refused.push({ p: path, s: 'not this person\'s', from: soft.get(path) }); continue; }
         const type = typeOf(path, routes); const first = own && !!type && !res.types[type]; if (own && type) res.types[type] = (res.types[type] ?? 0) + 1;
         if (own) { res.pages.push(path); res.kinds[kind(path)] = (res.kinds[kind(path)] ?? 0) + 1; } else if (r.status >= 400 || r.status === 0) continue;
         if (r.status >= 400 || r.status === 0) { await add(res.faults, { k: 'the page answers with an error', t: `${r.status} ${r.why ?? ''}`.slice(0, 90), at: 'page' }); continue; } if (r.file || new URL(page.url()).origin !== origin) continue; // a file, or an address that sends people on to another website: nothing there is ours to judge or press
@@ -174,13 +180,13 @@ export async function simulate(o) {
           if (/^#./.test(l.raw ?? '') && !/^#(!|:)/.test(l.raw) && !await page.evaluate((h) => { const id = decodeURIComponent(h.slice(1)); return id === 'top' || !!document.getElementById(id) || !!document.getElementsByName(id).length; }, l.raw).catch(() => true)) await add(res.faults, { k: 'dead link', t: l.raw, at: l.t });
           if (never.test(u.pathname) || l.down) continue;
           const bare = u.pathname; if (own && !live && !checked.has(bare) && checked.size < (o.links ?? 500)) { checked.add(bare); res.links++; let at0 = ''; const s = await ctx.request.get(site + p, { maxRedirects: 5, timeout: 20000 }).then((x) => { at0 = new URL(x.url()).pathname; return x.status(); }, () => 0); if (s < 400 && at0 && at0 !== bare && /\/(no-access|not-yet|denied|link-expired|sso-refused|not-an-owner)$/.test(at0)) await add(res.faults, { k: 'dead link', t: `this person may not open ${bare}`, at: l.t }); if (s >= 400 && s !== 429) await add(res.faults, { k: 'dead link', t: `${s} ${bare}`, at: l.t }); if (s >= 400) { known.add(p); continue; } }
-          if (!known.has(p) && within.test(u.pathname)) { const kd = kind(p); const n = seen.get(kd) ?? 0; const fm = family(p); const nf = fam.get(fm) ?? 0; if (n < per && (signIn || nf < (o.perFamily ?? 3)) && (!u.search || /[?&](tab|view|show|status|kind|group)=/.test(u.search))) { seen.set(kd, n + 1); fam.set(fm, nf + 1); known.add(p); queue.push(p); } }
+          if (signIn && within.test(u.pathname)) wholeRecord(p, i); if (!known.has(p) && within.test(u.pathname)) { const kd = kind(p); const n = seen.get(kd) ?? 0; const fm = family(p); const nf = fam.get(fm) ?? 0; if (n < per && (signIn || nf < (o.perFamily ?? 3)) && (!u.search || /[?&](tab|view|show|status|kind|group)=/.test(u.search))) { seen.set(kd, n + 1); fam.set(fm, nf + 1); known.add(p); queue.push(p); } }
         }
         if (!own) continue;
         // the look at every width, and the scroll
         for (const f of await page.evaluate(scrollAll).catch(() => [])) await add(res.faults, f);
         for (const [w, h] of [[S.w, S.h], ...S.also]) { if (w !== S.w) { await page.setViewportSize({ width: w, height: h }); await wait(220); } const l = [...await page.evaluate(look, w === S.w).catch(() => []), ...(w === S.w ? await page.evaluate(bottom).catch(() => []) : []), ...(S.touch && w === S.w ? await page.evaluate(zoomers).catch(() => []) : [])]; for (const f of l) { const k = lk(f); if (layout.has(k)) continue; layout.add(k); await add(res.faults, { ...f, t: w === S.w ? f.t : `${f.t} (at ${w} wide)` }); } }
-        await page.setViewportSize({ width: S.w, height: S.h }); if (first && o.pictures) await picture(type); if (live) continue;
+        await page.setViewportSize({ width: S.w, height: S.h }); if (o.pictures && type && (first || (soft.get(path) === 'a record of this person' && res.types[type] <= 3))) await picture(type, res.types[type]); if (live) continue;
         if (first) await hands(path); if (o.pressed?.has(type)) continue;
         // links under something else can never be pressed
         for (const l of links.slice(0, 120)) { const key = `link|${l.t}`; if (!l.t || (often.get(key) ?? 0) >= 1) continue; often.set(key, 1); const a = page.locator(`a[href=${JSON.stringify(l.raw)}]:visible`).first(); if (!await a.count().catch(() => 0)) continue; const bad = await a.click({ trial: true, timeout: 1500 }).catch(async () => { await a.evaluate((x) => x.scrollIntoView({ block: 'center' })).catch(() => {}); await wait(200); await a.click({ trial: true, timeout: 1500 }); }).then(() => null, (e) => /<([^>]{0,120})[^\n]*intercepts pointer events/.exec(e.message)?.[1] ?? null); if (bad) await add(res.faults, { k: 'covered by another part', t: bad, at: l.t }); }

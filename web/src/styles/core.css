@@ -85,7 +85,10 @@ span.stack > * + * { margin-top: 4px; }
    them touching the heading or table before them. The gap is set here with one step more weight. */
 .car-sec + p { margin-top: var(--s-4); }
 .car-sec + .depth { margin-top: var(--s-7); }
-.stack > * + :is(.hub-grid, .linklist, .landing__cols, .sk-tiles, .sk-prices, .sk-facts, .sk-trust, .sk-steps, .ch-grid, .art-list, .addons) { margin-top: var(--s-4); }
+.stack > * + :is(.hub-grid, .linklist, .landing__cols, .sk-tiles, .sk-prices, .sk-facts, .sk-trust, .sk-steps, .ch-grid, .art-list, .addons, .cr-facts) { margin-top: var(--s-4); }
+/* a small line under a row of buttons, and a list of cars under its own line */
+:is(.landing__also, .vp-head__also) { margin-top: var(--s-4); }
+.lead + .fleet-grid { margin-top: var(--s-4); }
 :is(h2, h3) + :is(.hub-grid, .linklist, .landing__cols, .sk-tiles, .sk-prices, .sk-facts, .chips) { margin-top: var(--s-3); }
 /* in a table cell the parts are spans: one under the other, close together */
 td span.stack { display: grid; gap: 2px; }

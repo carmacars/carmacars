@@ -18,7 +18,7 @@ env:
 
 jobs:
   site:
-    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[sim]')
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[sim')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs: { jobs: '${{ steps.p.outputs.jobs }}' }
@@ -36,10 +36,12 @@ jobs:
             ${{ runner.temp }}/site-build.tgz
             ${{ runner.temp }}/site-db.tgz
       - id: p
-        env: { WHO: '${{ inputs.who }}' }
+        env:
+          WHO: ${{ inputs.who }}
+          SAID: ${{ github.event.head_commit.message }} # "[sim: renter|investor]" runs those people only
         run: |
           node -e '
-          const w = new RegExp(`^(${process.env.WHO || ".*"})$`); const all = ["public","renter","owner","investor","admin","cs","sales","finance","fleet","field"];
+          const w = new RegExp(`^(${process.env.WHO || /\[sim: ?([a-z|]+)\]/.exec(process.env.SAID ?? "")?.[1] || ".*"})$`); const all = ["public","renter","owner","investor","admin","cs","sales","finance","fleet","field"];
           const j = all.filter((x) => w.test(x)).flatMap((who) => { const n = { admin: 4, cs: 2, sales: 2, finance: 2, fleet: 2 }[who] ?? 1; const of = n > 1 ? n * 3 : 1;
             return ["phone","computer"].flatMap((size) => Array.from({ length: n }, (_, i) => ({ who, size, n: i + 1, parts: of > 1 ? `${[0, 1, 2].map((k) => i * 3 + k)}/${of}` : "0/1" }))); });
           console.log(`jobs=${JSON.stringify(j)}`);' >> "$GITHUB_OUTPUT"

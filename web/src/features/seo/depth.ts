@@ -24,7 +24,7 @@ export interface DepthSection { id: DepthSectionId; heading: string; paras: stri
   icon?: string; chart?: DepthChart; tool?: DepthTool;
   /** REQ-815: what the section shows as a picture (the same figures as its text): stat tiles, a score dial, paint swatches,
    *  dated rows. The text stays in the page under them. */
-  stats?: DepthStat[]; gauge?: { value: number; max: number; label: string }; swatches?: Array<{ name: string; code?: string }>; timeline?: DepthWhen[] }
+  stats?: DepthStat[]; /** its figures stand in the glance row only, not again in the card */ glanceOnly?: boolean; gauge?: { value: number; max: number; label: string }; swatches?: Array<{ name: string; code?: string }>; timeline?: DepthWhen[] }
 /** One figure as a tile: the value as shown, its unit, what it is; key: it also goes in the page's "At a glance" row;
  *  meter: how full its little bar is (0 to 1), for a figure with a natural scale. */
 export interface DepthStat { value: string; unit?: string; label: string; icon?: string; key?: boolean; meter?: number }
