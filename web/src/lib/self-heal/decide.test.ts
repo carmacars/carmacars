@@ -67,7 +67,8 @@ test('the ledger: a start when first seen, an end when gone', () => {
 });
 
 test('REQ-1526: an open issue that already names the failed run gets no second comment, and a new run does', () => {
-  const said = ['Seen: gsc.yml run 1 failed. It did not help.\n\nRun: a', 'Recovered', null];
-  assert.equal(saidBefore('Seen: gsc.yml run 1 failed. It did not help.', said), true);
-  assert.equal(saidBefore('Seen: gsc.yml run 2 failed. It did not help.', said), false);
+  const said = ['Seen: gsc.yml run 53161102028 failed. It did not help.\n\nRun: a', 'Seen: certificate ends in 12.4 days. It did not help.', null];
+  assert.equal(saidBefore('Seen: gsc.yml run 53161102028 failed. It did not help.', said), true);
+  assert.equal(saidBefore('Seen: certificate ends in 9.1 days. It did not help.', said), true);
+  assert.equal(saidBefore('Seen: gsc.yml run 53161102029 failed. It did not help.', said), false);
 });

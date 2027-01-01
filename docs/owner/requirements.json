@@ -7179,6 +7179,7 @@
     "test": "GAP",
     "live_checks": [
       "code web/src/features/fleet/fleet-copy.ts has \"SORTS = [['featured', 'Trending']\"",
+      "code web/src/features/fleet/FleetBrowser.tsx has \"? p.get('sort')! : 'featured'\"",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_pin')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_trending_scores')"
     ]
@@ -13308,7 +13309,7 @@
     "proof": "web/src/features/booking/RequestNotice.tsx, web/src/features/booking/request-copy.ts:4, emails/src/emails/renter_request_received.mjs:14, supabase/migrations/7593_req822_request_text_estimate_and_offer.sql (6412 had dropped the estimate and the offer from the text), web/src/features/academy/practice/runs-job.ts. Car page, price panel, form, sent page, portal view and chat reply seen at 375 and 1440 on Dec 24. Dec 25, live in 4z95: the notice seen on a car page and the request form at 375 and 1440; the text says it is a request, an estimate and that an offer follows (live check).",
     "test": "web/src/features/booking/request-copy.test.ts",
     "live_checks": [
-      "sql select body ilike '%not a booking%' and body ilike '%estimate%' and body like '%{{next_step}}%' from sms_templates where code = 'renter_request_received'"
+      "sql select body ilike '%not a booking%' and body ilike '%estimate%' and body like '%{{next_step}}%' and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosrc like '%A salesperson will send you an offer%') from sms_templates where code = 'renter_request_received'"
     ]
   },
   {

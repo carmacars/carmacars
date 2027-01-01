@@ -5362,6 +5362,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 14, Dec 4 audit): "Prioritize showing non 01 motors cars that have low occupancy % (not including hidden bookings from owners)." Added rule: Trending ranks our own low-occupancy cars first; hidden bookings do not count.
 - Done when: /cars opens on Trending; a test covers the score and the pin.
 - Live check: code web/src/features/fleet/fleet-copy.ts has "SORTS = [['featured', 'Trending']"
+- Live check: code web/src/features/fleet/FleetBrowser.tsx has "? p.get('sort')! : 'featured'"
 - Checked: Jan 1 2027: the sort stands inside the folded bar on a phone, so its name is not on the page before a tap. The check reads the default sort of the live build.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_pin')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_trending_scores')
@@ -9979,7 +9980,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/booking/RequestNotice.tsx, web/src/features/booking/request-copy.ts:4, emails/src/emails/renter_request_received.mjs:14, supabase/migrations/7593_req822_request_text_estimate_and_offer.sql (6412 had dropped the estimate and the offer from the text), web/src/features/academy/practice/runs-job.ts. Car page, price panel, form, sent page, portal view and chat reply seen at 375 and 1440 on Dec 24. Dec 25, live in 4z95: the notice seen on a car page and the request form at 375 and 1440; the text says it is a request, an estimate and that an offer follows (live check).
 - Test: web/src/features/booking/request-copy.test.ts
 - Done when: each touchpoint shows the three points (checked at 375 and 1440); the email and text say the same; the chat reply after a request says it; the renter guide says it.
-- Live check: sql select body ilike '%not a booking%' and body ilike '%estimate%' and body like '%{{next_step}}%' from sms_templates where code = 'renter_request_received'
+- Live check: sql select body ilike '%not a booking%' and body ilike '%estimate%' and body like '%{{next_step}}%' and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosrc like '%A salesperson will send you an offer%') from sms_templates where code = 'renter_request_received'
 - Checked: Jan 1 2027: since REQ-1420 (7790) the sentence about the offer comes from next_step (finish your profile and it turns into an offer, or we send you one), and REQ-1459 (7853) kept it. The check reads that the text still carries it.
 
 ### REQ-823 Every animation the owner sent is on the live site and works

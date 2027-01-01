@@ -209,6 +209,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # two good checks in a row, so a fault that comes and goes does not open and close it each time
+          [ "$(gh run list -R "$GITHUB_REPOSITORY" -w vps-health.yml -L 5 --json conclusion,status --jq '[.[] | select(.status == "completed")][0].conclusion // ""')" = success ] || exit 0
           for n in $(gh issue list -R "$GITHUB_REPOSITORY" --label outage --state open --json number,title --jq '.[] | select(.title == "Outage: the CarmaCars server is failing its checks") | .number'); do
             gh issue close "$n" -R "$GITHUB_REPOSITORY" --reason completed
           done
