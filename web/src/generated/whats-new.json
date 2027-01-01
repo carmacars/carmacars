@@ -523,7 +523,8 @@
      "Field staff on shift see every pickup and return of the day under Also today and the cars to prep under Before the next shift",
      "The Academy: pass the basics and your portal opens; finish the rest before your payouts",
      "Check-in visits (Fleet: Checks; customer service: Renters; field work: Today): do the monthly visit of a long rental with the checklist; you are told when a renter picks a time and the morning of a visit. Guide me: Do a check-in visit walks you through it",
-     "Record pickup at the booked time on a booking whose pickup was never recorded, and a renter's return report records it by itself: Admin and Fleet are told, and Fleet gets a To do with what is still owed and the documents to review. Approving a licence on one booking now approves it on the renter's other bookings"
+     "Record pickup at the booked time on a booking whose pickup was never recorded, and a renter's return report records it by itself: Admin and Fleet are told, and Fleet gets a To do with what is still owed and the documents to review. Approving a licence on one booking now approves it on the renter's other bookings",
+     "Alerts open the exact booking, message or task, in the app and on the website. Changing a renter's open request with Make an offer keeps its number and sends no New request alert; tick A second rental when they want another car as well. A finished agent task is on the Agent desk and sends no alert"
     ],
     "investors": [
      "Business documents under Documents: the CarmaCars business plan, financial forecast, pitch deck and feature decks, each at its latest version with the date it was updated. We email you, and show a notice in your portal, when one is added or updated",
@@ -2178,6 +2179,9 @@
      "Give an agent the exact words in quotes and it sends those, or tells you why it can't.",
      "Fewer false error alerts: a failure is reported once, and only when something is broken.",
      "An invoice for a booking can take the held deposit off. Save the draft and nobody is told until you send it.",
+     "Alerts open the exact booking, message or task.",
+     "No more \"Agent answered\" alerts: finished agent tasks are on the Agent desk.",
+     "Changing a renter's request keeps one booking number and sends no \"New request\" alert.",
      "Every page is offered to search engines again. The limit to the strong pages of this morning is off.",
      "Settings > Search shows what Google has and has not by kind of page, with its reason, and how it was last Monday."
     ],
@@ -2217,6 +2221,8 @@
      "Messages puts who has waited in the last two weeks on top. Older waits sit by their date.",
      "The Sales agent offers a partner's car only after an Admin has confirmed it for those dates. Your own offer still goes at once: check with the partner before you send it.",
      "Finance: an invoice for a booking can take the held deposit off. Save the draft and nobody is told until you send it.",
+     "Alerts open the exact booking, message or task.",
+     "Make an offer for a renter with an open request changes that request. Tick \"A second rental\" for another car as well.",
      "You get one message about 3 hours before each pickup: booking number, renter's name, delivery address, and the check-in and check-out times.",
      "The job screen shows the check-in and the check-out of the rental together."
     ],

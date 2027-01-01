@@ -17284,6 +17284,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/00_owner_settings.sql (REQ-1540), supabase/tests/99_req785_crawler_errors.sql (sections 15 and 16), web/src/features/accident-help/content.test.ts (the indexes), web/src/lib/platform/node-edge.test.ts (Brave)
 - Done when: live, a page of each kind REQ-1522 left out says index and is in a sitemap, Google and Bing are sent the lists again, the sitemaps are checked from end to end and what is wrong is fixed, the causes of the fall are written here in order with what was done about each, and two weekly rows by page type are stored.
 - Live check: sql select s.search_scope = 'full' and s.vpage_place_index and s.vpage_term_index and s.vpage_buy_index and s.sitemap_place_ring is null from app.settings() s
+
 ### REQ-1529 Every automated text, email and alert works, says the right thing once, and opens its record (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027 16:44, 17:24 and 17:37 UTC (the owner)
