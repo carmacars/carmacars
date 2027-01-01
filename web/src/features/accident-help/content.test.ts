@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ACCIDENT_CITIES, ACCIDENT_HUB, ACCIDENT_INSURERS, ACCIDENT_PATHS, ACCIDENT_SCENARIOS, FAQ, STEPS, accidentLlmsLines, cityLead, findCity, findInsurer, insurerLead } from './content.ts';
 import { AI_PROMPTS } from './prompts.ts';
 import { ANSWER_CRAWLERS } from '../seo/crawlers.ts';
-import { pagePaths } from '../seo/sitemap-paths.ts';
+import { laterIndex, pagePaths } from '../seo/sitemap-paths.ts';
 
 test('REQ-703: the accident family has a hub, a page per city and a page per insurer, each address once', () => {
   assert.equal(ACCIDENT_PATHS[0], ACCIDENT_HUB);
@@ -39,5 +39,14 @@ test('REQ-1188: 30 fixed prompts, the llms answer opens with 911 and the steps, 
   assert.equal((l.match(/^\d\. /gm) ?? []).length, STEPS.length);
   const all = [...ACCIDENT_SCENARIOS.flatMap((x) => [x.lead, ...x.extra.map((e) => e.text)]), l].join('\n');
   assert.ok(!/[–—]/.test(all), 'no em or en dash');
-  for (const b of ['Bravebot', 'OAI-SearchBot', 'PerplexityBot', 'Claude-SearchBot', 'Bingbot']) assert.ok((ANSWER_CRAWLERS as readonly string[]).includes(b), b);
+  for (const b of ['BraveSearchBot', 'OAI-SearchBot', 'PerplexityBot', 'Claude-SearchBot', 'Bingbot']) assert.ok((ANSWER_CRAWLERS as readonly string[]).includes(b), b);
+});
+
+test('REQ-1540: the sitemap indexes after the first hold every other file once, in order', () => {
+  const o = { own: 7, head: 3, size: 5 }, total = 20, got: string[] = [];
+  for (let n = 2; n < 10; n++) { const x = laterIndex(n, o);
+    assert.ok(x.own[1] - x.own[0] + x.limit === o.size);
+    for (let i = x.own[0]; i < x.own[1]; i++) got.push(`own ${i}`);
+    for (let i = x.offset; i < Math.min(x.offset + x.limit, total); i++) got.push(`file ${i}`); }
+  assert.deepEqual(got, [...Array.from({ length: 7 }, (_, i) => `own ${i}`), ...Array.from({ length: 17 }, (_, i) => `file ${i + 3}`)]);
 });

@@ -13720,8 +13720,9 @@ export type Database = {
           main_indexed: number;
           ai: Json;
           falls: string[];
+          pages: Json;
         };
-        Insert: Insert<Database['public']['Tables']['seo_weeks']['Row'], 'at' | 'window_end' | 'name_clicks' | 'other_clicks' | 'other_impressions' | 'other_page_one' | 'main_checked' | 'main_indexed' | 'ai' | 'falls'>;
+        Insert: Insert<Database['public']['Tables']['seo_weeks']['Row'], 'at' | 'window_end' | 'name_clicks' | 'other_clicks' | 'other_impressions' | 'other_page_one' | 'main_checked' | 'main_indexed' | 'ai' | 'falls' | 'pages'>;
         Update: Partial<Database['public']['Tables']['seo_weeks']['Row']>;
         Relationships: [];
       };
@@ -19512,6 +19513,7 @@ export type Database = {
       server_gift_rental_price: { Args: { p_vehicle: string; p_days: number }; Returns: Json };
       server_gsc_coverage_trend: { Args: { p_admin: string }; Returns: Json };
       server_gsc_family_weeks: { Args: { p_admin: string }; Returns: Json };
+      server_gsc_page_types: { Args: { p_admin: string }; Returns: Json };
       server_gsc_sync_begin: { Args: never; Returns: Json };
       server_gsc_sync_finish: { Args: { p: Json }; Returns: Json };
       server_guide_auto_update: { Args: { p: Json }; Returns: Json };

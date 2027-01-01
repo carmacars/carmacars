@@ -19,8 +19,8 @@ export async function hubPage(vertical: Exclude<Vertical, 'rental'>, term: strin
   const h = await P.getHub(vertical, term, place).catch(() => null);
   if (!h) return null;
   if (h.redirect) { const { seoPageB } = await import('../content-seo-b'); return seoPageB(h.redirect.split(/[?#]/)[0]!); }
-  const [{ hubCopy, isAutoService, localFirst, placeLabel }, { alsoSearched }, kit, { hubKit }, { genericPhoto }, { buildDepth }, DD, { getArticles }, { getServiceFacts }] = await Promise.all([
-    import('@/features/places/copy'), import('@/features/places/synonyms'), import('@/features/kit'), import('@/features/kit/pages'), import('@/features/vehicles/photo'),
+  const [{ hubCopy, isAutoService, localFirst, placeLabel }, kit, { hubKit }, { genericPhoto }, { buildDepth }, DD, { getArticles }, { getServiceFacts }] = await Promise.all([
+    import('@/features/places/copy'), import('@/features/kit'), import('@/features/kit/pages'), import('@/features/vehicles/photo'),
     import('@/features/seo/depth'), import('@/features/seo/depth-data'), import('@/features/seo/data'), import('@/features/services/data')]);
   const [t, allTerms, photo, svc] = await Promise.all([getTokens(), P.getTerms(), genericPhoto(h.term.vertical, h.path), getServiceFacts().catch(() => null)]);
   const F = (x: string) => fill(x, t);
@@ -56,9 +56,7 @@ export async function hubPage(vertical: Exclude<Vertical, 'rental'>, term: strin
     ...(h.airport && !wide ? [['Nearest airport', `${h.airport.iata ?? h.airport.name}, ${Math.round(h.airport.km)} km`] as [string, string]] : []),
     ...(h.service ? [['Price', h.service.from_price_cents ? `from ${money(h.service.from_price_cents)}` : 'On request'] as [string, string]] : [])];
   const src = h.place.sources;
-  const also = alsoSearched(h.term.synonyms);
   return { page: h.path.slice(1), title: c.h1, h1: c.h1, lead: c.lead.join('\n\n'), hero: stockPhoto(photo, photo?.alt ?? c.h1), dark: true, blocks: [
-    ...(also ? [{ t: 'p', tone: 'small', text: also } as PageBlock] : []),
     ...(h.operating?.length ? [{ t: 'links', title: 'We operate in', chips: true, items: h.operating.map((x) => ({ label: x.name, to: P.hubPath(v, h.term, x) })) } as PageBlock] : []),
     ...(h.disclaimer ? [{ t: 'p', tone: 'small', text: h.disclaimer } as PageBlock] : []),
     { t: 'b-buttons', items: [{ label: auto ? 'Rent a car meanwhile' : v === 'bodyshop' ? 'Rent a replacement car' : 'Rent a car', to: rentLinks[0]?.path ?? '/cars' }] },
