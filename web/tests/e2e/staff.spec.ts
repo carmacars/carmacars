@@ -303,6 +303,10 @@ test('field: a full handover with every photo and the renter signature, then a l
   await check(page, 'field jobs');
   await page.screenshot({ path: `${SHOTS}/field-jobs.png`, fullPage: true });
   await page.goto(`/staff/field/jobs/${job!.id}`);
+  // REQ-1537: both legs of the rental on the job screen
+  for (const leg of ['pickup', 'return']) await expect(page.getByTestId(`job-leg-${leg}`)).toBeVisible();
+  await check(page, 'field job');
+  await page.screenshot({ path: `${SHOTS}/field-job.png`, fullPage: true });
   await page.getByTestId('acknowledge').click();
   await page.getByTestId('start').click();
   await expect(page.getByTestId('checklist')).toBeVisible({ timeout: 15_000 });

@@ -155,10 +155,10 @@ async function alertSpend(role, level) {
   catch (e) { log(role, 'spend alert failed:', e.message); }
 }
 
-async function runClaude(role, sys, text, dir, cars = '') {
+async function runClaude(role, sys, text, dir, cars = '', promised = false) {
   // REQ-1217: the connector through the local stdio relay (the SDK's HTTP client did not connect from the server container)
   const mcpServers = { carmacars: { type: 'stdio', command: process.execPath, args: [join(HERE, 'mcp-relay.mjs')],
-    env: { CARMA_CARS: cars, PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '/tmp', CARMA_SITE: SITE, CARMA_RELAY_KEY: KEYS[role], CARMA_RELAY_WRITE: ['-', ...(ROLES[role].write ?? [])].join(','), CARMA_RELAY_LOG: join(process.env.CARMA_STATE_DIR || HERE, 'relay.log'),
+    env: { CARMA_CARS: cars, ...(promised ? { CARMA_PROMISED: '1' } : {}), PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '/tmp', CARMA_SITE: SITE, CARMA_RELAY_KEY: KEYS[role], CARMA_RELAY_WRITE: ['-', ...(ROLES[role].write ?? [])].join(','), CARMA_RELAY_LOG: join(process.env.CARMA_STATE_DIR || HERE, 'relay.log'),
       CARMA_DOWNLOADS: join(STATE, role === 'finance' ? 'downloads' : `downloads-${role}`) } } };
   let reads;
   try { reads = await readTools(role); } catch (e) { return { code: -1, out: '', err: `tools/list: ${e}` }; }
@@ -299,7 +299,7 @@ async function work(role) {
   const dir = mkdtempSync(join(tmpdir(), `agent-${role}-`));
   try {
     const hb = HANDBOOK ? await site(role, 'handbook').catch(() => ({ text: '' })) : { text: '' };
-    const run = await runClaude(role, system(role, n.label, n.note, hb.text, n.lessons), prompt(n.item, role, n.cars), dir, n.cars);
+    const run = await runClaude(role, system(role, n.label, n.note, hb.text, n.lessons), prompt(n.item, role, n.cars), dir, n.cars, n.item.source === 'routine' && /^Keep a promise to /.test(n.item.title ?? ''));
     const { noAnswer, ...res } = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `The agent stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
     if (!noAnswer) await holding(role, n.item);
     // REQ-1484: a daily round's summary asks nobody: each thing in it has its own To do

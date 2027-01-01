@@ -2089,6 +2089,20 @@ begin
 exception when raise_exception then return sqlerrm::boolean;   -- the stand-in is undone here
 end $$;
 select test.ok('REQ-1524: a car that somebody waits for: 5 minutes', not pg_temp.ps_waits());
+-- REQ-1524 (7947): a task a person gives after that staff text is the newest word of a person; an older task is not
+update renters set mobile = '+14165551501' where id = test.id('renter:ps1500');
+create function pg_temp.ps_over() returns void language sql as $$
+  insert into phone_outbox (thread_id, to_number, body, kind, sent_by) values (test.id('ps1500_n'), '+14165551501', 'What time will you have it back?', 'staff', test.id('rq6150_agent_cs')) $$;
+select pg_temp.ps_item('staff', null, 'Text PS-1500: ask for the time', null);
+update agent_escalations set created_at = now() - interval '20 minutes' where title like '%ps1524' and status = 'running';
+select test.throws('REQ-1524: a task from before the staff text keeps the guard', 'select pg_temp.ps_over()', 'A person on our team');
+update agent_escalations set created_at = now() - interval '1 minute' where title like '%ps1524' and status = 'running';
+select pg_temp.ps_over();
+select test.ok('REQ-1524: one from after it passes, the relay sees it, and the monitor raises nothing', app.agent_over_person(now() - interval '1 hour') = 0
+  and (app.api_msg_thread(test.id('rq6150_agent_cs'), jsonb_build_object('convo', 'r:' || test.id('renter:ps1500'))) ->> 'person_task_after')::boolean);
+update agent_escalations set status = 'done', finished_at = now() where title like '%ps1524';
+delete from phone_outbox where to_number = '+14165551501';
+update renters set mobile = '+14165551500' where id = test.id('renter:ps1500');
 
 -- REQ-1530 (7953): what an agent promises is tracked until it is kept
 select test.eq('REQ-1530: what counts as a promise', (select string_agg(coalesce(app.promise_kind(x), '-'), ' ' order by n) from unnest(array[

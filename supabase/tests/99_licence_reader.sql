@@ -760,3 +760,73 @@ select test.eq('REQ-1377: the car is back: the second one closes too', test.insu
 update bookings set status = 'on_rent' where id = test.id('booking:LIC-W');
 select test.ok('REQ-1377: the return is undone: the Admins are told again', test.insurer_days(11) like '%admin/open%');
 alter table bookings enable trigger user;
+
+-- ================================================================ REQ-1527 (7948): the province's answer
+create function test.lic_prov(p_n text, p_result text, p_number text default 'I1234-56789-00505') returns text language sql volatile as $$
+  select public.server_licence_province_record(jsonb_build_object('booking_id', test.id('booking:' || p_n), 'driver_id', test.id('driver:' || p_n), 'licence_number', p_number, 'result', p_result, 'source', 'test service')) ->> 'held' $$;
+create function test.lic_code(p_n text) returns text language sql volatile as $$
+  select coalesce(app.licence_issue(test.id('booking:' || p_n), test.id('driver:' || p_n)) ->> 'code', 'none') $$;
+update program_settings set licence_auto_approve = false;
+select test.lic_id('LPV');
+select test.eq('REQ-1527: nobody asked yet: nothing waits and no line is shown', test.lic_code('LPV') || '/' || coalesce(test.lic_check('LPV', 'LPV', 'province'), 'no line'), 'none/no line');
+select test.ok('REQ-1527: nor the release of the car', app.licence_province_why(test.id('booking:LPV'), test.id('driver:LPV')) is null);
+create temp table lic_held (held text);
+insert into lic_held select test.lic_prov('LPV', 'valid');   -- its own statement: a stable function does not see a row added in the same one
+select test.eq('REQ-1527: valid: shown to staff, nothing held', (select held from lic_held) || '/' || test.lic_code('LPV') || '/' || left(test.lic_check('LPV', 'LPV', 'province'), 12), '0/none/true: asked ');
+update licence_province_checks set checked_at = now() - interval '5 hours' where driver_id = test.id('driver:LPV');
+update verification_uploads set status = 'approved', reviewed_by = test.id('lic_admin'), reviewed_at = now() where booking_id = test.id('booking:LPV');
+update booking_drivers set identity_verified_on = app.today() where booking_id = test.id('booking:LPV');
+update lic_held set held = test.lic_prov('LPV', 'not_valid');
+select test.eq('REQ-1527: suspended since: an approval is taken back, also a person''s', (select held from lic_held) || '/' || test.lic_code('LPV') || '/' ||
+  (select count(*) from verification_uploads where booking_id = test.id('booking:LPV') and kind <> 'selfie' and status = 'submitted') || '/' ||
+  (select (identity_verified_on is null)::text from booking_drivers where booking_id = test.id('booking:LPV')), '1/province/2/true');
+select test.ok('REQ-1527: the website does not approve it', not app.licence_auto_fits(test.id('booking:LPV'), test.id('driver:LPV')));
+select test.ok('REQ-1527: nor is it on file for another rental', not app.driver_licence_approved_for(test.id('driver:LPV'), test.id('booking:LPV')));
+select test.throws('REQ-1527: the car is not released', format('update bookings set status = ''on_rent'' where id = %L', test.id('booking:LPV')), 'The province says this licence is not valid');
+update bookings set pickup_at = now() + interval '5 hours', return_at = now() + interval '3 days' where id = test.id('booking:LPV');
+select app.licence_ask_sweep(now());
+select app.licence_ask_sweep(now());
+select test.eq('REQ-1527: the renter is asked once, and no To do yet', (select count(*) from licence_asks where booking_id = test.id('booking:LPV') and code = 'province') || '/' ||
+  (select count(*) from tasks where booking_id = test.id('booking:LPV') and task_type = 'licence_exception'), '1/0');
+select app.licence_ask_sweep(now() + interval '2 hours');
+select test.eq('REQ-1527: not put right: one To do for the Fleet team', (select string_agg(queue || '/' || status, ',') from tasks where booking_id = test.id('booking:LPV') and task_type = 'licence_exception'), 'fleet/open');
+select app.licence_ask_sweep(now() + interval '3 hours');
+select test.eq('REQ-1527: not a second one', (select count(*)::text from tasks where booking_id = test.id('booking:LPV') and task_type = 'licence_exception'), '1');
+select test.ok('REQ-1527: it is on the list an Admin overrides', app.handover_blockers(test.id('lic_admin'), test.id('booking:LPV'), 'pickup', '{}') @> '[{"code": "licence_province"}]');
+insert into booking_overrides (id, booking_id, action, checks, reason, status) values (test.id('ov:LPV'), test.id('booking:LPV'), 'pickup', array['licence_province'], 'The renter showed the paper', 'applying');
+select test.ok('REQ-1527: an Admin''s written override is known to the release', set_config('app.booking_override', test.id('ov:LPV')::text, true) is not null and app.override_skips(test.id('booking:LPV'), 'licence_province'));
+delete from booking_overrides where id = test.id('ov:LPV');
+-- staff who are no Admin cannot go past it by recording the pickup late; the booked time has passed, the licence is refused
+update bookings set booked_at = now() - interval '2 days', pickup_at = now() - interval '1 hour', return_at = now() + interval '71 hours' - interval '1 minute' where id = test.id('booking:LPV');
+select test.mk_user('lpv_fleet', 'va', 'fleet');
+select test.throws('REQ-1527: staff cannot record the pickup at the booked time past the province', format('select app.pickup_record_booked_time(%L, %L, ''staff'')', test.id('lpv_fleet'), test.id('booking:LPV')), 'The province says this licence is not valid');
+update bookings set pickup_at = now() + interval '5 hours', return_at = now() + interval '3 days' where id = test.id('booking:LPV');
+-- a To do that closed by itself comes back when the same refusal counts again
+update tasks set status = 'done', completed_at = now(), completion_note = 'Settled: the licence is valid, the driver is off the booking, or the booking ended' where booking_id = test.id('booking:LPV') and task_type = 'licence_exception';
+select app.licence_province_sweep(now() + interval '3 hours');
+select test.ok('REQ-1527: a To do that closed by itself comes back', exists (select 1 from tasks where booking_id = test.id('booking:LPV') and task_type = 'licence_exception' and status = 'open'));
+select test.mk_vehicle('CARLPX', 'lic_olga');
+select test.mk_booking('LPX', 'CARLPX', 'LPV', '2031-09-02 10:00', '2031-09-05 10:00', 'confirmed');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
+  values (test.id('booking:LPX'), test.id('driver:LPV'), 'renter', 'Lic Test Idee', date '1990-05-05', 41, '26_plus');
+update drivers set licence_number = 'I9999-99999-00505' where id = test.id('driver:LPV');
+select test.ok('REQ-1527: the next booking, no photo yet and an old number on the record: refused too', app.licence_province_why(test.id('booking:LPX'), test.id('driver:LPV')) is not null);
+update bookings set pickup_at = now() + interval '4 days 5 hours', return_at = now() + interval '7 days' where id = test.id('booking:LPX');
+select app.licence_province_sweep(now() + interval '4 days');
+select test.eq('REQ-1527: no photo on the booking: the Fleet team still gets the To do', (select string_agg(queue || '/' || status, ',') from tasks where booking_id = test.id('booking:LPX') and task_type = 'licence_exception'), 'fleet/open');
+update licence_province_checks set checked_at = now() - interval '4 hours' where driver_id = test.id('driver:LPV') and result = 'not_valid';
+update lic_held set held = test.lic_prov('LPV', 'valid');
+select test.eq('REQ-1527: a new answer settles it', (select held from lic_held) || '/' || test.lic_code('LPV'), '0/none');
+select app.licence_province_sweep(now() + interval '4 days');
+select test.eq('REQ-1527: and closes both To dos', (select string_agg(distinct status::text, ',') from tasks where booking_id in (test.id('booking:LPV'), test.id('booking:LPX')) and task_type = 'licence_exception'), 'done');
+update licence_province_checks set checked_at = checked_at - interval '1 hour' where driver_id = test.id('driver:LPV');
+update lic_held set held = test.lic_prov('LPV', 'interlock');
+select test.eq('REQ-1527: interlock only and not found are refused too', (select held from lic_held) || '/' || test.lic_code('LPV'), '2/province');
+update licence_reads set licence_number = 'I1234-56789-10505' where booking_id = test.id('booking:LPV');
+select test.ok('REQ-1527: an answer for another number says nothing of a new licence', app.licence_province_why(test.id('booking:LPV'), test.id('driver:LPV')) is null);
+select test.ok('REQ-1527: the number never reaches the audit log', not exists (select 1 from audit_log where entity_table = 'licence_province_checks'
+  and regexp_replace(coalesce(before::text, '') || coalesce(after::text, ''), '[^A-Z0-9]', '', 'g') ~ '[A-Z][0-9]{14}'));
+select test.ok('REQ-1527: who recorded an answer and when is in the audit log', exists (select 1 from audit_log where entity_table = 'licence_province_checks' and action = 'INSERT'));
+select test.throws('REQ-1527: an answer we do not know is refused and prints no number', $q$select test.lic_prov('LPV', 'maybe')$q$, 'The answer or the name of the service is not one we know');
+select test.ok('REQ-1527: only the server records an answer', not has_function_privilege('authenticated', 'public.server_licence_province_record(jsonb)', 'execute')
+  and not has_table_privilege('authenticated', 'public.licence_province_checks', 'insert'));

@@ -227,7 +227,7 @@ export const TERM_STATS: DepthStat[] = [
 export function pageSections(d: PartnerPageData): DepthSection[] {
   const { intent: i, place: p } = d;
   const out: DepthSection[] = [];
-  out.push({ id: 'services', heading: i.sections[0]!.h, icon: i.sections[0]!.icon, paras: [i.sections[0]!.p], stats: TERM_STATS });
+  out.push({ id: 'services', heading: i.sections[0]!.h, icon: i.sections[0]!.icon, paras: [i.sections[0]!.p], stats: TERM_STATS, glanceOnly: true });
   out.push({ id: 'cars', heading: i.sections[1]!.h, icon: i.sections[1]!.icon, paras: [i.sections[1]!.p] });
   if (p) out.push(...placeSections(p, d.base, i.slug));
   out.push({ id: 'requirements', heading: 'How to become a partner', icon: 'check', paras: [HOW_START], timeline: GET_STARTED });
