@@ -1,10 +1,11 @@
 import 'server-only';
-import { rpc, sharedRead } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import { absPhoto } from '@/features/seo/meta';
 import { siteUrl } from '@/lib/site';
 import { env } from '@/lib/env';
 import { inCrawlScope } from '@/lib/edge/crawl-scope';
 import { withEpoch } from './lastmod';
+import { coreScope, memo, strongScope } from './scope';
 import { TRACKER_PATHS } from '@/features/trackers/pages';
 import { noteSitemapRows } from '@/server/notes';
 import { busyReason, familiesOf, FIXED, languagesFile, listedPlaceFile, ownFileCount, ownFileRows, pagePaths, SOFTWARE_PATH, tierFileCount, tierFileRows, type TierLists } from './sitemap-paths';
@@ -41,13 +42,6 @@ const iso = (d: string | null) => withEpoch(d, epochMs);
 /** A date as it is (the guides and careers pages: no programmatic section). */
 const own = (d: string | null) => (d ? new Date(d).toISOString() : null);
 
-// The site's own sitemap rows and the place file list are the same for every request: kept per Worker for 5 minutes
-// (sharedRead). Google fetched hundreds of index files at once on Oct 23, each reading both again, and the busy
-// database made many of them pass Google's time limit ("Couldn't fetch").
-// The local stack (DATA_BACKEND=local: next dev and the end-to-end tests) reads them every time, as the anon shared
-// reads already do (src/lib/db/repo.ts), so an Admin switch shows in the sitemaps at once; the database's own stored
-// lists follow a switch at once too (0119).
-const memo = (key: string, load: () => Promise<unknown>) => (env().DATA_BACKEND === 'local' ? load() : sharedRead(key, load));
 // 5430 (REQ-148): the lists the job stores every 10 minutes with the rows (app.sitemap_rows_refresh), one keyed read each.
 // sitemap_families read every Ontario city's distance on each call (over the 8 s limit on production volume: the
 // timeouts of /sitemap.xml and every /sitemap-index-<n>.xml on Nov 29). Not stored yet (the migration stores them, so only
@@ -71,12 +65,6 @@ async function rows(): Promise<Row[]> {
   // REQ-824: the quiet blog's posts (kind 'note'; they are in their own file, sitemap-notes.xml)
   const notes = await memo('notes_rows', () => noteSitemapRows()).catch(() => []) as unknown as Row[];
   return [...all, ...careers, ...notes];
-}
-
-/** R23: the search scope (program_settings.search_scope, the owner's switch): full, every page as before; core, the crawl
- *  scope of src/lib/edge/crawl-scope.ts. */
-export async function coreScope(): Promise<boolean> {
-  try { return (await memo('search_scope', () => rpc('search_scope', {}, SR))) === 'core'; } catch { return false; }
 }
 
 /** 0324: the month's crawler guard (Program settings crawler_guard_usd): crawlers that are not search or answer crawlers
@@ -244,7 +232,7 @@ async function placeFiles(index = false): Promise<PlaceFile[]> {
   try { return ((await placeFilesRead(index)) ?? []) as unknown as PlaceFile[]; } catch { return []; }
 }
 // REQ-825: the partner place pages, PARTNER_PLACES_PER_FILE places (times every intent) to a file
-const partnerFiles = async (): Promise<number> => { try { return partnerFileCount(Number(await memo('partner_place_count', () => rpc('server_partner_place_count', {}, SR)))); } catch { return 0; } };
+const partnerFiles = async (): Promise<number> => { if (await strongScope()) return 0; try { return partnerFileCount(Number(await memo('partner_place_count', () => rpc('server_partner_place_count', {}, SR)))); } catch { return 0; } };
 export async function partnerSitemapFile(n: number): Promise<Response> {
   if (!Number.isInteger(n) || n < 1 || n > (await partnerFiles())) return NOT_FOUND();
   await loadEpoch();
@@ -260,7 +248,7 @@ const sm = (loc: string, last: string | null | undefined) => `<sitemap><loc>${es
 async function siteEntries(): Promise<string[]> {
   // R23, Core: no place files (the place pages are out of the crawl scope; the landing pages have their own file)
   const core = await coreScope();
-  const [all, places, prio, fam, langs, partners, lists] = await Promise.all([rows(), core ? Promise.resolve([] as PlaceFile[]) : placeFiles(true), priorityRows(), familyRows(true), languageRows(true), partnerFiles(), core ? null : tierLists()]);
+  const [all, places, prio, fam, langs, partners, lists] = await Promise.all([rows(), core ? Promise.resolve([] as PlaceFile[]) : placeFiles(true), priorityRows(), familyRows(true), languageRows(true), partnerFiles(), core || (await strongScope()) ? null : tierLists()]);
   const hubs = await hubRows(all, true);
   return [...SITEMAPS.flatMap((name) => {
     const e = entries(name, all, prio, hubs, core, fam, langs);
@@ -312,8 +300,10 @@ export async function sitemapFile(name: Exclude<SitemapName, 'priority'>): Promi
   if (langs === null) return NOT_FOUND();
   const fam = name === 'families' ? await familyRows() : [];
   const list = entries(name, all, [], name === 'hubs' ? await hubRows(all) : [], await coreScope(), fam, langs, name === 'pages' && await trackerOn());
+  // REQ-1522: /buy is listed with its tree's makes; with the tree out of the sitemaps, here
+  if (name === 'pages' && (await strongScope())) list.push({ loc: `${siteUrl()}/buy`, lastmod: null });
   // REQ-1422: the pages of the place directory
-  if (name === 'pages') for (const d of ((await rpc('place_directory_index', {}, SR)) ?? []) as unknown as Array<{ page: number }>) list.push({ loc: `${siteUrl()}/places/${d.page}`, lastmod: null });
+  else if (name === 'pages') for (const d of ((await rpc('place_directory_index', {}, SR)) ?? []) as unknown as Array<{ page: number }>) list.push({ loc: `${siteUrl()}/places/${d.page}`, lastmod: null });
   return urlset(list, name === 'cars');
 }
 /** Part n of the priority sitemap (/sitemap-priority-<n>.xml, 0124); 404 past the last part. */
@@ -357,7 +347,7 @@ export async function vehicleSitemapFile(file: string): Promise<Response> {
   if (big) {
     const n = Number(big[2]), l = await tierLists();
     if (!l) throw new Error('vehicle_tier_lists is not stored yet (7792)');
-    const list = big[1] === 'own' ? (f.prefix === '' ? ownFileRows(l, n) : null) : (await shape()).tiers ? tierFileRows(l, n) : null;
+    const list = big[1] === 'own' ? (f.prefix === '' && !(await strongScope()) ? ownFileRows(l, n) : null) : (await shape()).tiers ? tierFileRows(l, n) : null;
     return list ? new Response(HEAD + list.map((r) => url(base, { path: big[1] === 'own' ? r.path : f.to(r.path), lastmod: r.lastmod })).join('') + '</urlset>\n', { headers: XML }) : NOT_FOUND();
   }
   const rowsV = ((await rpc('vehicle_sitemap', { p_file: f.base }, SR)) ?? []) as unknown as Array<{ path: string; lastmod: string | null }>;

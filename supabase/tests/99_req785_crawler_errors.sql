@@ -16,6 +16,9 @@ language sql stable as $$ select jsonb_build_object('m', test.crawl_m(p_ago), 'e
 create or replace function test.crawl_keys(p jsonb) returns text
 language sql stable as $$ select coalesce(string_agg(x ->> 'key', ',' order by x ->> 'key'), '') from jsonb_array_elements(app.heal_agent_crawl(p) -> 'problems') x $$;
 
+-- the sections before 16 read the site with every page offered (REQ-1422)
+update program_settings set search_scope = 'full';
+
 -- ================================================================ 1. storing the minutes
 select test.eq('1 clean minutes are stored and raise no problem',
   (select format('%s|%s', r ->> 'stored', jsonb_array_length(r -> 'problems')) from app.heal_agent_crawl(jsonb_build_array(test.crawl_row(2, 'google', '{}'), test.crawl_row(2, 'bing', '{}'))) r),
@@ -554,3 +557,78 @@ select app.job_seo_week('2032-02-09 14:40+00');
 select test.ok('15 a slow fall is seen: each week is compared with the one four weeks before', (select 'Clicks from searches without our name went from 89 to 40 (28 days).' = any (falls) from seo_weeks where week_of = '2032-02-09'));
 select test.eq('15 a second run on the same Monday adds nothing', app.job_seo_week('2031-03-17 20:00+00') || '|' || (select count(*) from tasks where dedupe_key = 'seo_week:2031-03-17'), 'already stored|1');
 select test.throws('15 only an Admin reads the weeks', format('select public.server_seo_weeks(%L)', test.id('crawl_sales')));
+
+-- ================================================================ 16. REQ-1522 (7936): only the strong pages, and back
+insert into place_regions (code, country, name, is_enabled) values ('US-NY', 'US', 'New York', true), ('CA-ON', 'CA', 'Ontario', true) on conflict (code) do update set is_enabled = true;
+insert into places (kind, slug, name, country, is_active, region_id, lat, lng, population)
+  select v.k, 'r1522-' || v.slug, 'R1522 ' || v.slug, left(v.r, 2), true, (select id from place_regions where code = v.r), v.lat, v.lng, v.pop
+    from (values (5, 'city', 'CA-ON', 43.6, -79.6, 800000), (5, 'village', 'CA-ON', 43.6, -79.6, 12), (5, 'far-city', 'CA-ON', 48.4, -89.2, 9000000), (5, 'new-york', 'US-NY', 40.7, -74.0, 8000000), (2, 'state', 'US-NY', 42.9, -75.5, 19000000),
+                 (6, 'streets', 'CA-ON', 43.6, -79.6, 700000), (7, 'airport', 'CA-ON', 43.6, -79.6, null), (7, 'far-airport', 'CA-ON', 48.4, -89.2, null)) v(k, slug, r, lat, lng, pop);
+-- a hundred towns bigger than the village fill the count of cities
+insert into places (kind, slug, name, country, is_active, region_id, lat, lng, population)
+  select 5, 'r1522-town-' || g, 'R1522 Town ' || g, 'CA', true, (select id from place_regions where code = 'CA-ON'), 43.6, -79.6, 1000 + g from generate_series(1, 100) g;
+delete from app.gsc_page_query; delete from app.gsc_page_totals; delete from app.search_earned_path;
+insert into app.gsc_page_query (kind, key, clicks, impressions, position, window_end) values
+  ('page', '/cars/r1522/x/2021/r1522-village', 2, 9, 30, '2031-04-01'), ('page', '/rent-vs-own/r1522/x/2021', 0, 5, 20, '2031-04-01'), ('page', '/buy/r1522', 1, 1, 40, '2031-04-01'),
+  ('page', '/rent-vs-own/r1522/y/2021', 0, 4, 2, '2031-04-01'), ('page', '/cars/r1522/x/2021/old-trim', 3, 9, 3, '2031-04-01'), ('page', '/cars/r1522/x', 9, 99, 3, '2031-04-01'),
+  ('page', '/car-rental/suv-rental/r1522-new-york', 1, 2, 9, '2031-04-01');
+create function test.r1522() returns text language sql stable as $$
+  select string_agg(substr(p.slug, 7), ' ' order by p.slug) from places p join place_terms t on t.vertical = 'rental' and t.slug = 'suv-rental'
+   where p.slug like 'r1522-%' and p.slug !~ 'town' and app.place_hub_indexable(p, t, false, 0)
+     and exists (select 1 from generate_series(1, 1 + (select max(id) from places) / (select place_sitemap_file_urls from app.settings())) g, jsonb_array_elements(public.place_sitemap('rental', 'suv-rental', g)) e where e ->> 'path' like '%/' || p.slug) $$;
+create function test.r1522_rest() returns text language sql stable as $$
+  select string_agg(substr(p.slug, 7), ' ' order by p.slug) from places p join place_terms t on t.vertical = 'rental' and t.slug = 'suv-rental'
+   where p.slug like 'r1522-%' and p.slug !~ 'town' and not app.place_hub_indexable(p, t, false, 0) $$;
+update program_settings set search_scope = 'strong';
+select app.sitemap_priority_refresh();
+select test.eq('16 the strong places: the biggest cities we deliver to and their airports; and a page somebody clicked, wherever it is', test.r1522(), 'airport city new-york');
+select test.eq('16 every other place says noindex: a page and its sitemap never differ', test.r1522_rest(), 'far-airport far-city state streets village');
+select test.eq('16 the count of cities is kept', (select count(*) from app.sitemap_ring_place r join places p on p.id = r.place_id where p.kind = 5), 100::bigint);
+select test.eq('16 only the tree of cars for rent has files, with no file of cars in a place',
+  (select format('%s|%s', v ->> 'trees', v ->> 'tiers') from (select app.vehicle_sitemap_shape_live() v) x), '[""]|0');
+select test.eq('16 a page outside the list that people found stays and is listed; a page seen less, an old trim and a page of the list are not noted',
+  (select string_agg(c.path, ' ' order by c.path) from app.sitemap_priority_cache c where c.sort >= 950000) || ' = ' || (select string_agg(e, ' ' order by e) from jsonb_array_elements_text(public.search_earned_paths()) e),
+  '/buy/r1522 /cars/r1522/x/2021/r1522-village /rent-vs-own/r1522/x/2021 = /buy/r1522 /cars/r1522/x/2021/r1522-village /rent-vs-own/r1522/x/2021');
+select test.ok('16 the website alone reads that list', not has_function_privilege('anon', 'public.search_earned_paths()', 'execute') and not has_function_privilege('authenticated', 'public.search_earned_paths()', 'execute'));
+select test.eq('16 the list of places does not grow by itself', app.sitemap_ring_tick(now()) ->> 'changed', 'false');
+-- the chosen fall makes no To do; a later one does; the decision is asked once, after 8 weeks
+delete from app.sitemap_counts; delete from tasks where dedupe_key like 'sitemap_fall:%';
+update program_settings set search_scope_since = '2031-05-01 15:00+00';
+insert into app.sitemap_counts values ('2031-05-01', 'r1522 thin', 90000);
+select test.eq('16 the fall of the switch itself is not told', app.job_sitemap_counts('2031-05-02 15:00+00'), 'no new fall');
+insert into app.sitemap_counts values ('2031-05-03', 'r1522 strong', 500);
+select test.eq('16 a fall after it is', app.job_sitemap_counts('2031-05-04 15:00+00'), 'fell: r1522 strong went from 500 to 0.');
+select app.job_sitemap_counts('2031-06-25 15:00+00');
+select test.eq('16 before 8 weeks nobody is asked to decide', (select count(*) from tasks where dedupe_key like 'search_scope_decide:%'), 0::bigint);
+select app.job_sitemap_counts(t) from unnest(array['2031-06-26 15:00+00', '2031-06-26 21:00+00']::timestamptz[]) t;
+select test.eq('16 after 8 weeks one To do asks for the decision', (select string_agg(dedupe_key || '|' || queue, ' ') from tasks where dedupe_key like 'search_scope_decide:%'), 'search_scope_decide:2031-05-01|admin');
+update tasks set status = 'done', completed_at = now() where dedupe_key like 'search_scope_decide:%';
+select app.job_sitemap_counts('2031-06-27 15:00+00');
+select test.eq('16 a decision made is not asked again', (select count(*) from tasks where dedupe_key like 'search_scope_decide:%'), 1::bigint);
+-- a language version of a thin page still opens, and is out of the languages file
+select test.ok('16 the language versions of thin pages are still made, and the languages file lists none of them',
+  (select coalesce(bool_and(v ->> 'path' !~ '^/t/|^/cars/[^/]+/[^/]+/[^/]+/'), true) from jsonb_array_elements(public.sitemap_languages() -> 'pages') v)
+  and pg_get_functiondef('app.vehicle_language_paths_pre6300()'::regprocedure) ~ 's.vpage_term_index or s.search_scope = ''strong''');
+select test.ok('16 a file of places with none of the list in it is not named', not exists (select 1 from jsonb_array_elements(public.place_sitemap_files()) f
+  where jsonb_array_length(public.place_sitemap(f ->> 'vertical', f ->> 'term', (f ->> 'page')::integer)) = 0 and not exists (select 1 from app.sitemap_ring_place r where (r.place_id - 1) / (select place_sitemap_file_urls from app.settings()) + 1 = (f ->> 'page')::integer)));
+-- and back, the way the Admin page saves it: a dated copy of the row (an insert), then a second change on the same day (an update)
+update program_settings set effective_from = app.today() - 1 where effective_from = app.today();
+select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"search_scope": "full", "vpage_buy_index": false}}');
+select test.eq('16 one switch back: every place and every tree is in search again',
+  (select format('%s|%s|%s', coalesce(test.r1522_rest(), 'none'), vpage_place_index and vpage_term_index and vpage_buy_index and vpage_detailing_index and vpage_bodyshop_index, sitemap_place_ring is null) from app.settings()), 'none|t|t');
+select test.ok('16 and the list of places is every place at once', (select count(*) from app.sitemap_ring_place) = (select count(*) from places where is_active and kind > 2 and kind <> 8));
+select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"search_scope": "strong", "vpage_buy_index": true}}');
+select test.eq('16 and on again from the same form', (select format('%s|%s|%s', test.r1522(), vpage_buy_index, sitemap_place_ring) from app.settings()), 'airport city new-york|f|100');
+select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"search_scope": "full"}}');
+update program_settings set vpage_buy_index = false where true;
+select test.ok('16 a switch changed by hand is not touched while the scope stays', (select not vpage_buy_index and vpage_term_index from app.settings()));
+-- a save of another setting, as the day's first copy and as a change of it, does not make the list of places again: a place taken out stays out
+delete from app.sitemap_ring_place where place_id = (select min(place_id) from app.sitemap_ring_place);
+create temp table r1522_ring as select count(*) n from app.sitemap_ring_place;
+update program_settings set effective_from = app.today() - 2 where effective_from = app.today() - 1;
+update program_settings set effective_from = app.today() - 1 where effective_from = app.today();
+select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"vpage_buy_index": true}}');
+select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"vpage_buy_index": false}}');
+select test.ok('16 a save of another setting does not make the list of places again',
+  exists (select 1 from program_settings where effective_from = app.today()) and (select count(*) from app.sitemap_ring_place) = (select n from r1522_ring));
+select app.sitemap_ring_refresh();
