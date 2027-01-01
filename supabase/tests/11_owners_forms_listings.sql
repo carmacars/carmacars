@@ -20,6 +20,7 @@ select test.mk_user('ofl_omar', 'owner');       -- applies through the website; 
 select test.mk_owner('ofl_olga');               -- an owner already in the program
 select test.mk_renter('ofl_rita');
 select test.mk_vehicle('oflB', 'ofl_olga');      -- exit notice
+update vehicles set fleet_policy_added_on = app.today() - 30 where id = test.id('vehicle:oflB');   -- under 6 months at the exit, on any day this runs
 select test.mk_vehicle('oflC', 'ofl_olga');      -- listed by field staff, reviewed
 select test.mk_vehicle('oflD', 'ofl_olga');      -- its twin, listed by an Admin
 select test.mk_vehicle('oflE', 'ofl_olga');      -- same model, another colour
