@@ -15,5 +15,5 @@ export default async function VaDepositReviews({ searchParams }: { searchParams:
   const [{ user, aal, fn }, sp] = await Promise.all([vaPage('/staff/deposit-reviews', ['fleet', 'finance']), searchParams]);
   const view = VIEWS.includes(sp.view ?? '') ? sp.view! : fn === 'fleet' ? 'fleet' : 'finance';
   const v = await door<Data>(user.id, 'ops_read', 'deposit_reviews', { view, _va: fn }, aal);
-  return <ReviewList d={v} base="/staff/deposit-reviews" bookingBase="/staff/bookings" />;
+  return <ReviewList d={v} base="/staff/deposit-reviews" bookingBase="/staff/bookings" reads={fn === 'finance'} />;
 }

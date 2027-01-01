@@ -101,7 +101,7 @@ export const PARTNER_HUB_WORDS = {
   applyLead: 'Tell us about your company and your cars. A person reads every application and replies by email. Applying costs nothing and commits you to nothing.'
 } as const;
 
-export const NOTES_WORDS = { h1: 'Notes from CarmaCars', lead: 'How things work here, in plain words.' } as const;
+export const NOTES_WORDS = { h1: 'Notes from CarmaCars', lead: 'How things work here, in plain words.', none: 'The first notes are being written. Until then:' } as const;
 
 export const ROLE = {
   glance: 'At a glance', where: 'Where', type: 'Type', pay: 'Pay',

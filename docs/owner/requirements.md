@@ -17078,6 +17078,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Who fixes: each morning the thread "Test every site on every device, with videos" reads the one issue the run opens and fixes or hands over every new fault, until the issue closes itself. When that thread ends, the release thread does.
 - Proof: built, not live: web/tests/simulate (tool.mjs, look.mjs, run.mjs, report.mjs, issue.mjs, known/), .github/workflows/simulate.yml, .github/workflows/audits.yml (starts it each night)
 - Test: web/tests/simulate/selftest.mjs (planted faults are found, a good page has none)
+- Owner, Jan 1 2027 16:44 UTC: "You also need to do a full audit of every single scroll, type of click and click on every single type of page, on every single business. And you're not just checking for scrolls and clicks. You have to also just, make sure that everything looks normal on all the business pages, and then make sure that all the changes are being applied to the rest of the builds."
+- Rule (Jan 1): the page types come from the code (web/tests/simulate/routes.mjs), not from a sample: the report names every one nobody opened. Links inside the emails, texts and alerts of the copy are opened too. Each page type is also swiped, long pressed, right clicked, walked with Tab and left with Back, and a filled form is sent with a double press. One picture of every page type is looked at by a person; it leaves the machine only encrypted.
+- Done when (Jan 1): every page type is opened, its picture looked at, and each one left out has a written reason.
 - Done when: one full run has covered every portal, each fault it found is fixed or has an owner, and the nightly run reports no old fault again.
 - Live check: owner none: the run works on a local copy; its state is the newest run of simulate.yml
 
