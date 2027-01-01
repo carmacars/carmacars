@@ -61,3 +61,22 @@ field: signed in
 21:29:56 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
 21:31:42 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
 21:32:44 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
+21:33:49 field 7/12 /s?path=%2Fstaff%2Ffield%2Fnow
+renter: signed in
+21:35:40 renter-text 1/5 /trips
+21:35:44 renter-text 2/5 /trip/S-00001/chat
+21:35:48 renter-text 3/5 /chat
+21:35:52 renter-text 4/5 /trip/S-00001
+21:35:57 renter-text 5/5 /cars
+admin: signed in
+21:36:15 admin-text 1/5 /todo
+21:36:19 admin-text 2/5 /s?path=%2Fadmin%2Fmessages
+21:36:22 admin-text 3/5 /s?path=%2Fadmin%2Fsettings
+21:36:26 admin-text 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+21:36:29 admin-text 5/5 /bookings
+renter: signed in
+21:36:49 renter-dark 1/5 /trips
+21:36:53 renter-dark 2/5 /trip/S-00001/chat
+21:36:56 renter-dark 3/5 /chat
+21:37:00 renter-dark 4/5 /trip/S-00001
+21:37:03 renter-dark 5/5 /cars
