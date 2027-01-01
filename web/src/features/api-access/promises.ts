@@ -12,8 +12,8 @@ const WORDS: Record<string, string[]> = {
 };
 /** The tools whose words a customer reads. */
 export const CUSTOMER_TOOLS = Object.keys(WORDS);
-/** REQ-1521: the tools that put an offer on a car, or a booking on another car */
-export const PARTNER_HOLD_TOOLS = ['send_offer', 'create_offer', 'revise_offer', 'reopen_offer', 'change_booking'];
+/** REQ-1521: the tools that put an offer on a car, move a booking to another car or dates, or book an offer */
+export const PARTNER_HOLD_TOOLS = ['send_offer', 'create_offer', 'revise_offer', 'reopen_offer', 'change_booking', 'book_offer_now'];
 /** Tools that take promise_approved. An offer shows an agreed price in its lines, never as a promise in its message. */
 export const APPROVABLE = ['reply_message', 'send_text'];
 

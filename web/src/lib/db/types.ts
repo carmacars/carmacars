@@ -9610,12 +9610,13 @@ export type Database = {
           pickup_at: string;
           return_at: string;
           renter_note: string | null;
+          booking_ids: string[];
           asked_at: string;
           free: boolean | null;
           answered_by: string | null;
           answered_at: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['partner_car_checks']['Row'], 'id' | 'renter_note' | 'asked_at' | 'free' | 'answered_by' | 'answered_at'>;
+        Insert: Insert<Database['public']['Tables']['partner_car_checks']['Row'], 'id' | 'renter_note' | 'booking_ids' | 'asked_at' | 'free' | 'answered_by' | 'answered_at'>;
         Update: Partial<Database['public']['Tables']['partner_car_checks']['Row']>;
         Relationships: [];
       };

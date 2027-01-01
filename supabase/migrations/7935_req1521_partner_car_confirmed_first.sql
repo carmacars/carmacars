@@ -20,7 +20,8 @@ create table public.partner_car_checks (
   vehicle_id uuid not null references public.vehicles(id) on delete cascade,
   pickup_at timestamptz not null,
   return_at timestamptz not null,
-  renter_note text,               -- who asked, when there is no request yet (an agent's create_offer)
+  renter_note text,               -- who asked, when there is no request yet (an agent's create_offer); more than one: split by "; "
+  booking_ids uuid[] not null default '{}',   -- the bookings an agent was stopped on: each gets the answer, also when it has other dates or another car now
   asked_at timestamptz not null default now(),
   free boolean,                   -- null: nobody answered yet
   answered_by uuid references public.users(id) on delete set null,
@@ -53,6 +54,14 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
                        and o.sent_by is not null and not app.is_agent_user(o.sent_by)))
 $$;
 
+-- the partner said taken for these dates, and nobody heard otherwise since: nothing to ask, another car is the answer
+create function app.partner_car_taken(p_vehicle uuid, p_pickup timestamptz, p_return timestamptz) returns boolean
+language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select coalesce((select not c.free and c.pickup_at >= p_pickup and c.return_at <= p_return from partner_car_checks c
+                    where c.vehicle_id = p_vehicle and c.free is not null and c.pickup_at < p_return and c.return_at > p_pickup
+                    order by c.answered_at desc limit 1), false)
+$$;
+
 -- 1. the table refuses it
 create function app.offer_partner_confirmed() returns trigger
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
@@ -66,6 +75,28 @@ begin
 end $$;
 create trigger booking_offers_partner_confirmed before insert on public.booking_offers
   for each row when (new.sent_by is not null) execute function app.offer_partner_confirmed();
+
+-- a booking moved to such a car or to other dates is the same promise, with no offer written. The car a renter drives now stays with them (REQ-1518)
+create function app.booking_partner_confirmed() returns trigger
+language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+begin
+  if app.is_agent_user(app.uid()) and new.status in ('offered', 'pending_payment', 'confirmed', 'on_rent') and app.is_partner_car(new.vehicle_id)
+     and not (new.vehicle_id = old.vehicle_id and (old.status = 'on_rent' or (new.pickup_at >= old.pickup_at and new.return_at <= old.return_at)))
+     and not app.agent_item_by_admin(app.uid())
+     and not app.partner_car_confirmed(new.id, new.vehicle_id, new.pickup_at, new.return_at) then
+    raise exception 'REQ-1521: nobody has confirmed yet that this car is free for these dates, so the booking does not move to it. An Admin has the To do' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+create trigger bookings_partner_confirmed before update of vehicle_id, pickup_at, return_at on public.bookings for each row
+  when (new.vehicle_id is distinct from old.vehicle_id or new.pickup_at is distinct from old.pickup_at or new.return_at is distinct from old.return_at)
+  execute function app.booking_partner_confirmed();
+-- an offer that went out before the answer is not booked by an agent either
+select pg_temp.patch_fn('app.offer_book_now(uuid,uuid,text)'::regprocedure, $o$  update booking_overrides set status = 'cancelled', decision_note = 'Replaced by a new request'$o$,
+  $n$  if app.is_agent_user(p_by) and app.is_partner_car(b.vehicle_id) and not app.partner_car_confirmed(b.id, b.vehicle_id, b.pickup_at, b.return_at) then   -- 7935
+    raise exception 'REQ-1521: nobody has confirmed yet that this car is free for these dates, so it is not booked. An Admin has the To do' using errcode = '23514';
+  end if;
+  update booking_overrides set status = 'cancelled', decision_note = 'Replaced by a new request'$n$);
 
 -- a car that an Admin confirmed is with us, as far as an agent's offer goes: 7889 refused a partner's car inside 7 days whatever anybody knew
 select pg_temp.patch_fn('app.send_offer(uuid,uuid,text,timestamptz)'::regprocedure, $o$and not app.car_with_us(b.vehicle_id, b.pickup_at) then$o$,
@@ -89,15 +120,18 @@ insert into staff_alert_rules (rule, label, grp, who, tier, topic, enabled, wire
   ('partner_car_check', 'A partner''s car to confirm', 'Requests', '{admin}', 'normal', 'requests', true, true,
    '7935 (REQ-1521): a renter wants a partner''s car. Ask the partner if it is free, then answer on To do.', 136, 'staff_system', 'task');
 
-create function app.partner_car_ask(p_vehicle uuid, p_pickup timestamptz, p_return timestamptz, p_booking uuid, p_note text default null) returns uuid
+create function app.partner_car_ask(p_vehicle uuid, p_pickup timestamptz, p_return timestamptz, p_booking uuid, p_note text default null, p_held uuid default null) returns uuid
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
-declare v_id uuid; v_task uuid; v_days text; b bookings;
+declare v_id uuid; v_new boolean; v_note text := left(nullif(btrim(p_note), ''), 200); v_task uuid; v_days text; b bookings;
 begin
   if not app.is_partner_car(p_vehicle) or p_pickup is null or p_return is null or p_return <= p_pickup or p_pickup <= now()
-     or app.partner_car_confirmed(p_booking, p_vehicle, p_pickup, p_return) then return null; end if;
-  insert into partner_car_checks (vehicle_id, pickup_at, return_at, renter_note) values (p_vehicle, p_pickup, p_return, left(nullif(btrim(p_note), ''), 300))
-  on conflict (vehicle_id, pickup_at, return_at) where free is null do nothing returning id into v_id;
-  if v_id is null then return null; end if;   -- already asked
+     or app.partner_car_taken(p_vehicle, p_pickup, p_return) or app.partner_car_confirmed(p_booking, p_vehicle, p_pickup, p_return) then return null; end if;
+  insert into partner_car_checks as c (vehicle_id, pickup_at, return_at, renter_note, booking_ids) values (p_vehicle, p_pickup, p_return, v_note, array_remove(array[p_held], null))
+  on conflict (vehicle_id, pickup_at, return_at) where free is null do update   -- already asked: one more waits for the same answer
+    set renter_note = case when v_note is null or v_note = any(string_to_array(c.renter_note, '; ')) then c.renter_note else concat_ws('; ', c.renter_note, v_note) end,
+        booking_ids = case when p_held is null or p_held = any(c.booking_ids) then c.booking_ids else c.booking_ids || p_held end
+  returning id, xmax = 0 into v_id, v_new;
+  if not v_new then return null; end if;
   select * into b from bookings where id = p_booking;
   v_days := to_char(p_pickup at time zone 'America/Toronto', 'Dy Mon FMDD FMHH12:MI a.m.') || ' to ' || to_char(p_return at time zone 'America/Toronto', 'Dy Mon FMDD FMHH12:MI a.m.');
   v_task := app.raise_task(p_type => 'partner_car_check', p_queue => 'admin',
@@ -115,11 +149,11 @@ begin
   return v_id;
 end $$;
 
--- who waits on a car and dates
+-- who waits on a car and dates: who has them, and who an agent was stopped on
 create function app.partner_car_waiting(p_check uuid) returns setof bookings
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
-  select b.* from partner_car_checks c join bookings b on b.vehicle_id = c.vehicle_id and b.pickup_at = c.pickup_at and b.return_at = c.return_at
-   where c.id = p_check and b.status in ('requested', 'offered', 'tentative', 'pending_payment', 'confirmed') order by b.created_at
+  select b.* from partner_car_checks c join bookings b on (b.vehicle_id = c.vehicle_id and b.pickup_at = c.pickup_at and b.return_at = c.return_at) or b.id = any(c.booking_ids)
+   where c.id = p_check and b.status in ('requested', 'offered', 'tentative', 'pending_payment', 'confirmed', 'on_rent') order by b.created_at
 $$;
 
 -- the To do closes with the answer, or here, when none is needed any more
@@ -137,8 +171,9 @@ declare x record;
 begin
   if tg_op = 'UPDATE' then   -- the question about the car or the dates they left, or a request that is over
     for x in select c.id from partner_car_checks c
-              where c.free is null and c.vehicle_id = old.vehicle_id and c.pickup_at = old.pickup_at and c.return_at = old.return_at
-                and not exists (select 1 from app.partner_car_waiting(c.id) w where not app.partner_car_confirmed(w.id, w.vehicle_id, w.pickup_at, w.return_at)) loop
+              where c.free is null and c.renter_note is null   -- with a name: somebody with no request waits too
+                and ((c.vehicle_id = old.vehicle_id and c.pickup_at = old.pickup_at and c.return_at = old.return_at) or new.id = any(c.booking_ids))
+                and not exists (select 1 from app.partner_car_waiting(c.id) w where not app.partner_car_confirmed(w.id, c.vehicle_id, c.pickup_at, c.return_at)) loop
       perform app.partner_car_drop(x.id, 'No answer is needed any more: the offer is out, or nobody waits for this car on these dates');
     end loop;
   end if;
@@ -153,7 +188,7 @@ create trigger bookings_partner_car after insert or update of status, vehicle_id
 -- 3. the answer: an Admin's, never an agent's
 create function app.partner_car_answer(p_user uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
-declare c partner_car_checks; w bookings; v_free boolean := (p ->> 'free')::boolean; v_car text; v_what text; n integer := 0; v_told integer := 0;
+declare c partner_car_checks; w bookings; v_free boolean := (p ->> 'free')::boolean; v_car text; v_what text; v_days text; v_same boolean; n integer := 0; v_told integer := 0;
 begin
   if not coalesce(app.user_is_admin(p_user), false) or app.is_agent_user(p_user) then
     raise exception 'Only an Admin who asked the partner answers this' using errcode = '42501';
@@ -168,25 +203,44 @@ begin
    where related_table = 'partner_car_checks' and related_id = c.id and task_type = 'partner_car_check' and status in ('open', 'in_progress', 'waiting');
   perform set_config('app.partner_car_close', '', true);
   v_car := app.vehicle_name(c.vehicle_id);
+  v_days := to_char(c.pickup_at at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI') || ' to ' || to_char(c.return_at at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI') || ' Toronto';
   for w in select * from app.partner_car_waiting(c.id) loop
     n := n + 1;
-    perform app.log_booking_event(w.id, 'adjusted', null, null, null, case when v_free then 'An Admin confirmed that the car is free for these dates' else 'An Admin was told that the car is taken for these dates' end, p_user, 'system');
-    continue when w.status = 'confirmed' or v_free and w.status <> 'requested';   -- it has its offer; a paid booking is a person's
-    v_what := case when v_free
+    v_same := w.vehicle_id = c.vehicle_id and w.pickup_at = c.pickup_at and w.return_at = c.return_at;
+    perform app.log_booking_event(w.id, 'adjusted', null, null, null, format('An Admin %s that the %s is %s for %s', case when v_free then 'confirmed' else 'was told' end, v_car, case when v_free then 'free' else 'taken' end, v_days), p_user, 'system');
+    -- an offer that is out needs nothing from a yes, and a paid booking is a person's, unless an agent was stopped on it and waits
+    continue when w.id <> all (c.booking_ids) and (w.status in ('confirmed', 'on_rent') or v_free and w.status <> 'requested');
+    v_what := case
+      when not v_same and v_free then format('The %s is confirmed free for %s, which %s asked for. Read the conversation, then make that change on %s itself (vehicle_id %s and those dates): send_offer or revise_offer before it is paid, change_booking after. Never open a second booking for it.',
+                  v_car, v_days, w.booking_number, w.booking_number, c.vehicle_id)
+      when not v_same then format('The %s is taken for %s: do not move %s to it. Offer the renter one of these for what they asked, or keep the booking as it is: %s.',
+                  v_car, v_days, w.booking_number, coalesce(app.other_cars_words(w.id), 'look at OUR CARS for one of a similar class and price'))
+      when v_free and w.status <> 'requested' then format('The %s on %s is confirmed free for its dates. Make the change you were stopped on now. Nothing left to change: finish saying so and write nothing to the renter.', v_car, w.booking_number)
+      when v_free
       then format('The %s on %s is confirmed free for its dates. Read the conversation, then send its offer now with send_offer. If somebody already sent it, finish saying so.', v_car, w.booking_number)
       else format('The %s on %s is taken for its dates: never offer it for them and never say that it is free. Send the renter an offer now for one of these, with one line in message (the first car is not available, this one is): %s. Then decline_request the old request with silent true (withdraw_offer first when it has an open offer). None fits: write that to them with the next days that a car like it is free.',
                   v_car, w.booking_number, coalesce(app.other_cars_words(w.id), 'look at OUR CARS for one of a similar class and price')) end;
     if app.agent_enqueue('sales', 'todo', c.id::text || ':' || w.booking_number, left(format('%s: the %s is %s', w.booking_number, v_car, case when v_free then 'free, send the offer' else 'taken, offer another' end), 200), v_what, null, 2) is not null
     then v_told := v_told + 1; end if;
   end loop;
-  if n = 0 and c.renter_note is not null then   -- asked for somebody with no request yet
+  if c.renter_note is not null then   -- asked for people with no request yet
     if app.agent_enqueue('sales', 'todo', c.id::text, left(format('The %s is %s: answer the person who asked', v_car, case when v_free then 'free' else 'taken' end), 200),
-         format('%s asked for the %s, %s to %s. An Admin answered: the car is %s. %s', c.renter_note, v_car, c.pickup_at, c.return_at,
-           case when v_free then 'free' else 'taken' end, case when v_free then 'Make the offer now with create_offer.' else 'Offer one of our own cars of a similar class and price instead.' end), null, 2) is not null
+         format('%s asked for the %s, %s. An Admin answered: the car is %s. %s', c.renter_note, v_car, v_days,
+           case when v_free then 'free' else 'taken' end, case when v_free then 'Make the offer now with create_offer, to the first who still wants it.' else 'Offer one of our own cars of a similar class and price instead.' end), null, 2) is not null
     then v_told := v_told + 1; end if;
   end if;
   return jsonb_build_object('free', v_free, 'waiting', n, 'agent_told', v_told);
 end $$;
+
+-- a question whose pickup has passed is over
+create function app.partner_car_sweep(p_now timestamptz) returns void
+language sql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select app.partner_car_drop(c.id, 'The pickup time has passed') from partner_car_checks c where c.free is null and c.pickup_at <= p_now
+$$;
+select pg_temp.patch_fn('app.job_todo_sweep(timestamptz)'::regprocedure, $o$  begin perform app.insurer_days_sweep(p_now);   -- 7674$o$,
+  $n$  begin perform app.partner_car_sweep(p_now);   -- 7935
+  exception when others then raise warning 'partner car questions failed: %', sqlerrm; end;
+  begin perform app.insurer_days_sweep(p_now);   -- 7674$n$);
 
 -- nobody closes the question by hand without an answer; a job that closes it takes the question away with it, so it can be asked again
 create function app.partner_car_task_answered() returns trigger
@@ -217,7 +271,7 @@ language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' 
 declare ch jsonb := coalesce(case when jsonb_typeof(p_args -> 'changes') = 'object' then p_args -> 'changes' end, '{}'::jsonb) || (coalesce(p_args, '{}'::jsonb) - 'changes');
   b bookings; v_car uuid; v_from timestamptz; v_to timestamptz; v_ref text := lower(btrim(p_args ->> 'booking'));
 begin
-  if p_tool not in ('send_offer', 'create_offer', 'revise_offer', 'reopen_offer', 'change_booking') then return null; end if;
+  if p_tool not in ('send_offer', 'create_offer', 'revise_offer', 'reopen_offer', 'change_booking', 'book_offer_now') then return null; end if;
   if not exists (select 1 from api_keys a join agent_roles ar on ar.user_id = a.user_id where a.key_hash = p_hash and a.revoked_at is null) then return null; end if;
   select * into b from bookings where booking_number = upper(v_ref) or id::text = v_ref;
   begin
@@ -227,11 +281,17 @@ begin
   exception when others then return null;   -- the tool says what is wrong with them
   end;
   if v_car is null or v_from is null or v_to is null or not app.is_partner_car(v_car) then return null; end if;
-  if p_tool = 'change_booking' and b.id is not null and v_car = b.vehicle_id and b.status not in ('requested', 'offered', 'tentative') then return null; end if;   -- its own car, a rental that is on
+  if p_tool = 'change_booking' and v_car = b.vehicle_id and (b.status = 'on_rent' or (b.status in ('pending_payment', 'confirmed') and v_from >= b.pickup_at and v_to <= b.return_at)) then
+    return null;   -- the car they drive, or nothing more of it than they have
+  end if;
   if app.partner_car_confirmed(b.id, v_car, v_from, v_to) then return null; end if;
+  if app.partner_car_taken(v_car, v_from, v_to) then
+    return format('REQ-1521: not sent. The %s is taken for these dates: do not offer it and do not ask again. Offer one of ours now: %s. Never say partner.', app.vehicle_name(v_car),
+      coalesce(app.other_cars_words(b.id), 'look at OUR CARS for one of a similar class and price'));
+  end if;
   if b.id is null or not app.booking_is_test(b.id) then
-    perform app.partner_car_ask(v_car, v_from, v_to, case when b.vehicle_id = v_car then b.id end,
-      coalesce(b.booking_number, p_args #>> '{renter,full_name}', (select r.legal_name from renters r where r.id::text = p_args ->> 'renter_id')));
+    perform app.partner_car_ask(v_car, v_from, v_to, b.id,
+      case when b.id is null then coalesce(p_args #>> '{renter,full_name}', (select r.legal_name from renters r where r.id::text = p_args ->> 'renter_id'), 'Somebody') end, b.id);
   end if;
   return format('REQ-1521: not sent. Nobody has confirmed yet that the %s is free for these dates; an Admin has the To do and you get the answer by itself. Do not promise this car and do not open another alert. '
     'Write the renter one short message now: we are checking that the car is free for their dates and write again today. Never say partner. %sThen finish as done.',
@@ -246,7 +306,8 @@ select pg_temp.patch_fn('app.chase_rows(timestamptz)'::regprocedure, $o$and b.cr
 do $$
 declare f text;
 begin
-  foreach f in array array['app.is_partner_car(uuid)', 'app.partner_car_confirmed(uuid,uuid,timestamptz,timestamptz)', 'app.offer_partner_confirmed()', 'app.partner_car_ask(uuid,timestamptz,timestamptz,uuid,text)',
+  foreach f in array array['app.is_partner_car(uuid)', 'app.partner_car_confirmed(uuid,uuid,timestamptz,timestamptz)', 'app.partner_car_taken(uuid,timestamptz,timestamptz)', 'app.offer_partner_confirmed()',
+      'app.booking_partner_confirmed()', 'app.partner_car_sweep(timestamptz)', 'app.partner_car_ask(uuid,timestamptz,timestamptz,uuid,text,uuid)',
       'app.partner_car_waiting(uuid)', 'app.partner_car_drop(uuid,text)', 'app.booking_partner_car()', 'app.partner_car_answer(uuid,jsonb)', 'app.partner_car_task_answered()',
       'public.server_agent_partner_hold(text,text,jsonb)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
