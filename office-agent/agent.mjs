@@ -103,7 +103,7 @@ const brief = (role) => ['common.md', 'rules.md', 'recent.md', `${role}.md`].map
 
 /** The system text: the brief, the Admin's note for this agent, and the lessons of its academy path (its handbook). */
 function system(role, label, note, handbook, lessons = []) {
-  return [brief(role), lessons.length ? `LEARNED FROM HOW OUR STAFF ANSWER (REQ-1499). Follow these; the rules above win where they disagree.\n${lessons.map((l) => `- ${l}`).join('\n')}` : '', note ? `Extra instructions from the Admin for the ${label} agent:\n${note}` : '',
+  return [brief(role), lessons.length ? `LEARNED FROM HOW OUR STAFF ANSWER (REQ-1504). Follow these; the rules above win where they disagree.\n${lessons.map((l) => `- ${l}`).join('\n')}` : '', note ? `Extra instructions from the Admin for the ${label} agent:\n${note}` : '',
     handbook ? `YOUR TRAINING. These are the lessons of the CarmaCars academy for your role, the same ones a person in this role studies. Follow them; where they disagree with the rules above, the rules above win.\n\n${handbook}` : ''
   ].filter(Boolean).join('\n\n');
 }
@@ -321,8 +321,8 @@ export function dayStep(role, st) {
   return {};
 }
 
-/** REQ-1499 (the owner, Dec 31: "use it to learn what mistakes they're making and how they should be responding instead"): once a day each
- *  customer agent reads where staff answered after it, and writes at most three short rules. The site keeps them with their cases (7905). */
+/** REQ-1504 (the owner, Dec 31: "use it to learn what mistakes they're making and how they should be responding instead"): once a day each
+ *  customer agent reads where staff answered after it, and writes at most three short rules. The site keeps them with their cases (7912). */
 export function parseLessons(out, pairs) {
   let text = out;
   try { const j = JSON.parse(out); text = typeof j.result === 'string' ? j.result : out; } catch { /* plain text */ }

@@ -16790,47 +16790,47 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, and a customer who asked for a car that is out was offered another one of the list in the first answer.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7903')
 
-### REQ-1499 The agents learn from how staff answer (Dec 31 2026)
+### REQ-1504 The agents learn from how staff answer (Dec 31 2026)
 - Status: in progress
 - Asked: Dec 31 2026 12:10 pm Toronto (the owner, sent from his other project)
 - Owner: "The agents have to look at how we respond and use it to learn what mistakes they're making and how they should be responding instead."
 - Rule: once a day the agents compare what they wrote with what staff wrote to the same customer, write short rules and keep each case as a test in the database. No customer detail goes into the repository.
-- Proof: built, not live: supabase/migrations/7905_req1500_agents_learn_from_staff.sql, office-agent/agent.mjs (learn)
-- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1499), office-agent/agent.test.mjs (REQ-1499)
+- Proof: built, not live: supabase/migrations/7912_req1505_agents_learn_from_staff.sql, office-agent/agent.mjs (learn)
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1504), office-agent/agent.test.mjs (REQ-1504)
 - Done when: live, and a staff correction of an agent shows up as a rule the next day with no person asking.
 
-### REQ-1500 A staff text typed in Quo is a person's, and no agent overrules a person (Dec 31 2026)
+### REQ-1505 A staff text typed in Quo is a person's, and no agent overrules a person (Dec 31 2026)
 - Status: in progress
 - Asked: Dec 31 2026 5:07 pm Toronto (the owner, with a screenshot of the texts about CC-11066)
 - Owner: "Why is this happening."
 - Rule: a text typed in Quo is recorded and shown as written by a person. For two hours after a person wrote or spoke with a customer, no agent writes to them unless the customer asked something that nobody has answered for 30 minutes. An agent never contradicts what a person said. A safety worry goes to staff, never to the customer. A monitor reports any agent message that went over a person.
-- Proof: built, not live: supabase/migrations/7905_req1500_agents_learn_from_staff.sql, web/src/features/api-access/plain-words.mjs (personHasThem), office-agent/mcp-relay.mjs, office-agent/briefs/common.md
-- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1500), office-agent/agent.test.mjs (REQ-1500)
+- Proof: built, not live: supabase/migrations/7912_req1505_agents_learn_from_staff.sql, web/src/features/api-access/plain-words.mjs (personHasThem), office-agent/mcp-relay.mjs, office-agent/briefs/common.md
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1505), office-agent/agent.test.mjs (REQ-1505)
 - Done when: live, and no agent text follows a staff text inside two hours.
 
-### REQ-1501 The agents size up a car problem (Dec 31 2026)
+### REQ-1506 The agents size up a car problem (Dec 31 2026)
 - Status: in progress
 - Asked: Dec 31 2026 11:18 am Toronto (the owner, sent from his other project)
 - Owner: "You have to stop making it a big deal when a customer reports an issue. And like, you should be able to like, you know, sense how big an issue really is. If they're still able to drive, then it's not a big issue."
 - Rule: a car that still drives is a small problem: a short calm answer and a staff check. No agent tells a renter not to drive. For brakes, brake lights, steering, smoke, an airbag or a wheel, nobody says the car is safe either, and a person takes it at once.
 - Proof: built, not live: web/src/features/api-access/plain-words.mjs (carTalk), office-agent/briefs/common.md
-- Test: office-agent/agent.test.mjs (REQ-1501)
+- Test: office-agent/agent.test.mjs (REQ-1506)
 - Done when: live, and no agent message tells a renter not to drive or calls a brake, steering, smoke, airbag or wheel problem safe.
 
-### REQ-1502 A return time agreed by text reaches the booking (Dec 31 2026)
+### REQ-1507 A return time agreed by text reaches the booking (Dec 31 2026)
 - Status: in progress
 - Asked: Dec 31 2026 5:07 pm Toronto (the owner, with a screenshot of the texts about CC-11066, where the late emails kept going)
 - Owner: "Why is this happening."
 - Rule: when a person agrees a later return time by text, the booking is marked with it, so no late email or late fee goes out against it. Money and dates do not change otherwise.
-- Proof: built, not live: supabase/migrations/7905_req1500_agents_learn_from_staff.sql
-- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1502)
+- Proof: built, not live: supabase/migrations/7912_req1505_agents_learn_from_staff.sql
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1507)
 - Done when: live, and a time agreed by text shows on the booking with no late email after it.
 
-### REQ-1503 A mistake gets a permanent fix (Dec 31 2026)
+### REQ-1508 A mistake gets a permanent fix (Dec 31 2026)
 - Status: in progress
 - Asked: Dec 31 2026 12:47 pm Toronto (the owner, sent from his other project)
 - Owner: "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
 - Rule: every fix states its cause and ships with a test or a monitor. A stopgap is called a stopgap.
-- Proof: built, not live: this section and the tests of REQ-1499 to 1502
+- Proof: built, not live: this section and the tests of REQ-1504 to 1507
 - Test: GAP
 - Done when: every fix of the Dec 31 asks above has its cause, its test or monitor, and says so.

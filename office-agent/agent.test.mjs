@@ -674,7 +674,7 @@ test('REQ-1497: every run starts with our cars, and "that car is not free" never
   assert.match(src, /prompt\(n\.item, role, n\.cars\), dir, n\.cars\)/);
 });
 
-test('REQ-1500: a person who wrote keeps the customer for two hours; their newer question opens it after 30 minutes', async () => {
+test('REQ-1505: a person who wrote keeps the customer for two hours; their newer question opens it after 30 minutes', async () => {
   const { personHasThem } = await import('./plain-words.mjs');
   const now = Date.parse('2031-12-31T21:58:00Z'), at = (min, dir, body, by) => ({ at: new Date(now - min * 60_000).toISOString(), dir, channel: 'sms', body, by });
   const staff = at(4, 'out', 'You can bring the car at 5:30.', 'Staff (typed in Quo)');
@@ -685,13 +685,13 @@ test('REQ-1500: a person who wrote keeps the customer for two hours; their newer
   assert.equal(personHasThem([at(130, 'out', 'See you then.', 'Sam')], now), null);
 });
 
-test('REQ-1501: no message tells a renter to stop driving or calls a brake problem safe', async () => {
+test('REQ-1506: no message tells a renter to stop driving or calls a brake problem safe', async () => {
   const { carTalk } = await import('./plain-words.mjs');
   for (const no of ['Please do not drive it until the brake lights are checked.', 'Do not drive the Ram until we look.', "Don't worry about the brake light.", 'The brakes are fine, carry on.', 'It is safe to drive.', 'The smoke is normal, it is fine to drive.', 'You can keep driving.']) assert.ok(carTalk(no), no);
   for (const yes of ['Thanks for letting us know, we will check it at the return.', 'A person is looking at the brake light now.', "You can't drive it into the United States."]) assert.equal(carTalk(yes), null, yes);
 });
 
-test('REQ-1499: once a day an agent turns staff corrections into rules, and they travel with its work', async () => {
+test('REQ-1504: once a day an agent turns staff corrections into rules, and they travel with its work', async () => {
   const { learn, parseLessons } = await import('./agent.mjs');
   assert.deepEqual(parseLessons('x\nLESSONS [{"key":"a","lesson":"Agree what staff can."},{"key":"zz","lesson":"made up"}]', [{ key: 'a' }]), [{ key: 'a', lesson: 'Agree what staff can.' }]);
   const calls = [], call = async (role, op, args) => { calls.push(op); return op === 'lesson_pairs' ? { pairs: [{ key: 'a' }] } : { saved: args.lessons.length }; };

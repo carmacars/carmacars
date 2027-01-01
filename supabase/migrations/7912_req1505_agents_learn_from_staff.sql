@@ -1,4 +1,4 @@
--- 7905 (REQ-1499 to 1502, the owner, Dec 31 2026: "Why is this happening." and "The agents have to look at how we respond and use it to
+-- 7912 (REQ-1504 to 1507, the owner, Dec 31 2026: "Why is this happening." and "The agents have to look at how we respond and use it to
 -- learn what mistakes they're making"): staff typed "you can bring the car at 5:30" in Quo. The site saved it as "CarmaCars (automatic)",
 -- so the agent took it for its own, told the renter to ignore it, and the late emails went on.
 --   1. A text typed in Quo is a person's, in every list an agent or a staff member reads.
@@ -13,7 +13,7 @@ language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
   if (length(d) - length(replace(d, p_old, ''))) / length(p_old) <> p_times then
-    raise exception '7905: the text to change is not in % % time(s): %', p_sig, p_times, left(p_old, 160);
+    raise exception '7912: the text to change is not in % % time(s): %', p_sig, p_times, left(p_old, 160);
   end if;
   execute replace(d, p_old, p_new);
 end $$;
@@ -31,10 +31,10 @@ $$;
 
 select pg_temp.patch_fn('app.msg_items_raw(text,integer)'::regprocedure,
   $o$null::text, a.started_at, null::text, a.sent_by, a.status, null::uuid,$o$,
-  $n$null::text, a.started_at, case when app.text_by_person(a) then 'Staff (typed in Quo)' end, a.sent_by, a.status, null::uuid,   -- 7905$n$);
+  $n$null::text, a.started_at, case when app.text_by_person(a) then 'Staff (typed in Quo)' end, a.sent_by, a.status, null::uuid,   -- 7912$n$);
 select pg_temp.patch_fn('app.msg_items_raw(text,integer)'::regprocedure,
   $o$null::text, a.started_at, null, a.sent_by, a.status, null::uuid,$o$,
-  $n$null::text, a.started_at, case when app.text_by_person(a) then 'Staff (typed in Quo)' end, a.sent_by, a.status, null::uuid,   -- 7905$n$);
+  $n$null::text, a.started_at, case when app.text_by_person(a) then 'Staff (typed in Quo)' end, a.sent_by, a.status, null::uuid,   -- 7912$n$);
 select pg_temp.patch_fn('app.comms_list(jsonb)'::regprocedure,
   $o$'sender', case when pa.direction = 'in' then 'renter' else coalesce(app.comms_staff_name(pa.sent_by), 'CarmaCars (automatic)') end,$o$,
   $n$'sender', case when pa.direction = 'in' then 'renter' else coalesce(app.comms_staff_name(pa.sent_by), case when app.text_by_person(pa) then coalesce(app.comms_staff_name((select sp.user_id from staff_profiles sp where sp.quo_user_id = pa.quo_user_id limit 1)), 'Staff') || ' (typed in Quo)' end, 'CarmaCars (automatic)') end,$n$);
@@ -92,7 +92,7 @@ $$;
 
 insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, description, auto_close, auto_close_note, admin_only) values
   ('agent_over_person', 'admin', 'An agent wrote over a person', 'high', 'none', null,
-   'REQ-1500: an agent message went out within two hours of a staff text or call.', 'person', 'Closed by a person', false);
+   'REQ-1505: an agent message went out within two hours of a staff text or call.', 'person', 'Closed by a person', false);
 
 create function app.agent_over_person_sweep(p_now timestamptz default now()) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
@@ -108,9 +108,9 @@ end $$;
 select pg_temp.patch_fn('app.notify_reminders(timestamptz)'::regprocedure,
   $o$  perform set_config('app.chase_now', '', true);$o$,
   $n$  begin
-    v := v + app.agent_over_person_sweep(p_now);   -- 7905 (REQ-1500)
+    v := v + app.agent_over_person_sweep(p_now);   -- 7912 (REQ-1505)
   exception when others then
-    raise warning '7905: agent over person sweep failed: %', sqlerrm;
+    raise warning '7912: agent over person sweep failed: %', sqlerrm;
   end;
   perform set_config('app.chase_now', '', true);$n$);
 
@@ -162,7 +162,7 @@ begin
     set_by = excluded.set_by, set_at = now(), agreed = true;
   return null;
 exception when others then
-  raise warning '7905: the agreed time of a text could not be saved: %', sqlerrm;   -- the text itself is always kept
+  raise warning '7912: the agreed time of a text could not be saved: %', sqlerrm;   -- the text itself is always kept
   return null;
 end $$;
 create trigger phone_activity_agreed_time after insert on public.phone_activity for each row execute function app.tg_agreed_by_text();
@@ -174,12 +174,12 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 $$;
 select pg_temp.patch_fn('app.late_return_options(uuid,uuid,timestamptz)'::regprocedure,
   $o$  select * into t from app.booking_fee_term(p_booking, 'late_return_fee');$o$,
-  $n$  v_min := greatest(0, v_min - app.agreed_minutes(b.id));   -- 7905
+  $n$  v_min := greatest(0, v_min - app.agreed_minutes(b.id));   -- 7912
   select * into t from app.booking_fee_term(p_booking, 'late_return_fee');$n$);
 select pg_temp.patch_fn('app.late_return_write(uuid,uuid,jsonb)'::regprocedure,
   $o$select * into b from bookings where id = p_booking;$o$,
   $n$select * into b from bookings where id = p_booking;
-  b.minutes_late := greatest(0, b.minutes_late - app.agreed_minutes(b.id));   -- 7905 (greatest skips a null)
+  b.minutes_late := greatest(0, b.minutes_late - app.agreed_minutes(b.id));   -- 7912 (greatest skips a null)
   if b.checked_in_at is null then b.minutes_late := null; end if;$n$);
 
 -- ---------------------------------------------------------------- 4. what the agents learn
@@ -261,14 +261,14 @@ end $$;
 
 select pg_temp.patch_fn('app.agent_op(text,text,jsonb,text)'::regprocedure,
   $o$  v_out := app.agent_op_pre7393(p_hash, p_op, p_args, p_client);$o$,
-  $n$  if p_op in ('lesson_pairs', 'lesson_save') then   -- 7905 (REQ-1499)
+  $n$  if p_op in ('lesson_pairs', 'lesson_save') then   -- 7912 (REQ-1504)
     select r.role into v_role from api_keys k join agent_roles r on r.user_id = k.user_id where k.key_hash = p_hash and k.revoked_at is null;
     if v_role is null then return jsonb_build_object('ok', false, 'status', 401, 'error', 'Unknown key'); end if;
     if p_op = 'lesson_pairs' then return jsonb_build_object('ok', true, 'pairs', app.lesson_pairs(v_role)); end if;
     return jsonb_build_object('ok', true, 'saved', app.lesson_save(v_role, p_args -> 'lessons'));
   end if;
   v_out := app.agent_op_pre7393(p_hash, p_op, p_args, p_client);
-  if p_op = 'next' and jsonb_typeof(v_out -> 'item') = 'object' then   -- 7905: the rules learned from staff travel with the work
+  if p_op = 'next' and jsonb_typeof(v_out -> 'item') = 'object' then   -- 7912: the rules learned from staff travel with the work
     v_out := v_out || jsonb_build_object('lessons', coalesce((select jsonb_agg(l.lesson order by l.created_at) from agent_lessons l
         join api_keys k on k.key_hash = p_hash join agent_roles r on r.user_id = k.user_id where l.role = r.role and l.active), '[]'::jsonb));
   end if;$n$);
