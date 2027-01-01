@@ -62,7 +62,7 @@ export async function TownhallDeck({ userId, aal, base, week }: { userId: string
     </Card> : null}
     {v.admin && v.meetings && <Card title="Meetings" testId="townhall-meetings">
       <p className="small muted">A townhall nobody attended is recorded as not held and counts nobody absent. One that did not happen, or one you cancel ahead, counts nobody absent either, and a cancelled one sends no reminders.</p>
-      {v.meetings.upcoming.length > 0 && <ul className="small" data-testid="townhall-upcoming">{/* order: the next townhall first */ v.meetings.upcoming.map((m) => <li key={m.meeting_at}>{when(m.meeting_at)}: {m.cancelled ? `cancelled${m.reason ? ` (${plain(m.reason)})` : ''}` : 'on'}{' '}
+      {v.meetings.upcoming.length > 0 && <ul className="small stack-sm" data-testid="townhall-upcoming">{/* order: the next townhall first */ v.meetings.upcoming.map((m) => <li key={m.meeting_at}>{when(m.meeting_at)}: {m.cancelled ? `cancelled${m.reason ? ` (${plain(m.reason)})` : ''}` : 'on'}{' '}
         {m.cancelled ? <Act action="townhall_cancel" payload={{ meeting_at: m.meeting_at, on: false }} label="Put it back on" refresh={refresh} done="Back on: the reminders go as usual." />
           : <Act action="townhall_cancel" payload={{ meeting_at: m.meeting_at, on: true }} label="Cancel this townhall" refresh={refresh} done="Cancelled: no reminders, and nobody counts as absent." testId="townhall-cancel"
             fields={[{ name: 'reason', label: 'Why it is cancelled', type: 'text', required: true }]} />}</li>)}</ul>}
