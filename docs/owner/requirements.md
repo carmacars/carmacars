@@ -17570,3 +17570,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/tests/lint/available-not-free.mjs (part of npm run lint), web/src/features/api-access/plain-words.test.ts (REQ-1550)
 - Done when: live, no screen, message or agent calls an available car free, and the lint check and the message check refuse it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8001')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')
+
+### REQ-1553 Every answered call, every car owner and every waiting customer gets a next step, by the agents alone (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027 8:27 pm Toronto (the owner)
+- Owner: "there was a call made with that I picked up, and we had a conversation, and you never contacted them or chased them as a lead, and you never did the things that were instructed in the call. You fixed that permanently. There's a lot of things that you're not chasing with leads and requests and follow-ups that I have to keep reminding you of, and that's not right. You should know to do this stuff automatically. Even within the emails, there's very clear owner leads in the emails that you're not chasing when you should be chasing them."
+- Owner (same message): "Implement these fixes for the agents permanently so that we're no longer using our usage for this, and instead the agents are accomplishing all of these tasks and completing them 100%."
+- Owner (8:31 pm): "I want to make sure that the agent's communication with clients over email and WhatsApp and text and live chat isn't being done through your usage"
+- Found: (1) a call that a person answered was read by no agent, and for two hours after it every agent stayed away from that customer; (2) car owners were left out of every follow-up on purpose (7876, 7906), and their emails to the general inbox were filed as renters' questions; (3) a waiting customer that an agent read without answering was in no list any more.
+- Rule (calls): each answered call of 30 seconds or more with something agreed, or with a new person, is one item for an agent minutes after it ends. It does what was agreed with its tools, then writes the result. A text by a person of ours after the call gives them two hours. From 8 am to 10 pm. Never an insurer (REQ-1495), police, a garage, a supplier, a partner or staff.
+- Rule (car owners): up to four follow-ups over 60 days, by text and email in turn, as an owner and never with a rental car (REQ-1485). They stop when the person applies, says no, sends STOP or is an owner here. The fixed emails stop where the agents begin.
+- Rule (nobody left): each hour from 9 am to 8 pm, somebody who waits three hours after their last words with every run ended goes once to the other agent. An email that an agent read and left is not looked at again: most are not for us.
+- Proof: supabase/migrations/8003_req1553_every_call_and_owner_lead_gets_its_next_step.sql, office-agent/briefs/common.md (7), office-agent/briefs/sales.md (CAR OWNERS, CHASE); waits for its release
+- Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1553)
+- Done when: live, a real answered call had what was agreed done and written by an agent with nobody asking, and a real owner email got an agent's answer and a second follow-up.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8003')
