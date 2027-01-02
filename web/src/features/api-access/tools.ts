@@ -290,7 +290,7 @@ export const OPS_TOOLS: Tool[] = [
   write('set_invoice_deduct_from', 'Deduct from payouts starting', 'The first payout date an owner invoice is deducted from (empty: the next payout).', ['id'], { id: str('The invoice id or number'), date: date('The first payout date') }),
   write('match_toll', 'Match a toll or ticket', 'Match a toll or ticket to a booking (or to the owner, staff or CarmaCars), as the tolls page does.', ['id', 'to'], { id: id('The toll or ticket'), to: str('A booking number, or owner, staff, company'), note: str('Why') }),
   write('complete_todo', 'Complete a To do', 'Mark a To do done with a note.', ['id'], { id: id('The To do'), note: str('What was done') }),
-  write('assign_field_job', 'Assign a field job', 'Give a field job to a field staff member on a shift that day (or an Admin).', ['id', 'to'], { id: id('The job'), to: id('The person') }),
+  write('assign_field_job', 'Assign a field job', 'Give a field job to a field staff member on a shift that day (or an Admin). An agent may give it only to the default field person (field_default_person in get_settings).', ['id', 'to'], { id: id('The job'), to: id('The person') }),
   write('approve_onboarding', 'Approve onboarding', 'Approve a staff member waiting at onboarding step 4: their portal opens.', ['user'], { user: id('The person') }),
   write('reject_onboarding', 'Reject onboarding', 'Reject a staff member at onboarding step 4 with the reason they see on Welcome.', ['user', 'reason'], { user: id('The person'), reason: str('What to fix') }),
   write('restore_staff_access', 'Restore staff access', 'Give back staff portal access ended before.', ['user'], { user: id('The person') }),

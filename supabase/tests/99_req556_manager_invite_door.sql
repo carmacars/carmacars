@@ -1440,6 +1440,17 @@ update users set phone = '+16475551341' where id in (test.id('rq1341_drv1'), tes
 insert into field_jobs (id, kind, booking_id, vehicle_id, assigned_to, scheduled_at, status, place)
 select test.id('rq1341_job'), 'handover', id, vehicle_id, test.id('rq1341_drv1'), pickup_at, 'scheduled', '1 Test St' from bookings where booking_number = 'CC-9913410';
 select test.rq1341_do('job', 'assign_field_job', jsonb_build_object('id', test.id('rq1341_job'), 'to', test.id('rq1341_drv2')));
+-- REQ-1491 (8037): with a default field person, an agent gives a field job to nobody else; an Admin still does
+update program_settings set field_default_person = test.id('rq1341_drv1') where id is not null;
+select test.ok('REQ-1491: an agent is refused anybody but the default field person, and told what to do',
+  (select not (r ->> 'ok')::boolean or r::text like '%would be refused%' from public.server_api_call(test.ag1217_h('ag1217-cs'), 'assign_field_job', jsonb_build_object('id', test.id('rq1341_job'), 'to', test.id('rq1341_drv2')), 'test') r)
+  and (select r::text like '%the default field person: assign it to them%' from public.server_api_call(test.ag1217_h('ag1217-cs'), 'assign_field_job', jsonb_build_object('id', test.id('rq1341_job'), 'to', test.id('rq1341_drv2')), 'test') r));
+select test.throws('REQ-1491: by any door', format($$ select app.assign_field_job(%L, %L, %L) $$, test.id('rq1341_job'), test.id('rq1341_drv2'), (select user_id from agent_roles where user_id is not null and role = 'cs')), 'Only an Admin chooses');
+select app.assign_field_job(test.id('rq1341_job'), test.id('rq1341_drv1'), (select user_id from agent_roles where user_id is not null and role = 'cs'));
+select test.eq('REQ-1491: the default person it may', (select assigned_to from field_jobs where id = test.id('rq1341_job')), test.id('rq1341_drv1'));
+select app.assign_field_job(test.id('rq1341_job'), test.id('rq1341_drv2'), test.id('ag1217_admin'));
+select test.eq('REQ-1491: an Admin chooses anybody', (select assigned_to from field_jobs where id = test.id('rq1341_job')), test.id('rq1341_drv2'));
+update program_settings set field_default_person = null where id is not null;
 create table test.rq1341_ps as select id, notify_pickup_details_hours h from program_settings;
 update program_settings set notify_pickup_details_hours = 200000 where id is not null;
 select test.throws('undo: refused when it would message the renter', $$ select test.rq1341_undo('job', false) $$, 'would message a customer');

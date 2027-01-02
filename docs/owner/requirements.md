@@ -16977,8 +16977,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Why are you assigning jobs to [another person]? I told you that all field staff tasks should be getting assigned to [name]. I've said it now many times." (staff names stay out of this public file)
 - Finding: the setting of REQ-1360 was right and the jobs were made for the default person. The Field agent's instructions said to give a job nobody acknowledged to the next person in its list when it starts within 2 hours. That person's account had just been opened again for pay, so the agent moved a handover to them.
 - Rule: every field job stays with the default field person; an agent never gives it to anyone else, and asks for a call when it is not acknowledged. Only an Admin chooses somebody else by hand.
-- Proof: live since Dec 29 2026 as extra instructions of the agents (Admin > Agent desk); in the code, not live: office-agent/briefs/field.md
-- Test: GAP (after the usage reset: the site refuses an agent's assign_field_job to anyone but the default person)
+- Proof: live since Dec 29 2026 as extra instructions of the agents (Admin > Agent desk); in the code, not live: office-agent/briefs/field.md; supabase/migrations/8037_req1491_agents_keep_jobs_with_the_default_person.sql (the site refuses it; an Admin still can)
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1491: an agent is refused, the default person and an Admin are not)
 - Done when: on the live site an agent's assign_field_job to anyone but the default field person is refused, and a job nobody acknowledged stays with that person.
 
 ### REQ-1492 The agents never tell a renter to stop driving a car they are paying for (Dec 30 2026)
