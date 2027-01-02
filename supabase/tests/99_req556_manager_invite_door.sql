@@ -2480,6 +2480,8 @@ select test.ok('it says who asks, the advice and each answer with its number', (
 select test.eq('words that are no number are not an answer', pg_temp.says('+14165558013', 'Move the Civic to the shop') || '/' || pg_temp.says('+14165558013', '12345') || '/' || pg_temp.says('+14165558013', '$1 a day') || '/' || pg_temp.says('+14165558013', '77') || '/' || pg_temp.says('+14165558013', '1-2 days is fine') || '/' || pg_temp.says('+14165558013', 'No rush, call Rita back') || '/' || pg_temp.says('+14165558013', 'stop'), 'not an answer/not an answer/not an answer/not an answer/not an answer/not an answer/not an answer');
 select test.ok('yes, two numbers, a sentence that starts with one, or an empty own answer decide nothing', pg_temp.says('+14165558013', 'yes') like 'Nothing is decided%1 to 4.' and pg_temp.says('+14165558013', '1, 2') like 'One number%' and pg_temp.says('+14165558013', '2 cars need a wash') like 'Nothing is decided%' and pg_temp.says('+14165558013', '4') like 'Send 4: and%'
   and (select status from pg_temp.q('Give the extra day?')) = 'open');
+select test.ok('"4-door please" and "3-hour delay" are ordinary messages; "1, maybe, let me call first", "1: maybe" and "4 tell them" decide nothing', pg_temp.says('+14165558013', '4-door please') = 'not an answer' and pg_temp.says('+14165558013', '3-hour delay') = 'not an answer'
+  and pg_temp.says('+14165558013', '1, maybe, let me call first') like 'Nothing is decided%' and pg_temp.says('+14165558013', '1: maybe') like 'Nothing is decided%' and pg_temp.says('+14165558013', '4 tell them') like 'Nothing is decided%' and (select status from pg_temp.q('Give the extra day?')) = 'open');
 select test.eq('nobody else''s number answers it', pg_temp.says('+14165558014', '1') || '/' || pg_temp.says('+14165558015', '1') || '/' || pg_temp.says('+16475550199', '1'), 'not an answer/not an answer/not an answer');
 select pg_temp.ask('p:rq8024b@1', 'rq8024 b', 'A second matter.', '{"for":"owner","question":"Wash it today?"}');
 update agent_questions set asked_at = '2029-05-01 14:20Z' where title = 'Wash it today?';
@@ -2488,7 +2490,7 @@ select test.ok('a second question on the same phone has other numbers', (select 
 select test.ok('5 answers the second, and the first still waits', pg_temp.says('+14165558013', '5') like '%has your answer to "Wash it today?": Yes, go ahead' and (select status || answer_via || (answered_by = test.id('rq1538_admin'))::text from pg_temp.q('Wash it today?')) = 'answeredwhatsapptrue' and (select status from pg_temp.q('Give the extra day?')) = 'open');
 select test.ok('own words go to the agent', pg_temp.says('+14165558013', '4: only if they pay today') like '%only if they pay today');
 select test.ok('and the agent has them', exists (select 1 from agent_escalations where status = 'queued' and detail like '%The answer: "only if they pay today"%'));
-select test.ok('answered already: it says so', pg_temp.says('+14165558013', '1') like '%was answered already, by %');
+select test.ok('answered already: it says so, and a sentence is an ordinary message again', pg_temp.says('+14165558013', '2 cars need a wash') = 'not an answer' and pg_temp.says('+14165558013', '1.') like '%was answered already, by %');
 update agent_escalations set status = 'cancelled' where status = 'queued';
 -- opened in the app, quiet hours, money, the field person
 select pg_temp.ask('p:rq8024c@1', 'rq8024 c', 'A third.', '{"for":"owner","question":"Seen in the app?"}');

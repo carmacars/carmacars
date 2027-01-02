@@ -106,7 +106,7 @@ declare
   v_no_answer constant jsonb := '{"handled": false, "reply": null}';
 begin
   if v_phone is null or v_text = '' or not exists (select 1 from agent_question_whatsapp x where x.phone = v_phone and x.first_no is not null) then return v_no_answer; end if;
-  m := regexp_match(v_text, '^[\s(#*"]*([0-9]{1,2})(?:\s*([.,:;)-])(?!\s*[0-9])\s*|\s+|$)(.*)$');   -- "1-2 days" and "10:30 works" are sentences
+  m := regexp_match(v_text, '^[\s(#*"]*([0-9]{1,2})(?:\s*([.,:;)])(?!\s*[0-9])\s*|\s+|$)(.*)$');   -- "1-2 days", "4-door" and "10:30 works" are sentences
   if m is null then m := regexp_match(v_text, '^([0-9]{1,2})\s*(,|&|\+)\s*([0-9]{1,2})$'); end if;   -- "1, 2": told to send one
   if m is null then
     -- a plain yes or no, while a question waits for its number
@@ -117,14 +117,15 @@ begin
     select * into q from agent_questions where id = w.question_id;
     return jsonb_build_object('handled', true, 'reply', format('Nothing is decided yet. For "%s", send the number of the answer: %s to %s.', q.title, w.first_no, w.first_no + w.slots - 1));
   end if;
-  v_no := m[1]::integer; v_rest := btrim(m[3]);
+  v_no := m[1]::integer; v_rest := case when m[3] ~ '[[:alnum:]]' then btrim(m[3]) else '' end;
   select x.* into w from agent_question_whatsapp x where x.phone = v_phone and v_no between x.first_no and x.first_no + x.slots - 1 and x.created_at > now() - interval '7 days' order by x.created_at desc limit 1;
   -- the person it was sent to, and the number is still theirs
   if w.question_id is null or not exists (select 1 from users u where u.id = w.user_id and u.status = 'active' and app.phone_e164(u.phone) = v_phone) then return v_no_answer; end if;
   select * into q from agent_questions where id = w.question_id;
   select coalesce(name, label) into v_name from agent_roles where role = q.agent_role;
-  if q.status = 'ended' then return jsonb_build_object('handled', true, 'reply', format('"%s" needs no answer any more: %s.', q.title, lower(coalesce(q.ended_why, 'it is closed')))); end if;
   v_free := case when q.allow_text then w.first_no + w.slots - 1 end;
+  if q.status <> 'open' and v_rest <> '' and m[2] is distinct from ':' then return v_no_answer; end if;   -- a sentence, and nothing waits
+  if q.status = 'ended' then return jsonb_build_object('handled', true, 'reply', format('"%s" needs no answer any more: %s.', q.title, lower(coalesce(q.ended_why, 'it is closed')))); end if;
   if q.status = 'open' then
     if v_rest ~ '^[^[:alnum:]]*[0-9]{1,2}[^[:alnum:]]*$' then
       return jsonb_build_object('handled', true, 'reply', 'One number in each message, please. Nothing is decided yet.');
@@ -132,8 +133,8 @@ begin
     if v_no = v_free and length(v_rest) < 2 then
       return jsonb_build_object('handled', true, 'reply', format('Send %s: and your answer in the same message.', v_no));
     end if;
-    -- "2 cars need a wash" is not answer 2
-    if v_rest <> '' and m[2] is null then
+    -- an answer is the number alone. Words count only after "4:", where 4 is "Something else": "2 cars need a wash" and "1, maybe, let me call first" decide nothing
+    if v_rest <> '' and not (v_no is not distinct from v_free and m[2] is not distinct from ':') then
       return jsonb_build_object('handled', true, 'reply', concat(format('Nothing is decided yet. For "%s", send only the number', q.title), case when v_free is not null then format(', or %s: and your words', v_free) end, '. Was it something new? Send it again, starting with a word.'));
     end if;
     if v_no is distinct from v_free then v_key := q.options -> (v_no - w.first_no) ->> 'key'; end if;
