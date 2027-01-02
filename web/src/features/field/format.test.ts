@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clock, dayLabel, fromNow, maps, tel } from './format.ts';
+import { clock, closeupSeq, dayLabel, fromNow, maps, nextDamage, tel } from './format.ts';
 
 test('clock: the hour and minute in Toronto, with a.m. or p.m.', () => {
   assert.deepEqual(clock('2026-10-25T18:30:00Z'), { time: '2:30', half: 'p.m.' }); // EDT, UTC-4
@@ -27,4 +27,11 @@ test('dayLabel: today, tomorrow, then the weekday and date, in Toronto', () => {
   assert.equal(dayLabel('2026-10-26T14:00:00Z', now), 'Tomorrow');
   assert.equal(dayLabel('2026-10-26T03:30:00Z', now), 'Today'); // 11:30 p.m. on the 25th in Toronto
   assert.match(dayLabel('2026-10-29T14:00:00Z', now), /^Thu,? Oct\.? 29$/);
+});
+
+test('REQ-1371: a new damage never takes the name or the close-up of an older one on the report', () => {
+  const report = [{ label: 'D1', is_new: false }, { label: 'D3', is_new: true }];
+  assert.equal(nextDamage(report), 'D4');
+  assert.equal(nextDamage([]), 'D1');
+  assert.deepEqual(['D1', 'D3', 'D4'].map(closeupSeq), [20, 22, 23]);
 });

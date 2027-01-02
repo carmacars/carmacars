@@ -102,9 +102,12 @@ async function readTools(role) {
 
 const brief = (role) => ['common.md', 'rules.md', 'recent.md', `${role}.md`].map((f) => join(HERE, 'briefs', f)).filter(existsSync).map((f) => readFileSync(f, 'utf8')).join('\n\n');
 
+/** REQ-1558: who the agent is. It has a name; it never passes for a person. */
+const nameLine = (name, label) => `YOUR NAME is ${name}. You are the ${String(label ?? '').replace(`${name}, `, '')} agent of CarmaCars. End an email you write with "${name}, CarmaCars"; a text or a chat needs no name. Say your name when somebody asks who they are talking to. Never say or hint that you are a person: asked, you are CarmaCars' AI assistant.`;
+
 /** The system text: the brief, the Admin's note for this agent, and the lessons of its academy path (its handbook). */
-function system(role, label, note, handbook, lessons = []) {
-  return [brief(role), lessons.length ? `LEARNED FROM HOW OUR STAFF ANSWER (REQ-1504). Follow these; the rules above win where they disagree.\n${lessons.map((l) => `- ${l}`).join('\n')}` : '', note ? `Extra instructions from the Admin for the ${label} agent:\n${note}` : '',
+export function system(role, label, note, handbook, lessons = [], name = '') {
+  return [name ? nameLine(name, label) : '', brief(role), lessons.length ? `LEARNED FROM HOW OUR STAFF ANSWER (REQ-1504). Follow these; the rules above win where they disagree.\n${lessons.map((l) => `- ${l}`).join('\n')}` : '', note ? `Extra instructions from the Admin for the ${label} agent:\n${note}` : '',
     handbook ? `YOUR TRAINING. These are the lessons of the CarmaCars academy for your role, the same ones a person in this role studies. Follow them; where they disagree with the rules above, the rules above win.\n\n${handbook}` : ''
   ].filter(Boolean).join('\n\n');
 }
@@ -301,7 +304,11 @@ async function work(role) {
   const dir = mkdtempSync(join(tmpdir(), `agent-${role}-`));
   try {
     const hb = HANDBOOK ? await site(role, 'handbook').catch(() => ({ text: '' })) : { text: '' };
+<<<<<<< HEAD
     const run = await runClaude(role, system(role, n.label, n.note, hb.text, n.lessons), prompt(n.item, role, n.cars, n.knowledge), dir, n.cars, n.item.source === 'routine' && /^Keep a promise to /.test(n.item.title ?? ''));
+=======
+    const run = await runClaude(role, system(role, n.label, n.note, hb.text, n.lessons, n.name), prompt(n.item, role, n.cars), dir, n.cars, n.item.source === 'routine' && /^Keep a promise to /.test(n.item.title ?? ''));
+>>>>>>> 23c5cabbeeae06b4fbe19ce4ad5a799b1e4df668
     const { noAnswer, ...res } = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `The agent stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
     if (!noAnswer) await holding(role, n.item);
     // REQ-1484: a daily round's summary asks nobody: each thing in it has its own To do. REQ-1539: one renter who questions what they owe is no summary

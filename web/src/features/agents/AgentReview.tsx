@@ -8,6 +8,7 @@ import { NotWrong } from './NotWrong';
 const WHO = [['code', 'Code'], ['site_ai', "Website's AI"], ['agents', 'Agents'], ['staff', 'Our staff'], ['keys', 'Admin key']] as const;
 const cells = (w: Wrote) => Object.fromEntries(WHO.map(([k]) => [k, w[k]]));
 const COLS = WHO.map(([key, label]) => ({ key, label, num: true }));
+const day = (d: string) => new Intl.DateTimeFormat('en-CA', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
 const score = (n: number | null) => (n == null ? '–' : `${n} of 5`);
 
 // REQ-1530 (7953), REQ-1556 (8007): who wrote to customers, why a person had to, and what the daily check found.
@@ -16,7 +17,7 @@ export function AgentReview({ data }: { data: Review }) {
   return (<>
     <Tiles items={[{ k: 'A person stepped in, 7 days', v: steps, warn: steps > 0 }, { k: 'Useful', v: score(data.scores.useful), sub: `Tone ${score(data.scores.tone)}` }, { k: 'Leads to a booking', v: score(data.scores.closing) }, { k: 'Promises still open', v: data.open, warn: data.open > 0 }]} />
     <Card title="Who wrote to customers" testId="ag-wrote">
-      <Table cols={[{ key: 'day', label: 'Day' }, ...COLS]} rowKey={(r) => String(r.day)} order="newest day first" rows={data.wrote.days.map((d) => ({ day: d.day, ...cells(d) }))} />
+      <Table cols={[{ key: 'day', label: 'Day' }, ...COLS]} rowKey={(r) => String(r.day)} order="newest day first" limit={3} rows={data.wrote.days.map((d) => ({ day: day(d.day), ...cells(d) }))} />
       {steps ? <Disclosure summary={`Why a person stepped in (${steps})`} testId="ag-step-ins"><ul className="ag-items">{/* order: most first, the database's */ data.step_ins.map((s) => <li key={s.why} className="ag-item"><div className="ag-item__head"><strong>{STEP_IN[s.why] ?? s.why}</strong><Badge s="sent">{String(s.n)}</Badge></div>{s.fix ? <p className="ag-text">{s.fix}</p> : null}</li>)}</ul></Disclosure> : null}
       <Disclosure summary="By channel, 7 days"><Table cols={[{ key: 'channel', label: 'Channel' }, ...COLS]} rowKey={(r) => String(r.channel)} order="most first" rows={data.wrote.channels.map((c) => ({ channel: WROTE_CHANNEL[c.channel] ?? c.channel, ...cells(c) }))} /></Disclosure>
     </Card>

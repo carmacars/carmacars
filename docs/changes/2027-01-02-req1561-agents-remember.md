@@ -6,7 +6,7 @@
 - A message in the renter portal is answered by code, then the website's AI, then an agent, like a text.
 
 ## Guides
-Settings, Site health, Agent desk: the Review and Knowledge tabs (docs/guides/src/guides/train3.py).
+`admin/role-agents`: the Review and Knowledge tabs.
 
 ## For Admin
 - **Agent desk** has a new tab, **Knowledge**: what our team tells customers. Every agent and the website answer from it, and it grows by itself each morning. Add a line, take one away, or pick the right one when two answers disagree.

@@ -2292,7 +2292,8 @@
      "A booking paid in two payments keeps a To do for each refund and for the deposit release.",
      "\"Cancel by CarmaCars\" works again, and a booking cancelled after its refund was sent no longer asks for the same refund twice.",
      "A late car with an agreed return time can be offered for the days after it.",
-     "A renter whose two accounts were joined can get offers again."
+     "A renter whose two accounts were joined can get offers again.",
+     "The seven agents have names: Layla, Yusuf, Gary, Jonah, Sarah, Winston and Diego. Change one in Settings, Agent desk, then tick Customers see this name."
     ],
     "renters": [
      "Your booking page says where to go, which car to look for, how to check in and when to return.",
@@ -2328,8 +2329,11 @@
      "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it.",
      "After you answer a call, an agent does what you agreed and writes to the customer. Agent desk shows it as Do what was agreed on the call.",
      "Car owners who email or send the form get up to four follow-ups, as owners.",
+<<<<<<< HEAD
      "Agent desk has a new tab, Knowledge: what our team tells customers. Every agent and the website answer from it, and it grows by itself each morning. Add a line, take one away, or pick the right one when two answers disagree.",
      "Review shows who wrote to customers each day (code, the website's AI, agents, our staff) and why a person had to step in.",
+=======
+>>>>>>> 23c5cabbeeae06b4fbe19ce4ad5a799b1e4df668
      "To do: each part shows its first five lines; press Show more for the rest."
     ],
     "staff": [

@@ -32,6 +32,10 @@ export async function agentUndo(adminId: string, id: string): Promise<{ number: 
 export async function agentSetRole(adminId: string, role: string, user: string | null, enabled: boolean, note: string | null, max: number): Promise<void> {
   await rpc('server_agent_set_role', { p_admin: adminId, p_role: role, p_user: user as never, p_enabled: enabled, p_note: note ?? undefined, p_max: max }, SR);
 }
+/** REQ-1558 (8010): the agent's own name. */
+export async function agentSetName(adminId: string, role: string, name: string, shown: boolean): Promise<void> {
+  await rpc('server_agent_set_name', { p_admin: adminId, p_role: role, p_name: name, p_shown: shown }, SR);
+}
 /** REQ-856 (6341): one Admin step makes every agent account and its key. The secrets are made here and only their hashes go to the database; the lines are shown once. */
 export async function agentSetup(adminId: string, roles: string[]): Promise<{ lines: string[] }> {
   const hashes: Record<string, { hash: string; prefix: string }> = {};
