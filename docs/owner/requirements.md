@@ -18111,3 +18111,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req1568_site_faults_quiet.sql, supabase/tests/99_r50_heal.sql
 - Done when: live, a day of Admin alerts holds no "Needs you" for a Google or Bing page fault and none for a machine's text.
 - Live check: sql select pg_get_functiondef('app.heal_escalate_pre5102(uuid,text,timestamptz)'::regprocedure) like '%8057%'
+
+Widened the same day (not built yet; waits for the usage reset):
+- Asked: Jan 2 2027 12:25 pm and 12:26 pm Toronto (the owner)
+- Owner: "A lot of alerts give me homework, when in reality, the website should be accomplishing all of those tasks on its own. There's absolutely no reason that you or I should be doing any of the manual tasks in any of the alerts. Please look at the alerts and you'll see exactly what I mean. Fix that permanently. Don't just do the tasks yourself. Just make sure the website gets all the tasks done itself."
+- Owner: "Well, I mean, it's even like, for example, like I just got advice to set up the owner account. Like, the owner account should just get set up automatically."
+- Rule: every alert and To do kind has one owner: the site, one of the five agents, or a person (money out, a card or password step, a deletion, an insurance or override decision, arriving prepared). A kind with no owner fails a test. Nobody clears the To dos by hand.
+- Build in this order (open Admin To dos, Jan 2 12:25 pm, 79 in all):
+  1. Owner sign-in: the site makes it and emails the link to any owner with an email and a car or an unsigned agreement (web/src/server/owner-setup-email.ts has the steps); a missing detail is asked of the owner by the Sales agent.
+  2. Agent questions that already carry a recommendation (4 open): the agent does it unless it is one of the person cases.
+  3. Call the customer (2), insurer days over or end reached (3): the Customer service agent.
+  4. Monthly money sync and company statement checks (5): the Finance agent and the site.
+  5. Owner pipeline forms (5), insurance expiry and offboarding follow-ups (4): the site asks the person it is about.
+  6. First and last month invoice (5): needs a default rule from the owner.
+  7. Stay with a person: prepared money (12), card purchases of cover and tickets (12 with missing cover), car out unpaid (2), account deletions (4), override (1), payroll and CRA (3).
+- Live check for this part comes with its build.
+

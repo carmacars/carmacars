@@ -23981,5 +23981,20 @@
     "live_checks": [
       "sql select pg_get_functiondef('public.server_msg(uuid,text,jsonb)'::regprocedure) like '%order by r.pinned desc, r.last_at desc nulls last limit 300%'"
     ]
+  },
+  {
+    "id": "REQ-1568",
+    "title": "Faults the site or a thread fixes stop ringing Admins (Jan 2 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 2 2027 12:25 pm and 12:26 pm Toronto (the owner)",
+    "owner_quote": "\"Well, I mean, it's even like, for example, like I just got advice to set up the owner account. Like, the owner account should just get set up automatically.\"",
+    "rule": "every alert and To do kind has one owner: the site, one of the five agents, or a person (money out, a card or password step, a deletion, an insurance or override decision, arriving prepared). A kind with no owner fails a test. Nobody clears the To dos by hand.",
+    "done_when": "live, a day of Admin alerts holds no \"Needs you\" for a Google or Bing page fault and none for a machine's text.",
+    "proof": "supabase/migrations/8057_req1568_site_faults_stop_ringing.sql",
+    "test": "supabase/tests/99_req1568_site_faults_quiet.sql, supabase/tests/99_r50_heal.sql",
+    "live_checks": [
+      "sql select pg_get_functiondef('app.heal_escalate_pre5102(uuid,text,timestamptz)'::regprocedure) like '%8057%'"
+    ]
   }
 ]
