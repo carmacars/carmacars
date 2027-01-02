@@ -187,6 +187,21 @@ begin
   r := public.server_agent_setup_make(test.id('rq856_admin'), h);
   perform test.eq('all seven roles are set up (REQ-1330: field too)', jsonb_array_length(r -> 'roles'), 7);
   perform test.eq('every role has an Admin account', (select count(*)::integer from agent_roles a where a.user_id is not null and app.user_is_admin(a.user_id)), 7);
+  -- REQ-1558 (8010): a name for each agent, one place, never a teammate's; the account keeps the word the runner tells agents by
+  perform test.eq('REQ-1558: seven agents, seven names', (select count(distinct name)::integer from agent_roles), 7);
+  perform test.ok('REQ-1558: every made account is "Agent <name>, <job>"', (select bool_and(u.full_name = 'Agent ' || a.name || ', ' || a.job) from agent_roles a join users u on u.id = a.user_id where u.email like 'agent-%@agents.invalid'));
+  perform public.server_agent_set_name(test.id('rq856_admin'), 'sales', 'Samira');
+  perform test.ok('REQ-1558: a new name reaches the label and the account', (select a.label = 'Samira, ' || a.job and u.full_name = 'Agent ' || a.label from agent_roles a join users u on u.id = a.user_id where a.role = 'sales'));
+  perform test.throws('REQ-1558: two agents never share a name', format($q$ select public.server_agent_set_name(%L, 'fleet', 'samira') $q$, test.id('rq856_admin')), 'Another agent');
+  update users set full_name = 'Zofia Probe' where id = test.id('rq6150_staff');
+  perform test.throws('REQ-1558: nor the name of somebody on the team', format($q$ select public.server_agent_set_name(%L, 'fleet', 'Zofia') $q$, test.id('rq856_admin')), 'on the team');
+  perform test.throws('REQ-1558: staff do not rename an agent', format($q$ select public.server_agent_set_name(%L, 'fleet', 'Nadia') $q$, test.id('rq6150_staff')), '');
+  -- each agent may send an answer; the other limits of these two stay
+  foreach x in array array['cs', 'sales', 'fleet', 'finance', 'growth', 'admin', 'field'] loop
+    perform test.ok('REQ-1558: ' || x || ' may answer', app.agent_guard(encode(sha256(('rq856-' || x)::bytea), 'hex'), 'reply_message', true) is null and app.agent_guard(encode(sha256(('rq856-' || x)::bytea), 'hex'), 'send_text', true) is null);
+  end loop;
+  perform test.ok('REQ-1558: Admin tasks still only previews the rest', app.agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), 'update_booking', true) is not null);
+  perform test.ok('REQ-1558: and field dispatch too', app.agent_guard(encode(sha256('rq856-field'::bytea), 'hex'), 'update_booking', true) is not null);
   perform test.eq('a new agent account has no sign-in address', (select count(*)::integer from users where email = 'agent-sales@agents.invalid'), 1);
   perform test.eq('every agent has one working key', (select count(*)::integer from api_keys k join agent_roles a on a.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and k.scopes @> array['admin:read', 'admin:write', 'bookings:read', 'requests:read', 'owners:read'] and cardinality(k.scopes) = 5), 7);
   perform test.eq('the key works as the agent', public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');

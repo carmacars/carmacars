@@ -2289,7 +2289,8 @@
      "A booking paid in two payments keeps a To do for each refund and for the deposit release.",
      "\"Cancel by CarmaCars\" works again, and a booking cancelled after its refund was sent no longer asks for the same refund twice.",
      "A late car with an agreed return time can be offered for the days after it.",
-     "A renter whose two accounts were joined can get offers again."
+     "A renter whose two accounts were joined can get offers again.",
+     "The seven agents have names: Leyla, Maryam, Omar, Nora, Zara, Adam and Rami. Change one in Settings, Agent desk."
     ],
     "renters": [
      "Your booking page says where to go, which car to look for, how to check in and when to return.",

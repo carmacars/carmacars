@@ -2,12 +2,12 @@
 export type AgentStatus = 'queued' | 'running' | 'done' | 'handed_back' | 'failed' | 'cancelled';
 export interface AgentAction { at: string; tool: string; target: string | null; ok: boolean; error: string | null; before: unknown; after: unknown }
 export interface AgentItem {
-  id: string; number: string; role: string; source: 'chat' | 'auto_reply' | 'staff' | 'undo' | 'inbox' | 'todo' | 'routine' | 'whatsapp' | 'etransfer' | 'insurer_call'; title: string; detail: string | null; status: AgentStatus; priority: number;
+  id: string; number: string; role: string; agent?: string; source: 'chat' | 'auto_reply' | 'staff' | 'undo' | 'inbox' | 'todo' | 'routine' | 'whatsapp' | 'etransfer' | 'insurer_call'; title: string; detail: string | null; status: AgentStatus; priority: number;
   attempts: number; outcome: string | null; created_at: string; claimed_at: string | null; finished_at: string | null; asked_by: string | null; task_id: string | null;
   actions: AgentAction[]; action_count: number;
 }
 export interface AgentRole {
-  role: string; label: string; enabled: boolean; user_id: string | null; agent: string | null; note: string | null; max_per_hour: number;
+  role: string; label: string; name: string; job: string; enabled: boolean; user_id: string | null; agent: string | null; note: string | null; max_per_hour: number;
   academy: { path: string; sections: number; passed: number }; queued: number; running: number; done_7d: number; handed_back_7d: number; failed_7d: number; last_seen: string | null;
 }
 /** REQ-1218 (7294): an owner the agents report to and take requests from on WhatsApp. */

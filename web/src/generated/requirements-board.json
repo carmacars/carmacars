@@ -14260,6 +14260,16 @@
   "test": "office-agent/agent.test.mjs (REQ-1551)"
  },
  {
+  "id": "REQ-1558",
+  "title": "Every agent has a name (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 8:35 pm Toronto (project chat and the owners' WhatsApp group)",
+  "done_when": "live, Agent desk shows the seven names, a message of an agent shows its name to staff, each of the seven can send an answer, and two agents never write to one person at once.",
+  "reason": "built in 8010 and office-agent/roles.json on Jan 1 2027; waits for its release, then the check on the live site",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1558), office-agent/agent.test.mjs (REQ-1558)"
+ },
+ {
   "id": "REQ-1525",
   "title": "A day count says the return time (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

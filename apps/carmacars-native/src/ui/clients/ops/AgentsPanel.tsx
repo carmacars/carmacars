@@ -48,6 +48,7 @@ function Ask({ roles, onDone }: { roles: AgentRole[]; onDone: () => void }) {
 
 function Setup({ role, admins, onDone }: { role: AgentRole; admins: AgentOverview['admins']; onDone: () => void }) {
   const { agent } = useOps();
+  const [name, setName] = useState(role.name);
   const [user, setUser] = useState(role.user_id ?? '');
   const [enabled, setEnabled] = useState(role.enabled);
   const [note, setNote] = useState(role.note ?? '');
@@ -55,7 +56,7 @@ function Setup({ role, admins, onDone }: { role: AgentRole; admins: AgentOvervie
   const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
   const save = async () => {
     setSay({ kind: 'busy', text: 'Saving...' });
-    const r = await agent({ action: 'set_role', role: role.role, user, enabled, note, max: Number(max) });
+    const r = await agent({ action: 'set_role', role: role.role, name, user, enabled, note, max: Number(max) });
     if (!r.ok) return setSay({ kind: 'error', text: r.message ?? 'Could not save.' });
     setSay({ kind: 'ok', text: 'Saved.' });
     onDone();
@@ -63,6 +64,7 @@ function Setup({ role, admins, onDone }: { role: AgentRole; admins: AgentOvervie
   const locked = !academyDone(role) && !role.enabled;
   return (
     <View testID={`ag-setup-${role.role}`} style={{ marginTop: space.sm }}>
+      <Field label="Name" value={name} maxLength={20} onChangeText={setName} />
       <Pick label="Agent account (an Admin account with its own API key)" value={user} options={[['', 'None'], ...admins.map((a) => [a.id, a.name] as [string, string])]} onChange={setUser} />
       <Field label="Extra instructions for this agent" value={note} maxLength={2000} multiline onChangeText={setNote} />
       <Field label="Runs an hour at most" value={max} keyboardType="number-pad" onChangeText={setMax} />
@@ -90,7 +92,7 @@ function Item({ it, admin, onDone, open }: { it: AgentItem; admin: boolean; onDo
     <Appear><View testID="ag-item" accessibilityLabel={`${it.number} ${STATUS_LABEL[it.status]}`} style={{ paddingVertical: space.md, borderTopWidth: 1, borderTopColor: color.line, gap: space.xs }}>
       <Row style={{ flexWrap: 'wrap' }}><Text style={[type.body, { color: color.ink }]}><Bold>{it.number}</Bold></Text><Badge label={STATUS_LABEL[it.status]} tone={TONE[STATUS_TONE[it.status]] ?? 'muted'} /></Row>
       <Text style={type.body}>{it.title}</Text>
-      <Small>{SOURCE_LABEL[it.source]} · {it.role} · {when(it.created_at)}{it.asked_by ? ` · ${it.asked_by}` : ''}</Small>
+      <Small>{SOURCE_LABEL[it.source]} · {it.agent ?? it.role} · {when(it.created_at)}{it.asked_by ? ` · ${it.asked_by}` : ''}</Small>
       {bookingRefs(it).length ? <Wrap>{bookingRefs(it).map((n) => <Lnk key={n} label={n} onPress={() => open(`/admin/search?q=${n}`)} />)}</Wrap> : null}
       {it.outcome ? <Text style={type.body}>{it.outcome}</Text> : null}
       {it.task_id ? <Small>A To do was opened for a person.</Small> : null}

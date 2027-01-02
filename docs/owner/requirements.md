@@ -17311,11 +17311,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Jan 1 2027, 3:37 pm Toronto (the owner, WhatsApp group)
 - Owner: "Uber drivers are going to start messaging us again. Make sure that you're offering them cars at $400 per week."
+- Owner (Jan 1, 8:20 pm, same group): "Lots of returns tomorrow for cars that can go out to uber drivers, make sure u contact anyone that's mentioned uber in the last 3 weeks and isn't in a rental car with us and offer them uber driver rentals at 400 per week". Done the same evening: see Proof.
 - Rule: a person who says that they drive for Uber, Lyft or a delivery app is offered one of our own sedans at $400 a week, for one week or more. Read as tax included, as on the earlier booking at this price, and not for SUVs, trucks or luxury cars: our reading, told to the owner in the group on Jan 1, 3:48 pm.
 - Found with it: the price check refused $400 in a text, because it was on no record. It now takes the weekly price, up to 4 weeks, only when the person wrote that they drive.
 - Done when: live, a driver who writes gets the weekly price in the first answer and an offer with that total, and nobody else is given it.
 - Proof: in the extra instructions of Sales and Customer service since Jan 1 2027, 3:43 pm; built in office-agent/briefs/common.md and office-agent/mcp-relay.mjs; waits for its release and for a real driver
 - Test: office-agent/agent.test.mjs (REQ-1551)
+
+### REQ-1558 Every agent has a name (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 8:35 pm Toronto (project chat and the owners' WhatsApp group)
+- Owner: "And we should also name each agent. I don't know how many agents there are at the moment, but they should each have a name."
+- Owner (group, 8:35 to 8:40 pm): "Let's name each agent", a suggestion of Leyla for one of them (Maryam was the field person's), and "Well we need 7 different names".
+- Rule: seven agents, seven names: customer service Leyla, sales Maryam, fleet Omar, finance Nora, growth Zara, General Admin tasks Adam, field dispatch Rami. The name shows wherever staff see the agent, always with its job, and an email an agent signs carries it. No agent has the name of somebody on the team or an owner. An agent never says that it is a person: asked, it says that it is CarmaCars' AI assistant. An Admin changes a name on Agent desk, in the agent's setup.
+- Same message: every agent answers by text, live chat and email as well (the owner: "I just want to confirm that all agents have access to text and live chat and email and WhatsApp, right?"). Growth, General Admin tasks and field dispatch had none, and finance no first text. WhatsApp is REQ-1555. One agent for each conversation and the message limits stay as they are for all seven.
+- Done when: live, Agent desk shows the seven names, a message of an agent shows its name to staff, each of the seven can send an answer, and two agents never write to one person at once.
+- Proof: built in 8010 and office-agent/roles.json on Jan 1 2027; waits for its release, then the check on the live site
+- Live check: sql select (select count(distinct name) from agent_roles) = 7 and not exists (select 1 from agent_roles r join users u on u.id = r.user_id where u.full_name not like 'Agent ' || r.name || ', %')
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1558), office-agent/agent.test.mjs (REQ-1558)
 
 ### REQ-1525 A day count says the return time (Jan 1 2027)
 - Status: in progress

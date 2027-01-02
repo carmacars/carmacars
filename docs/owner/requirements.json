@@ -23153,6 +23153,21 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1558",
+    "title": "Every agent has a name (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 8:35 pm Toronto (project chat and the owners' WhatsApp group)",
+    "owner_quote": "\"And we should also name each agent. I don't know how many agents there are at the moment, but they should each have a name.\"",
+    "rule": "seven agents, seven names: customer service Leyla, sales Maryam, fleet Omar, finance Nora, growth Zara, General Admin tasks Adam, field dispatch Rami. The name shows wherever staff see the agent, always with its job, and an email an agent signs carries it. No agent has the name of somebody on the team or an owner. An agent never says that it is a person: asked, it says that it is CarmaCars' AI assistant. An Admin changes a name on Agent desk, in the agent's setup.",
+    "done_when": "live, Agent desk shows the seven names, a message of an agent shows its name to staff, each of the seven can send an answer, and two agents never write to one person at once.",
+    "proof": "built in 8010 and office-agent/roles.json on Jan 1 2027; waits for its release, then the check on the live site",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1558), office-agent/agent.test.mjs (REQ-1558)",
+    "live_checks": [
+      "sql select (select count(distinct name) from agent_roles) = 7 and not exists (select 1 from agent_roles r join users u on u.id = r.user_id where u.full_name not like 'Agent ' || r.name || ', %')"
+    ]
+  },
+  {
     "id": "REQ-1525",
     "title": "A day count says the return time (Jan 1 2027)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

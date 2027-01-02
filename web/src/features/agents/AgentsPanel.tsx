@@ -47,6 +47,7 @@ function Ask({ roles, onDone }: { roles: AgentRole[]; onDone: () => void }) {
 }
 
 function Setup({ role, admins, onDone }: { role: AgentRole; admins: AgentOverview['admins']; onDone: () => void }) {
+  const [name, setName] = useState(role.name);
   const [user, setUser] = useState(role.user_id ?? '');
   const [enabled, setEnabled] = useState(role.enabled);
   const [note, setNote] = useState(role.note ?? '');
@@ -54,13 +55,15 @@ function Setup({ role, admins, onDone }: { role: AgentRole; admins: AgentOvervie
   const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
   const save = async () => {
     setSay({ kind: 'busy', text: 'Saving...' });
-    const r = await post({ action: 'set_role', role: role.role, user, enabled, note, max: Number(max) });
+    const r = await post({ action: 'set_role', role: role.role, name, user, enabled, note, max: Number(max) });
     if (!r.ok) return setSay({ kind: 'error', text: r.message ?? 'Could not save.' });
     setSay({ kind: 'ok', text: 'Saved.' });
     onDone();
   };
   return (
     <form className="ag-form" onSubmit={(e) => { e.preventDefault(); void save(); }} data-testid={`ag-setup-${role.role}`}>
+      <div className="field"><label className="label" htmlFor={`ag-name-${role.role}`}>Name</label>
+        <input className="input" id={`ag-name-${role.role}`} value={name} maxLength={20} autoComplete="off" onChange={(e) => setName(e.target.value)} /></div>
       <div className="field"><label className="label" htmlFor={`ag-u-${role.role}`}>Agent account (an Admin account with its own API key)</label>
         <select className="select" id={`ag-u-${role.role}`} value={user} onChange={(e) => setUser(e.target.value)}><option value="">None</option>{admins.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
       <div className="field"><label className="label" htmlFor={`ag-n-${role.role}`}>Extra instructions for this agent</label>
@@ -87,7 +90,7 @@ function Item({ it, admin, onDone }: { it: AgentItem; admin: boolean; onDone: ()
   return (
     <li className="ag-item" data-testid="ag-item" data-status={it.status}>
       <div className="ag-item__head"><strong>{it.number}</strong><Badge s={STATUS_TONE[it.status]}>{STATUS_LABEL[it.status]}</Badge><span>{it.title}</span></div>
-      <div className="ag-note">{SOURCE_LABEL[it.source]} · {it.role} · {t(it.created_at)}{it.asked_by ? ` · ${it.asked_by}` : ''}</div>
+      <div className="ag-note">{SOURCE_LABEL[it.source]} · {it.agent ?? it.role} · {t(it.created_at)}{it.asked_by ? ` · ${it.asked_by}` : ''}</div>
       {bookingRefs(it).length ? <div className="ag-refs">{bookingRefs(it).map((n) => <Link key={n} prefetch={false} className="link" href={`/admin/search?q=${n}`}>{n}</Link>)}</div> : null}
       {it.outcome ? <p className="ag-text">{it.outcome}</p> : null}
       {it.task_id ? <div className="ag-note">A To do was opened for a person.</div> : null}
