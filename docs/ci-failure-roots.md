@@ -22,6 +22,7 @@ REQ-1075. 66 red `ci` runs and about 60 red runs of other workflows in 7 days. T
 - Android R8 out of memory: fixed by the 6 GB Gradle heap in the prebuild plugin (45f816e9c); `gradle-heap.test.ts` fails if it is lowered or dropped.
 - Deploy self-check 410 on listed pages: fixed by REQ-1014 (the server answers 410 for an off region only after it has read the market); a test in `node-edge.test.ts` fails if a region removal is used without it.
 - Partner photos already stored: `server_partner_photos_oversized` and `server_partner_photo_resized` (migration 6656) and the 15-minute CRM job shrink three a run, same address and format.
+- A test reads a package of the app that the fast job did not fetch (6z15, Jan 2: react-native missing in the sparse checkout): the fast job fetches it now (451fb5b7b). A new app test that reads another package adds it to that step in ci.yml.
 
 ## Still open (named, not hidden)
 - `/cars` TBT over 200 ms (260 on Dec 12) is a page-code job: PageSpeed keeps measuring it.

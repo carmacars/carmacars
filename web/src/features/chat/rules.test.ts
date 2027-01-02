@@ -264,6 +264,21 @@ describe('REQ-1158: answer the question asked, never repeat the pitch', () => {
     assert.equal(s.action, 'reply');
     assert.match(s.reply ?? '', /I am here/);
   });
+  it('the same answer behind another opener is the same answer: the model, or a person', async () => {
+    const q = 'Can I take it to the USA?', d = { ...deps(), facts: BANK_FACTS };
+    const first = (await runAgent(d, { history: [], text: q })).reply!;
+    const bare = first.replace(/^(Good question|Happy to help|Sure)\. /, '');
+    for (const body of [first, `Good question. ${bare}`, `Sure. ${bare}`, `CarmaCars automatic reply: ${bare}`]) {
+      const r = await runAgent(d, { history: [{ sender: 'ai', body }], text: q });
+      assert.deepEqual([r.reply, r.handoff?.escalation], [undefined, 'repeat'], body);
+      assert.equal(knownAnswer(BANK_FACTS, { history: [{ sender: 'ai', body }], text: q }), null, body);
+    }
+    const ai = { ...d, ai: async () => JSON.stringify({ confident: true, answer: 'The car stays in Ontario for the whole rental.' }) };
+    assert.match((await runAgent(ai, { history: [{ sender: 'ai', body: first }], text: q })).reply!, /whole rental/);
+    assert.ok((await runAgent(d, { history: [{ sender: 'ai', body: first }], text: 'are pets allowed' })).reply, 'another question is answered');
+    const said = planStep(FACTS, { history: [], text: 'do you have a minivan' }).reply!;
+    assert.equal(planStep(FACTS, { history: [{ sender: 'ai', body: `Sure. ${said}` }], text: 'do you have a minivan' }).action, 'handoff');
+  });
   it('"mercedes" names Mercedes-Benz', () => {
     const f = { ...FACTS, fleet: [...FACTS.fleet, { ...FACTS.fleet[0]!, slug: 'mercedes-benz-c-class', name: '2023 Mercedes-Benz C-Class', vehicle_id: 'v9' }] };
     const s = planStep(f, { history: [], text: 'do you have a mercedes c300' });

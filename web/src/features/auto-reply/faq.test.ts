@@ -25,8 +25,9 @@ test('REQ-835: plain code picks the FAQ entry that clearly answers, else not sur
   assert.equal(pickAnswer('Can you deliver to the airport?', FAQ, 'sms').faq[0], 'f3');
   assert.equal(pickAnswer('Can I rent a tractor for my farm wedding?', FAQ, 'email').confident, false);
   assert.equal(pickAnswer('thanks!', FAQ, 'email').confident, false);
-  const long = pickAnswer('deposit security', [{ key: 'x', q: 'Security deposit?', a: 'word '.repeat(200) }], 'sms');
-  assert.ok(long.answer.length <= 320 && long.answer.startsWith(AI_LABEL.sms.before));
+  const long = (a: string) => pickAnswer('deposit security', [{ key: 'x', q: 'Security deposit?', a }], 'sms');
+  assert.match(long('The deposit is held on your card. '.repeat(20)).answer, /^CarmaCars automatic reply: The deposit .* card\. Anything else\? Just ask\.$/);
+  assert.equal(long('word '.repeat(200)).confident, false, 'REQ-1459: no whole sentence fits in a text: somebody answers');
 });
 
 test('a question, not a keyword or a thank you', () => {
@@ -63,8 +64,13 @@ test('REQ-1145: a message that asks for something is answered, not only a questi
   assert.equal(worthAnswering('I want a 7 seater mini van on the 23rd'), true);
   assert.equal(worthAnswering('Where is your actual office'), true);
   for (const t of ['ok', 'Thanks', 'STOP', 'Lemme check']) assert.equal(worthAnswering(t), false, t);
-  const a = labelled('x '.repeat(400), 'sms');
-  assert.ok(a.length <= 320 && a.startsWith(AI_LABEL.sms.before) && a.endsWith(AI_LABEL.sms.after));
+  // REQ-1459: a text is at most 300 characters, in whole sentences, and names one car with the link to the rest
+  const car = (n: string) => `\u2022 2024 ${n} (5 seats, economy) from $59.00 a day, Deposit $500.00`;
+  const list = labelled(`We have:\n${['Kia Forte GT', 'Honda Civic', 'Mazda 3', 'Toyota Corolla'].map(car).join('\n')}\nWhat are your pickup and return dates? I will check which are available and give you the total with HST.`, 'sms');
+  assert.ok(list.length <= 300, String(list.length));
+  assert.match(list, /We have: 2024 Kia Forte GT \(5 seats, economy\) from \$59\.00 a day, Deposit \$500\.00\. See the rest: carmacars\.ca\/cars\. What are your pickup and return dates\? .*Just ask\.$/);
+  assert.doesNotMatch(list, /Civic|Mazda|Corolla|\u2026|\.\.\./);
+  assert.match(labelled('We have:\n\u2022 A\n\u2022 B', 'whatsapp'), /\u2022 B/, 'only a text is cut to one');
 });
 
 test('REQ-266: a booking, payment or complaint never gets an automatic answer; a basic question can', async () => {
@@ -131,6 +137,10 @@ test('REQ-1463: a plain question about their own booking is answered in code, an
   const say = (t: string, x: Parameters<typeof ownAnswer>[1] = b) => ownAnswer(t, x);
   for (const t of ['Hi, what is the address?', 'Address?', 'Where do I pick it up', 'Can you send me the location please', 'whats the address']) assert.equal(say(t), 'Pickup is at 1571 The Queensway, Unit D, at the back of the building, Sat Dec 26 at 4:00 pm.', t);
   assert.equal(say('What time is pickup?', offer), 'The Honda Civic is offered to you from Sat Dec 26 at 4:00 pm. First to pay gets it: carmacars.ca/account/bookings/CC-1/offer');
+  // REQ-1478: the renter before still has the car: the pickup is on, and no time is stated
+  const late = { ...b, car_out: true };
+  assert.equal(say('What time is pickup?', late), "Your Honda Civic pickup is on. We'll write to you as soon as the car is ready.");
+  assert.equal(say('What is the address?', late), "Pickup is at 1571 The Queensway, Unit D. We'll write to you as soon as the car is ready.");
   for (const q of ['Where do I return it?', 'What time is it due back?']) assert.equal(say(q, offer), null, q);
   assert.equal(say('Where do I drop it off?', out), 'Bring the Honda Civic back to 1571 The Queensway, Unit D, at the back of the building, Wed Dec 30 at 10:00 am.');
   assert.equal(say('when is it due back', out), 'The Honda Civic is due back Wed Dec 30 at 10:00 am.');

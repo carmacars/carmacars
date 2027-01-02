@@ -7,7 +7,7 @@ import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, isOwnBooking, isO
 import { brief } from '../api-access/plain-words.mjs';
 import { promiseIn } from '../api-access/promises.ts';
 import { spanWords, type Times } from './when.ts';
-import { carsAsked } from './words.ts';
+import { carsAsked, lastAi, sameAnswer } from './words.ts';
 import { uiFor, type ChatUi, type ShownCar } from './ui.ts';
 import { licenceWords, POLICY_TOPICS, policyExtra, policyReply } from './policy.ts';
 import { RENT_TO_OWN_ASK, RENT_TO_OWN_FAQ, RENT_TO_OWN_SENTENCE } from '../seo/offerings.ts';
@@ -293,7 +293,8 @@ export function knownAnswer(f: ChatFacts, input: Pick<AgentInput, 'text' | 'hist
   if (escalationFor(input.text) || isOwnCase(input.text)) return null;
   const a = policyReply(f, input.text, faqReply(f, input.text)) ?? faqReply(f, input.text);
   const c = a && checkReply(a.reply, replyContext(f, [], input.history));
-  return a && c && c.ok ? { reply: c.text, topic: a.topic } : null;
+  const prev = lastAi(input.history)?.body;   // REQ-1158: never the same answer twice in a row
+  return a && c && c.ok && !(prev && sameAnswer(prev, c.text)) ? { reply: c.text, topic: a.topic } : null;
 }
 
 export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<AgentResult> {
@@ -308,13 +309,23 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
   const read = deps.read?.(f, input);
   const faq = faqReply(f, input.text);
   const pol = policyReply(f, input.text, faq, read);
+  // REQ-1158: the answer they just read is no answer to the same question again (LC-1932): the model tries once, then a person
+  const prev = lastAi(input.history)?.body;
+  const fresh = (s: string) => !prev || !sameAnswer(prev, s);
+  const again = async (): Promise<AgentResult> => {
+    const a = await aiAnswer(deps, input);
+    if (a && fresh(a)) return { ok: true, neurons: 0, model: 'ai-fallback', reply: a, meta: { ...meta, faq: 'ai_fallback' } };
+    return { ok: true, neurons: 0, handoff: { reason: ESCALATION_WORDS.repeat, escalation: 'repeat', retry: true }, meta };
+  };
   if (pol && !read?.priced) {
     const c = checkReply(pol.reply, replyContext(f, [], input.history));
+    if (c.ok && !fresh(c.text)) return again();
     if (c.ok) return { ok: true, neurons: 0, model: 'policy', reply: withContactAsk(c.text, input), meta: { ...meta, faq: pol.topic } };
   }
   // a common question: answered from the facts, no model call
   if (faq && !read?.priced) {
     const c = checkReply(faq.reply, replyContext(f, [], input.history));
+    if (c.ok && !fresh(c.text)) return again();
     if (c.ok) return { ok: true, neurons: 0, model: 'faq', reply: withContactAsk(c.text, input), meta: { ...meta, faq: faq.topic } };
   }
   // REQ-1316: something about their own request, booking or account: a person looks it up, never a price list
@@ -350,7 +361,7 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
     const s = r.data;
     if (s.action === 'handoff' && s.retry && deps.ai) {
       const a = await aiAnswer(deps, input);
-      if (a) return { ok: true, neurons, model: 'ai-fallback', reply: withContactAsk(a, input), meta: { ...meta, faq: 'ai_fallback' } };
+      if (a && fresh(a)) return { ok: true, neurons, model: 'ai-fallback', reply: withContactAsk(a, input), meta: { ...meta, faq: 'ai_fallback' } };
     }
     if (s.action === 'handoff') return { ok: true, neurons, model, handoff: { reason: (s.reason || 'the assistant handed over').slice(0, 200), ...(s.repeat ? { escalation: 'repeat' as const } : {}), ...(s.retry ? { retry: true } : {}) }, meta };
     if (s.action === 'quote') {

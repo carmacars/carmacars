@@ -3,6 +3,8 @@
 // {{tokens}} filled, and the owners' FAQ). pickAnswer chooses the entry that clearly answers it; anything it is not sure of
 // goes to staff. Nothing here calls the database (server/auto-reply.ts does).
 
+import { TEXT_MAX } from '../api-access/plain-words.mjs';
+
 export type Channel = 'sms' | 'email' | 'chat' | 'whatsapp' | 'messenger' | 'instagram' | 'portal';
 export interface FaqEntry { key: string; q: string; a: string }
 export interface ModelAnswer { faq: string[]; answer: string; confident: boolean; confidence: number }
@@ -129,11 +131,24 @@ export function worthAnswering(text: string): boolean {
   return t.split(/\s+/).filter(Boolean).length >= 4 && words(t).length >= 2;
 }
 
-/** An answer with the automatic-reply label of its channel, cut to fit one text. */
+/** REQ-1459: a text names one car. An answer that lists several keeps the first, and the link to the rest. */
+export function oneCar(answer: string): string {
+  const rows = answer.split(/\n+/).map((l) => l.trim()).filter(Boolean), is = (l: string) => /^(\u2022|[-*]|\d+[.)]) /.test(l), first = rows.findIndex(is);
+  if (rows.filter(is).length < 2) return answer;
+  return [...rows.slice(0, first), `${rows[first]!.replace(/^\S+ /, '').replace(/[.\s]+$/, '')}.`, 'See the rest: carmacars.ca/cars.', ...rows.slice(first + 1).filter((l) => !is(l))].join(' ');
+}
+
+/** An answer with the automatic-reply label of its channel, cut to fit one text. By text: one car and whole sentences, in TEXT_MAX characters
+ *  with the label; '' when not even its first sentence fits, and somebody answers instead (REQ-1459). */
 export function labelled(answer: string, channel: Channel): string {
   const lab = AI_LABEL[channel === 'sms' ? 'sms' : 'other'];
-  const max = (channel === 'sms' ? 320 : 1200) - lab.before.length - lab.after.length;
-  let a = tidy(answer);
+  const max = (channel === 'sms' ? TEXT_MAX : 1200) - lab.before.length - lab.after.length;
+  let a = tidy(channel === 'sms' ? oneCar(answer) : answer);
+  if (channel === 'sms') {
+    let t = '';
+    for (const s of a.split(/(?<=[.!?])\s+|\n+/)) { if ((t + s).length > max) break; t += `${s} `; }
+    return t ? `${lab.before}${t.trim()}${lab.after}` : '';
+  }
   // too long: whole sentences or whole lines, never a sentence cut in the middle (REQ-1529)
   if (a.length > max) { const cut = a.slice(0, max), end = Math.max(cut.lastIndexOf('\n'), ...[...cut.matchAll(/[.!?](?=\s)/g)].map((m) => m.index + 1)); a = end > 40 ? cut.slice(0, end).trim() : `${a.slice(0, max - 1).replace(/\s+\S*$/, '')}…`; }
   return `${lab.before}${a}${lab.after}`;
@@ -156,5 +171,7 @@ export function pickAnswer(question: string, faq: FaqEntry[], channel: Channel):
   }).sort((a, b) => b.s - a.s);
   const top = scored[0];
   if (!top || top.s < 3 || top.cover < 0.5 || (scored[1] && top.s - scored[1].s < 2)) return none;
-  return { faq: [top.e.key], answer: labelled(top.e.a, channel), confident: true, confidence: 1 };
+  const answer = labelled(top.e.a, channel);
+  if (!answer) return none;
+  return { faq: [top.e.key], answer, confident: true, confidence: 1 };
 }
