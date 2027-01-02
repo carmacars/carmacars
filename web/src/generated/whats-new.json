@@ -2322,7 +2322,9 @@
      "Logs > Emails shows how late emails really are: a planned wait until 10 am no longer counts.",
      "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it.",
      "To dos that are settled or too old to act on close by themselves within the hour, each with the reason.",
-     "The Protection Plan can no longer be put on a booking with a driver younger than 19 or older than 75."
+     "The Protection Plan can no longer be put on a booking with a driver younger than 19 or older than 75.",
+     "A card hold that ended is marked settled by itself after 14 days when nothing is owed.",
+     "A signature check that got no answer is tried again before it asks you."
     ],
     "staff": [
      "To dos that are settled or too old to act on close by themselves within the hour, each with the reason.",

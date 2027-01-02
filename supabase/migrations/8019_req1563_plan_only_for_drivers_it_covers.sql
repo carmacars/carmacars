@@ -30,7 +30,7 @@ begin
   return new;
 end $$;
 revoke all on function app.plan_age_ok(integer), app.plan_age_block(bookings), app.booking_driver_plan_age() from public, anon, authenticated;
-grant execute on function app.plan_age_ok(integer), app.plan_age_block(bookings) to service_role;
+grant execute on function app.plan_age_ok(integer), app.plan_age_block(bookings), app.booking_driver_plan_age() to service_role;
 create trigger booking_drivers_plan_age before insert or update of date_of_birth, age_at_pickup on booking_drivers
   for each row execute function app.booking_driver_plan_age();
 

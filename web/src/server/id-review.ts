@@ -7,6 +7,7 @@ import { decodeImage, smallJpegDataUrl } from '@/features/licence/barcode';
 import { faceAnswer } from '@/features/pickup-identity/model';
 import { models, sideBySide } from '@/server/pickup-identity';
 import { readLicence } from '@/server/licence-read';
+import { recheckSignatures } from '@/server/signature-match';
 
 // REQ-1282 (7401): the renters' IDs waiting for a decision. The server compares the portrait on the licence with the person in
 // the selfie; app.id_review_record decides (every licence check must pass and the face must be the same, else a person looks).
@@ -58,6 +59,8 @@ export async function runIdReview(limit = 4): Promise<Record<string, number>> {
   const failed = (e: unknown) => { console.error('id review record', e instanceof Error ? e.name : 'error'); return null; };
   const read = await readMissed().catch((e: unknown) => { failed(e); return 0; });
   if (read) out.read = read;
+  const signatures = await recheckSignatures().catch((e: unknown) => { failed(e); return 0; });
+  if (signatures) out.signatures = signatures;
   for (const d of ((await rpc('server_id_review_due', { p_limit: limit }, SR)) ?? []) as unknown as Due[]) {
     const a = await face(d);
     const r = (await rpc('server_id_review_record', { p: { ...d, model: a?.model ?? '', face: a?.face ?? 'no_answer' } as unknown as Json }, SR).catch(failed)) as unknown as { decision: string } | null;

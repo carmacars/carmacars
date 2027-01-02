@@ -98,6 +98,23 @@ select test.eq('ID check after signing: an unclear answer is kept and the To do 
   || (select count(*) from tasks where task_type = 'signature_id_review' and booking_id = test.h67b()), 'unsure/Too faint/1');
 select test.eq('ID check after signing: an unknown result changes nothing', public.server_esign_id_match_set((select v::uuid from h67_x where k = 's'), 'great', 'x'), false);
 select public.server_esign_id_match_set((select v::uuid from h67_x where k = 's'), 'mismatch', 'Different letters');
+-- REQ-1563 (8020): a check that got no answer is asked again by itself, and only then by a person
+update tasks set status = 'done', completed_at = now() where task_type = 'signature_id_review' and booking_id = test.h67b();
+update esign_sessions set signed_at = now(), id_match_tries = 0 where id = (select v::uuid from h67_x where k = 's');
+select public.server_esign_id_match_set((select v::uuid from h67_x where k = 's'), 'no_answer', 'The model did not answer');
+select test.eq('REQ-1563: no answer is not checked yet, raises no To do and is not asked again at once',
+  (select id_match || '/' || id_match_tries from esign_sessions where id = (select v::uuid from h67_x where k = 's')) || '/'
+  || (select count(*) from tasks where task_type = 'signature_id_review' and booking_id = test.h67b() and status = 'open') || '/' || jsonb_array_length(public.server_esign_recheck_claim(2)), 'not_checked/1/0/0');
+update esign_sessions set id_match_at = now() - interval '1 day' where id = (select v::uuid from h67_x where k = 's');
+select test.eq('REQ-1563: later the job takes it, once', jsonb_array_length(public.server_esign_recheck_claim(2)) || '/' || jsonb_array_length(public.server_esign_recheck_claim(2)), '1/0');
+update esign_sessions set id_match_at = now() - interval '1 day', id_match_tries = 5 where id = (select v::uuid from h67_x where k = 's');
+select test.eq('REQ-1563: after the last try nothing is compared', jsonb_array_length(public.server_esign_recheck_claim(2)), 0);
+select test.eq('REQ-1563: after the last try a person is asked',
+  (select id_match from esign_sessions where id = (select v::uuid from h67_x where k = 's')) || '/'
+  || (select count(*) from tasks where task_type = 'signature_id_review' and booking_id = test.h67b() and status = 'open'), 'unsure/1');
+select public.server_esign_id_match_set((select v::uuid from h67_x where k = 's'), 'match', 'Similar');
+select test.eq('REQ-1563: a match later closes the To do', (select count(*) from tasks where task_type = 'signature_id_review' and booking_id = test.h67b() and status = 'open'), 0::bigint);
+select public.server_esign_id_match_set((select v::uuid from h67_x where k = 's'), 'mismatch', 'Different letters');
 select test.eq('ID check after signing: the browser roles cannot write it', has_function_privilege('authenticated', 'public.server_esign_id_match_set(uuid, text, text)', 'execute'), false);
 select test.eq('ID check: the certificate carries the name, the place and the check',
   (select (j ->> 'full_name') || '/' || (j -> 'ip_place' ->> 'city') || '/' || (j ->> 'id_match') from app.esign_cert_json((select v::uuid from h67_x where k = 's')) j), 'Hana Signer/Toronto/mismatch');

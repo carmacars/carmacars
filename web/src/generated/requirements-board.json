@@ -14466,7 +14466,7 @@
   "status": "in progress",
   "asked": "Jan 2 2027 02:05 UTC, Jan 1 9:05 pm Toronto (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9426dfcKybo7YJ71ty6AjB)",
   "done_when": "live, the count of open To dos by cause before and after is reported, each cause is fixed, or has a named owner, or truly needs a person, and no new booking has the plan with a driver outside 19 to 75.",
-  "reason": "built Jan 2 2027, waits for its release: migrations/8018_req1563_to_dos_close_themselves.sql, migrations/8019_req1563_plan_only_for_drivers_it_covers.sql, web/src/features/booking/request-options.ts (planAges)",
-  "test": "supabase/tests/99_booking_moments.sql (REQ-1563), supabase/tests/99_r41_protection.sql (REQ-1563), web/src/features/booking/refusal.test.ts (REQ-1563)"
+  "reason": "built Jan 2 2027, waits for its release: migrations/8018_req1563_to_dos_close_themselves.sql, migrations/8019_req1563_plan_only_for_drivers_it_covers.sql, migrations/8020_req1563_signature_check_tries_again.sql, migrations/8021_req1563_ended...",
+  "test": "supabase/tests/99_booking_moments.sql (REQ-1563), supabase/tests/99_req186_drawn_signatures.sql (REQ-1563), supabase/tests/97_deposit_guard.sql (REQ-1563), supabase/tests/99_r41_protection.sql (REQ-1563), web/src/features/booking/refusal.test.ts (REQ-1563)"
  }
 ]
