@@ -27,7 +27,7 @@ export function WorkListsPanel({ w }: { w: WorkLists }) {
         <li key={p.id} className="stack" style={{ borderTop: '1px solid var(--line)', paddingTop: 'var(--s-2)' }}>
           <p><b>{p.name}</b> · {p.shift ? `${clockText(p.shift.starts_at)} to ${clockText(p.shift.ends_at)}` : 'no shift'}{p.clocked_in ? ' · clocked in' : ''} · <b>{p.done} of {p.must} done</b></p>
           {/* REQ-1516: one job a line, in the order of the day: twelve jobs in one paragraph could not be read */}
-          {p.cards.length > 0 && <ul className="small" style={{ listStyle: 'none', padding: 0, columns: '22rem 2', columnGap: 'var(--s-5)' }}>{[...p.cards].sort((a, b) => (a.at ?? '').localeCompare(b.at ?? '')).map((c) => (
+          {p.cards.length > 0 && <ul className="small" style={{ listStyle: 'none', padding: 0, columns: '22rem 2', columnGap: 'var(--s-5)' }}>{/* order: the time of day */ /* cars: one person's jobs of one day */ [...p.cards].sort((a, b) => (a.at ?? '').localeCompare(b.at ?? '')).map((c) => (
             <li key={c.key} style={{ breakInside: 'avoid', paddingBlock: '0.2rem' }}>{c.at && <b>{clockText(c.at)} </b>}{WORDS[c.leg ?? c.type] ?? c.type}, {c.vehicle}{c.booking ? ` ${c.booking}` : ''}{c.done ? ' · done' : ''}</li>))}</ul>}
           {p.left_open.length > 0 && <p className="small" style={{ color: 'var(--red-700)' }}>Left open at clock out: {p.left_open.map((o) => `${o.label} (${o.reason})`).join('; ')}</p>}
         </li>))}</ul>}
