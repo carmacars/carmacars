@@ -73,7 +73,7 @@ test('the dashboard photo of a side: its own tag first, then odometer or fuel, t
 import { actionWords, checkWords, flagPills, pickerGps, readyForAll, type Option, type Suggestion } from '../old-photos/catchup.ts';
 import { groupByTime } from '../old-photos/group.ts';
 import { captureGps } from '../old-photos/exif.ts';
-import { compareRows, missingLine, parseAngle } from './compare.ts';
+import { compareRows, missingLine, parseAngle, sortEach } from './compare.ts';
 
 test('catch-up: sessions split by time and by a GPS jump, middle time, weak when every time is a file date', () => {
   const t = (m: number) => new Date(Date.UTC(2026, 11, 9, 15, m)).toISOString();
@@ -127,4 +127,18 @@ test('old shots and sorted angles share a row; a missing side is one line', () =
   assert.equal(missingLine([{ shot: 'front', angle: null }, { shot: 'other', angle: 'rear_left' }]), 'No photo of the right side.');
   assert.equal(parseAngle({ angle: 'Front Left' }), 'front_left');
   assert.equal(parseAngle({ angle: 'roofish' }), 'other');
+});
+
+// REQ-1371 (8039, Jan 1 2027): one failed answer left 35 photos of a return under Other
+test('sorting photos: one that fails does not stop the rest, and each try is counted', async () => {
+  const run = async (answers: Record<string, string>, allowance = 99) => {
+    const filed: string[] = [], tried: string[] = []; let left = allowance;
+    const n = await sortEach(Object.keys(answers), { open: async (p) => (answers[p] === 'broken' ? null : p), take: async () => left-- > 0, tried: async (p) => { tried.push(p); },
+      ask: async (p) => (['timeout', 'quota'].includes(answers[p]!) ? { ok: false as const, reason: answers[p]! } : { ok: true as const, data: { angle: answers[p] } }), file: async (p, a) => { filed.push(`${p}=${a}`); } });
+    return { n, filed: filed.join(' '), tried: tried.join('') };
+  };
+  assert.deepEqual(await run({ a: 'front', b: 'timeout', c: 'broken', d: 'rear' }), { n: 2, filed: 'a=front d=rear', tried: 'abcd' });
+  assert.deepEqual(await run({ a: 'timeout', b: 'timeout', c: 'timeout', d: 'rear' }), { n: 0, filed: '', tried: 'abc' });
+  assert.deepEqual(await run({ a: 'quota', b: 'rear' }), { n: 0, filed: '', tried: 'a' });
+  assert.deepEqual(await run({ a: 'front', b: 'rear' }, 1), { n: 1, filed: 'a=front', tried: 'a' });
 });
