@@ -80,7 +80,7 @@ select pg_temp.patch_fn('app.agent_questions_for(uuid)'::regprocedure, $q$app.al
 select pg_temp.patch_fn('app.alert_target(uuid,boolean,boolean,text,uuid,text,jsonb)'::regprocedure,
   $q$    return (select app.alert_target(p_user, p_admin, p_field_only, q.entity, q.entity_id, p_rule, p_payload) from agent_questions q where q.id = p_id);$q$,
   $q$    return case when p_id is null then null when p_admin then '/admin/ask' when p_field_only then '/staff/field/ask' else '/staff/ask' end || '?q=' || p_id;   -- 8012: the page with its answers$q$);
-select pg_temp.patch_fn('app.alert_routes()'::regprocedure, $q$'^/admin/search$',$q$, $q$'^/admin/ask$', '^/admin/search$',$q$);
+select pg_temp.patch_fn('app.alert_routes()'::regprocedure, $q$'^/admin/search$',$q$, $q$'^/admin/ask$', '^/staff/ask$', '^/staff/field/ask$', '^/admin/search$',$q$);
 select pg_temp.patch_fn('app.alert_entity_kind(text)'::regprocedure, $q$in ('phone_activity',$q$, $q$in ('agent_questions', 'phone_activity',$q$);
 select pg_temp.patch_fn('app.alert_entity_table(text)'::regprocedure, $q$select case p_entity when 'phone_activity'$q$, $q$select case p_entity when 'agent_questions' then 'agent_questions' when 'phone_activity'$q$);
 
