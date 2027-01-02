@@ -20,7 +20,7 @@ export const oldPageReport = (message: string | undefined, page: unknown, live: 
 /** tz and age (REQ-1302): the browser's time zone and the seconds since the page was asked for: a clock or zone read during render. */
 export function hydrationHints(doc: HintDoc, at?: { tz: string; age: number; put?: readonly object[] }): string {
   const ours = (el: object) => Object.keys(el).some((k) => k.startsWith('__react'));
-  const name = (el: object) => { const e = el as { tagName?: string; id?: string }; return `${String(e.tagName ?? 'text').toLowerCase()}${e.id ? `#${e.id}` : ''}`; };
+  const name = (el: object) => { const e = el as { tagName?: string; id?: string }; return `${String(e.tagName ?? 'text').toLowerCase()}${e.id ? `#${markShape(e.id)}` : ''}`; };
   const foreign = doc.body ? Array.from(doc.body.children).filter((el) => !ours(el) && !/^(script|style|noscript|link|template)$/i.test(String((el as { tagName?: string }).tagName))).map(name) : [];
   return `hints html[${doc.documentElement.getAttributeNames().join(' ')}] body[${doc.body?.getAttributeNames().join(' ') ?? ''}] foreign[${foreign.slice(0, 8).join(' ')}]`
     + ` font=${doc.querySelectorAll('font').length + (at?.put ?? []).filter((e) => (e as { tagName?: string }).tagName === 'FONT').length} tel=${doc.querySelectorAll('a[href^="tel:"]').length}${at ? ` tz=${at.tz} age=${at.age}s` : ''}${at?.put?.length ? ` put[${at.put.slice(0, 8).map(name).join(' ')}]` : ''}`;
@@ -89,14 +89,17 @@ export function hydrationDiff(records: ArrayLike<DiffRecord>, skip: ReadonlySet<
 }
 
 /** REQ-542 (Jan 2 2027): the page differs only by what another script put in it before React began (put: dom-guard.ts): take that out and
- *  the server's page and the browser's are the same (a part only the browser draws, such as the pull to refresh, always comes new). Such a report is kept with these words first, which
+ *  the server's page and the browser's are the same (the pull to refresh, which only the browser draws, comes new). Such a report is kept with these words first, which
  *  app.client_error_kind reads as foreign: no crash, no To do. Anything else that differs keeps the report a crash. */
 export const BY_OTHERS = 'Another script changed the page before it woke: ';
+const BROWSER_ONLY = /^div\[ptr(-stage)?\]$/; // PullToRefresh.tsx: its server snapshot is "off"
 export function putByOthers(records: ArrayLike<DiffRecord>, put: readonly DiffNode[]): boolean {
   const skip = new Set(put);
   if (!skip.size || !Array.from(records).some((r) => Array.from(r.removedNodes).some((n) => some(n, (c) => skip.has(c))))) return false;
-  const rest = hydrationDiff(records, skip);
-  return rest === null || rest.startsWith('body: only in the browser ');
+  for (const r of Array.from(records)) for (const n of Array.from(r.addedNodes)) if (BROWSER_ONLY.test(nodeLabel(n))) skip.add(n);
+  // hydrationDiff compares elements: a text directly in the part drawn again is compared here
+  const texts = (k: 'removedNodes' | 'addedNodes') => JSON.stringify(Array.from(records).flatMap((r) => Array.from(r[k])).filter((n) => n.nodeType === 3 && !!n.nodeValue && !skip.has(n)).map((n) => n.nodeValue));
+  return hydrationDiff(records, skip) === null && texts('removedNodes') === texts('addedNodes');
 }
 
 /** REQ-542: what did not match, from the error's own link (its query is not kept with the message): text or HTML (an element). */

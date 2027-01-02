@@ -30,6 +30,8 @@ test('hydrationHints (REQ-1059): names what changed the page before React, no te
   assert.ok(hydrationHints(doc, { tz: 'Asia/Manila', age: 4 }).endsWith(' tel=2 tz=Asia/Manila age=4s'));
   // REQ-542: what was in the page before React is gone from it by now: named from the watch, a translator's <font> counted as one
   assert.ok(hydrationHints(doc, { tz: 'UTC', age: 1, put: [{ tagName: 'DIV', id: 'ext' }, { tagName: 'FONT' }] }).endsWith(' font=1 tel=2 tz=UTC age=1s put[div#ext font]'));
+  const ids = hydrationHints(doc, { tz: 'UTC', age: 1, put: [{ tagName: 'DIV', id: 'row-jo@example.test' }, { tagName: 'DIV', id: 'plate-ABCD123' }] });
+  assert.ok(ids.endsWith(' put[div#row-@ div#plate-A9]'), ids);
   assert.ok(HYDRATION.test('Minified React error #418; visit https://react.dev/errors/418?args[]=HTML'));
   assert.ok(!HYDRATION.test('error #4180'));
   assert.equal(hydrationKind('Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]='), 'kind=text');
@@ -99,6 +101,9 @@ test('REQ-1302: a hydration report says where the page differs, with shapes and 
   assert.equal(putByOthers(redraw([main('x', inMain)], [main('x')]), [inMain]), true);
   assert.equal(putByOthers(redraw([ext, main('x')], [main('x y')]), [ext]), false, 'our own text differs too');
   assert.equal(putByOthers(redraw([main('x')], [main('x')]), [ext]), false, 'what they put in was not in the part drawn again');
+  const text = (v: string): DiffNode => ({ nodeType: 3, nodeName: '#text', nodeValue: v, childNodes: [] });
+  assert.equal(putByOthers(redraw([ext, main('x')], [el('div', 'ours'), main('x')]), [ext]), false, 'a part of ours only the browser drew');
+  assert.equal(putByOthers(redraw([ext, text('Mon'), main('x')], [text('Tue'), main('x')]), [ext]), false, 'our own text, directly in the part');
   const bare = () => el('main', 'main', el('p', '', 'x'));
   assert.equal(hydrationDiff(redraw([bare()], [bare(), el('div', 'ptr-stage')])), "nothing that shows: the page had lost React's comments");
   // REQ-1514: a mismatch on a page of another build is a stale build for the database (app.client_error_kind), any other report stays as it is

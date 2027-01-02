@@ -46,7 +46,7 @@ test('REQ-542: what another script put in the page before React is kept, our own
   const n = (nodeName: string, parentNode: N | null, nodeType = 1): N => ({ nodeName, nodeType, parentNode, contains(x) { for (; x; x = x.parentNode) if (x === this) return true; return false; } });
   const body = n('BODY', null), title = n('DIV', body), head = n('HEADER', body), main = n('MAIN', body), p = n('P', main), foot = n('FOOTER', body);
   let look: (r: unknown[]) => void = () => {}, fail: (e: unknown) => void = () => {};
-  const w = { document: { body }, WeakSet, WeakMap, addEventListener(k: string, f: typeof fail) { if (k === 'error') fail = f; },
+  const w = { document: { body }, WeakSet, WeakMap, setTimeout() {}, addEventListener(k: string, f: typeof fail) { if (k === 'error') fail = f; },
     MutationObserver: class { constructor(f: typeof look) { look = f; } observe() {} takeRecords() { return []; } }, $RC() {} } as unknown as { $RC?: unknown; __ccHyd: { p: N[] } };
   new Function('window', HYDRATION_WATCH_SCRIPT)(w);
   const found = () => { fail({ message: 'Minified React error #418; visit' }); return w.__ccHyd.p; };

@@ -31,8 +31,9 @@ o.observe(D,{childList:true,subtree:true});
 function put(){var b=D.body,shut=new w.WeakSet(),par=new w.WeakMap(),p=[],parts=w.$RC||w.$RS;
 q.forEach(function(rs){rs.forEach(function(r){var x=r.nextSibling,late=!!x&&!(parts&&(x.nodeType===8||x.nodeName==='TEMPLATE'));if(r.previousSibling)shut.add(r.previousSibling);
 if(!r.addedNodes.length)return;r.addedNodes.forEach(function(n){par.set(n,r.target)});
-for(var t=r.target;t&&t!==b;t=par.get(t)||t.parentNode){if(t.nodeName==='HEAD'||t.nodeName==='HTML')return;if(!x&&shut.has(t))late=true}
+for(var t=r.target,i=0;t&&t!==b&&i<100;t=par.get(t)||t.parentNode,i++){if(t.nodeName==='HEAD'||t.nodeName==='HTML')return;if(!x&&shut.has(t))late=true}
 if(late)r.addedNodes.forEach(function(n){if(p.length<20&&(r.target===b?n.nodeName==='DIV'||n.nodeType===3:n.nodeType!==8))p.push(n)})})});return p}
 w.addEventListener('error',function(e){if(!/#4(18|19|23|25)\\b/.test(e.message||''))return;h.r=o.takeRecords();try{h.p=put()}catch(x){}if(!h.up)h.e.push({error:e.error||e.message,r:h.r});});
 w.addEventListener('load',function(){w.setTimeout(function(){o.disconnect();on=false;q=[];},15000);});
+w.setTimeout(function(){on=false;q=[];},60000);
 }catch(e){}})(window);`;
