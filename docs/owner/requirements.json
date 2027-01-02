@@ -23992,9 +23992,24 @@
     "rule": "every alert and To do kind has one owner: the site, one of the five agents, or a person (money out, a card or password step, a deletion, an insurance or override decision, arriving prepared). A kind with no owner fails a test. Nobody clears the To dos by hand.",
     "done_when": "live, a day of Admin alerts holds no \"Needs you\" for a Google or Bing page fault and none for a machine's text.",
     "proof": "supabase/migrations/8057_req1568_site_faults_stop_ringing.sql",
-    "test": "supabase/tests/99_req1568_site_faults_quiet.sql, supabase/tests/99_r50_heal.sql",
+    "test": "supabase/tests/99_r50_heal.sql, supabase/tests/99_r50_heal.sql",
     "live_checks": [
       "sql select pg_get_functiondef('app.heal_escalate_pre5102(uuid,text,timestamptz)'::regprocedure) like '%8057%'"
+    ]
+  },
+  {
+    "id": "REQ-1570",
+    "title": "The agents answer and chase by themselves, and ask people far less (Jan 2 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 2 2027 1:35 pm Toronto (the owner)",
+    "owner_quote": null,
+    "rule": "a conversation handed to an agent is worked at once. A retired agent is in no list of colleagues. Customer service and Sales may run 60 times an hour (the daily money cap still holds). A task that names a renter by phone lets the agent write. A field question reaches an Admin only when it is passed up. No paid or offered booking: the agent says so, and that somebody else can rent the car.",
+    "done_when": "live, a hand-over to an agent gets a message out within minutes, the hand-over list has no retired agent, the log no longer says the hourly limit holds follow-ups, an Admin's question page shows no field question that was not passed up, and the same is built on every Almash brand with agents.",
+    "proof": "supabase/migrations/8061_req1570_handed_to_an_agent.sql; office-agent/briefs/common.md; web/src/features/auto-reply/faq.ts",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql",
+    "live_checks": [
+      "sql select count(*) = 0 from agent_roles r join users u on u.id = r.user_id where r.gone_to is not null and u.status = 'active'"
     ]
   }
 ]

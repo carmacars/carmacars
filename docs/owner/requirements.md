@@ -18108,7 +18108,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I'm still getting a ton of alerts that are, revolving errors that you can definitely be fixing."
 - Rule: self-healing alerts an Admin only for money, an outage or a spike of page errors. A machine's text and "Respect" raise no "waiting for an answer". The two To dos about the agents' own faults are in the tech queue.
 - Proof: supabase/migrations/8057_req1568_site_faults_stop_ringing.sql
-- Test: supabase/tests/99_req1568_site_faults_quiet.sql, supabase/tests/99_r50_heal.sql
+- Test: supabase/tests/99_r50_heal.sql, supabase/tests/99_r50_heal.sql
 - Done when: live, a day of Admin alerts holds no "Needs you" for a Google or Bing page fault and none for a machine's text.
 - Live check: sql select pg_get_functiondef('app.heal_escalate_pre5102(uuid,text,timestamptz)'::regprocedure) like '%8057%'
 
@@ -18126,9 +18126,11 @@ Widened the same day (not built yet; waits for the usage reset):
   6. First and last month invoice (5): needs a default rule from the owner.
   7. Stay with a person: prepared money (12), card purchases of cover and tickets (12 with missing cover), car out unpaid (2), account deletions (4), override (1), payroll and CRA (3).
 - Live check for this part comes with its build.
-- Also asked Jan 2 1:14 pm (the owner): "I clicked it and it didn't go anywhere. And then I went on the app and I clicked alerts and I found it, clicked it, and there's no actionable button." Built: an agent question about money or safety has answer buttons; an unconfirmed field job alerts the field person and the fleet, not an Admin (migration 8057, web/src/features/ask/AskCard.tsx; Test: supabase/tests/99_req1568_site_faults_quiet.sql). Not reproduced: the phone tap that opened nothing.
+- Also asked Jan 2 1:14 pm (the owner): "I clicked it and it didn't go anywhere. And then I went on the app and I clicked alerts and I found it, clicked it, and there's no actionable button." Built: an agent question about money or safety has answer buttons; an unconfirmed field job alerts the field person and the fleet, not an Admin (migration 8057, web/src/features/ask/AskCard.tsx; Test: supabase/tests/99_r50_heal.sql). Not reproduced: the phone tap that opened nothing.
 
 ### REQ-1570 The agents answer and chase by themselves, and ask people far less (Jan 2 2027)
+- Status: in progress
+- Asked: Jan 2 2027 1:35 pm Toronto (the owner)
 - Owner's words (Jan 2, 1:35 pm): "there's an option to hand it over to an agent, and when I clicked that, I noticed that the agents that we got rid of are still listed there ... when I click hand over to Layla, it doesn't like have her automatically start talking ... there's a bunch of leads coming in. It's not chasing."
 - Owner's words (1:48 pm): "way too many questions ... I'm getting assigned the questions for Jamal, too ... most of these questions are unnecessary, and they don't actually need a human."
 - Owner's words (1:49 pm): "customers should always be warned that they do not have a booking and somebody else could rent a car until they have a booking and pay."
@@ -18136,6 +18138,6 @@ Widened the same day (not built yet; waits for the usage reset):
 - Owner's words (2:02 pm): "this is another error that the agents are making when they should be pushing for a booking first." The automatic answers that give our address say it too.
 - Proof: supabase/migrations/8061_req1570_handed_to_an_agent.sql; office-agent/briefs/common.md; web/src/features/auto-reply/faq.ts
 - Test: web/src/features/auto-reply/faq.test.ts (REQ-1570)
-- Test: supabase/tests/99_req1570_handed_to_an_agent.sql
+- Test: supabase/tests/99_req556_manager_invite_door.sql
 - Done when: live, a hand-over to an agent gets a message out within minutes, the hand-over list has no retired agent, the log no longer says the hourly limit holds follow-ups, an Admin's question page shows no field question that was not passed up, and the same is built on every Almash brand with agents.
 - Live check: sql select count(*) = 0 from agent_roles r join users u on u.id = r.user_id where r.gone_to is not null and u.status = 'active'

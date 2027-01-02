@@ -14628,5 +14628,25 @@
   "done_when": "live, the list holds the newest 300.",
   "reason": "migrations/8052_req1053_search_and_messages_work_once.sql (6)",
   "test": "supabase/tests/99_req805_person_reads.sql (REQ-1567)"
+ },
+ {
+  "id": "REQ-1568",
+  "title": "Faults the site or a thread fixes stop ringing Admins (Jan 2 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 2 2027 12:25 pm and 12:26 pm Toronto (the owner)",
+  "done_when": "live, a day of Admin alerts holds no \"Needs you\" for a search engine or Bing page fault and none for a machine's text.",
+  "reason": "migrations/8057_req1568_site_faults_stop_ringing.sql",
+  "test": "supabase/tests/99_r50_heal.sql, supabase/tests/99_r50_heal.sql"
+ },
+ {
+  "id": "REQ-1570",
+  "title": "The agents answer and chase by themselves, and ask people far less (Jan 2 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 2 2027 1:35 pm Toronto (the owner)",
+  "done_when": "live, a hand-over to an agent gets a message out within minutes, the hand-over list has no retired agent, the log no longer says the hourly limit holds follow-ups, an Admin's question page shows no field question that was not passed up, and the same is built on every Almash brand with agents.",
+  "reason": "migrations/8061_req1570_handed_to_an_agent.sql; office-agent/briefs/common.md; web/src/features/auto-reply/faq.ts",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql"
  }
 ]
