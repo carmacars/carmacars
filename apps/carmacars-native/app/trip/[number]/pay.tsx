@@ -1,6 +1,6 @@
 import { stop } from '@/logic/stop';
 import { Text, View } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { openSite } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
@@ -35,6 +35,8 @@ export default function Pay() {
   if (v.loading) return <Screen grouped><Busy label="Opening sign and pay" /></Screen>;
   if (!v.data) return <TripFailed v={v} message="This page could not be loaded." />;
   const c = v.data;
+  // REQ-1116: nothing to sign or pay here (a balance added later is paid from the booking): the site opens the booking
+  if (c.step === 'none' || c.step === 'offer') return <Redirect href={`/trip/${number}` as never} />;
   const g = gift ?? c.gift;
   const covered = !!g && g.applied_cents > 0 && g.card_due_cents <= 0;
   const c$ = (x: number) => { const m = money(x); return !m || /\.\d\d$/.test(m) ? m : `${m}.00`; };

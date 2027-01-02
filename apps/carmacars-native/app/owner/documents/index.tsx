@@ -32,6 +32,8 @@ export default function OwnerDocuments() {
     <Screen onRefresh={q.reload} refreshing={q.refreshing} testID="owner-documents" grouped>
       <Stack.Screen options={{ title: DOCS.title }} />
       {doc.error ? <Notice tone="bad">{doc.error}</Notice> : null}
+      {/* REQ-1116: the website page's header action */}
+      <Button variant="outline" label="Send a PDF to sign" onPress={() => open('/owner/send-to-sign')} testID="owner-send-to-sign" />
 
       {d.partner ? (
         <Card style={{ borderColor: color.red }} testID="owner-partner-agreement">

@@ -210,8 +210,11 @@ export async function notesPage(path: string): Promise<PageDoc | null> {
   const [{ NOTES_WORDS: W }, { publishedNotes, publishedNote }, { bylineOf }] = await Promise.all([import('@/features/site-pages/pages-b'), import('@/server/notes'), import('@/features/notes/byline')]);
   if (path === '/notes') {
     const posts = await publishedNotes();
-    return { page: 'notes', title: W.h1, h1: W.h1, lead: W.lead, dark: true, blocks: [{ t: 'links', items: posts.map((p) => ({ label: p.title, to: `/notes/${p.slug}`,
-      note: `${bylineOf(p.personaId)}, ${p.publishedAt ? day(p.publishedAt) : ''}. ${p.description}` })) }] };
+    return { page: 'notes', title: W.h1, h1: W.h1, lead: W.lead, dark: true, blocks: [
+      // REQ-1323: with no note yet the page says so and links to the guides, as the website does (not a blank page)
+      ...(posts.length ? [] : [{ t: 'p', tone: 'muted', text: [`${W.none} `, { label: 'Guides to renting', to: '/guides' }] } as PageBlock]),
+      { t: 'links', items: posts.map((p) => ({ label: p.title, to: `/notes/${p.slug}`,
+        note: `${bylineOf(p.personaId)}, ${p.publishedAt ? day(p.publishedAt) : ''}. ${p.description}` })) }] };
   }
   const slug = /^\/notes\/([a-z0-9-]+)$/.exec(path)?.[1];
   const p = slug ? await publishedNote(slug) : null;

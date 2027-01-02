@@ -134,6 +134,9 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
           {q ? <Pressable accessibilityRole="button" accessibilityLabel="Clear the search" onPress={() => setQ('')} hitSlop={12}><Icon name="close" size={16} tint={color.mark} /></Pressable> : null}
         </View>
       </View>}
+      {/* the texts switch stands over the list, as on the website */}
+      {side === 'renter' && texts !== null ? <ListGroup><ListRow icon="phoneApp" label={`Texts from CarmaCars ${texts ? 'on' : 'stopped'}`} on={texts} testID="msg-texts"
+        onToggle={(on) => { setTexts(on); void m.act('renter', 'stop_texts', { on: !on }).catch(() => setTexts(!on)); }} /></ListGroup> : null}
       {side === 'staff' ? <FadeRow contentContainerStyle={{ gap: 8, paddingRight: 20 }}>{Msg.FILTERS.map(([f, label]) => (
         <FocusItem key={f} on={filter === f}><Pressable accessibilityRole="button" accessibilityState={{ selected: filter === f }} onPress={() => setFilter(f)} testID={`msg-filter-${f}`} hitSlop={{ top: 5, bottom: 5 }}
           style={[s.filter, filter === f && { backgroundColor: OUT }]}><Text style={[s.filterT, filter === f && { color: color.white }]}>{label}</Text></Pressable></FocusItem>))}</FadeRow> : null}
@@ -141,8 +144,6 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
       {rows === null ? (err ? null : <Waiting />) : !sorted.length
         ? <View testID="msg-empty"><Nothing icon={q ? 'search' : 'chat'} title={q ? 'Nothing matches that search.' : side === 'renter' ? 'No messages yet.' : 'No conversations here yet.'} body={!q && side === 'renter' ? 'Messages about your bookings appear here.' : undefined} /></View>
         : <View style={[RAISED, { overflow: 'hidden' }]}>{sorted.map((r, i) => <RowItem key={r.convo} r={r} first={!i} on={two && r.convo === key} now={now} pic={side === 'renter' ? cars[r.convo] ?? null : undefined} onOpen={() => setKey(r.convo)} />)}</View>}
-      {side === 'renter' && texts !== null ? <ListGroup><ListRow icon="phoneApp" label={`Texts from CarmaCars ${texts ? 'on' : 'stopped'}`} on={texts} testID="msg-texts"
-        onToggle={(on) => { setTexts(on); void m.act('renter', 'stop_texts', { on: !on }).catch(() => setTexts(!on)); }} /></ListGroup> : null}
     </View>
   );
   const chat = key ? <Chat key={key} keep={(kept.current[key] ??= {})} side={side} convo={key} row={sel} base={p.base ?? ''} field={!!p.field} pic={cars[key] ?? null}

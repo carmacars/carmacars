@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { forgetLoaded, useAct, useApp, useLoad } from '@/app-state';
 import type { AgreementView } from '@/shared';
 import type { SignStage } from '@/logic/esign';
@@ -32,6 +32,8 @@ export default function Sign() {
   const co = useView('renter.checkout', number);
 
   if (doc.loading) return <Screen grouped><Busy label="Opening your agreement" /></Screen>;
+  // REQ-1116: no agreement to sign (the step is over, or the offer is not approved): the booking, as the site does
+  if (!doc.data && (co.data?.step === 'none' || co.data?.step === 'offer')) return <Redirect href={`/trip/${number}` as never} />;
   if (!doc.data) return <TripFailed v={doc} message="The agreement could not be opened." />;
   const a = doc.data;
   if (a.status !== 'open') return <Screen grouped><Notice tone="ok" title="Signed">This agreement is signed. The signed copy is in your documents.</Notice><Button label="Back to my trip" onPress={() => router.replace(`/trip/${number}` as never)} /></Screen>;

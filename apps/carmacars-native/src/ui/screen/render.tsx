@@ -250,7 +250,7 @@ function InlineEl({ n }: { n: Extract<SNode, { t: 'el' }> }) {
   const st = [inlineStyle(n), textOut(m.t)];
   if (n.tag === 'a' && typeof n.a?.href === 'string') {
     const href = n.a.href;
-    return <Text accessibilityRole="link" style={[inlineStyle(n), dark ? null : s.link, textOut(m.t), s.plain]} onPress={() => ctx.open(href)}><Inlines nodes={n.kids} /></Text>;
+    return <Text accessibilityRole="link" style={[inlineStyle(n), dark ? null : s.link, textOut(m.t), /\blink\b/.test(String(n.a.className ?? '')) && !dark ? s.linkLine : s.plain]} onPress={() => ctx.open(href)}><Inlines nodes={n.kids} /></Text>;
   }
   // a chip keeps its colour in a line too: its white words stood on the card's white ("Coverage: not chosen yet", staff booking)
   const fill = fillOf(m);
@@ -1244,6 +1244,8 @@ const s = StyleSheet.create({
   loneLink: { minHeight: 44, maxWidth: '100%', justifyContent: 'center' },
   noGap: { marginBottom: 0 },
   plain: { textDecorationLine: 'none' },
+  // REQ-1144: a link the website underlines (.link, "Only this car"): plain words did not look tappable
+  linkLine: { textDecorationLine: 'underline', textDecorationColor: color.red },
   oneAct: { flexDirection: 'row', alignSelf: 'stretch' },
   sheet: { backgroundColor: color.white, borderRadius: 12 },
   values: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4 },
