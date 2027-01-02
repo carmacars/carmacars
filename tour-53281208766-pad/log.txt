@@ -11,3 +11,15 @@ public: signed out
 10:54:30 public 10/10 /info/faq
 renter: signed in
 typing-renter-1-upright: the box was at {"x":494,"ok":true,"y":1326.25}, is at {"x":494,"y":943.25,"ok":true} of 1376
+  the app heard: will show at 973, a field false; did show at 973, a field true; keyboard away; keyboard away; will show at 973, a field true; did show at 973, a field true
+typing-renter-2-upright: the box was at {"ok":true,"x":494,"y":1326.25}, is at {"y":943.25,"x":494,"ok":true} of 1376
+  the app heard: keyboard away; keyboard away; will show at 973, a field false; will show at 973, a field false; did show at 973, a field true; did show at 973, a field true
+typing-renter-3-upright: the box was at {"x":516.5,"ok":true,"y":1026.5}, is at {"y":928,"x":516.5,"ok":true} of 1376
+  the app heard: keyboard away; keyboard away; keyboard away; keyboard away; will show at 973, a field false; will show at 973, a field false; did show at 973, a field true; did show at 973, a field true
+renter: signed in
+10:56:50 renter 1/12 /more
+10:57:45 renter 2/12 /trips
+10:58:00 renter 3/12 /trip/S-00001/chat
+10:58:23 renter 4/12 /chat
+10:58:45 renter 5/12 /trip/S-00001
+10:59:25 renter 6/12 /cars
