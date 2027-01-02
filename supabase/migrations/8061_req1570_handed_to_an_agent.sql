@@ -6,6 +6,7 @@
 --    day had used under half of its money. The daily cap stays the limit on spend.
 -- 4. A task that names a renter by phone and no booking did not count as "a person asks", so an agent was refused the message.
 -- 5. The car and job questions, which are the field person's, popped up for every Admin too. Admins now see one when it is passed up.
+-- 6. Our stored answer invited a visit before a booking.
 -- Undo: drop the trigger handed_to_an_agent; app.agent_roles.max_per_hour back in Admin; restore an account in Admin > Team.
 
 create function app.tg_handed_to_an_agent() returns trigger
@@ -63,3 +64,6 @@ select pg_temp.patch_fn('app.ask_list(uuid)'::regprocedure,
   $o$where a.status = 'open' or a.answered_at > now() - interval '15 minutes') x$o$,
   $n$where (a.audience = 'admin' or a.field_user = p_user or a.passed_up_at is not null)
              and (a.status = 'open' or a.answered_at > now() - interval '15 minutes')) x$n$);
+
+update agent_knowledge set answer = 'Book first: no car is held until you book and pay. Then come by, and you can see it.'
+ where source_key = 'seed:walk-in' and answer like 'Yes, come by%';

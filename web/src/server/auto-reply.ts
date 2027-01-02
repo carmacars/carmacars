@@ -3,7 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { fill, getBlocks, getTokens } from '@/lib/site';
 import { ownAnswer, ownTopic, type OwnFacts } from '@/features/auto-reply/own-booking';
-import { closest, labelled, needsPerson, notRenting, pickAnswer, worthAnswering, type Channel, type FaqEntry } from '@/features/auto-reply/faq';
+import { closest, labelled, needsPerson, notRenting, pickAnswer, warnUnheld, worthAnswering, type Channel, type FaqEntry } from '@/features/auto-reply/faq';
 
 // AI auto-replies (release 36, migration 2110): one incoming question on one channel. The database says whether the site may
 // answer (the channel on, the sender's answers of the day, a person not already talking with them, the AI switched on); any failure there means no answer (fail closed: never past the free tier). The FAQ entries closest to the
@@ -83,7 +83,7 @@ export async function autoReply(channel: Channel, sender: string, question: stri
     // the FAQ page first, then what our team tells customers: together, two lines that say the same would each make the other unsure
     const { rows, known } = await faqRead(), entries = closest(text, rows);
     const a = [entries, closest(text, known)].map((e) => (e.length ? pickAnswer(text, e, channel) : null)).find((x) => x?.confident);
-    if (a?.confident) return await record({ ...base, model: 'rules', neurons: 0, duration_ms: 0, ok: true, error: null, answer: a.answer, confident: true, confidence: a.confidence, faq: a.faq });
+    if (a?.confident) return await record({ ...base, model: 'rules', neurons: 0, duration_ms: 0, ok: true, error: null, answer: facts?.number ? a.answer : warnUnheld(a.answer, channel), confident: true, confidence: a.confidence, faq: a.faq });
     // REQ-1145: then the live chat's assistant (its rules, prices from the pricing functions, Workers AI last); unsure: a person
     if (notRenting(text)) return await record({ ...base, answer: '', confident: false, reason: 'about their own car or their own offer, not a rental: an agent answers' });
     const t0 = Date.now();
@@ -91,7 +91,7 @@ export async function autoReply(channel: Channel, sender: string, question: stri
     // REQ-1529: what was said on this channel in the last three days: "Jan 9 to 11" after "when is the Mustang free" is about the Mustang
     const history = (await rpc('server_channel_history', { p: { channel, sender } }, SR).catch(() => [])) as unknown as Array<{ sender: 'visitor' | 'ai'; body: string }>;
     const c = await channelAnswer(text, Array.isArray(history) ? history : []).catch(() => null);
-    if (c) return await record({ ...base, model: c.model, neurons: 0, duration_ms: Date.now() - t0, ok: true, error: null, answer: labelled(c.reply, channel), confident: true, confidence: 1, faq: [] });
+    if (c) return await record({ ...base, model: c.model, neurons: 0, duration_ms: Date.now() - t0, ok: true, error: null, answer: facts?.number ? labelled(c.reply, channel) : warnUnheld(labelled(c.reply, channel), channel), confident: true, confidence: 1, faq: [] });
     return await record({ ...base, answer: '', confident: false, reason: entries.length ? 'neither the FAQ nor the assistant is sure' : 'no FAQ entry is close to it and the assistant is not sure' });
   } catch (e) {
     console.error('auto-reply', e instanceof Error ? e.message.slice(0, 200) : e);
