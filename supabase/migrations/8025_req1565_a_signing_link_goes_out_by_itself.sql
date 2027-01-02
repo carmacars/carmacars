@@ -69,6 +69,14 @@ begin
   execute replace(d, a, '^(call|chase|promise|wait|sign):');
 end $$;
 
+-- only the daily rounds fold into the newest one: a hand-back about one person (a signature, work another round passed on) keeps its own To do
+do $$
+declare d text := pg_get_functiondef('app.agent_round_fold(text)'::regprocedure); a text := $q$and e.source_ref not like 'chase:%'   -- 7876$q$;
+begin
+  if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception '8025: app.agent_round_fold does not hold the text once'; end if;
+  execute replace(d, a, $q$and e.source_ref like p_role || ':%'   -- 8025$q$);
+end $$;
+
 do $$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
     perform cron.schedule('carmacars-signing-chase', '47 * * * *', 'select app.signing_chase()');

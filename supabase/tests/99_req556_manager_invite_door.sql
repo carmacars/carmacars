@@ -2579,6 +2579,13 @@ begin
   perform test.eq('REQ-1564: taken: the fault closes', (select count(*)::integer from tasks where task_type = 'agent_handoff_late' and status = 'open'), 0);
 end $$;
 
+-- REQ-1565 (8025): the daily rounds fold into the newest; a hand-back about one person keeps its own To do
+insert into agent_escalations (id, role, source, source_ref, title, status, created_at) select test.id('rq1565_' || k), 'cs', 'routine', r, 'rq1565 ' || k, 'done', now() - n * interval '1 day'
+  from (values ('new', 'cs:rq1565b', 0), ('sign', 'sign:r:' || test.id('rq1565_x') || '@CC-1:a', 1), ('old', 'cs:rq1565a', 2)) v(k, r, n);
+insert into tasks (task_type, title, status, queue, related_table, related_id) select 'agent_handback', 'rq1565 ' || k, 'open', 'cs', 'agent_escalations', test.id('rq1565_' || k) from unnest(array['new', 'sign', 'old']) k;
+select app.agent_round_fold('cs');
+select test.eq('REQ-1565: only an older round is folded', (select string_agg(title || ':' || status, ',' order by title) from tasks where title like 'rq1565 %'), 'rq1565 new:open,rq1565 old:cancelled,rq1565 sign:open');
+
 -- our own invoice and chauffeur booking: told to their owner, never to somebody else
 insert into leads (id, kind, name, email, source, status, message) values (test.id('rq1564_payer'), 'contact', 'Pay Er', 'payer@rq1564.test', 'web', 'new', 'Invoice INV-991564?'), (test.id('rq1564_other'), 'contact', 'O Ther', 'other@rq1564.test', 'web', 'new', 'Invoice INV-991564?');
 insert into partner_invoices (id, invoice_number, kind, status, to_name, to_email, subtotal_cents, hst_cents, total_cents, paid_cents, issued_on, due_on) values (test.id('rq1564_inv'), 'INV-991564', 'general', 'sent', 'Pay Er', 'payer@rq1564.test', 100000, 13000, 113000, 113000, '2029-01-02', '2029-01-09');
