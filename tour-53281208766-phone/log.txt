@@ -104,3 +104,8 @@ renter: signed in
 11:22:38 renter-dark 5/5 /cars
 admin: signed in
 11:22:49 admin-dark 1/5 /todo
+11:22:52 admin-dark 2/5 /s?path=%2Fadmin%2Fmessages
+11:22:54 admin-dark 3/5 /s?path=%2Fadmin%2Fsettings
+11:22:57 admin-dark 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+11:22:59 admin-dark 5/5 /bookings
+phone: 374 checks, 0 failed, 0 close(s), 0 screen(s) not reached
