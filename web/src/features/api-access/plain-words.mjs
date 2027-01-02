@@ -1,7 +1,6 @@
 // REQ-1459 (owner, Dec 26 2026): how a message to a customer reads. The office's own address and never one from a call summary, "our cars" and
 // never a partner, no person to wait for, and the answer in two or three short sentences. Pure and with no imports: the connector
 // (app/api/mcp), the site's own texts and the role agents (office-agent/plain-words.mjs is a link to this file) all ask it.
-import { asAvailable, freeSaid } from './free-words.mjs';
 
 /** A text is at most this long, and has at most this many sentences after the greeting. An email may explain more. */
 export const TEXT_MAX = 300;
@@ -94,8 +93,8 @@ export function plainWords(body, { places = null, text = true, owner = false, st
     if (odd) return `"${odd}" is not an address of ours. A call summary can mishear a street: never take an address from one. Ours is ${places[0]}.`;
   }
   const found = (re) => re.exec(x)?.[0];
-  let w = freeSaid(x);
-  if (w) return `"${w}": say "available", never "free", for a car, a date or a time (REQ-1550).`;
+  let w = /[^.!?\n]{0,30}\bfree\b[^.!?\n]{0,25}/i.exec(x.replace(/\b(?:https?:\/\/|\w+\.(?:ca|com)\/)\S+/gi, ' '))?.[0].trim();
+  if (w) return `"${w}": never write "free", in any sense (REQ-1550). Rewrite it and send: a car or date is "available", a cost is "included" or "at no charge", and "feel free to" is "please".`;
   w = owner ? null : found(PARTNER);
   if (w) return `"${w}": every car is one of our cars. Never name a partner or another company to a customer.`;
   w = found(PERSON);
@@ -189,13 +188,14 @@ export function carTalk(body) {
 
 /** REQ-1524: a person's task gives the exact words for a customer: "exactly" or "exact words", then the words in double quotes. 'given': the
  *  message is one of them (a last full stop more or less is the same). 'other': it is not. null: the task gives no exact words. Any other quote
- *  in the task, such as what the customer wrote, is not for sending. "free" said of a car or a date goes out as "available" (REQ-1550): the
- *  given words with that one change are still the given words. */
+ *  in the task, such as what the customer wrote, is not for sending. A given "free" may not go out (REQ-1550): up to three other words in its
+ *  place ("available", "at no charge") are still the given words. */
 const EXACT = /\bexact(?:ly)?\b[^".!?]{0,120}"([^"]{5,1000})"/gi;
 export function givenWords(body, task) {
-  const plain = (x) => tidy(x).replace(/[\u201c\u201d]/g, '"'), bare = (x) => asAvailable(plain(x)).replace(/[\s.!?]+$/, '');
+  const plain = (x) => tidy(x).replace(/[\u201c\u201d]/g, '"'), bare = (x) => plain(x).replace(/[\s.!?]+$/, '');
   const all = [...plain(task).matchAll(EXACT)].map((m) => bare(m[1]));
-  return all.length ? (all.includes(bare(body)) ? 'given' : 'other') : null;
+  const same = (given) => given === bare(body) || /\bfree\b/i.test(given) && new RegExp(`^${given.split(/\b(?:an? |feel )?free(?: of charge| to)?\b/i).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(?:[a-z]+ ){0,3}[a-z]+')}$`, 'i').test(bare(body));
+  return all.length ? (all.some(same) ? 'given' : 'other') : null;
 }
 export const NOT_THE_WORDS = 'A person gave you the exact words for this customer, in quotes in your item. Send those and no others. If they are refused, send nothing and hand back with the reason.';
 

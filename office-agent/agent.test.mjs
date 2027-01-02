@@ -202,11 +202,11 @@ test('REQ-1409, REQ-1443: after a stopped promise the customer still gets an ans
   const { handle, HOLDING } = await import('./mcp-relay.mjs');
   const calls = [];
   const f = async (url, init) => { const m = JSON.parse(init.body); calls.push(m.params.name);
-    return reads(m.params.name) ?? { text: async () => JSON.stringify(m.params.arguments.body === 'free day' ? { jsonrpc: '2.0', id: 1, error: { code: -32001, message: 'REQ-1409: this message was not sent. It promises' } } : { jsonrpc: '2.0', id: 1, result: {} }) }; };
+    return reads(m.params.name) ?? { text: async () => JSON.stringify(m.params.arguments.body === 'comp day' ? { jsonrpc: '2.0', id: 1, error: { code: -32001, message: 'REQ-1409: this message was not sent. It promises' } } : { jsonrpc: '2.0', id: 1, result: {} }) }; };
   const opts = { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } };
   const call = (name, body) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { convo: 'CC-1', booking: 'CC-1', body } } }, opts);
   assert.ok((await call('reply_message', 'hello')).result);
-  assert.match((await call('reply_message', 'free day')).error.message, /not sent/);
+  assert.match((await call('reply_message', 'comp day')).error.message, /not sent/);
   assert.match((await call('send_offer', '')).error.message, /Make no offer/);
   assert.ok((await call('get_booking', '')).result, 'reading still works');
   // the promise in other words is stopped here, the plain answer goes out
@@ -649,9 +649,12 @@ test('REQ-1478: the relay reads from the booking that the car is not back, and h
   assert.ok(went.result, went.error?.message);
   // REQ-1550: "free" in the given words goes out as "available", and that is still what was given
   task = { person_asked: true, person_words: 'CC-2: send exactly "The Sonata is free now and we have a free car for your friend too."' };
-  assert.match((await say('The Sonata is free now and we have a free car for your friend too.')).error.message, /same words with "available"/);
+  assert.match((await say('The Sonata is free now and we have a free car for your friend too.')).error.message, /never write "free"/);
   const swapped = await say('The Sonata is available now and we have an available car for your friend too.');
   assert.ok(swapped.result, swapped.error?.message);
+  assert.match((await say('The Sonata is available now and we have an available car for your brother too.')).error.message, /exact words/, 'nothing else changes');
+  task = { person_asked: true, person_words: 'CC-2: send exactly "Parking is free of charge. Feel free to come early."' };
+  assert.ok((await say('Parking is at no charge. Please come early.')).result);
   task = { person_asked: true, person_words: 'CC-2: send exactly "The Sonata reaches you between 2 and 2:30 pm today."' };
   const called = { at: at(5), dir: 'out', by: 'Sam', channel: 'sms', body: 'I will check.' };
   task = { ...task, staff: called };
@@ -879,6 +882,6 @@ test('REQ-1148: every file the runner needs is copied to the server and into its
     if (!f.endsWith('.mjs')) continue;
     for (const m of at(`./${f}`).matchAll(/(?:from |import\()'\.\/([\w.-]+)'|new URL\('\.\/([\w.-]+)'|join\(HERE, '([\w-]+\.[\w.-]+)'\)/g)) todo.push(m[1] ?? m[2] ?? m[3]);
   }
-  assert.ok(seen.has('free-words.mjs') && seen.has('roles.json') && seen.has('review.mjs'), 'the list is really read');
+  assert.ok(seen.has('plain-words.mjs') && seen.has('roles.json') && seen.has('review.mjs'), 'the list is really read');
   assert.match(sh, /does NOT stay up/, 'the deploy says so when the runner stops again');
 });

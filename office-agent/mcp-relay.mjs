@@ -5,7 +5,6 @@
 // and forwards every request to the site with the agent's key, through that same fetch, with the same retries.
 //   env: CARMA_SITE, CARMA_RELAY_KEY (this agent's key), CARMA_RELAY_LOG (optional file for one line per failure)
 import { amountsIn, badSwitch, callPromised, falseConfirmed, promisesAgain, carTalk, givenWords, NOT_THE_WORDS, noContext, personHasThem, carNotBack, carWords, comparable, deadEnd, switchList, deniesMoney, deniesExtension, differs, emptyPromise, notYourTurn, offerNote, plainWords, promisesCall, rentalPitch, saidBefore, sentToday, urgentNow } from './plain-words.mjs';
-import { freeSaid } from './free-words.mjs';
 import { appendFileSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -274,8 +273,6 @@ function wrong(body, rec, state, { owner = false, text = true, sms = false } = {
   // REQ-1524: a person gave the exact words: no others go, and what only a person can know (a new time, another car) is not held to the record. They chose how long it is, too.
   const given = givenWords(body, rec.words);
   if (given === 'other') return NOT_THE_WORDS;
-  const free = given ? freeSaid(body) : null;
-  if (free) return `"${free}": send the same words with "available" in place of "free" (REQ-1550). That is still what the person asked you to send: do not hand back for it.`;
   if (given === 'given') return (rec.after ? null : personHasThem(rec.items, Date.now(), { waits: rec.holds || rec.out.length > 0 })) ?? carTalk(body) ?? rec.turn ?? plainWords(body, { places: rec.places, sent: rec.sent, owner, text, length: false })
     ?? (owner ? null : deniesMoney(body, rec.due) ?? deniesExtension(body, rec.ext));
   const urgent = urgentNow(body, rec.items, { ...rec, sms });
