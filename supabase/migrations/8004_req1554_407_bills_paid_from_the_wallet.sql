@@ -141,11 +141,11 @@ declare s bill_pay_sends;
 begin
   for s in select * from bill_pay_sends where (status = 'claimed' and created_at < now() - interval '6 hours') or (status = 'sent' and created_at < now() - interval '8 days') loop
     -- said once, also after a person closed it
-    continue when exists (select 1 from tasks k where k.dedupe_key = 'bill_pay:' || s.id || ':stuck');
-    perform app.raise_task(p_type => 'ticket_pay', p_queue => 'admin', p_title => format('407 bill %s of %s: no answer from Airwallex yet', s.statement_key, app.fmt_money(s.amount_cents)),
+    continue when exists (select 1 from tasks k where k.dedupe_key = 'bill_pay:' || s.id || ':stuck:' || s.status);
+    perform app.raise_task(p_type => 'ticket_pay', p_queue => 'admin', p_title => format('407 bill %s of %s: %s', s.statement_key, app.fmt_money(s.amount_cents), case when s.status = 'claimed' then 'no answer from Airwallex yet' else 'not arrived after 8 days' end),
       p_detail => case when s.status = 'claimed' then 'Airwallex gave no answer about this payment. Look for it under Transfers in Airwallex. Pay it on the 407 site only when it is not there.'
                        else 'Airwallex took this payment more than 8 days ago and it has not arrived. Look at it under Transfers in Airwallex before anybody pays it again.' end,
-      p_related_table => 'toll_notice_reads', p_related_id => s.read_id, p_due_at => now() + interval '1 day', p_dedupe => 'bill_pay:' || s.id || ':stuck');
+      p_related_table => 'toll_notice_reads', p_related_id => s.read_id, p_due_at => now() + interval '1 day', p_dedupe => 'bill_pay:' || s.id || ':stuck:' || s.status);
   end loop;
 end $$;
 
@@ -205,7 +205,7 @@ begin
       case when v_was = 'done' then 'The payment came back after it arrived.' else 'Airwallex did not pay it: ' || coalesce(nullif(p ->> 'error', ''), 'no reason given') || '.' end) end;
   end if;
   if v_status in ('done', 'failed') then
-    update tasks set status = 'done', completed_at = now(), completion_note = 'Airwallex answered.' where dedupe_key = 'bill_pay:' || s.id || ':stuck' and status in ('open', 'in_progress', 'waiting');
+    update tasks set status = 'done', completed_at = now(), completion_note = 'Airwallex answered.' where dedupe_key like 'bill_pay:' || s.id || ':stuck:%' and status in ('open', 'in_progress', 'waiting');
   end if;
   if v_say is not null then
     perform app.raise_task(p_type => 'ticket_pay', p_queue => 'admin', p_title => format('407 bill %s of %s: %s', s.statement_key, app.fmt_money(s.amount_cents), case when v_status = 'done' then 'may be paid twice' when v_was = 'done' then 'the payment came back' else 'not paid' end), p_detail => left(v_say, 2000),
