@@ -23488,12 +23488,25 @@
     "asked": "part of REQ-1545; asked by the coordinator, Jan 1 2027 21:59 UTC",
     "owner_quote": "\"make sure that there's some sort of workflow inputted so that the insurance calls are already pulling out information and updating the insurance bookings when possible.\" (Dec 30 2026)",
     "rule": "one reason puts a rental on hold. While it is on, no invoice, estimate, fax or adjuster email goes to the insurer, by email or another way. Only an Admin lifts it, never an agent. No alert, no To do. A payment that comes in is still recorded.",
-    "done_when": "live, and the two rentals are on hold and refuse to send.",
+    "done_when": "live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.",
     "proof": "live Jan 1 2027 (7991 in 6z11, 8000 in 6z13); both rentals on hold, a send and a lift through the connector refused on the live site: supabase/migrations/7991_req1549_hold_what_goes_to_the_insurer.sql, supabase/migrations/8000_req1549_only_a_person_lifts_a_hold.sql, web/src/features/insurance/InsuranceRental.tsx (Hold, Lift the hold), web/src/features/api-access/tools.ts",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)",
     "live_checks": [
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7991')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')"
     ]
+  },
+  {
+    "id": "REQ-1560",
+    "title": "A full-screen page opens when a person is needed (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 2 2027 01:51 UTC (the owner)",
+    "owner_quote": "\"The app notifications for when a human is needed shouldn't be like the small pop-up on the top. It should be like a full screen pop-up for admin and for any relevant staff whenever a human is needed.\"",
+    "rule": "money out is never an answer button, only a link to its To do. Staff never see a question about prices, an owner's money or an owner matter.",
+    "done_when": "a real question opened the full page on the website for an Admin, was answered with one tap there, and closed on a second open screen; the same page opened from the alert on a phone; and the next app version opens it by itself.",
+    "proof": "none yet",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (who sees it, put off, first answer, needed time), web/src/features/caller/model.test.ts folded into an existing unit file",
+    "live_checks": []
   },
   {
     "id": "REQ-1550",

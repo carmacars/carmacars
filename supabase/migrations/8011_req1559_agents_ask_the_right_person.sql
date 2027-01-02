@@ -201,10 +201,10 @@ select pg_temp.patch_fn('app.agent_op(text,text,jsonb,text)'::regprocedure, '  i
   if app.agent_safety_words(v_text) then');
 
 -- the link of a question is its exact record, for whoever looks
-select pg_temp.patch_fn('app.alert_target(uuid,boolean,boolean,text,uuid,text,jsonb)'::regprocedure, '  if p_id is null or p_field_only then', '  if p_entity = ''agent_questions'' then   -- 8011
+select pg_temp.patch_fn('app.alert_target(uuid,boolean,boolean,text,uuid,text,jsonb)'::regprocedure, '  if p_id is null or p_field_only or v_path', '  if p_entity = ''agent_questions'' then   -- 8011
     return (select app.alert_target(p_user, p_admin, p_field_only, q.entity, q.entity_id, p_rule, p_payload) from agent_questions q where q.id = p_id);
   end if;
-  if p_id is null or p_field_only then');
+  if p_id is null or p_field_only or v_path');
 
 create function app.agent_questions_for(p_user uuid) returns jsonb language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare v_admin boolean := app.user_is_admin(p_user);
