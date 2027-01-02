@@ -140,7 +140,7 @@ test('REQ-1463: a plain question about their own booking is answered in code, an
   // REQ-1478: the renter before still has the car: the pickup is on, and no time is stated
   const late = { ...b, car_out: true };
   assert.equal(say('What time is pickup?', late), "Your Honda Civic pickup is on. We'll write to you as soon as the car is ready.");
-  assert.equal(say('What is the address?', late), "Pickup is at 1571 The Queensway, Unit D. We'll write to you as soon as the car is ready.");
+  assert.equal(say('What is the address?', late), "Pickup is at 1571 The Queensway, Unit D, at the back of the building. We'll write to you as soon as the car is ready.");
   for (const q of ['Where do I return it?', 'What time is it due back?']) assert.equal(say(q, offer), null, q);
   assert.equal(say('Where do I drop it off?', out), 'Bring the Honda Civic back to 1571 The Queensway, Unit D, at the back of the building, Wed Dec 30 at 10:00 am.');
   assert.equal(say('when is it due back', out), 'The Honda Civic is due back Wed Dec 30 at 10:00 am.');
