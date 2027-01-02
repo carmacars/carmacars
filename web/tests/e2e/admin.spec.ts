@@ -340,7 +340,7 @@ test('admin: rates, site settings, listing review, tolls, statements', async ({ 
   await check(ap, 'toll queue');
   await expect(ap.getByRole('main')).not.toContainText('NaN'); // REQ-1307: each queue chip shows its count
   await ap.goto('/admin/statements/11111111-2222-4333-8444-555555555555'); // REQ-1307: an unknown record says so, it does not say the servers are busy
-  await expect(ap.getByRole('heading', { name: 'Wrong turn.' })).toBeVisible();
+  await expect(ap.getByRole('heading', { name: 'This page is not here' })).toBeVisible();
 
   // ---------------------------------------------------------------- an owner statement built and approved
   const [ow] = await sql`select o.id, m.month::text from owners o cross join lateral (select (date_trunc('month', now()) - make_interval(months => g))::date as month from generate_series(0, 24) g) m

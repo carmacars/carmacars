@@ -34,3 +34,8 @@ export function depositChoiceText(s: DepositState | null, fmt: (c: number) => st
   if (!s || s.offline_cents === s.card_cents) return null;
   return `Your security deposit is ${fmt(s.card_cents)} held on a credit card, or ${fmt(s.offline_cents)} paid by e-Transfer, cash or debit (${s.set_by_staff ? 'set for this booking' : `${Number(s.multiplier)}x`}). It is given back after the trip, less anything owed.`;
 }
+
+/** What invoices take of the deposit (7980), for staff: that money is not given back. */
+export function depositOnInvoice(draft: number | undefined, taken: number | undefined, fmt: (c: number) => string): string | null {
+  return [draft ? `${fmt(draft)} comes off when the draft invoice is sent. Do not give it back` : '', taken ? `${fmt(taken)} taken off a sent invoice` : ''].filter(Boolean).join('; ') || null;
+}

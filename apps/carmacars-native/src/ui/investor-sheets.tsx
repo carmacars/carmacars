@@ -4,7 +4,7 @@ import { BLANK_CAR, CALC, CAR_FIELDS as CAR_FIELD_LIST, FOOTNOTES, FUND_CAR, car
 import { color, font, space, type } from '@/theme';
 import { Button, Chip, Field, Notice, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
-import { Panel, RowCards, Stat } from '@/ui/investor';
+import { Panel, RowCards, Stat, Stats } from '@/ui/investor';
 
 // The two interactive sheets of the investor's Live sheets (features/investor-model/Sheets.tsx), on the phone: the same
 // formulas (app-words/investor-calc.ts) and the same words. Nothing is sent anywhere.
@@ -44,12 +44,12 @@ export function InvestmentCalculator({ amount, start, rate, lockupMonths, reinve
         <Small>{CALC.lockupNote(lockupMonths)}</Small>
       </Panel>
       {res ? <>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md }} testID="calc-results" accessibilityLiveRegion="polite">
+        <Stats style={{ marginBottom: space.md }} testID="calc-results" accessibilityLiveRegion="polite">
           <Stat label={CALC.monthly} value={$(res.monthlyPayout)} sub={CALC.monthlySub(re, lockupMonths)} testID="calc-monthly" />
           <Stat label={CALC.lockupEnds} value={longDate(res.lockupEnds)} sub={CALC.firstPayment(longDate(res.firstPayment))} />
           <Stat label={CALC.paid36} value={$0(res.paidBy36)} sub={CALC.paid24($0(res.paidBy24))} testID="calc-paid36" />
           <Stat label={CALC.value36} value={$0(res.value36)} sub={CALC.multiple(res.multiple36.toFixed(2))} testID="calc-value" />
-        </View>
+        </Stats>
         <Panel title={CALC.schedule}>
           <Small style={{ marginBottom: space.sm }}>{CALC.marked}</Small>
           <RowCards testID="calc-table" head={[CALC.cols[0], ...CALC.cols.slice(1)]} marked={[23, 35]}
@@ -87,12 +87,12 @@ export function FundACar({ firstMonth, dailyRateCents }: { firstMonth: string; d
         {cars.length < 3 ? <Button variant="outline" label={FUND_CAR.add} testID="car-add" onPress={() => { setCars((c) => [...c, toDraft({ ...BLANK_CAR, name: FUND_CAR.car(c.length + 1) })]); setOpen(cars.length); }} /> : null}
         {many ? <Button variant="outline" label={FUND_CAR.remove(open + 1)} onPress={() => { setCars((c) => c.filter((_, j) => j !== open)); setOpen(0); }} /> : null}
       </Panel>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md }} accessibilityLiveRegion="polite">
+      <Stats style={{ marginBottom: space.md }} accessibilityLiveRegion="polite">
         <Stat label={FUND_CAR.monthly} value={$0(total.cash)} sub={many ? FUND_CAR.together(cars.length) : FUND_CAR.paidOn10th} testID="car-cash" />
         <Stat label={FUND_CAR.yearly} value={$0(total.yearlyCash)} sub={FUND_CAR.afterDep($0(total.yearlyNet))} />
         <Stat label={FUND_CAR.roi} value={pct(total.roi)} sub={FUND_CAR.roiSub} />
         <Stat label={FUND_CAR.payback} value={total.paybackMonths === null ? FUND_CAR.na : FUND_CAR.paybackMonths(total.paybackMonths.toFixed(1))} sub={FUND_CAR.paybackSub} />
-      </View>
+      </Stats>
       <Panel title={FUND_CAR.byMonth}>
         <RowCards head={[FUND_CAR.line, ...names, ...(many ? [FUND_CAR.allCars] : [])]} marked={[...FUND_CAR.strong]}
           rows={FUND_CAR.lines.map((l, i) => [l, ...each.map((r) => lines[i]!(r)), ...(many ? [lines[i]!(total)] : [])])} />

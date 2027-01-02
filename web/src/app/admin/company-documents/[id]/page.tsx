@@ -1,3 +1,4 @@
+import { stop } from '@/lib/clock';
 import { dateClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
@@ -77,7 +78,7 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
           ? <CompanyDocSign document={d.id} version={v.id} request={mine.request_id!} sha={mine.sha256!} title={mine.title ?? d.title} signerName={mine.signer_name ?? ''} role={mine.role_label} cosign={!!mine.cosign}>
               {pdfMode ? pdfView : <AgreementView blocks={bodyBlocks(v.body_md!, v.fields)} id="cdoc-text" label={d.title} />}</CompanyDocSign>
           : <div style={{ maxHeight: '60dvh', overflowY: 'auto' }} tabIndex={0} role="region" aria-label={d.title}>{pdfMode ? pdfView : <AgreementView blocks={bodyBlocks(v.body_md!, v.fields)} id="cdoc-text" label={d.title} />}</div>}
-        {d.me?.status === 'signed' && <p className="small" data-testid="cdoc-you-signed">You signed{d.me.signed_at ? ` on ${when(d.me.signed_at)}` : ''}.</p>}
+        {d.me?.status === 'signed' && <p className="small" data-testid="cdoc-you-signed">You signed{d.me.signed_at ? ` on ${stop(when(d.me.signed_at))}` : '.'}</p>}
       </Card>
     )}
     {partner && (

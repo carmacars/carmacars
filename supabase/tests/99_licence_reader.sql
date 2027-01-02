@@ -93,6 +93,63 @@ select app.door(test.id('lic_admin'), 'aal2', 'admin_do', 'licence_settings', '{
 select test.eq('REQ-1047: once read, not due again (no second model call for the same upload)',
   public.server_licence_check_due(test.id('booking:LIC-4'), test.id('driver:lic_walt'), 'licence_front', 'lic/4f.jpg'), false);
 
+-- ================================================================ REQ-1531 (7954): an additional driver is replaced before the pickup
+select test.mk_booking('LIC-R', 'LICCAR4', 'lic_walt', '2031-07-02 10:00', '2031-07-05 10:00', 'confirmed');
+update bookings set request_details = '{}'::jsonb where id = test.id('booking:LIC-R');
+insert into drivers (id, renter_id, full_name, date_of_birth, email) select test.id('driver:lic_old'), renter_id, 'Old Friend', date '2008-01-05', 'old@example.test' from bookings where id = test.id('booking:LIC-R');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
+values (test.id('booking:LIC-R'), test.id('driver:lic_walt'), 'renter', 'Lic Walt', date '1990-05-05', 41, '26_plus'), (test.id('booking:LIC-R'), test.id('driver:lic_old'), 'additional', 'Old Friend', date '2008-01-05', 23, '21_to_25');
+select app.sync_booking_price(test.id('booking:LIC-R'));
+insert into documents (id, kind, title, storage_bucket, storage_path, mime_type, retention, booking_id)
+values (test.id('doc:lic-r'), 'rental_agreement', 'Rental agreement', 'agreements', 'lic/r.pdf', 'application/pdf', 'records_7y', test.id('booking:LIC-R'));
+insert into signature_requests (id, document_id, provider, provider_envelope, status) values (test.id('sr:lic-r'), test.id('doc:lic-r'), 'builtin', 'lic-r', 'sent');
+insert into rental_agreements (id, booking_id, agreement_number, template_version, document_id, document_sha256, signature_request_id, countersigner_name)
+values (test.id('ag:lic-r'), test.id('booking:LIC-R'), 'RA-LIC-R', 't', test.id('doc:lic-r'), repeat('0', 64), test.id('sr:lic-r'), 'Staff');
+insert into rental_agreement_signers (agreement_id, signer_role, booking_driver_id, driver_id, signer_name, signer_email)
+select test.id('ag:lic-r'), 'additional_driver', d.id, d.driver_id, d.full_name, 'old@example.test' from booking_drivers d where d.booking_id = test.id('booking:LIC-R') and d.role = 'additional';
+create temp table lic_r as select total_due_at_booking_cents c from bookings where id = test.id('booking:LIC-R');
+create function pg_temp.swap(p_who uuid, p jsonb) returns jsonb language sql as $$ select app.door(p_who, 'aal2', 'ops_do', 'booking_driver_replace', jsonb_build_object('booking', test.id('booking:LIC-R')) || p) $$;
+select test.ok('REQ-1531: the old driver is charged as a young additional driver', (select count(*) = 2 from booking_line_items where booking_id = test.id('booking:LIC-R') and driver_id = test.id('driver:lic_old') and voided_at is null));
+select test.throws('REQ-1531: the renter cannot call it', format($$select pg_temp.swap(%L, '{"full_name": "New Friend", "date_of_birth": "2007-03-03", "email": "new@example.test", "mobile": "6475550113"}')$$, test.id('lic_walt')), '');
+select test.throws('REQ-1531: a date of birth is needed', format($$select pg_temp.swap(%L, '{"full_name": "New Friend", "email": "new@example.test", "mobile": "6475550113"}')$$, test.id('lic_admin')), 'date of birth');
+select test.eq('REQ-1531: same age band, same total', (select (r ->> 'new_driver') || '/' || ((r ->> 'total_after_cents')::bigint = (select c from lic_r))::text
+  from pg_temp.swap(test.id('lic_admin'), '{"full_name": "New Friend", "date_of_birth": "2007-03-03", "email": "New@Example.test", "mobile": "6475550112"}') r), 'New Friend/true');
+select test.eq('REQ-1531: the new driver is on the booking, unchecked; the old one is gone', (select string_agg(full_name || ':' || role || ':' || (identity_verified_on is null)::text, ',' order by role desc) from booking_drivers
+  where booking_id = test.id('booking:LIC-R')), 'Lic Walt:renter:true,New Friend:additional:true');
+select test.eq('REQ-1531: the fee lines carry the new name', (select count(*) || '/' || bool_and(description not like '%Old Friend%')::text from booking_line_items l join drivers d on d.id = l.driver_id
+  where l.booking_id = test.id('booking:LIC-R') and l.voided_at is null and d.full_name = 'New Friend'), '2/true');
+select test.eq('REQ-1531: the unsigned signing line is the new driver''s and the old link is dead', (select string_agg(signer_name || ':' || signer_email || ':' || link_version, ',') from rental_agreement_signers
+  where agreement_id = test.id('ag:lic-r')), 'New Friend:new@example.test:2');
+select app.sync_booking_price(test.id('booking:LIC-R'));
+select test.eq('REQ-1531: a later price run changes nothing', (select total_due_at_booking_cents from bookings where id = test.id('booking:LIC-R')), (select c from lic_r));
+-- the new one signs, then is replaced by somebody older: the signature stays in the record, the young driver fee goes
+insert into signature_records (id, signature_request_id, signer_role, signer_name, typed_name, document_sha256, consent_text, signed_at)
+values (test.id('rec:lic-r'), test.id('sr:lic-r'), 'additional_driver', 'New Friend', 'New Friend', repeat('0', 64), 'I agree', now());
+update rental_agreement_signers set signed_at = now(), signature_record_id = test.id('rec:lic-r') where agreement_id = test.id('ag:lic-r');
+select test.eq('REQ-1531: an older driver costs less', (select ((r ->> 'total_after_cents')::bigint < (r ->> 'total_before_cents')::bigint)::text
+  from pg_temp.swap(test.id('lic_admin'), '{"full_name": "Older Friend", "date_of_birth": "1985-03-03", "email": "older@example.test", "mobile": "6475550113"}') r), 'true');
+select test.eq('REQ-1531: a given signature is kept, the new driver signs too', (select string_agg(signer_name || ':' || (signed_at is not null)::text, ',' order by signer_name) from rental_agreement_signers
+  where agreement_id = test.id('ag:lic-r')), 'New Friend:true,Older Friend:false');
+select test.throws('REQ-1531: a higher total waits for the renter''s yes', format($$select pg_temp.swap(%L, '{"full_name": "Third Friend", "date_of_birth": "2007-03-03", "email": "third@example.test", "mobile": "6475550113"}')$$, test.id('lic_admin')), 'Tell the renter');
+select test.eq('REQ-1531: nothing changed by the refusal', (select full_name from booking_drivers where booking_id = test.id('booking:LIC-R') and role = 'additional'), 'Older Friend');
+select test.throws('REQ-1531: a mobile is needed (and a booking number works)', $$select app.booking_driver_replace(test.id('lic_admin'), jsonb_build_object('booking', (select booking_number from bookings where id = test.id('booking:LIC-R')),
+  'full_name', 'Fourth Friend', 'date_of_birth', '1985-03-03', 'email', 'fourth@example.test', 'mobile', '12'))$$, 'mobile number is needed');
+-- an offer that is out takes the new total in its next version
+select test.mk_renter('lic_offer');
+select test.mk_booking('LIC-O', 'LICCAR4', 'lic_offer', '2031-08-02 10:00', '2031-08-05 10:00', 'requested');
+update bookings set request_details = '{}'::jsonb where id = test.id('booking:LIC-O');
+insert into drivers (id, renter_id, full_name, date_of_birth, email) select test.id('driver:lic_old2'), renter_id, 'Older Pal', date '1980-01-05', 'pal@example.test' from bookings where id = test.id('booking:LIC-O');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
+values (test.id('booking:LIC-O'), test.id('driver:lic_offer'), 'renter', 'Lic Offer', date '1990-05-05', 41, '26_plus'), (test.id('booking:LIC-O'), test.id('driver:lic_old2'), 'additional', 'Older Pal', date '1980-01-05', 51, '26_plus');
+select app.sync_booking_price(test.id('booking:LIC-O'));
+select app.send_offer(test.id('booking:LIC-O'), test.id('lic_admin'));
+create temp table lic_o as select (r ->> 'total_after_cents')::bigint > (r ->> 'total_before_cents')::bigint as up
+  from app.booking_driver_replace(test.id('lic_sales'), jsonb_build_object('booking', test.id('booking:LIC-O'), 'full_name', 'Young Pal', 'date_of_birth', '2008-01-05', 'email', 'young@example.test', 'mobile', '6475550114', 'fee_agreed', true)) r;
+select test.eq('REQ-1531: with an offer out and the renter''s yes, the next version goes with the higher total',
+  (select (select up from lic_o)::text || '/' || status::text || '/' || current_offer_version from bookings where id = test.id('booking:LIC-O')), 'true/offered/2');
+select test.ok('REQ-1531: the connector tool runs it, and customer service''s agent may use it', app.api_action('replace_driver') ->> 'name' = 'booking_driver_replace'
+  and position('replace_driver' in pg_get_functiondef('app.agent_guard_pre7313(text,text,boolean)'::regprocedure)) = 0);
+
 -- ================================================================ the main driver's Ontario licence
 select test.lic_read('LIC-2', 'lic_quinn', '{"side": "licence_back", "source": "barcode", "quality": "ok", "last_name": "Quinn", "date_of_birth": "1990-05-05",
   "licence_number": "Q1234567", "licence_class": "D", "expires_on": "2033-01-01", "issuer": "NY", "country": "USA"}'::jsonb);
@@ -378,15 +435,15 @@ select test.ok('REQ-1282: the server''s only', not has_function_privilege('authe
 insert into api_keys (user_id, name, key_hash, prefix, scopes) values (test.id('lic_agent'), 'lic agent', repeat('7', 64), 'cc_lic', array['admin:write']);
 select test.ok('REQ-1282: review_document is refused to an agent''s key', app.agent_guard(repeat('7', 64), 'review_document', true) like 'This tool is not allowed for an agent%');
 
--- the pickup is near and the ID still waits: an urgent To do and alert every 10 minutes until it is decided
+-- the pickup is near and the ID still waits: an urgent To do, and one alert before the pickup (REQ-1529: it rang every 10 minutes)
 select app.id_pickup_sweep(timestamptz '2031-08-02 07:30 America/Toronto');
 select test.eq('REQ-1282: 2.5 hours before the pickup, no alert yet', (select count(*)::integer from tasks where task_type = 'renter_id_pickup'), 0);
 select app.id_pickup_sweep(timestamptz '2031-08-02 08:31 America/Toronto');
 select app.id_pickup_sweep(timestamptz '2031-08-02 08:35 America/Toronto');
 select app.id_pickup_sweep(timestamptz '2031-08-02 08:42 America/Toronto');
-select test.eq('REQ-1282: within 2 hours, urgent, every 10 minutes',
+select test.eq('REQ-1282: within 2 hours, urgent, one alert',
   (select priority || '/' || queue from tasks where task_type = 'renter_id_pickup' and booking_id = test.id('booking:LID2'))
-  || '/' || (select count(*) from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'renter_waiting_at_pickup' and payload ->> 'booking_id' = test.id('booking:LID2')::text), 'urgent/cs/2');
+  || '/' || (select count(*) from app_events where code = 'staff_alert_urgent' and payload ->> 'rule' = 'renter_waiting_at_pickup' and payload ->> 'booking_id' = test.id('booking:LID2')::text), 'urgent/cs/1');
 select app.review_verification_upload(u.id, test.id('lic_admin'), true, null) from verification_uploads u where u.booking_id = test.id('booking:LID2') and u.status = 'submitted';
 select app.id_pickup_sweep(timestamptz '2031-08-02 08:55 America/Toronto');
 select test.eq('REQ-1282: a person decided: it closes', (select status || '/' || completion_note from tasks where task_type = 'renter_id_pickup' and booking_id = test.id('booking:LID2')), 'done/The ID was decided');
@@ -703,3 +760,73 @@ select test.eq('REQ-1377: the car is back: the second one closes too', test.insu
 update bookings set status = 'on_rent' where id = test.id('booking:LIC-W');
 select test.ok('REQ-1377: the return is undone: the Admins are told again', test.insurer_days(11) like '%admin/open%');
 alter table bookings enable trigger user;
+
+-- ================================================================ REQ-1527 (7948): the province's answer
+create function test.lic_prov(p_n text, p_result text, p_number text default 'I1234-56789-00505') returns text language sql volatile as $$
+  select public.server_licence_province_record(jsonb_build_object('booking_id', test.id('booking:' || p_n), 'driver_id', test.id('driver:' || p_n), 'licence_number', p_number, 'result', p_result, 'source', 'test service')) ->> 'held' $$;
+create function test.lic_code(p_n text) returns text language sql volatile as $$
+  select coalesce(app.licence_issue(test.id('booking:' || p_n), test.id('driver:' || p_n)) ->> 'code', 'none') $$;
+update program_settings set licence_auto_approve = false;
+select test.lic_id('LPV');
+select test.eq('REQ-1527: nobody asked yet: nothing waits and no line is shown', test.lic_code('LPV') || '/' || coalesce(test.lic_check('LPV', 'LPV', 'province'), 'no line'), 'none/no line');
+select test.ok('REQ-1527: nor the release of the car', app.licence_province_why(test.id('booking:LPV'), test.id('driver:LPV')) is null);
+create temp table lic_held (held text);
+insert into lic_held select test.lic_prov('LPV', 'valid');   -- its own statement: a stable function does not see a row added in the same one
+select test.eq('REQ-1527: valid: shown to staff, nothing held', (select held from lic_held) || '/' || test.lic_code('LPV') || '/' || left(test.lic_check('LPV', 'LPV', 'province'), 12), '0/none/true: asked ');
+update licence_province_checks set checked_at = now() - interval '5 hours' where driver_id = test.id('driver:LPV');
+update verification_uploads set status = 'approved', reviewed_by = test.id('lic_admin'), reviewed_at = now() where booking_id = test.id('booking:LPV');
+update booking_drivers set identity_verified_on = app.today() where booking_id = test.id('booking:LPV');
+update lic_held set held = test.lic_prov('LPV', 'not_valid');
+select test.eq('REQ-1527: suspended since: an approval is taken back, also a person''s', (select held from lic_held) || '/' || test.lic_code('LPV') || '/' ||
+  (select count(*) from verification_uploads where booking_id = test.id('booking:LPV') and kind <> 'selfie' and status = 'submitted') || '/' ||
+  (select (identity_verified_on is null)::text from booking_drivers where booking_id = test.id('booking:LPV')), '1/province/2/true');
+select test.ok('REQ-1527: the website does not approve it', not app.licence_auto_fits(test.id('booking:LPV'), test.id('driver:LPV')));
+select test.ok('REQ-1527: nor is it on file for another rental', not app.driver_licence_approved_for(test.id('driver:LPV'), test.id('booking:LPV')));
+select test.throws('REQ-1527: the car is not released', format('update bookings set status = ''on_rent'' where id = %L', test.id('booking:LPV')), 'The province says this licence is not valid');
+update bookings set pickup_at = now() + interval '5 hours', return_at = now() + interval '3 days' where id = test.id('booking:LPV');
+select app.licence_ask_sweep(now());
+select app.licence_ask_sweep(now());
+select test.eq('REQ-1527: the renter is asked once, and no To do yet', (select count(*) from licence_asks where booking_id = test.id('booking:LPV') and code = 'province') || '/' ||
+  (select count(*) from tasks where booking_id = test.id('booking:LPV') and task_type = 'licence_exception'), '1/0');
+select app.licence_ask_sweep(now() + interval '2 hours');
+select test.eq('REQ-1527: not put right: one To do for the Fleet team', (select string_agg(queue || '/' || status, ',') from tasks where booking_id = test.id('booking:LPV') and task_type = 'licence_exception'), 'fleet/open');
+select app.licence_ask_sweep(now() + interval '3 hours');
+select test.eq('REQ-1527: not a second one', (select count(*)::text from tasks where booking_id = test.id('booking:LPV') and task_type = 'licence_exception'), '1');
+select test.ok('REQ-1527: it is on the list an Admin overrides', app.handover_blockers(test.id('lic_admin'), test.id('booking:LPV'), 'pickup', '{}') @> '[{"code": "licence_province"}]');
+insert into booking_overrides (id, booking_id, action, checks, reason, status) values (test.id('ov:LPV'), test.id('booking:LPV'), 'pickup', array['licence_province'], 'The renter showed the paper', 'applying');
+select test.ok('REQ-1527: an Admin''s written override is known to the release', set_config('app.booking_override', test.id('ov:LPV')::text, true) is not null and app.override_skips(test.id('booking:LPV'), 'licence_province'));
+delete from booking_overrides where id = test.id('ov:LPV');
+-- staff who are no Admin cannot go past it by recording the pickup late; the booked time has passed, the licence is refused
+update bookings set booked_at = now() - interval '2 days', pickup_at = now() - interval '1 hour', return_at = now() + interval '71 hours' - interval '1 minute' where id = test.id('booking:LPV');
+select test.mk_user('lpv_fleet', 'va', 'fleet');
+select test.throws('REQ-1527: staff cannot record the pickup at the booked time past the province', format('select app.pickup_record_booked_time(%L, %L, ''staff'')', test.id('lpv_fleet'), test.id('booking:LPV')), 'The province says this licence is not valid');
+update bookings set pickup_at = now() + interval '5 hours', return_at = now() + interval '3 days' where id = test.id('booking:LPV');
+-- a To do that closed by itself comes back when the same refusal counts again
+update tasks set status = 'done', completed_at = now(), completion_note = 'Settled: the licence is valid, the driver is off the booking, or the booking ended' where booking_id = test.id('booking:LPV') and task_type = 'licence_exception';
+select app.licence_province_sweep(now() + interval '3 hours');
+select test.ok('REQ-1527: a To do that closed by itself comes back', exists (select 1 from tasks where booking_id = test.id('booking:LPV') and task_type = 'licence_exception' and status = 'open'));
+select test.mk_vehicle('CARLPX', 'lic_olga');
+select test.mk_booking('LPX', 'CARLPX', 'LPV', '2031-09-02 10:00', '2031-09-05 10:00', 'confirmed');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
+  values (test.id('booking:LPX'), test.id('driver:LPV'), 'renter', 'Lic Test Idee', date '1990-05-05', 41, '26_plus');
+update drivers set licence_number = 'I9999-99999-00505' where id = test.id('driver:LPV');
+select test.ok('REQ-1527: the next booking, no photo yet and an old number on the record: refused too', app.licence_province_why(test.id('booking:LPX'), test.id('driver:LPV')) is not null);
+update bookings set pickup_at = now() + interval '4 days 5 hours', return_at = now() + interval '7 days' where id = test.id('booking:LPX');
+select app.licence_province_sweep(now() + interval '4 days');
+select test.eq('REQ-1527: no photo on the booking: the Fleet team still gets the To do', (select string_agg(queue || '/' || status, ',') from tasks where booking_id = test.id('booking:LPX') and task_type = 'licence_exception'), 'fleet/open');
+update licence_province_checks set checked_at = now() - interval '4 hours' where driver_id = test.id('driver:LPV') and result = 'not_valid';
+update lic_held set held = test.lic_prov('LPV', 'valid');
+select test.eq('REQ-1527: a new answer settles it', (select held from lic_held) || '/' || test.lic_code('LPV'), '0/none');
+select app.licence_province_sweep(now() + interval '4 days');
+select test.eq('REQ-1527: and closes both To dos', (select string_agg(distinct status::text, ',') from tasks where booking_id in (test.id('booking:LPV'), test.id('booking:LPX')) and task_type = 'licence_exception'), 'done');
+update licence_province_checks set checked_at = checked_at - interval '1 hour' where driver_id = test.id('driver:LPV');
+update lic_held set held = test.lic_prov('LPV', 'interlock');
+select test.eq('REQ-1527: interlock only and not found are refused too', (select held from lic_held) || '/' || test.lic_code('LPV'), '2/province');
+update licence_reads set licence_number = 'I1234-56789-10505' where booking_id = test.id('booking:LPV');
+select test.ok('REQ-1527: an answer for another number says nothing of a new licence', app.licence_province_why(test.id('booking:LPV'), test.id('driver:LPV')) is null);
+select test.ok('REQ-1527: the number never reaches the audit log', not exists (select 1 from audit_log where entity_table = 'licence_province_checks'
+  and regexp_replace(coalesce(before::text, '') || coalesce(after::text, ''), '[^A-Z0-9]', '', 'g') ~ '[A-Z][0-9]{14}'));
+select test.ok('REQ-1527: who recorded an answer and when is in the audit log', exists (select 1 from audit_log where entity_table = 'licence_province_checks' and action = 'INSERT'));
+select test.throws('REQ-1527: an answer we do not know is refused and prints no number', $q$select test.lic_prov('LPV', 'maybe')$q$, 'The answer or the name of the service is not one we know');
+select test.ok('REQ-1527: only the server records an answer', not has_function_privilege('authenticated', 'public.server_licence_province_record(jsonb)', 'execute')
+  and not has_table_privilege('authenticated', 'public.licence_province_checks', 'insert'));

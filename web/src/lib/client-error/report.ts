@@ -9,7 +9,7 @@ export function reportClientError(e: unknown, digest?: string): void {
   // with no stack of its own: it was logged as "Unknown error" with this file's stack, which named nothing (3 on /sign-in)
   const err = asError(e);
   const message = err ? (err.message || err.name) : describeThrown(e);
-  const body = JSON.stringify({ message, stack: err?.stack ?? '', digest: digest ?? (err as { digest?: string } | null)?.digest, path: window.location.pathname });
+  const body = JSON.stringify({ message, stack: err?.stack ?? '', digest: digest ?? (err as { digest?: string } | null)?.digest, path: window.location.pathname, build: process.env.NEXT_PUBLIC_BUILD ?? '' });
   try {
     if (navigator.sendBeacon) { navigator.sendBeacon('/api/client-error', new Blob([body], { type: 'application/json' })); return; }
   } catch { /* fall through */ }

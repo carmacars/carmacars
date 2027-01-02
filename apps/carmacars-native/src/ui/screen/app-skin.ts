@@ -93,9 +93,9 @@ export const appSkin = (w: number): CssRule[] => [
   [['.app-title', '.small'], {}, { fontFamily: 'inter-400' }], [['.app-title', 'small'], {}, { fontFamily: 'inter-400' }],
   [['.adm-pill'], { alignSelf: 'flex-start' }, {}], [['.app-value', '.adm-pill'], { alignSelf: 'flex-end' }, {}],
   // a past booking to add photos to: its number, car and times at the left, its photo count at the right (they stood in the middle)
-  [['.op-row'], { $grid: false, $cols: 0, $tracks: null, $flex: true, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 6, borderWidth: 0, borderColor: 'transparent', borderRadius: 16 }, {}],
-  [['.op-row', '.op-plate.is-none'], none, {}], [['.op-row__main'], { flexGrow: 1, flexShrink: 1, flexBasis: 200 }, {}],
-  [['.op-row__count'], { alignItems: 'flex-end' }, { fontSize: 17 }],
+  [['.op-row'], { $grid: false, $cols: 0, $tracks: null, $flex: true, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', columnGap: 12, rowGap: 6, borderWidth: 0, borderColor: 'transparent', borderRadius: 16 }, {}],
+  [['.op-row', '.op-plate.is-none'], none, {}], [['.op-row__main'], { flexGrow: 1, flexShrink: 1, flexBasis: 0 }, {}],
+  [['.op-row__count'], { alignItems: 'flex-end', flexShrink: 0 }, { fontSize: 17, textAlign: 'right' }],
   [['.bk-row__no'], {}, { textDecorationLine: 'none' }],
   [['.ow-meta'], { alignItems: 'center', marginBottom: 8 }, {}],
   [['.va-find'], { alignItems: 'stretch' }, {}],

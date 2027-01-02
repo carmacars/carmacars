@@ -5,6 +5,7 @@ import { CarCard } from '@/components/CarCard';
 import { Faq } from '@/components/Faq';
 import { JsonLd } from '@/components/JsonLd';
 import { getSeoPage, getSeoPages } from '@/features/seo/data';
+import { inSearch } from '@/features/seo/scope';
 import { getEvent, getEvents } from '@/features/events/data';
 import { getAirport, getAirports } from '@/features/airports/data';
 import { requestHref } from '@/features/vehicles/parts';
@@ -117,8 +118,10 @@ export async function localizedMeta(code: string, kind: Kind, slug = ''): Promis
   const b = await localizedBuild(code, kind, slug);
   if (!b) return {};
   const base = siteUrl();
+  // REQ-1522: the language version of a car in a place or of a search term is a thin page like its English one
+  const listed = await inSearch(pathOf(code, b), (strong) => !strong || !/^\/(t\/|cars\/[^/]+\/[^/]+\/[^/]+\/)/.test(b.english));
   const alternates = b.english === '/' ? { canonical: base + pathOf(code, b) } : { canonical: base + pathOf(code, b), languages: await langAlternates(b.english, base) };
-  return { title: b.title, description: b.description.slice(0, 165), alternates, robots: localizedIndexable(b.lang.ready, b.missing) ? undefined : { index: false, follow: true },
+  return { title: b.title, description: b.description.slice(0, 165), alternates, robots: listed && localizedIndexable(b.lang.ready, b.missing) ? undefined : { index: false, follow: true },
     openGraph: { title: b.title, description: b.description.slice(0, 165), url: base + pathOf(code, b), locale: b.lang.hreflang.replace('-', '_') } };
 }
 

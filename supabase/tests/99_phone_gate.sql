@@ -133,7 +133,7 @@ update program_settings set contact_confirm_enabled = true;
 delete from contact_confirmations;
 select test.pg_do('c1', 'server_phone_gate_save', jsonb_build_object('visitor_id', test.id('pg-vis-c'), 'phone', '(647) 555-0192', 'gate', 'dates', 'page', '/cars/x', 'ip_key', 'k9'));
 select test.eq('a number left in the box: one text, about the car, with STOP, no number or address in it',
-  (select count(*) || '/' || bool_and(body like '%looking at one of our cars%' and body like '%Reply STOP%' and body !~ '[0-9]{3}[ -.]?[0-9]{4}' and body !~ '@') from phone_outbox where to_number = '+16475550192' and sms_kind = 'contact_confirm'),
+  (select count(*) || '/' || bool_and(body like '%looking at one of our cars%' and length(body) <= 160 and body like '%Reply STOP%' and body !~ '[0-9]{3}[ -.]?[0-9]{4}' and body !~ '@') from phone_outbox where to_number = '+16475550192' and sms_kind = 'contact_confirm'),
   '1/true');
 select test.pg_do('c2', 'server_phone_gate_save', jsonb_build_object('visitor_id', test.id('pg-vis-c'), 'phone', '6475550192', 'gate', 'gallery', 'page', '/cars', 'ip_key', 'k9'));
 select test.eq('the same number again the same day, another box: still one text', (select count(*)::text from phone_outbox where to_number = '+16475550192' and sms_kind = 'contact_confirm'), '1');

@@ -1,4 +1,4 @@
-import { sentence } from '@/logic/words';
+import { stop } from '@/logic/stop';
 import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
@@ -103,7 +103,7 @@ export default function Pay() {
       <H2>{many ? '1. Sign' : 'Sign'}</H2>
       {c.step !== 'sign' ? (
         <Section testID="sign-pay-signed-card">
-          <P><Text style={{ fontFamily: font.semi }}>{sentence(`Signed${c.signed_at ? ` ${c.signed_at}` : ''}`)}</Text></P>
+          <P><Text style={{ fontFamily: font.semi }}>{stop(`Signed${c.signed_at ? ` ${c.signed_at}` : ''}`)}</Text></P>
           {c.agreement_doc ? <Text style={[type.body, { color: color.red }]} onPress={() => go(`/account/documents/${c.agreement_doc}`)}>Your agreement (PDF)</Text> : null}
           {c.step === 'drivers' ? <P style={{ marginTop: space.sm }}>Waiting for {c.waiting.join(', ')} to sign: each has a signing link by email.</P> : null}
         </Section>

@@ -91,6 +91,10 @@ update program_settings set lead_time_enabled = false;
 select set_config('app.staff_pricing', 'on', false);
 select test.eq('PL a price typed by staff below the minimum ($50 for one day) is brought back to $98',
   (select test.pl_rental(q) || '/' || test.pl_line(q) from (select app.price_quote(test.id('vehicle:pl_a'), test.base(2) + interval '14 days', test.base(2) + interval '15 days', '{"staff_rental_charge_cents": 5000}') q) x), '9800/4800');
+-- REQ-1494: a week and a month agreed at $10 a day are brought back to the minimum for every day
+select test.eq('PL a typed price for 7 and for 30 days is held at the minimum a day too',
+  (select string_agg((test.pl_rental(q) / (q ->> 'billable_days')::int)::text, ',' order by d)
+     from unnest(array[7, 30]) d, lateral (select app.price_quote(test.id('vehicle:pl_a'), test.base(2) + interval '14 days', test.base(2) + interval '14 days' + d * interval '1 day', jsonb_build_object('staff_rental_charge_cents', d * 1000)) q) x), '9800,9800');
 select set_config('app.staff_pricing', '', false);
 
 -- ================================================================ a request: promo code, owner booking, the Admin override
@@ -131,3 +135,18 @@ select test.eq('PL privileges: the functions are the server''s only',
                                                            'server_owner_price_limits', 'server_owner_price_limits_save')
       and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), null::text);
 
+-- REQ-1494: 7956 on a database that has that car: its minimum is filled in once, and a rental agreed for less keeps its price
+insert into vehicles (id, owner_id, fleet_number, year, make, model, vin, plate, class, status, management_mode, onboarding_method, is_shareholder_owned, on_fleet_policy, fleet_policy_added_on, enrollment_date)
+  select '8baf094e-da21-4d8f-9182-8f43417e6f0b', owner_id, 'F-navi', year, 'Lincoln', 'Navigator', 'PLNAVITEST0000001', 'PLNAVI', class, status, management_mode, onboarding_method, is_shareholder_owned, on_fleet_policy, fleet_policy_added_on, enrollment_date
+    from vehicles where id = test.id('vehicle:pl_c');
+set session_replication_role = replica;   -- the car has no schedule here
+update bookings set vehicle_id = '8baf094e-da21-4d8f-9182-8f43417e6f0b' where id = test.id('booking:PL-2');
+insert into booking_line_items (booking_id, charge_type, unit_amount_cents, amount_cents, hst_applies, revenue_class, stage)
+  select test.id('booking:PL-2'), 'rental_charge', 20000, 20000, true, 'owner_revenue', 'booking' where not exists (select 1 from booking_line_items where booking_id = test.id('booking:PL-2') and charge_type = 'rental_charge');
+reset session_replication_role;
+\ir ../migrations/7956_req1494_lowest_price_of_one_car.sql
+select test.eq('PL 7956: the car has its $160 minimum, its agreed rental keeps its price and says why, and a second run changes nothing',
+  (select price_min_daily_cents from vehicles where id = '8baf094e-da21-4d8f-9182-8f43417e6f0b') || '/' || (select price_limit_override || ' ' || price_limit_override_reason from bookings where id = test.id('booking:PL-2')), '16000/true Agreed before this car had a minimum (7956)');
+update vehicles set price_min_daily_cents = 17000 where id = '8baf094e-da21-4d8f-9182-8f43417e6f0b';
+\ir ../migrations/7956_req1494_lowest_price_of_one_car.sql
+select test.eq('PL 7956: a minimum set since is never overwritten', (select price_min_daily_cents from vehicles where id = '8baf094e-da21-4d8f-9182-8f43417e6f0b'), 17000::bigint);

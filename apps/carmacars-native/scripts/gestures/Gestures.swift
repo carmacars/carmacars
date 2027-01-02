@@ -37,6 +37,15 @@ import XCTest
       switch step {
       case "size": said["w"] = app.frame.width; said["h"] = app.frame.height
       case "allow": for l in ["Allow", "Allow While Using App", "OK", "Not Now"] where home.buttons[l].exists { home.buttons[l].tap(); said["pressed"] = l }
+      case "home": XCUIDevice.shared.press(.home)
+      case "banner": // an alert as the phone shows it, by its words, over the app or the Home Screen (sim-taps.mjs)
+        let e = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", c["has"] as? String ?? "")).firstMatch
+        said["ok"] = e.waitForExistence(timeout: 30)
+        if said["ok"] as? Bool == true {
+          try? XCUIScreen.main.screenshot().image.jpegData(compressionQuality: 0.6)?.write(to: URL(fileURLWithPath: c["file"] as? String ?? "/tmp/x.jpg"))
+          // a stalled Mac sends the touch after the alert has left the screen: said, so the caller can show it again
+          let t = Date(); e.tap(); said["late"] = Date().timeIntervalSince(t) > 4
+        }
       case "tap": at(n("x"), n("y")).tap()
       case "type": app.typeText(c["text"] as? String ?? "") // into the field that has the keyboard
       case "press": if let e = find(c) { said["x"] = e.frame.midX; said["y"] = e.frame.midY; said["at"] = Int(Date().timeIntervalSince1970 * 1000); at(e.frame.midX, e.frame.midY).tap() } else { said["ok"] = false }

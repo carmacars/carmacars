@@ -362,3 +362,19 @@ test('money: a declined card is never shown as paid on the button (REQ-1427)', (
   assert.equal(wentThrough({ ok: true, data: { url: '/pay/x' } }), false);
   assert.ok(wentThrough({ ok: true, data: { ok: true, sent: { ok: true } } }) && wentThrough({ ok: true, data: null }) && wentThrough({ ok: true }));
 });
+
+test('REQ-1529: a tapped alert knows its page on both phones, for a plain tap and for its buttons', async () => {
+  const { alertData, alertUrl } = await import('./alert-tap.ts');
+  const { readFileSync } = await import('node:fs');
+  const url = '/staff/messages?c=r:42';
+  // iPhone, as expo-notifications gives an alert sent through Firebase: no content.data, everything in the trigger's payload
+  const iphone = { content: { data: null }, trigger: { type: 'push', payload: { aps: { category: 'ccm' }, 'gcm.message_id': '1', url, tag: 'n-1', code: 'msg_renter_wrote' } } };
+  assert.equal(alertUrl(iphone), url);
+  assert.deepEqual(alertData(iphone), { url, tag: 'n-1', code: 'msg_renter_wrote' }, 'Remind me in an hour keeps the page');
+  assert.equal(alertUrl({ content: { data: { url } }, trigger: { type: 'timeInterval' } }), url, 'the reminder itself');
+  assert.equal(alertUrl({ content: { data: {} }, trigger: { type: 'push', remoteMessage: { data: { url } } } }), url, 'Android');
+  assert.equal(alertUrl({ content: {}, trigger: null }), null);
+  // every action of the alert reads it that way: content.data alone is empty on an iPhone
+  const src = readFileSync(new URL('../push/index.ts', import.meta.url).pathname, 'utf8');
+  assert.ok(!/content\.data|\bc\.data/.test(src), 'src/push reads an alert through logic/alert-tap.ts');
+});

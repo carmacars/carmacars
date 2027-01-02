@@ -49,7 +49,7 @@
 .vp__top li { justify-content: space-between; }
 .vp__feed b, .vp__top b { font-family: var(--font-display); color: var(--vp-white); }
 .vp__charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--s-5, 24px); }
-.vp-bars { margin: 0; display: grid; gap: 8px; }
+.vp-bars { margin: 0; display: grid; gap: 8px; container-type: inline-size; min-width: 0; }
 .vp-bars figcaption { font: 600 var(--fs-2xs, .72rem)/1.2 var(--font-text); letter-spacing: .14em; text-transform: uppercase; color: var(--text-2); }
 .vp-bars ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; align-items: flex-end; height: 120px; }
 .vp-bars li { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
@@ -59,7 +59,9 @@
 .vp-bars__l { font-size: .62rem; color: var(--text-2); white-space: nowrap; overflow: hidden; max-width: 100%; }
 /* REQ-1307: from a small tablet to a laptop the days stood on each other: every third day is named, counted from today, and
    its name may run over the bars beside it */
+/* a narrow chart: fewer days named, and the figure of a day on its bar only (title), so no two stand on each other */
 @media (max-width: 90rem) { .vp-bars__l { overflow: visible; max-width: none; } .vp-bars li:not(:nth-last-child(3n + 1)) .vp-bars__l { visibility: hidden; } }
+@container (max-width: 36rem) { .vp-bars ol { gap: 2px; } .vp-bars li:not(:nth-last-child(7n + 1)) .vp-bars__l { visibility: hidden; } .vp-bars ol:has(> li:nth-child(15)) .vp-bars__n { display: none; } }
 @media (max-width: 40rem) { .vp-bars__l { display: none; } }
 .vp__note { margin: 0; font-size: .75rem; color: var(--text-2); }
 /* hide numbers: for a screen share or a room; the figures blur, the map and bars stay */

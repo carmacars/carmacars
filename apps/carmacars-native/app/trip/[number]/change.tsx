@@ -1,3 +1,4 @@
+import { stop } from '@/logic/stop';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -130,7 +131,7 @@ export default function Change() {
         <Text style={[type.eyebrow, { color: color.red }]}>{x.kicker}</Text>
         <Text accessibilityRole="header" style={[type.h1, { marginTop: space.xs }]}>Review the change to your booking</Text>
         {x.reason ? <Text style={[type.lead, { marginVertical: space.sm }]} testID="change-reason">{x.reason}</Text> : null}
-        {x.accept_by ? <P style={{ color: color.muted }}>Answer by <Text style={{ fontFamily: font.semi }}>{whenTo(x.accept_by)}</Text>. Until you accept, your booking stays as it is.</P> : null}
+        {x.accept_by ? <P style={{ color: color.muted }}>Answer by <Text style={{ fontFamily: font.semi }}>{stop(whenTo(x.accept_by))}</Text> Until you accept, your booking stays as it is.</P> : null}
         <Section title="What changes" testID="change-rows">
           {x.rows.map((r) => (
             <View key={r.label} style={{ paddingVertical: space.xs, borderBottomWidth: 1, borderBottomColor: color.line }}>

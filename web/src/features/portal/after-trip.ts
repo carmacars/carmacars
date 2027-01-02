@@ -104,6 +104,7 @@ export function chargeWhy(type: string): string | null {
     case 'fuel': case 'recharging': case 'fuel_service_fee': return 'The car came back with less than at pickup';
     case 'cleaning': case 'cleaning_heavy': case 'pet_cleaning': case 'smoking': return 'Cleaning after the return';
     case 'damage_at_cost': case 'deductible': return 'Damage found after the return';
+    case 'invoice': return 'The invoice we sent you for this rental';
     default: return null;
   }
 }

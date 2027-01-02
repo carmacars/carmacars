@@ -143,29 +143,34 @@ const spoke = (i) => i.channel === 'call' && /^call, [1-9]/i.test(tidy(i.body));
 
 /** One text at a time (the owner, Dec 26: "too long and spammy"): why nothing may be written now, or null. When the customer wrote after our
  *  last message the answer may go at once, minutes later too. The hour only stops a second text to somebody who has not replied: one short
- *  follow-up may go after it. Whoever wrote or called counts: a person, an agent, a thread or the site. */
-export function notYourTurn(items, now = Date.now()) {
+ *  follow-up may go after it. Whoever wrote or called counts: a person, an agent, a thread or the site.
+ *  waits: this customer waits for an answer or for a car that is late: when they wrote in the last 12 hours it is 5 minutes, and three in a row (REQ-1524; the owner, Jan 1 2027,
+ *  on a plain answer that a limit had stopped: "This shouldn't need my okay"). */
+export function notYourTurn(items, now = Date.now(), { waits = false } = {}) {
   const at = (i) => Date.parse(i.at) || 0, newest = (list) => Math.max(0, ...list.map(at));
   const theirs = (items ?? []).filter((i) => i.dir === 'in' || (live(i) && ASKED.test(tidy(i.body))));
   // REQ-1470: the website's own answer in a chat stops nobody: an agent or a person may follow it at once
   const after = ours(items, now).filter((i) => i.by !== 'Assistant' && !CODE.test(tidy(i.body)) && !ASKED.test(tidy(i.body)) && at(i) > newest(theirs));
-  if (after.length > 1) return 'We already wrote to them twice today with no answer. Send nothing more until they reply: finish as done.';
+  if (waits && now - newest(theirs) >= 12 * 3_600_000) waits = false;
+  if (after.length > (waits ? 2 : 1)) return 'We already wrote to them twice today with no answer. Send nothing more until they reply: finish as done.';
   const wrote = newest(theirs.filter((i) => !spoke(i)));
   const last = Math.max(newest(after), newest((items ?? []).filter((i) => spoke(i) && at(i) > wrote)));
   const min = Math.floor((now - last) / 60_000);
-  return last && min < 60 ? `Somebody here wrote to them or spoke with them ${Math.max(0, min)} minutes ago, after their last message. Send nothing now: finish as done, and say who answered.` : null;
+  return last && min < (waits ? 5 : 60) ? `Somebody here wrote to them or spoke with them ${Math.max(0, min)} minutes ago, after their last message. Send nothing now: finish as done, and say who answered.` : null;
 }
 
 /** REQ-1505 (the owner, Dec 31, on a renter told to ignore what staff had just typed): a person's message or call. Their side stands for two
- *  hours; a newer question of the customer opens it again only after 30 minutes with no answer of a person (7912 holds the same at the door). */
+ *  hours; a newer question of the customer opens it again only after 30 minutes with no answer of a person (7912 holds the same at the door).
+ *  waits: the next renter waits for this car today: 5 minutes (REQ-1524, 7943). A call counts only when somebody spoke (Jan 1 2027: a call of
+ *  3 seconds that nobody answered held an agent back for two hours); the door of the texts also counts one of 10 seconds or more. */
 const NOT_A_PERSON = /^(?:agent\b|assistant\b|carmacars\b)/i;
 /** Their words that ask nothing: an ok or a thank you after what the person said. */
 const DONE_TALKING = /^\W*(?:(?:ok(?:ay)?|k|yes|sure|thanks?|thank you|thx|ty|no problem|np|great|perfect|cool|got it|sounds good|you too|bye|so much)\b\W*)+$/i;
-export function personHasThem(items, now = Date.now()) {
+export function personHasThem(items, now = Date.now(), { waits = false } = {}) {
   const at = (i) => Date.parse(i.at) || 0;
-  const last = Math.max(0, ...(items ?? []).filter((i) => i.dir === 'out' && i.by && !NOT_A_PERSON.test(i.by) && i.channel !== 'email' && at(i) <= now).map(at));
+  const last = Math.max(0, ...(items ?? []).filter((i) => i.dir === 'out' && i.by && !NOT_A_PERSON.test(i.by) && i.channel !== 'email' && (i.channel !== 'call' || spoke(i)) && at(i) <= now).map(at));
   if (!last || now - last >= 2 * 3_600_000) return null;
-  const open = (items ?? []).some((i) => i.dir === 'in' && at(i) > last && now - at(i) >= 30 * 60_000 && !DONE_TALKING.test(tidy(i.body)));
+  const open = (items ?? []).some((i) => i.dir === 'in' && at(i) > last && now - at(i) >= (waits ? 5 : 30) * 60_000 && !DONE_TALKING.test(tidy(i.body)));
   return open ? null : 'A person on our team wrote to them or spoke with them. What they said stands: send nothing, and never correct or overrule it (REQ-1505). A safety worry goes in your hand-back, not to the customer.';
 }
 
@@ -179,6 +184,17 @@ export function carTalk(body) {
   return CALLED_SAFE.test(x) ? 'Nobody calls it safe (REQ-1506). Say a person is looking at it now, and hand back with "SAFETY" first.' : null;
 }
 
+/** REQ-1524: a person's task gives the exact words for a customer: "exactly" or "exact words", then the words in double quotes. 'given': the
+ *  message is one of them (a last full stop more or less is the same). 'other': it is not. null: the task gives no exact words. Any other quote
+ *  in the task, such as what the customer wrote, is not for sending. */
+const EXACT = /\bexact(?:ly)?\b[^".!?]{0,120}"([^"]{5,1000})"/gi;
+export function givenWords(body, task) {
+  const plain = (x) => tidy(x).replace(/[\u201c\u201d]/g, '"'), bare = (x) => plain(x).replace(/[\s.!?]+$/, '');
+  const all = [...plain(task).matchAll(EXACT)].map((m) => bare(m[1]));
+  return all.length ? (all.includes(bare(body)) ? 'given' : 'other') : null;
+}
+export const NOT_THE_WORDS = 'A person gave you the exact words for this customer, in quotes in your item. Send those and no others. If they are refused, send nothing and hand back with the reason.';
+
 /** REQ-1478 (the owner, Dec 28: "make sure the agents don't make the mistakes again"): the renter before still has the car. */
 const NOT_BACK = /\b(?:isn't|is not|not|hasn't|has not|hasn't been|has not been) (?:\w+ )?(?:back|come back|returned|been returned)\b|\bstill (?:out|with|on the road)\b/i;
 const PICKUP = /\bpick(?:ing|ed)?[ -]?(?:it |the car |her |him )?up\b|\bhand-?over\b|\b(?:is|are|it's|all|still|you're) (?:ready|set|on|booked|confirmed|good to go)\b|\bsee you\b|\bmeets? you\b|\bcome (?:in|by|over|at|now|any ?time)\b|\bready for you\b|\b\d{1,2}(?::\d{2})? ?[ap]\.?m\b|\b\d{1,2}:\d{2}\b/i;
@@ -189,13 +205,14 @@ export function carNotBack(body, out = []) {
 }
 const ASKS_BACK = /\b(?:bring(?:ing)?|return(?:ing)?|drop(?:ping)?|back)\b[^!]{0,160}\?/i;
 /** true: this message may go although we wrote last. Telling the next renter that the car is not back, once a day; or asking the renter who
- *  has the car when it comes back, once in three hours. After "the car isn't back" the next news may go at once too, three times a day. */
-export function urgentNow(body, items, { out = [], holds = false } = {}, now = Date.now()) {
-  const x = tidy(body), said = (re, h) => (items ?? []).some((i) => i.dir === 'out' && now - Date.parse(i.at) < h * 3_600_000 && re.test(tidy(i.body)));
+ *  has the car when it comes back, once in three hours. After "the car isn't back" the next news may go at once too, three times a day.
+ *  sms: this is a text, and a portal message that the car is not back did not reach their phone (REQ-1524). */
+export function urgentNow(body, items, { out = [], holds = false, sms = false } = {}, now = Date.now()) {
+  const x = tidy(body), said = (re, h, only) => (items ?? []).some((i) => i.dir === 'out' && (!only || i.channel === only) && now - Date.parse(i.at) < h * 3_600_000 && re.test(tidy(i.body)));
   const mine = (items ?? []).filter((i) => i.dir === 'out' && live(i) && !noAnswer(i.body) && now - Date.parse(i.at) < DAY).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   // REQ-1480: news is something new. Saying again that the car is not back is not (CC-11068, Dec 29: two agents, 9 minutes apart).
   const news = !NOT_BACK.test(x) && NOT_BACK.test(tidy(mine.at(-1)?.body)) && mine.filter((i) => NOT_BACK.test(tidy(i.body))).length < 3;
-  return Boolean(news || (out?.length && NOT_BACK.test(x) && !said(NOT_BACK, 24)) || (holds && ASKS_BACK.test(x) && !said(ASKS_BACK, 3)));
+  return Boolean(news || (out?.length && NOT_BACK.test(x) && !said(NOT_BACK, 24, sms ? 'sms' : null)) || (holds && ASKS_BACK.test(x) && !said(ASKS_BACK, 3)));
 }
 
 const AMOUNT = /\$\s?\d[\d,]*(?:\.\d\d)?/g;
@@ -226,12 +243,40 @@ export function rentalPitch(body, asked = '') {
 }
 
 /** REQ-1480 (the agent audit, Dec 29): customer service told a renter that an offer was being set up, and no offer was ever sent. */
-const OFFER_PROMISE = /\b(?:we(?:'re| are|'ll| will)|i(?:'m| am|'ll| will)) (?:now )?(?:setting|set|preparing|prepare|lining|line|sending|send|putting|put)(?: up| together)?\b[^.!?]{0,40}\b(?:offer|another (?:car|sedan|suv|one))\b/i;
+const WE_WILL = "\\b(?:we(?:'re| are|'ll| will)|i(?:'m| am|'ll| will)) (?:now |just |also )?";
+const OFFER_PROMISE = new RegExp(`${WE_WILL}(?:(?:setting|set|preparing|prepare|lining|line|sending|send|putting|put|getting|get|working|work|emailing|email|texting|text)(?: up| together| on)?\\b[^.!?]{0,40}\\b(?:offers?|quote|another (?:car|sedan|suv|one))\\b|(?:send|sending|text|texting|email|emailing|get|getting)\\b[^.!?]{0,20}\\b(?:your|the|a) (?:new |exact |final |full )?(?:price|total|pay(?:ment)? link|booking link|link)\\b)`, 'i');
 export function emptyPromise(body, offered = false) {
   // "once you confirm the dates, we'll send the offer" promises nothing yet
   const x = tidy(body).split(/(?<=[.!?])\s+/).filter((l) => !/\b(?:once|when|after|if) you\b/i.test(l)).join(' ');
   const w = !offered && OFFER_PROMISE.exec(x)?.[0];
   return w ? `"${w}": no offer was sent in this item. Send it first (send_offer), or leave that out and write what they want in your hand-back.` : null;
+}
+
+/** REQ-1524: a run that exists to keep a promise (7953 gives it) gives the thing itself, and makes no new promise. */
+const AGAIN = new RegExp(`${WE_WILL}(?:let you know|update you|get back|come back to you|follow up|text you|message you|send you|find out|check|confirm|look|checking|looking|finding|arranging|sorting|chasing|working)\\b`, 'i');
+export const promisesAgain = (body) => {
+  const w = AGAIN.exec(tidy(body))?.[0];
+  return w ? `"${w}": we already promised this customer an answer and this item is there to keep it. Give the answer itself now (the record and the cars you were given have it), or send nothing and hand to the agent who can do it.` : null;
+};
+
+/** REQ-1524 (Jan 1 2027: a caller got "we'll give you a call" five times in ten minutes and nobody called): one promise of a call is enough
+ *  until we spoke. A missed call is no answer to it. */
+export function callPromised(body, items, now = Date.now()) {
+  if (!promisesCall(body)) return null;
+  const times = (items ?? []).map((i) => ({ i, at: Date.parse(i.at) || 0 })).filter(({ at }) => now - at < DAY);
+  const said = times.filter(({ i }) => i.dir === 'out' && i.channel !== 'call' && promisesCall(i.body)).at(-1);
+  if (!said || times.some(({ i, at }) => i.channel === 'call' && at > said.at && !/missed call/i.test(String(i.body ?? '')))) return null;
+  return 'We already told them that we will call, and nobody has called yet: a person has that call as a To do. Do not promise it again. Answer what they asked with facts (a car, its price, the link), or send nothing and finish as done.';
+}
+
+/** REQ-1524 (the agent audit, Jan 1 2027: "the car is yours" went to somebody whose offer was not paid): a car or booking is called theirs,
+ *  booked or confirmed only when a booking of theirs is. held: the bookings that are confirmed or on rent. */
+const IS_THEIRS = /\b(?:\w+(?: is|'s) (?:now |all )?yours|(?:car|suv|truck|van|sedan|booking|rental|reservation|pickup|it)(?: is|'s) (?:now |all )?(?:booked|reserved|confirmed|locked in)|you(?:'re| are) (?:now )?(?:all set|booked|confirmed))\b/i;
+export function falseConfirmed(body, held = []) {
+  const x = tidy(body).split(/(?<=[.!?])\s+/).filter((l) => !/\b(?:once|when|after|if|until|as soon as|to (?:make|get|lock|have|confirm))\b/i.test(l)).join(' ');
+  const w = IS_THEIRS.exec(x)?.[0], named = tidy(body).toUpperCase().match(/\bCC-\d+\b/g) ?? [];
+  return w && (named.length ? !named.some((n) => held.includes(n)) : !held.length)
+    ? `"${w}": none of their bookings is confirmed on the record. Say what is still open (pay, sign or ID) and where: nothing is theirs before that.` : null;
 }
 
 /** REQ-1480: the same message again, to somebody who did not answer it (the audit: one renter got 18 almost the same). */

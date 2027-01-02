@@ -85,7 +85,7 @@ The deploy then lists what is still waiting: every production deploy ends with t
 | RentalCover affiliate link | The affiliate dashboard | The tracking link (and ID if it has `{id}`) | Admin > Settings > **Coverage affiliate** | Turn on |
 | Partner CRM (GoHighLevel) | GoHighLevel > Private Integrations | The Private Integration token (renew every 90 days) | Admin > Partners > the partner > **CRM** | Save |
 | Add to Apple Wallet | GitHub > Actions > Native apps, platform `wallet-cert` | Nothing: Apple signs the certificate through the App Store Connect key (made Dec 24 2026, valid to Jan 23 2028) | The server's vault, by the job itself | Run it again before it ends |
-| WhatsApp | Meta developer > WhatsApp | The access token | GitHub secret `WHATSAPP_TOKEN` | Add |
+| WhatsApp | Telnyx portal > Keys & Credentials | The API key and the public key | GitHub secrets `TELNYX_API_KEY`, `TELNYX_PUBLIC_KEY` | Add |
 | Meta webhooks | Meta developer > App settings | The app secret | GitHub secret `META_APP_SECRET` | Add |
 | Maps and address autofill | Google Cloud > Credentials | Nothing: the Maps key is in the server's vault (set) | Nothing | Nothing |
 | Turo bounce reader | Google Apps Script of the rent mailbox | The updated `scripts/turo-gmail.gs` | The script editor | **Run** `setup` once |

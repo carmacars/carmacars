@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { env } from '@/lib/env';
-import { coreScope, crawlerGuard, landingPaths, robotsSitemaps } from '@/features/seo/sitemap';
+import { crawlerGuard, landingPaths, robotsSitemaps } from '@/features/seo/sitemap';
+import { coreScope } from '@/features/seo/scope';
 import { OUT_OF_SCOPE, allowLines } from '@/lib/edge/crawl-scope';
 import { siteUrl } from '@/lib/site';
 import { AI_SCOPED_CRAWLERS, AI_SEARCH_SCOPED, AI_TRAINING_SCOPED, ANSWER_CRAWLERS, BLOCKED_CRAWLERS, CRAWL_DELAY_S, FULL_SCOPE_CRAWLERS, PRIVATE_PATHS } from '@/features/seo/crawlers';

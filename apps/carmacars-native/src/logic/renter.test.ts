@@ -6,7 +6,7 @@ import { nextStep, sortTrips } from './trip.ts';
 import { targetFor } from './links.ts';
 import { consentsLeft, initialsLeft, initialsOf, progress, stageOf } from './esign.ts';
 import type { Available, CarCard, EsignView } from '../shared.ts';
-import { sentence } from './words.ts';
+import { stop } from './stop.ts';
 
 const car = (slug: string, make: string, model: string, trim: string | null, o: Partial<CarCard> = {}): CarCard => ({ vehicle_id: `v-${slug}`, slug, year: 2023, make, model, trim, classes: ['sedan'], seats: 5,
   transmission: 'Automatic', fuel: 'gas', daily_rate_cents: 9000, cover: null, ...o });
@@ -129,6 +129,6 @@ test('initials are sent as a drawing: the server refuses typed ones (REQ-1428)',
 });
 
 test('a sentence that ends in a time has one full stop (REQ-1438)', () => {
-  assert.equal(sentence('Mon, Dec 28, 8:00 a.m.'), 'Mon, Dec 28, 8:00 a.m.');
-  assert.equal(sentence('Monday'), 'Monday.');
+  assert.equal(stop('Mon, Dec 28, 8:00 a.m.'), 'Mon, Dec 28, 8:00 a.m.');
+  assert.equal(stop('Monday'), 'Monday.');
 });

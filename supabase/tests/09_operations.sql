@@ -784,6 +784,9 @@ select string_agg(e ->> 'label', ' + ' order by e ->> 'label') as op_days_after 
 rollback;
 select test.eq('P REQ-1310: an email line says the days only when it holds the whole rental charge', :'op_days_before' || ' / ' || :'op_days_after',
   'Rental charge, 2 days / Rental charge + Rental charge: difference after a change of booking');
+-- REQ-1525 (7944): a part of a day is priced as a day, so the line gives the return time; the price stays, full days and the change of the clocks read as before
+select test.eq('REQ-1525: 7 pm to 10 am two days later', app.rental_days_words(2, '2026-12-31T00:00Z', '2027-01-01T15:00Z'), '2 rental days, return by Fri, Jan 1 at 10:00 am');
+select test.eq('REQ-1525: full days, and the night the clocks change', app.rental_days_words(2, '2027-01-01T15:00Z', '2027-01-03T15:00Z') || ', ' || app.rental_days_words(2, '2027-03-13T15:00Z', '2027-03-15T14:00Z'), '2 days, 2 days');
 -- a car on rent: only a later return, as an extension the renter pays first
 select test.eq('P a car on rent: moving the pickup is refused; a later return is an extension',
   (select r ->> 'action' from (select app.calendar_preview_change(test.b('opW'), jsonb_build_object('pickup_at', test.at('2031-07-11 10:00'))) as r) x) || '/'
@@ -980,7 +983,7 @@ select test.eq('J pickup today: verification missing (customer service), Deposit
     where booking_id = test.b('opV') and task_type in ('chase_verification', 'take_deposit', 'insurer_provisional') and status = 'open'),
   'chase_verification:cs:09-04 08:30 insurer_provisional:admin:09-03 10:00 take_deposit:finance:09-04 09:00');
 select test.eq('J a job 90 minutes away that nobody acknowledged is a Fleet task',
-  (select queue || '/' || priority || '/' || title from tasks where related_id = test.b('jobV') and task_type = 'job_unacknowledged'), 'fleet/high/Handover job at 10:00: not acknowledged');
+  (select queue || '/' || priority || '/' || title from tasks where related_id = test.b('jobV') and task_type = 'job_unacknowledged'), 'fleet/high/Pickup at 10:00 am: not confirmed yet');
 select test.eq('J an offer expiring within 6 hours goes to Sales', test.op_tasks('opO', 'chase_offer'), '1:sales:normal');
 select test.eq('J a car still out after its return time: an urgent Fleet task, and an Admin once it is 2 hours overdue',
   test.op_tasks('opW', 'late_return') || ' ' || test.op_tasks('opW', 'late_return_admin'), '1:fleet:urgent 1:cs:urgent');

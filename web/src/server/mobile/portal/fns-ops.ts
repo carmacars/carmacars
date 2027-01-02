@@ -61,5 +61,7 @@ export const FNS: Record<string, PortalFn> = {
   'ops.phoneDo': async (p) => answer(await phonePost(post('/api/staff/phone', p))),
   // REQ-1173: Reply channels, Run the live check
   'ops.replyProbe': async () => answer(await (await import('@/app/api/admin/reply-probe/route')).POST(post('/api/admin/reply-probe', {}))),
+  // REQ-1446: the switch of the money that releases itself, and one item over the limit; the route checks the Admin
+  'money.autoRelease': async (p) => answer(await (await import('@/app/api/admin/money-auto/route')).POST(post('/api/admin/money-auto', p))),
   'ops.agent': async (p) => answer(await agentsPost(post('/api/agents', p)))
 };

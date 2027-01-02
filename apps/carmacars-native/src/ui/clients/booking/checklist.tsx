@@ -1,3 +1,4 @@
+import { stop as oneStop } from '../../../logic/stop';
 import { Icon } from '@/ui/icons';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
@@ -14,7 +15,7 @@ import { pickMedia } from '@/ui/account/media';
 import { PhotosWaiting } from '../sfield/parts';
 import { B, Fold, Hint, Label, Radios, Select, Small, pickPhoto, useCall, useRun } from './parts';
 import { LateReturnChoice, ReusePreview, SkipPhotos, type PreviewItem } from './handover';
-import { CLEAN_CHOICES, CLEAN_FEE, CLEAN_SEQ0, CLEAN_SHOTS, NO_CHOICE, afterReturnText, choicePayload, choiceProblem, cleanMissing, decisionText, depositAutoText, mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded,
+import { RETURN_SURE, isReturnDoubt, CLEAN_CHOICES, CLEAN_FEE, CLEAN_SEQ0, CLEAN_SHOTS, NO_CHOICE, afterReturnText, choicePayload, choiceProblem, cleanMissing, decisionText, depositAutoText, mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded,
   type DepositAuto, type HandoverDefaults, type LateChoice, type LateReturn, type Part } from './rules';
 
 // The native counterpart of web/src/features/field/Checklist.tsx#Checklist: the check-in or check-out on one screen,
@@ -146,6 +147,8 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
   const [damages, setDamages] = useState<Damage[]>(() => (j.report?.damages ?? []).map((d) => ({ ...d, kind: d.kind ?? 'other', size_cm: d.size_cm ?? null, position: d.position ?? null, is_new: d.is_new ?? true })));
   const [stop, setStop] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [timeDoubted, setTimeDoubted] = useState(false);
+  const [here, setHere] = useState(false);
   const [tip, setTip] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [lateChoice, setLateChoice] = useState<LateChoice>(NO_CHOICE);
@@ -268,8 +271,8 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
       setDone(later ? 'Check-in details saved. The task is closed.' : 'Checked in. The rental has started; the renter gets the photo report by email.');
     } else {
       const choice = late ? choicePayload(lateChoice, late) : null;
-      const x = await fieldAct<{ booking_status: string; late?: { status?: string; problem?: string } | null }>('complete_return', { job: jobId, report: { ...strip(r), ...(choice ? { late_choice: choice } : {}) } });
-      if (!x.ok) { setMsg(x.code === 'network' ? OFFLINE : x.message); return; }
+      const x = await fieldAct<{ booking_status: string; late?: { status?: string; problem?: string } | null }>('complete_return', { job: jobId, report: { ...strip(r), ...(choice ? { late_choice: choice } : {}), ...(here ? { return_confirmed: true } : {}) } });
+      if (!x.ok) { setMsg(x.code === 'network' ? OFFLINE : x.message); if (isReturnDoubt(x.message)) setTimeDoubted(true); return; }
       dropKept();
       setDone(later ? 'Check-out details saved. The kilometre and fuel charges follow the readings; Fleet reviews the photos.'
         : `Checked out. The kilometre and fuel charges are on the return statement; Fleet reviews the photos.${afterReturnText(x.data.late)} The deposit is not given back today: Finance settles it once tolls and tickets have had time to come in (about 7 days), and any damage you marked keeps it held.`);
@@ -294,7 +297,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
             {ready && !depositOk ? <Small testID="ready-deposit-missing" style={{ fontFamily: font.semi, color: color.ink }}>No deposit yet: take it now.</Small> : null}
             {autoText ? <Small testID="ready-deposit-auto">{autoText}</Small> : null}
             {ready && !depositOk && ready.deposit_link ? <Small testID="ready-deposit-link">{(ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)
-              ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${linkWhen((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${linkWhen(ready.deposit_link.opened_at)}` : ', not opened yet'}.`
+              ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${linkWhen((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${oneStop(linkWhen(ready.deposit_link.opened_at))}` : ', not opened yet.'}`
               : ready.deposit_link.error ? `The deposit link was not sent: ${ready.deposit_link.error}.` : ''}</Small> : null}</CheckRow>
           <Button label="Check again" variant="outline" onPress={ctx.reload} testID="ready-refresh" />
           {ready && !readyOk ? <Button label="Stop: do not release the car" onPress={() => block('The ready check failed')} /> : null}
@@ -440,6 +443,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
           {x.body}
         </View>))}
       {msg ?? saveMsg ? <Appear><Notice tone="bad">{msg ?? saveMsg ?? ''}</Notice></Appear> : null}
+      {timeDoubted ? <Tick label={RETURN_SURE} on={here} set={setHere} testID="return-here" /> : null}
       {tip && !(msg ?? saveMsg) ? <Notice tone="warn">{tip}</Notice> : null}
       {!can ? <Text testID="still-needed" accessibilityLiveRegion="polite" style={[type.body, { color: color.ink, fontFamily: font.semi, marginBottom: space.sm }]}>{needed.length ? `Next: ${needed[0]!.label}${needed.length > 1 ? ` and ${needed.length - 1} more` : ''}` : 'Photos still uploading'}</Text> : null}
       <Button label={pending ? 'Working' : primary} busy={pending} disabled={!can} onPress={complete} testID="complete"

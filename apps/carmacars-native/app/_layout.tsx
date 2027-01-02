@@ -63,7 +63,7 @@ function Shell() {
       return;
     }
     const tour = tourAt();
-    if (tour) { void runTour(tour, api, signedIn); return; }
+    if (tour) { void runTour(tour, api, signedIn); alertsMayOpen(); return; }
     // staff open on their work, owners on their cars; a link that opened the app wins (app/+native-intent.tsx took it there)
     void Linking.getInitialURL().then((url) => {
       if (url && !/^carmacars:\/\/\/?$/.test(url) && !url.startsWith('exp')) return;

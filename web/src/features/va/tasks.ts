@@ -87,6 +87,8 @@ export function adminTaskHref(t: Pick<Task, 'task_type' | 'booking_number' | 've
   if (['reconcile', 'unmatched_payment'].includes(t.task_type)) return '/admin/reconciliation';
   if (['review_statements', 'fleet_report'].includes(t.task_type)) return '/admin/statements';
   if (t.task_type === 'fleet_minimum') return '/admin/overview';
+  if (t.task_type === 'insurer_car_differs') return '/admin/insurance-replacements'; // REQ-1545: one To do lists every rental
+  if (t.task_type === 'partner_car_check') return '/admin'; // REQ-1521: To do has It's free and It's taken
   if (n) return `/admin/bookings/${n}`;
   if (t.vehicle_id) return `/admin/vehicles/${t.vehicle_id}`;
   if (t.owner_id) return `/admin/owners/${t.owner_id}`;

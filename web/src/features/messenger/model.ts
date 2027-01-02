@@ -3,6 +3,10 @@ import { clockTo, dayClockTo } from '../../lib/clock.ts';
 // use (web/src/features/messenger and apps/carmacars-native/src/ui/clients/msg). Pure: no imports.
 
 export type Side = 'staff' | 'renter' | 'owner';
+/** REQ-1523: an Admin viewing as somebody reads a conversation without marking it read for them ("peek", 7941). Only the server says so:
+ *  a renter or an owner who sends it is not listened to. */
+export const withPeek = (w: { viewing: boolean }, name: string, p: Record<string, unknown>): Record<string, unknown> =>
+  name === 'thread' ? { ...p, peek: w.viewing } : p;
 export type Kind = 'r' | 'o' | 'l' | 'p' | 'c' | 'g';
 export type Dir = 'in' | 'out' | 'note' | 'sys';
 export interface MsgFile { id: string; name: string; type: string; kind: 'photo' | 'file' | 'voice'; bytes: number }
@@ -105,12 +109,15 @@ export function waitWords(iso: string | null, now: number): string | null {
 /** A day line between bubbles when the day changes (Toronto). */
 export function dayOf(iso: string): string { return new Date(iso).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Toronto' }); }
 
-/** The list as the person sorts it: pinned first, then whoever is waiting for an answer (longest first), then the newest.
- *  "Needs answer" is the longest wait first. */
-export function sortRows(rows: Row[], filter: Filter): Row[] {
+/** The list as the person sorts it: pinned first, then whoever has waited for an answer in the last two weeks (longest
+ *  first), then the newest. An older wait keeps its place by date, so it never sits above today's. "Needs answer" holds
+ *  them all in the same order. */
+const FRESH_MS = 14 * 24 * 60 * 60 * 1000;
+export function sortRows(rows: Row[], filter: Filter, now: number): Row[] {
   const t = (s: string | null) => (s ? new Date(s).getTime() : 0);
-  return [...rows].sort((a, b) => (filter === 'waiting' ? t(a.waiting_since) - t(b.waiting_since) : Number(b.pinned) - Number(a.pinned) || Number(!!b.waiting_since) - Number(!!a.waiting_since)
-    || (a.waiting_since && b.waiting_since ? t(a.waiting_since) - t(b.waiting_since) : t(b.last_at) - t(a.last_at))));
+  const fresh = (r: Row) => !!r.waiting_since && now - t(r.waiting_since) <= FRESH_MS;
+  return [...rows].sort((a, b) => (filter === 'waiting' ? 0 : Number(b.pinned) - Number(a.pinned))
+    || Number(fresh(b)) - Number(fresh(a)) || (fresh(a) && fresh(b) ? t(a.waiting_since) - t(b.waiting_since) : t(b.last_at) - t(a.last_at)));
 }
 
 /** The kinds of file Messages takes, read from the file's own bytes; null: refused. */

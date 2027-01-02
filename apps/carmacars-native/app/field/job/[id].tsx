@@ -27,7 +27,7 @@ interface Job {
   report_kind: 'pickup' | 'return' | 'ready' | null; details_later?: boolean;
   /** the car's picture (REQ-1323) */ pic?: CarPic | null;
   vehicle: { name: string; plate: string | null; colour: string | null; odometer_km: number | null };
-  booking: null | { booking_number: string; status: string; unattended: boolean; odometer_out_km: number | null; renter: { name: string; mobile: string | null } | null; drivers: Array<{ name: string; role: string; verified: boolean }>; card?: { last4: string | null } | null; extras: string[] };
+  booking: null | { booking_number: string; legs?: Array<{ leg: 'pickup' | 'return'; at: string; done_at: string | null; place: string | null; job: string | null; open: boolean }>; status: string; unattended: boolean; odometer_out_km: number | null; renter: { name: string; mobile: string | null } | null; drivers: Array<{ name: string; role: string; verified: boolean }>; card?: { last4: string | null } | null; extras: string[] };
   ready: null | { identity: boolean; coverage: boolean; agreement: boolean; deposit: string; signed?: boolean };
   report: null | { odometer_km: number | null; fuel_pct: number | null; keys_count: number | null; cleanliness: string | null; completed_at: string | null; photos: Array<{ seq: number; shot: string; storage_path?: string }>; damages: Damage[]; problems: string[] };
   defaults?: { odometer_km?: number | null; fuel_pct?: number | null } | null;
@@ -155,6 +155,12 @@ export default function JobScreen() {
             <Avatar name={j.booking.renter?.name ?? 'Renter'} size={40} />
             <View style={{ flex: 1, minWidth: 0 }}><Text style={type.h3}>{j.booking.renter?.name ?? 'Renter'}</Text><Small>{keep(j.booking.booking_number)}</Small></View>
           </View>
+          {/* REQ-1537: both legs of the rental, each opening its own job */}
+          {(j.booking.legs ?? []).map((l) => <View key={l.leg} testID={`job-leg-${l.leg}`} style={{ marginTop: space.sm }}>
+            <Text style={type.body}>{`${l.leg === 'pickup' ? 'Check-in' : 'Check-out'}: ${when(l.at)}${l.done_at ? ' · done' : ''}`}</Text>
+            {l.place ? <Small>{l.place}</Small> : null}
+            {l.open && l.job && l.job !== id ? <Button size="sm" variant="ghost" flat label={l.leg === 'pickup' ? 'Open the check-in' : 'Open the check-out'} onPress={() => router.push(`/field/job/${l.job}` as never)} testID={`open-leg-${l.leg}`} /> : null}
+          </View>)}
           {j.booking.drivers.length ? <Wrap style={{ marginTop: space.sm }}>{j.booking.drivers.map((x) => <Pill key={x.name} label={`${x.role === 'renter' ? 'Driver' : 'Additional driver'}: ${x.name}${x.verified ? ' · verified' : ' · not verified'}`} tone={x.verified ? 'ok' : 'red'} />)}</Wrap> : null}
           {j.ready ? <Wrap style={{ marginTop: space.sm }}>
             <Pill label={j.ready.identity ? 'Identity ok' : 'Identity missing'} tone={j.ready.identity ? 'ok' : 'red'} />
