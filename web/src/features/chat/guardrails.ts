@@ -121,7 +121,8 @@ export function tidy(text: string): string {
 /** Checks one assistant reply. A refused reply is never shown; the caller replaces it. */
 /** REQ-1550: the chat's own answer never says "free", and is reworded where that is safe so nobody waits for a person. */
 const noFree = (t: string) => t.replace(/\bfeel free to\b/gi, 'please').replace(/\b(?:for free|free of charge)\b/gi, 'at no charge')
-  .replace(/\bfree (delivery|cancell?ation|pick ?up|parking)\b/gi, '$1 at no charge');
+  .replace(/\bfree (delivery|cancell?ation|pick ?up|parking)\b/gi, '$1 at no charge')
+  .replace(/\b(delivery|cancell?ation|cancell?ing|pick ?up|parking)( (?:is|are|stays))( always| also)? free\b/gi, '$1$2$3 at no charge').replace(/\btoll-free\b/gi, 'no-charge');
 
 export function checkReply(raw: string, ctx: ReplyContext): ReplyCheck {
   const text = noFree(tidy(raw ?? ''));
