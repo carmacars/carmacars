@@ -150,11 +150,14 @@ select test.eq('an extra by the hour is not charged again', test.hz_day(), (sele
 select test.hz_add('custom_fee', 13274, 'Picking the car up from where you are on Jan 1');
 select test.hz_add('custom_fee', 5000, 'Delivery to the airport');
 select test.hz_add('custom_fee', 4000, 'Drop-off in Hamilton');
+select test.hz_add('custom_fee', 3000, 'Collection from the airport');
 select test.eq('a delivery, pickup or drop-off typed in as "Other charge" is not charged again', test.hz_day(), (select total from hz_once));
-select test.hz_add('custom_fee', 1000, 'Rate adjustment: $925 per 14 days');
+select test.hz_add('custom_fee', 1000, 'Rate adjustment: pickup Jan 1');
 select test.eq('another "Other charge" stays in the price of a day', test.hz_day(), (select total + 1130 from hz_once));
-select test.hz_add('custom_fee', 2000, 'Delivery driver use, 4 days at $5.00 a day');
-select test.eq('a typed charge that says it is by the day stays in, also when it names a delivery', test.hz_day(), (select total + 1130 + 2260 from hz_once));
+select test.hz_add('custom_fee', 500, 'Delivery use, $5 a week');
+select test.hz_add('custom_fee', 500, 'Rideshare and delivery driving');
+select test.hz_add('custom_fee', 1000, 'Pickup truck upgrade');
+select test.eq('a typed charge for a period, for delivery driving or for a pickup truck stays in', test.hz_day(), (select total + 1130 + 2 * 565 + 1130 from hz_once));
 -- the seat covers the 4 booked days and the 3 added ones above, so 4 of 7 parts of its $67.80 belong to the booked days
 select test.hz_add('addon', 6000, 'Child seat', 'per_day');
-select test.eq('an extra by the day stays in', test.hz_day(), (select total + 1130 + 2260 + round(6780 * 4 / 7.0)::bigint from hz_once));
+select test.eq('an extra by the day stays in', test.hz_day(), (select total + 1130 + 2 * 565 + 1130 + round(6780 * 4 / 7.0)::bigint from hz_once));
