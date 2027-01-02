@@ -936,6 +936,7 @@ select test.eq('G every wired email code has been built at least once in these t
       and c.code <> 'contact_confirm' -- the confirmation to a visitor who left a contact (6699): off for every suite (helpers.sql), built in 99_phone_gate
       and c.code <> 'lead_welcome' -- a new lead's first touch (5650): off for every suite (helpers.sql), built in 99_req691_lead_first_touch
       and c.code <> 'renter_coverage_switched' -- a staff switch (0890), built in 99_r35u_coverage_switch
+      and c.code <> 'outreach_letter' -- a letter to the press or a business (8015), off for every suite, built in 99_req785_crawler_errors
       and c.code <> 'staff_seo_digest' -- the weekly SEO digest (1860), built in 99_r35g3_seo_loop
       and c.code <> 'renter_review_preask' -- the review ask before the trip ends (1870), built in 99_gaps4_review_quiet
       and c.code not in ('owner_trip_completed', 'owner_weekly_summary') -- the owner's trip email and the Monday email (2620), built in 99_r41_owner_trip_email

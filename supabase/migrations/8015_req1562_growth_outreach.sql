@@ -90,6 +90,8 @@ create index outreach_messages_outbox on public.outreach_messages (outbox_id);
 do $$ declare t text; begin
   foreach t in array array['outreach_kinds', 'outreach_stories', 'outreach_contacts', 'outreach_messages'] loop
     execute format('alter table public.%I enable row level security', t);
+    execute format('create policy admin_all on public.%I for all to authenticated using (app.is_admin()) with check (app.is_admin())', t);
+    execute format('create trigger audit_%s after insert or delete or update on public.%I for each row execute function app.audit_row()', t, t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     execute format('grant select, insert, update, delete on public.%I to service_role', t);
   end loop;
@@ -409,7 +411,7 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
     'kinds', (select jsonb_agg((k.j - array['letter', 'follow_up', 'subject', 'sample']) order by k.n) from jsonb_array_elements(r.v -> 'kinds') with ordinality k(j, n)),
     'stories', (select coalesce(jsonb_agg(jsonb_build_object('slug', s ->> 'slug', 'title', s ->> 'title', 'pitch', s ->> 'pitch')), '[]'::jsonb) from jsonb_array_elements(r.v -> 'stories') s where (s ->> 'is_active')::boolean),
     'contacts', (select coalesce(jsonb_agg(jsonb_build_object('id', c ->> 'id', 'kind', c ->> 'kind', 'organization', c ->> 'organization', 'site', app.outreach_host(c ->> 'page_url'), 'status', c ->> 'status', 'reason', c ->> 'reason')), '[]'::jsonb) from jsonb_array_elements(r.v -> 'contacts') c))
-    from (select app.outreach_read(p_by) v) r $$;
+    from (select app.outreach_read(p_by) v offset 0) r $$;
 
 create function app.outreach_save(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
@@ -578,6 +580,7 @@ on conflict (code) do update set
   in_catalogue = true, updated_at = now();
 select app.notification_catalogue_refresh();
 -- CATALOGUE 8015 END
+update notification_catalogue set over_when = 'never' where code = 'outreach_letter';   -- sent within the hours and the daily limit of its own job
 select app.notification_catalogue_refresh();
 update public.notification_catalogue set emitted_by = 'app.outreach_run (8015)', priority = 5, consent_rule = 'implied' where code = 'outreach_letter';
 
