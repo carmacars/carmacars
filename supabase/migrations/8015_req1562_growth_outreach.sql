@@ -716,9 +716,9 @@ $l${{hello}}
 
 We are {{brand}}, a car rental company in Toronto. We rent out cars for their owners, businesses included.
 
-What we do: we find the renters, check their licences, hand over the keys and collect the money. Every handover is photographed. You get a statement and a payout every month, and there is no minimum term.
+What we do: we find the renters, check their licences, hand over the keys and collect the money. Every handover is photographed. You get a statement and a payout every month. There is no minimum term: you can leave with two months' notice.
 
-What it costs: we keep a share of the rental, and there is a monthly fee for insurance and for the tracker. We confirm the fees with you before you sign anything. Earnings depend on bookings, so we do not promise an amount.
+What it costs: we keep a share of the rental, there is a monthly fee for insurance and for the tracker, booked or not, and a one-time fee to install the tracker. We confirm the fees with you before you sign anything. Earnings depend on bookings, so we do not promise an amount.
 
 How it works, with a short form:
 {{site}}/list-your-car
@@ -742,7 +742,7 @@ $l${{hello}}
 
 {{opening}}
 
-We are {{brand}}, a car rental company in Toronto. Many of your customers need a car while theirs is being repaired. If you send them to us, we look after the rental and you earn a fee on each one that is completed and paid.
+We are {{brand}}, a car rental company in Toronto. Some of your customers need a car while theirs is being repaired. If you send them to us, we look after the rental and you earn a fee on each one that is completed and paid.
 
 - It is free to join. We approve each shop first.
 - You get your own link, code and a one-page flyer for the counter.
