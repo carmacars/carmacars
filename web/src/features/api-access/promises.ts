@@ -145,7 +145,7 @@ export async function plainHeld(tool: string, args: unknown, facts: () => Promis
   const mayGo = isAgent ? f.person_asked : /^\s*(?:sorry|correction)\b/i.test(String(a.body)) || !notYourTurn(f.items, Date.now(), { waits: true });
   const why = (turn && !mayGo ? turn : null) ?? chased
     ?? (f.owner || f.staff || (given && isAgent) || !APPROVABLE.includes(tool) ? null : carNotBack(a.body, f.cars_out))
-    ?? keys.map((k) => plainWords(a[k], { places: f.places, owner: f.owner, staff: f.staff, text, sent: text && !f.staff ? sentToday(f.items) : [] })).find(Boolean);
+    ?? keys.map((k) => plainWords(a[k], { places: f.places, owner: f.owner, staff: f.staff, text, length: !(given && isAgent), sent: text && !f.staff ? sentToday(f.items) : [] })).find(Boolean);
   return why ? `REQ-1459: not sent. ${why}` : null;
 }
 

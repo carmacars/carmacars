@@ -641,6 +641,13 @@ test('REQ-1478: the relay reads from the booking that the car is not back, and h
   task = { person_asked: true, person_words: 'CC-2: send exactly "The Sonata reaches you between 2 and 2:30 pm today."' };
   assert.match((await say(news)).error.message, /exact words/);
   assert.ok((await say('The Sonata reaches you between 2 and 2:30 pm today.')).result, 'the exact words go');
+  // AG-6908: the words a person wrote go out as they are, however long; the agent's own stay short
+  const long = `Unit D is at the back of the building. ${'Drive past the front doors and turn left at the end of the lane. '.repeat(5)}The car waits there.`;
+  assert.match((await say(long)).error.message, /exact words/);
+  task = { person_asked: true, person_words: `CC-2: send exactly "${long}"` };
+  const went = await say(long);
+  assert.ok(went.result, went.error?.message);
+  task = { person_asked: true, person_words: 'CC-2: send exactly "The Sonata reaches you between 2 and 2:30 pm today."' };
   const called = { at: at(5), dir: 'out', by: 'Sam', channel: 'sms', body: 'I will check.' };
   task = { ...task, staff: called };
   assert.match((await say('The Sonata reaches you between 2 and 2:30 pm today.')).error.message, /A person on our team/, 'staff wrote after the task');
