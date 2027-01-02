@@ -460,7 +460,7 @@ services:
   # the auth container on the Docker network only (:8089, not published).
   caddy:
     container_name: supabase-caddy
-    image: caddy:2.10.2
+    image: caddy:2.11.9
     restart: unless-stopped
     logging: *logging
     depends_on:

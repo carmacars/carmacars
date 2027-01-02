@@ -13544,9 +13544,9 @@
   "title": "The server's software is kept up to date, each update tried on a copy first (Dec 26 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
-  "asked": "Dec 26 2026 17:05 UTC (the coordinator, from the card processor's security form; the owner has not approved the live step yet)",
+  "asked": "Dec 26 2026 17:05 UTC (the coordinator, from the card processor's security form; the owner approved the live step on a decision card Jan 1 2027, for Jan 2, 3 to 5 am Toronto)",
   "done_when": "live, each item runs its newest version of the same line, and the site, sign-in, calls and backups are checked after it.",
-  "reason": "infra/vps/bin/walg-restore-test (update), .github/workflows/vps-ops.yml (update-rehearsal)",
+  "reason": "infra/vps/bin/walg-restore-test (update), .github/workflows/vps-ops.yml (update-rehearsal), infra/vps/bin/server-update, infra/vps/defaults.env (PG_IMAGE), infra/vps/docker-compose.yml (caddy). Live Jan 2 2027, 3:07 am Toronto (database, run 53269770633, full...",
   "test": ""
  },
  {

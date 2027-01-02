@@ -16606,9 +16606,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1457 The server's software is kept up to date, each update tried on a copy first (Dec 26 2026)
 - Status: in progress
-- Asked: Dec 26 2026 17:05 UTC (the coordinator, from the card processor's security form; the owner has not approved the live step yet)
+- Asked: Dec 26 2026 17:05 UTC (the coordinator, from the card processor's security form; the owner approved the live step on a decision card Jan 1 2027, for Jan 2, 3 to 5 am Toronto)
 - Rule: a fresh backup, a restored copy opened with the next version, the way back tried on the same copy, then the live update in a quiet hour (3 to 5 am Toronto), one item at a time, a live check after each. Nothing on the live server changes without the owner's yes. What is open stays out of commits and logs until it is live.
-- Proof: infra/vps/bin/walg-restore-test (update), .github/workflows/vps-ops.yml (update-rehearsal)
+- Proof: infra/vps/bin/walg-restore-test (update), .github/workflows/vps-ops.yml (update-rehearsal), infra/vps/bin/server-update, infra/vps/supabase/defaults.env (PG_IMAGE), infra/vps/supabase/docker-compose.yml (caddy). Live Jan 2 2027, 3:07 am Toronto (database, run 53269770633, full backup after it) and 3:08 am (web server, run 53270210184); still to do: a restore of the first backup made after it
 - Test: GAP (tried on a stand-in server Dec 26)
 - Done when: live, each item runs its newest version of the same line, and the site, sign-in, calls and backups are checked after it.
 - Live check: sql select current_setting('server_version_num')::int >= 170012
