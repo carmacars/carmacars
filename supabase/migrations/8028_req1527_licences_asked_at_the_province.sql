@@ -3,9 +3,9 @@
 -- 11:14 pm), asked by /api/jobs/licence-province once its key is set (VERIFIK_TOKEN). Only Ontario's check is documented, so only Ontario is asked.
 -- Verifik documents one answer, "Valid". Until its refusals were compared with Ontario's own page they hold nothing: a person gets a To do to look.
 -- Each check costs money, so a licence is asked about once for a rental and never for a test booking:
---   due: a confirmed booking, or an accepted one still to be paid (staff can hand that car over too), not handed over, 
+--   due: a confirmed booking, or an accepted one still to be paid (staff can hand that car over too), not handed over,
 --   pickup in the next 48 hours (or up to 3 hours ago), a licence of a province the service covers, with a number;
---   not again within 7 days of an answer (6 hours when there was none), except a refused licence the renter sent again after that answer (it may be put right);
+--   not again within 7 days of an answer (an unclear one is paid too; 6 hours when there was none), except a licence not found valid that the renter sent again after that answer (it may be put right);
 --   at most 5 answers a driver in 24 hours, and only 3 minutes after the last photo came or was read (front and
 --   back come one after the other). A photo that is still being read waits for its read; one the reader never read counts as sent again.
 -- Not here: a driver added after the car went out. 7948 acts only before the handover.
@@ -18,6 +18,14 @@ begin
   end if;
   execute replace(d, p_old, p_new);
 end $$;
+
+-- the privacy policy names who gets the number, as 7776 did for the AI service. Runs once; a policy without the line before it is left alone
+update site_content_blocks
+   set body = replace(body, '- **Service providers.** Hosting,', $t$- **Licence check.** Verifik, a company in the United States. We can send it the number of a driver's licence, and nothing else, to ask whether the licence is valid.
+- **Service providers.** Hosting,$t$), updated_at = now()
+ where block_key = 'legal.privacy' and body like '%- **Service providers.** Hosting,%' and body not like '%- **Licence check.**%';
+update site_content_blocks set data = data || jsonb_build_object('last_updated', to_char(app.today(), 'FMMonth FMDD, YYYY')), updated_at = now()
+ where block_key = 'legal.meta' and exists (select 1 from site_content_blocks where block_key = 'legal.privacy' and body like '%- **Licence check.**%');
 
 -- every ask is a row, also one with no answer or one we do not act on; only a row that counts says something about the licence
 alter table public.licence_province_checks add column counts boolean not null default true;
@@ -70,12 +78,50 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
        and k.num is not null and i.province = any (p_provinces)
        and not n.reading and (n.at is null or n.at < p_now - interval '3 minutes')
        and (a.checked_at is null or a.checked_at < p_now - interval '7 days' or (a.result <> 'valid' and n.at > a.checked_at)
-            or (a.result in ('unclear', 'failed') and a.checked_at < p_now - interval '6 hours'))
+            or (a.result = 'failed' and a.checked_at < p_now - interval '6 hours'))
        and (select count(*) from licence_province_checks c where c.driver_id = d.driver_id and c.checked_at > p_now - interval '24 hours') < 5
      order by d.driver_id, k.num, b.pickup_at) q
    order by q.pickup_at, q.driver_id
    limit least(greatest(coalesce(p_limit, 20), 1), 100)
 $$;
+
+-- one To do a driver while the newest answer about the number in use is one that holds nothing (an untrusted refusal, or words we do not know),
+-- for the first pickup within 48 hours. It closes by itself when that is settled, and moves to the driver's next booking when the first one ends.
+-- Closed by a person: not raised again for the same answer. Run by every claim and answer
+create function app.licence_province_confirm_sweep() returns integer
+language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+declare
+  r record;
+  n integer := 0;
+begin
+  create temp table if not exists licence_confirm_open (booking_id uuid, driver_id uuid, result text, words text, source text, checked_at timestamptz) on commit drop;
+  truncate licence_confirm_open;
+  insert into licence_confirm_open
+    select b.id, d.driver_id, c.result, c.reference, c.source, c.checked_at
+      from (select distinct x.driver_id from licence_province_checks x where not x.counts and x.result <> 'failed') x
+      join booking_drivers d on d.driver_id = x.driver_id
+      join bookings b on b.id = d.booking_id and b.status::text in ('pending_payment', 'confirmed') and b.handed_over_at is null and not coalesce(b.is_placeholder, false)
+      cross join lateral (select * from licence_province_checks k where k.driver_id = d.driver_id and k.result <> 'failed'
+                            and k.licence_number = app.licence_number_in_use(b.id, d.driver_id) order by k.checked_at desc, k.id limit 1) c
+     where not c.counts;
+  update tasks t set status = 'done', completed_at = now(), completion_note = 'Settled: the licence is valid or changed, the driver is off the booking, or the booking ended'
+   where t.task_type = 'licence_province_confirm' and t.status in ('open', 'in_progress', 'waiting')
+     and not exists (select 1 from licence_confirm_open o where t.dedupe_key = 'licence_province_confirm:' || o.booking_id || ':' || o.driver_id);
+  for r in select distinct on (o.driver_id) o.*, b.booking_number, b.pickup_at, b.vehicle_id, b.renter_id, d.full_name
+             from licence_confirm_open o join bookings b on b.id = o.booking_id join booking_drivers d on d.booking_id = b.id and d.driver_id = o.driver_id
+            where b.pickup_at between now() - interval '3 hours' and now() + interval '48 hours'
+              and not exists (select 1 from tasks t where t.task_type = 'licence_province_confirm' and t.dedupe_key like '%:' || o.driver_id
+                                and (t.status in ('open', 'in_progress', 'waiting') or t.created_at >= o.checked_at and coalesce(t.completion_note, '') not like 'Settled: the licence is valid or changed,%'))
+            order by o.driver_id, b.pickup_at loop
+    perform app.raise_task(p_type => 'licence_province_confirm', p_title => format('%s: look this licence up on Ontario''s page', r.booking_number),
+      p_detail => format('%s answered: %s. Driver: %s. Pickup %s. We are still comparing %s with Ontario, so this holds nothing yet. A person looks up the number of the licence on Ontario''s free page (ontario.ca, "check the status of a driver''s licence"). Not valid there too: this driver does not take the car, and an Admin is told. Valid there: write that here, and the booking goes on. Say nothing to the renter before that.',
+        r.source, case r.result when 'not_valid' then 'not valid' when 'interlock' then 'only with an ignition interlock' when 'not_found' then 'no such licence' else 'something we do not know: ' || coalesce(r.words, 'nothing') end,
+        coalesce(r.full_name, 'the driver'), app.fmt_at(r.pickup_at), r.source),
+      p_booking => r.booking_id, p_vehicle => r.vehicle_id, p_renter => r.renter_id, p_due_at => r.pickup_at, p_dedupe => 'licence_province_confirm:' || r.booking_id || ':' || r.driver_id);
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
 
 -- the job's claim: each licence is written down as asked before it is sent, so a crash or a second run never pays twice
 create function public.server_licence_province_claim(p_source text, p_limit integer default 5) returns jsonb
@@ -86,6 +132,7 @@ declare
   v jsonb := '[]'::jsonb;
 begin
   perform pg_advisory_xact_lock(hashtext('licence_province_claim'));
+  perform app.licence_province_confirm_sweep();
   for r in select * from app.licence_province_due(p_limit) loop
     insert into licence_province_checks (driver_id, booking_id, licence_number, result, source, counts) values (r.driver_id, r.booking_id, r.licence_number, 'failed', p_source, false) returning id into v_id;
     v := v || jsonb_build_object('ask', v_id, 'number', r.licence_number, 'province', r.province);
@@ -99,10 +146,7 @@ create function public.server_licence_province_answer(p jsonb) returns jsonb
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare
   a licence_province_checks;
-  b bookings;
   v_result text := p ->> 'result';
-  v_name text;
-  v_said text;
 begin
   select * into a from licence_province_checks where id = (p ->> 'ask')::uuid and result = 'failed' and not counts for update;
   if a.id is null then raise exception 'This ask is not open' using errcode = 'P0002'; end if;
@@ -118,33 +162,25 @@ begin
     end if;
     return jsonb_build_object('ok', true, 'acted', false);
   end if;
-  update tasks set status = 'done', completed_at = now(), completion_note = 'The service answers again' where task_type = 'licence_service_down' and status in ('open', 'in_progress', 'waiting');
+  if v_result <> 'unclear' then update tasks set status = 'done', completed_at = now(), completion_note = 'The service answers again' where task_type = 'licence_service_down' and status in ('open', 'in_progress', 'waiting'); end if;
   delete from licence_province_checks where id = a.id;
   if v_result = 'valid' or (v_result <> 'unclear' and app.licence_province_trusted(a.source)) then
     return public.server_licence_province_record(jsonb_build_object('booking_id', a.booking_id, 'driver_id', a.driver_id, 'licence_number', a.licence_number, 'result', v_result, 'source', a.source, 'reference', p ->> 'reference'));
   end if;
   insert into licence_province_checks (driver_id, booking_id, licence_number, result, source, reference, counts)
   values (a.driver_id, a.booking_id, a.licence_number, v_result, a.source, left(nullif(btrim(coalesce(p ->> 'reference', p ->> 'words', '')), ''), 80), false);
-  select * into b from bookings where id = a.booking_id;
-  select d.full_name into v_name from booking_drivers d where d.booking_id = a.booking_id and d.driver_id = a.driver_id;
-  v_said := case v_result when 'not_valid' then 'not valid' when 'interlock' then 'only with an ignition interlock' when 'not_found' then 'no such licence' else 'something we do not know: ' || coalesce(nullif(left(btrim(p ->> 'words'), 60), ''), 'nothing') end;
-  perform app.raise_task(p_type => 'licence_province_confirm', p_title => format('%s: look this licence up on Ontario''s page', b.booking_number),
-    p_detail => format('%s answered: %s. Driver: %s. Pickup %s. We are still comparing %s with Ontario, so this holds nothing yet. A person looks up the number of the licence on Ontario''s free page (ontario.ca, "check the status of a driver''s licence"). Not valid there too: this driver does not take the car, and an Admin is told. Valid there: write that here, and the booking goes on. Say nothing to the renter before that.',
-      a.source, v_said, coalesce(v_name, 'the driver'), app.fmt_at(b.pickup_at), a.source),
-    p_booking => b.id, p_vehicle => b.vehicle_id, p_renter => b.renter_id, p_due_at => b.pickup_at, p_dedupe => 'licence_province_confirm:' || b.id || ':' || a.driver_id);
+  perform app.licence_province_confirm_sweep();
   return jsonb_build_object('ok', true, 'acted', false);
 end $$;
+-- the last photo of a driver is gone: so is every ask about them, also one with a number that was only typed in (7948 deleted the numbers it had read)
+select pg_temp.patch_fn('app.licence_reads_purge()', $o$    delete from licence_reads where document_id = new.id;$o$, $n$    delete from licence_province_checks c   -- 8028
+     where c.driver_id in (select u.driver_id from verification_uploads u where u.document_id = new.id and u.kind in ('licence_front', 'licence_back') union select l.driver_id from licence_reads l where l.document_id = new.id)
+       and not exists (select 1 from verification_uploads u join documents d on d.id = u.document_id where u.driver_id = c.driver_id and u.kind in ('licence_front', 'licence_back') and d.id <> new.id and d.purged_at is null)
+       and not exists (select 1 from licence_reads k where k.driver_id = c.driver_id and k.document_id is distinct from new.id);
+    delete from licence_reads where document_id = new.id;$n$);
 insert into public.task_rules (task_type, queue, title, priority, due_kind, auto_close, auto_close_note, admin_only) values
-  ('licence_province_confirm', 'fleet', 'Look a licence up on Ontario''s page', 'urgent', 'none', 'person', 'Only a person can read Ontario''s page: it refuses automated use', null),
+  ('licence_province_confirm', 'fleet', 'Look a licence up on Ontario''s page', 'urgent', 'none', 'person', 'Only a person can read Ontario''s page: it refuses automated use. Closed by itself when the licence is valid or the booking ended', null),
   ('licence_service_down', 'admin', 'Licences are not checked with the province', 'high', 'none', 'expires', 'The next answer of the service closes it', 'only the owner can renew the key or add credits');
 
--- the privacy policy names who gets the number, as 7776 did for the AI service. Runs once; a policy without the line before it is left alone
-update site_content_blocks
-   set body = replace(body, '- **Service providers.** Hosting,', $t$- **Licence check.** Verifik, a company in the United States. We can send it the number of a driver's licence, and nothing else, to ask whether the licence is valid.
-- **Service providers.** Hosting,$t$), updated_at = now()
- where block_key = 'legal.privacy' and body like '%- **Service providers.** Hosting,%' and body not like '%- **Licence check.**%';
-update site_content_blocks set data = data || jsonb_build_object('last_updated', to_char(app.today(), 'FMMonth FMDD, YYYY')), updated_at = now()
- where block_key = 'legal.meta' and exists (select 1 from site_content_blocks where block_key = 'legal.privacy' and body like '%- **Licence check.**%');
-
-revoke all on function app.licence_issuer_province(text), app.licence_province_trusted(text), app.licence_province_due(integer, timestamptz, text[]), public.server_licence_province_claim(text, integer), public.server_licence_province_answer(jsonb) from public, anon, authenticated;
-grant execute on function app.licence_issuer_province(text), app.licence_province_trusted(text), app.licence_province_due(integer, timestamptz, text[]), public.server_licence_province_claim(text, integer), public.server_licence_province_answer(jsonb) to service_role;
+revoke all on function app.licence_issuer_province(text), app.licence_province_trusted(text), app.licence_province_confirm_sweep(), app.licence_province_due(integer, timestamptz, text[]), public.server_licence_province_claim(text, integer), public.server_licence_province_answer(jsonb) from public, anon, authenticated;
+grant execute on function app.licence_issuer_province(text), app.licence_province_trusted(text), app.licence_province_confirm_sweep(), app.licence_province_due(integer, timestamptz, text[]), public.server_licence_province_claim(text, integer), public.server_licence_province_answer(jsonb) to service_role;

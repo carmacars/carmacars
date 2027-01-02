@@ -903,6 +903,29 @@ select test.lic_answer('{"result": "not_valid"}');
 select test.eq('REQ-1527: a refusal by Verifik holds nothing while it is compared: one To do for a person, the licence stands',
   test.lic_row() || ' ' || test.lic_code('LPD') || ' ' || (app.licence_province_why(test.id('booking:LPD'), test.id('driver:LPD')) is null) || ' ' || test.lic_open('licence_province_confirm') || ' ' || test.lic_due('LPD'), 'not_valid/false none true 1 no');
 select test.ok('REQ-1527: the To do holds no licence number', not exists (select 1 from tasks where task_type = 'licence_province_confirm' and regexp_replace(title || detail, '[^A-Z0-9]', '', 'g') ~ '[A-Z][0-9]{14}'));
+-- the first booking ends: the To do moves to the driver's other booking, unpaid; a person closes it: not raised again; valid closes it
+create function test.lic_confirm() returns text language sql volatile as $$
+  select coalesce(string_agg(b.booking_number || '/' || t.status, ',' order by t.created_at, b.booking_number), 'none') from tasks t join bookings b on b.id = t.booking_id where t.task_type = 'licence_province_confirm' $$;
+create temp table lic_bn as select (select booking_number from bookings where id = test.id('booking:LPD')) as d, (select booking_number from bookings where id = test.id('booking:LPE')) as e;
+set session_replication_role = replica;
+update bookings set status = 'cancelled' where id = test.id('booking:LPD');
+set session_replication_role = origin;
+select app.licence_province_confirm_sweep();
+select test.eq('REQ-1527: the booking ended: its To do closes and the driver''s next booking gets one, nothing is asked or paid again', test.lic_confirm() || ' ' || test.lic_due('LPD'), (select d || '/done,' || e || '/open no' from lic_bn));
+update tasks set status = 'done', completed_at = now(), completion_note = 'Valid on Ontario''s page' where task_type = 'licence_province_confirm' and status = 'open';
+select test.eq('REQ-1527: closed by a person: not raised again for the same answer', app.licence_province_confirm_sweep()::text, '0');
+update tasks set status = 'open', completed_at = null, completion_note = null where task_type = 'licence_province_confirm' and booking_id = test.id('booking:LPE');
+update lic_held set held = public.server_licence_province_record(jsonb_build_object('booking_id', test.id('booking:LPE'), 'driver_id', test.id('driver:LPD'), 'licence_number', 'I12345678900505', 'result', 'valid', 'source', 'Verifik')) ->> 'held';
+update licence_province_checks set checked_at = now() + interval '1 second' where driver_id = test.id('driver:LPD') and result = 'valid';
+select app.licence_province_confirm_sweep();
+select test.eq('REQ-1527: a later valid answer closes the To do by itself', test.lic_open('licence_province_confirm')::text, '0');
+set session_replication_role = replica;
+update bookings set status = 'confirmed' where id = test.id('booking:LPD');
+set session_replication_role = origin;
+delete from licence_province_checks where driver_id = test.id('driver:LPD');
+select test.lic_claim();
+select test.lic_answer('{"result": "unclear", "words": "Pending"}');
+select test.eq('REQ-1527: an unclear answer is paid too: not asked again after 7 hours', test.lic_row() || ' ' || test.lic_due('LPD', now() + interval '7 hours'), 'unclear/false no');
 delete from licence_province_checks where driver_id = test.id('driver:LPD');
 create or replace function app.licence_province_trusted(p_source text) returns boolean language sql immutable as $$ select true $$;
 select test.lic_claim();
@@ -941,3 +964,7 @@ select test.eq('REQ-1527: nor a cancelled booking', test.lic_due('LPD'), 'no');
 select test.ok('REQ-1527: only the server claims, answers and reads the list, they have licence numbers', not exists (
   select 1 from unnest(array['public.server_licence_province_claim(text, integer)', 'public.server_licence_province_answer(jsonb)', 'app.licence_province_due(integer, timestamptz, text[])']) f, unnest(array['anon', 'authenticated']) r
    where has_function_privilege(r, f, 'execute')) and has_function_privilege('service_role', 'public.server_licence_province_claim(text, integer)', 'execute'));
+-- the last photo of the driver goes: so do the asks, also about a number no photo had
+insert into licence_province_checks (driver_id, licence_number, result, source, counts) values (test.id('driver:LPD'), 'T12345678900505', 'failed', 'Verifik', false);
+update documents set purged_at = now() where id in (select document_id from verification_uploads where driver_id = test.id('driver:LPD') union select document_id from licence_reads where driver_id = test.id('driver:LPD'));
+select test.eq('REQ-1527: no photo left: no ask keeps a number', (select count(*) from licence_province_checks where driver_id = test.id('driver:LPD')), 0::bigint);
