@@ -32,7 +32,7 @@ import { OnboardingChecklist } from '@/features/onboarding/OnboardingChecklist';
 import { OnboardingPhotos } from '@/features/onboarding/OnboardingPhotos';
 import { onboardingData } from '@/server/onboarding';
 import { StageTracker } from '@/features/owner-stages/StageTracker';
-import { UPLOAD_TEXT, uploadKinds, type Stages } from '@/features/owner-stages/model';
+import { docReceived, plateComesFirst, UPLOAD_TEXT, uploadKinds, type Stages } from '@/features/owner-stages/model';
 import { PriceLimitsForm } from '@/features/rates/PriceLimits';
 import type { PriceLimitsData } from '@/features/rates/price-limits';
 
@@ -78,15 +78,14 @@ export default async function OwnerVehicle({ params, searchParams }: { params: P
     home.fleet_supplier ? Promise.resolve(null) : door<Stages>(user.id, 'ops_read', 'owner_stages', { vehicle_id: id }).catch(() => null)]) : [null, null];
   const track = stages?.cars.find((c) => c.vehicle_id === id) ?? null;
   const kinds = track ? uploadKinds(track).filter((k) => UPLOAD_TEXT[k]) : [];
-  // received: the step's item says so, or a photo of it is on file (the new permit has no item of its own once sent)
-  const docState = (k: string) => (track?.stages.flatMap((x) => x.items).find((i) => i.kind === k)?.done ?? false) || !!ob?.photos.some((p) => p.vehicle_id === id && p.kind === k && p.review_status !== 'rejected');
+  const docState = (k: string) => docReceived(track, ob?.photos ?? [], id, k);
   // 1205: the lowest and highest daily rate for this car (empty: the owner's limits for every car, or none)
   const limits = fleetCar ? null : ((await rpc('server_owner_price_limits', { p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as PriceLimitsData | null);
   const carLimits = limits?.cars.find((c) => c.vehicle_id === id) ?? null;
   const terms = fleetCar ? null : ((await rpc('server_owner_car_terms', { p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as CarTermsData | null)?.cars.find((c) => c.vehicle_id === id) ?? null;
-  // REQ-141 (5212): the plate, once the car is registered; needed before it is listed or handed over. REQ-474: first only
-  // when the car is at that point; before then it sits under the documents, so it is not the first thing asked of a new owner
-  const plateNow = !track || ['fleet_policy', 'inspection', 'listed'].includes(track.stage ?? 'listed');
+  // REQ-141 (5212): the plate, once the car is registered; needed before it is listed or handed over. REQ-474: first or
+  // under the documents, so it is not the first thing asked of a new owner
+  const plateNow = plateComesFirst(track);
   const plate = plateMissing(v.plate) && !['exited', 'total_loss', 'declined'].includes(v.status) ? (
 
             <section className="pt-card stack" id="plate" aria-labelledby="ow-plate-h" data-testid="owner-plate-step"><h2 className="d4" id="ow-plate-h">Add the plate</h2>

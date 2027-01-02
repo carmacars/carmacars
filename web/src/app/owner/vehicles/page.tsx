@@ -16,7 +16,7 @@ import { historyQuery } from '@/features/owner/history';
 import { ReferredCars, type ReferredCar } from '@/features/owner/ReferredCars';
 import { PriceLimitsForm } from '@/features/rates/PriceLimits';
 import { door } from '@/server/door';
-import { withStageNext, type Stages } from '@/features/owner-stages/model';
+import { hasStages, withStageNext, type Stages } from '@/features/owner-stages/model';
 import type { PriceLimitsData } from '@/features/rates/price-limits';
 
 export const dynamic = 'force-dynamic';
@@ -62,7 +62,7 @@ export default async function OwnerCars({ searchParams }: { searchParams: Promis
   // 1205: the owner's price limits for every car (a car can have its own on its page); not for a fleet supplier's lease
   const limits = home.fleet_supplier || !home.vehicles.length ? null : ((await rpc('server_owner_price_limits', { p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as PriceLimitsData | null);
   const { months, live, photo, bookings } = await ownerView(user, home);
-  const stages = home.kind === 'partner' || !home.vehicles.length ? null : await door<Stages>(user.id, 'ops_read', 'owner_stages', { owner_id: home.owner.id }).catch(() => null);
+  const stages = !hasStages(home) ? null : await door<Stages>(user.id, 'ops_read', 'owner_stages', { owner_id: home.owner.id }).catch(() => null);
   const nextOf = (id: string) => upcoming(bookings.filter((b) => b.vehicle_id === id), new Date(), 1)[0] ?? null;
   return (
     <>

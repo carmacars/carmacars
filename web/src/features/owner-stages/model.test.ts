@@ -1,7 +1,7 @@
 // The owner pipeline's wording (r50, 4511). npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { actionFor, columns, daysWords, fillScript, hrefFor, ownerNow, progressLine, uploadKinds, waitsOn, withStageNext, type Board, type Stage, type Track } from './model.ts';
+import { actionFor, columns, daysWords, docReceived, fillScript, hasStages, hrefFor, ownerNow, plateComesFirst, progressLine, uploadKinds, waitsOn, withStageNext, type Board, type Stage, type Track } from './model.ts';
 
 const stage = (o: Partial<Stage>): Stage => ({ code: 'transfer', label: 'Ownership transfer', state: 'current', actor: 'owner', items: [], override: null, action: null, blockers: [],
   bring: null, where: null, where_url: null, expected: '30 to 60 minutes', call_script: 'Hi {{first_name}}', owner_text: 'Book', staff_text: 'Help', ...o });
@@ -92,4 +92,17 @@ test('REQ-1374: the owner has one card: their step, what they can do meanwhile, 
   assert.match(ownerNow(ours)!.late!, /team has been alerted/);
   const m = ownerNow({ ...ours, meanwhile: { code: 'sign', label: 'Read and sign your main agreement', why: 'w', expected: 'x', href: '/owner/sign' } })!;
   assert.deepEqual([m.step, m.action?.href, m.kicker], ['sign', '/owner/sign', 'You can do this now']);
+});
+
+test('REQ-474: the site and the app agree on a received document, where the plate goes and whose cars take stage words', () => {
+  const t = track([stage({ code: 'registration', items: [] })]);
+  const sent = [{ vehicle_id: 'v', kind: 'new_registration', review_status: 'pending' }];
+  assert.equal(docReceived(t, sent, 'v', 'new_registration'), true, 'a sent new permit shows Received');
+  assert.equal(docReceived(t, [{ ...sent[0]!, review_status: 'rejected' }], 'v', 'new_registration'), false);
+  assert.equal(docReceived(t, sent, 'other', 'new_registration'), false);
+  assert.equal(plateComesFirst(track([stage({ code: 'documents' })])), false);
+  assert.equal(plateComesFirst(track([stage({ code: 'fleet_policy' })])), true);
+  assert.equal(plateComesFirst(null), true);
+  assert.equal(hasStages({ kind: 'program', vehicles: [1] }), true);
+  assert.equal(hasStages({ kind: 'program', fleet_supplier: true, vehicles: [1] }), false);
 });

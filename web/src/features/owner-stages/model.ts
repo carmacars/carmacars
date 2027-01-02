@@ -143,6 +143,22 @@ export function uploadKinds(t: Track | null): string[] {
   return [...new Set([...docs, ...extra, ...reg])];
 }
 
+/** A document the car page shows as received: the step's item says so, or a photo of it is on file (the new permit has no
+ *  item of its own once sent). The website and the app (REQ-474). */
+export function docReceived(t: Track | null, photos: Array<{ vehicle_id: string | null; kind: string; review_status: string }>, vehicleId: string, kind: string): boolean {
+  return (t?.stages.flatMap((x) => x.items).find((i) => i.kind === kind)?.done ?? false) || photos.some((p) => p.vehicle_id === vehicleId && p.kind === kind && p.review_status !== 'rejected');
+}
+
+/** REQ-474: the plate is asked first only when the car is at that point; before then it sits under the documents. */
+export function plateComesFirst(t: Track | null): boolean {
+  return !t || ['fleet_policy', 'inspection', 'listed'].includes(t.stage ?? 'listed');
+}
+
+/** Whose cars take the stages' wording: not a partner's, not a fleet supplier's (its car page draws none). */
+export function hasStages(home: { kind?: string | null; fleet_supplier?: boolean | null; vehicles: unknown[] }): boolean {
+  return home.kind !== 'partner' && !home.fleet_supplier && home.vehicles.length > 0;
+}
+
 /** The upload tile of each document kind on the owner's car page. */
 export const UPLOAD_TEXT: Record<string, { title: string; hint: string }> = {
   owner_id: { title: 'Driver\'s licence', hint: 'Both sides, readable. The licence of the person (or signing officer) who goes to ServiceOntario.' },

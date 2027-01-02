@@ -26,7 +26,7 @@ import { OwnerPathCard } from '@/features/owner-path/OwnerPath';
 import { ownerPath, type SignStatus } from '@/features/owner-path/path';
 import { StageTracker } from '@/features/owner-stages/StageTracker';
 import { plateMissing } from '@/features/vehicles/plate';
-import { ownerNow, withStageNext, type Stages } from '@/features/owner-stages/model';
+import { hasStages, ownerNow, withStageNext, type Stages } from '@/features/owner-stages/model';
 import { ActionTiles, PortalHero, Sparkline, StatCard, Timeline, TimelineItem, type ActionTileItem } from '@/components/portal-ui';
 
 export const dynamic = 'force-dynamic';
@@ -57,7 +57,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
     // r50 (3800): sign first, then cars: the owner's guided path
     home.kind === 'partner' ? Promise.resolve(null) : door<SignStatus>(user.id, 'ops_read', 'owner_sign_status', { owner_id: home.owner.id }).catch(() => null),
     // r50 (4511): the owner pipeline: each car's steps and the one thing to do now
-    home.kind === 'partner' || !home.vehicles.length ? Promise.resolve(null) : door<Stages>(user.id, 'ops_read', 'owner_stages', { owner_id: home.owner.id }).catch(() => null)]);
+    !hasStages(home) ? Promise.resolve(null) : door<Stages>(user.id, 'ops_read', 'owner_stages', { owner_id: home.owner.id }).catch(() => null)]);
   const tracked = (stages?.cars.length ?? 0) > 0;
   const path = sign ? ownerPath(sign) : null;
   const handsOff = !!home.owner.is_shareholder; // REQ-1262: nothing to do by hand
