@@ -14486,7 +14486,7 @@
   "status": "in progress",
   "asked": "Jan 1 2027 22:01 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR5gdLYZ3b9pKE7LyDpwAbxG)",
   "done_when": "live, no screen, message or agent calls an available car free, and the lint check and the message check refuse it.",
-  "reason": "built, not live: migrations/8000_req1550_available_never_free.sql, web/src/features/api-access/free-words.mjs, web/src/features/api-access/plain-words.mjs (refuses the word in a message), office-agent/briefs/common.md",
+  "reason": "built, not live: migrations/8001_req1550_available_never_free.sql, web/src/features/api-access/free-words.mjs, web/src/features/api-access/plain-words.mjs (refuses the word in a message), office-agent/briefs/common.md",
   "test": "web/tests/lint/available-not-free.mjs (part of npm run lint), web/src/features/api-access/plain-words.test.ts (REQ-1550)"
  },
  {
