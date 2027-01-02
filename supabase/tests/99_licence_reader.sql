@@ -835,7 +835,11 @@ select test.ok('REQ-1527: only the server records an answer', not has_function_p
 create function test.lic_due(p_n text, p_now timestamptz default now()) returns text language sql volatile as $$
   select coalesce((select province || '/' || licence_number from app.licence_province_due(100, p_now) where driver_id = test.id('driver:' || p_n)), 'no') $$;
 select test.lic_id('LPD');
-update licence_reads set created_at = now() - interval '1 hour' where booking_id = test.id('booking:LPD');
+-- the photos and their reads, as old as said
+create function test.lic_age(p_age interval) returns void language sql as $$
+  update licence_reads set created_at = now() - p_age where driver_id = test.id('driver:LPD');
+  update verification_uploads set uploaded_at = now() - p_age where driver_id = test.id('driver:LPD') $$;
+select test.lic_age('1 hour');
 select test.eq('REQ-1527: a pickup far away: not due', test.lic_due('LPD'), 'no');
 update bookings set pickup_at = now() + interval '49 hours', return_at = now() + interval '121 hours' where id = test.id('booking:LPD');
 select test.eq('REQ-1527: due from 48 hours before the pickup, not before', test.lic_due('LPD') || ' ' || test.lic_due('LPD', now() + interval '2 hours'), 'no ON/I12345678900505');
@@ -852,13 +856,15 @@ select test.eq('REQ-1527: two bookings of one driver are one paid check, for the
 -- only what a province can answer
 update licence_reads set issuer = 'PAKISTAN' where booking_id = test.id('booking:LPD');
 select test.eq('REQ-1527: a licence from outside Canada is not asked about', test.lic_due('LPD'), 'no');
-update licence_reads set issuer = 'Québec' where booking_id = test.id('booking:LPD');
+update licence_reads set issuer = 'NL', country = 'NLD' where booking_id = test.id('booking:LPD');
+select test.eq('REQ-1527: a Dutch licence is not taken for Newfoundland', test.lic_due('LPD'), 'no');
+update licence_reads set issuer = 'Québec', country = 'Canada' where booking_id = test.id('booking:LPD');
 select test.eq('REQ-1527: another province is named as it is', split_part(test.lic_due('LPD'), '/', 1), 'QC');
 update licence_reads set issuer = 'ON' where booking_id = test.id('booking:LPD');
 -- a new photo is being read: wait for the other side
 update licence_reads set created_at = now() - interval '1 minute' where booking_id = test.id('booking:LPD') and side = 'licence_back';
 select test.eq('REQ-1527: not while the photos are coming in', test.lic_due('LPD'), 'no');
-update licence_reads set created_at = now() - interval '1 hour' where booking_id = test.id('booking:LPD');
+select test.lic_age('1 hour');
 -- asked: not again for this rental, again after a week
 update lic_held set held = test.lic_prov('LPD', 'valid');
 select test.eq('REQ-1527: answered: not paid for twice', test.lic_due('LPD'), 'no');
@@ -868,8 +874,11 @@ select test.eq('REQ-1527: an answer of last week is asked again for a new rental
 update lic_held set held = test.lic_prov('LPD', 'not_valid');
 update licence_province_checks set checked_at = now() - interval '30 minutes' where driver_id = test.id('driver:LPD') and result = 'not_valid';
 select test.eq('REQ-1527: refused: not asked again by itself', test.lic_due('LPD'), 'no');
-update licence_reads set created_at = now() - interval '10 minutes' where booking_id = test.id('booking:LPD');
+select test.lic_age('10 minutes');
 select test.eq('REQ-1527: refused, then sent again: asked again', test.lic_due('LPD'), 'ON/I12345678900505');
+select test.lic_age('1 hour');
+update verification_uploads set uploaded_at = now() - interval '10 minutes' where driver_id = test.id('driver:LPD') and kind = 'licence_front';
+select test.eq('REQ-1527: sent again while the reader could not read it: asked again too', test.lic_due('LPD'), 'ON/I12345678900505');
 insert into licence_province_checks (driver_id, licence_number, result, source, checked_at)
   select test.id('driver:LPD'), 'I12345678900505', 'not_valid', 'test service', now() - interval '20 minutes' - n * interval '1 minute' from generate_series(1, 4) n;
 select test.eq('REQ-1527: five answers a day for one driver is the most', test.lic_due('LPD'), 'no');
@@ -880,6 +889,15 @@ update bookings set is_placeholder = true where id in (test.id('booking:LPD'), t
 select test.eq('REQ-1527: a placeholder is never asked about', test.lic_due('LPD'), 'no');
 update bookings set is_placeholder = false where id in (test.id('booking:LPD'), test.id('booking:LPE'));
 update bookings set status = 'cancelled' where id in (test.id('booking:LPD'), test.id('booking:LPE'));
+update bookings set status = 'pending_payment', offer_approved_version = null where id in (test.id('booking:LPD'), test.id('booking:LPE'));
+select test.eq('REQ-1527: nor an offer nobody accepted', test.lic_due('LPD'), 'no');
+update bookings set current_offer_version = 2, offer_approved_version = 2, offer_approved_at = now(), offer_approved_by = test.id('lic_admin') where id = test.id('booking:LPD');
+select test.eq('REQ-1527: an accepted booking still to be paid is asked about', test.lic_due('LPD'), 'ON/I12345678900505');
+update bookings set status = 'confirmed', handed_over_at = now() where id = test.id('booking:LPD');
+select test.eq('REQ-1527: not once the car is out', test.lic_due('LPD'), 'no');
+update bookings set handed_over_at = null where id = test.id('booking:LPD');
+update renters set email = 'verify-lpd@carmacars.ca' where id = (select renter_id from bookings where id = test.id('booking:LPD'));
+select test.eq('REQ-1527: a test booking is never paid for', test.lic_due('LPD'), 'no');
 set session_replication_role = origin;
 select test.eq('REQ-1527: nor a cancelled booking', test.lic_due('LPD'), 'no');
 select test.ok('REQ-1527: only the server reads the list, it has licence numbers', not has_function_privilege('authenticated', 'public.server_licence_province_due(integer)', 'execute')
