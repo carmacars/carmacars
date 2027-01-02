@@ -12,10 +12,10 @@ export default {
   timing: '2 hours after the return time',
   source: 'T14',
   subject: 'Final notice: return the {{vehicle_name}} by {{final_deadline}}',
-  preheader: 'The car is 2 hours overdue. Return it or pay for an extension now.',
+  preheader: 'The car is overdue. Return it or pay for an extension now.',
   ref: 'Booking {{booking_number}}',
   body: [
-    hero('Final notice', 'The {{vehicle_name}} is 2 hours overdue', 'We have called and written, {{first_name}}. You now have until {{final_deadline}} to return the car or pay for an extension.'),
+    hero('Final notice', 'The {{vehicle_name}} is still not back', 'We wrote to you when your rental ended, {{first_name}}. You now have until {{final_deadline}} to return the car or pay for an extension.'),
     figure('Deadline', '{{final_deadline}}', 'Return to {{return_place}}, or pay for an extension before then.'),
     notice('alert', 'After the deadline', 'We may end the rental, disable the car once it is parked, and recover it. Recovery costs are charged to you and there is no refund.'),
     button('Pay for an extension now', '@booking_extend'),

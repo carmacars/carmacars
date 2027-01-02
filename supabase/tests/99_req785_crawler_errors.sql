@@ -16,6 +16,9 @@ language sql stable as $$ select jsonb_build_object('m', test.crawl_m(p_ago), 'e
 create or replace function test.crawl_keys(p jsonb) returns text
 language sql stable as $$ select coalesce(string_agg(x ->> 'key', ',' order by x ->> 'key'), '') from jsonb_array_elements(app.heal_agent_crawl(p) -> 'problems') x $$;
 
+-- the sections before 16 read the site with every page offered (REQ-1422)
+update program_settings set search_scope = 'full';
+
 -- ================================================================ 1. storing the minutes
 select test.eq('1 clean minutes are stored and raise no problem',
   (select format('%s|%s', r ->> 'stored', jsonb_array_length(r -> 'problems')) from app.heal_agent_crawl(jsonb_build_array(test.crawl_row(2, 'google', '{}'), test.crawl_row(2, 'bing', '{}'))) r),
@@ -130,15 +133,16 @@ select test.eq('9b a #418 with translator hints is translation; with clean hints
             app.client_error_kind('Minified React error #418', 'hints html[lang class] body[] foreign[div next-route-announcer] font=0 tel=2 rJ@x')), 'translation|crash');
 delete from client_errors where path = '/req1059/lens';
 select public.server_error_log(jsonb_build_object('path', '/req1059/lens', 'message', 'POST route /api/lens: aborted'));
-select test.eq('9c a device that cannot read a file or the camera is foreign', app.client_error_kind('NotReadableError: The I/O read operation failed.'), 'foreign');
+select test.eq('9c a device that cannot read a file or the camera is foreign', app.client_error_kind('NotReadableError: The I/O read operation failed.') || '|' || app.client_error_kind('The I/O read operation failed.'), 'foreign|foreign');
 select test.eq('9b an upload the phone stopped sending (": aborted") is network', (select kind from client_errors where path = '/req1059/lens'), 'network');
 delete from client_errors where path = '/req1059/lens';
 delete from client_errors where path like '/req910/%';
 select public.server_error_log(jsonb_build_object('path', '/req910/sitemap.xml', 'message', 'GET route /sitemap-files/vehicles/[file]: failed to pipe response'));
 select public.server_error_log(jsonb_build_object('path', '/req910/a', 'message', 'GET render /req910: boom for ana@example.com'));
 select public.server_error_log(jsonb_build_object('path', '/req910/a', 'message', 'GET render /req910: boom for bo@example.com', 'user_id', test.id('crawl_sales')));
-select test.eq('9 a client that hung up is network, a page that failed is server',
-  (select string_agg(kind, ',' order by kind) from client_errors where path like '/req910/%'), 'network,server,server');
+select public.server_error_log(jsonb_build_object('path', '/req910/Config', 'message', 'POST render /_not-found/page: Failed to parse body as FormData.'));
+select test.eq('9 a client that hung up is network, a scanner''s broken form is foreign (REQ-1514), a page that failed is server',
+  (select string_agg(kind, ',' order by kind) from client_errors where path like '/req910/%'), 'foreign,network,server,server');
 select test.eq('9 site_errors groups after masking: one group, two people, both roles, emails hidden',
   (select format('%s|%s|%s|%s', x ->> 'count', x ->> 'people', x -> 'roles', x ->> 'message')
      from jsonb_array_elements(app.site_errors(test.id('crawl_admin'), '{"path": "/req910/a", "hours": 1}') -> 'items') x),
@@ -436,3 +440,210 @@ delete from app.gsc_image_daily where day = '2031-02-11';
 delete from visitor_sessions where started_at = '2031-02-12 15:00+00';
 delete from tasks where dedupe_key = 'web_presence_month:2031-02-01' or dedupe_key = 'web_presence_fix:' || (select id from web_presence_targets where name = 'Req1334 page');
 delete from web_presence_targets where name = 'Req1334 page';
+
+-- folded here (test budget): REQ-1467, 7865: a milestone of visitors at once or of requests in a day is told to Admin once.
+delete from milestone_hits where true;
+select test.mk_user('ms_admin', 'admin');
+-- a day of its own, far from any other test's sessions
+create function pg_temp.t(p_after interval default '0') returns timestamptz language sql as $$ select timestamptz '2028-03-07 14:00 America/Toronto' + p_after $$;
+create function pg_temp.visitors(p_n integer, p_tag text, p_exclude text default null) returns void language sql as $$
+  insert into visitor_sessions (id, visitor_id, started_at, last_seen_at, exclude_reason)
+  select gen_random_uuid(), test.id('vis:' || p_tag || g), pg_temp.t('-1 minute'), pg_temp.t(), p_exclude from generate_series(1, p_n) g $$;
+create function pg_temp.told() returns text language sql as $$ select coalesce(string_agg(metric || ':' || step, ' ' order by metric, step), '') from milestone_hits where day = date '2028-03-07' $$;
+
+select pg_temp.visitors(9, 'a'); select pg_temp.visitors(5, 'bot', 'bot');
+select test.eq('bots are not visitors', (app.counts_now(pg_temp.t()) ->> 'live_now')::integer, 9);
+select test.eq('below the first step nobody is told', app.job_milestones(pg_temp.t()), 0);
+select pg_temp.visitors(1, 'b');
+select test.eq('the tenth is told', app.job_milestones(pg_temp.t()), 1);
+select test.eq('once', app.job_milestones(pg_temp.t('30 seconds')), 0);
+select pg_temp.visitors(45, 'c');
+select test.eq('a jump past 25 and 50 is one message', app.job_milestones(pg_temp.t('1 minute')), 1);
+select test.eq('at the highest step', pg_temp.told(), 'live:10 live:50');
+select test.ok('the words', exists (select 1 from app_events where payload ->> 'rule' = 'win_visitors_live' and payload ->> 'alert_title' = 'Milestone: 50 visitors on the site at once' and payload ->> 'alert_body' = '55 people are on the site now.'));
+update visitor_sessions set ended_at = pg_temp.t() where visitor_id in (select test.id('vis:c' || g) from generate_series(1, 45) g);
+select test.eq('a smaller crowd later the same day is not told again', app.job_milestones(pg_temp.t('2 minutes')), 0);
+
+select test.mk_owner('ms_own'); select test.mk_vehicle('ms_car', 'ms_own'); select test.mk_renter('ms_ren');
+do $$ begin
+  for i in 1..10 loop
+    perform test.mk_booking('CC-MS' || i, 'ms_car', 'ms_ren', '2028-04-' || lpad((i * 2)::text, 2, '0') || ' 10:00', '2028-04-' || lpad((i * 2 + 1)::text, 2, '0') || ' 10:00',
+      'cancelled', null, 'standard', null, '2028-03-07 09:00');
+  end loop;
+end $$;
+select test.eq('ten requests made today', (app.counts_now(pg_temp.t('3 minutes')) ->> 'requests_today')::integer, 10);
+select test.eq('are told', app.job_milestones(pg_temp.t('3 minutes')), 1);
+select test.eq('and yesterday''s do not count tomorrow', (app.counts_now(pg_temp.t('1 day')) ->> 'requests_today')::integer, 0);
+select test.ok('signed-in people cannot call it', not has_function_privilege('authenticated', 'public.business_counts()', 'execute') and not has_function_privilege('anon', 'public.business_counts()', 'execute'));
+
+-- ================================================================ 15. REQ-1512: one search has one page (7916), and the search week (7917)
+insert into seo_pages (slug, kind, name, facts, copy) values ('r1512-pearson', 'location', 'R1512 Pearson (YZQ)', '{"airport_code": "YZQ"}', '{"h1": "x"}'), ('r1512-off', 'location', 'R1512 Off', '{}', '{"h1": "x"}') on conflict do nothing;
+insert into seo_pages (slug, kind, name, copy) values ('toronto', 'location', 'Toronto', '{"h1": "x"}'), ('suv', 'use', 'SUV rental', '{"h1": "x"}'), ('monthly', 'use', 'Monthly', '{"h1": "x"}') on conflict (slug) do update set is_active = true, copy = excluded.copy;
+insert into seo_pages (slug, kind, name, copy) values ('luxury', 'use', 'Luxury', '{}') on conflict (slug) do update set copy = '{}';
+insert into places (kind, slug, name, country, is_active, region_id, lat, lng, population, iata)
+  select v.k, v.slug, v.name, 'CA', true, (select id from place_regions where code = 'CA-ON'), 43.7, -79.4, v.pop, v.iata
+    from (values (5, 'toronto-on', 'Toronto', 2700000, null), (6, 'toronto-small-on', 'Toronto', 10, null), (7, 'yzq-airport', 'R1512 Airport', null, 'YZQ'), (5, 'r1512-off-on', 'R1512 Off', 5, null),
+                 (5, 'r1512-town-on', 'R1512 Town', 900000, null)) v(k, slug, name, pop, iata) on conflict do nothing;
+select app.places_link_landings();
+select test.eq('15 a place gets its landing page by its name or airport code, the larger place first, and keeps its own slug',
+  (select string_agg(slug || '=' || landing_slug, ' ' order by slug) from places where landing_slug in ('toronto', 'r1512-pearson', 'r1512-off')), 'r1512-off-on=r1512-off toronto-on=toronto yzq-airport=r1512-pearson');
+update seo_pages set is_active = false where slug = 'r1512-off';
+select test.eq('15 a landing page switched off lets its place go at once (the trigger)', (select landing_slug from places where slug = 'r1512-off-on'), null);
+create function test.hub_to(p_term text, p_place text) returns text language sql stable as $$
+  select case when h is null then 'none' else coalesce('to ' || (h ->> 'redirect'), 'page ' || (h ->> 'path')) end from (select app.public_place_hub('rental', p_term, p_place) h) x $$;
+select test.eq('15 the second address of a place, a term or an airport moves to the one page; the landing page still reads its place',
+  concat_ws(' | ', test.hub_to('car-rental', 'toronto-on'), test.hub_to('rent-a-car', 'toronto-on'), test.hub_to('suv-rental', 'toronto-on'), test.hub_to('suv-rental', 'toronto'), test.hub_to('car-rental', 'yzq-airport'),
+            test.hub_to('suv-rental', 'r1512-pearson'), test.hub_to('car-rental', 'toronto')),
+  'to /car-rental/toronto | to /car-rental/toronto | to /car-rental/suv | to /car-rental/suv | to /car-rental/r1512-pearson | to /car-rental/suv-rental/yzq-airport | page /car-rental/toronto');
+select test.eq('15 another search keeps its own page, and so does a place or term with no landing page or one not written yet',
+  concat_ws(' | ', test.hub_to('car-subscription', 'toronto-on'), test.hub_to('suv-rental', 'yzq-airport'), test.hub_to('car-rental', 'r1512-off-on'), test.hub_to('car-rental', 'r1512-town-on'), test.hub_to('luxury-car-rental', 'toronto-on')),
+  'page /car-rental/car-subscription/toronto-on | page /car-rental/suv-rental/yzq-airport | page /car-rental/r1512-off-on | page /car-rental/r1512-town-on | page /car-rental/luxury-car-rental/toronto-on');
+select test.ok('15 a landing page switched off: its address, still linked, answers with the place''s own page',
+  test.hub_to('car-rental', 'r1512-off') = 'none' and app.place_hub_link('rental', 'car-rental', (select p from places p where slug = 'r1512-off-on')) = '/car-rental/r1512-off-on');
+select test.eq('15 no page links to a second address: the related links and the places around name the one page',
+  (select concat_ws(' | ', (select x ->> 'path' from jsonb_array_elements(h -> 'related_terms') x where x ->> 'slug' = 'suv-rental'), h -> 'term' ->> 'landing_path', h -> 'place' ->> 'landing_slug')
+     from (select app.public_place_hub('rental', 'car-rental', 'toronto') h) y), '/car-rental/suv | /car-rental/toronto | toronto');
+select test.eq('15 the base page of a place has its facts beside the redirect (the website before this release, the tracker install page)',
+  (select format('%s|%s', h -> 'place' ->> 'name', h ->> 'redirect') from (select app.public_place_hub('rental', 'car-rental', 'toronto-on') h) y), 'Toronto|/car-rental/toronto');
+select test.eq('15 the landing pages say which place they are', (select l ->> 'place_slug' from jsonb_array_elements(app.public_seo_links()) l where l ->> 'slug' = 'toronto'), 'toronto-on');
+select app.sitemap_ring_refresh();
+select app.sitemap_priority_refresh();
+select test.eq('15 no sitemap lists a second address, and the other pages of the place stay in',
+  (select string_agg(distinct path, ' ' order by path) from (select path from app.sitemap_priority_cache
+     union select e ->> 'path' from generate_series(1, 1 + (select max(id) from places) / (select place_sitemap_file_urls from app.settings())) g, unnest(array['car-rental', 'suv-rental', 'car-subscription']) t,
+       jsonb_array_elements(public.place_sitemap('rental', t, g)) e) x
+    where path in ('/car-rental/toronto-on', '/car-rental/suv-rental/toronto-on', '/car-rental/yzq-airport', '/car-rental/car-subscription/toronto-on', '/car-rental/suv-rental/yzq-airport')),
+  '/car-rental/car-subscription/toronto-on /car-rental/suv-rental/yzq-airport');
+select test.eq('15 a place with no landing page keeps all its rental pages in both lists (7933)',
+  (select string_agg(path, ' ' order by path) from app.sitemap_priority_cache where path in ('/car-rental/r1512-town-on', '/car-rental/suv-rental/r1512-town-on')) || ' | ' ||
+  (select string_agg(distinct e ->> 'path', ' ' order by e ->> 'path') from generate_series(1, 1 + (select max(id) from places) / (select place_sitemap_file_urls from app.settings())) g, unnest(array['car-rental', 'suv-rental']) t,
+     jsonb_array_elements(public.place_sitemap('rental', t, g)) e where e ->> 'path' like '%/r1512-town-on'),
+  '/car-rental/r1512-town-on /car-rental/suv-rental/r1512-town-on | /car-rental/r1512-town-on /car-rental/suv-rental/r1512-town-on');
+
+-- 7933: fewer pages offered to Google is one To do, told once
+select app.sitemap_rows_refresh();
+select test.eq('15 every kind of list is counted', (select string_agg(family, ',' order by family) from app.sitemap_counts_now() where urls > 0 and family in ('main list', 'site pages: landing', 'place pages: rental', 'place pages: sale')),
+  'main list,place pages: rental,place pages: sale,site pages: landing');
+insert into app.sitemap_counts values ('2031-02-10', 'r1512 gone', 1000), ('2031-02-10', 'r1512 few', 9);
+select test.eq('15 a kind of page gone from the lists is told, a few pages are not', app.job_sitemap_counts('2031-02-11 15:00+00'), 'fell: r1512 gone went from 1000 to 0.');
+-- the better days stay in the window for a week: the same fall is not told again on any of them, nor after
+select app.job_sitemap_counts('2031-02-11 15:00+00'::timestamptz + g * interval '6 hours') from generate_series(1, 40) g;
+select test.eq('15 and it is one To do, however often it is checked', (select count(*) from tasks where dedupe_key like 'sitemap_fall:%'), 1::bigint);
+insert into app.sitemap_counts values ('2031-02-24', 'r1512 gone', 500);
+select test.eq('15 a new fall is told again', app.job_sitemap_counts('2031-02-25 15:00+00'), 'fell: r1512 gone went from 500 to 0.');
+
+-- the week: no figures is a fault; then a good week, a fall, and a second run on the same Monday
+delete from app.gsc_page_query; delete from app.gsc_url_inspection; delete from web_phrase_answers; delete from app.ai_answer_checks;
+select app.job_seo_week('2031-03-03 14:40+00');
+select test.eq('15 a week with no figures is a To do, not a calm week',
+  (select format('%s|%s', cardinality(falls), (select count(*) from tasks where dedupe_key = 'seo_week:2031-03-03' and queue = 'admin')) from seo_weeks where week_of = '2031-03-03'), '3|1');
+select app.gsc_pages_store(jsonb_build_object('window_end', '2031-03-07', 'rows', (select jsonb_agg(jsonb_build_object('kind', 'query', 'key', 'suv rental ' || g, 'clicks', 2, 'impressions', 20, 'position', 5)) from generate_series(1, 20) g)
+  || '[{"kind": "query", "key": "carma cars toronto", "clicks": 90, "impressions": 200, "position": 1}]'));
+select app.gsc_urls_store((select jsonb_agg(jsonb_build_object('path', '/car-rental/r1512-' || g, 'state', 'x', 'bucket', 'indexed', 'core', g <= 30)) from generate_series(1, 40) g));
+update app.gsc_url_inspection set inspected_at = '2031-03-09' where true;
+insert into web_phrase_answers (checked_on, engine, phrase_no, named) select date '2031-03-08', 'chatgpt', g, g <= 5 from generate_series(1, 20) g;
+select app.job_seo_week('2031-03-10 14:40+00');
+select test.eq('15 a good week: our name apart from other searches, main pages only, AI answers named and asked, and no To do',
+  (select format('%s|%s|%s|%s of %s|%s|%s', name_clicks, other_clicks, other_page_one, main_indexed, main_checked, ai #>> '{renter chatgpt,named}', cardinality(falls)) from seo_weeks where week_of = '2031-03-10'), '90|40|20|30 of 30|5|0');
+update app.gsc_page_query set window_end = '2031-03-14', clicks = 1, impressions = 5, position = 30 where key like 'suv%';
+update app.gsc_url_inspection set inspected_at = '2031-03-16', bucket = case when path ~ '-[12]?[0-9]$' then bucket else 'crawled' end where core;
+update app.gsc_url_inspection set bucket = 'crawled' where path in (select '/car-rental/r1512-' || g from generate_series(1, 8) g);
+insert into web_phrase_answers (checked_on, engine, phrase_no, named) select date '2031-03-15', 'chatgpt', g, g <= 1 from generate_series(1, 20) g;
+select app.job_seo_week('2031-03-17 14:40+00');
+select test.eq('15 each figure that fell is named in one To do', (select format('%s|%s', cardinality(falls), falls[1]) from seo_weeks where week_of = '2031-03-17'), '5|Clicks from searches without our name went from 40 to 20 (28 days).');
+insert into seo_weeks (week_of, window_end, other_clicks, main_checked) select date '2032-01-05' + 7 * g, date '2032-01-02' + 7 * g, 100 - 11 * g, 30 from generate_series(0, 4) g;
+update app.gsc_page_query set window_end = '2032-02-06', clicks = 2 where key like 'suv%';
+select app.job_seo_week('2032-02-09 14:40+00');
+select test.ok('15 a slow fall is seen: each week is compared with the one four weeks before', (select 'Clicks from searches without our name went from 89 to 40 (28 days).' = any (falls) from seo_weeks where week_of = '2032-02-09'));
+select test.eq('15 a second run on the same Monday adds nothing', app.job_seo_week('2031-03-17 20:00+00') || '|' || (select count(*) from tasks where dedupe_key = 'seo_week:2031-03-17'), 'already stored|1');
+select test.throws('15 only an Admin reads the weeks', format('select public.server_seo_weeks(%L)', test.id('crawl_sales')));
+-- REQ-1540 (7966): indexed and not, by kind of page with the reason
+select test.eq('15 the week keeps what Google has and has not by kind of page', (select format('%s|%s|%s', pages -> 0 ->> 'kind', pages -> 0 ->> 'checked', (pages -> 0 ->> 'indexed')::int + (pages -> 0 ->> 'read_not_kept')::int) from seo_weeks where week_of = '2031-03-17'), 'Car rental by city|40|40');
+select test.eq('15 each address has its kind', (select string_agg(app.page_type(p), '|' order by n) from unnest(array['/', '/cars/kia', '/cars/kia/soul', '/cars/kia/soul/2021', '/cars/kia/soul/2021/ajax-on', '/car-rental/suv-rental/barrie', '/buy/kia', '/t/suv-rental/kia', '/trackers/install/ajax']) with ordinality x(p, n)),
+  'Site pages|Our cars and makes|Models|Model years|Trims, and cars by place and colour|Services by place|Buying and owning|Cars by search term|Partners and trackers');
+select test.throws('15 only an Admin reads the kinds', format('select public.server_gsc_page_types(%L)', test.id('crawl_sales')));
+
+-- ================================================================ 16. REQ-1522 (7936): only the strong pages, and back
+insert into place_regions (code, country, name, is_enabled) values ('US-NY', 'US', 'New York', true), ('CA-ON', 'CA', 'Ontario', true) on conflict (code) do update set is_enabled = true;
+insert into places (kind, slug, name, country, is_active, region_id, lat, lng, population)
+  select v.k, 'r1522-' || v.slug, 'R1522 ' || v.slug, left(v.r, 2), true, (select id from place_regions where code = v.r), v.lat, v.lng, v.pop
+    from (values (5, 'city', 'CA-ON', 43.6, -79.6, 800000), (5, 'village', 'CA-ON', 43.6, -79.6, 12), (5, 'near', 'CA-ON', 44.1, -79.4, 11), (5, 'far-city', 'CA-ON', 48.4, -89.2, 9000000), (5, 'new-york', 'US-NY', 40.7, -74.0, 8000000), (2, 'state', 'US-NY', 42.9, -75.5, 19000000),
+                 (6, 'streets', 'CA-ON', 43.6, -79.6, 700000), (7, 'airport', 'CA-ON', 43.6, -79.6, null), (7, 'far-airport', 'CA-ON', 48.4, -89.2, null)) v(k, slug, r, lat, lng, pop);
+select test.eq('16 REQ-1540 (7970): the make pages name the bigger towns we deliver to, never one out of reach, each with its page, distance and fee rule',
+  (select format('%s|%s|%s', string_agg(substr(x ->> 'name', 7), ' ') filter (where x ->> 'name' ~ '^R1522'), bool_and(x ->> 'path' ~ '^/car-rental/' and (x ->> 'km')::numeric >= 0 and x ? 'fee_cents'), count(*) <= 40) from jsonb_array_elements(public.delivery_towns(40)) x), 'city village near|t|t');
+-- the fee a place page names is the fee of a quote to the same point, near us (inside the km the base fee includes) and far
+create temp table r1540_base as select pg_get_functiondef('app.place_base_delivery_cents()'::regprocedure) d;
+create or replace function app.place_base_delivery_cents() returns bigint language sql stable security definer set search_path = public, app, pg_temp as $$ select 7500::bigint $$;
+select test.eq('16 REQ-1540 (7970): a place page names the delivery fee a renter is quoted, near and far',
+  (select string_agg(app.place_delivery(p) ->> 'fee_from_cents', '|' order by p.slug) from places p where p.slug in ('r1522-city', 'r1522-near')),
+  (select string_agg((round(least(greatest(7500 + (app.delivery_fee(null, 'pickup', jsonb_build_object('kind', 'delivery', 'lat', p.lat, 'lng', p.lng)) ->> 'distance_cents')::bigint, coalesce(s.delivery_min_cents, 0)),
+     coalesce(s.delivery_max_cents, 1000000000))::numeric / s.delivery_round_cents) * s.delivery_round_cents)::bigint::text, '|' order by p.slug) from places p, app.settings() s where p.slug in ('r1522-city', 'r1522-near')));
+do $$ begin execute (select d from r1540_base); end $$;
+-- a hundred towns bigger than the village fill the count of cities
+insert into places (kind, slug, name, country, is_active, region_id, lat, lng, population)
+  select 5, 'r1522-town-' || g, 'R1522 Town ' || g, 'CA', true, (select id from place_regions where code = 'CA-ON'), 43.6, -79.6, 1000 + g from generate_series(1, 100) g;
+delete from app.gsc_page_query; delete from app.gsc_page_totals; delete from app.search_earned_path;
+insert into app.gsc_page_query (kind, key, clicks, impressions, position, window_end) values
+  ('page', '/cars/r1522/x/2021/r1522-village', 2, 9, 30, '2031-04-01'), ('page', '/rent-vs-own/r1522/x/2021', 0, 5, 20, '2031-04-01'), ('page', '/buy/r1522', 1, 1, 40, '2031-04-01'),
+  ('page', '/rent-vs-own/r1522/y/2021', 0, 4, 2, '2031-04-01'), ('page', '/cars/r1522/x/2021/old-trim', 3, 9, 3, '2031-04-01'), ('page', '/cars/r1522/x', 9, 99, 3, '2031-04-01'),
+  ('page', '/car-rental/suv-rental/r1522-new-york', 1, 2, 9, '2031-04-01');
+create function test.r1522() returns text language sql stable as $$
+  select string_agg(substr(p.slug, 7), ' ' order by p.slug) from places p join place_terms t on t.vertical = 'rental' and t.slug = 'suv-rental'
+   where p.slug like 'r1522-%' and p.slug !~ 'town' and app.place_hub_indexable(p, t, false, 0)
+     and exists (select 1 from generate_series(1, 1 + (select max(id) from places) / (select place_sitemap_file_urls from app.settings())) g, jsonb_array_elements(public.place_sitemap('rental', 'suv-rental', g)) e where e ->> 'path' like '%/' || p.slug) $$;
+create function test.r1522_rest() returns text language sql stable as $$
+  select string_agg(substr(p.slug, 7), ' ' order by p.slug) from places p join place_terms t on t.vertical = 'rental' and t.slug = 'suv-rental'
+   where p.slug like 'r1522-%' and p.slug !~ 'town' and not app.place_hub_indexable(p, t, false, 0) $$;
+update program_settings set search_scope = 'strong';
+select app.sitemap_priority_refresh();
+select test.eq('16 the strong places: the biggest cities we deliver to and their airports; and a page somebody clicked, wherever it is', test.r1522(), 'airport city new-york');
+select test.eq('16 every other place says noindex: a page and its sitemap never differ', test.r1522_rest(), 'far-airport far-city near state streets village');
+select test.eq('16 the count of cities is kept', (select count(*) from app.sitemap_ring_place r join places p on p.id = r.place_id where p.kind = 5), 100::bigint);
+select test.eq('16 only the tree of cars for rent has files, with no file of cars in a place',
+  (select format('%s|%s', v ->> 'trees', v ->> 'tiers') from (select app.vehicle_sitemap_shape_live() v) x), '[""]|0');
+select test.eq('16 a page outside the list that people found stays and is listed; a page seen less, an old trim and a page of the list are not noted',
+  (select string_agg(c.path, ' ' order by c.path) from app.sitemap_priority_cache c where c.sort >= 950000) || ' = ' || (select string_agg(e, ' ' order by e) from jsonb_array_elements_text(public.search_earned_paths()) e),
+  '/buy/r1522 /cars/r1522/x/2021/r1522-village /rent-vs-own/r1522/x/2021 = /buy/r1522 /cars/r1522/x/2021/r1522-village /rent-vs-own/r1522/x/2021');
+select test.ok('16 the website alone reads that list', not has_function_privilege('anon', 'public.search_earned_paths()', 'execute') and not has_function_privilege('authenticated', 'public.search_earned_paths()', 'execute'));
+select test.eq('16 the list of places does not grow by itself', app.sitemap_ring_tick(now()) ->> 'changed', 'false');
+-- the chosen fall makes no To do; a later one does; the decision is asked once, after 8 weeks
+delete from app.sitemap_counts; delete from tasks where dedupe_key like 'sitemap_fall:%';
+update program_settings set search_scope_since = '2031-05-01 15:00+00';
+insert into app.sitemap_counts values ('2031-05-01', 'r1522 thin', 90000);
+select test.eq('16 the fall of the switch itself is not told', app.job_sitemap_counts('2031-05-02 15:00+00'), 'no new fall');
+insert into app.sitemap_counts values ('2031-05-03', 'r1522 strong', 500);
+select test.eq('16 a fall after it is', app.job_sitemap_counts('2031-05-04 15:00+00'), 'fell: r1522 strong went from 500 to 0.');
+select app.job_sitemap_counts('2031-06-25 15:00+00');
+select test.eq('16 before 8 weeks nobody is asked to decide', (select count(*) from tasks where dedupe_key like 'search_scope_decide:%'), 0::bigint);
+select app.job_sitemap_counts(t) from unnest(array['2031-06-26 15:00+00', '2031-06-26 21:00+00']::timestamptz[]) t;
+select test.eq('16 after 8 weeks one To do asks for the decision', (select string_agg(dedupe_key || '|' || queue, ' ') from tasks where dedupe_key like 'search_scope_decide:%'), 'search_scope_decide:2031-05-01|admin');
+update tasks set status = 'done', completed_at = now() where dedupe_key like 'search_scope_decide:%';
+select app.job_sitemap_counts('2031-06-27 15:00+00');
+select test.eq('16 a decision made is not asked again', (select count(*) from tasks where dedupe_key like 'search_scope_decide:%'), 1::bigint);
+-- a language version of a thin page still opens, and is out of the languages file
+select test.ok('16 the language versions of thin pages are still made, and the languages file lists none of them',
+  (select coalesce(bool_and(v ->> 'path' !~ '^/t/|^/cars/[^/]+/[^/]+/[^/]+/'), true) from jsonb_array_elements(public.sitemap_languages() -> 'pages') v)
+  and pg_get_functiondef('app.vehicle_language_paths_pre6300()'::regprocedure) ~ 's.vpage_term_index or s.search_scope = ''strong''');
+select test.ok('16 a file of places with none of the list in it is not named', not exists (select 1 from jsonb_array_elements(public.place_sitemap_files()) f
+  where jsonb_array_length(public.place_sitemap(f ->> 'vertical', f ->> 'term', (f ->> 'page')::integer)) = 0 and not exists (select 1 from app.sitemap_ring_place r where (r.place_id - 1) / (select place_sitemap_file_urls from app.settings()) + 1 = (f ->> 'page')::integer)));
+-- and back, the way the Admin page saves it: a dated copy of the row (an insert), then a second change on the same day (an update)
+update program_settings set effective_from = app.today() - 1 where effective_from = app.today();
+select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"search_scope": "full", "vpage_buy_index": false}}');
+select test.eq('16 one switch back: every place and every tree is in search again',
+  (select format('%s|%s|%s', coalesce(test.r1522_rest(), 'none'), vpage_place_index and vpage_term_index and vpage_buy_index and vpage_detailing_index and vpage_bodyshop_index, sitemap_place_ring is null) from app.settings()), 'none|t|t');
+select test.ok('16 and the list of places is every place at once', (select count(*) from app.sitemap_ring_place) = (select count(*) from places where is_active and kind > 2 and kind <> 8));
+select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"search_scope": "strong", "vpage_buy_index": true}}');
+select test.eq('16 and on again from the same form', (select format('%s|%s|%s', test.r1522(), vpage_buy_index, sitemap_place_ring) from app.settings()), 'airport city new-york|f|100');
+select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"search_scope": "full"}}');
+update program_settings set vpage_buy_index = false where true;
+select test.ok('16 a switch changed by hand is not touched while the scope stays', (select not vpage_buy_index and vpage_term_index from app.settings()));
+-- a save of another setting, as the day's first copy and as a change of it, does not make the list of places again: a place taken out stays out
+delete from app.sitemap_ring_place where place_id = (select min(place_id) from app.sitemap_ring_place);
+create temp table r1522_ring as select count(*) n from app.sitemap_ring_place;
+update program_settings set effective_from = app.today() - 2 where effective_from = app.today() - 1;
+update program_settings set effective_from = app.today() - 1 where effective_from = app.today();
+select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"vpage_buy_index": true}}');
+select app.admin_save(test.id('crawl_admin'), 'program_settings', '{"key": "current", "values": {"vpage_buy_index": false}}');
+select test.ok('16 a save of another setting does not make the list of places again',
+  exists (select 1 from program_settings where effective_from = app.today()) and (select count(*) from app.sitemap_ring_place) = (select n from r1522_ring));
+select app.sitemap_ring_refresh();

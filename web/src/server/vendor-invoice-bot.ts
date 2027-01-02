@@ -3,7 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { storage } from '@/integrations/storage';
 import { ocrRead } from '@/integrations/ocr';
-import { fetchWhatsAppMedia, type IncomingMedia } from '@/integrations/meta-messaging';
+import { whatsappFile, type WhatsAppFile } from '@/integrations/whatsapp';
 import { claimFileKind, MAX_VENDOR_FILE_BYTES } from '@/features/api-access/tools';
 import { captionAmounts, readAmounts } from '@/features/vendor-invoices/caption';
 import { botReply, type BotFiled } from '@/features/vendor-invoices/reply';
@@ -16,10 +16,10 @@ import { sha256Hex } from '@/server/links';
 const SR = { role: 'service_role' as const };
 type Take = { ok: boolean; reason?: string; result?: BotFiled };
 
-export async function vendorInvoiceFromWhatsApp(m: IncomingMedia, o: { version: string; token: string }): Promise<string | null> {
+export async function vendorInvoiceFromWhatsApp(m: WhatsAppFile, o: { key: string; from: string }): Promise<string | null> {
   const who = (await rpc('server_whatsapp_vendor_invoice' as never, { p: { from: m.sender, check: true } } as never, SR).catch(() => null)) as unknown as { ok: boolean } | null;
   if (!who?.ok) return null;
-  const bytes = await fetchWhatsAppMedia({ mediaId: m.mediaId, version: o.version, token: o.token, max: MAX_VENDOR_FILE_BYTES });
+  const bytes = await whatsappFile({ ...o, file: m, max: MAX_VENDOR_FILE_BYTES });
   if (!bytes) return 'The file could not be downloaded (8 MB at most). Send it again, or add it in Admin > Expenses.';
   const kind = claimFileKind(bytes);
   if (!kind) return 'Send the invoice as a photo (JPEG or PNG) or a PDF.';

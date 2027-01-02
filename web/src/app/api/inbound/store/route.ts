@@ -6,6 +6,7 @@ import { parseMime, plainAddress } from '@/features/turo/email';
 import { robotEmail } from '@/features/auto-reply/faq';
 import { ownerEmailAnswer } from '@/server/owner-answer';
 import { receiveEtransferEmail } from '@/server/etransfer-email';
+import { senderSigned } from '@/features/money/interac-dkim';
 import { askInbound, displayName, hasFiles } from '@/server/inbound-ask';
 import { vendorInvoiceFromEmail } from '@/server/vendor-invoice-email';
 
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   const automated = etransfer !== null || robotEmail(m.headers, `${m.from} ${from}`);
   const r = (await rpc('server_inbound_email_store', { p: { message_id: ref, from, name: displayName(m.from), to,
     subject: m.subject, body: m.text.slice(0, 20_000), received_at: m.date?.toISOString() ?? null,
-    automated } as unknown as Json }, SR)) as unknown as { id?: string; stored?: boolean; filed_as?: string } | null;
+    automated, sender_signed: await senderSigned(raw).catch(() => false) } as unknown as Json }, SR)) as unknown as { id?: string; stored?: boolean; filed_as?: string } | null;
   const age = Date.now() - (m.date?.getTime() ?? Date.now());
   const fresh = r?.stored === true && age < 2 * 864e5;
   if (r?.stored && r.id && r.filed_as === 'vendor') {

@@ -22,7 +22,7 @@ create or replace function test.os(p_key text) returns text language sql stable 
   select status || coalesce(':' || status_reason, '') from notification_outbox where dedupe_key = 'os-' || p_key $$;
 select test.eq('a week-old staff alert is skipped (it is in the in-app notices)', test.os('staff'), 'skipped:stale: 7 days');
 select test.ok('a fresh staff alert still goes', test.os('staffnew') !~ '^skipped');
-select test.eq('an offer email for an offer no longer open is skipped', test.os('offer'), 'skipped:stale: the offer is no longer open');
+select test.eq('an offer email for an offer no longer open is skipped', test.os('offer'), 'skipped:over: the offer is no longer open');
 select test.ok('a receipt still goes, a week old', test.os('receipt') !~ '^skipped');
 select test.eq('a renter email older than 72 hours is skipped', test.os('old'), 'skipped:stale: 5 days');
 select test.ok('a renter email under 72 hours still goes', test.os('fresh') !~ '^skipped');

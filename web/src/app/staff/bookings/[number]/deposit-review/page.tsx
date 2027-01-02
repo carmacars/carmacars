@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { bookingWord } from '@/lib/booking-word';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { vaPage } from '@/server/va';
@@ -20,7 +21,7 @@ export default async function VaDepositReview({ params }: { params: Promise<{ nu
   if (!v?.booking_id) notFound();
   const base = `/staff/bookings/${encodeURIComponent(n)}`;
   return (<>
-    <PageHead kicker={<><Link prefetch={false} className="link" href="/staff/deposit-reviews">Deposit reviews</Link> · <Link prefetch={false} className="link" href={base}>{n}</Link></>} title="Deposit review"
+    <PageHead kicker={<><Link prefetch={false} className="link" href="/staff/deposit-reviews">Deposit reviews</Link> · <Link prefetch={false} className="link" href={base}>{bookingWord(n)}</Link></>} title="Deposit review"
       purpose="Fleet checks, Finance double-checks, then bill what is owed or release the deposit." />
     <ReviewPage d={v} report={r?.booking_id ? r : null} base={base} tollsHref="/staff/tolls" refresh={[`${base}/deposit-review`, base, '/staff/deposit-reviews']} />
   </>);

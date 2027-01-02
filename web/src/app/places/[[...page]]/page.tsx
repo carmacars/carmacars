@@ -4,7 +4,9 @@ import { notFound } from 'next/navigation';
 import { SitePageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, seoMeta, type Trail } from '@/features/seo/meta';
+import { inSearch } from '@/features/seo/scope';
 import { rpc } from '@/lib/db/repo';
+import { hubPath } from '@/features/places/data';
 import { getSettings } from '@/lib/site';
 import { ServicePromo } from '@/features/services/ServicePromo';
 
@@ -14,7 +16,7 @@ import { ServicePromo } from '@/features/services/ServicePromo';
 export const dynamic = 'force-dynamic';
 type Params = { params: Promise<{ page?: string[] }> };
 type IndexRow = { page: number; places: number; regions: string[]; first: string | null; last: string | null };
-type PlaceRow = { slug: string; name: string; kind: string; country: string; region: string | null; region_name: string | null; parent: string | null };
+type PlaceRow = { slug: string; name: string; kind: string; country: string; region: string | null; region_name: string | null; parent: string | null; landing_slug?: string | null };
 
 const KIND = PLACES.kind;
 const pageNo = (seg: string[] | undefined) => { if (!seg?.length) return 0; if (seg.length !== 1 || !/^[1-9]\d{0,5}$/.test(seg[0]!)) return -1; return Number(seg[0]); };
@@ -24,7 +26,7 @@ export async function generateMetadata({ params }: Params) {
   if (n < 0) notFound();
   return n === 0
     ? seoMeta({ title: 'Every Place We Cover | CarmaCars', path: '/places', description: 'Every city, town, neighbourhood and airport with a CarmaCars page in Canada, the United States and Mexico, by region.' })
-    : seoMeta({ title: `Places, Page ${n} | CarmaCars`, path: `/places/${n}`, description: `Cities, towns, neighbourhoods and airports with a CarmaCars page: page ${n} of the place directory.` });
+    : seoMeta({ title: `Places, Page ${n} | CarmaCars`, path: `/places/${n}`, noindex: !(await inSearch(`/places/${n}`, (strong) => !strong)), description: `Cities, towns, neighbourhoods and airports with a CarmaCars page: page ${n} of the place directory.` });
 }
 
 export default async function Places({ params }: Params) {
@@ -67,7 +69,7 @@ export default async function Places({ params }: Params) {
       <section className="section"><div className="wrap stack-lg">
         {[...groups].map(([k, list]) => { const [region, kind] = k.split('|'); return (
           <section key={k} className="stack" aria-label={`${KIND[kind!] ?? kind} in ${region}`}><h2 className="d4">{KIND[kind!] ?? kind}, {region}</h2>
-            <ul className="chips">{list.map((r) => <li key={r.slug}><Link prefetch={false} className="chip" href={`/car-rental/${r.slug}`}>{r.name}{r.parent && r.kind === 'neighbourhood' ? `, ${r.parent}` : ''}</Link></li>)}</ul></section>); })}
+            <ul className="chips">{list.map((r) => <li key={r.slug}><Link prefetch={false} className="chip" href={hubPath('rental', 'car-rental', r)}>{r.name}{r.parent && r.kind === 'neighbourhood' ? `, ${r.parent}` : ''}</Link></li>)}</ul></section>); })}
         <nav aria-label="More pages" className="row">
           {prev && <Link prefetch={false} className="link" href={`/places/${prev}`} rel="prev">Page {prev}</Link>}
           <Link prefetch={false} className="link" href="/places">{PLACES.every}</Link>

@@ -1,19 +1,17 @@
 import { NextResponse, after } from 'next/server';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
-import { incomingCalls, incomingMedia, incomingMessages, sendMetaReply, verifyMetaSignature } from '@/integrations/meta-messaging';
-import { vendorInvoiceFromWhatsApp } from '@/server/vendor-invoice-bot';
+import { incomingMessages, sendMetaReply, verifyMetaSignature } from '@/integrations/meta-messaging';
 import { autoReply, inboundAck } from '@/server/auto-reply';
-import { agentTellWhatsapp } from '@/server/agents';
 import { sameSecret } from '@/lib/security/same-origin';
 
-// AI auto-replies on Messenger, Instagram and WhatsApp (release 36, migration 2110): Meta's webhook. GET is Meta's check
+// AI auto-replies on Messenger and Instagram (release 36, migration 2110): Meta's webhook. GET is Meta's check
 // when the webhook is added (the verify token of Program settings auto_reply_meta_verify_token); POST is a delivery,
 // trusted only with a valid signature (the Worker's META_APP_SECRET; unset: nothing is read). Meta wants a 200 at once: the
-// answers are worked out after it (the FAQ, the free Workers AI allowance, the To do for staff when unsure).
+// answers are worked out after it (the FAQ, the site's own AI, the To do for staff when unsure). WhatsApp: api/webhooks/whatsapp.
 export const dynamic = 'force-dynamic';
 const SR = { role: 'service_role' as const };
-interface Cfg { verify_token: string; graph_version: string; page_token: string | null; whatsapp_phone_id: string | null; call_text: string | null; on: Record<'messenger' | 'instagram' | 'whatsapp', boolean> }
+interface Cfg { verify_token: string; graph_version: string; page_token: string | null; on: Record<'messenger' | 'instagram', boolean> }
 
 export async function GET(req: Request) {
   const u = new URL(req.url);
@@ -32,44 +30,14 @@ export async function POST(req: Request) {
   let body: unknown;
   try { body = JSON.parse(raw); } catch { return NextResponse.json({ error: 'not JSON' }, { status: 400 }); }
   const msgs = incomingMessages(body).slice(0, 10);
-  const calls = incomingCalls(body).slice(0, 5);
-  const media = incomingMedia(body).slice(0, 5);
-  if (msgs.length || calls.length || media.length) {
+  if (msgs.length) {
     after(async () => {
       const cfg = (await rpc('server_meta_messaging', {}, SR).catch(() => null)) as unknown as Cfg | null;
       if (!cfg) return;
-      // REQ-524: a call on WhatsApp gets one reply (once per call id) that points to the regular phone line
-      for (const k of calls) {
-        if (!cfg.on.whatsapp || !cfg.call_text || (k.to && cfg.whatsapp_phone_id && k.to !== cfg.whatsapp_phone_id)) continue;
-        try {
-          if (!(await rpc('server_whatsapp_call_claim', { p_call: k.id }, SR))) continue;
-          const r = await sendMetaReply({ channel: 'whatsapp', to: k.from, text: cfg.call_text, version: cfg.graph_version, pageToken: null, whatsappToken: env().WHATSAPP_TOKEN ?? null, whatsappPhoneId: cfg.whatsapp_phone_id });
-          if (!r.ok) console.warn(`meta call reply: not sent (${r.error ?? 'error'})`);
-        } catch (e) { console.warn(`meta call reply: ${e instanceof Error ? e.message.slice(0, 120) : 'error'}`); }
-      }
-      // REQ-1018 (6520): a vendor invoice photo or PDF from an Admin, Finance or Fleet number: sorted to its car and owner, answered
-      for (const m of media) {
-        const token = env().WHATSAPP_TOKEN ?? null;
-        if (!token || !cfg.whatsapp_phone_id || (m.to && m.to !== cfg.whatsapp_phone_id)) continue;
-        try {
-          const text = await vendorInvoiceFromWhatsApp(m, { version: cfg.graph_version, token });
-          if (!text) continue;
-          const r = await sendMetaReply({ channel: 'whatsapp', to: m.sender, text, version: cfg.graph_version, pageToken: null, whatsappToken: token, whatsappPhoneId: cfg.whatsapp_phone_id });
-          if (!r.ok) console.warn(`vendor invoice bot: reply not sent (${r.error ?? 'error'})`);
-        } catch (e) { console.warn(`vendor invoice bot: ${e instanceof Error ? e.message.slice(0, 120) : 'error'}`); }
-      }
       for (const m of msgs) {
         if (!cfg.on[m.channel]) continue;
-        // a WhatsApp delivery for another number of the account is not ours to answer
-        if (m.channel === 'whatsapp' && m.to && cfg.whatsapp_phone_id && m.to !== cfg.whatsapp_phone_id) continue;
-        const send = (text: string) => sendMetaReply({ channel: m.channel, to: m.sender, text, version: cfg.graph_version, pageToken: cfg.page_token,
-          whatsappToken: env().WHATSAPP_TOKEN ?? null, whatsappPhoneId: cfg.whatsapp_phone_id });
+        const send = (text: string) => sendMetaReply({ channel: m.channel, to: m.sender, text, version: cfg.graph_version, pageToken: cfg.page_token });
         try {
-          // REQ-1174 (7221): an Admin's own WhatsApp number tells an agent what to do; the reply says where it went
-          if (m.channel === 'whatsapp') {
-            const t = await agentTellWhatsapp(m.sender, m.text).catch(() => ({ handled: false }) as { handled: boolean; reply?: string });
-            if (t.handled) { if (t.reply) await send(t.reply); continue; }
-          }
           // REQ-1145: 1. the instant fixed line (once a day), 2. the answer, 3. the hand-over To do when unsure
           const ack = await inboundAck(m.channel, m.sender, null, m.text);
           if (ack.sent && ack.text) {
@@ -86,5 +54,5 @@ export async function POST(req: Request) {
       }
     });
   }
-  return NextResponse.json({ received: msgs.length, calls: calls.length, media: media.length });
+  return NextResponse.json({ received: msgs.length });
 }

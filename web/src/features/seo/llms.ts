@@ -60,7 +60,7 @@ export function keyFacts(f: EntityFacts): Array<[string, string]> {
     ['What', `Car rental${f.chauffeurFromCents ? ', chauffeur service' : ''}, delivery to your door or the airport, insurance replacement rentals, detailing and body work${f.tracker ? ', an owner program for people who list their car, and a GPS tracker with a kill switch for car owners' : ''}`],
     ['Where', `${f.address}. Serving ${f.serviceArea}.`],
     ['Price from', f.fleet.fromDailyCents ? `${money(f.fleet.fromDailyCents)} a day${f.fleet.fromWeeklyCents ? `, ${money(f.fleet.fromWeeklyCents)} a week` : ''}, before HST (${f.policy.hst}). Each car shows its own rates and deposit.` : 'Each car shows its own rates and deposit.'],
-    ['How to book', 'Choose a car and send a request online. No payment to request; you pay once we confirm the car and the price.'],
+    ['How to book', 'Choose a car, or a type of car and we pick it, and send a request online. No payment to request; you pay once we confirm the car and the price.'],
     ['Payment', f.policy.payWays ? `${f.policy.payWays.replace(/^./, (x) => x.toUpperCase())}` : null],
     ['Drivers', `${f.drivers.minAge} and up, ${f.drivers.licence}`],
     ['Hours', f.hours],

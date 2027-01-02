@@ -1,4 +1,5 @@
 'use client';
+import { stop } from '@/lib/clock';
 import { useEffect, useState } from 'react';
 import Link from '@/components/Link';
 import { when } from '@/features/agreement/model';
@@ -10,7 +11,7 @@ import { addressWords, licenceWords, profileFlags, type ProfileDriver, type Rent
 // the renter's record; onDrivers (Add a rental) fills its additional drivers from the ones on file in one tap.
 const todayIso = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
-export function RenterOnFile({ renterId, returnIso, onDrivers, base, testId = 'renter-on-file' }: { base?: string; renterId: string | null; returnIso?: string | null; onDrivers?: (d: ProfileDriver[]) => void; testId?: string }) {
+export function RenterOnFile({ renterId, returnIso, onDrivers, base, testId = 'renter-on-file', separate, onSeparate }: { separate?: boolean; onSeparate?: (v: boolean) => void; base?: string; renterId: string | null; returnIso?: string | null; onDrivers?: (d: ProfileDriver[]) => void; testId?: string }) {
   const [p, setP] = useState<RenterProfile | null>(null);
   useEffect(() => {
     let live = true;
@@ -25,7 +26,8 @@ export function RenterOnFile({ renterId, returnIso, onDrivers, base, testId = 'r
   return (
     <div className="small stack" data-testid={testId} style={{ gap: 'var(--s-1)' }}>
       {base && /* order: the request already open */ open.map((o) => <span key={o.booking_number} className="alert alert--warn" data-testid={`${testId}-request`}>
-        <span>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {when(o.return_at)}. <Link prefetch={false} className="link" href={`${base}/bookings/${o.booking_number}?tab=review`}>Turn that request into the offer</Link> instead of making a second one.</span></span>)}
+        <span>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {stop(when(o.return_at))} <Link prefetch={false} className="link" href={`${base}/bookings/${o.booking_number}?tab=review`}>Open it</Link></span></span>)}
+      {/* REQ-1529: the offer changes the open request; a second car is said, never guessed */ onSeparate && open.length > 0 && <label className="check"><input type="checkbox" checked={!!separate} onChange={(e) => onSeparate(e.target.checked)} data-testid={`${testId}-separate`} /> <span>A second rental. Leave this off to change the request they have.</span></label>}
       {p.licence && <span>Licence on file: {licenceWords(p.licence, true)}</span>}
       {p.address && <span>Home address: {addressWords(p.address)}</span>}
       {p.drivers.length > 0 && <span>Drivers named before: {p.drivers.map((x) => x.full_name).join(', ')}{onDrivers && <> <button type="button" className="btn btn--quiet btn--sm" onClick={() => onDrivers(p.drivers)} data-testid={`${testId}-drivers`}>Add them</button></>}</span>}

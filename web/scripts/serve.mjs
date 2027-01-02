@@ -46,10 +46,11 @@ function localPublic(req, res) {
 // outside the Admin portal is refused; requests for the Admin portal are marked so the Admin is themselves there.
 const VIEW_AS_COOKIE = 'cc-view-as';
 const isAdminArea = (p) => /^\/admin(\/|$)/.test(p);
-function viewAsWriteRefused(method, pathname, cookie) {
+const adminThemselves = (p, h) => { if (isAdminArea(p)) return true; if (!p.startsWith('/api/')) return false; try { const u = new URL(h.referer); return u.host === h.host && isAdminArea(u.pathname); } catch { return false; } };
+function viewAsWriteRefused(method, pathname, cookie, h) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return false;
   if (!String(cookie || '').split(';').some((p) => p.trim().startsWith(`${VIEW_AS_COOKIE}=`) && p.trim().length > VIEW_AS_COOKIE.length + 1)) return false;
-  return !(isAdminArea(pathname) || pathname.startsWith('/api/view-as/') || pathname.startsWith('/api/webhooks/'));
+  return !(adminThemselves(pathname, h) || pathname.startsWith('/api/view-as/') || pathname.startsWith('/api/webhooks/'));
 }
 
 // The last good copy of the public pages (0106, src/lib/edge/page-cache.ts serveEdge), as the Worker keeps it: a public
@@ -191,7 +192,7 @@ http.createServer(async (req, res) => {
   // R48 integration: the staff portals' sign-in redirect as a real 307, as the Worker and the VPS front answer it (portal-gate.ts)
   { const signIn = portalGate?.portalSignIn(req.method, `http://${req.headers.host ?? 'localhost'}${req.url ?? '/'}`, { get: (n) => { const v = req.headers[n.toLowerCase()]; return v === undefined ? null : Array.isArray(v) ? v.join(', ') : v; } });
     if (signIn) { res.writeHead(307, { ...security, location: signIn, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }); res.end(); req.resume(); return; } }
-  if (viewAsWriteRefused(req.method, pathname, req.headers.cookie)) {
+  if (viewAsWriteRefused(req.method, pathname, req.headers.cookie, req.headers)) {
     if (req.headers['next-action']) { res.writeHead(200, { ...security, 'content-type': 'text/plain', 'cache-control': 'no-store', 'x-action-redirect': '/read-only;push' }); res.end(); }
     else {
       res.writeHead(403, { ...security, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
@@ -202,7 +203,7 @@ http.createServer(async (req, res) => {
   }
   const headers = { ...req.headers, 'accept-encoding': 'identity', 'x-forwarded-host': req.headers.host, 'x-forwarded-proto': 'http' };
   delete headers['x-cc-admin-area'];
-  if (isAdminArea(pathname)) headers['x-cc-admin-area'] = '1';
+  if (adminThemselves(pathname, req.headers)) headers['x-cc-admin-area'] = '1';
   // R48: a portal page's path for its layout (src/server/portal-access.ts; portal-gate.ts PATH_HEADER), never the client's
   delete headers['x-cc-path'];
   if (/^\/(admin|staff|owner|investor)(\/|$)/.test(pathname)) headers['x-cc-path'] = req.url || pathname;

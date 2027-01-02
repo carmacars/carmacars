@@ -4,6 +4,7 @@
 // gave is not shown. A change is checked, its names are looked up in the database, and it comes back as a card that runs only
 // after Confirm. Pure: every outside service is passed in (src/server/assistant.ts wires the real
 // ones), so the unit tests run it with a stub model.
+import { stop } from '../../lib/clock.ts';
 import { checkArgs, cents, PAY_WORDS, shortDate, summary, TOOLS, toolsFor, type Portal, type ToolName, type Who } from './tools.ts';
 import { pauseMessage } from '../usage/model.ts';
 import { torontoInstant, torontoParts } from '../../lib/dates.ts';
@@ -183,7 +184,7 @@ function bookNowSection(d: Deps): Details[number] {
   const admin = d.who.portal === 'admin';
   return { title: 'Book it now', rows: [
     { label: 'Renter approval', value: 'Not needed: the offer is booked as if the customer approved it' },
-    { label: 'Then', value: admin ? 'The booking waits for the customer to sign and pay; the car is held; they get the Sign and pay link' : 'An Admin approves in one tap first; then the booking waits for the customer to sign and pay and the car is held' }] };
+    { label: 'Then', value: admin ? 'The booking waits for the customer to sign and pay; they get the Sign and pay link; the car is taken once paid' : 'An Admin approves in one tap first; then the booking waits for the customer to sign and pay and the car is taken once paid' }] };
 }
 const dollars = (v: number) => `$${v.toLocaleString('en-CA', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const ACTIVE = ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent', 'returned'];
@@ -425,6 +426,7 @@ async function prepare(d: Deps, tool: ToolName, a: Record<string, unknown>): Pro
       if (a.expires_hours) args.expires_at = new Date((d.now ? d.now() : Date.now()) + Number(a.expires_hours) * 3_600_000).toISOString();
       const { price, priced, check } = await priceFromWords(d, a, args, 'Agreed with the customer');
       Object.assign(args, price);
+      if (a.second_rental) args.separate_rental = true;
       if (a.book_now) { args.book_now = true; if (a.book_now_reason) args.book_now_reason = a.book_now_reason; }
       if (!priced.ok) return { out: { type: 'text', text: `The offer cannot be made: ${priced.error}. Nothing was sent.` } };
       if (priced.available === false) return { out: { type: 'question', text: `The ${k.car} is not free from ${shortDate(String(a.pickup_at))} to ${shortDate(String(a.return_at))}. Which other car or dates?`, options: [] } };
@@ -486,7 +488,7 @@ async function prepare(d: Deps, tool: ToolName, a: Record<string, unknown>): Pro
       if (!['confirmed', 'on_rent'].includes(String(b.status))) return { out: { type: 'text', text: `${b.booking_number} is ${String(b.status).replace(/_/g, ' ')}: its return is changed from the booking's page.` } };
       const said = String(a.return_at), clock = torontoParts(b.return_at).minutes;
       const to = instant(said.length > 10 ? said : `${said} ${String(Math.floor(clock / 60)).padStart(2, '0')}:${String(clock % 60).padStart(2, '0')}`);
-      if (new Date(to).getTime() === new Date(b.return_at).getTime()) return { out: { type: 'text', text: `${b.booking_number} already returns ${when(b.return_at)}.` } };
+      if (new Date(to).getTime() === new Date(b.return_at).getTime()) return { out: { type: 'text', text: `${b.booking_number} already returns ${stop(when(b.return_at))}` } };
       const longer = new Date(to) > new Date(b.return_at);
       const change = { booking: b.booking_number, changes: { return_at: to }, ...(a.reason ? { reason: a.reason } : {}) };
       // the edit itself, run and undone (Edit the booking, "Check"): its refusals and its price are the card's

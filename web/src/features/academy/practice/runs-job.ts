@@ -162,7 +162,7 @@ export const JOB_RUNS: Run[] = [
         buttons: [{ label: 'See the price', right: true, tone: 'primary' }] },
       { id: 'request', side: 'renter', at: `/account/bookings/${BOOKING}/extend`, heading: 'Extend your rental', say: 'One more day at the same rate. Send the request.',
         widgets: [{ kind: 'price', heading: 'Your extension', lines: [{ charge_type: 'extension', description: 'Extension, 1 day', amount_cents: 6900 }], hst: 897, total: 7797, totalLabel: 'Total' }],
-        buttons: [{ label: 'Request extension', right: true, tone: 'primary' }], result: 'Sent: "Your request is with our team. Once approved, you pay here."' },
+        buttons: [{ label: 'Request extension', right: true, tone: 'primary' }], result: 'Sent. Most requests are approved at once and paid on the same page. This one waits: "Our team is looking at it now."' },
       { id: 'decide', at: `/staff/bookings/${BOOKING}`, heading: 'Extensions', say: 'Back to you. Check the car is free for the extra day, then approve.',
         inbox: [text('staff', `${NAME} asked to extend ${BOOKING} to Tuesday 10:00.`)],
         widgets: [{ kind: 'info', heading: 'The car', rows: [[CAR, 'Next booking Thursday: free on Tuesday']] }],

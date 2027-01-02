@@ -5,9 +5,15 @@
 .tabs a.tab[aria-current="page"] { color: var(--text); }
 .tabs a.tab[aria-current="page"]::after { transform: scaleX(1); }
 /* "View as": an Admin reading another person's portal. Red, on every page, until Exit. */
-.viewas { position: sticky; top: 0; z-index: 60; background: var(--red-600); color: var(--white); }
-.viewas__in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); padding: var(--s-2) var(--s-4); max-width: 90rem; margin: 0 auto; font-weight: 600; }
-.viewas__in form { margin: 0; }
+.viewas { position: sticky; top: 0; z-index: 60; height: 56px; background: var(--red-600); color: var(--white); }
+.viewas__in { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); height: 100%; padding: 0 var(--s-4); max-width: 90rem; margin: 0 auto; font-weight: 600; }
+.viewas__who { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.25; }
+.viewas__in form { margin: 0; flex: none; }
+/* REQ-1516: what stays at the top, and a menu that opens under it, stands below the bar and never behind it */
+body:has(.viewas) .site-header { top: 56px; }
+body:has(.viewas) .menu-panel, body:has(.viewas) .gn:has(.gn__groups.is-open) { top: calc(var(--header-h) + 56px); }
+@media (max-width: 63.99rem) { html body:has(.viewas) .adm__rail:has(.gn__groups.is-open) { top: 56px; } }
+@media (min-width: 64rem) { body:has(.viewas) .adm__rail { top: calc(var(--header-h) + 56px); max-height: calc(100dvh - var(--header-h) - 56px); } }
 .viewas .btn { background: var(--white); color: var(--black); border-color: var(--white); }
 .viewas .btn:hover { background: var(--black); color: var(--white); border-color: var(--black); }
 /* the portals a person has: on the refusal pages, the chooser and in each portal's frame */

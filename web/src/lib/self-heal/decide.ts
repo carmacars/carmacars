@@ -136,3 +136,10 @@ export function decide(p: Probe, runbook: Runbook, ledger: LedgerEntry[], now: D
   }
   return plan;
 }
+
+/** An open issue already says this (its text, or a comment on it): a new comment would only be one more email. A figure that moved (a
+ *  time, days left) is the same failure; another run number (9 digits or more) is a new one. */
+export function saidBefore(body: string, said: Array<string | null | undefined>): boolean {
+  const same = (x: string) => x.replace(/\d+(?:[.:T-]\d+)*/g, (n) => (/^\d{9,}$/.test(n) ? n : '0'));
+  return said.some((x) => same(String(x ?? '')).startsWith(same(body)));
+}

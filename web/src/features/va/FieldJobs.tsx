@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Badge, Card, PageHead, Table, t, label } from '@/features/admin/ui';
@@ -35,7 +36,7 @@ export interface Board {
 const KIND: Record<string, string> = { handover: 'Handover', return_check_in: 'Return check-out' };
 const dayWord = (d: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(`${d.slice(0, 10)}T12:00:00Z`));
 
-export function FieldJobsBoard({ b, cal, now, photos, base, focus, bookPics = {} }: { /** the app's pictures, by booking number */ bookPics?: Record<string, CarPic>; b: Board; cal: CalVehicle[]; now: number; photos: Record<string, string | undefined>; base: '/staff' | '/admin';
+export function FieldJobsBoard({ b, cal, now, photos, base, focus, bookPics = {}, top }: { /** what stands under the title, above the board */ top?: ReactNode; /** the app's pictures, by booking number */ bookPics?: Record<string, CarPic>; b: Board; cal: CalVehicle[]; now: number; photos: Record<string, string | undefined>; base: '/staff' | '/admin';
   /** r48 (2960): the job or shift an alert opened (?job=, ?slot=) */
   focus?: { job?: string | null; slot?: string | null } }) {
   const page = base === '/staff' ? '/staff/fleet' : '/admin/field-jobs';
@@ -56,6 +57,7 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus, bookPics = {}
     <div className="fj-board">
       <PhoneTop testId="field-jobs-top" lead={b.unscheduled.length ? `${b.unscheduled.length} without a job` : 'Every handover has a job'} day={`${b.jobs.filter((j) => !j.assigned_to).length} unassigned`} menu={[{ href: base === '/staff' ? '/staff/fleet/plan' : '/admin/field-jobs/plan', label: "Plan next week's shifts", icon: 'calendar' }, ...(base === '/admin' ? [{ href: '/staff/field', label: 'Your own field jobs', icon: 'key' }] : [])]}>
       <PageHead title="Field jobs" kicker={`${b.unscheduled.length} without a job · ${b.jobs.filter((j) => !j.assigned_to).length} unassigned`} purpose="Today's handovers, returns and moves, then the next three days." />
+      {top}
       <p className="small muted" data-testid="fleet-auto-note">Handover and return jobs are made from each confirmed booking, at its times and place.</p>
       {base === '/admin' && <p className="small" data-testid="admin-field-portal">Jobs given to you open on the <Link prefetch={false} className="link" href="/staff/field">field portal</Link>. You do not need a Fleet role: an Admin has every action here.</p>}
       </PhoneTop>

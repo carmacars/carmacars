@@ -59,6 +59,9 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   // the booking's facts: open before the job starts, folded away once the checklist runs
   const facts = (<>
         {b && <details className="fd-more" open={!running || undefined}><summary>Booking {b.booking_number}</summary><dl className="fd-facts">
+          {/* REQ-1537: both legs of the rental, each opening its own job */}
+          {/* order: the check-in, then the check-out; cars: one booking */ (b.legs ?? []).map((l) => <div key={l.leg} data-testid={`job-leg-${l.leg}`}><dt>{l.leg === 'pickup' ? 'Check-in' : 'Check-out'}</dt><dd>{when(l.at)}{l.place ? `, ${l.place}` : ''}{l.done_at ? <b> Done</b> : null}
+            {l.open && l.job && l.job !== id ? <> <Link prefetch={false} className="link" href={`/staff/field/jobs/${l.job}`}>Open the {l.leg === 'pickup' ? 'check-in' : 'check-out'}</Link></> : null}</dd></div>)}
           {b.renter && <div><dt>Renter</dt><dd>{b.renter.name}{b.renter.mobile ? <>, <ContactButtons phone={b.renter.mobile} name={b.renter.name} booking={b.booking_number} look="link" testId="fd-renter-num">{b.renter.mobile}</ContactButtons></> : null}</dd></div>}
           {b.emergency_contact && <div data-testid="job-emergency-contact"><dt>Emergency contact</dt><dd>{b.emergency_contact.name} ({b.emergency_contact.relationship}){b.emergency_contact.phone ? <>, <ContactButtons phone={b.emergency_contact.phone} name={b.emergency_contact.name} booking={b.booking_number} look="link" testId="fd-emergency-num">{b.emergency_contact.phone}</ContactButtons></> : null}</dd></div>}
           {b.card?.last4 && <div><dt>Card on File</dt><dd>{titleCase(b.card.brand ?? 'card')} ending {b.card.last4}</dd></div>}
@@ -83,6 +86,8 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
       {done && <section className="fd-card fd-finish" data-testid="job-done"><span className="fd-finish__mark" aria-hidden="true"><FdIcon name="check" /></span>
         <h2 className="d3">{j.report_kind === 'pickup' ? 'Checked in' : j.report_kind === 'return' ? 'Checked out' : 'Done'}</h2>
         <p className="small">{[j.job.completed_at ? when(j.job.completed_at) : '', j.report_kind === 'pickup' ? 'The rental has started' : j.report_kind === 'return' ? 'Fleet reviews the photos. The deposit is settled later' : ''].filter(Boolean).join(' · ')}</p>
+        {/* REQ-1502: recorded now, details later: the job is over, the photos are still owed */}
+        {b && j.details_later && <p className="small" data-testid="job-details-owed">The photos and readings are still to add. <Link prefetch={false} className="link" href={`/staff/field/old-photos?booking=${b.booking_number}`}>Add the photos</Link></p>}
         <Link prefetch={false} className={`btn ${j.report_kind === 'return' && card?.clean && !card.clean.done ? 'btn--ghost' : 'btn--primary'} fd-wide`} href="/staff/field" data-testid="job-next">Back to my work</Link></section>}
       {!running && <header className="fd-next fd-jobhead" data-testid="job-head">
         <div className="fd-next__when">

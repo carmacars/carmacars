@@ -68,9 +68,9 @@ select set_config('app.booking_override', '', false);
 
 -- ---------------------------------------------------------------- 2. the return: the odometer below pickup, an Admin at once
 select test.throws('return: an odometer below pickup is refused as before',
-  format($$select test.rk_do('rk_admin', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'return', 'reason', 'Keys in the drop box', 'odometer_km', 19000))$$, test.b('rkA')), 'lower than at pickup');
+  format($$select test.rk_do('rk_admin', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'return', 'reason', 'Keys in the drop box', 'return_confirmed', true, 'odometer_km', 19000))$$, test.b('rkA')), 'lower than at pickup');
 create temp table rk_r1 as select test.rk_do('rk_admin', 'handover_override', jsonb_build_object('booking', test.b('rkA'), 'kind', 'return',
-  'reason', 'Odometer typed wrong at pickup', 'at', now() - interval '5 minutes', 'odometer_km', 19000)) r;
+  'reason', 'Odometer typed wrong at pickup', 'at', now() - interval '5 minutes', 'return_confirmed', true, 'odometer_km', 19000)) r;
 select test.eq('return: an Admin overrides and records at once: returned, the deposit can be settled',
   (select r ->> 'status' from rk_r1) || '/' || test.st('rkA') || '/' || (select odometer_in_km from bookings where id = test.b('rkA'))
   || '/' || (select checks::text from booking_overrides where booking_id = test.b('rkA') and action = 'return'),
@@ -131,9 +131,12 @@ select test.eq('book now (Admin): the offer is the approved version at once; wai
 select test.ok('book now (Admin): the renter''s user comes back for the Sign and pay link', (select r #>> '{book_now,renter_user_id}' from rk_o1) is not null);
 select test.eq('book now (Admin): the "approve your offer" email is skipped (the Sign and pay link is the one link)',
   (select count(*) from notification_outbox where booking_id = (select (r ->> 'booking_id')::uuid from rk_o1) and code = 'renter_offer_ready' and status in ('queued', 'delayed')), 0::bigint);
--- the car is held as for an approved offer: another offer for overlapping dates is refused
+-- 7856: the car is taken once money is in; then another offer for overlapping dates is refused
+insert into payments (booking_id, purpose, kind, amount_cents, status) values ((select (r ->> 'booking_id')::uuid from rk_o1), 'booking_total', 'charge', 1000, 'succeeded');
 select test.throws('book now: the car is held for the booked dates',
   $$select test.rk_offer('rk_cs', 'rhea.two@example.test', interval '7 days', true)$$, 'not available');
+-- the checks below are of a booking with nothing paid
+update payments set status = 'cancelled' where booking_id = (select (r ->> 'booking_id')::uuid from rk_o1);
 -- REQ-470: booked now is not yet a rental: the renter still signs and pays in one step (Sign and pay); until both, nothing moves
 select test.throws('book now (REQ-470): it is not confirmed until the renter signs',
   format($$update bookings set status = 'confirmed' where id = %L$$, (select r ->> 'booking_id' from rk_o1)), 'A booking is confirmed only when the agreement is signed');

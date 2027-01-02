@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NOISE, cutOff, foreignError, hydrationDiff, hydrationHints, hydrationKind, HYDRATION, type DiffNode } from './noise.ts';
+import { NOISE, cutOff, foreignError, hydrationDiff, oldPageReport, hydrationHints, hydrationKind, HYDRATION, type DiffNode } from './noise.ts';
 import { hydrated } from '../../portable/motion/hydrated.ts';
 
 const O = 'https://example.test';
@@ -86,6 +86,13 @@ test('REQ-1302: a hydration report says where the page differs, with shapes and 
   const unseen = (target: DiffNode) => ({ target, removedNodes: [el('link', '')], addedNodes: [] });
   assert.equal(hydrationDiff([unseen(el('div', '')), unseen(el('body', ''))]), 'div: only on the server link (unseen)');
   assert.equal(hydrationDiff([unseen(el('head', '')), unseen(el('body', ''))]), null);
+  // REQ-1514: a mismatch on a page of another build is a stale build for the database (app.client_error_kind), any other report stays as it is
+  const was = 'Minified React error #418 at div[cal]';
+  assert.match(oldPageReport(was, 'b1', 'b2')!, /older or newer deployment: Minified React error #418/);
+  assert.match(oldPageReport(was, undefined, 'b2')!, /older or newer deployment/);
+  assert.deepEqual([oldPageReport(was, 'b2', 'b2'), oldPageReport(was, 'b1', ''), oldPageReport('x is not a function', 'b1', 'b2')], [was, was, 'x is not a function']);
   // #419: without a digest the answer was cut off, with one the server failed
   assert.deepEqual([cutOff('Minified React error #419; visit', undefined), cutOff('Minified React error #419; visit', '385313'), cutOff('Minified React error #418; visit')], [true, false, false]);
 });
+
+test('REQ-1526: an iPhone that cannot read its own storage is no crash of the page', () => assert.ok(NOISE.test('The I/O read operation failed.') && !NOISE.test('Cannot read properties of undefined')));

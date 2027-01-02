@@ -131,7 +131,7 @@ def build():
         'Waiting shows how long the renter has waited. Open the booking number.',
     ], shot=S('va-cs/03-requests-desktop', 0, 60, 1440, 700, pins=[(1, 390, 172), (2, 760, 270)]))
     g.steps([
-        'On the Review tab, check the request: the car is free, the renter, the places. The offer is already filled in from the request and the rate sheet.',
+        'On the Review tab, check the request: the car is free, the renter, the places. The offer is already filled in from the request and the rate sheet. "Booked by type" means the renter asked for a kind of car and the site picked it: any change is to a similar car at the same price.',
         f'Only if something must change: open "Change the car, dates, price or extras (only if needed)", change it, then {B("Save without sending")} (or {B("Send the offer")} when it is ready).',
         f'Add a message and press {B("Send the offer")}. Within your limit you can also use {B("Approve (within my limit)")} or {B("Approve and send the pay link")}.',
         f'Can\'t do it? {B("Decline")} with Reason and any alternative. Need to know more? {B("Ask the renter")}.',
@@ -208,7 +208,7 @@ def build():
 
     g.task('Messages and Find a renter')
     g.steps([
-        f'{B("Messages")} lists every conversation with the newest first. Open one, type the reply and press {B("Send")} (see the Messages chapter).',
+        f'{B("Messages")} lists every conversation, whoever is waiting first. Open one, type the reply and press {B("Send")} (see the Messages chapter).',
         f'{B("Find a renter")}: search by name, email, phone or booking number.',
         f'To open a renter\'s private details, press {B("Open with a reason")}. The reason is kept in the access log.',
     ], shot=S('va-cs/06-messages-desktop', 0, 60, 1440, 320, pins=[(1, 470, 186)]))
@@ -283,7 +283,7 @@ def build():
     g.task('A change to a confirmed booking')
     g.para('On a booking\'s Changes tab you can propose new dates, times or another car, as an Admin does: set the change, '
            f'write the reason, press {B("Preview the price")}, then {B("Send to the renter")}. The renter has 48 hours to accept and sign the '
-           'amendment. You also send a new signing link to an additional driver from the booking screen.')
+           'amendment. You also send a new signing link to an additional driver from the booking screen. When the renter brings somebody else, open **Documents**, then press **Replace driver** beside that additional driver: the new name, date of birth, email and mobile are enough, and the total stays the same unless the new age changes the young driver fee.')
 
     g.task('A late return')
     g.para('A booking past its return time shows the late return panel. Work it in order:')
@@ -360,7 +360,7 @@ def build():
     g.task('A payment received another way', 'An owner or renter paid by e-Transfer, cheque, cash or bank transfer.')
     g.steps([
         f'Owner invoice: on {B("Payments, deposits, refunds")}, find it under Owner invoices owing and press {B("Record payment")}.',
-        f'Renter: beside the failed payment, press {B("Paid another way")}. Or open the booking\'s Money tab: under Money by part press {B("Record a payment")}, choose what it is for (the rental, fees, the deposit or a later charge) and how it was paid, then {B("Record it")}.',
+        f'Renter: beside the failed payment, press {B("Paid another way")}. Or open the booking\'s Money tab: under Money by part press {B("Record a payment")}, choose what it is for (the rental, fees, the deposit or a later charge) and how it was paid (for cash, write who took it), then {B("Record it")}.',
         'Choose Paid by, the Date received and the Reference (the cheque number for a cheque). Leave Amount empty for the full balance; type less for a partial payment.',
         f'Add the proof if you have it (a screenshot or a photo of the cheque), then press {B("Record payment")}.',
     ])
@@ -368,7 +368,7 @@ def build():
     g.para('The invoice is marked paid or partly paid, the automatic debit stops for that amount and the owner gets a receipt. '
            'Above your single limit the payment needs an Admin. Recorded something wrong? Ask an Admin to void it; you cannot void a payment.')
     g.para('Each month\'s payments recorded by hand are listed under Reconciliation, with the totals by method, to check against the bank.')
-    g.para(f'Any payment, any time: {B("Create")} in the top bar, then {B("Record a payment")}. Split it across bookings or leave the booking empty; it then waits under {B("Unmatched payments")} on Finance until you press {B("Match")}. Finance also writes invoices to anyone ({B("New invoice")}, or {B("Charge with an invoice")} on the Money tab of a returned, cancelled or expired booking), keeps Our claims, sees Expenses by month and marks the monthly sync done.')
+    g.para(f'Any payment, any time: {B("Create")} in the top bar, then {B("Record a payment")}. Split it across bookings or leave the booking empty; it then waits under {B("Unmatched payments")} on Finance until you press {B("Match")}. Finance also writes invoices to anyone ({B("New invoice")}, or {B("Charge with an invoice")} on the Money tab of a returned, cancelled or expired booking; {B("Use all of it")} takes the held deposit off, and {B("Save the draft")} sends nothing), keeps Our claims, sees Expenses by month and marks the monthly sync done.')
     g.para(f'Vendor invoices we paid are sorted to their car and owner by themselves; the ones with no single car or no amount wait under {B("Vendor invoices to sort")} on Expenses (Finance and Fleet): press {B("File")} and pick the car. The owner is charged on a draft owner invoice with the markup and never sees the vendor\'s invoice. Send one from your phone: WhatsApp the photo to the CarmaCars number with the total and the plate in the caption, for example "214.50 hst 24.68 DJXR901 brakes".')
     g.task('Cards, holds and deposits given back', 'On the booking\'s Money tab.')
     g.steps([
@@ -377,6 +377,7 @@ def build():
         f'A deposit taken in cash or by e-Transfer is given back the same way: the task Give the deposit back the way it came; then press {B("Returned")} with the reference or receipt number.',
     ])
 
+    g.task('Money a renter owes', f'The Finance agent asks for it: every day from 9 am to 8 pm it writes to each renter with an amount that is due, up to six times in about three weeks, with a pay link. Write {B("do not chase")} in the booking\'s notes, with the reason, and it asks nothing for that booking. Take the words out and it starts again. Renters who do not answer come as one To do, "Call about money owed". A car that is still out with rental money more than 5 days late goes to an Admin: never tell the renter that we may fetch it.')
     g.task('Settle a deposit', f'The deposit is never given back by itself. Finance or an Admin settles it after the return: on the booking\'s Money tab, under Deposit, press {B("Settle the deposit")}. When the Check-out statement is not issued yet, the form asks for it first: press {B("Issue the statement")}.')
     g.steps([
         'The form shows the deposit, what is still available, the charges owed from the statement and what is taken from the deposit for them. What the deposit does not cover is charged to the card on file; with no card (or a card declined), the renter gets a pay link by email and text, and Finance has a task until it is paid.',
@@ -448,7 +449,7 @@ def build():
     g.steps([
         f'Open the booking. Under {B("Check-in, check-out and signing")} open {B("Check in with photos already taken")} (pickup) or {B("Check out with photos already taken")} (return).',
         f'Under {B("Entering this for a field person")} pick their name. The list shows active field staff only.',
-        f'Upload the photos, the dashboard photo and the selfie they sent. Confirm or type the odometer and the fuel. Set the time the car was handed over or returned.',
+        f'Upload the photos, the dashboard photo and the selfie they sent. Confirm or type the odometer and the fuel. Set the time the car was handed over or returned. A return a day or more from the booked end asks for a tick: {B("The car is here and the time is right")}.',
         f'Press {B("Check in on one screen")} or {B("Check out on one screen")}. The report shows the field person as the one who did it and you as the one who entered it; they get a notice.',
         'The usual gates still apply: the deposit, the renter\'s signature on the check-in report and the tracker. Only an Admin can go past the deposit or the signature, with a reason. A job assigned to another field person cannot be entered for someone else: reassign it first.',
     ])
@@ -695,7 +696,8 @@ def build():
     g.task('Unmatched calls, texts and emails', f'Open {P("Renters", "Unmatched")}: calls and texts from numbers nobody knows, and emails to rent@ from addresses on no renter or owner, '
            f'from the last 30 days. Someone paying for a friend is the usual case. Press {B("Tie to a booking")} and type the booking number: its calls and texts, or the email, '
            f'show on that booking and its renter. {B("Tie to a renter")} takes their email or phone. A shop we buy from: {B("A supplier")} with its name, and its next receipts file themselves. Spam and wrong numbers: {B("Not a customer")} with the reason. '
-           'Emails with a certain match file themselves, so only the rest are here; the To do for them closes when the list is empty.')
+           'Emails with a certain match file themselves, so only the rest are here; the To do for them closes when the list is empty. '
+           'Sales gets an email as a lead only when it asks to rent or offers a car. One about a deposit, refund or legal step is its own high priority To do: answer it the same day.')
     g.para('Quo\'s contacts follow the site: everyone on the site with a phone number is a contact in Quo under the same name, added or updated within about five minutes. '
            'Change a name or number on the site, not in Quo: the site\'s version is sent again.')
     g.para('Which calls you see: the call pop-up shows only your own calls, the ones you place from the site and the ones you answer, including a call to your extension. A call another person is on, or one nobody has answered, does not show on your screen. An Admin sees every call.')

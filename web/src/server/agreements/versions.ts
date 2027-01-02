@@ -1,4 +1,5 @@
 import 'server-only';
+import { sendFirstDriverLinks } from '@/server/portal/driver-links';
 import { rpc, DbError } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { storage } from '@/integrations/storage';
@@ -41,7 +42,11 @@ export async function runVersionJob(bookingId: string): Promise<string> {
     // the open agreement prints the booking as it is now (the same facts give the same document: nothing reissued). Once
     // someone has signed it (a driver on their link), it is left as it is: rendering it again would undo their signature;
     // the change becomes a version once the agreement is countersigned (version 1 is what the signed document printed)
-    if (plan.any_signed) return 'kept_signed';
+    if (plan.any_signed) {
+      // REQ-1531 (7954): a driver put on it after somebody signed still gets their own link, once
+      await sendFirstDriverLinks(bookingId, plan.renter_user_id).catch(() => undefined);
+      return 'kept_signed';
+    }
     try { await openAgreement(bookingId, plan.renter_user_id); return 'refreshed'; } catch (e) { console.error('agreement refresh', bookingId, e instanceof Error ? e.message : e); return 'refresh_skipped'; }
   }
   if (plan.state !== 'version' || !by) return plan.state;

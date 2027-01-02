@@ -23,6 +23,8 @@ const RULES: Array<[string, RegExp]> = [
   ['rent', /\b(rent(al|ing)?|book(ing)?|reserv\w+|available|availability|price|prices|quote|how much|rates?|need a (car|van|truck|suv)|looking for a)\b/i]
 ];
 const ACCIDENT = /\b(accident|crash(ed)?|collision|(on|caught) fire|smoking|police|towed|tow truck|broke(n)? down|break ?down|flat|(tire|tyre) (blew|burst|popped)|blew out|(wo|do|does|did|is|are)(n'?t| not) start(ing)?|dead battery|battery (is |was )?dead|warning light|stolen|hurt|injur(y|ed)|(check )?engine light|hit (me|us|my|the car|your car|a (pole|car|curb|wall|deer|person|tree))|damaged|side of the (road|highway))\b/i;
+/** The police call about one of our cars: a person calls back, nothing automatic is written (Jan 1: "charged" read as a payment question). */
+const IS_POLICE = /\b(constable|detective|sergeant|badge (number|no)|(police|provincial) officer|(this is|it'?s|it is|i'?m|i am|calling)\b[\w ]{0,40}? (from|with) (the )?(\w+ ){0,3}(police|o\.? ?p\.? ?p)\b)/i;
 /** They say they are the insurer. */
 const IS_INSURER = /\b((an?|the|your) (claims? )?(adjuster|examiner|appraiser) (with|from|at|for)|(claims?|rental) (department|representative|specialist|examiner) (at|with|from|here|calling)|(this is|i'?m|i am|calling|call|name is [\w ]{1,40}) (from|with|at) [\w ]{0,40}insurance|(this is|calling from) (the )?claims?( department)?)\b/i;
 /** Words an insurer and a renter both use: from a number we do not know, it may be an insurer. */
@@ -47,10 +49,14 @@ export const wordsOf = (c: Pick<MissedCall, 'voicemail' | 'heard'>) => (c.voicem
 /** They said when: we do not ask for the dates again. */
 const SAID_WHEN = /\b(today|tonight|tomorrow|weekend|(mon|tues|wednes|thurs|fri|satur|sun)day|january|february|april|june|july|august|september|october|november|december|(twenty|thirty)[ -]?(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth)|\d{1,2}(st|nd|rd|th))\b/i;
 const STUCK = /\b(stuck|still waiting|next step|did ?n[o']?t (go|work)|does ?n[o']?t (go|work)|not (going|working)|won'?t (go|work)|can'?t|cannot|unable|declined|error|at the car)\b/i;
+/** They ask whether we or the car will be late: that is about the handover, not a change they want (REQ-1357). */
+const CAR_LATE = /\b((will|is|are|would)\b[^.?!]{0,6}?\b(the |my )?(car|delivery|vehicle|driver|it|you)|(car|delivery|vehicle|driver|it|you( guys)?)('s|'re| is| are| will| would| might| may| going| gonna))\b[^.?!]{0,20}?\blate\b/gi;
 export function topicOf(voicemail: string, b: MissedBooking | null = null): string {
+  if (!b && IS_POLICE.test(voicemail)) return 'police';
   if (IS_INSURER.test(voicemail) || (!b && (INSURER_WORDS.test(voicemail) || FOR_CLIENT.test(voicemail)))) return 'insurer';
   if (ACCIDENT.test(voicemail) && (b?.status === 'on_rent' || !NEEDS_CAR.test(voicemail))) return 'accident';
-  return RULES.find(([, re]) => re.test(voicemail))?.[0] ?? 'other';
+  const rest = voicemail.replace(CAR_LATE, ' ');
+  return RULES.find(([, re]) => re.test(rest))?.[0] ?? (rest === voicemail ? 'other' : 'handover');
 }
 
 const LIVE = new Set(['on_rent', 'confirmed']);
@@ -101,21 +107,22 @@ function plan(c: MissedCall, vm: string): MissedPlan {
   const day = b?.pickup_today ? 'Their pickup is today' : b?.return_today ? 'Their return is due' : null;
   const facts = b ? `${aboutBooking(b)} ` : '';
   // a call is promised only to who asked for one: a person has it as a To do
-  const soon = callBack ? (today ? 'We will call you back right away.' : 'We will call you back.') : 'We are on it.';
+  const soon = callBack ? (today ? 'We will call you back right away.' : 'We will call you back.') : c.voicemail ? 'Reply here if you want to add anything.' : 'Reply here with what you need.';
   switch (topic) {
     case 'spam': return say(null, { why: 'a sales or machine call' });
     // nothing automatic is sent to an insurance company
     case 'insurer': return say(null, { person: true, urgent: today || (ACCIDENT.test(vm) && !c.hold && !IS_INSURER.test(vm)), why: 'The voicemail is about an insurance claim, so nothing automatic was sent' });
-    case 'accident': return say('If anyone is hurt or in danger, call 911 first. We are on it and will call you right away. Reply here with where you are and what happened.',
+    case 'police': return say(null, { person: true, urgent: true, why: 'The police called, so nothing automatic was sent. An owner calls them back' });
+    case 'accident': return say('If anyone is hurt or in danger, call 911 first. We will call you right away. Reply here with where you are and what happened.',
       { person: true, urgent: true, why: 'An accident, a breakdown or the police' });
-    case 'payment': return say(`${facts}We are on it. A screenshot of it helps.`,
+    case 'payment': return say(`${facts}Reply here with a screenshot of it.`,
       { person: true, urgent: today || STUCK.test(vm), why: [STUCK.test(vm) ? 'A payment that is stuck' : 'A payment question', day].filter(Boolean).join('. ') });
     case 'complaint': return say(`We are sorry about this. ${soon}`, { person: true, urgent: today, why: 'A complaint' });
-    case 'change': if (/\bcancel/i.test(vm)) return say(`${facts}We have what you said about cancelling and are on it. ${b ? '' : 'Reply here with your booking number.'}`, { person: true, urgent: today, why: ['They want to cancel', day].filter(Boolean).join('. ') });
-      return say(b ? `${facts}Reply here with the new day and time you need and we will confirm it.` : `Reply here with your booking number and what you would like to change. ${soon}`,
+    case 'change': if (/\bcancel/i.test(vm)) return say(`${facts}We have what you said about cancelling. ${b ? '' : 'Reply here with your booking number.'}`, { person: true, urgent: today, why: ['They want to cancel', day].filter(Boolean).join('. ') });
+      return say(b ? `${facts}Reply here with the new day and time you need and we will confirm it.` : `Reply here with your booking number and what you would like to change.${callBack ? ` ${soon}` : ''}`,
       { person: true, urgent: today, why: day ? `They want to change something. ${day}` : 'They want to change something' });
     case 'handover': if (b && LIVE.has(b.status)) return say(`${facts}${soon}`, { person: true, urgent: today || WAITING.test(vm), why: day ?? 'About a pickup or a return' });
-      return say(b ? `${facts}${soon}` : `Reply here with your booking number if you have one. ${soon}`, { ask: !b, person: true, urgent: !b && /\b(outside|here now|waiting)\b/i.test(vm), why: b ? 'About a pickup or a return' : 'About a pickup or a return, and we found no booking for this number' });
+      return say(b ? `${facts}${soon}` : `Reply here with your booking number if you have one.${callBack ? ` ${soon}` : ''}`, { ask: !b, person: true, urgent: !b && /\b(outside|here now|waiting)\b/i.test(vm), why: b ? 'About a pickup or a return' : 'About a pickup or a return, and we found no booking for this number' });
     case 'job': return say('Our open positions are at carmacars.ca/careers, and you can apply there in a few minutes.');
     case 'owner': return say(`${called}See what your car could earn and list it at carmacars.ca/list-your-car. What year, make and model is it?`,
       { person: callBack, why: callBack ? 'They want to list a car and asked for a call' : null });

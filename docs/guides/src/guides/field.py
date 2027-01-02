@@ -58,11 +58,11 @@ def build():
         'Hold fewer shifts than the minimum for the coming week and you get a reminder each day until you claim more.',
     ])
 
-    g.task('Open a job')
+    g.task('Open a job', 'About 3 hours before a pickup you get one message: the booking number, the renter\'s name, the delivery address, and the check-in and check-out times. Tap it to open the job.')
     g.steps([
         'The card shows the kind, the time, the car, the plate and colour.',
         f'The address, with {B("Open in maps")} for directions, and a button to call the renter.',
-        'For a handover: the booking, the renter\'s name and phone, the Card on File and the licence on file.',
+        'For a handover: the booking with its check-in and check-out times and places, the renter\'s name and phone, the Card on File and the licence on file.',
         f'Press {B("Acknowledge")} so the office knows you have it. Then press {B("Start")} when you are with the car.',
     ], shot=S('field/02-job-phone', 0, 640, 390, 2110, pins=[(1, 370, 1100), (2, 370, 1255), (3, 370, 1385), (4, 370, 2045)]))
 
@@ -182,6 +182,8 @@ def build():
     g.task('Take the car back')
     g.steps([
         f'Open Check-in when nobody recorded the pickup of a returned car. Press {B("It is back: start the check-out")}. The pickup is recorded at the booked time first.',
+        'Check-in lists the cars of today first, then late ones, then what is coming up.',
+        f'A check-in or check-out you already did stays on Check-in for a week, under {B("Done in the last 7 days")}: for the first day you can tap it to open it again.',
         'Car and keys received: confirm you have the car and its keys.',
         'Odometer, then Fuel or charge, as at pickup.',
         'Keys and extras: count what came back.',
@@ -190,7 +192,7 @@ def build():
         f'Compare with pickup: for new damage, tap the diagram, fill in Where and What it is, press {B("Add the damage")} and take a close-up photo.',
         'Belongings: check the seats, the trunk, the glovebox and the door pockets.',
         'Renter reviews and signs. Then you sign.',
-        f'Press {B("Complete the return")}. The check-out time is the moment you press it: a late return, the kilometres over the allowance and the fuel or charge used are charged from it automatically. The deposit is not given back at the return: Finance settles it once tolls and tickets have had time to come in (about 7 days), and new damage you mark keeps it held.',
+        f'Press {B("Complete the return")}. The check-out time is the moment you press it: a late return, the kilometres over the allowance and the fuel or charge used are charged from it automatically. The deposit is not given back at the return: Finance settles it once tolls and tickets have had time to come in (about 7 days), and new damage you mark keeps it held. If the rental ends a day or more later, the site asks first: tick {B("The car is here and the time is right")} only when the car is at the lot. Old photos are not a return.',
         'The closing copy of both rental agreements follows by itself: time and date in, kilometres in, driven and charged, fuel in, the hours late, the new damage, the return charges and the totals, countersigned with your name, emailed to the renter.',
     ])
     g.warn('New damage needs a close-up photo and a clear note. Finance uses your photos and notes to bill the renter, so take your time.')

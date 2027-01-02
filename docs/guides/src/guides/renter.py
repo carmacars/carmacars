@@ -46,6 +46,15 @@ def build():
     ], shot=S('public/02-cars-desktop', 0, 0, 1440, 880,
               pins=[(1, 1240, 35), (2, 160, 500), (3, 30, 724), (4, 490, 770)]))
 
+    g.task('Let us pick the car', 'You only know that you want a sedan or an SUV? Pick a type and we pick the car.')
+    g.steps([
+        f'On the home page or under {B("Find a car")}, look for {B("Pick a type. We pick the car.")} and press a type, such as Economy sedan. Each type shows its lowest price a day.',
+        'Add your dates. You see the car we picked and the whole price before you send anything.',
+        'Send the request as usual. If that car is gone before you pay, we move you to a similar one at the same price and send you a new offer.',
+        f'You want to choose after all? Open the list under {B("Car")} and pick the car yourself.',
+    ])
+    g.tip('A type with no car for your dates says so. Change the dates or pick another type.')
+
     g.task('Choose your dates on the car page')
     g.steps([
         'Under Dates and price, tap your pickup date, then your return date. Hatched days are already booked.',
@@ -223,7 +232,7 @@ def build():
     g.task('Your booking page', 'Every booking opens with a large photo of your car, its name, the status and a clock: "Pickup in 2 days 4 h", or "Return by Sun 7 PM" while you have the car.')
     g.steps([
         f'Open {B("My bookings")}, then your booking. The status is on the photo, for example Confirmed, with your booking number.',
-        'Under the photo: when and where you pick up and return the car (tap a place to open it in Maps), the kilometres included, the fuel rule and the deposit.',
+        'Under the photo: when and where you pick up and return the car (tap a place to open it in Maps), the kilometres included, the fuel rule and the deposit. Once it is confirmed, How pickup works says where to go, who meets you, which car to look for with its plate, how to check in and when to return.',
         f'Next step tells you the one thing still needed, with its button, for example {B("Upload documents")}. When nothing is needed it says you are all set, with {B("Add to calendar")}.',
         f'Manage your trip holds {B("Licence and coverage")}, {B("Extend")}, {B("Ask to change dates")}, {B("Message us")}, {B("Call us")}, {B("Add a driver")}, {B("Documents")} and {B("Cancel booking")}.',
     ], shot=S('renter/08-booking-confirmed-desktop', 0, 230, 1440, 1130,
@@ -283,7 +292,7 @@ def build():
     g.steps([
         f'On your booking, press {B("Extend")}.',
         f'Choose the new return date and time, then press {B("See the price")}.',
-        f'Press {B("Request extension")}. Once we approve it, press {B("Pay for the extension")} before your current return time.',
+        f'Press {B("Request extension")}. Most requests are approved at once: pay on the same page, before your current return time. When one waits, the page says why and what to do.',
     ], shot=S('renter/11-extend-desktop', 0, 280, 960, 760, pins=[(2, 330, 555), (3, 145, 634)]), fig_w=3.9)
     g.warn('Ask before your current return time. One rental can be at most 30 days.')
 

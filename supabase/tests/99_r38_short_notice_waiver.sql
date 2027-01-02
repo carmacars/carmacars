@@ -48,7 +48,7 @@ select test.eq('the offer made keeps the waiver: who, why and the +15% it took a
 select test.eq('no short-notice line on the offer', coalesce(test.s99swi((test.s99swb('offer')).id, 'lead_time'), 0), 0::bigint);
 select test.ok('the waiver is in the audit log', exists (select 1 from audit_log where action = 'short_notice_waive' and entity_id = (test.s99swb('offer')).id::text and actor_user_id = test.id('sw_sales')));
 select test.ok('the waiver is waived for this call only: the next offer has the line again',
-  (select test.s99swl(x #> '{booking,lines}', 'lead_time') from (select app.door(test.id('sw_sales'), 'aal2', 'ops_read', 'offer_preview', test.s99sw('car2')) x) q) = 4500);
+  (select test.s99swl(x #> '{booking,lines}', 'lead_time') from (select app.door(test.id('sw_sales'), 'aal2', 'ops_read', 'offer_preview', test.s99sw('car2', '{"separate_rental": true}')) x) q) = 4500);
 
 -- the owner's minimum still applies to staff: $110.00 a day on the car, the waiver cannot take it under
 update vehicles set price_min_daily_cents = 11000 where id = (select (v ->> 'vehicle_id')::uuid from s99sw where k = 'car3');

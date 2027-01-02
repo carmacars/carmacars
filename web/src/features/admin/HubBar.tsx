@@ -7,7 +7,10 @@ import { placeOf, type Hub, type Section } from './hubs';
 // The rows on top of a page (r27): the section's pages (Cars: Vehicles, Listings, Maintenance), then, when the page is in a
 // page group, the group's tabs (Vehicles: All cars, Rates for many cars...). Red, black and white; on a phone each row
 // scrolls sideways with the current one in view. Nothing shows on a page outside them or on a detail page.
-const seen = (el: HTMLAnchorElement | null) => { el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); };
+// The current tab stands in the middle of its row, and again once the letters have arrived: measured before the font, a
+// tab near the edge stayed half cut off (REQ-1516).
+const middle = (el: HTMLAnchorElement) => { const row = el.parentElement; if (row) row.scrollLeft += el.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - el.offsetWidth) / 2; };
+const seen = (el: HTMLAnchorElement | null) => { if (!el) return; middle(el); void document.fonts?.ready.then(() => { if (el.isConnected) middle(el); }); };
 
 function Bar({ hubs, sections, counts, meHref }: { hubs: Hub[]; sections: Section[]; counts: Record<string, number>; meHref?: string }) {
   const path = usePathname() ?? '';

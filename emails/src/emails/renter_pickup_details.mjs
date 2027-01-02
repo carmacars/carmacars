@@ -24,12 +24,13 @@ export default {
     ),
     h('How the handover works'),
     steps(
-      ['We check your licence and card', 'Bring your original licence and the physical card ending {{card_last4}}. We can only hand over to you in person.'],
-      ['We take the deposit', '{{deposit_amount}} on that card, before the keys change hands.'],
-      ['We walk around the car together', 'We record the odometer, fuel and any marks, with photos. You both sign the condition report.'],
+      ['We check your licence', '{{bring_line}} We can only hand over to you in person.'],
+      ['Deposit', '{{deposit_step}}'],
+      ['We walk around the car together', 'We record the odometer, fuel and any marks, with photos. You sign the condition report together.'],
     ),
+    p('You can take the photos of the car yourself when you get it: open your booking and tap **Check in yourself**.'),
     button('Open pickup details', '@booking_pickup'),
     small('If you are running late, call {{support_phone}} so we can tell the person meeting you.'),
   ],
-  sample: { meeting_note: 'Meet at the taxi stand on the Front Street side.' },
+  sample: { meeting_note: 'Meet at the taxi stand on the Front Street side.', bring_line: 'Bring your original licence and the physical card ending 4242.', deposit_step: '$500.00, a hold on your card on the day of pickup. We need it before the keys change hands.' },
 };

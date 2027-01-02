@@ -43,9 +43,19 @@ test('missed call: an accident says 911 first and alerts a person; a new renter 
   const r = planReply(missed('Hi, do you have an SUV available this weekend')); assert.ok(r.ask && !r.person && /carmacars\.ca\/cars/.test(r.answer!));
   assert.equal(planReply(missed(null, { texted: true })).answer, null, 'the phone line texted them: nothing more to say');
   const o = planReply(missed('Hey it is me again, thanks')); assert.ok(o.ask && o.person, 'unsure: the assistant, then a person');
+  // REQ-1357: asking if the car will be late is no request to change the booking
+  for (const v of ['Hi, just wondering if the car would be late', 'Is the delivery going to be late?', 'Are you guys running late?']) assert.equal(topicOf(v, bk), 'handover', v);
+  for (const v of ['I am running late', "I'll be about an hour late", 'Can I return it late tonight?', 'I will bring the car back late']) assert.equal(topicOf(v, bk), 'change', v);
   assert.equal(topicOf('I want to keep it another week'), 'change');
   assert.ok(dress({ name: 'ACME LTD 22', voicemail: null }, 'word '.repeat(200)).length <= 300);
   assert.match(dress({ name: 'ACME LTD 22', voicemail: null }, 'x'), /^Hi, it's CarmaCars/);
+});
+test('REQ-1357: the police get no automatic message, and a person at once, whatever else the words sound like (Jan 1)', () => {
+  for (const v of ['Hi, this is constable Sample, badge number 100. Your vehicle was impounded as the person renting your car was charged. Give me a call back', 'Good morning, it is Sam calling from the Example Provincial Police about a car', 'Detective Sample here, I have a ticket for your car']) {
+    const p = planReply(missed(v)); assert.deepEqual([p.topic, p.answer, p.person, p.urgent, p.ask], ['police', null, true, true, false], v);
+  }
+  assert.equal(topicOf('I got a ticket from the police, do I pay it', { ...bk, status: 'on_rent' }), 'accident');
+  assert.equal(topicOf('I was charged twice for the car'), 'payment');
 });
 test('REQ-1358: who needs a person now is never hidden by another word, and nothing is written to who may not get it', () => {
   const now = (v: string, o: Partial<MissedCall> = {}) => { const p = planReply(missed(v, o)); return [p.topic, p.urgent]; };

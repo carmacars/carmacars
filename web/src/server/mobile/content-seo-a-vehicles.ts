@@ -10,9 +10,8 @@ import { costTable, INVENTORY, requestHref, similarLine, specRows, SPECS_NONE, y
 import { cityKm, cityLead, type City } from '@/features/vehicles/deep';
 import { EPA_NOTE, makeData, modelData, yearData } from '@/features/vehicles/views';
 import { kindOf, matrixData, matrixPage } from '@/features/vehicles/year-place';
-import { BUY, complaintTop, termRedirect, termTree, twinData, twinPage } from '@/features/vehicles/twin';
+import { BUY, complaintTop, termRedirect, termIndexData, termTree, twinData, twinPage } from '@/features/vehicles/twin';
 import type { PageTree } from '@/features/vehicles/full-depth';
-import { rpc } from '@/lib/db/repo';
 import { money } from '@/lib/format';
 import { fill, getTokens } from '@/lib/site';
 import { SEO_WORDS as W } from '@/features/site-pages/seo-copy';
@@ -80,7 +79,7 @@ export async function vehiclePage(base: 'cars' | 't' | 'buy', seg: string[]): Pr
   if (to) { const { permanentRedirect } = await import('next/navigation'); permanentRedirect(to); }
   const [term, ...rest] = seg;
   const tree = await termTree(term ?? '');
-  if (!rest.length) return termIndex(tree.base, tree.term!.name);
+  if (!rest.length) return termIndex(tree);
   if (rest.length >= 4) {
     const t: PageTree = { base: tree.base, term: tree.term ? { slug: tree.term.slug, name: tree.term.name, kind: tree.term.kind, also: tree.term.also } : null };
     const [make, model, year, ...below] = rest;
@@ -89,10 +88,13 @@ export async function vehiclePage(base: 'cars' | 't' | 'buy', seg: string[]): Pr
   return twin(await twinPage(tree, rest));
 }
 
-async function termIndex(baseHref: string, label: string): Promise<Built> {
-  const makes = ((await rpc('vehicle_makes', {})) as unknown as Array<{ slug: string; name: string }> | null) ?? [];
-  return { title: label, h1: `${label}: every make, model and year`, lead: `${label} for every car: its own figures from the EPA and NHTSA, by place and colour.`, dark: true, blocks: [
-    { t: 'links', title: 'Makes', chips: true, items: makes.map((m) => ({ label: m.name, to: `${baseHref}/${m.slug}` })) }, ...await services(null, baseHref)] };
+async function termIndex(tree: Parameters<typeof termIndexData>[0]): Promise<Built> {
+  const d = await termIndexData(tree);
+  return { title: d.label, h1: d.h1, lead: d.lead, dark: true, blocks: [...(d.facts.length ? [{ t: 'facts', rows: d.facts, dark: true } as PageBlock] : []),
+    ...(d.cars.length ? [{ t: 'links', title: 'Our cars', items: d.cars.map((x) => ({ label: [x.year, x.make, x.model].filter(Boolean).join(' '), to: x.path, note: `${money(x.daily_rate_cents)} a day` })) } as PageBlock] : []),
+    ...(d.about ? [{ t: 'p', text: d.about } as PageBlock] : []), ...(d.disclaimer ? [{ t: 'p', text: d.disclaimer, tone: 'small' } as PageBlock] : []),
+    ...(d.local || d.related.length ? [{ t: 'links', items: [...(d.local ? [{ label: d.local.label, to: d.local.href }] : []), ...d.related.map((x) => ({ label: x.label, to: x.href }))] } as PageBlock] : []),
+    { t: 'links', title: 'Makes', chips: true, items: d.makes.map((m) => ({ label: m.name, to: `${tree.base}/${m.slug}` })) }, ...(d.faq.length ? await questions(d.faq, 'Questions') : []), ...await services(null, tree.base)] };
 }
 
 /** /cars/<make> (views.tsx MakeView): a car's own page is the car screen, never this one. */
@@ -100,6 +102,7 @@ async function make1(p: MakePage): Promise<Built> {
   const d = await makeData({ p });
   return doc(d, [
     ...inventory(p.inventory, d.name, `Our ${d.name} cars`, ''),
+    ...(d.delivery.length ? [{ t: 'links', title: `${d.name} rental delivered to your town`, items: d.delivery.map((x) => ({ label: x.name, to: x.path, note: `${x.km} from us. Delivery each way ${x.fee.replace(/^In/, 'in')}` })) } as PageBlock] : []),
     ...(d.lineup ? [{ t: 'p', text: d.lineup } as PageBlock] : []),
     ...(d.models.length ? [{ t: 'links', title: `${d.name} models`, items: d.models.map((m) => ({ label: m.name, to: m.path, note: `${m.made}. ${m.uses}` })) } as PageBlock, { t: 'p', text: EPA_NOTE, tone: 'small' } as PageBlock] : []),
     ...kit(p, [], d.t), ...await reviews(),

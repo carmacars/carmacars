@@ -425,10 +425,35 @@ select test.ok('an Admin reads an automatic email on the site, and cannot answer
   (select t #>> '{items,0,body}' = 'Sold to CarmaCars. Total $113.00' and jsonb_array_length(t -> 'items') = 1 and t ->> 'no_reply' like '%automatic%'
      from app.api_msg_thread(test.id('c999_admin'), jsonb_build_object('convo', 'e:' || (select id from inbound_emails where message_id = '<m1380-9@x>'))) t));
 select test.mail('11', 'no-reply@supabase.com', 'Your payment failed', 'Pay here now');
-select test.mail('12', 'billing@supabase.com', 'Payment failed again');
+select test.mail('12', 'no-reply@supabase.com', 'Payment failed again');
 select test.ok('a failed payment is one Finance To do a sender, and nothing is paid',
   (select count(*) = 2 from inbound_emails where message_id in ('<m1380-11@x>', '<m1380-12@x>') and filed_as = 'payment_problem')
-  and (select count(*) = 1 and bool_and(queue = 'finance') from tasks where dedupe_key = 'email_payment_problem:supabase.com' and status = 'open'));
+  and (select count(*) = 1 and bool_and(queue = 'finance') from tasks where dedupe_key = 'email_payment_problem:no-reply@supabase.com' and status = 'open'));
+-- Jan 1 2027: these two, word for word, were filed as plain notices
+select test.mail('20', 'workspace-noreply@google.com', 'Payment failure: Google Workspace Business Starter for example.test', E'Update payment method to avoid suspension\n\nThe last payment for your subscription failed.');
+select test.mail('21', 'cloudplatform-noreply@google.com', 'Your Project: Example is at risk of suspension', 'The billing account is past due.');
+select test.mail('22', 'support@services.ovhcloud.com', 'Invoice available in the OVH Control Panel', E'Dear Customer,\n\nA renewal invoice with the reference ID X1, which totals an amount of CA$42.83, is pending payment in the OVH Control Panel. You have 7 days to settle the payment.');
+select test.mail('23', 'contactus@torontohydro.com', 'Your bill is ready', E'Total amount due\n\n\n$39.55\n\nDue date\n\n2027/01/22');
+select test.ok('a payment failure, a suspension warning and two waiting bills are four Finance To dos, two of them of one company',
+  (select count(*) = 4 from inbound_emails where message_id in ('<m1380-20@x>', '<m1380-21@x>', '<m1380-22@x>', '<m1380-23@x>') and filed_as = 'payment_problem')
+  and (select count(*) = 4 and bool_and(queue = 'finance') from tasks where status = 'open' and dedupe_key in ('email_payment_problem:workspace-noreply@google.com', 'email_payment_problem:cloudplatform-noreply@google.com',
+       'email_bill_waits:support@services.ovhcloud.com', 'email_bill_waits:contactus@torontohydro.com')));
+select test.ok('a paid or empty bill waits for nobody', not app.email_bill_waits('Your bill is ready', 'Total amount due $0.00 Due date 2027/01/22') and not app.email_bill_waits('Your invoice is available', 'We charged your card $20.00. Nothing to do.')
+  and not app.email_bill_waits('Your bill is ready', 'Amount due $20.00 Due date Jan 22. It will be automatically withdrawn.') and not app.email_bill_waits('News', 'We pause a service when an invoice is pending payment.')
+  and not app.email_payment_problem('How to prevent payment failure', 'Five tips') and not app.email_payment_problem('Avoid suspension of your licence', 'Renew it online')
+  and (select (e).filed_as = 'system' from test.mail('24', 'no-reply@supabase.com', 'Your receipt', 'Total paid $20.00. We retry a failed payment after 3 days.') e)
+  and not app.email_bill_waits('Invoice for CC-10001 is pending payment', '') and not app.email_payment_problem('Your receipt', 'Thanks for your payment of $20.00.'));
+-- 7996: every service we pay is known by the address it bills from, its subdomains too, and a look-alike is not
+select test.mail('30', 'invoicing@aws.com', 'Billing Statement Available', 'Your account will be charged the following: Total in CAD: $0.00');
+select test.mail('31', 'payment@aws.com', 'Your account', 'Your payment was declined.');
+select test.mail('32', 'billing@mail.anthropic.com', 'Your account', 'Your payment was declined.');
+select test.ok('a bill of $0.00 from a service files itself, and nobody is asked', (select automated and filed_as = 'system' from inbound_emails where message_id = '<m1380-30@x>')
+  and not exists (select 1 from tasks where dedupe_key like 'email_%:invoicing@aws.com'));
+select test.ok('a declined payment from its new address, and from a subdomain, is a Finance To do',
+  (select count(*) = 2 from inbound_emails where message_id in ('<m1380-31@x>', '<m1380-32@x>') and filed_as = 'payment_problem')
+  and (select count(*) = 2 and bool_and(queue = 'finance') from tasks where status = 'open' and dedupe_key in ('email_payment_problem:payment@aws.com', 'email_payment_problem:billing@mail.anthropic.com')));
+select test.ok('a look-alike, and a renter at a phone company''s mailbox, are people',
+  (select (e).filed_as is null and not (e).automated from test.mail('33', 'billing@notaws.com', 'Your account', 'Hello') e) and (select (e).filed_as is null and not (e).automated from test.mail('34', 'renter.m1380@rogers.com', 'A car', 'Hello') e));
 select test.ok('a sign-in code is not kept, in the subject either', (select (e).subject || (e).body not like '%482910%' and (e).filed_as = 'system' from test.mail('13', 'account@tools1380.test', '482910 is your verification code', 'Your verification code is 482910') e));
 select test.ok('small print is no unpaid bill and wipes no receipt', not app.email_payment_problem('Your bill', 'If your payment is declined we will tell you. Past due amount: $0.00') and not app.email_payment_problem('Payment failed for CC-10001', '')
   and (select (e).filed_as = 'vendor' and (e).body like '%Sold to%' from test.mail('17', 'orders@order.homedepot.com', 'Your receipt', 'Sold to CarmaCars. Reset your password any time.') e));
@@ -507,3 +532,46 @@ select id, test.id('renter:c1442_wrong'), 'text', 'in', 'c1442 own', timestamptz
 update renters set mobile = '4165550778' where id = test.id('renter:c1442_right');
 select app.renter_contact_update(test.id('c999_admin'), jsonb_build_object('renter_id', test.id('renter:c1442_wrong'), 'changes', jsonb_build_object('phone', '4165550779')));
 select test.eq('a phone the renter had themselves keeps its history', (select renter_id from phone_activity where body = 'c1442 own'), test.id('renter:c1442_wrong'));
+
+-- REQ-1509 (7913): only renters and owners reach Sales.
+
+select test.ok('a rental ask', app.email_wants_us('Car Rental Inquiry - Dec 26', 'Hello, is a Civic available?'));
+select test.ok('asks in words', app.email_wants_us('Dates', 'I need a car today, pickup downtown.'));
+select test.ok('offers a car', app.email_wants_us('Interested in providing my vehicle', 'I would like to list my SUV with your program.'));
+select test.ok('a supplier pitch is not', not app.email_wants_us('Body and paint estimates', 'We run a body shop. Send the year, make and model. https://x.example/car-rental'));
+select test.ok('a telecom order is not', not app.email_wants_us('We received your order', 'Thank you for choosing our business internet.'));
+select test.ok('a sign quote is not', not app.email_wants_us('Re: New Submission from Website', 'Thanks for reaching out, our manager will contact you.'));
+select test.ok('a profile notice with a link is not', not app.email_wants_us('Re: correct the address', 'Done: https://example.test/profile/car-rental/x'));
+
+select app.inbound_email_store('{"message_id":"<s1509@x>","from":"quotes.s1509@people.example","subject":"Your estimate","body":"Epoxy floor for the shop."}');
+select test.eq('no lead from a supplier', app.email_lead_capture('{"from":"quotes.s1509@people.example","subject":"Your estimate","body":"Epoxy floor for the shop.","inbox":"rent","ref":"<s1509@x>"}') ->> 'skipped', 'a person sorts it');
+select test.eq('so nothing in Sales', (select count(*) from leads where email = 'quotes.s1509@people.example'), 0::bigint);
+select test.ok('and it waits on Unmatched', exists (select 1 from app.inbound_unmatched(now() - interval '1 day') where from_address = 'quotes.s1509@people.example'));
+
+select app.inbound_email_store('{"message_id":"<r1509@x>","from":"nora.r1509@people.example","subject":"Weekly rental quote","body":"I want to rent an SUV next week."}');
+select app.email_lead_capture('{"from":"nora.r1509@people.example","subject":"Weekly rental quote","body":"I want to rent an SUV next week.","inbox":"rent","ref":"<r1509@x>"}');
+select test.eq('a rental ask is a lead', (select count(*) from leads where email = 'nora.r1509@people.example'), 1::bigint);
+
+select app.inbound_email_store('{"message_id":"<d1509@x>","from":"dee.d1509@people.example","subject":"Urgent waiting for deposit","body":"Where is my deposit?"}');
+select app.email_lead_capture('{"from":"dee.d1509@people.example","subject":"Urgent waiting for deposit","body":"Where is my deposit?","inbox":"rent","ref":"<d1509@x>"}');
+select test.eq('a deposit email is its own high To do', (select count(*) from tasks t join inbound_emails e on t.dedupe_key = 'email_person:' || e.id where e.message_id = '<d1509@x>' and t.priority = 'high'), 1::bigint);
+
+-- the monitor: a person's email filed as automatic
+select app.inbound_email_store('{"message_id":"<h1509@x>","from":"hal.h1509@gmail.com","subject":"Final demand","body":"Return my deposit.","automated":true}');
+select test.ok('the monitor finds it', app.email_hidden_people() >= 1);
+select test.eq('and only once', app.email_hidden_people(), 0);
+select test.ok('ordinary asks', app.email_wants_us(null, 'Is the Range Rover available Friday?') and app.email_wants_us(null, 'Do you have a Mustang this Saturday?')
+  and app.email_wants_us('Hi', E'I would like to\nrent from you') and app.email_wants_us('Platform', 'I have a 2022 Porsche I would like to put on it.'));
+select app.inbound_email_store('{"message_id":"<t1509-1@x>","from":"one.t1509@people.example","subject":"Deposit","body":"Refund please"}');
+select app.inbound_email_store('{"message_id":"<t1509-2@x>","from":"two.t1509@people.example","subject":"Deposit","body":"Refund please"}');
+select app.email_to_a_person(e.id) from inbound_emails e where e.message_id in ('<t1509-1@x>', '<t1509-2@x>');
+select test.eq('two people with one subject get two open To dos', (select count(*) from tasks t join inbound_emails e on t.dedupe_key = 'email_person:' || e.id where e.message_id like '<t1509-%' and t.status = 'open'), 2::bigint);
+select test.ok('the monitor leaves the email readable on Unmatched', exists (select 1 from app.inbound_unmatched(now() - interval '1 day') where from_address = 'hal.h1509@gmail.com'));
+
+-- REQ-1509 (7971): a sender set aside stays set aside, and a pitch to rental businesses is not a rental ask.
+select test.ok('a pitch to rental businesses is not an ask', not app.email_wants_us('Free demo assistant', 'I made a demo AI assistant for car rental businesses. It answers customers 24 hours.'));
+select test.ok('a rental is still one', app.email_wants_us(null, 'I would like a rental next week.'));
+select app.inbound_email_store('{"message_id":"<a1509@x>","from":"aside.a1509@people.example","subject":"Your order","body":"Your internet order is in."}');
+insert into leads (kind, name, email, status, source) values ('contact', 'Aside Sender', 'aside.a1509@people.example', 'spam', 'email');
+insert into lead_contacts (lead_id, by_user, channel, note) select l.id, test.id('c999_admin'), 'note', 'Not a customer' from leads l where l.email = 'aside.a1509@people.example';
+select test.eq('a set aside sender makes no new lead', app.email_lead_capture('{"from":"aside.a1509@people.example","subject":"Your order","body":"Your internet order is in.","inbox":"rent","ref":"<a1509@x>"}') ->> 'skipped', 'a person sorts it');

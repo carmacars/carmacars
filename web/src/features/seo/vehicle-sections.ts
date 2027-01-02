@@ -46,7 +46,7 @@ export interface VsInput {
   /** the model's years in the catalogue (2005 and newer), the best combined rating of each */
   years?: Array<{ year: number; l100: number | null; kwh100: number | null }>;
   similar?: Array<{ name: string; path: string; l100: number | null; kwh100: number | null }>;
-  services?: Array<{ name: string; href: string; kind: string }>; synonyms?: string[];
+  services?: Array<{ name: string; href: string; kind: string }>;
   /** NHTSA recall campaigns of the model year (null: not loaded) */
   recalls?: number | null;
   /** our lowest rates for this model (or the nearest cars), for the value line */
@@ -320,8 +320,7 @@ export function buildVehicleSections(x: VsInput): { sections: DepthSection[]; fa
     if (paras.length) add({ id: 'value', heading: `${x.name}: price new and value`, paras, stats: vstats });
   }
 
-  // ---------------------------------------------------------------- our services, with every synonym listed
-  // the synonyms are in the page's head ("Also searched as"): once is enough (REQ-1045)
+  // ---------------------------------------------------------------- our services
   if (x.services?.length) {
     add({ id: 'services', heading: `Our services for the ${x.name}`, paras: [], links: (x.services ?? []).map((s) => ({ href: s.href, label: `${s.name}: ${x.name}${where ? ` in ${where}` : ''}` })) });
   }

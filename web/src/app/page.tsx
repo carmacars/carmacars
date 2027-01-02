@@ -9,6 +9,9 @@ import { JsonLd } from '@/components/JsonLd';
 import { SlotCars } from '@/components/SlotCars';
 import { homeReviews, Reviews } from '@/components/Reviews';
 import { SearchForm } from '@/features/home/SearchForm';
+import { TypeRail } from '@/features/booking/TypeRail';
+import { TYPE } from '@/features/booking/category';
+import { carTypes } from '@/features/booking/wizard-props';
 import { Rail } from '@/features/home/Rail';
 import { railPool } from '@/features/home/rail-pool';
 import { businessLd } from '@/features/seo/business';
@@ -40,8 +43,8 @@ type Row = { label: string; text: string };
 type Opt = { title: string; body: string };
 
 export default async function Home() {
-  const [s, f, t, fleet, classes, faq, steps, reqs, cover, hero, deliv, owner, bf, ef, reviews] = await Promise.all([
-    getSettings(), getFacts(), getTokens(), getFleet(), getClasses(), faqItems('home.faq'), listItems<Step>('home.how_steps'),
+  const [types, s, f, t, fleet, classes, faq, steps, reqs, cover, hero, deliv, owner, bf, ef, reviews] = await Promise.all([
+    carTypes(), getSettings(), getFacts(), getTokens(), getFleet(), getClasses(), faqItems('home.faq'), listItems<Step>('home.how_steps'),
     listItems<Row>('home.requirements'), listItems<Opt>('home.coverage_options'), slotPhoto('home.hero'), slotPhoto('home.delivery'), slotPhoto('home.owner'),
     getBusinessFacts(), getEntityFacts(), homeReviews()
   ]);
@@ -92,6 +95,14 @@ export default async function Home() {
           <div className="wrap section-head"><div><h2 className="d1" id="h-fleet">{HOME.fleetH}</h2><p className="lead muted">Our first cars are being photographed. <Link className="link" href="/contact">Ask us</Link> and we will tell you when they are live.</p></div></div>
         )}
       </section>
+
+      {/* REQ-1515: book by type, as the big rental desks do it */}
+      {types.some((x) => x.state !== 'none') && (
+        <section className="section--tight type-pick" aria-labelledby="h-types">
+          <div className="wrap"><h2 className="d2" id="h-types">{TYPE.h}</h2><p className="muted">{TYPE.lead}</p></div>
+          <div className="wrap"><TypeRail types={types} /></div>
+        </section>
+      )}
 
       <section className="section how" aria-labelledby="h-how">
         <div className="wrap grid">

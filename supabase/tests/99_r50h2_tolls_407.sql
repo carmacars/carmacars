@@ -120,6 +120,16 @@ select test.eq('dispute first: the steps give the issuer page and the booking, d
   || jsonb_path_exists(app.ticket_flow(test.id('rt7:df1'), '/admin'), '$.links[*] ? (@.key == "issuer")')::text || '/'
   || jsonb_path_exists(app.ticket_flow(test.id('rt7:df1'), '/admin'), '$.links[*] ? (@.url == "/admin/bookings/RT7-2?tab=money")')::text || '/'
   || jsonb_path_exists(app.ticket_flow(test.id('rt7:df1'), '/staff'), '$.links[*] ? (@.url == "/staff/bookings/RT7-2/deposit-review")')::text, 'true/true/true/true');
+-- REQ-1219 (7957): a parking ticket opened the speed camera page to pay
+create function test.rt7_issuer(p_kind text, p_authority text) returns text language plpgsql as $$ declare v text; begin
+  update toll_tickets set kind = p_kind, authority = p_authority where id = test.id('rt7:df1');
+  select x ->> 'label' into v from jsonb_array_elements(app.ticket_flow(test.id('rt7:df1'), '/admin') -> 'links') x where x ->> 'key' = 'issuer';
+  raise exception 'back' using errcode = 'P0099';
+exception when sqlstate 'P0099' then return split_part(v, ':', 1); end $$;
+select test.eq('dispute first: a parking ticket opens the city''s parking page, a camera fine its camera page',
+  concat_ws('|', test.rt7_issuer('parking', 'Toronto'), test.rt7_issuer('parking', 'City of Toronto'), test.rt7_issuer('parking', 'North York'), test.rt7_issuer('camera_offence', 'Toronto'),
+    test.rt7_issuer('camera_offence', 'City of Toronto, Ontario')),
+  'Toronto|Toronto|Toronto|Toronto cameras (speed and red light)|Toronto cameras (speed and red light)');
 select app.dispute_toll_ticket(test.id('rt7:df1'), test.id('rt7_fin'), 'The car was not ours at that time', 'filed', 'REF-1');
 select test.eq('dispute filed: stage filed, the reference kept, the dispute To do done',
   (select t.status || '/' || t.dispute_stage || '/' || t.dispute_reference || '/' || (select count(*) from tasks k where k.dedupe_key = 'ticket_dispute:' || t.id and k.status = 'done')
@@ -623,7 +633,7 @@ select test.eq('chase: and it is not asked again and nothing is charged',
 delete from tasks where task_type = 'toll_statement_missing';
 delete from toll_account_checks;
 create temp table rt7_c as select app.today() - 40 u;
-insert into toll_account_checks (checked_through, note) values ((select u from rt7_c), 'start');
+insert into toll_account_checks (checked_through, note, plates) values ((select u from rt7_c), 'start', (select array_agg(app.norm_plate(plate)) from vehicles where plate is not null));
 delete from toll_tickets where kind = 'toll_invoice' and authority like '407%' and app.local_date(occurred_at) > (select u from rt7_c) and amount_line_item_id is null;
 create temp table rt7_n as select count(*) n from toll_tickets where kind = 'toll_invoice' and authority like '407%' and app.local_date(occurred_at) between (select u + 1 from rt7_c) and app.today() - 3;
 insert into toll_tickets (kind, plate, authority, occurred_at, amount_cents, status, matched_to) select 'toll_invoice', 'NOTOURS1', '407 ETR', ((app.today() - 4) + time '12:00') at time zone 'America/Toronto', 500, 'logged', 'unmatched';
@@ -631,10 +641,10 @@ insert into toll_tickets (kind, plate, authority, occurred_at, amount_cents, sta
 select test.mk_booking('A0-T1', 'DGC3', 'dgx_r', test.dgl(-60), test.dgl(-50), 'returned', null, 'standard', null, null, test.dgl(-50));
 select test.dg_hold('A0-T1', now() + interval '20 days');
 update deposits set status = 'captured', captured_cents = amount_cents where booking_id = test.dgb('A0-T1');
-update payments set status = 'succeeded' where id = test.id('hold:A0-T1');
+update payments set status = 'succeeded', kind = 'charge' where id = test.id('hold:A0-T1');   -- money taken: a hold is not refunded (REQ-1547)
 select test.dg_statement('A0-T1');
 create function test.all407(p text) returns text language sql stable as $$ select coalesce(string_agg(x ->> 'kind', '|'), '-') from jsonb_array_elements(app.deposit_blockers(test.dgb(p))) x $$;
-create function test.acct407(p jsonb, p_user text default 'rt7_fin') returns jsonb language sql as $$ select app.toll_account_check(test.id(p_user), '{"place": "407", "result": "complete", "note": "read"}'::jsonb || p) $$;
+create function test.acct407(p jsonb, p_user text default 'rt7_fin') returns jsonb language sql as $$ select app.toll_account_check(test.id(p_user), jsonb_build_object('place', '407', 'result', 'complete', 'note', 'read', 'plates', (select jsonb_agg(plate) from vehicles where plate is not null)) || p) $$;
 create function test.back407(p text, p_on date) returns void language sql as $$ update bookings set checked_in_at = (p_on + time '23:30') at time zone 'America/Toronto' where booking_number = p $$;
 select test.back407('A0-T1', (select u from rt7_c));
 select test.eq('407 hold: back on the last checked day, late at night: not held', test.all407('A0-T1'), '-');
@@ -662,8 +672,28 @@ select test.throws('407 check: not up to yesterday: trips show late', $$select t
 select test.throws('407 check: not while the account shows more trips than are on file', $$select test.acct407(jsonb_build_object('checked_through', app.today() - 3, 'trips', (select n + 2 from rt7_n), 'newest_trip_on', app.today() - 4))$$, 'do not match');
 select test.throws('407 check: not with another newest trip', $$select test.acct407(jsonb_build_object('checked_through', app.today() - 3, 'trips', (select n + 1 from rt7_n), 'newest_trip_on', app.today() - 30))$$, 'do not match');
 select test.eq('407 check: through the tool, the count matches',
-  (app.ticket_sweep_record(test.id('rt7_fin'), jsonb_build_object('place', '407', 'result', 'complete', 'note', 'read', 'checked_through', app.today() - 3, 'trips', (select n + 1 from rt7_n), 'newest_trip_on', app.today() - 4)) ->> 'tolls_checked_until'), (app.today() - 3)::text);
+  (app.ticket_sweep_record(test.id('rt7_fin'), jsonb_build_object('place', '407', 'result', 'complete', 'note', 'read', 'plates', (select jsonb_agg(plate) from vehicles where plate is not null), 'checked_through', app.today() - 3, 'trips', (select n + 1 from rt7_n), 'newest_trip_on', app.today() - 4)) ->> 'tolls_checked_until'), (app.today() - 3)::text);
 select test.eq('407 hold: it lifts by itself', test.all407('A0-T1'), '-');
+-- 7871: a car that is not on the account was not checked, whatever the date says
+select test.throws('407 check: not without the plates the account lists', $$select test.acct407(jsonb_build_object('checked_through', app.today() - 3, 'trips', 0, 'plates', '[]'::jsonb))$$, 'every plate the account lists');
+create temp table rt7_k as select id, plates from toll_account_checks;
+update toll_account_checks set plates = array_remove(plates, (select app.norm_plate(v.plate) from bookings b join vehicles v on v.id = b.vehicle_id where b.booking_number = 'A0-T1')) where checked_from is not null;
+select test.eq('407 hold: a plate the account did not list is still held', test.all407('A0-T1'), 'toll_data');
+select test.ok('407 hold: and it says why', app.booking_tolls_open(test.dgb('A0-T1')) like '407: plate % was not on the account%', app.booking_tolls_open(test.dgb('A0-T1')));
+select test.throws('407 plates: when they were put on the account is said', $$select test.acct407('{"result": "plates"}', 'dgx_admin')$$, 'since');
+select test.throws('407 plates: not by Finance', $$select test.acct407('{"result": "plates", "all_along": true}')$$, 'An Admin adds plates');
+select test.acct407(jsonb_build_object('result', 'plates', 'since', app.today()), 'dgx_admin');
+select test.eq('407 plates: put on after the check, so still held', test.all407('A0-T1'), 'toll_data');
+select test.acct407(jsonb_build_object('result', 'plates', 'since', (select u + 1 from rt7_c)), 'dgx_admin');
+select test.eq('407 plates: on the account all that time: it lifts', test.all407('A0-T1'), '-');
+-- a car changed during the rental was driven too: with that one not on the account, the tolls are not known
+insert into booking_vehicle_swaps (booking_id, from_vehicle_id, to_vehicle_id, reason, swapped_at) select b.id, test.id('vehicle:DGC2'), b.vehicle_id, 'other', coalesce(b.handed_over_at, b.pickup_at) + interval '1 day' from bookings b where b.booking_number = 'A0-T1';
+update toll_account_checks set plates = array_remove(plates, (select app.norm_plate(plate) from vehicles where id = test.id('vehicle:DGC2')));
+select test.eq('407 hold: a car changed on the way counts too', test.all407('A0-T1'), 'toll_data');
+update booking_vehicle_swaps set swapped_at = now() where booking_id = test.dgb('A0-T1');
+select test.eq('407 hold: a car put right on the record after the return does not', test.all407('A0-T1'), '-');
+delete from booking_vehicle_swaps where booking_id = test.dgb('A0-T1');
+update toll_account_checks c set plates = k.plates from rt7_k k where k.id = c.id;
 select test.throws('407 check: Finance cannot take it back', $$select test.acct407('{"result": "void"}')$$, 'An Admin takes');
 select test.acct407('{"result": "void"}', 'dgx_admin');
 select test.eq('407 check: an Admin can, and the hold is back', test.all407('A0-T1'), 'toll_data');

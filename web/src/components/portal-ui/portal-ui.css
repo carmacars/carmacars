@@ -145,7 +145,7 @@
 
 /* ---------------------------------------------------------------- charts */
 .pu-chart { display: grid; gap: var(--s-3); margin: 0; min-width: 0; }
-.pu-chart__plot { position: relative; min-width: 0; }
+.pu-chart__plot { position: relative; min-width: 0; container-type: inline-size; }
 .pu-chart svg { display: block; width: 100%; max-width: 44rem; height: auto; overflow: visible; } /* the axis text grows with the drawing: on a wide card it was twice the page's */
 .pu-chart__cap { font-size: var(--fs-xs); color: var(--text-2); }
 .pu-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s-2); align-items: end; height: 11rem; padding-top: 1.6rem; border-bottom: 1px solid var(--grey-300); }
@@ -172,6 +172,9 @@ button.pu-bar { cursor: pointer; }
 .pu-area__fill { fill: url(#pu-grad); }
 .pu-area__dot { fill: var(--white); stroke: var(--black); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .pu-area__tick { font-size: 13px; fill: var(--grey-600); font-family: var(--font-text); }
+/* the axis words are drawn with the picture: they shrink as it widens, so they stay the size of the page's small text */
+@container (min-width: 34rem) { .pu-chart .pu-area__tick { font-size: 9.5px; } }
+@container (min-width: 42rem) { .pu-chart .pu-area__tick { font-size: 7.8px; } }
 .pu-legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); font-size: var(--fs-xs); color: var(--text-2); list-style: none; margin: 0; padding: 0; }
 .pu-legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
 .pu-legend i { width: 1rem; height: 3px; border-radius: var(--r-1); background: var(--black); display: inline-block; }
@@ -194,7 +197,7 @@ button.pu-bar { cursor: pointer; }
 
 /* ---------------------------------------------------------------- status pill */
 .pu-pill { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.3rem 0.6rem; border-radius: var(--ui-r-pill); background: var(--grey-100); color: var(--text); white-space: nowrap; }
-.pu-pill::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: var(--ui-r-pill); background: currentColor; }
+.pu-pill::before { content: ""; flex: none; width: 0.5rem; height: 0.5rem; border-radius: var(--ui-r-pill); background: currentColor; }
 .pu-pill--live { background: var(--ui-ok-bg); color: var(--pu-ok); }
 .pu-pill--ready { background: var(--grey-100); color: var(--black); }
 .pu-pill--service { background: var(--ui-warn-bg); color: var(--ui-warn); }

@@ -86,7 +86,7 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
     </div>
   );
-  if (!open) return <p><button className="btn btn--primary" type="button" onClick={begin} data-testid="accident-report-open">Report an accident</button>{phone && <> <a className="btn btn--ghost" href={tel(phone)}>Call us</a></>}</p>;
+  if (!open) return <p className="row"><button className="btn btn--primary" type="button" onClick={begin} data-testid="accident-report-open">Report an accident</button>{phone && <a className="btn btn--ghost" href={tel(phone)}>Call us</a>}</p>;
   return (
     <form className="stack" data-testid="accident-report" onSubmit={(e) => { e.preventDefault(); send(); }}>
       <p className="small">Anyone hurt? Call 911 first. Your answers are kept on this phone as you type until you send them.</p>

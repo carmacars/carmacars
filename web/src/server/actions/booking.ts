@@ -162,6 +162,8 @@ export async function submitBookingRequest(input: SubmitInput): Promise<SubmitRe
         return codeLike ? typed : (c ?? typed);
       })(),
       details: { referrer_name: v.referrer || null, pickup_place_id: v.pickupAddress.placeId || null, return_place_id: returnAddress.placeId || null, source: 'web',
+        // REQ-1515: booked by type; the database keeps it only when the car is of that type (7920)
+        ...(v.category ? { category: v.category } : {}),
         // REQ-1306: made on the customer tablet in the shop: who started the tablet, for the In person page
         ...(shop ? { kiosk: { by: shop.by } } : {}),
         ...(v.coverage === '5' ? { insurance_replacement: { insurer: v.insInsurer, claim_number: v.insClaim, adjuster_name: v.insAdjuster, adjuster_phone: v.insAdjPhone,

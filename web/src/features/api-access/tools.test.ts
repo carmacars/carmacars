@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, SUPPLIER_QUOTE_TOOLS, FIELD_JOB_TOOLS, claimFileKind } from './tools.ts';
 import { promiseHeld, promiseIn } from './promises.ts';
+import { givenWords } from './plain-words.mjs';
 import { BASELINE_SQL, baselineFn } from '../../lib/db/baseline-sql.ts';
 
 test('every tool names a known scope, and only the update tools write', () => {
@@ -48,6 +49,14 @@ test('the bearer of an Authorization header', () => {
 const SQL = BASELINE_SQL
   // REQ-1388 (7760): photo_hide, photo_move
   + readFileSync(new URL('../../../../supabase/migrations/7760_req1388_photo_hide_move.sql', import.meta.url), 'utf8')
+  // REQ-1466 (7882): mark_keeping_car
+  + readFileSync(new URL('../../../../supabase/migrations/7882_req1466_mark_keeping_from_the_connector.sql', import.meta.url), 'utf8')
+  // REQ-1498 (7904): set_staff_phone
+  + readFileSync(new URL('../../../../supabase/migrations/7904_req1498_admin_changes_a_staff_phone.sql', import.meta.url), 'utf8')
+  // REQ-1541 (7976): set_car_supply
+  + readFileSync(new URL('../../../../supabase/migrations/7976_req1541_who_supplies_a_car_from_the_connector.sql', import.meta.url), 'utf8')
+  // REQ-1531 (7954): replace_driver
+  + readFileSync(new URL('../../../../supabase/migrations/7954_req1531_replace_an_additional_driver.sql', import.meta.url), 'utf8')
   // REQ-1398 (7757): credit_owner_invoice
   + readFileSync(new URL('../../../../supabase/migrations/7757_req1398_credit_note_reaches_the_payout.sql', import.meta.url), 'utf8');
 
@@ -634,6 +643,8 @@ test('REQ-1409: the connector asks before the call runs, and an agent\'s key is 
   assert.match(route, /if \(held\) return json\(fail\(msg\.id, -32001, held\)\);/);
   assert.ok(route.indexOf('await promiseHeld(') > 0 && route.indexOf('await promiseHeld(') < route.indexOf('await callTool(hash, name'));
   assert.ok(route.indexOf("rpc('server_agent_person_only'") > 0 && route.indexOf("rpc('server_agent_person_only'") < route.indexOf('await callTool(hash, name'));   // REQ-1414
+  assert.ok(route.indexOf("rpc('server_agent_insurer_hold'") > 0 && route.indexOf("rpc('server_agent_insurer_hold'") < route.indexOf('await callTool(hash, name'));   // REQ-1487
+  assert.ok(route.indexOf("rpc('server_agent_partner_hold'") > 0 && route.indexOf("rpc('server_agent_partner_hold'") < route.indexOf('await callTool(hash, name'));   // REQ-1521
   const brief = readFileSync(new URL('../../../../office-agent/briefs/common.md', import.meta.url), 'utf8');
   assert.match(brief, /Never promise free days/);
 });
@@ -645,6 +656,7 @@ test('REQ-1459: the connector holds every message of an agent or a thread to our
   const go = (tool: string, args: Record<string, unknown>, o = {}, agent = false) => plainHeld(tool, args, facts(o), async () => agent);
   assert.equal(await go('get_booking', {}), null);
   assert.match((await go('send_text', { to: '416-555-0100', body: "We are at 1571 McLean's Way." }))!, /not an address of ours/);
+  assert.equal(await go('send_text', { body: 'You now have the 2021 Hyundai Sonata N Line.' }), null, 'REQ-1487: a car, not a street');
   assert.match((await go('send_offer', { message: 'We have a BMW through our partner.' }))!, /our cars/);
   assert.match((await go('reply_message', { body: 'a '.repeat(200) }))!, /too long/);
   assert.equal(await go('reply_message', { body: 'The agreement is long. '.repeat(20), by: 'email' }), null, 'an email may explain more');
@@ -653,4 +665,96 @@ test('REQ-1459: the connector holds every message of an agent or a thread to our
   assert.match((await go('send_text', { body: 'The A35 is yours today.' }, answered))!, /Send nothing now/);
   assert.equal(await go('send_text', { body: 'Sorry, we are at 1571 The Queensway, Unit D.' }, answered), null, 'a mistake is put right at once');
   assert.ok(await go('send_text', { body: 'Sorry, we are at 1571 The Queensway, Unit D.' }, answered, true), 'not by an agent');
+  // REQ-1524: a person gave the agent this customer: one answer goes, and only an agent's; its wording is checked as before
+  const twice = { items: [...answered.items, ...answered.items], person_asked: true };
+  assert.equal(await go('send_text', { body: 'The code comes off at checkout.' }, twice, true), null);
+  assert.match((await go('send_text', { body: 'The code comes off at checkout.' }, { ...twice, person_asked: false }, true))!, /twice today/);
+  assert.match((await go('send_text', { body: 'The code comes off at checkout.' }, twice, false))!, /twice today/);
+  assert.match((await go('send_text', { body: 'We have a BMW through our partner.' }, twice, true))!, /our cars/);
+  // the exact words of a person go out, also with a time that is not on the booking while the car is out; no others do
+  const task = { ...twice, cars_out: ['CC-1'], person_words: 'CC-1: send exactly these words: \u201cThe SUV reaches you between 2 and 2:30 pm today.\u201d' };
+  assert.equal(await go('send_text', { body: 'The SUV reaches you between 2 and 2:30 pm today.' }, task, true), null);
+  const gw = (body: string, t: string) => givenWords(body, t);
+  assert.equal(gw('It comes at 2 pm', 'CC-1 said "no" twice, so send exactly "It comes at 2 pm."'), 'given');
+  assert.equal(gw('We have no time yet.', 'Send exactly "It comes at 2 pm."'), 'other');
+  assert.equal(gw('I will refund $200 today', 'CC-1 wrote: "I will refund $200 today". Is that right?'), null, 'a quote of the customer is not for sending');
+  assert.equal(gw('At 2 pm.', 'CC-1 asked "Where is my car? I need it." Tell them exactly when.'), null);
+  assert.match((await go('send_text', { body: 'The SUV reaches you between 2 and 2:30 pm today.' }, { ...task, person_words: null }, true))!, /not back/);
+  // REQ-1524 (the owner, Jan 1: "This shouldn't need my okay."): our answer left out their question. They wrote today, so an Admin may complete it after
+  // 5 minutes, and an agent too while they wait for a late car; never four in a row, and not to somebody who wrote nothing
+  const min = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+  const asks = { dir: 'in', channel: 'sms', at: min(40), body: 'Can I get a similar car earlier?' }, part = (m: number) => ({ dir: 'out', channel: 'sms', at: min(m), body: 'We ask for the exact time now.' });
+  const full = { body: "The SUV isn't back yet, and no similar car is free sooner." }, other = { body: 'No similar car is free sooner.' };
+  assert.equal(await go('send_text', full, { items: [asks, part(35)] }), null);
+  assert.match((await go('send_text', other, { items: [asks, part(35)] }, true))!, /35 minutes ago/);
+  assert.equal(await go('send_text', other, { items: [asks, part(35)], cars_out: ['CC-1'] }, true), null);
+  assert.match((await go('send_text', other, { items: [asks, part(3)], cars_out: ['CC-1'] }))!, /3 minutes ago/);
+  assert.match((await go('send_text', other, { items: [asks, part(30), part(20), part(10)], cars_out: ['CC-1'] }))!, /twice today/);
+  assert.match((await go('send_text', other, { items: [part(35)], cars_out: ['CC-1'] }))!, /35 minutes ago/);
+  assert.match((await go('send_text', { body: 'You get $50 back through our partner.' }, { items: [asks, part(35)] }))!, /our cars/);
+  // a work text to our own staff does not wait an hour; the wording rules stay
+  assert.equal(await go('send_text', { body: 'The Tucson is back at 7 pm.' }, { ...answered, staff: true }), null);
+  assert.match((await go('send_text', { body: 'The Tucson is back at 7 pm.' }, { ...answered, staff: false }))!, /Send nothing now/);
+  assert.match((await go('send_text', { body: "Go to 1571 McLean's Way." }, { staff: true }))!, /not an address of ours/);
+});
+
+test('REQ-1492, REQ-1493: no message tells a renter not to drive, says the car is safe, or asks about its fault', async () => {
+  const { plainHeld } = await import('./promises.ts');
+  const go = (body: string, o = {}) => plainHeld('send_text', { body }, async () => ({ places: [], by: 'sms', owner: false, items: [], ...o }), async () => true);
+  const held: [RegExp, string[]][] = [
+    [/REQ-1492/, ["Please bring it there and don't drive it until the brake lights are checked.", 'Sorry Andy, please ignore my last text. Do not drive the Ram until the brake lights are checked.', 'Please stop driving the car.',
+      "You shouldn't be driving it.", 'We ask you not to drive it for now.', 'Keep the truck parked until we call.', 'Avoid driving until then.', 'The Macan is fine to drive.', "It's safe to keep driving it.", 'You are okay to drive it until Monday.',
+      "Don't drive it to work until we fix the brakes.", 'Please do not drive it for the next few days.', "Don't drive it under any circumstances.", "Please don't drive it with the brake light on.", 'Please stop using the car.', 'You can safely drive it.', 'The car is safe to drive to the shop.']],
+    [/REQ-1493/, ['Is the warning light still on?', 'Did the tire pressure warning come back again?', 'Can you send us a photo of the headlight?', 'What kind of noise is it?', "How's the steering?", 'Let us know if the warning comes back.', "What's wrong with the car?"]]
+  ];
+  for (const [why, list] of held) for (const body of list) assert.match((await go(body)) ?? 'sent', why, body);
+  const fine = ["Please don't drive over the 200 km a day limit.", "Please don't drive it off road or out of Canada.", "Don't let anyone else drive it.", 'Never drive without your licence.', 'It is fine to drive to Ottawa.', 'You are okay to drive it to Quebec.',
+    'Do you still want winter tires?', 'Let us know if you have any questions.', 'Please send a photo of your licence.', "What's wrong with the payment link is fixed.", 'We fix the headlight today. What time can you come by?',
+    'Is the Jetta still the one you want?', 'Free parking is right here. Drive safely!', 'You can keep it until Monday at 5 pm.',
+    'Please send photos of the dashboard showing the km and fuel at pickup.', 'Take a photo of the fuel light and odometer when you return it.', 'Please send pictures of all four tires at pickup.', "Please don't drive away until the pickup photos are done.",
+    'Never drive on Highway 407 unless you have a transponder.', 'Please keep the car parked in a safe place overnight.', 'You are good to drive once the agreement is signed.', "Don't drive it to the US.", "Please don't drive it for Uber."];
+  for (const body of fine) assert.equal(await go(body), null, body);
+  assert.equal(await go("Jamal, don't drive the Ram. Is the brake light still on?", { staff: true }), null, 'our own staff are asked');
+});
+
+test('REQ-1478: while the car is still out no message confirms a pickup, and the news that it is not back may go at once', async () => {
+  const { plainHeld } = await import('./promises.ts');
+  const min = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+  const ours = (m: number, body: string) => ({ dir: 'out', channel: 'sms', at: min(m), body });
+  const go = (body: string, o = {}) => plainHeld('send_text', { body }, async () => ({ places: ['1571 The Queensway, Unit D, Toronto, ON M8Z 1T8'], by: 'sms', owner: false, items: [], ...o }), async () => true);
+  const out = { cars_out: ['CC-2'] };
+  // the three answers of Dec 28
+  for (const body of ['Yes, your Sonata is still booked for 10:30 am today.', 'We cannot move it earlier, your pickup is at 10:30 am.', 'Moosa meets you at 10:30.', 'Yes, 10:30 works.']) {
+    assert.match((await go(body, out)) ?? 'sent', /is not back/, body);
+    assert.equal(await go(body), null, 'the car is here');
+  }
+  const news = "Sorry Sam, the Sonata isn't back yet, so 10:30 am may move. Your booking is safe.";
+  assert.equal(await go(news, { ...out, items: [ours(10, 'Yes, 10:30 am.'), ours(5, 'Pickup is at 10:30 am.')] }), null, 'our own wrong answer is put right at once');
+  assert.equal(await go('The Sonata is here now. Come at 11:30 am.', { items: [ours(10, news)] }), null, 'the next news may go at once');
+  assert.match((await go('Are you on your way?', { items: [ours(10, 'The Sonata is here now. Come at 11:30 am.')] }))!, /Send nothing now/, 'then it is their turn');
+  assert.match((await go(news, { ...out, items: [ours(50, news), ours(40, news), ours(30, news)] }))!, /twice today/);
+  const portal = (m: number) => ({ ...ours(m, news), channel: 'portal' });
+  assert.equal(await go(news, { ...out, items: [ours(90, 'Your car is booked.'), portal(30)] }), null, 'REQ-1524: told in the portal only, so the text goes, once');
+  assert.match((await go(news, { ...out, items: [portal(30), ours(20, news)] }))!, /twice today/);
+  // the renter who has the car is asked when it comes back, once in three hours
+  const ask = 'Could you bring the Sonata back before 10:30 am, and what time can you be here?';
+  assert.equal(await go(ask, { holds_next: true, items: [ours(700, 'What time can you bring it back?'), ours(20, 'Your booking is on.')] }), null);
+  assert.ok(await go(ask, { holds_next: true, items: [ours(100, 'What time can you bring it back?'), ours(20, 'Hello there.')] }));
+  assert.ok(await go(ask, { items: [ours(20, 'Hello there.')] }), 'only when somebody waits for the car');
+});
+
+test('REQ-1469: money is chased once a day, unless the amount is new or they have written since', async () => {
+  const { chasedToday } = await import('./plain-words.mjs');
+  const now = Date.parse('2026-12-01T15:00:00Z'), at = (h: number) => new Date(now - h * 3_600_000).toISOString();
+  const sent = { dir: 'out', channel: 'email', at: at(3), body: 'Your balance of $400.00 is due today.' };
+  assert.match(chasedToday('Reminder: $400 is still owing.', [sent], now)!, /once a day|One money reminder a day/);
+  assert.equal(chasedToday('Reminder: $450 is now owing.', [sent], now), null, 'a new amount may go');
+  assert.equal(chasedToday('Reminder: $400 is still owing.', [sent, { dir: 'in', at: at(1), body: 'which booking?' }], now), null, 'they wrote since');
+  assert.equal(chasedToday('Reminder: $400 is still owing.', [{ ...sent, at: at(25) }], now), null, 'a day later');
+  assert.equal(chasedToday('Your total is $400. See you at 3 pm.', [sent], now), null, 'not a chase');
+  assert.equal(chasedToday('We got your $400, nothing is owing.', [sent], now), null, 'a receipt');
+  const { plainHeld } = await import('./promises.ts');
+  const chased = await plainHeld('send_text', { body: 'Your $400 balance is due.' },
+    async () => ({ places: [], by: 'sms', owner: false, items: [], emails: [{ dir: 'out', channel: 'email', at: new Date().toISOString(), body: 'Balance $400 is due.' }] }), async () => true);
+  assert.match(chased!, /One money reminder a day/, 'an email already asked');
 });

@@ -254,6 +254,97 @@ delete from notify_profiles where subject_id = (select uid from zrh2_appy);
 
 delete from push_lost where endpoint like 'https://push.example.test/zrh2-%';
 
+-- ================================================================ REQ-1471 (7884): texts to a staff member that never arrive
+select test.mk_user('zrh2_field', 'field');
+update users set phone = '+16475550177' where id = test.id('zrh2_field');
+create function test.zrh2_fate(p_number text, p_status text) returns void language sql as $$
+  insert into phone_activity (thread_id, kind, direction, status, started_at) values ((app.phone_thread_for(p_number)).id, 'text', 'out', p_status, clock_timestamp()) $$;
+create function test.zrh2_dead() returns text language sql volatile as $$
+  select coalesce(string_agg(status::text, ',' order by created_at), 'none') from tasks where task_type = 'staff_phone_dead' and related_id = test.id('zrh2_field') $$;
+delete from phone_activity where status = 'delivered' and started_at > now() - interval '1 minute';
+select test.zrh2_fate('+16475550177', 'undelivered') from generate_series(1, 3);
+select test.eq('REQ-1471: nothing arrives anywhere: the number is not at fault', test.zrh2_dead(), 'none');
+select test.zrh2_fate('+16475550188', 'delivered');
+select test.zrh2_fate('+16475550177', 'undelivered') from generate_series(1, 3);
+select test.zrh2_fate('+16475550188', 'delivered');
+select test.zrh2_fate('+16475550177', 'undelivered') from generate_series(1, 2);
+select test.eq('REQ-1471: three in a row lost while others arrive: one Admin To do, however many follow', test.zrh2_dead(), 'open');
+update users set phone = '+16475550176' where id = test.id('zrh2_field');
+select test.eq('REQ-1471: a new number closes it', test.zrh2_dead(), 'done');
+update users set phone = '+16475550177' where id = test.id('zrh2_field');
+select app.staff_phone_check(test.id('zrh2_field'));
+select test.eq('REQ-1471: back on the old number it is raised again', test.zrh2_dead(), 'done,open');
+select test.zrh2_fate('+16475550177', 'delivered');
+select test.eq('REQ-1471: a text that arrives closes it', test.zrh2_dead(), 'done,done');
+select public.server_phone_event(jsonb_build_object('type', 'message.undelivered', 'direction', 'out', 'quo_id', 'zrh2-dead', 'their_number', '+16475550177', 'status', 'undelivered', 'error_code', '30005', 'text', 'x'));
+select test.eq('REQ-1471: a number that does not exist: one text is enough, as no other is sent', test.zrh2_dead(), 'done,done,open');
+update phone_threads set opted_out_at = null, opt_out_source = null where number = '+16475550177';
+select test.ok('REQ-1471: the check is the server''s only', not has_function_privilege('authenticated', 'app.staff_phone_check(uuid)', 'execute'));
+-- REQ-1498 (7904): an Admin corrects the number, which closes the alert; the old number signs in no more
+select test.mk_user('zrh2_boss', 'admin'); select test.mk_user('zrh2_boss2', 'admin'); select test.mk_user('zrh2_va', 'va', 'cs');
+create function test.zrh2_set(p_by text, p_who text, p_phone text, p_reason text default 'The old number is dead') returns text language plpgsql as $$
+begin
+  perform app.door(test.id(p_by), 'aal2', 'admin_do', 'staff_phone_set', jsonb_build_object('user_id', test.id(p_who), 'phone', p_phone, 'reason', p_reason));
+  return 'ok';
+exception when others then return sqlstate; end $$;
+update users set phone_verified_at = now() where id = test.id('zrh2_field');
+select test.eq('REQ-1498: staff who are no Admin change nobody''s number', test.zrh2_set('zrh2_va', 'zrh2_field', '6475550174'), '42501');
+select test.eq('REQ-1498: an Admin''s number is changed by that Admin alone', test.zrh2_set('zrh2_boss', 'zrh2_boss2', '6475550174'), '42501');
+select test.eq('REQ-1498: a renter is not on the staff list', test.zrh2_set('zrh2_boss', 'zrh2_rita', '6475550174'), 'P0002');
+select test.eq('REQ-1498: the reason is needed', test.zrh2_set('zrh2_boss', 'zrh2_field', '6475550174', ''), '22023');
+update users set phone = '+16475550173' where id = test.id('zrh2_va');
+select test.eq('REQ-1498: not another staff member''s number', test.zrh2_set('zrh2_boss', 'zrh2_field', '6475550173'), '23505');
+select test.ok('REQ-1498: a refusal changes nothing', (select phone = '+16475550177' and phone_verified_at is not null from users where id = test.id('zrh2_field')));
+select test.eq('REQ-1498: an Admin corrects it', test.zrh2_set('zrh2_boss', 'zrh2_field', '(647) 555-0174'), 'ok');
+select test.ok('REQ-1498: the new number is on the account, not marked verified', (select phone = '+16475550174' and phone_verified_at is null from users where id = test.id('zrh2_field')));
+select test.eq('REQ-1498: the alert closes by itself', test.zrh2_dead(), 'done,done,done');
+select test.ok('REQ-1498: the log has who, before, after and why', exists (select 1 from audit_log where action = 'staff_phone_set' and entity_id = test.id('zrh2_field')::text
+  and actor_user_id = test.id('zrh2_boss') and before ->> 'phone' = '+16475550177' and after ->> 'phone' = '+16475550174' and after ->> 'reason' = 'The old number is dead'));
+select test.ok('REQ-1498: the person is emailed, with the last four digits only', exists (select 1 from app_events where code = 'staff_admin_message' and entity_id = test.id('zrh2_field')
+  and payload ->> 'message_text' like '%ending 0177 to the one ending 0174%'));
+select test.ok('REQ-1498: an agent''s key is refused', pg_get_functiondef('app.agent_guard_pre7313(text,text,boolean)'::regprocedure) like '%''set_staff_phone''%');
+-- the sign-in service's own copy, on the account and on one merged into it (a stand-in for Supabase Auth's tables)
+create table auth.users (id uuid primary key, phone text, phone_confirmed_at timestamptz, phone_change text default '', phone_change_token text default '');
+create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid);
+select test.mk_user('zrh2_twin', 'renter');
+update users set merged_into = test.id('zrh2_field') where id = test.id('zrh2_twin');
+insert into auth.users (id) select test.id(x) from unnest(array['zrh2_field', 'zrh2_twin']) x;
+update auth.users set phone = '16475550174', phone_confirmed_at = now() where id = test.id('zrh2_twin');
+insert into auth.sessions (user_id) values (test.id('zrh2_field')), (test.id('zrh2_boss'));
+select test.eq('REQ-1498: changed again', test.zrh2_set('zrh2_boss', 'zrh2_field', '6475550172'), 'ok');
+select test.ok('REQ-1498: the old number opens the account no more, and its open sessions end; nobody else''s do',
+  not exists (select 1 from auth.users where id in (test.id('zrh2_field'), test.id('zrh2_twin')) and phone is not null)
+  and (select array_agg(user_id) = array[test.id('zrh2_boss')] from auth.sessions where user_id in (test.id('zrh2_field'), test.id('zrh2_boss'))));
+drop table auth.users, auth.sessions;
+update users set phone = '+16475550177' where id = test.id('zrh2_field');
+delete from tasks where task_type = 'staff_phone_dead' and related_id = test.id('zrh2_field');
+
+-- REQ-1459 follow-up (7884): the pauses between texts are for renters and leads, never for an active staff member's number
+create function test.zrh2_staff(p_number text) returns text language sql volatile as $$
+  select app.staff_number(p_number)::text || '/' || (public.server_message_facts(jsonb_build_object('to', p_number)) ->> 'staff') $$;
+select test.eq('REQ-1459: the phone of an active staff account is staff', test.zrh2_staff('+16475550177'), 'true/true');
+update renters set mobile = '+16475550186' where id = test.id('renter:zrh2_rita');
+select test.eq('REQ-1459: a renter is not', test.zrh2_staff('+16475550186'), 'false/false');
+select test.eq('REQ-1459: an unknown number is not', test.zrh2_staff('+16475550175'), 'false/false');
+update renters set mobile = '+16475550177' where id = test.id('renter:zrh2_rita');
+select test.eq('REQ-1459: a number that a renter has too is a renter''s', test.zrh2_staff('+16475550177'), 'false/false');
+update renters set mobile = '+16475550186' where id = test.id('renter:zrh2_rita');
+update users set phone = '+16475550177' where id = (select user_id from renters where id = test.id('renter:zrh2_rita'));
+select test.eq('REQ-1459: nor one that a renter''s account has', test.zrh2_staff('+16475550177'), 'false/false');
+update users set phone = null where id = (select user_id from renters where id = test.id('renter:zrh2_rita'));
+insert into drivers (renter_id, full_name, mobile) values (test.id('renter:zrh2_rita'), 'Zrh Driver', '+16475550177');
+select test.eq('REQ-1459: nor one of a driver', test.zrh2_staff('+16475550177'), 'false/false');
+delete from drivers where full_name = 'Zrh Driver';
+insert into leads (kind, name, phone) values ('contact', 'Zrh Lead', '+16475550177');
+select test.eq('REQ-1459: nor one of a lead', test.zrh2_staff('+16475550177'), 'false/false');
+delete from leads where name = 'Zrh Lead';
+select test.eq('REQ-1459: without them it is staff again', test.zrh2_staff('+16475550177'), 'true/true');
+select test.eq('REQ-1459: a message about a booking is a customer''s, whoever rents',
+  public.server_message_facts('{"to": "+16475550177", "booking": "CC-1"}') ->> 'staff', 'false');
+update staff_profiles set is_active = false where user_id = test.id('zrh2_field');
+select test.eq('REQ-1459: somebody who left is not staff', test.zrh2_staff('+16475550177'), 'false/false');
+select test.ok('REQ-1459: the check is the server''s only', not has_function_privilege('authenticated', 'app.staff_number(text)', 'execute'));
+
 update phone_provider_state set quo_failed_at = null, quo_ok_at = null, quo_probe_at = null, quo_error = null where id;
 update phone_outbox o set send_after = x.send_after from zrh2_others x where x.id = o.id and o.status = 'queued';
 delete from app.auth_sms_log where phone like '+1647555019%' or phone = '+16475550189';

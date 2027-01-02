@@ -3,10 +3,19 @@
 // differently and a new one is searchable without doing anything. The select itself stays: its value, name, required check,
 // onChange and the tests that pick by value all work as before. A tap or a key opens this list over it; choosing sets the
 // select and fires the same input and change events the browser would.
-import { SEARCH_OVER, searchHit } from '../lib/search-words';
+import { SEARCH_OVER, searchHit } from '../lib/search-words.ts';
 
 export function takesOver(el: EventTarget | null): el is HTMLSelectElement {
   return el instanceof HTMLSelectElement && !el.multiple && el.size <= 1 && !el.disabled && el.options.length > SEARCH_OVER;
+}
+
+// the drop-down a finger on this spot opens: the box, or the name above it. An iPhone tap on the name opens Apple's own
+// picker through the label (seen on List your car, Dec 26), so the name is taken too.
+export function listFor(el: EventTarget | null): HTMLSelectElement | null {
+  if (takesOver(el)) return el;
+  if (!(el instanceof Element) || el.closest('a,button,input,select,textarea')) return null;
+  const named = el.closest('label')?.control ?? null;
+  return takesOver(named) ? named : null;
 }
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string) => {
@@ -112,9 +121,9 @@ export function installSearchableSelects(): () => void {
   // the select, and a dialog around it that closes on a click beside itself would close.
   const down = (e: MouseEvent) => { pressed = null; if (e.button === 0 && takesOver(e.target)) { e.preventDefault(); e.target.focus(); pressed = e.target; } };
   const click = (e: MouseEvent) => { if (e.target === pressed && takesOver(e.target)) stop(e, e.target); pressed = null; };
-  const start = (e: TouchEvent) => { const t = e.touches[0]; from = t && takesOver(e.target) ? { x: t.clientX, y: t.clientY } : null; };
+  const start = (e: TouchEvent) => { const t = e.touches[0]; from = t && listFor(e.target) ? { x: t.clientX, y: t.clientY } : null; };
   // on a phone the tap ends here; a finger that moved was scrolling the page
-  const end = (e: TouchEvent) => { const t = e.changedTouches[0]; if (from && t && e.cancelable && takesOver(e.target) && Math.hypot(t.clientX - from.x, t.clientY - from.y) < 10) stop(e, e.target); from = null; };
+  const end = (e: TouchEvent) => { const t = e.changedTouches[0]; const s = listFor(e.target); if (from && t && s && e.cancelable && Math.hypot(t.clientX - from.x, t.clientY - from.y) < 10) stop(e, s); from = null; };
   const key = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || !takesOver(e.target)) return;
     if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) stop(e, e.target); else if (e.key.length === 1) stop(e, e.target, e.key);

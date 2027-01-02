@@ -28,7 +28,7 @@ const fmtAt = (d: string) => new Intl.DateTimeFormat('en-CA', { month: 'short', 
 
 /** How to use a perk, in one line. */
 const HOW: Record<TierPerk['code'], (hours: number) => string> = {
-  instant_book: () => 'Send a request as usual: it is booked at once, then you sign and pay.',
+  instant_book: () => 'Choose a car marked for instant booking and send a request as usual: it is booked at once, then you sign and pay.',
   any_car: (h) => `On a car's page, pick your dates even when they show as taken, and send the request. We answer within ${h} ${h === 1 ? 'hour' : 'hours'}.`,
   free_day: () => 'Your code is below. Type it in the promo code box of your next request.'
 };

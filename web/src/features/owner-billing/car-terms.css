@@ -8,6 +8,7 @@
 .ct-table td.num .ct-input { width: 7rem; text-align: right; }
 .ct-table .ct-mode { gap: var(--s-1); min-width: 10rem; }
 .ct-table .ct-buttons { white-space: nowrap; }
+.ct-table .ct-buttons .btn { margin: 2px var(--s-1) 2px 0; } /* they touched on a phone */
 .ct-table .ct-panel-row > td { white-space: normal; background: var(--grey-50); padding: var(--s-3) var(--s-4); }
 .ct-table .ct-panel-row:hover { background: none; }
 .ct-panel { max-width: 56rem; }

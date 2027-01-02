@@ -1,4 +1,4 @@
-import { clockTo } from '@/lib/clock';
+import { clockTo, stop } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
 import { CoverPolicyCard } from '@/features/cover-policy/CoverPolicyCard';
@@ -436,7 +436,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {can.cancelForRenter && b.status === 'confirmed' && <Act action="cancel_booking" payload={{ ...P, reason: 'renter_request' }} label="Cancel for the renter" variant="danger" fields={[
           { name: 'channel', label: 'Received by', type: 'select', required: true, options: [['email', 'Email'], ['portal', 'Portal'], ['phone', 'Phone']], value: 'email' },
           { name: 'at', label: 'Received at', type: 'datetime', required: true, value: new Date().toISOString() }, { name: 'note', label: 'Note', type: 'text' }]} refresh={refresh} />}
-        {can.admin && b.status === 'confirmed' && <Act action="cancel_booking" payload={{ ...P, reason: 'carmacars_cancelled', channel: 'email' }} label="Cancel by CarmaCars" variant="danger" fields={[{ name: 'note', label: 'Reason (no vehicle, driver not verifiable, pricing error, other)', type: 'text', required: true }]} refresh={refresh} />}
+        {can.admin && b.status === 'confirmed' && <Act action="cancel_booking" payload={{ ...P, reason: 'carmacars_no_vehicle', channel: 'email' }} label="Cancel by CarmaCars" variant="danger" fields={[{ name: 'note', label: 'Reason (no vehicle, driver not verifiable, pricing error, other)', type: 'text', required: true }]} refresh={refresh} />}
         {/* REQ-293: keep the same price (the default) or adjust it, with the new total previewed */}
         {carOpts && !carOpts.refusal && <CarChange booking={b.id} refresh={refresh} />}
         {can.admin && b.status === 'on_rent' && <Act action="swap_vehicle" payload={P} label="Swap car" fields={[{ name: 'vehicle', label: 'The car the renter moves to', type: 'select', required: true, options: [['', swapCars.length ? 'Choose the car' : 'No car is free right now'], ...swapCars.map((v) => [v.id, `${v.year} ${v.make} ${v.model}${v.plate ? `, ${v.plate}` : ''}`] as [string, string])] }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} refresh={refresh} />}
@@ -547,6 +547,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
           <div className={can.admin ? 'adm-cols adm-cols--2' : undefined}>
             <Card title="The request as sent">
               <Kv rows={[['Pickup', t(b.request_sent.pickup_at)], ['Return', t(b.request_sent.return_at)], ['Note', String(b.request_note ?? '')],
+                ...(b.request_sent.category ? [['Booked by type', `${String(b.request_sent.category_label ?? b.request_sent.category)}. Any change is to a similar car at the same price.`]] as Array<[string, React.ReactNode]> : []),
                 ...(b.request_sent.kiosk ? [['Sent from', 'The customer tablet, in the shop']] as Array<[string, React.ReactNode]> : []),
                 ...(reqNotes.length ? [['Notes added', <div key="rn" className="stack" data-testid="request-notes">{newestFirst(reqNotes, 'at').map((n) => <p key={n.id} className="small"><span className="muted">{t(n.at)}</span> {n.body}</p>)}</div>]] as Array<[string, React.ReactNode]> : []),
                 ['Renter', renterContact ? <>{renterContact('renter-phone')} · {b.renter?.bookings ? `${b.renter.bookings} past bookings` : 'first booking'}{b.renter?.is_blocked ? <b className="adm-late"> blocked</b> : null}</>
@@ -750,7 +751,12 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
           <Card title="Drivers"><Table order="the renter, then the other drivers" rows={b.drivers} empty="No drivers." cols={[{ key: 'full_name', label: 'Name' }, { key: 'role', label: 'Role' }, ...(can.admin ? [{ key: 'age_band', label: 'Age band' }, { key: 'licence_last4', label: 'Licence' }, { key: 'accepted_at', label: 'Accepted', render: (r: R) => t(r.accepted_at) },
             { key: 'identity_verified_on', label: 'Identity', render: (r: R) => r.identity_verified_on ? `Verified${r.identity_method === 'in_person' ? ' in person' : ''}`
               : can.verifyInPerson && ['confirmed', 'pending_payment'].includes(String(b.status)) ? <Act ops action="verify_driver_in_person" payload={{ booking_driver_id: r.id }} label="Verified in person" testId={`verify-in-person-${String(r.role)}`} refresh={[base]}
-                  fields={[{ name: 'note', label: 'What you checked (the licence seen, its number, the face matched)', type: 'text', required: true }]} /> : 'Not verified' }] : [])]} /></Card>
+                  fields={[{ name: 'note', label: 'What you checked (the licence seen, its number, the face matched)', type: 'text', required: true }]} /> : 'Not verified' }] : []),
+            // REQ-1531 (7954): the renter brings somebody else
+            ...(can.driverLinks && ['requested', 'offered', 'pending_payment', 'confirmed'].includes(String(b.status)) && (b.drivers ?? []).some((d) => d.role === 'additional') ? [{ key: 'replace', label: 'Change', render: (r: R) => r.role !== 'additional' ? '' :
+              <Act ops action="booking_driver_replace" payload={{ booking: b.id, old_driver: String(r.full_name ?? '') }} label="Replace driver" testId="replace-driver" refresh={[base]} done="Driver replaced. The new driver signs from the link in their email."
+                fields={[{ name: 'full_name', label: 'New driver, full name as on the licence', type: 'text', required: true }, { name: 'date_of_birth', label: 'Date of birth', type: 'date', required: true },
+                  { name: 'email', label: 'Email (they sign with it)', type: 'email', required: true }, { name: 'mobile', label: 'Mobile', type: 'tel', required: true }, { name: 'fee_agreed', label: 'The renter agreed to a higher young driver fee', type: 'bool' }]} /> }] : [])]} /></Card>
           {can.admin && notOwner && <CoverPolicyCard bookingId={String(b.id)} path={base} />}
           {notOwner && <Card title="Photos and files" testId="booking-files-card"><BookingFilesCard bookingId={String(b.id)} staff /></Card>}
           {can.admin && <Card title="Documents"><Table list="booking-documents" rows={b.documents ?? []} empty="No documents." cols={[{ key: 'title', label: 'Title', render: (r) => <Link prefetch={false} className="link" href={`/admin/documents/${r.id}`}>{String(r.title ?? label(r.kind))}</Link> }, { key: 'kind', label: 'Kind', render: (r) => label(r.kind) }, { key: 'created_at', label: 'Added', render: (r) => t(r.created_at) }]} /></Card>}
@@ -792,7 +798,7 @@ function SalesCreditLine({ c, booking, refresh }: { c: SalesCredit; booking: str
         <Act action="sales_claim_decide" payload={{ booking, accept: false }} label="Not theirs" testId="claim-decline" refresh={refresh} done="Claim closed." fields={[{ name: 'reason', label: 'Reason', type: 'text', required: true }]} /></span>}
       {c.price && <span className="adm-sub" data-testid="booking-custom-price">Price typed by hand: {c.price.tax === 'included' ? `${$(c.price.with_tax_cents ?? 0)} tax included (${$(c.price.rental_cents)} before tax)` : `${$(c.price.rental_cents)} plus tax`}, rate sheet {$(c.price.rate_sheet_cents ?? 0)}{c.price.by ? `, by ${c.price.by}` : ''}. {c.price.reason}
         {c.price.flags.length ? <b className="adm-late"> Flagged: {c.price.flags.map((f) => (f === 'below_floor' ? 'under the price floor' : 'past the discount limit')).join(', ')}.</b> : null}
-        {c.price.reviewed_at ? ` Reviewed ${t(c.price.reviewed_at)}.` : ' Clears by itself after 7 days.'}</span>}
+        {c.price.reviewed_at ? ` Reviewed ${stop(t(c.price.reviewed_at))}` : ' Clears by itself after 7 days.'}</span>}
       {c.commissions && c.commissions.length > 0 && <span className="adm-sub" data-testid="booking-commissions">Commission: {c.commissions.map((x) => `${x.name} ${$(x.amount_cents)} (${x.kind === 'commission' ? `${x.rate_bps / 100}%, ${x.status.replace(/_/g, ' ')}` : x.kind})`).join('; ')}
         {c.supply_type === 'program_owner' ? '. Deducted with the kickbacks before Owner Revenue.' : c.supply_type === 'partner' ? '. Paid from CarmaCars\' commission.' : '. A CarmaCars expense.'}</span>}
     </span>

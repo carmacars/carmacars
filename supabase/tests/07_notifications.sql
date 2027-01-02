@@ -29,8 +29,8 @@ begin
 end $$;
 
 -- ================================================================== A. catalogue
-select test.eq('A the catalogue holds every email of emails/catalogue.json plus the in-app notices (7769 marketing_greeting, 7685 staff_details_needed, 7688 staff_deposit_review_due, 7676 staff_admin_message, 7525 renter_price_changed, 7000 renter_charge_added, 7021 partner_email_confirm, 6699 contact_confirm, 6626 the two owner payout-waiting emails, 5822 the new-cars and promo emails, 0043 cap, 0044 document to sign, 0370 a visitor message waiting in live chat, 0430 the start and end notices, 0400 the two tracker alerts, 0441 the data health notice, 0380 adds one email, 0460 the lead and visitor alerts, 0462 the staff alerts, 0532 the return report denied, 0535 the apology to remote applicants moved to the AI interview, 0547 the partner invoice, 0583 the staff email digest, 0955 the accounts merged note, 2520 the weekly and new-car marketing emails, 2620 the owner trip and weekly emails, 3000 the eleven Rewards emails, 3113 the text fallback and the two suspension emails, 3152 the two studio photos notices, 3199 the three data check emails, 3231 the GPS tracker waitlist email, 3321 the four tracker event emails, 3326 the border alert email, 3350 the monitoring policy copy, 3260 to 3271 the summary, the two rewards updates, the weekly driving summary and the two owner money emails (the owner tracker alert is 3321''s), 3480 the unmatched bank line, 3600 the seven gift card emails, 3610 the three e-Transfer report emails, 3650 card payments paused and the renter''s two e-Transfer answers, 4001 the four check-in visit emails, 4512 the three owner pipeline emails, 5021 the three resignation emails, 5061 the two company document signing emails, 6546 the rideshare documents ready email, 5145 the winter tire fee, the car cost and the ownership permit emails, 5121 the insurer estimate and the insurer rental added, 5150 the Admin call invite and cancellation, 5161 the AI interview reminder, 5190 the insurer''s payment receipt, 5212 the owner''s plate email, 5322 the three owner buyout emails, 5472 the shift and interview calendar invite and cancellation; 5585 the salesperson''s customer message notice, 5587 the emailed auto-reply answer, 5650 the lead welcome, 6040 the four owner lead meeting emails, 6190 the three partner sign-up emails, 6462 the invoice to anyone and the monthly money sync, 6433 the four partner portal emails, 7280 the car registration to the insurer))',
-  (select count(*) filter (where has_email and in_catalogue) || '/' || count(*) filter (where not has_email) from notification_catalogue), '352/29');
+select test.eq('A the catalogue holds every email of emails/catalogue.json plus the in-app notices (7961 staff_field_job_soon, 7934 sales_form_follow_up, 7769 marketing_greeting, 7685 staff_details_needed, 7688 staff_deposit_review_due, 7676 staff_admin_message, 7525 renter_price_changed, 7000 renter_charge_added, 7021 partner_email_confirm, 6699 contact_confirm, 6626 the two owner payout-waiting emails, 5822 the new-cars and promo emails, 0043 cap, 0044 document to sign, 0370 a visitor message waiting in live chat, 0430 the start and end notices, 0400 the two tracker alerts, 0441 the data health notice, 0380 adds one email, 0460 the lead and visitor alerts, 0462 the staff alerts, 0532 the return report denied, 0535 the apology to remote applicants moved to the AI interview, 0547 the partner invoice, 0583 the staff email digest, 0955 the accounts merged note, 2520 the weekly and new-car marketing emails, 2620 the owner trip and weekly emails, 3000 the eleven Rewards emails, 3113 the text fallback and the two suspension emails, 3152 the two studio photos notices, 3199 the three data check emails, 3231 the GPS tracker waitlist email, 3321 the four tracker event emails, 3326 the border alert email, 3350 the monitoring policy copy, 3260 to 3271 the summary, the two rewards updates, the weekly driving summary and the two owner money emails (the owner tracker alert is 3321''s), 3480 the unmatched bank line, 3600 the seven gift card emails, 3610 the three e-Transfer report emails, 3650 card payments paused and the renter''s two e-Transfer answers, 4001 the four check-in visit emails, 4512 the three owner pipeline emails, 5021 the three resignation emails, 5061 the two company document signing emails, 6546 the rideshare documents ready email, 5145 the winter tire fee, the car cost and the ownership permit emails, 5121 the insurer estimate and the insurer rental added, 5150 the Admin call invite and cancellation, 5161 the AI interview reminder, 5190 the insurer''s payment receipt, 5212 the owner''s plate email, 5322 the three owner buyout emails, 5472 the shift and interview calendar invite and cancellation; 5585 the salesperson''s customer message notice, 5587 the emailed auto-reply answer, 5650 the lead welcome, 6040 the four owner lead meeting emails, 6190 the three partner sign-up emails, 6462 the invoice to anyone and the monthly money sync, 6433 the four partner portal emails, 7280 the car registration to the insurer))',
+  (select count(*) filter (where has_email and in_catalogue) || '/' || count(*) filter (where not has_email) from notification_catalogue), '354/29');
 select test.eq('A the two emails added here are in the catalogue',
   (select string_agg(code, ',' order by code) from notification_catalogue where code in ('renter_named_to_authority', 'staff_monthly_statements_ready')),
   'renter_named_to_authority,staff_monthly_statements_ready');
@@ -46,7 +46,7 @@ select test.eq('A priority classes: customer, owner and investor, staff, digests
   '1:renter,2:owner,3:staff,4:staff,5:mkt');
 select test.eq('A each come-back email needs express consent, the review request, the 2520 campaigns (an address given on the site) and the 3000 Rewards nudges (members) implied consent',
   (select string_agg(code || '=' || consent_rule, ',' order by code) from notification_catalogue where category = 'marketing'),
-  'marketing_greeting=implied,marketing_new_vehicle=implied,marketing_new_vehicles=implied,marketing_promo=implied,marketing_weekly=implied,owner_recruit_outreach=express,renter_comeback_1m=express,renter_comeback_1w=express,renter_google_review_request=implied,renter_promo_expiry_1d=express,renter_promo_expiry_3d=express,renter_recovery_request=express,renter_review_ask=implied,renter_review_final=implied,renter_review_preask=implied,renter_review_reminder=implied,renter_review_request=implied,renter_rewards_birthday=implied,renter_rewards_holiday=implied,renter_rewards_near_tier=implied,renter_rewards_post_trip=implied,renter_rewards_statement=implied,renter_rewards_summer=implied,renter_rewards_waiting=implied');
+  'marketing_greeting=implied,marketing_new_vehicle=implied,marketing_new_vehicles=implied,marketing_promo=implied,marketing_weekly=implied,owner_recruit_outreach=express,renter_comeback_1m=express,renter_comeback_1w=express,renter_google_review_request=implied,renter_promo_expiry_1d=express,renter_promo_expiry_3d=express,renter_recovery_request=express,renter_review_ask=implied,renter_review_final=implied,renter_review_preask=implied,renter_review_reminder=implied,renter_review_request=implied,renter_rewards_birthday=implied,renter_rewards_holiday=implied,renter_rewards_near_tier=implied,renter_rewards_post_trip=implied,renter_rewards_statement=implied,renter_rewards_summer=implied,renter_rewards_waiting=implied,sales_form_follow_up=implied');
 select test.ok('A every program setting the layer reads has a value',
   (select notify_daily_cap = 100 and notify_class_limits = array[97, 95, 90, 80, 60] and notify_comeback_1w_bps = 1000
           and notify_comeback_1m_bps = 1500 and notify_comeback_valid_days = 30 and notify_digest_morning = time '07:30'
@@ -457,11 +457,11 @@ select test.eq('E it stops marketing for the account and the address; queued mar
 select test.eq('E she no longer has marketing consent, express or implied',
   app.has_marketing_consent(test.id('nt_cara'), 'express')::text || '/' || app.has_marketing_consent(test.id('nt_cara'), 'implied')::text, 'false/false');
 select app.ntf_emit('renter_review_request', 'booking', test.id('booking:NT-9'), 'test', jsonb_build_object('booking_id', test.id('booking:NT-9')));
-select app.ntf_emit('renter_booking_reminder', 'booking', test.id('booking:NT-9'), 'test', jsonb_build_object('booking_id', test.id('booking:NT-9')));
+select app.ntf_emit('renter_return_complete', 'booking', test.id('booking:NT-9'), 'test', jsonb_build_object('booking_id', test.id('booking:NT-9')));
 select test.flush();
 select test.eq('E marketing to an unsubscribed address is suppressed; her transactional email still goes',
   (select status from notification_outbox where code = 'renter_review_request' and booking_id = test.id('booking:NT-9') and dedupe_key like '%:test|%') || '/' ||
-  (select status from notification_outbox where code = 'renter_booking_reminder' and booking_id = test.id('booking:NT-9') and dedupe_key like '%:test|%'), 'suppressed/queued');
+  (select status from notification_outbox where code = 'renter_return_complete' and booking_id = test.id('booking:NT-9') and dedupe_key like '%:test|%'), 'suppressed/queued');
 -- preferences
 select test.login(test.id('nt_rob'));
 select test.throws('E a renter cannot turn off a booking email', $$select app.set_notification_preference('renter_booking_confirmed', false, true)$$, 'cannot be turned off');
@@ -809,7 +809,16 @@ select app.ntf_emit(c, 'promo_code', test.id('nt_promo'), 'nt07', jsonb_build_ob
 select test.flush();
 delete from promo_codes where id = test.id('nt_promo');
 -- the proof of coverage reminder (0070)
+-- each of these two goes while it is not over (REQ-1502): the car not out yet, then the car out
+create temp table nt_keep as select id, status, handed_over_at, checked_in_at from bookings where id = test.id('booking:NT-9');
+set session_replication_role = replica;
+update bookings set status = 'confirmed', handed_over_at = null, checked_in_at = null where id = test.id('booking:NT-9');
+set session_replication_role = origin;
 select app.emit_event('renter_coverage_needed', 'booking', test.id('booking:NT-9'), '{"hours": 24}', 'renter_coverage_needed:nt');
+select test.flush();
+set session_replication_role = replica;
+update bookings b set status = k.status, handed_over_at = k.handed_over_at, checked_in_at = k.checked_in_at from nt_keep k where b.id = k.id;
+set session_replication_role = origin;
 select test.flush();
 -- a new version of the rental agreements and the signing code (0154)
 insert into agreement_versions (id, booking_id, version_no, kind, material, status, changes, snapshot, snapshot_sha)
@@ -831,8 +840,16 @@ select app.capture_contact(jsonb_build_object('visitor_id', test.id('nt_cap_vid'
 select app.capture_send_continue((select id from users where email = 'nt.capture@example.test'), (select id from contact_captures where email = 'nt.capture@example.test'));
 -- the review request program's four emails (0146), built once here (suite 91 tests when they are sent)
 select app.review_request_row(test.id('booking:NT-9'));
+set session_replication_role = replica;
+update bookings set status = 'on_rent', checked_in_at = null where id = test.id('booking:NT-9');
+set session_replication_role = origin;
+select app.ntf_emit('renter_trip_checkin', 'booking', test.id('booking:NT-9'), 'nt07', jsonb_build_object('booking_id', test.id('booking:NT-9')));
+select test.flush();
+set session_replication_role = replica;
+update bookings b set status = k.status, handed_over_at = k.handed_over_at, checked_in_at = k.checked_in_at from nt_keep k where b.id = k.id;
+set session_replication_role = origin;
 select app.ntf_emit(c, 'booking', test.id('booking:NT-9'), 'nt07', jsonb_build_object('booking_id', test.id('booking:NT-9')))
-  from unnest(array['renter_trip_checkin', 'renter_review_ask', 'renter_review_reminder', 'renter_review_final']) c;
+  from unnest(array['renter_review_ask', 'renter_review_reminder', 'renter_review_final']) c;
 select test.flush();
 -- the owner recruitment email (0167): a dealer that published its address (suite 99 ads tests the consent rules)
 select app.recruit_consent_add(test.id('nt_admin'), jsonb_build_object('lead', (r ->> 'id'), 'channel', 'email', 'basis', 'implied_published', 'method', 'published',
@@ -964,6 +981,7 @@ select test.eq('G every wired email code has been built at least once in these t
       and c.code not in ('pdf_sign_request', 'pdf_sign_completed') -- Send to sign (7552, REQ-1339), built in 99_company_doc_cosign
       and c.code <> 'renter_tracker_alert' -- a customer tracker's alert (7233, REQ-1180), built in 99_req351_wallet
       and c.code <> 'staff_admin_message' -- an Admin's message to a staff member (7676, REQ-1379), built in 99_r34o_book_now_connector
+      and c.code <> 'sales_form_follow_up' -- a follow-up to who asked us nothing (7934, REQ-1500), built in 99_r50h2_hotfix
       and c.code <> 'sales_lead_reply' -- Quick reply on an email lead (6441, REQ-923), built in 99_r46_lead_phone_unlock
       and c.code <> 'marketing_greeting' -- the holiday greeting (7769), built in 99_req352_money_followups
       and c.code not in ('marketing_new_vehicles', 'marketing_promo') -- the new-car batch and the promo email (5822, REQ-262, REQ-669), built in 99_req262_new_cars_batch and 99_req669_promo_calendar

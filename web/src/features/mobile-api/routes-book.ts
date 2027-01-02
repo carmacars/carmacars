@@ -17,6 +17,8 @@ export const BOOK_ROUTES = {
   'book.car': get('/book/cars/:slug', 'public'),
   // the estimate for a car and dates (public.quote_booking), its lines in the website's words and the times' problem
   'book.quote': send('POST', '/book/quote', obj({ car: str({ re: SLUG, what: 'the car' }), ...when, options: opt(bag({ maxBytes: 4000 })) }), 'public'),
+  // REQ-1515: the types a car can be booked by, or one type's car and price for the dates (public.car_type_prices)
+  'book.types': send('POST', '/book/types', obj({ type: opt(str({ re: /^[a-z0-9_]{2,20}$/, what: 'the type' })), from: opt(str({ re: DAY })), to: opt(str({ re: DAY })), tf: opt(str({ re: TIME })), tt: opt(str({ re: TIME })), options: opt(bag({ maxBytes: 4000 })) }), 'public'),
   // the add-ons offered for a car (and what is left for the dates), with their price words
   'book.addons': send('POST', '/book/addons', obj({ car: str({ re: SLUG, what: 'the car' }), from: opt(str({ re: DAY })), to: opt(str({ re: DAY })), tf: opt(str({ re: TIME })), tt: opt(str({ re: TIME })) }), 'public'),
   // /book and /book/[slug]: what the request form opens with (?car=slug)
@@ -111,12 +113,14 @@ export interface BookResponses {
   'book.quote': {
     quote: { total_cents: number; billable_days: number; deposit_cents: number; available: boolean; problems: Array<{ code: string; message: string }>; promo?: { code: string; applied: boolean; problem: string | null } | null } | null;
     lines: Line[]; hst: string; total: string; deposit: string | null; depositHow: string | null; km: string | null; kmAfter: string | null; plan: string | null; promoOff: string | null; nudge: { text: string; button: string; addDays: number } | null;
-    dates: { from: string; tf: string; to: string; tt: string; days: number | null }; problem: string; error: string;
+    dates: { from: string; tf: string; to: string; tt: string; days: number | null; unit?: string | null }; problem: string; error: string;
     match: { slug: string; name: string; title: string; body: string } | null;
   };
+  'book.types': import('../booking/category.ts').TypePrice[];
   'book.addons': Array<{ code: string; name: string; description: string | null; photo: string | null; price: string; notes: string; can: boolean; max: number; available: number | null; per_hour: boolean; min_hours: number | null }>;
   'book.wizard': {
-    options: Array<{ slug: string; label: string; from: number; yearConfirmed: boolean; isSample: boolean }>;
+    /** REQ-1515: absent from an older website */ types?: import('../booking/category.ts').TypePrice[];
+    options: Array<{ slug: string; label: string; from: number; yearConfirmed: boolean; isSample: boolean; instantOk?: boolean }>;
     car: null | { slug: string; vehicleId: string; name: string; year: number | null; trim: string | null; cover: string | null; insuranceIncluded: boolean; noCreditCard: boolean; delivery: string; ownerLocation: boolean; allowsYoung: boolean; isSample: boolean; planOffered: boolean; from: number };
     rules: { minAge: number; maxDays: number; maxAdditional: number; licenceClasses: string[]; otherLicence: boolean; noticeMinutes: number; nonRefMinDays?: number; noteMax: number };
     airports: Array<{ code: string; name: string }>; tokens: Record<string, string>; agreeLine: string; ourAddress: string | null; phone: { tel: string; display: string } | null;

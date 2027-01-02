@@ -57,7 +57,7 @@
 .sk-price ul { list-style: none; margin: var(--s-2) 0 0; padding: var(--s-3) 0 0; border-top: 1px solid var(--sk-line); display: grid; gap: var(--s-2); font-size: var(--fs-sm); }
 .sk-price li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-2); align-items: start; }
 .sk-price li .sk-ico { width: 1.125rem; height: 1.125rem; margin-top: 0.15rem; color: var(--ui-ok); stroke-width: 2.2; }
-.sk-fine { margin-top: var(--s-3); font-size: var(--fs-xs); color: var(--text-2); max-width: 46rem; }
+.sk-fine { margin-top: var(--s-5); font-size: var(--fs-xs); color: var(--text-2); max-width: 46rem; }
 
 /* comparison table */
 .sk-compare { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--fs-sm); border: 1px solid var(--sk-line); border-radius: var(--ui-r-tile); overflow: hidden; background: var(--white); }

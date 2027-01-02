@@ -124,7 +124,7 @@ function nextStepOnly(x: NextStepInput): NextStep {
         ...btn('sign', 'Sign on this device', `${x.base}/sign-now`, 'next-step-sign') };
       if (pickupDay <= today) return { step: 'checkout', who: 'The person at the pickup',
         text: `Pickup ${pickupDay < today ? 'was' : 'is'} ${dot(when(x.pickupAt))} ${depositNeeded && !x.insurerBilled ? `No deposit yet: take the ${money(Number(x.depositCents))} deposit hold now, then check in the car` : 'Check in the car'}.`,
-        ...btn('handover', 'Check in the car', '#c-check-in-check-out-and-signing', 'next-step-checkout') };
+        ...btn('handover', 'Check in the car', `${x.base}?tab=overview#c-check-in-check-out-and-signing`, 'next-step-checkout') };
       if (depositNeeded && !x.insurerBilled) return { step: 'deposit', who: 'The person at the pickup',
         text: `Booked, paid and signed. At the pickup (${when(x.pickupAt)}), take the ${money(Number(x.depositCents))} deposit hold, then check in the car.` };
       return { step: 'checkout', who: 'The person at the pickup', text: `Booked, paid and signed. Check in the car at the pickup: ${dot(when(x.pickupAt))}` };
@@ -133,7 +133,7 @@ function nextStepOnly(x: NextStepInput): NextStep {
       const late = new Date(x.returnAt).getTime() < x.now.getTime();
       return { step: 'checkin', who: 'The person at the return',
         text: late ? `The return was due ${dot(when(x.returnAt))} Check the car out as soon as it is back.` : `The renter has the car. Return due ${when(x.returnAt)}: check the car out when it is back.`,
-        ...btn('handover', 'Check out the car', '#c-check-in-check-out-and-signing', 'next-step-checkin') };
+        ...btn('handover', 'Check out the car', `${x.base}?tab=overview#c-check-in-check-out-and-signing`, 'next-step-checkin') };
     }
     case 'returned':
       if (x.depositReview === 'fleet') return { step: 'deposit_check', who: 'Fleet, then Finance', text: 'The car is back. Fleet compares it with the pickup (fuel, km, damage and the rest), then Finance checks it again and settles the deposit.',

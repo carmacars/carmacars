@@ -8,7 +8,6 @@ import type { Trail } from '@/features/seo/meta';
 import { hubAnswerLead } from '@/features/seo/landing-ld';
 import { getPlaceRoots, hubPath, type Hub, type Vertical } from '@/features/places/data';
 import { isAutoService } from '@/features/places/copy';
-import { alsoSearched } from '@/features/places/synonyms';
 import { rpc } from '@/lib/db/repo';
 import { placeForm } from './seo-b/forms';
 import { money } from '@/lib/format';
@@ -137,8 +136,10 @@ async function landing(slug: string): Promise<Built> {
   const { landingData, withCopy } = await import('@/features/seo/landing-data');
   const raw = await getSeoPage(slug);
   if (!raw) {
-    const { loadHub } = await import('@/features/places/route');
-    return hubDoc(await loadHub('rental', 'car-rental', slug));
+    // REQ-1512: loadHub sends this address to itself, so the app showed "This page moved" for every place; a place with a landing page opens it
+    const h = await (await import('@/features/places/data')).getHub('rental', 'car-rental', slug);
+    const to = h?.redirect?.split('/').pop();
+    return !h ? null : to && await getSeoPage(to) ? landing(to) : hubDoc(h);
   }
   const p = withCopy(raw);
   const d = await landingData(p);
@@ -178,7 +179,6 @@ async function hubDoc(h: Hub): Promise<Built> {
   const { getTerms } = await import('@/features/places/data');
   const x = await hubData(h);
   const { words: w, s, c, v, wide, auto, showForm, rentLinks, related, text, fleet, depth, faq, kitLocal, where, allTerms, svc, trail } = x;
-  const also = alsoSearched(h.term.synonyms);
   const served = v === 'rental' && h.term.served === 'yes';
   const facts: Array<[string, string]> = [
     ...(!wide && h.delivery.km !== null ? [[`From ${h.origin.label === 'our location' ? 'us' : 'central Toronto'}`, `${Math.round(h.delivery.km)} km`] as [string, string]] : []),
@@ -190,21 +190,21 @@ async function hubDoc(h: Hub): Promise<Built> {
   const all = (['rental', 'detailing', 'bodyshop', 'auto', 'sale'] as const).flatMap((g) => {
     const vv: Vertical = g === 'auto' ? 'bodyshop' : g;
     const list = terms.filter((y) => y.vertical === vv && (g === 'auto') === isAutoService(y) && !(vv === v && y.slug === h.term.slug));
-    return list.length ? [{ t: 'links', title: g === 'auto' ? AUTO_LABEL : ROOT_LABEL[g], items: list.map((y) => ({ label: y.title, to: hubPath(vv, y.slug, h.place.slug) })) } as PageBlock] : [];
+    return list.length ? [{ t: 'links', title: g === 'auto' ? AUTO_LABEL : ROOT_LABEL[g], items: list.map((y) => ({ label: y.title, to: hubPath(vv, y, h.place) })) } as PageBlock] : [];
   });
   const more = [...rentLinks, ...related].slice(0, 12).map((y) => ({ label: `${y.title} in ${h.place.name}`, to: y.path }));
   if (h.term.landing_path) more.push({ label: `${h.term.title} in Toronto`, to: h.term.landing_path });
   if (h.place.region === 'CA-ON' && h.delivery.in_reach && !wide) more.push({ label: `GPS tracker and kill switch install in ${h.place.name}`, to: `/trackers/install/${h.place.slug}` });
-  if (terms.some((y) => y.vertical === 'rental' && y.slug === 'chauffeur-service')) more.push({ label: `Chauffeur service in ${h.place.name}`, to: hubPath('rental', 'chauffeur-service', h.place.slug) });
+  if (terms.some((y) => y.vertical === 'rental' && y.slug === 'chauffeur-service')) more.push({ label: `Chauffeur service in ${h.place.name}`, to: hubPath('rental', 'chauffeur-service', h.place) });
   more.push({ label: `List your car and earn in ${h.place.name}`, to: '/list-your-car/apply' });
   if (svc?.trackerOn && !(h.place.region === 'CA-ON' && h.delivery.in_reach && !wide)) more.push({ label: 'GPS tracker and kill switch', to: '/trackers#waitlist' });
   const src = h.place.sources;
   const [rv, biz, sv] = await Promise.all([reviews(), business(v === 'rental' ? { dailyCents: h.counts.min_daily_cents, weeklyCents: h.counts.min_weekly_cents, monthlyCents: h.counts.min_monthly_cents, deliveryCents: h.delivery.fee_from_cents ?? null } : undefined),
     services(v === 'detailing' ? 'detailing' : v === 'bodyshop' ? 'bodyshop' : v === 'rental' ? 'rental' : null, h.path)]);
   return { title: c.h1, eyebrow: head(trail), h1: c.h1, dark: true, ...(v === 'rental' ? { actions: heroActions() } : {}),
-    lead: [...c.lead, ...(also ? [also] : []), ...(h.operating?.length ? [`We operate in ${h.operating.map((y) => y.name).join(', ')}.`] : []), ...(h.disclaimer ? [h.disclaimer] : [])].join('\n\n'),
+    lead: [...c.lead, ...(h.operating?.length ? [`We operate in ${h.operating.map((y) => y.name).join(', ')}.`] : []), ...(h.disclaimer ? [h.disclaimer] : [])].join('\n\n'),
     blocks: [
-      ...(h.operating?.length ? [{ t: 'links', chips: true, items: h.operating.map((y) => ({ label: y.name, to: hubPath(v, h.term.slug, y.slug) })) } as PageBlock] : []),
+      ...(h.operating?.length ? [{ t: 'links', chips: true, items: h.operating.map((y) => ({ label: y.name, to: hubPath(v, h.term, y) })) } as PageBlock] : []),
       ...(served ? [] : [{ t: 'cta', label: auto ? 'Rent a car meanwhile' : v === 'bodyshop' ? 'Rent a replacement car' : 'Rent a car', to: rentLinks[0]?.path ?? '/cars' } as PageBlock]),
       ...(facts.length ? [{ t: 'facts', rows: facts, dark: true } as PageBlock] : []),
       ...(served && h.delivery.in_reach && !wide && !auto ? answer(hubAnswerLead({ h1: c.h1, brand: s.brand_name, where, carCount: h.counts.car_count, minDailyCents: h.counts.min_daily_cents,
@@ -219,8 +219,8 @@ async function hubDoc(h: Hub): Promise<Built> {
       ...rv,
       ...(!kitLocal && (w.landmarks || w.airport) ? [{ t: 'h', text: w.aroundH } as PageBlock, ...[w.landmarks, w.airport].filter((y): y is string => !!y).map((y) => ({ t: 'p', text: y } as PageBlock))] : []),
       ...faqBlock(faq),
-      { t: 'links', title: w.moreH, items: [...[...(h.gta_members ?? []), ...h.children].slice(0, 30).map((y) => ({ label: `${h.term.title} in ${y.name}`, to: hubPath(v, h.term.slug, y.slug) })),
-        ...h.nearby.map((y) => ({ label: `${h.term.title} in ${y.name}`, to: hubPath(v, h.term.slug, y.slug) })), ...more] },
+      { t: 'links', title: w.moreH, items: [...[...(h.gta_members ?? []), ...h.children].slice(0, 30).map((y) => ({ label: `${h.term.title} in ${y.name}`, to: hubPath(v, h.term, y) })),
+        ...h.nearby.map((y) => ({ label: `${h.term.title} in ${y.name}`, to: hubPath(v, h.term, y) })), ...more] },
       { t: 'h', text: w.allH }, ...all,
       ...biz,
       { t: 'p', tone: 'small', text: `Place data: ${src.osm ? 'GeoNames (CC BY 4.0) and © OpenStreetMap contributors (ODbL)' : 'GeoNames (CC BY 4.0)'}${src.census ? ', US Census Bureau' : ''}.` },
@@ -241,7 +241,7 @@ async function makes(): Promise<Built> {
 async function places(page: string | undefined): Promise<Built> {
   if (page !== undefined && !/^[1-9]\d{0,5}$/.test(page)) return null;
   type IndexRow = { page: number; places: number; regions: string[]; first: string | null; last: string | null };
-  type PlaceRow = { slug: string; name: string; kind: string; country: string; region: string | null; region_name: string | null; parent: string | null };
+  type PlaceRow = { slug: string; name: string; kind: string; country: string; region: string | null; region_name: string | null; parent: string | null; landing_slug?: string | null };
   const s = await getSettings();
   const index = async () => ((await rpc('place_directory_index', {})) ?? []) as unknown as IndexRow[];
   const sv = await services(null, page ? `/places/${page}` : '/places');
@@ -262,7 +262,7 @@ async function places(page: string | undefined): Promise<Built> {
   for (const r of rows) { const k = `${r.region_name ?? r.country}|${r.kind}`; (groups.get(k) ?? groups.set(k, []).get(k)!).push(r); }
   return { title: PLACES.pageH1(n), eyebrow: 'Places', h1: PLACES.pageH1(n), lead: PLACES.pageLead, blocks: [
     ...[...groups].flatMap(([k, list]): PageBlock[] => { const [region, kind] = k.split('|'); return [{ t: 'h', text: `${PLACES.kind[kind!] ?? kind}, ${region}`, level: 3 },
-      { t: 'links', chips: true, items: list.map((r) => ({ label: `${r.name}${r.parent && r.kind === 'neighbourhood' ? `, ${r.parent}` : ''}`, to: `/car-rental/${r.slug}` })) }]; }),
+      { t: 'links', chips: true, items: list.map((r) => ({ label: `${r.name}${r.parent && r.kind === 'neighbourhood' ? `, ${r.parent}` : ''}`, to: hubPath('rental', 'car-rental', r) })) }]; }),
     { t: 'links', chips: true, items: [...(prev ? [{ label: `Page ${prev}`, to: `/places/${prev}` }] : []), { label: PLACES.every, to: '/places' }, ...(next ? [{ label: `Page ${next}`, to: `/places/${next}` }] : [])] },
     ...sv] };
 }

@@ -183,7 +183,7 @@ export const LISTS = {
   'sales-owners': 'since',
   'seo-articles': 'content_updated_at',
   'seo-coverage-days': 'day',
-  'seo-coverage-weeks': 'week',
+  'seo-page-kinds': 'checked',
   'seo-weeks': 'week',
   'shift-claims': 'claimed_at',
   'sourced-bookings': 'date',

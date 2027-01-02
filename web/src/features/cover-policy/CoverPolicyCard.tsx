@@ -10,7 +10,7 @@ export async function CoverPolicyCard({ bookingId, path }: { bookingId: string; 
   const c = (await rpc('cover_policy_get' as never, { p_by: user.id, p_booking: bookingId } as never, { role: 'service_role' }).catch(() => null)) as unknown as
     { status: 'none' | 'buying' | 'pending' | 'bought' | 'manual' | 'cancel'; reason: string | null; policy_number: string | null; reference: string | null; wording_url: string | null } | null;
   if (!c) return null;
-  const words = { none: 'No policy recorded.', cancel: 'The plan came off this booking. Cancel the policy at RentalCover.', buying: 'Being bought now.', pending: 'Bought. Waiting for the insurer to confirm it.', bought: 'Bought.', manual: 'No policy yet. Buy it, then record its number here.' }[c.status];
+  const words = { none: 'No policy recorded.', cancel: 'The plan came off this booking. Cancel the policy at RentalCover.', buying: 'Being bought now.', pending: 'Bought. Waiting for the insurer to confirm it.', bought: 'Bought.', manual: 'No policy recorded yet.' }[c.status];
   return (
     <Card title="Protection Plan policy" testId="cover-policy-card">
       <div className="stack">

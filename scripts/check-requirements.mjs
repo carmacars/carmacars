@@ -28,7 +28,7 @@ let cur = null
 for (const ln of lines) {
   const a = ln.match(/^## (?!REQ-\d)(.*)/)
   if (a) { area = a[1]; cur = null; continue }
-  const h = ln.match(/^### (.*)/) ?? ln.match(/^## (REQ-\d{3,} .*)/)
+  const h = ln.match(/^### (.*)/) ?? ln.match(/^## (REQ-\d{3,}.*)/)  // "## REQ-1390: ..." was dropped without a word (Dec 26): it now fails as an item without an id
   if (h) {
     const m = h[1].match(/^(REQ-\d{3,}) (.+)/)
     cur = { id: m ? m[1] : '', title: m ? m[2] : h[1], area, fields: {}, live: [], heading: h[1] }

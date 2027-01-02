@@ -3,7 +3,7 @@ import { env } from '@/lib/env';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { TWILIO_API, accountProblem, answeredBy, appUrlProblem, balanceProblem, bridgeTwiml, callRecordingsUrl, callToken, callerIdProblem, hangupTwiml, identityUser, noAnswerTwiml, pickRecording,
-  extGatherTwiml, extVoicemailTwiml, mainLineTwiml, recordingKey, recordingReady, recordingUrls, ringBrowsersTwiml, signedUrlCandidates, staffIdentity, startCallForm, testCallToken, testCallTwiml, toE164, twilioReady, verifyCallToken,
+  EXT_LEG_SECONDS, extGatherTwiml, extNext, extPhoneTwiml, extScreenTwiml, extVoicemailTwiml, mainLineTwiml, recordingKey, recordingReady, recordingUrls, ringBrowsersTwiml, signedUrlCandidates, staffIdentity, startCallForm, testCallToken, testCallTwiml, toE164, twilioReady, verifyCallToken,
   verifyTestCallToken, verifyTwilioSignature, voiceAccessToken, voicemailKey, type CheckStep } from '@/features/phone/twilio';
 
 // The site's outbound Call button (release 35, migration 0970): the server rings the signed-in staff member's own cell
@@ -402,50 +402,105 @@ export async function ringEndWebhook(req: Request): Promise<Response> {
   return xmlResponse(noAnswerTwiml({ forwardTo: toE164(v.forward_to), callerId: params.From ?? null, message: v.message, timeoutSeconds: v.seconds }));
 }
 
-// ================================================================ 5521: staff extensions (REQ-543, REQ-544, REQ-545, REQ-729)
-type ExtRing = { found?: boolean; extension?: string; enabled?: boolean; ring?: Array<{ identity: string; who: string }>; seconds?: number; record?: boolean;
+// ================================================================ 5521: staff extensions (REQ-543, REQ-544, REQ-545, REQ-729, REQ-1499)
+type ExtRing = { found?: boolean; extension?: string; enabled?: boolean; ring?: Array<{ identity: string; who: string }>; phone?: string | null; seconds?: number; record?: boolean;
   caller_id?: string | null; greeting?: string };
-const extOf = (req: Request) => (new URL(req.url).searchParams.get('ext') ?? '').replace(/\D/g, '').slice(0, 4);
+type ExtLeg = 'portal' | 'phone';
+const query = (req: Request, key: string) => new URL(req.url).searchParams.get(key) ?? '';
+const extOf = (req: Request) => query(req, 'ext').replace(/\D/g, '').slice(0, 4);
+const isCall = (sid: string | null | undefined): sid is string => /^CA[0-9a-f]{32}$/i.test(sid ?? '');
 
-/** The blanket greeting and a voicemail for the person; they are alerted at once. Never forwarded anywhere (REQ-544). */
-async function extVoicemail(c: ReturnType<typeof cfg>, params: Record<string, string>, ext: string, greeting: string): Promise<Response> {
+/** REQ-1499 (7905): what happened in an extension call, so the site check can tell when no phone rang. */
+async function extEvent(callSid: string | null | undefined, kind: 'start' | 'ringing' | 'ring_end' | 'answered' | 'voicemail' | 'hung_up' | 'state',
+  more: { ext?: string; leg?: ExtLeg; declined?: boolean } = {}): Promise<boolean | null> {
+  if (!isCall(callSid)) return null;
+  const r = (await rpc('server_ext_event', { p: { call_sid: callSid, kind, ...more } as unknown as Json }, SR).catch(() => null)) as unknown as { ok?: boolean; answered?: boolean } | null;
+  return r?.ok ? r.answered === true : null; // null: not known
+}
+
+/** The blanket greeting and a voicemail for the person; they are alerted at once. Never forwarded anywhere (REQ-544). The
+ *  call is logged as missed, also when nothing could ring. */
+async function extVoicemail(c: ReturnType<typeof cfg>, params: Record<string, string>, ext: string, greeting: string, hungUp = false): Promise<Response> {
+  await logIncoming(params, 'call.missed', { completed_at: new Date().toISOString(), duration: 0 });
+  await extEvent(params.CallSid, hungUp ? 'hung_up' : 'voicemail');
   await rpc('server_ext_voicemail_start', { p: { ext, from: params.From ?? null, call_sid: params.CallSid ?? null } as unknown as Json }, SR).catch(() => null);
   return xmlResponse(extVoicemailTwiml({ greeting, recordingUrl: `${c.base}/api/webhooks/twilio/ext-vm?ext=${ext}`, doneUrl: `${c.base}/api/webhooks/twilio/ext-vm-done` }));
 }
 
-/** The caller entered an extension: ring that person's browser phone, or straight to their voicemail when they are not
- *  online. An extension nobody holds: asked once more, then the usual ring of the business number. */
+/** The person's own phone, when it can ring: never our own line or the number the caller called. */
+function extPhone(c: ReturnType<typeof cfg>, params: Record<string, string>, r: ExtRing): string | null {
+  const p = toE164(r.phone);
+  const ours = ourCallerId(c, r.caller_id);
+  return p && ours && p !== ours && p !== toE164(params.To ?? params.Called) && isCall(params.CallSid) ? p : null;
+}
+function ringPhone(c: ReturnType<typeof cfg>, params: Record<string, string>, r: ExtRing, ext: string, phone: string): Response {
+  const at = (leg: string) => `${c.base}/api/webhooks/twilio/${leg}?ext=${ext}&leg=phone&call=${params.CallSid}`;
+  return xmlResponse(extPhoneTwiml({ phone, callerId: ourCallerId(c, r.caller_id)!, actionUrl: at('ext-end'), screenUrl: at('ext-screen'), ringingUrl: at('ring-answer'),
+    recordingUrl: r.record === false ? null : at('in-recording') }));
+}
+
+/** The caller entered an extension: the person's portal and app ring (also when they are not online: a closed app is woken by
+ *  its push), then the phone on their account, then their voicemail (REQ-1499). An extension nobody holds: asked once more,
+ *  then the usual ring of the business number. */
 export async function extWebhook(req: Request): Promise<Response> {
   const params = await formOf(req);
   if (!params || !(await signed(req, params))) return xmlResponse(hangupTwiml(), 403);
   const c = cfg();
   const ext = (params.Digits ?? '').replace(/\D/g, '').slice(0, 4);
-  const again = new URL(req.url).searchParams.get('again') === '1';
+  const again = query(req, 'again') === '1';
   const r = (await rpc('server_ext_ring', { p: { ext, from: params.From ?? null } as unknown as Json }, SR).catch(() => null)) as unknown as ExtRing | null;
   if (!r?.found) {
     if (again) return xmlResponse(extGatherTwiml({ prompt: 'That extension is not in use. Connecting you to our main line.', actionUrl: `${c.base}/api/webhooks/twilio/incoming?ext=none`, noInputUrl: `${c.base}/api/webhooks/twilio/incoming?ext=none` }));
     return xmlResponse(extGatherTwiml({ prompt: 'That extension is not in use. Enter the extension again, or stay on the line.', actionUrl: `${c.base}/api/webhooks/twilio/ext?again=1`, noInputUrl: `${c.base}/api/webhooks/twilio/incoming?ext=none` }));
   }
-  const greeting = r.greeting ?? 'Please leave a message after the tone.';
-  if (!r.enabled || !r.ring?.length) return extVoicemail(c, params, ext, greeting);
-  return xmlResponse(ringBrowsersTwiml({ ring: r.ring, callerId: ourCallerId(c, r.caller_id), actionUrl: `${c.base}/api/webhooks/twilio/ext-end?ext=${ext}`, timeoutSeconds: r.seconds,
-    answeredUrl: `${c.base}/api/webhooks/twilio/ring-answer`, recordingUrl: r.record === false ? null : `${c.base}/api/webhooks/twilio/in-recording` }));
+  await extEvent(params.CallSid, 'start', { ext });
+  const phone = extPhone(c, params, r);
+  if (r.enabled && r.ring?.length) return xmlResponse(ringBrowsersTwiml({ ring: r.ring, callerId: ourCallerId(c, r.caller_id), actionUrl: `${c.base}/api/webhooks/twilio/ext-end?ext=${ext}`,
+    timeoutSeconds: phone ? EXT_LEG_SECONDS : r.seconds, answeredUrl: `${c.base}/api/webhooks/twilio/ring-answer?leg=portal&call=${params.CallSid ?? ''}`, ringing: true,
+    recordingUrl: r.record === false ? null : `${c.base}/api/webhooks/twilio/in-recording` }));
+  if (phone) return ringPhone(c, params, r, ext, phone);
+  return extVoicemail(c, params, ext, r.greeting ?? 'Please leave a message after the tone.');
 }
 
-/** The person's ring ended: answered (logged), or the voicemail. */
+/** One ring of the extension ended: answered (logged), the next ring, or the voicemail. */
 export async function extEndWebhook(req: Request): Promise<Response> {
   const params = await formOf(req);
   if (!params || !(await signed(req, params))) return xmlResponse(hangupTwiml(), 403);
-  const s = (params.DialCallStatus ?? '').toLowerCase();
-  if (s === 'completed' || s === 'answered') {
+  const c = cfg();
+  const ext = extOf(req);
+  const leg: ExtLeg = query(req, 'leg') === 'phone' ? 'phone' : 'portal';
+  const status = (params.DialCallStatus ?? '').toLowerCase();
+  const accepted = await extEvent(params.CallSid, 'ring_end', { leg, declined: status === 'busy' });
+  const r = (await rpc('server_ext_ring', { p: { ext, from: params.From ?? null } as unknown as Json }, SR).catch(() => null)) as unknown as ExtRing | null;
+  const phone = r?.found ? extPhone(c, params, r) : null;
+  const next = extNext({ leg, dialStatus: status, callStatus: params.CallStatus, accepted: accepted === true || params.DialBridged === 'true', phone });
+  if (next === 'done') {
+    await extEvent(params.CallSid, 'answered', { leg });
     await logIncoming(params, 'call.completed', { completed_at: new Date().toISOString(), duration: Number(params.DialCallDuration ?? '0') || 0 });
     return xmlResponse(hangupTwiml());
   }
-  await logIncoming(params, 'call.missed', { completed_at: new Date().toISOString(), duration: 0 });
-  const ext = extOf(req);
-  const r = (await rpc('server_ext_ring', { p: { ext, from: params.From ?? null } as unknown as Json }, SR).catch(() => null)) as unknown as ExtRing | null;
-  if (!r?.found) return xmlResponse(hangupTwiml('Sorry, that person cannot take your call. Please call again later. Goodbye.'));
-  return extVoicemail(cfg(), params, ext, r.greeting ?? 'Please leave a message after the tone.');
+  if (next === 'phone') return ringPhone(c, params, r!, ext, phone!);
+  return extVoicemail(c, params, ext, r?.greeting ?? 'Please leave a message after the tone.', next === 'hung_up');
+}
+
+/** REQ-1499: the person picked up their own phone: press 1. It stopped ringing now (a phone that is off goes to its carrier's
+ *  voicemail at once, which is not a ring). */
+export async function extScreenWebhook(req: Request): Promise<Response> {
+  const params = await formOf(req);
+  if (!params || !(await signed(req, params))) return xmlResponse(hangupTwiml(), 403);
+  const call = query(req, 'call');
+  await extEvent(call, 'ring_end', { leg: 'phone' });
+  return xmlResponse(extScreenTwiml(`${cfg().base}/api/webhooks/twilio/ext-accept?call=${isCall(call) ? call : ''}`));
+}
+
+/** REQ-1499: they pressed a key. 1 connects the caller (an empty answer ends the screen); any other key: their voicemail. */
+export async function extAcceptWebhook(req: Request): Promise<Response> {
+  const params = await formOf(req);
+  if (!params || !(await signed(req, params))) return xmlResponse(hangupTwiml(), 403);
+  if (params.Digits !== '1') await extEvent(query(req, 'call'), 'ring_end', { leg: 'phone', declined: true });
+  if (params.Digits !== '1') return xmlResponse('<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>');
+  await extEvent(query(req, 'call'), 'answered', { leg: 'phone' });
+  return xmlResponse('<?xml version="1.0" encoding="UTF-8"?><Response/>');
 }
 
 /** The voicemail's recording is ready: copied to our storage and kept on the voicemail (500 asks Twilio to try again). */
@@ -487,6 +542,8 @@ export async function ringAnswerWebhook(req: Request): Promise<Response> {
   const params = await formOf(req);
   if (!params || !(await signed(req, params))) return new Response('forbidden', { status: 403 });
   const a = answeredBy(params);
+  // REQ-1499: a ring of a staff extension says when it starts
+  if (!a && params.CallStatus === 'ringing') await extEvent(query(req, 'call'), 'ringing', { leg: query(req, 'leg') === 'phone' ? 'phone' : 'portal' });
   if (a) await rpc('server_twilio_inbound', { p: { kind: 'answered', call_sid: a.parent, user_id: a.user } as unknown as Json }, SR).catch(() => null);
   return new Response(null, { status: 204 });
 }
@@ -498,6 +555,12 @@ export async function inRecordingWebhook(req: Request): Promise<Response> {
   if (!params || !(await signed(req, params))) return new Response('forbidden', { status: 403 });
   const r = recordingReady(params);
   if (!r) return new Response(null, { status: 204 });
+  // REQ-1499: a staff phone picked up but 1 was never pressed (a carrier's voicemail): that is not a recording of the call
+  if (query(req, 'leg') === 'phone') {
+    const answered = await extEvent(query(req, 'call'), 'state');
+    if (answered === null) return new Response('not known yet', { status: 500 }); // Twilio asks again; nothing is deleted
+    if (!answered) { await deleteAtTwilio(cfg(), r.sid); return new Response(null, { status: 204 }); }
+  }
   for (const sid of [params.CallSid, params.ParentCallSid]) {
     if (!sid || !/^CA[0-9a-f]{32}$/i.test(sid)) continue;
     const id = (await rpc('server_twilio_inbound_id', { p_call_sid: sid }, SR).catch(() => null)) as unknown as string | null;

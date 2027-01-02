@@ -27,7 +27,9 @@ class FakeCall {
 }
 const calls: FakeCall[] = [];
 let holdConnect: Deferred<void> | null = null;
+let options: Record<string, unknown> = {};
 class FakeDevice {
+  constructor(_token: string, o: Record<string, unknown>) { options = o; }
   on() {}
   async register() {}
   async unregister() {}
@@ -290,4 +292,45 @@ test('REQ-1172: a tab opened on a page whose policy blocks calls reloads once, a
     assert.equal(from('/account'), false, 'never a loop');
     assert.equal(reloads, 1);
   } finally { performance.getEntriesByType = entries; delete w.sessionStorage; delete w.location; }
+});
+
+test('REQ-1059: a microphone the browser opens only after a tap is opened at the next tap, and never after the call', async () => {
+  reset();
+  const taps = new Set<() => void>();
+  const doc = g.document;
+  const nav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  let asked = 0, tapped = false;
+  g.document = { visibilityState: 'visible', addEventListener: (k: string, f: () => void) => { if (k === 'click') taps.add(f); }, removeEventListener: (_k: string, f: () => void) => { taps.delete(f); } };
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { mediaDevices: { getUserMedia: async () => {
+    asked++;
+    if (!tapped) throw Object.assign(new Error('A user gesture is required'), { name: 'InvalidAccessError' });
+    return 'stream';
+  } } } });
+  const tap = () => { for (const f of [...taps]) f(); };
+  try {
+    const open = options.getUserMedia as (c: unknown) => Promise<unknown>;
+    const p = voice.placeCall({ number: '+16475550120' });
+    await tick();
+    at(answers, 0).resolve({ ok: true, id: 'call-20', t: 't20' });
+    await p;
+    at(calls, 0).emit('accept');
+    const mic = open({ audio: true });
+    await tick();
+    assert.equal(voice.voiceState().tapMic, true);
+    tap(); await tick();
+    assert.equal(voice.voiceState().tapMic, true, 'a tap the browser does not count asks again');
+    tapped = true; tap();
+    assert.equal(await mic, 'stream');
+    assert.equal(voice.voiceState().tapMic, false);
+    assert.equal(voice.voiceState().phase, 'in_call');
+
+    tapped = false;
+    const late = open({ audio: true });
+    const gone = assert.rejects(late, /cancelled/);
+    await tick();
+    voice.hangUp();
+    const before = asked; tapped = true; tap();
+    await gone;
+    assert.equal(asked, before, 'no microphone without a call');
+  } finally { g.document = doc; if (nav) Object.defineProperty(globalThis, 'navigator', nav); }
 });

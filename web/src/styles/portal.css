@@ -436,5 +436,6 @@ fieldset.field-row + fieldset.field-row { margin-top: var(--s-4) !important; }
 /* the one car picker (features/car-picker): admin, staff, owner and partner forms */
 /* start: a search box beside filters that wrap keeps its own height */
 .cpk__bar { display: grid; align-items: start; gap: var(--s-2); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--s-2); }
-@media (min-width: 40rem) { .cpk__bar:has(> :nth-child(2)) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+.cpk { container-type: inline-size; } /* REQ-1516: by the room it has: in half a form the four fields stood under each other */
+@container (min-width: 36rem) { .cpk__bar:has(> :nth-child(2)) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
 .cpk__q, .cpk__w { min-width: 0; max-width: 100%; }

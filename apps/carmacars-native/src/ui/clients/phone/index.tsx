@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { NamedCtx } from '@/ui/screen/named';
 import type { CarPic, PhonePill, PhoneRow, PhoneSort } from '../../../../../../web/src/features/phone/Phone.tsx';
 import { color, font, textSize, type } from '@/theme';
 import { IconFacts, type Fact } from '@/ui/book/facts';
@@ -79,7 +80,7 @@ const PhoneFold: ClientComp<{ title: string; hint?: string | null; count?: numbe
 };
 
 const PhoneCar: ClientComp<{ name: string; sub?: string | null; pic?: CarPic | null; pills?: PhonePill[]; facts?: Fact[] }> = ({ p, kids }) => (
-  <CarHead name={p.name} sub={p.sub} pic={p.pic} pills={p.pills} facts={p.facts}>{kids}</CarHead>
+  <CarHead name={p.name} sub={p.sub} pic={p.pic} pills={p.pills} facts={p.facts}><NamedCtx.Provider value={p.name}>{kids}</NamedCtx.Provider></CarHead>
 );
 export function CarHead({ name, sub, pic, pills, facts, children }: { name: string; sub?: string | null; pic?: CarPic | null; pills?: PhonePill[]; facts?: Fact[]; children?: ReactNode }) {
   const { width } = useWindow();
