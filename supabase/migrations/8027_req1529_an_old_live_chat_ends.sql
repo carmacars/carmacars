@@ -24,3 +24,10 @@ select pg_temp.patch_fn('app.job_chat_auto_close(timestamptz)'::regprocedure, $o
     v_closed := v_closed + 1;
   end loop;
   return format('closed %s, follow-ups %s', v_closed, v_follow);$n$);
+
+-- Seen live on Jan 2: two alerts that a function writes by itself still opened a list. Each opens its own: the email that failed, the document to sign.
+select pg_temp.patch_fn('app.outbox_mark_failed_pre0900(uuid,text,boolean,timestamptz)'::regprocedure, $o$Admin > Email can send it again.'$o$, $n$Open it to send it again.'$n$);
+select pg_temp.patch_fn('app.outbox_mark_failed_pre0900(uuid,text,boolean,timestamptz)'::regprocedure, $o$'/admin/messages?status=failed'$o$, $n$'/admin/logs?tab=emails&id=' || o.id$n$);
+select pg_temp.patch_fn('app.sign_request_create_0044(uuid,jsonb)'::regprocedure, $o$'/staff/field/sign' else '/staff/sign' end,$o$, $n$'/staff/field/sign' else '/staff/sign' end || '/' || r.id,$n$);
+update public.notifications set url = replace(url, '/admin/messages?status=failed', '/admin/logs?tab=emails&id=' || entity_id)
+ where code = 'staff_email_failed' and url like '%/admin/messages?status=failed' and entity_id is not null;
