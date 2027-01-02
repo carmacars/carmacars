@@ -65,3 +65,7 @@ owner: signed in
   FAIL owner: the tab "Rewards" opens /rewards (/more)
   FAIL owner: the tab "Account" opens /profile (/more)
 05:44:46 owner 2/12 /owner
+05:46:33 owner 3/12 /owner/bookings
+05:47:47 owner 4/12 /owner/money
+05:49:00 owner 5/12 /chat
+05:50:37 owner 6/12 /owner/vehicles
