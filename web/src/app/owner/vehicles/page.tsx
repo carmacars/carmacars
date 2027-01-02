@@ -45,7 +45,9 @@ export default async function OwnerCars({ searchParams }: { searchParams: Promis
   }
   const tab = tabOf(OWNER_CARS_TABS, sp.tab);
   const add = home.kind !== 'partner' ? <span className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap' }}><Link prefetch={false} className="btn btn--primary btn--sm" href="/list-your-car/apply">Add a vehicle</Link>
-    <Link prefetch={false} className="btn btn--ghost btn--sm" href="/owner/vehicles/add" data-testid="owner-add-cars" data-guide="owner-add-cars">Add cars from a VIN list</Link></span> : undefined;
+    <Link prefetch={false} className="btn btn--ghost btn--sm" href="/owner/vehicles/add" data-testid="owner-add-cars" data-guide="owner-add-cars">Add cars from a VIN list</Link></span>
+    // REQ-984: a partner company with cars adds the next one from Cars too (two taps; it was three, through Partner desk)
+    : home.vehicles.length ? <Link prefetch={false} className="btn btn--primary btn--sm" href="/owner/partner/add" data-testid="partner-add-car">{CARS.partnerAddCar}</Link> : undefined;
   if (tab.key === 'bookings') {
     return (
       <>
