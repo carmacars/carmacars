@@ -53,7 +53,8 @@ const config: ExpoConfig = {
     // REQ-1122: Apple Pay in the card sheet only once the merchant ID exists (Apple account + Airwallex certificate)
     // REQ-1364: Apple's live alert service, said here because expo-widgets writes 'development' when nobody did, which wins over the
     // other plugins and no alert reaches a store build
-    entitlements: { 'aps-environment': 'production', ...(process.env.APP_APPLE_PAY_MERCHANT ? { 'com.apple.developer.in-app-payments': [process.env.APP_APPLE_PAY_MERCHANT] } : {}) },
+    // time-sensitive (REQ-1560): the site marks an urgent alert so; without this an iPhone holds it back in a Focus like any other
+    entitlements: { 'aps-environment': 'production', 'com.apple.developer.usernotifications.time-sensitive': true, ...(process.env.APP_APPLE_PAY_MERCHANT ? { 'com.apple.developer.in-app-payments': [process.env.APP_APPLE_PAY_MERCHANT] } : {}) },
     infoPlist: {
       // the clock, signal and battery are white on the app's black header: built with Apple's iOS 27 kit a phone asks each
       // screen, no longer the app as a whole (seen on the Simulator Dec 24: black on black)

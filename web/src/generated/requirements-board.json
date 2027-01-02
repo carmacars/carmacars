@@ -13703,10 +13703,10 @@
   "id": "REQ-1474",
   "title": "An extension charges one-time fees again (pricing fault, Dec 27 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 28 2026 00:04 UTC (the owner: \"you at least document these issues for the future\")",
   "done_when": "live, and an added day on a booking with a delivery fee costs the same as on one without it; the same for every other one-time fee.",
-  "reason": "migrations/7925_req1518_an_extension_approves_itself.sql and migrations/8017_req1474_one_time_fees_stay_out_of_an_added_day.sql (app.booking_day_price)",
+  "reason": "",
   "test": "supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql"
  },
  {

@@ -160,7 +160,7 @@ const FIELD = ['RNSScreenStackHeaderConfig.mm', '          navitem.searchControl
             });
           }
 `];
-// Letters typed fast in a field of one line landed in the middle of the words (iOS 26, Jan 1, found in the other Almash apps). After each letter
+// Letters typed fast in a field of one line landed in the middle of the words (iOS 26, Jan 1). After each letter
 // React Native finds that the field's words look a little different from its own copy and writes the same words again; the letters that
 // wait come in meanwhile and the cursor goes back to before them. While somebody types there only the words are compared, as React
 // Native does for passwords. The grey word iOS guesses behind the cursor is off: it was taken for typed letters. Keyboard: ui/keyboard.tsx.
@@ -201,7 +201,7 @@ const TYPING = `@interface CarmaTyping : NSObject
 // an iPhone Duo speaks of as it is opened, moved a page at its top up under its bar (the first line gone, Dec 25), and "back to the
 // top" stopped there too.
 // React Native keeps a list that has gone and gives it to another page. A bar that still names a list of another page sent iOS round in
-// circles, and another Almash app closed the second time its iPhone Duo was opened (Jan 1): the bar lets go of the list first.
+// circles, and an app closed the second time an iPhone Duo was opened (Jan 1): the bar lets go of the list first.
 const TOP = ['RNSScreen.mm', '@implementation RNSScreenView {\n', `@interface CarmaListTop : NSObject
 + (void)list:(UIScrollView *)list isOf:(UIViewController *)page;
 @end
