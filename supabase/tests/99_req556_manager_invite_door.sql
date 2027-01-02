@@ -2456,8 +2456,8 @@ select test.eq('whatsapp question: the app first; an owner''s number that is no 
 select test.ok('that number gets the link and no numbers', (select b like '%/admin/%' and b not like '%Answer with the number%' and b not like E'%\n1. %' from pg_temp.wa('+14165558015') b));
 select test.eq('not opened after ten minutes: WhatsApp, once', pg_temp.due('2029-05-01 14:11Z') || ':' || pg_temp.due('2029-05-01 14:30Z'), '1:0');
 select test.ok('it says who asks, the advice and each answer with its number', (select b like '%asks: Give the extra day?%' and b like E'%Advice: Yes.\n1. Yes, same price\n2. No\n3. I''ll handle it\n4. Something else%' from pg_temp.wa('+14165558013') b));
-select test.eq('words that are no number are not an answer', pg_temp.says('+14165558013', 'Move the Civic to the shop') || '/' || pg_temp.says('+14165558013', '12345') || '/' || pg_temp.says('+14165558013', '$1 a day') || '/' || pg_temp.says('+14165558013', '77'), 'not an answer/not an answer/not an answer/not an answer');
-select test.ok('yes, two numbers, a sentence that starts with one, or an empty own answer decide nothing', pg_temp.says('+14165558013', 'yes') like 'Nothing is decided%1 to 4.' and pg_temp.says('+14165558013', '1, 2') like 'One number%' and pg_temp.says('+14165558013', '2 cars need a wash') like 'Nothing is decided%' and pg_temp.says('+14165558013', '4') like 'Send 4 and%'
+select test.eq('words that are no number are not an answer', pg_temp.says('+14165558013', 'Move the Civic to the shop') || '/' || pg_temp.says('+14165558013', '12345') || '/' || pg_temp.says('+14165558013', '$1 a day') || '/' || pg_temp.says('+14165558013', '77') || '/' || pg_temp.says('+14165558013', '1-2 days is fine') || '/' || pg_temp.says('+14165558013', 'No rush, call Rita back') || '/' || pg_temp.says('+14165558013', 'stop'), 'not an answer/not an answer/not an answer/not an answer/not an answer/not an answer/not an answer');
+select test.ok('yes, two numbers, a sentence that starts with one, or an empty own answer decide nothing', pg_temp.says('+14165558013', 'yes') like 'Nothing is decided%1 to 4.' and pg_temp.says('+14165558013', '1, 2') like 'One number%' and pg_temp.says('+14165558013', '2 cars need a wash') like 'Nothing is decided%' and pg_temp.says('+14165558013', '4') like 'Send 4: and%'
   and (select status from pg_temp.q('Give the extra day?')) = 'open');
 select test.eq('nobody else''s number answers it', pg_temp.says('+14165558014', '1') || '/' || pg_temp.says('+14165558015', '1') || '/' || pg_temp.says('+16475550199', '1'), 'not an answer/not an answer/not an answer');
 select pg_temp.ask('p:rq8024b@1', 'rq8024 b', 'A second matter.', '{"for":"owner","question":"Wash it today?"}');
@@ -2465,7 +2465,8 @@ update agent_questions set asked_at = '2029-05-01 14:20Z' where title = 'Wash it
 select pg_temp.due('2029-05-01 14:31Z');
 select test.ok('a second question on the same phone has other numbers', (select bool_or(b like E'%Wash it today?%\n5. Yes, go ahead\n6. No%') from pg_temp.wa('+14165558013') b));
 select test.ok('5 answers the second, and the first still waits', pg_temp.says('+14165558013', '5') like '%has your answer to "Wash it today?": Yes, go ahead' and (select status || answer_via || (answered_by = test.id('rq1538_admin'))::text from pg_temp.q('Wash it today?')) = 'answeredwhatsapptrue' and (select status from pg_temp.q('Give the extra day?')) = 'open');
-select test.ok('own words go to the agent', pg_temp.says('+14165558013', '4 only if they pay today') like '%only if they pay today' and exists (select 1 from agent_escalations where status = 'queued' and detail like '%The answer: "only if they pay today"%'));
+select test.ok('own words go to the agent', pg_temp.says('+14165558013', '4: only if they pay today') like '%only if they pay today');
+select test.ok('and the agent has them', exists (select 1 from agent_escalations where status = 'queued' and detail like '%The answer: "only if they pay today"%'));
 select test.ok('answered already: it says so', pg_temp.says('+14165558013', '1') like '%was answered already, by %');
 update agent_escalations set status = 'cancelled' where status = 'queued';
 -- opened in the app, quiet hours, money, the field person
@@ -2483,6 +2484,15 @@ select pg_temp.ask('p:rq8024e@1', 'rq8024 e', 'Where is it?', '{"for":"field","q
 update agent_questions set asked_at = '2029-05-02 14:00Z' where title = 'Is the grey car in the unit?';
 select test.eq('a field question goes to that person only', pg_temp.due('2029-05-02 14:20Z') || ':' || (select count(*) from pg_temp.wa('+14165558014') b where b like '%grey car%'), '1:1');
 select test.ok('and their number answers it', pg_temp.says('+14165558014', '1') like '%grey car%Yes, go ahead');
+-- numbers run out at 99: a question that still waits keeps its own
+update agent_question_whatsapp set created_at = '2029-04-01 14:00Z' where phone = '+14165558013';
+update agent_question_whatsapp w set first_no = 1 from agent_questions q where q.id = w.question_id and q.title = 'Give the extra day?' and w.phone = '+14165558013';
+update agent_questions set status = 'open' where title = 'Give the extra day?';
+select pg_temp.ask('p:rq8024g@1', 'rq8024 g', 'A month later.', '{"for":"owner","question":"Sell the old tires?"}');
+update agent_questions set asked_at = '2029-05-03 14:00Z' where title = 'Sell the old tires?';
+select pg_temp.due('2029-05-03 14:20Z');
+select test.eq('a question that still waits keeps its numbers, however old', (select w.first_no from agent_question_whatsapp w join agent_questions q on q.id = w.question_id where q.title = 'Sell the old tires?' and w.phone = '+14165558013'), 5);
+update agent_questions set status = 'ended', ended_why = 'not in this test' where status = 'open';
 -- the turn of the linked phone: in place of "AG-... needs a person", and nothing that is answered already
 select pg_temp.ask('p:rq8024f@1', 'rq8024 f', 'Urgent one.', '{"for":"owner","question":"Tow it now?"}');
 update agent_questions set urgent = true where title = 'Tow it now?';

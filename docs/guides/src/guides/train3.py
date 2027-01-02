@@ -84,7 +84,7 @@ def _agents(g, admin):
         g.task('When an agent needs you')
         g.para('An agent asks one short question, with what it advises and two or three answers. Tap one, or write your own. The agent then finishes the job and tells the customer. The first answer counts. '
                f'Tap {B("I\'ll handle it")} to take it yourself: it goes on your To dos. The field person gets only questions about a car, a handover or a job. Money out is still approved in its own To do.')
-        g.para('When you have not opened it in the app after 5 to 10 minutes, the question comes to your WhatsApp from the CarmaCars number, with a number for each answer. Send the number back. For your own words, send the number given for that and then the words. Never at night, unless it is urgent.')
+        g.para('When you have not opened it in the app after 5 to 10 minutes, the question comes to your WhatsApp from the CarmaCars number, with a number for each answer. Send the number back. For your own words, send the number given for that, a colon and the words. Never at night, unless it is urgent.')
         g.task('Activity')
         g.para(f'The {B("Activity")} tab lists everything the agents did, handed to a person or failed at, newest first. Filter by {B("Everything")}, {B("Did")}, {B("Handed to a person")} or {B("Failed")}, and by agent ({B("Every agent")}). {B("Details")} shows the values before and after.')
         g.steps([

@@ -34,17 +34,18 @@ begin
   for r in
     select q.*, a.name as agent_name, a.label as agent_label, p.phone, p.uid
       from agent_questions q join agent_roles a on a.role = q.agent_role
-      cross join lateral (
+      cross join lateral (select distinct on (d.phone) d.phone, d.uid from (
         select k.phone, (select u.id from users u where app.phone_e164(u.phone) = k.phone and app.user_is_admin(u.id)
                             and not exists (select 1 from agent_roles x where x.user_id = u.id) order by u.created_at limit 1) as uid
           from agent_wa_contacts k where k.active and (q.audience = 'admin' or q.passed_up_at is not null)
         union
         select app.phone_e164(u.phone), u.id from users u where q.audience = 'field' and u.id = q.field_user and u.status = 'active' and app.phone_e164(u.phone) is not null
-      ) p
+      ) d order by d.phone, d.uid nulls last) p
      where q.status = 'open' and greatest(q.asked_at, q.passed_up_at) > p_now - interval '1 day' and not app.booking_is_test(q.booking_id)
        and not exists (select 1 from agent_question_whatsapp w where w.question_id = q.id and w.phone = p.phone)
      order by q.urgent desc, q.asked_at
   loop
+   begin   -- one that fails never holds up the others
     v_rule := case when r.audience = 'field' and r.uid = r.field_user then 'agent_question_field' else 'agent_question' end;
     v_from := case when v_rule = 'agent_question' then greatest(r.asked_at, r.passed_up_at) else r.asked_at end;
     if r.uid is not null then
@@ -55,20 +56,24 @@ begin
     v_first := null; v_slots := 0;
     if r.uid is not null and r.money_task_id is null then
       v_slots := jsonb_array_length(r.options) + r.allow_text::integer;
-      select coalesce(max(w.first_no + w.slots), 1) into v_first from agent_question_whatsapp w left join agent_questions q on q.id = w.question_id
-       where w.phone = r.phone and w.first_no is not null and (q.status = 'open' or w.created_at > p_now - interval '1 day');
-      if v_first + v_slots > 99 then v_first := 1; end if;
+      -- the lowest numbers that no question of the last day, and none still open, has on this phone; used before: the longest ago. None: the link.
+      select c into v_first from generate_series(1, 100 - v_slots) c
+        left join lateral (select max(w.created_at) as at, bool_or(q.status = 'open' or w.created_at > p_now - interval '1 day') as busy from agent_question_whatsapp w join agent_questions q on q.id = w.question_id
+                            where w.phone = r.phone and w.first_no < c + v_slots and w.first_no + w.slots > c) u on true
+       where not coalesce(u.busy, false) order by case when u.at > p_now - interval '7 days' then u.at end nulls first, c limit 1;
     end if;
     v_head := concat_ws(E'\n', format('%s%s asks: %s', case when r.urgent then 'Urgent. ' end, coalesce(r.agent_name || ' (' || r.agent_label || ')', r.agent_label), r.title), r.who);
     v_tail := concat_ws(E'\n', 'Advice: ' || r.advice,
       case when v_first is not null then (select string_agg(format('%s. %s%s', v_first + o.n - 1, o.v ->> 'label', coalesce(' (' || (o.v ->> 'note') || ')', '')), E'\n' order by o.n) from jsonb_array_elements(r.options) with ordinality o(v, n)) end,
-      case when v_first is not null and r.allow_text then format('%s. Something else: send %s and your words', v_first + v_slots - 1, v_first + v_slots - 1) end,
+      case when v_first is not null and r.allow_text then format('%s. Something else: send %s: and your words', v_first + v_slots - 1, v_first + v_slots - 1) end,
       case when v_first is not null then 'Answer with the number.' else 'Answer it here:' end,
       'https://carmacars.ca' || coalesce(app.alert_target(r.uid, v_rule = 'agent_question', v_rule <> 'agent_question', 'agent_questions', r.id), '/admin/agents'));
     insert into agent_question_whatsapp (question_id, phone, user_id, first_no, slots, created_at) values (r.id, r.phone, r.uid, v_first, v_slots, p_now);
     -- what it found is cut before an answer is
     perform app.agent_wa_put(r.phone, concat_ws(E'\n', v_head, nullif(left(r.body, greatest(0, 1480 - length(v_head) - length(v_tail))), ''), v_tail), 'q:' || r.id || ':' || r.phone, r.escalation_id);
     n := n + 1;
+   exception when others then raise warning 'question % to WhatsApp: %', r.id, sqlerrm;
+   end;
   end loop;
   return n;
 end $$;
@@ -101,10 +106,11 @@ declare
   v_no_answer constant jsonb := '{"handled": false, "reply": null}';
 begin
   if v_phone is null or v_text = '' or not exists (select 1 from agent_question_whatsapp x where x.phone = v_phone and x.first_no is not null) then return v_no_answer; end if;
-  m := regexp_match(v_text, '^[\s(#*"]*([0-9]{1,2})(?:\s*([.,:;)-])\s*|\s+|$)(.*)$');
+  m := regexp_match(v_text, '^[\s(#*"]*([0-9]{1,2})(?:\s*([.,:;)-])(?!\s*[0-9])\s*|\s+|$)(.*)$');   -- "1-2 days" and "10:30 works" are sentences
+  if m is null then m := regexp_match(v_text, '^([0-9]{1,2})\s*(,|&|\+)\s*([0-9]{1,2})$'); end if;   -- "1, 2": told to send one
   if m is null then
     -- a plain yes or no, while a question waits for its number
-    if length(v_text) > 60 or v_text !~* '^\W*(yes|yeah|yep|no|nope|ok|okay|sure|go ahead|do it)\M' then return v_no_answer; end if;
+    if v_text !~* '^\W*(yes|yeah|yep|no|nope|ok|okay|sure|go ahead|do it)( please)?\W*$' then return v_no_answer; end if;
     select x.* into w from agent_question_whatsapp x join agent_questions y on y.id = x.question_id
      where x.phone = v_phone and x.first_no is not null and y.status = 'open' and x.created_at > now() - interval '12 hours' order by x.created_at desc limit 1;
     if w.question_id is null then return v_no_answer; end if;
@@ -120,15 +126,15 @@ begin
   if q.status = 'ended' then return jsonb_build_object('handled', true, 'reply', format('"%s" needs no answer any more: %s.', q.title, lower(coalesce(q.ended_why, 'it is closed')))); end if;
   v_free := case when q.allow_text then w.first_no + w.slots - 1 end;
   if q.status = 'open' then
-    if v_rest ~ '^[^[:alnum:]]*[0-9]{1,2}[^[:alnum:]]*$' and v_no is distinct from v_free then
+    if v_rest ~ '^[^[:alnum:]]*[0-9]{1,2}[^[:alnum:]]*$' then
       return jsonb_build_object('handled', true, 'reply', 'One number in each message, please. Nothing is decided yet.');
     end if;
     if v_no = v_free and length(v_rest) < 2 then
-      return jsonb_build_object('handled', true, 'reply', format('Send %s and your answer in the same message.', v_no));
+      return jsonb_build_object('handled', true, 'reply', format('Send %s: and your answer in the same message.', v_no));
     end if;
     -- "2 cars need a wash" is not answer 2
-    if v_no is distinct from v_free and v_rest <> '' and m[2] is null then
-      return jsonb_build_object('handled', true, 'reply', concat(format('Nothing is decided yet. For "%s", send only the number', q.title), case when v_free is not null then format(', or %s and your words', v_free) end, '.'));
+    if v_rest <> '' and m[2] is null then
+      return jsonb_build_object('handled', true, 'reply', concat(format('Nothing is decided yet. For "%s", send only the number', q.title), case when v_free is not null then format(', or %s: and your words', v_free) end, '. Was it something new? Send it again, starting with a word.'));
     end if;
     if v_no is distinct from v_free then v_key := q.options -> (v_no - w.first_no) ->> 'key'; end if;
   end if;
