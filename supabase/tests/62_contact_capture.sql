@@ -200,6 +200,32 @@ select test.ok('REQ-1430: an email to somebody else never gets it', app.continue
 insert into audit_log (action, entity_table, entity_id, after) values ('INSERT', 'notification_outbox', 'cl-old', jsonb_build_object('payload', jsonb_build_object('continue_url', 'https://example.test/continue?t=' || repeat('ab', 32))));
 select test.eq('REQ-1430: an audit row from before shows no link in the Admin list',
   app.admin_list(test.id('cap_admin'), 'audit_log', '{"eq": {"entity_id": "cl-old"}}') #>> '{rows,0,after,payload,continue_url}', 'https://example.test/continue?t=(private link)');
+-- the other links that open an account or a saved form: kept in no row, sent and resent whole
+select app.send_link_email('cl.link@example.test', 'Cl Link', 'https://carmacars.ca/list-your-car/apply/resume?t=' || repeat('cd', 32), '24 hours', 'cl-link');
+select test.mk_owner('cl_owner');
+update owners set email = 'cl.owner@example.test' where id = test.id('owner:cl_owner');
+select app.emit_event('owner_car_set_up', 'owner', test.id('owner:cl_owner'), jsonb_build_object('owner_id', test.id('owner:cl_owner'), '_immediate', true,
+  'password_url', 'https://carmacars.ca/auth/callback?token_hash=' || repeat('ef', 28) || '&type=invite&next=%2Fowner%2Freview'), 'cl-setup');
+select app.process_events(100000);
+insert into notification_outbox (code, category, priority, audience, to_address, payload, dedupe_key, status) values
+  ('partner_email_confirm', 'transactional', 1, 'partner', 'cl.partner@example.test', '{"confirm_url": "https://carmacars.ca/api/partner-email-confirm?t=5f0c2f5e-1111-4222-8333-444455556666"}', 'cl-partner', 'queued');
+create temp table cs as select id, code from notification_outbox where to_address in ('cl.link@example.test', 'cl.owner@example.test', 'cl.partner@example.test') and code in ('account_sign_in_link', 'owner_car_set_up', 'partner_email_confirm');
+create function test.cs_kept() returns bigint language sql as $$
+  select (select count(*) from app_events where payload::text ~ app.secret_link_re()) + (select count(*) from notification_outbox where payload::text ~ app.secret_link_re())
+    + (select count(*) from notifications where concat(url, body) ~ app.secret_link_re()) + (select count(*) from messages where body ~ app.secret_link_re())
+    + (select count(*) from audit_log where concat(before, after) ~ app.secret_link_re()) $$;
+create function test.cs_sent(c text) returns text language sql as $$ select case
+  when c like '%/apply/resume?t=' || repeat('cd', 32) || '"%' then 'form' when c like '%/auth/callback?token_hash=' || repeat('ef', 28) || '&type=invite&next=%2Fowner%2Freview"%' then 'password'
+  when c like '%/api/partner-email-confirm?t=5f0c2f5e-1111-4222-8333-444455556666"%' then 'partner' else 'lost' end $$;
+select test.eq('REQ-1430: three emails wait, no row holds their links', (select count(*) from cs) || '/' || test.cs_kept(), '3/0');
+update notification_outbox set status = 'queued', send_after = now() where id in (select id from cs);
+create temp table cs_go as select c.* from app.outbox_claim(50, now() + interval '15 minutes') c join cs using (id);
+select test.eq('REQ-1430: each goes out with its own link', (select string_agg(test.cs_sent(payload::text), ',' order by code) from cs_go), 'form,password,partner');
+select app.outbox_mark_sent(id, 'ses:' || id, 'Open ' || coalesce(payload ->> 'sign_in_url', payload ->> 'password_url', payload ->> 'confirm_url')) from cs_go;
+select test.eq('REQ-1430: once sent, still no row holds one', test.cs_kept(), 0::bigint);
+select app.admin_do(test.id('cap_admin'), 'outbox_resend', jsonb_build_object('id', id)) from cs;
+select test.eq('REQ-1430: sent again by an Admin, each carries its link', (select string_agg(test.cs_sent(c.payload::text), ',' order by c.code) from app.outbox_claim(50, now() + interval '30 minutes') c where c.code in (select code from cs)), 'form,password,partner');
+select test.ok('REQ-1430: the same email to another address carries none', test.cs_sent(app.outbox_links_open(o.payload, jsonb_populate_record(o, '{"to_address": "cl.other@example.test"}'))::text) = 'lost') from notification_outbox o join cs using (id);
 -- quiet hours: no new to-do
 update program_settings set uptime_quiet_from_hour = 0, uptime_quiet_until_hour = 23;
 select test.cap_do('quiet', jsonb_build_object('visitor_id', test.id('cap-vis-q'), 'form', 'contact', 'phone', '4165550122', 'browser', true));
