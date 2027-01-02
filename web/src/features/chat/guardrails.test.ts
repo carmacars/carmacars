@@ -94,9 +94,9 @@ describe('runAgent', () => {
   it('quotes through the pricing function and lets the reply repeat its amounts', async () => {
     const calls: string[] = [];
     const r = await runAgent(deps([{ action: 'quote', car: 'toyota-corolla', pickup_date: '2026-11-02', return_date: '2026-11-04' },
-      { action: 'reply', reply: 'The Corolla is free: $133.34 in total with HST, Deposit $500.00.' }], calls), { history: [], text: 'Corolla Nov 2 to 4?' });
+      { action: 'reply', reply: 'The Corolla is available: $133.34 in total with HST, Deposit $500.00.' }], calls), { history: [], text: 'Corolla Nov 2 to 4?' });
     // 0370: the first answer to a visitor without a phone or email asks for one
-    assert.equal(r.reply, `The Corolla is free: $133.34 in total with HST, Deposit $500.00. ${CONTACT_ASK}`);
+    assert.equal(r.reply, `The Corolla is available: $133.34 in total with HST, Deposit $500.00. ${CONTACT_ASK}`);
     assert.ok(calls.includes('QUOTE v-corolla'), 'the quote came from the pricing function');
     assert.match(calls.find((c) => c.includes('TOOL RESULTS'))!, /Total \$133\.34/);
     assert.equal(r.meta.quote_total_cents, 13334);

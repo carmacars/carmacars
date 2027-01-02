@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Animated, Switch, Text, View } from 'react-native';
 import { color, font, space, type } from '@/theme';
-import { Field as KitField, Notice, Row, Small } from '@/ui/kit';
+import { Check, Field as KitField, Notice, Row, Small } from '@/ui/kit';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { useButtonPlace } from '@/ui/screen/place';
 import type { ClientCtx, ClientProps } from '../types';
@@ -9,6 +9,7 @@ import { doneWord, infoText, instantOfTorontoInput, torontoInputOf } from './rul
 import { MorphButton, Picker, Sheet, useMorph, useProps, useShake, type Look } from './parts';
 import { DateBox } from './date-input';
 import { Tip } from './info-tip';
+import { RETURN_SURE, isReturnDoubt } from '../booking/rules';
 import { lookOf } from '@/logic/bar-look';
 import { useBarAct, type BarItem } from '@/ui/head';
 import { CarPick } from './car-pick';
@@ -156,12 +157,15 @@ export function Act(props: (ActP & { ctx?: ClientCtx }) | ClientProps<ActP>) {
   const trig = useMorph();
   const sub = useMorph();
   const form = useForm(fields);
+  // REQ-1546: a return a day or more from the booked end was refused: a tick records it; another time asks again
+  const [here, setHere] = useState(false);
+  useEffect(() => { setHere(false); }, [form.vals.at]);
   const needsDialog = !inline && (fields.length > 0 || !!confirm);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 4000); return () => clearTimeout(t); }, [toast]);
   const run = async () => {
     const vals = form.collect();
     if (!vals) return;
-    const body = nest ? { ...payload, [nest]: vals } : { ...payload, ...vals };
+    const body = nest ? { ...payload, [nest]: vals } : { ...payload, ...vals, ...(here ? { return_confirmed: true } : {}) };
     setPending(true);
     const r = await run$(action, body);
     setPending(false);
@@ -181,6 +185,7 @@ export function Act(props: (ActP & { ctx?: ClientCtx }) | ClientProps<ActP>) {
       {confirm ? <Text style={[type.body, { marginBottom: space.md }]}>{confirm}</Text> : null}
       <Fields fields={fields} form={form} />
       {res && !res.ok ? <Notice tone="bad">{res.message}</Notice> : null}
+      {res && !res.ok && isReturnDoubt(res.message) ? <Check label={RETURN_SURE} on={here} onChange={setHere} testID={testId ? `${testId}-here` : undefined} /> : null}
       <MorphButton label={submitLabel ?? label} look={variant === 'danger' ? 'danger' : 'primary'} onPress={() => void run()} busy={pending} disabled={disabled} why={why} morph={sub.morph} testID={testId ? `${testId}-submit` : undefined} />
       {needsDialog ? <MorphButton label="Cancel" look="ghost" onPress={() => setOpen(false)} morph={null} /> : null}
     </View>
@@ -194,7 +199,7 @@ export function Act(props: (ActP & { ctx?: ClientCtx }) | ClientProps<ActP>) {
       {inBar ? null : <MorphButton label={label} look={variant} busy={pending && !needsDialog} disabled={disabled} why={why} morph={trig.morph} testID={testId} place={place} onPress={press} />}
       {!needsDialog && res && !res.ok ? <Text accessibilityRole="alert" style={[type.small, { color: color.red }]}>{res.message}</Text> : null}
       {toast ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.ok }]}>{toast}</Text> : null}
-      {needsDialog ? <Sheet open={open} title={title ?? label} onClose={() => { setOpen(false); setRes(null); }}>{body}</Sheet> : null}
+      {needsDialog ? <Sheet open={open} title={title ?? label} onClose={() => { setOpen(false); setRes(null); setHere(false); }}>{body}</Sheet> : null}
     </View>
   );
 }

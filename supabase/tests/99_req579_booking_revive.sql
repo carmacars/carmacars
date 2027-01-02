@@ -92,7 +92,7 @@ select test.r579_do('r579_admin', 'offer_create', jsonb_build_object('vehicle_id
 -- 7856: the other renter's money is in, so the car is theirs
 insert into payments (booking_id, purpose, kind, amount_cents, status) values ((select id from bookings where vehicle_id = test.b('r579car') and status = 'pending_payment' and id <> test.b('r579C') order by booked_at desc, booking_number desc limit 1), 'booking_total', 'charge', 1000, 'succeeded');
 select test.throws('car taken: refused with the booking in the way',
-  format($$select test.r579_do('r579_admin', 'booking_revive', jsonb_build_object('booking', %L))$$, test.b('r579C')), 'no longer free');
+  format($$select test.r579_do('r579_admin', 'booking_revive', jsonb_build_object('booking', %L))$$, test.b('r579C')), 'no longer available');
 select test.eq('car taken: the booking stays expired', test.st('r579C'), 'expired');
 
 -- ---------------------------------------------------------------- 5. a bad payment refuses the whole revive

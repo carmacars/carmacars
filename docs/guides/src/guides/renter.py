@@ -40,7 +40,7 @@ def build():
     g.task('Find a car', 'Start on carmacars.ca. You do not need to sign in to look around.')
     g.steps([
         f'Go to {U("carmacars.ca")} and press {B("Find a car")}.',
-        'Add your pickup and return dates. The list then shows the cars that are free and what the whole trip costs.',
+        'Add your pickup and return dates. The list then shows the cars that are available and what the whole trip costs.',
         'Narrow the list with Filters: type, seats, transmission and daily rate.',
         'Open a car to see its photos, rates, what is included and its own calendar. Its car code (like CC-7F3A) is under the price: quote it when you call or chat with us, and we know the car at once.',
     ], shot=S('public/02-cars-desktop', 0, 0, 1440, 880,
@@ -100,7 +100,7 @@ def build():
         'The price you saw is an estimate and may go up or down. A salesperson checks the calendar, your dates and your place, usually within 2 hours, day or night, then contacts you and sends your offer. It arrives by email and in Trips.',
     ], shot=S('public/08-book-5-sent-phone', 0, 595, 390, 1290, pins=[(17, 128, 628)]))
 
-    g.task('Final step: book right away', 'Right after you send your request: finish your profile, and the request turns into an offer by itself when the car is still free at the same price. The page lists what is left: your home address, your mobile number, the front and back of your licence and a selfie holding it. You can skip it: a person then replies with an offer. Open your trips later and the same step shows, with Not now to close it.')
+    g.task('Final step: book right away', 'Right after you send your request: finish your profile, and the request turns into an offer by itself when the car is still available at the same price. The page lists what is left: your home address, your mobile number, the front and back of your licence and a selfie holding it. You can skip it: a person then replies with an offer. Open your trips later and the same step shows, with Not now to close it.')
     g.steps([
         f'On the Request sent page, press {B("Finish and book right away")} (or open your booking and press it there). A request that a person must answer shows {B("Upload your licence")} instead.',
         'Take each photo with your phone, or choose it. Add the licence number and expiry date if we ask: it must be valid after your return.',

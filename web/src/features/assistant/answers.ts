@@ -68,7 +68,7 @@ export async function look(d: Deps, tool: ToolName, a: R): Promise<Read | null> 
       if (show === 'free' || show === 'shop') {
         const not = ((await d.look('colours', {}).catch(() => ({}))) as { not_ours?: string[] }).not_ours ?? [];
         const rows = arr(v.cars).filter((c) => !not.includes(String(c.id)) && (show === 'free' ? c.state === 'free' : c.state !== 'free'));
-        return { out: [{ type: 'results', title: show === 'free' ? `${many(rows.length, 'car')} free now` : `${many(rows.length, 'car')} in the shop or being cleaned`, empty: show === 'free' ? 'No car is free now.' : 'None.',
+        return { out: [{ type: 'results', title: show === 'free' ? `${many(rows.length, 'car')} available now` : `${many(rows.length, 'car')} in the shop or being cleaned`, empty: show === 'free' ? 'No car is available now.' : 'None.',
           rows: rows.slice(0, 40).map((c) => ({ title: String(c.name), sub: join(c.plate, c.colour, show === 'shop' && plain(c.why), c.until && `until ${at(c.until)}`, obj(c.next).pickup_at && `next pickup ${at(obj(c.next).pickup_at)}`, show === 'free' && Number(c.idle_days) > 0 && `parked ${many(Number(c.idle_days), 'day')}`), href: carHref(p, c.id) })) }] };
       }
       const out = arr(v.out).filter((b) => show !== 'overdue' || b.due === 'overdue');
@@ -77,7 +77,7 @@ export async function look(d: Deps, tool: ToolName, a: R): Promise<Read | null> 
         empty: show === 'overdue' ? 'Every car that is due back is back.' : 'No car is out.',
         rows: out.slice(0, 40).map((b) => ({ title: `${String(obj(b.renter).name ?? 'No name')}: ${String(obj(b.car).name)}`,
           sub: join(b.number, obj(b.car).plate, b.due === 'overdue' ? `${late(b.minutes_late)} late, was due ${at(b.return_at)}` : `back ${at(b.return_at)}`, b.unrecorded && 'check-in not recorded'), href: bookingHref(p, b.number) })) }],
-        facts: `${many(Number(s.out ?? 0), 'car')} out, ${Number(s.overdue ?? 0)} overdue, ${Number(s.due_today ?? 0)} due back today, ${Number(s.free ?? 0)} free, ${Number(s.maintenance ?? 0)} in the shop.` };
+        facts: `${many(Number(s.out ?? 0), 'car')} out, ${Number(s.overdue ?? 0)} overdue, ${Number(s.due_today ?? 0)} due back today, ${Number(s.free ?? 0)} available, ${Number(s.maintenance ?? 0)} in the shop.` };
     }
     case 'booking': {
       const v = await d.look('booking', { q: a.booking });

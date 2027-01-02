@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { realUser } from '@/server/portal/data';
 import { foreignOrigin } from '@/lib/security/same-origin';
 import { assertAdmin } from '@/server/admin/data';
-import { agentActionUndo, agentAsk, agentTell, agentCancel, agentReview, agentSetRole, agentSetup, agentUndo, agentWaContactSave } from '@/server/agents';
+import { agentActionUndo, agentAsk, agentTell, agentCancel, agentReview, agentSetName, agentSetRole, agentSetup, agentUndo, agentWaContactSave } from '@/server/agents';
 import { AGENT_ROLES } from '@/features/agents/model';
 
 // REQ-781 (6150): the Agents pages' actions (Admin and staff). The database decides who may do what: staff ask and cancel
@@ -30,6 +30,7 @@ export async function POST(req: Request) {
       case 'review_wrong': await agentReview((await assertAdmin()).id, str(b.id, 40)); return NextResponse.json({ ok: true }, { headers: H });
       case 'set_role':
         await agentSetRole(user.id, str(b.role, 20), str(b.user, 40) || null, b.enabled === true, str(b.note, 2000) || null, Math.min(Math.max(Number(b.max) || 12, 1), 120));
+        if (b.name !== undefined) await agentSetName(user.id, str(b.role, 20), str(b.name, 20), b.shown === true);   // REQ-1558
         return NextResponse.json({ ok: true }, { headers: H });
       case 'wa_contact':
         await agentWaContactSave(user.id, str(b.id, 40) ? { id: str(b.id, 40), active: b.active === true } : { name: str(b.name, 80), phone: str(b.phone, 30) });

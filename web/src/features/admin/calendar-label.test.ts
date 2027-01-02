@@ -70,19 +70,19 @@ describe('fleet calendar availability (r48 follow-up)', () => {
 
   it('no taking entry: available now, free every day from today on', () => {
     const a = availability({ status: 'available', entries: [bk({ status: 'requested' }), bk({ placeholder: true }), bk({ blocks: false })] }, now, days, T);
-    assert.deepEqual([a.kind, a.now, a.window, a.freeToday, a.freeAll, a.days], ['free', 'Available now', 'Free every day shown', true, true, 12]);
+    assert.deepEqual([a.kind, a.now, a.window, a.freeToday, a.freeAll, a.days], ['free', 'Available now', 'Available every day shown', true, true, 12]);
   });
   it('on rent now: red, the renter and the return date; days taken are counted', () => {
     const a = availability({ status: 'available', entries: [bk({ status: 'on_rent', starts_at: iso(-3), ends_at: iso(2) })] }, now, days, T);
     assert.equal(a.kind, 'out');
     assert.equal(a.now, 'Out now: Sam Lee until Nov 16');
-    assert.equal(a.window, 'Free 9 of 12 days');
+    assert.equal(a.window, 'Available 9 of 12 days');
     assert.equal(a.freeToday, false);
   });
   it('a service block now: in shop until its end; open-ended: until further notice', () => {
     assert.equal(availability({ status: 'available', entries: [bk({ type: 'block', reason: 'repair', starts_at: iso(-1), ends_at: iso(1) })] }, now, days, T).now, 'In shop until Nov 15');
     const a = availability({ status: 'available', entries: [bk({ type: 'block', reason: 'owner_unavailable', starts_at: iso(-1), ends_at: null })] }, now, days, T);
-    assert.deepEqual([a.kind, a.now, a.window], ['busy', 'Owner unavailable until further notice', 'No free day shown']);
+    assert.deepEqual([a.kind, a.now, a.window], ['busy', 'Owner unavailable until further notice', 'No available day shown']);
   });
   it('a car that cannot be booked: greyed out, never free', () => {
     assert.deepEqual(['onboarding', 'out_of_service'].map((s) => { const a = availability({ status: s, entries: [] }, now, days, T); return [a.kind, a.now, a.freeToday]; }),
@@ -96,7 +96,7 @@ describe('fleet calendar availability (r48 follow-up)', () => {
   });
   it('the badges, the legend and the filter are on the calendar', () => {
     const tsx = read('./MasterCalendar.tsx');
-    for (const t of ['white: free', 'Only cars free for these dates', 'free today', 'mcal__busy', "a.kind === 'off' ? ' is-off'"]) assert.ok(tsx.includes(t), t);
+    for (const t of ['white: available', 'Only cars available for these dates', 'available today', 'mcal__busy', "a.kind === 'off' ? ' is-off'"]) assert.ok(tsx.includes(t), t);
     assert.match(read('./master-calendar.css'), /\.mcal \.mcal__row\.is-off \.mcal__lane \{/);
   });
 });
@@ -133,7 +133,7 @@ describe('fleet calendar soft holds (r48, 2961)', () => {
   });
   it('the calendar draws the hold hatched, says so in the legend and fades a lapsed one', () => {
     const tsx = read('./MasterCalendar.tsx');
-    for (const t of ['mcal__busy is-hold', 'hatched: offer out or not paid (the car is still free)', "c.push('is-lapsed')"]) assert.ok(tsx.includes(t), t);
+    for (const t of ['mcal__busy is-hold', 'hatched: offer out or not paid (the car is still available)', "c.push('is-lapsed')"]) assert.ok(tsx.includes(t), t);
     assert.match(read('./master-calendar.css'), /\.mcal \.mcal__busy\.is-hold \{ background: repeating-linear-gradient/);
   });
 });

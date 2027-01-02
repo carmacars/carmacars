@@ -80,10 +80,10 @@ function LeadBooking({ token, slots, hasPhone, current, onDone }: { token: strin
       <Radio label="Video call in your browser (you can share your screen)" on={mode === 'video'} onPress={() => setMode('video')} testID="meet-mode-video" />
       <Radio label="Phone call: we call you" on={mode === 'phone'} onPress={() => setMode('phone')} testID="meet-mode-phone" />
       {mode === 'phone' && !hasPhone ? <Field label="Your phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" testID="meet-phone" /> : null}
-      {!d ? <View testID="meet-slots-none"><Small style={{ marginBottom: space.md }}>No free times in the next days. Reply to our email and we will find one.</Small></View> : (
+      {!d ? <View testID="meet-slots-none"><Small style={{ marginBottom: space.md }}>No available times in the next days. Reply to our email and we will find one.</Small></View> : (
         <View testID="meet-slots" style={{ marginBottom: space.md }}>
           <Text style={[type.label, { marginBottom: space.xs }]}>Day</Text>
-          <Wrap style={{ marginBottom: space.sm }}>{days.map((g, i) => <Chip key={g.key} label={`${g.label} (${g.times.length} free)`} on={i === day} onPress={() => { setDay(i); setAt(''); }} />)}</Wrap>
+          <Wrap style={{ marginBottom: space.sm }}>{days.map((g, i) => <Chip key={g.key} label={`${g.label} (${g.times.length} open)`} on={i === day} onPress={() => { setDay(i); setAt(''); }} />)}</Wrap>
           <Wrap>{d.times.map((t) => <Chip key={t.iso} label={t.label} on={at === t.iso} onPress={() => setAt(t.iso)} />)}</Wrap>
         </View>
       )}

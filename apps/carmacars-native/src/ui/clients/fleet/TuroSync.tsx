@@ -229,7 +229,7 @@ export function TuroCar({ car, enabled, bookingBase, onDone, open: openHref }: {
               <Small>{at(t.starts_at)} to {at(t.ends_at)}: Turo trip {t.trip_id.startsWith('M-') ? '(added by hand)' : t.trip_id}{guestOf(t) ? ` (${guestOf(t)})` : ''}{t.blocked ? '' : ' (block removed by staff)'}</Small>
               <Row>
                 {t.guest_phone ? <ContactButtons phone={t.guest_phone} name={t.guest_name ?? t.guest_first_name ?? 'the guest'} testId="turo-guest" /> : null}
-                <Button label="Cancelled" variant="ghost" disabled={pending} onPress={() => sure('Cancelled on Turo? This frees the car here.', () => void run('turo_trip_cancel', { id: t.id }, 'Trip cancelled: the car is free again'))} />
+                <Button label="Cancelled" variant="ghost" disabled={pending} onPress={() => sure('Cancelled on Turo? This frees the car here.', () => void run('turo_trip_cancel', { id: t.id }, 'Trip cancelled: the car is available again'))} />
               </Row>
             </View>))}
         </View>) : null}
@@ -240,12 +240,12 @@ export function TuroCar({ car, enabled, bookingBase, onDone, open: openHref }: {
           <Small style={{ marginBottom: space.sm }}>Turo cannot read our calendar. Block these dates on the car&apos;s Turo calendar, then tick Done on Turo.</Small>
           {car.turo.block.map((b) => (
             <View key={b.booking_id} testID="turo-block-item" style={{ marginBottom: space.sm }}>
-              <Text style={type.small}>{bookingLink(b.booking_number)}: block {at(b.starts_at)} to {at(b.ends_at)}{b.was ? <Text style={{ color: color.red }}> (dates changed: free {at(b.was.starts_at)} to {at(b.was.ends_at)} first)</Text> : ''}</Text>
+              <Text style={type.small}>{bookingLink(b.booking_number)}: block {at(b.starts_at)} to {at(b.ends_at)}{b.was ? <Text style={{ color: color.red }}> (dates changed: unblock {at(b.was.starts_at)} to {at(b.was.ends_at)} first)</Text> : ''}</Text>
               <Button label="Done on Turo" disabled={pending} onPress={() => void run('turo_block_done', { booking: b.booking_id }, 'Ticked')} />
             </View>))}
           {car.turo.free.map((b) => (
             <View key={b.booking_id} testID="turo-free-item" style={{ marginBottom: space.sm }}>
-              <Small>{b.booking_number} ({b.why}): free {at(b.starts_at)} to {at(b.ends_at)} on Turo</Small>
+              <Small>{b.booking_number} ({b.why}): unblock {at(b.starts_at)} to {at(b.ends_at)} on Turo</Small>
               <Button label="Freed on Turo" variant="outline" disabled={pending} onPress={() => void run('turo_unblock_done', { booking: b.booking_id }, 'Ticked')} />
             </View>))}
         </View>) : null}

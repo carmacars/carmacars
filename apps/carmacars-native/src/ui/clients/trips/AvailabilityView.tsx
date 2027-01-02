@@ -57,14 +57,14 @@ export const AvailabilityView: ClientComp<P> = ({ p, ctx }) => {
     const holds = c.reasons.filter((r) => BLOCKING.has(r.kind)), notes = c.reasons.filter((r) => !BLOCKING.has(r.kind));
     return { id: c.id, testId: 'av-car', title: c.label, sub: [c.fleet_number, klass(c.class), c.seats ? `${c.seats} seats` : null, c.listed ? null : 'not on the website'].filter(Boolean).join(' \u00b7 '), pic: p.pics?.[c.id] ?? null,
       right: c.daily_rate_cents ? money(c.daily_rate_cents) : null, rightSub: c.daily_rate_cents ? 'a day' : null,
-      note: [...holds.map((r) => `${r.label}${r.booking ? ` ${r.booking}` : ''}${r.from ? `: ${fmt(r.from)}${r.to ? ` to ${fmt(r.to)}` : ', open ended'}` : ''}`), ...(c.available ? [] : [c.next_free ? `Next free for the same length: ${fmt(c.next_free)}` : 'Not free in the next 120 days'])].join('\n') || null,
+      note: [...holds.map((r) => `${r.label}${r.booking ? ` ${r.booking}` : ''}${r.from ? `: ${fmt(r.from)}${r.to ? ` to ${fmt(r.to)}` : ', open ended'}` : ''}`), ...(c.available ? [] : [c.next_free ? `Next available for the same length: ${fmt(c.next_free)}` : 'Not available in the next 120 days'])].join('\n') || null,
       pills: [{ label: c.available ? 'Available' : 'Not available', tone: c.available ? 'ok' as const : 'grey' as const }, ...notes.map((r) => ({ label: `${r.label}${r.booking ? ` ${r.booking}` : ''}`, tone: 'warn' as const }))],
       act: canOffer && c.available ? <Button {...rowLook('row', false)} label="Offer these dates" testID="av-offer"
         onPress={() => ctx.open(`${base}/offers/new?car=${c.id}&from=${encodeURIComponent(f.af)}&to=${encodeURIComponent(f.at)}`)} /> : undefined };
   });
   const chosen = [f.as, f.ap].filter(Boolean).length;
   return (
-    <FoldCard testID="availability" icon="key" title="Which cars are free" sub={data ? `${free} of ${kept.length} for these dates` : 'Pick the pickup and the return'} start={!!(sp.get('af') || sp.get('at'))}>
+    <FoldCard testID="availability" icon="key" title="Which cars are available" sub={data ? `${free} of ${kept.length} for these dates` : 'Pick the pickup and the return'} start={!!(sp.get('af') || sp.get('at'))}>
       <DateTime label="Pickup" value={f.af} onChange={(v) => void go({ ...f, af: v })} testID="av-from" />
       <DateTime label="Return" value={f.at} min={f.af} onChange={(v) => void go({ ...f, at: v })} testID="av-to" />
       <Wrap>

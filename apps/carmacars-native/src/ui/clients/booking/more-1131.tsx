@@ -115,5 +115,5 @@ export const Availability: ClientComp<{ id: string }> = ({ p }) => {
     return () => { live = false; };
   }, [p.id, api]);
   return <Text testID="vp-availability" accessibilityLiveRegion="polite" style={[type.small, { color: free ? color.okStrong : color.muted }]}>
-    {free === null ? 'Checking tomorrow…' : free ? 'Free tomorrow' : 'Booked tomorrow, other dates may be free'}</Text>;
+    {free === null ? 'Checking tomorrow…' : free ? 'Available tomorrow' : 'Booked tomorrow, other dates may be available'}</Text>;
 };

@@ -27,7 +27,7 @@ def build():
 
     # ---------------------------------------------------------------- 1
     g.chapter('Getting around Admin',
-              'Admin opens on To do: the day\'s counts at the top, then what needs you now, most urgent first. The menu groups every screen into seven groups: '
+              'Admin opens on To do: the day\'s counts at the top, then what needs you now, most urgent first. Each part shows its first five lines; press Show more for the rest. The menu groups every screen into seven groups: '
               'Today, Bookings, Cars, People, Marketing, Money and Settings. The long groups come in labelled parts (for example People: Owners and partners, then Renters, staff and investors). Search finds any booking, car or person, and Ctrl+K jumps to any page.',
               blurb='To do, the menu, search, keyboard shortcuts and your other portals.')
     g.task('To do', 'Start every shift here. Each line says what to do and why, and its button opens a small pop-up that does it, already filled in. Nothing to remember and no menu to search.')
@@ -196,7 +196,7 @@ def build():
     g.steps([
         'Turn into offer opens the Review and offer tab. Anything to look at first is at the top: no Ontario main driver, a price line that sending would change, and other open requests or offers for the same renter or car and dates. The tab shows the request as the renter sent it. The offer is already filled in from the request and the rate sheet: the price is on the right.',
         'Nothing to change? Skip to the message. To change the car, the dates, the places, the price, fees, the deposit or extras, open "Change the car, dates, price or extras (only if needed)". The price on the right updates as you change things.',
-        'Above the button, one line says what the renter gets: the car, the dates and the total due at booking, and whether the car is free.',
+        'Above the button, one line says what the renter gets: the car, the dates and the total due at booking, and whether the car is available.',
         f'Add a message, then press {B("Send the offer")}, the one main button at the bottom (Send the offer under Next step takes you there). How long it stays open, Email or Text and Book it now are under More options, inside the change section.',
     ], shot=S('admin/03-booking-review-desktop', 240, 527, 1440, 2077,
               pins=[(1, 300, 627), (2, 330, 1237), (3, 1130, 1187), (4, 1160, 2047)]))
@@ -205,12 +205,12 @@ def build():
         f'Can\'t do it? Press {B("Decline")} and fill in Reason and any alternative.',
         f'Need an answer first? Press {B("Ask the renter")} to send a question.',
     ], shot=S('admin/03-booking-review-desktop', 940, 97, 1440, 177, pins=[(6, 1146, 139), (7, 1030, 139)]), fig_w=5.0)
-    g.para(f'A request for a partner\'s car also gives the Admins a To do, "Is the (car) free?" with its dates: our calendar does not show a partner\'s other rentals. The site looks at our own cars first, and the booking\'s history lists each one with the reason; when one of ours fits, the Sales agent offers it and there is no To do. To let the site ask a partner in its WhatsApp chat by itself, switch on {B("Ask in this group by itself if a car is free")} on the partner (Edit): then the To do comes only when the chat gives no clear answer. Otherwise ask the partner, then press {B("It\'s free")} (the Sales agent sends the offer) or {B("It\'s taken")} (it offers one of our own cars). No agent offers the car before that. An offer you send yourself counts as your answer. Free first and taken later? Add a block to the car\'s calendar for those dates: no offer goes out on it.')
+    g.para(f'A request for a partner\'s car also gives the Admins a To do, "Is the (car) available?" with its dates: our calendar does not show a partner\'s other rentals. The site looks at our own cars first, and the booking\'s history lists each one with the reason; when one of ours fits, the Sales agent offers it and there is no To do. To let the site ask a partner in its WhatsApp chat by itself, switch on {B("Ask in this group by itself if a car is available")} on the partner (Edit): then the To do comes only when the chat gives no clear answer. Otherwise ask the partner, then press {B("It\'s available")} (the Sales agent sends the offer) or {B("It\'s taken")} (it offers one of our own cars). No agent offers the car before that. An offer you send yourself counts as your answer. Available first and taken later? Add a block to the car\'s calendar for those dates: no offer goes out on it.')
     g.para(f'Opening a request takes it for you: everyone else sees "Being answered by" your name and since when, with Send the offer and Decline off, until you send, decline or leave (20 minutes, renewed while you work; Program settings). Press {B("Take over")} to answer one someone else holds; it is noted in the history. A second answer is refused with who answered and when. A request from the website opens to Sales after 15 minutes (Program settings); until then Admins, customer service and fleet answer it.')
     g.task('Send an offer without a request', f'{P("Bookings", "Send an offer")}, or {B("Send an offer")} on Bookings and on Requests. For a customer on the phone, by text or at the counter: no request needed.')
     g.steps([
         f'The customer: type a name, phone or email and choose them. What is on file shows under their name: the licence (class, number, expiry), the home address and the drivers named before, with a licence that has expired or an address over a year old flagged to ask them about. Not on file? Press {B("Add a new customer")}: full legal name, mobile, email (the offer link goes there) and date of birth. A customer already on file with the same email or phone is shown with Use: one person, one record.',
-        'The car and the dates: type the car code, plate or name, or choose from the list; each car says Free or Not free for the dates. Then the pickup and return places (our location, delivery with the address and distance, airport).',
+        'The car and the dates: type the car code, plate or name, or choose from the list; each car says Available or Not available for the dates. Then the pickup and return places (our location, delivery with the address and distance, airport).',
         'The price: the Rate sheet, A total for the whole rental, or A rate per day (times the days). A price typed by hand needs its reason. At the top of the price, Amounts I type: Before tax, or After tax (HST included) to type what the renter pays for each line, worked back to the amount before tax for you (a line without HST stays as typed; the choice is remembered on this device). Or type the Total the renter pays (after tax): under the price, the short notice fee goes first, then the young driver fee, then the Protection Plan, and the rental charge last, so the daily rate drops only when the fees are gone; the line under the total says what was cut. The owner\'s minimum daily rate still holds unless an Admin overrides it. Set the kilometres, a promo code, the deposit, a discount and each fee (an Admin), and how damage is covered: with option 3 the Protection Plan price is the one the renter pays.',
         'How it is paid: the rental by card online (the usual way), e-Transfer, cash, cheque, bank transfer, platform payout or the insurer; the deposit by card hold, cash, e-Transfer or no deposit (an Admin).',
         'Who found this client, the message to the renter, how long the offer is open, and how the link goes: Email, Text, both or neither.',
@@ -261,7 +261,7 @@ def build():
         f'Type why, tick {B("Tell the renter what changed")} if you like, and press {B("Restore version")} with its number. The dates, the car, the rental charge and every fee go back exactly as they were in that version.',
         'It is one more change in the history, with your name and the reason. Payments are never touched: a difference is a balance to collect or a credit to settle, as with any edit.',
     ])
-    g.tip('The same checks as Edit: the car must be free for those dates, and customer service and Sales restore only while Program settings let staff change bookings (and fees). An older version may have no fees with it: its dates, car and rental charge go back and the fees stay as they are; the preview says so.', label='Good to know')
+    g.tip('The same checks as Edit: the car must be available for those dates, and customer service and Sales restore only while Program settings let staff change bookings (and fees). An older version may have no fees with it: its dates, car and rental charge go back and the fees stay as they are; the preview says so.', label='Good to know')
 
     g.task('Fees, a forgotten fee and the balance', f'On the booking\'s Money tab, Fees lists each fee. Press {B("Change or add a fee")}.')
     g.steps([
@@ -472,7 +472,7 @@ def build():
         f'To remove a block, open it and press {B("Remove the block")}.',
     ])
     g.tip('After every confirmed trip a cleaning block holds the car for its turnaround time. It follows changes and '
-          'extensions and goes away with a cancellation. Remove it from the side panel if the car is ready sooner; that time is then free.')
+          'extensions and goes away with a cancellation. Remove it from the side panel if the car is ready sooner; that time is then available.')
     g.task('A car\'s own calendar', f'{P("Cars", "Vehicles")}, then the car, then its Calendar tab.')
     g.steps([
         'The Calendar tab shows only this car, with its bookings and blocks.',
@@ -519,7 +519,7 @@ def build():
     g.steps([
         'Open the car\'s calendar on Turo and block the dates shown (the turnaround is included).',
         f'Press {B("Done on Turo")}. The booking leaves the list.',
-        'If the booking\'s dates change, it comes back with the old dates to free first. A booking cancelled here shows the dates to free on Turo: free them, then press Freed on Turo.',
+        'If the booking\'s dates change, it comes back with the old dates to unblock first. A booking cancelled here shows the dates to unblock on Turo: unblock them, then press Unblocked on Turo.',
     ])
     g.task('Getaround, Google Calendar and other calendar links', f'{P("Cars", "Calendar sync")}, for a platform that gives a calendar (iCal) link.')
     g.steps([
@@ -761,7 +761,7 @@ def build():
         f'{B("Hide sample cars")} asks first ("Hide all 20 sample cars from the site?"); press {B("Hide them")} to take every sample car off the site at once, or {B("Keep them")}. Nothing else stops it: not an enquiry, not an old request.',
         f'{B("Show sample cars")} puts the 20 back, with their photos and rates. Ones that were deleted are made again.',
         'On the site each one is marked "Example car". They never appear in search engines or the sitemap.',
-        'A request on a sample car is never a booking. When the person picks dates, the car page and the request form show a real car free for them (the same make and model first, else the same class and body at a similar price) with one tap to switch to it. If they keep the sample car, it becomes an enquiry (number EQ-1001 and up) and customer service gets the task Suggest a similar real car, naming the free real car.',
+        'A request on a sample car is never a booking. When the person picks dates, the car page and the request form show a real car available for them (the same make and model first, else the same class and body at a similar price) with one tap to switch to it. If they keep the sample car, it becomes an enquiry (number EQ-1001 and up) and customer service gets the task Suggest a similar real car, naming the available real car.',
     ])
     g.tip('Hide the sample cars once enough real cars are on the site. Delete all sample cars removes them for good.')
 
@@ -1224,7 +1224,7 @@ def build():
         'Each visitor shows a booking likelihood from 0 to 100, with Hot (60 or more), Warm (30 or more) or Cold. The list is sorted by it; choose "Most recent" in Sort, or tick "Hot and warm only".',
         '"Why" gives the three strongest reasons, for example "Pickup tomorrow · Reached step 3 of the request form · Tapped to call". The badges are all the signals of the visit; the dots say how strong each is.',
         'Each visitor also shows their name when known (signed in, or arrived from one of our emails), otherwise "Visitor from Toronto, phone"; the page and car they are on, and how many others look at that car now; the device, city, the site or campaign that sent them and "from an ad".',
-        f'Suggested: the best next step and the message to send. Press {B("Invite to chat with this message")} to send it at once, {B("Edit the message")} to change it first, {B("Offer a 10% discount code")}, {B("Assign to Sales")} or, when their dates are taken, {B("Suggest a similar free car")}.',
+        f'Suggested: the best next step and the message to send. Press {B("Invite to chat with this message")} to send it at once, {B("Edit the message")} to change it first, {B("Offer a 10% discount code")}, {B("Assign to Sales")} or, when their dates are taken, {B("Suggest a similar available car")}.',
         f'Press {B("Pages")} for every page and event of the visit with each signal\'s points, or {B("Start a chat")} to write your own message. They see it in a bubble and reply from it.',
         'Below: hot visitors today (and whether someone acted), the signals of the last 24 hours, and the most viewed cars of the week with prices shown and the car most compared with each. The page refreshes by itself every 15 seconds.',
     ])
@@ -1246,7 +1246,7 @@ def build():
         'Intent: dates searched again and again, saw the full price, reached the booking form (and which step), came back for the same car on another day, comparing two or three cars, read the cancellation policy, read about the deposit, insurance or requirements, tapped to call, text or WhatsApp us or copied our number, checked delivery, looked through many photos or stayed long on one car.',
         'Urgency: pickup within 72 hours, weekend or holiday dates, on a phone late at night, came from a city or model page or a "near me" search.',
         'Value: a weekly or monthly rental, a premium car, SUV or van, adding a driver, asked about young drivers, a business email.',
-        'Hesitation: watching the price (sorted by lowest price, lowered the price limit), left after seeing the price, unsure about the deposit, trouble with a form, the car not free for their dates.',
+        'Hesitation: watching the price (sorted by lowest price, lowered the price limit), left after seeing the price, unsure about the deposit, trouble with a form, the car not available for their dates.',
         'Context: came from an ad, a past renter, an offer or payment waiting, a game code not used yet, a popular car. The signals of known customers (offer opened, pay page left, change proposal, request stopped, returning visitor, viewing spree) count too.',
     ])
     g.task('Hot visitors and the actions')
@@ -1545,7 +1545,7 @@ def build():
     ])
     g.task('Facebook Page and Instagram drafts', f'{P("Marketing", "Social drafts")}.')
     g.steps([
-        f'The week\'s drafts are written from the fleet every 6 hours, for this week and the next: Monday a new car (published in the last 14 days) or a featured one; Tuesday the owner program; Thursday the cars free this weekend; Friday the requirements (Instagram); Sunday a price highlight or a seasonal trip (Facebook Page). Press {B("Write drafts for this week")} to write them now.',
+        f'The week\'s drafts are written from the fleet every 6 hours, for this week and the next: Monday a new car (published in the last 14 days) or a featured one; Tuesday the owner program; Thursday the cars available this weekend; Friday the requirements (Instagram); Sunday a price highlight or a seasonal trip (Facebook Page). Press {B("Write drafts for this week")} to write them now.',
         f'Read each draft. Press {B("Edit")} to change the caption, the channels or the day, then {B("Approve")}; or press {B("Skip")}.',
         f'Copy the caption for each channel (on the Facebook Page the tracked link is in the text; for Instagram copy the link for the bio), post it with the photos shown, then press {B("Posted on Instagram")} or {B("Posted on Facebook Page")} and paste the post\'s address.',
     ])
@@ -1631,7 +1631,7 @@ def build():
         f'{B("Financing disclaimer")}: the text on financing and leasing pages. CarmaCars never says it lends or leases.',
         'Database: its size against the cap the catalog and places imports keep under: the cap of the Database plan (Pro, 6,144 MB, by default; Free, 450 MB). IndexNow: the addresses sent today, where the sweep is, and any back-off; nothing to do.',
         'Each page is built from data: the EPA fuel-use ratings in litres per 100 km, the cost to drive 100 km at the gas or electricity price set here, what changed from the year before, how a trim differs from the others, similar models, and the rental questions from the program settings.',
-        'Below the facts: our cars of that exact year, model and trim, then the same model in other years, then similar cars free now, and Request it, which sends an enquiry to Bookings > Leads.',
+        'Below the facts: our cars of that exact year, model and trim, then the same model in other years, then similar cars available now, and Request it, which sends an enquiry to Bookings > Leads.',
         f'Settings: {B("Index every page")} (the default) or {B("Only pages that pass the rules")}: makes, models with 2 or more years of data, years with one of our cars or of a popular model from 2015, trims with one of our cars. The others stay visible but out of search. Also the gas, premium and electricity prices, and how often the catalog is imported (every 30 days).',
         f'Canadian trims: open a model and type one line per run of years, entry trim first: 2020-2021: Comfortline, Highline, Sportline, Execline. Your lines are kept by every import; empty them to go back to the CarmaCars list. {B("Add trims for another model")} adds a model that has none.',
         f'Catalog import: the last import and its counts. {B("Import now")} asks for a new one; it runs at the next daily check, at 07:17 UTC.',
@@ -1911,7 +1911,7 @@ def build():
     g.task('Open it', f'Press {B("Assistant")} at the top of the menu, or press Ctrl and / together (Cmd and / on a Mac). Esc closes it.')
     g.steps([
         'Type a question or what you want done, in your own words, and press Enter. Examples: "What needs doing today?", "Who has the Tesla?", '
-        '"Is the Corolla free from 2026-11-02 to 2026-11-04?", "Find booking R-000123".',
+        '"Is the Corolla available from 2026-11-02 to 2026-11-04?", "Find booking R-000123".',
         'Answers come as cards with links: open one to go straight to the screen.',
         'If something is missing or more than one thing matches, it asks and lists the choices. Press the one you mean.',
     ])
@@ -1932,7 +1932,7 @@ def build():
         'The card shows everything before anything is made: the customer, the car, the dates, each price line, the HST, what is due at booking, the deposit, how the rental and the deposit are paid, and how the offer is sent. '
         f'It is priced exactly as {B("Send an offer")} prices it. Press {B("Confirm")} to make and send it, or {B("Cancel")}.',
         'Add a rental: "Add a rental of the Corolla for jane@example.com, Nov 2 10:00 to Nov 4 10:00, paid by e-Transfer ref CA123, deposit in cash, signed on paper". The card lists the price lines and the payments the same way. Amounts after tax are understood: "$270 after tax for the rental and $50 after tax for the Protection Plan", or "$320 total after tax" (the rental charge is worked out so the total is exactly $320.00).',
-        'Free cars: "Which cars are free from 2026-11-02 to 2026-11-04?" lists every bookable car with its rates, published or not.',
+        'Available cars: "Which cars are available from 2026-11-02 to 2026-11-04?" lists every bookable car with its rates, published or not.',
         'What is owed: "What does booking R-000123 owe?" or "What does Jane Doe owe?" shows the rental, fees and later charges still open, and the deposit.',
         'A payment on a booking is recorded by part: "Record a $200 e-Transfer on booking R-000123 for the fees, ref CA124".',
         'A booking made or paid through the assistant says so in its history: "Offer made with the staff assistant by" and your name.',
