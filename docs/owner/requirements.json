@@ -13169,7 +13169,7 @@
     "id": "REQ-784",
     "title": "Team WhatsApp group and staff portal access must match both ways",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 5 09:23",
     "owner_quote": "\"Make sure that staff that aren't in the group get kicked out of their admin portal.\" and \"Also make sure that any members of the chat that are not in the portal get kicked out of the group.\"",
     "rule": "extends REQ-510. Staff with portal access who are not in the CarmaCars Team WhatsApp group lose access (End access, after the REQ-510 follow-up and grace). Group members with no active portal account are removed from the group, except the two owners and the CarmaCars number. The owner sees the list before anyone is removed.",

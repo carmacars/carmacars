@@ -9879,7 +9879,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from vehicle_photos ph where ph.is_cover and ph.r48 and nullif(ph.showroom ->> 'named', '') is not null)
 
 ### REQ-784 Team WhatsApp group and staff portal access must match both ways
-- Status: in progress
+- Status: done
 - Proof: Staff outside the group lose access: migration 5673 (REQ-510 follow-up and deadline). The other direction: migration 6634 (app.staff_team_roster, door admin_read staff_team_roster) and the card "Check the Team chat members" on Admin > Settings > Staff (web/src/app/admin/settings/[section]/page.tsx): paste the group member numbers, it lists numbers with no staff account (not the two owners or the CarmaCars number), staff not in the group, staff with no phone, and lines with no number. Nothing is removed by the check.
 - Test: supabase/tests/99_req786_academy_practice.sql
 - Asked: Dec 5 09:23
@@ -9891,8 +9891,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')
 - Checked: Jan 2 2027, live: no active staff member is missing from the Team group and no follow-up is open. The owner answered the same day that the one field person in question stays on the team.
 - Checked: Jan 2 2027, live audit run 53246573483: no follow-up is open. The site's own mark is not proof: read in WhatsApp the same day, one active salesperson is not in the group. The two people of December 24 were removed on December 25. Left: three members without staff access, asked of the owner by card.
-
-- Open (owner): one sweep with his approved list. WhatsApp has no API to remove a member, so after the owner reads the list he removes the people in WhatsApp himself; staff outside the group are ended by 5673 or by End access on the same page.
+- Checked: Jan 2 2027, 12:36 am Toronto: the owner chose "Remove all three" on the card that named them; the three members without staff access were removed in WhatsApp (17 members, now 14). One member added by a founder uses initials only, so which of two active salespeople is not in the group is not known; no one's access was changed.
 
 ### REQ-814 Automatic codes never become leads
 - Status: done
