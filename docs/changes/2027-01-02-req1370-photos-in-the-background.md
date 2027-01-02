@@ -13,3 +13,6 @@ Listing photos, the check-in visit checklist, a field job's checklist and the fi
 
 ## For Owner
 - Your car's listing photos send in the background: you can go on while they upload.
+
+## For Renter
+- In the app, pick all your check-in photos at once; press Check in when you like and it sends once they have arrived.

@@ -1,4 +1,4 @@
-import { isValidElement, useEffect, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useState, type ReactNode, useRef } from 'react';
 import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { ANGLES, FUEL_EIGHTHS, emptyReading, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '@/shared';
@@ -142,6 +142,9 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
   // REQ-953 (7591): photos put on this booking from the Unsorted tray are here already
   useEffect(() => { if (who === 'staff') void fn<Picked[]>('sfield.trayWaiting', { booking, kind }).then((r) => { if (r.ok && r.data?.length) setPhotos((cur) => [...cur, ...r.data.filter((x) => !cur.some((y) => y.path === x.path))]); }); }, [who, booking, kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(0);
+  // REQ-1370: saved while photos were still on their way: it saves when they arrive, never without one that did not
+  const [waiting, setWaiting] = useState(false);
+  const lost = useRef(0);
   const [dep, setDep] = useState(''); const [owed, setOwed] = useState(''); const [sig, setSig] = useState('');
   const [people, setPeople] = useState<Array<{ id: string; name: string }>>([]);
   const [onBehalf, setOnBehalf] = useState('');
@@ -172,7 +175,9 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
     if (camera) { joined(await upload({ camera })); return; }
     const r = await pickPhotos({ many: true });
     if (!r.ok) { if (r.text) setMsg({ ok: false, text: r.text }); return; }
-    for (const file of r.files) joined(await send(file));
+    // the whole pick counts as on its way at once, not one file at a time
+    setBusy((n) => n + r.files.length);
+    for (const file of r.files) { const x = await send(file); setBusy((n) => n - 1); if (!x) lost.current += 1; joined(x); }
   };
   const dash = async () => { const x = await upload({ camera: true }); if (x) { setDashUri(x.uri); setReading((s) => ({ ...s, dash: { bucket: x.bucket, path: x.path }, ai: null, confirmed: false })); } };
   const selfie = async () => {
@@ -208,6 +213,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
     setMsg(null);
     const problem = readingProblem(reading);
     if (problem) { setMsg({ ok: false, text: problem }); return; }
+    if (busy > 0) { setWaiting(true); setMsg({ ok: true, text: 'This saves by itself when the photos arrive. Keep this screen open.' }); return; }
     const ph = [...photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), ...readingPhotos(reading)];
     const { odometer_km: km, fuel_pct: fuel } = readingValues(reading);
     const r = await fn('booking.oneScreenHandover', { booking, kind, at, odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: readingPayload(reading), deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, odometer_confirmed: sure || undefined, return_confirmed: here || undefined, reused: !!reusedFrom });
@@ -216,6 +222,12 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
     if (!r.ok && isReturnDoubt(r.message)) setTimeDoubted(true);
     if (r.ok) { p.onSaved?.(); setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setDashUri(null); setSelfieUri(null); setTimeDoubted(false); setHere(false); ctx.reload(); }
   });
+  useEffect(() => {
+    if (!waiting || busy > 0) return;
+    setWaiting(false);
+    if (lost.current) { setMsg({ ok: false, text: `Not saved: ${lost.current} photo${lost.current === 1 ? '' : 's'} did not arrive. Add ${lost.current === 1 ? 'it' : 'them'} again, then save.` }); lost.current = 0; return; }
+    go();
+  }, [waiting, busy]); // eslint-disable-line react-hooks/exhaustive-deps
   const angles = ANGLES.filter(([k]) => !['odometer', 'fuel'].includes(k));
   return (
     <View testID={`one-screen-${kind}`}>
@@ -274,7 +286,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
       {doubted ? <Check label="I checked the dash: the odometer is right" on={sure} onChange={setSure} testID={`os-${kind}-sure`} /> : null}
       {timeDoubted ? <Check label={RETURN_SURE} on={here} onChange={setHere} testID={`os-${kind}-here`} /> : null}
       <Said m={msg} />
-      <Button label={pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'} busy={pending} disabled={busy > 0} onPress={go} testID={`os-${kind}-go`} />
+      <Button label={pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'} busy={pending} disabled={waiting} onPress={() => { lost.current = 0; go(); }} testID={`os-${kind}-go`} />
       {who === 'staff' ? <SkipPhotos booking={booking} kind={kind} at={at || undefined} testId={`os-${kind}-skip`} reload={ctx.reload}
         extra={{ deposit_pending_reason: owed || null, ...(isAdmin ? { deposit_waiver_reason: dep || null, signature_override_reason: sig || null } : {}) }} /> : null}
     </View>
