@@ -175,7 +175,8 @@ test('WhatsApp: a signed delivery is read as a message, an answer typed on the p
   const pic = got({ foreign_id: 'm2', type: 'image', image: { id: 'f', caption: 'my licence' } });
   assert.deepEqual([pic?.event?.text, pic?.file?.mediaId, pic?.picture], ['(picture) my licence', 'f', true]);
   // REQ-1555: the linked phone and Telnyx both see a private chat, and for every message exactly one of them answers staff
-  const words: [string, boolean, boolean][] = [['CC-12345 in', true, true], ['', true, true], ['bug the page is blank', false, true], ['receipt', true, true], ['214.50 hst 24.68 brakes', true, false], ['Who picks up the Civic?', false, false]];
+  const words: [string, boolean, boolean][] = [['CC-12345 in', true, true], ['', true, true], ['bug the page is blank', false, true], ['receipt', true, true], ['214.50 hst 24.68 brakes', true, false], ['Who picks up the Civic?', false, false],
+    ['CC-12345 check-out photos', false, true], ['Tell the renter of CC-12345 the car is in', false, false], ['is CC 4219 back?', false, false]];
   assert.deepEqual(words.map(([w, p]) => linkedPhoneTakes(w, p)), words.map((w) => w[2]));
   assert.equal(got({ foreign_id: 'm3', type: 'reaction', reaction: { emoji: 'ok' } }), null);
   assert.equal(got({ foreign_id: 'm4', group_id: 'g', type: 'text', text: { body: 'in a group' } }), null);

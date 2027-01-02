@@ -44,7 +44,7 @@ export function readWhatsapp(raw: unknown): WhatsAppDelivery | null {
   const their = out ? phone(p.to) : phone(p.from) ?? phone(m.from), s = Number(m.timestamp);
   const at = Number.isFinite(s) && s > 0 ? new Date(s * 1000).toISOString() : str(p.received_at) ?? str(d.occurred_at);
   return { ours: out ? phone(p.from) : phone(p.to),
-    ...(type === 'image' && !out ? { picture: true } : {}),
+    ...((type === 'image' || str(said.mime_type)?.startsWith('image/')) && !out ? { picture: true } : {}),
     event: { event_id: `wa:${id}`, type: out ? 'message.delivered' : 'message.received', direction: out ? 'out' : 'in', quo_id: id, their_number: their, text: text.slice(0, 4000), at },
     ...(!out && their && (type === 'image' || type === 'document') ? { file: { sender: their, url: str(said.url), mediaId: str(said.id), caption: (str(said.caption) ?? '').slice(0, 1000) } } : {}) };
 }

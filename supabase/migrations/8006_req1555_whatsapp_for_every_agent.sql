@@ -26,6 +26,7 @@ alter table program_settings add column open_whatsapp_template text check (open_
 select set_config('app.settings_gen', gen_random_uuid()::text, true);
 comment on column program_settings.open_whatsapp_template is 'REQ-1555: the approved template (one variable, the words) for a WhatsApp message to somebody who did not write there in the last 24 hours; empty: it goes as a text';
 
+-- (an insurer is not somebody we open WhatsApp to: the template names CarmaCars)
 -- how one message can go by WhatsApp: open (they wrote there in the last 24 hours), template, or null (as a text)
 create function app.whatsapp_way(p_thread uuid, p_ask boolean, p_written boolean, p_body text) returns text
 language plpgsql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
@@ -99,12 +100,17 @@ select pg_temp.patch_fn('app.api_msg_reply_pre7333(uuid,jsonb)'::regprocedure, $
 select pg_temp.patch_fn('app.api_msg_reply_pre7333(uuid,jsonb)'::regprocedure, $o$jsonb_build_object('to', v_number, 'body', v_body, 'booking', a ->> 'booking')$o$,
   $n$jsonb_build_object('to', v_number, 'body', v_body, 'booking', a ->> 'booking', 'by', case v_by when 'whatsapp' then 'whatsapp' end)$n$);
 
--- the phone linked to the server reads this staff member's photos and bug reports (REQ-890), so Telnyx's copy of them is left alone
+-- the phone linked to the server reads this staff member's photos and bug reports (REQ-890), so Telnyx's copy of them is left alone. Only while
+-- the link works: the server asks for its messages every 15 seconds then, and that is noted once a minute.
+alter table phone_provider_state add column wa_link_seen_at timestamptz;
+create function public.server_wa_link_seen() returns void
+language sql security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  update phone_provider_state set wa_link_seen_at = now() where wa_link_seen_at is null or wa_link_seen_at < now() - interval '1 minute'
+$$;
 create function public.server_whatsapp_linked_reads(p_from text) returns boolean
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
-  select public.server_wa_sender(p_from) is not null
-     and not exists (select 1 from tasks where task_type = 'wa_unlinked' and status in ('open', 'in_progress', 'waiting'))
+  select public.server_wa_sender(p_from) is not null and exists (select 1 from phone_provider_state where wa_link_seen_at > now() - interval '3 minutes')
 $$;
 
-revoke all on function app.whatsapp_way(uuid, boolean, boolean, text), public.server_whatsapp_linked_reads(text) from public, anon, authenticated;
-grant execute on function app.whatsapp_way(uuid, boolean, boolean, text), public.server_whatsapp_linked_reads(text) to service_role;
+revoke all on function app.whatsapp_way(uuid, boolean, boolean, text), public.server_whatsapp_linked_reads(text), public.server_wa_link_seen() from public, anon, authenticated;
+grant execute on function app.whatsapp_way(uuid, boolean, boolean, text), public.server_whatsapp_linked_reads(text), public.server_wa_link_seen() to service_role;

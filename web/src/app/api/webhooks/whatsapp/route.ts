@@ -51,7 +51,7 @@ export async function POST(req: Request) {
       // REQ-1174: an Admin's own WhatsApp number tells an agent what to do (not their "ok" to an alert); the reply says where it went
       // an owner on the Agent desk's list (REQ-1218) first: that answer comes to their phone
       const asks = cfg.on.whatsapp && !stop && !/^\W*(start|unstop|help|yes|no|ok|okay|k|thanks|thank you|got it|done)\W*$/i.test(m.text);
-      const own = asks ? await ownerWhatsapp(m.their_number, m.text, m.quo_id).catch(note('owner')) : null;
+      const own = cfg.on.whatsapp && !stop ? await ownerWhatsapp(m.their_number, m.text, m.quo_id).catch(note('owner')) : null;
       if (own?.contact) { if (own.reply) await reply(own.reply); return; }
       const t = asks ? await agentTellWhatsapp(m.their_number, m.text).catch(note('agent')) : null;
       if (t?.handled) { if (t.reply) await reply(t.reply); return; }

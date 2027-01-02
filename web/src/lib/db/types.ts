@@ -10870,8 +10870,9 @@ export type Database = {
           quo_ok_at: string | null;
           quo_probe_at: string | null;
           updated_at: string;
+          wa_link_seen_at: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['phone_provider_state']['Row'], 'id' | 'quo_failed_at' | 'quo_error' | 'quo_ok_at' | 'quo_probe_at' | 'updated_at'>;
+        Insert: Insert<Database['public']['Tables']['phone_provider_state']['Row'], 'id' | 'quo_failed_at' | 'quo_error' | 'quo_ok_at' | 'quo_probe_at' | 'updated_at' | 'wa_link_seen_at'>;
         Update: Partial<Database['public']['Tables']['phone_provider_state']['Row']>;
         Relationships: [];
       };
@@ -20144,6 +20145,7 @@ export type Database = {
       server_voice_settings: { Args: never; Returns: Json };
       server_voice_use: { Args: { p_user: string; p_cap: number }; Returns: boolean };
       server_voicemail_key: { Args: { p_user: string; p_id: string }; Returns: string };
+      server_wa_link_seen: { Args: never; Returns: undefined };
       server_wa_relay_linked: { Args: { p_linked: boolean; p_new_link_at?: string }; Returns: undefined };
       server_wa_sender: { Args: { p_from: string }; Returns: string };
       server_wallet_admin_stats: { Args: { p_user: string }; Returns: Json };

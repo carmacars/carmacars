@@ -265,13 +265,14 @@ select public.server_phone_sent(jsonb_build_object('id', id, 'ok', true, 'quo_id
 select test.eq('whatsapp: a first message not delivered in 15 minutes goes as a text, once',
   app.whatsapp_undelivered(now() + interval '14 minutes') || '/' || app.whatsapp_undelivered(now() + interval '16 minutes'), '0/1');
 select test.eq('whatsapp: and that door is the text', (select public.server_text_door(id) ->> 'via' from bm_wa_s), 'sms');
--- one reader for a staff member's photos: the linked phone, until WhatsApp unlinks it
+-- one reader for a staff member's photos: the linked phone, while its link works
 update users set phone = '+16475550142' where id = test.id('bm_field') and phone is distinct from '+16475550142';
+select public.server_wa_link_seen();
 create temp table bm_wa_r as select public.server_whatsapp_linked_reads('+16475550142') as staff, public.server_whatsapp_linked_reads('+16475550174') as other;
-select public.server_wa_relay_linked(false);
-select test.eq('whatsapp: the linked phone reads staff photos only, and Telnyx takes them while it is not linked',
+update phone_provider_state set wa_link_seen_at = now() - interval '4 minutes';
+select test.eq('whatsapp: the linked phone reads staff photos only, and Telnyx takes them when the link is silent',
   (select staff || '/' || other from bm_wa_r) || '/' || public.server_whatsapp_linked_reads('+16475550142'), 'true/false/false');
-select public.server_wa_relay_linked(true);
+update phone_provider_state set wa_link_seen_at = null;
 select test.ok('whatsapp: only the server asks for the door and reports', not has_function_privilege('authenticated', 'public.server_text_door(uuid)', 'execute') and not has_function_privilege('anon', 'public.server_whatsapp_status(jsonb)', 'execute'));
 update program_settings set auto_reply_whatsapp = w.a, auto_reply_whatsapp_phone_id = w.p, staff_whatsapp_template = w.t, open_whatsapp_template = w.n from bm_wa_was w;
 delete from phone_activity where quo_id like 'bm-wa-%' or quo_id = 'bm-sms-1';
