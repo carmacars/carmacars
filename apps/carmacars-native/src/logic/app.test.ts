@@ -378,3 +378,19 @@ test('REQ-1529: a tapped alert knows its page on both phones, for a plain tap an
   const src = readFileSync(new URL('../push/index.ts', import.meta.url).pathname, 'utf8');
   assert.ok(!/content\.data|\bc\.data/.test(src), 'src/push reads an alert through logic/alert-tap.ts');
 });
+
+// REQ-1560: an agent's question opens by itself, never over typing or a call, and once
+test('a question for a person opens its page by itself when the person is free', async () => {
+  const { askQueue, opensItself } = await import('./ask-open.ts');
+  assert.ok(opensItself('agent_question', '/admin/ask?q=1') && opensItself('agent_question_field', '/staff/field/ask?q=1'));
+  assert.ok(!opensItself('request_new', '/admin/ask?q=1') && !opensItself('agent_question', null) && !opensItself(undefined, '/admin/ask?q=1'));
+  const m = { active: true, typing: true, call: false, quiet: false }; const seen: string[] = [];
+  const q = askQueue((u) => { seen.push(u); }, () => m);
+  assert.equal(q.add('/admin/ask?q=1'), false, 'typing: the banner shows and it waits');
+  m.typing = false; m.call = true; assert.equal(q.look(), false, 'on a call: it waits');
+  m.call = false; assert.equal(q.look(), true);
+  assert.equal(q.add('/admin/ask?q=1'), false, 'never the same one twice');
+  assert.equal(q.add('/admin/ask?q=2'), true);
+  m.quiet = true; assert.equal(q.add('/admin/ask?q=3'), false, 'a customer holds the device');
+  assert.deepEqual(seen, ['/admin/ask?q=1', '/admin/ask?q=2']);
+});

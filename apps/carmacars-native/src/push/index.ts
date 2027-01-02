@@ -1,13 +1,15 @@
 // Phone alerts. The site already queues one alert per device for every notice (its push outbox, migration 0300) and
 // sends the app's through Firebase Cloud Messaging (APNs on iPhone); this registers the phone as one of those devices
 // and opens the alert's page when it is tapped. Nothing here sends anything.
-import { showAlert } from '@/push/quiet';
-import { Platform } from 'react-native';
+import { isQuiet, showAlert } from '@/push/quiet';
+import { onCall } from '@/push/busy';
+import { AppState, Keyboard, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh, setBackgroundMessageHandler } from '@react-native-firebase/messaging';
 import type { Client } from '../api/client.ts';
 import { Msg, type Portal } from '../shared.ts';
 import { alertData, alertUrl } from '../logic/alert-tap.ts';
+import { askQueue, opensItself } from '../logic/ask-open.ts';
 import { deviceLabel, getFlag, PLATFORM, setFlag } from '../native.ts';
 import { color } from '@/theme';
 
@@ -125,6 +127,20 @@ export function watchPush(api: Client, portal: () => Portal, open: (url: string)
     last = key; lastUrl = url; at = Date.now();
     whenStarted(() => open(url));
   };
+  // REQ-1560: a question for this person opens its page by itself: as it arrives, or as the app is opened while its alert still
+  // waits in the phone's list. Typing or on a call: when that is over.
+  const asks = askQueue((url) => go(url, 'ask'), () => ({ active: AppState.currentState === 'active', typing: Keyboard.isVisible(), call: onCall(), quiet: isQuiet() }));
+  const ask = (r: Notifications.NotificationRequest): void => {
+    const d = alertData(r);
+    if (opensItself(d.code, d.url) && asks.add(d.url)) void Notifications.dismissNotificationAsync(r.identifier).catch(() => undefined);
+  };
+  const came = Notifications.addNotificationReceivedListener((n) => ask(n.request));
+  const inList = () => void Notifications.getPresentedNotificationsAsync().then((l) => { for (const n of l) ask(n.request); }).catch(() => undefined);
+  const woke = AppState.addEventListener('change', (st) => { if (st === 'active') { inList(); asks.look(); } });
+  const typed = Keyboard.addListener('keyboardDidHide', () => { asks.look(); });
+  const again = setInterval(() => { if (asks.waits()) asks.look(); }, 2000);   // a call has no event here
+  stops.push(() => came.remove(), () => woke.remove(), () => typed.remove(), () => clearInterval(again));
+  inList();
   // REQ-1122: an alert's buttons (press and hold it): Open, and Remind me in an hour (the same alert again, from this phone)
   const buttons: Notifications.NotificationAction[] = [
     { identifier: 'open', buttonTitle: 'Open', options: { opensAppToForeground: true } },
