@@ -2,11 +2,14 @@
 
 Listing photos, the check-in visit checklist, a field job's checklist and the files on a booking made the person wait for each upload. Now a pick returns at once, on the website and in the app. Submit, Save the visit and Done wait for the photos by themselves and use only what arrived. A job checklist's photo step and the app's check-in visit also take photos from the camera roll.
 
+Field check-out: Complete the return waits for the cleanliness video too; before, a return finished while the video was sending was saved without it.
+
 ## Guides
 - none: the buttons and the steps are the same; only the waiting is gone.
 
 ## For Field
 - Job checklists and check-in visits: add your photos and go on; they send by themselves and the job is saved when they arrive.
+- Check-out: finish at once after adding the cleanliness video; it is saved when the video has arrived.
 
 ## For Fleet
 - Listing photos send in the background: press Submit at once and it goes when the photos have arrived.

@@ -6,6 +6,7 @@ import { listingSubmit } from '@/server/actions/listing';
 import { opsAct } from '@/server/actions/ops';
 import { Refused, type Result } from './outbox-core';
 import { asMedia } from './media';
+import { withVideo } from '@/features/field/one-screen';
 
 // The saves that wait for photos. Each gets the arguments the screen had when Save was pressed, plus only the photos
 // that arrived. A server refusal (a deposit not taken, a signature missing) is shown on the upload line with a way back.
@@ -83,7 +84,7 @@ export async function finish(kind: string, args: unknown, results: Result[], key
   if (kind === 'job-photos') { await jobPhotos(args as JobPhotos, results); return; }
   if (kind === 'field') {
     const a = args as { action: 'complete_handover' | 'complete_return'; payload: Record<string, unknown>; key: string };
-    const r = await fieldCompleteOnce(a.action, a.payload, key);
+    const r = await fieldCompleteOnce(a.action, withVideo(a.payload, results), key);
     if (!r.ok) throw new Refused(r.message);
     try { localStorage.removeItem(a.key); } catch { /* private mode */ }
     return;
