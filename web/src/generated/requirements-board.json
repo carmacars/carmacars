@@ -11726,8 +11726,8 @@
   "status": "in progress",
   "asked": "Dec 22 2026 02:54 UTC (the owner)",
   "done_when": "on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.",
-  "reason": "migrations/8014_req1272_suspended_staff_add_bank_account.sql; web/src/server/suspended-pay.ts; web/src/server/links.test.ts; migrations/7419_req1272_incomplete_bank_accounts.sql; migrations/7374_req1272_commissions_approve_themselves.sql (commission_...",
-  "test": "supabase/tests/99_r35c_payroll.sql (sections 9 and 10); web/src/server/links.test.ts"
+  "reason": "migrations/8014_req1272_suspended_staff_add_bank_account.sql; web/src/server/suspended-pay.ts; web/src/lib/security/link-secret.test.ts; migrations/7419_req1272_incomplete_bank_accounts.sql; migrations/7374_req1272_commissions_approve_themselves.sql ...",
+  "test": "supabase/tests/99_r35c_payroll.sql (sections 9 and 10); web/src/lib/security/link-secret.test.ts"
  },
  {
   "id": "REQ-1566",
