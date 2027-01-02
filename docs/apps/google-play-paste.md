@@ -4,22 +4,16 @@ Every value the Play Console asks for, in the order of its screens. Written Jan 
 merged manifest of the signed 1.0.41 bundle. The listing texts also live in `apps/carmacars/store/android/en-CA`; if you
 change one, change both.
 
-## Before you submit: four things to fix (not yet done)
+## Before you submit: two things
 
-1. **Account deletion page.** Play asks for a web address where a person can ask for their account to be deleted. No
-   public page says how. Add this to the privacy policy (a Privacy section, then the site release):
-   "To delete your CarmaCars account, open the app or carmacars.ca, sign in, then Profile, Delete my account. You can
-   also write to contact@carmacars.ca from the address of the account. We delete the account within 30 days. Records the
-   law makes us keep (agreements, payments, claims) stay for the periods above."
-2. **Privacy policy and location.** The policy does not mention the app's location. Add: "Staff who allow it share their
-   location from the app while on shift or on a job, also when the app is closed or not in use. Renters and car owners
-   who allow it are shown to our team only while the app is open, two hours either side of a pickup or return."
-3. **Disclosure before the background location question.** Play wants our own message right before Android asks for
-   "Allow all the time", with these words or close: "CarmaCars collects location data to show you on the team's live map
-   while you are on shift or on a job, even when the app is closed or not in use." Code:
-   `apps/carmacars-native/src/location/index.ts`, `ask()`.
-4. **The app checks fail on one test**, so a new build stops: `src/logic/bar-map.test.ts` finds the pages `admin/ask`,
-   `staff/ask`, `staff/field/ask` with no entry in `PORTAL_PAGES`.
+1. **Site release, then app build.** The account deletion page (`https://carmacars.ca/delete-account`) and the location
+   disclosure in the app are made but not live. Release the site, and upload a build made with the disclosure.
+2. **Privacy policy and location (not yet done).** The policy does not mention the app's location. It is text in the
+   database, so it needs a migration. Add a paragraph: "**Location in our app.** If you are staff, accept our monitoring
+   policy and allow it, the app collects your phone's location while you are on shift or on a job, also when the app is
+   closed or not in use, to show you on our team's live map. If you are a renter or a car owner and allow it, the app or
+   site shares your location with our team only while it is open, two hours either side of a pickup or return, so we can
+   meet you. We keep only where you are now, and the points of each job, pickup or return for 30 days."
 
 ## Create app
 
@@ -81,7 +75,7 @@ Apple holds 13+. Google's result may differ by country; accept what the form giv
 - Does your app collect or share user data: **Yes**
 - Is all user data encrypted in transit: **Yes**
 - Account creation methods: **Username and password**; **Username and other authentication** (code by text or email); **Other** (passkey)
-- Delete account URL: `https://carmacars.ca/privacy` (only after fix 1 is live)
+- Delete account URL: `https://carmacars.ca/delete-account` (check that it opens before you paste it)
 - Can users ask to delete some data without deleting the account: **No**
 - Independent security review: **No**
 
@@ -202,7 +196,7 @@ The Console shows these after the first bundle is uploaded.
 - Precise location, why coarse is not enough: "The live map, the distance to a pickup and the place recorded with a
   signature and with car photos need the exact spot, over a whole shift, not one time."
 - Video: 30 seconds or less, on a staff account with sample data: our disclosure, the Android question, the live map.
-  Missing until fix 3 is built.
+  Missing: record it on a build with the disclosure (Continue, then the Android question).
 
 ### Foreground service
 

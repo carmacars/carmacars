@@ -175,7 +175,8 @@ export const OWNER_MONEY: Rows = [
 export const LEGAL = {
   terms: { h1: 'Terms of use', lead: 'The rules for using this site. Each rental is governed by the rental agreement you sign for it.' },
   privacy: { h1: 'Privacy policy', lead: 'What we collect, why we need it, and what you can ask us to do with it.' },
-  'cancellation-policy': { h1: 'Cancellation policy', lead: 'Your refund depends on when we receive your cancellation. Four tiers, first match wins.' }
+  'cancellation-policy': { h1: 'Cancellation policy', lead: 'Your refund depends on when we receive your cancellation. Four tiers, first match wins.' },
+  'delete-account': { h1: 'Delete your account', lead: 'How to ask us to delete your account, what we delete and what we keep.' }
 } as const;
 
 // ---------------------------------------------------------------- page heads
@@ -247,7 +248,7 @@ export const SAVED_AS_YOU_TYPE = 'Saved as you type so you can pick up where you
 export const FAQ_SEARCH = { label: 'Search the answers', placeholder: 'deposit, G2, delivery', none: 'Nothing matches that.', noneP: ['Try one word, like “deposit”. Or ', 'ask us directly', '.'] as const,
   count: '{n} answer{s}' } as const;
 /** the legal pages' side column (features/legal/LegalPage.tsx) */
-export const LEGAL_SIDE = { updated: (d: string) => `Last updated ${d}.`, links: [['Terms of use', '/terms'], ['Privacy policy', '/privacy'], ['Cancellation policy', '/cancellation-policy']] as ReadonlyArray<readonly [string, string]> } as const;
+export const LEGAL_SIDE = { updated: (d: string) => `Last updated ${d}.`, links: [['Terms of use', '/terms'], ['Privacy policy', '/privacy'], ['Cancellation policy', '/cancellation-policy'], ['Delete your account', '/delete-account']] as ReadonlyArray<readonly [string, string]> } as const;
 /** the reviews (components/Reviews.tsx) */
 export const REVIEWS = { emptyH: 'No reviews from our renters yet.', empty: 'After each rental we ask the renter how it went. Reviews appear here once our team has checked them.',
   source: 'Reviews from Google', gEmptyH: 'Google reviews will show here.', gEmpty: 'They appear once our Google Business Profile is connected and has reviews. We show them as written, newest first, and never edit them.',

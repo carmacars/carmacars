@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { afterReport, canSwitchOff, decide, distanceM, needsPolicy, permissionLine, policyBody, prefsBody, qualifies, reportBody, shouldSend, type Fix, type Perms } from './location.ts';
+import { afterReport, canSwitchOff, decide, disclosure, distanceM, needsDisclosure, needsPolicy, permissionLine, policyBody, prefsBody, qualifies, reportBody, shouldSend, type Fix, type Perms } from './location.ts';
 import type { MyLocation } from '../shared.ts';
 
 const ALL: Perms = { foreground: 'granted', background: 'granted' };
@@ -84,4 +84,15 @@ test('reports: the server no longer keeping it stops and asks again; signed out 
   assert.equal(prefsBody(false).sharing_on, false);
   assert.equal(policyBody('v2').version, 'v2');
   assert.ok(Math.abs(distanceM({ lat: 43.65, lng: -79.38 }, { lat: 43.66, lng: -79.38 }) - 1112) < 5);
+});
+
+test('our disclosure comes before every phone question still to come, and says when the app is closed only for staff', () => {
+  assert.equal(needsDisclosure(staff(), NONE), true);
+  assert.equal(needsDisclosure(staff(), FG), true);
+  assert.equal(needsDisclosure(staff(), ALL), false);
+  assert.equal(needsDisclosure(renter(), NONE), true);
+  assert.equal(needsDisclosure(renter(), FG), false);
+  assert.match(disclosure(staff()).body, /collects location data .* even when the app is closed or not in use\./);
+  assert.match(disclosure(renter()).body, /collects location data .* only while the app is open\./);
+  assert.doesNotMatch(disclosure(renter()).body, /closed/);
 });

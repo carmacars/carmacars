@@ -9,7 +9,7 @@ export const CLEAR_AFTER_MS = 30_000;
 export const SENT_FOR_MS = 60_000;
 
 export type LinkAct = { do: 'pick'; slug: string; query: string } | { do: 'read'; path: string } | { do: 'stay' } | { do: 'nothing' };
-const READ = new Set(['/terms', '/privacy', '/cancellation-policy', '/credit-card-rental-coverage']);
+const READ = new Set(['/terms', '/privacy', '/cancellation-policy', '/delete-account', '/credit-card-rental-coverage']);
 /** A link on the tablet never leaves it: a car is chosen, a policy opens over the page, a mark on this page scrolls, the
  *  rest does nothing. */
 export function linkAct(href: string, here: string): LinkAct {

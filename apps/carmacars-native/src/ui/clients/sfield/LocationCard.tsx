@@ -54,7 +54,9 @@ export const LocationCard: ClientComp<{ initial: MyLocation | null; className?: 
   const allow = async () => {
     setBusy('allow'); setMsg(null);
     const got = await ask(s);
-    setPerm(got); setBusy('');
+    setBusy('');
+    if (!got) return;
+    setPerm(got);
     if (got.foreground === 'granted') { setDone('allow'); setMsg({ ok: true, text: 'Allowed on this device.' }); buzz(true); void sync(); }
     else setMsg({ ok: false, text: 'Location is off for CarmaCars in the phone\'s settings. Allow it in the settings for this site or app, then try again.' });
   };
