@@ -6,7 +6,7 @@ import { vendorInvoiceFromWhatsApp } from '@/server/vendor-invoice-bot';
 import { whatsappNoNumber, whatsappStop } from '@/server/auto-reply';
 import { agentTellWhatsapp } from '@/server/agents';
 import { linkedPhoneTakes } from '@/features/whatsapp-intake/parse';
-import { ownerWhatsapp } from '@/server/whatsapp-intake';
+import { ownerWhatsapp, questionReply } from '@/server/whatsapp-intake';
 import { whatsappPhoneEvent } from '@/server/phone';
 
 // REQ-1536: WhatsApp on our number. A message joins the person's texts: the same record, order, rules and limits, and the answer goes back
@@ -48,6 +48,9 @@ export async function POST(req: Request) {
       // REQ-1500: STOP (and unsubscribe) ends the WhatsApp follow-ups and, as the word STOP, every text to that number
       const stop = await whatsappStop(m.their_number.slice(1), m.text).catch(note('stop'));
       if (stop) m.text = 'STOP';
+      // REQ-1555 (8024): the number of an answer to an agent's question
+      const answer = cfg.on.whatsapp && !stop && !d.file ? await questionReply(m.their_number, m.text).catch(note('question')) : null;
+      if (answer?.handled) { if (answer.reply) await reply(answer.reply); return; }
       // REQ-1174: an Admin's own WhatsApp number tells an agent what to do (not their "ok" to an alert); the reply says where it went
       // an owner on the Agent desk's list (REQ-1218) first: that answer comes to their phone
       const asks = cfg.on.whatsapp && !stop && !/^\W*(start|unstop|help|yes|no|ok|okay|k|thanks|thank you|got it|done)\W*$/i.test(m.text);

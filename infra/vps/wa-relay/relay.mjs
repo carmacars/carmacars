@@ -159,8 +159,11 @@ async function onMessage(m) {
   const phone = await phoneOfSender(m);
   if (!phone) return;
   const who = await whoIs(phone);
-  if (intake ? !(who.staff || who.owner) : !who.owner) return; // other words: only an owner's go to the site (REQ-1218)
-  const b = bursts.get(phone) ?? { jid, text: '', files: [], ids: [], timer: null };
+  // other words: only an owner's go to the site (REQ-1218), and a staff member's number that answers an agent's question (REQ-1555)
+  const number = !image && /^\W*\d{1,2}(?!\d)/.test(text);
+  if (intake || number ? !(who.staff || who.owner) : !who.owner) return;
+  const key = number ? `${phone}:${m.key.id}` : phone; // two numbers in a row are two answers
+  const b = bursts.get(key) ?? { jid, phone, text: '', files: [], ids: [], timer: null };
   b.jid = jid;
   if (text.trim()) b.text = text.trim();
   b.ids.push(m.key.id ?? String(Date.now()));
@@ -172,13 +175,14 @@ async function onMessage(m) {
     }
   }
   if (b.timer) clearTimeout(b.timer);
-  b.timer = setTimeout(() => void flush(phone).catch((e) => log('inbound failed', e.message)), BURST_MS);
-  bursts.set(phone, b);
+  b.timer = setTimeout(() => void flush(key).catch((e) => log('inbound failed', e.message)), BURST_MS);
+  bursts.set(key, b);
 }
 
-async function flush(phone) {
-  const b = bursts.get(phone); bursts.delete(phone);
+async function flush(key) {
+  const b = bursts.get(key); bursts.delete(key);
   if (!b) return;
+  const phone = b.phone;
   let text = b.text;
   const last = lastCaption.get(phone);
   if (!text && b.files.length && last && Date.now() - last.at < CAPTION_MS) text = last.text;
