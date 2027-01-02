@@ -257,7 +257,7 @@ select pg_temp.patch_fn('app.agent_op(text,text,jsonb,text)'::regprocedure, '  i
 -- the link of a question is its exact record, for whoever looks
 do $p$
 declare f regprocedure := 'app.alert_target(uuid,boolean,boolean,text,uuid,text,jsonb)'::regprocedure;
-  v_at text := case when pg_get_functiondef(f) like '%if p_id is null or p_field_only or v_path then%' then '  if p_id is null or p_field_only or v_path then' else '  if p_id is null or p_field_only then' end;   -- with and without 8005
+  v_at text := case when pg_get_functiondef(f) like '%if p_id is null or p_field_only or v_path%' then '  if p_id is null or p_field_only or v_path' else '  if p_id is null or p_field_only then' end;   -- with and without 8005
 begin
   perform pg_temp.patch_fn(f, v_at, '  if p_entity = ''agent_questions'' then   -- 8011
     return (select app.alert_target(p_user, p_admin, p_field_only, q.entity, q.entity_id, p_rule, p_payload) from agent_questions q where q.id = p_id);
