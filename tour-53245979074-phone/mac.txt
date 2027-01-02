@@ -187,3 +187,30 @@ PID    COMMAND          %CPU MEM
 2354   PosterBoard      0.0  71M 
 2202   backboardd       0.0  70M 
 3148   MercuryPosterExt 0.0  70M 
+Sat Jan  2 05:21:21 UTC 2027
+ 5:21  up 49 mins, 1 user, load averages: 190.40 106.09 92.02
+/dev/disk2s5   320Gi   208Gi    90Gi    70%    1.9M  943M    0%   /System/Volumes/Data
+Load Avg: 190.40, 106.09, 92.02 
+CPU usage: 34.31% user, 61.76% sys, 3.92% idle 
+SharedLibs: 124M resident, 28M data, 40M linkedit.
+MemRegions: 40092 total, 265M resident, 49M private, 632M shared.
+PhysMem: 3747M used (1421M wired, 624M compressor), 3406M unused.
+VM: 184T vsize, 6144M framework vsize, 13486(0) swapins, 46848(0) swapouts.
+Networks: packets: 11146886/15G in, 378223/98M out.
+Disks: 1767821/47G read, 378200/23G written.
+
+PID   COMMAND         %CPU MEM
+1036  Runner.Worker   0.0  91M
+1023  Runner.Listener 0.0  84M
+442   Spotlight       0.0  76M
+161   WindowServer    0.0  55M
+1514  diskimagesiod   0.0  48M
+181   syspolicyd      0.0  31M
+343   ControlCenter   0.0  26M
+114   mds             0.0  26M
+298   softwareupdated 0.0  25M
+1482  diskimagesiod   0.0  25M
+1476  diskimagesiod   0.0  24M
+1503  diskimagesiod   0.0  24M
+1519  diskimagesiod   0.0  22M
+1488  diskimagesiod   0.0  22M
