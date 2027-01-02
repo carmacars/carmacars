@@ -16,7 +16,7 @@ import { isExtra } from '@/shared';
 import type { ClientComp, ClientCtx } from '../types';
 import { useCarList } from '../common/car-filter';
 import { Line, Msg, Section, Select, pickPhotos, useCall, usePhotoUrls, useRun, wire, type Picked, type Res } from './parts';
-import { finishWhenSent, forgetGroup, NOT_KEPT, queueFile, removePhoto, useGroup } from '@/photo-queue';
+import { finishWhenSent, forgetGroup, NOT_KEPT, picking, queueFile, removePhoto, useGroup, useSaved } from '@/photo-queue';
 import { Icon } from '@/ui/icons';
 
 // Listings (REQ-842): the native counterparts of web/src/features/listing/* and admin/ListingReview.tsx. Same words, same
@@ -561,6 +561,7 @@ type Up = { status?: number; ok?: boolean; message?: string; similar?: number; w
 /** The website's PHOTO preset (lib/image-shrink.ts): 2048 px on the long side, JPEG 80. */
 const SHRINK = { maxEdge: 2048, quality: 0.8 } as const;
 
+const SUBMITTED = 'Submitted. The details and photos are being prepared; this takes a few minutes.';
 export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }> = ({ p: { initial, refresh = [] }, ctx }) => {
   const { fn } = useCall();
   const [c, setC] = useState(initial);
@@ -577,7 +578,8 @@ export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }
   const onWay = q.waiting.length;
   const similar = q.got.some((x) => x.similar);
   const flagged = q.got.filter((x) => x.watermark).length;
-  const submitting = q.save?.kind === 'listing-submit';
+  const submitting = q.save?.kind === 'listing-submit' && !q.save.error;
+  useSaved(group, () => { setMsg({ ok: true, text: SUBMITTED }); void reload(); ctx.reload(); });
   const arrived = q.got.length;
   const seen = useRef(0);
   useEffect(() => { if (seen.current !== arrived) { seen.current = arrived; void reload(); ctx.reload(); } });
@@ -588,10 +590,10 @@ export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }
     await reload(); ctx.reload();
   });
   const submit = () => run(async () => {
-    if (onWay) { finishWhenSent(group, 'listing-submit', { intake: c.intake_id, refresh }); setMsg({ ok: true, text: 'This submits by itself when the photos arrive. Keep the app open.' }); return; }
+    if (q.onWay) { finishWhenSent(group, 'listing-submit', { intake: c.intake_id, refresh }, 'The listing'); setMsg({ ok: true, text: 'This submits by itself when the photos arrive. Keep the app open.' }); return; }
     const r = await fn('listingSubmit', { intake: c.intake_id, refresh });
     if (r.ok) forgetGroup(group);
-    setMsg(r.ok ? { ok: true, text: 'Submitted. The details and photos are being prepared; this takes a few minutes.' } : { ok: false, text: r.message });
+    setMsg(r.ok ? { ok: true, text: SUBMITTED } : { ok: false, text: r.message });
     await reload(); ctx.reload();
   });
   const MIN = c.min_photos ?? 10;
@@ -609,11 +611,14 @@ export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }
     if (!list.length) { setMsg({ ok: false, text: `This car has ${MAX} photos, the most a car takes. Remove a photo before you add another.` }); return; }
     // a refused photo of this angle is taken again: it leaves the queue
     for (const x of q.refused) if (x.shot === shot && shot !== 'auto') removePhoto(x.id);
-    for (const f of list) {
-      const kept = await queueFile({ job: group, seq: 0, shot, fields: { via: 'portal', tag: 'listing', action: 'cars.listingUpload', p: JSON.stringify({ intake: c.intake_id, shot, width: f.width || undefined, height: f.height || undefined }) } },
-        { uri: f.uri, name: f.name, type: f.type });
-      if (!kept) { setMsg({ ok: false, text: NOT_KEPT }); return; }
-    }
+    const kept = await picking(group, async () => {
+      for (const f of list) {
+        if (!(await queueFile({ job: group, seq: 0, shot, fields: { via: 'portal', tag: 'listing', action: 'cars.listingUpload', p: JSON.stringify({ intake: c.intake_id, shot, width: f.width || undefined, height: f.height || undefined }) } },
+          { uri: f.uri, name: f.name, type: f.type }))) return false;
+      }
+      return true;
+    });
+    if (!kept) { setMsg({ ok: false, text: NOT_KEPT }); return; }
     const over = all.length - list.length;
     if (over) setMsg({ ok: false, text: `${over} not added: a car takes ${MAX} photos at most. Remove a photo to add another.` });
   };
@@ -634,8 +639,6 @@ export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }
         {onWay > 0 ? <Line muted>Sending {onWay}: carry on, it happens in the background.</Line> : null}
         {flagged > 0 ? <Line muted>{flagged} with a watermark or text on it: kept off the site until replaced.</Line> : null}
       </View> : null}
-      {q.refused.map((x) => <View key={x.id}><Notice tone="warn">{x.error ?? 'A photo was not accepted.'}</Notice><Button label="Remove it" variant="ghost" onPress={() => removePhoto(x.id)} /></View>)}
-      {q.save?.error ? <View><Notice tone="warn">{`Not submitted: ${q.save.error}`}</Notice><Button label="Dismiss" variant="ghost" onPress={() => forgetGroup(group)} /></View> : null}
       {photos.length > 0 ? <View testID="listing-photos" style={{ gap: space.sm, marginTop: space.md }}>{photos.map((x) => {
         const src = x.processed_path && x.processed_path !== x.original_path ? urls[x.processed_path] : null;
         return (
@@ -672,7 +675,7 @@ export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }
           </Appear>);
       }) : null}
       {!c.submitted && c.may_upload ? <View style={{ marginTop: space.md }}>
-        <Button label={pending ? 'Submitting' : submitting ? 'Submits when the photos arrive' : done === 0 && !onWay ? 'Submit without photos (sample photos)' : 'Submit for listing'} busy={pending} disabled={submitting} onPress={submit} testID="listing-submit" />
+        <Button label={pending ? 'Submitting' : submitting ? 'Submits when the photos arrive' : done === 0 && !onWay ? 'Submit without photos (sample photos)' : 'Submit for listing'} busy={pending} disabled={submitting || q.adding} onPress={submit} testID="listing-submit" />
         {c.missing.length > 0 ? <Line muted>{done > 0 ? 'Can be added later' : 'Still needed'}: {c.missing.join(', ')}.</Line> : null}
       </View> : null}
       <Msg r={msg} />

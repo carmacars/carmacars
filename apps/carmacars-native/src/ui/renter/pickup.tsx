@@ -7,8 +7,8 @@ import { ANGLES, FUEL_EIGHTHS, emptyReading, readingPayload, readingPhotos, read
 import { locate, photoProblem, takePhoto } from '@/native';
 import { randomUUID } from 'expo-crypto';
 import type { UploadFile } from '@/api/client';
-import { MISSING, type FormCall } from '@/logic/photo-finish';
-import { finishWhenSent, forgetGroup, NOT_KEPT, queueFor, unqueue, useGroup, useSaved } from '@/photo-queue';
+import { MISSING, SAVING, type FormCall } from '@/logic/photo-finish';
+import { finishWhenSent, forgetGroup, NOT_KEPT, picking, queueFor, saveOf, unqueue, useGroup, useSaved } from '@/photo-queue';
 import { Sending } from '@/ui/sending';
 import { pickMedia } from '@/ui/account/media';
 import { loadTrip, type TripData } from '@/trip-data';
@@ -58,10 +58,12 @@ export function SelfPickup({ number }: { number: string }) {
     setMsg(null);
     const shot = await takePhoto(o);
     if (!shot.ok) { const p = photoProblem(shot); if (p) setMsg({ ok: false, text: p }); return null; }
-    const p = await keep(shot.shot, key);
+    const p = await picking(group, () => keep(shot.shot, key));
     return p && { ...p, takenAt: shot.shot.takenAt };
   };
   const keep = async (file: UploadFile, shot: string) => {
+    // the save that waits was given the photos of that moment: a later one would miss the report
+    if (saveOf(group) && !saveOf(group)!.error) { setMsg({ ok: false, text: SAVING }); return null; }
     const path = await queueFor(group, shot, file, { via: 'trip.checkinPhoto', params: JSON.stringify({ number }) });
     if (!path) setMsg({ ok: false, text: NOT_KEPT });
     return path && { bucket: 'condition-photos', path, uri: file.uri };
@@ -72,7 +74,7 @@ export function SelfPickup({ number }: { number: string }) {
     setMsg(null);
     const picked = await pickMedia(40, false);
     if (!picked.ok) { if (picked.message) setMsg({ ok: false, text: picked.message }); return; }
-    for (const file of picked.files) { const p = await keep(file, 'photo'); if (!p) return; joined(p); }
+    await picking(group, async () => { for (const file of picked.files) { const p = await keep(file, 'photo'); if (!p) return; joined(p); } });
   };
   const again = (old: { path: string } | null | undefined) => { if (old) unqueue(old.path); };
   const dash = async (library: boolean) => { const p = await upload('dashboard', { library }); if (p) { again(reading.dash); setReading((s) => ({ ...s, dash: { bucket: p.bucket, path: p.path } })); } };
@@ -149,7 +151,7 @@ export function SelfPickup({ number }: { number: string }) {
       <Field label="Note (optional)" value={note} onChangeText={setNote} multiline maxLength={1000} />
       <Sending group={group} />
       {msg ? <Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice> : null}
-      <Button label={busy === 'submit' ? 'Saving' : 'Check in'} busy={busy === 'submit'} disabled={!!busy || (!!q.save && !q.save.error)} onPress={() => void send()} testID="os-pickup-go" />
+      <Button label={busy === 'submit' ? 'Saving' : 'Check in'} busy={busy === 'submit'} disabled={!!busy || q.adding || (!!q.save && !q.save.error)} onPress={() => void send()} testID="os-pickup-go" />
     </Screen>
   );
 }

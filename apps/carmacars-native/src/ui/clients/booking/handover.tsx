@@ -10,8 +10,8 @@ import type { ClientComp } from '../types';
 import { B, Fold, Head, Hint, Label, Radios, Said, Select, Small, instantOf, localParts, pickPhoto, useCall, useRun, wire, type Msg } from './parts';
 import { pickPhotos } from '../common/pick';
 import { randomUUID } from 'expo-crypto';
-import { MISSING, type FormCall } from '@/logic/photo-finish';
-import { finishWhenSent, forgetGroup, NOT_KEPT, queueFor, unqueue, useGroup, useSaved } from '@/photo-queue';
+import { MISSING, SAVING, type FormCall } from '@/logic/photo-finish';
+import { finishWhenSent, forgetGroup, NOT_KEPT, picking, queueFor, saveOf, unqueue, useGroup, useSaved } from '@/photo-queue';
 import { Sending } from '@/ui/sending';
 import { EsignFlow } from '../people/EsignFlow';
 import type { Term } from '../../../../../../web/src/features/signing/terms.ts';
@@ -162,6 +162,8 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
 
   // one photo to private storage (the web's /api/handover-photo), as the signed-in person
   const send = async (file: { name: string; type: string; uri: string }): Promise<{ bucket: string; path: string; uri: string; takenAt: string } | null> => {
+    // the save that waits was given the photos of that moment: a later one would miss the report
+    if (saveOf(group) && !saveOf(group)!.error) { setMsg({ ok: false, text: SAVING }); return null; }
     const path = await queueFor(group, 'photo', file, { via: 'portal', action: 'booking.handoverPhoto', p: JSON.stringify({ scope: who === 'renter' ? 'self-pickup' : 'one-screen', id: booking }) });
     if (!path) { setMsg({ ok: false, text: NOT_KEPT }); return null; }
     return { bucket: 'condition-photos', path, uri: file.uri, takenAt: new Date().toISOString() };
@@ -169,7 +171,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
   const upload = async (o: { camera: boolean; front?: boolean }): Promise<{ bucket: string; path: string; uri: string; takenAt: string } | null> => {
     const r = await pickPhoto(o);
     if (!r.ok) { if (r.message) setMsg({ ok: false, text: r.message }); return null; }
-    return send(r.file);
+    return picking(group, () => send(r.file));
   };
   const joined = (x: Awaited<ReturnType<typeof send>>) => { if (x) setPhotos((cur) => [...cur, { bucket: x.bucket, path: x.path, angle: null, uri: x.uri }]); };
   const again = (old: { path: string } | null | undefined) => { if (old) unqueue(old.path); };
@@ -177,7 +179,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
     if (camera) { joined(await upload({ camera })); return; }
     const r = await pickPhotos({ many: true });
     if (!r.ok) { if (r.text) setMsg({ ok: false, text: r.text }); return; }
-    for (const file of r.files) { const x = await send(file); if (!x) return; joined(x); }
+    await picking(group, async () => { for (const file of r.files) { const x = await send(file); if (!x) return; joined(x); } });
   };
   const dash = async () => { const x = await upload({ camera: true }); if (x) { again(reading.dash); setDashUri(x.uri); setReading((s) => ({ ...s, dash: { bucket: x.bucket, path: x.path }, ai: null, confirmed: false })); } };
   const selfie = async () => {
@@ -288,7 +290,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
       {timeDoubted || isReturnDoubt(why) ? <Check label={RETURN_SURE} on={here} onChange={setHere} testID={`os-${kind}-here`} /> : null}
       <Sending group={group} />
       <Said m={msg} />
-      <Button label={pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'} busy={pending} disabled={!!q.save && !q.save.error} onPress={go} testID={`os-${kind}-go`} />
+      <Button label={pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'} busy={pending} disabled={q.adding || (!!q.save && !q.save.error)} onPress={go} testID={`os-${kind}-go`} />
       {who === 'staff' ? <SkipPhotos booking={booking} kind={kind} at={at || undefined} testId={`os-${kind}-skip`} reload={ctx.reload}
         extra={{ deposit_pending_reason: owed || null, ...(isAdmin ? { deposit_waiver_reason: dep || null, signature_override_reason: sig || null } : {}) }} /> : null}
     </View>

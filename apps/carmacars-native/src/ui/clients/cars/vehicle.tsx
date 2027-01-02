@@ -6,7 +6,7 @@ import { Appear, Badge, Button, Check, Field, Notice, Row } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { ANGLES } from '@/shared';
 import { randomUUID } from 'expo-crypto';
-import { finishWhenSent, forgetGroup, NOT_KEPT, queueFor, unqueue, useGroup, useSaved } from '@/photo-queue';
+import { finishWhenSent, forgetGroup, NOT_KEPT, picking, queueFor, unqueue, useGroup, useSaved } from '@/photo-queue';
 import { Sending } from '@/ui/sending';
 import type { ClientComp, ClientCtx } from '../types';
 import { Line, Msg, Section, Select, Sheet, pickPhotos, torontoInstant, torontoNow, useCall, useRun, wire, type Picked, type Res } from './parts';
@@ -348,20 +348,20 @@ export const RepairCostForm: ClientComp<{ vehicleId?: string | null; claimId?: s
 type Shot = { bucket: string; path: string; angle: string | null; name: string };
 const FUEL_LEVELS: ReadonlyArray<readonly [string, number]> = [['Full', 100], ['7/8', 88], ['3/4', 75], ['5/8', 63], ['1/2', 50], ['3/8', 38], ['1/4', 25], ['1/8', 13], ['Empty', 0]];
 function PhotoPicker({ scope, id, group, photos, onChange, max = 40, label = 'Photos of the car', testId = 'photo-picker' }: {
-  scope: string; id: string; /** the queue's name for them (src/photo-queue.ts) */ group: string; photos: Shot[]; onChange: (p: Shot[]) => void; max?: number; label?: string; testId?: string }) {
+  scope: string; id: string; /** the queue's name for them (src/photo-queue.ts) */ group: string; photos: Shot[]; onChange: (f: (now: Shot[]) => Shot[]) => void; max?: number; label?: string; testId?: string }) {
   const [err, setErr] = useState<string | null>(null);
   // REQ-1370: kept on the phone at once and sent in the background; the form's save waits for them by itself
   const add = async (camera: boolean) => {
     const r = await pickPhotos({ camera, many: true, limit: Math.max(1, max - photos.length) });
     if (!r.ok) { if (r.text) setErr(r.text); return; }
     setErr(null);
-    const got: Shot[] = [];
-    for (const x of r.files.slice(0, Math.max(0, max - photos.length))) {
-      const path = await queueFor(group, 'handoff', x, { via: 'portal', action: 'cars.handoverPhoto', p: JSON.stringify({ scope, id }), name: 'photo.jpg' });
-      if (!path) { setErr(NOT_KEPT); break; }
-      got.push({ bucket: 'condition-photos', path, angle: null, name: x.name });
-    }
-    onChange([...photos, ...got]);
+    await picking(group, async () => {
+      for (const x of r.files.slice(0, Math.max(0, max - photos.length))) {
+        const path = await queueFor(group, 'handoff', x, { via: 'portal', action: 'cars.handoverPhoto', p: JSON.stringify({ scope, id }), name: 'photo.jpg' });
+        if (!path) { setErr(NOT_KEPT); break; }
+        onChange((now) => [...now, { bucket: 'condition-photos', path, angle: null, name: x.name }]);
+      }
+    });
   };
   return (
     <View testID={testId}>
@@ -375,8 +375,8 @@ function PhotoPicker({ scope, id, group, photos, onChange, max = 40, label = 'Ph
       {photos.map((x, i) => (
         <View key={x.path} style={s.field}>
           <Text style={type.small}>{x.name || `Photo ${i + 1}`}</Text>
-          <Select label={`Angle of ${x.name || `photo ${i + 1}`}`} value={x.angle ?? ''} none="Angle (optional)" options={ANGLES} onChange={(v) => onChange(photos.map((y) => (y.path === x.path ? { ...y, angle: v || null } : y)))} />
-          <Button label="Remove" variant="outline" onPress={() => { unqueue(x.path); onChange(photos.filter((y) => y.path !== x.path)); }} />
+          <Select label={`Angle of ${x.name || `photo ${i + 1}`}`} value={x.angle ?? ''} none="Angle (optional)" options={ANGLES} onChange={(v) => onChange((now) => now.map((y) => (y.path === x.path ? { ...y, angle: v || null } : y)))} />
+          <Button label="Remove" variant="outline" onPress={() => { unqueue(x.path); onChange((now) => now.filter((y) => y.path !== x.path)); }} />
         </View>))}
       <Line bold>Suggested angles</Line>
       <View accessibilityRole="list">{ANGLES.map(([k, l]) => <Text key={k} style={type.small}>{l}</Text>)}</View>
@@ -430,7 +430,7 @@ export const OwnerHandoffForm: ClientComp<{ vehicleId: string; addTo?: string; r
         <Field label="Notes" multiline maxLength={2000} value={notes} onChangeText={setNotes} />
         <Msg r={msg} />
         <Sending group={going} />
-        <Button label={pending ? 'Saving' : 'Save'} busy={pending} disabled={!!addTo && !photos.length} hint={!!addTo && !photos.length ? 'Add the photos first' : undefined} onPress={save} />
+        <Button label={pending ? 'Saving' : 'Save'} busy={pending} disabled={q.adding || (!!addTo && !photos.length)} hint={!!addTo && !photos.length ? 'Add the photos first' : undefined} onPress={save} />
       </Appear> : null}
     </View>
   );

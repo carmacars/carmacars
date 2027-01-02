@@ -3,6 +3,7 @@
 import type { Arrived, Finish, Sent } from './photo-queue.ts';
 
 export type Call = (kind: 'ops' | 'fn' | 'route', action: string, p: Record<string, unknown>, params?: Record<string, string>) => Promise<{ ok: boolean; code?: string; message?: string; data?: unknown }>;
+type Answer<T> = { ok: true; data: T } | { ok: false; code?: string; message?: string };
 type Answers = Record<string, { photos?: string[] } & Record<string, unknown>>;
 /** A photo that is still on its way, where a form keeps the path of one that arrived. */
 export const pathOf = (tag: string): string => `tag:${tag}`;
@@ -22,6 +23,7 @@ export function withKeys<T>(p: T, arrived: Arrived[]): T | null {
   return r === gone ? null : r as T;
 }
 export const MISSING = 'A photo this needs did not arrive. Take it again, then save.';
+export const SAVING = 'This saves by itself when the photos arrive. Add more after that.';
 /** A form that waited: the call its button makes, and its values with the photos still on their way (pathOf). */
 export interface FormCall { call: 'ops' | 'fn' | 'route'; action: string; p: Record<string, unknown>; params?: Record<string, string>; /** nothing to save when no file arrived */ any?: boolean }
 /** Messages with files: one each, in the order picked, the words with the last. */
@@ -100,4 +102,24 @@ export async function finishSave(f: Finish, arrived: Arrived[], call: Call): Pro
     return r.ok ? done : no(r);
   }
   return { ok: false, code: 'invalid', message: 'Open the screen and save again.' };
+}
+
+/** An owner's document: a link to private storage, the file, then its record. `kept` outlives a try: a file that is stored
+ *  but whose record got no answer is only recorded again (the database takes one path once), never stored twice. */
+export async function sendDocument(d: { start(): Promise<Answer<{ url: string; headers: Record<string, string>; ticket: string }>>; put(url: string, headers: Record<string, string>): Promise<number | null>; done(ticket: string): Promise<Answer<unknown>> }, kept: { ticket?: string }): Promise<Sent> {
+  const no = (r: { code?: string; message?: string }): Sent => ({ ok: false, code: r.code ?? 'refused', message: r.message ?? 'The file did not arrive.' });
+  const record = async (ticket: string): Promise<Sent> => { const r = await d.done(ticket); return r.ok ? { ok: true, key: ticket } : no(r); };
+  if (kept.ticket) {
+    const r = await record(kept.ticket);
+    // its link ended, or the file is not there after all: from the start
+    if (r.ok || !['expired', 'not_arrived'].includes(r.code)) return r;
+    kept.ticket = undefined;
+  }
+  const slot = await d.start();
+  if (!slot.ok) return no(slot);
+  const status = await d.put(slot.data.url, slot.data.headers);
+  if (status === null) return no({ code: 'offline' });
+  if (status >= 400) return no({ code: status === 408 || status === 429 || status >= 500 ? 'busy' : 'refused', message: 'The file could not be stored. Take it again.' });
+  kept.ticket = slot.data.ticket;
+  return record(slot.data.ticket);
 }

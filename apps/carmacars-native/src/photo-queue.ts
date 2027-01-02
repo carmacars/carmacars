@@ -4,8 +4,8 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { API_URL, fileBlob } from '@/native';
 import { Directory, File, Paths } from 'expo-file-system';
 import type { Client, UploadFile } from '@/api/client';
-import { createPhotoQueue, type Arrived, type QueuedPhoto, type Saves, type Sent } from '@/logic/photo-queue';
-import { finishSave, pathOf, withKeys } from '@/logic/photo-finish';
+import { createPhotoQueue, type Arrived, type Finish, type QueuedPhoto, type Saves, type Sent } from '@/logic/photo-queue';
+import { finishSave, pathOf, sendDocument, withKeys } from '@/logic/photo-finish';
 import { randomUUID } from 'expo-crypto';
 
 const STARTED = Date.now();
@@ -42,7 +42,7 @@ const queue = createPhotoQueue({
     const { via, tag: _tag, as, name, params, ...fields } = x.fields;
     const file = { uri: f.uri, name: name ?? x.file, type: x.type };
     if (via === 'permit') return (await import('@/ui/clients/fleet/permit-send')).sendPermit(api, file, fields);
-    if (via === 'owner-document') return ownerDocument(api, file, fields as { vehicle: string; kind: string });
+    if (via === 'owner-document') return ownerDocument(api, file, x.fields as { vehicle: string; kind: string; ticket?: string });
     // REQ-1370: any other upload step goes as the screen's own button did: portal.upload, or the route named
     if (via) {
       const r = await api.upload((via === 'portal' ? 'portal.upload' : via) as 'portal.upload', params ? JSON.parse(params) as Record<string, string> : {}, file, fields) as unknown as
@@ -55,16 +55,14 @@ const queue = createPhotoQueue({
   }
 });
 /** An owner's document: a short-lived link straight to private storage, then recorded (the website's sendOwnerDoc). */
-async function ownerDocument(c: Client, file: UploadFile, p: { vehicle: string; kind: string }): Promise<Sent> {
-  const again: Sent = { ok: false, code: 'offline', message: 'The file did not arrive.' };
+async function ownerDocument(c: Client, file: UploadFile, p: { vehicle: string; kind: string; ticket?: string }): Promise<Sent> {
   const blob = await fileBlob(file.uri).catch(() => null);
   if (!blob) return { ok: false, code: 'gone', message: 'This photo is no longer on the phone. Take it again.' };
-  const slot = await c.call('owner.uploadStart', { params: { id: p.vehicle }, body: { kind: p.kind as never, contentType: file.type as never, size: blob.size } }) as unknown as { ok: true; data: { url: string; headers: Record<string, string>; ticket: string } } | { ok: false; code?: string; message: string };
-  if (!slot.ok) return { ok: false, code: slot.code ?? 'refused', message: slot.message };
-  const put = await fetch(slot.data.url.startsWith('/') ? `${API_URL}${slot.data.url}` : slot.data.url, { method: 'PUT', headers: { ...slot.data.headers, 'content-type': file.type }, body: blob }).catch(() => null);
-  if (!put?.ok) return again;
-  const r = await c.call('owner.uploadDone', { body: { ticket: slot.data.ticket } }) as { ok: boolean; code?: string; message?: string };
-  return r.ok ? { ok: true, key: slot.data.ticket } : { ok: false, code: r.code ?? 'refused', message: r.message ?? 'The file did not arrive.' };
+  return sendDocument({
+    start: () => c.call('owner.uploadStart', { params: { id: p.vehicle }, body: { kind: p.kind as never, contentType: file.type as never, size: blob.size } }) as never,
+    put: async (url, headers) => (await fetch(url.startsWith('/') ? `${API_URL}${url}` : url, { method: 'PUT', headers: { ...headers, 'content-type': file.type }, body: blob }).catch(() => null))?.status ?? null,
+    done: (ticket) => c.call('owner.uploadDone', { body: { ticket } }) as never
+  }, p);
 }
 /** The app says who is signed in (app-state.tsx); null while signed out or previewing. */
 export function photosAs(c: Client, who: string | null): void { api = c; queue.as(who); }
@@ -103,6 +101,11 @@ export async function queueFor(group: string, shot: string, f: UploadFile, field
 export function unqueue(path: string): void { for (const x of queue.mine().items) if (x.fields.tag && pathOf(x.fields.tag) === path) queue.remove(x.id); }
 export const finishWhenSent = (group: string, kind: string, args: object, label?: string): void => queue.finishWhenSent(group, kind, args as Record<string, unknown>, label);
 export const retryGroup = (group: string): void => queue.retry(group);
+/** While `run` puts a group's files in the queue, its save waits and the form's button too (useGroup `adding`). */
+export const picking = <T,>(group: string, run: () => Promise<T>): Promise<T> => queue.hold(group, run);
+/** The save that waits for a group now (a screen's own copy may be older). */
+export const saveOf = (group: string): Finish | undefined => queue.saveOf(group);
+export const dropSave = (group: string): void => queue.dropSave(group);
 export const forgetGroup = (group: string): void => queue.forget(group);
 /** A group on a screen: its files still on their way, the refused ones, the save that waits and what has arrived. */
 export function useGroup(group: string) {
@@ -112,15 +115,15 @@ export function useGroup(group: string) {
   const due = !!save && !save.error;
   useEffect(() => { if (!due) return; const t = setInterval(sendWaitingPhotos, 10_000); return () => clearInterval(t); }, [due]);
   const got = queue.arrivedOf(group);
-  return { ...q, save, got, /** something the form's save has to wait for */ onWay: q.waiting.length + q.refused.length > 0, ready: <T,>(p: T) => withKeys(p, got) };
+  return { ...q, save, got, /** files are being put in the queue: pressing save now would miss some */ adding: queue.held(group), /** something the form's save has to wait for */ onWay: q.waiting.length + q.refused.length > 0, ready: <T,>(p: T) => withKeys(p, got) };
 }
 /** Calls back when a group's waiting save went through (the screen that is open says so and reads again). */
-export function useSaved(group: string, went: () => void) {
-  const save = useGroup(group).save;
-  const was = useRef(save);
-  const then = useRef(went); then.current = went;
-  // one that was refused and then closed by the person did not go through
-  useEffect(() => { const w = was.current; if (w && !w.error && !w.done && (!save || save.done)) then.current(); was.current = save; }, [save]);
+export function useSaved(group: string, then: (f: Finish) => void) {
+  useSyncExternalStore(queue.on, queue.version, queue.version);
+  const n = queue.went(group)?.n ?? 0;
+  const was = useRef({ group, n });
+  const call = useRef(then); call.current = then;
+  useEffect(() => { const w = was.current; was.current = { group, n }; if (w.group === group && n > w.n) call.current(queue.went(group)!.f); }, [group, n]);
 }
 /** For a screen whose files need no save of their own: calls back with each that arrived, and forgets them once none is left. */
 export function useArrivals(group: string, came: (x: Arrived) => void) {

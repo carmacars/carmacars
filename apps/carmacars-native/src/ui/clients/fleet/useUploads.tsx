@@ -2,7 +2,7 @@
 // they go through the app's photo queue (src/photo-queue.ts), so they go on when the screen or the app is closed.
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { finishWhenSent, forgetGroup, queueFile, removePhoto, retryGroup, useQueue } from '@/photo-queue';
+import { finishWhenSent, forgetGroup, picking, queueFile, removePhoto, retryGroup, useQueue } from '@/photo-queue';
 import { color, radius, space, type } from '@/theme';
 import { Button, Card, Row } from '@/ui/kit';
 import { Small } from './parts';
@@ -34,7 +34,7 @@ export function useUploads(onFull: () => void) {
     const group = groupOf(booking, kind);
     const some = items.some((x) => x.group === group && x.state === 'done');
     setAdding((n) => n + 1);
-    void (async () => {
+    void picking(group, async () => {
       const had = new Set(items.filter((x) => x.group === group).map((x) => x.key));
       for (const { file, at } of files) {
         const key = await uploadKey(file.uri);
@@ -43,8 +43,7 @@ export function useUploads(onFull: () => void) {
         if (!(await queueFile({ job: group, seq: 0, shot: file.name || 'Photo', fields: { via: 'portal', target: 'old_photo', tag: key, name: file.name || 'photo.jpg', booking, kind, key, ...(at ? { taken_at: at } : {}) } }, file))) { onFull(); break; }
       }
       if (then) finishWhenSent(group, 'form', { call: 'ops', action: 'catchup_report_set', p: { booking, kind, ...then }, any: !some }, 'The report of the old photos');
-      setAdding((n) => n - 1);
-    })();
+    }).finally(() => setAdding((n) => n - 1));
   };
   const count = (s: State) => items.filter((x) => x.state === s).length;
   const done = count('done'); const failed = count('failed');

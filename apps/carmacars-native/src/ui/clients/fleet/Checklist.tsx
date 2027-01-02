@@ -8,7 +8,7 @@ import type { ClientComp } from '../types';
 import { Small } from './parts';
 import { CHECKIN_ANGLES, issuesOf, missingAngles, serviceWords, type NextService, type Photo } from './web';
 import { pickPhotos } from './upload';
-import { finishWhenSent, forgetGroup, NOT_KEPT, queuePhoto, removePhoto, useGroup } from '@/photo-queue';
+import { finishWhenSent, forgetGroup, NOT_KEPT, queuePhoto, removePhoto, useGroup, useSaved } from '@/photo-queue';
 
 interface Props { visitId: string; bookingId: string; currentKm: number | null; next: NextService | null; refresh?: string[] }
 
@@ -46,11 +46,14 @@ export const CheckinChecklist: ClientComp<Props> = ({ p, ctx }) => {
     if (!kept) setMsg({ ok: false, text: NOT_KEPT });
   };
 
+  // the save that waited went through: the page shows the visit as it is kept
+  useSaved(group, () => { setMsg({ ok: true, text: 'Visit saved.' }); ctx.reload(); });
+
   const submit = async () => {
     if (pending) return;
     const payload = { op: 'complete', id: visitId, odometer_km: km.trim() === '' ? null : Number(km), damage_found: damage, damage_note: damageNote,
       tread_mm: treadN, fluids_ok: fluids, warning_lights: lights, notes };
-    if (q.waiting.length) { finishWhenSent(group, 'checkin', { payload }); setMsg({ ok: true, text: 'This saves by itself when the photos arrive. Keep the app open.' }); return; }
+    if (q.waiting.length) { finishWhenSent(group, 'checkin', { payload }, 'The check-in visit'); setMsg({ ok: true, text: 'This saves by itself when the photos arrive. Keep the app open.' }); return; }
     setPending(true);
     const r = await act<{ issues: string[] }>('ops', 'checkin_do', { ...payload, photos });
     setPending(false);
@@ -82,8 +85,6 @@ export const CheckinChecklist: ClientComp<Props> = ({ p, ctx }) => {
             <Button label="From your photos" variant="ghost" onPress={() => void upload(k, true)} testID={`checkin-pick-${k}`} />
           </Card>);
       })}
-      {q.refused.map((x) => <View key={x.id}><Notice tone="warn">{x.error ?? 'A photo was not accepted.'}</Notice><Button label="Remove it" variant="ghost" onPress={() => removePhoto(x.id)} /></View>)}
-      {q.save?.error ? <View><Notice tone="warn">{`The visit is not saved: ${q.save.error}`}</Notice></View> : null}
       <Field label="2. Odometer (km)" keyboardType="number-pad" value={km} onChangeText={(v) => setKm(v.replace(/[^0-9]/g, ''))} testID="checkin-km"
         help={`${currentKm ? `Last reading ${currentKm.toLocaleString('en-CA')} km. ` : ''}Next service: ${serviceWords(next)}.`} />
       <Text style={[type.label, { marginBottom: space.xs }]}>3. Any new damage?</Text>

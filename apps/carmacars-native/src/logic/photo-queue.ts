@@ -12,7 +12,7 @@ export type Sent = { ok: true; key: string; similar?: boolean; watermark?: boole
 /** REQ-1370: the save that waits for a group's files (the group is the item's `job`): run once they have all arrived. */
 export interface Finish { group: string; who: string; kind: string; args: Record<string, unknown>; /** what it is, for the line that shows it on any screen */ label?: string; error?: string; /** it went through: `error` is only something to read */ done?: boolean }
 /** One that arrived and carries a `tag` field: what its finish or its screen needs. */
-export interface Arrived { group: string; who: string; tag: string; shot: string; seq: number; key: string; similar?: boolean; watermark?: boolean; data?: unknown }
+export interface Arrived { group: string; who: string; tag: string; shot: string; seq: number; key: string; similar?: boolean; watermark?: boolean; data?: unknown; at?: number }
 export interface Saves { finishes: Finish[]; arrived: Arrived[] }
 export interface QueueDeps {
   more?: { load(): Promise<Saves>; save(x: Saves): void; finish(f: Finish, arrived: Arrived[]): Promise<Sent> };
@@ -20,11 +20,20 @@ export interface QueueDeps {
   send(item: QueuedPhoto): Promise<Sent>; now?: () => number;
 }
 /** Not the photo's fault: sent again. 'auth' too, once the same person signs in again. */
-const AGAIN = new Set(['offline', 'timeout', 'busy', 'error', 'auth', 'expired']);
+const AGAIN = new Set(['offline', 'timeout', 'busy', 'rate_limited', 'error', 'auth', 'expired']);
+/** Nothing else would get through now either. After any other of AGAIN the next photo goes: one the server fails on does not hold the rest. */
+const STOP = new Set(['offline', 'auth', 'expired']);
 export const KEEP_DAYS = 14;
+export const TOO_OLD = `A photo waited ${KEEP_DAYS} days and is no longer on this phone. Take it again and save, or press Try again to save without it.`;
 /** How long a signature or a checklist answer waits for the signal before the person is told. */
 export const WAIT_MS = 120_000;
 const GAVE_UP: Sent = { ok: false, code: 'offline', message: 'No signal, so it was not sent. Do it again where there is signal.' };
+
+/** What a group is for, in words: the line on every screen says where a refused file belongs. */
+const PLACES: Record<string, string> = { handover: 'Check-in or check-out', pickup: 'Your check-in', checkin: 'The check-in visit', listing: 'The listing photos', accident: 'The accident report', msg: 'Your message',
+  'booking-files': 'The booking files', 'fee-evidence': 'The evidence', 'claim-item': 'The claim', 'owner-document': 'The car documents', 'owner-handoff': 'The owner handoff',
+  'onboarding-photo': 'The ownership papers', 'onboarding-photo-add': 'The ownership papers', 'old-photos': 'The old photos', permits: 'The registrations' };
+export const placeOf = (group: string): string => PLACES[group.split(':')[0]!] ?? 'The job';
 
 export function createPhotoQueue(d: QueueDeps) {
   const now = d.now ?? Date.now;
@@ -33,19 +42,26 @@ export function createPhotoQueue(d: QueueDeps) {
   const arrived = new Map<string, string>();
   const waiters = new Map<string, (r: Sent) => void>();
   let saves: Saves = { finishes: [], arrived: [] };
+  // groups whose files are being put in the queue right now: their save waits until the last one is in
+  const holds = new Map<string, number>();
+  // the saves that went through while the app is open, for the screen that waits
+  const went = new Map<string, { n: number; f: Finish }>();
   const keepSaves = () => d.more?.save(saves);
   const ls = new Set<() => void>();
   const emit = () => { version++; for (const l of ls) l(); };
   // a photo somebody waits for (a signature, a checklist answer) is worth nothing after a restart: only the others are kept
   const keep = () => d.save(items.filter((x) => x.mode === 'photo').map((x) => ({ ...x, state: 'waiting' as const })));
   const load = () => (loaded ??= Promise.all([d.load(), d.more?.load()]).then(([old, was]) => {
-    if (was) saves = { finishes: [...was.finishes.filter((f) => !saves.finishes.some((x) => x.group === f.group)), ...saves.finishes], arrived: [...was.arrived, ...saves.arrived] };
+    if (was) saves = { finishes: [...was.finishes.filter((f) => !saves.finishes.some((x) => x.group === f.group)), ...saves.finishes], arrived: [...was.arrived.filter((a) => !a.at || now() - a.at < KEEP_DAYS * 86_400_000), ...saves.arrived] };
     const known = new Set(items.map((x) => x.id));
     for (const x of old) {
       if (known.has(x.id)) continue;
-      if (now() - x.at > KEEP_DAYS * 86_400_000) d.drop(x.file); else items.push({ ...x, state: 'waiting' });
+      if (now() - x.at <= KEEP_DAYS * 86_400_000) { items.push({ ...x, state: 'waiting' }); continue; }
+      d.drop(x.file);
+      // its save never goes without it unless the person says so
+      for (const f of saves.finishes) if (f.group === x.job && f.who === x.who) f.error = TOO_OLD;
     }
-    keep(); emit();
+    keep(); keepSaves(); emit();
   }).catch(() => undefined));
 
   async function run(): Promise<void> {
@@ -57,12 +73,12 @@ export function createPhotoQueue(d: QueueDeps) {
       for (;;) {
         const x = items.find((i) => i.who === who && !tried.has(i.id) && i.state !== 'sending' && !i.error);
         if (!x) {
-          const f = saves.finishes.find((i) => i.who === who && !i.error && !tried.has(`save:${i.group}`) && !items.some((p) => p.who === who && p.job === i.group));
+          const f = saves.finishes.find((i) => i.who === who && !i.error && !holds.has(i.group) && !tried.has(`save:${i.group}`) && !items.some((p) => p.who === who && p.job === i.group));
           if (!f || !d.more) return;
           tried.add(`save:${f.group}`);
           const r = await d.more.finish(f, saves.arrived.filter((a) => a.who === f.who && a.group === f.group));
           // replaced while it ran (more files, or pressed again): the newer one stays
-          if (r.ok) { if (saves.finishes.includes(f)) forget(f.group); if (r.note) saves.finishes = [...saves.finishes, { ...f, error: r.note, done: true }]; } else if (!AGAIN.has(r.code)) f.error = r.message;
+          if (r.ok) { if (saves.finishes.includes(f)) { went.set(f.group, { n: (went.get(f.group)?.n ?? 0) + 1, f }); forget(f.group); } if (r.note) saves.finishes = [...saves.finishes, { ...f, error: r.note, done: true }]; } else if (!AGAIN.has(r.code)) f.error = r.message;
           keepSaves(); emit();
           continue;
         }
@@ -77,11 +93,11 @@ export function createPhotoQueue(d: QueueDeps) {
           const tag = x.fields.tag;
           if (tag) {
             saves.arrived = [...saves.arrived.filter((a) => x.many || !(a.group === x.job && a.shot === x.shot && a.seq === x.seq)),
-              { group: x.job, who: x.who, tag, shot: x.shot, seq: x.seq, key: r.key, similar: r.similar, watermark: r.watermark, data: r.data }];
+              { group: x.job, who: x.who, tag, shot: x.shot, seq: x.seq, key: r.key, similar: r.similar, watermark: r.watermark, data: r.data, at: now() }];
             keepSaves();
           }
           d.drop(x.file); keep(); done(x.id, r); emit();
-        } else if (AGAIN.has(r.code)) { x.state = 'failed'; emit(); if (r.code !== 'error') return; }
+        } else if (AGAIN.has(r.code)) { x.state = 'failed'; keep(); emit(); if (STOP.has(r.code)) return; }
         else {
           x.state = 'failed'; x.error = r.message;
           if (x.mode === 'raw') leave(x, r);
@@ -110,6 +126,19 @@ export function createPhotoQueue(d: QueueDeps) {
   }
   return {
     forget,
+    /** The save is given up; what arrived stays for the form, which is saved again without taking the photos again. */
+    dropSave(group: string) { saves.finishes = saves.finishes.filter((f) => !(f.group === group && f.who === who)); keepSaves(); emit(); },
+    /** While `run` puts a group's files in the queue, its save waits. */
+    async hold<T>(group: string, run_: () => Promise<T>): Promise<T> {
+      holds.set(group, (holds.get(group) ?? 0) + 1); emit();
+      try { return await run_(); } finally {
+        const n = holds.get(group)! - 1;
+        if (n) holds.set(group, n); else holds.delete(group);
+        emit(); void run();
+      }
+    },
+    held: (group: string) => holds.has(group),
+    went: (group: string) => went.get(group),
     /** REQ-1370: the save that waits for a group's files. It replaces any earlier one for the group. */
     finishWhenSent(group: string, kind: string, args: Record<string, unknown>, label?: string) {
       if (!who) return;

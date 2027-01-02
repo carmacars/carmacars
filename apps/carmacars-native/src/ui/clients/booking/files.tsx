@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { randomUUID } from 'expo-crypto';
-import { NOT_KEPT, queueFile, removePhoto, useGroup } from '@/photo-queue';
+import { NOT_KEPT, queueFile, useGroup } from '@/photo-queue';
 import type { UploadFile } from '@/api/client';
 import { openSite, photoProblem, takePhoto } from '@/native';
 import { color, radius, space, type } from '@/theme';
@@ -128,7 +128,6 @@ export const BookingFiles: ClientComp<{ booking: string; files: BookingFileRow[]
       <Small style={{ marginBottom: space.sm }}>Up to 10 MB each. Do not upload a credit card: we never ask for one here.</Small>
       <Said m={msg} />
       {onWay > 0 ? <Small testID="bf-sending">Sending {onWay}: carry on.</Small> : null}
-      {q.refused.map((x) => <View key={x.id}><Said m={{ ok: false, text: x.error ?? 'A file was not accepted.' }} /><Button label="Remove it" variant="ghost" onPress={() => removePhoto(x.id)} /></View>)}
       {files.length === 0 ? <Small testID="bf-empty">Nothing added yet.</Small> : null}
       {[...new Set(files.map((f) => f.stage))].map((st) => (
         <View key={st} accessibilityLabel={st} style={{ marginTop: space.md }}>

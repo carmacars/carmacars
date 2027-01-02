@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
@@ -12,7 +12,7 @@ import { Badge, Busy, Button, Failed, Field, Line, Screen, Small, Wrap } from '@
 import { WhenField } from '@/ui/inputs';
 import { Dl, Radio, Section } from '@/ui/account/parts';
 import { randomUUID } from 'expo-crypto';
-import { finishWhenSent, forgetGroup, NOT_KEPT, queueFor, useGroup, useSaved } from '@/photo-queue';
+import { finishWhenSent, forgetGroup, NOT_KEPT, picking, queueFor, saveOf, useGroup, useSaved } from '@/photo-queue';
 import { Sending } from '@/ui/sending';
 import { pickMedia } from '@/ui/account/media';
 
@@ -162,19 +162,22 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
     setErr(null);
     const p = await pickMedia(20);
     if (!p.ok) { if (p.message) setErr(p.message); return; }
-    const got: Media[] = [];
-    for (const f of p.files) {
-      const path = await queueFor(group, 'accident', f, { via: 'account.accidentMedia', params: JSON.stringify({ booking }), name: f.name });
-      if (!path) { setErr(NOT_KEPT); break; }
-      got.push({ bucket: 'condition-photos', path, video: f.type.startsWith('video/'), name: f.name });
-    }
-    if (sent) follow(sent.incident_id, got.map((x) => x.path)); else setD((x) => ({ ...x, media: [...x.media, ...got] }));
+    await picking(group, async () => {
+      const got: Media[] = [];
+      for (const f of p.files) {
+        const path = await queueFor(group, 'accident', f, { via: 'account.accidentMedia', params: JSON.stringify({ booking }), name: f.name });
+        if (!path) { setErr(NOT_KEPT); break; }
+        got.push({ bucket: 'condition-photos', path, video: f.type.startsWith('video/'), name: f.name });
+      }
+      if (sent) follow(sent.incident_id, got.map((x) => x.path)); else setD((x) => ({ ...x, media: [...x.media, ...got] }));
+    });
   };
   // those still on their way join the report when they have arrived
   const follow = (incident: string, files: string[]) => {
     if (!files.length) return;
     setMore((n) => n + files.length);
-    const before = q.save && Array.isArray(q.save.args.files) ? q.save.args.files as string[] : [];
+    const now = saveOf(group)?.args.files;
+    const before = Array.isArray(now) ? now as string[] : [];
     finishWhenSent(group, 'accident-media', { number, incident, files: [...before, ...files] }, 'The rest of your accident report');
   };
   useSaved(group, () => { setSent((s) => s && { ...s, media: s.media + more }); setMore(0); });
@@ -183,13 +186,16 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
     if (!f) { setErr('The location was not shared: type the place.'); return; }
     set({ latitude: f.lat, longitude: f.lng });
   };
+  // the photos the report went with: a try whose answer was lost is made again with the same ones, and the rest follow it
+  const given = useRef<Set<string> | null>(null);
   const send = async () => {
     setErr(null); setPending(true);
-    const x = await api.call('account.accidentReport', { body: { number, booking, draft: { ...d, media: d.media.flatMap((m) => q.ready(m) ?? []) } as unknown as Record<string, unknown>, save_key: saveKey } });
+    const first = given.current ??= new Set(d.media.filter((m) => q.ready(m)).slice(0, 20).map((m) => m.path)); // 20 at a time, the most the server takes
+    const x = await api.call('account.accidentReport', { body: { number, booking, draft: { ...d, media: d.media.flatMap((m) => (first.has(m.path) ? q.ready(m) ?? [] : [])) } as unknown as Record<string, unknown>, save_key: saveKey } });
     setPending(false);
-    if (!x.ok) { setErr(x.message); return; }
+    if (!x.ok) { if (!['offline', 'timeout', 'busy', 'error'].includes(x.code)) given.current = null; setErr(x.message); return; }
     setSent(x.data);
-    const late = d.media.filter((m) => !q.ready(m)).map((m) => m.path);
+    const late = d.media.filter((m) => !first.has(m.path)).map((m) => m.path);
     if (late.length) follow(x.data.incident_id, late); else forgetGroup(group);
     await setFlag(KEY(booking), null);
   };
@@ -226,7 +232,7 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
       <Button variant="outline" label="Use my location" onPress={() => void here()} testID="accident-locate" />
       {d.latitude !== null ? <Small style={{ marginBottom: space.sm }}>Location added.</Small> : null}
       <Text style={[type.label, { marginTop: space.sm, marginBottom: space.xs }]}>Photos and videos (from the camera roll)</Text>
-      <Button variant="outline" label="Add photos or videos" onPress={() => void addFiles()} testID="accident-media" />
+      <Button variant="outline" label="Add photos or videos" disabled={pending} onPress={() => void addFiles()} testID="accident-media" />
       <Small style={{ marginBottom: space.md }}>{d.media.length} added. All the cars, the plates, the damage and the scene.</Small>
       <Text style={[type.label, { marginBottom: space.xs }]}>The other party (if any)</Text>
       <Field label="Their name" placeholder="Name" value={d.other_name} onChangeText={(t) => set({ other_name: t })} />
@@ -238,7 +244,7 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
       <YesNo id="accident-hurt" label="Is anyone hurt?" value={d.anyone_hurt} set={(v) => set({ anyone_hurt: v })} />
       <YesNo id="accident-drivable" label="Can the car be driven?" value={d.drivable} set={(v) => set({ drivable: v })} />
       {err ? <Small style={{ color: color.red, marginBottom: space.sm }}>{err}</Small> : null}
-      <Button label={pending ? 'Sending' : 'Send the report'} busy={pending} disabled={pending} onPress={() => void send()} testID="accident-send" />
+      <Button label={pending ? 'Sending' : 'Send the report'} busy={pending} disabled={pending || q.adding} onPress={() => void send()} testID="accident-send" />
     </View>
   );
 }

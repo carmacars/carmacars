@@ -5,7 +5,7 @@ import { Appear, Button, Card, Field, Notice, Small, useReducedMotion } from '@/
 import { Nodes } from '@/ui/screen/render';
 import { nodesOf } from '@/ui/screen/registry';
 import type { ClientComp } from '../types';
-import { finishWhenSent, forgetGroup, NOT_KEPT, queueFile, queuePhoto, useGroup } from '@/photo-queue';
+import { finishWhenSent, forgetGroup, NOT_KEPT, picking, queueFile, queuePhoto, saveOf, useGroup, useSaved } from '@/photo-queue';
 import type { UploadFile } from '@/api/client';
 import { photoProblem, takePhoto } from '@/native';
 import { pickMedia } from '@/ui/account/media';
@@ -44,9 +44,10 @@ export const JobChecklist: ClientComp<{ j: Job; listing?: unknown }> = ({ p: { j
     if (!r.ok) setMsg({ ok: false, text: failed(r) });
   };
   // REQ-1370: every photo is kept at once and sent in the background (src/photo-queue.ts); a step and Done wait for them
-  const closing = group.save?.args.done === true;
   const tagged = (tag: string) => [...group.waiting, ...group.refused].filter((x) => x.fields.tag === tag && !x.error);
-  const later = (done: boolean) => finishWhenSent(jobId, 'job-photos', { job: jobId, done: done || closing, answers: latest.current });
+  // Done already pressed stays pressed when more photos are added
+  const later = (done: boolean) => finishWhenSent(jobId, 'job-photos', { job: jobId, done: done || saveOf(jobId)?.args.done === true, answers: latest.current }, 'The job');
+  useSaved(jobId, (f) => { setMsg({ ok: true, text: f.args.done ? 'Done.' : 'Photos saved.' }); ctx.reload(); });
   const keep = async (tag: string, seq: number, name: string, mode: 'raw' | 'photo', f: UploadFile, fields: Record<string, string> = {}) => {
     const p = { job: jobId, seq, shot: name, fields: { tag, ...(mode === 'raw' ? { as: 'raw' } : {}), ...fields } };
     // a step takes several; a retake of a shot takes the earlier one's place
@@ -58,15 +59,18 @@ export const JobChecklist: ClientComp<{ j: Job; listing?: unknown }> = ({ p: { j
     let files: UploadFile[] = [];
     if (library) { const r = await pickMedia(20, false); if (!r.ok) { if (r.message) setMsg({ ok: false, text: r.message }); return; } files = r.files; }
     else { const r = await takePhoto(); if (!r.ok) { const why = photoProblem(r); if (why) setMsg({ ok: false, text: why }); return; } files = [r.shot]; }
-    for (const f of files) if (!(await keep(`step:${s.key}`, 500, s.key, 'raw', f))) return;
-    later(false);
+    await picking(jobId, async () => {
+      let some = false;
+      for (const f of files) { if (!(await keep(`step:${s.key}`, 500, s.key, 'raw', f))) break; some = true; }
+      // also when one could not be kept: those before it go on their step
+      if (some) later(false);
+    });
   };
   const shot = async (seq: number, name: string, reshoot: boolean) => {
     const r = await takePhoto();
     if (!r.ok) { const why = photoProblem(r); if (why) setMsg({ ok: false, text: why }); return; }
-    const kept = await keep(`${reshoot ? 'reshoot' : 'shot'}:${name}`, reshoot ? 600 + seq : seq, name, reshoot ? 'raw' : 'photo', r.shot,
-      { taken_at: r.shot.takenAt, width: String(r.shot.width), height: String(r.shot.height) });
-    if (kept) later(false);
+    await picking(jobId, async () => { if (await keep(`${reshoot ? 'reshoot' : 'shot'}:${name}`, reshoot ? 600 + seq : seq, name, reshoot ? 'raw' : 'photo', r.shot,
+      { taken_at: r.shot.takenAt, width: String(r.shot.width), height: String(r.shot.height) })) later(false); });
   };
   const done = async () => {
     setMsg(null);
@@ -146,10 +150,9 @@ export const JobChecklist: ClientComp<{ j: Job; listing?: unknown }> = ({ p: { j
           {body(s)}
         </Card>))}
       <PhotosWaiting job={jobId} />
-      {group.save?.error ? <Notice tone="bad">{`Not saved: ${group.save.error}`}</Notice> : null}
       {c.missing.length > 0 ? <Small>Still to do: {c.missing.join('; ')}.</Small> : null}
       {msg ? <Appear><Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice></Appear> : null}
-      <Button label={pending ? 'Finishing' : 'Done: complete the job'} busy={pending} onPress={() => void done()} testID="job-complete" />
+      <Button label={pending ? 'Finishing' : 'Done: complete the job'} busy={pending} disabled={group.adding} onPress={() => void done()} testID="job-complete" />
     </View>
   );
 };
