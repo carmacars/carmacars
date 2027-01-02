@@ -841,6 +841,16 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['airwallex_sweeps']['Row']>;
         Relationships: [];
       };
+      alert_page_reasons: {
+        Row: {
+          kind: string;
+          code: string;
+          why: string;
+        };
+        Insert: Insert<Database['public']['Tables']['alert_page_reasons']['Row'], never>;
+        Update: Partial<Database['public']['Tables']['alert_page_reasons']['Row']>;
+        Relationships: [];
+      };
       api_calls: {
         Row: {
           id: number;
