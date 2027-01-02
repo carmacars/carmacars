@@ -58,11 +58,12 @@ export async function finishSave(f: Finish, arrived: Arrived[], call: Call): Pro
     return unsent ? { ...done, note: a.notEmailed } : done;
   }
   if (f.kind === 'accident-media') {
-    // the photos and videos of an accident already reported, 20 at a time (the most one call takes)
+    // the photos and videos of an accident already reported, 20 at a time (the most one call takes). No key: the server skips a
+    // file it holds, and a kept answer would leave out the photos added since
     const a = f.args as { number: string; incident: string; files: string[] };
     const media = arrived.filter((x) => a.files.includes(pathOf(x.tag)));
     for (let i = 0; i < media.length; i += 20) {
-      const r = await call('route', 'account.accidentMore', { number: a.number, incident: a.incident, media: media.slice(i, i + 20).map((x) => ({ bucket: 'condition-photos', path: x.key })), save_key: media[i]!.tag });
+      const r = await call('route', 'account.accidentMore', { number: a.number, incident: a.incident, media: media.slice(i, i + 20).map((x) => ({ bucket: 'condition-photos', path: x.key })) });
       if (!r.ok) return no(r);
     }
     return done;

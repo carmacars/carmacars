@@ -308,8 +308,12 @@ function Composer({ side, convo, t, field, onSent, onErr, onSending }: { side: S
       try { id = (await msgUpload(side, side === 'staff' ? convo : '', x.f, x.name)).id; } catch (e) { problem = e instanceof Error ? e.message : 'Not sent'; continue; }
       const went = last ? pressed.current : null;
       if (went !== null) pressed.current = null;
-      const ok = await send(last ? wordsWithFile(went, before, box.current) : '', id, last);
-      if (went !== null) { onSending(null); if (!ok) setText((now) => (now ? `${went}\n${now}` : went)); }
+      // the words leave the box with the file, so a press meanwhile does not send them a second time
+      const words = last ? wordsWithFile(went, before, box.current) : '';
+      if (words) setText((now) => (now === words ? '' : now));
+      const ok = await send(words, id, last);
+      if (went !== null) onSending(null);
+      if (words && !ok) setText((now) => (now ? `${words}\n${now}` : words));
       arrived = last && ok;
     }
     // pressed in the last moment: a message of its own; the last file did not arrive: the words come back to the box

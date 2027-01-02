@@ -204,6 +204,9 @@ test('REQ-1370: a form saves with the photos that arrived; a refusal is said onc
   const say = async (_k: string, action: string, p: Record<string, unknown>) => { calls.push([action, p]); return { ok: true }; };
   const selfie = await finishSave(f('form', { call: 'ops', action: 'x', p: { selfie: pathOf('removed') } }), got, say);
   assert.equal(selfie.ok, false, 'never saved without a photo it needs'); assert.equal(calls.length, 1);
+  const more: Array<Record<string, unknown>> = [];
+  await finishSave(f('accident-media', { number: 'N', incident: 'I', files: [pathOf('m1')] }), got, async (_k, _a, p) => { more.push(p as Record<string, unknown>); return { ok: true }; });
+  assert.deepEqual(more.map((x) => 'save_key' in x), [false], 'a kept answer would leave out the photos added since');
   await finishSave(f('messages', { side: 'customer', action: 'send', p: {}, words: 'Here', files: ['m1', 'm2'], once: 'o', notEmailed: '' }), got, say);
   assert.deepEqual(calls.slice(1).map(([, c]) => { const p = c.p as Record<string, unknown>; return [p.body, p.file_id, p.once]; }), [['', 'k/m1', 'm1'], ['Here', 'k/m2', 'm2']]);
 });

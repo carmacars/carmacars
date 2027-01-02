@@ -249,6 +249,8 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
     setMsg(null);
     if (lateProblem) { setMsg(lateProblem); go('late'); return; }
     try {
+      // a video that was refused is optional and said so above: it does not hold the check-out
+      if (video?.state === 'failed' && !video.retry) await outbox.remove(video.id);
       // photos still on their way: the completion waits for them in the queue and the person goes on
       if (outbox.unsent(group)) {
         const choice = !pickup && late ? choicePayload(lateChoice, late) : null;
