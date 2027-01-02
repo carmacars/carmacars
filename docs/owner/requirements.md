@@ -17543,3 +17543,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)
 - Done when: live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')
+
+### REQ-1562 The growth agent asks local press, car owners, rental companies and body shops (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 9:02 pm Toronto (the owner)
+- Owner: "growth agent should be reaching out to local newspapers and blogs and stuff and whatever else for PR to get us written about and published with suggested articles and stuff like that, amongst doing a bunch of other stuff to kind of grow us and doing outreach to car owners and car rental companies and whatever else is relevant."
+- Found: the growth agent only read and reported. Owner recruitment had a consent log but was off, was for an Admin to send by hand, and had nothing for press or rental companies.
+- Rule: the agent finds the business and its page; code reads that page and keeps the address only when the business itself shows it there with no note against such email. No private person, nobody we already know (customer, owner, partner, insurer, supplier, lead), nobody twice. The words come from letters and articles an Admin can read and edit; the agent adds one opening line about the reader, with no number in it. Our name, mailing address and an unsubscribe are in every email. Two emails at most: the letter and one follow-up, and none after an answer.
+- Rule: each kind has its own switch, off until the owner has seen a sample. A low number a day, working days and hours only. Returned emails or one complaint stop it by themselves. An answer from a business that is interested goes to Sales; an answer from a journalist stays with Growth.
+- Limit: no money is offered or paid, no quote, customer or figure is made up, and the owner is not named.
+- Not in this one: the other agents' roles, handovers and reviews (REQ-1556 to 1559).
+- Proof: supabase/migrations/8015_req1562_growth_outreach.sql, web/src/server/outreach-check.ts, office-agent/briefs/growth.md; off until the owner approves a sample of each kind
+- Test: supabase/tests/99_req785_crawler_errors.sql (REQ-1562), web/src/features/outreach/check.test.ts
+- Done when: live and switched on, one letter of each kind went to a business that showed its address itself, an answer reached the right agent, and an unsubscribe stopped the next email.
