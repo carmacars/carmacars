@@ -80,7 +80,11 @@ export const forgetGroup = (group: string): void => queue.forget(group);
 /** A group on a screen: its files still on their way, the refused ones, the save that waits and what has arrived. */
 export function useGroup(group: string) {
   const q = useJobPhotos(group);
-  return { ...q, save: queue.saveOf(group), got: queue.arrivedOf(group) };
+  // a save that found no signal is tried again, though no file of it is still waiting
+  const save = queue.saveOf(group);
+  const due = !!save && !save.error;
+  useEffect(() => { if (!due) return; const t = setInterval(sendWaitingPhotos, 10_000); return () => clearInterval(t); }, [due]);
+  return { ...q, save, got: queue.arrivedOf(group) };
 }
 
 /** The photos of a job (or of every job) still on this phone. */

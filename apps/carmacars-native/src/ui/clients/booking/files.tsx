@@ -64,7 +64,7 @@ export const BookingFiles: ClientComp<{ booking: string; files: BookingFileRow[]
     // REQ-1370: kept at once and sent in the background (src/photo-queue.ts)
     for (const file of picked) {
       const values = { booking, kind, batch, note, ...(priced && amount.trim() ? { amount } : {}) };
-      const kept = await queueFile({ job: group, seq: 0, shot: kind, fields: { via: 'portal', tag: 'file', action: 'booking.fileAdd', p: JSON.stringify(values) } }, file);
+      const kept = await queueFile({ job: group, seq: 0, shot: kind, fields: { via: 'portal', action: 'booking.fileAdd', p: JSON.stringify(values) } }, file);
       if (!kept) { setMsg({ ok: false, text: NOT_KEPT }); return; }
     }
     setNote(''); setAmount(''); setMsg({ ok: true, text: picked.length === 1 ? 'Added. It sends in the background.' : `${picked.length} files added. They send in the background.` });
