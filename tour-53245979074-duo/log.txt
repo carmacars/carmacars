@@ -5,3 +5,5 @@ public: signed out
   FAIL public: the tab "Account" opens /profile (/more)
 04:55:25 public 2/10 /
 04:57:11 public 3/10 /cars
+05:00:01 public 4/10 /car/bmw-x4
+05:01:41 public 5/10 /chat
