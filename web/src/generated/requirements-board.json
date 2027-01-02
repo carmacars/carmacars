@@ -14458,5 +14458,15 @@
   "done_when": "live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.",
   "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)"
+ },
+ {
+  "id": "REQ-1563",
+  "title": "Every \"could not be done\" alert is fixed at its cause, and a To do closes itself (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 2 2027 02:05 UTC, Jan 1 9:05 pm Toronto (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9426dfcKybo7YJ71ty6AjB)",
+  "done_when": "live, the count of open To dos by cause before and after is reported, each cause is fixed, or has a named owner, or truly needs a person, and no new booking has the plan with a driver outside 19 to 75.",
+  "reason": "built Jan 2 2027, waits for its release: migrations/8018_req1563_to_dos_close_themselves.sql, migrations/8019_req1563_plan_only_for_drivers_it_covers.sql, web/src/features/booking/request-options.ts (planAges)",
+  "test": "supabase/tests/99_booking_moments.sql (REQ-1563), supabase/tests/99_r41_protection.sql (REQ-1563), web/src/features/booking/refusal.test.ts (REQ-1563)"
  }
 ]

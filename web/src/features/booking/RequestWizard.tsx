@@ -35,7 +35,7 @@ import { formatPhone } from '@/features/auth/phone';
 import { ChannelChoice } from '@/features/portal/NotifyChannel';
 import { CHANNEL_LABEL, type Channel } from '@/features/phone/alerts';
 import { AddonPicker, useAddonOptions } from '@/features/addons/AddonPicker';
-import { addonsFromQuery, cleanName, fullName, noOwnerPlace, quoteOptions, unpricedLabel } from './request-options';
+import { addonsFromQuery, cleanName, fullName, noOwnerPlace, PLAN_AGE, planAges, quoteOptions, unpricedLabel } from './request-options';
 import { useBookingGame } from '@/features/games/BookingGame';
 import { RequestNotice } from './RequestNotice';
 import { Estimate, useQuote, type LabelTokens } from './Estimate';
@@ -271,6 +271,7 @@ export function RequestWizard(p: WizardProps) {
   const pickCar = (slug: string) => { setMoved(true); setD((x) => (cars[slug] && !cars[slug]!.ownerLocation ? noOwnerPlace({ ...x, car: slug, category: '' }) : { ...x, car: slug, category: '' })); setErrors((er) => { const n = { ...er }; delete n.car; return n; }); };
 
   const age = ageOn(d.dobY, d.dobM, d.dobD, d.from || today);
+  const planOk = planAges(d, d.from || today);
   // the non-refundable discount needs the pickup far enough ahead (0241): an earlier choice counts as standard until it is
   const nonRefOk = nonRefAllowed(d.from, today, p.rules.nonRefMinDays);
   // REQ-1442: an insurance replacement shows no price and takes no discount
@@ -279,7 +280,7 @@ export function RequestWizard(p: WizardProps) {
   const far = (k: string) => k === 'delivery' || k === 'airport';
   // 1202: the Protection Plan's price from a RentalCover quote for this renter and these dates, once their details are in
   const [coverAsked, setCoverAsked] = useState<{ key: string; id: string | null }>({ key: '', id: null });
-  const coverKey = car && d.coverage === '3' && car.planOffered !== false && d.from && d.to && d.first.trim() && d.last.trim() && d.email.includes('@') && d.dobY.length === 4 && d.dobM && d.dobD
+  const coverKey = car && d.coverage === '3' && planOk && car.planOffered !== false && d.from && d.to && d.first.trim() && d.last.trim() && d.email.includes('@') && d.dobY.length === 4 && d.dobM && d.dobD
     ? JSON.stringify([car.vehicleId, d.from, d.to, d.tf, d.tt, d.first.trim(), d.last.trim(), d.email.trim(), d.dobY, d.dobM, d.dobD]) : '';
   useEffect(() => {
     if (!coverKey || !car) return;
@@ -644,12 +645,12 @@ export function RequestWizard(p: WizardProps) {
             <fieldset className={fieldCls('coverage')}><legend className="label">{WIZ.covered}</legend><InfoTip k="coverage" topic="the coverage options" testId="info-coverage" />
               <p className="hint">{WIZ.coveredHint}</p>
               <div className="stack">
-                {(car?.planOffered === false ? (['1', '2', '5'] as const) : (['1', '2', '3', '5'] as const)).map((v) => (
+                {(car?.planOffered === false || !planOk ? (['1', '2', '5'] as const) : (['1', '2', '3', '5'] as const)).map((v) => (
                   <label className="option" key={v}><input type="radio" name="coverage" value={v} checked={d.coverage === v} onChange={() => set('coverage', v)} />
                     <span className="option__title">{v === '5' ? WIZ.insTitle : covText[v]!.replace(', priced in your offer', '')}</span>
                     <span className="option__body">{v === '2' ? <>{WIZ.covBody['2']} <a className="link" href="/credit-card-rental-coverage" target="_blank" rel="noopener" data-testid="coverage-cards-link">{WIZ.whichCards}<span className="vh"> (opens in a new tab)</span></a></> : v === '3' ? <>{WIZ.covBody['3']} <PlanCovers /></> : v === '5' ? WIZ.insBody : WIZ.covBody[v]}</span></label>
                 ))}
-              </div>{car?.planOffered === false && <p className="hint" data-testid="coverage-plan-not-offered">{WIZ.planNot}</p>}<p className="error" role="alert">{err('coverage') ?? ''}</p>
+              </div>{car?.planOffered === false && <p className="hint" data-testid="coverage-plan-not-offered">{WIZ.planNot}</p>}{car?.planOffered !== false && !planOk && !err('coverage') && <p className="hint" data-testid="coverage-plan-age">{PLAN_AGE}</p>}<p className="error" role="alert">{err('coverage') ?? ''}</p>
               {d.coverage === '2' && (
                 <div className="stack" data-testid="coverage-card-check">
                   <div className={fieldCls('coverageCard')}><label className="label" htmlFor="rq-card">{WIZ.whichCard}</label>

@@ -12,7 +12,7 @@ import { PullActions } from '@/ui/screen/pull-actions';
 import { torontoDay } from '@/logic/format';
 import { addDays, clock, longDate, MONTHS } from '@/logic/book/dates';
 import { emptyRequest, fromLink, requestKey, type Driver, type RequestForm } from '@/logic/book/form';
-import { addDriver, addonsFromQuery, ageOn, CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, bookingTypeFor, nonRefAllowed, noOwnerPlace, pickAsk, TYPE, TYPE_CODE, typeLine, typeProblem, type TypePrice, quoteOptions, removeLastDriver, stepOfKey, stepperHint, STEPS, unpricedLabel, WIZ, INSURANCE_COMPANIES,
+import { addDriver, addonsFromQuery, ageOn, CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, bookingTypeFor, nonRefAllowed, noOwnerPlace, pickAsk, PLAN_AGE, planAges, TYPE, TYPE_CODE, typeLine, typeProblem, type TypePrice, quoteOptions, removeLastDriver, stepOfKey, stepperHint, STEPS, unpricedLabel, WIZ, INSURANCE_COMPANIES,
   type BookHow, type BookResponses, type Channel, type Place } from '@/logic/book/web';
 import { COLOR } from '@/shared';
 import { color, font, lift, radius, space, textSize, type } from '@/theme';
@@ -161,11 +161,12 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   const nonRefOk = nonRefAllowed(d.from, today, rules?.nonRefMinDays);
   // REQ-1442: an insurance replacement shows no price and takes no discount
   const noPrice = d.coverage === '5';
+  const planOk = planAges(d, d.from || today);
   const bookingType = bookingTypeFor(d.coverage, d.bookingType, d.from, today, rules?.nonRefMinDays);
   const haveDates = !!(car && d.from && d.to);
   // 1202: the Protection Plan's price from a RentalCover quote for this renter and these dates, once their details are in
   // (the website's checkoutCoverQuote, on the server); its id goes with the price check, null keeps the table price
-  const coverKey = car && d.coverage === '3' && car.planOffered !== false && d.from && d.to && d.first.trim() && d.last.trim() && d.email.includes('@') && d.dobY.length === 4 && d.dobM && d.dobD
+  const coverKey = car && d.coverage === '3' && planOk && car.planOffered !== false && d.from && d.to && d.first.trim() && d.last.trim() && d.email.includes('@') && d.dobY.length === 4 && d.dobM && d.dobD
     ? JSON.stringify([car.vehicleId, d.from, d.to, d.tf, d.tt, d.first.trim(), d.last.trim(), d.email.trim(), d.dobY, d.dobM, d.dobD]) : '';
   const [coverAsked, setCoverAsked] = useState<{ key: string; id: string | null }>({ key: '', id: null });
   useEffect(() => {
@@ -560,13 +561,13 @@ export function RequestWizard({ params }: { params: WizardParams }) {
               <View style={s.box}>
                 <Text style={s.legend}>{WIZ.covered}</Text>
                 <Text style={[type.small, { marginBottom: space.sm }]}>{WIZ.coveredHint}</Text>
-                {(car?.planOffered === false ? ['1', '2', '5'] : ['1', '2', '3', '5']).map((v) => (
+                {(car?.planOffered === false || !planOk ? ['1', '2', '5'] : ['1', '2', '3', '5']).map((v) => (
                   <View key={v}>
                     <Choice label={v === '5' ? WIZ.insTitle : covText[v]!.replace(', priced in your offer', '')} body={v === '5' ? WIZ.insBody : WIZ.covBody[v]} on={d.coverage === v} onPress={() => set('coverage', v)} testID={`rq-coverage-${v}`} />
                     {v === '2' ? <Text style={[type.small, s.link, { marginTop: -space.xs, marginBottom: space.sm }]} accessibilityRole="link" onPress={() => open('/credit-card-rental-coverage')}>{WIZ.whichCards}</Text> : null}
                     {v === '3' ? <PlanCovers onOpen={open} /> : null}
                   </View>))}
-                {car?.planOffered === false ? <Text style={type.small}>{WIZ.planNot}</Text> : null}
+                {car?.planOffered === false ? <Text style={type.small}>{WIZ.planNot}</Text> : !planOk && !err('coverage') ? <Text style={type.small}>{PLAN_AGE}</Text> : null}
                 {err('coverage') ? <ErrorText text={err('coverage')!} /> : null}
                 {d.coverage === '2' ? (<>
                   <Select label={WIZ.whichCard} value={cards.data?.find((c) => c.id === d.coverageCard)?.label ?? (cards.data ? WIZ.chooseCard : WIZ.loadingCards)} onPress={() => setSheet('card')} error={err('coverageCard')} testID="coverage-card-select" />

@@ -48,7 +48,7 @@ export type RequestData = z.infer<typeof requestShape>;
 export const emptyRequest = (): RequestData => requestShape.parse({});
 
 export { ageOn, dobIso, STEP_OF, stepOfKey } from './request-options';
-import { ageOn, dobIso, fullName, sameName } from './request-options';
+import { ageOn, dobIso, fullName, PLAN_AGE, planAges, sameName } from './request-options';
 const isEmail = (v: string) => email.safeParse(v).success;
 
 export const DRIVER_IS_YOU = 'This is the main driver, who is already included. Remove them here: there is no additional driver fee for the main driver.';
@@ -102,6 +102,7 @@ export function checkRequest(v: RequestData, r: RequestRules, ctx: { todayIso: s
   if (v.licClass === 'other' && v.licIssuer.length < 2) set('licIssuer', 'Tell us which province, state or country issued it.');
   // 0093: a car with insurance included needs no choice (the database sets option 4)
   if (!ctx.insuranceIncluded && !['1', '2', '3', '5'].includes(v.coverage)) set('coverage', 'Choose how the car will be covered. You can change it before pickup.');
+  if (!ctx.insuranceIncluded && v.coverage === '3' && !planAges(v, ref)) set('coverage', PLAN_AGE);
   // REQ-1171: an insurance replacement needs the insurer's name; the rest is optional (we call the insurer)
   if (v.coverage === '5' && v.insInsurer.length < 2) set('insInsurer', 'Tell us which insurance company handles your claim.');
   if (v.coverage === '5' && v.insAdjEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.insAdjEmail)) set('insAdjEmail', 'Check the adjuster\'s email, or leave it empty.');

@@ -326,6 +326,48 @@ select test.eq('a To do: the same line from a call is added once, in plain words
   (select detail from tasks where dedupe_key = 'insurer_call:00000000-0000-4000-8000-000000007999'), E'Number: \nThey said Jan 5, 2027 at 9:00 pm');
 delete from tasks where dedupe_key = 'insurer_call:00000000-0000-4000-8000-000000007999';
 
+-- REQ-1563 (8018): a To do closes by itself once its question is answered or nobody can act on it, and stays while it is open
+select test.mk_vehicle('bm_self', 'bm_olive');
+select test.mk_vehicle('bm_gone', 'bm_olive');
+select test.mk_booking('BM-SELF', 'bm_self', 'bm_ivan', to_char((now() - interval '9 days') at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'),
+                       to_char((now() + interval '5 days') at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), 'confirmed');
+select test.mk_booking('BM-GONE', 'bm_gone', 'bm_ivan', to_char((now() - interval '9 days') at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'),
+                       to_char((now() - interval '2 days') at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), 'confirmed');
+set session_replication_role = replica;
+update bookings set status = 'on_rent', bill_to = 'renter', deposit_cents = 50000, deposit_waived_at = null where booking_number = 'BM-SELF';
+update bookings set status = 'on_rent' where booking_number = 'BM-GONE';
+insert into tasks (queue, task_type, title, detail, booking_id, vehicle_id, dedupe_key, due_at)
+  select 'cs', x.k, 'BS ' || b.booking_number || ' ' || x.k || coalesce(' ' || x.n, ''), x.d, b.id, b.vehicle_id,
+         case when x.k = 'rolling_week_due' then 'rolling_week_due:' || b.id || ':' || coalesce(x.n, extract(epoch from b.return_at)::bigint::text) end, now()
+    from bookings b, (values ('late_return', null, null), ('past_trip_open', null, null), ('rolling_week_due', null, null), ('rolling_week_due', '5', null), ('rolling_week_due', '5:owed', null),
+                             ('cover_buy', null, null), ('card_name_review', null, null), ('deposit_hold_lapsed', null, null),
+                             ('live_rental_coverage', null, null), ('live_rental_deposit', null, null)) x(k, n, d)
+   where b.booking_number in ('BM-SELF', 'BM-GONE');
+insert into tasks (queue, task_type, title, detail, created_at) values
+  ('cs', 'auto_reply_handoff', 'BS mail answered', 'From bm_asked@example.test. The automatic answer was not used: x. Reply in the inbox.', now() - interval '1 day'),
+  ('cs', 'auto_reply_handoff', 'BS mail waits', 'From bm_waits@example.test. The automatic answer was not used: x. Reply in the inbox.', now() - interval '1 day'),
+  ('cs', 'auto_reply_handoff', 'BS mail old', 'From bm_old@example.test. The automatic answer was not used: x. Reply in the inbox.', now() - interval '8 days');
+insert into app_events (code, entity, payload) values ('sales_lead_reply', 'lead', '{"to": "bm_asked@example.test", "answer": "Yes"}');
+set session_replication_role = origin;
+create or replace function test.bm_self() returns text language sql stable as $$
+  select string_agg(substr(t.title, 4), ', ' order by t.title) from app.dh_resolved_tasks_8018() d join tasks t on t.id = d.task_id where t.title like 'BS %' $$;
+select test.eq('closes itself: a late return and a week settled by the new return time, an email answered; a rental still late keeps both', test.bm_self(),
+  'BM-GONE rolling_week_due 5, BM-SELF late_return, BM-SELF past_trip_open, BM-SELF rolling_week_due 5, mail answered');
+set session_replication_role = replica;
+update bookings set status = 'returned' where booking_number = 'BM-GONE';
+update bookings set bill_to = 'insurer', insurer_id = test.id('insurer:bm'), deposit_waived_at = now(), deposit_waived_by = test.id('bm_admin'), deposit_waived_reason = 'x' where booking_number = 'BM-SELF';
+set session_replication_role = origin;
+select test.eq('closes itself: after the return, the insurer pays, the deposit waived; money still owed stays', test.bm_self(),
+  'BM-GONE card_name_review, BM-GONE cover_buy, BM-GONE rolling_week_due, BM-GONE rolling_week_due 5, BM-SELF deposit_hold_lapsed, BM-SELF late_return, BM-SELF live_rental_coverage, BM-SELF live_rental_deposit, BM-SELF past_trip_open, BM-SELF rolling_week_due 5, mail answered');
+delete from tasks where title = 'BS BM-SELF rolling_week_due';   -- the sweep keeps one of two of a kind
+select app.job_todo_sweep_pre7310(now());
+select test.eq('the sweep closes them with the reason; the email nobody answered stays for 7 days',
+  (select string_agg(t.title || ': ' || t.completion_note, '; ' order by t.title) from tasks t where t.title in ('BS mail answered', 'BS mail old', 'BS BM-GONE cover_buy')) || '/' ||
+  (select string_agg(t.title, ', ' order by t.title) from tasks t where t.title like 'BS %' and t.status = 'open' and (t.title like '%owed' or t.title like '%mail%' or t.task_type = 'card_name_review')),
+  'BS BM-GONE cover_buy: The booking is over (returned): closed by itself; BS mail answered: The email is answered: closed by itself; BS mail old: Expired: nobody needed it after 7 days'
+  || '/BS BM-GONE rolling_week_due 5:owed, BS BM-SELF card_name_review, BS BM-SELF rolling_week_due 5:owed, BS mail waits');
+delete from tasks where title like 'BS %';
+
 -- ================================================================ switches
 update program_settings set notify_return_soon = false where id = (app.settings()).id;
 select test.mk_booking('BM-OFF', 'bm_off', 'bm_ivan', test.bmt('12:00', '-1 day'), test.bmt('20:00'), 'on_rent');

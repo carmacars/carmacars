@@ -2320,7 +2320,16 @@
     "admins": [
      "Marketing emails skip office, machine and our own mailboxes.",
      "Logs > Emails shows how late emails really are: a planned wait until 10 am no longer counts.",
-     "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it."
+     "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it.",
+     "To dos that are settled or too old to act on close by themselves within the hour, each with the reason.",
+     "The Protection Plan can no longer be put on a booking with a driver younger than 19 or older than 75."
+    ],
+    "staff": [
+     "To dos that are settled or too old to act on close by themselves within the hour, each with the reason.",
+     "The Protection Plan can no longer be put on a booking with a driver younger than 19 or older than 75. Use their own policy (OPCF 27) or credit card coverage."
+    ],
+    "renters": [
+     "The request form offers the Protection Plan only when every driver is 19 to 75 at pickup, and says so."
     ]
    }
   }

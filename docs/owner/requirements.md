@@ -17543,3 +17543,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)
 - Done when: live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')
+
+### REQ-1563 Every "could not be done" alert is fixed at its cause, and a To do closes itself (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 2 2027 02:05 UTC, Jan 1 9:05 pm Toronto (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9426dfcKybo7YJ71ty6AjB)
+- Owner: "Have you gone through all of the error alerts and alerts that state that something couldn't get done properly and made sure to fix those issues permanently so that it doesn't happen again?"
+- Found (Jan 1 2027): 563 To dos were open, of 126 kinds. About one in six was over already: a late return of a rental extended since, cover to buy for a car that is back, the deposit of a rental that has one, a check list of an earlier day. Each of those kinds closed only when a person pressed Done or the booking ended. The Protection Plan was sold on four rentals with an 18 year old driver though it covers ages 19 to 75: only the policy step checked the age, after the sale.
+- Rule (8018): the hourly sweep closes a To do as soon as its question is answered or nobody can act on it any more, and writes why. It never closes one about money still owed or a deposit still held, and it moves no money. A check list of a day ends with the day.
+- Rule (8019): the Protection Plan cannot be put on a booking when a driver is outside 19 to 75 at pickup: not by a request, an offer, a switch or an added driver. The website and the app do not offer it then and say why. Bookings that had it stay as they are.
+- Proof: built Jan 2 2027, waits for its release: supabase/migrations/8018_req1563_to_dos_close_themselves.sql, supabase/migrations/8019_req1563_plan_only_for_drivers_it_covers.sql, web/src/features/booking/request-options.ts (planAges)
+- Test: supabase/tests/99_booking_moments.sql (REQ-1563), supabase/tests/99_r41_protection.sql (REQ-1563), web/src/features/booking/refusal.test.ts (REQ-1563)
+- Done when: live, the count of open To dos by cause before and after is reported, each cause is fixed, or has a named owner, or truly needs a person, and no new booking has the plan with a driver outside 19 to 75.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8019') and not exists (select 1 from bookings b where b.created_at > '2027-01-03' and b.coverage_option = 3 and b.status::text in ('requested', 'offered', 'pending_payment', 'confirmed') and app.plan_age_block(b) is not null)
