@@ -10,7 +10,7 @@ export default {
   // REQ-613: no email address or phone number in the email; replies go to the marketing reply-to (contact@)
   noContact: true,
   help: '**Questions?** Reply to this email. We reply {{reply_time}}.',
-  trigger: 'Holiday greeting (7769, REQ-1406, app.job_holiday_greetings): on the day of each holiday in Admin > Marketing > Promo calendar, Holiday greetings. Once per holiday to every address in the marketing audience, minus anyone unsubscribed, bounced or suppressed, with a car out or money owed, insurer renters and do-not-email bookings. With a small discount code and reward points; on a day of remembrance the words only.',
+  trigger: 'Holiday greeting (7769, REQ-1406, app.job_holiday_greetings): on the day of each holiday in Admin > Marketing > Promo calendar, Holiday greetings. Once per holiday to every address in the marketing audience, minus anyone unsubscribed, bounced or suppressed, with a car out or money owed, insurer renters and do-not-email bookings. With a small discount code and reward points; on a day of remembrance the words only. Current owners without a WhatsApp group and active staff get the approved words and their points, never a code, on the ten holidays of REQ-1534.',
   timing: 'On each holiday, in the marketing hours',
   subject: '{{greeting}}',
   preheader: '{{preheader_text}}',

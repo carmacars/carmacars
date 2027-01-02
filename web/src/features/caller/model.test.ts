@@ -5,6 +5,7 @@ import {
   DISMISS_KEEP_MS, balanceWords, bookingHref, bookingWords, callState, callerTitle, depositWords, noteProblem, pruneDismissed, renterHref, visibleCalls,
   type CallerRenter, type LiveCall
 } from './model.ts';
+import { askOutcome, askView, type Ask } from '../ask/model.ts';
 
 // The caller pop-up and renter notes (migration 0800): what the pop-up says about a call and a renter, which calls it
 // shows, and that every portal frame and read is wired (the Admin's and customer service's).
@@ -143,6 +144,33 @@ test('a new thing always shows its line, the sound only when the tab can play', 
   assert.equal(show(seen, { alert: { at: 5, kind: 'alert' } }, null), null);
   assert.equal(show(seen, { visitor: 9 }, null), null);
   assert.equal(show(null, { alert: { at: 6, kind: 'alert' } }, null), null);
+});
+
+// REQ-1560: a question an agent asks a person, over the whole screen
+test('an agent\'s question: full screen, one line while the person is busy, back when its answer is needed', () => {
+  const now = Date.parse('2027-01-02T15:00:00Z');
+  const q = (id: string, over: Partial<Ask> = {}): Ask => ({ id, title: 'Give the Yukon a day longer?', options: [{ key: 'yes', label: 'Yes' }], asked_at: '2027-01-02T14:00:00Z', ...over });
+  const s = { busy: false, aside: [] as string[], onPage: false };
+  assert.deepEqual([askView([q('a'), q('b')], now, s).mode, askView([q('a'), q('b')], now, s).more], ['full', 1]);
+  assert.equal(askView([q('a')], now, { ...s, busy: true }).mode, 'bar', 'typing or on a call: never over it');
+  assert.equal(askView([q('a')], now, { ...s, busy: 'hold' }).mode, 'none', 'somebody signs or hands a car over: out of sight');
+  // the marks AskScreen looks for stand on those screens
+  const src = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  for (const [mark, file] of [['esign-flow', 'signing/EsignFlow'], ['sign-doc-form', 'pdf-sign/SignDocument'], ['checklist', 'field/Checklist']] as const) assert.ok(src('../ask/AskScreen.tsx').includes(`[data-testid="${mark}"]`) && src(`../${file}.tsx`).includes(`data-testid="${mark}"`), mark);
+  assert.match(src('../portal/SignaturePad.tsx'), /className={`sigpad/);
+  assert.equal(askView([q('a')], now, { ...s, aside: ['a'] }).mode, 'bar', 'the record is open beside it');
+  assert.equal(askView([q('a')], now, { ...s, onPage: true }).mode, 'none', 'its own page is open');
+  const off = { off_until: '2027-01-02T17:00:00Z' };
+  assert.equal(askView([q('a', off)], now, s).mode, 'none', 'put off');
+  assert.equal(askView([q('a', off), q('b')], now, s).q?.id, 'b', 'the next one still opens');
+  assert.equal(askView([q('a', off)], Date.parse('2027-01-02T17:00:01Z'), s).mode, 'full', 'back after the time');
+  assert.equal(askView([q('b'), q('a')], now, { ...s, shown: 'a' }).q?.id, 'a', 'a newer one never takes its place');
+  assert.deepEqual([askView([q('a'), q('b')], now, { ...s, aside: ['a'] }).mode, askView([q('a'), q('b')], now, { ...s, aside: ['a'] }).q?.id], ['full', 'b'], 'one set aside holds back no other');
+  assert.equal(askView([q('a', { status: 'answered' })], now, s).mode, 'none', 'a settled one never opens');
+  assert.equal(askOutcome([q('a', { status: 'answered', answered_by: 'Jo', answer_text: 'Yes' })], 'a', now), 'Jo answered this first: Yes');
+  assert.equal(askOutcome([q('a', { status: 'answered', mine: true, answer_text: 'Yes' })], 'a', now), 'Sent. The agent gets on with it now.');
+  assert.equal(askOutcome([q('a')], 'a', now), null, 'still open: nothing to say');
+  for (const f of ['admin', 'staff']) assert.match(readFileSync(new URL(`../../app/${f}/layout.tsx`, import.meta.url), 'utf8'), /<AskScreen /, `${f} portal shows it`);
 });
 
 import { desktopNotice } from '../sounds/desktop.ts';

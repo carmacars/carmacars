@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AiBotWatch, CrawlWatch, Rewarm, SLOW_MS, aiBot, crawlEngine, safePath } from './crawl-watch.ts';
+import { AiBotWatch, CrawlWatch, Rewarm, SLOW_MS, aiBot, answerBot, crawlEngine, safePath } from './crawl-watch.ts';
 
 const T = Date.parse('2026-12-06T01:00:10Z');
 const ok = { engine: 'google' as const, status: 200, ms: 300, path: '/cars', aborted: false, cause: null, copy: false };
@@ -73,6 +73,8 @@ test('REQ-1182: the AI bot is named by its token, the longer token first, and co
   assert.equal(aiBot('Mozilla/5.0 (compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot)'), 'OAI-SearchBot');
   assert.equal(aiBot('Mozilla/5.0 (KHTML, like Gecko; compatible; BraveSearchBot/1.0) Chrome/153'), 'BraveSearchBot');
   assert.equal(aiBot('Mozilla/5.0 Chrome/120'), null);
+  // REQ-1422: the engines that answer a person have their own lane; the bulk readers and visitors do not
+  assert.deepEqual(['PerplexityBot/1.0', 'GPTBot/1.2', 'BraveSearchBot/1.0', 'Applebot/0.1', 'YandexBot/3.0', 'Chrome/120'].map(answerBot), [true, true, true, false, false, false]);
   const w = new AiBotWatch();
   w.record('GPTBot', 200, T); w.record('GPTBot', 503, T); w.record('GPTBot', 404, T);
   assert.deepEqual(w.flush(T), []);

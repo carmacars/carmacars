@@ -238,8 +238,11 @@ export const PAY_FORM = {
   errCvc: 'Enter the 3 or 4 digits.',
   approved: 'Card approved. Recording your payment.',
   notThrough: 'The payment did not go through.',
+  /** REQ-1475: the card was approved and our own recording step failed: never "did not go through" */
+  unconfirmed: 'Your card was approved, but this page could not confirm the payment. Do not pay again. Reload in a few minutes; if it still shows as due, call us.',
   declined: 'The payment was declined.',
-  sent: 'Your payment was sent. This page will update in a moment.',
+  /** REQ-1475: the step failed before anything was approved */
+  unreachable: 'We could not reach the card processor. Nothing was charged as far as we can see: reload before trying again.',
   noLoad: 'The payment form did not load. Reload the page.',
   sending: 'Sending',
   waitLoad: 'Wait for the card form to finish loading',
@@ -297,6 +300,8 @@ export const BANKING = {
 
 /** OwnerCardForm (REQ-928): the card on file for the fees, saved on Airwallex. */
 export const OWNER_CARD = {
+  /** REQ-1475: saving a card charges nothing, so it never says "do not pay again" */
+  notSaved: 'We could not reach the card processor and the card may not be saved. Reload this page to check.',
   add: 'Save a card for your fees',
   replace: 'Replace the card',
   lead: 'Nothing is charged now. We charge this card for an invoice, once, and email you each time. A new card replaces the one on file.',

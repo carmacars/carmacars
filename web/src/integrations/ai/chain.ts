@@ -36,6 +36,14 @@ export interface ChainDeps {
 type Fail = { ok: false; reason: string; message: string };
 const PASS_ON = new Set(['quota', 'unavailable', 'timeout', 'invalid_output']);
 
+/** Why background work of this purpose is not asked now: the month's stop line or the day's part; null when it may go (a person's
+ *  call always may). REQ-931: a job that can wait asks this first, so waiting work is not tried and recorded as refused again and again. */
+export async function heldBack(purpose: string, deps: ChainDeps, text: boolean): Promise<'quota' | 'day_share' | null> {
+  if (PERSON_PURPOSES.has(purpose)) return null;
+  if (deps.apiStopped && (await deps.apiStopped().catch(() => false))) return 'quota';
+  return deps.shareUsed && (await deps.shareUsed(text).catch(() => false)) ? 'day_share' : null;
+}
+
 /** Runs a call down the chain: the first link that answers wins. With no answer: the quota refusal if any link gave one
  *  (callers then wait for the allowance, nothing is counted), else the last failure. */
 async function run<R extends { ok: boolean }>(purpose: string, links: Partial<Record<Provider, unknown>>, deps: ChainDeps, call: (p: Provider) => Promise<R>, none: () => R, modelOf: (r: R) => string | null, text = false): Promise<R> {
@@ -43,15 +51,12 @@ async function run<R extends { ok: boolean }>(purpose: string, links: Partial<Re
   const order = providerOrder(purpose).filter((p) => links[p]);
   let last: R | null = null, quota: R | null = null;
   for (const p of order) {
-    if (p === 'api' && !PERSON_PURPOSES.has(purpose) && deps.apiStopped && (await deps.apiStopped().catch(() => false))) {
-      const stop = { ok: false, reason: 'quota', message: 'This month\'s AI spend reached its stop line (Admin To do): background AI work waits for next month' } as unknown as R;
-      try { deps.served({ purpose, provider: p, ok: false, reason: 'quota', ms: 0 }); } catch { /* ignore */ }
-      last = stop; quota = quota ?? stop;
-      continue;
-    }
-    if (!PERSON_PURPOSES.has(purpose) && deps.shareUsed && (await deps.shareUsed(text).catch(() => false))) {
-      const stop = { ok: false, reason: 'quota', message: 'The rest of today\'s AI allowance is kept for licences and people who wait: tried again tomorrow' } as unknown as R;
-      try { deps.served({ purpose, provider: p, ok: false, reason: 'day_share', ms: 0 }); } catch { /* ignore */ }
+    const held = await heldBack(purpose, deps, text);
+    if (held) {
+      const message = held === 'quota' ? 'This month\'s AI spend reached its stop line (Admin To do): background AI work waits for next month'
+        : 'The rest of today\'s AI allowance is kept for licences and people who wait: tried again tomorrow';
+      const stop = { ok: false, reason: 'quota', message } as unknown as R;
+      try { deps.served({ purpose, provider: p, ok: false, reason: held, ms: 0 }); } catch { /* ignore */ }
       last = stop; quota = quota ?? stop;
       continue;
     }

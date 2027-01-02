@@ -152,6 +152,8 @@ export interface ExtOffers {
   open?: { waits?: string | null } | null;
 }
 /** What one tap on an extension offer did (the site's extendWithOption). */
+/** The offers of app.extension_offers by their code; the same list as the check on booking_extensions.option_code (model of 7952). */
+export const EXTEND_OPTIONS = ['1h', '3h', '6h', '1d', '2d', '3d', '1w', '1m'] as const;
 export interface ExtendOutcome { state: 'paid' | 'approved' | 'requested' | 'link'; newReturnAt: string; totalCents: number; extensionId?: string; url?: string; message?: string }
 export interface ExtendView {
   number: string; return_at: string; return_date: string; return_time: string; approved: { id: string; total_cents: number; new_return_at: string; rolling?: boolean } | null; has_card: boolean; status: string;

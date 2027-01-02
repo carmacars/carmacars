@@ -65,7 +65,7 @@ const TURN_AWAY = /(?<!\bif you )\b(?:(?:please )?(?:don't|do not) (?:(?:come|he
  *  A rule of the rental (not over the km, not off road, not out of the country, not without a licence) is no such message. */
 const THE_CAR = '(?: (?:it|(?:the|your|this|that) (?:[\\w-]+ )?[\\w-]+))?';
 const RULE = '(?:over|past|more|faster|above|beyond|off|out|outside|across|into|by|down|away|after|drunk|impaired|uninsured|without|unless|under the influence|in(?! (?:this|its|that|the meantime))|to(?! (?:work|home|school|the shop|the office|the garage|a garage|us|our))|with (?:alcohol|an?y? |more|no |pets?|expired|suspended)|on (?:the )?(?:\\d|highway|hwy|toll|any |ice|gravel|unpaved|private|a |an )|for (?:uber|lyft|ride|hire|money|pay|deliver|commercial|doordash|skip|any))';
-const DONT_DRIVE = new RegExp(`\\b(?:(?:don't|do not|never|shouldn't|should not|better not|best not|please not|not to|stop|avoid|hold off on)(?: (?:be|keep|please|yet|continue|continue to|to|even))? driv(?:e|ing)\\b(?!${THE_CAR} ${RULE})|(?:don't|do not|stop|avoid|hold off on) us(?:e|ing) (?:the|your|this) (?:car|vehicle|truck|suv|van)\\b(?! (?:for|to|as|in|off|outside|over|without|unless|after)\\b)|(?:leave|keep) (?:it|(?:the|your) (?:[\\w-]+ )?[\\w-]+) parked (?:there |here )?(?:until|till|for now))`, 'i');
+const DONT_DRIVE = new RegExp(`\\b(?:(?:don't|do not|never|shouldn't|should not|better not|best not|please not|not to|stop|avoid|hold off on)(?: (?:be|keep|please|yet|continue|continue to|to|even))? driv(?:e|ing)\\b(?!${THE_CAR} ${RULE})|(?:don't|do not|stop|avoid|hold off on) us(?:e|ing) (?:the|your|this) (?:car|vehicle|truck|suv|van)\\b(?! (?:for|to|as|in|off|outside|over|without|unless|after)\\b)|(?:leave|keep) (?:it|(?:the|your) (?:[\\w-]+ )?[\\w-]+) parked (?:there |here )?(?:until|till|for now)|park (?:it|(?:the|your) [\\w-]+) and (?:don't|do not|stop) us(?:e|ing)\\b|(?:don't|do not|not to) take (?:it|(?:the|your) [\\w-]+) on(?:to)? the road|stay off the road(?! with| after| if)|(?:best|better)(?: if| that)? you (?:not|don't|do not) drive\\b)`, 'i');
 /** The other half of REQ-1492: nobody who has not seen the car says that it is safe. "Fine to drive to Ottawa" is about a place. */
 const SAFE_DRIVE = /\bsafe (?:for you )?to (?:keep |still )?driv(?:e|ing)\b(?!(?: (?:it|(?:the|your) [\w-]+))? (?:in|at)\b)|\b(?:fine|okay|ok|good) (?:for you )?to (?:keep |still )?driv(?:e|ing)\b(?!(?: (?:it|(?:the|your) [\w-]+))? (?:to|out|into|in|across|up|with|at|from|there|once|when|after|if|as soon)\b)|\bcan (?:still )?safely (?:keep )?driv(?:e|ing)\b|\bdriv(?:e|ing) (?:it |the car )?safely (?:for now|until|till|as is)\b/i;
 /** REQ-1493 (the owner, Dec 30: "Stop asking customers for updates regarding issues with their cars."). */
@@ -106,7 +106,7 @@ export function plainWords(body, { places = null, text = true, owner = false, st
   w = owner ? null : found(TURN_AWAY);
   if (w) return `"${w}": never turn a customer away. Offer one named car that is available for their time (car_calendar) and what to do to take it.`;
   w = owner || staff ? null : found(DONT_DRIVE);
-  if (w) return `"${w}": never tell a renter to stop driving a car they pay for (REQ-1492). Say what we do about it and when it is fixed or swapped. Brakes, lights, steering, smoke, an airbag or a wheel: hand back with "SAFETY" first, and a person calls them.`;
+  if (w) return `"${w}": never tell a renter to stop driving a car they pay for (REQ-1492). Say what we do about it and when it is fixed; another car only when it can't be driven (REQ-1511). Brakes, lights, steering, smoke, an airbag or a wheel: hand back with "SAFETY" first, and a person calls them.`;
   w = owner || staff ? null : found(SAFE_DRIVE);
   if (w) return `"${w}": never say that a car is safe to drive (REQ-1492). Say what we do about it; a person who knows the car answers that question.`;
   w = owner || staff ? null : found(ASKS_FAULT);
@@ -188,12 +188,14 @@ export function carTalk(body) {
 
 /** REQ-1524: a person's task gives the exact words for a customer: "exactly" or "exact words", then the words in double quotes. 'given': the
  *  message is one of them (a last full stop more or less is the same). 'other': it is not. null: the task gives no exact words. Any other quote
- *  in the task, such as what the customer wrote, is not for sending. */
+ *  in the task, such as what the customer wrote, is not for sending. A given "free" may not go out (REQ-1550): up to three other words in its
+ *  place ("available", "at no charge") are still the given words. */
 const EXACT = /\bexact(?:ly)?\b[^".!?]{0,120}"([^"]{5,1000})"/gi;
 export function givenWords(body, task) {
   const plain = (x) => tidy(x).replace(/[\u201c\u201d]/g, '"'), bare = (x) => plain(x).replace(/[\s.!?]+$/, '');
   const all = [...plain(task).matchAll(EXACT)].map((m) => bare(m[1]));
-  return all.length ? (all.includes(bare(body)) ? 'given' : 'other') : null;
+  const same = (given) => given === bare(body) || /\bfree\b/i.test(given) && new RegExp(`^${given.split(/\b(?:an? |feel )?free(?: of charge| to)?\b/i).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(?:[a-z]+ ){0,3}[a-z]+')}$`, 'i').test(bare(body));
+  return all.length ? (all.some(same) ? 'given' : 'other') : null;
 }
 export const NOT_THE_WORDS = 'A person gave you the exact words for this customer, in quotes in your item. Send those and no others. If they are refused, send nothing and hand back with the reason.';
 
@@ -459,11 +461,17 @@ export function offerNote(words) {
   return odd ? `"${odd}": the offer shows the price, the deposit and the dates by itself. Leave amounts, percentages, days, times and the deposit out of its note.` : null;
 }
 
+const KEEPS = '(?:extend\\w*|extension|keep (?:it|(?:the|your|that) [\\w-]+)|stay longer)';
+/** REQ-1473 (CC-10993, Dec 27): the same extension was refused twice because an unpaid offer followed. The renter who has the car keeps it, whoever
+ *  is next. "We can't extend it until you pay" is a step and no refusal. */
+const NO_EXTENSION = new RegExp(`\\b(?:can't|cannot|can not|couldn't|unable to|not able to|won't be able to|not possible to)\\b[^.!?]{0,25}\\b${KEEPS}\\b(?![^.!?]*\\b(?:until|till|unless|without|before you|by (?:text|phone|e-?transfer|cash)|twice|past|beyond)\\b)|\\b(?:isn't|is not|not) (?:\\w+ )?available\\b[^.!?]{0,30}\\b(?:${KEEPS}|after (?:your return|that|then)|those (?:extra )?days)|\\b(?:booked|reserved|taken)\\b[^.!?]{0,30}\\b(?:right after|after (?:you|your)|next)\\b[^!?]{0,80}\\b(?:back|return it|due)\\b|\\b(?:next|another|other) (?:renter|booking|customer|person)\\b[^!?]{0,80}\\b(?:(?:must|has to|have to|needs? to) (?:be|come|bring|return)|bring it back|due back)\\b`, 'i');
 /** REQ-1518 (Dec 31): "the price is not set" and "don't send an e-Transfer" went to a renter whose page showed the price. ext: the bookings with an
  *  extension price: { number, page, open }. */
 export function deniesExtension(body, ext = []) {
   const x = tidy(body), e = ext?.find((i) => i.open) ?? ext?.[0];
   if (!e) return null;
+  const no = NO_EXTENSION.exec(x)?.[0];
+  if (no) return `"${no}": the renter who has the car keeps it, whoever is booked next, paid or not (REQ-1473, REQ-1489). Say yes, give the price of get_booking (extension) and send ${e.page}.`;
   const noPrice = /\b(?:price|amount|cost|total)\b(?: (?:for|of) [^.!?$]{1,50}?)? (?:(?:is|has|was)(?: not|n't)(?: been)?|not)(?: yet)? (?:set|confirmed|ready|available|calculated|finali[sz]ed)\b|\bno (?:price|amount) (?:is |has been )?(?:set|yet)\b|\b(?:don't|do not) have (?:a|the|an|your)(?: \w+)? (?:price|amount)\b/i.test(x);
   // an order not to pay, not "you don't pay delivery again" or "don't send a second e-Transfer"
   const noPay = !!e.open && /(?:^|[.!?,:;] ?|\bplease |\bso |\bbut |\band )(?:please )?(?:(?:don't|do not) (?:send|pay|make)|hold off on (?:sending|paying|making))(?: (?:the|an?|any|your|us))*(?: (?:e-?transfer|payment|money|anything|it|yet|now|until))\b(?! (?:extra|again|twice|more))/i.test(x);

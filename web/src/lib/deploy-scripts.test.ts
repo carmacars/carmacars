@@ -117,8 +117,11 @@ test('REQ-1179, REQ-1191: a certificate or key of several lines reaches the serv
   const { tmpdir } = await import('node:os');
   const f = join(mkdtempSync(join(tmpdir(), 'env-')), 'web.env');
   const pem = '-----BEGIN PRIVATE KEY-----\nab\ncd\n-----END PRIVATE KEY-----\n';
-  const out = execFileSync('bash', [join(ROOT, 'scripts/deploy/web-vps.sh'), 'envfile', f], { encoding: 'utf8', env: { ...process.env, CALLS_PROVIDER: 'off', QUO_API_KEY: '', WALLET_PASS_KEY: pem } });
+  const out = execFileSync('bash', [join(ROOT, 'scripts/deploy/web-vps.sh'), 'envfile', f], { encoding: 'utf8', env: { ...process.env, CALLS_PROVIDER: 'off', QUO_API_KEY: '', POSTGRID_API_KEY: 'k1', WALLET_PASS_KEY: pem } });
   assert.doesNotMatch(out, /left out/);
+  // REQ-1552: the cheque key reaches the server too, from its own GitHub secret
+  assert.match(readFileSync(f, 'utf8'), /^POSTGRID_API_KEY='?k1'?$/m);
+  assert.match(readFileSync(join(ROOT, '.github/workflows/deploy-vps.yml'), 'utf8'), /POSTGRID_API_KEY: \$\{\{ secrets\.POSTGRID_API_KEY \}\}/);
   for (const n of ['WALLET_PASS_KEY']) assert.ok(readFileSync(f, 'utf8').includes(`${n}='${pem.trim().replace(/\n/g, '\\n')}'\n`), n);
 });
 

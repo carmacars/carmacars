@@ -1,4 +1,5 @@
 'use server';
+import { PAY_FORM } from '@/features/app-words/owner-money';
 import type { Json } from '@/lib/db/types';
 import { revalidatePath } from 'next/cache';
 import { DbError, rpc } from '@/lib/db/repo';
@@ -69,7 +70,18 @@ export async function startInvoicePayment(number: string): Promise<R<StartedInvo
     if (f.status === 'paid') return fail('This invoice is paid. Thank you.', 'paid');
     if (f.pending) return fail('A payment for this invoice is already processing. We will email you when it clears.', 'pending');
     if (!f.payable) return fail('This invoice cannot be paid online. Call us and we will help.', 'not_payable');
-    const i = await invoiceIntent(f);
+    let i = await invoiceIntent(f);
+    // REQ-1475: paid on an earlier visit and our recording failed: recorded now, never asked for twice
+    for (let n = 0; n < 5 && (i.status === 'succeeded' || i.status === 'processing'); n++) {
+      const s = await settleInvoiceIntent(i.id, user.id).catch(() => null);
+      if (!s) return fail(PAY_FORM.unconfirmed, 'pending');
+      revalidatePath(`/owner/invoices/${number}`);
+      if (!s.ok) return fail(s.message);
+      if (s.status === 'pending') return fail('A payment for this invoice is already processing. We will email you when it clears.', 'pending');
+      const now = await myInvoice(number, user.id);
+      if (now.status === 'paid' || now.balance_cents <= 0) return fail('This invoice is paid. Thank you.', 'paid');
+      i = await invoiceIntent(now, i.id);
+    }
     const p = await payments();
     const s = cardStarted(p.name, i);
     if (!s.ok) return s;

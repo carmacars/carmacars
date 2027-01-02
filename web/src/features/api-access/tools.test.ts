@@ -1,7 +1,8 @@
+import { checkReply } from '../chat/guardrails.ts';
 // API access (release 28, B3): the tool list, the scopes and the secrets.   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, SUPPLIER_QUOTE_TOOLS, FIELD_JOB_TOOLS, claimFileKind } from './tools.ts';
 import { promiseHeld, promiseIn } from './promises.ts';
 import { givenWords, plainWords } from './plain-words.mjs';
@@ -53,10 +54,14 @@ const SQL = BASELINE_SQL
   + readFileSync(new URL('../../../../supabase/migrations/7882_req1466_mark_keeping_from_the_connector.sql', import.meta.url), 'utf8')
   // REQ-1498 (7904): set_staff_phone
   + readFileSync(new URL('../../../../supabase/migrations/7904_req1498_admin_changes_a_staff_phone.sql', import.meta.url), 'utf8')
+  // REQ-1562 (8015): outreach_add, outreach_record
+  + readFileSync(new URL('../../../../supabase/migrations/8015_req1562_growth_outreach.sql', import.meta.url), 'utf8')
   // REQ-1541 (7976): set_car_supply
   + readFileSync(new URL('../../../../supabase/migrations/7976_req1541_who_supplies_a_car_from_the_connector.sql', import.meta.url), 'utf8')
   // REQ-1531 (7954): replace_driver
   + readFileSync(new URL('../../../../supabase/migrations/7954_req1531_replace_an_additional_driver.sql', import.meta.url), 'utf8')
+  // REQ-1486 (8026): set_partner_cost
+  + readFileSync(new URL('../../../../supabase/migrations/8026_req1486_partner_cost_and_what_a_sum_is_made_of.sql', import.meta.url), 'utf8')
   // REQ-1398 (7757): credit_owner_invoice
   + readFileSync(new URL('../../../../supabase/migrations/7757_req1398_credit_note_reaches_the_payout.sql', import.meta.url), 'utf8');
 
@@ -674,6 +679,9 @@ test('REQ-1459: the connector holds every message of an agent or a thread to our
   // the exact words of a person go out, also with a time that is not on the booking while the car is out; no others do
   const task = { ...twice, cars_out: ['CC-1'], person_words: 'CC-1: send exactly these words: \u201cThe SUV reaches you between 2 and 2:30 pm today.\u201d' };
   assert.equal(await go('send_text', { body: 'The SUV reaches you between 2 and 2:30 pm today.' }, task, true), null);
+  const long = `The SUV waits at the back. ${'Drive past the front doors and turn left at the end of the lane. '.repeat(5)}`.trim();
+  assert.equal(await go('send_text', { body: long }, { ...twice, person_words: `CC-1: send exactly "${long}"` }, true), null);
+  assert.match((await go('send_text', { body: long }, { ...twice, person_words: null }, true))!, /too long/);
   const gw = (body: string, t: string) => givenWords(body, t);
   assert.equal(gw('It comes at 2 pm', 'CC-1 said "no" twice, so send exactly "It comes at 2 pm."'), 'given');
   assert.equal(gw('We have no time yet.', 'Send exactly "It comes at 2 pm."'), 'other');
@@ -704,7 +712,7 @@ test('REQ-1492, REQ-1493: no message tells a renter not to drive, says the car i
   const held: [RegExp, string[]][] = [
     [/REQ-1492/, ["Please bring it there and don't drive it until the brake lights are checked.", 'Sorry Andy, please ignore my last text. Do not drive the Ram until the brake lights are checked.', 'Please stop driving the car.',
       "You shouldn't be driving it.", 'We ask you not to drive it for now.', 'Keep the truck parked until we call.', 'Avoid driving until then.', 'The Macan is fine to drive.', "It's safe to keep driving it.", 'You are okay to drive it until Monday.',
-      "Don't drive it to work until we fix the brakes.", 'Please do not drive it for the next few days.', "Don't drive it under any circumstances.", "Please don't drive it with the brake light on.", 'Please stop using the car.', 'You can safely drive it.', 'The car is safe to drive to the shop.']],
+      "Don't drive it to work until we fix the brakes.", 'Please do not drive it for the next few days.', "Don't drive it under any circumstances.", "Please don't drive it with the brake light on.", 'Please park it and do not use it.', "Don't take it on the road until it is fixed.", 'Please stay off the road for now.', 'It is best you not drive it.', 'Please stop using the car.', 'You can safely drive it.', 'The car is safe to drive to the shop.']],
     [/REQ-1493/, ['Is the warning light still on?', 'Did the tire pressure warning come back again?', 'Can you send us a photo of the headlight?', 'What kind of noise is it?', "How's the steering?", 'Let us know if the warning comes back.', "What's wrong with the car?"]]
   ];
   for (const [why, list] of held) for (const body of list) assert.match((await go(body)) ?? 'sent', why, body);
@@ -712,9 +720,33 @@ test('REQ-1492, REQ-1493: no message tells a renter not to drive, says the car i
     'Do you still want winter tires?', 'Let us know if you have any questions.', 'Please send a photo of your licence.', "What's wrong with the payment link is fixed.", 'We fix the headlight today. What time can you come by?',
     'Is the Jetta still the one you want?', 'Parking is included. Drive safely!', 'You can keep it until Monday at 5 pm.',
     'Please send photos of the dashboard showing the km and fuel at pickup.', 'Take a photo of the fuel light and odometer when you return it.', 'Please send pictures of all four tires at pickup.', "Please don't drive away until the pickup photos are done.",
-    'Never drive on Highway 407 unless you have a transponder.', 'Please keep the car parked in a safe place overnight.', 'You are good to drive once the agreement is signed.', "Don't drive it to the US.", "Please don't drive it for Uber."];
+    'Never drive on Highway 407 unless you have a transponder.', 'Please keep the car parked in a safe place overnight.', 'You are good to drive once the agreement is signed.', "Don't drive it to the US.", 'Please park it and lock the doors.', 'It is best you drive it once before the trip.', "Please don't drive it for Uber."];
   for (const body of fine) assert.equal(await go(body), null, body);
   assert.equal(await go("Jamal, don't drive the Ram. Is the brake light still on?", { staff: true }), null, 'our own staff are asked');
+});
+
+test('REQ-1472: a message to a customer comes from an agent; another key says why it was not one', async () => {
+  const { agentFirst } = await import('./promises.ts');
+  const is = (v: boolean) => async () => v;
+  for (const tool of ['send_text', 'reply_message']) {
+    assert.match((await agentFirst(tool, { body: 'Hi' }, is(false), is(false)))!, /REQ-1472.*Agent desk/);
+    assert.match((await agentFirst(tool, { body: 'Hi', why_not_agent: 'because' }, is(false), is(false)))!, /REQ-1472/);
+    assert.equal(await agentFirst(tool, { body: 'Hi', why_not_agent: 'AG-6908 was refused: over 300 characters' }, is(false), is(false)), null);
+    assert.equal(await agentFirst(tool, { body: 'Hi' }, is(false), is(true)), null, 'an agent');
+    assert.equal(await agentFirst(tool, { body: 'Hi' }, is(true), is(false)), null, 'our own staff');
+    const t = TOOLS.find((x) => x.name === tool)!;
+    assert.ok('why_not_agent' in (t.inputSchema.properties as object), `${tool} takes it`);
+  }
+  assert.equal(await agentFirst('send_offer', { message: 'Hi' }, is(false), is(false)), null);
+  assert.match(readFileSync(new URL('../../app/api/mcp/route.ts', import.meta.url), 'utf8'), /\?\? await agentFirst\(/, 'the connector asks it');
+});
+
+test('REQ-1475: every extension the database offers can be taken (2 days was offered and refused)', async () => {
+  const { EXTEND_OPTIONS } = await import('../mobile-api/renter-views.ts');
+  const dir = new URL('../../../../supabase/migrations/', import.meta.url);
+  const check = readdirSync(dir).sort().map((f) => readFileSync(new URL(f, dir), 'utf8').match(/add constraint booking_extensions_option_code_check check \(option_code in \(([^)]*)\)/)?.[1]).filter(Boolean).at(-1)!;
+  assert.deepEqual([...EXTEND_OPTIONS], check.match(/\w+/g));
+  assert.match(readFileSync(new URL('../../server/actions/portal.ts', import.meta.url), 'utf8'), /EXTEND_OPTIONS as readonly string\[\]\)\.includes\(option\)/);
 });
 
 test('REQ-1478: while the car is still out no message confirms a pickup, and the news that it is not back may go at once', async () => {
@@ -762,4 +794,7 @@ test('REQ-1469: money is chased once a day, unless the amount is new or they hav
 test('REQ-1550: a message never says "free", in any sense', () => {
   for (const s of ['The Civic is free on Saturday.', 'Which cars are free for your dates?', 'Both are free', 'Delivery is free.', 'Tolls are free on that road', 'You have a free rental day.', 'Feel free to call.']) assert.match(plainWords(s) ?? '', /REQ-1550/, s);
   for (const s of ['The Civic is available on Saturday.', 'Delivery is included, at no charge.', 'See carmacars.ca/free-delivery']) assert.doesNotMatch(plainWords(s) ?? '', /REQ-1550/, s);
+  // the website chat rewords its own answer, so it does not fall back to a person
+  const ctx = { allowedCents: new Set<number>(), allowedPercents: new Set<number>(), neverSay: [] };
+  for (const s of ['Cancellation is free up to 24 hours before pickup.', 'Call our toll-free line.', 'Feel free to ask about free delivery.']) assert.equal(checkReply(s, ctx).ok, true, s);
 });

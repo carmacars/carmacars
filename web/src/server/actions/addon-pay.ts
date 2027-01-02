@@ -2,6 +2,7 @@
 import { cardOffMessage, cardStartFailed } from '@/server/card-provider';
 import { cardStarted } from '@/server/portal/intent-key';
 import { revalidatePath } from 'next/cache';
+import { PAY_FORM } from '@/features/app-words/owner-money';
 import { DbError } from '@/lib/db/repo';
 import { payments, fakeOnly } from '@/integrations/payments';
 import type { ActionResult } from '@/features/forms/schemas';
@@ -30,7 +31,19 @@ export async function startAddonPayment(number: string): Promise<R<StartedAddonP
     if (u.total_cents <= 0) return fail('Nothing is waiting for payment on this booking.', 'nothing_due');
     // hotfix 3650: card payments paused
     const off = await cardOffMessage('the add-ons'); if (off) return fail(off, 'card_off');
-    const i = await addonIntent(u, userId);
+    let i = await addonIntent(u, userId);
+    // REQ-1475: paid on an earlier visit and our recording failed: recorded now, never asked for twice
+    for (let n = 0; n < 5 && (i.status === 'succeeded' || i.status === 'processing'); n++) {
+      if (i.status === 'processing') return fail('Your last card payment is still being checked. Reload this page in a minute.', 'pending');
+      const s = await settleAddonIntent(i.id, userId).catch(() => null);
+      if (!s) return fail(PAY_FORM.unconfirmed, 'pending');
+      revalidatePath(bookingPath(number));
+      if (!s.ok) return fail(s.message);
+      const now = await unpaidAddons(b.id, userId);
+      if (now.total_cents <= 0) return fail('Your payment is recorded. Nothing more is due.', 'nothing_due');
+      // recorded, and money is due again (the payment was refunded): the next payment, chained to the one before
+      i = await addonIntent(now, userId, i.id);
+    }
     const p = await payments();
     return cardStarted(p.name, i);
   } catch (e) { return fail(await cardStartFailed(e, bookingPath(number, 'addons/pay'), 'startAddonPayment')); }

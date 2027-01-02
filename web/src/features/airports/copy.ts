@@ -22,6 +22,6 @@ export function airportCopy(a: { code: string; name: string; km: number | null; 
 
 // the title within 70 characters without cutting the brand: the long form, else a shorter one, else the brand dropped
 export function airportTitle(short: string, code: string, brand: string): string {
-  const forms = [`${short} (${code}) Car Rental, Delivered to the Terminal | ${brand}`, `${short} (${code}) Car Rental at the Terminal | ${brand}`, `${short} (${code}) Car Rental | ${brand}`];
-  return forms.find((t) => t.length <= 70) ?? `${short} (${code}) Car Rental`.slice(0, 70);
+  const forms = [`${short} (${code}) Terminal Delivery for Your Rental Car | ${brand}`, `${short} (${code}) Terminal Delivery | ${brand}`];
+  return forms.find((t) => t.length <= 70) ?? `${short} (${code}) Terminal Delivery`.slice(0, 70);
 }

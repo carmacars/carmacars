@@ -16,8 +16,9 @@ export default async function TwoStep({ searchParams }: { searchParams: Promise<
   const { next } = await searchParams;
   const a = await auth();
   if (!(await a.currentUser())) redirect(`/sign-in?next=${encodeURIComponent(safe(next) ?? '/')}`);
-  const verified = (await a.mfaFactors()).filter((f) => f.verified);
-  if (!verified.length) redirect(`/two-step/setup?next=${encodeURIComponent(safe(next) ?? '')}`);
+  // a read that failed is not "none set up": the code form stays, and checking the code asks again
+  const verified = await a.mfaFactors().then((l) => l.filter((f) => f.verified), () => null);
+  if (verified && !verified.length) redirect(`/two-step/setup?next=${encodeURIComponent(safe(next) ?? '')}`);
   return (
     <div className="wrap stack" style={{ maxWidth: '28rem', paddingBlock: 'var(--s-7)' }}>
       <h1 className="d2">{AUTH.twoStepTitle}</h1>

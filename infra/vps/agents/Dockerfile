@@ -8,7 +8,7 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 # sign-in secrets file live in /state (the volume), so a sign-in survives a new image.
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 RUN npx --no-install playwright install --with-deps chromium && rm -rf /var/lib/apt/lists/*
-COPY *.mjs roles.json ./
+COPY *.mjs roles.json business.json ./
 COPY briefs ./briefs
 USER node
 ENV HOME=/tmp CARMA_STATE_DIR=/state

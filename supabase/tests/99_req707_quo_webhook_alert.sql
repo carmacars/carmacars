@@ -154,3 +154,24 @@ select app.staff_alert('staff_hot_visitor', 'visitor', test.id('r402_visit'), 'r
 select app.staff_alert('staff_hot_visitor', 'visitor', test.id('r402_visit'), 'r402', 'Hot visitor', 'Viewed 6 cars');
 select test.eq('REQ-402: the same alert raised twice is one event',
   (select count(*)::int from app_events e where e.code like 'staff_alert_%' and e.payload ->> 'kind' = 'staff_hot_visitor:r402'), 1);
+
+-- REQ-1529 (8027): a live chat whose visitor left ends by itself after a quiet week, and its To do with it; nothing is sent
+insert into chat_conversations (id, token, number, status, name, email, created_at, last_message_at, last_visitor_at, followup_at)
+  select test.id('r1529:' || k), 'r1529' || k || repeat('0', 55), 'LC-R' || k, 'waiting', 'R1529 ' || k, 'r1529.' || k || '@example.test', now() - d, now() - d, now() - d, now() - d
+    from (values ('old', interval '8 days'), ('new', interval '6 days')) v(k, d);
+insert into chat_messages (conversation_id, sender, body) select test.id('r1529:' || k), 'visitor', 'Do you have a van?' from (values ('old'), ('new')) v(k);
+update chat_conversations c set last_message_at = c.created_at, followup_at = c.created_at, status = 'waiting',
+       followup_task_id = app.raise_task(p_type => 'chat_contact', p_queue => 'cs', p_title => 'Follow up: ' || c.number, p_related_table => 'chat_conversations', p_related_id => c.id, p_dedupe => 'chat-followup:' || c.id)
+ where c.id in (test.id('r1529:old'), test.id('r1529:new'));
+create temp table r1529_sent as select count(*) n from notification_outbox;
+select app.job_chat_auto_close(); select app.job_chat_auto_close();
+select test.eq('REQ-1529: after a quiet week the chat and its To do end, a younger one waits on',
+  (select string_agg(c.number || ' ' || c.status || ' ' || t.status, ', ' order by c.number) from chat_conversations c join tasks t on t.id = c.followup_task_id where c.id in (test.id('r1529:old'), test.id('r1529:new'))),
+  'LC-Rnew waiting open, LC-Rold closed cancelled');
+select test.eq('REQ-1529: and nobody is written to', (select count(*) from notification_outbox) - (select n from r1529_sent), 0::bigint);
+-- REQ-1529 (8027): a function that writes a portal alert by itself gives it an exact address too, unless it is about the whole page
+select test.eq('REQ-1529: no function writes an alert by hand that opens a list',
+  (select string_agg(distinct p.proname || ' ' || m[1], ', ') from pg_proc p, lateral regexp_matches(p.prosrc, '''(?:https://carmacars.ca)?(/(?:admin|staff|field|owner)[a-z/_?=#&-]*)''', 'g') m
+    where p.pronamespace = 'app'::regnamespace and p.prosrc ~ 'insert into (public\.)?notifications' and m[1] !~ '[/=]$' and not app.alert_link_exact(m[1])
+      -- every deposit that waits, the data check, the email service, and the start of an address that ends in the document
+      and p.proname not in ('deposit_review_chase', 'job_data_health', 'outbox_claim_0018', 'outbox_claim_pre0530', 'outbox_defer', 'sign_request_create_0044')), null::text);

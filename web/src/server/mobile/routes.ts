@@ -204,7 +204,7 @@ export const HANDLERS: Handlers = {
     if (!code) return { ...fail('invalid', 'Enter the 6-digit code from the text.'), fieldErrors: { code: 'Enter the 6 digits.' } };
     const meta = await requestMeta();
     const lim = (await rpc('server_signin_phone_request', { p: { phone, ip: meta.ip, kind: 'verify' } }, SR)) as unknown as { ok: boolean; reason?: string };
-    if (!lim.ok && lim.reason === 'rate_limited') return fail('rate_limited', 'Too many tries. Wait a while, then ask for a new code.', 429);
+    if (!lim.ok && lim.reason === 'rate_limited') return fail('rate_limited', 'Too many tries. Wait up to an hour, then ask for a new code.', 429);
     const r = await phoneSession(phone, code);
     if (!r.ok) return { ...fail(r.code, r.message, 401), fieldErrors: { code: r.message } };
     const kept = (await rpc('server_sign_in_alias', { p_user: r.session.user.id }, SR).catch(() => null)) as unknown as { user_id: string } | null;

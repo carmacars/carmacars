@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { fakeConfirmCard, finalizePayment, startPayment, type StartedPayment } from '@/server/actions/portal';
 import { money } from '@/lib/format';
 import { noticeIfStale } from '@/lib/client-error/recover';
+import { PAY_FORM } from '@/features/app-words/owner-money';
 import { reportClientError } from '@/lib/client-error/report';
 import { coverageNetworkNotice, coverageNetworkProblem, networkFromNumber } from '@/features/coverage/card';
 
@@ -62,9 +63,11 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
   const finish = async (intentId: string) => {
     setMsg({ kind: 'wait', text: 'Card approved. We are finalizing your booking.' });
     const r = await finalizePayment(number, intentId);
-    if (r.ok && r.data.ok) { router.push(`/account/bookings/${encodeURIComponent(number)}?paid=1`, scrollOption(`/account/bookings/${encodeURIComponent(number)}?paid=1`)); return; }
-    const text = r.ok ? (r.data as { message: string }).message : r.message;
-    const reason = r.ok && !r.data.ok ? r.data.reason : '';
+    // REQ-1475: our own step failed after the card was approved: the button stays off, so nobody pays twice
+    if (!r.ok) { reportClientError(new Error(`pay not confirmed: ${r.code}: ${r.message.slice(0, 160)}`)); setMsg({ kind: 'wait', text: PAY_FORM.unconfirmed }); return; }
+    if (r.data.ok) { router.push(`/account/bookings/${encodeURIComponent(number)}?paid=1`, scrollOption(`/account/bookings/${encodeURIComponent(number)}?paid=1`)); return; }
+    const text = (r.data as { message: string }).message;
+    const reason = r.data.ok ? '' : r.data.reason;
     setMsg({ kind: ['vehicle_taken', 'not_awaiting_payment', 'vehicle_not_bookable', 'offer_changed'].includes(reason) ? 'pushed' : 'error', text, coverage: reason === 'card_not_credit_coverage' || reason === 'card_network_mismatch' });
     setBusy(false);
   };
@@ -88,11 +91,14 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
     setErrors(fe);
     if (Object.keys(fe).length) { requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()); return; }
     setBusy(true); setMsg(null);
+    // REQ-1475: set just before finish(): only an approved card may say "do not pay again"
+    let approved = false;
     try {
       if (p.provider === 'fake') {
         const c = await fakeConfirmCard(number, p.intentId, { number: card.number, name, exp: card.exp });
         if (!c.ok) { setMsg({ kind: 'error', text: c.message }); setBusy(false); return; }
         if (c.data.status !== 'requires_capture') { setMsg({ kind: 'error', text: c.data.error ?? 'Your card was declined.' }); setBusy(false); return; }
+        approved = true;
         await finish(p.intentId);
       } else if (box.current) {
         const ask = () => box.current!.js.confirmPayment({ elements: box.current!.elements, redirect: 'if_required', confirmParams: { payment_method_data: { billing_details: { name } }, return_url: `${location.origin}/account/bookings/${encodeURIComponent(number)}/checkout` } });
@@ -105,10 +111,13 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
           at = again; r = await ask();
         }
         if (r.error) { setMsg({ kind: 'error', text: r.error.message ?? 'Your card was declined.' }); setBusy(false); return; }
+        approved = true;
         await finish(r.paymentIntent?.id ?? at.intentId);
       }
-    } catch {
-      setMsg({ kind: 'wait', text: 'Card approved. We are finalizing your booking. This page will update.' });
+    } catch (err) {
+      reportClientError(new Error(`pay did not finish: ${err instanceof Error ? err.message : String(err)}`));
+      if (!approved) { setMsg({ kind: 'error', text: PAY_FORM.unreachable }); setBusy(false); return; }
+      setMsg({ kind: 'wait', text: PAY_FORM.unconfirmed });
       setTimeout(() => router.refresh(), 4000);
     }
   };

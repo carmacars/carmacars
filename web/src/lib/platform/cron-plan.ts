@@ -17,6 +17,8 @@ export function jobsForTick(plan: { full: boolean; minute: number }, due: JobsDu
   add(due.phone, '/api/jobs/phone');
   // REQ-1468 (7867): an e-Transfer the code could not place: a renter may be waiting for it
   add(due.etransfers, '/api/jobs/etransfers');
+  // REQ-1562 (8015): outreach pages to check and letters that may go now
+  add(due.outreach, '/api/jobs/outreach');
   add(due.interviews, '/api/jobs/interviews');
   add(pushDue, '/api/jobs/push');
   add(due.reviews, '/api/jobs/reviews');
@@ -48,8 +50,14 @@ export function jobsForTick(plan: { full: boolean; minute: number }, due: JobsDu
   add(due.staff_cards, '/api/jobs/staff-cards');
   // REQ-1446: deposit releases, refunds and payouts that pass every item on their checklist
   add(due.money, '/api/jobs/money-auto');
+  // REQ-1554 (8004): our 407 ETR bill paid from the Airwallex wallet
+  add(due.bills, '/api/jobs/bills');
+  // REQ-1552 (8034): tickets and notices that came by email or from a return, read
+  add(due.notices, '/api/jobs/notices');
   // REQ-1451 (7838): paid Protection Plans get their RentalCover policy, or a To do to buy it
   add(true, '/api/jobs/cover');
+  // REQ-1527 (8028): licences due for a check with the province; nothing without the service's key
+  add(true, '/api/jobs/licence-province');
   // the retention purge once an hour on the second tick, the usage guard on the third
   add(plan.minute >= 5 && plan.minute < 10, '/api/jobs/purge');
   add(plan.minute >= 10 && plan.minute < 15, '/api/jobs/usage');

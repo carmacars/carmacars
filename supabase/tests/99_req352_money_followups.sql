@@ -138,6 +138,14 @@ update bookings set created_at = now() - interval '3 years' where booking_number
 select test.eq('other marketing may reach the do-not-email and insurer renters, a greeting may not',
   array[app.marketing_can_email('hg_quiet@example.test'), app.marketing_can_email('hg_insurer@example.test'), app.greeting_may_email('hg_quiet@example.test'),
         app.greeting_may_email('hg_insurer@example.test'), app.greeting_may_email('hg_amy@example.test')], array[true, true, false, false, true]);
+-- REQ-1534 (8041): the release itself greets nobody, nor does the job on a day that is no approved holiday, with a current owner in a group
+select test.mk_owner('hg_group'); select test.mk_vehicle('HGCARG', 'hg_group');
+update owners set whatsapp_group_name = 'Hg Group' where id = test.id('owner:hg_group');
+create function test.hg_team() returns integer language sql stable as $$
+  select (select count(*) from agent_wa_outbox where to_group is not null)::integer + (select count(*) from app_events where dedupe_key like 'greeting_team:%')::integer $$;
+select test.eq('REQ-1534: nothing goes out at the release, on the day after it, or on a holiday without approved words',
+  app.job_holiday_greetings(test.hg_at('2027-01-02 10:16')) || ' ' || app.holiday_team_greet('valentines_day', '2027-02-14', test.hg_at('2027-02-14 10:16')) || ' ' || test.hg_team(), 'no holiday today 0 0');
+select test.ok('REQ-1534: the next holiday with approved words is Family Day 2027', (select min(d.on_date) from holiday_greeting_dates d join holiday_greetings g using (code) where g.team_message is not null and d.on_date > '2027-01-02') = '2027-02-15');
 select test.eq('no greeting before the marketing hours', app.job_holiday_greetings(test.hg_at('2030-10-14 09:45')), 'outside the hours');
 select test.eq('no greeting on an ordinary day', app.job_holiday_greetings(test.hg_at('2030-10-15 10:16')), 'no holiday today');
 select app.job_holiday_greetings(test.hg_at('2030-10-14 10:16'));
@@ -216,6 +224,53 @@ select test.eq('an owner and a staff member get the holiday points once, an Admi
 select test.ok('a staff member''s points record does not put them on the customer list',
   not exists (select 1 from marketing_contacts where email = 'hg_staff@example.test' and 'renter' = any (sources)));
 select test.ok('the renter rewards read says the day they were given', (app.comms_renter_rewards(test.id('mf_admin'), '{"renter": "hg_staff@example.test"}') ->> 'holiday_points_on') is not null);
+-- REQ-1534 (8041): on the day each owner and staff member gets one greeting: the owner's group, or the email without a code
+create function test.hg_posts(p_at text) returns jsonb language sql as $$ select app.greeting_wa_pending(test.hg_at(p_at)) $$;
+create function test.hg_team_mail(p_day text) returns text language sql stable as $$
+  select string_agg(split_part(split_part(e.dedupe_key, ':', 4), '@', 1) || ' ' || (e.payload ->> 'points_text') || ' ' || (e.payload ->> 'has_offer'), ', ' order by e.dedupe_key)
+    from app_events e where e.dedupe_key like 'greeting_team:%:' || p_day || ':hg%' $$;
+select test.mk_owner('hg_twin'); select test.mk_vehicle('HGCARH', 'hg_twin');
+select test.mk_owner('hg_rents'); select test.mk_vehicle('HGCARI', 'hg_rents');
+select test.mk_renter('hg_rents', false); update renters set user_id = test.id('hg_rents') where id = test.id('renter:hg_rents');
+select test.mk_booking('HG-R', 'mf_car', 'hg_rents', '2029-03-04 10:00', '2029-03-06 10:00', 'closed');
+update bookings set created_at = now() - interval '3 years' where booking_number = 'HG-R';
+update owners set whatsapp_group_name = ' hg group ' where id = test.id('owner:hg_twin');
+update holiday_greetings set message = 'our family sale is on, 10% off.' where code = 'family_day';   -- a sale in the renters' words
+select app.marketing_audience_refresh(test.hg_at('2032-02-16 09:00'));
+update holiday_greeting_settings set email_owners = true;
+select test.ok('REQ-1534: an owner who also rents could get the renter greeting', app.greeting_may_email('hg_rents@example.test') and exists (select 1 from marketing_contacts where email = 'hg_rents@example.test'));
+select app.job_holiday_greetings(test.hg_at('2032-02-16 10:01'));
+select app.job_holiday_greetings(test.hg_at('2032-02-16 10:16'));
+select test.eq('REQ-1534: one post to a group two owners share, in the approved words with their points and no offer', (select string_agg(lower(m ->> 'group') || '|' || (m ->> 'text'), '#') from jsonb_array_elements(test.hg_posts('2032-02-16 10:20')) m where lower(btrim(m ->> 'group')) = 'hg group'),
+  'hg group|Happy Family Day! The best seats in any car are filled with the people you love. Enjoy the day together.' || E'\n\nWe added 100 points to your CarmaCars account.');
+select test.eq('REQ-1534, REQ-1542: an owner without a group and staff get one email with their points and no code', test.hg_team_mail('2032-02-16'), 'hg_owner 100 points false, hg_rents 100 points false, hg_staff 100 points false, hg_va 100 points false');
+select test.ok('REQ-1534: ...and not the renter greeting with a code, which a renter still gets', test.hg_send('family_day', 'hg_rents') is null and test.hg_send('family_day', 'hg_amy') is not null);
+select test.ok('REQ-1534: the agents'' messages to a phone never carry it', not exists (select 1 from jsonb_array_elements(app.agent_wa_pending(test.hg_at('2032-02-16 10:20'))) m where m ->> 'text' like '%Family Day%'));
+select public.server_wa_relay_linked(true, test.hg_at('2032-02-16 12:00'));
+select test.eq('REQ-1534: WhatsApp linked again on the day: it still waits; after the day''s last post time and the next day it is not handed out',
+  array[jsonb_array_length(test.hg_posts('2032-02-16 12:05')), jsonb_array_length(test.hg_posts('2032-02-16 14:46')), jsonb_array_length(test.hg_posts('2032-02-17 10:20'))], array[1, 0, 0]);
+select app.job_holiday_greetings(test.hg_at('2032-02-16 15:01'));
+select app.job_holiday_greetings(test.hg_at('2032-02-16 15:16'));
+select test.eq('REQ-1534: not posted by then: the email the same day, once each', test.hg_team_mail('2032-02-16') || ' ' || (select count(*) from agent_wa_outbox where to_group is not null and failed_at is null),
+  'hg_group 100 points false, hg_owner 100 points false, hg_rents 100 points false, hg_staff 100 points false, hg_twin 100 points false, hg_va 100 points false 0');
+select app.process_events(500);
+select test.eq('REQ-1534: the email as it is written', (select o.status || '|' || app.render_text(c.subject, o.payload) || '|' || (o.payload ->> 'message') from notification_outbox o join notification_catalogue c on c.code = o.code
+   where o.code = 'marketing_greeting' and o.to_address = 'hg_twin@example.test' order by o.created_at desc limit 1), 'queued|Happy Family Day|the best seats in any car are filled with the people you love. Enjoy the day together.');
+-- posted: no email; the group's name wrong three times: the email
+update holiday_greeting_settings set email_owners = false;
+select app.job_holiday_greetings(test.hg_at('2032-07-01 10:01'));
+select test.ok('REQ-1534: an owner without a group gets no email until that is switched on; staff do', test.hg_team_mail('2032-07-01') !~ 'hg_(owner|rents)' and test.hg_team_mail('2032-07-01') ~ 'hg_staff');
+update holiday_greeting_settings set email_owners = true;
+select public.server_partner_wa_done(id, true) from agent_wa_outbox where ref like 'greet:canada_day:2032-07-01:%';
+select app.job_holiday_greetings(test.hg_at('2032-07-01 15:01'));
+select test.ok('REQ-1534: posted in the group, so no email to either owner', test.hg_team_mail('2032-07-01') !~ 'hg_(group|twin)');
+update owners set whatsapp_group_name = null where id = test.id('owner:hg_twin');
+select app.job_holiday_greetings(test.hg_at('2032-09-06 10:01'));
+select public.server_partner_wa_done(o.id, false, 'no group') from agent_wa_outbox o where o.ref like 'greet:labour_day:2032-09-06:%';
+select public.server_partner_wa_done(o.id, false, 'no group') from agent_wa_outbox o where o.ref like 'greet:labour_day:2032-09-06:%';
+select public.server_partner_wa_done(o.id, false, 'no group') from agent_wa_outbox o where o.ref like 'greet:labour_day:2032-09-06:%';
+select app.job_holiday_greetings(test.hg_at('2032-09-06 10:31'));
+select test.ok('REQ-1534: a group that cannot be found becomes the email at the next run', test.hg_team_mail('2032-09-06') ~ 'hg_group' and test.hg_team_mail('2032-09-06') ~ 'hg_twin');
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, status, sent_at)
 values ('marketing_promo', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2a', 'sent', test.hg_at('2032-06-01 10:00'));
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
@@ -810,6 +865,21 @@ select test.ok('REQ-1539: not by the Sales agent', test.mf_link('mf_sales', 'MF-
 -- what the agents read, and the one line a person
 select test.eq('REQ-1539: the conversation shows what is owed; for one on hold only that nobody asks', (app.convo_owes('r:' || test.id('renter:mf_o1')) #>> '{0,rental_cents}')::bigint || ':' || (app.convo_owes('r:' || test.id('renter:mf_o3')) -> 0)::text,
   app.booking_amount_owed(test.id('booking:MF-O1')) || ':{"booking": "MF-O3", "do_not_ask": "a note says: do not chase"}');
+-- REQ-1401 (8026): what the sum is made of: on the pay page and in the agent's item; a part paid shows; never lines that do not add up
+create temp table mf_l (n serial, got text);
+create function test.mf_sum(p_b text, p_part text, p_ask bigint default null) returns text language sql as $$
+  select coalesce((select case when sum((x ->> 'cents')::bigint) filter (where x ->> 'total' is null) = max((x ->> 'cents')::bigint) filter (where x ->> 'total' = 'true') then 'adds up' else 'wrong' end || ':' || (max((x ->> 'cents')::bigint) filter (where x ->> 'total' = 'true')) || ':' || coalesce(max((x ->> 'cents')) filter (where x ->> 'label' = 'Paid already'), '0')
+    from jsonb_array_elements(app.owed_lines(test.id('booking:' || p_b), p_part, p_ask)) x having count(*) > 0), 'none') $$;
+do $$ declare v_owed bigint := app.booking_amount_owed(test.id('booking:MF-O1')); begin
+  insert into mf_l (got) values (test.mf_sum('MF-O1', 'balance') = 'adds up:' || v_owed || ':0'), (test.mf_sum('MF-O1', 'balance', v_owed + 1) = 'none'), (test.mf_sum('MF-O5', 'balance') = 'none');
+  insert into payments (id, booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at) select test.id('mf_part'), b.id, b.renter_id, 'booking_total', 'charge', 'e_transfer', 10000, 'succeeded', now() from bookings b where b.booking_number = 'MF-O1';
+  insert into mf_l (got) values (test.mf_sum('MF-O1', 'balance') = 'adds up:' || v_owed - 10000 || ':-10000'),
+    (app.convo_owes('r:' || test.id('renter:mf_o1')) #>> '{0,rental_made_of}' like '%; Paid already -$100.00; Still open ' || app.fmt_money(v_owed - 10000));
+  insert into payment_requests (booking_id, renter_id, kind, covers, amount_cents, channel, token_sha256, expires_at, created_by) select b.id, b.renter_id, 'charge', 'balance', 5000, 'link', repeat('ab', 32), now() + interval '1 day', test.id('mf_agent') from bookings b where b.booking_number = 'MF-O1';
+  insert into mf_l (got) values (public.server_payreq_facts(repeat('ab', 32)) -> 'lines' -> -2 ->> 'cents' = (v_owed - 10000)::text and public.server_payreq_facts(repeat('ab', 32)) #>> '{lines,-1,label}' = 'This payment' and public.server_payreq_facts(repeat('ab', 32)) #>> '{lines,-1,cents}' = '5000');
+  delete from payment_requests where token_sha256 = repeat('ab', 32); delete from payments where id = test.id('mf_part');
+end $$;
+select test.eq('REQ-1401: the lines add up to what is open, not shown when more is asked or an insurer pays, a part payment shows, the agent and the pay page have them', (select string_agg(got, ' ' order by n) from mf_l), 'true true true true true true');
 insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
 select b.id, b.renter_id, 'booking_total', 'charge', 'card', app.booking_amount_owed(b.id), 'succeeded', now() from bookings b where b.booking_number = 'MF-O1';
 select app.collect_watch();
@@ -822,6 +892,15 @@ insert into booking_line_items (booking_id, charge_type, description, quantity, 
 select test.id('booking:MF-O7'), f.code, 'Deep cleaning', 1, 20000, 20000, true, 2600, f.revenue_class, f.stage, test.id('mf_st7') from fee_types f where f.stage <> 'booking' order by f.code limit 1;
 set session_replication_role = origin;
 select test.eq('REQ-1539: a closed rental with a charge after it is asked for that charge alone', (select o.rental_cents || ':' || o.later_cents || ':' || o.pay_max || ':' || coalesce(o.hold, 'ask') from app.collect_owed('2031-06-08 12:00 America/Toronto') o where o.booking_number = 'MF-O7'), '0:22600:22600:ask');
+select test.eq('REQ-1404: a charge after the rental by name and amount', app.owed_words(test.id('booking:MF-O7'), 'later'), 'Deep cleaning $226.00; Still open $226.00');
+do $$ begin   -- a part taken from the deposit: the charge keeps its price, and the deposit is named
+  set local session_replication_role = replica;
+  insert into deposits (id, booking_id, amount_cents, status, method) values (test.id('mf_dep7'), test.id('booking:MF-O7'), 20000, 'captured', 'card_hold');
+  insert into deposit_events (deposit_id, kind, amount_cents, line_item_id) select test.id('mf_dep7'), 'applied', 20000, l.id from booking_line_items l where l.statement_id = test.id('mf_st7');
+  create temp table mf_dw as select app.owed_words(test.id('booking:MF-O7'), 'later') as w;
+  delete from deposit_events where deposit_id = test.id('mf_dep7'); delete from deposits where id = test.id('mf_dep7');
+end $$;
+select test.eq('REQ-1404: what the deposit paid is named', (select w from mf_dw), 'Deep cleaning $226.00; Paid from your deposit -$200.00; Still open $26.00');
 -- REQ-1548: a charge whose card was declined is not paid on the invoice
 set session_replication_role = replica;
 insert into payments (id, booking_id, renter_id, purpose, kind, method, amount_cents, status) values (test.id('mf_dec'), test.id('booking:MF-O7'), test.id('renter:mf_o7'), 'post_rental', 'charge', 'card', 22600, 'failed');

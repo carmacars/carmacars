@@ -10,11 +10,10 @@ const role = (o: Partial<AgentRole> = {}): AgentRole => ({ role: 'cs', label: 'L
 const item = (tools: Array<[string, boolean]>): AgentItem => ({ id: 'i', number: 'AG-1', role: 'cs', source: 'staff', title: 't', detail: null, status: 'done', priority: 3, attempts: 1, outcome: null, created_at: '', claimed_at: null, finished_at: null, asked_by: null, task_id: null, action_count: tools.length,
   actions: tools.map(([tool, ok]) => ({ at: '', tool, target: null, ok, error: null, before: null, after: null })) });
 
-test('REQ-1330: every kind of staff has an agent in the site and in the runner, and the field agent has only its three writes and an answer', () => {
+test('REQ-1564: the site and the runner name the same five agents', () => {
   const runner = JSON.parse(readFileSync(new URL('../../../../office-agent/roles.json', import.meta.url), 'utf8')) as Record<string, { browser: boolean; write: string[] }>;
   assert.deepEqual(Object.keys(runner).sort(), [...AGENT_ROLES].sort(), 'the keys made in Admin and the runner name the same roles');
-  for (const fn of ['cs', 'sales', 'fleet', 'finance', 'growth', 'field', 'admin'] as const) assert.ok(AGENT_ROLES.includes(fn), fn);
-  assert.deepEqual([runner.field!.browser, runner.field!.write], [false, ['assign_field_job', 'schedule_detail', 'complete_todo', 'reply_message', 'send_text']]);
+  assert.deepEqual([...AGENT_ROLES], ['cs', 'sales', 'fleet', 'finance', 'growth']);
 });
 test('every status has a label and a badge', () => {
   for (const s of Object.keys(STATUS_LABEL) as Array<keyof typeof STATUS_LABEL>) { assert.ok(STATUS_LABEL[s]); assert.ok(STATUS_TONE[s]); }

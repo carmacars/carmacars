@@ -8,6 +8,7 @@ import { PhotoPicker, photoGroup } from '@/features/handover/PhotoPicker';
 import { outbox, useOutbox } from '@/features/uploads/outbox';
 import { DashReading } from '@/features/handover/DashReading';
 import { emptyReading, readingPayload, readingPhotos, readingProblem, readingValues } from '@/features/handover/reading';
+import { toStandardImage } from '@/features/uploads/standard-image';
 import type { PickedPhoto } from '@/features/handover/angles';
 
 // The renter's "I've returned the car" form (migration 0532): one button does it; photos (several at once from the camera
@@ -16,7 +17,30 @@ import type { PickedPhoto } from '@/features/handover/angles';
 // uploaded on its own, then the report lists them.
 
 
-export function ReturnedForm({ token }: { token: string }) {
+/** REQ-1552: a parking ticket on the car, photographed here. It goes on its own, at once: the return never waits for it. */
+function TicketLine({ token }: { token: string }) {
+  const [state, setState] = useState<string | null>(null);
+  async function pick(f: File | undefined) {
+    if (!f) return;
+    setState('Sending');
+    try {
+      const fd = new FormData();
+      fd.append('file', await toStandardImage(f), 'ticket.jpg');
+      const r = await fetch(`/api/returned/${token}/ticket`, { method: 'POST', body: fd });
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+      setState(j.ok ? 'Ticket photo sent' : j.message ?? 'The photo could not be sent.');
+    } catch (e) { setState(e instanceof Error ? e.message : 'The photo could not be sent.'); }
+  }
+  return (
+    <div className="field" data-testid="returned-ticket">
+      <label className="label" htmlFor="ret-ticket">Was there a parking ticket on the car?</label>
+      <input className="input" id="ret-ticket" type="file" accept="image/*" disabled={state === 'Sending'} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
+      {state && <p className="small muted" role="status">{state}</p>}
+    </div>
+  );
+}
+
+export function ReturnedForm({ token, ticketLine = false }: { token: string; ticketLine?: boolean }) {
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [queued, setQueued] = useState(false);
   const now = useTorontoNow();
@@ -113,6 +137,7 @@ export function ReturnedForm({ token }: { token: string }) {
         <label className="label" htmlFor="ret-note">Where are the car and keys? (optional)</label>
         <textarea className="textarea" id="ret-note" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
+      {ticketLine && <TicketLine token={token} />}
       {refused && <p className="alert alert--error" role="alert"><span>{refused}</span></p>}
       {err && <p className="alert alert--error" role="alert"><span>{err}</span></p>}
       <button className="btn btn--primary" type="submit" disabled={busy || readingBusy} data-testid="returned-submit">{busy ? 'Sending' : "I've returned the car"}</button>

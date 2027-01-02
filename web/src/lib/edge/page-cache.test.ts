@@ -13,7 +13,7 @@ test('only plain public GETs (and cached RSC answers by their segment) have a ke
   assert.equal(edgeKey(req('https://carmacars.ca/cars/porsche-911/')), 'https://edge.cache/v1/carmacars.ca/cars/porsche-911');
   assert.equal(edgeKey(req('https://carmacars.ca/')), 'https://edge.cache/v1/carmacars.ca/');
   assert.equal(edgeKey(req('https://carmacars.ca/sitemap-cars.xml')), 'https://edge.cache/v1/carmacars.ca/sitemap-cars.xml');
-  for (const u of ['/admin', '/admin/audit', '/account/bookings/1', '/owner', '/staff', '/api/health', '/staff/field', '/investor', '/files/x/y', '/_next/static/a.js', '/two-step', '/sign/driver/t'])
+  for (const u of ['/admin', '/admin/audit', '/account/bookings/1', '/owner', '/staff', '/staff-restore', '/suspended-pay', '/api/health', '/staff/field', '/investor', '/files/x/y', '/_next/static/a.js', '/two-step', '/sign/driver/t'])
     assert.equal(edgeKey(req('https://carmacars.ca' + u)), null, u);
   assert.equal(edgeKey(req('https://carmacars.ca/cars', {}, 'POST')), null);
   assert.equal(edgeKey(req('https://carmacars.ca/cars', {}, 'HEAD')), null);
@@ -221,7 +221,9 @@ test('the programmatic vehicle pages: no ISR entry, kept at the edge for 6 hours
   for (const p of ['/events', '/events/tiff', '/airport-car-rental/yyz', '/rent-vs-own/toyota/camry/2022/mississauga', '/trackers', '/trackers/kill-switch-for-car', '/trackers/install/mississauga', '/fr', '/fr/car-rental/mississauga', '/pa/events/tiff'])
     assert.ok(PROGRAMMATIC.test(p), p);
   for (const p of ['/xx/car-rental/a', '/fr/admin/x', '/events/a/b']) assert.ok(!PROGRAMMATIC.test(p), p);
-  for (const p of ['/cars', '/cars/porsche-911', '/buy', '/t/car-hire', '/admin/x']) assert.ok(!PROGRAMMATIC.test(p), p);
+  for (const p of ['/cars', '/cars/porsche-911', '/buy', '/t', '/admin/x']) assert.ok(!PROGRAMMATIC.test(p), p);
+  // REQ-931: a term's list of makes is a long-tail page too (kept copy, render gate), as /buy/<make> is
+  assert.ok(PROGRAMMATIC.test('/t/car-hire'));
   assert.equal(edgeTtl('/cars/volkswagen/jetta/2020', 200, h({ 'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate' })), PROGRAMMATIC_TTL_S);
   assert.equal(edgeTtl('/buy/volkswagen', 200, h({ 'cache-control': 'private, no-store', 'set-cookie': 'a=1' })), 0);
   assert.equal(edgeTtl('/t/car-hire/volkswagen', 404, h({})), 0);

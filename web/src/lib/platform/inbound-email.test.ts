@@ -74,6 +74,16 @@ test('the app failing is a 502 (the sender tries again); too large is a 413', as
   assert.equal((await routeInbound({ from: 'a@example.test', to: 'trips@in.carmacars.ca', raw: 'x' }, refused.post)).status, 413);
 });
 
+test('tickets@ (REQ-1552) goes only to the ticket intake, never an answer, streamed like a receipt; its failure is retried', async () => {
+  const p = poster({ '/api/inbound/tickets': { status: 200, json: { ok: false, reason: 'unknown_sender' } } });
+  assert.deepEqual(await routeInbound({ from: 'stranger@example.test', to: 'Tickets@in.carmacars.ca', raw: 'x' }, p.post), { status: 200, reply: null });
+  assert.deepEqual(p.calls, ['/api/inbound/tickets']);
+  assert.equal((await routeInbound({ from: 'a@example.test', to: 'tickets@in.carmacars.ca', raw: 'x' }, poster({}).post)).status, 502);
+  const k = await inboundSecret('k'.repeat(32));
+  const h = await signInboundStream(k, 1_800_000_000, 'a@example.test', 'tickets@in.carmacars.ca', 4_000_000);
+  assert.equal(await verifyInboundStream(k, h, 'a@example.test', 'tickets@in.carmacars.ca', 4_000_000, 1_800_000_000), true);
+});
+
 test('a streamed receipt (REQ-977): the signed size must match, only for receipts@, within 25 MB and the time window', async () => {
   const k = await inboundSecret('test-signing-key'); const now = 1_800_000_000;
   const h = await signInboundStream(k, now, 'a@example.test', 'receipts@in.carmacars.ca', 4_000_000);

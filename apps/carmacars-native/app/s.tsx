@@ -1,4 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
+import { useHoldsScreen } from '@/push/busy';
+import { isAskPage } from '@/logic/ask-open';
 import { PortalPage } from '@/ui/screen/portal-page';
 
 // REQ-842: any portal page of the website (staff, Admin, owner, investor, account), drawn natively from the page itself
@@ -6,5 +8,7 @@ import { PortalPage } from '@/ui/screen/portal-page';
 // pages open as new screens; pull down to load again.
 export default function PortalScreen() {
   const { path: raw } = useLocalSearchParams<{ path: string }>();
-  return <PortalPage path={typeof raw === 'string' && raw.startsWith('/') ? raw : '/staff'} />;
+  const path = typeof raw === 'string' && raw.startsWith('/') ? raw : '/staff';
+  useHoldsScreen(isAskPage(path));
+  return <PortalPage path={path} />;
 }

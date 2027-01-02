@@ -115,7 +115,7 @@ const alts: TuroPage = {
   slug: 'alternatives-toronto', h1: 'Turo alternatives in Toronto',
   title: 'Turo alternatives in Toronto: where else to rent a car',
   description: 'Looking for a Turo alternative in Toronto? The kinds of rental there are, the questions to ask before you book, and a local company that delivers.',
-  lead: 'If a Turo trip did not work out, you have other choices in Toronto: another peer-to-peer site, a car share by the hour, a big rental counter, or a local rental company. Each works differently, so compare the same questions.',
+  lead: 'If a Turo trip did not work out, you have other choices in Toronto: another peer-to-peer site, a car share by the hour, a big rental counter, or a local rental company. {{brand}} is a local one that delivers across {{deliveryArea}} to drivers {{minAge}} and older.',
   rows: [['Peer-to-peer sites', 'Turo and RideAlike both list cars owned by individuals in Toronto'], ['Car share by the hour', 'Zipcar and Enterprise CarShare are named in a Toronto car sharing guide'], ['Local rental company', '{{brand}}: one company, one set of rules, delivery across {{deliveryArea}}'], ['Compare', 'Cancellation, deposit, damage coverage, minimum age, who answers']],
   sections: [
     { heading: 'The kinds of rental in Toronto', paras: ['A guide to Toronto car sharing names Zipcar and Enterprise CarShare, and calls Turo the peer-to-peer provider. RideAlike describes itself as a peer-to-peer platform operating in Toronto. We have not compared their rules and do not say how any of them performs: read each company’s own terms.', 'A local rental company such as {{brand}} owns or manages its cars and sets one policy for all of them.'] },

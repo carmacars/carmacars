@@ -51,10 +51,10 @@ import { kickNow, notifyKick, tickPlan } from '../src/lib/edge/notify-kick.ts';
 import { askApp } from '../src/lib/platform/app-link.ts';
 import { cronEnabled, jobsForTick, tickStarts } from '../src/lib/platform/cron-plan.ts';
 import { LISTEN_CHANNEL, createKicker, createListener, listenUrl } from '../src/lib/platform/db-listen.ts';
-import { INBOUND_PATH, MAX_INBOUND_BYTES, MAX_RECEIPT_BYTES, SIGNATURE_HEADER, STREAM_HEADER, inboundSecret, isReceiptsAddress, routeInbound, verifyInbound, verifyInboundStream } from '../src/lib/platform/inbound-email.ts';
+import { INBOUND_PATH, MAX_INBOUND_BYTES, MAX_RECEIPT_BYTES, SIGNATURE_HEADER, STREAM_HEADER, inboundSecret, isFilesAddress, routeInbound, verifyInbound, verifyInboundStream } from '../src/lib/platform/inbound-email.ts';
 import { KeptRedirects, RenderGate, WindowLimiter, crawlerVerifier, geoCookie, geoFromHeaders, keptCopies } from '../src/lib/platform/node-edge.ts';
 import { replyMime } from '../src/features/auto-reply/faq.ts';
-import { AiBotWatch, CrawlWatch, Rewarm, aiBot, crawlEngine, safePath } from '../src/lib/platform/crawl-watch.ts';
+import { AiBotWatch, CrawlWatch, Rewarm, aiBot, answerBot, crawlEngine, safePath } from '../src/lib/platform/crawl-watch.ts';
 import { keepAssets } from '../src/lib/platform/kept-assets.ts';
 
 if (process.env.ENV_FILE) {
@@ -155,8 +155,8 @@ async function inbound(req, res, head) {
   if (!jobToken) { req.resume(); return json(503, { ok: false }); }
   // the forwarder refuses a message above 1 MB; as text sent on, it can be up to three times that in bytes
   const from = head('x-envelope-from') ?? '', to = head('x-envelope-to') ?? '';
-  // REQ-977 (6463): receipts@ arrives streamed (up to 25 MB, the size signed instead of the body)
-  const streamed = head(STREAM_HEADER) === '1' && isReceiptsAddress(to);
+  // REQ-977 (6463), REQ-1552: receipts@ and tickets@ arrive streamed (up to 25 MB, the size signed instead of the body)
+  const streamed = head(STREAM_HEADER) === '1' && isFilesAddress(to);
   const cap = streamed ? MAX_RECEIPT_BYTES : MAX_INBOUND_BYTES * 3 + 4096;
   const chunks = []; let size = 0;
   for await (const c of req) { size += c.length; if (size > cap) { json(413, { ok: false }); req.destroy(); return; } chunks.push(c); }
@@ -192,6 +192,9 @@ const TAIL_WAIT_MS = 3_000;
 // week old) or a turn in its own lane, waiting up to 20 s, so Search Console stops seeing "Busy" 503 on the pages we keep
 const crawlGate = new RenderGate(Number(env.CRAWLER_RENDERS) || 2, 100);
 const CRAWL_WAIT_MS = 20_000;
+// REQ-1422 (Jan 2): the answer engines (ChatGPT, Perplexity, Claude, Brave) shared the visitors' gate and its 3 s wait, and about 1 in 100
+// of their pages answered "Busy". They get the kept copy first and a small lane of their own; a visitor no longer waits behind them
+const answerGate = new RenderGate(Number(env.ANSWER_RENDERS) || 2, 100);
 // REQ-785 (Dec 11): sitemap files made by the app, at most SITEMAP_RENDERS at once. A tier file streams 50,000 addresses in
 // about 80 database reads; with the search scope Full, crawlers asked for dozens at once and took every database
 // connection (the home page failed for visitors). Past the gate a crawler gets the file's last kept copy, of any age, or a
@@ -277,7 +280,8 @@ function htmlHeaders(h, o, nonce) {
   const { pathname, proto, cookieHeader, geo } = o;
   const framed = embeddable(pathname);
   // a signed-in page is the visitor's own: marked private, so no proxy between here and the browser keeps it
-  h['cache-control'] = hasSession(cookieHeader) ? 'private, no-cache, no-transform' : 'no-cache';
+  // the suspended-pay page (REQ-1272) is never kept, so Back on a shared computer asks again
+  h['cache-control'] = pathname === '/suspended-pay' ? 'private, no-store' : hasSession(cookieHeader) ? 'private, no-cache, no-transform' : 'no-cache';
   h['content-security-policy'] = cspHeader(nonce, { turnstile: true, connectOrigins: supabaseOrigin(), frameAncestors: framed ? 'https:' : undefined, upgrade: proto === 'https', voice: voicePage(pathname), calls: callPage(pathname) ? mediaOrigins(process.env.LIVEKIT_URL) : undefined });
   // where the visitor is browsing from (country-region, e.g. CA-ON), for the cookie notice; not stored
   const g = geoCookie(geo, cookieHeader, proto === 'https');
@@ -520,11 +524,12 @@ async function handle(req, res) {
   };
   if ((method === 'GET' || method === 'HEAD') && head('rsc') !== '1' && !hasSession(head('cookie')) && !fromEngine(head('referer')) && longTail(pathname)) {
     const crawler = await isSearchCrawler(head('cf-connecting-ip'), ua);
-    if (crawler && sKey) {
+    const answers = !crawler && answerBot(ua);
+    if ((crawler || answers) && sKey) {
       const c = await copies.get(sKey);
       if (c) { req.resume(); return htmlOut(200, copyHeaders('crawler'), c.body); }
     }
-    const leave = crawler ? await crawlGate.enter(CRAWL_WAIT_MS) : await tailGate.enter(TAIL_WAIT_MS);
+    const leave = crawler ? await crawlGate.enter(CRAWL_WAIT_MS) : answers ? await answerGate.enter(CRAWL_WAIT_MS) : await tailGate.enter(TAIL_WAIT_MS);
     if (!leave) {
       req.resume();
       if (await serveCopy('busy')) return;

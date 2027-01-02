@@ -839,6 +839,28 @@ select test.eq('O lines that do not add up, a payout carried twice, an invoice t
   (select string_agg(distinct p ->> 'code', ',') from jsonb_array_elements(app.owner_statement_checks(test.id('st:zrm_chk'))) p),
   'carried_twice,fee_above_terms,invoice_taken_twice,lines_dont_add');
 select test.ok('O the held statement names what is wrong in words', app.owner_statement_problem(test.id('st:zrm_chk')) like '%brought forward%');
+-- REQ-1273: the insurance check too: an invoice that bills another Insurance Fee than the terms and the REQ-1260 rules give holds the payout
+delete from owner_statement_lines where owner_statement_id = test.id('st:zrm_chk');
+insert into owner_statement_lines (owner_statement_id, line_type, description, owner_invoice_id, fee_cents, amount_cents)
+select test.id('st:zrm_chk'), 'fees_deducted', 'Invoice ' || i.invoice_number, i.id, i.total_cents, -i.total_cents
+  from owner_invoices i where i.vehicle_id = test.id('vehicle:ZROI') and i.period_month = date '2026-12-01' and i.status <> 'void';
+set session_replication_role = replica;
+update booking_splits set owner_statement_id = null where owner_statement_id = test.id('st:zrm_chk');
+update owner_statements set owner_revenue_cents = 6000 + (select -amount_cents from owner_statement_lines where owner_statement_id = test.id('st:zrm_chk')) where id = test.id('st:zrm_chk');
+insert into owner_statement_lines (owner_statement_id, line_type, description, amount_cents, brought_forward_statement_id)
+select test.id('st:zrm_chk'), 'balance_brought_forward', 'Unpaid payout from ST-ZRMBF1, brought forward', owner_revenue_cents, test.id('st:zrm_bf1') from owner_statements where id = test.id('st:zrm_chk');
+set session_replication_role = default;
+select test.eq('O with the insurance the terms give, the insurance check lets the payout go', app.owner_statement_checks(test.id('st:zrm_chk')), '[]'::jsonb);
+select set_config('app.owner_line_correction', 'on', false);
+update owner_invoice_lines l set amount_cents = l.amount_cents + 5000 from owner_invoices i
+ where i.id = l.owner_invoice_id and i.vehicle_id = test.id('vehicle:ZROI') and i.period_month = date '2026-12-01' and i.status <> 'void' and l.kind = 'insurance_fee';
+select test.eq('O insurance billed above the terms holds the payout, and nothing else does',
+  (select string_agg(p ->> 'code', ',') from jsonb_array_elements(app.owner_statement_checks(test.id('st:zrm_chk'))) p), 'insurance_rule');
+select test.ok('O the hold names the invoice and both amounts', app.owner_statement_problem(test.id('st:zrm_chk')) like '%: billed $359.00 before HST, the terms give $309.00%', app.owner_statement_problem(test.id('st:zrm_chk')));
+select test.ok('O so the run does not approve it', app.owner_statement_problems(test.id('st:zrm_chk'))::text like '%insurance_rule%');
+update owner_invoice_lines l set amount_cents = l.amount_cents - 5000 from owner_invoices i
+ where i.id = l.owner_invoice_id and i.vehicle_id = test.id('vehicle:ZROI') and i.period_month = date '2026-12-01' and i.status <> 'void' and l.kind = 'insurance_fee';
+select set_config('app.owner_line_correction', '', false);
 set session_replication_role = replica;
 update owner_statements set status = 'void' where id = test.id('st:zrm_chk');
 set session_replication_role = default;
