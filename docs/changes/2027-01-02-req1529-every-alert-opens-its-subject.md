@@ -12,7 +12,7 @@ Alerts about a field job opened the whole board, and a finished job was not on i
 - An alert about a whole page, such as the morning brief, says why in its rule. A new alert with neither a record nor a reason fails the database tests, and data health names any kind really sent that opened a whole page.
 
 ## Guides
-No button or menu path changed; the one-record view explains itself.
+No guide change: no button or menu path changed, and the one-record view explains itself.
 
 ## For Admin
 - **Alerts open the exact thing**: a field job, a shift, a waiting email, a payout or an urgent To do opens on its own, from the phone, the bell and the email.

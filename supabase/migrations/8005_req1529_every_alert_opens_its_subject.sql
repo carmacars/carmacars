@@ -17,12 +17,19 @@ create function app.alert_link_exact(p_path text) returns boolean language sql s
           and not app.alert_route_static(regexp_replace(p_path, '[?#].*$', '')))
 $$;
 
--- 2. an alert about a whole page says why (staff_alert_rules.opens, notification_catalogue.opens); without a reason it opens a record
-alter table public.staff_alert_rules add column opens text;
-alter table public.notification_catalogue add column opens text;
-comment on column public.staff_alert_rules.opens is 'Null: the alert opens the one record it is about. Else the reason it is about a whole page (REQ-1529).';
-comment on column public.notification_catalogue.opens is 'Null: the notice opens the one record it is about. Else the reason it is about a whole page (REQ-1529).';
-update public.staff_alert_rules r set opens = x.why from (values
+-- 2. an alert about a whole page says why; without a reason here it opens the one record it is about. A table of its own, so a later
+-- migration adds a reason with one insert and no page that reads the rules waits.
+create table public.alert_page_reasons (
+  kind text not null check (kind in ('rule', 'code')),
+  code text not null,
+  why text not null,
+  primary key (kind, code)
+);
+comment on table public.alert_page_reasons is 'Alerts about a whole page, not one record, and why (REQ-1529): kind rule = staff_alert_rules.rule, code = notification_catalogue.code.';
+alter table public.alert_page_reasons enable row level security;
+create policy alert_page_reasons_admin on public.alert_page_reasons for all to authenticated using (app.is_admin()) with check (app.is_admin());
+revoke all on public.alert_page_reasons from anon, authenticated;
+insert into public.alert_page_reasons (kind, code, why) select 'rule', x.rule, x.why from (values
   ('admin_call_soon', 'the weekly Admin call page'), ('townhall_soon', 'the weekly townhall page'), ('townhall_reminder', 'the weekly townhall page'),
   ('cash_summary', 'the money of the whole day'), ('evening_wrap', 'the whole day'), ('morning_brief_admin', 'the whole day'), ('morning_brief_staff', 'the reader''s own day'),
   ('win_month_totals', 'the whole month'), ('win_record_day', 'the money of the day or week'), ('win_requests_day', 'every request of the day'), ('win_visitors_live', 'everyone on the site now'),
@@ -32,8 +39,8 @@ update public.staff_alert_rules r set opens = x.why from (values
   ('academy_pay_held', 'the reader''s own pay or lessons'), ('academy_nudge', 'the reader''s own lessons'), ('field_under_minimum', 'the reader''s own shifts'), ('shift_plan_published', 'the reader''s own shifts'),
   ('field_shift_offer', 'the shifts open to the reader'), ('shift_claim_decided', 'the reader''s own shifts'), ('staff_clock_reminder', 'the reader''s own clock'), ('staff_break_long', 'the reader''s own clock'),
   ('data_check_reminder', 'the reader''s own record'), ('growth_role_given', 'the Growth home page'), ('staff_line_ready', 'the reader''s own phone line'), ('team_chat_followup', 'the reader''s own profile'),
-  ('team_weekly', 'the whole team'), ('handover_unfinished_fleet', 'every pickup and return not finished')) x(rule, why) where r.rule = x.rule;
-update public.notification_catalogue c set opens = x.why from (values
+  ('team_weekly', 'the whole team'), ('handover_unfinished_fleet', 'every pickup and return not finished')) x(rule, why) join staff_alert_rules r on r.rule = x.rule;
+insert into public.alert_page_reasons (kind, code, why) select 'code', x.code, x.why from (values
   ('staff_data_health', 'every check of the data'), ('staff_email_cap_reached', 'the email service'), ('staff_email_cap_warning', 'the email service'), ('staff_fleet_count_warning', 'the whole fleet'),
   ('staff_expiry_watch', 'every document that ends soon'), ('staff_field_jobs_today', 'the reader''s own jobs'), ('staff_field_jobs_tomorrow', 'the reader''s own jobs'), ('staff_balance_overdue_digest', 'every balance owed'),
   ('staff_monthly_statements_ready', 'every statement of the month'), ('staff_monthly_statements_pdfs', 'every statement of the month'), ('staff_statements_ready_for_approval', 'every statement of the month'),
@@ -44,8 +51,8 @@ update public.notification_catalogue c set opens = x.why from (values
   ('staff_agreement_reminder', 'the reader''s own agreement'), ('staff_access_restored', 'the reader''s own portal'), ('staff_access_suspended', 'the reader''s own portal'),
   ('staff_team_group', 'the reader''s own profile'), ('staff_townhall_invite', 'the weekly townhall page'), ('staff_townhall_cancelled', 'the weekly townhall page'), ('admin_call_invite', 'the weekly Admin call page'),
   ('admin_call_cancelled', 'the weekly Admin call page'), ('staff_commission_approved', 'the reader''s own sales'), ('staff_commission_paid', 'the reader''s own sales'), ('staff_site_recovered', 'the whole site'),
-  ('staff_resignation_confirmed', 'the reader''s own record')) x(code, why) where c.code = x.code;
-update public.notification_catalogue set opens = 'every item of the list' where code like 'staff\_digest\_%';
+  ('staff_resignation_confirmed', 'the reader''s own record')) x(code, why) join notification_catalogue c on c.code = x.code;
+insert into public.alert_page_reasons (kind, code, why) select 'code', code, 'every item of the list' from notification_catalogue where code like 'staff\_digest\_%' on conflict do nothing;
 
 -- 3. the kinds of record that had no page of their own. `tasks.related_id` finds the To do made about one.
 create index tasks_related_id on public.tasks (related_id) where related_id is not null;
@@ -251,9 +258,9 @@ select pg_temp.patch_fn('app.job_alert_faults(timestamptz)'::regprocedure, $q$  
     from (select k.code, r.label, c.trigger_text, app.alert_path_for(k.user_id, k.url, k.code, k.entity, k.entity_id, k.event_id) path
             from (select distinct on (n.code, e.payload ->> 'rule', n.entity) n.*, e.payload ->> 'rule' alert_rule from notifications n left join app_events e on e.id = n.event_id
                    where n.created_at > p_now - interval '1 day' and n.created_at <= p_now order by n.code, e.payload ->> 'rule', n.entity, n.created_at desc) k
-            join notification_catalogue c on c.code = k.code and c.audience like 'staff%' and c.opens is null
+            join notification_catalogue c on c.code = k.code and c.audience like 'staff%' and not exists (select 1 from alert_page_reasons a where a.kind = 'code' and a.code = c.code)
             left join staff_alert_rules r on r.rule = k.alert_rule
-           where r.opens is null and not (k.entity in ('user', 'users', 'staff') and k.entity_id = k.user_id)) x
+           where not exists (select 1 from alert_page_reasons a where a.kind = 'rule' and a.code = k.alert_rule) and not (k.entity in ('user', 'users', 'staff') and k.entity_id = k.user_id)) x
    where x.path !~ '^/staff/field' and not app.alert_link_exact(x.path)
   union all
   select 'uncovered', j.id,$q$);

@@ -838,6 +838,16 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['airwallex_sweeps']['Row']>;
         Relationships: [];
       };
+      alert_page_reasons: {
+        Row: {
+          kind: string;
+          code: string;
+          why: string;
+        };
+        Insert: Insert<Database['public']['Tables']['alert_page_reasons']['Row'], never>;
+        Update: Partial<Database['public']['Tables']['alert_page_reasons']['Row']>;
+        Relationships: [];
+      };
       api_calls: {
         Row: {
           id: number;
@@ -8347,9 +8357,8 @@ export type Database = {
           pref_type: string | null;
           in_marketing_report: boolean;
           over_when: string | null;
-          opens: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['notification_catalogue']['Row'], 'also_sent_to' | 'is_digest' | 'digest_slot' | 'from_address' | 'reply_to' | 'preheader' | 'timing' | 'trigger_text' | 'replaces_template' | 'link_path' | 'variables' | 'template_html' | 'template_text' | 'has_email' | 'in_catalogue' | 'priority' | 'consent_rule' | 'user_can_mute' | 'sender_supplied' | 'is_enabled' | 'emitted_by' | 'updated_at' | 'always_email' | 'no_text' | 'text_to_recipient' | 'push_topic' | 'always_send' | 'hold_to_merge' | 'merge_label' | 'pref_type' | 'in_marketing_report' | 'over_when' | 'opens'>;
+        Insert: Insert<Database['public']['Tables']['notification_catalogue']['Row'], 'also_sent_to' | 'is_digest' | 'digest_slot' | 'from_address' | 'reply_to' | 'preheader' | 'timing' | 'trigger_text' | 'replaces_template' | 'link_path' | 'variables' | 'template_html' | 'template_text' | 'has_email' | 'in_catalogue' | 'priority' | 'consent_rule' | 'user_can_mute' | 'sender_supplied' | 'is_enabled' | 'emitted_by' | 'updated_at' | 'always_email' | 'no_text' | 'text_to_recipient' | 'push_topic' | 'always_send' | 'hold_to_merge' | 'merge_label' | 'pref_type' | 'in_marketing_report' | 'over_when'>;
         Update: Partial<Database['public']['Tables']['notification_catalogue']['Row']>;
         Relationships: [];
       };
@@ -14479,9 +14488,8 @@ export type Database = {
           over_when: string | null;
           repeats: string | null;
           matter: string | null;
-          opens: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['staff_alert_rules']['Row'], 'who' | 'tier' | 'topic' | 'enabled' | 'wired' | 'fixed' | 'hint' | 'sort' | 'updated_at' | 'pref_type' | 'over_when' | 'repeats' | 'matter' | 'opens'>;
+        Insert: Insert<Database['public']['Tables']['staff_alert_rules']['Row'], 'who' | 'tier' | 'topic' | 'enabled' | 'wired' | 'fixed' | 'hint' | 'sort' | 'updated_at' | 'pref_type' | 'over_when' | 'repeats' | 'matter'>;
         Update: Partial<Database['public']['Tables']['staff_alert_rules']['Row']>;
         Relationships: [];
       };

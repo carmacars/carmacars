@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
+import { stop } from '@/lib/clock';
 import { Badge, Card, PageHead, Table, t, label, type Col } from '@/features/admin/ui';
 import { sentence } from '@/features/admin/words';
 import { CarBoard, DayTimeline } from '@/features/va/FleetDay';
@@ -91,9 +92,9 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus, bookPics = {}
         </PageHead>
         <Card title={job ? `${sentence(job.kind)}${job.vehicle_name ? `, ${String(job.vehicle_name)}` : ''}` : slot ? `${t(slot.starts_at)} to ${t(slot.ends_at)}` : 'No longer kept'} testId="field-one-card">
           {job ? <Table order="one job" rows={[job]} carOf={false} cols={jobCols} /> : slot ? <Table order="one shift" rows={[slot as unknown as R]} carOf={false} cols={ended ? slotCols.slice(0, 4).filter((c) => c.key !== 'available') : slotCols} /> : <p className="small">This {focus.job ? 'job' : 'shift'} was removed.</p>}
-          {job?.completed_at ? <p className="small">Finished {t(job.completed_at)}.</p> : null}
+          {job?.completed_at ? <p className="small">Finished {stop(t(job.completed_at))}</p> : null}
           {job?.status === 'cancelled' ? <p className="small">Cancelled{job.cancel_reason ? `: ${String(job.cancel_reason)}` : '.'}</p> : null}
-          {slot?.cancelled_at ? <p className="small">This shift was cancelled {t(slot.cancelled_at)}.</p> : null}
+          {slot?.cancelled_at ? <p className="small">This shift was cancelled {stop(t(slot.cancelled_at))}</p> : null}
           {job?.instructions ? <p className="small"><b>Instructions:</b> {String(job.instructions)}</p> : null}
         </Card>
       </div>);

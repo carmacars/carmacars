@@ -77,14 +77,14 @@ select test.eq('REQ-653: no alert about a record opens a home page',
 -- (8005: nor the same list with a tab), unless the alert says why it is about a whole page (the column opens)
 select test.eq('REQ-1529: an alert about a record opens that record: give it a page in app.alert_target, or a reason in opens',
   (select string_agg(r.code || ' ' || coalesce(e.payload ->> 'rule', '') || ' ' || r.entity || ' ' || p, ', ' order by r.code) from req653 r left join app_events e on e.id = r.event_id
-    join notification_catalogue c on c.code = r.code and c.opens is null left join staff_alert_rules a on a.rule = e.payload ->> 'rule'
-    where a.opens is null and not app.alert_link_exact(p) and p !~ '^/staff/field' and app.staff_may_open(r.user_id, coalesce(app.alert_target(r.user_id, p like '/admin%', false, r.entity, r.entity_id, null, null), p))
+    join notification_catalogue c on c.code = r.code and not exists (select 1 from alert_page_reasons x where x.kind = 'code' and x.code = c.code) left join staff_alert_rules a on a.rule = e.payload ->> 'rule'
+    where not exists (select 1 from alert_page_reasons x where x.kind = 'rule' and x.code = a.rule) and not app.alert_link_exact(p) and p !~ '^/staff/field' and app.staff_may_open(r.user_id, coalesce(app.alert_target(r.user_id, p like '/admin%', false, r.entity, r.entity_id, null, null), p))
       and pg_temp.rec_exists(r.entity, r.entity_id) and not (r.entity in ('user', 'users', 'staff') and r.entity_id = r.user_id)), null);
 -- 8005: in the source: an alert that names no record links to one thing, or its rule says why it opens a whole page
-select test.eq('REQ-1529: an alert raised without a record has an exact link or a reason in staff_alert_rules.opens',
+select test.eq('REQ-1529: an alert raised without a record has an exact link or a reason in alert_page_reasons',
   (select string_agg(distinct x.fn || ' ' || m[1], ', ') from (select p.proname fn, pg_get_functiondef(p.oid) d from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('app', 'public') and p.prokind = 'f') x
     cross join lateral regexp_split_to_table(x.d, 'staff_alert\(') with ordinality s(part, i) cross join lateral regexp_matches(s.part, '^\s*''([a-z_0-9]+)''\s*,\s*''[a-z_]+''\s*,\s*null\s*,') m
-    join staff_alert_rules r on r.rule = m[1] and r.opens is null
+    join staff_alert_rules r on r.rule = m[1] and not exists (select 1 from alert_page_reasons x where x.kind = 'rule' and x.code = r.rule)
    where i > 1 and coalesce(substring(s.part from '''path_admin'',\s*(''/[^;]{0,60})'), '') !~ '^''/[^'']*([?&][a-z]+=|/)''\s*\|\|'
      and not (m[1] = 'escalation' and s.part like '%older alerts%')), null);   -- the alerts nobody opened, all at once: their page is Alerts
 select test.eq('REQ-1529: a tab, a status or a setting is a list; an id is one thing', (select string_agg(app.alert_link_exact(x)::text, ' ' order by i) from unnest(array[
