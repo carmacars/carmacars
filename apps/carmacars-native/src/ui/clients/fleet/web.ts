@@ -8,7 +8,7 @@ export { COVERAGE, DEPOSIT_PAY, PLACES, RENTAL_LINE, RENTAL_PAY, daysBetween, dr
 export { beforeTax, convertTyped, discountOrder, discountWords, hstOf, linesBeforeTax, newMemo, shownAmount, totalDifference, totalSendable, totalState, totalWords, TAX_MODE_OPTIONS, type TaxMode, type TotalState } from '../../../../../../web/src/features/sales/taxIncluded.ts';
 export { partnerSteps, type PartnerCheck } from '../../../../../../web/src/features/partner/supply.ts';
 export { CHECKIN_ANGLES, issuesOf, missingAngles, serviceWords, type NextService, type Photo } from '../../../../../../web/src/features/checkins/model.ts';
-export { PREP_ITEMS, clockText } from '../../../../../../web/src/features/field-portal/model.ts';
+export { PREP_ITEMS, clockText, jobText } from '../../../../../../web/src/features/field-portal/model.ts';
 export { VIN_LIST_MAX, parseVinList } from '../../../../../../web/src/features/onboarding/vin-list.ts';
 export { groupByTime, retryDelay } from '../../../../../../web/src/features/old-photos/group.ts';
 export { captureInstant, captureTime } from '../../../../../../web/src/features/old-photos/exif.ts';
