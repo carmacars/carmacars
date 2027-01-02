@@ -1,7 +1,8 @@
 -- 8041 (REQ-1534, REQ-1542, the owner Jan 1 2027: "make sure this gets automated in the future for all holidays that are major").
 -- On each of the ten holidays he approved the words for (REQ-1543), the holiday job greets every current owner and active staff member once:
 --   1. An owner with a WhatsApp group (owners.whatsapp_group_name, its exact name) is greeted there, in the approved words, by the poster that
---      already posts in the partners' groups. An owner without one, and staff, get the holiday email: the same words, never a code.
+--      already posts in the partners' groups. Staff get the holiday email: the same words, never a code. An
+--      owner without a group gets that email only once holiday_greeting_settings.email_owners is on (off: the owner has not agreed to it yet).
 --   2. The holiday points (7978) are named only to somebody who has them.
 --   3. None of them is in that day's renter greeting, which carries a code.
 --   4. A post that did not go by an hour before the email hours end (WhatsApp unlinked, no group of that name) becomes the email the same day.
@@ -73,14 +74,17 @@ select pg_temp.patch_fn('public.server_partner_wa_done(uuid, boolean, text, text
   if p_ok then$n$);
 
 -- ------------------------------------------------------------------ 3. who is greeted, and how
+alter table holiday_greeting_settings add column email_owners boolean not null default false;
+comment on column holiday_greeting_settings.email_owners is 'REQ-1534 (8041): owners without a WhatsApp group get the holiday greeting by email. Off until the owner of the business agrees.';
+
 -- the same people as the holiday points (app.holiday_team_points), and an owner without a sign-in. One row a person.
 create function app.holiday_team_people(p_code text, p_on date)
-returns table (person text, user_id uuid, email text, first_name text, group_name text, points integer)
+returns table (person text, user_id uuid, email text, first_name text, group_name text, points integer, is_owner boolean)
 language sql stable security definer set search_path = public, app, pg_temp as $$
   with own as (
     select distinct on (coalesce(u.id, w.id)) coalesce(u.id, w.id) as id, u.id as uid, coalesce(u.email, w.email) as mail,
            coalesce(nullif(btrim(w.first_name), ''), case when w.owner_type::text = 'individual' then split_part(btrim(coalesce(u.full_name, w.legal_name)), ' ', 1) end) as first,
-           nullif(btrim(w.whatsapp_group_name), '') as grp
+           nullif(btrim(w.whatsapp_group_name), '') as grp, true as own
       from owners w left join users u on u.id = w.user_id
      where w.kind = 'program' and w.status in ('lead', 'active') and not w.is_test and exists (select 1 from vehicles v where v.owner_id = w.id)
        and (u.id is null or (not u.is_test and u.status <> 'closed' and not app.user_is_admin(u.id)))
@@ -88,12 +92,12 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   ), team as (
     select * from own
     union all
-    select u.id, u.id, u.email, split_part(btrim(u.full_name), ' ', 1), null from users u
+    select u.id, u.id, u.email, split_part(btrim(u.full_name), ' ', 1), null, false from users u
      where not u.is_test and app.staff_is_member(u.id) and not exists (select 1 from own o where o.uid = u.id)
   )
   select t.id::text, t.uid, lower(nullif(btrim(t.mail), '')), coalesce(nullif(t.first, ''), 'there'), t.grp,
          coalesce((select sum(l.points)::integer from renters r join reward_ledger l on l.source_key = 'holiday:' || p_code || ':' || p_on || ':' || r.id
-                    where r.user_id = t.uid and l.points > 0), 0)
+                    where r.user_id = t.uid and l.points > 0), 0), t.own
     from team t
 $$;
 
@@ -135,6 +139,7 @@ begin
   v_title := case when g.team_message like '%!%' then split_part(g.team_message, '!', 1) else g.name end;
   for x in select * from app.holiday_team_people(p_code, p_on) loop
     select * into w from agent_wa_outbox o where o.ref like v_pre || '%' and position(x.person in o.ref) > 0 order by o.sent_at nulls last limit 1;
+    if x.is_owner and w.id is null and x.group_name is null and not coalesce((select s.email_owners from holiday_greeting_settings s limit 1), false) then continue; end if;
     if w.sent_at is not null or (w.id is not null and w.failed_at is null and v_time < v_until - interval '1 hour') then continue; end if;
     if w.id is not null and w.failed_at is null then
       update agent_wa_outbox set failed_at = p_now, last_error = coalesce(last_error, 'WhatsApp did not take it in time') || ': emailed' where id = w.id;
@@ -164,9 +169,10 @@ select pg_temp.patch_fn('app.job_holiday_greetings(timestamptz)'::regprocedure,
 select pg_temp.patch_fn('app.job_holiday_greetings(timestamptz)'::regprocedure,
   $o$from marketing_contacts m where app.greeting_may_email(m.email);$o$,
   $n$from marketing_contacts m where app.greeting_may_email(m.email)
-     and not (g.team_message is not null and exists (select 1 from app.holiday_team_people(g.code, v_today) t where t.email = m.email or t.user_id = m.user_id));$n$);
+     and not (g.team_message is not null and exists (select 1 from app.holiday_team_people(g.code, v_today) t where (t.email = m.email or t.user_id = m.user_id)
+                       and (not t.is_owner or t.group_name is not null or coalesce((select s.email_owners from holiday_greeting_settings s limit 1), false))));$n$);
 
-update notification_catalogue set trigger_text = trigger_text || ' Current owners without a WhatsApp group and active staff get the approved words and their points, never a code, on the ten holidays of REQ-1534.'
+update notification_catalogue set trigger_text = trigger_text || ' Active staff (and, once switched on, owners without a WhatsApp group) get the approved words and their points, never a code, on the ten holidays of REQ-1534.'
  where code = 'marketing_greeting';
 
 revoke all on function app.greeting_wa_pending(timestamptz), app.holiday_team_people(text, date), app.holiday_team_greet(text, date, timestamptz) from public, anon, authenticated;

@@ -6130,8 +6130,9 @@ export type Database = {
           valid_days: number;
           updated_by: string | null;
           updated_at: string;
+          email_owners: boolean;
         };
-        Insert: Insert<Database['public']['Tables']['holiday_greeting_settings']['Row'], 'singleton' | 'enabled' | 'discount_bps' | 'max_discount_cents' | 'valid_days' | 'updated_by' | 'updated_at'>;
+        Insert: Insert<Database['public']['Tables']['holiday_greeting_settings']['Row'], 'singleton' | 'enabled' | 'discount_bps' | 'max_discount_cents' | 'valid_days' | 'updated_by' | 'updated_at' | 'email_owners'>;
         Update: Partial<Database['public']['Tables']['holiday_greeting_settings']['Row']>;
         Relationships: [];
       };

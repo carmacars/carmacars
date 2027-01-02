@@ -858,6 +858,7 @@ select app.next_renter_waits_sweep(test.or_noon());
 select test.ok('back: nobody waits and the To do closes',
   app.car_still_out(test.id('booking:OR-NEXT'), test.or_noon()) is null
   and not exists (select 1 from tasks where booking_id = test.id('booking:OR-NEXT') and task_type = 'next_renter_waits' and status = 'open'));
+select test.ok('not back (8036): nor does the deposit link by email', position('app.pickup_time_said(b.id)' in pg_get_functiondef('public.server_deposit_link_send(uuid,text)'::regprocedure)) > 0);
 select test.eq('back (8036): then the time is stated again', test.or_texts('ACor8036b'), 'false/false/goes/t/t');
 update program_settings s set auto_reply_sms = x.r, auto_reply_quiet_from_hour = x.f, auto_reply_quiet_until_hour = x.u, phone_enabled = x.e from or_cfg x where s.id = x.id;
 select app.job_presumed_out(test.or_noon() + interval '4 hours');

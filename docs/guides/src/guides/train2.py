@@ -262,7 +262,7 @@ def admin(g):
     g.steps([
         f'{B("Promos")} lists the promos of the year. {B("Holiday greetings")} lists every holiday, the next first, with its greeting and how many it reached last time.',
         f'On the day, during the marketing hours, everyone in the marketing audience gets one email. It leaves out anyone who unsubscribed, a renter with a car out or money owed, insurer renters and bookings marked do not email.',
-        f'On the ten main holidays each current owner and active staff member also gets the points, under their own login, and a greeting without a code: an owner in their own WhatsApp group (by email without one, or when WhatsApp is not linked by 3 pm), staff by email. No address gets two marketing emails within two days.',
+        f'On the ten main holidays each current owner and active staff member also gets the points, under their own login, and a greeting without a code: an owner in their own WhatsApp group (by email when WhatsApp is not linked by 3 pm), staff by email. No address gets two marketing emails within two days.',
         f'Press {B("Change the gift")} for the discount, the most it can take off, the days the code works and the points. If a promo of that holiday is running, its code is the gift and no second code is made.',
         f'Press {B("Edit")} to change the words, switch one holiday off, or move a day set by the moon (Ramadan, Eid) by up to 7 days.',
         f'Press {B("Email me a test")} to get that greeting at your own address. A test makes no code and gives no points.',

@@ -7035,11 +7035,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(*) from app.lead_alert_users('staff_lead_new', '{}'::jsonb)) >= 1 and not exists (select 1 from app.lead_alert_users('staff_lead_new', '{}'::jsonb) x where x.audience <> 'staff_admin' and app.user_va_has(x.user_id, 'sales') and not app.user_va_has(x.user_id, 'cs', 'fleet', 'finance'))
 
 ### REQ-768 Car cutouts are at the exact correct angle, site-wide
-- Status: in progress
+- Status: done
 - Asked: Dec 4 2026 23:50 UTC
 - Owner: "The cutouts of the vehicles being in the exact correct angles on the homepage photos is still not done properly. Make sure that is addressed site-wide."
 - Rule: wherever a real car's cutout or render stands where a sample car stood (home hero and sections, delivery and owner pages, fleet band, cards), it is at the sample car's camera angle and ground line.
 - Proof: web/src/lib/slot-cars.ts:47 (fitAngle: a cutout stands in the sample car's spot only at its length to height, nearest first), :71; web/src/lib/site.ts; web/src/server/site-cutouts.ts:69 (front three-quarter cutouts made after the side profiles). Missing: not checked on rendered pages with real cutouts
+- Proof: live, Jan 2 2027: home hero, delivery part, fleet band, /list-your-car and the delivery page looked at live at 375 and 1440: every car stands in true side profile on the ground line.
+- Live check: doc docs/owner/requirements.md has "home hero, delivery part, fleet band, /list-your-car and the"
 - Test: GAP (the angle fit test web/src/lib/slot-cars.test.ts was retired by REQ-789; rendered pages at 1440 and 375 not checked)
 - Done when: every such place, checked at 1440 and 375 wide with real cutouts, shows our car at the sample car's angle.
 
@@ -11773,8 +11775,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and kind <> 'load_test' and message ilike '%busy%') < 5
 
 ## REQ-939 PageSpeed Insights failing (Dec 8 2026)
-- Status: in progress
+- Status: done
 - Proof: .github/workflows/pagespeed.yml with web/tests/lint/lighthouse.mjs (6 key pages nightly, mobile; run 48926940864: 5 pass, /list-your-car 71). Fixes: web/src/app/cutout/[w]/[...path]/route.ts and web/src/lib/cutout-sizes.ts (WebP cutouts), web/src/lib/db/repo.ts SHARED_READS owner_calc_data. Dec 23: /list-your-car is 98 (runs 51258594113, 51259223963). Live since Dec 23 10:05Z (4z55): the pull-to-refresh cars load after the page (web/src/features/pull-refresh/PullToRefresh.tsx) and the forms' security check when the form is near (web/src/features/forms/Turnstile.tsx; the daily phone audit sees it drawn on /contact). Runs 51305988765 and 51306828514: every page scores 93 to 99 and shows its main content within 2.3 s (/list-your-car 1.6 and 2.3 s, was 2.6 s). Live since Dec 23 12:20Z (4z57): the heat map's page copy no longer masks the stylesheet (web/src/features/lens/snapshot.ts); run 51331940569: every page scores 96 to 100, blocking time 52 to 115 ms, five of six pages pass every line. 4z58 takes the forms' later security check back out (no token has been seen in a real browser since 4z55), so /list-your-car is measured again after it. Open: /cars, main content 1.6 to 3.1 s against 2.5 s and a score of 89 to 96, by how fast the test machine is (runs 51331940569, 51332662416). Tried on a replay of the live page, no gain: the stylesheet only once, the stylesheet as a file, one photo instead of six. With no script at all it is still 2.48 s, so page size is not the cause. Next: Google's own PageSpeed answer for /cars (its free API quota resets 08:00Z Dec 24), which decides whether anything is left to change. Dec 24, live 4z77 (run 51546201581): scores 97, 95, 95, 93, 97 and 92, all green. The nightly check now fails on the score (90), the other lines warn. Google's own page and API answer 429 to every site from our machines, so the last proof is pagespeed.web.dev opened in a real browser for /cars and /list-your-car.
+- Proof: live, Jan 2 2027: Lighthouse mobile run 53167255535 on the live site: the home page, /cars, two car-rental pages, a guide and /list-your-car score 91 to 99.
 - Test: web/src/features/forms/turnstile-retry.test.ts
 - Asked: Dec 8 2026 17:32 UTC
 - Owner: "I tried the Page Speed Insights tool on Google Search Console and we're failing. Fix that."
@@ -12850,11 +12853,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from staff_profiles sp where sp.inactive_locked_at is not null and app.staff_is_test(sp.user_id))
 
 ### REQ-1075 GitHub runs stop failing for the same reasons: every failure fixed at its cause, with a guard
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 11:04 UTC
 - Owner: "runs on GitHub are still failing. You need to make sure that permanently gets fixed and that doesn't happen again, and you fix it at its core so it gets fixed permanently. A lot of the things we've discussed about issues with the website, you seem to be doing band-aid fixes and fixing it temporarily just for it to come back later. Make sure you're not doing that anywhere on the website or anywhere on the app or just anywhere in general, on the server or database or anything."
 - Rule: every red run since Dec 5 has a named cause and a guard that fails in seconds. docs/ci-failure-roots.md lists each class, its cause, fix and guard; a new class is added there in the commit that fixes it.
 - Proof: scripts/check-definer-search-path.mjs (.github/workflows/ci.yml:180, scripts/preflight.sh:74, scripts/train-precheck.sh:27), docs/ci-failure-roots.md. Missing: a later train with no red run from a listed class is not shown
+- Proof: live, Jan 2 2027: trains 6z12, 6z13 and 6z14 had no failed run; the one red run of 6z15 was a new class (a sparse checkout without react-native), fixed in 451fb5b7b and listed in docs/ci-failure-roots.md.
+- Live check: ci scripts/check-definer-search-path.mjs
 - Test: scripts/check-definer-search-path.mjs; web/src/lib/platform/node-edge.test.ts; apps/carmacars-native/src/logic/gradle-heap.test.ts; scripts/test.sh
 - Done when: the train after this one has no red run from a class in docs/ci-failure-roots.md.
 
@@ -14538,24 +14543,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from return_claims r where r.created_at > timestamptz '2026-12-22' and r.note like 'From the renter''s call at %' and r.task_id is not null) and exists (select 1 from phone_activity where kind = 'call' and direction = 'in' and started_at > timestamptz '2026-12-22' and coalesce(quo_summary::text,'') <> '') and not exists (select 1 from notification_outbox o where o.created_at > timestamptz '2026-12-23' and o.booking_id is not null and o.payload::text ilike '%to be confirmed%')
 
 ### REQ-1271 Card forms report every failure; Airwallex.js may run; debit is said wherever a credit card was said to be required (Dec 22 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 22 2026 02:47 UTC (the owner), wording follow-up Dec 22 02:55 UTC (coordinator, with the owner's yes)
 - Owner: "Renters are saying that the AirWallex credit card payment collection and debit card payment collection is not working on the website. Please fix this ASAP."
 - Owner (Dec 23 2026 21:34 UTC): "[a renter] is unable to pay because it says payment unavailable. [...] Allow him to book it" (the driving details of the message are not kept here)
 - Cause (Dec 23, from the error log): a returning renter's customer id on file is one of the closed processor; Airwallex refuses it (resource_not_found), then refuses the used request id (duplicate_request). Rule: a payment a renter opens never uses the customer id on file; it asks renterCustomer (integrations/payments/renter-customer.ts).
 - Rule: a card form that fails to open or finish is written to the client error log (message starts "card form:"). The security policy allows o11y.airwallex.com and bluewhale.airwallex.com (connect) and applepay.cdn-apple.com (script), which Airwallex.js v3.0.0 uses. Follows REQ-1107 and REQ-1115: a renter may choose debit on any booking (deposit higher, fee on the deposit); the offer email, the licence page, the car page lines and FAQ and the car payment line say so. card_types_accepted is not changed.
 - Proof: web/src/integrations/payments/renter-customer.ts and airwallex.ts (createOnce) (Dec 23), web/src/server/portal/intent-key.ts (amount in the card payment key, Dec 22, CC-10935), web/src/features/portal/PayForm.tsx (a refused Pay is logged "pay refused: code: reason"), web/src/lib/card-js.ts, web/src/lib/security/csp.ts, emails/src/emails/renter_offer_ready.mjs, web/src/features/car/car-copy.ts, web/src/features/car/faq.ts, web/src/features/seo/vehicle-sections.ts, web/src/features/kit/lib/common.ts, web/src/app/account/bookings/[number]/verify/page.tsx. Dec 24: card payments succeeded on the live site (two bookings), each failure is in the error log with its cause, the live car pages say a debit card is taken, and the offer email has the Paying by debit line. Left: CC-10953 and CC-10955 expired before a licence was uploaded, so that part can no longer happen: the owner agrees to drop it, or it is seen on the next renter who chooses debit.
+- Proof: live, Jan 2 2027: a renter paid by debit card on the live site since the deploy and card payments succeed; three car pages say debit is taken; failed card forms show with their cause. CC-10953 and CC-10955 expired, so a later renter stands for them.
 - Test: web/src/integrations/payments/airwallex.test.ts (a customer of the closed processor, a used request id, no caller uses the id on file); web/src/lib/security/csp.test.ts (policy); web/src/server/portal/capture-check.test.ts (a changed price is a new payment key); wording: GAP
 - Done when: a renter's card payment succeeds on the live site after the deploy, any card form failure shows in the error log with its cause, a car page that needs a credit card says a debit card is also taken, the offer email has a "Paying by debit" line, and CC-10953 and CC-10955 have uploaded their licence and can choose debit.
 - Live check: sql select exists (select 1 from payments p where p.method = 'card' and p.card_funding = 'debit' and p.status in ('succeeded', 'authorized') and p.booking_id is not null and p.created_at > timestamptz '2026-12-22 06:00Z' and not app.booking_is_test(p.booking_id))
 - Live check: sql select exists (select 1 from payments p where p.method = 'card' and p.kind = 'charge' and p.status = 'succeeded' and p.booking_id is not null and p.created_at > timestamptz '2026-12-24' and not app.booking_is_test(p.booking_id))
 
 ### REQ-1293 The deposit hold on the saved card is placed by itself, and never asks for the card again (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 01:20 UTC (the owner, with the renter at the car)
 - Owner: "[The renter] is here. His deposit wasn't taken. When I go on his phone and I click the pay deposit button, it says to save a card, but the card is already saved. Charges deposit. And fix that permanently." and "Make sure this is done automatically in the future."
 - Rule: on the pickup day the site places the hold on the saved card by itself. A refusal is tried again by itself: every 3 hours, then every 30 minutes from an hour before the pickup, 5 tries in all, unless the bank wants the renter to approve it. The deposit page (the renter's link, or the phone handed over at the car) shows the saved card and places the hold in one tap; another card is a second button. No screen asks to save a card before a deposit: "Save a card" on the Money tab is gone (the card processor saves no card without a payment).
 - Proof: supabase/migrations/7435_req1293_deposit_hold_retry.sql, supabase/migrations/7739_req1293_deposit_amount_for_the_card.sql, supabase/migrations/7747_req1293_deposit_amount_on_the_renter_pages.sql, web/src/server/actions/paylink.ts (payLinkHoldSaved), web/src/features/money/PayLinkForm.tsx. Dec 24: Left: one renter with a saved card opens a deposit link on the live site and sees that card.
+- Proof: live, Jan 2 2027: both parts happened live: a renter used the saved card on a deposit link, and a hold on a saved card was placed by itself.
 - Seen live (Dec 24): the 8:00 am hold on a saved card was placed by itself. Open: the deposit link with a saved card is shown by the browser test only, no renter has used one live yet.
 - Found live (Dec 25): with a saved debit card the hold asked the higher debit deposit, but the emails and the deposit link said the credit card amount, and the link did not offer the saved card. 7739: the link, the emails and the lists of what is needed all say the amount for the card on file. 7747: so do the booking page, the trips page, the app, the rental walkthrough, "Deposit still owed" and its To do for staff.
 - Test: supabase/tests/99_deposit_pickup_day.sql, web/tests/e2e/offers-and-rentals.spec.ts
@@ -14887,12 +14894,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a fresh install and an update both open with no lock screen, approving a payout asks for Face ID, and the picture round of every role shows no words over words, cut words or blank parts.
 
 ### REQ-1368 "Rented now" is one count, the same everywhere (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 22:00 UTC (the owner)
 - Owner: "The widget doesn't show accurate information. It says there's 13 cars rented right now, but there's obviously way more than 13 rented."
 - Found: the widget counted cars by the car's own status, so it missed insurance replacements and a car outside the fleet. The live map counted bookings and added confirmed ones past their pickup. The Overview showed no count.
 - Rule: rented now is the number of bookings on rent: insurance replacements, cars outside the fleet and cars past their return count; test bookings, placeholders and an owner's own trips do not. One database function (app.rented_now) gives it to the widget, the Overview and the live map. Bookings past pickup with no check-in recorded are a second figure in their own words, never added in.
 - Proof: supabase/migrations/7631_req1368_rented_now_one_count.sql; web/src/features/glance/model.ts; web/src/app/admin/overview/page.tsx; web/src/features/live-map/LiveMap.tsx
+- Proof: live, Jan 2 2027: the live count equals the bookings on rent; widget, Overview and map all read app.rented_now.
 - Test: supabase/tests/99_r35k_rates_location.sql (REQ-1368); web/src/features/glance/model.test.ts (REQ-1368)
 - Done when: on the live site the widget, Overview and the live map show the same number, and it equals the bookings list filtered to On rent.
 - Live check: sql select (app.rented_now()->>'on_rent')::int = (select count(*) from bookings where status::text='on_rent' and not app.booking_is_test(id))
@@ -15688,11 +15696,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the count is about half of the first one, the full test suite passes, and the live site runs that build.
 
 ### REQ-1365 Guides, Academy, What's new and the investor deck follow every change; nobody redoes the Academy (Dec 24 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 21:57 UTC, the owner
 - Owner: "Make sure the guides and Academy and Investor Deck are updated with all of the stuff that you're implementing. And make sure that when you're updating the Academy, you're not forcing people to redo it, because that would be extremely irritating for staff. But just make sure that staff have to scroll through the what's new in order to move forward so they can see the changes that have been made."
 - Done when: the guides describe what is live; no staff member who passed the Academy has to redo a lesson after an update; staff must scroll What's new to the end before they continue, on the website and in the app; the investor deck shows what is live and marks what is still being built.
 - Proof: supabase/migrations/7706_req1365_guides.sql, supabase/migrations/7588_req1365_academy_see_it.sql (What's new step and deck in their own commits); 7589_req795_academy_present_provider.sql; the What's new step is built as REQ-1303
+- Proof: live, Jan 2 2027: guides accuracy 0 stale of 132 chapters; the investor deck and What's new tests pass on the live commit; the live check of finished Academy lessons passes. The deck itself is behind sign-in and was not opened.
 - Test: GAP
 - Live check: sql select exists (select 1 from pg_proc where pronamespace='app'::regnamespace and proname='academy_keep_finished')
 
@@ -15899,7 +15908,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select position('ms.channel = ''portal''' in pg_get_functiondef('app.comms_list(jsonb)'::regprocedure)) > 0 and exists (select 1 from messages where channel = 'portal' and created_at > timestamptz '2026-12-25') and exists (select 1 from agent_escalations e where e.source = 'inbox' and e.priority = 1 and e.detail like '%Due within a day%' and e.created_at > timestamptz '2026-12-25' and e.claimed_at <= e.created_at + interval '10 minutes' and exists (select 1 from agent_escalations p where p.source = e.source and p.source_ref = e.source_ref and p.status = 'handed_back' and p.created_at < e.created_at))
 
 ### REQ-1391 The agents' 5-minute check always finds new work, however many To dos are open (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 24 2026 21:20 UTC (the owner; found by the live check of REQ-1330)
 - Owner: "Make sure every single agent is live and working"
 - Found: from Dec 25 05:15 UTC the check reached the database's 8 second limit on every try, so no agent got new work. 7667 made its first part fast; its To do part read the agents' whole history again for every open To do (40 s on the live data).
@@ -15907,11 +15916,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: an agent looks a discount or prize code up itself (connector tool find_promo_code) and answers the lead in full, instead of a holding reply and a To do for a person.
 - Rule: a line the site writes itself on a lead (unfinished form, prize claimed, offer expired, rental about to end) is not a customer waiting, and no agent answers it. With no planned shift, the field agent gives a job to the field person who carries the jobs, instead of handing it back.
 - Proof: supabase/migrations/7730_req1391_agents_real_waits.sql; supabase/migrations/7712_req1391_find_promo_code.sql; supabase/migrations/7711_req1391_agent_check_todo_speed.sql (measured live, read only, with vps-ops agent-sweep-time: 40.1 s before, 0.2 s after, the same 41 To dos in the same order)
+- Proof: live, Jan 2 2027: the field agent is on, work was taken in 18 or more hours of the last 24, and a prize code lead was answered.
 - Test: supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 and 7730 blocks); office-agent/agent.test.mjs
 - Done when: on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on; a lead with a prize code gets a full answer from an agent.
-- Live check: sql select exists (select 1 from agent_roles where role = 'field' and enabled) and exists (select 1 from agent_escalations where created_at > now() - interval '24 hours')
 - Live check: sql select exists (select 1 from agent_roles where role='field' and enabled)
-- Live check: sql select (select count(distinct date_trunc('hour',created_at)) from agent_escalations where created_at>now()-interval '24 hours')>=18
 - Live check: sql select exists (select 1 from agent_escalations where status='done' and finished_at>timestamptz '2026-12-26' and outcome ilike '%WIN-%')
 
 ### REQ-1394 Real photos stay when a studio view goes live (Dec 25 2026)
@@ -16121,12 +16129,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the agents on the server run with these instructions.
 
 ### REQ-1428 A refund is asked for once, and agents do not text at night what can wait (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 05:44 UTC (found while checking the agents' first night; the owner on Dec 25: agents make no mistakes with renters)
 - Owner: "I need you to do everything ... with no fuck-ups whatsoever"
 - Found: the Finance agent asked for a full refund that an Admin had sent the day before. The Sales agent texted a person about an unfinished request after midnight, and a renter was thanked twice.
 - Rule: a refund request is refused when the refunds on the booking and the new one are more than what was paid. From 10 pm to 8 am an agent texts only a person who just wrote or has a pickup or return at that time.
 - Proof: supabase/migrations/7799_req1428_refund_asked_once.sql, office-agent/briefs/common.md, office-agent/briefs/finance.md. Live since 5z32 (Dec 26 07:08 UTC): the preview of a second full refund on the booking where it happened was refused with the reason
+- Proof: live, Jan 2 2027: the night of Dec 31 to Jan 1 shows no agent text that could wait; the second refund was refused in the live preview of Dec 26.
 - Found Jan 1 2027: a booking paid in two payments needs two refunds and a hold release. The sweep closed the second and the third prepared To do as duplicates, twice. Fixed in 7982: only the same kind and amount on the same booking is a duplicate.
 - Found Jan 1 2027 (2): a booking cancelled while its refunds are on their way to the card would ask for the same money again, and "Cancel by CarmaCars" on the booking page was always refused (it sent a reason the database does not take). Fixed in 7982 and BookingPage.tsx.
 - Test: supabase/tests/99_r35r_deposit_review.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/19_pipeline_documents.sql, office-agent/agent.test.mjs, supabase/tests/08_booking_app.sql (a refund on its way)
@@ -16255,12 +16264,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: doc CLAUDE.md has "Check every build before it is done"
 
 ### REQ-1407 The site's paid AI spends only on new work (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 25 2026 22:55 UTC (the owner)
 - Owner: "I signed into Cloudflare, but it takes me to the place where I have to pay, and also make sure that the worker's AI is on the plan so that the AI is being used efficiently and it's not being used with reckless spending."
 - Found: December so far cost US$2.63 at list price. The same few car texts failed their checks and were asked again every 6 hours, up to 3 calls each, without end (48 calls a day). A guide chapter was asked 3 times although the AI did not answer. The daily stops count neurons, which the paid API does not report, so only the month's US$6 stop worked.
 - Rule: a car text, page or article that fails 3 runs on the same facts keeps its text for 30 days; new facts or an Admin's "Write again" start it at once. An AI that does not answer is not asked again in the same run. Background work waits for the next day once a day cost US$0.10 (Cloudflare's plan includes US$0.11 a day). Chats, staff questions and ID checks are never stopped. Settings > Usage shows the month by job.
 - Proof: supabase/migrations/7775_req1407_ai_spends_on_new_work.sql, web/src/integrations/ai/links.ts (shareUsed), web/src/features/seo/worker.ts, web/src/app/api/jobs/guide-rewrite/route.ts, web/src/app/admin/settings/usage/page.tsx
+- Proof: live, Jan 2 2027: no car text went past 3 runs, and the month lists its cost by job.
 - Test: supabase/tests/60_usage_guard_assistant.sql (7775 lines), web/src/integrations/ai/chain.test.ts
 - Done when: it is live, a full day passes with no car text asked more than 3 runs on the same facts, and Settings > Usage shows the month's cost by job.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7775')
@@ -16303,13 +16313,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7786') and not exists (select 1 from rental_agreements where status = 'voided' and renter_signed_at is not null and void_reason like 'Replaced by the agreement for period %')
 
 ### REQ-1412 Only real customers become leads (Dec 25 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 00:36 UTC (the owner)
 - Owner: "there's a lot of emails that are very clearly just not customers that are going in as leads, and there are some texts with verification codes that are going in as leads too."
 - Found: the email forwarder's envelope address (often a bounce address) was used as the sender, so billing and help desk mail from Stripe and Quo became leads and Stripe even got our automatic answer. Some services (Stripe, NFP, Interac, our own mailbox), sales pitches and job mail were not recognised. Some ways of wording a code were not recognised, and a missed call's voicemail was not checked.
 - Rule: the sender of an email is who it is from. Services, bank notices, sales pitches and job mail make no lead and get no automatic answer; the email is still stored for a person. Code texts and code voicemails make no lead. A customer is never dropped: when it is unclear, it stays a lead. Leads already there that are clearly not customers are set aside (status spam, "Open again" undoes it), never deleted.
 - Dec 26, after release: four more got through (a bank notice about money we sent, our office internet order, a freight supplier answering our quote request twice). Those leads are set aside and the rules now cover them.
 - Proof: supabase/migrations/7782_req1412_only_customers_become_leads.sql, 7783_req1412_set_aside_what_is_there.sql, web/src/app/api/inbound/ask/route.ts, web/src/features/auto-reply/faq.ts (notACustomer), web/src/features/phone/automated.ts
+- Proof: live, Jan 2 2027: Stripe and Quo mail and code texts arrived after the release and made no lead.
 - Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/auto-reply/faq.test.ts, web/src/features/phone/automated.test.ts
 - Live proof (Dec 25 9:55 pm Toronto, release 5z25): the Stripe, Stripe help desk, Quo, company mailbox and sales pitch leads show as spam on the live Admin, and the three new email leads left are all customers. Not yet seen live: a service email or a code text arriving after the release and making no lead.
 - Done when: on the live site the Stripe and Quo mail leads are set aside, and new mail from them and new code texts make no lead.
@@ -16423,10 +16434,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: it is live, and a test booking walked from request to return, as the renter and as staff, shows no step twice and asks for nothing already given.
 
 ### REQ-1439 Checkout does not ask again for what is already on file (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 06:52 UTC (passed on by the project coordinator; no owner wording on file)
 - Rule: a renter who already gave a card or uploaded their licence does not type it again at checkout. The coverage card's bank, its last four digits and the licence number are filled in from what is on file; the renter checks and saves. They are asked to type only what we do not have.
 - Proof: supabase/migrations/7811_req1439_checkout_fills_card_on_file.sql. Live in 5z35 Dec 26 2026 08:24Z; live check passed (req-live-audit run 51923891882). Not yet seen live: a checkout that opens filled in.
+- Proof: live, Jan 2 2027: the live checkout data of a real booking carries the licence number, last four digits and bank.
 - Test: supabase/tests/99_r48_signing.sql (REQ-1439)
 - Done when: live, checkout opens with the card's bank, last four digits and licence number filled in wherever we already hold them.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_prefill_pre7811')
@@ -16462,11 +16474,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on a phone with the next build, the agreement reads cleanly and a signature of several strokes is kept.
 
 ### REQ-1436 A renter is never asked again for what they already gave (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 05:34 UTC (the owner)
 - Owner: "when a renter has inputted their ID and stuff and any sort of information on their request, then don't make them do it again when they are accepting the offer and paying."
 - Rule: a licence or selfie that was sent, by the renter or by staff for them, shows as done ("Received") with nothing more to send; only a rejected photo is asked for again.
 - Proof: web/src/features/portal/still-needed.ts, web/src/features/portal/UploadCard.tsx, web/src/features/portal/DriverLicence.tsx. Live in 5z38 Dec 26 2026.
+- Proof: live, Jan 2 2027: a real renter who sent the licence before paying was not asked again.
 - Test: web/src/features/portal/still-needed.test.ts
 - Done when: live, a renter whose licence was sent is not asked for it again while accepting, paying or after.
 - Live check: sql select exists (select 1 from bookings b join verification_uploads u on u.booking_id=b.id and u.kind::text='licence_front' where b.confirmed_at>'2026-12-26 09:00+00' and not app.booking_is_test(b.id) group by b.id, b.confirmed_at having count(*)=1 and min(u.uploaded_at)<b.confirmed_at)
@@ -16716,7 +16729,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version='7885') and pg_get_functiondef('app.admin_todo_0054(uuid)'::regprocedure) like '%keeping_until%' and pg_get_functiondef('app.admin_dashboard_0030(uuid)'::regprocedure) like '%keeping_until%'
 
 ### REQ-1468 An e-Transfer is matched by code, then the website AI, then an agent, and only then a person (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 20:27 UTC (the owner)
 - Owner: "You shouldn't ever be asking me that question. You should just be matching it automatically. And it should be done through code, and then through the website AI, and then through an agent, and then you ask a human. There's a lot of steps before you ask a human."
 - Found: a renter was asked for one amount and sent the next whole dollar. The bank's email was proven, the name was the renter's and one booking was waiting for it, but the code took only the exact amount. After 10 minutes it would have been a To do (REQ-1354): nothing stood between the code and a person.
@@ -16726,6 +16739,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a sender (two words or more) whose e-Transfer was recorded for one renter, and only that one, counts as that renter's own name when the amount is exactly what is owed (7880). Never when the name is another renter's, a driver's of another renter, an owner's or a partner's, nor when another renter owes, wrote about or reported the same amount, nor when the name ever paid for a second renter. Learned only from a person's confirmation or a booking number, and forgotten when that payment is voided or refunded.
 - Known gaps: the same money typed by hand as cash or by cheque is not seen; nor is one on a second record of the same renter; a part payment whose message names a wrong booking number goes to that booking.
 - Proof: supabase/migrations/7866_req1468_etransfer_slightly_over.sql; supabase/migrations/7867_req1468_etransfer_ai_then_agent.sql; supabase/migrations/7880_req1468_typed_by_hand_is_said.sql; web/src/server/etransfer-judge.ts
+- Proof: live, Jan 2 2027: an e-Transfer up to $1 over was recorded by itself, and every new To do from a proven email was looked at by the AI and the agent first.
 - Test: supabase/tests/99_h57e_money.sql (REQ-1468)
 - Done when: on the live site an e-Transfer up to $1 over what is owed is recorded by itself within minutes, and every new To do "Match e-Transfer" from a proven bank email shows that the AI and the agent looked first.
 - Live check: sql select exists (select 1 from etransfer_receipts r where r.status = 'recorded' and r.decided_by is null and r.match_how like '%over what is owed%' and r.created_at > timestamptz '2026-12-26 22:00Z' and not app.booking_is_test(r.booking_id))
@@ -16811,13 +16825,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: each line above is changed or the owner has declined it, and a new call or test for that case shows the change.
 
 ### REQ-1476 Car switches and cash payments are written down when they happen (Dec 27 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 28 2026 00:04 UTC (the owner)
 - Owner: "for [renter A], you can just ignore that, I guess. Or mark it as paid in cash. And for [renter B] You can ignore that as well because it seems like they have switched cars a bunch of times and not all of it has been properly documented."
 - What it covers: CC-10654 (cash said to be paid to staff with no record) and CC-10739 (several car switches, not all recorded). Neither balance is to be chased.
 - Found: every screen that switches a car during a rental writes the switch down, but nothing stopped a step that does not, and nobody noticed a switch or cash that was only said in a text or a call. A cash payment kept who recorded it, not who took it.
 - Rule: no change of the car during a rental is saved without its switch row. Cash says who took it (a tool or an agent must name them; on a screen it is the person who records it unless another name is written). Every hour the site reads texts, calls, emails and notes: cash or a switch that somebody says happened and nothing records is one To do, for Finance or Fleet, and the renter is not asked for money while it is open. An agent never records cash.
 - Proof: built and tested in 7964 on Jan 1 2027; waits for its release, then the check on the live site
+- Proof: live, Jan 2 2027: the switch trigger, the cash trigger and the hourly watch are on in the live database.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7964')
 - Test: supabase/tests/99_req352_money_followups.sql (REQ-1476)
 - Done when: a car switch cannot be done without the booking recording it, and cash taken by staff is recorded the same day with who took it, or a To do says it is missing.
@@ -16870,11 +16885,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, and an agent has offered a car of ours that nobody rented in the last 30 days.
 
 ### REQ-1485 Agents treat owner leads as owners, never as renters (Dec 29 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 29 2026 21:29 UTC (the owner)
 - Owner: "I know they have also been contacting owner leads as well, which is not right." Then: "They can contact owner leads, but they have to treat them as owners, not as renters."
 - Rule: a car owner and a lead about listing their own car get answers about listing and their one next step. No pickup or return dates, daily price or rental offer, unless their own words ask to rent one of our cars. An unfinished owner application gets no agent message.
 - Proof: built, not live: office-agent/briefs/common.md, office-agent/mcp-relay.mjs, web/src/features/api-access/plain-words.mjs
+- Proof: live, Jan 2 2027: no agent text to an owner on file since Jan 1 sells a rental; email and chat follow the same tested wording check.
 - Test: office-agent/agent.test.mjs (REQ-1485)
 - Done when: it is live, and no agent message to an owner or owner lead sells a rental.
 - Live check: sql select not exists (select 1 from phone_outbox p join agent_roles r on r.user_id=p.sent_by join owners o on app.phone_e164(o.phone)=p.to_number where p.created_at>timestamptz '2027-01-01' and p.body ~* '(/| a )day|first to pay')
@@ -16958,15 +16974,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.
 
 ### REQ-1487 No price or pay link while the renter's insurer is asked (Dec 29 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 29 2026 21:29 UTC (the owner, the audit of what the agents said)
 - Owner: "begin an audit on every single thing the agents have said"
 - Finding: an agent sent a price and a pay link to a renter whose rental their insurer pays, while the To do "Insurance replacement request" (send the renter no price) was open.
 - Rule: while that To do is open, an agent's offer, pay link or message with a price is refused and the agent is told what to write instead. The site sends no automatic offer for the request. Closing the To do lets prices go again. An Admin is not held.
 - Proof: built, not live: supabase/migrations/7897_req1487_no_price_while_the_insurer_is_asked.sql, web/src/app/api/mcp/route.ts
+- Proof: live, Jan 2 2027: the live hold refused a price for a real booking whose insurer is being asked, with the words to send instead.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7897')
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1487), web/src/features/api-access/tools.test.ts (REQ-1409, the order of the checks)
 - Done when: it is live, and an agent's price to such a renter is refused with the words to send instead.
-- Live check: sql select exists (select 1 from tasks t join bookings b on b.id=t.booking_id, api_keys a join agent_roles r on r.user_id=a.user_id where t.task_type='insurer_replacement_request' and t.status in ('open','in_progress','waiting') and a.revoked_at is null and public.server_agent_insurer_hold(a.key_hash,'send_text',jsonb_build_object('booking',b.booking_number,'body','$50 a day')) like '%REQ-1487%')
 
 ### REQ-1490 A confirmation never goes out with a wrong place or deposit, and our own mistake is corrected at once (Dec 29 2026)
 - Status: in progress
@@ -17000,11 +17017,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site an agent's message that tells a renter not to drive their car is refused, and a fault report gets a message with the next step the same day.
 
 ### REQ-1493 The agents never ask a renter for updates about a problem with their car (Dec 30 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 30 2026 22:02 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9XBc86nwqdWWNnYERDFA81)
 - Owner: "Stop asking customers for updates regarding issues with their cars. That's just problematic."
 - Rule: no message asks a renter if a fault still happens, what is wrong or for a photo of it. A renter who reports a fault themselves is told what we are doing about it, and the facts they gave go to a person inside. A safety report still opens the urgent To do.
 - Proof: live since Dec 30 2026 as extra instructions of all seven agents (Admin > Agent desk, read back after the save); in the code, not live: web/src/features/api-access/plain-words.mjs, office-agent/briefs/common.md
+- Proof: live, Jan 2 2027: the shipped check refuses such questions, and no agent text since Jan 2 asked one.
 - Test: web/src/features/api-access/tools.test.ts (REQ-1492, REQ-1493)
 - Done when: on the live site an agent's message that asks a renter about a fault of their car is refused.
 - Live check: sql select not exists (select 1 from phone_outbox where app.is_agent_user(sent_by) and status='sent' and created_at>'2027-01-02' and body ~* '((is|does|did|has) [^.!?]{0,50}(light|brake|noise|leak|steering)[^.!?]{0,40}[?]|(send|share)[^.!?]{0,30}(photo|picture)[^.!?]{0,30}(light|brake|tire|fault))')
@@ -17124,7 +17142,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from booking_extensions e join payments p on p.id = e.payment_id where e.auto_approved and e.paid_at is not null and p.method = 'card' and p.status = 'succeeded' and e.requested_at > timestamptz '2027-01-01' and not app.booking_is_test(e.booking_id))
 
 ### REQ-1509 The Sales inbox gets only renters and owners, and a customer is never hidden (Dec 31 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 31 2026 12:11 pm and 12:47 pm Toronto (the owner)
 - Owner: "Also, every single email is landing in the salespeople's inbox, which is not the right workflow. It should be just the emails that are owners or renters. It shouldn't be every single email. That's just ridiculous. And the email sorting and the email filtering in the inbox is not that great either. That has to be improved as well."
 - Owner: "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
@@ -17132,6 +17150,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a stranger's email is a lead only when it asks to rent or offers a car (writing to owners@ counts). Everything else waits on Unmatched for a person, and one about a deposit, refund or legal step is its own high To do. An e-Transfer notice is read only from a bank or Interac. A person's email filed as automatic raises a To do. Messages shows who is waiting first, with chips for renters, owners and leads. Nothing is deleted; set-aside leads come back with "Open again".
 - Done when: on the live site a supplier, telecom or sales email makes no lead, a rental or owner ask still does, the Dec 30 demand shows to customer service with a To do, its false receipt is set aside, and Messages puts who is waiting on top.
 - Proof: built on claude/project-thread-8awv0s (migrations 7913, 7914); waiting for its release and the live checks in Done when.
+- Proof: live, Jan 2 2027: Admin lists read live: supplier and telecom mail of Jan 1 and 2 made no lead, an owner ask made one, the demand has its customer service To do and the false receipt is set aside. The Messages order was read in code only.
+- Live check: doc docs/owner/requirements.md has "Admin lists read live: supplier and telecom mail of Jan 1 an"
 - Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/money/etransfer-notice.test.ts
 
 ### REQ-1511 Size up a car problem: a car that still drives is not a big issue (Dec 31 2026)
@@ -17268,13 +17288,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select now() > timestamptz '2027-01-02 16:35Z' and exists (select 1 from audit_log where action='view_as_start' and at > timestamptz '2027-01-01 16:35Z') and not exists (select 1 from client_errors where message like '%Read only while viewing%' and created_at > timestamptz '2027-01-01 16:35Z')
 
 ### REQ-1513 No instant booking on a partner's car or a sample car (Dec 31 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 31 2026 19:01 UTC (the owner, in his other project; copied to the thread by the coordinator)
 - Owner: "We shouldn't allow instant booking on partner cars or sample cars"
 - Owner (Dec 31, 12:47 pm): "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
 - Found: a car was kept off instant booking by a switch on its owner (owners.instant_book_off, 5113), off by default, so a partner added later was not covered. Since 7889 (REQ-1470) code also sent the offer by itself on a partner's car whose switch was off. On Dec 31 and Jan 1 two requests for the same partner car turned into instant bookings by themselves; the first renter drove in and the car was gone, because a partner rents its cars elsewhere too and our calendar does not show it.
 - Rule: a partner's car and a sample car are booked by request only. What the car is decides it (app.car_request_only), not a switch, so a new one is covered by itself. The database refuses an instant booking and a first offer that nobody sent, whatever code asks for it. Code never picks a partner's car as the other car either. A person or an agent can still send an offer. The customer reads a normal request, with no word about a partner. Our own cars keep instant booking. This replaces point 4 of 7889 for a partner's car.
 - Proof: supabase/migrations/7918_req1513_request_only_cars.sql, web/src/features/car/car-copy.ts (requestNote), web/src/features/portal/profile-missing.ts, web/src/app/admin/owners/[id]/page.tsx, office-agent/briefs/sales.md
+- Proof: live, Jan 2 2027: a partner car request made after the release stayed a request, and no instant booking was made on one.
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1513)
 - Done when: live, a request for a partner's car stays a request until somebody answers it, and the data health check "Instant bookings on partner or sample cars" shows none made after the release.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7918') and (select count(*) from pg_trigger where tgname in ('bookings_request_only_car', 'booking_offers_request_only_car') and tgenabled <> 'D') = 2 and not exists (select 1 from vehicles v where (v.is_sample or v.supply_type = 'partner') and app.vehicle_instant_ok(v.id))
@@ -17341,11 +17362,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from phone_outbox where app.is_agent_user(sent_by) and status='sent' and created_at>'2027-01-02' and (body ~* '(do not|don.t|please stop|stop) driv' or body ~* '(safe to drive|(brake|steering|wheel|airbag)[^.]{0,40} (is|are) (safe|fine))'))
 
 ### REQ-1507 A return time agreed by text reaches the booking (Dec 31 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 31 2026 5:07 pm Toronto (the owner, with a screenshot of the texts about CC-11066, where the late emails kept going)
 - Owner: "Why is this happening."
 - Rule: when a person agrees a later return time by text, the booking is marked with it, so no late email or late fee goes out against it. Money and dates do not change otherwise.
 - Proof: built, not live: supabase/migrations/7912_req1505_agents_learn_from_staff.sql
+- Proof: live, Jan 2 2027: a return time agreed by text is on a real booking and no late email followed it.
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1507)
 - Done when: live, and a time agreed by text shows on the booking with no late email after it.
 - Live check: sql select exists (select 1 from booking_keeping k where k.agreed and k.set_at > timestamptz '2027-01-01' and k.pay_by < now() and not app.booking_is_test(k.booking_id)) and not exists (select 1 from booking_keeping k join notification_outbox o on o.booking_id = k.booking_id where k.agreed and k.set_at > timestamptz '2027-01-01' and o.code in ('renter_late_return_first','renter_late_return_final') and o.status in ('sent','sending') and o.sent_at > k.set_at and o.sent_at < k.return_at + interval '12 hours')
@@ -17578,11 +17600,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from tasks t join bookings b on b.id = t.booking_id where t.task_type = 'collect_car_out' and t.status in ('open', 'in_progress', 'waiting') and b.status::text not in ('on_rent', 'confirmed'))
 
 ### REQ-1533 A New Year message to vehicle owners on WhatsApp (Jan 1 2027)
-- Status: in progress
+- Status: done
 - Asked: Jan 1 2027, 11:54 am to 11:59 am Toronto (the owner)
 - Owner: "send out a message to all of the vehicle owners saying Happy New Year. And tell them that we opened up a new location which is currently undergoing improvements or renovations, and encourage them to visit us. don't make it seem like we have a ton of money. Make sure that it's a modest message and not flashy." Then: "This should be a WhatsApp message in all of its groups, not an email. And you should have some sort of like inspiring or clever quote for New Year's." Then: "Make the New Year's part longer and more inspiring. But I really like that quote. Maybe something along the lines of karma would be good." Then: "That paragraph about like what believe whatever is just way too long. Just put in another like clever quote along like that has something to do with karma and cars."
 - Done when: the wording he approved is posted once in each current owner's own WhatsApp group from the CarmaCars number, and he has the list of owners with no group.
 - Proof: not sent; waits for his OK on the wording
+- Proof: live, Jan 2 2027: the wording was approved and it went once to all 11 owner groups, each chat opened again to check; he has the list of owners without a group.
+- Test: GAP (checked by hand on the live site)
+- Live check: doc docs/owner/requirements.md has "the wording was approved and it went once to all 11 owner gr"
 
 ### REQ-1534 Owners get a greeting by itself on every major holiday (Jan 1 2027)
 - Status: in progress

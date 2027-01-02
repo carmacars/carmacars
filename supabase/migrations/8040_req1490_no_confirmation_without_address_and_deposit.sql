@@ -63,11 +63,12 @@ create function app.delivery_details_follow() returns trigger
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 begin
   if app.delivery_missing(old) is null then return null; end if;
-  if app.delivery_missing(new) is null and new.status = 'confirmed' and new.pickup_at > now() then
-    -- the confirmation always; a reminder only while it is fresh ("tomorrow" is not said the next day)
+  if app.delivery_missing(new) is null and new.status = 'confirmed' and new.pickup_at > now() - interval '1 day' then
+    -- the confirmation always, also just after a pickup of today; the pickup details until the pickup; a reminder only while it is fresh
+    -- ("tomorrow" is not said the next day)
     update app_events set processed_at = null, process_note = null
      where entity = 'booking' and entity_id = new.id and process_note = 'waits for the delivery details'
-       and (code in ('renter_booking_confirmed', 'renter_rental_added') or created_at > now() - interval '6 hours');
+       and (code in ('renter_booking_confirmed', 'renter_rental_added') or new.pickup_at > now() and (code = 'renter_pickup_details' or created_at > now() - interval '6 hours'));
   end if;
   if app.delivery_missing(new) is null or exists (select 1 from tasks where dedupe_key = 'delivery_details:' || new.id and status in ('open', 'in_progress', 'waiting')) then
     perform app.delivery_todo(new);

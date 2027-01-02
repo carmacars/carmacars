@@ -4,3 +4,6 @@ The site now refuses an agent that assigns a field job to anybody else and tells
 
 ## Guides
 No guide change: nothing changes for a person.
+
+## For staff
+- No change for staff

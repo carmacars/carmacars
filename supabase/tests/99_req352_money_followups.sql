@@ -237,6 +237,7 @@ update bookings set created_at = now() - interval '3 years' where booking_number
 update owners set whatsapp_group_name = ' hg group ' where id = test.id('owner:hg_twin');
 update holiday_greetings set message = 'our family sale is on, 10% off.' where code = 'family_day';   -- a sale in the renters' words
 select app.marketing_audience_refresh(test.hg_at('2032-02-16 09:00'));
+update holiday_greeting_settings set email_owners = true;
 select test.ok('REQ-1534: an owner who also rents could get the renter greeting', app.greeting_may_email('hg_rents@example.test') and exists (select 1 from marketing_contacts where email = 'hg_rents@example.test'));
 select app.job_holiday_greetings(test.hg_at('2032-02-16 10:01'));
 select app.job_holiday_greetings(test.hg_at('2032-02-16 10:16'));
@@ -256,7 +257,10 @@ select app.process_events(500);
 select test.eq('REQ-1534: the email as it is written', (select o.status || '|' || app.render_text(c.subject, o.payload) || '|' || (o.payload ->> 'message') from notification_outbox o join notification_catalogue c on c.code = o.code
    where o.code = 'marketing_greeting' and o.to_address = 'hg_twin@example.test' order by o.created_at desc limit 1), 'queued|Happy Family Day|the best seats in any car are filled with the people you love. Enjoy the day together.');
 -- posted: no email; the group's name wrong three times: the email
+update holiday_greeting_settings set email_owners = false;
 select app.job_holiday_greetings(test.hg_at('2032-07-01 10:01'));
+select test.ok('REQ-1534: an owner without a group gets no email until that is switched on; staff do', test.hg_team_mail('2032-07-01') !~ 'hg_(owner|rents)' and test.hg_team_mail('2032-07-01') ~ 'hg_staff');
+update holiday_greeting_settings set email_owners = true;
 select public.server_partner_wa_done(id, true) from agent_wa_outbox where ref like 'greet:canada_day:2032-07-01:%';
 select app.job_holiday_greetings(test.hg_at('2032-07-01 15:01'));
 select test.ok('REQ-1534: posted in the group, so no email to either owner', test.hg_team_mail('2032-07-01') !~ 'hg_(group|twin)');

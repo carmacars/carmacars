@@ -50,6 +50,9 @@ select pg_temp.patch_fn('app.essentials_sweep(timestamptz)'::regprocedure, $o$r.
   $n$r.booking_number, app.fmt_date(r.pickup_at), app.pickup_time_said(r.id, p_now), array_to_string(v_renter$n$);
 select pg_temp.patch_fn('app.essentials_sweep(timestamptz)'::regprocedure, $o$'there'), app.fmt_date(r.pickup_at), app.fmt_time(r.pickup_at), array_to_string(v_renter$o$,
   $n$'there'), app.fmt_date(r.pickup_at), app.pickup_time_said(r.id, p_now), array_to_string(v_renter$n$);
+select pg_temp.patch_fn('public.server_deposit_link_send(uuid,text)'::regprocedure, $o$is on %s at %s. Please$o$, $n$is on %s%s. Please$n$);
+select pg_temp.patch_fn('public.server_deposit_link_send(uuid,text)'::regprocedure, $o$b.booking_number, app.fmt_date(b.pickup_at), app.fmt_time(b.pickup_at)$o$,
+  $n$b.booking_number, app.fmt_date(b.pickup_at), app.pickup_time_said(b.id)$n$);
 select pg_temp.patch_fn('public.server_deposit_link_send_pre2970(uuid,text)'::regprocedure, $o$pickup %s at %s. Please$o$, $n$pickup %s%s. Please$n$);
 select pg_temp.patch_fn('public.server_deposit_link_send_pre2970(uuid,text)'::regprocedure, $o$your pickup on %s at %s with$o$, $n$your pickup on %s%s with$n$);
 select pg_temp.patch_fn('public.server_deposit_link_send_pre2970(uuid,text)'::regprocedure, $o$b.booking_number, app.fmt_date(b.pickup_at), app.fmt_time(b.pickup_at)$o$,

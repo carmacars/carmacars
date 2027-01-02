@@ -4,3 +4,6 @@ The check "agents asked a person too often" and the day's count ran only when Wh
 
 ## Guides
 No guide change: the same To dos.
+
+## For staff
+- No change for staff
