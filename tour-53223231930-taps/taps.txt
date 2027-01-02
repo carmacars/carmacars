@@ -1,0 +1,8 @@
+ok    admin, app open: /admin/bookings/S-00042
+ok    admin, app behind: /admin/bookings/S-00042
+ok    admin, app closed: /admin/bookings/S-00042
+ok    admin, app open: /admin/messages?c=r:f2dd4984-c61b-4844-ac80-e1a705d8db04
+ok    admin, app behind: /admin/messages?c=r:f2dd4984-c61b-4844-ac80-e1a705d8db04
+ok    admin, app closed: /admin/messages?c=r:f2dd4984-c61b-4844-ac80-e1a705d8db04
+ok    field, app open: /staff/field/jobs/db77e1f8-d02d-41b6-accb-c259752a0511
+ok    field, app behind: /staff/field/jobs/db77e1f8-d02d-41b6-accb-c259752a0511
