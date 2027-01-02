@@ -48,3 +48,6 @@ export function longClockTo(t: string | number | Date): string { const p = toron
 export function weekdayClockTo(t: string | number | Date): string { const p = torontoAt(t); return p ? `${DAY[p.weekday]} ${hm(p)}` : ''; }
 /** "Sat Nov 8" */
 export function weekdayDateTo(t: string | number | Date): string { const p = torontoAt(t); return p ? `${DAY[p.weekday]} ${MON[p.month - 1]} ${p.day}` : ''; }
+
+/** A sentence that ends in a time: "10:00 a.m." has its full stop already (REQ-1529: renters read "10:00 a.m.."). */
+export const stop = (s: string): string => (s.endsWith('.') ? s : `${s}.`);

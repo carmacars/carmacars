@@ -968,12 +968,22 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
   .table-scroll td:has(> .rv-car):not(#\#) { min-width: 15rem; }
   /* a cell of sentences: the 8rem floor above was stronger than its own 14rem, so a task stood ten lines tall on an iPad */
   .table-scroll :is(td, th).wrap:not(#\#) { min-width: 16rem; }
+  /* REQ-1516: a mark alone in its cell stays one line: at 8rem "No insurance expiry on file" stood four lines tall */
+  .table-scroll td > .adm-flag:only-child { white-space: nowrap; }
+  /* a dense table never wraps a cell of plain words, so a short one (No., Portal) needs no floor: it pushed the last column out of sight */
+  .table-scroll > .adm-table--dense > * > tr > :is(td, th):not(.wrap, .long, :has(> *)):not(#\#) { min-width: 4rem; }
   /* a table wider than its box: the row's buttons stay in view at its right edge, and a shade there says there is more */
   .adm-scroll:not(#\#) { background: linear-gradient(to right, var(--white) 40%, transparent) left / 3rem 100% no-repeat local, linear-gradient(to left, var(--white) 40%, transparent) right / 3rem 100% no-repeat local,
     radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.22), transparent) left / 0.75rem 100% no-repeat, radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.22), transparent) right / 0.75rem 100% no-repeat, var(--white); }
   .adm-scroll .adm-table--cards tbody td:last-child:is(:has(> .btn:only-child), :has(> .adm-actions:only-child)) { position: sticky; right: 0; z-index: 1; background: var(--white); box-shadow: -10px 0 10px -10px rgb(0 0 0 / 0.18); }
   .adm-scroll .adm-table--cards tbody tr:hover > td:last-child:is(:has(> .btn:only-child), :has(> .adm-actions:only-child)) { background: var(--grey-50); }
   .adm-scroll .adm-table--cards tbody td:last-child:has(details[open]) { z-index: 3; }
+}
+/* REQ-1516: the column named for its buttons (key 'act', features/admin/ui.tsx) stays in view too when the button brings its own dialog along: Edit on Event pages was out of sight */
+@media (min-width: 64rem) {
+  .adm-scroll .adm-table--cards tbody td.act:last-child { position: sticky; right: 0; z-index: 1; background: var(--white); box-shadow: -10px 0 10px -10px rgb(0 0 0 / 0.18); }
+  .adm-scroll .adm-table--cards tbody tr:hover > td.act:last-child { background: var(--grey-50); }
+  .adm-scroll .adm-table--cards tbody td.act:last-child:has(details[open], dialog[open]) { z-index: 3; }
 }
 @media (max-width: 22rem) { .adm .adm__who .hd-act .hd-lbl { font-size: 0.625rem; } }
 .pu-stat, .pu-stat__value { min-width: 0; }

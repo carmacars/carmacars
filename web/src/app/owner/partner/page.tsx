@@ -1,3 +1,4 @@
+import { stop } from '@/lib/clock';
 import { SortBar, SortedItems } from '@/components/portal-ui/SortedList';
 import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
@@ -79,7 +80,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
       {tab.key === 'availability' && (
         <section className="stack" data-testid="partner-availability">
           {!viewing && <section className="pt-card stack"><h2 className="d4">Block days</h2><BlockForm cars={approved} /></section>}
-          <section className="pt-card stack-sm"><h2 className="d4">Days not free</h2>
+          <section className="pt-card stack-sm"><h2 className="d4">Days not available</h2>
             {d.blocks.length === 0 ? <p className="muted">None.</p> : <ul className="pt-list">{/* order: days not free, by date */ d.blocks.map((b) => (
               <li key={b.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                 <span>{b.vehicle}: {whenTo(b.starts_at, false)} to {b.ends_at ? whenTo(lastBlockedDay(b.ends_at), false) : 'further notice'}{blockNoteOf(b)}{b.mine ? '' : ', set by CarmaCars'}</span>
@@ -95,7 +96,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
           <SortedItems list="owner-partner-agreements" rows={d.agreements}>{(a) => (
             <article key={a.id} className="pt-card stack-sm" data-testid="partner-agreement-row">
               <h2 className="d4">{a.booking_number}: {a.vehicle}</h2>
-              <p className="small">{whenTo(a.pickup_at)} to {whenTo(a.return_at)}. {a.renter_signed_at ? `Renter signed ${whenTo(a.renter_signed_at)}.` : 'The renter has not signed yet.'}
+              <p className="small">{whenTo(a.pickup_at)} to {stop(whenTo(a.return_at))} {a.renter_signed_at ? `Renter signed ${stop(whenTo(a.renter_signed_at))}` : 'The renter has not signed yet.'}
                 {a.partner_signed_at ? ` You signed ${whenTo(a.partner_signed_at)}${a.partner_signer_name ? ` (${a.partner_signer_name})` : ''}.` : ''}</p>
               {a.document_id && <p><Link prefetch={false} className="link" href={`/owner/documents/${a.document_id}`}>Read the agreement</Link></p>}
               {a.can_sign && !viewing && <>

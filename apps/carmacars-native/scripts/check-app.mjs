@@ -182,6 +182,39 @@ for (const m of tokensTs.matchAll(/'((?:ui-)?r-[a-z0-9-]+)': (\d+)/g)) ok(parseI
 // or a web-only package there breaks the build on the phone.
 const APP_PACKAGES = new Set(Object.keys(JSON.parse(readFileSync(path.join(APP, 'package.json'), 'utf8')).dependencies ?? {}));
 const WEB = path.resolve(APP, '../../web/src');
+// REQ-1516: a part of the website that a page of a portal draws in the browser needs its counterpart in the app, or the app
+// shows an empty place and says nothing (Automatic releases was a heading over a blank page; the Protection Plan's policy
+// number had no box). A part that draws nothing by itself, or that the app does in its own way, is named here with the reason.
+{
+  const OWN = {
+    'features/access/RoleSwitcher.tsx#RoleSwitcher': 'the app changes role in More',
+    'features/admin/MoreBox.tsx#MoreBox': 'screen/render.tsx draws it as a fold',
+    'components/GetForm.tsx#GetForm': 'screen/render.tsx draws it as a form'
+  };
+  const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(dir, e.name)] : []));
+  const has = new Set(Object.keys(OWN));
+  for (const f of files(path.join(APP, 'src'))) {
+    const text = readFileSync(f, 'utf8');
+    const names = Object.fromEntries([...text.matchAll(/\b([A-Z]\w*) = '((?:features|components|app)\/[^'#]+\.tsx)'/g)].map((m) => [m[1], m[2]]));
+    for (const m of text.matchAll(/['"`]((?:features|components|app)\/[^'"`#]+#\w+)['"`]/g)) has.add(m[1]);
+    for (const m of text.matchAll(/`\$\{([A-Z]\w*)\}#(\w+)`/g)) if (names[m[1]]) has.add(`${names[m[1]]}#${m[2]}`);
+  }
+  const text = new Map(files(WEB).filter((f) => f.endsWith('.tsx') && !f.includes('.test.')).map((f) => [path.relative(WEB, f), readFileSync(f, 'utf8')]));
+  const client = (r) => /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*['"]use client['"]/.test(text.get(r));
+  const seenPages = new Set(); const todo = [...text.keys()].filter((r) => /^app\/(admin|staff)\/.*page\.tsx$|^app\/(admin|staff)\/page\.tsx$/.test(r));
+  while (todo.length) {
+    const r = todo.pop(); if (seenPages.has(r)) continue; seenPages.add(r);
+    for (const m of text.get(r).matchAll(/^import (?!type\b)([^;]+?) from '(@\/|\.{1,2}\/)([^']+)'/gm)) {
+      const to = (m[2] === '@/' ? m[3] : path.join(path.dirname(r), m[2] + m[3])) + '.tsx';
+      if (!text.has(to)) continue;
+      if (!client(to)) { todo.push(to); continue; }
+      for (const n of m[1].replace(/\btype \w+/g, '').matchAll(/\b([A-Z]\w*[a-z]\w*)\b/g)) {
+        if (!new RegExp(`<${n[1]}[\\s/>]`).test(text.get(r))) continue;
+        ok(has.has(`${to}#${n[1]}`) || has.has(`${to}#default`), `web/src/${r} draws ${to}#${n[1]}, which the app has no part for: add it under src/ui/clients, or name it in check-app.mjs with the reason`);
+      }
+    }
+  }
+}
 const seen = new Set();
 const shared = (file, from) => {
   if (seen.has(file)) return; seen.add(file);
@@ -201,6 +234,19 @@ const shared = (file, from) => {
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []));
 for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]) {
   for (const m of readFileSync(f, 'utf8').matchAll(/^(?:import|export)(?!\s+type\b)[^;'"]*?from\s+'(\.[^']*web\/src\/[^']+)'/gm)) shared(path.resolve(path.dirname(f), m[1]), path.relative(APP, f));
+}
+
+// REQ-1438: a part of the page handed to a website client component (approve={<ApproveStep/>}) reaches its app counterpart as
+// that prop, already drawn, and never as its children. The counterpart declares it as ReactNode and draws it: four that did
+// not lost a part of their page without a word (Approve on an owner's application did nothing, Dec 26).
+const clientFiles = walk(path.join(APP, 'src/ui/clients')).map((f) => readFileSync(f, 'utf8'));
+for (const [, file, name, own] of clientFiles.join('\n').matchAll(/'((?:features|components)\/[^'#]+)#(\w+)':\s*(\w+)/g)) {
+  const site = path.join(WEB, file);
+  const sig = existsSync(site) && new RegExp(`export function ${name}\\b[\\s\\S]*?\\}\\) \\{`).exec(readFileSync(site, 'utf8'))?.[0].split(/\nexport /)[0];
+  if (!sig) continue;
+  const parts = [...sig.matchAll(/(\w+)\??: (?:React\.)?ReactNode/g)].map((m) => m[1]).filter((k) => k !== 'children');
+  const code = clientFiles.find((c) => new RegExp(`export (?:const|function) ${own}\\b`).test(c)) ?? '';
+  for (const k of parts) ok(new RegExp(`\\b${k}\\??: ReactNode`).test(code), `${file}#${name} is given "${k}" as a part of the page: its app counterpart ${own} must declare it as ReactNode and draw it`);
 }
 
 // REQ-1323: a sheet or dialog comes from ui/modal.tsx: it holds the page behind it still (a drag in it refreshed that page and

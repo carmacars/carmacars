@@ -50,4 +50,42 @@ export const postsFrom = (text) => text.split('\n').flatMap((l) => {
 /** One `wa-relay.sh pair` run waits 10 minutes. A request older than that is dropped: left in place, every reconnect asked WhatsApp
  *  for another code until it refused all of them (rate-overlimit, Dec 18 to 23), so the number could never be linked. */
 export const PAIR_TTL_MS = 10 * 60_000;
+/** REQ-1532: WhatsApp makes a pairing code only for a system it knows. A name of our own was answered with bad-request (Jan 1 2027). */
+export const BROWSER = ['Ubuntu', 'Chrome', '22.04.4'];
+
+/** REQ-1532: a sign-in that asked for a code nobody typed. WhatsApp answers it with "logged out" (Jan 1 2027), so the next code starts clean. */
+export const halfMade = (creds) => Boolean(creds?.me && !creds.registered && !creds.account);
+
+/** What the pair file asks for: "1289..." a typed code, "qr 1289..." a picture to scan (WhatsApp limits typed codes, Jan 1 2027). */
+export const pairAsk = (text) => ({ phone: String(text ?? '').replace(/\D/g, ''), byQr: /^\s*qr\b/.test(text ?? '') });
+
 export const pairExpired = (writtenMs, nowMs) => nowMs - writtenMs > PAIR_TTL_MS;
+
+/** REQ-1532: the question a message in a partner's chat answers. `open`: our questions in that chat, [{ id, message }]. A reply to one of
+ * them, or a short message while only one is open; anything else is not read. */
+export function answerFor(msg, open) {
+  const ext = msg?.extendedTextMessage;
+  const text = (msg?.conversation ?? ext?.text ?? '').trim();
+  if (!text) return null;
+  const quotedId = ext?.contextInfo?.stanzaId;
+  if (quotedId) { const q = open.find((x) => x.message === quotedId); return q ? { id: q.id, text: text.slice(0, 300), quoted: true } : null; }
+  const wait = open.filter((x) => !x.answered); // an answered one only takes a reply to it, for example "sorry, taken"
+  return wait.length === 1 && text.length <= 60 ? { id: wait[0].id, text, quoted: false } : null;
+}
+
+/** What the site still has to hear: what became of each message, then the answers, in that order. Kept until it took them, so a message that
+ *  went out is never sent twice because the site did not answer. `send(body)` gives true (taken, or refused for good) or false (try later). */
+export function siteReports(send) {
+  const reports = [], answers = [];
+  let running = null; // one at a time: two at once would drop an entry that was never sent
+  const run = async () => {
+    for (const list of [reports, answers]) while (list.length) { if (!(await send(list[0]).catch(() => false))) return false; list.shift(); }
+    return true;
+  };
+  return {
+    report: (b) => { reports.push(b); },
+    answer: (b) => { answers.push(b); },
+    unheard: (id) => reports.some((r) => r.id === id && r.ok),
+    flush: () => (running ??= run().finally(() => { running = null; })),
+  };
+}

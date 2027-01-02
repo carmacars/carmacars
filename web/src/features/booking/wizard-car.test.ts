@@ -29,7 +29,7 @@ test('a type shows its price, or that it has no car; an insurance replacement sh
   assert.deepEqual([typeLine(t({})), typeLine(t({}), true), typeLine(t({ state: 'none', from_cents: undefined })), fromLine(t({ from_cents: 6050 })), fromLine(t({ state: 'none', from_cents: undefined }))],
     ['Economy sedan, from $60 a day', 'Economy sedan', 'Economy sedan (none right now)', 'From $60.50 a day', 'None right now']);
   assert.deepEqual([typeProblem(t({})), typeProblem(t({ state: 'taken' })), typeProblem(t({ state: 'none', label: 'SUV' })), typeProblem(null)],
-    ['', 'No economy sedan is free for these dates. Change the dates or choose another type.', 'We have no SUV right now. Choose another type or a car.', '']);
+    ['', 'No economy sedan is available for these dates. Change the dates or choose another type.', 'We have no SUV right now. Choose another type or a car.', '']);
 });
 test('the summary before dates says the price of the type, as its line does, not the month rate of the car picked for it', () => {
   assert.deepEqual([fromCentsOf(t({ from_cents: 13500 }), { from: 9000 }), fromCentsOf(t({ from_cents: 13500 }), null), fromCentsOf(t({ state: 'none', from_cents: undefined }), { from: 9000 }), fromCentsOf(null, { from: 9000 }), fromCentsOf(null, null)], [13500, 13500, 0, 9000, 0]);

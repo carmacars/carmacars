@@ -1,3 +1,4 @@
+import { stop } from '@/logic/stop';
 import { useState, type ReactNode } from 'react';
 import { Share, StyleSheet, Text, View } from 'react-native';
 import { color, font, space, textSize, type } from '@/theme';
@@ -12,6 +13,7 @@ import { CHARGE_REASONS, cardOn, depositAutoText, depositDue, depositNext, depos
 import { B, Btn, DateBox, Kv, Panel, Pick, Radios, refusal, slot, Small, Tone, useMoneyAct, useRun } from './parts';
 import { CardPausedNote } from './balance';
 import { linkChannel } from '@/shared';
+import { depositOnInvoice } from '../../../../../../web/src/features/money/deposit-state.ts';
 import { BookingTips, CardTools, OwnerUseCharges, type CardRule } from './money-tools';
 
 // REQ-842: web/src/features/money/BookingMoney.tsx#BookingMoney, the money of a booking in two panels (Rental charges and
@@ -36,6 +38,7 @@ export interface Money {
   may: { record: boolean; collect: boolean; charge: boolean; hold: boolean; confirm: boolean; return_deposit: boolean };
   can_confirm: boolean;
   deposit_state?: DepositState | null;
+  deposit_on_draft_cents?: number; deposit_on_invoice_cents?: number;
   tips?: TipRow[]; tips_on?: boolean;
   tip_pledged?: { id: string; amount_cents: number; method: 'e_transfer' | 'cash'; created_at: string } | null;
   owner_use?: OwnerUse | null;
@@ -68,7 +71,7 @@ const Form = ({ children, testID }: { children: ReactNode; testID?: string }) =>
 
 interface Props {
   m: Money; lines?: PanelLine[]; totalCents?: number | null; waived?: boolean; reasons?: ChargeReasons | null; lineAdmin?: boolean; expiredSettle?: boolean;
-  rentalExtras?: unknown; depositExtras?: unknown; depositSettle?: unknown;
+  rentalExtras?: ReactNode; depositExtras?: ReactNode; depositSettle?: ReactNode;
 }
 
 export const BookingMoney: ClientComp<Props> = ({ p, ctx }) => <RowPlace.Provider value="row"><Money_ {...p} ctx={ctx} /></RowPlace.Provider>;
@@ -238,6 +241,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
   });
   const goLabel = (busy: string, x: string) => (pending ? busy : x);
   const stateLine = depositStateLine(m.deposit_state ?? null, fmt);
+  const onInvoice = depositOnInvoice(m.deposit_on_draft_cents, m.deposit_on_invoice_cents, fmt);
   const autoLine = depositAutoText(m.deposit_auto, (iso) => when(iso), fmt);
 
   return (
@@ -337,11 +341,12 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
         <Kv k="Amount" v={fmt(depAmount)} testID="bm-deposit" />
         <Kv k="Method" v={depMethod} />
         {stateLine ? <Kv k="By method" v={stateLine} testID="bm-deposit-state" /> : null}
+        {onInvoice ? <Kv k="On an invoice" v={onInvoice} testID="bm-deposit-invoice" /> : null}
         {m.deposit_state?.over_cents ? <Kv k="Over" v={`over, to return ${fmt(m.deposit_state.over_cents)}`} testID="bm-deposit-over" /> : null}
         {m.deposit_state?.owed_cents ? <Kv k="Under" v={`under, still owed ${fmt(m.deposit_state.owed_cents)}`} testID="bm-deposit-under" /> : null}
         {dep?.held_as_charge ? <Kv k="Why charged" v="The card processor's hold lasts 7 days, shorter than this rental, so the deposit was charged. Release refunds it; Capture keeps what is owed and refunds the rest." testID="bm-held-as-charge" /> : null}
         {dep?.method === 'card_hold' && dep.status === 'held' && dep.hold_expires_at && word !== 'Hold expired' ? <Kv k="Hold expires" v={`${when(dep.hold_expires_at)}${dep.hold_days_left !== null ? ` (${dep.hold_days_left} day${dep.hold_days_left === 1 ? '' : 's'} left)` : ''}`} /> : null}
-        {dep?.captured_cents ? <Kv k="Kept" v={fmt(dep.captured_cents)} /> : null}
+        {dep?.method === 'card_hold' && dep.captured_cents ? <Kv k="Kept" v={fmt(dep.captured_cents)} /> : null}
         {dep?.released_cents ? <Kv k="Released" v={fmt(dep.released_cents)} /> : null}
         <View style={s.acts}>
           {next === 'collect' && (may.collect || (may.hold && !cardsOff) || may.record) ? <Btn kind={due > 0 ? 'ghost' : 'primary'} label={`Collect ${fmt(depAmount)} deposit`} onPress={() => toggle('dcollect')} testID="bm-deposit-collect" /> : null}
@@ -356,7 +361,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
             {!afterReturn ? <Btn kind="ghost" label="Keep part (damage/fees)" onPress={() => toggle('capture')} testID="bm-capture-open" /> : null}
             {m.card && !cardsOff ? <Btn kind="quiet" label="Re-authorize the hold" disabled={pending} testID="bm-reauth" onPress={() => run(async () => {
               const r = await fn<{ ok: boolean; message?: string; hold_expires_at?: string; release_waiting?: boolean }>('money.reauthorizeHold', { booking: m.booking_number });
-              done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? `Re-authorized on the saved card${r.data.hold_expires_at ? `: held until ${when(r.data.hold_expires_at)}` : ''}. ${r.data.release_waiting ? 'The bank has not confirmed the release of the old hold yet: it is asked again automatically.' : 'The old hold is released.'}` : r.data.message ?? 'Not re-authorized.') : refusal(r));
+              done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? `Re-authorized on the saved card${r.data.hold_expires_at ? `: held until ${stop(when(r.data.hold_expires_at))}` : '.'} ${r.data.release_waiting ? 'The bank has not confirmed the release of the old hold yet: it is asked again automatically.' : 'The old hold is released.'}` : r.data.message ?? 'Not re-authorized.') : refusal(r));
             })} /> : null}
           </> : null}
           {next === 'settle' || (['returned', 'closed'].includes(m.status) && !['Released', 'Partly kept', 'Waived', 'No deposit', 'Hold expired'].includes(word)) ? slot(depositSettle) : null}
@@ -408,7 +413,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
           const dl = m.deposit_link; const sentAt = dl.emailed_at ?? dl.texted_at;
           return <Small>{sentAt ? `Deposit link ${dl.emailed_at ? 'emailed' : 'texted'} ${when(sentAt)}` : `Deposit link not sent: ${dl.error}`}{dl.opened_at ? `, opened ${when(dl.opened_at)}` : sentAt ? ', not opened yet' : ''}{dl.status === 'paid' ? ': the hold is placed.' : '.'}</Small>;
         })() : null}
-        {m.debit ? <Small>{m.debit.coverage ? 'Card coverage: paid on the credit card that carries the coverage (no debit or prepaid card).'
+        {m.debit && !dep ? <Small>{m.debit.coverage ? 'Card coverage: paid on the credit card that carries the coverage (no debit or prepaid card).'
           : m.debit.allowed_at ? `Debit and prepaid cards allowed for this booking${m.debit.by ? ` by ${m.debit.by}` : ''} on ${when(m.debit.allowed_at)}: ${m.debit.reason ?? ''}`
           : m.debit.takes ? 'This booking takes a debit or prepaid card (the car or the site-wide setting).' : 'A credit card is required (no debit or prepaid card).'}</Small> : null}
         {m.debit_deposit && m.debit_deposit.takes ? <Small>Debit deposit: {m.debit_deposit.set_by_staff ? `${fmt(m.debit_deposit.cents)} (set for this booking)` : `${Number(m.debit_deposit.multiplier)}x (${fmt(m.debit_deposit.cents)})`}.</Small> : null}

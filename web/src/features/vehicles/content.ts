@@ -149,12 +149,12 @@ export function descriptionOptions(o: { make: string; model?: string; year?: num
   const have = o.cars > 0 ? `${o.cars} available to rent now` : 'request one, or rent a similar car now';
   const haveShort = o.cars > 0 ? `${o.cars} to rent now` : 'request one';
   if (!o.model) {
-    const span = o.firstYear ? ` from ${o.firstYear} to ${o.lastYear}` : '';
+    const span = !o.firstYear ? '' : o.firstYear === o.lastYear ? ` from ${o.firstYear}` : ` from ${o.firstYear} to ${o.lastYear}`;
     return [`${o.make} in {{city}}: ${o.count ?? 0} models${span} with specs and fuel use. ${o.cars > 0 ? `${o.cars} ${o.make} ${o.cars === 1 ? 'car' : 'cars'} to rent now.` : 'Request one, or rent a similar car.'}`,
       `${o.make} in {{city}}: ${o.count ?? 0} models${span}, specs and fuel use. ${o.cars > 0 ? `${o.cars} to rent now.` : 'Request one.'}`];
   }
   if (!o.year) {
-    const span = o.firstYear ? `${o.firstYear} to ${o.lastYear} specs` : 'specs';
+    const span = !o.firstYear ? 'specs' : o.firstYear === o.lastYear ? `${o.firstYear} specs` : `${o.firstYear} to ${o.lastYear} specs`;
     return [`${name}: ${span}${o.use ? `, ${o.use}` : ''}, and cost per 100 km. In {{city}}: ${have}.`, `${name}: ${span}${o.use ? `, ${o.use}` : ''}. In {{city}}: ${haveShort}.`, `${name}: ${span}. In {{city}}: ${haveShort}.`];
   }
   if (!o.trim) {

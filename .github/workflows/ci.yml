@@ -215,8 +215,8 @@ jobs:
         run: node scripts/check-app.mjs
       - name: Native app logic and API client tests (no install, about a second; the store builds are apps-native.yml, on demand)
         working-directory: apps/carmacars-native
-        # three tests read an installed package itself (expo-widgets REQ-1123, react-native-screens REQ-1323, expo's own way of
-        # sending a form REQ-1321): fetch just those, at the versions the lock file holds. scripts/train-precheck.sh has the same list
+        # four tests read an installed package itself (expo-widgets REQ-1123, react-native-screens REQ-1323, expo's own way of
+        # sending a form REQ-1321, react-native's text box REQ-1323): fetch just those, at the versions the lock file holds. scripts/train-precheck.sh has the same list
         run: |
           get() {
             v=$(node -p "require('./package-lock.json').packages['node_modules/$1'].version")
@@ -224,7 +224,7 @@ jobs:
             npm pack -s "$1@$v" --pack-destination "$RUNNER_TEMP" > /dev/null
             tar -xzf "$RUNNER_TEMP/$1-$v.tgz" -C "node_modules/$1" --strip-components=1
           }
-          for p in expo-widgets expo react-native-screens; do get "$p" & done; wait
+          for p in expo-widgets expo react-native-screens react-native; do get "$p" & done; wait
           node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts'
       - name: The native app's style table matches web/src/styles (REQ-326; apps-native android-test failed twice on a stale css.gen.ts)
         working-directory: apps/carmacars-native

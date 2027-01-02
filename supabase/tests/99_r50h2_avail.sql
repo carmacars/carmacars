@@ -53,7 +53,7 @@ select test.eq('Change the car lists the Forte (status cleaning)',
 
 -- ================================================================ 2. the refusal names the blocker (5195)
 select test.eq('a booked car: the refusal names the booking, its status and dates',
-  app.car_change_refusal(pg_temp.bk('AV-1'), test.id('vehicle:AVB')) like 'That car is not free for the whole of these dates: blocked by booking AV-BUSY (confirmed, %', true);
+  app.car_change_refusal(pg_temp.bk('AV-1'), test.id('vehicle:AVB')) like 'That car is not available for the whole of these dates: blocked by booking AV-BUSY (confirmed, %', true);
 select test.eq('a blocked car: the refusal names the block, its reason and its source',
   app.car_change_refusal(pg_temp.bk('AV-1'), test.id('vehicle:AVC')) like '%blocked by a calendar block (service, added by staff, %', true);
 select test.throws('the booking write names the booking in the way',
@@ -154,6 +154,18 @@ select test.eq('the connector maps set_car_status to it', app.api_action('set_ca
 select test.eq('the connector maps set_car_plate to vehicle_plate_set', app.api_action('set_car_plate') ->> 'name', 'vehicle_plate_set');
 select test.eq('...and an Admin sets the plate through it',
   app.door(test.id('av_admin'), 'aal2', 'admin_do', 'vehicle_plate_set', jsonb_build_object('vehicle_id', test.id('vehicle:AVD'), 'plate', 'ab cd 12')) ->> 'plate', 'ABCD12');
+
+-- ================================================================ 8b. set_car_supply (7976, REQ-1541): one of our cars moves to a partner, named
+select test.mk_vehicle('AVSUP', 'av_own');
+update vehicles set supply_type = 'company' where id = test.id('vehicle:AVSUP');
+select test.mk_owner('av_sup');
+insert into partners (owner_id, business_name, status) values (test.id('owner:av_sup'), 'Zzav Supplier', 'active');
+select test.eq('the connector maps set_car_supply to the page''s action', app.api_action('set_car_supply') ->> 'name', 'vehicle_set_supply');
+select test.ok('...an agent''s key is refused', pg_get_functiondef('app.agent_guard_pre7313(text,text,boolean)'::regprocedure) like '%''set_car_supply''%');
+select test.throws('an unknown partner is refused', $$select app.door(test.id('av_admin'), 'aal2', 'ops_do', 'vehicle_set_supply', jsonb_build_object('vehicle_id', test.id('vehicle:AVSUP'), 'supply_type', 'partner', 'partner', 'Zzav Nobody'))$$, 'No single partner');
+select app.door(test.id('av_admin'), 'aal2', 'ops_do', 'vehicle_set_supply', jsonb_build_object('vehicle_id', test.id('vehicle:AVSUP'), 'supply_type', 'partner', 'partner', 'zzav supplier'));
+select test.eq('the car is the partner''s, and the connector shows it', app.api_vehicle_row(test.id('vehicle:AVSUP')) ->> 'partner', 'Zzav Supplier');
+select test.ok('...so it is not searched as ours and never booked at once', app.car_request_only(test.id('vehicle:AVSUP')));
 
 -- ================================================================ 9. a partner car needs no plate, booked or not (6646, REQ-1068)
 select test.mk_vehicle('AVPC', 'av_own');

@@ -1,4 +1,5 @@
 'use client';
+import { stop as oneStop } from '@/lib/clock';
 import { AddonTicks } from '@/features/field-portal/Steps';
 import { dayClockTo } from '@/lib/clock';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
@@ -19,9 +20,10 @@ import { ShotCamera } from './ShotCamera';
 import type { FieldJob } from './types';
 import { depositAutoText } from '@/features/money/deposit-auto-text';
 import { money } from '@/lib/format';
-import { dayWords, oneLine } from './format';
+import { closeupSeq, dayWords, nextDamage, oneLine } from './format';
 import { mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded, type Part } from './one-screen';
 import { LateReturnChoice } from '@/features/handover/LateReturnChoice';
+import { RETURN_SURE, isReturnDoubt } from '@/features/handover/skip';
 import { SkipPhotos } from '@/features/handover/SkipPhotos';
 import { ReusePreview, type PreviewItem } from '@/features/handover/ReusePreview';
 import { NO_CHOICE, afterReturnText, choicePayload, choiceProblem, decisionText, type LateChoice } from '@/features/handover/late-return';
@@ -96,6 +98,9 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
   const [damages, setDamages] = useState<Damage[]>(() => (j.report?.damages ?? []).map((d) => ({ ...d, kind: d.kind ?? 'other', size_cm: d.size_cm ?? null, position: d.position ?? null, is_new: d.is_new ?? true })));
   const [stop, setStop] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  // REQ-1546: the rental ends a day or more later: a tick says the car is here
+  const [timeDoubted, setTimeDoubted] = useState(false);
+  const [isBack, setIsBack] = useState(false);
   // a photo that looks dark or blurry is kept: a tip, not an error (the error box means the save was refused)
   const [tip, setTip] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -186,6 +191,9 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
   const filed = new Set((j.report?.photos ?? []).filter((p) => p.shot !== 'damage_closeup' && !p.shot.startsWith('clean_')).map((p) => p.storage_path));
   const sending = added.filter((x) => x.state !== 'done' && (x.state !== 'failed' || x.retry)).length;
   const count = new Set([...filed, ...added.flatMap((x) => (x.result ? [String(x.result.path)] : []))]).size + sending;
+  // REQ-1546: a check-out that waited for its photos was refused over its time: the reason and the tick are here
+  const held = box.waiting(group);
+  const heldDoubt = held?.state === 'failed' && !held.retry && isReturnDoubt(held.error ?? '') ? held.error : undefined;
   const refused = added.find((x) => x.state === 'failed' && !x.retry)?.error;
   const addPhotos = (files: File[]) => {
     for (const f of files) {
@@ -193,7 +201,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
         ...(where.current ? { latitude: String(where.current.latitude), longitude: String(where.current.longitude) } : {}) });
     }
   };
-  const closeupsMissing = damages.filter((d) => d.is_new && !damageSeqs(damages).some(([l, s]) => l === d.label && has(s)));
+  const closeupsMissing = damages.filter((d) => d.is_new && !has(closeupSeq(d.label)));
   // r48 FE (3190): a return that is not clean needs the guided photos and a description before it completes
   const cleanPhotos = CLEAN_SHOTS.filter((_, i) => has(CLEAN_SEQ0 + i)).length;
   const cleanNeed = pickup ? null : cleanMissing(r.cleanliness, cleanPhotos, r.clean_description);
@@ -238,7 +246,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
       if (outbox.unsent(group)) {
         const choice = !pickup && late ? choicePayload(lateChoice, late) : null;
         const report = pickup ? { ...strip(r), fuel_or_charge_ok: r.fuel_or_charge_ok ?? (r.fuel_pct ?? 0) >= 80, unattended, renter_present: unattended ? false : r.renter_present }
-          : { ...strip(r), ...(choice ? { late_choice: choice } : {}) };
+          : { ...strip(r), ...(choice ? { late_choice: choice } : {}), ...(isBack ? { return_confirmed: true } : {}) };
         await outbox.finishWhenSent({ group, kind: 'field', label: `${pickup ? 'Check-in' : 'Check-out'} ${j.booking?.booking_number ?? ''}`, href: window.location.pathname,
           args: { action: pickup ? 'complete_handover' : 'complete_return', payload: { job: jobId, report }, key } });
         setDone('This completes by itself when the photos arrive. Keep the site open; the line at the bottom shows progress.');
@@ -250,8 +258,9 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
         setDone(later ? 'Check-in details saved. The task is closed.' : 'Checked in. The rental has started; the renter gets the photo report by email.');
       } else {
         const choice = late ? choicePayload(lateChoice, late) : null;
-        const x = await fieldAct<{ booking_status: string; minutes_late?: number; late?: { status?: string; problem?: string } | null }>('complete_return', { job: jobId, report: { ...strip(r), ...(choice ? { late_choice: choice } : {}) } });
-        if (!x.ok) { setMsg(x.message); return; }
+        const x = await fieldAct<{ booking_status: string; minutes_late?: number; late?: { status?: string; problem?: string } | null }>('complete_return', { job: jobId, report: { ...strip(r), ...(choice ? { late_choice: choice } : {}), ...(isBack ? { return_confirmed: true } : {}) } });
+        if (!x.ok) { setMsg(x.message); if (isReturnDoubt(x.message)) setTimeDoubted(true); return; }
+        if (heldDoubt) void outbox.clear(group);
         setDone(later ? 'Check-out details saved. The kilometre and fuel charges follow the readings; Fleet reviews the photos.'
           : `Checked out. The kilometre and fuel charges are on the return statement; Fleet reviews the photos.${afterReturnText(x.data.late)} The deposit is not given back today: Finance settles it once tolls and tickets have had time to come in (about 7 days), and any damage you marked keeps it held.`);
       }
@@ -282,7 +291,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
           {ready && !depositOk && <strong className="small" data-testid="ready-deposit-missing">{' '}No deposit yet: take it now.</strong>}
           {ready && ready.deposit_auto && depositAutoText(ready.deposit_auto, dayClockTo, (c) => money(c)) && <span className="small muted" data-testid="ready-deposit-auto">{' '}{depositAutoText(ready.deposit_auto, dayClockTo, (c) => money(c))}</span>}
           {ready && !depositOk && ready.deposit_link && <span className="small muted" data-testid="ready-deposit-link">{' '}{(ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)
-            ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${dayClockTo((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${dayClockTo(ready.deposit_link.opened_at)}` : ', not opened yet'}.`
+            ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${dayClockTo((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${oneStop(dayClockTo(ready.deposit_link.opened_at))}` : ', not opened yet.'}`
             : ready.deposit_link.error ? `The deposit link was not sent: ${ready.deposit_link.error}.` : ''}</span>}
           {ready && !depositOk && res && j.job.status === 'in_progress' && <ResolveDeposit j={j} r={res} back={at.self} />}</Row>
         <li><button className="btn btn--ghost fd-wide" type="button" onClick={() => router.refresh()} data-testid="ready-refresh"><FdIcon name="retry" />Check again</button></li>
@@ -427,7 +436,8 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
           {x.body}
         </section>
       ))}
-      {(msg ?? saveMsg) && <p className="alert alert--error" role="alert" data-testid="checklist-message"><span>{msg ?? saveMsg}</span></p>}
+      {(msg ?? saveMsg ?? heldDoubt) && <p className="alert alert--error" role="alert" data-testid="checklist-message"><span>{msg ?? saveMsg ?? heldDoubt}</span></p>}
+      {(timeDoubted || heldDoubt) && <label className="check"><input type="checkbox" checked={isBack} onChange={(e) => setIsBack(e.target.checked)} data-testid="return-here" /> <span>{RETURN_SURE}</span></label>}
       {tip && !(msg ?? saveMsg) && <p className="alert alert--warn" role="status" data-testid="checklist-tip"><span>{tip}</span></p>}
       <div className="fd-bar fd-bar--one">
         {!can && <button className="btn btn--ghost fd-bar__need" type="button" onClick={() => go(needed[0]?.id ?? 'photos')} data-testid="still-needed">
@@ -454,7 +464,6 @@ function strip(r: Report): Record<string, unknown> {
   return out;
 }
 const OFFLINE = 'Not sent: no connection, or the server did not answer. Your answers are kept on this phone: press again.';
-function damageSeqs(ds: Damage[]): Array<[string, number]> { return ds.filter((d) => d.is_new).map((d, i) => [d.label, 20 + i]); }
 
 function ChecklistLine({ ok, children }: { ok: boolean | undefined; children: React.ReactNode }) {
   return <li className={`fd-line ${ok ? 'is-ok' : 'is-bad'}`}><span className="fd-line__mark" aria-hidden="true"><FdIcon name={ok ? 'check' : 'cross'} /></span><span>{children}</span><span className="vh">{ok ? 'yes' : 'no'}</span></li>;
@@ -558,7 +567,7 @@ function Damages({ j, marks, damages, setDamages, save, has, photo, oldLabel }: 
   const add = async () => {
     setErr(null);
     if (f.description.trim().length < 3) { setErr('Describe the damage.'); return; }
-    const d: Damage = { label: `D${damages.filter((x) => x.is_new).length + 1}`, location: f.location, kind: f.kind, size_cm: f.size ? Number(f.size) : null, description: f.description.trim(), position: pos, is_new: true };
+    const d: Damage = { label: nextDamage(damages), location: f.location, kind: f.kind, size_cm: f.size ? Number(f.size) : null, description: f.description.trim(), position: pos, is_new: true };
     const r = await save({ damages: [d] });
     if (!r.ok) { setErr('message' in r && r.message ? r.message : 'Not saved.'); return; }
     setDamages([...damages, d]); setPos(null); setF({ ...f, size: '', description: '' });
@@ -568,11 +577,11 @@ function Damages({ j, marks, damages, setDamages, save, has, photo, oldLabel }: 
       <CarDiagram marks={marks} picked={pos} onPick={setPos} />
       <p className="small muted">Tap the diagram where the damage is. Open circles are {oldLabel.toLowerCase()}.</p>
       {old.length > 0 && <ul className="small">{old.map((d) => <li key={d.label}>{oldLabel}: <b>{d.label}</b> {d.location}, {d.description}</li>)}</ul>}
-      {damages.filter((d) => d.is_new).map((d, i) => (
+      {damages.filter((d) => d.is_new).map((d) => (
         <div key={d.label} className="fd-damage" data-testid={`damage-${d.label}`}>
           <p><b>{d.label}</b> {d.location}, {d.kind}{d.size_cm ? `, ${d.size_cm} cm` : ''}: {d.description}</p>
-          <label className="btn btn--ghost btn--sm fd-cam">{has(20 + i) ? 'Close-up taken: retake' : 'Take the close-up'}
-            <input className="vh" type="file" accept={PHOTO_ACCEPT} data-testid={`closeup-${d.label}`} onChange={(e) => { void photo(20 + i, 'damage_closeup', e.target.files?.[0], d.label); e.target.value = ''; }} /></label>
+          <label className="btn btn--ghost btn--sm fd-cam">{has(closeupSeq(d.label)) ? 'Close-up taken: retake' : 'Take the close-up'}
+            <input className="vh" type="file" accept={PHOTO_ACCEPT} data-testid={`closeup-${d.label}`} onChange={(e) => { void photo(closeupSeq(d.label), 'damage_closeup', e.target.files?.[0], d.label); e.target.value = ''; }} /></label>
         </div>))}
       <fieldset className="fd-form"><legend className="label">Add new damage</legend>
         <label className="field"><span className="label">Where</span><select className="select" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} data-testid="damage-location">{LOCATIONS.map((x) => <option key={x}>{x}</option>)}</select></label>

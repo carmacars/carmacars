@@ -106,7 +106,7 @@ export const EXTRA2: Record<string, Bank> = {
     'A rental of {{weekFrom}} days or longer is priced at the weekly rate.'
   ],
   'c.book.notice': [
-    'Same-day requests are fine with at least {{notice}} of notice, when the car is free.',
+    'Same-day requests are fine with at least {{notice}} of notice, when the car is available.',
     'Give us {{notice}} or more before the pickup and we can usually make it work.',
     'Pickups need at least {{notice}} of notice from the time you send the request.',
     'Short notice is fine: {{notice}} is the minimum before a pickup.',

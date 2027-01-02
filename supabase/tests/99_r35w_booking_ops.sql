@@ -71,7 +71,7 @@ create temp table rw_fj as select (public.door(test.id('rw_fleet'), null, 'va_do
 select test.rq_new('rwX', 'rw_s', 'RWD', test.rw_local(interval '9 days'), test.rw_local(interval '13 days'));
 select test.op_confirm('rwX', 'rw_s');
 select test.throws('confirmed: a car that is not free is refused',
-  format($$select test.rw_do('rw_fleet', 'car_change', jsonb_build_object('booking', %L, 'vehicle', %L, 'reason', 'Car A has a warning light'))$$, test.b('rwB'), test.id('vehicle:RWD')), 'not free');
+  format($$select test.rw_do('rw_fleet', 'car_change', jsonb_build_object('booking', %L, 'vehicle', %L, 'reason', 'Car A has a warning light'))$$, test.b('rwB'), test.id('vehicle:RWD')), 'not available');
 select test.throws('confirmed: Sales does not change a confirmed booking',
   format($$select test.rw_do('rw_sales', 'car_change', jsonb_build_object('booking', %L, 'vehicle', %L, 'reason', 'Car A has a warning light'))$$, test.b('rwB'), test.id('vehicle:RWB')), 'changes the car');
 select test.throws('confirmed: Finance does not change the car',
@@ -105,6 +105,29 @@ select test.eq('confirmed: the new agreement version: no second email for a sign
   (select string_agg(coalesce(e.payload ->> 'signer_name', '?') || ':' || (e.processed_at is null), ',' order by e.payload ->> 'signer_name')
      from app_events e where e.code = 'renter_agreement_version' and e.entity_id = test.id('rw_ver')),
   'Rw Extra:true,Rw Q:false');
+-- 7975 (REQ-1529): a filed correction of our own reference, or of cents, stays in the documents; one the renter would look for is emailed
+insert into agreement_versions (id, booking_id, version_no, kind, material, status, changes, snapshot, snapshot_sha) values
+  (test.id('rw_v3'), test.b('rwB'), 3, 'correction', false, 'filed', '[{"key": "coverage.activation_ref"}]', '{"price": {"total_cents": 10000}}', 'rw3'),
+  (test.id('rw_v4'), test.b('rwB'), 4, 'correction', false, 'filed', '[{"key": "price.hst_cents"}, {"key": "price.lines"}]', '{"price": {"total_cents": 10008}}', 'rw4'),
+  (test.id('rw_v5'), test.b('rwB'), 5, 'correction', false, 'filed', '[{"key": "price.lines"}]', '{"price": {"total_cents": 12000}}', 'rw5'),
+  (test.id('rw_v7'), test.b('rwB'), 7, 'correction', false, 'filed', '[{"key": "price.total_cents", "label": "Total"}, {"key": "price.lines", "label": "Price lines"}, {"key": "price.hst_cents", "label": "HST"}]', '{"price": {"total_cents": 15000}}', 'rw7'),
+  (test.id('rw_v8'), test.b('rwB'), 8, 'change', true, 'filed', '[{"key": "price.deposit_cents", "label": "Deposit"}]', '{"price": {"total_cents": 15000}}', 'rw8'),
+  (test.id('rw_v6'), test.b('rwB'), 6, 'correction', false, 'filed', '[{"key": "renter.address"}]', '{"price": {"total_cents": 12000}}', 'rw6');
+select test.eq('7975: no email for our reference or for cents, an email for a real change of price, address or deposit',
+  (select string_agg(app.agreement_version_notify(test.id(v))::text, ',' order by v) from unnest(array['rw_v3', 'rw_v4', 'rw_v5', 'rw_v6', 'rw_v7', 'rw_v8']) v), '0,0,1,1,1,1');
+select test.eq('7975: a new total says the booking changed and names the total only; a real correction says so',
+  (select string_agg(left(x ->> 'kind_line', 20) || ':' || jsonb_array_length(x -> 'changes'), '/' order by id = test.id('rw_v8'), id = test.id('rw_v7')) from (select e.entity_id as id, app.ntf_payload_pre0156('renter_agreement_version', e, '{}') x
+     from app_events e where e.code = 'renter_agreement_version' and e.entity_id in (test.id('rw_v6'), test.id('rw_v7'), test.id('rw_v8'))) q)
+  || '/' || app.agreement_changes_shown('[{"key": "coverage.activation_ref"}]')::text, 'We corrected details:1/Your booking changed:1/Your booking changed:1/[]');
+select test.eq('7975: a change is named in words, never by a field''s name',
+  (select string_agg(l.label, '/' order by k) from unnest(array['coverage.activation_ref', 'coverage.some_new_key']) k, lateral app.agreement_key_label(k) l)
+  || '/' || app.agreement_key_value('coverage.option', '3'), 'Coverage: reference/Coverage: some new key/Protection Plan');
+select test.eq('7975: the meeting note is what a person typed, never the site''s note to the field person',
+  (select string_agg(app.renter_meeting_note(jsonb_populate_record(null::field_jobs, j)), '|' order by o) from jsonb_array_elements('[
+    {"kind": "handover", "instructions": "Made from the booking. Fleet can change the time, the place or who does it."}, {"kind": "delivery", "instructions": "Deliver the car and hand it over (procedure 3)"},
+    {"kind": "handover", "instructions": "Meet at the taxi stand\nTaken over by Rw Cs, Jan 1."}, {"kind": "handover", "instructions": "Taken over by Rw Cs, Jan 1."}]') with ordinality e(j, o)), '|We will call you when we arrive.|Meet at the taxi stand|');
+insert into contact_confirmations (channel, contact, source, sent_on) values ('text', '+16475550188', 'test', app.local_date(now()) - 1), ('text', '+16475550189', 'test', app.local_date(now()) - 3);
+select test.eq('7975: a number is welcomed by text once in three days', app.contact_confirm_claim('text', '+16475550188', 'request') || '/' || app.contact_confirm_claim('text', '+16475550189', 'request'), 'false/true');
 select test.throws('confirmed: the same car again is refused',
   format($$select test.rw_do('rw_cs', 'car_change', jsonb_build_object('booking', %L, 'vehicle', %L, 'reason', 'Again'))$$, test.b('rwB'), test.id('vehicle:RWB')), 'already has');
 

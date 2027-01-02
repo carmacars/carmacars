@@ -1,3 +1,4 @@
+import { stop } from '@/logic/stop';
 import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp } from '@/app-state';
@@ -67,7 +68,7 @@ export default function PartnerDesk() {
 
       {tab === 'availability' ? <View testID="partner-availability">
         {!ro ? <Card><H2 style={{ marginTop: 0 }}>Block days</H2><BlockDays cars={approved} onDone={q.reload} /></Card> : null}
-        <Card><H2 style={{ marginTop: 0 }}>Days not free</H2>
+        <Card><H2 style={{ marginTop: 0 }}>Days not available</H2>
           {d.blocks.length === 0 ? <Small>None.</Small> : d.blocks.map((b) => <View key={b.id} style={{ marginBottom: 8 }}>
             <Small>{`${b.vehicle}: ${day(b.starts_at)} to ${b.ends_at ? day(lastBlockedDay(b.ends_at)) : 'further notice'}${blockNoteOf(b)}${b.mine ? '' : ', set by CarmaCars'}`}</Small>
             {b.mine && !ro ? <Unblock id={b.id} onDone={q.reload} /> : null}</View>)}</Card>
@@ -78,7 +79,7 @@ export default function PartnerDesk() {
         <SortedList list="owner-partner-agreements" rows={d.agreements}>{(a) => (
           <Card key={a.id} testID="partner-agreement-row">
             <Text style={type.h3}>{`${a.booking_number}: ${a.vehicle}`}</Text>
-            <Small>{`${when(a.pickup_at)} to ${when(a.return_at)}. ${a.renter_signed_at ? `Renter signed ${when(a.renter_signed_at)}.` : 'The renter has not signed yet.'}${a.partner_signed_at ? ` You signed ${when(a.partner_signed_at)}${a.partner_signer_name ? ` (${a.partner_signer_name})` : ''}.` : ''}`}</Small>
+            <Small>{`${when(a.pickup_at)} to ${stop(when(a.return_at))} ${a.renter_signed_at ? `Renter signed ${stop(when(a.renter_signed_at))}` : 'The renter has not signed yet.'}${a.partner_signed_at ? ` You signed ${when(a.partner_signed_at)}${a.partner_signer_name ? ` (${a.partner_signer_name})` : ''}.` : ''}`}</Small>
             {a.document_id ? <Button label="Read the agreement" variant="outline" busy={doc.busy !== null} onPress={() => void doc.open(a.document_id!)} /> : null}
             {a.sign ? <>
               <Small style={{ marginVertical: 8 }}>{P.signNote}</Small>

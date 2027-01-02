@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { NamedCtx } from '@/ui/screen/named';
 import type { CarPic, PhonePill, PhoneRow, PhoneSort } from '../../../../../../web/src/features/phone/Phone.tsx';
 import { color, font, textSize, type } from '@/theme';
 import { IconFacts, type Fact } from '@/ui/book/facts';
@@ -42,7 +43,7 @@ export function RowList({ rows: every, sorts, open, testID, cars = null, path = 
               <Text style={[type.body, { flex: 1, color: color.ink }]}>{o.label}</Text>{i === by ? <Icon name="tick" size={18} tint={color.red} /> : null}
             </Pressable>))}</View> : null}
         </View>) : null}
-      <Columns gap={0} colGap={GAP}>{list.slice(0, n).map((r) => <CarRowItem key={r.id} r={r} open={open} />)}</Columns>
+      <Columns gap={0} colGap={GAP} least={420}>{list.slice(0, n).map((r) => <CarRowItem key={r.id} r={r} open={open} />)}</Columns>
       {list.length > n ? <Button label={`Show more (${list.length - n})`} variant="outline" onPress={() => setN(n + STEP * 2)} style={{ marginTop: 4 }} testID={testID ? `${testID}-more` : undefined} /> : null}
     </View>
   );
@@ -79,7 +80,7 @@ const PhoneFold: ClientComp<{ title: string; hint?: string | null; count?: numbe
 };
 
 const PhoneCar: ClientComp<{ name: string; sub?: string | null; pic?: CarPic | null; pills?: PhonePill[]; facts?: Fact[] }> = ({ p, kids }) => (
-  <CarHead name={p.name} sub={p.sub} pic={p.pic} pills={p.pills} facts={p.facts}>{kids}</CarHead>
+  <CarHead name={p.name} sub={p.sub} pic={p.pic} pills={p.pills} facts={p.facts}><NamedCtx.Provider value={p.name}>{kids}</NamedCtx.Provider></CarHead>
 );
 export function CarHead({ name, sub, pic, pills, facts, children }: { name: string; sub?: string | null; pic?: CarPic | null; pills?: PhonePill[]; facts?: Fact[]; children?: ReactNode }) {
   const { width } = useWindow();

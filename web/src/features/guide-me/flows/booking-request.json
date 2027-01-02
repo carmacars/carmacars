@@ -43,7 +43,7 @@
       "id": "review",
       "target": "review",
       "on": "{base}/bookings/*",
-      "text": "Check the renter, the dates and the car they asked for. Change the car if it is not free."
+      "text": "Check the renter, the dates and the car they asked for. Change the car if it is not available."
     },
     {
       "id": "message",

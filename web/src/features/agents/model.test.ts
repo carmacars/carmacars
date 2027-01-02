@@ -6,15 +6,15 @@ import { readFileSync } from 'node:fs';
 import { activityBadge, activityWords, changeLines, type ActivityRow } from './activity.ts';
 import { AGENT_ROLES, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, canUndo, type AgentItem, type AgentRole } from './model.ts';
 
-const role = (o: Partial<AgentRole> = {}): AgentRole => ({ role: 'cs', label: 'Customer service', enabled: true, user_id: 'u', agent: 'Agent CS', note: null, max_per_hour: 12, academy: { path: 'cs', sections: 30, passed: 30 }, queued: 1, running: 0, done_7d: 0, handed_back_7d: 0, failed_7d: 0, last_seen: null, ...o });
+const role = (o: Partial<AgentRole> = {}): AgentRole => ({ role: 'cs', label: 'Layla, Customer service', name: 'Layla', name_shown: false, job: 'Customer service', enabled: true, user_id: 'u', agent: 'Agent CS', note: null, max_per_hour: 12, academy: { path: 'cs', sections: 30, passed: 30 }, queued: 1, running: 0, done_7d: 0, handed_back_7d: 0, failed_7d: 0, last_seen: null, ...o });
 const item = (tools: Array<[string, boolean]>): AgentItem => ({ id: 'i', number: 'AG-1', role: 'cs', source: 'staff', title: 't', detail: null, status: 'done', priority: 3, attempts: 1, outcome: null, created_at: '', claimed_at: null, finished_at: null, asked_by: null, task_id: null, action_count: tools.length,
   actions: tools.map(([tool, ok]) => ({ at: '', tool, target: null, ok, error: null, before: null, after: null })) });
 
-test('REQ-1330: every kind of staff has an agent in the site and in the runner, and the field agent has only its three writes', () => {
+test('REQ-1330: every kind of staff has an agent in the site and in the runner, and the field agent has only its three writes and an answer', () => {
   const runner = JSON.parse(readFileSync(new URL('../../../../office-agent/roles.json', import.meta.url), 'utf8')) as Record<string, { browser: boolean; write: string[] }>;
   assert.deepEqual(Object.keys(runner).sort(), [...AGENT_ROLES].sort(), 'the keys made in Admin and the runner name the same roles');
   for (const fn of ['cs', 'sales', 'fleet', 'finance', 'growth', 'field', 'admin'] as const) assert.ok(AGENT_ROLES.includes(fn), fn);
-  assert.deepEqual([runner.field!.browser, runner.field!.write], [false, ['assign_field_job', 'schedule_detail', 'complete_todo']]);
+  assert.deepEqual([runner.field!.browser, runner.field!.write], [false, ['assign_field_job', 'schedule_detail', 'complete_todo', 'reply_message', 'send_text']]);
 });
 test('every status has a label and a badge', () => {
   for (const s of Object.keys(STATUS_LABEL) as Array<keyof typeof STATUS_LABEL>) { assert.ok(STATUS_LABEL[s]); assert.ok(STATUS_TONE[s]); }

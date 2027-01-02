@@ -388,6 +388,26 @@ select test.throws('odometer: so does the return recorded now',
   format($$select app.handover_record_now(%L, '{"booking": "OR-14", "kind": "return", "odometer_km": 410000, "reason": "no photos now"}')$$, test.id('or_fleet')), 'or leave the odometer empty');
 select test.eq('odometer: the car stays on rent, no reading kept', (select status || ':' || coalesce(odometer_in_km::text, '-') from bookings where booking_number = 'OR-14'), 'on_rent:-');
 
+-- REQ-1546: a return a day or more from the booked end is asked about first (Jan 1: one entered from old photos four weeks early)
+create function test.or_back(p_name text, p jsonb) returns jsonb language sql as $$
+  select public.door(test.id('or_fleet'), null, 'ops_do', p_name, '{"kind": "return", "reason": "no photos now"}'::jsonb || p) $$;
+select test.throws('return: two days before the booked end is refused without photos',
+  $$select test.or_back('handover_record_now', '{"booking": "OR-14"}')$$, 'Is the car really back? Confirm that the car is here and the time is right');
+select test.throws('return: so it is on one screen', $$select test.or_back('handover_one_screen', '{"booking": "OR-14"}')$$, 'Is the car really back?');
+insert into field_jobs (id, booking_id, vehicle_id, kind, scheduled_at, work_day, assigned_to, status)
+values (test.id('or14:job'), test.id('booking:OR-14'), test.id('vehicle:ORH'), 'return_check_in', now(), app.today(), test.id('or_field'), 'in_progress');
+select test.throws('return: and on the field checklist', format($$select public.door(%L, null, 'field_do', 'complete_return', jsonb_build_object('job', %L::uuid, 'report', '{}'::jsonb))$$,
+  test.id('or_field'), test.id('or14:job')), 'Is the car really back?');
+select test.eq('return: the car stays on rent', (select status::text from bookings where booking_number = 'OR-14'), 'on_rent');
+select test.eq('return: on time or hours off is never asked; 14 days late is, with the days', concat_ws('/',
+  app.return_time_doubt('OR-14', now() + interval '2 days') is null, app.return_time_doubt('OR-14', now() + interval '30 hours') is null,
+  app.return_time_doubt('OR-14', now() + interval '16 days 1 hour') like '%back 14 days late%', app.return_time_doubt('OR-15', now() + interval '60 days') is null), 't/t/t/t');
+select test.throws('return: the Override asks it too', $$select test.or_back('handover_override', '{"booking": "OR-14"}')$$, 'Is the car really back?');
+select test.mk_vehicle('ORRB', 'or_o');
+select test.mk_booking('OR-RB', 'ORRB', 'or_r', test.or_t(- interval '2 days'), test.or_t(interval '5 days'), 'on_rent');
+select test.or_back('handover_record_now', '{"booking": "OR-RB", "return_confirmed": true}');
+select test.eq('return: confirmed, the early return is recorded', (select status::text from bookings where booking_number = 'OR-RB'), 'returned');
+
 insert into field_jobs (id, booking_id, vehicle_id, kind, scheduled_at, work_day, assigned_to, status)
 values (test.id('or15:job'), test.id('booking:OR-15'), test.id('vehicle:ORI'), 'handover', now() - interval '26 hours', app.today() - 1, test.id('or_field'), 'scheduled');
 create function test.or_on_today() returns integer language sql stable as $$
@@ -564,6 +584,15 @@ create function test.nr_close(p text, p_note text, p_at timestamptz) returns voi
 
 select app.job_next_rental(test.nr_now());
 select app.job_next_rental(test.nr_now());
+-- 7988: not before they have had it a while
+select test.mk_vehicle('NRP', 'nr_o');
+select test.mk_booking('NR-P', 'NRP', 'nr_r', test.nr_t(- interval '20 minutes'), test.nr_t(interval '2 days'), 'confirmed');
+select app.job_next_rental(test.nr_now());
+select test.eq('REQ-1399: at the pickup time nobody is asked to keep the car', test.nr_types('NR-P'), ''::text);
+select test.eq('REQ-1399: twelve hours later the rental is due back', (select count(*) from app.cars_due_back(test.nr_now() + interval '12 hours') where booking_number = 'NR-P'), 1::bigint);
+select test.mk_booking('NR-Q', 'NRP', 'nr_r', test.nr_t(interval '4 days'), test.nr_t(interval '4 days 5 hours'), 'confirmed');
+select test.eq('REQ-1399: a five-hour rental is due back from halfway', (select string_agg((select count(*) from app.cars_due_back(t.at) where booking_number = 'NR-Q')::text, ',' order by t.at)
+  from unnest(array[test.nr_now() + interval '4 days 2 hours', test.nr_now() + interval '4 days 3 hours']) t(at)), '0,1'::text);
 select test.eq('the renter is asked first, once, and nothing is looked for yet', test.nr_types('NR-1'), 'extend_ask/open'::text);
 select test.eq('REQ-1483: a car that nobody has gets its To do, one that is out waits for the renter''s answer', test.nr_car('NRC') || '/' || test.nr_car('NRA'), 'next_rental:open/'::text);
 select test.nr_close('NR-1', 'ASKED by portal', test.nr_now());
@@ -644,8 +673,8 @@ update vehicles set exit_date = app.local_date(test.nr_now()) + 10 where id = te
 create temp table nr_list as select app.cars_now_words(test.nr_now() + interval '24 hours') as w, app.cars_now_words(test.nr_now() + interval '24 hours', true) as fleet;
 create function test.nr_part(p_from text, p_to text) returns text language sql as $$ select split_part(split_part(w, p_from, 2), p_to, 1) from nr_list $$;
 select test.eq('REQ-1497: free until the next paid rental, the days after it and after a repair, a late car with a next renter, one never recorded only from tomorrow, a car that leaves only until then',
-  concat_ws(':', test.nr_part('FREE NOW:', 'COMING BACK') ilike '%NRC (free now until%', test.nr_part('GAPS AND LATER', 'NOT SURE') ilike '%NRC (free from%', test.nr_part('GAPS AND LATER', 'NOT SURE') ilike '%NRK (free from%',
-    test.nr_part('NOT SURE (', 'NOT FREE in') ilike '%NRL (past its return)%', test.nr_part('FREE NOW:', 'NOT SURE (') ilike '%NRU (free from%never recorded%', test.nr_part('FREE NOW:', 'COMING BACK') ilike '%NRZ (free now until%'), 't:t:t:t:t:t'::text);
+  concat_ws(':', test.nr_part('AVAILABLE NOW:', 'COMING BACK') ilike '%NRC (available now until%', test.nr_part('GAPS AND LATER', 'NOT SURE') ilike '%NRC (available from%', test.nr_part('GAPS AND LATER', 'NOT SURE') ilike '%NRK (available from%',
+    test.nr_part('NOT SURE (', 'NOT AVAILABLE in') ilike '%NRL (past its return)%', test.nr_part('AVAILABLE NOW:', 'NOT SURE (') ilike '%NRU (available from%never recorded%', test.nr_part('AVAILABLE NOW:', 'COMING BACK') ilike '%NRZ (available now until%'), 't:t:t:t:t:t'::text);
 select test.eq('REQ-1497: the list has no renter and no booking number; Fleet gets the number of a car to settle',
   (select (w ~ 'NR-')::text || ':' || (fleet ilike '%NRL (past its return, NR-L)%')::text || ':' || (select count(*) from renters r where r.id in (test.id('renter:nr_r'), test.id('renter:nr_dear'), test.id('renter:nr_stop')) and position(r.legal_name in w || fleet) > 0) from nr_list), 'false:true:0'::text);
 select app.job_next_rental(test.nr_now() + interval '32 hours');
@@ -791,6 +820,8 @@ select test.eq('agreed: the answer names the next renter whose pickup comes firs
   (select r #>> '{next_renter_waits,booking_number}' from or_said), 'OR-NEXT');
 select test.ok('agreed: the dates and the money do not change',
   (select b.return_at = w.return_at and (select count(*) from booking_line_items l where l.booking_id = b.id) = w.n from bookings b, or_was w where b.id = test.id('booking:OR-OUT')));
+-- before this, an offer for a day after the agreed time was refused (Jan 1 2027)
+select test.ok('agreed: the car can be offered from after that time', app.car_out_blocker(test.id('vehicle:ORNB')) is null);
 select test.ok('agreed: no late email to this renter, and the mark ends half a day after that time',
   app.renter_chase_paused(test.id('booking:OR-OUT'), now()) and not app.renter_chase_paused(test.id('booking:OR-OUT'), now() + interval '3 days'));
 select test.throws('agreed: the final notice is refused',
@@ -911,7 +942,7 @@ update payments set status = 'failed' where booking_id = (test.ct_b('a')).id;
 select app.car_type_keep();
 select test.eq('by type: a lost car is replaced by the next of the type at the same total and deposit, with a new offer that says so, once',
   (select upper(right(v.model, 3)) || '/' || (b.total_due_at_booking_cents = w.total and b.deposit_cents = w.deposit) || '/' || b.status || '/' || o.version || '/' || (o.vehicle_id = b.vehicle_id and o.total_cents = w.total)
-          || '/' || (o.message ilike 'You booked by type: economy sedan. The % CTA is not free any more, so we picked the % CTB for you at the same price.%') || '/' || app.car_type_keep()
+          || '/' || (o.message ilike 'You booked by type: economy sedan. The % CTA is not available any more, so we picked the % CTB for you at the same price.%') || '/' || app.car_type_keep()
      from test.ct_b('a') b join vehicles v on v.id = b.vehicle_id join ct_was w on w.k = 'a' join booking_offers o on o.booking_id = b.id and o.status = 'sent'), 'CTB/true/offered/2/true/true/0');
 -- a request with no offer yet: it moves, and the changed rates are not a changed price
 update bookings set created_at = now() - interval '5 minutes' where id = (test.ct_b('ccc')).id;

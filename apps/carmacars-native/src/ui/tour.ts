@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Settings, Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { captureScreen } from 'react-native-view-shot';
 import { API_URL, fileBlob } from '@/native';
 import { screenHref } from '@/logic/links';
@@ -37,6 +38,8 @@ export async function runTour(url: string, api: ReturnType<typeof createClient>,
     note += await captureScreen({ format: 'jpg', quality: 0.8, result: 'tmpfile' }).then(async (u) => fetch(`${API_URL}/put-check`, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: await fileBlob(u.startsWith('/') ? `file://${u}` : u) }))
       .then((x) => `, a licence picture was answered ${x.status}`, (e: unknown) => `, a licence picture was NOT sent: ${String(e)}`);
   }
+  // scripts/sim-taps.mjs: the phone's own question about alerts, which the script's finger answers
+  if (setting('tourAlerts')) void Notifications.requestPermissionsAsync().catch(() => undefined);
   let links: string[] = [];
   let last = '';
   for (;;) {

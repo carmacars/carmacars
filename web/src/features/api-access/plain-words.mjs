@@ -93,7 +93,9 @@ export function plainWords(body, { places = null, text = true, owner = false, st
     if (odd) return `"${odd}" is not an address of ours. A call summary can mishear a street: never take an address from one. Ours is ${places[0]}.`;
   }
   const found = (re) => re.exec(x)?.[0];
-  let w = owner ? null : found(PARTNER);
+  let w = /[^.!?\n]{0,30}\bfree\b[^.!?\n]{0,25}/i.exec(x.replace(/\b(?:https?:\/\/|\w+\.(?:ca|com)\/)\S+/gi, ' '))?.[0].trim();
+  if (w) return `"${w}": never write "free", in any sense (REQ-1550). Rewrite it and send: a car or date is "available", a cost is "included" or "at no charge", and "feel free to" is "please".`;
+  w = owner ? null : found(PARTNER);
   if (w) return `"${w}": every car is one of our cars. Never name a partner or another company to a customer.`;
   w = found(PERSON);
   if (w) return `"${w}": never leave the answer to somebody else. Answer it yourself from the rules and the records.`;
@@ -102,7 +104,7 @@ export function plainWords(body, { places = null, text = true, owner = false, st
   w = found(NOBODY);
   if (w) return `"${w}": we are there. Never say that a time or somebody at the shop is not confirmed.`;
   w = owner ? null : found(TURN_AWAY);
-  if (w) return `"${w}": never turn a customer away. Offer one named car that is free for their time (car_calendar) and what to do to take it.`;
+  if (w) return `"${w}": never turn a customer away. Offer one named car that is available for their time (car_calendar) and what to do to take it.`;
   w = owner || staff ? null : found(DONT_DRIVE);
   if (w) return `"${w}": never tell a renter to stop driving a car they pay for (REQ-1492). Say what we do about it and when it is fixed or swapped. Brakes, lights, steering, smoke, an airbag or a wheel: hand back with "SAFETY" first, and a person calls them.`;
   w = owner || staff ? null : found(SAFE_DRIVE);
@@ -335,7 +337,7 @@ export function switchList(wanted, fleet) {
   const near = fleet.filter((c) => c.status === 'available' && c.car !== wanted.car && comparable(wanted, c))
     .sort((a, b) => (a.class === wanted.class ? 0 : 1) - (b.class === wanted.class ? 0 : 1) || Math.abs(a.rates.daily_cents - wanted.rates.daily_cents) - Math.abs(b.rates.daily_cents - wanted.rates.daily_cents));
   return near.length ? `Offer one of these, after checking its calendar: ${near.slice(0, 4).map((c) => `${c.car} ($${c.rates.daily_cents / 100}/day)`).join(', ')}.`
-    : 'No comparable car is free: still answer them, say when their car can be had, and hand back.';
+    : 'No comparable car is available: still answer them, say when their car can be had, and hand back.';
 }
 
 /** REQ-1497 (Dec 30: "Can I rent the Tucson again?" got "not available", and no other car). Why a message that says a car is not free may not
@@ -350,19 +352,19 @@ const OTHER_THING = /\bfor you\b|\byour (?:booking|payment|rental|offer|deposit)
 const FROM_DAY = /(?<!(?:\bnot|n't|\blonger|\bbe) )\b(?:free|available|book it|have it|back)\b(?: again)?(?: (?:from|on|after|by|as of|starting))? (?:on )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:mon|tue|wed|thu|fri|sat|sun)\b|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d|tomorrow|tonight)/i;
 export function deadEnd(body, cars = '', asked = '') {
   const x = tidy(body);
-  const lines = String(cars).split('\n').filter((l) => /^- .*\(free /.test(l)).map((l) => ({ car: l.slice(2, l.indexOf(' (free ')), text: l.slice(2) }));
+  const lines = String(cars).split('\n').filter((l) => /^- .*\((?:free|available) /.test(l)).map((l) => ({ car: l.slice(2, l.search(/ \((?:free|available) /)), text: l.slice(2) }));
   // they asked which cars we have, and the answer names none (Dec 31: "Got your message, thanks! Your offer ... are here")
   const which = lines.length && ASKS_CARS.test(tidy(asked)) && !lines.some((l) => names(x, l.car)) && !/carmacars\.ca\/cars\//i.test(x);
   if (which && !MAKES.test(x.split(/(?<=[.!?])\s+/).filter((s) => !DENIES.test(s)).join(' '))) return bare(lines);
   if (!lines.length || !DENIES.test(x) || FROM_DAY.test(x) || /carmacars\.ca\/(?:cars\/|account\/bookings\/[\w-]+\/extend)/i.test(x)) return null;
   const rest = x.split(/(?<=[.!?])\s+/), no = rest.filter((s) => DENIES.test(s) && !OTHER_THING.test(s));
-  const all = [...lines.map((l) => l.car), ...(String(cars).split('NOT FREE in these 14 days: ')[1] ?? '').split('; ').map((c) => c.split(' (until')[0])].filter(Boolean);
+  const all = [...lines.map((l) => l.car), ...(String(cars).split(/NOT (?:FREE|AVAILABLE) in these 14 days: /)[1] ?? '').split('; ').map((c) => c.split(' (until')[0])].filter(Boolean);
   if (!no.some((s) => /\b(?:car|vehicle|suv|van|truck|that one|this one)\b/i.test(s) || MAKES.test(s) || all.some((c) => names(s, c)))) return null;
   const denied = new Set(all.filter((c) => names(no.join(' '), c)));
   if (lines.some((l) => names(x, l.car) && (!denied.has(l.car) || rest.some((s) => !DENIES.test(s) && names(s, l.car))))) return null;
   return bare(lines);
 }
-const bare = (lines) => `Do not end on "not free" (REQ-1497): in the same message name one or two of our free cars of a similar class or price, with the days, the price and the link, or say from when the car they asked for is free. Our cars: ${lines.map((l) => l.text).join('; ')}`;
+const bare = (lines) => `Do not end on "not available" (REQ-1497): in the same message name one or two of our available cars of a similar class or price, with the days, the price and the link, or say from when the car they asked for is available. Our cars: ${lines.map((l) => l.text).join('; ')}`;
 
 /** The first whole sentences of an automatic answer that fit a text: a long answer is cut where a sentence ends, never in a word. */
 export function brief(text, max = TEXT_MAX) {

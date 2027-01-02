@@ -41,7 +41,7 @@ export function LeadBooking({ token, slots, hasPhone, current }: { token: string
       {mode === 'phone' && !hasPhone && (
         <label className="field small">Your phone number<input className="input" type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} data-testid="meet-phone" /></label>
       )}
-      <SlotPicker slots={slots} value={at} onPick={setAt} testId="meet-slots" none="No free times in the next days. Reply to our email and we will find one." />
+      <SlotPicker slots={slots} value={at} onPick={setAt} testId="meet-slots" none="No available times in the next days. Reply to our email and we will find one." />
       <div><button type="button" className="btn btn--primary" aria-describedby="meet-why" disabled={pending || !at} onClick={() => post({ action: 'book', starts_at: at, mode, phone }, current ? 'Moved. The new time is in your email, with the updated calendar invite.' : 'Booked. The calendar invite is in your email.')} data-testid="meet-book">
         {current ? 'Move my call to this time' : 'Book this time'}</button><WhyDisabled id="meet-why" why={!at && 'Pick a time first.'} /></div>
       {current && (

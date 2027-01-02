@@ -7,5 +7,19 @@
  "/admin/settings/* | *odd words | *": "the page explains the words in double brackets on purpose",
  "/admin/settings/forms | server answers with an error | * | 404 GET /api/staff/form-template/*": "the form's own file is kept in the live storage, a test copy does not have it",
  "/cars | covered by another part | *Talk to a person > Close | *": "the dark area around the sheet is the button, its middle lies under the sheet",
- "/owner | after a press: words wider than button | Earnings by month and forecast: button.pu-bar | ": "the amount stands above its bar on purpose, outside the narrow bar"
+ "/owner | after a press: words wider than button | Earnings by month and forecast: button.pu-bar | ": "the amount stands above its bar on purpose, outside the narrow bar",
+ "/admin/style-guide* | dead link | *": "the style guide's sample links go nowhere on purpose",
+ "/admin/guide* | odd words | *": "a sentence of the guide that holds one of the searched words",
+ "/staff/guide* | odd words | *": "a sentence of the guide that holds one of the searched words",
+ "* | a row does not move under a finger | hub__tabs | *": "the row of tabs fits or is already at its end",
+ "/staff/demo/* | a row does not move under a finger | *": "the row of stages is already at the chosen stage, its end",
+ "/admin/search | a double press sends it twice | Search (filled in) | ": "counts which filters are used; nothing is sent or saved for anyone",
+ "/staff/search | a double press sends it twice | Search (filled in) | ": "counts which filters are used; nothing is sent or saved for anyone",
+ "/staff/old-photos | a double press sends it twice | Search (filled in) | ": "counts which filters are used; nothing is sent or saved for anyone",
+ "* | server answers with an error | * | # GET /api/staff/phone": "the phone asks for the insurer desk; a role that may not see it gets no tab",
+ "/admin/bookings* | buttons touch | a.btn.btn--quiet | ": "the icon row at the top of the menu; each icon has its own 34 by 44 px",
+ "/admin/settings/* | odd words | *": "a hint for the Admin that names a token in double brackets",
+ "/account/bookings/* | script error | Menu > Guide > Rewards* | Minified React error #419*": "React notes a part that is drawn only in the browser when the page is left at once; the next page opens as it should",
+ "/admin/progress* | odd words | *": "the owner reads the reason of a requirement there, which may name a file of the site",
+ "/owner/* | after a press: words wider than button | Earnings by month and forecast* | *": "the amount stands above its bar on purpose, outside the narrow bar"
 }

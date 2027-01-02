@@ -5,6 +5,7 @@ import { Card } from '@/features/admin/ui';
 import { Act } from '@/features/admin/Act';
 import { Chip } from '@/features/bookings-now/parts';
 import { ContactButtons } from '@/features/phone/QuoButtons';
+import { stop } from '@/lib/clock';
 
 // r35a: the booking page's small cards for staff: the renter's secondary contact (1302), the rideshare documents the renter
 // made (1303) and the renter's instant booking (1304, an Admin takes it away or gives it back).
@@ -20,7 +21,7 @@ export function SecondaryContactCard({ c, booking }: { c: SecondaryContact | nul
           <p><b>{c.name}</b> <span className="small muted">({c.relationship})</span></p>
           <p className="small">{c.phone && <ContactButtons phone={c.phone} name={c.name} booking={booking} look="link" testId="secondary-contact-phone">{c.phone}</ContactButtons>}
             {c.phone && c.email ? ' · ' : ''}{c.email && <a className="link" href={`mailto:${c.email}`} data-testid="secondary-contact-email">{c.email}</a>}</p>
-          <p className="small muted">Use it when the renter cannot be reached. {c.source === 'booking' ? 'Given for this booking' : 'From the renter\'s profile'}, {when(c.updated_at, false)}.</p>
+          <p className="small muted">Use it when the renter cannot be reached. {c.source === 'booking' ? 'Given for this booking' : 'From the renter\'s profile'}, {stop(when(c.updated_at, false))}</p>
         </div>)}
     </Card>
   );

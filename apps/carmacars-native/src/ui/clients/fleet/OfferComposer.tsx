@@ -1,6 +1,7 @@
 // Mirrors web/src/features/offers/OfferComposer.tsx: send an offer without a request (migration 0129), the whole flow:
 // 1 car and dates, 2 price, 3 review and send, with the live price from the database. The native sales offer screen
 // (app/sales/offer.tsx) keeps its simple path; this is the Admin and staff composer of the website.
+import { stop } from '@/logic/stop';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useAct } from './act';
@@ -94,7 +95,7 @@ function RenterOnFile({ renterId, returnIso, call, separate, onSeparate }: { sep
   const flags = profileFlags(p, { todayIso: torontoDay(), returnIso: returnIso.slice(0, 10) || null, staff: true });
   return (
     <View testID="oc-on-file">
-      {open.map((o) => <Small key={o.booking_number} style={{ color: color.red }}>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {when(o.return_at)}.</Small>)}
+      {open.map((o) => <Small key={o.booking_number} style={{ color: color.red }}>They already have a request: {o.booking_number}, {o.car ?? 'car'}, {when(o.pickup_at)} to {stop(when(o.return_at))}</Small>)}
       {open.length > 0 ? <Check label="A second rental. Leave this off to change the request they have." on={separate} onChange={onSeparate} testID="oc-on-file-separate" /> : null}
       {p.licence ? <Small>Licence on file: {licenceWords(p.licence, true)}</Small> : null}
       {p.address ? <Small>Home address: {addressWords(p.address)}</Small> : null}
@@ -538,15 +539,15 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
         {days ? <Small>{days} day{days === 1 ? '' : 's'}</Small> : null}
       </>, 'oc-step-renter')}
 
-      {step('Which car', 'Search by car code, plate or name. Each car says whether it is free for these dates.', <>
+      {step('Which car', 'Search by car code, plate or name. Each car says whether it is available for these dates.', <>
         <Field label="Find the car" placeholder="Car code, plate or name" value={carQ} testID="oc-car-q" autoCapitalize="none" onChangeText={(v) => {
           setCarQ(v); const k = key2(v);
           const hit = k.length >= 4 ? form?.cars.find((c) => key2(c.car_code ?? '') === k || key2(c.car_code ?? '') === `CC${k}` || key2(c.plate ?? '') === k) : undefined;
           if (hit) set('vehicle_id')(hit.id);
         }} />
         <CarPick label="Car" testID="oc-vehicle_id" value={f.vehicle_id} placeholder={`Choose the car (${cars.length})`} onChange={set('vehicle_id')}
-          options={cars.map((c) => [c.id, `${c.outside_fleet ? 'NOT INSURED · ' : ''}${c.free === false ? 'Not free · ' : c.free ? 'Free · ' : ''}${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}`])} />
-        {car ? <View testID="oc-car-free">{car.free === false ? <Small style={{ color: color.red }}>Not free for these dates: another rental, a block or the cleaning time is in the way.</Small> : car.free ? <Small>Free for these dates.</Small> : null}</View> : null}
+          options={cars.map((c) => [c.id, `${c.outside_fleet ? 'NOT INSURED · ' : ''}${c.free === false ? 'Not available · ' : c.free ? 'Available · ' : ''}${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}`])} />
+        {car ? <View testID="oc-car-free">{car.free === false ? <Small style={{ color: color.red }}>Not available for these dates: another rental, a block or the cleaning time is in the way.</Small> : car.free ? <Small>Available for these dates.</Small> : null}</View> : null}
         {needOf('vehicle_id') ? <Small style={{ color: color.red }}>{needOf('vehicle_id')!.say}</Small> : null}
         {car?.outside_fleet ? <NotInsured /> : null}
         <ManualCar call={call} onAdded={async (id) => {
@@ -555,7 +556,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
           set('vehicle_id')(id);
         }} />
         {car?.partner_check && partnerSteps(car.partner_check).length ? (
-          <View testID="partner-check"><Notice tone="info" title={`Check with ${car.partner_check.partner} first`}>{`${car.partner_check.partner} has no partner ID with us yet, so we cannot see if this car is free.\n${partnerSteps(car.partner_check).map((s, i) => `${i + 1}. ${s}`).join('\n')}`}</Notice></View>) : null}
+          <View testID="partner-check"><Notice tone="info" title={`Check with ${car.partner_check.partner} first`}>{`${car.partner_check.partner} has no partner ID with us yet, so we cannot see if this car is available.\n${partnerSteps(car.partner_check).map((s, i) => `${i + 1}. ${s}`).join('\n')}`}</Notice></View>) : null}
         {more('oc-rate-card', 'More options: rate card and filters', !!carType || freeOnly, <>
           {car ? <View>
             <Pair k="Daily rate" v={car.price_on_request ? `Price on request${car.price_note ? ` (${car.price_note})` : ''}: set the price on this offer` : car.daily_rate_cents ? usd(car.daily_rate_cents) : 'none'} />
@@ -567,7 +568,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
           </View> : null}
           <Select label="Type of car" testID="oc-car-type" value={carType} placeholder="Every type" onChange={setCarType}
             options={[['', 'Every type'], ...bodyTypes.map((x) => [x, x] as [string, string]), ...classes.map((x) => [x, x[0]!.toUpperCase() + x.slice(1)] as [string, string])]} />
-          <Check sw label="Only cars free for these dates" on={freeOnly} onChange={setFreeOnly} testID="oc-free-only" />
+          <Check sw label="Only cars available for these dates" on={freeOnly} onChange={setFreeOnly} testID="oc-free-only" />
         </>)}
         {periods}
       </>, 'oc-step-car')}
@@ -575,7 +576,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
       {step('Where they pick up and return', 'At our location unless you deliver or collect the car. A delivery fee is added for you.', <>{placeFields('pickup')}{placeFields('return')}</>, 'oc-step-places')}
 
       {step('How damage is covered', 'Ask the renter: their own insurance, their credit card, or our Protection Plan.', <>
-        <Select label="Coverage" aside={<Info text={lineHelp('coverage_sold')} label="About coverage" />} testID="oc-coverage_option" value={f.coverage_option} onChange={(v) => choose({ coverage_option: v })} help={COVER_HELP[f.coverage_option] ?? ''}
+        <Select label="Coverage" info={{ text: lineHelp('coverage_sold'), label: 'About coverage' }} testID="oc-coverage_option" value={f.coverage_option} onChange={(v) => choose({ coverage_option: v })} help={COVER_HELP[f.coverage_option] ?? ''}
           options={COVERAGE.filter(([v]) => v !== '3' || car?.rentalcover?.allowed !== false || f.coverage_option === '3').map(([v]) => [v, COVER_SHORT[v] ?? v] as [string, string])} />
         {car?.rentalcover?.allowed === false ? <Small testID="oc-plan-not-offered">{car.rentalcover.reason ?? 'The Protection Plan is not offered for this car.'}</Small> : null}
         {f.coverage_option === '3' ? feeNote('coverage_sold', 'Protection Plan') : null}
@@ -666,7 +667,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
           <Pair k="HST" v={usd(hstShown)} />
           <View testID="oc-sum-deposit"><Pair k="Deposit" v={f.deposit_pay === 'none' ? 'No deposit' : `${usd(b.deposit_cents)} (${DEPOSIT_PAY.find(([v]) => v === f.deposit_pay)?.[1].toLowerCase()})`} /></View>
         </View> : <Small testID="oc-price-wait">{need.length ? `To work out the price: ${missingList.filter((m) => m.field !== 'choice').map((m) => m.short).join(', ') || need.join(', ')}.` : 'Working out the price…'}</Small>) : null}
-        {b ? <Small testID="oc-free">{priced?.available ? 'The car is free for these dates.' : `The car is not free for these dates${priced?.blocker ? `: blocked by ${priced.blocker}` : ''}.`}</Small> : null}
+        {b ? <Small testID="oc-free">{priced?.available ? 'The car is available for these dates.' : `The car is not available for these dates${priced?.blocker ? `: blocked by ${priced.blocker}` : ''}.`}</Small> : null}
         {b?.price_flags?.length ? <Small>Flagged for an Admin: {b.price_flags.map((x) => (x === 'below_floor' ? 'under the price floor' : 'past the discount limit')).join(', ')}.</Small> : null}
         {difference ? <View testID="oc-total-diff"><Notice tone="warn">{`${difference} Check the amounts before you send.`}</Notice></View> : null}
         {problem ? <View testID="oc-problem"><Notice tone="bad">{problem}</Notice></View> : null}

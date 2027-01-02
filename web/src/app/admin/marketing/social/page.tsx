@@ -25,6 +25,11 @@ const STATUS: Record<string, [string, string]> = { draft: ['draft', 'Waiting for
 // post's address. Publishing through Meta is built and stays off until the tokens are entered (Settings > Meta publishing).
 export default async function SocialDrafts({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ read }, sp] = await Promise.all([page('/admin/marketing/social'), searchParams]);
+  // REQ-1529: the one scheduled post an alert opened
+  if (/^[0-9a-f-]{36}$/.test(sp.post ?? '')) return (<>
+    <PageHead title="One scheduled post"><Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/marketing/social">All social drafts</Link></PageHead>
+    <Card title="The post" testId="social-one-card"><SocialQueue admin only={sp.post} /></Card>
+  </>);
   const d = await read<Data>('social_drafts', { week: sp.week && /^\d{4}-\d{2}-\d{2}$/.test(sp.week) ? sp.week : undefined });
   const refresh = ['/admin/marketing/social'];
   const days = Array.from({ length: 7 }, (_, i) => addDays(d.week, i));
@@ -87,8 +92,8 @@ export default async function SocialDrafts({ searchParams }: { searchParams: Pro
           </Card>);
       })}
     </div>
-    <Act action="social_draft_save" label="Add a post of your own" testId="ads-add-post" refresh={refresh} done="Added: approve it when ready."
+    <div><Act action="social_draft_save" label="Add a post of your own" testId="ads-add-post" refresh={refresh} done="Added: approve it when ready."
       fields={[{ name: 'slot_date', label: 'Day', type: 'date', value: d.week >= d.today ? d.week : d.today, required: true }, { name: 'caption', label: 'Caption', type: 'textarea', required: true },
-        { name: 'channels', label: 'Channels (instagram, facebook_page)', type: 'text', value: 'instagram, facebook_page' }, { name: 'link', label: 'Link (https://...)', type: 'text' }]} />
+        { name: 'channels', label: 'Channels (instagram, facebook_page)', type: 'text', value: 'instagram, facebook_page' }, { name: 'link', label: 'Link (https://...)', type: 'text' }]} /></div>
   </>);
 }

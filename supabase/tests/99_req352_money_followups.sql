@@ -224,8 +224,13 @@ insert into notification_outbox (code, category, priority, audience, to_address,
 values ('marketing_promo', 'marketing', 5, 'renter', 'hg_three@example.test', 'hg3a', 'sent', test.hg_at('2032-06-01 10:00'));
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
 values ('marketing_promo', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2b', test.hg_at('2032-06-02 10:00'));
+insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
+values ('renter_promo_expiry_1d', 'marketing', 5, 'renter', 'hg_four@example.test', 'hg2e', test.hg_at('2032-06-02 10:00'));
+insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, status, sent_at)
+values ('marketing_promo', 'marketing', 5, 'renter', 'hg_four@example.test', 'hg4a', 'sent', test.hg_at('2032-06-01 10:00'));
 select count(*) from app.outbox_claim(200, test.hg_at('2032-06-02 11:00'));
 select test.ok('an answer to somebody who asked us for a car does not wait', (select status from notification_outbox where dedupe_key = 'hg2r') = 'sending');
+select test.eq('a code''s ending warning inside the two days is dropped, not sent late (7984)', (select status || ' ' || coalesce(status_reason, '') from notification_outbox where dedupe_key = 'hg2e'), 'skipped another marketing email in the last 2 days');
 select test.eq('a second marketing email within two days waits',
   (select status || ' ' || status_reason from notification_outbox where dedupe_key = 'hg2b'), 'delayed another marketing email in the last 2 days');
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
@@ -744,6 +749,34 @@ select test.mf_said('mf_o1', 'outbound', 'Your rental still has $339.00 owing, n
 select app.collect_watch('2031-07-02 12:00 America/Toronto');
 select test.eq('REQ-1539: six without an answer: no more, and one To do for a call',
   test.mf_row1('2031-07-02 12:00 America/Toronto') || ' ' || (select count(*) || ':' || bool_and(t.detail like '%MF-O1: %asked 6 times%') from tasks t where t.task_type = 'collect_no_answer' and t.status = 'open'), 'no answer:6:sms 1:true');
+-- REQ-1548: a car still out with money more than 5 days late is one To do for the owners, never a word to the renter
+create function test.mf_out() returns text language sql as $$ select coalesce(string_agg(t.status || ':' || t.queue || ':' || t.title, ' ' order by t.created_at, t.status), 'none') from tasks t where t.task_type = 'collect_car_out' and t.title like 'MF-O1:%' $$;
+create temp table mf_c (n serial, got text);
+delete from tasks where task_type = 'collect_car_out';
+do $$ declare m bigint := (select count(*) from messages) + (select count(*) from phone_outbox); s timestamptz := (select o.since from app.collect_owed('2031-07-02 12:00 America/Toronto') o where o.booking_number = 'MF-O1'); begin
+  perform app.collect_cars_out(s + interval '4 days 23 hours'); insert into mf_c (got) values (test.mf_out());
+  perform app.collect_cars_out(s + interval '5 days 1 hour'), app.collect_cars_out(s + interval '6 days 1 hour'); insert into mf_c (got) values (test.mf_out());
+  insert into mf_c (got) select 'unrecorded ' || count(*) from tasks t where t.task_type = 'collect_car_out' and t.title like 'MF-O2:%' and t.detail like '%pickup was never recorded%';
+  insert into mf_c (got) values ('sent ' || (select count(*) from messages) + (select count(*) from phone_outbox) - m);
+  update tasks set status = 'done', completed_at = s + interval '6 days 2 hours', completion_note = 'They keep it' where task_type = 'collect_car_out';
+  perform app.collect_cars_out(s + interval '8 days'); insert into mf_c (got) values (test.mf_out());
+  perform app.collect_cars_out(s + interval '14 days'); insert into mf_c (got) values (test.mf_out());
+  set local session_replication_role = replica;
+  insert into booking_extensions (booking_id, seq, status, previous_return_at, new_return_at, previous_days, new_days, previous_rental_charge_cents, new_rental_charge_cents, rental_difference_cents, total_cents, requested_at, approved_at)
+  select b.id, 1, 'approved', b.return_at, b.return_at + interval '1 day', 3, 4, 0, 100, 100, 100, s + interval '13 days', s + interval '13 days' from bookings b where b.booking_number = 'MF-O1';
+  perform app.collect_cars_out(s + interval '14 days 1 hour'); insert into mf_c (got) values ('extended ' || (select string_agg(t.title, '') from tasks t where t.task_type = 'collect_car_out' and t.status = 'open' and t.title like 'MF-O1:%'));
+  delete from booking_extensions where booking_id = test.id('booking:MF-O1');
+  update bookings set notes = 'Do not chase' where booking_number = 'MF-O1'; perform app.collect_cars_out(s + interval '14 days 2 hours'); insert into mf_c (got) values ('held ' || (select count(*) from tasks t where t.task_type = 'collect_car_out' and t.status = 'open' and t.title like 'MF-O1:%'));
+  update bookings set notes = null where booking_number = 'MF-O1'; perform app.collect_cars_out(s + interval '14 days 3 hours'); delete from tasks where task_type = 'collect_car_out' and status <> 'open';
+  update bookings set status = 'returned' where booking_number = 'MF-O1'; set local session_replication_role = origin; perform app.collect_cars_out(s + interval '14 days'); insert into mf_c (got) values (test.mf_out());
+  set local session_replication_role = replica; update bookings set status = 'on_rent' where booking_number = 'MF-O1'; set local session_replication_role = origin;
+end $$;
+select test.eq('REQ-1548: not at 5 days, one To do after it, nothing to the renter, a week of rest after a person closed it, an extension does not restart the count, a hold closes it, and so does the car coming back', (select string_agg(got, ' | ' order by n) from mf_c), (select replace(
+  'none | open:admin:MF-O1: car still out, $ is 6 days late | unrecorded 1 | sent 0 | done:admin:MF-O1: car still out, $ is 6 days late | done:admin:MF-O1: car still out, $ is 6 days late open:admin:MF-O1: car still out, $ is 14 days late | extended MF-O1: car still out, $ is 14 days late | held 0 | done:admin:MF-O1: car still out, $ is 14 days late',
+  '$', app.fmt_money(o.rental_cents)) from app.collect_owed('2031-07-02 12:00 America/Toronto') o where o.booking_number = 'MF-O1'));
+-- the site's own pay link: the agent waits a day, and it counts as no request of the agent
+insert into messages (renter_id, channel, direction, subject, body, occurred_at) values (test.id('renter:mf_o2'), 'portal', 'outbound', 'Payment for booking MF-O2', 'Hi, $77.97 is owed for charges after your rental. Please pay with this secure link', '2031-06-20 22:00 America/Toronto');
+select test.eq('REQ-1548: the round waits a day after the site''s own pay link', (select string_agg(r.state || ':' || r.asks, ' ' order by p) from unnest(array['2031-06-21 15:25 America/Toronto', '2031-06-21 22:05 America/Toronto']::timestamptz[]) p cross join lateral app.collect_rows(p) r where r.refs = 'MF-O2'), 'resting:0 due:0');
 -- one person with two accounts: what one was asked today counts for the other; a hand-back waits for the person; nothing at 8 pm
 update renters set mobile = (select mobile from renters where email like 'mf_o1@%') where email like 'mf_o7@%';
 set session_replication_role = replica;
@@ -789,8 +822,97 @@ insert into booking_line_items (booking_id, charge_type, description, quantity, 
 select test.id('booking:MF-O7'), f.code, 'Deep cleaning', 1, 20000, 20000, true, 2600, f.revenue_class, f.stage, test.id('mf_st7') from fee_types f where f.stage <> 'booking' order by f.code limit 1;
 set session_replication_role = origin;
 select test.eq('REQ-1539: a closed rental with a charge after it is asked for that charge alone', (select o.rental_cents || ':' || o.later_cents || ':' || o.pay_max || ':' || coalesce(o.hold, 'ask') from app.collect_owed('2031-06-08 12:00 America/Toronto') o where o.booking_number = 'MF-O7'), '0:22600:22600:ask');
+-- REQ-1548: a charge whose card was declined is not paid on the invoice
+set session_replication_role = replica;
+insert into payments (id, booking_id, renter_id, purpose, kind, method, amount_cents, status) values (test.id('mf_dec'), test.id('booking:MF-O7'), test.id('renter:mf_o7'), 'post_rental', 'charge', 'card', 22600, 'failed');
+create temp table mf_inv (n serial, got text);
+update booking_line_items set payment_id = test.id('mf_dec') where statement_id = test.id('mf_st7');
+insert into mf_inv (got) select (select j ->> 'paid' from jsonb_array_elements(app.comms_booking_invoice('{"booking": "MF-O7"}') -> 'lines') j where j ->> 'description' = 'Deep cleaning');
+update payments set status = 'succeeded' where id = test.id('mf_dec');
+insert into mf_inv (got) select (select j ->> 'paid' from jsonb_array_elements(app.comms_booking_invoice('{"booking": "MF-O7"}') -> 'lines') j where j ->> 'description' = 'Deep cleaning');
+update payments set status = 'failed' where id = test.id('mf_dec');
+set session_replication_role = origin;
+select test.eq('REQ-1548: a declined card does not make a later charge paid; a payment that went through does', (select string_agg(got, ' ' order by n) from mf_inv), 'false true');
 -- rental money that we gave back is no debt until a person has looked
 insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at, parent_payment_id)
 select b.id, b.renter_id, 'booking_total', 'refund', 'card', 5000, 'succeeded', now(), (select p.id from payments p where p.booking_id = b.id and p.kind = 'charge' and p.status = 'succeeded' limit 1) from bookings b where b.booking_number = 'MF-O1';
 select app.collect_watch();
 select test.eq('REQ-1539: money we gave back is not asked for again: one To do for Finance', (select o.rental_cents || ':' || o.hold from app.collect_owed() o where o.booking_number = 'MF-O1') || ':' || (select count(*) from tasks t where t.task_type = 'collect_check' and t.status = 'open' and t.detail like '%MF-O1%'), '5000:we gave money back: the total may be too high:1');
+
+-- ================================================================ REQ-1476 (7964): cash and a switched car are written down
+select test.eq('REQ-1476: a sentence that says it happened, not a question, a wish, a condition or a not', (select string_agg(case when app.says_it_happened(b, w) is null then '0' else '1' end, '' order by n) from (values
+  (1, 'cash', 'Hi. I gave Jamal the cash on Friday'), (2, 'cash', 'paid $320 cash when I picked it up'), (3, 'cash', 'J''ai payé comptant hier'), (4, 'cash', 'Can I pay cash?'), (5, 'cash', 'He didn''t pay cash'), (6, 'cash', 'if paid by cash the deposit is doubled'),
+  (7, 'switch', 'We swapped the car to the Jetta'), (8, 'switch', 'The car was switched on Monday'), (9, 'switch', 'Can we switch cars?'),
+  (10, 'cash', 'I have not received the refund, I paid cash'), (11, 'cash', 'I paid cash yesterday, not e-transfer'), (12, 'cash', 'I paid the parking ticket in cash'), (13, 'cash', 'The renter asked whether the cash was received')) v(n, w, b)), '1110001101100');
+insert into phone_threads (number, match_kind, renter_id) values ('+14165551304', 'renter', test.id('renter:mf_o4')) on conflict (number) do update set renter_id = excluded.renter_id;
+insert into phone_activity (thread_id, renter_id, kind, direction, body, started_at)
+select t.id, test.id('renter:mf_o4'), 'text', 'in', 'Hello. I already paid cash to the guy at the lot', '2031-06-07 10:00 America/Toronto' from phone_threads t where t.number = '+14165551304';
+update bookings set notes = null where booking_number = 'MF-O4';
+update deposits set status = 'released' where booking_id = test.id('booking:MF-O4') and status::text in ('held', 'captured');
+select app.unrecorded_watch('2031-06-07 11:00 America/Toronto'), app.unrecorded_watch('2031-06-07 12:00 America/Toronto');
+select test.eq('REQ-1476: cash that was said and not recorded is one To do for Finance, once',
+  (select string_agg(t.queue || ' ' || t.title, ',') from tasks t where t.task_type = 'cash_not_recorded'), 'finance MF-O4: cash was paid and is not recorded');
+select test.eq('REQ-1476: nobody asks for the money meanwhile', (select o.hold from app.collect_owed('2031-06-07 12:00 America/Toronto') o where o.booking_number = 'MF-O4'), 'they say they paid cash: being checked');
+select test.mk_user('mf_field', 'field');
+update users set full_name = 'Zoltan Taker' where id = test.id('mf_field');
+select test.throws('REQ-1476: cash taken by a name that is nobody of ours is refused', format($$select app.record_booking_payment(%L, '{"booking": "MF-O4", "covers": "rental", "method": "cash", "amount_cents": 1000, "taken_by": "Nobody Here"}')$$, test.id('mf_agent')), 'no member of staff');
+select app.record_booking_payment(test.id('mf_agent'), jsonb_build_object('booking', 'MF-O4', 'covers', 'rental', 'method', 'cash', 'amount_cents', 1000, 'taken_by', 'zoltan'));
+select app.record_booking_payment(test.id('mf_agent'), jsonb_build_object('booking', 'MF-O5', 'covers', 'rental', 'method', 'cash', 'amount_cents', 1000));
+select test.eq('REQ-1476: the payment keeps who took it, and who recorded it when nobody else is named', (select string_agg(b.booking_number || ' ' || u.id, ',' order by b.booking_number) from manual_payments m join bookings b on b.id = m.booking_id join users u on u.id = m.taken_by where b.booking_number in ('MF-O4', 'MF-O5')),
+  'MF-O4 ' || test.id('mf_field') || ',MF-O5 ' || test.id('mf_agent'));
+select test.ok('REQ-1476: a tool that records cash must say who took it', (app.api_call('none', 'record_payment', '{"booking": "MF-O4", "method": "cash", "amount_cents": 1000}') ->> 'error') like 'Cash: say who took it%');
+select app.unrecorded_watch('2031-06-07 13:00 America/Toronto');
+select test.eq('REQ-1476: recorded: the To do closes', (select string_agg(t.status, ',') from tasks t where t.task_type = 'cash_not_recorded'), 'done');
+-- a person closed it: a note is not asked about again when the booking is edited later
+update bookings set notes = 'He paid cash at the lot' where booking_number = 'MF-O4';
+select app.unrecorded_watch(now());
+select test.eq('REQ-1476: a To do that was closed stays closed', (select count(*)::integer from tasks t where t.task_type = 'cash_not_recorded' and t.status = 'open' and t.booking_id = test.id('booking:MF-O4')), 0);
+-- a note saved after it never hides words somebody wrote
+insert into phone_threads (number, match_kind, renter_id) values ('+14165551302', 'renter', test.id('renter:mf_o2')) on conflict (number) do update set renter_id = excluded.renter_id;
+insert into phone_activity (thread_id, renter_id, kind, direction, body, started_at) select t.id, test.id('renter:mf_o2'), 'text', 'in', 'MF-O2: I paid cash yesterday', '2031-06-20 10:00 America/Toronto' from phone_threads t where t.number = '+14165551302';
+set session_replication_role = replica;
+update bookings set notes = 'He paid cash at the lot', updated_at = '2031-06-20 11:00 America/Toronto' where booking_number = 'MF-O2';
+set session_replication_role = origin;
+select test.eq('REQ-1476: what a renter wrote wins over a note', (select string_agg(s.what || ' ' || s.in_note, ',') from app.unrecorded_said('2031-06-20 12:00 America/Toronto') s where s.booking_number = 'MF-O2'), 'cash false');
+-- an e-Transfer received by somebody who left is matched as before
+select test.lives('REQ-1476: only cash asks who took it', format($$select app.record_booking_payment(%L, '{"booking": "MF-O8", "covers": "rental", "method": "e_transfer", "reference": "MFO6ET", "amount_cents": 1000, "taken_by": "Nobody Here"}')$$, test.id('mf_agent')));
+-- the car
+insert into phone_threads (number, match_kind, renter_id) values ('+14165551301', 'renter', test.id('renter:mf_o1')) on conflict (number) do update set renter_id = excluded.renter_id;
+insert into phone_activity (thread_id, renter_id, kind, direction, body, started_at)
+select t.id, test.id('renter:mf_o1'), 'text', 'in', 'They switched the car yesterday and this one is fine', '2031-06-04 10:00 America/Toronto' from phone_threads t where t.number = '+14165551301';
+select app.unrecorded_watch('2031-06-04 11:00 America/Toronto');
+select test.eq('REQ-1476: a switch that was said and not recorded is a To do for Fleet', (select string_agg(t.queue || ':' || t.status || ':' || t.booking_id, ',') from tasks t where t.task_type = 'switch_not_recorded'), 'fleet:open:' || test.id('booking:MF-O1'));
+update bookings set vehicle_id = test.id('vehicle:car_mf_o7') where booking_number = 'MF-O1';
+set constraints all immediate;
+set constraints all deferred;
+select test.eq('REQ-1476: a car changed during a rental is written down, whatever changed it', (select string_agg(s.from_vehicle_id || '>' || s.to_vehicle_id, ',') from booking_vehicle_swaps s where s.booking_id = test.id('booking:MF-O1')), test.id('vehicle:car_mf_o1') || '>' || test.id('vehicle:car_mf_o7'));
+select app.unrecorded_watch('2031-06-04 12:00 America/Toronto');
+select test.eq('REQ-1476: recorded: that To do closes too', (select string_agg(t.status, ',') from tasks t where t.task_type = 'switch_not_recorded'), 'done');
+-- the insurance car put right from the pickup on is a correction: no switch row, so every day goes to the owner of the car they drove
+select test.mk_renter('mf_o9'), test.mk_vehicle('car_mf_o9', 'mf_owner'), test.mk_vehicle('car_mf_o9b', 'mf_owner');
+select test.mf_open('MF-O9', 'mf_o9', 'on_rent');
+select app.insurer_car_driven_set(test.id('mf_cs'), test.id('booking:MF-O9'), jsonb_build_object('vehicle_id', test.id('vehicle:car_mf_o9b')));
+select test.eq('REQ-1476: an insurance car put right from the pickup on is no switch', (select (b.vehicle_id = test.id('vehicle:car_mf_o9b')) || ':' || (select count(*) from booking_vehicle_swaps s where s.booking_id = b.id) from bookings b where b.booking_number = 'MF-O9'), 'true:0');
+
+-- REQ-1529 (8002): marketing goes to people only, and a planned hold is not counted as slow
+insert into email_senders (pattern, name, kind) values ('mp-office.example', 'Mp Office', 'service');
+select test.mk_renter('mp_worker');
+update renters set email = 'mia@mp-office.example' where id = test.id('renter:mp_worker');
+select test.mk_booking('MP-1', 'mf_car', 'mp_worker', '2030-04-04 10:00', '2030-04-06 10:00', 'closed');
+select test.eq('REQ-1529: an office, a payment notice, a no-reply and our own mailbox are no customers; a person, and a renter at that office, are',
+  (select string_agg(app.not_a_customer_mailbox(x)::text, ',' order by o) from unnest(array['desk@mp-office.example', '010d01a267c91109-a090f5c9-5756-4099-8d7a-077649c6d6b3@mail.payments.interac.ca',
+    'no-reply@shop.example', 'rent@carmacars.ca', 'hg_amy@example.test', 'MIA@mp-office.example']) with ordinality u(x, o)), 'true,true,true,true,false,false');
+select test.ok('REQ-1529: no campaign picks an office mailbox', not app.marketing_can_email('desk@mp-office.example'));
+insert into notification_outbox (code, audience, category, to_address, payload, priority, dedupe_key, send_after) values
+  ('marketing_weekly', 'renter', 'marketing', 'desk@mp-office.example', '{"mp":1}', 5, 'mp-1', now() - interval '1 minute'), ('marketing_weekly', 'renter', 'marketing', 'mp_person@example.test', '{"mp":2}', 5, 'mp-2', now());
+select test.eq('REQ-1529: one written for an office is not sent, a person''s is',
+  (select string_agg(status, ',' order by payload ->> 'mp') from notification_outbox where payload ? 'mp'), 'suppressed,queued');
+update notification_outbox set status = 'delayed', status_reason = 'outside the marketing hours', send_after = now() + interval '10 hours' where payload ->> 'mp' = '2';
+update notification_outbox set status = 'sent', sent_at = now() + interval '10 hours 2 seconds' where payload ->> 'mp' = '2';
+insert into notification_outbox (code, audience, category, to_address, payload, priority, dedupe_key, send_after) values ('marketing_weekly', 'renter', 'marketing', 'mp_late@example.test', '{"mp":3}', 5, 'mp-3', now());
+update notification_outbox set status = 'delayed', status_reason = 'the email provider''s daily limit', send_after = now() + interval '1 hour' where payload ->> 'mp' = '3';
+-- an hour later the provider takes mail again, but the day's marketing hours are over: 10 more hours, on purpose
+update notification_outbox set status = 'delayed', status_reason = 'outside the marketing hours', send_after = now() + interval '11 hours' where payload ->> 'mp' = '3';
+update notification_outbox set status = 'sent', sent_at = now() + interval '11 hours' where payload ->> 'mp' = '3';
+select test.eq('REQ-1529: held until the marketing hours is not slow, an hour held by the provider before that is',
+  (select string_agg(round(send_ms / 1000.0)::text, ',' order by payload ->> 'mp') from notification_outbox where payload ->> 'mp' in ('2', '3')), '2,3600');

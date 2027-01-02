@@ -268,8 +268,8 @@ function nearest(f: ChatFacts, s: Slots, pool: FleetCar[]): FleetCar[] {
   return [...pool].sort((a, b) => (s.seats ? (Math.min(b.seats ?? 0, s.seats) - Math.min(a.seats ?? 0, s.seats)) : 0) || near(b) - near(a) || a.daily_rate_cents - b.daily_rate_cents);
 }
 
-const DATES_ASK = 'What are your pickup and return dates? I will check it is free and give you the total with HST.';
-const DATES_ASK_LIST = 'What are your pickup and return dates? I will check which are free and give you the total with HST.';
+const DATES_ASK = 'What are your pickup and return dates? I will check it is available and give you the total with HST.';
+const DATES_ASK_LIST = 'What are your pickup and return dates? I will check which are available and give you the total with HST.';
 
 const ALL_PASSED = 'You said no to every car that fits. Tap Undo on a card, name a car, or tell me other dates or a type.';
 
@@ -288,16 +288,16 @@ function rowsReply(f: ChatFacts, input: AgentInput, slots: Slots, rows: NonNulla
     const cheap = /\b(cheap\w*|lowest)\b/.test(plain(input.text));
     const best = preferred(input, fit, (r) => r.c.slug, !!(slots.car || slots.cars), !cheap);
     if (!best.length) return { action: 'reply', reply: ALL_PASSED };
-    return { action: 'reply', reply: `${cheap ? `The lowest prices free ${when}` : `Free ${when}`}:${lines([...best.slice(0, 4).map(line), ...(best.length > 4 ? [`and ${best.length - 4} more`] : [])])}${tail} Tell me which car you want and I can start a booking request (it is not a booking).`, cars: best.slice(0, 4).map(card) };
+    return { action: 'reply', reply: `${cheap ? `The lowest prices available ${when}` : `Available ${when}`}:${lines([...best.slice(0, 4).map(line), ...(best.length > 4 ? [`and ${best.length - 4} more`] : [])])}${tail} Tell me which car you want and I can start a booking request (it is not a booking).`, cars: best.slice(0, 4).map(card) };
   }
-  if (!all.length) return { action: 'reply', reply: `No car is free from ${when}. Try other dates, or send a booking request and we will look for a car.` };
+  if (!all.length) return { action: 'reply', reply: `No car is available from ${when}. Try other dates, or send a booking request and we will look for a car.` };
   const order = nearest(f, failed ? { car: failed.car } : slots, all.map((r) => r.c));
   const shown = preferred(input, order.filter((c) => !failed || c.slug !== failed.car.slug), (c) => c.slug, false, false).slice(0, 3).map((c) => all.find((r) => r.c === c)!);
-  const none = failed ? `${KM.test(plain(input.text)) ? `${kmWords(f, { cars: [failed.car] })} ` : ''}The ${failed.car.name} is not free from ${when}.`
+  const none = failed ? `${KM.test(plain(input.text)) ? `${kmWords(f, { cars: [failed.car] })} ` : ''}The ${failed.car.name} is not available from ${when}.`
     : slots.missing ? `We do not have ${withArticle(slots.missing.name)} right now.`
-    : slots.seats && !f.fleet.some((c) => c.seats >= slots.seats!) ? `We do not have a car with ${slots.seats} seats.` : `No ${askedWords(slots)} is free from ${when}.`;
+    : slots.seats && !f.fleet.some((c) => c.seats >= slots.seats!) ? `We do not have a car with ${slots.seats} seats.` : `No ${askedWords(slots)} is available from ${when}.`;
   if (!shown.length) return { action: 'reply', reply: `${none} ${ALL_PASSED}` };
-  return { action: 'reply', reply: `${none} The nearest ${slots.seats ? 'by seats ' : ''}that are free${slots.missing || slots.seats ? ` ${when}` : ' on those dates'}:${lines(shown.map(line))}${tail}`, cars: shown.map(card) };
+  return { action: 'reply', reply: `${none} The nearest ${slots.seats ? 'by seats ' : ''}that are available${slots.missing || slots.seats ? ` ${when}` : ' on those dates'}:${lines(shown.map(line))}${tail}`, cars: shown.map(card) };
 }
 
 /** The first half hour a car can be ready today, or null when that is past midnight. */
@@ -351,7 +351,7 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
   const wantsBook = (BOOK.test(text) && !NOT_BOOK.test(text)) || (offered && YES.test(text)) || ((offered || collecting) && (!!contact.email || !!contact.phone || gaveName))
     || (collecting && (dated || aboutCar) && !(aboutCar && slots.range && slots.car));
 
-  if (ONLY_NO.test(text)) return { action: 'reply', reply: 'No problem. Ask me anything else, any time: a price on your dates, which cars are free, or how booking works.' };
+  if (ONLY_NO.test(text)) return { action: 'reply', reply: 'No problem. Ask me anything else, any time: a price on your dates, which cars are available, or how booking works.' };
 
   // book: every detail present starts the request, else ask for what is missing
   // REQ-1316: "the Hyundai Elantra" when we have three of them: the three are shown to choose from, never "which car" (LC-1838)
@@ -380,7 +380,7 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
   if (!slots.range && (slots.pickup || slots.back) && dated) {
     if ((slots.pickup ?? slots.back!) < f.today) return { action: 'reply', reply: 'That date has already passed. What are your pickup and return dates?' };
     if (!slots.pickup) return { action: 'reply', reply: `Return on ${dayWords(slots.back!, f.today)}, got it. What day would you like to pick the car up? If you already have the car, say so and we will help you here.` };
-    return { action: 'reply', reply: `Pickup on ${dayWords(slots.pickup, f.today)}, got it${slots.car ? `: ${carLine(slots.car)}` : wantsType(slots) ? `: ${askedWords({ ...slots, missing: undefined })}`.replace(/: car$/, '') : ''}. What day will you bring the car back? Then I check it is free and give you the total with HST.` };
+    return { action: 'reply', reply: `Pickup on ${dayWords(slots.pickup, f.today)}, got it${slots.car ? `: ${carLine(slots.car)}` : wantsType(slots) ? `: ${askedWords({ ...slots, missing: undefined })}`.replace(/: car$/, '') : ''}. What day will you bring the car back? Then I check it is available and give you the total with HST.` };
   }
 
   const asksPrice = PRICE.test(t) || FLEET.test(t) || typed || KM.test(t) || ANY.test(t);
@@ -433,7 +433,7 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
     return { action: 'reply', reply: `Yes, I have: ${have}. ${!slots.range ? 'What day will you bring the car back?' : slots.car ? 'Shall I price it?' : 'Which car or how many seats do you need?'}` };
   }
   if (THANKS.test(text)) return { action: 'reply', reply: 'You are welcome. Ask here any time, or send a booking request on the car\'s page.' };
-  if (GREET.test(text.trim())) return { action: 'reply', reply: `${FRENCH.test(text) ? 'Bonjour!' : 'Hello!'} I can give you a price, check which cars are free on your dates, or start a booking request. Which car and dates?` };
+  if (GREET.test(text.trim())) return { action: 'reply', reply: `${FRENCH.test(text) ? 'Bonjour!' : 'Hello!'} I can give you a price, check which cars are available on your dates, or start a booking request. Which car and dates?` };
   if (/\bwhat (else |info |information |details )?(do|does|did) (you|u) need\b/.test(t)) return { action: 'reply', reply: 'For a price: your pickup and return dates, and the car or how many seats. To start a booking request, also your full name, email and phone.' };
   if (/\b(not sure|don'?t know|idk|undecided|just (looking|browsing)|thinking about it)\b/.test(t)) return { action: 'reply', reply: 'No rush. Tell me how many people, what the trip is for and roughly which days, and I will show you what fits and what it costs.' };
   if (!/[a-z0-9]{2}/i.test(text)) return { action: 'reply', reply: 'How can I help? Give me your dates and the car or number of seats you need and I will price it.' };

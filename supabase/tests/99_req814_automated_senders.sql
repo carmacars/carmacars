@@ -170,6 +170,11 @@ select app.inbound_email_store('{"message_id":"<cyy-1@x>","from":"later.cyy@exam
 select app.inbound_email_store('{"message_id":"<cyy-3@x>","from":"adjuster@insurer.example.test","subject":"RE: Rental Replacement - Claim # 046586209","received_at":"2026-12-06T15:00:00Z"}');
 select app.inbound_email_store('{"message_id":"<cyy-4@x>","from":"adjuster@insurer.example.test","subject":"Invoice 10465862091","received_at":"2026-12-06T16:00:00Z"}');
 select app.inbound_email_store('{"message_id":"<cyy-2@x>","from":"applicant-1@indeedemail.com","subject":"My application","received_at":"2026-12-02T16:00:00Z"}');
+-- REQ-1529 (8005): an alert about a waiting email opens that email; its words only for who may see it in the list
+select test.mk_user('c999_cs', 'va', 'cs');
+select test.eq('REQ-1529: customer service opens a waiting email, not hiring mail; an Admin opens both; the page shows the email alone',
+  (select string_agg(app.may_open_inbound(test.id(u), (select id from inbound_emails where from_address = f limit 1))::text, ' ' order by o) from (values (1, 'c999_cs', 'later.cyy@example.test'), (2, 'c999_cs', 'applicant-1@indeedemail.com'), (3, 'c999_admin', 'applicant-1@indeedemail.com')) x(o, u, f))
+  || ' ' || (app.comms_unmatched(test.id('c999_admin'), jsonb_build_object('email', (select id from inbound_emails where from_address = 'later.cyy@example.test' limit 1))) #>> '{one,from}'), 'true false true later.cyy@example.test');
 select test.ok('an email that is not hiring mail shows on the list', app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'emails' @> '[{"from":"later.cyy@example.test"}]');
 select test.ok('hiring mail never shows on the list', not (app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'emails' @> '[{"from":"applicant-1@indeedemail.com"}]'));
 select test.ok('the stranger number shows on the list first', app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'threads' @> '[{"number":"+14165550883"}]');
@@ -443,6 +448,17 @@ select test.ok('a paid or empty bill waits for nobody', not app.email_bill_waits
   and not app.email_payment_problem('How to prevent payment failure', 'Five tips') and not app.email_payment_problem('Avoid suspension of your licence', 'Renew it online')
   and (select (e).filed_as = 'system' from test.mail('24', 'no-reply@supabase.com', 'Your receipt', 'Total paid $20.00. We retry a failed payment after 3 days.') e)
   and not app.email_bill_waits('Invoice for CC-10001 is pending payment', '') and not app.email_payment_problem('Your receipt', 'Thanks for your payment of $20.00.'));
+-- 7996: every service we pay is known by the address it bills from, its subdomains too, and a look-alike is not
+select test.mail('30', 'invoicing@aws.com', 'Billing Statement Available', 'Your account will be charged the following: Total in CAD: $0.00');
+select test.mail('31', 'payment@aws.com', 'Your account', 'Your payment was declined.');
+select test.mail('32', 'billing@mail.anthropic.com', 'Your account', 'Your payment was declined.');
+select test.ok('a bill of $0.00 from a service files itself, and nobody is asked', (select automated and filed_as = 'system' from inbound_emails where message_id = '<m1380-30@x>')
+  and not exists (select 1 from tasks where dedupe_key like 'email_%:invoicing@aws.com'));
+select test.ok('a declined payment from its new address, and from a subdomain, is a Finance To do',
+  (select count(*) = 2 from inbound_emails where message_id in ('<m1380-31@x>', '<m1380-32@x>') and filed_as = 'payment_problem')
+  and (select count(*) = 2 and bool_and(queue = 'finance') from tasks where status = 'open' and dedupe_key in ('email_payment_problem:payment@aws.com', 'email_payment_problem:billing@mail.anthropic.com')));
+select test.ok('a look-alike, and a renter at a phone company''s mailbox, are people',
+  (select (e).filed_as is null and not (e).automated from test.mail('33', 'billing@notaws.com', 'Your account', 'Hello') e) and (select (e).filed_as is null and not (e).automated from test.mail('34', 'renter.m1380@rogers.com', 'A car', 'Hello') e));
 select test.ok('a sign-in code is not kept, in the subject either', (select (e).subject || (e).body not like '%482910%' and (e).filed_as = 'system' from test.mail('13', 'account@tools1380.test', '482910 is your verification code', 'Your verification code is 482910') e));
 select test.ok('small print is no unpaid bill and wipes no receipt', not app.email_payment_problem('Your bill', 'If your payment is declined we will tell you. Past due amount: $0.00') and not app.email_payment_problem('Payment failed for CC-10001', '')
   and (select (e).filed_as = 'vendor' and (e).body like '%Sold to%' from test.mail('17', 'orders@order.homedepot.com', 'Your receipt', 'Sold to CarmaCars. Reset your password any time.') e));

@@ -1,4 +1,5 @@
 'use client';
+import { stop } from '@/lib/clock';
 import { weekdayDateClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { useTorontoNow } from '@/lib/use-toronto-now';
@@ -28,7 +29,7 @@ const when = (s: string) => weekdayDateClockTo(s);
 const TIKTOK_STEPS = ['Download the video below to your phone.', 'Open TikTok, tap +, choose the video from your camera roll.', 'Paste the caption (copy it below) and add 3 to 5 hashtags.',
   'Post it, open the post, tap Share > Copy link.', 'Press "Posted by hand" here and paste the link.'];
 
-export function SocialQueue({ admin = false }: { admin?: boolean }) {
+export function SocialQueue({ admin = false, only }: { admin?: boolean; /** the post an alert opened (?post=, REQ-1529) */ only?: string }) {
   const [d, setD] = useState<Data | null>(null);
   const [tick, setTick] = useState(0);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -42,7 +43,7 @@ export function SocialQueue({ admin = false }: { admin?: boolean }) {
   const add = () => start(async () => {
     const r = await staffDo('social_queue_add', { channel: form.channel, scheduled_at: instantOfTorontoInput(form.at || nextHour), draft: form.draft || undefined, caption: form.caption || undefined,
       video: form.video || undefined, photo: !form.video && form.usePhoto && draft?.photo ? draft.photo : undefined });
-    setMsg(r.ok ? { ok: true, text: `Scheduled for ${when(instantOfTorontoInput(form.at || nextHour) ?? '')}.` } : { ok: false, text: r.message });
+    setMsg(r.ok ? { ok: true, text: `Scheduled for ${stop(when(instantOfTorontoInput(form.at || nextHour) ?? ''))}` } : { ok: false, text: r.message });
     if (r.ok) { setForm((f) => ({ ...f, caption: '', draft: '', video: '' })); load(); }
   });
   const act = (id: string, action: 'cancel' | 'posted' | 'retry') => {
@@ -69,6 +70,10 @@ export function SocialQueue({ admin = false }: { admin?: boolean }) {
       </p>
       <details className="small"><summary>Log</summary><ul>{newestFirst(p.log, 'at').map((l, i) => <li key={i}>{when(l.at)}: {l.event}{l.detail ? ` (${l.detail})` : ''}</li>)}</ul></details>
     </li>);
+  if (only) {
+    const one = d.posts.find((p) => p.id === only);
+    return <section className="stack" data-testid="social-one">{msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}{one ? <ul className="stack">{row(one)}</ul> : <p className="small muted">This post is no longer in the queue.</p>}</section>;
+  }
   return (
     <section className="stack" data-testid="social-queue" data-guide="social-queue" aria-labelledby="sq-h">
       <h2 className={admin ? 'vh' : 'd4'} id="sq-h">Scheduled posts</h2>

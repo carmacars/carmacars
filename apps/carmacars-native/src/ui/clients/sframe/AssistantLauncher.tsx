@@ -31,8 +31,8 @@ let seq = 0;
 const nid = () => `a${++seq}`;
 
 const HINTS: Record<Portal, string[]> = {
-  admin: ['Who is picking up tomorrow?', 'Which cars are overdue?', 'Which SUV is free this weekend?', 'Who owes us money?', 'How do I extend a rental?'],
-  va: ['What needs doing today?', 'Who is picking up tomorrow?', 'Which cars are free this weekend?', 'How do I extend a rental?'],
+  admin: ['Who is picking up tomorrow?', 'Which cars are overdue?', 'Which SUV is available this weekend?', 'Who owes us money?', 'How do I extend a rental?'],
+  va: ['What needs doing today?', 'Who is picking up tomorrow?', 'Which cars are available this weekend?', 'How do I extend a rental?'],
   field: ['What needs doing today?', 'What is coming back today?', 'What are my shifts?', 'What do I do when the renter is late?']
 };
 

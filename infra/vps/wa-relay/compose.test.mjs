@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { messageFor, owed, postsFrom, MAX_LINES, pairExpired, PAIR_TTL_MS } from './compose.mjs';
+import { BROWSER, answerFor, halfMade, pairAsk, messageFor, owed, postsFrom, MAX_LINES, pairExpired, PAIR_TTL_MS, siteReports } from './compose.mjs';
 
 const rel = (date, staff) => ({ date, seq: 0, summary: 's', sections: staff ? { staff } : { owners: ['x'] } });
 
@@ -38,4 +38,51 @@ test('lines that ship later the same day are posted too, each line once (REQ-104
 test('a pair request is dropped after one pair run, so the server stops asking WhatsApp for codes (REQ-1215)', () => {
   assert.equal(pairExpired(0, PAIR_TTL_MS), false);
   assert.equal(pairExpired(0, PAIR_TTL_MS + 1), true);
+});
+test('in a partner\'s chat only an answer to our own question is read (REQ-1532)', () => {
+  const one = [{ id: 'a', message: 'M1' }], two = [...one, { id: 'b', message: 'M2' }];
+  const reply = (text, stanzaId) => ({ extendedTextMessage: { text, contextInfo: { stanzaId } } });
+  assert.deepEqual(answerFor(reply('Yes', 'M2'), two), { id: 'b', text: 'Yes', quoted: true });
+  assert.equal(answerFor(reply('Yes', 'OTHER'), one), null);
+  assert.deepEqual(answerFor({ conversation: 'available' }, one), { id: 'a', text: 'available', quoted: false });
+  assert.equal(answerFor({ conversation: 'available' }, two), null);
+  assert.equal(answerFor({ conversation: 'x'.repeat(61) }, one), null);
+  assert.equal(answerFor({ imageMessage: {} }, one), null);
+  const after = [{ ...two[0], answered: true }, two[1]];
+  assert.deepEqual(answerFor({ conversation: 'no' }, after), { id: 'b', text: 'no', quoted: false });
+  assert.deepEqual(answerFor(reply('sorry, taken', 'M1'), after), { id: 'a', text: 'sorry, taken', quoted: true });
+});
+test('a message that went out is not sent again while the site has not heard of it, and no answer is lost (REQ-1532)', async () => {
+  let up = false; const got = [];
+  const site = siteReports(async (b) => { if (!up) throw new Error('down'); got.push(b.id ?? b.answer_to); return true; });
+  site.answer({ answer_to: 'yes' }); site.report({ id: 'p1', ok: true });
+  assert.equal(await site.flush(), false);
+  assert.equal(site.unheard('p1'), true);
+  up = true;
+  assert.equal(await site.flush(), true);
+  assert.deepEqual(got, ['p1', 'yes']);
+  assert.equal(site.unheard('p1'), false);
+});
+test('two flushes at once lose no report (REQ-1532)', async () => {
+  const got = [];
+  const site = siteReports(async (b) => { await new Promise((r) => setTimeout(r, 5)); got.push(b.linked); return true; });
+  site.answer({ linked: false }); site.answer({ linked: true });
+  await Promise.all([site.flush(), site.flush()]);
+  assert.deepEqual(got, [false, true]);
+});
+test('the poster asks for a pairing code as a system WhatsApp knows (REQ-1532)', () => {
+  assert.ok(['Mac OS', 'Windows', 'Ubuntu'].includes(BROWSER[0]) && BROWSER[1] === 'Chrome');
+});
+
+test('REQ-1532: a code nobody typed leaves a half-made sign-in, a linked number does not', () => {
+  assert.equal(halfMade({}), false);
+  assert.equal(halfMade({ me: { id: 'x' }, registered: false }), true);
+  assert.equal(halfMade({ me: { id: 'x' }, registered: true }), false);
+  assert.equal(halfMade({ me: { id: 'x' }, registered: false, account: {} }), false);
+});
+
+test('REQ-1532: the pair file asks for a typed code or a picture, always with the number that may link', () => {
+  assert.deepEqual(pairAsk('12895550000'), { phone: '12895550000', byQr: false });
+  assert.deepEqual(pairAsk('qr 12895550000\n'), { phone: '12895550000', byQr: true });
+  assert.deepEqual(pairAsk(''), { phone: '', byQr: false });
 });

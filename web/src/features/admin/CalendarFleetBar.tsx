@@ -27,7 +27,7 @@ export function CalendarFleetBar({ cars, filter, onFilter, groupBy, onGroupBy, s
         <select className="select" id="cal-group" value={groupBy} onChange={(e) => onGroupBy(e.target.value as GroupBy)} data-testid="cal-group">
           {GROUPS.filter(([v]) => v !== 'owner' || owned).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         {groupBy !== 'none' && groups > 0 && <button className="btn btn--ghost btn--sm" type="button" onClick={() => onFoldAll(!allFolded)} data-testid="cal-fold-all" aria-pressed={allFolded}>{allFolded ? 'Open every group' : 'Fold every group'}</button>}
-        <p className="mcal__count small" role="status" data-testid="cal-count"><b>{shown}</b> of {cars.length} cars{shown ? <> · <span>{freeToday} free today</span></> : null}</p>
+        <p className="mcal__count small" role="status" data-testid="cal-count"><b>{shown}</b> of {cars.length} cars{shown ? <> · <span>{freeToday} available today</span></> : null}</p>
       </div>
     </div>
   );

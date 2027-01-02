@@ -1,3 +1,4 @@
+import { stop } from '@/lib/clock';
 import Link from '@/components/Link';
 import { PortalCard } from '@/components/portal-ui';
 import { when } from '@/features/agreement/model';
@@ -13,11 +14,11 @@ export function PickupSteps({ b, place, tel, phone }: { b: BookingSummary; place
   return (
     <PortalCard id="pt-pickup" title="How pickup works" testId="pickup-steps">
       <ul className="pt-list">
-        {place && <li><b>{brought ? 'We bring the car to' : 'Go to'}</b> {map ? <a className="link" href={map} target="_blank" rel="noreferrer">{place}</a> : place}, {when(b.pickup_at)}.</li>}
+        {place && <li><b>{brought ? 'We bring the car to' : 'Go to'}</b> {map ? <a className="link" href={map} target="_blank" rel="noreferrer">{place}</a> : place}, {stop(when(b.pickup_at))}</li>}
         <li><b>Who is there</b> Our team meets you at the car.{phone && tel ? <> Cannot see us? Call <a className="link" href={`tel:${tel}`}>{phone}</a>.</> : null}</li>
         <li><b>Your car</b> {[b.vehicle_colour, b.vehicle_year, b.vehicle_make, b.vehicle_model].filter(Boolean).join(' ')}{b.vehicle_plate ? `, plate ${b.vehicle_plate}` : ''}.</li>
         <li><b>Check in</b> Show your licence, then take your photos of the car with <Link prefetch={false} className="link" href={bookingPath(b.booking_number, 'pickup')}>Check in yourself</Link>, or we take them with you.</li>
-        <li><b>Return by</b> {when(b.return_at)}. Your price covers the car until then. To keep it longer, extend before that time.</li>
+        <li><b>Return by</b> {stop(when(b.return_at))} Your price covers the car until then. To keep it longer, extend before that time.</li>
       </ul>
     </PortalCard>
   );
