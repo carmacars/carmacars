@@ -29,6 +29,7 @@ export function AskScreen({ base, quiet = false, topic }: { base: '/admin' | '/s
   const [now, setNow] = useState(0);
   const [busy, setBusy] = useState(false);
   const [aside, setAside] = useState<string | null>(null);
+  const [want, setWant] = useState<string | null>(null);   // "Answer" pressed on the line: it opens during a call too
   const dlg = useRef<HTMLDialogElement>(null);
   const shown = useRef<string | null>(null);
   const acted = useRef(false);
@@ -66,7 +67,7 @@ export function AskScreen({ base, quiet = false, topic }: { base: '/admin' | '/s
     return () => clearInterval(t);
   }, [any]);
 
-  const { mode, q, more } = askView(list, now, { busy, aside, onPage });
+  const { mode, q, more } = askView(list, now, { busy: busy && !list.some((x) => x.id === want), aside, onPage });
   useEffect(() => {
     const d = dlg.current;
     shown.current = mode === 'full' ? q?.id ?? null : null;
@@ -78,12 +79,12 @@ export function AskScreen({ base, quiet = false, topic }: { base: '/admin' | '/s
   if (quiet) return null;
   return (
     <>
-      <dialog ref={dlg} className="ask-full" aria-labelledby="ask-t" onCancel={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); if (q) setAside(q.id); } }} data-testid="ask-full">
-        {mode === 'full' && q && <div className="ask-full__in">{more > 0 && <p className="small muted">{more} more after this one</p>}<AskCard key={q.id} q={q} base={base} refresh={[]} titleId="ask-t" onRecord={() => setAside(q.id)} /></div>}
+      <dialog ref={dlg} className="ask-full" aria-labelledby="ask-t" onCancel={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); setWant(null); if (q) setAside(q.id); } }} data-testid="ask-full">
+        {mode === 'full' && q && <div className="ask-full__in">{more > 0 && <p className="small muted">{more} more after this one</p>}<AskCard key={q.id} q={q} base={base} refresh={[]} titleId="ask-t" onRecord={() => { setWant(null); setAside(q.id); }} /></div>}
       </dialog>
       {mode === 'bar' && q && (
         <div className="ask-bar" role="status" data-testid="ask-bar"><span><b>{q.agent_name || q.agent || 'An agent'} needs your answer:</b> {q.title}</span>
-          <button type="button" className="btn btn--primary btn--sm" onClick={() => { setAside(null); setBusy(false); }} data-testid="ask-bar-open">Answer</button></div>)}
+          <button type="button" className="btn btn--primary btn--sm" onClick={() => { setAside(null); setWant(q.id); }} data-testid="ask-bar-open">Answer</button></div>)}
     </>
   );
 }

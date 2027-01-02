@@ -49,6 +49,7 @@ create unique index agent_questions_one_open on agent_questions (matter) where s
 create index agent_questions_booking on agent_questions (booking_id) where booking_id is not null;
 create index agent_questions_escalation on agent_questions (escalation_id);
 alter table agent_questions enable row level security;
+create policy admin_all on agent_questions for all to authenticated using (app.is_admin()) with check (app.is_admin());
 revoke all on agent_questions from public, anon, authenticated;
 create trigger audit_agent_questions after insert or update or delete on agent_questions for each row execute function app.audit_row('redact');
 

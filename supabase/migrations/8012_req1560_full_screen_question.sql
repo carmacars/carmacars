@@ -18,7 +18,7 @@ create table public.agent_question_snoozes (
 );
 create index agent_question_snoozes_user on public.agent_question_snoozes (user_id);
 alter table public.agent_question_snoozes enable row level security;
-create policy agent_question_snoozes_admin on public.agent_question_snoozes for all to authenticated using (app.is_admin()) with check (app.is_admin());
+create policy admin_all on public.agent_question_snoozes for all to authenticated using (app.is_admin()) with check (app.is_admin());
 revoke all on public.agent_question_snoozes from anon, authenticated;
 
 -- the open questions of this person, soonest needed first. A put-off one says until when; it is back once its answer is needed.

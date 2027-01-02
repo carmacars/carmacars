@@ -524,6 +524,16 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['agent_lessons']['Row']>;
         Relationships: [];
       };
+      agent_question_snoozes: {
+        Row: {
+          question_id: string;
+          user_id: string;
+          until: string;
+        };
+        Insert: Insert<Database['public']['Tables']['agent_question_snoozes']['Row'], never>;
+        Update: Partial<Database['public']['Tables']['agent_question_snoozes']['Row']>;
+        Relationships: [];
+      };
       agent_questions: {
         Row: {
           id: string;
