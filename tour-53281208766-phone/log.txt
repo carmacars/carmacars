@@ -71,3 +71,36 @@ owner: signed in
 11:16:42 owner 10/12 /owner/payouts
 11:16:53 owner 11/12 /owner/vehicles/add
 11:17:05 owner 12/12 /owner/guide
+field: signed in
+11:17:46 field 1/12 /more
+11:18:18 field 2/12 /s?path=%2Fstaff%2Ffield
+11:18:33 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
+11:18:47 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
+11:19:24 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
+11:19:38 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
+11:19:51 field 7/12 /s?path=%2Fstaff%2Ffield%2Fnow
+11:20:05 field 8/12 /s?path=%2Fstaff%2Ffield%2Fhelp
+11:20:16 field 9/12 /s?path=%2Fstaff%2Ffield%2Fguide
+11:20:41 field 10/12 /s?path=%2Fstaff%2Ffield%2Ftraining
+11:20:53 field 11/12 /s?path=%2Fstaff%2Ffield%2Fprofile
+11:21:08 field 12/12 /s?path=%2Fstaff%2Ffield%2Frewards
+renter: signed in
+11:21:44 renter-text 1/5 /trips
+11:21:46 renter-text 2/5 /trip/S-00001/chat
+11:21:49 renter-text 3/5 /chat
+11:21:51 renter-text 4/5 /trip/S-00001
+11:21:54 renter-text 5/5 /cars
+admin: signed in
+11:22:05 admin-text 1/5 /todo
+11:22:08 admin-text 2/5 /s?path=%2Fadmin%2Fmessages
+11:22:11 admin-text 3/5 /s?path=%2Fadmin%2Fsettings
+11:22:13 admin-text 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+11:22:16 admin-text 5/5 /bookings
+renter: signed in
+11:22:28 renter-dark 1/5 /trips
+11:22:30 renter-dark 2/5 /trip/S-00001/chat
+11:22:33 renter-dark 3/5 /chat
+11:22:35 renter-dark 4/5 /trip/S-00001
+11:22:38 renter-dark 5/5 /cars
+admin: signed in
+11:22:49 admin-dark 1/5 /todo
