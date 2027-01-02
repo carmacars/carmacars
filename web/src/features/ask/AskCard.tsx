@@ -11,7 +11,7 @@ export function AskCard({ q, base, refresh, onRecord, titleId }: { q: Ask; base:
   return (
     <div className="ask" data-testid="ask-card">
       <p className="ask__who"><b>{q.agent ?? 'An agent'} needs your answer</b>{q.who ? <> about <b>{q.who}</b></> : null}</p>
-      <h1 className="ask__title" id={titleId}>{q.title}</h1>
+      <h1 className="ask__title" id={titleId} tabIndex={titleId ? -1 : undefined}>{q.title}</h1>
       {q.body && <p className="ask__body">{q.body}</p>}
       {q.advice && <p className="ask__advice"><b>Recommended:</b> {q.advice}</p>}
       {q.needed_by && <p className="small muted">Needed by {whenTo(q.needed_by)}</p>}
@@ -27,7 +27,7 @@ export function AskCard({ q, base, refresh, onRecord, titleId }: { q: Ask; base:
         {q.url && <Link prefetch={false} className="btn btn--ghost btn--sm" href={q.url} onClick={onRecord} data-testid="ask-open">{openWords(q.entity)}</Link>}
         {q.money_task_id && base === '/admin' && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin?todo=${q.money_task_id}`} onClick={onRecord} data-testid="ask-money">Open the payment To do</Link>}
       </p>
-      <div className="ask__later"><span className="small muted">Ask me again in</span>
+      <div className="ask__later"><span className="small muted">Ask me again</span>
         {LATER.map(([k, label]) => <Act key={k} ops action="ask_later" payload={{ id: q.id, for: k }} label={label} variant="quiet" refresh={refresh} testId={`ask-later-${k}`} done="Put off for you. The others can still answer." />)}
       </div>
     </div>

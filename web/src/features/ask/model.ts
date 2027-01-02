@@ -4,7 +4,7 @@ export interface Ask {
   options: Array<{ key: string; label: string; recommended?: boolean; note?: string | null }>; allow_text?: boolean; asked_at: string; needed_by?: string | null; money_task_id?: string | null;
   /** put off by this person until then */ off_until?: string | null;
 }
-export const LATER: ReadonlyArray<readonly [string, string]> = [['30m', '30 minutes'], ['2h', '2 hours'], ['morning', 'tomorrow, 8 am']];
+export const LATER: ReadonlyArray<readonly [string, string]> = [['30m', 'In 30 minutes'], ['2h', 'In 2 hours'], ['morning', 'Tomorrow, 8 am']];
 const WORDS: Record<string, string> = { booking: 'booking', request: 'request', lead: 'lead', chat: 'chat', vehicle: 'car', car: 'car', owner: 'owner', phone_thread: 'conversation', insurer_rental: 'insurance rental' };
 export const openWords = (entity: string | null | undefined): string => `Open the ${WORDS[entity ?? ''] ?? 'record'}`;
 

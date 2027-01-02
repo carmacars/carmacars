@@ -71,7 +71,8 @@ export function AskScreen({ base, quiet = false, topic }: { base: '/admin' | '/s
     const d = dlg.current;
     shown.current = mode === 'full' ? q?.id ?? null : null;
     if (!d) return;
-    if (mode === 'full' && !d.open) d.showModal();
+    // the keyboard starts on the title, never on an answer: a key meant for the page below answers nothing
+    if (mode === 'full') { if (!d.open) d.showModal(); d.querySelector<HTMLElement>('#ask-t')?.focus(); }
     if (mode !== 'full' && d.open) d.close();
   }, [mode, q?.id]);
   if (quiet) return null;

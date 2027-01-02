@@ -17557,5 +17557,5 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: money out is never an answer button, only a link to its To do. Staff never see a question about prices, an owner's money or an owner matter.
 - Where: the website and the installed app versions get it at once (a tapped alert opens the full page). With the next app version it also opens by itself while the app is open, and on an iPhone the alert breaks through Focus (time-sensitive). Apple and Google let no app like this fill a locked screen by itself: on a locked phone the strongest allowed form is a time-sensitive or high-priority alert whose tap opens the page.
 - Done when: a real question opened the full page on the website for an Admin, was answered with one tap there, and closed on a second open screen; the same page opened from the alert on a phone; and the next app version opens it by itself.
-- Test: supabase/tests/99_req556_manager_invite_door.sql (who sees it, put off, first answer, needed time), web/src/features/ask/ask.test.ts folded into an existing unit file
+- Test: supabase/tests/99_req556_manager_invite_door.sql (who sees it, put off, first answer, needed time), web/src/features/caller/model.test.ts folded into an existing unit file
 - Proof: none yet

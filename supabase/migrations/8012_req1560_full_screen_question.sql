@@ -24,10 +24,10 @@ revoke all on public.agent_question_snoozes from anon, authenticated;
 -- the open questions of this person, soonest needed first. A put-off one says until when; it is back once its answer is needed.
 create function app.ask_list(p_user uuid) returns jsonb
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
-  select coalesce(jsonb_agg(x.q - 'escalation_id' - 'answered_by' || jsonb_build_object('off_until', x.off) order by (x.q ->> 'needed_by')::timestamptz nulls last, (x.q ->> 'asked_at')::timestamptz), '[]'::jsonb)
+  select coalesce(jsonb_agg(x.q - 'answered_by' - 'answer_text' - 'ended_why' || jsonb_build_object('off_until', x.off) order by (x.q ->> 'needed_by')::timestamptz nulls last, (x.q ->> 'asked_at')::timestamptz), '[]'::jsonb)
     from (select q.q, (select s.until from agent_question_snoozes s where s.question_id = (q.q ->> 'id')::uuid and s.user_id = p_user and s.until > now()
                          and coalesce((q.q ->> 'needed_by')::timestamptz > now(), true)) as off
-            from jsonb_array_elements(public.server_agent_questions(p_user)) q(q)) x
+            from jsonb_array_elements(public.server_agent_questions(p_user)) q(q) where q.q ->> 'status' = 'open') x
 $$;
 
 -- an answer. The first one counts: a later tap is refused with the name of who settled it.
@@ -48,7 +48,7 @@ create function app.ask_later(p_user uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare v_id uuid := (p ->> 'id')::uuid; v_until timestamptz;
 begin
-  if not exists (select 1 from jsonb_array_elements(public.server_agent_questions(p_user)) q where q ->> 'id' = v_id::text) then
+  if not exists (select 1 from jsonb_array_elements(public.server_agent_questions(p_user)) q where q ->> 'id' = v_id::text and q ->> 'status' = 'open') then
     raise exception 'This question is settled already' using errcode = 'P0001'; end if;
   v_until := case p ->> 'for' when 'morning' then (((now() at time zone 'America/Toronto')::date + 1) + time '08:00') at time zone 'America/Toronto'
     when '2h' then now() + interval '2 hours' else now() + interval '30 minutes' end;
@@ -70,11 +70,11 @@ select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $q$
 select pg_temp.patch_fn('app.staff_page_fns(text)'::regprocedure, $q$('^/staff/bookings$',$q$, $q$('^/staff/ask$', '{cs,finance,fleet,growth,sales}'),
 ('^/staff/field/ask$', '{field}'),
 ('^/staff/bookings$',$q$);
-select pg_temp.patch_fn('app.alert_target(uuid,boolean,boolean,text,uuid,text,jsonb)'::regprocedure, $q$  if p_id is null or p_field_only or$q$,
-  $q$  if p_entity = 'agent_questions' and p_id is not null then
-    return case when p_admin then '/admin/ask' when p_field_only then '/staff/field/ask' else '/staff/ask' end || '?q=' || p_id;
-  end if;
-  if p_id is null or p_field_only or$q$);
+select pg_temp.patch_fn('app.agent_questions_for(uuid)'::regprocedure, $q$app.alert_target(p_user, v_admin, not v_admin, 'agent_questions', q.id)$q$,
+  $q$app.alert_target(p_user, v_admin, not v_admin, q.entity, q.entity_id)$q$);   -- the button on the page opens the record
+select pg_temp.patch_fn('app.alert_target(uuid,boolean,boolean,text,uuid,text,jsonb)'::regprocedure,
+  $q$    return (select app.alert_target(p_user, p_admin, p_field_only, q.entity, q.entity_id, p_rule, p_payload) from agent_questions q where q.id = p_id);$q$,
+  $q$    return case when p_id is null then null when p_admin then '/admin/ask' when p_field_only then '/staff/field/ask' else '/staff/ask' end || '?q=' || p_id;   -- 8012: the page with its answers$q$);
 select pg_temp.patch_fn('app.alert_routes()'::regprocedure, $q$'^/admin/search$',$q$, $q$'^/admin/ask$', '^/admin/search$',$q$);
 select pg_temp.patch_fn('app.alert_entity_kind(text)'::regprocedure, $q$in ('phone_activity',$q$, $q$in ('agent_questions', 'phone_activity',$q$);
 select pg_temp.patch_fn('app.alert_entity_table(text)'::regprocedure, $q$select case p_entity when 'phone_activity'$q$, $q$select case p_entity when 'agent_questions' then 'agent_questions' when 'phone_activity'$q$);
