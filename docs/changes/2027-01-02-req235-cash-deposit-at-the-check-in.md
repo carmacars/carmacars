@@ -9,6 +9,6 @@ Walked as field staff at 375 px: a cash deposit records, shows on the booking's 
 ## Guides
 - `field/a-handover`: one sentence on credit card coverage.
 
-## For Field staff
+## For staff
 - Check-in: "Take the deposit" now shows the cash choice on the same screen, in the app too.
 - Check-in: on a credit card coverage booking only the card is offered.
