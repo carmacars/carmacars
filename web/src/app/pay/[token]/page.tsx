@@ -48,6 +48,10 @@ export default async function PayLink({ params, searchParams }: { params: Promis
       <p>{f?.status === 'paid' ? 'We have it. Your receipt is in your email.' : 'Pay links work for a few days and only once. Ask us for a new one, or call us.'}</p>
     </div></div>
   );
+  // REQ-1401: what the sum is made of (the rental line by line, or each charge after it), what was paid and what is open
+  const made = (f.lines?.length ?? 0) > 1 ? (
+    <dl className="pt-dl" data-testid="paylink-lines">{f.lines!.map((l, i) => <div key={i}><dt>{l.total ? <b>{l.label}</b> : l.label}</dt><dd>{l.total ? <b>{money(l.cents, { cents: true })}</b> : money(l.cents, { cents: true })}</dd></div>)}</dl>
+  ) : null;
   // hotfix 3650: card payments paused: the link shows what to send by e-Transfer instead (the screenshot is uploaded on
   // the booking, where the renter is signed in); saving a card needs nothing now
   const card = await cardPayments();
@@ -73,7 +77,7 @@ export default async function PayLink({ params, searchParams }: { params: Promis
         </header>
         {f.kind === 'setup'
           ? <p className="pt-card" data-testid="paylink-setup-off">Card payments are paused for a short while, so there is no card to save. Anything owed is paid by Interac e-Transfer: we send you the details.</p>
-          : <EtransferPay s={et} upload={false} title={f.kind === 'hold' ? 'The refundable deposit' : `Pay ${money(f.amount_cents, { cents: true })}`} />}
+          : <>{made}<EtransferPay s={et} upload={false} title={f.kind === 'hold' ? 'The refundable deposit' : `Pay ${money(f.amount_cents, { cents: true })}`} /></>}
       </div></div>
     );
   }
@@ -93,6 +97,7 @@ export default async function PayLink({ params, searchParams }: { params: Promis
           ? `A hold of ${money(f.amount_cents, { cents: true })} for ${WHAT.deposit}. Nothing is charged now: the hold is released after the rental, unless a charge in your agreement applies. A hold lasts about ${f.hold_days} days${longHold ? ', or up to about 30 days on most credit cards' : ''}.`
           : f.kind === 'setup' ? 'Your card is saved for the deposit and the later charges you agreed to in your rental agreement. Nothing is charged now.'
           : `${money(f.amount_cents, { cents: true })} for ${f.reason ? f.reason.charAt(0).toLowerCase() + f.reason.slice(1) : WHAT[f.covers] ?? 'your booking'}.`}</p>
+        {made}
         <PayLinkForm token={token} kind={f.kind} amountCents={f.amount_cents} legalName={f.renter_name} backTo={backTo} savedCard={saved?.last4 ? `${(saved.brand ?? 'card').replace(/^./, (c) => c.toUpperCase())} ending ${saved.last4}` : null}
           debitOk={(await rpc('booking_takes_debit', { p_booking: f.booking_id }, { role: 'service_role' }).catch(() => false)) === true}
           debitDepositCents={f.kind === 'hold' ? ((await rpc('server_payreq_debit_deposit', { p_id: f.id }, { role: 'service_role' }).catch(() => null)) as number | null) : null} />

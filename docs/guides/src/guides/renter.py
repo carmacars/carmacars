@@ -211,6 +211,7 @@ def build():
         'Check What you pay now. The refundable deposit is taken at pickup, not today.',
         'Enter the Name on the card and the card details, in your own name.',
         f'Press {B("Pay $...")} (the button shows the amount).',
+        'Got a payment link for an amount that is still open? The page lists each charge, what you already paid and what is open.',
     ], shot=S('renter/07-pay-desktop', 0, 450, 1440, 1460, pins=[(7, 1015, 615), (8, 930, 557), (9, 930, 1421)]))
     g.tip('Your card is authorized now and charged once the booking is confirmed. It becomes your Card on File for the '
           'deposit at pickup and any later charges you agreed to when you signed.')

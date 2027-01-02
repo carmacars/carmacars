@@ -15992,8 +15992,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 25 2026 20:14 UTC (the owner)
 - Owner: "A few customers have balances that they owe when they're still in cars, so make sure that you tell them to pay the balances ASAP and you give them a breakdown of what their balance is."
 - Rule: every renter with a car out and money owing gets the amount and what it is made of.
-- Proof: four renters were told on Dec 25 2026
-- Test: GAP
+- Found (Jan 2 2027): an agent that wrote what the sum is made of was refused by our own message check, because only the open amount was allowed. The pay page showed the amount alone.
+- Proof: the Finance round of REQ-1539 asks each renter who owes, with a car out or not. Built in 8026 on Jan 2 2027: the pay page behind each link lists the charges, what was paid, what came from the deposit and what is open, and the agent reads and may write the same lines (office-agent/mcp-relay.mjs withParts). Waits for its release, then the check on the live site.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8026')
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1401), office-agent/agent.test.mjs (REQ-1401)
 - Done when: every renter with a car and money owing has been sent the amount and its breakdown.
 
 ### REQ-1400 Design tips from the "UX rules behind fast apps" reel (Dec 25 2026)
@@ -16023,8 +16025,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 25 2026 21:48 UTC (the owner)
 - Owner: "There are a bunch of customers that owe money for rent as well as for paying for damages for cars. Please make sure to get that sorted ASAP. For example, where is the Cadillac CTS?"
 - Rule: current and past renters. Each one gets what is owed, what it is made of and a way to pay, and is followed up until it is paid or an Admin decides.
-- Proof: GAP
-- Test: GAP
+- Proof: the Finance round of REQ-1539 covers current and past renters (18 months), rent and each charge after the rental, damage too once it is billed on the booking, and follows up until it is paid or a person decides. The breakdown is 8026 (REQ-1401), which waits for its release. The Cadillac CTS: checked on Jan 1 2027, it is out on a rental and due back on Jan 3.
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1404)
 - Done when: everyone who owes rent or damage (current and past) has had a breakdown and a way to pay, is followed up until paid or decided, and it is known where the Cadillac CTS is.
 
 ### REQ-1414 A renter who is with a person gets nothing automatic (Dec 26 2026)
@@ -16841,8 +16843,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 29 2026 22:33 UTC (the owner)
 - Owner: "Which bank dispute is there? and the finance agent should be able to handle deposits and bank disputes."
 - Rule: the Finance agent does the whole job (ticket, toll and damage check, deposit review, preparing the release, dispute evidence and its submission). Customer service still writes to the renter (REQ-1217). Money going out is still only prepared for approval. No deposit goes back before tickets, tolls and damage are checked.
-- Proof: built: office-agent/roles.json, office-agent/briefs/finance.md, and 7981 on Jan 1 2027 (the Finance agent sends the evidence of an Airwallex dispute itself, a complete file only, one answer per dispute; the To do goes to Finance). Waits for its release, then the first real dispute. Blocked part: no tool records a partner cost, so those To dos still need a person.
-- Test: supabase/tests/99_req741_airwallex.sql (REQ-1486), office-agent/agent.test.mjs (roles)
+- Proof: built: office-agent/roles.json, office-agent/briefs/finance.md, and 7981 on Jan 1 2027 (the Finance agent sends the evidence of an Airwallex dispute itself, a complete file only, one answer per dispute; the To do goes to Finance), live since Jan 1 2027. Deposit releases: the agent prepared several in December, each waiting for an Admin's approval. 8026 on Jan 2 2027: set_partner_cost writes what we pay a partner for a booking (Finance agent, with where the figure comes from, never over a person's figure, never twice). Still to prove: the first real dispute, and a partner cost on the live site.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8026')
+- Test: supabase/tests/99_req741_airwallex.sql (REQ-1486), supabase/tests/99_r50h2_partner_agreements.sql (REQ-1486, the partner cost), office-agent/agent.test.mjs (roles)
 - Done when: it is live, and a deposit release and a dispute are worked by the Finance agent with no hand-back but the approval.
 
 ### REQ-1487 No price or pay link while the renter's insurer is asked (Dec 29 2026)

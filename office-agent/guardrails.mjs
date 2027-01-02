@@ -22,6 +22,8 @@ const CAR_READS = ['get_car', 'list_cars'];
 const NO_BOOKING = /^[lp]:/i;
 const DATE_PRICE_WRITES = ['create_offer', 'send_offer', 'revise_offer', 'update_request'];
 const PAYMENT_WRITES = ['prepare_money_action', 'request_refund', 'etransfer_receipt_match'];
+/** REQ-1486: what we pay a partner: the booking first, and a record that can show the figure. */
+const COST_READS = ['list_vendor_invoices', 'list_expenses', 'list_unmatched_comms', ...RECORD_READS];
 const MESSAGE_WRITES = ['reply_message', 'send_text'];
 /** A message that states a date, a time, a price or an amount. */
 export const STATES_FACTS = new RegExp([
@@ -64,6 +66,10 @@ export function runGuard(role) {
     if (t === 'add_rental') {
       if (!seen.has('list_bookings') && !seen.has('get_booking')) needs.push('whether the renter is already on file (list_bookings)');
       if (!seen.has('car_calendar')) needs.push('the car\'s calendar (car_calendar)');
+    }
+    if (t === 'set_partner_cost') {
+      if (!read(BOOKING_READS)) needs.push('the booking (get_booking)');
+      if (!read(COST_READS)) needs.push('a record that shows the figure (list_vendor_invoices, list_expenses or the messages)');
     }
     if (PAYMENT_WRITES.includes(t)) {
       if (!read(BOOKING_READS)) needs.push('the booking (get_booking)');

@@ -810,6 +810,21 @@ select test.ok('REQ-1539: not by the Sales agent', test.mf_link('mf_sales', 'MF-
 -- what the agents read, and the one line a person
 select test.eq('REQ-1539: the conversation shows what is owed; for one on hold only that nobody asks', (app.convo_owes('r:' || test.id('renter:mf_o1')) #>> '{0,rental_cents}')::bigint || ':' || (app.convo_owes('r:' || test.id('renter:mf_o3')) -> 0)::text,
   app.booking_amount_owed(test.id('booking:MF-O1')) || ':{"booking": "MF-O3", "do_not_ask": "a note says: do not chase"}');
+-- REQ-1401 (8026): what the sum is made of: on the pay page and in the agent's item; a part paid shows; never lines that do not add up
+create temp table mf_l (n serial, got text);
+create function test.mf_sum(p_b text, p_part text, p_ask bigint default null) returns text language sql as $$
+  select coalesce((select case when sum((x ->> 'cents')::bigint) filter (where x ->> 'total' is null) = max((x ->> 'cents')::bigint) filter (where x ->> 'total' = 'true') then 'adds up' else 'wrong' end || ':' || (max((x ->> 'cents')::bigint) filter (where x ->> 'total' = 'true')) || ':' || coalesce(max((x ->> 'cents')) filter (where x ->> 'label' = 'Paid already'), '0')
+    from jsonb_array_elements(app.owed_lines(test.id('booking:' || p_b), p_part, p_ask)) x having count(*) > 0), 'none') $$;
+do $$ declare v_owed bigint := app.booking_amount_owed(test.id('booking:MF-O1')); begin
+  insert into mf_l (got) values (test.mf_sum('MF-O1', 'balance') = 'adds up:' || v_owed || ':0'), (test.mf_sum('MF-O1', 'balance', v_owed + 1) = 'none'), (test.mf_sum('MF-O5', 'balance') = 'none');
+  insert into payments (id, booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at) select test.id('mf_part'), b.id, b.renter_id, 'booking_total', 'charge', 'e_transfer', 10000, 'succeeded', now() from bookings b where b.booking_number = 'MF-O1';
+  insert into mf_l (got) values (test.mf_sum('MF-O1', 'balance') = 'adds up:' || v_owed - 10000 || ':-10000'),
+    (app.convo_owes('r:' || test.id('renter:mf_o1')) #>> '{0,rental_made_of}' like '%; Paid already -$100.00; Still open ' || app.fmt_money(v_owed - 10000));
+  insert into payment_requests (booking_id, renter_id, kind, covers, amount_cents, channel, token_sha256, expires_at, created_by) select b.id, b.renter_id, 'charge', 'balance', 5000, 'link', repeat('ab', 32), now() + interval '1 day', test.id('mf_agent') from bookings b where b.booking_number = 'MF-O1';
+  insert into mf_l (got) values (public.server_payreq_facts(repeat('ab', 32)) -> 'lines' -> -2 ->> 'cents' = (v_owed - 10000)::text and public.server_payreq_facts(repeat('ab', 32)) #>> '{lines,-1,label}' = 'This payment' and public.server_payreq_facts(repeat('ab', 32)) #>> '{lines,-1,cents}' = '5000');
+  delete from payment_requests where token_sha256 = repeat('ab', 32); delete from payments where id = test.id('mf_part');
+end $$;
+select test.eq('REQ-1401: the lines add up to what is open, not shown when more is asked or an insurer pays, a part payment shows, the agent and the pay page have them', (select string_agg(got, ' ' order by n) from mf_l), 'true true true true true true');
 insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
 select b.id, b.renter_id, 'booking_total', 'charge', 'card', app.booking_amount_owed(b.id), 'succeeded', now() from bookings b where b.booking_number = 'MF-O1';
 select app.collect_watch();
@@ -822,6 +837,15 @@ insert into booking_line_items (booking_id, charge_type, description, quantity, 
 select test.id('booking:MF-O7'), f.code, 'Deep cleaning', 1, 20000, 20000, true, 2600, f.revenue_class, f.stage, test.id('mf_st7') from fee_types f where f.stage <> 'booking' order by f.code limit 1;
 set session_replication_role = origin;
 select test.eq('REQ-1539: a closed rental with a charge after it is asked for that charge alone', (select o.rental_cents || ':' || o.later_cents || ':' || o.pay_max || ':' || coalesce(o.hold, 'ask') from app.collect_owed('2031-06-08 12:00 America/Toronto') o where o.booking_number = 'MF-O7'), '0:22600:22600:ask');
+select test.eq('REQ-1404: a charge after the rental by name and amount', app.owed_words(test.id('booking:MF-O7'), 'later'), 'Deep cleaning $226.00; Still open $226.00');
+do $$ begin   -- a part taken from the deposit: the charge keeps its price, and the deposit is named
+  set local session_replication_role = replica;
+  insert into deposits (id, booking_id, amount_cents, status, method) values (test.id('mf_dep7'), test.id('booking:MF-O7'), 20000, 'captured', 'card_hold');
+  insert into deposit_events (deposit_id, kind, amount_cents, line_item_id) select test.id('mf_dep7'), 'applied', 20000, l.id from booking_line_items l where l.statement_id = test.id('mf_st7');
+  create temp table mf_dw as select app.owed_words(test.id('booking:MF-O7'), 'later') as w;
+  delete from deposit_events where deposit_id = test.id('mf_dep7'); delete from deposits where id = test.id('mf_dep7');
+end $$;
+select test.eq('REQ-1404: what the deposit paid is named', (select w from mf_dw), 'Deep cleaning $226.00; Paid from your deposit -$200.00; Still open $26.00');
 -- REQ-1548: a charge whose card was declined is not paid on the invoice
 set session_replication_role = replica;
 insert into payments (id, booking_id, renter_id, purpose, kind, method, amount_cents, status) values (test.id('mf_dec'), test.id('booking:MF-O7'), test.id('renter:mf_o7'), 'post_rental', 'charge', 'card', 22600, 'failed');
