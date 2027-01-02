@@ -68,6 +68,12 @@ create table public.outreach_contacts (
   updated_at timestamptz not null default now());
 create unique index outreach_contacts_email on public.outreach_contacts (email);
 create index outreach_contacts_status on public.outreach_contacts (status, kind, created_at);
+create index outreach_contacts_kind on public.outreach_contacts (kind);
+create index outreach_contacts_story on public.outreach_contacts (story);
+create index outreach_kinds_agent_role on public.outreach_kinds (agent_role);
+insert into public.task_rules (task_type, queue, title, priority, due_kind, due_amount, description, auto_close, auto_close_note, admin_only) values
+  ('outreach_stopped', 'admin', 'Outreach stopped', 'high', 'business_days', 1,
+   'REQ-1562: a spam complaint or too many returned letters stopped one kind of letter. Nothing more of it is sent.', 'person', 'Done when the letters were read', 'Only an Admin starts letters to businesses again.');
 comment on table public.outreach_contacts is 'REQ-1562: the businesses found for outreach, with the page that shows the address and when the site read it.';
 
 create table public.outreach_messages (
