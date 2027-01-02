@@ -878,6 +878,12 @@ jobs:
           echo "== auto-close rule (person or expires) and past its time"
           P "select coalesce(r.auto_close, 'no rule'), count(*), count(*) filter (where t.created_at < now() - app.todo_expires_after(t.task_type)) from tasks t left join task_rules r on r.task_type = t.task_type where t.status = 'open' group by 1"
           echo "== test records"; P "select count(*) from tasks where status = 'open' and booking_id is not null and app.booking_is_test(booking_id)"
+          # the hourly sweep itself: did it run, how long, and the kind of error (numbers, names in brackets or quotes taken out)
+          echo "== hourly sweep, last 30 h"; P "select d.status, count(*), round(max(extract(epoch from d.end_time - d.start_time))::numeric, 1), max(d.start_time)::text from cron.job_run_details d join cron.job j using (jobid) where j.jobname = 'carmacars-todo-sweep' and d.start_time > now() - interval '30 hours' group by 1"
+          P "select d.start_time::text, left(regexp_replace(split_part(d.return_message, 'DETAIL', 1), '\([^)]*\)|\"[^\"]*\"|[0-9]+', '#', 'g'), 200) from cron.job_run_details d join cron.job j using (jobid) where j.jobname = 'carmacars-todo-sweep' and d.status = 'failed' order by d.start_time desc limit 3"
+          echo "== what it closed per day"; P "select completed_at::date::text, count(*) filter (where completion_note like 'Expired%'), count(*) filter (where completion_note like '%closed by itself%'), count(*) from tasks where completed_at > now() - interval '8 days' group by 1 order by 1 desc"
+          echo "== past its time and open: type, n, kept by a newer agent note, taken by a person, due later than made"
+          P "select t.task_type, count(*), count(*) filter (where exists (select 1 from agent_escalations e where e.task_id = t.id and e.finished_at >= now() - app.todo_expires_after(t.task_type))), count(*) filter (where t.assigned_to is not null), count(*) filter (where coalesce(t.due_at, t.created_at) >= now() - app.todo_expires_after(t.task_type)) from tasks t where t.status = 'open' and t.created_at < now() - app.todo_expires_after(t.task_type) group by 1 order by 2 desc limit 20"
           echo "== 7320 applied"; P "select version from supabase_migrations.schema_migrations where version in ('6535', '7320')"
           REMOTE
           echo "::notice title=todo-pile::open $(sed -n '/== open total/{n;n;n;p}' /tmp/tp.txt)"
