@@ -14,6 +14,7 @@ alter table public.program_settings add column ticket_intake_enabled boolean not
 alter table public.program_settings add column ticket_intake_senders text
   check (ticket_intake_senders is null or (ticket_intake_senders ~ '^\s*[^\s,@]*@[^\s,@]+\.[^\s,@]+(\s*,\s*[^\s,@]*@[^\s,@]+\.[^\s,@]+)*\s*$'
     and ticket_intake_senders !~* '(^|[\s,])@(gmail|googlemail|outlook|hotmail|live|msn|yahoo|icloud|me|aol|proton|protonmail)\.'));
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
 comment on column public.program_settings.ticket_intake_enabled is 'REQ-1552: notices sent to tickets@in.carmacars.ca and ticket photos from the renter''s return are kept and read by themselves';
 comment on column public.program_settings.ticket_intake_senders is 'REQ-1552: who else than active staff may send a notice to tickets@: addresses or @domains, separated by commas; empty: staff only';
 
