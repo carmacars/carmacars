@@ -153,6 +153,11 @@ test('an agent\'s question: full screen, one line while the person is busy, back
   const s = { busy: false, aside: [] as string[], onPage: false };
   assert.deepEqual([askView([q('a'), q('b')], now, s).mode, askView([q('a'), q('b')], now, s).more], ['full', 1]);
   assert.equal(askView([q('a')], now, { ...s, busy: true }).mode, 'bar', 'typing or on a call: never over it');
+  assert.equal(askView([q('a')], now, { ...s, busy: 'hold' }).mode, 'none', 'somebody signs or hands a car over: out of sight');
+  // the marks AskScreen looks for stand on those screens
+  const src = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  for (const [mark, file] of [['esign-flow', 'signing/EsignFlow'], ['sign-doc-form', 'pdf-sign/SignDocument'], ['checklist', 'field/Checklist']] as const) assert.ok(src('../ask/AskScreen.tsx').includes(`[data-testid="${mark}"]`) && src(`../${file}.tsx`).includes(`data-testid="${mark}"`), mark);
+  assert.match(src('../portal/SignaturePad.tsx'), /className={`sigpad/);
   assert.equal(askView([q('a')], now, { ...s, aside: ['a'] }).mode, 'bar', 'the record is open beside it');
   assert.equal(askView([q('a')], now, { ...s, onPage: true }).mode, 'none', 'its own page is open');
   const off = { off_until: '2027-01-02T17:00:00Z' };
