@@ -42,3 +42,24 @@ select test.throws('a return before the pickup is refused',
   $$select app.fleet_availability(test.id('r44av_sales'), '{"from": "2027-03-05 10:00", "to": "2027-03-03 10:00"}')$$, '%after the pickup%');
 select test.eq('Sales reads it through the door',
   jsonb_typeof(app.door(test.id('r44av_sales'), 'aal1', 'va_read', 'fleet_availability', '{"from": "2027-03-03 10:00 America/Toronto", "to": "2027-03-05 10:00 America/Toronto", "_va": "sales"}') -> 'cars'), 'array');
+
+-- REQ-318: the portal pages answer fast because these rules, asked once for each booking, keep their plan (written in SQL with a
+-- search_path they are planned again on every call: the trips that ended took 14 times as long)
+select test.eq('REQ-318: no rule asked for each booking of a list is planned again on every call',
+  (select string_agg(p.proname, ', ' order by p.proname) from pg_proc p join pg_language l on l.oid = p.prolang
+    where p.pronamespace = 'app'::regnamespace and l.lanname = 'sql' and p.proname in ('booking_paid_cents', 'booking_rental_paid_cents', 'insurer_paid_cents', 'insurer_paid_extra',
+      'later_lines_open', 'later_money_free', 'later_money_taken', 'later_money_spare', 'rental_paid_over', 'booking_all_in', 'booking_all_in_pre2370', 'card_part_paid',
+      'agreed_return', 'keeping_until', 'extension_asked_until', 'unpaid_hold_over', 'booking_counts_for_owner', 'owner_period_rentals_pre2781', 'owner_period_rentals_pre5612',
+      'standard_terms', 'vehicle_split_terms', 'listing_cover_shown', 'seo_match_one', 'call_attempted')), null::text);
+-- the same answers: no row stays no row, a number stays a number, and the same car's turnaround
+select test.eq('REQ-318: a booking with nothing to give back, no agreed return and a car with no made cover answer as before',
+  (select concat_ws('/', app.booking_paid_cents(b.id) = (select coalesce(sum(p.amount_cents), 0) from payments p where p.booking_id = b.id and p.status = 'succeeded' and p.kind in ('charge', 'capture') and p.purpose <> 'deposit'), app.later_money_spare(b.id), app.card_part_paid(b.id, 'deposit'), (select count(*) from app.later_money_free(b.id)),
+          app.agreed_return(b.id) is null, to_jsonb(app.listing_cover_shown(b.vehicle_id)) is null,
+          app.turnaround_minutes(b.vehicle_id) = coalesce((select v.turnaround_block_minutes from vehicles v where v.id = b.vehicle_id), (app.settings()).turnaround_buffer_minutes, 0))
+     from bookings b where b.booking_number = 'R44AV-1'), 't/0/0/0/t/t/t');
+begin;   -- read before the commit: two leads of one person are merged then
+insert into leads (kind, name, email, phone) values ('contact', 'Robin Twice', 'r318.a@example.test', '+1 (647) 555-0131'), ('contact', 'Robin Twice', 'r318.b@example.test', '6475550131'), ('contact', 'No Phone', 'r318.c@example.test', null);
+select test.eq('REQ-318: the same phone written in another way is still the same lead twice, and a lead with no phone is nobody''s',
+  (select string_agg(l.email || '>' || coalesce((select string_agg(d.email, ',') from app.lead_duplicates(l) d), '-'), ' ' order by l.email) from leads l where l.email like 'r318.%'),
+  'r318.a@example.test>r318.b@example.test r318.b@example.test>r318.a@example.test r318.c@example.test>-');
+commit;

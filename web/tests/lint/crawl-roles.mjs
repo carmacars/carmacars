@@ -13,12 +13,12 @@
 // --part i/n (CI runs the large portals in parallel jobs): the same crawl, but this run renders and checks only the pages
 // whose shape falls in part i of n (a hash of the shape); the other pages are still requested (status checked) and their
 // links followed from the server's HTML, so the n parts together render and check every page one run would.
-import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import postgres from 'postgres';
 import { privateName } from './private-names.mjs';
+import { HOME, pick, signIn } from './role-accounts.mjs';
 
 // the browsers of this machine when present; otherwise Playwright's own cache (CI caches ~/.cache/ms-playwright)
 if (!process.env.PLAYWRIGHT_BROWSERS_PATH && fs.existsSync('/opt/pw-browsers')) process.env.PLAYWRIGHT_BROWSERS_PATH = '/opt/pw-browsers';
@@ -36,58 +36,9 @@ const [PART, PARTS] = (/^(\d+)\/(\d+)$/.exec(arg('--part', '1/1')) ?? [0, 1, 1])
 if (!(PARTS >= 1 && PART >= 1 && PART <= PARTS)) throw new Error('--part i/n: 1 <= i <= n');
 // FNV-1a of the shape: which part renders it
 const mine = (sh) => { let h = 0x811c9dc5; for (let i = 0; i < sh.length; i++) h = Math.imul(h ^ sh.charCodeAt(i), 0x01000193) >>> 0; return h % PARTS === PART - 1; };
-const PW = 'crawl-roles password 1';
 const FRESH = process.argv.includes('--fresh'); // new bare accounts instead of the richest existing ones
 const sql = postgres(process.env.DATABASE_URL ?? 'postgresql://postgres@127.0.0.1:54322/carmacars', { max: 2, onnotice: () => {} });
 
-const hash = (pw) => { const salt = randomBytes(16); return `scrypt$${salt.toString('base64')}$${scryptSync(pw, salt, 64).toString('base64')}`; };
-
-// ------------------------------------------------------------------ who signs in
-async function pick(role) {
-  const no2fa = sql`and not exists (select 1 from local_auth.factors f where f.user_id = u.id and f.verified_at is not null)`;
-  const q = {
-    renter: sql`select u.id, u.email from users u join renters r on r.user_id = u.id where true ${no2fa}
-                order by (select count(distinct b.status) from bookings b where b.renter_id = r.id) desc, (select count(*) from bookings b where b.renter_id = r.id) desc limit 1`,
-    owner: sql`select u.id, u.email from users u join owners o on o.user_id = u.id where true ${no2fa}
-               order by (select count(*) from owner_statements s where s.owner_id = o.id) desc, (select count(*) from vehicles v where v.owner_id = o.id) desc limit 1`,
-    investor: sql`select u.id, u.email from users u join investors i on i.user_id = u.id where true ${no2fa}
-                  order by (select count(*) from investments x where x.investor_id = i.id) desc limit 1`,
-    admin: sql`select u.id, u.email from users u join user_roles r on r.user_id = u.id and r.role = 'admin' where u.status = 'active' ${no2fa}
-               order by u.created_at limit 1`,
-    field: sql`select u.id, u.email from users u join staff_profiles p on p.user_id = u.id and p.staff_type = 'field' where p.is_active ${no2fa}
-               and exists (select 1 from user_roles r where r.user_id = u.id and r.role = 'field')
-               order by (select count(*) from field_jobs j where j.assigned_to = u.id) desc limit 1`
-  };
-  // (a staff profile whose sign-in lost its role, as a test's clean-up leaves it, is not that role's portal)
-  const va = /^va_(cs|finance|fleet|sales)$/.exec(role)?.[1];
-  const rows = va
-    ? await sql`select u.id, u.email from users u join staff_profiles p on p.user_id = u.id and p.staff_type = 'va' and p.va_function = ${va}::va_function
-                where p.is_active and coalesce(array_length(p.cover_functions, 1), 0) = 0 ${no2fa}
-                  and exists (select 1 from user_roles r where r.user_id = u.id and r.role = 'va')
-                order by (select count(*) from tasks t where t.assigned_to = u.id) desc limit 1`
-    : await q[role];
-  // a fresh stack (CI before any end-to-end run) may have no account of a role: make a bare one
-  if (!rows[0] || FRESH) rows.splice(0, 1, await create(role, va));
-  const { id, email } = rows[0];
-  await sql`insert into local_auth.users (id, email, password_hash) values (${id}, ${email}, ${hash(PW)})
-            on conflict (id) do update set password_hash = excluded.password_hash, email = excluded.email`;
-  return { id, email };
-}
-
-async function create(role, va) {
-  const id = randomUUID(); const email = `crawl-${role.replace('_', '-')}-${Date.now()}@example.test`;
-  await sql`insert into local_auth.users (id, email, password_hash) values (${id}, ${email}, ${hash(PW)})`;
-  await sql`select public.register_account(${id}, ${email}, ${'Crawl ' + role}, null)`;
-  if (role !== 'renter') await sql`delete from user_roles where user_id = ${id} and role = 'renter'`;
-  if (role === 'owner') { await sql`insert into user_roles (user_id, role) values (${id}, 'owner') on conflict do nothing`; await sql`insert into owners (user_id, owner_type, legal_name, status, email) values (${id}, 'individual', 'Crawl Owner', 'active', ${email})`; }
-  if (role === 'investor') { await sql`insert into investors (user_id, legal_name, investor_type, status, email) values (${id}, 'Crawl Investor', 'individual', 'active', ${email})`; }
-  if (role === 'admin') await sql`insert into user_roles (user_id, role) values (${id}, 'admin') on conflict do nothing`;
-  if (va) { await sql`insert into user_roles (user_id, role) values (${id}, 'va') on conflict do nothing`; await sql`insert into staff_profiles (user_id, home_address, home_postal_code, staff_type, va_function, is_active) values (${id}, '1 Test Lane, Testville', 'X9X 9X9', 'va', ${va}::va_function, true)`; }
-  if (role === 'field') { await sql`insert into user_roles (user_id, role) values (${id}, 'field') on conflict do nothing`; await sql`insert into staff_profiles (user_id, home_address, home_postal_code, staff_type, field_function, is_active) values (${id}, '1 Test Lane, Testville', 'X9X 9X9', 'field', 'driver', true)`; }
-  return { id, email };
-}
-
-const HOME = { anon: '/', renter: '/account', owner: '/owner', investor: '/investor', admin: '/admin', field: '/staff/field', va_cs: '/staff', va_finance: '/staff', va_fleet: '/staff', va_sales: '/staff' };
 const ROLES = Object.keys(HOME).filter((r) => !ONLY.length || ONLY.includes(r));
 // The other portals' homes: every role is also sent there, to see the refusal page is a good page.
 const PORTALS = ['/account', '/owner', '/investor', '/admin', '/staff', '/staff/field'];
@@ -124,16 +75,6 @@ const IGNORE_CONSOLE = [/Download the React DevTools/];
 const problems = [];
 const report = { base: BASE, at: new Date().toISOString(), roles: {} };
 const bad = (role, where, what) => problems.push(`[${role}] ${where}: ${what}`);
-
-async function signIn(page, who, home) {
-  await page.goto(BASE + '/sign-in', { waitUntil: 'networkidle' });
-  const nec = page.getByRole('button', { name: 'Necessary only' }).first();
-  if (await nec.isVisible().catch(() => false)) await nec.click();
-  await page.locator('input[type="email"]').fill(who.email);
-  await page.locator('input[type="password"]').fill(PW);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.waitForURL((u) => u.pathname.startsWith(home), { timeout: 30_000 });
-}
 
 /** REQ-655: a greyed-out primary button says what is needed first: its aria-describedby names a visible hint (WhyDisabled), or a
  *  hint of the same form or card sits beside it. A button that is only busy (aria-busy) or hidden is left out. */
@@ -303,7 +244,7 @@ async function gameOverflow(page) {
 
 // ------------------------------------------------------------------ crawl one role
 async function crawlRole(browser, role) {
-  const who = role === 'anon' ? null : await pick(role);
+  const who = role === 'anon' ? null : await pick(sql, role, FRESH);
   const stats = { who: who?.email ?? null, pages: 0, links: 0, forms: 0, toggles: 0, skippedShapes: 0 };
   report.roles[role] = stats;
   if (role !== 'anon' && !who) { bad(role, 'setup', 'no account of this role in the database'); return; }
@@ -318,7 +259,7 @@ async function crawlRole(browser, role) {
     const u = new URL(r.url());
     if (u.origin === BASE && r.status() >= 400 && r.request().resourceType() !== 'document' && !ownTiles(u.pathname)) errors.push(`request ${r.request().method()} ${u.pathname}${u.search} answered ${r.status()}`);
   });
-  if (who) await signIn(page, who, HOME[role]);
+  if (who) await signIn(page, BASE, who, HOME[role]);
   else await page.goto(BASE + '/', { waitUntil: 'networkidle' });
 
   const queue = [HOME[role], ...PORTALS.filter((p) => p !== HOME[role])];
