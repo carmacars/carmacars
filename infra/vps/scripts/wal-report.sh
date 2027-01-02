@@ -28,10 +28,11 @@ echo "== files on the disk that no record of the site names, by bucket: files, M
 V=/opt/carmacars/supabase/volumes/storage
 known=$(mktemp); disk=$(mktemp)
 docker exec supabase-db psql -U supabase_admin -d postgres -XAtc "select bucket_id || '/' || name || '/' || version from storage.objects where version is not null" | sort > "$known"
-find "$V" -type f -printf '%P\t%s\n' | sed -E 's#^(stub/stub/|[^/]+/stub/)##' | sort > "$disk"
+find "$V" -type f -printf '%P\t%s\t%TY-%Tm-%Td\n' | sed -E 's#^(stub/stub/|[^/]+/stub/)##' | sort > "$disk"
 echo "records: $(wc -l < "$known"), files: $(wc -l < "$disk")"
-awk -F '\t' -v K="$known" 'BEGIN { while ((getline l < K) > 0) k[l] = 1 } { split($1, a, "/"); t[a[1]]++; if (!($1 in k)) { n[a[1]]++; b[a[1]] += $2 } } END { for (x in t) if (x ~ /^[a-z-]+$/) printf "%s | files %d | without a record %d | %.0f MB\n", x, t[x], n[x], b[x] / 1e6 }' "$disk" | sort
+awk -F '\t' -v K="$known" 'BEGIN { while ((getline l < K) > 0) k[l] = 1 } { split($1, a, "/"); t[a[1]]++; if (!($1 in k)) { n[a[1]]++; b[a[1]] += $2; if ($3 > d[a[1]]) d[a[1]] = $3 } } END { for (x in t) if (x ~ /^[a-z-]+$/) printf "%s | files %d | without a record %d | %.0f MB | newest %s\n", x, t[x], n[x], b[x] / 1e6, d[x] }' "$disk" | sort
 rm -f "$known" "$disk"
+docker inspect supabase-storage --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^(PG_QUEUE_ENABLE|STORAGE_BACKEND|TUS_[A-Z_]*|IMAGE_TRANSFORMATION_ENABLED)=' || true
 echo "== the visit records of REQ-367: rows by choice, their copies in the audit log"
 P "select choice, count(*), min(recorded_at)::date, max(recorded_at)::date from cookie_consents group by 1 order by 2 desc"
 P "select entity_table, count(*), min(at)::date, max(at)::date, count(*) filter (where at > now() - interval '24 hours') as last_24h from audit_log group by 1 order by 2 desc" 15
@@ -49,29 +50,46 @@ done
 echo "== the second copy on Google Drive: $(jq -r '"\(.state) at \(.at), \(.database_copies // 0) database copies"' /opt/carmacars/state/drive-backup.json 2> /dev/null || echo 'no result yet')"
 echo "== scheduled jobs by runs a day"
 P "select j.jobname, j.schedule, count(*) as runs_24h from cron.job_run_details d join cron.job j using (jobid) where d.start_time > now() - interval '24 hours' group by 1, 2 order by 3 desc" 30
-echo "== the log's own records, newest files on the server (at most 60), by kind and by table"
-DATA=/opt/carmacars/supabase/volumes/db/data
-mapfile -t segs < <(find "$DATA/pg_wal" -maxdepth 1 -type f -regextype posix-extended -regex '.*/[0-9A-F]{24}' -printf '%f\n' | sort)
+# the archived log of the last day, file by file (bucket to the server's disk, removed again): which tables filled it
+HOURS="${WAL_HOURS:-24}"; [ "$(df -B1G --output=avail /opt/carmacars | tail -n 1 | tr -dc 0-9)" -ge 40 ] || HOURS=2
+echo "== the archived log of the last $HOURS hours, by table"
+D=/opt/carmacars; DATA=$D/supabase/volumes/db/data
+W=$(mktemp -d "$D/wal-report.XXXXXX"); trap 'rm -rf "$W"' EXIT; mkdir "$W/f"
 cur=$(P "select pg_walfile_name(pg_current_wal_lsn())" 1)
-done_segs=(); for s in "${segs[@]}"; do [[ "$s" < "$cur" ]] && done_segs+=("$s"); done
-n=${#done_segs[@]}; from=$((n > 60 ? n - 60 : 0))
-if [ "$n" -gt 0 ]; then
-  first=${done_segs[$from]}; last=${done_segs[$((n - 1))]}
-  echo "files: $((n - from)), from $(date -u -d "@$(stat -c %Y "$DATA/pg_wal/$first")" +%FT%TZ) to $(date -u -d "@$(stat -c %Y "$DATA/pg_wal/$last")" +%FT%TZ)"
-  dump() { docker exec supabase-db nice -n 19 pg_waldump -q -p /var/lib/postgresql/data/pg_wal "$first" "$last" 2> /dev/null || echo "pg_waldump stopped with $?" >&2; }
-  map=$(mktemp); P "select pg_relation_filenode(c.oid), case when c.relkind = 'i' then coalesce((select t.relname || ' (index ' || c.relname || ')' from pg_index i join pg_class t on t.oid = i.indrelid where i.indexrelid = c.oid), c.relname) when c.relkind = 't' then coalesce((select t.relname || ' (long values)' from pg_class t where t.reltoastrelid = c.oid), c.relname) else c.relname end from pg_class c where pg_relation_filenode(c.oid) is not null" 100000 > "$map"
-  # only the record's kind, its length, its first relation and whether it holds full pages are read from each line
-  dump | awk -v M="$map" '
-    BEGIN { while ((getline l < M) > 0) { split(l, a, " \\| "); nm[a[1]] = a[2] } }
-    { k = $2; if (!match($0, /len \(rec\/tot\): *[0-9]+\/ *[0-9]+/)) next
-      t = substr($0, RSTART, RLENGTH); sub(/.*\/ */, "", t); t += 0; f = ($0 ~ / FPW/); tot += t; kind[k] += t; kn[k]++; if (f) { fp += t; kf[k] += t }
-      r = "none"; if (match($0, /rel [0-9]+\/[0-9]+\/[0-9]+/)) { split(substr($0, RSTART + 4, RLENGTH - 4), b, "/"); r = (b[3] in nm) ? nm[b[3]] : "another or dropped relation" }
-      rb[r] += t; rn[r]++; if (f) rf[r] += t }
-    END { printf "total %.1f MB, of it in records with full pages %.1f MB\n", tot / 1e6, fp / 1e6
-      for (k in kind) printf "kind %s: %d records, %.1f MB, with full pages %.1f MB\n", k, kn[k], kind[k] / 1e6, kf[k] / 1e6 | "sort -t, -k2 -rn | head -n 14"
-      close("sort -t, -k2 -rn | head -n 14")
-      for (r in rb) printf "%.1f MB | %s | %d records | full pages %.1f MB\n", rb[r] / 1e6, r, rn[r], rf[r] / 1e6 | "sort -rn | head -n 60" }'
-  rm -f "$map"
+if [[ "$cur" =~ ^[0-9A-F]{24}$ ]]; then
+  n=$((HOURS * 12)); at=$((16#${cur:8:8} * 256 + 16#${cur:16:8}))
+  for ((i = at - n; i < at; i++)); do printf '%s%08X%08X\n' "${cur:0:8}" $((i / 256)) $((i % 256)); done \
+    | nice -n 19 xargs -P 4 -I{} sh -c "'$D/bin/walg' wal-fetch {} '$W/f/{}' < /dev/null > /dev/null 2>&1"
+  echo "files fetched: $(find "$W/f" -maxdepth 1 -type f | wc -l) of $n"
+  P "select pg_relation_filenode(c.oid), coalesce((select t.relname || ' (index)' from pg_index i join pg_class t on t.oid = i.indrelid where i.indexrelid = c.oid), (select t.relname || ' (long values)' from pg_class t where t.reltoastrelid = c.oid), (select u.relname || ' (long values)' from pg_index i join pg_class u on u.reltoastrelid = i.indrelid where i.indexrelid = c.oid), c.relname) from pg_class c where pg_relation_filenode(c.oid) is not null" 100000 > "$W/map"
+  img=$(docker inspect -f '{{.Config.Image}}' supabase-db)
+  # only each record's kind, length, relations, pages and full-page sizes are read; nothing of a record's content is printed.
+  # A page is written whole the first time it changes after a checkpoint: "if a checkpoint came every 30 or 60 minutes" counts
+  # each page once in 6 or 12 files of 5 minutes
+  # shellcheck disable=SC2016 # expanded in the container
+  docker run --rm --network none --cpu-shares 128 -v "$W/f:/w:ro" --entrypoint sh "$img" -c 'for f in $(ls /w | sort); do echo "FILE $f"; pg_waldump -b "/w/$f" 2> /dev/null; done' \
+    | awk -v M="$W/map" '
+      BEGIN { while ((getline l < M) > 0) { split(l, a, " [|] "); nm[a[1]] = a[2] } }
+      function rel(s,  b) { if (!match(s, /rel [0-9]+\/[0-9]+\/[0-9]+/)) return "none"; split(substr(s, RSTART + 4, RLENGTH - 4), b, "/"); return (b[3] in nm) ? nm[b[3]] : "temporary or dropped" }
+      function flush() { if (len) { rest = len - fp; if (rest < 0) rest = 0; kb[kind] += rest; kf[kind] += fp; rb[first ? first : "none"] += rest; rn[first ? first : "none"]++; tot += len } len = 0; fp = 0; first = "" }
+      /^FILE / { flush(); n++; w6 = int(n / 6); w12 = int(n / 12); next }
+      /^rmgr: / { flush(); kind = $2; if (match($0, /len \(rec\/tot\): *[0-9]+\/ *[0-9]+/)) { t = substr($0, RSTART, RLENGTH); sub(/.*\/ */, "", t); len = t + 0 } next }
+      /blkref #/ { r = rel($0); if (!first) first = r
+        if ($0 ~ /FPW/) { z = 8192; if (match($0, /length: [0-9]+/)) z -= substr($0, RSTART + 8, RLENGTH - 8); if (match($0, /saved: [0-9]+/)) z -= substr($0, RSTART + 7, RLENGTH - 7)
+          fp += z; full += z; pages++; rf[r] += z; match($0, /rel .* blk [0-9]+/); k = substr($0, RSTART, RLENGTH)
+          if (!((w6, k) in s6)) { s6[w6, k] = 1; f6 += z } if (!((w12, k) in s12)) { s12[w12, k] = 1; f12 += z } } }
+      END { flush(); printf "raw log %.0f MB; full pages %d, %.0f MB; the same with a checkpoint every 30 minutes %.0f MB, every 60 minutes %.0f MB\n", tot / 1e6, pages, full / 1e6, f6 / 1e6, f12 / 1e6
+        for (k in kb) printf "kind %s | changes %.1f MB | full pages %.1f MB\n", k, kb[k] / 1e6, kf[k] / 1e6
+        for (r in rb) all[r] = 1; for (r in rf) all[r] = 1
+        for (r in all) printf "%.1f MB | %s | %d records | changes %.1f MB | full pages %.1f MB\n", (rb[r] + rf[r]) / 1e6, r, rn[r], rb[r] / 1e6, rf[r] / 1e6 | "sort -rn | head -n 70" }'
+  # the full pages of three files, packed page by page as the other setting (wal_compression = zstd) would
+  mkdir "$W/p"; chmod 777 "$W/p"
+  for f in $(find "$W/f" -maxdepth 1 -type f -printf '%f\n' | sort | awk 'NR % 90 == 45'); do
+    docker run --rm --network none --cpu-shares 128 -v "$W/f:/w:ro" -v "$W/p:/p" --entrypoint pg_waldump "$img" --save-fullpage="/p/$f" "/w/$f" > /dev/null 2>&1
+  done
+  echo "three sample files: $(find "$W/p" -type f | wc -l) full pages; lz4 is what the log holds now, zstd page by page: $(command -v zstd > /dev/null && find "$W/p" -type f -print0 | xargs -0 -r zstd -3 -q --no-check --rm && find "$W/p" -type f -printf '%s\n' | awk '{t += $1} END {printf "%.2f MB", t / 1e6}')"
+  for f in $(find "$W/f" -maxdepth 1 -type f -printf '%f\n' | sort | awk 'NR % 90 == 45'); do docker run --rm --network none -v "$W/f:/w:ro" --entrypoint pg_waldump "$img" -b "/w/$f" 2> /dev/null; done \
+    | awk '/FPW/ { z = 8192; if (match($0, /length: [0-9]+/)) z -= substr($0, RSTART + 8, RLENGTH - 8); if (match($0, /saved: [0-9]+/)) z -= substr($0, RSTART + 7, RLENGTH - 7); t += z; n++ } END { printf "the same %d pages with lz4: %.2f MB\n", n, t / 1e6 }'
 fi
 echo "== raw size of the log files still on the server: $(du -sm "$DATA/pg_wal" | cut -f1) MB; waiting to be sent: $(find /opt/carmacars/wal-spool -type f 2>/dev/null | wc -l) files"
 # the counters as they are: two reports an hour apart give what each statement wrote in between
