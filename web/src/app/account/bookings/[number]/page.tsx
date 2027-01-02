@@ -1,3 +1,4 @@
+import { stop } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { WIZ } from '@/features/booking/wizard-copy';
 import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
@@ -19,6 +20,8 @@ import { returnReportable, selfPickupOffered } from '@/features/returns/claim';
 import { Back, PriceBreakdown } from '@/features/portal/Blocks';
 import { AddToCalendar } from '@/features/portal/AddToCalendar';
 import { PickupCountdown } from '@/features/portal/PickupCountdown';
+import { PickupSteps } from '@/features/portal/PickupSteps';
+import { ourPlace } from '@/features/portal/our-place';
 import { requestNow } from '@/features/va/lanes';
 import { googleWalletReady, walletReady } from '@/server/wallet';
 import { InfoReply } from '@/features/portal/InfoReply';
@@ -235,6 +238,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {/* r50 hotfix 2: Add to calendar (Apple, Google, Outlook, .ics) from the offer on; the live countdown once the booking is confirmed */}
       {countdownOn && <section className="stack" aria-label="Your pickup" data-testid="pickup-block">
         {b.status === 'confirmed' && <PickupCountdown until={b.pickup_at} initialMs={pickupLeft} place={placeText(b.pickup_place ?? addr, b.pickup_method, true)} />}
+        {b.status === 'confirmed' && <PickupSteps b={b} place={ourPlace(b.pickup_place, addr)} tel={tel} phone={phone} />}
         <div className="row"><AddToCalendar number={b.booking_number} car={`${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`} pickup={b.pickup_at} ret={b.return_at} place={placeText(b.pickup_place ?? addr, b.pickup_method, true)} /></div>
       </section>}
       {!['cancelled', 'declined', 'expired', 'closed', 'no_show'].includes(b.status) ? (
@@ -279,7 +283,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       )}
       {openQ.length > 0 && (
         <section className="pu-panel pu-panel--next" id="questions" aria-labelledby="pt-q"><h2 className="pu-title" id="pt-q">A question from our team</h2>
-          {/* order: the questions in the order asked */ openQ.map((q) => <div key={q.id} className="stack"><p className="pt-note">{q.question}</p>{q.reply_by && <p className="small muted">Please answer by {when(q.reply_by)}.</p>}<InfoReply number={b.booking_number} requestId={q.id} /></div>)}
+          {/* order: the questions in the order asked */ openQ.map((q) => <div key={q.id} className="stack"><p className="pt-note">{q.question}</p>{q.reply_by && <p className="small muted">Please answer by {stop(when(q.reply_by))}</p>}<InfoReply number={b.booking_number} requestId={q.id} /></div>)}
         </section>
       )}
 
@@ -359,7 +363,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                 <p className="small">{d.identity_verified_on ? 'Verified' : 'Not verified yet'}{d.role === 'additional' ? `. ${d.accepted_at ? 'Accepted the agreement' : `Waiting for ${d.full_name} to accept`}` : ''}</p>
                 {(() => { const l = links.find((x) => x.booking_driver_id === d.id && !x.signed_at); return l && !d.accepted_at ? (
                   <DriverLink number={b.booking_number} signerId={l.signer_id} name={d.full_name} url={l.url} expired={l.expired} expiresText={when(l.expires_at)}
-                    sentText={l.sent_at ? `Last emailed ${when(l.sent_at)}.` : null} />) : null; })()}
+                    sentText={l.sent_at ? `Last emailed ${stop(when(l.sent_at))}` : null} />) : null; })()}
               </li>
             ))}</ul>
           </PortalCard>}

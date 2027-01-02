@@ -284,6 +284,39 @@ select test.eq('ticket sweep: the search is kept for the rental without a review
 select test.ok('ticket sweep: once every city is searched late enough, an old rental with nothing held leaves the list (7877)',
   test.dgb('RR-N') is not null and app.drr_sweep_rows(now(), now())::text like '%RR-N%' and test.rr_all_searched('RR-N') not like '%RR-N%', null);
 select test.ok('ticket sweep: with a deposit still held it stays (7877)', test.rr_all_searched('RR-N', true) like '%RR-N%', null);
+-- REQ-1231 (7985): a plate put right is searched again under the right one; a car that got new plates keeps the old one on its past rentals
+create function test.rr_replate(p_real boolean) returns text language plpgsql as $$ declare v text; w text; begin
+  update deposit_reviews set plate = (select plate from vehicles where id = test.id('vehicle:RRM')) where booking_id = test.dgb('RR-M');
+  if p_real then insert into vehicle_plate_history (vehicle_id, plate, from_date) select id, plate, current_date - 200 from vehicles where id = test.id('vehicle:RRM'); end if;   -- date-safe: only has to be long before the rental
+  update vehicles set plate = 'RIGHT77' where id = test.id('vehicle:RRM');
+  v := (select (plate = 'RIGHT77')::text from deposit_reviews where booking_id = test.dgb('RR-M')) || '/' || (select clear from app.booking_ticket_places(test.dgb('RR-M')) where place_key = 'burlington')
+    || '/' || (select clear from app.booking_ticket_places(test.dgb('RR-N')) where place_key = 'burlington');
+  begin perform test.rr_check('{"place": "burlington", "result": "none_found", "plates": ["RIGHT77"]}'); w := 'taken'; exception when sqlstate '22023' then w := 'refused'; end;
+  v := v || '/' || w || '/' || (select clear from app.booking_ticket_places(test.dgb('RR-M')) where place_key = 'burlington');
+  raise exception 'back' using errcode = 'P0099';
+exception when sqlstate 'P0099' then return v; end $$;
+select test.eq('ticket sweep: a corrected plate moves to the review and the sweep, its search is made again, another car keeps its own (7985)', test.rr_replate(false), 'true/false/true/taken/true');
+select test.eq('ticket sweep: new plates on a car leave its past rental and its search as they were (7985)', test.rr_replate(true), 'false/true/true/refused/true');
+create function test.rr_all_mark(p text) returns void language sql as $$
+  insert into deposit_review_ticket_checks (booking_id, place_key, place_name, result, checked_by) select test.dgb(p), x ->> 'key', x ->> 'name', 'none_found', test.id('rr_fin')
+    from jsonb_array_elements((app.settings()).deposit_review_ticket_places) x on conflict (booking_id, place_key) do nothing $$;
+create function test.rr_shared_plate() returns text language plpgsql as $$ declare v text; begin
+  update vehicles set plate = 'XXXXXXXX' where id in (test.id('vehicle:RRM'), test.id('vehicle:RRN'));
+  perform test.dg_hold('RR-M', now() + interval '10 days');
+  update deposit_review_sweeps set plates = app.drr_sweep_rows(null) where run_on = (select max(run_on) from deposit_review_sweeps);
+  update vehicles set plate = 'WRONG77' where id = test.id('vehicle:RRM');
+  perform test.rr_check('{"place": "burlington", "result": "none_found", "plates": ["XXXXXXXX"]}');
+  v := (select string_agg(b.booking_number || ':' || p.clear, ',' order by b.booking_number) from bookings b cross join lateral app.booking_ticket_places(b.id) p where b.id in (test.dgb('RR-M'), test.dgb('RR-N')) and p.place_key = 'burlington')
+    || '/' || (select count(*) from tasks where task_type = 'plate_changed_checks');
+  update vehicles set plate = 'RIGHT77' where id = test.id('vehicle:RRM');
+  v := v || '/' || (select count(*) from tasks where task_type = 'plate_changed_checks' and detail like '%WRONG77 to RIGHT77%RR-M.%');
+  perform test.rr_all_mark('RR-M');
+  v := v || '/' || app.tickets_clear(test.dgb('RR-M')) || '/' || (app.deposit_blockers(test.dgb('RR-M'))::text like '%The plate was changed after this rental%');
+  update tasks set status = 'done', completed_at = now() where task_type = 'plate_changed_checks';
+  v := v || '/' || app.tickets_clear(test.dgb('RR-M'));
+  raise exception 'back' using errcode = 'P0099';
+exception when sqlstate 'P0099' then return v; end $$;
+select test.eq('ticket sweep: a car leaves the placeholder it shared with another; a real looking old plate is asked about, and the deposit waits for the answer (7985)', test.rr_shared_plate(), 'RR-M:false,RR-N:true/0/1/false/true/true');
 -- REQ-1231 (7942): a ticket known from its mailed notice is no search of the plate
 create temp table rr_kb as select count(*) n from deposit_review_ticket_checks where place_key in ('ajax', 'vaughan');
 create temp table rr_k0 as select test.rr_check(jsonb_build_object('place', p, 'result', 'ticket', 'note', 'Mailed notice', 'plates', jsonb_build_array((select plate from vehicles where id = test.id('vehicle:RRA'))),
@@ -501,6 +534,10 @@ select test.ok('prepared: more than what is left is taken off', test.rr_prepare(
 select test.eq('prepared: no money held is taken off', test.rr_prepare('RR-5', '$50.00'), 'cancelled:Not released: no deposit is held on this booking');
 select test.ok('prepared: one already released is done, not refused', test.rr_prepare('RR-2', '$50.00') like 'done:Already released: $%');
 select test.eq('prepared: one the deposit covers stays', test.rr_prepare('RR-8', '$1.00'), 'open:-');
+-- REQ-1428 (Jan 1 2027): two refunds of other amounts on one booking both stay beside the release; the same one twice is one To do
+insert into tasks (task_type, title, booking_id, queue) select 'api_prepared_money', 'Prepared by Claude: refund of ' || x || ' on RR-8', test.dgb('RR-8'), 'admin' from unnest(array['$800.00', '$200.00', '$200.00']) x;
+select app.job_todo_sweep();
+select test.eq('prepared: each amount stays, a second one of the same goes', (select string_agg(substring(title from '\$[0-9.]+') || ':' || status, ' ' order by title, status) from tasks where task_type = 'api_prepared_money' and booking_id = test.dgb('RR-8') and title not like '%99,999%'), '$1.00:open $200.00:cancelled $200.00:open $800.00:open');
 select test.rr_msg('RR-8', 'the door is dented too', now());
 select app.job_todo_sweep();
 select test.ok('prepared: damage in a message takes it off, with the words', (select status || ':' || completion_note from tasks where task_type = 'api_prepared_money' and title like '%$1.00 on RR-8') like 'cancelled:Not released: A message mentions damage%dented%');

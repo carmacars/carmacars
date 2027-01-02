@@ -270,11 +270,13 @@ for (const p of [...new Set([...auditPaths, ...extra, ...cars, ...hubs, ...landi
   const programmatic = vehiclePaths.has(p) || heavy(p) || /^\/(car-rental|detailing|body-shop|buy)\/[^/]+\/[^/]+$/.test(p) || placeSample.has(p);
   if (programmatic) {
     const kit = /<div class="kit-text"[^>]*>([\s\S]*?)<\/div>/.exec(h)?.[1];
-    // the year-in-place pages (REQ-678) carry their text in depth sections, not in a kit-text block: count the words of the main text
-    const mainText = /^\/cars\/[^/]+\/[^/]+\/\d{4}\/[^/]+$/.test(p) ? decode((/<main\b[\s\S]*?<\/main>/.exec(h)?.[0] ?? '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ')) : '';
+    // the year-in-place pages (REQ-678), the renting and owning pages and a search term's first page carry their text in depth sections, not in a kit-text block: count the words of the
+    // main text without the lists of links and the cards for our other services. A term's first page is a list of makes: 40 words of its own
+    const mainText = /^\/cars\/[^/]+\/[^/]+\/\d{4}\/[^/]+$|^\/rent-vs-own\/|^\/t\/[^/]+$/.test(p) ? decode((/<main\b[\s\S]*?<\/main>/.exec(h)?.[0] ?? '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<ul class="chips"[\s\S]*?<\/ul>|<section[^>]*aria-labelledby="h-services"[\s\S]*?<\/section>/g, '').replace(/<[^>]+>/g, ' ')) : '';
     const words = kit ? decode(kit.replace(/<[^>]+>/g, ' ')).split(/\s+/).filter(Boolean).length : mainText.split(/\s+/).filter(Boolean).length;
     rec.kitWords = words;
-    if (words < 200) bad(p, `programmatic page with ${words} words of kit text (want 200 or more)`);
+    const want = /^\/t\/[^/]+$/.test(p) ? 40 : 200;
+    if (words < want) bad(p, `programmatic page with ${words} words of kit text (want ${want} or more)`);
   }
   rec.links = [...h.matchAll(/<a\b[^>]*\bhref="([^"#?]+)/g)].map((m) => m[1].replace(SITE, '').replace(BASE, ''));
 }

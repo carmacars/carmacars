@@ -345,6 +345,7 @@ update program_settings set trackers_available = false, owner_auto_approve = tru
 create temp table rfa as select k, pg_temp.rfa(k) as j from unnest(array['plain', 'terms', 'old', 'stop', 'reply']) k;
 update owners o set user_id = test.id('rfa_' || k) from rfa where o.id = (j ->> 'owner_id')::uuid;
 create function pg_temp.rfa_app(p text) returns uuid language sql as $f$ select (j ->> 'application_id')::uuid from rfa where k = p $f$;
+create function pg_temp.rfa_onb(p text) returns uuid language sql as $f$ select ob.id from vehicle_onboardings ob where ob.vehicle_id = (select (j #>> '{vehicles,0,vehicle_id}')::uuid from rfa where k = p) $f$;
 create function pg_temp.rfa_car(p text) returns uuid language sql as $f$ select (j #>> '{vehicles,0,vehicle_id}')::uuid from rfa where k = p $f$;
 insert into owner_terms (owner_id, vehicle_id, revenue_share_bps, effective_from) select (j ->> 'owner_id')::uuid, null, 3000, app.today() from rfa where k = 'terms';
 update owner_applications set created_at = now() - interval '3 days' where id = pg_temp.rfa_app('old');
@@ -354,7 +355,18 @@ select app.application_owner_reply(test.id('rfa_reply'), jsonb_build_object('id'
 select test.eq('own approval: an owner''s answer goes to Sales', (select queue::text from tasks where task_type = 'owner_application_reply' and related_id = pg_temp.rfa_app('reply')), 'sales');
 select test.ok('own approval: the tracker asks nobody to approve it', not exists (select 1 from tasks where task_type = 'owner_stage_turn' and vehicle_id = pg_temp.rfa_car('plain') and status = 'open'),
   app.owner_app_hold(pg_temp.rfa_app('plain')));
+-- 7990: an email already queued for the owner when the website approves
+insert into notification_outbox (code, category, priority, audience, recipient_user_id, to_address, owner_id, entity, entity_id, dedupe_key)
+select c, 'transactional', 2, 'owner', test.id('rfa_plain'), 'rfa_plain@example.test', (j ->> 'owner_id')::uuid, 'vehicle_onboarding', case n when 3 then gen_random_uuid() else pg_temp.rfa_onb(k) end, 'rfa:' || n
+  from rfa, (values (1, 'owner_account_created'), (2, 'owner_application_received'), (3, 'owner_application_received')) x(n, c) where k = 'plain';
 select app.owner_apps_settle();
+create function pg_temp.rfa_waiting(p text) returns bigint language sql as $f$ select count(*) from app_events e join owner_applications a on a.id = pg_temp.rfa_app(p) where e.processed_at is null
+  and (e.code = 'owner_master_agreement_ready' and e.entity_id = a.owner_id or e.code = 'owner_application_received' and e.entity_id = pg_temp.rfa_onb(p)) $f$;
+select test.ok('own approval: "we are checking it" is not sent beside the approval, and stays for one a person decides', pg_temp.rfa_waiting('plain') = 0 and pg_temp.rfa_waiting('terms') > 0
+  and (select string_agg(status, '/' order by dedupe_key) from notification_outbox where dedupe_key like 'rfa:%') = 'queued/skipped/queued', pg_temp.rfa_waiting('terms')::text);
+insert into documents (kind, storage_bucket, storage_path, template_version, owner_id, uploaded_by)
+select 'enrollment_agreement', 'agreements', 'owners/rfa/' || coalesce(v, 'own') || '.pdf', v, (j ->> 'owner_id')::uuid, test.id('rfa_plain') from rfa, unnest(array['v1', null]) v where k = 'plain';
+select test.eq('own approval: a file the site makes to be signed asks nobody, an upload does', (select string_agg(d.storage_path, ' ') from tasks t join documents d on d.id = t.related_id where t.task_type = 'check_owner_document' and d.storage_path like 'owners/rfa/%'), 'owners/rfa/own.pdf');
 select test.eq('own approval: only the one on the standard terms',
   (select string_agg(k || ':' || a.status, ' ' order by k) from rfa join owner_applications a on a.id = (j ->> 'application_id')::uuid), 'old:new plain:approved reply:new stop:new terms:new');
 select test.eq('own approval: a person is asked, with the reason', (select count(*) filter (where k = 'terms' and detail like '%because terms were agreed%') || '/' || count(*) filter (where k = 'stop' and detail like '%because nothing automatic%') || '/' || count(*)

@@ -76,7 +76,9 @@ export async function autoReply(channel: Channel, sender: string, question: stri
     if (notRenting(text)) return await record({ ...base, answer: '', confident: false, reason: 'about their own car or their own offer, not a rental: an agent answers' });
     const t0 = Date.now();
     const { channelAnswer } = await import('@/server/chat');
-    const c = await channelAnswer(text).catch(() => null);
+    // REQ-1529: what was said on this channel in the last three days: "Jan 9 to 11" after "when is the Mustang free" is about the Mustang
+    const history = (await rpc('server_channel_history', { p: { channel, sender } }, SR).catch(() => [])) as unknown as Array<{ sender: 'visitor' | 'ai'; body: string }>;
+    const c = await channelAnswer(text, Array.isArray(history) ? history : []).catch(() => null);
     if (c) return await record({ ...base, model: c.model, neurons: 0, duration_ms: Date.now() - t0, ok: true, error: null, answer: labelled(c.reply, channel), confident: true, confidence: 1, faq: [] });
     return await record({ ...base, answer: '', confident: false, reason: entries.length ? 'neither the FAQ nor the assistant is sure' : 'no FAQ entry is close to it and the assistant is not sure' });
   } catch (e) {

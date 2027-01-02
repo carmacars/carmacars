@@ -360,7 +360,7 @@ def build():
     g.task('A payment received another way', 'An owner or renter paid by e-Transfer, cheque, cash or bank transfer.')
     g.steps([
         f'Owner invoice: on {B("Payments, deposits, refunds")}, find it under Owner invoices owing and press {B("Record payment")}.',
-        f'Renter: beside the failed payment, press {B("Paid another way")}. Or open the booking\'s Money tab: under Money by part press {B("Record a payment")}, choose what it is for (the rental, fees, the deposit or a later charge) and how it was paid, then {B("Record it")}.',
+        f'Renter: beside the failed payment, press {B("Paid another way")}. Or open the booking\'s Money tab: under Money by part press {B("Record a payment")}, choose what it is for (the rental, fees, the deposit or a later charge) and how it was paid (for cash, write who took it), then {B("Record it")}.',
         'Choose Paid by, the Date received and the Reference (the cheque number for a cheque). Leave Amount empty for the full balance; type less for a partial payment.',
         f'Add the proof if you have it (a screenshot or a photo of the cheque), then press {B("Record payment")}.',
     ])
@@ -377,6 +377,7 @@ def build():
         f'A deposit taken in cash or by e-Transfer is given back the same way: the task Give the deposit back the way it came; then press {B("Returned")} with the reference or receipt number.',
     ])
 
+    g.task('Money a renter owes', f'The Finance agent asks for it: every day from 9 am to 8 pm it writes to each renter with an amount that is due, up to six times in about three weeks, with a pay link. Write {B("do not chase")} in the booking\'s notes, with the reason, and it asks nothing for that booking. Take the words out and it starts again. Renters who do not answer come as one To do, "Call about money owed". A car that is still out with rental money more than 5 days late goes to an Admin: never tell the renter that we may fetch it.')
     g.task('Settle a deposit', f'The deposit is never given back by itself. Finance or an Admin settles it after the return: on the booking\'s Money tab, under Deposit, press {B("Settle the deposit")}. When the Check-out statement is not issued yet, the form asks for it first: press {B("Issue the statement")}.')
     g.steps([
         'The form shows the deposit, what is still available, the charges owed from the statement and what is taken from the deposit for them. What the deposit does not cover is charged to the card on file; with no card (or a card declined), the renter gets a pay link by email and text, and Finance has a task until it is paid.',
@@ -448,7 +449,7 @@ def build():
     g.steps([
         f'Open the booking. Under {B("Check-in, check-out and signing")} open {B("Check in with photos already taken")} (pickup) or {B("Check out with photos already taken")} (return).',
         f'Under {B("Entering this for a field person")} pick their name. The list shows active field staff only.',
-        f'Upload the photos, the dashboard photo and the selfie they sent. Confirm or type the odometer and the fuel. Set the time the car was handed over or returned.',
+        f'Upload the photos, the dashboard photo and the selfie they sent. Confirm or type the odometer and the fuel. Set the time the car was handed over or returned. A return a day or more from the booked end asks for a tick: {B("The car is here and the time is right")}.',
         f'Press {B("Check in on one screen")} or {B("Check out on one screen")}. The report shows the field person as the one who did it and you as the one who entered it; they get a notice.',
         'The usual gates still apply: the deposit, the renter\'s signature on the check-in report and the tracker. Only an Admin can go past the deposit or the signature, with a reason. A job assigned to another field person cannot be entered for someone else: reassign it first.',
     ])

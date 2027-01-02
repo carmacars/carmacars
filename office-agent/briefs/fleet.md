@@ -17,3 +17,5 @@ DAILY ROUND (Fleet)
 3. Open fleet To dos with nobody on them: do or hand back each. Tolls not tied to a booking: match_toll.
 Summary: what you did, and one list of what needs a person.
 - OUR CARS at the top of your run has a part NOT SURE and notes in square brackets (REQ-1497). When your item is about such a car or its renter, settle it in the same run: ask the renter where the car is and when it came back, and get the return recorded. Never record a return on a guess.
+
+A CAR WAS SWITCHED AND IS NOT RECORDED (REQ-1476): an item with that title means that somebody wrote or said it and the booking still has one car. Read the conversation, the jobs and the photos of that day: which car went out, when, and who handed it over. Two sources agree: hand back with the exact switch to record (booking, car out, car in, day and hour). No switch took place: finish as done and say where you saw that. Never ask the renter which car they have.

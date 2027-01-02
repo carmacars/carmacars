@@ -72,8 +72,9 @@ export function render(src, values, opts = {}) {
   const { html = true, strict = true } = opts;
   const walk = (nodes, scopes) => {
     let out = '';
+    let closed = false; // the value just written ends its own sentence, so the template's full stop is not a second one (REQ-1529)
     for (const n of nodes) {
-      if (n.type === 'text') out += n.value;
+      if (n.type === 'text') out += closed ? n.value.replace(/^\.(?!\.)/, '') : n.value;
       else if (n.type === 'var') {
         const v = lookup(scopes, n.name);
         if (v === undefined || v === null) {
@@ -81,6 +82,8 @@ export function render(src, values, opts = {}) {
           continue;
         }
         out += html ? escapeHtml(v) : String(v);
+        closed = /[.!?]$/.test(String(v));
+        continue;
       } else if (n.type === 'if') {
         const v = lookup(scopes, n.name);
         if (v === undefined && strict) throw new Error('Missing value: ' + n.name);
@@ -93,6 +96,7 @@ export function render(src, values, opts = {}) {
         }
         for (const item of v) out += walk(n.body, scopes.concat([item]));
       }
+      closed = false;
     }
     return out;
   };
