@@ -14452,6 +14452,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7348_req1259_insurer_cheques_credit_the_sourcer.sql; supabase/migrations/7370_req1259_all_four_cheques_in_the_held_run.sql; supabase/migrations/7371_req1259_cheque_shares_never_wait_for_the_academy.sql
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1259 lines); supabase/tests/99_r35c_payroll.sql (7370 and 7371 lines)
 - Done when: on the live site the four paid insurer rentals each carry an approved commission of 10% of the invoice subtotal, and the next rental billed to that insurer shows the partner and the commission without anyone setting it.
+- Live check: sql select 'zz_nov_run_approved' <> '' and exists (select 1 from field_pay_runs where period_start = '2026-11-01' and status in ('approved','paid') and payouts_released_at is not null)
+- Live check: sql select 'zz_nov_bank_lines_all_paid' <> '' and not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id join staff_payout_accounts a on a.user_id = l.staff_id and a.is_current where r.status in ('approved','paid') and l.currency = 'CAD' and l.net_cents > 0 and l.status <> 'paid' and app.staff_bank_usable(a))
+- Live check: sql select 'zz_waiting_lines_were_asked' <> '' and not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status = 'approved' and l.status = 'pending' and l.currency = 'CAD' and l.net_cents > 0 and not app.staff_is_test(l.staff_id) and not exists (select 1 from notification_outbox n where n.dedupe_key = 'staff_payout_bank_needed:' || l.staff_id || ':' || l.run_id and n.status = 'sent'))
+- Live check: sql select 'zz_at_most_one_waiting' <> '' and (select count(*) from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status = 'approved' and l.status = 'pending' and l.net_cents > 0 and not app.staff_is_test(l.staff_id)) <= 1
+- Live check: sql select 'zz_no_verify_todo' <> '' and not exists (select 1 from tasks t where t.status = 'open' and t.task_type ilike '%verify%' and t.title ilike '%staff%bank%')
+- Live check: sql select 'zz_wallet_was_short_once' <> '' and exists (select 1 from tasks t where t.dedupe_key like 'wallet_short:%')
+- Live check: sql select 'zz_waiting_person_is_locked' <> '' and exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.status = 'approved' and l.status = 'pending' and l.net_cents > 0 and not app.staff_is_test(l.staff_id) and app.inactive_locked(l.staff_id))
+- Live check: sql select 'zz_inactive_field_lock_exists' <> '' and exists (select 1 from users u where app.user_is_field(u.id) and app.inactive_locked(u.id))
+- Live check: sql select 'zz_rates_2027' <> '' and exists (select 1 from payroll_tax_rates where tax_year = 2027)
+- Live check: sql select 'zz_canary_must_fail' <> '' and false
 - Live check: sql select not exists (select 1 from staff_commissions c join bookings b on b.id = c.booking_id where c.kind = 'partner_sourced' and b.bill_to = 'insurer' and app.insurer_paid_in_full(b.id) and c.status not in ('void', 'reversed') and (c.status not in ('approved', 'paid') or c.amount_cents <> round((app.insurer_live_invoice(b.id)).amount_cents * c.rate_bps / 10000.0)))
 
 ### REQ-1272 Staff pay goes out with no manual review, for everyone who is owed (Dec 22 2026)
