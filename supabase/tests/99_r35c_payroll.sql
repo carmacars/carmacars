@@ -192,8 +192,8 @@ select test.eq('closed while staff need a second step', public.server_suspended_
 update program_settings set require_staff_two_step = false;
 select test.throws('only a bank account is taken', $$select test.prx_save('paypal')$$, 'Canadian bank account');
 select test.throws('with its transit number', $$select test.prx_save('bank_transfer', '')$$, 'Canadian bank account');
-select test.eq('the bank account is saved, and the Admins are alerted', format('%s|%s', test.prx_save('bank_transfer') ->> 'can_save',
-  exists (select 1 from app_events e where e.payload ->> 'rule' = 'staff_request' and e.payload ->> 'alert_title' = 'Pay details to verify: ' || (select coalesce(full_name, email) from users where id = test.id('prx_susp')))), 'false|t');
+select test.eq('the bank account is saved', test.prx_save('bank_transfer') ->> 'can_save', 'false');
+select test.ok('and the Admins are alerted', exists (select 1 from app_events e where e.payload ->> 'rule' = 'staff_request' and e.payload ->> 'alert_title' = 'Pay details to verify: ' || (select coalesce(full_name, email) from users where id = test.id('prx_susp'))));
 select test.throws('an account on file is not changed while suspended', $$select test.prx_save('bank_transfer')$$, 'Nothing is missing');
 select test.eq('and nothing more is asked', app.staff_details_missing(test.id('prx_susp')), '[]'::jsonb);
 select app.staff_access_end(test.id('prx_susp'), date '2026-03-20');
