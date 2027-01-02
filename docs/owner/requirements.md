@@ -17646,7 +17646,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/tests/lint/available-not-free.mjs (part of npm run lint), web/src/features/api-access/plain-words.test.ts (REQ-1550)
 - Done when: live, no screen, message or agent calls an available car free, and the lint check and the message check refuse it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8001')
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')
 
 ### REQ-1553 Every answered call, every car owner and every waiting customer gets a next step, by the agents alone (Jan 1 2027)
 - Status: in progress
