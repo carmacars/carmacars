@@ -11,25 +11,45 @@ function cfMail(hex: string): string {
   return out;
 }
 const words = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f'’]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+const MAIL = '(?:e-?mails?|messages?|pitches|submissions?|articles?|offers?|calls?|letters?)';
+const SELL = '(?:unsolicited|solicit\\w*|marketing|promotion\\w*|commercial|sales|advertis\\w*|spam|guest posts?|contributed (?:articles?|content)|press releases?)';
 const REFUSES: RegExp[] = [
-  /\bno (?:unsolicited|solicitation|soliciting|cold)\b[^.\n]{0,80}/i,
-  /\b(?:do not|don['’]t|please do not|not to) (?:send|e-?mail|contact|solicit)\b[^.\n]{0,60}\b(?:unsolicited|solicit\w*|marketing|promotion\w*|commercial|sales|advertis\w*|press releases?)\b[^.\n]{0,40}/i,
-  /\b(?:do(?:es)? not|don['’]t|will not|cannot) (?:accept|want|wish to receive|respond to|reply to)\b[^.\n]{0,60}\b(?:unsolicited|solicit\w*|marketing|promotion\w*|commercial|sales pitch\w*|guest posts?|contributed (?:articles?|content)|press releases?)\b[^.\n]{0,40}/i,
-  /\bunsolicited (?:e-?mails?|messages?|pitches|submissions?|articles?|offers?)\b[^.\n]{0,40}\b(?:not|deleted|ignored|refused)\b[^.\n]{0,40}/i
+  /\bno (?:unsolicited|solicit\w*|cold|spam|marketing|promotional|sales|commercial)\b[^.]{0,80}/i,
+  new RegExp(`\\b(?:do(?:es)? not|don['’]t|doesn['’]t|will not|won['’]t|cannot|can['’]t|not to|never) (?:\\w+ ){0,3}?(?:send|e-?mail|contact|solicit|accept|want|receive|respond|reply|use|take|publish)\\b[^.]{0,60}\\b${SELL}\\b[^.]{0,40}`, 'i'),
+  new RegExp(`\\bunsolicited ${MAIL}\\b[^.]{0,40}\\b(?:not|deleted|ignored|refused)\\b[^.]{0,40}`, 'i'),
+  new RegExp(`\\bnot (?:be used )?(?:for|to) (?:\\w+ ){0,3}?${SELL}\\b[^.]{0,40}`, 'i')
 ];
+/** Removes each part from `open` to `close` in one pass (a page made to be slow cannot hold the job up). */
+function cut(s: string, open: RegExp, close: (m: string) => string): string {
+  let out = '', at = 0;
+  const low = s.toLowerCase();
+  for (const m of s.matchAll(open)) {
+    if (m.index < at) continue;
+    const end = low.indexOf(close(m[0].toLowerCase()), m.index + m[0].length);
+    out += `${s.slice(at, m.index)} `;
+    if (end < 0) return out;
+    at = end;
+  }
+  return out + s.slice(at);
+}
+/** What is read of a page: a contact page is far smaller. */
+const MAX_HTML = 600_000;
 
 export interface PageFound { shown: boolean; named: boolean; refuses: string | null }
 export function readContactPage(html: string, want: { email: string; organization: string }): PageFound {
+  const page = html.slice(0, MAX_HTML);
   // hidden parts a visitor never sees do not count as published
-  const visible = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1\s*>/gi, ' ')
-    .replace(/<[^>]*\bdata-cfemail="([0-9a-f]{6,400})"[^>]*>/gi, (_, h: string) => ` ${cfMail(h)} `);
-  const links: string[] = [...visible.matchAll(/href\s*=\s*["']\s*mailto:([^"'?]+)/gi)].map((m) => { const s = decode(m[1]!); try { return decodeURIComponent(s); } catch { return s; } })
+  const visible = cut(cut(page, /<!--/g, () => '-->'), /<(?:script|style|noscript|template)\b/gi, (m) => `</${m.slice(1)}`)
+    .replace(/<[^<>]{0,800}\bdata-cfemail="([0-9a-f]{6,400})"[^<>]{0,800}>/gi, (_, h: string) => ` ${cfMail(h)} `);
+  const links: string[] = [...visible.matchAll(/href\s{0,5}=\s{0,5}["']\s{0,5}mailto:([^"'?<>]{3,300})/gi)].map((m) => { const s = decode(m[1]!); try { return decodeURIComponent(s); } catch { return s; } })
     .concat([...visible.matchAll(/\/cdn-cgi\/l\/email-protection#([0-9a-f]{6,400})/gi)].map((m) => cfMail(m[1]!)));
-  const text = decode(visible.replace(/<\/?(?:b|i|strong|em|span|a|wbr)\b[^>]*>/gi, '').replace(/<[^>]+>/g, ' ')).replace(/[ \t\r\f\v\u00a0]+/g, ' ');
+  // a block ends a sentence; a line break in the source does not
+  const text = decode(visible.replace(/<\/?(?:b|i|strong|em|span|a|wbr)\b[^<>]{0,2000}>/gi, '').replace(/<[^<>]+>/g, ' . ')).replace(/[\s\u00a0]+/g, ' ');
   const mail = want.email.toLowerCase();
-  const all: string[] = `${links.join(' ')} ${text}`.toLowerCase().match(/[a-z0-9._%+'-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/g) ?? [];
-  // the business's name, without "Inc." and the like, in the words of the page (its title included)
+  const all: string[] = `${links.join(' ')} ${text}`.toLowerCase().split(/[^a-z0-9._%+'@-]+/).map((w) => w.replace(/^[.'-]+|[.'-]+$/g, ''));
+  // the site carries the business's name: its title, without "Inc." and the like
   const name = words(want.organization).replace(/\b(inc|ltd|limited|corp|corporation|co|company|the)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const title = [/<title[^<>]{0,200}>([^<]{1,300})/i.exec(page)?.[1], /<meta[^<>]{0,200}og:site_name["'][^<>]{0,50}content=["']([^"'<>]{1,200})/i.exec(page)?.[1]].filter(Boolean).join(' ');
   const refuses = REFUSES.map((r) => r.exec(text)?.[0]).find(Boolean) ?? null;
-  return { shown: all.includes(mail), named: name.length >= 3 && ` ${words(text.replace(/\S+@\S+/g, ' '))} `.includes(` ${name} `), refuses: refuses ? refuses.trim().slice(0, 160) : null };
+  return { shown: all.includes(mail), named: name.length >= 5 && ` ${words(decode(title))} `.includes(` ${name} `), refuses: refuses ? refuses.trim().slice(0, 160) : null };
 }

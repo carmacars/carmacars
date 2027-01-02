@@ -14,12 +14,19 @@ test('the address counts only where a visitor sees it', () => {
   const hex = '01' + [...want.email].map((c) => (c.charCodeAt(0) ^ 1).toString(16).padStart(2, '0')).join('');
   assert.equal(readContactPage(`<a href="/cdn-cgi/l/email-protection" data-cfemail="${hex}">[email protected]</a>`, want).shown, true);
 });
+test('a page made to be slow is read in one pass', () => {
+  for (const part of ['<', '<!--', '<script ', 'href="mailto:', '<title', 'do not ', 'no ', 'a@']) {
+    const t = performance.now();
+    readContactPage(part.repeat(200_000), want);
+    assert.ok(performance.now() - t < 2000, part);
+  }
+});
 test('a page that refuses such email stops the letter', () => {
-  for (const t of ['No solicitation please.', 'Please do not send unsolicited marketing emails.', 'We do not accept guest posts.', 'Unsolicited emails will be deleted.', 'We don’t accept unsolicited pitches'])
+  for (const t of ['No solicitation please.', 'Please do not send unsolicited marketing emails.', 'We do not accept guest posts.', 'Unsolicited emails will be deleted.', 'We don’t accept unsolicited pitches', 'We do not accept\nunsolicited emails', 'The editor doesn\'t accept press releases.', 'No marketing emails please', 'No solicitors', 'This address is not for sales or marketing messages', 'We do not accept spam'])
     assert.ok(readContactPage(`<p>news@sample-weekly.test</p><p>${t}</p>`, want).refuses, t);
   for (const t of ['Send us your press release.', 'We accept guest posts.', 'Do not contact us about delivery before noon.'])
     assert.equal(readContactPage(`<p>${t}</p>`, want).refuses, null, t);
 });
-test('a page of somebody else does not name the business', () => {
-  assert.equal(readContactPage('<p>Other Paper: news@sample-weekly.test</p>', want).named, false);
+test('only the title of the site names the business', () => {
+  assert.equal(readContactPage('<title>Members of our club</title><p>Sample Weekly: news@sample-weekly.test</p>', want).named, false);
 });

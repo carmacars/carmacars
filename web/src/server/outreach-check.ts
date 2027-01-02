@@ -54,8 +54,10 @@ export async function readPublicPage(start: string): Promise<{ url: string; html
 export async function runOutreach(): Promise<{ checked: number; sent: number }> {
   const due = ((await rpc('server_outreach_due', {}, SR)) as unknown as Array<{ id: string; url: string; email: string; organization: string }> | null) ?? [];
   for (const c of due) {
-    const page = await readPublicPage(c.url).catch(() => null);
-    await rpc('server_outreach_checked', { p: { id: c.id, read: !!page, ...(page ? { url: page.url, ...readContactPage(page.html, c) } : {}) } as unknown as Json }, SR);
+    try {
+      const page = await readPublicPage(c.url).catch(() => null);
+      await rpc('server_outreach_checked', { p: { id: c.id, read: !!page, ...(page ? { url: page.url, ...readContactPage(page.html, c) } : {}) } as unknown as Json }, SR);
+    } catch (e) { console.error('outreach page check', e instanceof Error ? e.message.slice(0, 200) : 'failed'); }
   }
   const r = (await rpc('server_outreach_run', {}, SR)) as unknown as { sent?: number } | null;
   return { checked: due.length, sent: r?.sent ?? 0 };
