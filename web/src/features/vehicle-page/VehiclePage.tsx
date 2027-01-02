@@ -183,7 +183,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
               { name: 'fleet_number', label: 'Fleet number', value: v.fleet_number }, { name: 'class', label: 'Deposit class', type: 'select', value: v.class, options: classOptions(classes, v.class) },
               { name: 'home_location', label: 'Home area', value: v.home_location }, { name: 'allows_18_to_20', label: 'Drivers aged 18 to 20 allowed', type: 'bool', value: v.allows_18_to_20 },
               { name: 'bookings_enabled', label: 'Open for bookings', type: 'bool', value: v.bookings_enabled },
-              { name: 'extension_offers', label: 'Renters extend themselves', type: 'bool', value: v.extension_offers ?? true, hint: 'At the extension discount, approved at once when the car is free. Off: renters of this car ask and staff approve, at the regular price.' }]} />
+              { name: 'extension_offers', label: 'Renters extend themselves', type: 'bool', value: v.extension_offers ?? true, hint: 'At the extension discount, approved at once when the car is available. Off: renters of this car ask and staff approve, at the regular price.' }]} />
           </Card></PhoneFold>
           <PhoneFold title="Value for the Protection Plan" icon="shield" hint="What the car is worth"><Card title="Value for the Protection Plan" testId="vehicle-cover-value">
             {(() => {

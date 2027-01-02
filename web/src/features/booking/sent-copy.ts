@@ -21,7 +21,7 @@ export const SENT = {
   pickupDay: 'Pickup day', pickupDayBody: (t: SentTokens) => `We take the deposit ${t.depWhen}. Bring your original licence and, if you paid by card, that card. We walk around the car with you and hand over the keys.`,
   /** the second step's text follows "By email" and the address */
   enquirySteps: (t: SentTokens, match: boolean) => [
-    [match ? 'We confirm the similar car' : 'We find a similar real car', `The same kind of car at a similar price, free for your dates. ${t.reply}, day or night.`, t.brand],
+    [match ? 'We confirm the similar car' : 'We find a similar real car', `The same kind of car at a similar price, available for your dates. ${t.reply}, day or night.`, t.brand],
     ['You get the car and its price', ' or by phone, with every fee and HST. If you like it, we send the offer to approve.', t.brand],
     ['You decide', 'Nothing is booked until you approve, sign and pay. If it is not right, tell us and we look again.', 'You']
   ] as Array<[string, string, string]>,

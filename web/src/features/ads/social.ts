@@ -14,7 +14,7 @@ export interface Draft { slot_date: string; kind: DraftKind; channels: SocialCha
 export interface Facts { today: string; site_url: string; rules: Rules; cars: CarFacts[] }
 
 export const KIND_WORDS: Record<string, string> = {
-  new_car: 'New car', featured_car: 'Featured car', price_highlight: 'Price highlight', weekend_list: 'Free this weekend', seasonal: 'Seasonal trip',
+  new_car: 'New car', featured_car: 'Featured car', price_highlight: 'Price highlight', weekend_list: 'Available this weekend', seasonal: 'Seasonal trip',
   owner_program: 'Owner program', requirements: 'Requirements', custom: 'Written by staff'
 };
 
@@ -27,7 +27,7 @@ const BANK: Record<string, Bank> = {
     'Your car could earn while you are not using it. In the CarmaCars owner program your car goes on our fleet insurance policy, we handle the renters and pay you monthly. Fees apply. Details: {link}',
     'Thinking about what your car costs you when it is parked? CarmaCars rents cars out for their owners: on our fleet insurance policy, renters handled by us, paid to you monthly. Fees apply. Learn more: {link}'
   ],
-  weekend_head: ['Free this weekend on CarmaCars:', 'Still free for the weekend:', 'Plans this weekend? These cars are free:'],
+  weekend_head: ['Available this weekend on CarmaCars:', 'Still available for the weekend:', 'Plans this weekend? These cars are available:'],
   req: [
     'What you need to rent with CarmaCars: {age}, a G2 or G licence, one coverage option (OPCF 27 on your own policy, your credit card\'s rental coverage, or the CarmaCars Protection Plan) and a refundable deposit hold on the day of pickup. Rentals up to {max} days.',
     'Renting with CarmaCars, in short: you are {age}, you hold a G2 or G licence, you pick one coverage option (your own OPCF 27, your credit card\'s coverage or our Protection Plan) and a refundable deposit hold on the day of pickup. Up to {max} days.'

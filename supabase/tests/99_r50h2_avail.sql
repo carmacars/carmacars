@@ -53,7 +53,7 @@ select test.eq('Change the car lists the Forte (status cleaning)',
 
 -- ================================================================ 2. the refusal names the blocker (5195)
 select test.eq('a booked car: the refusal names the booking, its status and dates',
-  app.car_change_refusal(pg_temp.bk('AV-1'), test.id('vehicle:AVB')) like 'That car is not free for the whole of these dates: blocked by booking AV-BUSY (confirmed, %', true);
+  app.car_change_refusal(pg_temp.bk('AV-1'), test.id('vehicle:AVB')) like 'That car is not available for the whole of these dates: blocked by booking AV-BUSY (confirmed, %', true);
 select test.eq('a blocked car: the refusal names the block, its reason and its source',
   app.car_change_refusal(pg_temp.bk('AV-1'), test.id('vehicle:AVC')) like '%blocked by a calendar block (service, added by staff, %', true);
 select test.throws('the booking write names the booking in the way',

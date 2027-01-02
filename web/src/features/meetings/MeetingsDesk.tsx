@@ -36,7 +36,7 @@ function BookForm({ v, lead, withId, onDone }: { v: MeetingsPage; lead: { id: st
   });
   const book = () => start(async () => {
     const local = outside && manual ? manual : '';
-    if (!local && !at) { setMsg({ ok: false, text: 'Pick a free time first.' }); return; }
+    if (!local && !at) { setMsg({ ok: false, text: 'Pick an available time first.' }); return; }
     const r = await meetingAct('meeting_book', { title, mode, minutes, ...(local ? { starts_local: local } : { starts_at: at }), people, note, outside_hours: outside, ...(lead ? { lead: lead.id } : {}) });
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
     setTitle(''); setPeople([]); setNote(''); reset(); setManual(''); setOutside(false);
@@ -72,7 +72,7 @@ function BookForm({ v, lead, withId, onDone }: { v: MeetingsPage; lead: { id: st
             {!shown.length && <span className="muted">Nobody matches.</span>}
           </div>
         </div>
-        <div><button type="button" className="btn btn--ghost btn--sm" disabled={pending || (!lead && !people.length)} title={!lead && !people.length ? 'Tick who to meet first' : undefined} onClick={load} data-testid="meeting-find">Show free times</button></div>
+        <div><button type="button" className="btn btn--ghost btn--sm" disabled={pending || (!lead && !people.length)} title={!lead && !people.length ? 'Tick who to meet first' : undefined} onClick={load} data-testid="meeting-find">Show available times</button></div>
         {slots && <SlotPicker slots={slots} value={at} onPick={setAt} testId="meeting-slots" />}
         {v.admin && (
           <details>

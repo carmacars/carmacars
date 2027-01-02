@@ -83,7 +83,7 @@ export function OwnerTimeline({ tl, title, testId = 'owner-timeline' }: { tl: Tl
             <div className="ob-tl__lane">
               {tl.today !== null && <span className="ob-tl__today" style={{ left: `${tl.today}%` }} aria-hidden="true" />}
               {r.bars.map((x) => <span key={x.id} className={`ob-bar ob-bar--${x.kind}${x.clippedStart ? ' is-cut-start' : ''}${x.clippedEnd ? ' is-cut-end' : ''}`} style={{ left: `${x.left}%`, width: `${x.width}%` }} title={x.title} data-testid="owner-timeline-bar"><span className="vh">{x.title}</span></span>)}
-              {!r.bars.length && <span className="ob-tl__free">Free these weeks</span>}
+              {!r.bars.length && <span className="ob-tl__free">Available these weeks</span>}
             </div>
           </div>))}
       </div>

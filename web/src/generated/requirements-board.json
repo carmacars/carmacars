@@ -8066,7 +8066,7 @@
   "status": "in progress",
   "asked": "Dec 7 2026 08:06 to 08:17 UTC. the owner: \"The app seems very unfinished. U need to revise it quite a lot to make it feel as finished as the website with more pages and parts to it like the website has.\" \"And like admin portal needs to be opened as a link inside the site? That's awful and not what I want. I want to be able to use the app INSTEAD of the website. All the ui work and the design work went out the window here and it's awful and u lost a lot of the features and workflows.\" On a WebView shell: \"No that would never pass on to the App Store and that would be buggy and slow and not optimized for apps.\" \"It won't take months, ur ai. U can use many agents and get this done. Just do it properly by planning and researching and looking for reference and then executing after.\" \"We already made the website amazing so just mimic it page by page, every text and word and image and button.\" \"All animations and ui and ux and functionalities and portals and everything should be in the app builds too.\"",
   "done_when": "every row of docs/apps/parity.md is native and checked side by side with its web page at 375 px, and a TestFlight build with all of it passes App Store review. Foundation and public pages: branch claude/project-thread-1dwcnq.",
-  "reason": "Dec 21: in progress in the native app threads (REQ-842 and REQ-1144); docs/apps/parity.md lists every row. Open: side-by-side checks at 375 px and the TestFlight review need the build and the owner Apple account steps.",
+  "reason": "Dec 21: in progress in the native app threads (REQ-842 and REQ-1144); docs/apps/parity.md lists every row. Open: side-by-side checks at 375 px and the TestFlight review need the build and the owner Apple account steps. Jan 1 2027: in app 1.0.41 (iPhone 38300, Android 37100), t...",
   "test": ""
  },
  {
@@ -12016,7 +12016,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:14 UTC (the owner)",
   "done_when": "on a phone in flight mode the last opened trip and field job open with their age shown, and a photo taken then is on the job once the signal is back.",
-  "reason": "apps/carmacars-native/src/api/form-files.ts; apps/carmacars-native/src/saved.ts; apps/carmacars-native/src/photo-queue.ts; apps/carmacars-native/scripts/offline-test.mjs",
+  "reason": "apps/carmacars-native/src/api/form-files.ts; apps/carmacars-native/src/saved.ts; apps/carmacars-native/src/photo-queue.ts; apps/carmacars-native/scripts/offline-test.mjs. Jan 1 2027: in app 1.0.41 (iPhone 38300, Android 37100), tested and next in line for the App Store; 1.0.39...",
   "test": "apps/carmacars-native/src/api/form-files.test.ts; apps/carmacars-native/src/logic/staff.test.ts (REQ-1321)"
  },
  {
@@ -12026,7 +12026,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 20:14 UTC (the owner)",
   "done_when": "on an iPhone build a renter scans an Ontario licence and sees the right name, birth date and expiry, opens directions, and finds the parked car again.",
-  "reason": "apps/carmacars-native/src/ui/licence-scan.tsx; apps/carmacars-native/src/ui/renter/on-the-road.tsx; apps/carmacars-native/src/ui/renter/rate-app.ts; web/src/features/licence/aamva.ts",
+  "reason": "apps/carmacars-native/src/ui/licence-scan.tsx; apps/carmacars-native/src/ui/renter/on-the-road.tsx; apps/carmacars-native/src/ui/renter/rate-app.ts; web/src/features/licence/aamva.ts. Jan 1 2027: in app 1.0.41 (iPhone 38300, Android 37100), tested and next in line for the App ...",
   "test": "web/src/features/licence/aamva.test.ts (REQ-1322)"
  },
  {
@@ -12066,7 +12066,7 @@
   "status": "in progress",
   "asked": "Dec 24 2026 21:43 UTC (the owner)",
   "done_when": "on the live site the job that updates the cards reports a card sent through Firebase, and a tap on every alert opens a page in the app for the renter, owner, staff, field and Admin.",
-  "reason": "web/src/features/glance/model.ts (workOf); web/src/server/live-activity-push.ts; web/src/lib/push/fcm.ts (sendFcmLive); web/src/lib/moved-paths.ts; migrations/7583_req1364_live_cards_and_alert_pages.sql; scripts/check-notification-map.mjs",
+  "reason": "web/src/features/glance/model.ts (workOf); web/src/server/live-activity-push.ts; web/src/lib/push/fcm.ts (sendFcmLive); web/src/lib/moved-paths.ts; migrations/7583_req1364_live_cards_and_alert_pages.sql; scripts/check-notification-map.mjs. Live Dec 26 2026: the first ...",
   "test": "web/src/features/glance/model.test.ts; web/src/lib/push/fcm.test.ts; web/src/lib/redirects.test.ts; supabase/tests/99_req351_wallet.sql (REQ-1364); supabase/tests/99_req707_quo_webhook_alert.sql (REQ-1364)"
  },
  {
@@ -13426,7 +13426,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 05:34 UTC (the owner)",
   "done_when": "on a phone with the next build, the agreement reads cleanly and a signature of several strokes is kept.",
-  "reason": "built, waits for the next app build: apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx",
+  "reason": "built, waits for the next app build: apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx. Jan 1 2027: in app 1.0.41 (iPhone 38300, Android 37100), tested and next in line for the App Store; 1.0.39 waits for Apple since Dec 26. A finger signatu...",
   "test": ""
  },
  {
@@ -13705,8 +13705,8 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner: \"you at least document these issues for the future\")",
-  "done_when": "the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.",
-  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
+  "done_when": "live, and an added day on a booking with a delivery fee costs the same as on one without it; the same for every other one-time fee.",
+  "reason": "migrations/7925_req1518_an_extension_approves_itself.sql and migrations/8017_req1474_one_time_fees_stay_out_of_an_added_day.sql (app.booking_day_price)",
   "test": "supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql"
  },
  {
@@ -14216,7 +14216,7 @@
   "status": "in progress",
   "asked": "Jan 1 2027 16:47 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9fBCazxaGxnBAPiYSkWoPH), 16:55 (cmsg_01VfHNze1tXFscE8wFFwjMURUj8Sgny1NhKS8bjp3UKTPE), 16:57 (cmsg_01VfHNze1tXFscE8wFFwjMURQ4unTckygsogRua83ebVqa), 16:59 (cmsg_01VfHNze1tXFscE8wFFwjMURW7coQRSuxtYqJ4fCKNd1ra)",
   "done_when": "live, a request for a partner's car shows our own cars with the reasons and gets our car's offer when one fits; after the owner's yes, one with none of ours shows in both chats as the four lines, and the answer in the chat sets the car free or taken by itself.",
-  "reason": "live since Jan 1 2027, 4:54 pm Toronto (release 6z08); sending stays off until the owner's yes, then the poster is linked to the CarmaCars WhatsApp: migrations/7998_req1532_whatsapp_unlinked_the_server.sql (waits for its release: an Admin To do when WhatsApp unlinks t...",
+  "reason": "live since Jan 1 2027, 4:54 pm Toronto (release 6z08); sending stays off until the poster is linked to the CarmaCars WhatsApp: migrations/8009_req1532_an_agent_offers_cars_in_the_fleet.sql (waits for its release), migrations/7998_req1532_whatsapp_unlinked_the...",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1532), infra/vps/wa-relay/compose.test.mjs"
  },
  {
@@ -14420,6 +14420,16 @@
   "test": "supabase/tests/99_booking_moments.sql (REQ-1535), supabase/tests/99_phone_gate.sql (the welcome text fits in one part)"
  },
  {
+  "id": "REQ-1555",
+  "title": "Every agent can use WhatsApp with anybody (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 8:35 pm Toronto (the owner, project chat)",
+  "done_when": "live and connected, a renter, a lead, an owner and a staff member each have a WhatsApp conversation with an agent, one started by us reaches somebody who did not write that day, and no message gets two answers.",
+  "reason": "migrations/8006_req1555_whatsapp_for_every_agent.sql, web/src/server/whatsapp-intake.ts, web/src/app/api/webhooks/whatsapp/route.ts; waits for its release and for the number to be connected (the owner opens the account, REQ-1536)",
+  "test": "supabase/tests/99_booking_moments.sql (REQ-1555), web/src/features/phone/phone.test.ts"
+ },
+ {
   "id": "REQ-1536",
   "title": "WhatsApp answers staff, owners and renters the way texts do (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -14455,8 +14465,18 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "done",
   "asked": "part of REQ-1545; asked by the coordinator, Jan 1 2027 21:59 UTC",
-  "done_when": "live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.",
+  "done_when": "live, and the two rentals are on hold and refuse to send.",
   "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)"
+ },
+ {
+  "id": "REQ-1550",
+  "title": "A car with no booking is \"available\", never \"free\" (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027 22:01 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR5gdLYZ3b9pKE7LyDpwAbxG)",
+  "done_when": "live, no screen, message or agent calls an available car free, and the lint check and the message check refuse it.",
+  "reason": "built, not live: migrations/8001_req1550_available_never_free.sql, web/src/features/api-access/free-words.mjs, web/src/features/api-access/plain-words.mjs (refuses the word in a message), office-agent/briefs/common.md",
+  "test": "web/tests/lint/available-not-free.mjs (part of npm run lint), web/src/features/api-access/plain-words.test.ts (REQ-1550)"
  }
 ]

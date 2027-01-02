@@ -11,7 +11,7 @@ export const WIZ = {
   s1: 'Your dates', car: 'Car', chooseCar: 'Choose a car', yearLater: 'Year confirmed when you book.',
   dates: 'Pickup and return dates', datesHint: (maxDays: string) => `Tap the pickup date, then the return date. Hatched days are already booked. One booking covers up to ${maxDays} days.`,
   pickupTime: 'Pickup time', returnTime: 'Return time',
-  timesHint: (notice: string, turnaround: string) => `Any time, day or night, with at least ${notice}’ notice. Each car needs ${turnaround} between bookings, so a day next to another booking may only be free for part of it.`,
+  timesHint: (notice: string, turnaround: string) => `Any time, day or night, with at least ${notice}’ notice. Each car needs ${turnaround} between bookings, so a day next to another booking may only be available for part of it.`,
   whereGet: 'Where do you want to get the car?', whereReturn: 'Where will you return it?',
   ours: 'At our location', noCharge: 'No charge', oursBody: 'We send the address with your offer.',
   owner: 'At the car owner’s location', ownerBody: 'Offered for this car. We send the address with your offer.',

@@ -85,7 +85,7 @@ export function ExtendForm({ number, returnDate, returnTime, approved, hasCard =
       )}
     </div>
   );
-  if (req.res?.ok) return <p className="alert alert--ok" role="status"><span className="alert__title">Extension requested</span><span>It is approved at once when the car is free; otherwise we confirm it shortly. Once approved, you pay here.</span></p>;
+  if (req.res?.ok) return <p className="alert alert--ok" role="status"><span className="alert__title">Extension requested</span><span>It is approved at once when the car is available; otherwise we confirm it shortly. Once approved, you pay here.</span></p>;
   return (
     <div className="stack-lg">
       <DateTime id="pt-ext" label="New return date and time" date={date} time={time} onDate={setDate} onTime={setTime} min={returnDate} />

@@ -131,7 +131,7 @@ def build():
         'Waiting shows how long the renter has waited. Open the booking number.',
     ], shot=S('va-cs/03-requests-desktop', 0, 60, 1440, 700, pins=[(1, 390, 172), (2, 760, 270)]))
     g.steps([
-        'On the Review tab, check the request: the car is free, the renter, the places. The offer is already filled in from the request and the rate sheet. "Booked by type" means the renter asked for a kind of car and the site picked it: any change is to a similar car at the same price.',
+        'On the Review tab, check the request: the car is available, the renter, the places. The offer is already filled in from the request and the rate sheet. "Booked by type" means the renter asked for a kind of car and the site picked it: any change is to a similar car at the same price.',
         f'Only if something must change: open "Change the car, dates, price or extras (only if needed)", change it, then {B("Save without sending")} (or {B("Send the offer")} when it is ready).',
         f'Add a message and press {B("Send the offer")}. Within your limit you can also use {B("Approve (within my limit)")} or {B("Approve and send the pay link")}.',
         f'Can\'t do it? {B("Decline")} with Reason and any alternative. Need to know more? {B("Ask the renter")}.',
@@ -142,8 +142,8 @@ def build():
 
     g.task('An enquiry on an example car', 'Some cars on the site are marked "Example car": samples that show the kind of cars we rent. A request on one is an enquiry, never a booking.')
     g.steps([
-        f'The task Suggest a similar real car comes to To do with the enquiry number (EQ-1001 and up), the car asked for, the dates and the contact. When a real car was free for those dates, the task names it after {B("Free:")} (the same make and model first, else the same class and body at a similar price), and the person was told we have a similar car and will confirm it within 2 hours.',
-        f'Check the named car is still right for them (or find a real car of the same kind and price that is free for those dates), and make a {B("New quote")} for it.',
+        f'The task Suggest a similar real car comes to To do with the enquiry number (EQ-1001 and up), the car asked for, the dates and the contact. When a real car was available for those dates, the task names it after {B("Available:")} (the same make and model first, else the same class and body at a similar price), and the person was told we have a similar car and will confirm it within 2 hours.',
+        f'Check the named car is still right for them (or find a real car of the same kind and price that is available for those dates), and make a {B("New quote")} for it.',
         'Call or email the person with the car and the price, then mark the task done.',
     ])
     g.tip('Reply within the first reply target, as for any request. Never offer the example car itself: it does not exist.')
@@ -151,7 +151,7 @@ def build():
     g.task('A request from a vehicle page', 'Every make, model, year and trim page (carmacars.ca/cars/toyota/rav4/2023/xle, for example) has Request it, for the exact car the person wants.')
     g.steps([
         'The request arrives as an enquiry with the car named in the message ("About the car: 2023 Toyota RAV4 XLE") and an Enquiry task in To do.',
-        f'If we have that car, or one close to it, free for their dates, make a {B("New quote")} for it. If not, suggest the nearest car of the same kind and price.',
+        f'If we have that car, or one close to it, available for their dates, make a {B("New quote")} for it. If not, suggest the nearest car of the same kind and price.',
         'Reply by email or phone, then mark the task done.',
     ])
     g.tip('The pages say only what the data says: EPA fuel use, the Canadian trims and our own cars. Never promise equipment the page does not list.')
@@ -167,7 +167,7 @@ def build():
     g.task('Send an offer to a caller', f'Open {B("Send an offer")} (or {B("Send an offer")} beside a car in Find a car). No request needed: one screen, and the renter has the link.')
     g.steps([
         f'Find the customer by name, phone or email, or press {B("Add a new customer")}: full legal name, mobile, email and date of birth. Already on file with that email or phone? Use them: never a second record.',
-        'Choose the car (by car code, plate or name; each says Free or Not free), the dates and the places.',
+        'Choose the car (by car code, plate or name; each says Available or Not available), the dates and the places.',
         'The price: the rate sheet, a total or a rate per day, with the reason for a price you type. The deposit, discounts and fees are set by an Admin; customer service sets the Protection Plan price. Amounts I type, at the top of the price: Before tax, or After tax (HST included) to type what the renter pays, worked back to before tax for you. Or type the Total the renter pays (after tax): under the price, the short notice fee goes first, then (where you may change fees) the young driver fee and the Protection Plan, and the rental charge last.',
         'How the rental and the deposit are paid (card online, e-Transfer, cash, platform payout, the insurer; deposit by card hold, cash or e-Transfer), who found this client, the message, how long it is open (48 hours at most) and Email, Text or both.',
         f'Check the offer as the renter will see it on the right, then press {B("Send the offer")}.',
@@ -514,7 +514,7 @@ def build():
         'Turo has no calendar link: Turo\'s trip emails come in by themselves, find their car by themselves (Turo car number, plate, VIN, year, make, model, trim, colour, what earlier emails taught) and block it with the turnaround. Nothing to set up per car.',
         f'An email the reader cannot place waits as "Which car is this?": press {B("Which car is this?")} and press the right car (best guesses first). It is remembered for that car\'s next emails. If the dates or trip number are missing: {B("Add as a Turo trip")} (choose the car, check the dates) or {B("Dismiss")}. A trip whose email did not come: {B("Add a Turo trip")} on the car.',
         'Each Turo trip shows the guest\'s name and phone when Turo\'s email includes them. Contact a Turo guest only about their trip, never with promotions.',
-        f'Turo cannot read our calendar: under "Block on Turo", block each CarmaCars booking on the car\'s Turo calendar, then press {B("Done on Turo")}. Dates that changed or a booking cancelled here show the dates to free on Turo.',
+        f'Turo cannot read our calendar: under "Block on Turo", block each CarmaCars booking on the car\'s Turo calendar, then press {B("Done on Turo")}. Dates that changed or a booking cancelled here show the dates to unblock on Turo.',
         f'Getaround, Google Calendar or another platform with a calendar (iCal) link: open {B("Add a calendar link")}, choose the platform, paste it and press {B("Add the link")}. Copy the car\'s CarmaCars link for that platform with {B("Copy")} and paste it into the platform\'s calendar import.',
         'A double booking raises an urgent task for you and an email: move, swap or cancel one trip. A link that stops working raises a task after 3 failed reads: copy it from the platform again.',
     ])
@@ -660,7 +660,7 @@ def build():
         f'Open {P("Live", "Live visitors")}. "Live now" counts who is on the site now, "Visitors today" the people seen today. The page refreshes by itself every 15 seconds; the menu shows how many hot visitors are on the site. Each visitor shows a booking likelihood from 0 to 100 (Hot, Warm or Cold); the most likely to book come first.',
         '"Why" gives the three strongest reasons, for example "Pickup tomorrow · Saw $320 for 3 days · Tapped to call". The badges are all the signals; the dots say how strong each is.',
         'Each visitor shows a name when known, otherwise "Visitor from Toronto, phone", the page and car they are on, how many others look at that car now, and this visit\'s pages.',
-        f'Suggested: the next step and a message. Press {B("Invite to chat with this message")}, or {B("Edit the message")} first. Sales can {B("Offer a 10% discount code")} (one per visitor a week). {B("Assign to Sales")} hands the visitor to Sales with a task. When their dates are taken, {B("Suggest a similar free car")} writes the message for you.',
+        f'Suggested: the next step and a message. Press {B("Invite to chat with this message")}, or {B("Edit the message")} first. Sales can {B("Offer a 10% discount code")} (one per visitor a week). {B("Assign to Sales")} hands the visitor to Sales with a task. When their dates are taken, {B("Suggest a similar available car")} writes the message for you.',
         f'Press {B("Pages")} for the whole visit. Press {B("Start a chat")} to write your own short friendly message and press {B("Send")}: the visitor sees it in a bubble.',
         'A hot visitor raises an alert at the top of the page. Each action shows on the visitor ("Invited by Lena, 2 min ago"), so check it before writing.',
     ])
@@ -749,7 +749,7 @@ def build():
     g.task('Fleet: tasks and stock', 'Flowers and a chauffeur give Fleet a task to get them ready, due before pickup by their notice.')
     g.steps([
         f'Open {P("Cars", "Add-ons")}. Each add-on shows its price, its notice and how many are booked in the next 30 days.',
-        f'For seats, umbrellas and chargers, type how many we have under In stock and press {B("Save")}. Renters cannot ask for more than are free for their dates.',
+        f'For seats, umbrellas and chargers, type how many we have under In stock and press {B("Save")}. Renters cannot ask for more than are available for their dates.',
         'A confirmed booking with more than we have gives you an urgent task: find another or tell the renter.',
     ])
     g.para('Add-on revenue is CarmaCars\' own. It is never in a commission: your commission stays on the rental charge.')
@@ -762,7 +762,7 @@ def build():
     g.task('Open it', f'Press {B("Assistant")} at the top of the menu, or press Ctrl and / together (Cmd and / on a Mac). Esc closes it.')
     g.steps([
         'Type a question or what you want done, in your own words, and press Enter. Examples: "What needs doing today?", "Who has the Tesla?", '
-        '"Is the Corolla free from 2026-11-02 to 2026-11-04?", "Find booking R-000123".',
+        '"Is the Corolla available from 2026-11-02 to 2026-11-04?", "Find booking R-000123".',
         'Answers come as cards with links: open one to go straight to the screen.',
         'If something is missing or more than one thing matches, it asks and lists the choices. Press the one you mean.',
     ])

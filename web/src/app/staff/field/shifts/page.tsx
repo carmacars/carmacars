@@ -90,7 +90,7 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
         <FieldButton action="swap_answer" payload={{ id: x.id, accept: false }} label="Decline" testId={`swap-decline-${x.id}`} />
       </section>)}
       {(s.offers.length > 0 || openSlots.length > 0) && <>
-        <h2 className="fp-group-h">Free to claim{' '}<span className="small">{s.offers.length + openSlots.length}</span></h2>
+        <h2 className="fp-group-h">Open to claim{' '}<span className="small">{s.offers.length + openSlots.length}</span></h2>
         <div className="fp-stack">
           {/* order: shifts by start time */ s.offers.map((o) => <section key={o.id} className="fp-shiftcard is-offer" data-testid="offer">
             <p className="fp-shiftcard__when">{shiftText(o.starts_at, o.ends_at)}</p>
@@ -99,7 +99,7 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
             <FieldButton action="offer_claim" payload={{ id: o.id }} label="Claim this shift" primary testId={`claim-${o.id}`} /></section>)}
           {/* order: shifts by start time */ openSlots.map((o) => <section key={o.id} className="fp-shiftcard" data-testid="open-shift" data-guide="open-shift">
             <p className="fp-shiftcard__when">{shiftText(o.starts_at, o.ends_at)}</p>
-            <p className="small">{o.capacity - o.taken} of {o.capacity} place{o.capacity === 1 ? '' : 's'} free{o.note ? `. ${o.note}` : ''}</p>
+            <p className="small">{o.capacity - o.taken} of {o.capacity} place{o.capacity === 1 ? '' : 's'} open{o.note ? `. ${o.note}` : ''}</p>
             {jobsText(o.jobs) && <p className="small" data-testid="shift-jobs"><b>On it:</b> {jobsText(o.jobs)}</p>}
             <FieldButton action="shift_take" payload={{ slot: o.id }} label="Claim this shift" primary testId={`take-${o.id}`} /></section>)}
         </div>
@@ -118,7 +118,7 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
           {new Date(x.starts_at).getTime() > now && <>
             {s.others.length > 0 && !asked && <FieldButton action="swap_ask" payload={{ mine: x.id }} label="Swap with someone" sheet={{ confirm: 'Ask for the swap', title: 'Swap this shift' }} testId={`swap-${x.id}`}
               fields={[{ name: 'theirs', label: 'Their shift', options: s.others.filter((o) => o.starts_at !== x.starts_at).map((o) => [o.id, `${o.who}: ${shiftText(o.starts_at, o.ends_at)}`] as [string, string]) }]} />}
-            <FieldButton action="shift_cancel" payload={{ id: x.id }} label="Give this shift up" sheet={{ confirm: late ? 'Give it up (marked late)' : 'Give it up', title: late ? 'Under 24 hours: this is marked late on your record' : claims ? 'It is offered to everyone free then' : 'The office is told, so they can find someone else' }}
+            <FieldButton action="shift_cancel" payload={{ id: x.id }} label="Give this shift up" sheet={{ confirm: late ? 'Give it up (marked late)' : 'Give it up', title: late ? 'Under 24 hours: this is marked late on your record' : claims ? 'It is offered to everyone available then' : 'The office is told, so they can find someone else' }}
               testId={`drop-${x.id}`} fields={[{ name: 'reason', label: 'Why you cannot work it', required: true }]} />
           </>}
         </section>;

@@ -91,7 +91,7 @@ export const POLICY_TOPICS: Topic[] = [
   ['condition', /\b(is|are) (the|your|this) (car|cars|vehicle|vehicles) (in )?(clean|good|new|safe|reliable|nice)|\bgood condition\b/i,
     () => 'We go through the car with you at pickup: photos of every side and a condition report you both sign, and the same again when you bring it back.', true],
   ['assistant', /\b(are (you|u) (a |an )?(bot|robot|ai|human|real person|machine|computer)|is this (a |an )?(bot|robot|ai|human|real person)|am i (talking|chatting) (to|with) (a |an )?(bot|robot|ai|machine)|chat ?gpt)\b/i,
-    () => 'I am the CarmaCars assistant, a computer. I can price a car, check which are free and start a booking request. Tap Talk to a person any time and a team member takes over.', true],
+    () => 'I am the CarmaCars assistant, a computer. I can price a car, check which are available and start a booking request. Tap Talk to a person any time and a team member takes over.', true],
   // REQ-1158: the rest of what renters ask, in the site's own words (copy.ts REQ_RULES, REQ_DRIVERS, REQ_FEES, DELIVERY_RULES). No amount here:
   // an amount is in the offer, before the renter pays.
   ['smoking', /\b(smok\w*|vap(e|es|ing)|cigar\w*|hookah|weed|cannabis)\b/i,
@@ -99,7 +99,7 @@ export const POLICY_TOPICS: Topic[] = [
   ['pets', /\b(pets?|dogs?|cats?|puppy|puppies|animals?)\b/i,
     () => 'Pets need our approval first, so mention yours in the booking request. Service animals are always welcome. Hair, odour or soiling is billed as a cleaning fee.', true],
   ['extension', /\b(extend|extension|keep it (a bit |a little )?longer|more days|add (a |an |one )?(day|days|week)|stay (a bit |a little )?longer|need it longer|(bit|little|few (more )?days?) longer|longer than (planned|expected))\b/i,
-    () => 'Of course. Ask before your return time: we check that the car is free after your dates and tell you the extra price before you pay. Tap Talk to a person if it is urgent.', true],
+    () => 'Of course. Ask before your return time: we check that the car is available after your dates and tell you the extra price before you pay. Tap Talk to a person if it is urgent.', true],
   ['late_return', /\b(late (fee|charge|penalt\w*|return)|running late|if i('m| am) late|how late|grace period)\b/i,
     () => 'There is a short grace period at the end. After it, a late fee is billed per started hour, plus the extra day. If you are running late, tell us before your return time so we can extend the rental properly.', true],
   ['fuel', /\b(fuel|gas|petrol|gasoline|full tank|fill (it )?up|refuel\w*|recharg\w*|charging|charge (it|the (electric )?(car|vehicle|battery))|(fill|top up|fill up) the (tank|car))\b/i,
@@ -167,7 +167,7 @@ export function policyReply(f: ChatFacts, text: string, also?: { topic: string; 
   if (!hits.length || hits.length > 2) return null;
   if (also && !hits.some((h) => ['no_credit_card', 'young_licence', 'licence_elsewhere', 'one_way', 'return_how', 'upload_help'].includes(h[0]))) hits.push([also.topic, /./, () => also.reply]);
   const dated = /\b\d{4}-\d{2}-\d{2}\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\b(today|tomorrow|tonight|next week)\b/i.test(t);
-  const tail = hits.every((h) => h[3]) ? '' : ` ${dated ? 'Tell me which car you want and I will check those dates.' : 'Tell me your dates and I can check which cars are free.'}`;
+  const tail = hits.every((h) => h[3]) ? '' : ` ${dated ? 'Tell me which car you want and I will check those dates.' : 'Tell me your dates and I can check which cars are available.'}`;
   // REQ-1158: a short warm opener (the same one for the same words, so a test is stable)
   const open = hits.length === 1 ? OPENERS[[...t].reduce((n, c) => n + c.charCodeAt(0), 0) % OPENERS.length]! : '';
   return { topic: hits.map((h) => h[0]).join('+'), reply: `${open}${hits.map((h) => h[2](f, { cars: [], ...about, text: t })).join(' ')}${tail}` };

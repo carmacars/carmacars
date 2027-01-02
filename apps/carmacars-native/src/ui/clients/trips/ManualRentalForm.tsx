@@ -562,8 +562,8 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
         </Details> : null}
         <Button label={pending ? 'Checking' : quote ? 'Check again' : 'Check the calendar and the price'} variant="outline" onPress={check} disabled={pending} testID="mr-check" />
         {quote ? <View testID="mr-quote">
-          {quote.free ? <View testID="mr-free"><Notice tone="ok">{`${quote.vehicle.name} is free for these dates (with ${quote.turnaround_minutes} minutes between trips).`}</Notice></View>
-            : <View testID="mr-clash"><Notice tone="warn">{`Not free: ${quote.clashes.map((c) => c.kind === 'booking' ? `${c.booking_number}${c.renter ? ` (${c.renter})` : ''}${c.overlaps ? '' : ', turnaround'}` : `calendar block (${c.reason})`).join('; ')}.${quote.may_override_clash ? ' You may still add it, with the reason.' : ' Choose other dates or another car.'}`}</Notice></View>}
+          {quote.free ? <View testID="mr-free"><Notice tone="ok">{`${quote.vehicle.name} is available for these dates (with ${quote.turnaround_minutes} minutes between trips).`}</Notice></View>
+            : <View testID="mr-clash"><Notice tone="warn">{`Not available: ${quote.clashes.map((c) => c.kind === 'booking' ? `${c.booking_number}${c.renter ? ` (${c.renter})` : ''}${c.overlaps ? '' : ', turnaround'}` : `calendar block (${c.reason})`).join('; ')}.${quote.may_override_clash ? ' You may still add it, with the reason.' : ' Choose other dates or another car.'}`}</Notice></View>}
           {!quote.free && quote.may_override_clash ? text('clash_reason', 'Reason to add it over the clash') : null}
           {quote.notes?.length ? <View testID="mr-notes"><Notice tone="warn">{quote.notes.join(' ')}</Notice></View> : null}
           {quote.needs_policy_confirm && !past && quote.role === 'admin' ? <Check label="I checked that this car is insured for this rental" on={flags.policy} onChange={flag('policy')} testID="mr-policy-confirm" /> : null}

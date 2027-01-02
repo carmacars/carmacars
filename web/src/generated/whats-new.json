@@ -2270,6 +2270,7 @@
      "Two hand-backs about one booking are one To do.",
      "Booking, Documents: Replace driver swaps an additional driver before the pickup.",
      "Winter tires are offered only on a car with a winter set on record: add the set under Maintenance, the car, Tires.",
+     "The agents no longer offer a car that is still being onboarded. To have them offer it, make the car Available.",
      "A request for a partner's car looks at our own cars first. If one fits, the Sales agent offers it and you get no To do.",
      "The To do \"Is the car free?\" now has the short message for the partner's chat, ready to copy.",
      "You get one To do when WhatsApp unlinks the server, so you know that no message goes to the partners or the team group. It closes by itself when it is linked again.",
@@ -2318,13 +2319,18 @@
    "summary": "What went live on January 2, 2027.",
    "sections": {
     "staff": [
-     "If your access is suspended and you are still owed pay, sign in: a page opens where you can add your bank account."
+     "If your access is suspended and you are still owed pay, sign in: a page opens where you can add your bank account.",
+     "One-time extras are not charged again when a renter extends. The extend page and the booking show the right price."
     ],
     "admins": [
      "A suspended staff member who is still owed pay can now add their bank account by signing in. You get the usual alert.",
+     "An added day no longer includes one-time extras such as flowers or a full tank, or a delivery typed in as \"Other charge\".",
      "Marketing emails skip office, machine and our own mailboxes.",
      "Logs > Emails shows how late emails really are: a planned wait until 10 am no longer counts.",
      "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it."
+    ],
+    "renters": [
+     "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend."
     ]
    }
   }
