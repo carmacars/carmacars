@@ -249,4 +249,4 @@ select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure, $o$  -- 3c
   -- 3c. the daily round of each role, from 9 am Toronto$n$);
 
 revoke all on function app.call_has_steps(phone_activity), app.call_steps_since(), app.call_steps_words(), app.call_steps_sweep(timestamptz, boolean), app.agent_has_item(text[], timestamptz, timestamptz), app.agent_leaves(text[]), app.owner_words(text), app.lead_owner_words(), app.no_answer_sweep(timestamptz) from public, anon, authenticated;
-grant execute on function app.call_has_steps(phone_activity), app.call_steps_since(), app.call_steps_words(), app.call_steps_sweep(timestamptz, boolean), app.agent_has_item(text[], timestamptz, timestamptz), app.agent_leaves(text[]), app.owner_words(text), app.no_answer_sweep(timestamptz) to service_role;
+grant execute on function app.call_has_steps(phone_activity), app.lead_owner_words(), app.call_steps_since(), app.call_steps_words(), app.call_steps_sweep(timestamptz, boolean), app.agent_has_item(text[], timestamptz, timestamptz), app.agent_leaves(text[]), app.owner_words(text), app.no_answer_sweep(timestamptz) to service_role;
