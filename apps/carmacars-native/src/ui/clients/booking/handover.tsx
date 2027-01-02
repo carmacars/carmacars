@@ -13,6 +13,9 @@ import { EsignFlow } from '../people/EsignFlow';
 import type { Term } from '../../../../../../web/src/features/signing/terms.ts';
 import { useWhenSaved } from '@/ui/when-saved';
 import type { EsignMissing, EsignReady } from '../../../../../../web/src/features/signing/types.ts';
+import { DashAnswer, readDash } from '@/ui/dash-read';
+import type { DashReadAnswer } from '@/logic/renter/shared';
+import { StaffIdentity } from './ready-resolve';
 import { LATE_KEYS, LATE_LABEL, NO_CHOICE, RETURN_SURE, SKIP_REASON, choiceAmount, choiceNeedsAdmin, choicePayload, choiceProblem, decisionText, isOdometerDoubt, isReturnDoubt, optionDetail, reuseFuel, reuseNote, skipPayload, skipProblem, type LateChoice, type LateReturn } from './rules';
 
 // The native counterparts of the booking's handover parts: HandoverOneScreen (web: features/handover/HandoverOneScreen.tsx
@@ -125,6 +128,21 @@ export function ReusePreview({ items, from, readings, note, busy, onUse, onCance
 
 // ---------------------------------------------------------------- HandoverOneScreen
 type Picked = { bucket: string; path: string; angle: string | null; uri?: string };
+/** What staff found inside the car at a check-out (web ConditionFound.tsx, 6415): it drafts the cleaning fee. */
+const FOUND = [['dirt', 'Dirt or mess'], ['scent', 'A smell'], ['smoke', 'Smoke'], ['pet', 'Pet hair']] as const;
+type Found = Record<(typeof FOUND)[number][0], boolean> & { note: string };
+const noneFound = (): Found => ({ dirt: false, scent: false, smoke: false, pet: false, note: '' });
+const anyFound = (f: Found) => FOUND.some(([k]) => f[k]);
+function ConditionFound({ value, onChange, testID }: { value: Found; onChange: (f: Found) => void; testID: string }) {
+  return (
+    <View testID={testID} style={{ marginBottom: space.md }}>
+      <Label>What did you find inside the car?</Label>
+      <Wrap style={{ marginBottom: space.sm }}>{FOUND.map(([k, l]) => <Chip key={k} label={l} on={value[k]} onPress={() => onChange({ ...value, [k]: !value[k] })} testID={`${testID}-${k}`} />)}</Wrap>
+      {anyFound(value) ? <Field label="Describe it (where, how strong)" multiline maxLength={300} value={value.note} onChangeText={(note) => onChange({ ...value, note })} testID={`${testID}-note`} help="Fleet and Finance review the cleaning fee. Take photos of it above first: the fee is not charged without them." />
+        : <Hint>Leave all off when the car is clean.</Hint>}
+    </View>
+  );
+}
 const nowLocal = () => localParts(new Date().toISOString());
 export const HandoverOneScreen: ClientComp<{ booking: string; number: string; kind: 'pickup' | 'return'; who: 'staff' | 'renter'; isAdmin?: boolean;
   /** REQ-953: the Camera tab's photos, already sent, and what to do once they are on the report */ initialPhotos?: Picked[]; onSaved?: () => void }> = ({ p, ctx }) => {
@@ -138,6 +156,8 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
   const [dashUri, setDashUri] = useState<string | null>(null);
   const [selfieUri, setSelfieUri] = useState<string | null>(null);
   const [note, setNote] = useState('');
+  const [found, setFound] = useState(noneFound);
+  const [readBusy, setReadBusy] = useState(false);
   const [photos, setPhotos] = useState<Picked[]>(p.initialPhotos ?? []);
   // REQ-953 (7591): photos put on this booking from the Unsorted tray are here already
   useEffect(() => { if (who === 'staff') void fn<Picked[]>('sfield.trayWaiting', { booking, kind }).then((r) => { if (r.ok && r.data?.length) setPhotos((cur) => [...cur, ...r.data.filter((x) => !cur.some((y) => y.path === x.path))]); }); }, [who, booking, kind]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -161,10 +181,11 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
     if (!x.ok || !x.path) { setMsg({ ok: false, text: x.message ?? 'The photo could not be uploaded.' }); return null; }
     return { bucket: x.bucket ?? 'condition-photos', path: x.path, uri: file.uri, takenAt: new Date().toISOString() };
   };
-  const upload = async (o: { camera: boolean; front?: boolean }): Promise<{ bucket: string; path: string; uri: string; takenAt: string } | null> => {
+  const upload = async (o: { camera: boolean; front?: boolean }) => {
     const r = await pickPhoto(o);
     if (!r.ok) { if (r.message) setMsg({ ok: false, text: r.message }); return null; }
-    return send(r.file);
+    const sent = await send(r.file);
+    return sent ? { ...sent, file: r.file } : null;
   };
   const joined = (x: Awaited<ReturnType<typeof send>>) => { if (x) setPhotos((cur) => [...cur, { bucket: x.bucket, path: x.path, angle: null, uri: x.uri }]); };
   // REQ-1370: many at once from the camera roll; each sends while the rest of the screen is filled in
@@ -174,7 +195,8 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
     if (!r.ok) { if (r.text) setMsg({ ok: false, text: r.text }); return; }
     for (const file of r.files) joined(await send(file));
   };
-  const dash = async () => { const x = await upload({ camera: true }); if (x) { setDashUri(x.uri); setReading((s) => ({ ...s, dash: { bucket: x.bucket, path: x.path }, ai: null, confirmed: false })); } };
+  const dash = async () => { const x = await upload({ camera: true }); if (!x) return; setDashUri(x.uri);
+    setReadBusy(true); await readDash(setReading, { bucket: x.bucket, path: x.path }, () => fn<DashReadAnswer>('fleet.catchup_dash', { booking, file: wire(x.file) })); setReadBusy(false); };
   const selfie = async () => {
     const [x, fix] = await Promise.all([upload({ camera: !onBehalf, front: true }), locate()]);
     if (x) { setSelfieUri(x.uri); setReading((s) => ({ ...s, selfie: { bucket: x.bucket, path: x.path, taken_at: x.takenAt, live: !onBehalf && selfieLive(Date.parse(x.takenAt)), latitude: fix?.lat ?? null, longitude: fix?.lng ?? null } })); }
@@ -210,11 +232,11 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
     if (problem) { setMsg({ ok: false, text: problem }); return; }
     const ph = [...photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), ...readingPhotos(reading)];
     const { odometer_km: km, fuel_pct: fuel } = readingValues(reading);
-    const r = await fn('booking.oneScreenHandover', { booking, kind, at, odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: readingPayload(reading), deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, odometer_confirmed: sure || undefined, return_confirmed: here || undefined, reused: !!reusedFrom });
+    const r = await fn('booking.oneScreenHandover', { booking, kind, at, odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: readingPayload(reading), deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, odometer_confirmed: sure || undefined, return_confirmed: here || undefined, condition: kind === 'return' && anyFound(found) ? found : undefined, reused: !!reusedFrom });
     setMsg(r.ok ? { ok: true, text: (onBehalf ? `Entered for ${people.find((x) => x.id === onBehalf)?.name ?? 'the field person'}, who gets the credit. ` : '') + (pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.') } : { ok: false, text: r.message });
     if (!r.ok && isOdometerDoubt(r.message)) setDoubted(true);
     if (!r.ok && isReturnDoubt(r.message)) setTimeDoubted(true);
-    if (r.ok) { p.onSaved?.(); setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setDashUri(null); setSelfieUri(null); setTimeDoubted(false); setHere(false); ctx.reload(); }
+    if (r.ok) { p.onSaved?.(); setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setFound(noneFound()); setDoubted(false); setSure(false); setDashUri(null); setSelfieUri(null); setTimeDoubted(false); setHere(false); ctx.reload(); }
   });
   const angles = ANGLES.filter(([k]) => !['odometer', 'fuel'].includes(k));
   return (
@@ -245,6 +267,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
         <Button label="From photos" variant="outline" onPress={() => void addPhoto(false)} style={{ flex: 1 }} />
       </View>
 
+      {pickup && who === 'staff' ? <StaffIdentity booking={booking} call="ops_read" ctx={ctx} /> : null}
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <WhenField label={pickup ? 'Picked up at' : 'Returned at'} mode="date" value={day} onChange={setDay} />
         <WhenField label="Time" mode="time" value={time} onChange={setTime} />
@@ -254,15 +277,18 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
         <Head title="Odometer and fuel gauge" aside={<Badge label={reading.dash ? 'Taken' : 'Needed'} tone={reading.dash ? 'ok' : 'red'} />} />
         {dashUri ? <Image source={{ uri: dashUri }} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.sm, marginBottom: space.sm }} contentFit="cover" accessibilityLabel="The photo of the dashboard" /> : null}
         <Button label={reading.dash ? 'Take it again' : 'Photograph the dashboard'} variant={reading.dash ? 'outline' : 'primary'} onPress={() => void dash()} />
-        <Field label="Odometer (km)" value={reading.km} keyboardType="number-pad" onChangeText={(x) => setReading((s) => ({ ...s, km: x.replace(/[^\d,\s]/g, ''), confirmed: true }))} />
-        <Label>Fuel</Label>
-        <Wrap>{FUEL_EIGHTHS.map(([l, pc]) => <Chip key={pc} label={l} on={reading.fuel === String(pc)} onPress={() => setReading((s) => ({ ...s, fuel: String(pc), confirmed: true }))} />)}</Wrap>
+        {readBusy ? <Hint>Reading the dashboard</Hint> : <DashAnswer reading={reading} onChange={setReading} testID={`os-${kind}-reading`}>
+          <Field label="Odometer (km)" value={reading.km} keyboardType="number-pad" onChangeText={(x) => setReading((s) => ({ ...s, km: x.replace(/[^\d,\s]/g, '') }))} testID={`os-${kind}-reading-km`} />
+          <Label>Fuel</Label>
+          <Wrap>{FUEL_EIGHTHS.map(([l, pc]) => <Chip key={pc} label={l} on={reading.fuel === String(pc)} onPress={() => setReading((s) => ({ ...s, fuel: String(pc) }))} />)}</Wrap>
+        </DashAnswer>}
         <View style={{ height: space.md }} />
         <Head title="A selfie in front of the car" aside={<Badge label={reading.selfie ? 'Taken' : 'Needed'} tone={reading.selfie ? 'ok' : 'red'} />} />
         {selfieUri ? <Image source={{ uri: selfieUri }} style={{ width: 120, aspectRatio: 3 / 4, borderRadius: radius.sm, marginBottom: space.sm }} contentFit="cover" accessibilityLabel="The selfie" /> : null}
         <Button label={reading.selfie ? 'Take it again' : onBehalf ? 'Add the selfie they sent' : 'Take the selfie'} variant={reading.selfie ? 'outline' : 'primary'} onPress={() => void selfie()} />
       </Card>
 
+      {who === 'staff' && !pickup ? <ConditionFound value={found} onChange={setFound} testID={`os-${kind}-found`} /> : null}
       <Field label="Note (optional)" multiline maxLength={1000} value={note} onChangeText={setNote} />
       {who === 'staff' && pickup ? <Fold summary="Deposit not taken yet: let the car go owing it" testID="os-owed-toggle">
         <Field label="Why the car goes before the deposit is taken" value={owed} onChangeText={setOwed} testID="os-owed" help="The renter is asked for it each morning. After 48 hours an Admin gets a To do." />
@@ -274,7 +300,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
       {doubted ? <Check label="I checked the dash: the odometer is right" on={sure} onChange={setSure} testID={`os-${kind}-sure`} /> : null}
       {timeDoubted ? <Check label={RETURN_SURE} on={here} onChange={setHere} testID={`os-${kind}-here`} /> : null}
       <Said m={msg} />
-      <Button label={pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'} busy={pending} disabled={busy > 0} onPress={go} testID={`os-${kind}-go`} />
+      <Button label={pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'} busy={pending} disabled={busy > 0 || readBusy} onPress={go} testID={`os-${kind}-go`} />
       {who === 'staff' ? <SkipPhotos booking={booking} kind={kind} at={at || undefined} testId={`os-${kind}-skip`} reload={ctx.reload}
         extra={{ deposit_pending_reason: owed || null, ...(isAdmin ? { deposit_waiver_reason: dep || null, signature_override_reason: sig || null } : {}) }} /> : null}
     </View>

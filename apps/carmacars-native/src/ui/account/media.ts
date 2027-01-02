@@ -26,3 +26,12 @@ export async function pickMedia(max = 20, videos = true): Promise<Picked> {
     return { ok: true, files };
   } catch { return { ok: false, message: 'A file could not be read. Try again.' }; }
 }
+/** One short video, filmed now (the cleanliness evidence of a check-out). */
+export async function pickVideo(): Promise<{ ok: true; file: UploadFile } | { ok: false; message: string | null }> {
+  try {
+    if (!(await ImagePicker.requestCameraPermissionsAsync()).granted) return { ok: false, message: 'CarmaCars cannot use the camera. Allow it in the phone\'s Settings, then try again.' };
+    const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['videos'], videoMaxDuration: 30, videoQuality: ImagePicker.UIImagePickerControllerQualityType.Medium });
+    const a = r.canceled ? null : r.assets[0];
+    return a ? { ok: true, file: { uri: a.uri, name: a.fileName ?? `video-${Date.now()}.mp4`, type: a.mimeType ?? 'video/mp4' } } : { ok: false, message: null };
+  } catch { return { ok: false, message: 'The video could not be read. Try again.' }; }
+}

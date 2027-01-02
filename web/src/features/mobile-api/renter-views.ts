@@ -171,7 +171,13 @@ export interface CheckoutView {
   sign: { rows: Array<[string, string]>; charge_note: string | null; button: string; countersign: string; companion: string | null } | null;
   /** the site's StepHeader; the sign step's summary strip; "Complete your details" while a blank stops the signature */
   head: VerifyView['head']; summary: Array<[string, string]> | null; details: DetailsView | null;
+  /** the agreement is not made yet: "Prepare my agreement" */ prepare?: boolean;
+  /** what the account needs before a payment: an email for the receipt (an account made by phone), or to be confirmed */ account?: 'email' | 'unconfirmed' | null;
 }
+/** The self check-in page (REQ-844, REQ-955): the Admin's guided steps and whether the licence and the selfie are on file. */
+export interface PickupPageView { steps: Array<{ key: string; label: string; how: string; outline: string }>; identity_known: boolean; identity: import('../pickup-identity/model.ts').LastCheck | null }
+/** What the reader saw on a photo of the dashboard; an answer that is not ok is typed by the person. */
+export interface DashReadAnswer { odometer_km: number | null; fuel_eighths: number | null; model: string | null }
 export interface GiftState {
   due_cents: number; applied_cents: number; card_due_cents: number; has_saved_card: boolean; min_card_cents: number; room_cents: number;
   blocked: null | 'off' | 'not_payable' | 'nothing_due' | 'card_coverage'; deposit_cents: number;

@@ -39,6 +39,10 @@ export const PARTNER_H: AreaHandlers<keyof typeof PARTNER> = {
   'owner.partnerBlock': async ({ body }) => (await import('@/server/actions/partner-portal')).partnerBlock(body),
   'owner.partnerUnblock': async ({ body }) => (await import('@/server/actions/partner-portal')).partnerUnblock(body.id),
   'owner.partnerPolicy': async (c) => (await import('@/server/actions/partner-portal')).partnerPolicy(null, await c.req.formData()),
+  'owner.partnerAvailability': async ({ body: b }) => (await import('@/server/actions/partner-portal')).partnerAvailability(null, form({ method: b.method, detail: b.detail ?? '' })),
+  'owner.partnerAgreementFile': async (c) => (await import('@/server/actions/partner-portal')).partnerAgreementFile(null, await c.req.formData()),
+  'owner.partnerVinList': async (c) => (await import('@/server/actions/partner-portal')).partnerVinList(null, await c.req.formData()),
+  'owner.partnerFileRemove': async ({ body }) => (await import('@/server/actions/partner-portal')).partnerFileRemove(body.id),
   'owner.partnerSign': async ({ body }) => (await import('@/server/actions/partner-portal')).partnerSignBooking({ id: body.id, sha: body.sha, title: body.title }, body.input as unknown as PackageInput),
   // the invite link (public): what it is for or why it no longer works; then registering, as the website's page does
   'link.partnerInvite': async ({ params }) => {

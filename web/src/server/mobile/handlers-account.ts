@@ -212,6 +212,7 @@ export const ACCOUNT_HANDLERS: { [I in Id]: Handler<I> } = {
     const { POST } = await import('@/app/api/returned/[token]/photo/route');
     return passOn(await POST(await formOf(c.req), params({ token: c.params.token! })));
   },
+  'link.returnedDash': async (c) => (await import('./dash')).dashRead(c.req, { token: c.params.token! }),
   'link.returnedSend': async (c) => {
     const { POST } = await import('@/app/api/returned/[token]/route');
     return passOn(await POST(jsonReq(c.req, c.body), params({ token: c.params.token! })));

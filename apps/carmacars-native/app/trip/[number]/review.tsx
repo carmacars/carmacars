@@ -7,6 +7,7 @@ import { Appear, Busy, Button, Check, Chip, Failed, Field, Notice, P, Screen, Sm
 import { Section, Vh } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
 import { draftReview, hasInput, LIKED, LIKED_LABEL, SENTENCE_MAX, unhappy, type Liked, type ReviewView } from '@/logic/renter/shared';
+import { pickMedia } from '@/ui/account/media';
 import { RenterTop } from '@/ui/account/top';
 
 // Review your rental (the site's /account/bookings/[number]/review): the review helper first (what they liked, a star
@@ -81,6 +82,35 @@ function Helper({ number, r, onDone }: { number: string; r: ReviewView; onDone: 
   );
 }
 
+/** Up to 6 photos with the review (web ReviewPhotos.tsx, 1305): the first one earns the photo reward points. */
+function ReviewPhotos({ number }: { number: string }) {
+  const { api } = useApp();
+  const [sent, setSent] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [say, setSay] = useState<{ ok: boolean; text: string } | null>(null);
+  const add = async () => {
+    setSay(null);
+    const got = await pickMedia(6 - sent, false);
+    if (!got.ok) { if (got.message) setSay({ ok: false, text: got.message }); return; }
+    setBusy(true);
+    let n = 0; let points = 0; let why: string | null = null;
+    for (const f of got.files) {
+      const r = await api.upload('renter.reviewPhoto', { number }, f);
+      if (!r.ok) { why = r.message; break; }
+      n += 1; points = Math.max(points, r.data.points);
+    }
+    setBusy(false); setSent((x) => x + n);
+    setSay(why ? { ok: false, text: why } : { ok: true, text: `Added to your review.${points ? ` You earn ${points} reward points.` : ''}` });
+  };
+  return (
+    <View testID="review-photos" style={{ marginTop: space.sm }}>
+      <Small>{sent ? `${sent} photo${sent === 1 ? '' : 's'} added.` : 'Add a photo of your trip to your review and earn extra reward points.'}</Small>
+      <Button label={busy ? 'Sending' : 'Add photos'} variant="outline" busy={busy} disabled={sent >= 6} onPress={() => void add()} testID="review-photo-input" />
+      {say ? <Notice tone={say.ok ? 'ok' : 'warn'}>{say.text}</Notice> : null}
+    </View>
+  );
+}
+
 function ReviewForm({ number, google }: { number: string; google: string | null }) {
   const { api } = useApp();
   const router = useRouter();
@@ -133,6 +163,7 @@ export default function Review() {
             {r.review.body ? <P>{r.review.body}</P> : null}
             <Small>Thank you. {STATUS[r.review.status] ?? r.review.status}.</Small>
             {r.review.staff_reply ? <Text style={[type.small, { marginTop: space.xs }]}><Text style={{ fontFamily: font.semi }}>Our reply:</Text> {r.review.staff_reply}</Text> : null}
+            <ReviewPhotos number={number} />
             {r.google && r.review.status === 'pending' ? <Button variant="outline" label="Also review us on Google" onPress={() => void Linking.openURL(r.google!)} /> : null}
           </View>
         ) : r.can_review ? <ReviewForm number={number} google={r.google} />

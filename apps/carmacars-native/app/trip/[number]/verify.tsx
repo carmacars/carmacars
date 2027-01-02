@@ -13,7 +13,7 @@ import { BOOK_NOW, bookNowWords, whenTo } from '@/logic/renter/shared';
 import { StepHead } from '@/ui/renter/parts';
 import { RenterTop } from '@/ui/account/top';
 import { WhenField } from '@/ui/inputs';
-import { Coverage, LicenceConfirm, Readiness } from '@/ui/renter/verify';
+import { Coverage, LicenceConfirm, MainDriver, Readiness } from '@/ui/renter/verify';
 import { forgetTrip, useView } from '@/ui/renter/load';
 import { BookNowButton, BookNowSteps } from '@/ui/renter/book-now';
 import { ContactForm } from '@/ui/account/contact-form';
@@ -42,6 +42,7 @@ export default function Verify() {
   const [lic, setLic] = useState({ licence_number: '', licence_class: 'G', licence_issuer: 'ON', licence_expiry: '' });
   const [licSaved, setLicSaved] = useState(false);
   const [change, setChange] = useState(false);
+  const [own, setOwn] = useState(false);
   const v = useView('renter.verify', number);
   const [filled, setFilled] = useState(false);
   if (v.data?.licence && !filled) { setFilled(true); setLic({ licence_number: v.data.licence.number, licence_class: v.data.licence.class, licence_issuer: v.data.licence.issuer, licence_expiry: v.data.licence.expiry }); }
@@ -93,13 +94,23 @@ export default function Verify() {
     if (r.ok) { setLicSaved(true); trip.reload(); v.reload(); } else setError(r.message);
   };
 
+  // 0602: the main driver's licence is not from Ontario and nobody is added yet: that is asked first, alone
+  if (v.data?.swap && !own) return (
+    <Screen grouped testID="verify" onRefresh={v.reload} refreshing={v.refreshing}>
+      <Stack.Screen options={{ title: `Booking ${number}` }} />
+      <RenterTop />
+      <StepHead title="Main driver" meta={v.data.head.meta} photo={v.data.head.photo} />
+      <MainDriver number={number} onOwn={() => setOwn(true)} onDone={() => { trip.reload(); v.reload(); }} />
+    </Screen>
+  );
+
   return (
     <Screen grouped testID="verify" onRefresh={trip.reload} refreshing={trip.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
       <RenterTop />
       <StepHead title={now ? (now.cta ? BOOK_NOW.full : now.title) : early ? 'Your driver\'s licence' : 'Licence, selfie and coverage'} meta={v.data?.head.meta} photo={v.data?.head.photo} />
       {b.status === 'offered' && v.data?.licence?.complete ? <View testID="verify-offer-ready"><Notice tone="ok" title={BOOK_NOW.readyTitle}>{BOOK_NOW.readyText}</Notice><Button label={BOOK_NOW.see} onPress={() => router.push(`/trip/${number}/offer` as never)} /></View> : null}
-      <P>{now ? now.text : early ? 'Needed before you accept the offer: the front and back of your licence and a selfie holding it. A licence already on file from an earlier rental is used again while it is valid.'
+      <P>{now ? now.text : early ? 'Needed before you accept the offer: the front and back of your licence and a selfie holding it. A licence already on file from an earlier rental is used again while it is valid. You can pay with a credit or a debit card: choose debit when you pay.'
         : `Needed by ${whenTo(new Date(new Date(b.pickup_at).getTime() - 24 * 3600e3).toISOString())}, 24 hours before pickup.`}</P>
       {path && now ? <Card testID="verify-book-now"><BookNowSteps path={path} />{path.state === 'ready' ? <BookNowButton number={number} path={path} /> : null}</Card> : null}
       {v.data?.contact ? <Card testID="verify-contact"><H2>Your contact details</H2><ContactForm initial={v.data.contact} onSaved={() => { forgetTrip(); v.reload(); trip.reload(); }} /></Card> : null}

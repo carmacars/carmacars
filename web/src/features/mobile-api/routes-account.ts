@@ -48,6 +48,7 @@ export const ACCOUNT_ROUTES = {
   'link.reviewAct': send('POST', '/links/review/:token', obj({ act: oneOf('opened', 'copied', 'google', 'unhappy', 'reviewed') }), 'public'),
   'link.returned': get('/links/returned/:token', 'public'),
   'link.returnedPhoto': linkPhoto('/links/returned/:token/photo'),
+  'link.returnedDash': linkPhoto('/links/returned/:token/dash-read'),
   'link.returnedSend': send('POST', '/links/returned/:token', obj({ returned_at: opt(str({ max: 40 })), odometer_km: opt(str({ max: 12 })), fuel_pct: opt(str({ max: 6 })), note: opt(str({ max: 1000 })),
     photos: arr(obj({ bucket: str({ max: 60 }), path: str({ max: 300 }), angle: opt(str({ max: 40 })) }), { max: 30 }), reading: opt(bag({ maxBytes: 8000 })) }), 'public'),
   'link.version': get('/links/sign/agreement/:token', 'public'),
@@ -151,6 +152,7 @@ export interface AccountResponses {
   'link.returned': { claim: { number: string; car: string | null; return_at: string; return_place: string | null; status: string; return_state: string | null; can_report: boolean; done: boolean;
     claim: { status: 'pending' | 'confirmed' | 'denied'; claimed_at: string; decision_note: string | null } | null } | null; phone_display: string | null };
   'link.returnedPhoto': { bucket: string; path: string };
+  'link.returnedDash': import('./renter-views.ts').DashReadAnswer;
   'link.version': { found: boolean; open?: boolean; booking_number?: string; name?: string; status?: string; signed_at?: string | null; version_no?: number;
     changes?: Array<{ label: string; before: string; after: string }>; carmacars_sha256?: string; blindspot_sha256?: string | null; terms?: AccTerm[]; consents?: Record<string, string>; statement?: string };
   'link.versionSign': { version_signed: boolean };
