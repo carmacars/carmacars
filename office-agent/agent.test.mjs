@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fetchRetry, parseAnswers, parseResult } from './agent.mjs';
+import { fetchRetry, parseAnswers, parseResult, system } from './agent.mjs';
 
 test('the last RESULT line decides', () => {
   assert.deepEqual(parseResult('Looked it up.\nRESULT {"result":"done","summary":"Resent the agreement."}'), { result: 'done', summary: 'Resent the agreement.' });
@@ -172,11 +172,13 @@ test('REQ-1217: a dropped call to the site is tried again, then the error is rai
   n = -10;
   await assert.rejects(fetchRetry('https://x.test', {}, [0, 0], flaky), /fetch failed/);
 });
-test('REQ-1217, REQ-1539: customer service, Sales and Fleet answer renters, Finance asks for what is owed; no other role sends to customers', () => {
+test('REQ-1558: each of the seven agents can answer by text, chat and email, and knows its name', () => {
   const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
-  const senders = ['cs', 'sales', 'fleet'];
-  for (const r of senders) assert.ok(roles[r].write.includes('reply_message') && roles[r].write.includes('send_text'), `${r} answers with reply_message and send_text`);
-  for (const [r, v] of Object.entries(roles)) if (!senders.includes(r)) assert.ok(v.write.includes('reply_message') === (r === 'finance') && !v.write.includes('send_text'), `${r} sends nothing`);
+  for (const r of ['cs', 'sales', 'fleet', 'finance', 'growth', 'admin', 'field']) assert.ok(roles[r].write.includes('reply_message') && roles[r].write.includes('send_text'), `${r} answers with reply_message and send_text`);
+  const text = system('cs', 'Layla, Customer service', '', '', [], 'Layla');
+  assert.match(text, /^YOUR NAME is Layla\. You are the Customer service agent of CarmaCars/);
+  assert.match(text, /Never say or hint that you are a person/);
+  assert.match(system('admin', 'x', '', ''), /^(?!YOUR NAME)/, 'an older site that sends no name');
 });
 
 test('REQ-1217: the connector relay answers the handshake itself and forwards tools/list and tools/call with the agent key', async () => {
@@ -851,5 +853,5 @@ test('REQ-1504: once a day an agent turns staff corrections into rules, and they
   assert.equal(await learn('cs', {}, opts), false, 'once a day');
   assert.equal(await learn('finance', {}, opts), false, 'only the customer agents');
   assert.deepEqual(calls, ['lesson_pairs', 'lesson_save']);
-  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /system\(role, n\.label, n\.note, hb\.text, n\.lessons\)/);
+  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /system\(role, n\.label, n\.note, hb\.text, n\.lessons, n\.name\)/);
 });

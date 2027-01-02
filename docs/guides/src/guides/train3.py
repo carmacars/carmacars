@@ -77,7 +77,7 @@ def _agents(g, admin):
             f'Open {P("Settings", "Site health", "Agent desk")}. It has three tabs, {B("Desk")}, {B("Activity")} and {B("Review")}. On Desk the cards are {B("Tell an agent")}, {B("The agents")}, {B("WhatsApp with the owners")} and {B("Agent desk")}.',
             f'The first time, press {B("Set up all agents")}. It makes an account and a key for every agent, then shows {B("Copy the keys")}: press it once and run the key script on the office PC. The keys are shown only once.',
             f'To talk to an agent, use {B("Talk to this agent")} on its card: type a message and press {B("Send")}. Its answer appears under your message.',
-            f'Each agent shows On or Off. Check its {B("Agent account (an Admin account with its own API key)")}, add {B("Extra instructions for this agent")} and set {B("Runs an hour at most")}.',
+            f'Each agent has a name and shows On or Off. Change the {B("Name")} if you like: one word, and never the name of somebody on the team. Tick {B("Customers see this name")} and the agent signs with it. Check its {B("Agent account (an Admin account with its own API key)")}, add {B("Extra instructions for this agent")} and set {B("Runs an hour at most")}.',
             f'Tick {B("Switched on")} and press {B("Save")}. The box stays disabled until the agent has passed its academy: the quiz of its role\'s path, up to 3 tries a section.',
             f'On the {B("Agent desk")} card open {B("What the agent did")}. Press {B("Cancel")}, {B("Try again")} or {B("Undo its changes")} as needed. A request that Needs a person waits for you.',
         ])

@@ -534,8 +534,11 @@ export type Database = {
           max_per_hour: number;
           updated_at: string;
           updated_by: string | null;
+          name: string | null;
+          job: string | null;
+          name_shown: boolean;
         };
-        Insert: Insert<Database['public']['Tables']['agent_roles']['Row'], 'user_id' | 'enabled' | 'note' | 'max_per_hour' | 'updated_at' | 'updated_by'>;
+        Insert: Insert<Database['public']['Tables']['agent_roles']['Row'], 'user_id' | 'enabled' | 'note' | 'max_per_hour' | 'updated_at' | 'updated_by' | 'name' | 'job' | 'name_shown'>;
         Update: Partial<Database['public']['Tables']['agent_roles']['Row']>;
         Relationships: [];
       };
@@ -836,6 +839,16 @@ export type Database = {
         };
         Insert: Insert<Database['public']['Tables']['airwallex_sweeps']['Row'], 'id' | 'ran_at' | 'checked' | 'recorded' | 'flagged' | 'error'>;
         Update: Partial<Database['public']['Tables']['airwallex_sweeps']['Row']>;
+        Relationships: [];
+      };
+      alert_page_reasons: {
+        Row: {
+          kind: string;
+          code: string;
+          why: string;
+        };
+        Insert: Insert<Database['public']['Tables']['alert_page_reasons']['Row'], never>;
+        Update: Partial<Database['public']['Tables']['alert_page_reasons']['Row']>;
         Relationships: [];
       };
       api_calls: {
@@ -19271,6 +19284,7 @@ export type Database = {
       server_agent_partner_hold: { Args: { p_hash: string; p_tool: string; p_args: Json }; Returns: string };
       server_agent_person_only: { Args: { p_hash: string; p_args: Json }; Returns: string };
       server_agent_review: { Args: { p_admin: string; p?: Json }; Returns: Json };
+      server_agent_set_name: { Args: { p_admin: string; p_role: string; p_name: string; p_shown?: boolean }; Returns: Json };
       server_agent_set_role: { Args: { p_admin: string; p_role: string; p_user: string; p_enabled: boolean; p_note?: string; p_max?: number }; Returns: Json };
       server_agent_setup_make: { Args: { p_admin: string; p_hashes: Json }; Returns: Json };
       server_agent_tell: { Args: { p_user: string; p_text: string; p_role?: string }; Returns: Json };

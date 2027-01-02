@@ -2292,7 +2292,8 @@
      "A booking paid in two payments keeps a To do for each refund and for the deposit release.",
      "\"Cancel by CarmaCars\" works again, and a booking cancelled after its refund was sent no longer asks for the same refund twice.",
      "A late car with an agreed return time can be offered for the days after it.",
-     "A renter whose two accounts were joined can get offers again."
+     "A renter whose two accounts were joined can get offers again.",
+     "The seven agents have names: Layla, Yusuf, Gary, Jonah, Sarah, Winston and Diego. Change one in Settings, Agent desk, then tick Customers see this name."
     ],
     "renters": [
      "Your booking page says where to go, which car to look for, how to check in and when to return.",
@@ -2320,14 +2321,24 @@
    "seq": 0,
    "summary": "What went live on January 2, 2027.",
    "sections": {
+    "staff": [
+     "Check-in and check-out: a new damage always gets its own number, and its close-up is asked for once.",
+     "One-time extras are not charged again when a renter extends. The extend page and the booking show the right price.",
+     "A field job alert opens that job, finished or cancelled too. All field jobs is one tap away.",
+     "An alert about a waiting email opens that email with its words and the buttons to tie it to a booking.",
+     "An agent writes to your caller after the call with what was agreed. Text them yourself and the agent waits two hours."
+    ],
     "admins": [
      "An added day no longer includes one-time extras such as flowers or a full tank, or a delivery typed in as \"Other charge\".",
+     "Field jobs: a pickup or return that was not recorded on an earlier day now shows that day.",
+     "Alerts open the exact thing: a field job, a shift, a waiting email, a payout or an urgent To do opens on its own, from the phone, the bell and the email.",
+     "Receipts and automatic emails no longer say that somebody is waiting for an answer.",
      "Marketing emails skip office, machine and our own mailboxes.",
      "Logs > Emails shows how late emails really are: a planned wait until 10 am no longer counts.",
-     "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it."
-    ],
-    "staff": [
-     "One-time extras are not charged again when a renter extends. The extend page and the booking show the right price."
+     "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it.",
+     "After you answer a call, an agent does what you agreed and writes to the customer. Agent desk shows it as Do what was agreed on the call.",
+     "Car owners who email or send the form get up to four follow-ups, as owners.",
+     "To do: each part shows its first five lines; press Show more for the rest."
     ],
     "renters": [
      "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend."
