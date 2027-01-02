@@ -2192,6 +2192,7 @@
      "Make an offer for a renter with an open request changes that request. Tick \"A second rental\" for another car as well.",
      "One alert for each job or waiting customer, with the name and the time in plain words.",
      "A booking whose pickup or return nobody recorded has one To do until it is recorded, not a new one every hour.",
+     "To do titles write dates and times in plain words, and a job without a type is called \"Job\".",
      "Booking, Documents: Replace driver swaps an additional driver before the pickup. The total stays the same unless the new age changes the young driver fee.",
      "When a renter asks for a partner's car and one of ours fits, the Sales agent offers ours. Ask for OPCF 27 or credit card coverage first when none fits.",
      "You get one message about 3 hours before each pickup: booking number, renter's name, delivery address, and the check-in and check-out times.",
@@ -2233,6 +2234,8 @@
      "The fleet report and the fleet count hold only cars on our own policy, not partners' cars. January's report was made again.",
      "Renters can book by type of car. The request says \"Booked by type\". If its car is taken, the site moves them to a similar one at the same price.",
      "A new To do says when a type has no car left to offer.",
+     "In the app, Payments > Automatic releases shows its switch, the limits and each item.",
+     "In the app, a booking's Protection Plan takes the policy number.",
      "While you preview another portal, your own alerts, messages, calls and menu keep working.",
      "A renter's own charge on a rental an insurer pays for, such as a toll or a ticket, is collected from the renter as usual.",
      "A booking paid more than its bill is reported the same day, and its later charges use that money before the card.",
@@ -2257,6 +2260,7 @@
      "\"Deploy finished\" alerts are gone. You hear only about one that failed.",
      "A booking whose pickup or return nobody recorded has one To do until it is recorded, not a new one every hour.",
      "The offer an extension To do closes by itself once the rental is extended, returned or cancelled.",
+     "To do titles write dates and times in plain words: \"Opening checks, Fri, Jan 1\".",
      "Renters get one email before a pickup, and no agreement email for a correction of our own.",
      "\"Call\" To dos now close by themselves once somebody called or answered the customer.",
      "If nobody calls within two hours, an agent settles it in writing.",
@@ -2268,6 +2272,7 @@
      "Winter tires are offered only on a car with a winter set on record: add the set under Maintenance, the car, Tires.",
      "A request for a partner's car looks at our own cars first. If one fits, the Sales agent offers it and you get no To do.",
      "The To do \"Is the car free?\" now has the short message for the partner's chat, ready to copy.",
+     "You get one To do when WhatsApp unlinks the server, so you know that no message goes to the partners or the team group. It closes by itself when it is linked again.",
      "Staff get an automatic text only when they did not open its alert, and the welcome texts to customers cost half as much.",
      "The Finance agent asks renters for what they owe, every day from 9 am to 8 pm, with a pay link.",
      "Write \"do not chase\" in a booking's notes and it asks nothing for that booking.",
@@ -2298,9 +2303,22 @@
      "Fewer and clearer emails before a pickup and after a change to your booking.",
      "A make's page shows the towns we deliver to, how far they are and the delivery fee."
     ],
+    "investors": [
+     "Your figures in the app stand side by side and are easier to read."
+    ],
     "owners": [
      "\"Speak instead of typing\" works in the chat and in pop-up windows.",
      "You now get reward points on major holidays. See them under Rewards."
+    ]
+   }
+  },
+  "u20270102": {
+   "date": "2027-01-02",
+   "seq": 0,
+   "summary": "What went live on January 2, 2027.",
+   "sections": {
+    "admins": [
+     "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it."
     ]
    }
   }

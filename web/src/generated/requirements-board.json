@@ -14096,7 +14096,7 @@
   "status": "in progress",
   "asked": "Dec 31 2026 17:10 UTC (the owner), again 17:47 UTC",
   "done_when": "one full run has covered every portal, each fault it found is fixed or has an owner, and the nightly run reports no old fault again.",
-  "reason": "built, not live: web/tests/simulate (tool.mjs, look.mjs, run.mjs, report.mjs, issue.mjs, known/), .github/workflows/simulate.yml, .github/workflows/audits.yml (starts it each night)",
+  "reason": "built, not live: web/tests/simulate (tool.mjs, look.mjs, run.mjs, report.mjs, issue.mjs, known/), .github/workflows/simulate.yml, .github/workflows/audits.yml (starts it each night); Jan 1: 1,400 pages and 44,175 presses on the website, 390 screens of the app looked at, and ap...",
   "test": "web/tests/simulate/selftest.mjs (planted faults are found, a good page has none)"
  },
  {
@@ -14216,7 +14216,7 @@
   "status": "in progress",
   "asked": "Jan 1 2027 16:47 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9fBCazxaGxnBAPiYSkWoPH), 16:55 (cmsg_01VfHNze1tXFscE8wFFwjMURUj8Sgny1NhKS8bjp3UKTPE), 16:57 (cmsg_01VfHNze1tXFscE8wFFwjMURQ4unTckygsogRua83ebVqa), 16:59 (cmsg_01VfHNze1tXFscE8wFFwjMURW7coQRSuxtYqJ4fCKNd1ra)",
   "done_when": "live, a request for a partner's car shows our own cars with the reasons and gets our car's offer when one fits; after the owner's yes, one with none of ours shows in both chats as the four lines, and the answer in the chat sets the car free or taken by itself.",
-  "reason": "live since Jan 1 2027, 4:54 pm Toronto (release 6z08); sending stays off until the owner's yes, then the poster is linked to the CarmaCars WhatsApp: migrations/7993_req1532_a_late_yes_and_our_own_car.sql (waits for its release), migrations/7987_req1532_our_ca...",
+  "reason": "live since Jan 1 2027, 4:54 pm Toronto (release 6z08); sending stays off until the owner's yes, then the poster is linked to the CarmaCars WhatsApp: migrations/7998_req1532_whatsapp_unlinked_the_server.sql (waits for its release: an Admin To do when WhatsApp unlinks t...",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1532), infra/vps/wa-relay/compose.test.mjs"
  },
  {
@@ -14455,8 +14455,8 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "part of REQ-1545; asked by the coordinator, Jan 1 2027 21:59 UTC",
-  "done_when": "live, and the two rentals are on hold and refuse to send.",
-  "reason": "built, not live: migrations/7991_req1549_hold_what_goes_to_the_insurer.sql, web/src/features/insurance/InsuranceRental.tsx (Hold, Lift the hold), web/src/features/api-access/tools.ts",
+  "done_when": "live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.",
+  "reason": "7991 live in 6z11, 8000 built, not live: migrations/7991_req1549_hold_what_goes_to_the_insurer.sql, migrations/8000_req1549_only_a_person_lifts_a_hold.sql, web/src/features/insurance/InsuranceRental.tsx (Hold, Lift the hold), web/src/features/api-access/tools.ts",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)"
  }
 ]

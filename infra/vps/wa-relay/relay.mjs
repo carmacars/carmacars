@@ -57,6 +57,8 @@ const setStatus = async (s) => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PAIR_FILE = join(STATE, 'pair-phone');
+const UNLINKED_FILE = join(STATE, 'unlinked'); // WhatsApp unlinked the number: kept so a restart still tells the site (REQ-1532)
+let fresh = false; // just linked with a new code
 const phoneOf = async () => {
   const written = (await stat(PAIR_FILE).catch(() => null))?.mtimeMs;
   if (written && pairExpired(written, Date.now())) await rm(PAIR_FILE, { force: true });
@@ -79,6 +81,7 @@ async function start() {
   let asked = false;
   sock.ev.on('connection.update', async (u) => {
     const { connection, lastDisconnect, qr } = u;
+    if (u.isNewLogin) fresh = true;
     if (qr && !state.creds.registered && !asked) {
       const phone = await phoneOf();
       if (!phone) { await setStatus({ state: 'waiting_for_link', note: 'run wa-relay.sh pair' }); return; }
@@ -91,7 +94,8 @@ async function start() {
       }
     }
     if (connection === 'open') {
-      connected = true; await rm(join(STATE, 'pair-phone'), { force: true });
+      toSite.answer({ linked: true, new_link_at: fresh ? new Date().toISOString() : undefined }); fresh = false; // before connected: the loop tells the site first
+      connected = true; await rm(PAIR_FILE, { force: true }); await rm(UNLINKED_FILE, { force: true });
       const g = await findGroup().catch(() => null);
       await setStatus(g ? { state: 'connected', group: GROUP } : { state: 'group_missing', note: `the linked number is not in a group named "${GROUP}"` });
     }
@@ -101,6 +105,8 @@ async function start() {
       if (code === DisconnectReason.loggedOut) {
         await rm(dirs.auth, { recursive: true, force: true });
         await setStatus({ state: 'logged_out', note: 'the number was unlinked in WhatsApp; run wa-relay.sh pair' });
+        await writeFile(UNLINKED_FILE, '').catch(() => {});
+        toSite.answer({ linked: false }); // an Admin gets a To do (REQ-1532); the loop below tells the site
         await sleep(30_000); // keep the service alive; a new pair-phone file starts a fresh link below
         return void start().catch((e) => log('restart failed', e.message));
       }
@@ -259,7 +265,7 @@ async function partnerPosts() {
 // REQ-1218: the agents' messages to the owners, one per number
 const agentSentAt = [];
 async function agentMessages() {
-  if (!TOKEN) return;
+  if (!TOKEN || !(await toSite.flush())) return; // a new link first ends what was written before it
   const headers = { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' };
   const r = await fetch(`${SITE}/api/whatsapp-relay/agent-messages`, { headers, signal: AbortSignal.timeout(30_000) });
   if (!r.ok) throw new Error(`site answered ${r.status}`);
@@ -288,7 +294,7 @@ async function loop() {
   for (;;) {
     await sleep(15_000);
     try {
-      if (!connected) continue;
+      if (!connected) { if (TOKEN) await toSite.flush(); continue; }
       await partnerPosts().catch((e) => log('partner posts', e.message));
       await agentMessages().catch((e) => log('agent messages', e.message));
       if (!groupJid && !(await findGroup().catch(() => null))) continue;
@@ -305,6 +311,7 @@ async function loop() {
 
 for (const d of Object.values(dirs)) await mkdir(d, { recursive: true });
 await stat(STATE);
+if (await stat(UNLINKED_FILE).catch(() => null)) toSite.answer({ linked: false });
 process.on('SIGTERM', () => { stopped = true; process.exit(0); });
 await start();
 void loop();
