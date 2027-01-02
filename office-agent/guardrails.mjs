@@ -25,6 +25,8 @@ export const STOPS_A_SALE = new RegExp([
   String.raw`\bplease (?:do not|don['\u2019]?t)\s+(?:\w+\s+)?(?:pay|book)\b(?! twice| by| with| in cash)`,
   String.raw`\b(?:do not|don['\u2019]?t)\s+(?:pay|book)\s+(?:it |this |that |anything |the offer )?(?:yet|now|for now)\b`,
   String.raw`\bhold off\b[^.!?]{0,12}\b(?:sign|approv|accept|pay|book)`,
+  String.raw`\b(?:do not|don['\u2019]?t)\s+send\s+(?:an? |the |any |your )?(?:e-?transfer|payment|money|deposit)\b[^.!?]{0,20}\b(?:yet|until|for now)\b`,
+  String.raw`\bdo nothing (?:on|with|about)\b[^.!?]{0,30}\boffer\b`,
   String.raw`\b(?:hold off|wait)\b[^.!?]{0,20}\b(?:before|on|with|until)\b[^.!?]{0,20}\b(?:sign|approv|accept|pay|book)`
 ].join('|'), 'i');
 

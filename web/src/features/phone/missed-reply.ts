@@ -71,7 +71,7 @@ function aboutBooking(b: MissedBooking): string {
 export function dress(c: Pick<MissedCall, 'name' | 'voicemail'>, body: string): string {
   const n = (c.name ?? '').trim();
   const hi = /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'-]{1,20}$/.test(n) ? `Hi ${n[0]!.toUpperCase()}${n.slice(1)}` : 'Hi';
-  const start = `${hi}, it's CarmaCars. ${c.voicemail ? 'We got your voicemail.' : 'Sorry we missed your call.'} `;
+  const start = `${hi}, it's CarmaCars' automatic reply. ${c.voicemail ? 'We got your voicemail.' : 'Sorry we missed your call.'} `;
   let b = body.replace(/\s*[\u2014\u2013]\s*/g, ', ').replace(/\s+/g, ' ').trim();
   b = brief(b, TEXT_MAX - start.length);
   return start + b;

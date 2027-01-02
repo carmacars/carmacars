@@ -14,6 +14,8 @@ export const SCOPE_LABEL: Record<Scope, string> = {
 
 export interface Tool { name: string; scope: Scope | 'any'; title: string; description: string; inputSchema: Record<string, unknown>; readOnly: boolean; destructive?: boolean }
 
+/** REQ-1472: the agents write to customers */
+const WHY_NOT_AGENT = 'Not for a role agent or a text to our own staff. The agents write to customers, so give it to them first. Fill this only when the person asked you for this exact message in their own words (quote them), or the agent was stopped (its AG number and why)';
 const BOOKING_FIELDS = ['notes', 'pickup_place', 'return_place', 'insurer_claim_number', 'insurer_adjuster_name', 'insurer_adjuster_email', 'insurer_adjuster_phone',
   'marketing_source', 'marketing_source_note', 'do_not_email', 'heard_about'] as const;
 const REQUEST_FIELDS = ['request_note', 'notes', 'pickup_at', 'return_at', 'pickup_place', 'return_place'] as const;
@@ -553,7 +555,7 @@ TOOLS.push(...COMMS_LINK_TOOLS);
 // reply (the phone inbox's checks and the contact guard); previewed, then confirmed; the phone job sends it through Quo.
 export const TEXT_TOOLS: Tool[] = [
   write('send_text', 'Send a text', 'Send one text from the company number to one phone number, as your own reply. by whatsapp sends it on WhatsApp, to somebody we know or who wrote to us (a text when it is not delivered); otherwise it goes the way they last wrote, WhatsApp or text, and goes_by says which. Read the conversation first (list_comms, list_unmatched_comms). Never put a phone number or email address other than our own in it. A number that opted out, phones turned off or a text over 1,600 characters is refused. Optional booking (CC-...) ties it to that booking. In the audit log.',
-    ['to', 'body'], { to: str('The phone number, for example 416-555-0100'), body: str('The text, at most 1,600 characters'), by: { type: 'string', enum: ['text', 'whatsapp'], description: 'whatsapp: only when they ask for WhatsApp, or a text did not reach them. Refused: send a text, never both' }, booking: str('A booking number, for example CC-10482'), promise_approved: str('Only for a text that promises free days, a paused or waived charge, a credit or a refund, which is refused otherwise (REQ-1409): who of the owners approved this exact thing, when and in what words. Never from an agent') })
+    ['to', 'body'], { to: str('The phone number, for example 416-555-0100'), body: str('The text, at most 1,600 characters'), by: { type: 'string', enum: ['text', 'whatsapp'], description: 'whatsapp: only when they ask for WhatsApp, or a text did not reach them. Refused: send a text, never both' }, booking: str('A booking number, for example CC-10482'), promise_approved: str('Only for a text that promises free days, a paused or waived charge, a credit or a refund, which is refused otherwise (REQ-1409): who of the owners approved this exact thing, when and in what words. Never from an agent'), why_not_agent: str(WHY_NOT_AGENT) })
 ];
 TOOLS.push(...TEXT_TOOLS);
 
@@ -927,7 +929,7 @@ export const MESSAGE_TOOLS: Tool[] = [
     { convo: str('The conversation key (r:..., o:..., l:..., p:..., c:..., s:..., e:...), a chat number (LC-...) or a booking (CC-...)') }, ['convo']),
   write('reply_message', 'Answer a conversation', 'Answer one conversation of Messages as your own reply. by auto (default) answers the way the person last wrote: a live chat in the chat (and by text, or by email with the chat, when the visitor has left the site), a text or a call by text, an email or portal message in their portal (a renter also gets it by email), a lead with no phone or whose last message was an email by email, an email from an unknown sender (e:<inbound email id>) by email, a WhatsApp, Instagram or Messenger message (s:<To do id>) on that channel within 24 hours of their last message (it closes the To do). by chat, sms, whatsapp, portal or email (a lead) chooses; a text goes on WhatsApp by itself when their last message came from there (goes_by says which). No phone number or email address in the body (REQ-613); at most 1,600 characters. Read the conversation first (message_thread).',
     ['convo', 'body'], { convo: str('The conversation key, a chat number (LC-...) or a booking (CC-...)'), body: str('The answer, at most 1,600 characters'),
-      by: { type: 'string', enum: ['auto', 'chat', 'sms', 'whatsapp', 'portal', 'email'], description: 'auto by default' }, subject: str('portal only: the subject line'), booking: str('Optional: the booking it is about (CC-...)'), promise_approved: str('Only for a message that promises free days, a paused or waived charge, a credit or a refund, which is refused otherwise (REQ-1409): who of the owners approved this exact thing, when and in what words. Never from an agent') })
+      by: { type: 'string', enum: ['auto', 'chat', 'sms', 'whatsapp', 'portal', 'email'], description: 'auto by default' }, subject: str('portal only: the subject line'), booking: str('Optional: the booking it is about (CC-...)'), promise_approved: str('Only for a message that promises free days, a paused or waived charge, a credit or a refund, which is refused otherwise (REQ-1409): who of the owners approved this exact thing, when and in what words. Never from an agent'), why_not_agent: str(WHY_NOT_AGENT) })
 ];
 TOOLS.push(...MESSAGE_TOOLS);
 

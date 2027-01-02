@@ -2,7 +2,7 @@ import { rpc } from '@/lib/db/repo';
 import { Lane, RpcError } from '@/lib/db/postgrest';
 import { siteUrl } from '@/lib/site';
 import { MAX_CLAIM_FILE_BYTES, MAX_VENDOR_FILE_BYTES, TOOLS, bearer, claimFileKind, asksConfirm, normalizeToolArgs, sha256Hex } from '@/features/api-access/tools';
-import { CUSTOMER_TOOLS, PARTNER_HOLD_TOOLS, plainHeld, promiseHeld, type MessageFacts } from '@/features/api-access/promises';
+import { CUSTOMER_TOOLS, PARTNER_HOLD_TOOLS, agentFirst, plainHeld, promiseHeld, type MessageFacts } from '@/features/api-access/promises';
 import { oneStepHire } from '@/server/hire';
 import { bookNowAgreement } from '@/server/book-now';
 import { storage } from '@/integrations/storage';
@@ -132,9 +132,12 @@ async function handle(req: Request, hash: string): Promise<Response> {
       if (partner) return json(fail(msg.id, -32001, partner));
       // REQ-1409: no message promises free days, a paused charge, a credit or a refund. set_setting is refused to every agent's key and to no Admin's, so it tells which this is.
       const isAgent = async () => Boolean(await rpc('server_agent_guard', { p_hash: hash, p_tool: 'set_setting', p_confirm: true }, SR));
+      let read: MessageFacts | undefined;
+      const facts = async () => (read ??= (await rpc('server_message_facts', { p_args: (msg.params?.arguments ?? {}) as never }, SR)) as unknown as MessageFacts);
       const held = await promiseHeld(name, msg.params?.arguments, isAgent)
         // REQ-1459: short, our own address, our cars, one text at a time
-        ?? await plainHeld(name, msg.params?.arguments, async () => (await rpc('server_message_facts', { p_args: (msg.params?.arguments ?? {}) as never }, SR)) as unknown as MessageFacts, isAgent);
+        ?? await plainHeld(name, msg.params?.arguments, facts, isAgent)
+        ?? await agentFirst(name, msg.params?.arguments, async () => Boolean((await facts()).staff), isAgent);
       if (held) return json(fail(msg.id, -32001, held)); // not a 403: the caller must see the reason
       if (name === 'add_car') await decodeForConnector((msg.params?.arguments as { vin?: unknown } | undefined)?.vin);
       let r = name === 'whoami' ? who : await callTool(hash, name, msg.params?.arguments ?? {}, client);

@@ -12387,6 +12387,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "The staff task stuff has to just get fixed by you. It's not an app issue. It's just actually you having to sort through everything and resolve that." (Admin To do showed 913 open, 466 overdue)
 - Rule: the hourly To do sweep closes the live-rental checks, ID and signature reviews, renter replies, extension reviews and deposit notices of a booking that is returned, closed, cancelled, expired, declined or no show; it expires photo and reading records, owner document checks, sample car enquiries, phone checks and week-old detail schedules after 14 or 7 days, and field alerts after 1 to 3 days. Every closed To do keeps its reason. Money To do's (deposit release and review, payouts, refunds, prepared money, owner debit, statements) are never closed by it.
 - Proof: supabase/migrations/6535_req1022_todo_pile_up.sql (dh_resolved_tasks, todo_expires_after, and maint_backfill_rollup: one "Record the last service: N cars" To do instead of one per car); supabase/tests/99_offer_claims.sql (6535 block).
+- Checked live Jan 2 2027 (vps-ops todo-pile, run 53246661692): 575 open. The hourly sweep ran 30 of 30 times and nothing it should close is open. What is left is work: 248 need a person (deposit checks alone are 84), 34 emails and 30 missed calls. Under 400 needs the deposit checks and emails done, not another sweep.
 - Test: supabase/tests/99_offer_claims.sql
 - Done when: after the deploy the open To do count falls from 912 to the real work only, every leftover is a decision for a person, and the sweep keeps it there.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6535')
@@ -13233,10 +13234,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Note (Dec 19, REQ-1223): CC-10293 was extended to Dec 28 at $925 per two weeks (the owner Dec 13 and 18), so the total is a whole number of $925 periods with no short-notice line; the old check pinned the first 30 days.
 
 ### REQ-1148 The role agents run on the company's server, not an office PC (Dec 13 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 13 2026 21:08 UTC (the owner: "Since we're using the Claude Agents SDK with Claude API credits, can't it run on the cloud?")
 - Rule: the role agents (REQ-781, REQ-856, REQ-1071) run as the container carmacars-agents on the CarmaCars server (same server as the site, Cloudflare in front; never Vercel). Every deploy installs it (deploy-vps, scripts/deploy/agents.sh install); .github/workflows/agents.yml runs status, install, keys, academy, once and stop. The agents' site keys are made on the server (6341 app.agent_setup_make) and never leave it; making them revokes the earlier office agent keys, so no second runner works the same queue. The only owner step is the Anthropic API key, saved as the repository secret CARMA_ANTHROPIC_KEY (the server copy is root only, mode 600). The container is read only, no shell or file tools for the agent, no browser (customer replies are handed back), and the spend guard (75% alert, 90% pause of CarmaCars' $150 share of the $200 plan credit; the Almash hub agents get $50) keeps its ledger on the server. Role limits are unchanged: read-only connector tools plus each role's list, no money out, settings, staff or offer acceptance; General Admin is preview only. The Almash hub agents (Almash REQ-067/099) move to the Almash server the same way.
 - Proof: infra/vps/agents/ (Dockerfile, docker-compose.yml, make-keys.sh), scripts/deploy/agents.sh, .github/workflows/agents.yml, .github/workflows/deploy-vps.yml (Role agents on the server), office-agent/agent.mjs (CARMA_STATE_DIR)
+- Proof: live Jan 1 2027 (agents.yml status run 53189442315): container up, every key set, every role passed its academy and is on, the runner takes items on claude-haiku-5-5 and the server's ledger records the cost.
 - Test: office-agent/agent.test.mjs (state folder for the ledger)
 - Done when: agents.yml status shows the container up with every key set, agents.yml once takes a waiting item on Haiku and spend.json on the server shows its cost, each role has passed its academy and is switched on in Admin > Agents.
 
@@ -13904,6 +13906,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "make sure agents r being proactive and reactive and they communicate with the co-owner and I through WhatsApp and they respond to all owner chats and all customers and they do EVERYTHING, as the human escalation past the code and AI."
 - Rule: Every 5 minutes the server runner sweeps (app.agent_sweep, 7293): every Messages conversation (renter, owner, lead, unknown number, live chat) whose last message from the person waited 10 minutes is queued for Sales (leads, price or booking words) or customer service; open To do's nobody took for 20 minutes go to the agent of their queue (3 waiting per role at most); each role gets a daily round from 9 am Toronto. The agents answer with the connector's reply_message (live chat, text, or portal and email, the way the person last wrote; a visitor who left a chat gets it by text or email) after reading message_thread. Calls to the site that drop are tried again. Money out, settings and staff stay with people.
 - Proof: supabase/migrations/7320_req1217_close_copied_handbacks.sql (copies made before 7309 cancelled, note kept on the open To do); supabase/migrations/7309_req1217_agent_todo_notes.sql (a hand-back of a To do notes that To do and opens no second one; sweep items name the To do id); supabase/migrations/7302_req1217_agent_sources.sql (every agent source after 7296); office-agent/mcp-relay.mjs (the connector over stdio, Dec 18 live runs had no tools); supabase/migrations/7293_req1217_agents_proactive_replies.sql (app.agent_sweep, app.api_msg_reply, app.api_msg_thread, agent_op sweep step); office-agent/agent.mjs (sweep, fetchRetry); office-agent/briefs (sources, DAILY ROUND); web/src/features/api-access/tools.ts (MESSAGE_TOOLS)
+- Checked live Jan 2 2027: the texts and website chats sampled (4 and 3) were answered within 5 minutes, and the agents take To dos. Open: the daily rounds on the Agent desk were not looked at; 86 agent texts in 7 days stopped at the one-text-a-day limit.
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1217 part); office-agent/agent.test.mjs (fetchRetry)
 - Done when: on the live site a chat or text left unanswered for 10 minutes gets an answer from an agent in the same channel, open To do's are worked by the agents, each role shows a daily round on the Agent desk, and the agents' monthly spend shows them working.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7293')
@@ -16077,12 +16080,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(*) from agent_escalations where status = 'done' and finished_at > now() - interval '1 day' and source in ('inbox','chat','auto_reply','whatsapp')) > 0 and not exists (select 1 from app.lead_unanswered(now(), 60))
 
 ### REQ-1444 The agents always lead a customer to sign and pay, and never tell anyone not to (Dec 26 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 26 2026 11:36 UTC (the owner)
 - Owner: "Don't ever tell someone not to sign agreements anymore. Your goal should always be to sell and get someone to sign. ... the goal is to get people to close, right? So you shouldn't be trying to delay the process or trying to dilly-dally. You should just be doing things ASAP and trying to convince the customer to close."
 - Found: the Customer service agent wrote "please don't approve or pay that offer" to a customer who had asked for another car.
 - Rule: an agent answers at once, then names the next step to book: approve, sign, pay. A message that tells a customer not to sign, approve, accept or pay, or to wait with it, is refused by code. What it says stays true: no made-up hurry, coverage or price. A customer who wants to cancel gets that done, and the right car is offered.
 - Proof: office-agent/guardrails.mjs (STOPS_A_SALE), office-agent/briefs/common.md, office-agent/roles.json
+- Proof: live since Dec 26 2026; the agents' container was rebuilt with it on Jan 2 2027, 04:04 UTC (deploy of 451fb5b7b), office-agent/guardrails.mjs STOPS_A_SALE. Jan 2: two wordings that went out on Dec 31 (wait with the e-Transfer; do nothing on the offer) are refused too.
 - Test: office-agent/agent.test.mjs
 - Done when: the agents on the server run with it.
 
@@ -16112,6 +16116,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7861_req1464_who_is_really_waiting.sql, supabase/migrations/7890_req1464_at_the_shop_first.sql, supabase/migrations/7891_req1464_customers_never_wait_for_the_hourly_limit.sql, web/src/features/unanswered/Unanswered.tsx, web/src/features/api-access/plain-words.mjs (deniesMoney), office-agent/mcp-relay.mjs, office-agent/agent.mjs (dayAlmostUsed)
 - Found Dec 28: the 11:11 am release restarted the agents while one had a renter in hand, and that renter waited 12 minutes (30 without help). 7893: an item lost in a restart goes back in the queue at once. Built on the branch, not live.
 - Proof on a busy day, Dec 28 (7:15 pm check, 5z73): at 7:16 pm nobody was waiting in the agents' queue. Website chats that asked for a person got a real answer in 4 to 5 minutes. The longest wait found was 12 minutes (the restart above). The check read the last 8 hours of runs and today's chats, not every text. Open: one renter asked the price of an extra day at 1:13 pm and got a question back but no price, because the site refuses a price that is not on the booking and a second text the same day.
+- Checked live, Jan 1 2027: not met. Waits over 15 minutes: 10 h 36 min (CC-11094, asked at 1:25 am), 5 h (CC-11060, the real answer after a holding reply), 1 h 52 min (CC-11109). The WhatsApp number was not connected to the site that day (REQ-1555).
 - Test: supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_booking_moments.sql, supabase/tests/99_phone_gate.sql, office-agent/agent.test.mjs
 - Done when: it is live, a day passes in which no customer waits longer than the alert time without an alert, WhatsApp is in the same list, and the other Almash brands follow the same rules.
 
@@ -16668,7 +16673,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 28 2026 00:04 UTC (the owner)
 - Owner: "I don't want you messaging these people yourself. I want you to get the agents to do it." Same message: "But just make sure you fix, or you at least document these issues for the future." and "I'm not saying you do all of these changes now, I'm just saying that you at least document them."
 - Rule: a message to a customer is written and sent by the site's agents (or code, or the website AI: REQ-1463). A thread hands the agent the facts and checks that the message went out.
-- Proof: in force since Dec 27 2026; no check in code refuses a thread's own message to a customer yet.
+- Proof: in force since Dec 27 2026. Jan 2 2027: the connector refuses a text or message to a customer from any key that is not an agent's, unless why_not_agent says who asked for it or what stopped the agent (web/src/features/api-access/promises.ts agentFirst, web/src/app/api/mcp/route.ts). Live after the next release.
+- Test: web/src/features/api-access/tools.test.ts (REQ-1472)
 - Done when: every text and email to a customer that follows a thread's finding shows an agent, code or the website AI as its author.
 
 ### REQ-1473 The customer service agent must not refuse an extension over an unpaid offer (CC-10993, Dec 27 2026)
@@ -16709,6 +16715,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Built Jan 1 2027 (7952): renter texts start with "CarmaCars automatic message"; pickup texts and the booking page (How pickup works) say the exact place, that the team meets them at the car, the car with its plate, and how to check in; an extension text says what is due now for the extra time only and the new return; a price change says the total of the whole rental and what is left to pay; 2 days is an extension choice; a licence photo is asked for again once at most, then a person reads the one we have.
 - Elsewhere: kept callbacks are REQ-1530, the day count with its return time is REQ-1525, wrong "nobody is there" messages are REQ-1423.
 - Proof: supabase/migrations/7952_req1475_texts_say_where_what_and_when.sql, web/src/features/portal/PickupSteps.tsx, web/src/server/licence-read.ts
+- Checked Jan 2 2027, open lines closed in 8028 and the web code: "2 days" was offered but refused when tapped (EXTEND_OPTIONS); the missed-call, first-contact and request answers say that they are automatic; the text about a changed price names the return. Left: on CC-11053 the lock-out and "did not go through" have no cause on record.
 - Test: supabase/tests/99_booking_moments.sql (REQ-1475), supabase/tests/99_extend_offers.sql
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7952') and app.sms_text_for('renter_pickup_soon', '{}', 'renter', null) ->> 'body' like 'CarmaCars automatic message:%'
 - Done when: each line above is changed or the owner has declined it, and a new call or test for that case shows the change.
@@ -16883,6 +16890,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Finding (Dec 31): the written rule alone did not hold. Customer service told the renter of a truck twice not to drive it, the second time minutes after a person had told them to bring it, and the renter had to call. So the site refuses the words.
 - Rule: a renter reports a fault: the agent says what we are doing about it and works to get the car fixed or swapped the same day; it never tells the renter to stop driving. Brakes, brake lights, steering, smoke, an airbag or a wheel: the urgent To do for a person stays, the agent never says or implies that the car is safe to drive, and it leaves the driving question to that person, who calls. (This second part is the coordinator's reading, not the owner's words.)
 - Proof: live since Dec 30 2026 as extra instructions of Customer service, Sales and Fleet (Admin > Agent desk); in the code, not live: web/src/features/api-access/plain-words.mjs, office-agent/briefs/common.md
+- Checked live, Jan 2 2027: the refusal is live since Jan 1 and no message after it told a renter not to drive. Four other wordings still passed; refused now (plain-words.mjs, next release). CC-11066 got the next step the same day.
 - Test: web/src/features/api-access/tools.test.ts (REQ-1492, REQ-1493)
 - Done when: on the live site an agent's message that tells a renter not to drive their car is refused, and a fault report gets a message with the next step the same day.
 
@@ -17021,6 +17029,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "You have to stop making it a big deal when a customer reports an issue. And like, you should be able to like, you know, sense how big an issue really is. If they're still able to drive, then it's not a big issue."
 - Rule: a cosmetic fault, a missing trim piece, a low tire that holds air or a small light is one check job at most and a calm answer. No swap offer, no alert to an owner, no car taken off. Only a car that can't be driven, or a report about brakes, steering, smoke, an airbag or a wheel, goes to a person at once.
 - Proof: office-agent/briefs/common.md (the car problem line)
+- Checked live, Jan 2 2027: the brief is live; no report about a car that still drives came in since, so it is not seen working yet. The refusal text no longer suggests a swap for every fault.
 - Test: GAP
 - Done when: a report about a car that still drives raises no owner alert and no swap, and the renter gets one calm answer.
 

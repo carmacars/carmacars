@@ -1,7 +1,7 @@
 // API access (release 28, B3): the tool list, the scopes and the secrets.   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, SUPPLIER_QUOTE_TOOLS, FIELD_JOB_TOOLS, claimFileKind } from './tools.ts';
 import { promiseHeld, promiseIn } from './promises.ts';
 import { givenWords, plainWords } from './plain-words.mjs';
@@ -704,7 +704,7 @@ test('REQ-1492, REQ-1493: no message tells a renter not to drive, says the car i
   const held: [RegExp, string[]][] = [
     [/REQ-1492/, ["Please bring it there and don't drive it until the brake lights are checked.", 'Sorry Andy, please ignore my last text. Do not drive the Ram until the brake lights are checked.', 'Please stop driving the car.',
       "You shouldn't be driving it.", 'We ask you not to drive it for now.', 'Keep the truck parked until we call.', 'Avoid driving until then.', 'The Macan is fine to drive.', "It's safe to keep driving it.", 'You are okay to drive it until Monday.',
-      "Don't drive it to work until we fix the brakes.", 'Please do not drive it for the next few days.', "Don't drive it under any circumstances.", "Please don't drive it with the brake light on.", 'Please stop using the car.', 'You can safely drive it.', 'The car is safe to drive to the shop.']],
+      "Don't drive it to work until we fix the brakes.", 'Please do not drive it for the next few days.', "Don't drive it under any circumstances.", "Please don't drive it with the brake light on.", 'Please park it and do not use it.', "Don't take it on the road until it is fixed.", 'Please stay off the road for now.', 'It is best you not drive it.', 'Please stop using the car.', 'You can safely drive it.', 'The car is safe to drive to the shop.']],
     [/REQ-1493/, ['Is the warning light still on?', 'Did the tire pressure warning come back again?', 'Can you send us a photo of the headlight?', 'What kind of noise is it?', "How's the steering?", 'Let us know if the warning comes back.', "What's wrong with the car?"]]
   ];
   for (const [why, list] of held) for (const body of list) assert.match((await go(body)) ?? 'sent', why, body);
@@ -712,9 +712,33 @@ test('REQ-1492, REQ-1493: no message tells a renter not to drive, says the car i
     'Do you still want winter tires?', 'Let us know if you have any questions.', 'Please send a photo of your licence.', "What's wrong with the payment link is fixed.", 'We fix the headlight today. What time can you come by?',
     'Is the Jetta still the one you want?', 'Free parking is right here. Drive safely!', 'You can keep it until Monday at 5 pm.',
     'Please send photos of the dashboard showing the km and fuel at pickup.', 'Take a photo of the fuel light and odometer when you return it.', 'Please send pictures of all four tires at pickup.', "Please don't drive away until the pickup photos are done.",
-    'Never drive on Highway 407 unless you have a transponder.', 'Please keep the car parked in a safe place overnight.', 'You are good to drive once the agreement is signed.', "Don't drive it to the US.", "Please don't drive it for Uber."];
+    'Never drive on Highway 407 unless you have a transponder.', 'Please keep the car parked in a safe place overnight.', 'You are good to drive once the agreement is signed.', "Don't drive it to the US.", 'Please park it and lock the doors.', 'It is best you drive it once before the trip.', "Please don't drive it for Uber."];
   for (const body of fine) assert.equal(await go(body), null, body);
   assert.equal(await go("Jamal, don't drive the Ram. Is the brake light still on?", { staff: true }), null, 'our own staff are asked');
+});
+
+test('REQ-1472: a message to a customer comes from an agent; another key says why it was not one', async () => {
+  const { agentFirst } = await import('./promises.ts');
+  const is = (v: boolean) => async () => v;
+  for (const tool of ['send_text', 'reply_message']) {
+    assert.match((await agentFirst(tool, { body: 'Hi' }, is(false), is(false)))!, /REQ-1472.*Agent desk/);
+    assert.match((await agentFirst(tool, { body: 'Hi', why_not_agent: 'because' }, is(false), is(false)))!, /REQ-1472/);
+    assert.equal(await agentFirst(tool, { body: 'Hi', why_not_agent: 'AG-6908 was refused: over 300 characters' }, is(false), is(false)), null);
+    assert.equal(await agentFirst(tool, { body: 'Hi' }, is(false), is(true)), null, 'an agent');
+    assert.equal(await agentFirst(tool, { body: 'Hi' }, is(true), is(false)), null, 'our own staff');
+    const t = TOOLS.find((x) => x.name === tool)!;
+    assert.ok('why_not_agent' in (t.inputSchema.properties as object), `${tool} takes it`);
+  }
+  assert.equal(await agentFirst('send_offer', { message: 'Hi' }, is(false), is(false)), null);
+  assert.match(readFileSync(new URL('../../app/api/mcp/route.ts', import.meta.url), 'utf8'), /\?\? await agentFirst\(/, 'the connector asks it');
+});
+
+test('REQ-1475: every extension the database offers can be taken (2 days was offered and refused)', async () => {
+  const { EXTEND_OPTIONS } = await import('../mobile-api/renter-views.ts');
+  const dir = new URL('../../../../supabase/migrations/', import.meta.url);
+  const check = readdirSync(dir).sort().map((f) => readFileSync(new URL(f, dir), 'utf8').match(/add constraint booking_extensions_option_code_check check \(option_code in \(([^)]*)\)/)?.[1]).filter(Boolean).at(-1)!;
+  assert.deepEqual([...EXTEND_OPTIONS], check.match(/\w+/g));
+  assert.match(readFileSync(new URL('../../server/actions/portal.ts', import.meta.url), 'utf8'), /EXTEND_OPTIONS as readonly string\[\]\)\.includes\(option\)/);
 });
 
 test('REQ-1478: while the car is still out no message confirms a pickup, and the news that it is not back may go at once', async () => {

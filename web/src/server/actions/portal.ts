@@ -1,7 +1,7 @@
 'use server';
 import { refundRefused } from '@/server/card-settle';
 import { cardStarted } from '@/server/portal/intent-key';
-import type { ExtendOutcome } from '@/features/mobile-api/renter-views';
+import { EXTEND_OPTIONS, type ExtendOutcome } from '@/features/mobile-api/renter-views';
 import { CARD_OFF_RENTER, cardOffMessage, cardPaymentsOn, cardStartFailed, checkCardProcessor } from '@/server/card-provider';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -441,7 +441,7 @@ export async function extensionPayLink(number: string, extensionId: string): Pro
 // the outcome's shape is shared with the app (src/features/mobile-api/renter-views.ts)
 export type { ExtendOutcome };
 export async function extendWithOption(number: string, option: string): Promise<R<ExtendOutcome>> {
-  if (!['1h', '3h', '6h', '1d', '3d', '1w', '1m'].includes(option)) return fail('Choose how long to extend.');
+  if (!(EXTEND_OPTIONS as readonly string[]).includes(option)) return fail('Choose how long to extend.');
   let step: 'request' | 'pay' = 'request';
   try {
     const { userId, b } = await mine(number);

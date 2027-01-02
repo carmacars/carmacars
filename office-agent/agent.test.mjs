@@ -424,8 +424,8 @@ test('REQ-1443: a run that leaves the customer without an answer sends the holdi
 });
 test('REQ-1444: no agent tells a customer not to sign or pay', async () => {
   const { STOPS_A_SALE, runGuard } = await import('./guardrails.mjs');
-  for (const s of ['Please don\'t approve or pay that offer.', 'Do not sign the agreement yet.', 'Don\u2019t accept it.', 'Please hold off on signing.', 'Wait before you pay.', 'Please do not pay for now.', 'Hold off signing.', 'Don\'t pay yet.', 'Don\'t go ahead and sign.']) assert.match(s, STOPS_A_SALE, s);
-  for (const s of ['Nothing is booked until you approve, sign and pay.', 'If you don\'t sign by Friday, the offer expires.', 'You are not charged until you accept.', 'Please approve, sign and pay on your booking page.', 'Please do not pay twice.', 'We do not accept cash for the rental.', 'We don\'t accept debit cards.', 'Please do not pay by e-Transfer, use the link.', 'You do not sign in again.']) assert.doesNotMatch(s, STOPS_A_SALE, s);
+  for (const s of ['Please don\'t approve or pay that offer.', 'Do not sign the agreement yet.', 'Don\u2019t accept it.', 'Please hold off on signing.', 'Wait before you pay.', 'Please do not pay for now.', 'Hold off signing.', 'Don\'t pay yet.', 'Don\'t go ahead and sign.', 'Please don\'t send an e-Transfer yet.', 'Please don\'t send the payment until we give you the exact amount.', 'Do nothing on the Jetta offer.']) assert.match(s, STOPS_A_SALE, s);
+  for (const s of ['Nothing is booked until you approve, sign and pay.', 'If you don\'t sign by Friday, the offer expires.', 'You are not charged until you accept.', 'Please approve, sign and pay on your booking page.', 'Please do not pay twice.', 'We do not accept cash for the rental.', 'We don\'t accept debit cards.', 'Please do not pay by e-Transfer, use the link.', 'You do not sign in again.', 'Please don\'t send an e-Transfer to any other address.']) assert.doesNotMatch(s, STOPS_A_SALE, s);
   assert.match(runGuard('sales')('mcp__carmacars__reply_message', { body: 'Please don\'t sign that offer.' }), /REQ-1444/);
 });
 
