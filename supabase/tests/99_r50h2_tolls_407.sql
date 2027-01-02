@@ -766,6 +766,7 @@ select test.eq('REQ-1554: a new bill goes with no press; the same number, day or
     || test.bill_again(test.bill_old('Z', '2039-01-01', 'discarded') || $$; update toll_notice_read_lines set toll_ticket_id = (select toll_ticket_id from toll_notice_read_lines where read_id = test.rt7('b1')) where id = (select id from toll_notice_read_lines where read_id = test.rt7('r') limit 1)$$),
   'sent' || repeat(', It is new since this was switched on, or an Admin let it go', 3));
 select test.eq('REQ-1554: an older statement, uploaded for the first time now, waits', test.bill_again($$update toll_notice_reads set statement_date = app.today() - 1 where id = test.rt7('b1')$$) like '%It is new since%', true);
+select test.eq('REQ-1554: one dated on the day of the switch waits too (8055)', test.bill_again($$update toll_notice_reads set statement_date = app.local_date((select on_since from bill_pay)) where id = test.rt7('b1')$$) like '%It is new since%', true);
 select test.eq('REQ-1554: another account', test.bill_if($$update toll_notice_reads set account_number = '999999999' where id = test.rt7('b1')$$), 'It is for our own 407 account');
 select test.eq('REQ-1554: a changed amount loses the allowance', test.bill_if($$update toll_notice_reads set total_cents = 5300 where id = test.rt7('b1')$$), 'It is new since this was switched on, or an Admin let it go');
 select test.eq('REQ-1554: a total that does not add up', test.bill_if($$update toll_notice_reads set charge_hold = '{x}' where id = test.rt7('b1')$$), 'The trips and fees add up to the amount due');
@@ -913,6 +914,20 @@ create function test.city_none(p_aal text) returns text language plpgsql as $$
 declare v text; begin
   begin perform test.city_set(jsonb_build_object('act', 'no_cheque', 'ticket', test.id('rt7:city')), 'dgx_admin', p_aal); v := test.city_todo() || ' ' || (test.city_why() like '%No cheque was ever sent for it%');
     raise exception 'undo' using errcode = 'P0099'; exception when sqlstate 'P0099' then return v; end; end $$;
+-- 8055: the job can mark the cheque sent between the Admin's look and the change, so the row is held first
+create function test.city_held() returns text language plpgsql as $$
+declare v uuid := app.city_pay_unanswered(test.id('rt7:city')); begin
+  return (select (s.id = v) || ':' || (s.xmax::text::bigint = (txid_current() % 4294967296)) from city_pay_sends s where s.ticket_id = test.id('rt7:city')); end $$;
+select test.eq('REQ-1552: "no cheque" holds the row before it looks', test.city_held(), 'true:true');
+select test.eq('REQ-1552: and uses that held row', (select p.prosrc like '%v_send := app.city_pay_unanswered(%' and p.prosrc like '%server_city_pay_result(v_send,%' from pg_proc p where p.proname = 'server_city_pay_set'), true);
+create function test.city_first() returns text language plpgsql as $$
+declare v text; begin
+  begin
+    update toll_tickets set due_on = app.today() + 60 where id = test.id('rt7:city');
+    perform test.city_ticket(('00000000-0000-4000-8000-0000001553' || lpad(g::text, 2, '0'))::uuid, 'PQ7000' || lpad(g::text, 2, '0'), 100) from generate_series(1, 21) g;
+    v := public.server_city_pay_view(test.id('dgx_admin')) -> 'tickets' -> 0 ->> 'notice';
+    raise exception 'undo' using errcode = 'P0099'; exception when sqlstate 'P0099' then return v; end; end $$;
+select test.eq('REQ-1552: a ticket that waits for an Admin is first on a full card', test.city_first(), 'PQ 123456');
 select test.throws('REQ-1552: "no cheque in PostGrid" needs two-step sign-in', $$select test.city_none('aal1')$$, 'two-step');
 select test.eq('REQ-1552: an Admin says there is no cheque: a person pays it, never a second cheque', test.city_none('aal2'), 'open:false true');
 select test.eq('REQ-1552: printed is not paid', test.city_answer('{"status": "sent", "cheque_id": "cheque_1", "cheque_number": "41"}') || (select paid_by_company_at is null from toll_tickets where id = test.id('rt7:city')), 'truetrue');

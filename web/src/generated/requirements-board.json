@@ -11326,7 +11326,7 @@
   "status": "in progress",
   "asked": "Jan 1 2027 22:38 UTC (the owner, in the WhatsApp group)",
   "done_when": "on the live site a ticket within the limit is paid by the Finance agent without a person, the payment is on its notice, and each refusal is tested.",
-  "reason": "built, switched off: migrations/8033_req1552_city_tickets_by_mailed_cheque.sql, migrations/8034_req1552_ticket_notices_read_themselves.sql, web/src/server/city-pay.ts, web/src/server/ticket-intake.ts, /admin/money-auto. No cheque was ever sent and no notice w...",
+  "reason": "built, switched off: migrations/8033_req1552_city_tickets_by_mailed_cheque.sql, migrations/8034_req1552_ticket_notices_read_themselves.sql, migrations/8055_req1552_no_cheque_locks_its_row.sql, web/src/server/city-pay.ts, web/src/server/ticket-intake....",
   "test": "supabase/tests/99_r50h2_tolls_407.sql and supabase/tests/99_r50h2_expense_receipts.sql (REQ-1552 lines), web/src/server/payout-steps.test.ts, web/src/lib/deploy-scripts.test.ts"
  },
  {
@@ -14316,8 +14316,8 @@
   "status": "in progress",
   "asked": "Jan 1 2027, 8:46 to 9:13 pm Toronto (project chat and the owners' WhatsApp group)",
   "done_when": "live, five agents run, no work waits for the two that went, every stalled owner is with Sales by itself, and a handoff that waits an hour shows as a fault.",
-  "reason": "built in 8022, 8023 and the agents' briefs on Jan 2 2027; waits for its release, then the live counts",
-  "test": "supabase/tests/99_req556_manager_invite_door.sql (8023), office-agent/agent.test.mjs (REQ-1564), web/src/features/agents/model.test.ts"
+  "reason": "being built after REQ-1559; no part of it is in the code yet (Jan 1 2027)",
+  "test": ""
  },
  {
   "id": "REQ-1565",
@@ -14326,8 +14326,8 @@
   "status": "in progress",
   "asked": "Jan 1 2027, evening (the project coordinator, from the check of unsigned agreements)",
   "done_when": "live, no car is out for more than a day with an agreement that was never sent, except insurance rentals.",
-  "reason": "built in 8025 on Jan 2 2027; waits for its release, then the live check",
-  "test": "supabase/tests/86_long_rentals_2.sql (REQ-1565)"
+  "reason": "being built after REQ-1559; no part of it is in the code yet (Jan 1 2027)",
+  "test": ""
  },
  {
   "id": "REQ-1525",
@@ -14548,6 +14548,16 @@
   "done_when": "a real question opened the full page on the website for an Admin, was answered with one tap there, and closed on a second open screen; the same page opened from the alert on a phone; and the next app version opens it by itself.",
   "reason": "built in 8012, the pages /admin/ask, /staff/ask and /staff/field/ask, and the app (opens by itself from 1.0.42) on Jan 2 2027; waits for its release, then one real question",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (who sees it, put off, first answer, needed time), web/src/features/caller/model.test.ts folded into an existing unit file"
+ },
+ {
+  "id": "REQ-1562",
+  "title": "The growth agent asks local press, car owners, rental companies and body shops (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 9:02 pm Toronto (the owner)",
+  "done_when": "live and switched on, one letter of each kind went to a business that showed its address itself, an answer reached the right agent, and an unsubscribe stopped the next email.",
+  "reason": "migrations/8015_req1562_growth_outreach.sql, web/src/server/outreach-check.ts, web/src/features/outreach/Outreach.tsx, office-agent/briefs/growth.md; built, not live; the release switches nothing on, an Admin does after the live check",
+  "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-1562), web/src/lib/email-ses.test.ts (REQ-1562)"
  },
  {
   "id": "REQ-1550",

@@ -18868,7 +18868,7 @@
     "owner_quote": "\"Figure out a permanent solution to this so the finance agent can pay tickets\"",
     "rule": "no agent or thread types a card number, and no site block is worked around. The owner connects the payment source once. The checks are code, each with a test: a limit per ticket and per week, the ticket matches a car and a rental, its notice is on file, never twice for one notice, each payment recorded on its notice. Nothing pays for real before the owner approves the way and its limit.",
     "done_when": "on the live site a ticket within the limit is paid by the Finance agent without a person, the payment is on its notice, and each refusal is tested.",
-    "proof": "built, switched off: supabase/migrations/8033_req1552_city_tickets_by_mailed_cheque.sql, supabase/migrations/8034_req1552_ticket_notices_read_themselves.sql, web/src/server/city-pay.ts, web/src/server/ticket-intake.ts, /admin/money-auto. No cheque was ever sent and no notice was ever emailed. Needs the owner: a PostGrid account with our bank account and its key, the limits, and the mailbox.",
+    "proof": "built, switched off: supabase/migrations/8033_req1552_city_tickets_by_mailed_cheque.sql, supabase/migrations/8034_req1552_ticket_notices_read_themselves.sql, supabase/migrations/8055_req1552_no_cheque_locks_its_row.sql, web/src/server/city-pay.ts, web/src/server/ticket-intake.ts, /admin/money-auto. No cheque was ever sent and no notice was ever emailed. Needs the owner: a PostGrid account with our bank account and its key, the limits, and the mailbox.",
     "test": "supabase/tests/99_r50h2_tolls_407.sql and supabase/tests/99_r50h2_expense_receipts.sql (REQ-1552 lines), web/src/server/payout-steps.test.ts, web/src/lib/deploy-scripts.test.ts",
     "live_checks": []
   },
@@ -19544,9 +19544,7 @@
     "proof": "supabase/migrations/8014_req1272_suspended_staff_add_bank_account.sql; web/src/server/suspended-pay.ts; web/src/lib/security/link-secret.test.ts; supabase/migrations/7419_req1272_incomplete_bank_accounts.sql; supabase/migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); supabase/migrations/7375_req1272_pay_lines_check_themselves.sql (pay_line_problem, pay_line_checks_todo, payroll_late_people)",
     "test": "supabase/tests/99_r35c_payroll.sql (sections 9 and 10); web/src/lib/security/link-secret.test.ts",
     "live_checks": [
-      "sql select not exists (select 1 from staff_commissions c where c.status = 'pending_approval' and c.updated_at < now() - interval '2 days' and not app.staff_is_test(c.staff_id) and app.commission_pay_problem(c.id) is null)",
-      "sql select exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.period_end between date '2026-12-15' and date '2027-01-05' and l.status = 'paid')",
-      "sql select not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id join staff_payout_accounts a on a.user_id = l.staff_id and a.is_current where r.status = 'approved' and r.payouts_held_at is null and l.status = 'pending' and l.net_cents > 0 and l.currency = 'CAD' and app.staff_bank_usable(a) and app.pay_line_problem(l) is null and not app.staff_is_test(l.staff_id))"
+      "sql select not exists (select 1 from staff_commissions c where c.status = 'pending_approval' and c.updated_at < now() - interval '2 days' and not app.staff_is_test(c.staff_id) and app.commission_pay_problem(c.id) is null)"
     ]
   },
   {
@@ -19560,7 +19558,10 @@
     "done_when": "on the live site a suspended person holds no staff role in any check, and an active one keeps theirs.",
     "proof": "supabase/migrations/8029_req1566_suspended_staff_hold_no_staff_role.sql; web/src/server/door.ts; web/src/server/academy.ts",
     "test": "supabase/tests/99_r35c_payroll.sql (REQ-1566 lines)",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id where r.period_end between date '2026-12-15' and date '2027-01-05' and l.status = 'paid')",
+      "sql select not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id join staff_payout_accounts a on a.user_id = l.staff_id and a.is_current where r.status = 'approved' and r.payouts_held_at is null and l.status = 'pending' and l.net_cents > 0 and l.currency = 'CAD' and app.staff_bank_usable(a) and app.pay_line_problem(l) is null and not app.staff_is_test(l.staff_id))"
+    ]
   },
   {
     "id": "REQ-1269",
@@ -22458,16 +22459,18 @@
     "id": "REQ-1467",
     "title": "A notification at each milestone of visitors at once and requests in a day, per business and for all",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 26 2026 19:33 UTC (the owner)",
     "owner_quote": "\"there should be like a notification anytime there's a milestone for a number of visitors live or a number of requests in a day across all businesses and across each business.\"",
     "rule": "Admin is told when 10, 25, 50, 100, 250, 500, 1000 or more people are on the site at once, and when a day reaches that many requests. Each step once a day, the highest one when several are passed together. The counts are the visitor pulse's own.",
     "done_when": "live, and the job has run on the live database and the counts feed answers the signed reader.",
-    "proof": "built and tested on the branch, waiting for its release: supabase/migrations/7865_req1467_milestones.sql, web/src/app/api/feeds/counts/route.ts",
+    "proof": "live; checked Jan 2 2027 on the live database: steps were reached and a milestone alert arrived (req-live-audit run 53248384003): supabase/migrations/7865_req1467_milestones.sql, web/src/app/api/feeds/counts/route.ts",
     "test": "supabase/tests/99_req785_crawler_errors.sql, web/src/features/api-access/files.test.ts",
     "live_checks": [
       "sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'carmacars-milestones' and d.status = 'succeeded')",
-      "sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid=d.jobid where j.jobname='carmacars-milestones' and d.status='succeeded')"
+      "sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid=d.jobid where j.jobname='carmacars-milestones' and d.status='succeeded')",
+      "sql select exists (select 1 from milestone_hits)",
+      "sql select exists (select 1 from notifications n where n.title like 'Milestone: %' and n.created_at > now() - interval '30 days')"
     ]
   },
   {
@@ -23493,8 +23496,8 @@
     "owner_quote": null,
     "rule": "customer service, sales, fleet, finance and growth. Work handed on is taken by the next agent in the same conversation; work that nobody takes raises a fault. Sales closes every car owner who stalls before signing. Customer service asks every renter for a review after the return, once, with one reminder: no reward, and nobody left out because they were unhappy. Leads of owners are REQ-1553.",
     "done_when": "live, five agents run, no work waits for the two that went, every stalled owner is with Sales by itself, and a handoff that waits an hour shows as a fault.",
-    "proof": "built in 8022, 8023 and the agents' briefs on Jan 2 2027; waits for its release, then the live counts",
-    "test": "supabase/tests/99_req556_manager_invite_door.sql (8023), office-agent/agent.test.mjs (REQ-1564), web/src/features/agents/model.test.ts",
+    "proof": "being built after REQ-1559; no part of it is in the code yet (Jan 1 2027)",
+    "test": "GAP",
     "live_checks": [
       "sql select count(*) = 5 from agent_roles where gone_to is null"
     ]
@@ -23508,8 +23511,8 @@
     "owner_quote": null,
     "rule": "when the agreement of a car that is out is made again, its link goes to the renter by itself; one that waits more than a day is chased by an agent. Insurance rentals are left out: only the insurer gets papers (owner, Dec 30).",
     "done_when": "live, no car is out for more than a day with an agreement that was never sent, except insurance rentals.",
-    "proof": "built in 8025 on Jan 2 2027; waits for its release, then the live check",
-    "test": "supabase/tests/86_long_rentals_2.sql (REQ-1565)",
+    "proof": "being built after REQ-1559; no part of it is in the code yet (Jan 1 2027)",
+    "test": "GAP",
     "live_checks": []
   },
   {
@@ -23857,6 +23860,21 @@
     "proof": "built in 8012, the pages /admin/ask, /staff/ask and /staff/field/ask, and the app (opens by itself from 1.0.42) on Jan 2 2027; waits for its release, then one real question",
     "test": "supabase/tests/99_req556_manager_invite_door.sql (who sees it, put off, first answer, needed time), web/src/features/caller/model.test.ts folded into an existing unit file",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1562",
+    "title": "The growth agent asks local press, car owners, rental companies and body shops (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 9:02 pm Toronto (the owner)",
+    "owner_quote": "\"growth agent should be reaching out to local newspapers and blogs and stuff and whatever else for PR to get us written about and published with suggested articles and stuff like that, amongst doing a bunch of other stuff to kind of grow us and doing outreach to car owners and car rental companies and whatever else is relevant.\"",
+    "rule": "each kind has its own switch, off until the owner has seen a sample. A low number a day, at most 20 for all kinds together, working days and hours only, checked again when a letter leaves. While a kind is off nothing is read, looked for or queued. Returned emails or one complaint stop it by themselves. An answer from a business that is interested goes to Sales; an answer from a journalist stays with Growth.",
+    "done_when": "live and switched on, one letter of each kind went to a business that showed its address itself, an answer reached the right agent, and an unsubscribe stopped the next email.",
+    "proof": "supabase/migrations/8015_req1562_growth_outreach.sql, web/src/server/outreach-check.ts, web/src/features/outreach/Outreach.tsx, office-agent/briefs/growth.md; built, not live; the release switches nothing on, an Admin does after the live check",
+    "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-1562), web/src/lib/email-ses.test.ts (REQ-1562)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8015')"
+    ]
   },
   {
     "id": "REQ-1550",
