@@ -50,3 +50,6 @@ owner: signed in
 11:40:52 owner 1/12 /more
 11:42:06 owner 2/12 /owner
 11:43:18 owner 3/12 /owner/bookings
+11:44:27 owner 4/12 /owner/money
+11:46:22 owner 5/12 /chat
+11:47:32 owner 6/12 /owner/vehicles
