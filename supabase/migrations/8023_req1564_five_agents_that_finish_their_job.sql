@@ -1,7 +1,7 @@
--- 8022 (REQ-1564, the owner, Jan 1 2027, 9:13 pm: "Get rid of the field agent and give all those tasks to fleet agent. Admin agent is
+-- 8023 (REQ-1564, the owner, Jan 1 2027, 9:13 pm: "Get rid of the field agent and give all those tasks to fleet agent. Admin agent is
 -- unnecessary ... make sure each of the tasks it has are able to be completed by other agents"; 8:46 pm: "Make sure the sales agent closes it
 -- and all other owners and don't make me instruct that ever again"; 9:02 pm: "they're talking to each other wherever relevant").
--- 1. Two agents go: agent_roles.gone_to names who has their work. The row stays, so the history keeps its name; it can't be switched on again.
+-- 1. Two agents go: agent_roles.gone_to (8022) names who has their work. The row stays, so the history keeps its name; it can't be switched on again.
 -- 2. Work handed on is taken by the next agent, also from a daily round. Work handed on that waits an hour goes first and raises a fault.
 -- 3. An agent that answers about one of our invoices (INV-) or chauffeur bookings (CH-) is told what the record says (Jan 1: a customer who had
 --    paid was told twice that we can't find it).
@@ -10,18 +10,11 @@
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare v text := pg_get_functiondef(p_sig);
 begin
-  if (length(v) - length(replace(v, p_old, ''))) / length(p_old) <> 1 then raise exception '8022: % does not hold the text once: %', p_sig, left(p_old, 80); end if;
+  if (length(v) - length(replace(v, p_old, ''))) / length(p_old) <> 1 then raise exception '8023: % does not hold the text once: %', p_sig, left(p_old, 80); end if;
   execute replace(v, p_old, p_new);
 end $$;
 
 -- 1. five agents ----------------------------------------------------------------------------------------------------------------------------
-alter table agent_roles add column gone_to text check (gone_to in ('cs', 'sales', 'fleet', 'finance', 'growth')),
-  add constraint agent_roles_gone_off check (gone_to is null or not enabled);
-comment on column agent_roles.gone_to is 'This agent is gone: its work is with this one (REQ-1564). Null: it works.';
-alter table program_settings add column owner_chase_days integer[] not null default '{2,5,10,20,40}'
-  check (cardinality(owner_chase_days) <= 8 and array_position(owner_chase_days, null) is null and 1 <= all (owner_chase_days));
-comment on column program_settings.owner_chase_days is 'Days after a car owner''s turn began on which the Sales agent follows up (REQ-1564). Empty: no follow-ups.';
-
 create or replace function app.agent_role_for(p_text text) returns text language sql immutable as $$
   select case
     when p_text ~* '(field (job|staff|shift|person|people)|\mdetailers?\M|(schedule|book|assign) (a|the) detail\M|who is on shift|nobody on (the )?shift)' then 'fleet'
@@ -44,16 +37,16 @@ $$;
 select pg_temp.patch_fn('app.agent_todo_role(text,text)'::regprocedure, 'then ''field'' end)', 'then ''fleet'' end)');
 select pg_temp.patch_fn('app.agent_enqueue(text,text,text,text,text,uuid,integer)'::regprocedure, 'begin
   select * into r', 'begin
-  p_role := app.agent_role_now(p_role, p_title);   -- 8022
+  p_role := app.agent_role_now(p_role, p_title);   -- 8023
   select * into r');
-select pg_temp.patch_fn('app.agent_ask(uuid,text,text,text,text,text)'::regprocedure, '  select * into r from agent_roles where role = p_role;', '  p_role := app.agent_role_now(p_role, p_title);   -- 8022
+select pg_temp.patch_fn('app.agent_ask(uuid,text,text,text,text,text)'::regprocedure, '  select * into r from agent_roles where role = p_role;', '  p_role := app.agent_role_now(p_role, p_title);   -- 8023
   select * into r from agent_roles where role = p_role;');
 select pg_temp.patch_fn('app.agent_setup_make(uuid,jsonb)'::regprocedure, 'from agent_roles order by role loop', 'from agent_roles where gone_to is null order by role loop');
 select pg_temp.patch_fn('app.agent_overview_pre7294(uuid)'::regprocedure, '''[]''::jsonb) from agent_roles r),', '''[]''::jsonb) from agent_roles r where r.gone_to is null),');
 select pg_temp.patch_fn('app.agent_set_role(uuid,text,uuid,boolean,text,integer)'::regprocedure, '  perform app.assert_admin(p_admin);', '  perform app.assert_admin(p_admin);
-  if exists (select 1 from agent_roles where role = p_role and gone_to is not null) then raise exception ''This agent is gone: another agent has its work'' using errcode = ''22023''; end if;   -- 8022');
+  if exists (select 1 from agent_roles where role = p_role and gone_to is not null) then raise exception ''This agent is gone: another agent has its work'' using errcode = ''22023''; end if;   -- 8023');
 select pg_temp.patch_fn('app.agent_set_name(uuid,text,text,boolean)'::regprocedure, '  perform app.assert_admin(p_admin);', '  perform app.assert_admin(p_admin);
-  if exists (select 1 from agent_roles where role = p_role and gone_to is not null) then raise exception ''This agent is gone: another agent has its work'' using errcode = ''22023''; end if;   -- 8022');
+  if exists (select 1 from agent_roles where role = p_role and gone_to is not null) then raise exception ''This agent is gone: another agent has its work'' using errcode = ''22023''; end if;   -- 8023');
 -- the Fleet agent has two agents' To dos: twice the room
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure, 'coalesce((v_waits ->> v_role)::integer, 0) >= 3 and', 'coalesce((v_waits ->> v_role)::integer, 0) >= (case v_role when ''fleet'' then 6 else 3 end) and');
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure, 'group by e3.role having count(*) >= 20)', 'group by e3.role having count(*) >= case e3.role when ''fleet'' then 40 else 20 end)');
@@ -93,7 +86,7 @@ select pg_temp.patch_fn('app.agent_op_pre7293(text,text,jsonb,text)'::regprocedu
 -- of a daily round only what was found goes along: the next agent does not do the whole round of the first
 select pg_temp.patch_fn('app.agent_op_pre7293(text,text,jsonb,text)'::regprocedure, '    if app.agent_enqueue(a ->> ''to'', e.source, e.source_ref, left(''Passed on: '' || e.title, 200),
          left(format(E''%s\nThe %s agent passed this to you: %s'', e.detail, r.label, v_out), 4000), e.asked_by, e.priority) is not null then',
-'    if (case when e.source = ''routine'' and e.source_ref like e.role || '':%''   -- 8022
+'    if (case when e.source = ''routine'' and e.source_ref like e.role || '':%''   -- 8023
             then app.agent_enqueue(a ->> ''to'', ''routine'', ''pass:'' || e.id, left(''Passed on: from the round of '' || r.label, 200), left(format(E''The %s agent found this on its round and passed it to you. Do it, and finish as done with what you did.\n%s'', r.label, v_out), 4000), null, 3)
             else app.agent_enqueue(a ->> ''to'', e.source, e.source_ref, left(''Passed on: '' || e.title, 200),
          left(format(E''%s\nThe %s agent passed this to you: %s'', e.detail, r.label, v_out), 4000), e.asked_by, e.priority) end) is not null then');
@@ -240,14 +233,14 @@ end $$;
 select pg_temp.patch_fn('app.owner_stage_sweep()'::regprocedure, '  v_mine boolean;', '  v_mine boolean; v_sold boolean;');
 select pg_temp.patch_fn('app.owner_stage_sweep()'::regprocedure, '      continue when (t ->> ''appointment_at'')::timestamptz >= now() - interval ''1 day'';',
 '      continue when (t ->> ''appointment_at'')::timestamptz >= now() - interval ''1 day'';
-      -- 8022: the Sales agent follows up first
+      -- 8023: the Sales agent follows up first
       v_sold := not app.owner_chase_never(o);
       continue when v_sold and cardinality(st.owner_chase_days) > 0 and exists (select 1 from agent_roles g where g.role = ''sales'' and g.enabled and g.user_id is not null)
         and (select y.n < cardinality(st.owner_chase_days) or y.last_at > now() - make_interval(days => greatest(st.owner_stage_stall_days, 1)) from app.owner_chase_tries(o.id, coalesce(r.turn_since, r.stage_since)) y);');
 select pg_temp.patch_fn('app.owner_stage_sweep()'::regprocedure, 'when v_sales is not null then ''sales'' when', 'when v_sales is not null or not v_mine and v_sold then ''sales'' when');
 
 select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure, '  -- 8011 (REQ-1559)
-  begin', '  -- 8022 (REQ-1564): once an hour the car owners who stopped; work handed on that nobody took
+  begin', '  -- 8023 (REQ-1564): once an hour the car owners who stopped; work handed on that nobody took
   begin
     v_id := app.job_claim(''owner-chase'', to_char(p_now at time zone ''America/Toronto'', ''YYYY-MM-DD HH24''));
     if v_id is not null then perform app.job_succeed(v_id, jsonb_build_object(''items'', app.owner_chase(p_now))); end if;

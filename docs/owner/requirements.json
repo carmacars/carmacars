@@ -23194,8 +23194,8 @@
     "owner_quote": null,
     "rule": "customer service, sales, fleet, finance and growth. Work handed on is taken by the next agent in the same conversation; work that nobody takes raises a fault. Sales closes every car owner who stalls before signing. Customer service asks every renter for a review after the return, once, with one reminder: no reward, and nobody left out because they were unhappy. Leads of owners are REQ-1553.",
     "done_when": "live, five agents run, no work waits for the two that went, every stalled owner is with Sales by itself, and a handoff that waits an hour shows as a fault.",
-    "proof": "built in 8022 and the agents' briefs on Jan 2 2027; waits for its release, then the live counts",
-    "test": "supabase/tests/99_req556_manager_invite_door.sql (8022), office-agent/agent.test.mjs (REQ-1564), web/src/features/agents/model.test.ts",
+    "proof": "built in 8022, 8023 and the agents' briefs on Jan 2 2027; waits for its release, then the live counts",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (8023), office-agent/agent.test.mjs (REQ-1564), web/src/features/agents/model.test.ts",
     "live_checks": [
       "sql select count(*) = 5 from agent_roles where gone_to is null"
     ]
@@ -23209,7 +23209,7 @@
     "owner_quote": null,
     "rule": "when the agreement of a car that is out is made again, its link goes to the renter by itself; one that waits more than a day is chased by an agent. Insurance rentals are left out: only the insurer gets papers (owner, Dec 30).",
     "done_when": "live, no car is out for more than a day with an agreement that was never sent, except insurance rentals.",
-    "proof": "waits for 8023, its tests and its release",
+    "proof": "waits for its migration, its tests and its release",
     "test": "GAP",
     "live_checks": []
   },

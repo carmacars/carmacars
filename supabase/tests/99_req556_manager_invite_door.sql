@@ -211,7 +211,7 @@ begin
   perform test.eq('the old key stops working', (public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'status')::integer, 401);
   -- REQ-1330: a key made for one role leaves every other role's key working, and a new role stays off until it passes the academy
   perform test.eq('the key of a role that was not named still works', public.server_agent_op(encode(sha256('rq856-cs'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'cs');
-  -- REQ-1564 (8022): two agents are gone for good; their work has another agent
+  -- REQ-1564 (8023): two agents are gone for good; their work has another agent
   perform test.throws('REQ-1564: the field agent can''t be switched on again', format($q$ select public.server_agent_set_role(%L, 'field', null, false) $q$, test.id('rq856_admin')), '%is gone%');
   perform test.eq('REQ-1564: the Agent desk shows five agents', jsonb_array_length(app.agent_overview_pre7294(test.id('rq856_admin')) -> 'roles'), 5);
   perform test.eq('REQ-1564: who has the work now', (select string_agg(app.agent_role_now(v.a, v.b), ',' order by v.i) from (values (1, 'field', 'x'), (2, 'admin', 'Match this toll'), (3, 'admin', 'Change the phone number of CC-1'), (4, 'admin', null), (5, 'sales', 'x')) v(i, a, b)), 'fleet,finance,cs,cs,sales');
@@ -2455,7 +2455,7 @@ update bookings set status = 'declined' where booking_number = 'CC-99160';
 select app.agent_questions_sweep(now());
 select test.eq('the booking ended: the question goes away', (select status || ':' || ended_why from pg_temp.q('Move CC-99160 by a day?')), 'ended:The booking ended');
 
--- ================================================================ REQ-1564 (8022): five agents that finish their job
+-- ================================================================ REQ-1564 (8023): five agents that finish their job
 update agent_escalations set status = 'cancelled' where status in ('queued', 'running');
 update agent_roles set enabled = true, user_id = coalesce(user_id, test.id('rq1538_admin')) where role = 'sales' and not enabled and not exists (select 1 from agent_roles where user_id = test.id('rq1538_admin'));
 create temp table rq1564_r as select role from agent_roles where gone_to is null and enabled and user_id is not null;

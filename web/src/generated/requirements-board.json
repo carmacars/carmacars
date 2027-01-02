@@ -14286,8 +14286,8 @@
   "status": "in progress",
   "asked": "Jan 1 2027, 8:46 to 9:13 pm Toronto (project chat and the owners' WhatsApp group)",
   "done_when": "live, five agents run, no work waits for the two that went, every stalled owner is with Sales by itself, and a handoff that waits an hour shows as a fault.",
-  "reason": "built in 8022 and the agents' briefs on Jan 2 2027; waits for its release, then the live counts",
-  "test": "supabase/tests/99_req556_manager_invite_door.sql (8022), office-agent/agent.test.mjs (REQ-1564), web/src/features/agents/model.test.ts"
+  "reason": "built in 8022, 8023 and the agents' briefs on Jan 2 2027; waits for its release, then the live counts",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (8023), office-agent/agent.test.mjs (REQ-1564), web/src/features/agents/model.test.ts"
  },
  {
   "id": "REQ-1565",
@@ -14296,7 +14296,7 @@
   "status": "in progress",
   "asked": "Jan 1 2027, evening (the project coordinator, from the check of unsigned agreements)",
   "done_when": "live, no car is out for more than a day with an agreement that was never sent, except insurance rentals.",
-  "reason": "waits for 8023, its tests and its release",
+  "reason": "waits for its migration, its tests and its release",
   "test": ""
  },
  {
