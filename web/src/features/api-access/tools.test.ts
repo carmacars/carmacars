@@ -1,3 +1,4 @@
+import { checkReply } from '../chat/guardrails.ts';
 // API access (release 28, B3): the tool list, the scopes and the secrets.   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -791,4 +792,7 @@ test('REQ-1469: money is chased once a day, unless the amount is new or they hav
 test('REQ-1550: a message never says "free", in any sense', () => {
   for (const s of ['The Civic is free on Saturday.', 'Which cars are free for your dates?', 'Both are free', 'Delivery is free.', 'Tolls are free on that road', 'You have a free rental day.', 'Feel free to call.']) assert.match(plainWords(s) ?? '', /REQ-1550/, s);
   for (const s of ['The Civic is available on Saturday.', 'Delivery is included, at no charge.', 'See carmacars.ca/free-delivery']) assert.doesNotMatch(plainWords(s) ?? '', /REQ-1550/, s);
+  // the website chat rewords its own answer, so it does not fall back to a person
+  const ctx = { allowedCents: new Set<number>(), allowedPercents: new Set<number>(), neverSay: [] };
+  for (const s of ['Cancellation is free up to 24 hours before pickup.', 'Call our toll-free line.', 'Feel free to ask about free delivery.']) assert.equal(checkReply(s, ctx).ok, true, s);
 });
