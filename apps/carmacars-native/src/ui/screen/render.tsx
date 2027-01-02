@@ -654,7 +654,9 @@ function TrackGrid({ tracks, style, kids }: { tracks: Array<number | 'fr' | 'aut
   let open: SNode[] | null = null;
   for (const k of items) {
     if (wide(k)) { const r = [k]; whole.add(r); rows.push(r); open = null; continue; }
-    if (!open || open.length === tracks.length) { open = []; rows.push(open); }
+    const start = k.t === 'el' ? Math.min(matchCss(k.tag, classes(k), chain).h.start ?? 0, tracks.length) : 0;
+    if (!open || open.length === tracks.length || (start && open.length >= start)) { open = []; rows.push(open); }
+    while (open.length < start - 1) open.push({ t: 'text', v: '' });
     open.push(k);
   }
   return (

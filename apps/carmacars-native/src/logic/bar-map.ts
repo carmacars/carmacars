@@ -94,7 +94,7 @@ export const PORTAL_PAGES: Record<PortalKind, string> = {
     admin/staff/[id]/sales admin/staff/[id]/scorecard admin/statements/[id] admin/tolls/[id] admin/vehicles/[id] staff/government-forms/[id]
     staff/listings/[id] staff/tasks/[id] staff/tolls/[id] staff/vehicles/[id]`,
   form: `
-    admin/bookings/new admin/handovers/bulk admin/insurance-replacements/new admin/invoices/new admin/offers/new admin/old-photos admin/owners/add-car
+    admin/ask staff/ask staff/field/ask admin/bookings/new admin/handovers/bulk admin/insurance-replacements/new admin/invoices/new admin/offers/new admin/old-photos admin/owners/add-car
     admin/tolls/import admin/tolls/new admin/tolls/read admin/tolls/read/[id] admin/vehicles/bulk-rates admin/vehicles/import-photos
     admin/vehicles/incident-cards admin/vehicles/new staff/bookings/new staff/field/camera staff/field/old-photos staff/field/photos
     staff/field/rentals/new staff/field/report staff/handovers/bulk staff/insurance-replacements/new staff/listings/import-photos staff/offers/new
