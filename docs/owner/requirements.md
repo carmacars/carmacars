@@ -17535,7 +17535,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found (Jan 1 2027): the stop of REQ-1545 does not see a car that was named only in an older email. On two rentals only a note said not to send.
 - Rule: one reason puts a rental on hold. While it is on, no invoice, estimate, fax or adjuster email goes to the insurer, by email or another way. Only an Admin lifts it, never an agent. No alert, no To do. A payment that comes in is still recorded.
 - Limit: an email written in the mailbox itself is not stopped by the site.
-- Found (Jan 1 2027, live check): both rentals are on hold and refuse to send, but the connector previewed a lift for an Admin's key. The insurer tools never set the marker 7991 looked at. 8000 refuses it where every insurer tool enters.
+- Found (Jan 1 2027, live check): both rentals are on hold and refuse to send, but the connector previewed a lift for an Admin's key. The insurer tools never set the marker 7991 looked at. 8000 sets it for every tool, in the preview and the confirm.
 - Proof: 7991 live in 6z11, 8000 built, not live: supabase/migrations/7991_req1549_hold_what_goes_to_the_insurer.sql, supabase/migrations/8000_req1549_only_a_person_lifts_a_hold.sql, web/src/features/insurance/InsuranceRental.tsx (Hold, Lift the hold), web/src/features/api-access/tools.ts
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)
 - Done when: live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.
