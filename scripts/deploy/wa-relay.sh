@@ -90,18 +90,21 @@ status() {
 }
 
 # The picture never stands in the run's public log: each one is encrypted for the one browser page that shows it. PAGE_KEY is that page's public key
-# (P-256, base64 DER). A line is "qr-sealed: <rows> <one-time public key> <iv> <text>": the rows of 0 and 1 after each other, AES-256-CBC, the key is
-# the SHA-256 of the shared secret (ECDH).
+# (P-256, base64 DER). The lines "qr-sealed: <iv> <part>/<parts> <text>" make "<rows>,<one-time public key>,<picture>": the rows of 0 and 1
+# after each other, packed in bytes, AES-256-CBC, the key is the SHA-256 of the shared secret (ECDH).
 qr_ready() {
   command -v qrencode > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq qrencode; } > /dev/null 2>&1 || die "qrencode could not be installed"
   PAGE_PEM="$(mktemp)"; base64 -d <<<"${PAGE_KEY:-}" 2>/dev/null | openssl pkey -pubin -inform DER -out "$PAGE_PEM" 2>/dev/null || die "pair-qr needs page_key: the key of the page that shows the picture"
 }
 qr_line() {
-  local rows key iv once; once="$(mktemp)"
+  local rows key iv once bits all n i; once="$(mktemp)"
   rows="$(qrencode -l L -m 0 -t ASCII "$1" | sed 's/\(.\)\1/\1/g; s/#/1/g; s/ /0/g')"
   openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$once" 2>/dev/null
   key="$(openssl pkeyutl -derive -inkey "$once" -peerkey "$PAGE_PEM" | openssl dgst -sha256 -r | cut -d' ' -f1)"; iv="$(openssl rand -hex 16)"
-  echo "qr-sealed: $(wc -l <<<"$rows") $(openssl pkey -in "$once" -pubout -outform DER | base64 -w0) $iv $(tr -d '\n' <<<"$rows" | openssl enc -aes-256-cbc -K "$key" -iv "$iv" | base64 -w0)"
+  bits="$(tr -d '\n' <<<"$rows")"; while [ $(( ${#bits} % 8 )) != 0 ]; do bits+=0; done
+  all="$(wc -l <<<"$rows"),$(openssl pkey -in "$once" -pubout -outform DER | base64 -w0),$(fold -w8 <<<"$bits" | while read -r b; do printf "\\x$(printf %02x "$((2#$b))")"; done | openssl enc -aes-256-cbc -K "$key" -iv "$iv" | base64 -w0)"
+  n=$(( (${#all} + 399) / 400 ))   # GitHub cuts a long line of a running job
+  for (( i = 0; i < n; i++ )); do echo "qr-sealed: $iv $((i + 1))/$n ${all:i*400:400}"; done
   rm -f "$once"
 }
 # the page tried out without WhatsApp and without the server: three made-up pictures
