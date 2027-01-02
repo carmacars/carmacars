@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { clockProblem, elapsed, emptyDraft, firstProblem, reportPayload, sections, type Draft, type JobFacts } from './field.ts';
 import { createPhotoQueue, type QueuedPhoto, type Saves, type Sent } from './photo-queue.ts';
-import { finishSave } from './photo-finish.ts';
+import { finishSave, pathOf } from './photo-finish.ts';
 import { createSaved, mayKeep, type Cipher, type SavedFiles } from './saved.ts';
 import { mapsTo, parkedOf } from './trip.ts';
 import { heldMessage, holdsSales, homeTab, portalPath, tabsFor, staffTabs } from './roles.ts';
@@ -168,6 +168,29 @@ test('REQ-1370: several files of one group are all kept; the save waits for ever
   assert.deepEqual(calls.map((c) => c[0]), ['sfield.act', 'sfield.act']);
   assert.deepEqual((calls[0]![1] as { p: unknown }).p, { job: 'j', answers: { tools: { photos: ['k/a', 'k/b'] } } });
   assert.equal((calls[1]![1] as { action: string }).action, 'complete_job');
+});
+
+test('REQ-1370: a form saves with the photos that arrived; a refusal is said once and tried again only when asked', async () => {
+  let refuse = true; let tries = 0; const calls: Array<[string, Record<string, unknown>]> = [];
+  const q = createPhotoQueue({ load: async () => [], save: () => undefined, drop: () => undefined,
+    send: async (x): Promise<Sent> => ({ ok: true, key: `k/${x.file}` }),
+    more: { load: async () => ({ finishes: [], arrived: [] }), save: () => undefined,
+      // an answer with no code is the website's own refusal
+      finish: (f, got) => finishSave(f, got, async (_k, action, p) => { tries++; if (refuse) return { ok: false, message: 'The odometer is too low.' }; calls.push([action, p]); return { ok: true }; }) } });
+  q.as('u');
+  q.add({ job: 'g', seq: 0, shot: 'front', mode: 'photo', many: true, file: 'a', type: 'image/jpeg', fields: { tag: 't1' } });
+  q.finishWhenSent('g', 'form', { call: 'route', action: 'trip.checkin', p: { km: 5, photos: [{ path: pathOf('t1') }, { path: pathOf('removed') }, { path: 'k/old' }] } });
+  await until(() => !!q.saveOf('g')?.error); await q.run();
+  assert.equal(tries, 1, 'not repeated by itself'); assert.equal(q.saveOf('g')!.error, 'The odometer is too low.');
+  refuse = false; q.retry('g'); await until(() => !q.saveOf('g'));
+  assert.deepEqual(calls, [['trip.checkin', { km: 5, photos: [{ path: 'k/a' }, { path: 'k/old' }] }]]);
+  const f = (kind: string, args: object) => ({ group: 'g', who: 'u', kind, args: args as Record<string, unknown> });
+  const got = ['m1', 'm2'].map((tag) => ({ group: 'g', who: 'u', tag, shot: '', seq: 0, key: `k/${tag}` }));
+  const say = async (_k: string, action: string, p: Record<string, unknown>) => { calls.push([action, p]); return { ok: true }; };
+  const selfie = await finishSave(f('form', { call: 'ops', action: 'x', p: { selfie: pathOf('removed') } }), got, say);
+  assert.equal(selfie.ok, false, 'never saved without a photo it needs'); assert.equal(calls.length, 1);
+  await finishSave(f('messages', { side: 'customer', action: 'send', p: {}, words: 'Here', files: ['m1', 'm2'], once: 'o', notEmailed: '' }), got, say);
+  assert.deepEqual(calls.slice(1).map(([, c]) => { const p = c.p as Record<string, unknown>; return [p.body, p.file_id, p.once]; }), [['', 'k/m1', 'm1'], ['Here', 'k/m2', 'm2']]);
 });
 
 test('REQ-1321: kept reads are sealed, one person\'s, a week old at most, and never the Admin\'s or money pages', async () => {

@@ -7,11 +7,12 @@ export interface QueuedPhoto {
   /** REQ-1370: one of several of the same shot, so a later one does not take its place */ many?: boolean;
   /** the photo's file: its name in the queue's folder */ file: string; type: string; fields: Record<string, string>; at: number; state: 'waiting' | 'sending' | 'failed'; error?: string;
 }
-export type Sent = { ok: true; key: string; similar?: boolean; watermark?: boolean } | { ok: false; code: string; message: string };
+/** `data`: what the server said of it, for the screen; `note`: the save went through, and this is to be read */
+export type Sent = { ok: true; key: string; similar?: boolean; watermark?: boolean; data?: unknown; note?: string } | { ok: false; code: string; message: string };
 /** REQ-1370: the save that waits for a group's files (the group is the item's `job`): run once they have all arrived. */
-export interface Finish { group: string; who: string; kind: string; args: Record<string, unknown>; error?: string }
+export interface Finish { group: string; who: string; kind: string; args: Record<string, unknown>; /** what it is, for the line that shows it on any screen */ label?: string; error?: string; /** it went through: `error` is only something to read */ done?: boolean }
 /** One that arrived and carries a `tag` field: what its finish or its screen needs. */
-export interface Arrived { group: string; who: string; tag: string; shot: string; seq: number; key: string; similar?: boolean; watermark?: boolean }
+export interface Arrived { group: string; who: string; tag: string; shot: string; seq: number; key: string; similar?: boolean; watermark?: boolean; data?: unknown }
 export interface Saves { finishes: Finish[]; arrived: Arrived[] }
 export interface QueueDeps {
   more?: { load(): Promise<Saves>; save(x: Saves): void; finish(f: Finish, arrived: Arrived[]): Promise<Sent> };
@@ -61,7 +62,7 @@ export function createPhotoQueue(d: QueueDeps) {
           tried.add(`save:${f.group}`);
           const r = await d.more.finish(f, saves.arrived.filter((a) => a.who === f.who && a.group === f.group));
           // replaced while it ran (more files, or pressed again): the newer one stays
-          if (r.ok) { if (saves.finishes.includes(f)) forget(f.group); } else if (!AGAIN.has(r.code)) f.error = r.message;
+          if (r.ok) { if (saves.finishes.includes(f)) forget(f.group); if (r.note) saves.finishes = [...saves.finishes, { ...f, error: r.note, done: true }]; } else if (!AGAIN.has(r.code)) f.error = r.message;
           keepSaves(); emit();
           continue;
         }
@@ -76,7 +77,7 @@ export function createPhotoQueue(d: QueueDeps) {
           const tag = x.fields.tag;
           if (tag) {
             saves.arrived = [...saves.arrived.filter((a) => x.many || !(a.group === x.job && a.shot === x.shot && a.seq === x.seq)),
-              { group: x.job, who: x.who, tag, shot: x.shot, seq: x.seq, key: r.key, similar: r.similar, watermark: r.watermark }];
+              { group: x.job, who: x.who, tag, shot: x.shot, seq: x.seq, key: r.key, similar: r.similar, watermark: r.watermark, data: r.data }];
             keepSaves();
           }
           d.drop(x.file); keep(); done(x.id, r); emit();
@@ -110,13 +111,21 @@ export function createPhotoQueue(d: QueueDeps) {
   return {
     forget,
     /** REQ-1370: the save that waits for a group's files. It replaces any earlier one for the group. */
-    finishWhenSent(group: string, kind: string, args: Record<string, unknown>) {
+    finishWhenSent(group: string, kind: string, args: Record<string, unknown>, label?: string) {
       if (!who) return;
-      saves.finishes = [...saves.finishes.filter((f) => !(f.group === group && f.who === who)), { group, who, kind, args }];
+      saves.finishes = [...saves.finishes.filter((f) => !(f.group === group && f.who === who)), { group, who, kind, args, label }];
       keepSaves(); emit(); void run();
     },
     saveOf: (group: string) => saves.finishes.find((f) => f.group === group && f.who === who),
     arrivedOf: (group: string) => saves.arrived.filter((a) => a.group === group && a.who === who),
+    /** Everything of this person, for the line that shows on any screen and for a list over several groups. */
+    mine: () => ({ items: items.filter((x) => x.who === who), saves: saves.finishes.filter((f) => f.who === who), arrived: saves.arrived.filter((a) => a.who === who) }),
+    /** What was refused is tried once more (the person asked for it). */
+    retry(group: string) {
+      for (const x of items) if (x.who === who && x.job === group && x.error) { x.error = undefined; x.state = 'waiting'; }
+      for (const f of saves.finishes) if (f.who === who && f.group === group && !f.done) f.error = undefined;
+      keep(); keepSaves(); emit(); void run();
+    },
     /** Who is signed in; null (signed out, or previewing somebody): nothing is sent. */
     as(id: string | null) {
       // another person: what somebody waited for on a screen that is gone is not sent

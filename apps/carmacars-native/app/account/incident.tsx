@@ -11,6 +11,9 @@ import { color, font, space, type } from '@/theme';
 import { Badge, Busy, Button, Failed, Field, Line, Screen, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { Dl, Radio, Section } from '@/ui/account/parts';
+import { randomUUID } from 'expo-crypto';
+import { finishWhenSent, forgetGroup, NOT_KEPT, queueFor, useGroup, useSaved } from '@/photo-queue';
+import { Sending } from '@/ui/sending';
 import { pickMedia } from '@/ui/account/media';
 
 // The digital incident card (/account/incident, web app/account/incident/page.tsx): the numbers to call, the booking in
@@ -132,7 +135,11 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
   const [d, setD] = useState<AccidentDraft>(empty());
   const [day, setDay] = useState('');
   const [time, setTime] = useState('');
-  const [busy, setBusy] = useState(0);
+  // REQ-1370: photos and videos are kept on the phone at once and sent in the background; the report never waits for them
+  const group = `accident:${booking}`;
+  const q = useGroup(group);
+  const [saveKey] = useState(randomUUID);
+  const [more, setMore] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
   const [pending, setPending] = useState(false);
@@ -155,19 +162,22 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
     setErr(null);
     const p = await pickMedia(20);
     if (!p.ok) { if (p.message) setErr(p.message); return; }
-    setBusy((n) => n + p.files.length);
     const got: Media[] = [];
-    await Promise.all(p.files.map(async (f) => {
-      const x = await api.upload('account.accidentMedia', { booking }, f);
-      if (x.ok) got.push({ bucket: x.data.bucket, path: x.data.path, video: x.data.video, name: f.name });
-      else setErr(x.message || 'The file could not be uploaded.');
-      setBusy((n) => n - 1);
-    }));
-    if (sent) {
-      const x = await api.call('account.accidentMore', { body: { number, incident: sent.incident_id, media: got.map(({ bucket, path }) => ({ bucket, path })) } });
-      if (!x.ok) setErr(x.message); else setSent({ ...sent, media: sent.media + x.data.added });
-    } else setD((x) => ({ ...x, media: [...x.media, ...got] }));
+    for (const f of p.files) {
+      const path = await queueFor(group, 'accident', f, { via: 'account.accidentMedia', params: JSON.stringify({ booking }), name: f.name });
+      if (!path) { setErr(NOT_KEPT); break; }
+      got.push({ bucket: 'condition-photos', path, video: f.type.startsWith('video/'), name: f.name });
+    }
+    if (sent) follow(sent.incident_id, got.map((x) => x.path)); else setD((x) => ({ ...x, media: [...x.media, ...got] }));
   };
+  // those still on their way join the report when they have arrived
+  const follow = (incident: string, files: string[]) => {
+    if (!files.length) return;
+    setMore((n) => n + files.length);
+    const before = q.save && Array.isArray(q.save.args.files) ? q.save.args.files as string[] : [];
+    finishWhenSent(group, 'accident-media', { number, incident, files: [...before, ...files] }, 'Your accident photos');
+  };
+  useSaved(group, () => { setSent((s) => s && { ...s, media: s.media + more }); setMore(0); });
   const here = async () => {
     const f = await locate();
     if (!f) { setErr('The location was not shared: type the place.'); return; }
@@ -175,10 +185,12 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
   };
   const send = async () => {
     setErr(null); setPending(true);
-    const x = await api.call('account.accidentReport', { body: { number, booking, draft: d as unknown as Record<string, unknown> } });
+    const x = await api.call('account.accidentReport', { body: { number, booking, draft: { ...d, media: d.media.flatMap((m) => q.ready(m) ?? []) } as unknown as Record<string, unknown>, save_key: saveKey } });
     setPending(false);
     if (!x.ok) { setErr(x.message); return; }
     setSent(x.data);
+    const late = d.media.filter((m) => !q.ready(m)).map((m) => m.path);
+    if (late.length) follow(x.data.incident_id, late); else forgetGroup(group);
     await setFlag(KEY(booking), null);
   };
 
@@ -192,7 +204,8 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
         'Keep the other driver\'s details and the police report number.',
         `Send any more photos or videos below within ${sent.report_hours} hours.`]} />
       {sent.phone ? <Button label={`Call us ${sent.phone}`} onPress={() => call(sent.phone!)} testID="accident-call" /> : null}
-      <Button variant="outline" label={`Add more photos or videos (${sent.media} sent)`} busy={busy > 0} onPress={() => void addFiles()} testID="accident-more" />
+      <Button variant="outline" label={`Add more photos or videos (${sent.media} sent)`} onPress={() => void addFiles()} testID="accident-more" />
+      <Sending group={group} />
       {err ? <Small style={{ color: color.red }}>{err}</Small> : null}
     </View>
   );
@@ -213,18 +226,19 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
       <Button variant="outline" label="Use my location" onPress={() => void here()} testID="accident-locate" />
       {d.latitude !== null ? <Small style={{ marginBottom: space.sm }}>Location added.</Small> : null}
       <Text style={[type.label, { marginTop: space.sm, marginBottom: space.xs }]}>Photos and videos (from the camera roll)</Text>
-      <Button variant="outline" label="Add photos or videos" busy={busy > 0} onPress={() => void addFiles()} testID="accident-media" />
-      <Small style={{ marginBottom: space.md }}>{d.media.length} added{busy ? `, uploading ${busy}` : ''}. All the cars, the plates, the damage and the scene.</Small>
+      <Button variant="outline" label="Add photos or videos" onPress={() => void addFiles()} testID="accident-media" />
+      <Small style={{ marginBottom: space.md }}>{d.media.length} added. All the cars, the plates, the damage and the scene.</Small>
       <Text style={[type.label, { marginBottom: space.xs }]}>The other party (if any)</Text>
       <Field label="Their name" placeholder="Name" value={d.other_name} onChangeText={(t) => set({ other_name: t })} />
       <Field label="Their phone" placeholder="Phone" keyboardType="phone-pad" value={d.other_phone} onChangeText={(t) => set({ other_phone: t })} />
       <Field label="Their plate" placeholder="Plate" autoCapitalize="characters" value={d.other_plate} onChangeText={(t) => set({ other_plate: t })} />
       <Field label="Their coverage" placeholder="Their insurer and policy number" value={d.other_coverage} onChangeText={(t) => set({ other_coverage: t })} />
       <Field label="Police report number (if any)" value={d.police} onChangeText={(t) => set({ police: t })} />
+      <Sending group={group} />
       <YesNo id="accident-hurt" label="Is anyone hurt?" value={d.anyone_hurt} set={(v) => set({ anyone_hurt: v })} />
       <YesNo id="accident-drivable" label="Can the car be driven?" value={d.drivable} set={(v) => set({ drivable: v })} />
       {err ? <Small style={{ color: color.red, marginBottom: space.sm }}>{err}</Small> : null}
-      <Button label={pending ? 'Sending' : busy ? 'Uploading' : 'Send the report'} busy={pending} disabled={pending || busy > 0} onPress={() => void send()} testID="accident-send" />
+      <Button label={pending ? 'Sending' : 'Send the report'} busy={pending} disabled={pending} onPress={() => void send()} testID="accident-send" />
     </View>
   );
 }

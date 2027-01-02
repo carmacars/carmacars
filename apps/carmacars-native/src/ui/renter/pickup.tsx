@@ -1,10 +1,15 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack } from 'expo-router';
 import { forgetLoaded, useApp, useLoad } from '@/app-state';
 import { ANGLES, FUEL_EIGHTHS, emptyReading, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '@/shared';
 import { locate, photoProblem, takePhoto } from '@/native';
+import { randomUUID } from 'expo-crypto';
+import type { UploadFile } from '@/api/client';
+import { MISSING, type FormCall } from '@/logic/photo-finish';
+import { finishWhenSent, forgetGroup, NOT_KEPT, queueFor, unqueue, useGroup, useSaved } from '@/photo-queue';
+import { Sending } from '@/ui/sending';
 import { pickMedia } from '@/ui/account/media';
 import { loadTrip, type TripData } from '@/trip-data';
 import { pickupNotRecorded, timeOptions, clock12, torontoInstant, torontoParts } from '@/logic/renter/shared';
@@ -33,17 +38,10 @@ export function SelfPickup({ number }: { number: string }) {
   const [time, setTime] = useState(opened.time);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  // REQ-1370: camera roll photos on their way, those that did not arrive, and a check-in pressed before they all had
-  const [sending, setSending] = useState(0);
-  const [waiting, setWaiting] = useState(false);
-  const lost = useRef(0);
-  const sendRef = useRef<() => Promise<void>>(async () => {});
-  useEffect(() => {
-    if (!waiting || sending > 0) return;
-    setWaiting(false);
-    if (lost.current) { setMsg({ ok: false, text: `Not sent: ${lost.current} photo${lost.current === 1 ? '' : 's'} did not arrive. Add ${lost.current === 1 ? 'it' : 'them'} again, then check in.` }); lost.current = 0; return; }
-    void sendRef.current();
-  }, [waiting, sending]);
+  // REQ-1370: every photo is kept on the phone at once and sent in the background (src/photo-queue.ts); Check in waits for them
+  const group = `pickup:${number}`;
+  const q = useGroup(group);
+  const [saveKey] = useState(randomUUID);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [done, setDone] = useState('');
   // REQ-1433: the car's last check-out, to accept in one tap
@@ -60,29 +58,27 @@ export function SelfPickup({ number }: { number: string }) {
     setMsg(null);
     const shot = await takePhoto(o);
     if (!shot.ok) { const p = photoProblem(shot); if (p) setMsg({ ok: false, text: p }); return null; }
-    setBusy(key);
-    const r = await api.upload('trip.checkinPhoto', { number }, shot.shot);
-    setBusy(null);
-    if (!r.ok) { setMsg({ ok: false, text: r.message }); return null; }
-    return { ...r.data, uri: shot.shot.uri, takenAt: shot.shot.takenAt };
+    const p = await keep(shot.shot, key);
+    return p && { ...p, takenAt: shot.shot.takenAt };
+  };
+  const keep = async (file: UploadFile, shot: string) => {
+    const path = await queueFor(group, shot, file, { via: 'trip.checkinPhoto', params: JSON.stringify({ number }) });
+    if (!path) setMsg({ ok: false, text: NOT_KEPT });
+    return path && { bucket: 'condition-photos', path, uri: file.uri };
   };
   const joined = (p: { bucket: string; path: string; uri: string }) => setPhotos((x) => [...x, { bucket: p.bucket, path: p.path, angle: null, name: `Photo ${x.length + 1}`, uri: p.uri }]);
   const add = async (library: boolean) => {
     if (!library) { const p = await upload('photo'); if (p) joined(p); return; }
-    // REQ-1370: many at once from the camera roll; the rest of the screen is filled in while they send
     setMsg(null);
     const picked = await pickMedia(40, false);
     if (!picked.ok) { if (picked.message) setMsg({ ok: false, text: picked.message }); return; }
-    setSending((n) => n + picked.files.length);
-    for (const file of picked.files) {
-      const r = await api.upload('trip.checkinPhoto', { number }, file);
-      if (r.ok) joined({ ...r.data, uri: file.uri }); else { lost.current += 1; setMsg({ ok: false, text: r.message }); }
-      setSending((n) => n - 1);
-    }
+    for (const file of picked.files) { const p = await keep(file, 'photo'); if (!p) return; joined(p); }
   };
-  const dash = async (library: boolean) => { const p = await upload('dashboard', { library }); if (p) setReading((s) => ({ ...s, dash: { bucket: p.bucket, path: p.path } })); };
+  const again = (old: { path: string } | null | undefined) => { if (old) unqueue(old.path); };
+  const dash = async (library: boolean) => { const p = await upload('dashboard', { library }); if (p) { again(reading.dash); setReading((s) => ({ ...s, dash: { bucket: p.bucket, path: p.path } })); } };
   const selfie = async () => {
     const [p, fix] = await Promise.all([upload('selfie', { front: true }), locate()]);
+    if (p) again(reading.selfie);
     if (p) setReading((s) => ({ ...s, selfie: { bucket: p.bucket, path: p.path, taken_at: p.takenAt, live: selfieLive(Date.parse(p.takenAt)), latitude: fix?.lat ?? null, longitude: fix?.lng ?? null } }));
   };
   const finished = (status: string) => {
@@ -90,13 +86,14 @@ export function SelfPickup({ number }: { number: string }) {
       : 'Thank you, we have your photos and readings. A team member confirms the pickup with you shortly.');
     forgetLoaded('trip'); forgetLoaded('renter.'); trip.reload();
   };
+  useSaved(group, () => { setDone('Thank you, we have your photos and readings.'); forgetLoaded('trip'); forgetLoaded('renter.'); trip.reload(); });
   const accept = async () => {
     setMsg(null); setBusy('previous');
     const c = await api.call('trip.checkinPrevious', { params: { number }, body: { preview: false } });
     if (!c.ok || !c.data.photos) { setBusy(null); setMsg({ ok: false, text: c.ok ? 'Upload your own check-in below.' : c.message }); setLast(null); return; }
     const photos = c.data.photos.map(({ bucket, path, angle }) => ({ bucket, path, angle: angle ?? undefined }));
     const fuel = FUEL_EIGHTHS.map(([, p]) => p).reduce((a, p) => (Math.abs(p - (c.data.fuel_pct ?? 0)) < Math.abs(a - (c.data.fuel_pct ?? 0)) ? p : a));
-    const r = await api.call('trip.checkin', { params: { number }, body: { at: undefined, note: undefined, reading: undefined, odometer_km: String(c.data.odometer_km ?? ''), fuel_pct: String(fuel), reused: true, photos } });
+    const r = await api.call('trip.checkin', { params: { number }, body: { at: undefined, note: undefined, reading: undefined, odometer_km: String(c.data.odometer_km ?? ''), fuel_pct: String(fuel), reused: true, photos, save_key: undefined } });
     setBusy(null);
     if (!r.ok) { setMsg({ ok: false, text: r.message }); setLast(null); return; }
     finished(r.data.status);
@@ -105,16 +102,19 @@ export function SelfPickup({ number }: { number: string }) {
     setMsg(null);
     const problem = readingProblem(reading);
     if (problem) { setMsg({ ok: false, text: problem }); return; }
-    if (sending > 0) { setWaiting(true); setMsg({ ok: true, text: 'This checks you in by itself when the photos arrive. Keep this screen open.' }); return; }
     const v = readingValues(reading);
+    const body = { at: torontoInstant(day, time), odometer_km: v.odometer_km, fuel_pct: v.fuel_pct, note: note.trim() || undefined,
+      photos: [...photos.map(({ bucket, path, angle }) => ({ bucket, path, angle: angle ?? undefined })), ...readingPhotos(reading)], reading: readingPayload(reading), reused: undefined, save_key: saveKey };
+    if (q.onWay) { finishWhenSent(group, 'form', { call: 'route', action: 'trip.checkin', params: { number }, p: body } satisfies FormCall, `Check-in ${number}`); return; }
+    const now = q.ready(body);
+    if (!now) { setMsg({ ok: false, text: MISSING }); return; }
     setBusy('submit');
-    const r = await api.call('trip.checkin', { params: { number }, body: { at: torontoInstant(day, time), odometer_km: v.odometer_km, fuel_pct: v.fuel_pct, note: note.trim() || undefined,
-      photos: [...photos.map(({ bucket, path, angle }) => ({ bucket, path, angle: angle ?? undefined })), ...readingPhotos(reading)], reading: readingPayload(reading), reused: undefined } });
+    const r = await api.call('trip.checkin', { params: { number }, body: now });
     setBusy(null);
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
+    forgetGroup(group);
     finished(r.data.status);
   };
-  sendRef.current = send;
   const link = (label: string, href: string) => <Text style={{ color: color.red }} onPress={() => go(href)}>{label}</Text>;
   const path = (sub: string) => `/account/bookings/${b.booking_number}/${sub}`;
 
@@ -140,15 +140,16 @@ export function SelfPickup({ number }: { number: string }) {
           <Button label="No, upload my own check-in" variant="outline" disabled={!!busy} onPress={() => setLast(null)} testID="os-pickup-previous-no" />
         </View>) : null}
 
-      <PhotoPicker label="Photos of the car as you get it (all sides, inside, any damage)" photos={photos} onChange={setPhotos} onAdd={(library) => void add(library)} busy={busy === 'photo' || sending > 0} testID="os-pickup-photos" />
+      <PhotoPicker label="Photos of the car as you get it (all sides, inside, any damage)" photos={photos} onChange={(next) => { for (const x of photos) if (!next.some((y) => y.path === x.path)) unqueue(x.path); setPhotos(next); }} onAdd={(library) => void add(library)} busy={false} testID="os-pickup-photos" />
 
       <AtField label="Picked up at" day={day} time={time} onDay={setDay} onTime={setTime} />
 
       <DashReading reading={reading} onChange={setReading} onDash={(library) => void dash(library)} onSelfie={() => void selfie()} busy={busy} testID="os-pickup-reading" />
 
       <Field label="Note (optional)" value={note} onChangeText={setNote} multiline maxLength={1000} />
+      <Sending group={group} />
       {msg ? <Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice> : null}
-      <Button label={busy === 'submit' ? 'Saving' : 'Check in'} busy={busy === 'submit'} disabled={!!busy || waiting} onPress={() => { lost.current = 0; void send(); }} testID="os-pickup-go" />
+      <Button label={busy === 'submit' ? 'Saving' : 'Check in'} busy={busy === 'submit'} disabled={!!busy || (!!q.save && !q.save.error)} onPress={() => void send()} testID="os-pickup-go" />
     </Screen>
   );
 }

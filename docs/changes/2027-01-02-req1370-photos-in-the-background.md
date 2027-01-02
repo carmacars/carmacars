@@ -6,6 +6,8 @@ Field check-out: Complete the return waits for the cleanliness video too; before
 
 Messages: Send works while a file attaches. The words go with the last file as soon as it has arrived; if it does not arrive they come back to the box. Words typed meanwhile are no longer lost.
 
+The app, both check-ins and the accident report: photos are kept on the phone at once and sent in the background. Check in and the check-out save wait for them by themselves. The accident report goes at once with what has arrived; the rest joins it. A refused photo is named with Try again and Remove it; a save that did not go through shows at the top of every screen.
+
 A file sent again after a lost answer is attached once: the listing photos, the files on a booking and every file the app sends carry a key, and the server answers a repeated key as it did the first time (the table `handover_saves`, no new migration). Not covered: two tries that reach the server at the same moment.
 
 ## Guides
@@ -23,6 +25,7 @@ A file sent again after a lost answer is attached once: the listing photos, the 
 
 ## For Renter
 - In the app, pick all your check-in photos at once; press Check in when you like and it sends once they have arrived.
+- In the app, send an accident report at once: photos still sending join it when they arrive.
 - Messages: press Send while a photo is attaching; your words go with it when it has arrived.
 
 ## For Admin
