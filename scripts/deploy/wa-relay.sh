@@ -81,7 +81,7 @@ announce() {
 status() {
   local out
   out="$(vps_ssh "sudo sh -c 'if [ ! -d $ST ]; then echo not installed; exit 0; fi; cat $ST/status.json 2>/dev/null; for d in outbox sent failed; do echo \"\$d: \$(ls $ST/\$d 2>/dev/null | wc -l)\"; done; docker ps --format \"container: {{.Names}} {{.Status}}\" | grep wa-relay || echo container: not running'")"
-  sed 's/"code":"[^"]*"/"code":"(hidden)"/' <<<"$out"
+  sed -E 's/"(code|qr)":"[^"]*"/"\1":"(hidden)"/' <<<"$out"
   # why it does not link: the time, state and error words of the last lines. The run's log is public, so every digit run of 5 or more and every mail-like word is hidden
   echo "last lines:"
   vps_ssh "sudo docker logs --tail 60 carmacars-wa-relay 2>&1 || true" \
@@ -89,17 +89,35 @@ status() {
     | sed -E 's/[^ ]+@[^ ]+/(hidden)/g; s/[0-9]{5,}/(hidden)/g' | cut -c1-200 | tail -40
 }
 
+# The picture never stands in the run's public log: each one is encrypted with PAGE_KEY, the public key (base64 DER) of the one browser page that shows it.
+# A line is "qr-sealed: <rows> <part> <part> ...": the rows of 0 and 1 after each other, packed in bytes, in parts RSA can take (OAEP, SHA-256).
+qr_ready() {
+  command -v qrencode > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq qrencode; } > /dev/null 2>&1 || die "qrencode could not be installed"
+  PAGE_PEM="$(mktemp)"; base64 -d <<<"${PAGE_KEY:-}" 2>/dev/null | openssl pkey -pubin -inform DER -out "$PAGE_PEM" 2>/dev/null || die "pair-qr needs page_key: the key of the page that shows the picture"
+}
+qr_line() {
+  local rows bits d; d="$(mktemp -d)"
+  rows="$(qrencode -l L -m 0 -t ASCII "$1" | sed 's/\(.\)\1/\1/g; s/#/1/g; s/ /0/g')"
+  bits="$(tr -d '\n' <<<"$rows")"; while [ $(( ${#bits} % 8 )) != 0 ]; do bits+=0; done
+  fold -w8 <<<"$bits" | while read -r b; do printf "\\x$(printf %02x "$((2#$b))")"; done | split -b 300 - "$d/p"
+  echo "qr-sealed: $(wc -l <<<"$rows") $(for f in "$d"/p*; do openssl pkeyutl -encrypt -pubin -inkey "$PAGE_PEM" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in "$f" | base64 -w0; echo -n " "; done)"
+  rm -rf "$d"
+}
+# the page tried out without WhatsApp and without the server: three made-up pictures
+qr_test() { qr_ready; local i; for i in 1 2 3; do qr_line "https://carmacars.ca/test-picture-$i#$(printf 'x%.0s' $(seq 1 210))"; sleep 15; done; }
+
 pair() {
-  local phone="${1//[^0-9]/}"
+  local phone="${1//[^0-9]/}" how="${2:-code}" ask qr lastqr=""
+  ask="$phone"; [ "$how" != qr ] || { ask="qr $phone"; qr_ready; }
   [[ "$phone" =~ ^[0-9]{10,15}$ ]] || die "pair needs the CarmaCars WhatsApp number with its country code, digits only (for example 1XXXXXXXXXX)"
   # the number of an earlier try goes first: a poster that asks with it and is refused deletes the new number too (most likely Jan 1, 8:42 pm: no code, no reason)
   vps_ssh "sudo rm -f $ST/pair-phone"
   install_relay
-  vps_ssh "sudo sh -c 'printf %s $phone > $ST/pair-phone && chown 1000:1000 $ST/pair-phone && rm -f $ST/status.json && docker restart carmacars-wa-relay > /dev/null'"
-  say "In WhatsApp Business on the CarmaCars phone: Settings > Linked devices > Link a device > Link with phone number instead, then type the code below."
+  vps_ssh "sudo sh -c 'printf %s \"$ask\" > $ST/pair-phone && chown 1000:1000 $ST/pair-phone && rm -f $ST/status.json && docker restart carmacars-wa-relay > /dev/null'"
+  [ "$how" = qr ] && say "In WhatsApp Business on the CarmaCars phone: Settings > Linked devices > Link a device, then scan the picture." || say "In WhatsApp Business on the CarmaCars phone: Settings > Linked devices > Link a device > Link with phone number instead, then type the code below."
   local i last="" said="" st code state note
-  for i in $(seq 1 120); do
-    sleep 5
+  for i in $(seq 1 200); do
+    sleep 3
     st="$(vps_ssh "sudo cat $ST/status.json 2>/dev/null || true")"
     state="$(jq -r '.state // empty' <<<"$st" 2>/dev/null || true)"; code="$(jq -r '.code // empty' <<<"$st" 2>/dev/null || true)"
     if [ "$state" = connected ]; then say "linked: the poster is connected and found the group"; return 0; fi
@@ -109,6 +127,8 @@ pair() {
     note="$(jq -r '.note // empty' <<<"$st" 2>/dev/null | sed -E 's/[0-9]{5,}/(hidden)/g' || true)"
     if [ -n "$note" ] && [ "$note" != "$said" ]; then said="$note"; say "the poster says: $note"; fi
     if [ "$note" = "run wa-relay.sh pair" ]; then die "the poster has no number to link: nothing was asked of WhatsApp"; fi
+    qr="$(jq -r '.qr // empty' <<<"$st" 2>/dev/null || true)"
+    if [ -n "$qr" ] && [ "$qr" != "$lastqr" ]; then lastqr="$qr"; qr_line "$qr"; fi
     if [ -n "$code" ] && [ "$code" != "$last" ]; then last="$code"; echo "::notice title=wa-relay pairing code::$code"; say "pairing code: $code"; fi
   done
   die "not linked after 10 minutes: run the pair action again"
@@ -142,8 +162,10 @@ case "$cmd" in
   install) install_relay ;;
   announce) install_relay; announce ;;
   pair) pair "${1:-}" ;;
+  pair-qr) pair "${1:-}" qr ;;
+  qr-test) qr_test ;;
   status) status ;;
   keep-newest) keep_newest ;;
   post) post "${1:-}" ;;
-  *) die "usage: wa-relay.sh install | announce | pair <phone> | status | keep-newest | post <text>" ;;
+  *) die "usage: wa-relay.sh install | announce | pair <phone> | pair-qr <phone> | qr-test | status | keep-newest | post <text>" ;;
 esac

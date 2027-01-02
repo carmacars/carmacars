@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BROWSER, answerFor, halfMade, messageFor, owed, postsFrom, MAX_LINES, pairExpired, PAIR_TTL_MS, siteReports } from './compose.mjs';
+import { BROWSER, answerFor, halfMade, pairAsk, messageFor, owed, postsFrom, MAX_LINES, pairExpired, PAIR_TTL_MS, siteReports } from './compose.mjs';
 
 const rel = (date, staff) => ({ date, seq: 0, summary: 's', sections: staff ? { staff } : { owners: ['x'] } });
 
@@ -79,4 +79,10 @@ test('REQ-1532: a code nobody typed leaves a half-made sign-in, a linked number 
   assert.equal(halfMade({ me: { id: 'x' }, registered: false }), true);
   assert.equal(halfMade({ me: { id: 'x' }, registered: true }), false);
   assert.equal(halfMade({ me: { id: 'x' }, registered: false, account: {} }), false);
+});
+
+test('REQ-1532: the pair file asks for a typed code or a picture, always with the number that may link', () => {
+  assert.deepEqual(pairAsk('12895550000'), { phone: '12895550000', byQr: false });
+  assert.deepEqual(pairAsk('qr 12895550000\n'), { phone: '12895550000', byQr: true });
+  assert.deepEqual(pairAsk(''), { phone: '', byQr: false });
 });

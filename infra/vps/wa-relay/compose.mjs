@@ -56,6 +56,9 @@ export const BROWSER = ['Ubuntu', 'Chrome', '22.04.4'];
 /** REQ-1532: a sign-in that asked for a code nobody typed. WhatsApp answers it with "logged out" (Jan 1 2027), so the next code starts clean. */
 export const halfMade = (creds) => Boolean(creds?.me && !creds.registered && !creds.account);
 
+/** What the pair file asks for: "1289..." a typed code, "qr 1289..." a picture to scan (WhatsApp limits typed codes, Jan 1 2027). */
+export const pairAsk = (text) => ({ phone: String(text ?? '').replace(/\D/g, ''), byQr: /^\s*qr\b/.test(text ?? '') });
+
 export const pairExpired = (writtenMs, nowMs) => nowMs - writtenMs > PAIR_TTL_MS;
 
 /** REQ-1532: the question a message in a partner's chat answers. `open`: our questions in that chat, [{ id, message }]. A reply to one of
