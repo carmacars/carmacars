@@ -121,7 +121,7 @@ export function ItemRow({ lead, title, sub, right, rightSub, badge, foot, onPres
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {lead}
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text style={s.itemT} numberOfLines={lines}>{title}</Text>
+          <Text style={s.itemT} numberOfLines={lines && 4}>{title}</Text>
           {sub ? <Text style={s.itemS} numberOfLines={lines}>{sub}</Text> : null}
           {badge ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>{badge}</View> : null}
         </View>
