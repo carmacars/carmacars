@@ -23107,7 +23107,7 @@
     "asked": "Jan 1 2027 10:52 UTC (the owner, on a decision card in the thread of REQ-1513)",
     "owner_quote": "\"Yes, check with the partner first\", the answer he chose to \"Should someone check a partner car is free before an agent offers it?\" (the card said that the agent waits for him or the co-owner to confirm the car with the partner, then sends the offer; slower on partner cars only)",
     "rule": "an agent's offer on a partner's car needs an Admin's answer that the car is available, for that car and those dates. Another car or dates outside the confirmed ones need a new answer. The database refuses the offer without it, whatever tool the agent uses. An Admin gets one To do for the car and the dates, with \"It's available\" and \"It's taken\"; only an Admin answers it. The Sales agent then sends the offer, or offers one of our own cars. Until then the renter reads that we are checking the car for their dates, with no word about a partner. (Nobody writes to the partner by itself: changed by REQ-1532.) The same holds for an agent that moves a booking to such a car or to other dates, or books an open offer for the renter; the car a renter drives now stays with them. Dates the partner said are taken are not asked again. Everybody an agent was stopped on gets the answer. A question closes by itself when its pickup time passes. A person's own offer needs no answer: that person checked. Our own cars are not changed.",
-    "done_when": "live, a request for a partner's car gets one To do, no agent offer goes out before its answer, and the offer goes out after \"It's free\".",
+    "done_when": "live, a request for a partner's car gets one To do, no agent offer goes out before its answer, and the offer goes out after \"It's available\".",
     "proof": "supabase/migrations/7935_req1521_partner_car_confirmed_first.sql, web/src/app/api/mcp/route.ts, web/src/features/admin/todo/registry.tsx, office-agent/briefs/sales.md",
     "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1521)",
     "live_checks": [
@@ -23154,6 +23154,21 @@
     "proof": "in the extra instructions of Sales and Customer service since Jan 1 2027, 3:43 pm; built in office-agent/briefs/common.md and office-agent/mcp-relay.mjs; waits for its release and for a real driver",
     "test": "office-agent/agent.test.mjs (REQ-1551)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1558",
+    "title": "Every agent has a name (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 8:35 pm Toronto (project chat and the owners' WhatsApp group)",
+    "owner_quote": "\"And we should also name each agent. I don't know how many agents there are at the moment, but they should each have a name.\"",
+    "rule": "seven agents, seven names: customer service Layla, sales Sarah, fleet Gary, finance Jonah, growth Yusuf (the owner's picks, in the group, 9:16 to 9:22 pm); Winston and Diego stand in for General Admin tasks and field dispatch until those two agents are gone (REQ-1564). The name shows wherever staff see the agent, always with its job, and an email an agent signs carries it. No agent has the name of somebody on the team or an owner. An agent never says that it is a person: asked, it says that it is CarmaCars' AI assistant. An Admin changes a name on Agent desk, in the agent's setup.",
+    "done_when": "live, Agent desk shows the seven names, a message of an agent shows its name to staff, each of the seven can send an answer, and two agents never write to one person at once.",
+    "proof": "built in 8010 and office-agent/roles.json on Jan 1 2027; waits for its release, then the check on the live site",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1558), office-agent/agent.test.mjs (REQ-1558)",
+    "live_checks": [
+      "sql select (select count(distinct name) from agent_roles) = 7 and not exists (select 1 from agent_roles r join users u on u.id = r.user_id where u.full_name not like 'Agent ' || r.name || ', %')"
+    ]
   },
   {
     "id": "REQ-1525",
