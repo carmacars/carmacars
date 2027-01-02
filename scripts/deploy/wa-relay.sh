@@ -107,7 +107,7 @@ qr_line() {
   for (( i = 0; i < n; i++ )); do echo "qr-sealed: $iv $((i + 1))/$n ${all:i*400:400}"; done
   rm -f "$once"
 }
-# the page tried out without WhatsApp and without the server: three made-up pictures
+# The page: scripts/deploy/wa-qr-page.js. It is tried out without WhatsApp and the server: three made-up pictures
 qr_test() { qr_ready; local i; for i in 1 2 3; do qr_line "https://carmacars.ca/test-picture-$i#$(printf 'x%.0s' $(seq 1 210))"; sleep 15; done; }
 
 pair() {
