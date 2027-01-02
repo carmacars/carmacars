@@ -232,7 +232,7 @@ select pg_temp.patch_fn('app.next_renter_waits_sweep(timestamptz)'::regprocedure
   $n$      case when v_early then format('%s is late on %s (due back %s), and its next pickup is hours away. Ask the renter of %s when it comes back, in one message, and ask field staff if the car is at the office. Write nothing to the renter of %s: when the car is still not back three hours before their pickup, a new To do asks for that. If the car is here, record its return: this closes by itself.',
         app.vehicle_name(r.vehicle_id), r.o ->> 'booking_number', app.fmt_at(greatest((r.o ->> 'due_at')::timestamptz, (r.o ->> 'agreed_at')::timestamptz)), r.o ->> 'booking_number', r.booking_number)
       else format('%s is recorded as still out on %s$n$);
-select pg_temp.patch_fn('app.next_renter_waits_sweep(timestamptz)'::regprocedure, $o$'No car like it is free for their days.')),$o$, $n$'No car like it is free for their days.')) end,$n$);
+select pg_temp.patch_fn('app.next_renter_waits_sweep(timestamptz)'::regprocedure, $o$ for their days.')),$o$, $n$ for their days.')) end,$n$);
 
 revoke all on function app.talked(timestamptz, timestamptz), app.who_wrote(integer, timestamptz), app.handovers_words(timestamptz), app.review_mark(jsonb), app.review_owed_ok(text) from public, anon, authenticated;
 grant execute on function app.talked(timestamptz, timestamptz), app.who_wrote(integer, timestamptz), app.handovers_words(timestamptz), app.review_mark(jsonb), app.review_owed_ok(text) to service_role;
