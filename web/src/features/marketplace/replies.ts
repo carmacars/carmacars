@@ -27,7 +27,7 @@ export function replies(c: CarFacts, r: Rules, link: string, phone: string | nul
       text: `Hi! Yes, the ${name} is available to book by the day or week (not for sale). Pick your dates and see the full price here: ${l}\n\n${ask}` },
     { key: 'price', label: 'Price', when: 'How much? Best price? Weekly or monthly?',
       text: `The ${name} is ${rates || 'priced by the day'}, plus HST${c.km ? `, with ${c.km} km a day included` : ''}. Longer bookings cost less a day. Your exact total for your dates shows here before you send anything: ${l}\n\n${ask}` },
-    { key: 'availability', label: 'Availability', when: 'Is it free on my dates? Today? This weekend?',
+    { key: 'availability', label: 'Availability', when: 'Is it available on my dates? Today? This weekend?',
       text: `The live calendar for the ${name} is here, and you can request your dates in 2 minutes (nothing is charged until we confirm): ${l}\n\nOr send your number and your dates, and we will call you to book it.` },
     { key: 'requirements', label: 'Requirements', when: 'What do I need? Age? G2? Insurance? Credit card?',
       text: `To book: ${minAge ? `age ${minAge} or older, ` : ''}a G2 or G licence, and one coverage option: OPCF 27 on your own auto policy, a credit card with collision damage cover, or our Protection Plan.${c.no_credit_card ? '' : ' The deposit is on a credit or debit card in your name, or by e-Transfer (lowest with a credit card).'} Request here and upload your licence: ${l}\n\n${ask}` },

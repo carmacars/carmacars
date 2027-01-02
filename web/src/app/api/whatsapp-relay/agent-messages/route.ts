@@ -11,6 +11,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(req: Request): Promise<Response> {
   if (!(await waRelayAuthorized(req))) return new NextResponse('Forbidden', { status: 403 });
+  await rpc('server_wa_link_seen', {}, SR).catch(() => null);   // REQ-1555: the link works
   const messages = await rpc('server_agent_wa_pending' as never, {} as never, SR);
   return NextResponse.json({ messages }, { headers: { 'cache-control': 'no-store' } });
 }

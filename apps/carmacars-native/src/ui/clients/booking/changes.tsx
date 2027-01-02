@@ -264,7 +264,7 @@ const WORD: Record<MilestoneState, string> = { done: 'done', now: 'now', later: 
 // the steps this device has seen done, for this run of the app (the web keeps them in the browser)
 const SEEN = new Map<string, string[]>();
 
-export const Milestones: ClientComp<{ steps: Milestone[]; storageKey: string; testId?: string; label: string; finish?: string; finishNote?: string | null }> = ({ p, kids, ctx }) => {
+export const Milestones: ClientComp<{ steps: Milestone[]; storageKey: string; testId?: string; label: string; finish?: string; finishNote?: ReactNode }> = ({ p, kids, ctx }) => {
   const { steps, storageKey, testId = 'milestones', label, finish = 'All done', finishNote } = p;
   const done = steps.filter((s) => s.state === 'done').length;
   const cur = steps.find((s) => s.state === 'now');

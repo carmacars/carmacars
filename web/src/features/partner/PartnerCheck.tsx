@@ -8,7 +8,7 @@ export function PartnerCheck({ check, partnerHref }: { check: Check; partnerHref
   return (
     <section className="alert alert--info" data-testid="partner-check" aria-label={`Check with ${check.partner}`}>
       <h3 className="d5">Check with {check.partner} first</h3>
-      <p className="small">{check.partner} has no partner ID with us yet, so we cannot see if this car is free.</p>
+      <p className="small">{check.partner} has no partner ID with us yet, so we cannot see if this car is available.</p>
       <ol className="small">{steps.map((s) => <li key={s}>{s}</li>)}</ol>
       {partnerHref && <p className="small"><Link prefetch={false} className="link" href={partnerHref}>Open {check.partner}</Link></p>}
     </section>

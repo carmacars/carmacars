@@ -35,21 +35,33 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
   const me = await currentUser();
   if (me && (await rolesOf(me.id)).admin) {
     const q = new URLSearchParams(Object.entries(focus).filter(([, v]) => v) as Array<[string, string]>).toString();
+    if (one(sp.approve)) redirect(`/admin/settings/staff?approve=${encodeURIComponent(one(sp.approve) ?? '')}`);
     redirect(`/admin/field-jobs${q ? `?${q}` : ''}`);
   }
   const { user, aal, read } = await vaPage('/staff/fleet', ['fleet']);
   const now = requestNow();
-  const [b, cal, past] = await Promise.all([door<Board>(user.id, 'ops_read', 'field_board', {}, aal),
+  const [b, cal, past] = await Promise.all([door<Board>(user.id, 'ops_read', 'field_board', focus, aal),
     read<{ vehicles: CalVehicle[] }>('calendar', { from: new Date(now - 86_400_000).toISOString(), to: new Date(now + 2 * 86_400_000).toISOString() }).then((c) => c.vehicles).catch(() => [] as CalVehicle[]),
     // 0910: trips still open after their return time
     door<{ rows: unknown[] }>(user.id, 'ops_read', 'past_trips', {}, aal).then((x) => x.rows.length).catch(() => 0)]);
-  const [photos, bookPics] = await Promise.all([carPhotos([...b.unscheduled, ...b.jobs]), bookingPics(b.no_shift_days.map((x) => x.booking_number))]);
+  const [photos, bookPics] = await Promise.all([carPhotos([...b.unscheduled, ...b.jobs, ...(b.one?.job ? [b.one.job] : [])]), bookingPics(b.no_shift_days.map((x) => x.booking_number))]);
+  if (focus.job || focus.slot) return <FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/staff" focus={focus} />;
   // r35 part X (0930): each person's list of the day with its completion, and the onboarding prep
   // 1068: the live calls of field applicants who passed the AI interview, in the hour before the townhall
   const [wl, prep, calls] = await Promise.all([door<WorkLists>(user.id, 'ops_read', 'field_work_lists', {}, aal).catch(() => null), door<PrepList>(user.id, 'ops_read', 'field_prep', {}, aal).catch(() => null),
     door<FieldCall[]>(user.id, 'ops_read', 'field_call_slots', {}, aal).catch(() => [] as FieldCall[])]);
   // 1154: onboarding step 4, the staff waiting for an Admin or a Fleet team member to approve
   const approvals = await door<ApprovalRow[]>(user.id, 'ops_read', 'staff_onboarding_approvals', {}, aal).catch(() => [] as ApprovalRow[]);
+  // REQ-1529: the one onboarding an alert opened
+  const approve = one(sp.approve);
+  if (approve) {
+    const rows = approvals.filter((a) => a.user_id === approve);
+    return (<>
+      <h1 className="d3">Approve onboarding</h1>
+      {rows.length ? <section className="pt-card stack" data-testid="staff-one-approval"><OnboardingApprovals rows={rows} refresh={['/staff/fleet']} /></section> : <p className="small" data-testid="staff-one-over">Nothing waits here any more: it was decided already.</p>}
+      <p className="row"><Link prefetch={false} className="btn btn--ghost btn--sm" href="/staff/fleet?tab=people">Prep and onboarding</Link></p>
+    </>);
+  }
   // r43: the same pipeline as the Admin's (staff stages only), when this role may read the list; else the approvals alone
   const onboarding = await door<OnboardingRow[]>(user.id, 'ops_read', 'staff_onboarding_list', {}, aal).catch(() => [] as OnboardingRow[]);
   const tab = sp.tab === 'people' || sp.tab === 'feed' ? sp.tab : 'jobs';
@@ -61,7 +73,7 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
       <Tabs label="Fleet" current={`/staff/fleet?tab=${tab}`} items={[['/staff/fleet?tab=jobs', 'Jobs'], ['/staff/fleet?tab=people', 'Prep and onboarding'], ['/staff/fleet?tab=feed', 'Shift feed']]} />
       {tab === 'jobs' && <>
       {wl && <WorkListsPanel w={wl} />}
-      <FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/staff" focus={focus} bookPics={bookPics} />
+      <FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/staff" bookPics={bookPics} />
       <MissingHandovers userId={user.id} aal={aal} mode="fleet" base="/staff" />
       </>}
       {tab === 'people' && <>

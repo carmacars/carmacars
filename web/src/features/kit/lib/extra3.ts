@@ -294,7 +294,7 @@ export const EXTRA3: Record<string, Bank> = {
     'Send a request with a few photos, and we reply with a price.',
     'When you are ready, a short request books the work.',
     'Ask for a quote today; it is free.',
-    'Tell us what the car needs and when it is free.',
+    'Tell us what the car needs and when it is available.',
     'A person reads your request and replies with a price and a time.',
     'Book the work and a rental in one request.',
     'Questions first? Put them in the request.',

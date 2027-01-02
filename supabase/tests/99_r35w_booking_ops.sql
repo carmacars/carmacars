@@ -71,7 +71,7 @@ create temp table rw_fj as select (public.door(test.id('rw_fleet'), null, 'va_do
 select test.rq_new('rwX', 'rw_s', 'RWD', test.rw_local(interval '9 days'), test.rw_local(interval '13 days'));
 select test.op_confirm('rwX', 'rw_s');
 select test.throws('confirmed: a car that is not free is refused',
-  format($$select test.rw_do('rw_fleet', 'car_change', jsonb_build_object('booking', %L, 'vehicle', %L, 'reason', 'Car A has a warning light'))$$, test.b('rwB'), test.id('vehicle:RWD')), 'not free');
+  format($$select test.rw_do('rw_fleet', 'car_change', jsonb_build_object('booking', %L, 'vehicle', %L, 'reason', 'Car A has a warning light'))$$, test.b('rwB'), test.id('vehicle:RWD')), 'not available');
 select test.throws('confirmed: Sales does not change a confirmed booking',
   format($$select test.rw_do('rw_sales', 'car_change', jsonb_build_object('booking', %L, 'vehicle', %L, 'reason', 'Car A has a warning light'))$$, test.b('rwB'), test.id('vehicle:RWB')), 'changes the car');
 select test.throws('confirmed: Finance does not change the car',

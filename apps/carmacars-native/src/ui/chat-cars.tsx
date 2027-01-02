@@ -28,7 +28,7 @@ export function useTastes(token: string | undefined, post: Post): Tastes {
   return { ...t, set };
 }
 
-export function ChatCars({ cars, tastes, onSay, busy }: { cars: ChatCard[]; tastes: Tastes; onSay: (words: string) => void; busy: boolean }) {
+export function ChatCars({ cars, tastes, onSay, disabled }: { cars: ChatCard[]; tastes: Tastes; onSay: (words: string) => void; disabled: boolean }) {
   const router = useRouter();
   const saved = useCarList('saved');
   return (
@@ -53,7 +53,7 @@ export function ChatCars({ cars, tastes, onSay, busy }: { cars: ChatCard[]; tast
                 <Chip label={liked ? CARD.liked : CARD.like} on={liked} onPress={() => pick(liked ? null : true)} />
                 <Chip label={CARD.pass} on={false} onPress={() => pick(false)} />
               </View>
-              <Button label={CARD.book} busy={busy} onPress={() => onSay(bookAsk(c))} style={{ marginBottom: 0 }} />
+              <Button label={CARD.book} disabled={disabled} onPress={() => onSay(bookAsk(c))} style={{ marginBottom: 0 }} />
               <Button label={CARD.view} variant="ghost" onPress={() => router.push({ pathname: '/car/[slug]', params: { slug: c.slug } } as never)} style={{ marginBottom: 0 }} />
             </View>
           </View>);

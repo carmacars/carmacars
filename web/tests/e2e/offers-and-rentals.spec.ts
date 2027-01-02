@@ -96,7 +96,7 @@ test('admin: an offer without a request, edited in place, paid by part, confirme
   await page.getByTestId('oc-pickup_at').fill(at(6));
   await page.getByTestId('oc-return_at').fill(at(9));
   await page.getByTestId('oc-vehicle_id').selectOption(car);
-  await expect(page.getByTestId('oc-car-free')).toContainText('Free for these dates');
+  await expect(page.getByTestId('oc-car-free')).toContainText('Available for these dates');
   // another price, how it is paid and who found the client are under each step's More options (Release 24)
   await page.getByTestId('oc-price-more').locator(':scope > summary').click();
   await page.getByTestId('oc-pm-total').check();

@@ -12,7 +12,7 @@ export function renderWidget(cars: OutboundCar[], o: WidgetOptions): string {
   const cards = cars.map((c) => {
     const ph = o.photos(c)[0];
     const a = c.availability;
-    const avail = !a ? '' : a.available_today ? 'Available today' : a.next_free_date ? `Next free ${esc(a.next_free_date)}` : 'Booked for the next 60 days';
+    const avail = !a ? '' : a.available_today ? 'Available today' : a.next_free_date ? `Next available ${esc(a.next_free_date)}` : 'Booked for the next 60 days';
     const day = money(c.daily_cents);
     return `<li class="card"><a href="${esc(c.book_url)}" target="_blank" rel="noopener">`
       + (ph ? `<img src="${esc(ph)}" alt="${esc(c.name)}" loading="lazy" width="640" height="400">` : `<span class="noimg" aria-hidden="true"></span>`)

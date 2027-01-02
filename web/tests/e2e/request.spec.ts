@@ -165,7 +165,7 @@ test('car page: calendar shows the turnaround, estimate comes from the database,
   await expect(async () => { await page.locator('#dates').scrollIntoViewIfNeeded({ timeout: 2_000 }); }).toPass({ timeout: 15_000 });
   for (let i = 0; i < 4 && !(await day.count()); i++) await page.getByRole('button', { name: 'Next month' }).first().click();
   await expect(day).toHaveClass(/is-part/);
-  await expect(day).toHaveAttribute('aria-label', new RegExp(`partly available, free from ${bk!.free} ${bk!.pm ? 'p' : 'a'}\\.m\\.`));
+  await expect(day).toHaveAttribute('aria-label', new RegExp(`partly available, available from ${bk!.free} ${bk!.pm ? 'p' : 'a'}\\.m\\.`));
   // REQ-422: the calendar stays inside the screen with no sideways scroll at 375, 1024, 1280 and 1440
   const first = page.viewportSize()!;
   for (const w of [375, 1024, 1280, 1440]) {

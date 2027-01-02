@@ -52,8 +52,8 @@ export function nearestFree(o: { from: string; tf: string; to: string; tt: strin
 }
 
 export const partText = (p: DayState) =>
-  p.freeFrom != null && p.freeUntil != null ? `free from ${minutesToClock(p.freeFrom)} to ${minutesToClock(p.freeUntil)}`
-    : p.freeFrom != null ? `free from ${minutesToClock(p.freeFrom)}` : `free until ${minutesToClock(p.freeUntil ?? 0)}`;
+  p.freeFrom != null && p.freeUntil != null ? `available from ${minutesToClock(p.freeFrom)} to ${minutesToClock(p.freeUntil)}`
+    : p.freeFrom != null ? `available from ${minutesToClock(p.freeFrom)}` : `available until ${minutesToClock(p.freeUntil ?? 0)}`;
 
 /** Problems with chosen times: the notice period and the turnaround around other bookings. */
 export function timeProblem(o: { name?: string; from: string; tf: string; to: string; tt: string; blocks: Block[]; todayIso: string; nowMinutes: number; noticeMinutes: number; noticeText: string; turnaroundText: string }): string {
@@ -67,7 +67,7 @@ export function timeProblem(o: { name?: string; from: string; tf: string; to: st
   if (clash(o.from, o.tf, o.to, o.tt, o.blocks)) {
     const car = o.name ? `The ${o.name}` : 'The car';
     const a = dayState(o.from, o.blocks); const z = dayState(o.to, o.blocks);
-    if (a?.freeFrom != null) return `${car} is free from ${minutesToClock(a.freeFrom)} on ${shortDate(o.from)}, ${o.turnaroundText} after the booking before yours. Choose a later pickup time.`;
+    if (a?.freeFrom != null) return `${car} is available from ${minutesToClock(a.freeFrom)} on ${shortDate(o.from)}, ${o.turnaroundText} after the booking before yours. Choose a later pickup time.`;
     if (z?.freeUntil != null) return `${car} has to be back by ${minutesToClock(z.freeUntil)} on ${shortDate(o.to)}, ${o.turnaroundText} before the next booking. Choose an earlier return time.`;
     return `Those times cross another booking of ${o.name ? 'the ' + o.name : 'this car'}.`;
   }

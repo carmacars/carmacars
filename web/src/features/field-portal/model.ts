@@ -152,6 +152,8 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export const clockText = (iso: string) => { const p = torontoAt(iso); return p ? `${((p.hour + 11) % 12) + 1}:${String(p.minute).padStart(2, '0')} ${p.hour < 12 ? 'AM' : 'PM'}` : ''; };
 /** "Sat, Nov 8" in Toronto. */
 export const dayText = (iso: string) => { const p = torontoAt(iso); return p ? `${DAYS[p.weekday]}, ${MONTHS[p.month - 1]} ${p.day}` : ''; };
+/** The time of a job on the list of `day`; one left from an earlier day says its day too (REQ-1516: the list looked out of order). */
+export const jobText = (iso: string, day: string) => { const p = torontoAt(iso); return p && `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}` !== day ? `${dayText(iso)}, ${clockText(iso)}` : clockText(iso); };
 export const shiftText = (a: string, b: string) => `${dayText(a)}, ${clockText(a)} to ${clockText(b)}`;
 /** Hours under 24 before the start: a give-up then is flagged as late. */
 export const isLate = (startIso: string, now: number, hours = 24) => new Date(startIso).getTime() - now < hours * 3_600_000;

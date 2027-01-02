@@ -9,9 +9,9 @@ export const SUPPLY_LABEL: Record<SupplyGroup, string> = { ours: 'Our own', o1_m
 export function partnerSteps(check: PartnerCheck): string[] {
   if (!check || check.has_partner_id) return [];
   return [
-    `Tell the customer you are checking that the car is free. Do not promise it yet.`,
-    `Contact ${check.partner} with the car and the dates, using the contact on its partner page, and ask if the car is free.`,
-    `If ${check.partner} says yes, send the offer. If no, offer a similar car that is free.`,
+    `Tell the customer you are checking that the car is available. Do not promise it yet.`,
+    `Contact ${check.partner} with the car and the dates, using the contact on its partner page, and ask if the car is available.`,
+    `If ${check.partner} says yes, send the offer. If no, offer a similar car that is available.`,
     `Write the answer in the booking's notes with the time you asked.`
   ];
 }

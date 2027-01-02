@@ -19,7 +19,7 @@ export function PARTNER_FIELDS(p: Record<string, unknown>): Field[] {
     { name: 'insurance_expiry', label: 'Insurance expiry', type: 'date', value: p.insurance_expiry },
     { name: 'contacts', label: 'Other contacts (JSON list: name, role, email, phone)', type: 'json', value: p.contacts ?? [] },
     { name: 'whatsapp_group_name', label: 'WhatsApp group name (exact)', value: p.whatsapp_group_name },
-    { name: 'whatsapp_ask', label: 'Ask in this group by itself if a car is free', type: 'bool', value: p.whatsapp_ask === true },
+    { name: 'whatsapp_ask', label: 'Ask in this group by itself if a car is available', type: 'bool', value: p.whatsapp_ask === true },
     { name: 'status', label: 'Status', type: 'select', required: true, value: p.status ?? 'active', options: [['active', 'Active'], ['paused', 'Paused'], ['ended', 'Ended']] },
     { name: 'notes', label: 'Notes', type: 'textarea', value: p.notes }
   ];
