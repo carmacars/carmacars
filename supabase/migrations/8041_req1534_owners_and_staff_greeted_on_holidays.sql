@@ -143,7 +143,7 @@ begin
   v_title := case when g.team_message like '%!%' then split_part(g.team_message, '!', 1) else g.name end;
   for x in select * from app.holiday_team_people(p_code, p_on) loop
     select * into w from agent_wa_outbox o where o.ref like v_pre || '%' and position(x.person in o.ref) > 0 order by o.sent_at nulls last limit 1;
-    if x.is_owner and w.id is null and x.group_name is null and not coalesce((select s.email_owners from holiday_greeting_settings s limit 1), false) then continue; end if;
+    if x.is_owner and w.id is null and x.group_name is null and not coalesce((select hs.email_owners from holiday_greeting_settings hs limit 1), false) then continue; end if;
     if w.sent_at is not null or (w.id is not null and w.failed_at is null and v_time < v_until - interval '1 hour') then continue; end if;
     if w.id is not null and w.failed_at is null then
       update agent_wa_outbox set failed_at = p_now, last_error = coalesce(last_error, 'WhatsApp did not take it in time') || ': emailed' where id = w.id;
@@ -174,7 +174,7 @@ select pg_temp.patch_fn('app.job_holiday_greetings(timestamptz)'::regprocedure,
   $o$from marketing_contacts m where app.greeting_may_email(m.email);$o$,
   $n$from marketing_contacts m where app.greeting_may_email(m.email)
      and not (g.team_message is not null and exists (select 1 from app.holiday_team_people(g.code, v_today) t where (t.email = m.email or t.user_id = m.user_id)
-                       and (not t.is_owner or t.group_name is not null or coalesce((select s.email_owners from holiday_greeting_settings s limit 1), false))));$n$);
+                       and (not t.is_owner or t.group_name is not null or coalesce((select hs.email_owners from holiday_greeting_settings hs limit 1), false))));$n$);
 
 
 revoke all on function app.greeting_wa_pending(timestamptz), app.holiday_team_people(text, date), app.holiday_team_greet(text, date, timestamptz) from public, anon, authenticated;
