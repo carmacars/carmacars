@@ -10,3 +10,7 @@ ok    field, app closed: /staff/field/jobs/ea4cb33a-7264-4550-bb56-dae107ff7472
 ok    renter, app open: /account/bookings/S-00042
 ok    renter, app behind: /account/bookings/S-00042
 ok    renter, app closed: /account/bookings/S-00042
+ok    owner, app open: /owner/vehicles/1d16f740-967e-4340-a9cf-15c305b3af40
+ok    owner, app behind: /owner/vehicles/1d16f740-967e-4340-a9cf-15c305b3af40
+ok    owner, app closed: /owner/vehicles/1d16f740-967e-4340-a9cf-15c305b3af40
+ALERT TAPS PASSED (15)
