@@ -569,7 +569,7 @@ export type Database = {
       agent_wa_outbox: {
         Row: {
           id: string;
-          to_phone: string;
+          to_phone: string | null;
           body: string;
           ref: string;
           escalation_id: string | null;
@@ -579,8 +579,9 @@ export type Database = {
           last_error: string | null;
           sent_at: string | null;
           failed_at: string | null;
+          to_group: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['agent_wa_outbox']['Row'], 'id' | 'escalation_id' | 'created_at' | 'next_try_at' | 'tries' | 'last_error' | 'sent_at' | 'failed_at'>;
+        Insert: Insert<Database['public']['Tables']['agent_wa_outbox']['Row'], 'id' | 'to_phone' | 'escalation_id' | 'created_at' | 'next_try_at' | 'tries' | 'last_error' | 'sent_at' | 'failed_at' | 'to_group'>;
         Update: Partial<Database['public']['Tables']['agent_wa_outbox']['Row']>;
         Relationships: [];
       };
@@ -6143,8 +6144,9 @@ export type Database = {
           sort: number;
           updated_by: string | null;
           updated_at: string;
+          team_message: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['holiday_greetings']['Row'], 'is_solemn' | 'enabled' | 'updated_by' | 'updated_at'>;
+        Insert: Insert<Database['public']['Tables']['holiday_greetings']['Row'], 'is_solemn' | 'enabled' | 'updated_by' | 'updated_at' | 'team_message'>;
         Update: Partial<Database['public']['Tables']['holiday_greetings']['Row']>;
         Relationships: [];
       };
@@ -9606,8 +9608,9 @@ export type Database = {
           payout_invoice_choice: string;
           payout_invoice_choice_at: string | null;
           payout_invoice_choice_by: string | null;
+          whatsapp_group_name: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['owners']['Row'], 'id' | 'user_id' | 'corporation_name' | 'corporation_number' | 'registrant_identification_number' | 'is_new_owner_corporation' | 'address_line1' | 'address_line2' | 'city' | 'province' | 'postal_code' | 'country' | 'email' | 'phone' | 'hst_number' | 'referral_code' | 'is_shareholder' | 'payout_method' | 'balance_carried_forward_cents' | 'status' | 'recruited_by' | 'created_at' | 'updated_at' | 'first_name' | 'middle_name' | 'last_name' | 'signing_officer_name' | 'signing_officer_title' | 'mailing_address_line1' | 'mailing_address_line2' | 'mailing_city' | 'mailing_province' | 'mailing_postal_code' | 'auto_debit_paused' | 'auto_debit_paused_reason' | 'auto_debit_paused_at' | 'auto_debit_paused_by' | 'is_test' | 'kind' | 'notify_channel' | 'fees_paid_from' | 'fees_paid_from_set_at' | 'fees_paid_from_set_by' | 'added_alone_at' | 'added_alone_by' | 'recruited_at' | 'recruited_via' | 'show_profit_extras' | 'onboarding_route' | 'price_min_daily_cents' | 'price_max_daily_cents' | 'instant_book_off' | 'first_fees_from' | 'first_fees_from_set_at' | 'first_fees_from_set_by' | 'payout_invoice_choice' | 'payout_invoice_choice_at' | 'payout_invoice_choice_by'>;
+        Insert: Insert<Database['public']['Tables']['owners']['Row'], 'id' | 'user_id' | 'corporation_name' | 'corporation_number' | 'registrant_identification_number' | 'is_new_owner_corporation' | 'address_line1' | 'address_line2' | 'city' | 'province' | 'postal_code' | 'country' | 'email' | 'phone' | 'hst_number' | 'referral_code' | 'is_shareholder' | 'payout_method' | 'balance_carried_forward_cents' | 'status' | 'recruited_by' | 'created_at' | 'updated_at' | 'first_name' | 'middle_name' | 'last_name' | 'signing_officer_name' | 'signing_officer_title' | 'mailing_address_line1' | 'mailing_address_line2' | 'mailing_city' | 'mailing_province' | 'mailing_postal_code' | 'auto_debit_paused' | 'auto_debit_paused_reason' | 'auto_debit_paused_at' | 'auto_debit_paused_by' | 'is_test' | 'kind' | 'notify_channel' | 'fees_paid_from' | 'fees_paid_from_set_at' | 'fees_paid_from_set_by' | 'added_alone_at' | 'added_alone_by' | 'recruited_at' | 'recruited_via' | 'show_profit_extras' | 'onboarding_route' | 'price_min_daily_cents' | 'price_max_daily_cents' | 'instant_book_off' | 'first_fees_from' | 'first_fees_from_set_at' | 'first_fees_from_set_by' | 'payout_invoice_choice' | 'payout_invoice_choice_at' | 'payout_invoice_choice_by' | 'whatsapp_group_name'>;
         Update: Partial<Database['public']['Tables']['owners']['Row']>;
         Relationships: [];
       };

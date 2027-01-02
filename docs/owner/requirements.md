@@ -17581,17 +17581,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Jan 1 2027, 11:54 am Toronto (the owner)
 - Owner: "make sure this gets automated in the future for all holidays that are major."
-- Rule: extends REQ-1406 (no second system). Words only, short: one or two clever lines and one wish. No code, points or sales talk. Off until he approves the texts.
+- Rule: extends REQ-1406 (no second system). Words only, short: one or two clever lines and one wish. No code or sales talk; the holiday points are named to somebody who has them (REQ-1542). He approved the ten texts on Jan 1 2027, 12:05 pm (REQ-1543). One post in the owner's own WhatsApp group; without a group, or when it did not go by 3 pm of the day, the holiday email without a code; never after the day.
 - Done when: on each major holiday every current owner gets one greeting with no person doing anything, the texts are the ones he approved, and an owner who also rents gets one, not two.
-- Proof: not built. He chose WhatsApp groups from the laptop (card, Jan 1 2027, 12:00 pm Toronto); texts wait for his OK (https://claude.ai/artifact/SXwmNqq66Ydz2Zg62iKo1v)
+- Proof: built in supabase/migrations/8041_req1534_owners_and_staff_greeted_on_holidays.sql, infra/vps/wa-relay/relay.mjs; waits for its release, the group names (owners.whatsapp_group_name) and WhatsApp linked to the server (REQ-1532); first on Family Day, Feb 15 2027
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1534)
+- Live check: sql select exists (select 1 from agent_wa_outbox where ref like 'greet:family_day:2027-02-15:%' and sent_at is not null) and not exists (select 1 from agent_wa_outbox where ref like 'greet:family_day:2027-02-15:%' and sent_at is null and failed_at is null) and exists (select 1 from app_events where dedupe_key like 'greeting_team:family_day:2027-02-15:%')
 
 ### REQ-1542 Owners and staff get holiday reward points too (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 12:05 pm Toronto (the owner)
 - Owner: "But I think you should like mention like points to their account, like for rewards for renters and staff and owners."
 - Rule: on each of the ten holidays owners and staff are greeted, each current owner and active staff member gets the renter holiday points (100, changed in the same Admin setting) on a rewards account under their own login, once per person per holiday. Points are added before any greeting goes, and a message names them only to somebody who has them. Admins get none.
-- Proof: built in 7978; waits for its release
-- Test: supabase/tests/99_req352_money_followups.sql (REQ-1542)
+- Proof: the points are built in 7978 (live Jan 1 2027); the greeting that names them, by itself, in supabase/migrations/8041_req1534_owners_and_staff_greeted_on_holidays.sql, waits for its release
+- Test: supabase/tests/99_req352_money_followups.sql (REQ-1534, REQ-1542)
 - Done when: live, on Family Day every current owner and active staff member has the points and their greeting says so.
 - Live check: sql select exists (select 1 from reward_ledger where source_key like 'holiday:family_day:%') and not exists (select 1 from users u where not u.is_test and u.status<>'closed' and not app.user_is_admin(u.id) and app.staff_is_member(u.id) and not exists (select 1 from renters r join reward_ledger l on l.renter_id=r.id where r.user_id=u.id and l.source_key like 'holiday:family_day:%'))
 - Live check: sql select not exists (select 1 from owners w join users u on u.id=w.user_id where w.kind='program' and w.status in ('lead','active') and not w.is_test and not app.user_is_admin(u.id) and exists (select 1 from vehicles v where v.owner_id=w.id) and not exists (select 1 from renters r join reward_ledger l on l.renter_id=r.id where r.user_id=u.id and l.source_key like 'holiday:family_day:%'))
