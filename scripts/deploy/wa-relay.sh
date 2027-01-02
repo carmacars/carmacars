@@ -97,6 +97,7 @@ pair() {
     state="$(jq -r '.state // empty' <<<"$st" 2>/dev/null || true)"; code="$(jq -r '.code // empty' <<<"$st" 2>/dev/null || true)"
     if [ "$state" = connected ]; then say "linked: the poster is connected and found the group"; return 0; fi
     if grep -q rate-overlimit <<<"$st"; then die "WhatsApp is refusing new pairing codes for now (rate-overlimit): wait a few hours, then run pair ONCE"; fi
+    if grep -q bad-request <<<"$st"; then die "WhatsApp refused to make a code (bad-request): the poster's request is wrong, trying again does not help"; fi
     if [ "$state" = group_missing ]; then die "linked, but the number is in no group named exactly \"${WA_GROUP_NAME:-CarmaCars Team}\""; fi
     if [ -n "$code" ] && [ "$code" != "$last" ]; then last="$code"; echo "::notice title=wa-relay pairing code::$code"; say "pairing code: $code"; fi
   done
