@@ -45,3 +45,12 @@ admin: signed in
 05:27:25 admin 5/12 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
 05:28:47 admin 6/12 /bookings
 05:30:16 admin 7/12 /s?path=%2Fadmin%2Fbookings%2FS-00001
+cs: signed in
+05:32:33 cs 1/12 /more
+  FAIL cs: the tab "To do" opens /w1 (/more)
+  FAIL cs: the tab "Requests" opens /w2 (/more)
+  FAIL cs: the tab "Insurance" opens /w3 (/more)
+  FAIL cs: the tab "Visitors" opens /w4 (/more)
+05:34:06 cs 2/12 /s?path=%2Fstaff
+05:35:48 cs 3/12 /s?path=%2Fstaff%2Fmessages
+  FAIL cs /s?path=%2Fstaff%2Fmessages: the page behind a conversation is not read again
