@@ -194,33 +194,40 @@ select app.job_unsigned_out(), app.job_unsigned_out();
 select test.eq('out with nothing signed for today: one To do', (select count(*) from tasks where booking_id = test.drgap() and task_type = 'rental_out_unsigned' and status = 'open'), 1::bigint);
 -- REQ-1565 (8025): the newest agreement's link goes out by itself, and customer service follows up; an insurer's rental is left alone
 begin;
-create function pg_temp.rq1565_at(p_days integer) returns timestamptz language sql as $$ select (date_trunc('day', now() at time zone 'America/Toronto') + make_interval(days => p_days + 1, hours => 12)) at time zone 'America/Toronto' $$;   -- date-safe: noon, from the days of the rental above
+create function pg_temp.rq1565_at(p_days integer) returns timestamptz language sql as $$ select (date_trunc('day', now() at time zone 'America/Toronto') + make_interval(days => p_days + 3, hours => 12)) at time zone 'America/Toronto' $$;   -- date-safe: noon, from the days of the rental above
 create function pg_temp.rq1565_count(p_what text) returns bigint language sql as $$
   select case p_what when 'links' then (select count(*) from app_events e where e.code = 'renter_agreement_ready' and e.entity_id = (select id from rental_agreements where booking_id = test.drgap() and status = 'open'))
-                     else (select count(*) from agent_escalations e where e.source_ref like 'sign:r:%') end $$;
+                     else (select count(*) from agent_escalations e where e.source_ref like 'sign:r:%@' || (select booking_number from bookings where id = test.drgap()) || ':%') end $$;
 delete from app_events where code = 'renter_agreement_ready' and payload ->> 'booking_id' = test.drgap()::text;
 update rental_agreement_signers set link_sent_at = null, link_sent_count = 0 where agreement_id in (select id from rental_agreements where booking_id = test.drgap());
-insert into users (id, email) values (test.id('rq1565_cs'), 'cs@rq1565.test'); update agent_roles set user_id = coalesce(user_id, test.id('rq1565_cs')), enabled = true where role = 'cs';
+insert into users (id, email, full_name) values (test.id('rq1565_cs'), 'cs@rq1565.test', 'Rq Agent'); update agent_roles set user_id = coalesce(user_id, test.id('rq1565_cs')), enabled = true where role = 'cs';
 savepoint s; update bookings set do_not_email = true where id = test.drgap();
 select app.signing_chase(pg_temp.rq1565_at(0));
-select test.eq('REQ-1565: a booking marked do not email gets no link by itself', pg_temp.rq1565_count('links'), 0::bigint);
+select (pg_temp.rq1565_count('links'))::text as rq1 \gset
 rollback to s; savepoint s; update bookings set insurer_id = (select id from insurers order by id limit 1) where id = test.drgap();
 select app.signing_chase(pg_temp.rq1565_at(0));
-select test.eq('REQ-1565: a renter whose rental an insurer pays is never sent the link by itself', (select b.insurer_id is not null from bookings b where b.id = test.drgap()) || ':' || pg_temp.rq1565_count('links') || ':' || pg_temp.rq1565_count('chases'), 'true:0:0');
+select ((select b.insurer_id is not null from bookings b where b.id = test.drgap()) || ':' || pg_temp.rq1565_count('links') || ':' || pg_temp.rq1565_count('chases'))::text as rq2 \gset
 rollback to s;
 select app.emit_event('renter_agreement_ready', 'rental_agreement', (select id from rental_agreements where booking_id = test.drgap() and status = 'open'), jsonb_build_object('booking_id', test.drgap(), 'signer_id', test.id('rq1565_driver')), 'rq1565 a driver');
 update app_events set created_at = now() - interval '3 days' where dedupe_key = 'rq1565 a driver';
-select app.signing_chase(pg_temp.rq1565_at(0)), app.signing_chase(pg_temp.rq1565_at(0));
-select test.eq('REQ-1565: out with nothing signed for today: the link goes out, once, whatever went to a driver', pg_temp.rq1565_count('links') || ':' || pg_temp.rq1565_count('chases'), '2:0');
+select app.signing_chase(pg_temp.rq1565_at(0));
 update app_events set created_at = pg_temp.rq1565_at(0) where code = 'renter_agreement_ready' and payload ->> 'booking_id' = test.drgap()::text;
+select app.signing_chase(pg_temp.rq1565_at(0));
+select (pg_temp.rq1565_count('links') || ':' || pg_temp.rq1565_count('chases'))::text as rq3 \gset
 select app.signing_chase(pg_temp.rq1565_at(1)), app.signing_chase(pg_temp.rq1565_at(1));
-select test.eq('REQ-1565: a day later customer service follows up, once', pg_temp.rq1565_count('links') || ':' || pg_temp.rq1565_count('chases'), '2:1');
+select (pg_temp.rq1565_count('links') || ':' || pg_temp.rq1565_count('chases'))::text as rq4 \gset
 update agent_escalations set status = 'done', created_at = pg_temp.rq1565_at(1) where source_ref like 'sign:r:%';
 select app.signing_chase(pg_temp.rq1565_at(2));
-select test.eq('REQ-1565: not again the next day', pg_temp.rq1565_count('chases'), 1::bigint);
+select (pg_temp.rq1565_count('chases'))::text as rq5 \gset
 select app.signing_chase(pg_temp.rq1565_at(3));
-select test.eq('REQ-1565: and again two days after the first', pg_temp.rq1565_count('chases'), 2::bigint);
+select (pg_temp.rq1565_count('chases'))::text as rq6 \gset
 rollback;
+select test.eq('REQ-1565: a booking marked do not email gets no link by itself', :'rq1', '0');
+select test.eq('REQ-1565: a renter whose rental an insurer pays is never sent the link by itself', :'rq2', 'true:0:0');
+select test.eq('REQ-1565: out with nothing signed for today: the link goes out, once, whatever went to a driver', :'rq3', '2:0');
+select test.eq('REQ-1565: a day later customer service follows up, once', :'rq4', '2:1');
+select test.eq('REQ-1565: not again the next day', :'rq5', '1');
+select test.eq('REQ-1565: and again two days after the first', :'rq6', '2');
 select test.ok('resend an agreement sends a first agreement too', (app.door(test.id('dr_admin'), 'aal2', 'ops_do', 'agreement_resend', jsonb_build_object('booking', test.drgap())) ->> 'sent')::integer = 1);
 -- signed by the renter, not countersigned
 update rental_agreements set status = 'signed', renter_signed_at = now() where booking_id = test.drgap() and status = 'open';

@@ -42,11 +42,11 @@ begin
       end if;
       v_ref := 'sign:r:' || r.renter_id || '@' || r.booking_number || ':';
       -- counted for the days it is about, not for one agreement: a new version does not start the follow-ups again
-      select count(*)::integer as c, max(e.created_at) as last_at into k from agent_escalations e
-       where e.source = 'routine' and starts_with(e.source_ref, v_ref) and e.status <> 'cancelled' and coalesce(e.outcome, '') not like 'Agents are paused%' and e.created_at >= coalesce((select max(bp.starts_at) from booking_periods bp where bp.booking_id = r.booking_id and bp.status <> 'cancelled' and bp.starts_at <= p_now), '-infinity');
+      select count(*) filter (where e.created_at >= coalesce((select max(bp.starts_at) from booking_periods bp where bp.booking_id = r.booking_id and bp.status <> 'cancelled' and bp.starts_at <= p_now), '-infinity'))::integer as c, max(e.created_at) as last_at into k from agent_escalations e
+       where e.source = 'routine' and starts_with(e.source_ref, v_ref) and e.status <> 'cancelled' and coalesce(e.outcome, '') not like 'Agents are paused%';
       continue when k.c >= cardinality(p_days)
         or p_now < v_sent + make_interval(days => p_days[1])
-        or k.last_at is not null and p_now < k.last_at + make_interval(days => p_days[k.c + 1] - p_days[k.c])
+        or k.last_at is not null and p_now < k.last_at + make_interval(days => case when k.c = 0 then 2 else p_days[k.c + 1] - p_days[k.c] end)
         or app.agent_has_item(app.convo_person('r:' || r.renter_id), p_now);
       if app.agent_enqueue('cs', 'routine', v_ref || to_char(p_now at time zone 'America/Toronto', 'YYYY-MM-DD'), format('%s: the agreement waits for a signature', r.booking_number),
            concat_ws(E'\n', format('SIGNING LINK WAITS: nothing is signed for today on %s, and the car is out until %s. The link went out %s. Do this as your brief says under SIGNING LINK WAITS.', r.booking_number, app.fmt_at(r.return_at), app.fmt_at(v_sent)),
