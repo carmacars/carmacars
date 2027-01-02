@@ -7,6 +7,9 @@
 - A staff conversation shows a sent message at once, marked Sending, and gives the words back if it fails.
 - Website: the car picker on the Marketing kit takes the row; its boxes had collapsed on a phone.
 
+## Guides
+No guide change: the buttons and pages keep their names.
+
 ## For staff
 - In the new app version, the buttons at the end of a list row are there again, and a message you send shows at once.
 - On a phone, the car picker on the Marketing kit works again.

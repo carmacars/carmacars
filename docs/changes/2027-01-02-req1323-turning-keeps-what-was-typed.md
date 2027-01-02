@@ -5,8 +5,11 @@
 - The reasons for skipped check-in photos are kept with the photos when the app is closed.
 - The privacy policy names the app's use of a phone's location (migration 8054).
 
-## For field
+## Guides
+No guide change: the same pages.
+
+## For field staff
 - Turning your phone no longer empties a form in the app.
 
-## For renter
+## For renters
 - Turning your phone no longer empties a form in the app.

@@ -7,7 +7,7 @@ Second part: a page's own Save button (the triage of a bug report, the week's dr
 Signing the staff document package in the app is fixed: the built site shortened the name of its action, so the app answered "This step is not in the app yet" (only on the live site, never in a local try).
 
 ## Guides
-No button or menu path of the website changed; the app uses the website's own names.
+No guide change: no button or menu path of the website changed; the app uses the website's own names.
 
 ## For renters
 - In the app you can photograph the dashboard at pickup and return, and the kilometres and fuel fill in by themselves.
