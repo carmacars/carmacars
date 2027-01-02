@@ -197,6 +197,8 @@ end $$;
 select pg_temp.patch_fn('app.msg_list_rows(uuid, text)', E'  v_field boolean := app.user_is_field(p_user);\n',
   E'  v_field boolean := app.user_is_field(p_user);\n  v_readers uuid[] := app.msg_readers(array(select distinct r.user_id from user_roles r where r.role in (\'admin\', \'va\', \'field\')));   -- 8052: once a person, not once a conversation\n');
 select pg_temp.patch_fn('app.msg_list_rows(uuid, text)', 'else app.msg_seen_at(y.k) end)', 'else app.msg_seen_by(y.k, v_readers) end)');
+-- 6. REQ-1567: the page shows 300 conversations, and took any 300 of them. Now the pinned ones and the newest.
+select pg_temp.patch_fn('public.server_msg(uuid,text,jsonb)', E'         limit 300) x), \'[]\'::jsonb));', E'         order by r.pinned desc, r.last_at desc nulls last limit 300) x), \'[]\'::jsonb));');
 
 revoke all on function app.call_summary_words(jsonb, text), app.msg_items_base(text, integer), app.msg_item_by(text, text, text, text), app.msg_readers(uuid[]), app.msg_seen_by(text, uuid[]) from public, anon, authenticated;
 grant execute on function app.call_summary_words(jsonb, text), app.msg_items_base(text, integer), app.msg_item_by(text, text, text, text), app.msg_readers(uuid[]), app.msg_seen_by(text, uuid[]) to service_role;

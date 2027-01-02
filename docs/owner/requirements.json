@@ -23577,5 +23577,20 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8003')"
     ]
+  },
+  {
+    "id": "REQ-1567",
+    "title": "The Messages list shows the newest conversations when there are more than 300 (Jan 2 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 2 2027, found while REQ-1053 was fixed (Messages list speed), not asked by the owner",
+    "owner_quote": "none",
+    "rule": "the list holds 300 conversations: the pinned ones and the newest. Before, it held any 300, so an Admin with more could miss a new one.",
+    "done_when": "live, the list holds the newest 300.",
+    "proof": "supabase/migrations/8052_req1053_search_and_messages_work_once.sql (6)",
+    "test": "supabase/tests/99_req805_person_reads.sql (REQ-1567)",
+    "live_checks": [
+      "sql select pg_get_functiondef('public.server_msg(uuid,text,jsonb)'::regprocedure) like '%order by r.pinned desc, r.last_at desc nulls last limit 300%'"
+    ]
   }
 ]

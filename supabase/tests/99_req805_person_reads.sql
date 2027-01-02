@@ -118,6 +118,17 @@ begin
   perform test.ok('8052: a list asks who typed a text once a conversation at most, and who is staff once a person (' || v_list || ' listed, ' || v_typed || ', ' || v_staff || ')',
     v_typed between 1 and v_list and v_staff <= (select count(distinct user_id) from user_roles where role in ('admin', 'va', 'field')));
 end $t$;
+-- REQ-1567: with more than 300 conversations the list holds the newest 300
+do $t$
+declare v uuid := test.id('m1053cs'); v_got text[]; v_want text[];
+begin
+  for n in 1..310 loop perform test.mk_renter('m1567x' || n); end loop;
+  insert into messages (direction, channel, body, renter_id, status, occurred_at)
+    select 'inbound', 'email', 'm1567 ' || n, test.id('renter:m1567x' || n), 'received', now() - (400 - n) * interval '1 minute' from generate_series(1, 310) n;
+  select array_agg(x ->> 'convo' order by x ->> 'convo') into v_got from jsonb_array_elements(public.server_msg(v, 'list', '{}'::jsonb) -> 'rows') x;
+  select array_agg(convo order by convo) into v_want from (select r.convo from app.msg_list_rows(v) r order by r.pinned desc, r.last_at desc nulls last limit 300) t;
+  perform test.ok('REQ-1567 the list holds the newest 300 conversations', cardinality(v_got) = 300 and v_got = v_want);
+end $t$;
 select test.eq('8052: nothing the search asks for each car is a sql function with a search_path (planned again on every call)',
   (select string_agg(p.proname, ', ') from pg_proc p join pg_language l on l.oid = p.prolang
     where p.pronamespace = 'app'::regnamespace and l.lanname = 'sql' and p.proname in ('has_role', 'my_renter_id', 'rentalcover_check', 'vehicle_coverage_types', 'card_part_paid', 'booking_all_in',

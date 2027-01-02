@@ -17665,3 +17665,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1553)
 - Done when: live, a real answered call had what was agreed done and written by an agent with nobody asking, and a real owner email got an agent's answer and a second follow-up.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8003')
+
+### REQ-1567 The Messages list shows the newest conversations when there are more than 300 (Jan 2 2027)
+- Status: in progress
+- Asked: Jan 2 2027, found while REQ-1053 was fixed (Messages list speed), not asked by the owner
+- Owner: none
+- Rule: the list holds 300 conversations: the pinned ones and the newest. Before, it held any 300, so an Admin with more could miss a new one.
+- Proof: supabase/migrations/8052_req1053_search_and_messages_work_once.sql (6)
+- Test: supabase/tests/99_req805_person_reads.sql (REQ-1567)
+- Done when: live, the list holds the newest 300.
+- Live check: sql select pg_get_functiondef('public.server_msg(uuid,text,jsonb)'::regprocedure) like '%order by r.pinned desc, r.last_at desc nulls last limit 300%'
