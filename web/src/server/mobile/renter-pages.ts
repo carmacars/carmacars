@@ -35,7 +35,7 @@ import type { TipOptions } from '@/features/money/tips';
 import type { MyBooking } from '@/features/portal/types';
 import type { GiftState, VerifyView } from '@/features/mobile-api/renter-views';
 import type { CardList } from '@/features/coverage/cards';
-import { acceptMissing, idConsentWords, verifySteps } from '@/features/portal/verify-steps';
+import { acceptMissing, idConsentWords, licencesToConfirm, sentSteps, verifySteps } from '@/features/portal/verify-steps';
 import { licenceReadState } from '@/features/portal/LicenceNotice';
 import { myCoverage, myProfile, myTripPhotos } from '@/server/portal/data';
 import { instantPath } from '@/server/portal/book-now';
@@ -98,7 +98,7 @@ export async function offerView(user: SessionUser, b: MyBooking): Promise<OfferV
   return { ...base, open: true, closed: null, version: o.version, expires_at: o.expires_at,
     title: `Your offer for the ${o.vehicle ? `${o.vehicle.year ? `${o.vehicle.year} ` : ''}${o.vehicle.make} ${o.vehicle.model}` : carName(b)}`, message: o.message,
     changes: changes.length ? { title: `What changed from your ${b.offers.length > 1 ? 'last offer' : 'request'}`, rows: changes, substituted } : null,
-    trip: trip.filter(([, v]) => v), price: priceOf(lines, o.hst_cents, o.renter_due_cents, 'Total due at booking', o.insurer_share_cents, o.deposit_cents) };
+    trip: trip.filter(([, v]) => v), price: priceOf(lines, o.hst_cents, o.renter_due_cents, 'Total due at booking', o.insurer_share_cents, null) }; // the deposit is said once, in the trip rows
 }
 
 const TIER: Record<string, string> = { within_24h_of_booking: 'Within 24 hours of booking, 48 hours or more before pickup', notice_48h_plus: '48 hours or more before pickup', notice_24_to_48h: '24 to 48 hours before pickup', under_24h_or_after_start: 'Less than 24 hours before pickup', non_refundable: 'Non-refundable booking', carmacars_cancelled: 'Cancelled by CarmaCars' };
@@ -224,7 +224,7 @@ async function signWords(user: SessionUser, b: MyBooking, noPay: boolean, live: 
   const rows = summaryRows(b, noPay, live, due, charge?.amount_cents ?? null, await depositSaid(b));
   return { rows, button: charge ? 'Accept and sign' : noPay ? 'Sign the agreement' : `Sign, then pay ${due} below`,
     charge_note: charge ? `Read and sign your rental agreement; your card is charged when you sign. We charge ${c$(charge.amount_cents)} to the card ending ${charge.last4 ?? 'on file'} when you press Accept and sign.` : null,
-    countersign: `We record the time, your IP address and device with your signature. CarmaCars countersigns ${noPay ? 'as soon as you sign' : 'when you pay'}.`,
+    countersign: `CarmaCars countersigns ${noPay ? 'as soon as you sign' : 'when you pay'}.`,
     companion: companion?.document_id ?? null };
 }
 
@@ -245,7 +245,7 @@ export async function verifyView(user: SessionUser, b: MyBooking): Promise<Verif
   const mine = rd?.drivers.find((x) => x.driver_id === me?.driver_id);
   const cov = early ? null : await myCoverage(user, b.id).catch(() => null);
   const cards = cov?.option === 2 ? (((await rpc('card_coverage_public', {}).catch(() => null)) as unknown as CardList | null)?.cards ?? []) : [];
-  const steps = !early && b.readiness ? verifySteps(b.readiness.missing ?? [], b.drivers) : null;
+  const steps = !early && b.readiness ? verifySteps(b.readiness.missing ?? [], b.drivers, sentSteps(b.uploads, lic?.drivers ?? [], cov)) : null;
   const fmtDay = (d: string) => when(`${d.slice(0, 10)}T12:00:00Z`, false);
   const sw = cov?.last_switch;
   return {
@@ -253,7 +253,7 @@ export async function verifyView(user: SessionUser, b: MyBooking): Promise<Verif
     head, book_now,
     contact: r ? { mobile: r.mobile ?? pr?.user?.phone ?? '', address_line1: r.address_line1 ?? '', address_line2: r.address_line2 ?? '', city: r.city ?? '', province: r.province ?? '', postal_code: r.postal_code ?? '', country: r.country ?? 'Canada' } : null,
     asks: (rd?.drivers ?? []).filter((d) => d.ask).map((d) => ({ title: d.driver_id === me?.driver_id ? 'Please send this' : `Please send this for ${d.name}`, text: d.ask! })),
-    confirm: (rd?.drivers ?? []).filter((d) => d.read && !d.confirmed_at).map((d) => ({ driver_id: d.driver_id, mine: d.driver_id === me?.driver_id,
+    confirm: licencesToConfirm(rd?.drivers ?? [], me && !me.licence.expiry_ok ? me.driver_id : null).map((d) => ({ driver_id: d.driver_id, mine: d.driver_id === me?.driver_id,
       title: d.role === 'renter' ? 'Your licence details' : `${d.name}'s licence details`,
       rows: [['Number', d.licence_number ?? 'Not read'], ['Class', d.licence_class ?? 'Not read'], ['Issued by', d.licence_issuer ?? 'Not read'], ['Expiry', d.licence_expiry ?? 'Not read']] })),
     licence: me ? { number: mine?.licence_number ?? '', class: mine?.licence_class ?? 'G', issuer: mine?.licence_issuer ?? 'ON', expiry: me.licence.expiry ?? '', ask: !me.licence.expiry_ok, complete: early ? !acceptMissing(me.licence.missing).length : me.licence.complete,

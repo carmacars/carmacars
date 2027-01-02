@@ -20,7 +20,8 @@ export function renterMissing(s: LicenceState | null): string[] | null {
   return left.length ? left : null;
 }
 
-export function LicenceNotice({ number, missing, when }: { number: string; missing: string[] | null; when: 'request' | 'offer' | 'pay' }) {
+/** buttonBelow: the offer page's own answer button already opens the upload ("Upload your licence to accept"). */
+export function LicenceNotice({ number, missing, when, buttonBelow = false }: { number: string; missing: string[] | null; when: 'request' | 'offer' | 'pay'; buttonBelow?: boolean }) {
   if (!missing?.length) return null;
   return (
     <section className="pt-card pt-card--next" aria-labelledby="pt-lic" data-testid="licence-needed">
@@ -29,7 +30,7 @@ export function LicenceNotice({ number, missing, when }: { number: string; missi
         : when === 'offer' ? 'Before you accept the offer: the front and back of your licence and a selfie holding it.'
         : 'Before you pay: the front and back of your licence and a selfie holding it.'}</p>
       <p className="small">Still needed: {missing.join(', ')}.</p>
-      <p><Link prefetch={false} className="btn btn--primary" href={bookingPath(number, 'verify')} data-testid="licence-upload-link" data-guide="licence-upload-link">Upload your licence</Link></p>
+      {!buttonBelow && <p><Link prefetch={false} className="btn btn--primary" href={bookingPath(number, 'verify')} data-testid="licence-upload-link" data-guide="licence-upload-link">Upload your licence</Link></p>}
     </section>
   );
 }

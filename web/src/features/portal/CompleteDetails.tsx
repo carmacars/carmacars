@@ -27,7 +27,8 @@ export function CompleteDetails({ number, missing, known, then, bare }: { number
   const a = useAct<{ missing: unknown[] }>();
   const fields = detailFields(missing);
   const [v, setV, drop] = useKept<Record<string, string>>(`complete.${number}`, { province: 'ON', country: 'Canada', licence_issuer: 'ON', ...(known ?? {}) }, ['card_last4', 'card_issuer']);
-  const prefilled = !!known && Object.keys(known).length > 0;
+  // REQ-1430: only a box shown here counts as filled in (a saved country or licence of another box does not)
+  const prefilled = fields.some((f) => !!known?.[f.input === 'address' ? 'address_line1' : f.name]);
   const [errs, setErrs] = useState<Record<string, string>>({});
   if (!fields.length) return null;
   const err = (k: string) => errs[k] ?? a.err(k);

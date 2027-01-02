@@ -189,3 +189,6 @@ export function splitActions<T extends { primary?: boolean }>(actions: T[], inVi
   const rest = actions.filter((a) => !a.primary);
   return { shown: [...primary, ...rest.slice(0, inView)], more: rest.slice(inView) };
 }
+
+/** REQ-1430: the booking page has its own tiles to extend and to message, and is the trip: one button for one thing. */
+export const onTripPage = <T extends { key: string }>(actions: T[]): T[] => actions.filter((x) => !['trip', 'extend', 'message'].includes(x.key));

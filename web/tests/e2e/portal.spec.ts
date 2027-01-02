@@ -186,7 +186,7 @@ test('renter portal: offer, approve, sign, pay, confirmed, documents, uploads, s
   await expect(page.getByTestId('trip-actions')).toContainText('Cancel booking');
   // r40: Do this next first (pickup, with the time left), then the steps: sign and pay done, licence and insurance now
   await expect(page.getByTestId('booking-next-step')).toContainText(/Pick up the|Upload|licence/i);
-  await expect(page.getByTestId('booking-next-step-deadline')).toBeVisible();
+  await expect(page.getByTestId('pickup-countdown')).toBeVisible(); // REQ-1430: the countdown is the page's one clock
   await expect(page.getByTestId('step-tracker-sign-pay')).toHaveAttribute('data-state', 'done');
   await expect(page.getByTestId('step-tracker').locator('li[aria-current="step"]')).toHaveCount(1);
   await page.getByTestId('action-add-driver').click();

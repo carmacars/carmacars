@@ -71,3 +71,10 @@ test('REQ-685: the booking page draws one checklist and one protection card', ()
   assert.equal((page.match(/<Card title="Protection"/g) ?? []).length, 1);
   assert.equal((page.match(/(title|summary)="Billing schedule"/g) ?? []).length, 1); // REQ-818: a fold, still one block
 });
+
+test('REQ-1430: a step whose page the "Next step" button already opens has no second button', () => {
+  const f = { status: 'requested', dueCents: 100000, paidCents: 0, insurerBilled: false, readiness: { drivers: [{ role: 'renter' }] } };
+  const first = saleSteps(f, '/admin/bookings/CC-1')[0]!;
+  assert.equal(first.cta, 'Go there');
+  assert.equal(saleSteps(f, '/admin/bookings/CC-1', first.href)[0]!.cta, null);
+});

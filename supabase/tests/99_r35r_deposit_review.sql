@@ -117,6 +117,8 @@ select test.eq('finance: done: stage, the Finance To do done, the review no long
   (select status from tasks where booking_id = test.dgb('RR-1') and task_type = 'deposit_review_finance') || '/' ||
   (select count(*) from jsonb_array_elements(app.deposit_blockers(test.dgb('RR-1'))) x where x ->> 'kind' = 'review'),
   'done:1:3/done/0');
+select test.eq('REQ-1430: the renter is not told tickets are checked while the ticket search holds the deposit',
+  app.tickets_clear(test.dgb('RR-1')) || '/' || (public.server_renter_after_trip(test.dgb('RR-1'), test.id('rr_r')) -> 'deposit' ->> 'tolls_checked'), 'false/false');
 select test.eq('finance: the ticket found is on the car, in the Tolls and tickets queue', (select vehicle_id from toll_tickets where id = (select (t ->> 'toll_ticket_id')::uuid from rr_t)), test.id('vehicle:RRA'));
 
 -- someone else double-checks, unless an Admin

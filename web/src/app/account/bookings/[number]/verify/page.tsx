@@ -1,4 +1,4 @@
-import { acceptMissing, idConsentWords, verifySteps } from '@/features/portal/verify-steps';
+import { acceptMissing, idConsentWords, licencesToConfirm, sentSteps, verifySteps } from '@/features/portal/verify-steps';
 import { ChecklistProgress } from '@/features/motion/Progress';
 import Link from '@/components/Link';
 import { redirect } from 'next/navigation';
@@ -46,9 +46,10 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
       </>
     );
   }
-  const toConfirm = (rd?.drivers ?? []).filter((d) => d.read && !d.confirmed_at);
   const asks = (rd?.drivers ?? []).filter((d) => d.ask);   // REQ-1291: what the licence check asked for
   const me = lic?.drivers.find((d) => d.role === 'renter');
+  const formOpen = !!me && (!me.licence.expiry_ok || !!q.change);
+  const toConfirm = licencesToConfirm(rd?.drivers ?? [], formOpen ? me!.driver_id : null);
   const up = (kind: string, driver: string | null) => b.uploads.filter((u) => u.kind === kind && u.driver_id === driver).pop();
   // REQ-1420: an open request that can become an offer by itself: this page is its final step, with what is left on it
   const path = b.status === 'requested' ? await instantPath(b.booking_number, user.id) : null;
@@ -73,7 +74,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
       <p className="pt-note">{idConsentWords(b.agreement?.status)} Our staff who verify drivers, and our insurer where required, see these images. We delete licence and face photos 90 days after your rental ends.</p>
       {asks.map((d) => <p key={d.driver_id} className="alert alert--warn" role="status" data-testid="licence-ask"><span className="alert__title">Please send this{d.driver_id === me?.driver_id ? '' : ` for ${d.name}`}</span><span>{d.ask}</span></p>)}
       {toConfirm.map((d) => <LicenceReadConfirm key={d.driver_id} number={b.booking_number} d={d} onChange={d.driver_id === me?.driver_id ? `${here}?change=1#pt-licd` : undefined} />)}
-      {me && (!me.licence.expiry_ok || q.change) && (
+      {me && formOpen && (
         <section className="pt-card pt-card--next" aria-labelledby="pt-licd" data-testid="licence-details"><h2 className="d4" id="pt-licd">Licence details</h2>
           <p className="small">{me.licence.expiry ? 'Your licence must be valid after your return date. Check the expiry date.' : 'The number and the expiry date of your licence.'}</p>
           <LicenceForm number={b.booking_number} initial={{ licence_number: rd?.drivers.find((x) => x.driver_id === me.driver_id)?.licence_number ?? '', licence_class: rd?.drivers.find((x) => x.driver_id === me.driver_id)?.licence_class ?? 'G', licence_issuer: rd?.drivers.find((x) => x.driver_id === me.driver_id)?.licence_issuer ?? 'ON', licence_expiry: me.licence.expiry ?? '' }} />
@@ -83,9 +84,9 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
       {!early && b.readiness && (
         <section className="pt-card" aria-labelledby="pt-ready" data-testid="readiness"><h2 className="d4" id="pt-ready">Before pickup</h2>
           {/* r36: how far along the checklist is, the bar filling to it */}
-          {(() => { const steps = verifySteps(missing, b.drivers);
+          {(() => { const steps = verifySteps(missing, b.drivers, sentSteps(b.uploads, lic?.drivers ?? [], cov));
             return <><ChecklistProgress done={steps.filter((x) => x.done).length} total={steps.length} label="Before pickup" testId="readiness-progress" />
-              <ol className="pt-steps">{steps.map((x) => <li key={x.key} className={x.done ? 'is-done' : ''}>{x.text}<span className="vh">{x.done ? ', done' : ', to do'}</span></li>)}</ol></>; })()}
+              <ol className="pt-steps">{steps.map((x) => <li key={x.key} className={x.done ? 'is-done' : ''}>{x.text}<span className="vh">{x.done ? ', done' : x.checking ? ', being checked' : ', to do'}</span></li>)}</ol></>; })()}
         </section>
       )}
       {/* order: the renter first, then the other drivers */ b.drivers.filter((d) => !early || d.role === 'renter').map((d) => (

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { acceptMissing, verifySteps } from './verify-steps.ts';
+import { acceptMissing, licencesToConfirm, sentSteps, verifySteps } from './verify-steps.ts';
 
 const one = [{ role: 'renter' }];
 const two = [{ role: 'renter' }, { role: 'additional' }];
@@ -29,4 +29,14 @@ test('REQ-469: the Ontario main-driver step shows only while it is missing; the 
   assert.equal(line(verifySteps([], one), 'agreement'), undefined);
   // the team's final check is never done while another step is open
   assert.deepEqual([line(verifySteps(['deposit'], one), 'calendar_switch')?.done, line(verifySteps([], one), 'calendar_switch')?.done], [false, true]);
+});
+
+test('REQ-1430: photos sent are being checked, and only details the reader read are confirmed', () => {
+  const up = ['licence_front', 'licence_back', 'selfie'].map((kind) => ({ kind, driver_id: 'd1', status: 'uploaded' }));
+  assert.deepEqual(sentSteps(up, [{ driver_id: 'd1' }], { option: 1, needs: [] }), ['identity', 'coverage']);
+  assert.deepEqual(sentSteps([...up, { kind: 'selfie', driver_id: 'd1', status: 'rejected' }], [{ driver_id: 'd1' }], { option: 1, needs: ['x'] }), []);
+  const d = { driver_id: 'd1', read: true, confirmed_at: null, licence_number: 'A1', licence_expiry: null };
+  assert.equal(licencesToConfirm([d], null).length, 1);
+  assert.equal(licencesToConfirm([d], 'd1').length, 0);
+  assert.equal(licencesToConfirm([{ ...d, licence_number: null }], null).length, 0);
 });

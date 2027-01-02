@@ -223,23 +223,15 @@ export const ClaimBanner: ClientComp = () => {
   const open = c.state?.status === 'requested' && !c.state.sales_waits && !v.locked;
   if (!v.note && !v.call && !c.problem && !open) return null;
   return (
-    <Appear><View testID="request-claim"><Notice tone={v.locked ? 'warn' : 'ok'}>{[v.note ?? c.problem, v.call].filter(Boolean).join(' ')}</Notice>
+    <Appear><View testID="request-claim"><Notice tone={v.locked ? 'warn' : 'ok'}>{[v.why ?? v.note ?? c.problem, v.call].filter(Boolean).join(' ')}</Notice>
       {v.canTakeOver ? <Button label={c.pending ? 'Taking over' : 'Take over'} variant="outline" busy={c.pending} onPress={c.takeOver} testID="request-takeover" /> : null}
       {open ? (v.mine ? <Button label="Release" variant="outline" busy={c.pending} onPress={c.release} testID="request-release" /> : <Button label="Claim" busy={c.pending} onPress={c.claimNow} testID="request-claim-go" />) : null}</View></Appear>
   );
 };
 
-export const ClaimGate: ClientComp<{ testId?: string; explain?: boolean }> = ({ p, kids }) => {
-  const c = useContext(C);
-  const v = claimView(c?.state ?? null);
-  return (
-    <>
-      {p.explain && v.locked && v.why ? (
-        <View testID={p.testId ? `${p.testId}-why` : 'claim-gate-why'}><Notice tone="warn" title="The answer buttons are off for now">{v.why}</Notice>
-          {v.canTakeOver && c ? <Button label={c.pending ? 'Taking over' : 'Take over'} variant="outline" busy={c.pending} onPress={c.takeOver} /> : null}</View>) : null}
-      <View testID={p.testId} pointerEvents={v.locked ? 'none' : 'auto'} accessibilityState={{ disabled: v.locked }} importantForAccessibility={v.locked ? 'no-hide-descendants' : 'auto'} style={v.locked ? { opacity: 0.45 } : undefined}>{kids}</View>
-    </>
-  );
+export const ClaimGate: ClientComp<{ testId?: string }> = ({ p, kids }) => {
+  const v = claimView(useContext(C)?.state ?? null);
+  return <View testID={p.testId} pointerEvents={v.locked ? 'none' : 'auto'} accessibilityState={{ disabled: v.locked }} importantForAccessibility={v.locked ? 'no-hide-descendants' : 'auto'} style={v.locked ? { opacity: 0.45 } : undefined}>{kids}</View>;
 };
 
 /** REQ-1307 (BR-478): the short reason beside a send button that a ClaimGate has off. */

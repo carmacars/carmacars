@@ -41,11 +41,12 @@ function TripPlace({ label, at, place, method, pickup, address, testId }: { labe
 }
 
 /** The trip hero: the photo with the name and the status on glass, the clock, then pickup, return and the key numbers. */
-export async function TripHero({ b, photo, titleAs = 'h1', settings, next, children, kmDriven, prepaidFuel, href, deposit }: {
+export async function TripHero({ b, photo, titleAs = 'h1', settings, next, children, kmDriven, prepaidFuel, href, deposit, noClock }: {
   b: BookingSummary | MyBooking; photo: Photo | null; titleAs?: 'h1' | 'h2'; settings: SiteSettings | null; next?: ReactNode; children?: ReactNode;
   kmDriven?: number | null; prepaidFuel?: boolean; href?: string; /** where the deposit is (after-trip.ts); null: none on this booking */ deposit?: DepositView | null;
+  /** the page already counts down to the pickup */ noClock?: boolean;
 }) {
-  const clock = tripClock(b);
+  const clock = noClock ? null : tripClock(b);
   const addr = ourAddress(settings);
   const stock = await heroStock(b, photo);
   const live = ['confirmed', 'on_rent'].includes(b.status);

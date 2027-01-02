@@ -12,7 +12,7 @@ import { claimFree, claimView, CALL_FIRST_TEXT, type ClaimState } from './claim'
 // and refuses a second answer whatever the screen shows.
 // 2026-10-28: a request that opens while the page is up (the Sales wait ends, or the other person's claim runs out) is looked
 // at again right then, and the first touch or key on the page takes it for the person who opened it to answer it; a gate that
-// is off says why and when it comes on, beside the buttons (ClaimGate explain).
+// is off says why and when it comes on, once, in the banner above the request (ClaimBanner).
 const POLL_MS = 30_000;
 // the end-to-end tests keep one screen stale on purpose (a later poll would bring it up to date)
 const pollMs = () => { try { return Number((window as unknown as { __ccClaimPollMs?: number }).__ccClaimPollMs) || POLL_MS; } catch { return POLL_MS; } };
@@ -111,29 +111,19 @@ export function ClaimBanner() {
   if (!v.note && !v.call && !c.problem && !open) return null;
   return (
     <div className={`alert ${v.locked ? 'alert--warn' : 'alert--ok'}`} role="status" data-testid="request-claim">
-      <span>{v.note ?? c.problem}{v.call && <> {v.call}</>}{v.canTakeOver && <> <button type="button" className="btn btn--sm btn--ghost" disabled={c.pending} onClick={c.takeOver} data-testid="request-takeover">{c.pending ? 'Taking over' : 'Take over'}</button></>}
+      <span>{v.why ?? v.note ?? c.problem}{v.call && <> {v.call}</>}{v.canTakeOver && <> <button type="button" className="btn btn--sm btn--ghost" disabled={c.pending} onClick={c.takeOver} data-testid="request-takeover">{c.pending ? 'Taking over' : 'Take over'}</button></>}
         {open && (v.mine ? <> <button type="button" className="btn btn--sm btn--ghost" disabled={c.pending} onClick={c.release} data-testid="request-release">Release</button></>
           : <> <button type="button" className="btn btn--sm btn--primary" disabled={c.pending} onClick={c.claimNow} data-testid="request-claim-go">Claim</button></>)}</span>
     </div>
   );
 }
 
-/** The answer buttons: off (inert) while someone else answers the request, or while it waits for customer service first.
- *  explain: say beside them why they are off and when they come on (with Take over for an Admin), outside the inert part. */
-export function ClaimGate({ children, testId, explain = false }: { children: ReactNode; testId?: string; explain?: boolean }) {
+/** The answer buttons: off (inert) while someone else answers the request, or while it waits for customer service first. */
+export function ClaimGate({ children, testId }: { children: ReactNode; testId?: string }) {
   const c = useContext(C);
   const v = claimView(c?.state ?? null);
   const locked = v.locked;
-  return (
-    <>
-      {explain && locked && v.why && (
-        <div className="alert alert--warn rc-why" role="note" data-testid={testId ? `${testId}-why` : 'claim-gate-why'}>
-          <span className="alert__title">The answer buttons are off for now</span>
-          <span>{v.why}{v.canTakeOver && c && <> <button type="button" className="btn btn--sm btn--ghost" disabled={c.pending} onClick={c.takeOver}>{c.pending ? 'Taking over' : 'Take over'}</button></>}</span>
-        </div>)}
-      <div className={locked ? 'rc-gate rc-gate--locked' : 'rc-gate'} inert={locked} data-testid={testId} data-locked={locked ? 'true' : 'false'}><Off.Provider value={v.off}>{children}</Off.Provider></div>
-    </>
-  );
+  return <div className={locked ? 'rc-gate rc-gate--locked' : 'rc-gate'} inert={locked} data-testid={testId} data-locked={locked ? 'true' : 'false'}><Off.Provider value={v.off}>{children}</Off.Provider></div>;
 }
 
 /** REQ-1307 (BR-478): the short reason beside a send button that a ClaimGate has off; the full one is above the form, out of sight there. */

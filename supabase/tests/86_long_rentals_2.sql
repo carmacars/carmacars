@@ -392,6 +392,14 @@ select test.eq('and the kind', (select pickup_location_kind from bookings where 
 select test.ok('a renter who never confirmed the email gets a one-time link in the offer',
   app.offer_continue_link((test.drv('deliv') ->> 'booking_id')::uuid) like '%/continue?t=%'
   or (select u.email_verified_at is not null from bookings b join renters r on r.id = b.renter_id join users u on u.id = r.user_id where b.id = (test.drv('deliv') ->> 'booking_id')::uuid));
+-- REQ-1430: that link is the offer email's button; without one the button opens the offer page
+create function test.offer_button(p_link text) returns text language sql as $$
+  select app.notification_payload('renter_offer_ready', jsonb_populate_record(null::app_events, jsonb_build_object('code', 'renter_offer_ready', 'entity', 'booking', 'entity_id', b.id,
+           'payload', jsonb_build_object('booking_id', b.id, 'offer_version', 1) || case when p_link is null then '{}'::jsonb else jsonb_build_object('continue_url', p_link) end)),
+         jsonb_build_object('user_id', r.user_id)) ->> 'offer_url'
+    from bookings b join renters r on r.id = b.renter_id where b.id = (test.drv('deliv') ->> 'booking_id')::uuid $$;
+select test.eq('REQ-1430: the button signs in a renter with no password', test.offer_button('https://example.test/continue?t=abc'), 'https://example.test/continue?t=abc');
+select test.ok('REQ-1430: otherwise it opens the offer', test.offer_button(null) like '%/account/bookings/%/offer');
 update users set email_verified_at = now() - interval '2 days' where id = (select r.user_id from bookings b join renters r on r.id = b.renter_id where b.id = (test.drv('deliv') ->> 'booking_id')::uuid);
 select test.ok('one with a confirmed email gets none', app.offer_continue_link((test.drv('deliv') ->> 'booking_id')::uuid) is null);
 

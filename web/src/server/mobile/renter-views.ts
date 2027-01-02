@@ -10,9 +10,9 @@ import { renterStep } from '@/server/portal/next-step';
 import { instantPath } from '@/server/portal/book-now';
 import { AWAITING_SIGNATURE, STATUS, awaitingSignature, bookingPath, group, nextStep, progress } from '@/features/portal/status';
 import { ourPlace } from '@/features/portal/our-place';
-import { nextAction, splitActions, stageSummary, stages, todos } from '@/features/portal/next-action';
-import { stageMilestones } from '@/features/portal/stage-hints';
-import { newestCopies } from '@/features/portal/document-copies';
+import { nextAction, onTripPage, splitActions, stageSummary, stages, todos } from '@/features/portal/next-action';
+import { samePage, stageMilestones } from '@/features/portal/stage-hints';
+import { docTitle, newestCopies } from '@/features/portal/document-copies';
 import { quickLinks } from '@/features/portal/quick-links';
 import { showNeeds, stillNeededOf } from '@/features/portal/still-needed';
 import { depositOnly, signPayOf, signPayOpen, signPayWords } from '@/features/portal/sign-pay';
@@ -87,17 +87,17 @@ export function heroOf(b: BookingSummary | MyBooking, photo: Photo | null, setti
     clock: clock ? { label: clock.label, until: clock.until, before: clock.before, after: clock.after, initial: clock.initial } : null, tiles };
 }
 
-/** NextActionPanel's split (splitActions): the booking page drops the "Open the trip" action (dropTrip). */
-function nextOf(a: ReturnType<typeof nextAction>, dropTrip = false): NextActionView {
-  const { shown, more } = splitActions(a.actions.filter((x) => !(dropTrip && x.key === 'trip')));
+/** NextActionPanel's split (splitActions); on the booking page without what its tiles do (onTripPage). */
+function nextOf(a: ReturnType<typeof nextAction>, onBookingPage = false): NextActionView {
+  const { shown, more } = splitActions(onBookingPage ? onTripPage(a.actions) : a.actions);
   return { kicker: a.kicker, headline: a.headline, detail: a.detail, urgent: a.urgent, actions: [...shown, ...more].map((x) => ({ key: x.key, label: x.label, href: x.href, primary: x.primary })), in_view: shown.length,
     deadline: a.deadline ? { label: a.deadline.label, at: a.deadline.at, late: a.deadline.late, soon: a.deadline.soon } : null };
 }
 /** skip: REQ-1430, the page the next-step button already opens (the to-do for it is not listed again, as on the site). */
 function trackOf(b: MyBooking, licMissing: boolean, details: DetailsView | null = null, skip: string | null = null): TrackView {
   const t = stages(progress(b), b.status);
-  return { summary: stageSummary(t).text, stages: stageMilestones(t).map((m) => ({ key: m.key, label: m.label, state: m.state, hint: m.hint, href: m.href, yours: m.yours })),
-    todos: todos(b.booking_number, stillNeededOf(b), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, licMissing)).filter((t) => !t.href || t.href !== skip), details };
+  return { summary: stageSummary(t).text, stages: stageMilestones(t, skip).map((m) => ({ key: m.key, label: m.label, state: m.state, hint: m.hint, href: m.href, yours: m.yours })),
+    todos: todos(b.booking_number, stillNeededOf(b), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, licMissing)).filter((t) => !t.href || !samePage(t.href, skip)), details };
 }
 export function priceOf(lines: Parameters<typeof priceLabel>[0][], hst: number, total: number, totalLabel: string, insurer: number | null | undefined, deposit: number | null): Price {
   return { lines: chargesFirst(lines).map((l) => ({ label: priceLabel(l), amount_cents: l.amount_cents })), hst_cents: hst, total_cents: total, total_label: totalLabel, insurer_cents: insurer || 0, deposit_cents: deposit };
@@ -248,7 +248,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
   const actions = [
     ...(open(['requested', 'offered', 'confirmed', 'pending_payment']) || (b.status === 'on_rent' && b.added_mode === 'in_progress') ? [tile('verify', open(['requested', 'offered']) ? 'Your licence' : 'Licence and coverage', 'Photos, selfie and proof of coverage', bookingPath(n, 'verify'))] : []),
     ...(live ? [tile('extend', ext?.status === 'approved' ? 'Pay for the extension' : 'Extend', ext?.status === 'requested' ? `Asked for ${when(ext.new_return_at)}` : 'Ask for more time with the car', bookingPath(n, 'extend'), ext?.status === 'approved' ? 'brand' : 'neutral')] : []),
-    ...(selfPickupOffered(b.status) ? [tile('self-pickup', 'Check in yourself', 'Your photos, km and fuel at pickup', bookingPath(n, 'pickup'))] : []),
+    ...(selfPickupOffered(b.status) ? [tile('self-pickup', b.status === 'on_rent' ? 'Your pickup photos' : 'Check in yourself', b.status === 'on_rent' ? 'Add your own photos, km and fuel from pickup' : 'Your photos, km and fuel at pickup', bookingPath(n, 'pickup'))] : []),
     ...(returnReportable(b.status, b.return_at, new Date(), b.pickup_at, b.handed_over_at) ? [tile('returned', 'Return the car yourself', 'Photos, km and fuel: done in one step', bookingPath(n, 'returned'))] : []),
     ...(b.status === 'confirmed' ? [tile('change', 'Ask to change dates', 'See the difference first', bookingPath(n, 'change'))] : []),
     tile('message', 'Message us', thread.length ? `${thread.length} ${thread.length === 1 ? 'message' : 'messages'} on this booking` : 'About this booking', `${bookingPath(n)}#messages`),
@@ -297,7 +297,7 @@ export async function bookingView(user: SessionUser, b: MyBooking): Promise<Book
     extensions: b.extensions.filter((e) => e.status !== 'approved' || extendable(b.status)).map((e) => ({ id: e.id, approved: e.status === 'approved', text: `Extension to ${when(e.new_return_at)}: ${e.status}${e.total_cents ? `, ${c$(e.total_cents)}` : ''}` })),
     more: second || rideshareOpen ? { secondary: second ? (second.booking ? `For this trip: ${second.booking.name} (${second.booking.relationship}).` : second.profile ? `From your profile: ${second.profile.name} (${second.profile.relationship}). Change it for this trip below.` : 'Someone we may call if we cannot reach you during the trip. Optional.') : null, rideshare: rideshareOpen } : null,
     messages: thread.length, thread: thread as BookingView['thread'],
-    documents: [...newestCopies(b.documents.filter((d) => !d.purged)).map((d) => ({ key: d.id, title: (d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title) ?? 'Document', meta: when(d.created_at, false), href: `/account/documents/${d.id}`, badge: BADGE[d.kind] ?? 'PDF' })),
+    documents: [...newestCopies(b.documents.filter((d) => !d.purged)).map((d) => ({ key: d.id, title: docTitle(d, KIND) ?? 'Document', meta: when(d.created_at, false), href: `/account/documents/${d.id}`, badge: BADGE[d.kind] ?? 'PDF' })),
       ...files.map((f) => ({ key: `${f.kind}:${f.key}`, title: f.title, meta: when(f.at, false), href: `/files/${f.kind}/${f.key}`, badge: 'PDF' }))],
     money: { none: open(['requested', 'offered']) ? 'Not yet' : 'Nothing', paid_cents: m.paidCents, owing_cents: m.owingCents + (asked.link_due ? 0 : balanceDue) + owed.reduce((k, r) => k + r.cents, 0), parts,
       pay: firstOwing?.sub && !inHero(firstOwing.sub) ? { href: bookingPath(n, firstOwing.sub), label: `${firstOwing.key === 'owe-booking' && !signed ? 'Sign and pay' : 'Pay'} ${c$(firstOwing.cents)}` } : null,

@@ -86,14 +86,13 @@ export default async function OfferPage({ params }: { params: Promise<{ number: 
               {substituted && <p className="small">We offer a similar car because the one you asked for is not available.</p>}
             </section>
           )}
-          <LicenceNotice number={b.booking_number} missing={missing} when="offer" />
+          <LicenceNotice number={b.booking_number} missing={missing} when="offer" buttonBelow />
           <section className="pt-card" aria-labelledby="pt-trip"><h2 className="d4" id="pt-trip">Trip</h2>
             <Dl rows={[
               ['Pickup', `${when(o.pickup_at)}, ${placeText(ourPlace(b.pickup_place, addr), b.pickup_method, true)}`],
               ['Return', `${when(o.return_at)}, ${placeText(ourPlace(b.return_place, addr), b.return_method, false)}`],
               ['Length', rentalDays(o.billable_days, o.pickup_at, o.return_at)],
               ['Rate', b.booking_type === 'non_refundable' ? 'Non-refundable (10% off the rental charge)' : 'Standard: cancel under our policy'],
-              cardOff ? ['Deposit (refundable)', `${money(depState?.offline_cents ?? o.deposit_cents)} by e-Transfer or cash, given back the same way`] : ['Deposit (on the day of pickup)', `${money(o.deposit_cents)}${offlineDeposit ? `; ${money(offlineDeposit)} by e-Transfer, cash or debit` : debitDeposit ? `; ${money(debitDeposit)} with a debit or prepaid card` : ''}`],
               ...(cardOff ? [['How you pay', 'By Interac e-Transfer after you accept and sign: the email, the message and the exact amounts are on the next page'] as [string, string]] : []),
               ['Kilometres', b.km_allowance_total ? `${b.km_allowance_total} km included, then ${money(b.overage_cents_per_km, { cents: true })} per km` : '']
             ]} />
@@ -105,7 +104,9 @@ export default async function OfferPage({ params }: { params: Promise<{ number: 
         </div>
         <aside className="pt-split__aside stack-lg">
           <section className="pt-card" aria-labelledby="pt-price"><h2 className="d4" id="pt-price">Price</h2>
-            <PriceBreakdown lines={lines} hst={o.hst_cents} total={o.renter_due_cents} totalLabel="Total due at booking" insurer={o.insurer_share_cents || undefined} deposit={o.deposit_cents} />
+            <PriceBreakdown lines={lines} hst={o.hst_cents} total={o.renter_due_cents} totalLabel="Total due at booking" insurer={o.insurer_share_cents || undefined}
+              depositNote={cardOff ? `Refundable deposit of ${money(depState?.offline_cents ?? o.deposit_cents)} by e-Transfer or cash, given back the same way.`
+                : o.deposit_cents ? `Refundable deposit of ${money(o.deposit_cents)} is a hold on the day of pickup, not today.${offlineDeposit ? ` By e-Transfer, cash or debit: ${money(offlineDeposit)}.` : debitDeposit ? ` With a debit or prepaid card: ${money(debitDeposit)}.` : ''}` : undefined} />
             {lines.some((l) => PLAN_LINE_TYPES.includes(l.charge_type)) && <p className="small"><PlanCovers /></p>}
             <OfferActions number={b.booking_number} version={o.version} licenceMissing={!!missing?.length} pickupPast={past} />
           </section>
