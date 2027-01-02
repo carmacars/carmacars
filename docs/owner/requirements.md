@@ -14498,12 +14498,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule (Dec 23, 7419): a bank account without its institution or transit number counts as missing: one email per run and the home page ask for it, an employee cannot save one without both, and saving both sends the pay.
 - Rule (Dec 23, 7419): every payout tells Airwallex the address country, and a staff payout the home address on file; Airwallex refused the first staff payout without it. A refused staff payout is made again by the daily jobs, no tap.
 - Rule (Jan 2 2027, 8014): a staff member whose access is suspended and who is still owed money gets one page after the right password, without being signed in: where each payment is, and a form for a Canadian bank account while none the pay can go to is on file. An account on file is changed only with their access back. The Admins get the same alert as for any new pay details, the pay waiting is sent as REQ-1080 says, and the website's email about missing details asks them too. Every portal page and door call stays closed to them, and the page is never cached or recorded. Anyone paid abroad needs their access back to change their details. A person suspended first and ended later gets the same page. An account with a second step keeps only the request for access.
-- Rule (Jan 2 2027, 8028): a person whose access is suspended holds no staff role anywhere until an Admin gives it back: the website, the phone app, calls in the browser and the database's own row rules. Their pay page, their emails, their extension and any renter or owner account of theirs stay. An Admin is never suspended.
-- Proof: supabase/migrations/8014_req1272_suspended_staff_add_bank_account.sql; supabase/migrations/8028_req1272_suspended_staff_hold_no_staff_role.sql; web/src/server/suspended-pay.ts; supabase/migrations/7419_req1272_incomplete_bank_accounts.sql; supabase/migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); supabase/migrations/7375_req1272_pay_lines_check_themselves.sql (pay_line_problem, pay_line_checks_todo, payroll_late_people)
-- Test: supabase/tests/99_r35c_payroll.sql (sections 9 and 10)
+- Proof: supabase/migrations/8014_req1272_suspended_staff_add_bank_account.sql; web/src/server/suspended-pay.ts; web/src/server/links.test.ts; supabase/migrations/7419_req1272_incomplete_bank_accounts.sql; supabase/migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); supabase/migrations/7375_req1272_pay_lines_check_themselves.sql (pay_line_problem, pay_line_checks_todo, payroll_late_people)
+- Test: supabase/tests/99_r35c_payroll.sql (sections 9 and 10); web/src/server/links.test.ts
 - Done when: on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.
 - Live check: sql select not exists (select 1 from staff_commissions c where c.status = 'pending_approval' and c.updated_at < now() - interval '2 days' and not app.staff_is_test(c.staff_id) and app.commission_pay_problem(c.id) is null)
 - Checked: Jan 2 2027, live (yes or no): a person owed money is suspended and has no bank account, so before 8014 their pay could never go out.
+
+
+### REQ-1566 Suspended staff hold no staff role until an Admin gives it back (Jan 2 2027)
+- Status: in progress
+- Asked: Jan 2 2027 04:04 UTC (the owner)
+- Owner: "Finish all ur work, use as many agents in parallel as u can"
+- Rule: follows from REQ-1272 and the staff access rules. A person whose access is suspended (days away, townhalls missed) holds no staff role on the website, in the phone app, in browser calls, in the calendar link or in the database until an Admin gives it back; then everything is as before. Their pay page (8014), their emails, their extension, the commission on what they sold and any renter or owner account of theirs stay. An Admin is never suspended.
+- Proof: supabase/migrations/8029_req1566_suspended_staff_hold_no_staff_role.sql; web/src/server/door.ts; web/src/server/academy.ts
+- Test: supabase/tests/99_r35c_payroll.sql (REQ-1566 lines)
+- Done when: on the live site a suspended person holds no staff role in any check, and an active one keeps theirs.
 
 
 ### REQ-1269 Agents read the renter's calls, a call saying the car is back stops the late notices, no promised calls, no "To be confirmed" place (Dec 22 2026)

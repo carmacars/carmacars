@@ -95,7 +95,9 @@ export async function verifyTwoStep(factorId: string | null, code: string, next:
   const user = await a.currentUser();
   if (!user) return { ok: false, code: 'auth', message: 'Sign in first.' };
   if (!/^\s*\d{3}\s?\d{3}\s*$/.test(code)) return { ok: false, code: 'invalid', message: 'Enter the 6-digit code from your authenticator app.' };
-  const id = factorId ?? (await a.mfaFactors()).find((f) => f.verified)?.id;
+  const factors = factorId ? [] : await a.mfaFactors().catch(() => null);
+  if (!factors) return { ok: false, code: 'refused', message: 'Your second step could not be read. Try again in a minute.' };
+  const id = factorId ?? factors.find((f) => f.verified)?.id;
   if (!id) return { ok: false, code: 'refused', message: 'Set up two-step sign-in first.' };
   if (await twoStepPaused(user.id)) return { ok: false, code: 'rate_limited', message: TWO_STEP_PAUSED };
   const r = await a.mfaVerify(id, code);

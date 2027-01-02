@@ -11726,8 +11726,18 @@
   "status": "in progress",
   "asked": "Dec 22 2026 02:54 UTC (the owner)",
   "done_when": "on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.",
-  "reason": "migrations/8014_req1272_suspended_staff_add_bank_account.sql; migrations/8028_req1272_suspended_staff_hold_no_staff_role.sql; web/src/server/suspended-pay.ts; migrations/7419_req1272_incomplete_bank_accounts.sql; migrations/7374_req1272_comm...",
-  "test": "supabase/tests/99_r35c_payroll.sql (sections 9 and 10)"
+  "reason": "migrations/8014_req1272_suspended_staff_add_bank_account.sql; web/src/server/suspended-pay.ts; web/src/server/links.test.ts; migrations/7419_req1272_incomplete_bank_accounts.sql; migrations/7374_req1272_commissions_approve_themselves.sql (commission_...",
+  "test": "supabase/tests/99_r35c_payroll.sql (sections 9 and 10); web/src/server/links.test.ts"
+ },
+ {
+  "id": "REQ-1566",
+  "title": "Suspended staff hold no staff role until an Admin gives it back (Jan 2 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 2 2027 04:04 UTC (the owner)",
+  "done_when": "on the live site a suspended person holds no staff role in any check, and an active one keeps theirs.",
+  "reason": "migrations/8029_req1566_suspended_staff_hold_no_staff_role.sql; web/src/server/door.ts; web/src/server/academy.ts",
+  "test": "supabase/tests/99_r35c_payroll.sql (REQ-1566 lines)"
  },
  {
   "id": "REQ-1269",

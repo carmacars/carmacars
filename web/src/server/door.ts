@@ -85,7 +85,7 @@ export async function requireStaff(kind: 'va' | 'field', next: string): Promise<
   const user = await currentUser();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
   const roles = await rolesOf(user.id);
-  // suspended (8028): no staff role is left to check, so the reason comes first
+  // suspended (8029): no staff role is left to check, so the reason comes first
   if (roles.inactive_locked) redirect('/sign-in?locked=inactivity');
   // one staff portal (0197): a person with field work only opens on their jobs; anyone else without the function is told so
   if (kind === 'va' ? !roles.va : !roles.field) redirect(kind === 'va' && roles.field && (next === '/staff' || next === '/va') ? '/staff/field' : '/staff/no-access');

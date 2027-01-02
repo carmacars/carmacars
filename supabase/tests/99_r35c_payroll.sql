@@ -196,7 +196,7 @@ select test.eq('the bank account is saved', test.prx_save('bank_transfer') ->> '
 select test.ok('and the Admins are alerted', exists (select 1 from app_events e where e.payload ->> 'rule' = 'staff_request' and e.payload ->> 'alert_title' = 'Pay details to verify: ' || (select coalesce(full_name, email) from users where id = test.id('prx_susp'))));
 select test.throws('an account on file is not changed while suspended', $$select test.prx_save('bank_transfer')$$, 'Nothing is missing');
 select test.eq('and nothing more is asked', app.staff_details_missing(test.id('prx_susp')), '[]'::jsonb);
--- REQ-1272 (8028): while suspended no staff role holds, for field and office people; an Admin's Unlock brings each back
+-- REQ-1566 (8029): while suspended no staff role holds, for field and office people; an Admin's Unlock brings each back
 select test.mk_user('prx_susv', 'va', 'cs');
 update staff_profiles set functions = array['cs', 'finance', 'sales'], is_active = true, onboarding_exempt = true, inactive_locked_at = now(), lock_reason = 'inactivity' where user_id = test.id('prx_susv');
 create function test.prx_roles() returns text language plpgsql as $$

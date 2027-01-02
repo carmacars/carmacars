@@ -19476,11 +19476,24 @@
     "owner_quote": "\"Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make sure that all staff are getting paid out as well.\"",
     "rule": "changes REQ-1080 and REQ-1008. The site approves a commission that meets the pay rules (rental returned, paid in full, no open dispute, the month ended for a sales tier rate). From the January 10 run the site checks each pay line itself and holds only a line that fails, with one plain To do for it; every other line is paid. The held November run still waits for his approval of the payout page.",
     "done_when": "on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.",
-    "proof": "supabase/migrations/8014_req1272_suspended_staff_add_bank_account.sql; supabase/migrations/8028_req1272_suspended_staff_hold_no_staff_role.sql; web/src/server/suspended-pay.ts; supabase/migrations/7419_req1272_incomplete_bank_accounts.sql; supabase/migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); supabase/migrations/7375_req1272_pay_lines_check_themselves.sql (pay_line_problem, pay_line_checks_todo, payroll_late_people)",
-    "test": "supabase/tests/99_r35c_payroll.sql (sections 9 and 10)",
+    "proof": "supabase/migrations/8014_req1272_suspended_staff_add_bank_account.sql; web/src/server/suspended-pay.ts; web/src/server/links.test.ts; supabase/migrations/7419_req1272_incomplete_bank_accounts.sql; supabase/migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); supabase/migrations/7375_req1272_pay_lines_check_themselves.sql (pay_line_problem, pay_line_checks_todo, payroll_late_people)",
+    "test": "supabase/tests/99_r35c_payroll.sql (sections 9 and 10); web/src/server/links.test.ts",
     "live_checks": [
       "sql select not exists (select 1 from staff_commissions c where c.status = 'pending_approval' and c.updated_at < now() - interval '2 days' and not app.staff_is_test(c.staff_id) and app.commission_pay_problem(c.id) is null)"
     ]
+  },
+  {
+    "id": "REQ-1566",
+    "title": "Suspended staff hold no staff role until an Admin gives it back (Jan 2 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 2 2027 04:04 UTC (the owner)",
+    "owner_quote": "\"Finish all ur work, use as many agents in parallel as u can\"",
+    "rule": "follows from REQ-1272 and the staff access rules. A person whose access is suspended (days away, townhalls missed) holds no staff role on the website, in the phone app, in browser calls, in the calendar link or in the database until an Admin gives it back; then everything is as before. Their pay page (8014), their emails, their extension, the commission on what they sold and any renter or owner account of theirs stay. An Admin is never suspended.",
+    "done_when": "on the live site a suspended person holds no staff role in any check, and an active one keeps theirs.",
+    "proof": "supabase/migrations/8029_req1566_suspended_staff_hold_no_staff_role.sql; web/src/server/door.ts; web/src/server/academy.ts",
+    "test": "supabase/tests/99_r35c_payroll.sql (REQ-1566 lines)",
+    "live_checks": []
   },
   {
     "id": "REQ-1269",

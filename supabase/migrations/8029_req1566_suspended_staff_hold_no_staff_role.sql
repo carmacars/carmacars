@@ -1,10 +1,10 @@
--- REQ-1272 (8028): staff whose access is suspended hold no staff role until an Admin gives it back: the role checks, calls in
+-- REQ-1566 (8029): staff whose access is suspended hold no staff role until an Admin gives it back: the role checks, calls in
 -- the browser, and what the website and the app read all say so. Their pay page (8014), their emails, their extension and any
 -- renter or owner account of theirs stay as they are. An Admin is never suspended. No row is changed here.
 create or replace function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare v text := pg_get_functiondef(p_fn);
 begin
-  if (length(v) - length(replace(v, p_old, ''))) / length(p_old) <> 1 then raise exception '8028: % does not hold the text once: %', p_fn, left(p_old, 80); end if;
+  if (length(v) - length(replace(v, p_old, ''))) / length(p_old) <> 1 then raise exception '8029: % does not hold the text once: %', p_fn, left(p_old, 80); end if;
   execute replace(v, p_old, p_new);
 end $$;
 
