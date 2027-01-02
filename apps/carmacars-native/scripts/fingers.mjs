@@ -58,7 +58,7 @@ export async function touch(udid) {
     poses: { upright: () => step({ do: 'rotate', to: 'portrait' }), side: () => step({ do: 'rotate', to: 'landscape' }) },
     size: () => step({ do: 'size' }), swipe: (x1, y1, x2, y2) => step({ do: 'swipe', x1, y1, x2, y2 }), tap: (x, y) => step({ do: 'tap', x, y }),
     press: async (c) => (await step({ do: 'press', ...c })).ok, pressAt: (c) => step({ do: 'press', ...c }), place: (label, id) => step({ do: 'place', label, id }), seen: async (id) => (await step({ do: 'seen', id })).ok,
-    type: (text) => step({ do: 'type', text }), allow: () => step({ do: 'allow' }), home: () => step({ do: 'home' }), banner: async (has, file) => (await step({ do: 'banner', has, file: path.resolve(file) })).ok, control: (has) => step({ do: 'control', has }), there: async (has) => (await step({ do: 'there', has })).ok, tree: async () => (await step({ do: 'tree' })).tree, shot: (file) => step({ do: 'shot', file: path.resolve(file) }),
+    type: (text) => step({ do: 'type', text }), allow: () => step({ do: 'allow' }), home: () => step({ do: 'home' }), banner: async (has, file) => { const r = await step({ do: 'banner', has, file: path.resolve(file) }); return r.ok && (r.late ? 'late' : 'tapped'); }, control: (has) => step({ do: 'control', has }), there: async (has) => (await step({ do: 'there', has })).ok, tree: async () => (await step({ do: 'tree' })).tree, shot: (file) => step({ do: 'shot', file: path.resolve(file) }),
     async stop() { await Promise.race([step({ do: 'end' }), sleep(3000)]); test.kill(); server.close(); server.closeAllConnections(); }
   };
 }

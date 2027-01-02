@@ -927,7 +927,8 @@ function Kv({ n }: { n: SNode }) {
         </View>
       ) : (
         <View key={i} style={[s.cell, textOf(dd).length <= 24 && { alignItems: 'center' }]}>
-          <Text style={[type.body, { color: color.muted, flexShrink: 1 }]}><Nodes nodes={dt} /></Text>
+          {/* a short label keeps its word whole ("Lat" stood over "e") */}
+          <Text style={[type.body, { color: color.muted, flexShrink: textOf(dt).length > 14 ? 1 : 0 }]}><Nodes nodes={dt} /></Text>
           <View style={{ ...(onlyBadge(dd) ? { flexDirection: 'row', justifyContent: 'flex-end' } as const : {}), flexGrow: 1, flexShrink: textOf(dd).length > 14 ? 1 : 0, alignItems: 'flex-end' }}><Nodes nodes={dd} text={{ textAlign: 'right', fontFamily: font.medium, color: color.ink }} /></View>
         </View>
       ))}
@@ -961,10 +962,11 @@ function Details({ n }: { n: SNode }) {
   const kids = n.t === 'el' ? n.kids : [];
   const summary = kids.find((k) => k.t === 'el' && k.tag === 'summary');
   const rest = kids.filter((k) => k !== summary);
+  const dark = useOnDark();
   return (
     <View style={[s.details, boxStyle(classes(n)), { marginTop: 0, marginBottom: tail ? space.sm : 0 }]}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={s.summary}>
-        <Text style={[type.h3, { flex: 1, minWidth: 0 }]}>{textOf(summary?.t === 'el' ? summary.kids : [])}</Text>
+        <Text style={[type.h3, { flex: 1, minWidth: 0 }, dark ? ON_DARK.text : null]}>{textOf(summary?.t === 'el' ? summary.kids : [])}</Text>
         <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><KitIcon name="down" size={16} tint={color.onDark} /></View>
       </Pressable>
       {open ? <Nodes nodes={rest} /> : null}
