@@ -10,7 +10,7 @@ export const BOOK_NOW = {
   sent: 'Request sent', offer: 'Your offer: approve, sign and pay',
   finish: 'Finish and book right away', get: 'Get my offer now', working: 'Making your offer', skip: 'Not now', see: 'Review my offer',
   skipNote: 'You can skip this. Your request is with us, and a person replies with an offer.',
-  depends: 'The car must still be free at the same price.',
+  depends: 'The car must still be available at the same price.',
   signIn: 'Not signed in on this phone? Open the link in the email we just sent you: it signs you in and opens this step.',
   readyTitle: 'Your offer is ready', readyText: 'Approve it, sign and pay, and the car is booked.',
   booked: 'Your request has moved on', bookedText: 'Your booking shows where it is now and what is next.', open: 'Open my booking',

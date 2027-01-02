@@ -103,7 +103,7 @@ export default function OfferScreen() {
       <Row style={{ alignItems: 'flex-start' }}><WhenField label="Pickup" mode="date" value={from} min={torontoDay()} onChange={(v) => { setFrom(v); setPriced(null); }} /><WhenField label="Time" mode="time" value={tf} onChange={(v) => { setTf(v); setPriced(null); }} /></Row>
       <Row style={{ alignItems: 'flex-start' }}><WhenField label="Return" mode="date" value={to} min={from || torontoDay()} onChange={(v) => { setTo(v); setPriced(null); }} /><WhenField label="Time" mode="time" value={tt} onChange={(v) => { setTt(v); setPriced(null); }} /></Row>
       <H2>Car</H2>
-      {!dated ? <Small>Choose the dates to see which cars are free.</Small> : null}
+      {!dated ? <Small>Choose the dates to see which cars are available.</Small> : null}
       <Wrap>{(form?.cars ?? []).filter((c) => !dated || c.free !== false).slice(0, 40).map((c) => <Chip key={c.id} label={`${c.name}${c.daily_rate_cents ? ` · ${money(c.daily_rate_cents)}` : ''}`} on={car === c.id} onPress={() => { setCar(c.id); setPriced(null); }} />)}</Wrap>
       <H2>Coverage</H2>
       <Wrap><Chip label="Protection Plan" on={coverage === '3'} onPress={() => { setCoverage('3'); setPriced(null); }} /><Chip label="Their own policy (OPCF 27)" on={coverage === '1'} onPress={() => { setCoverage('1'); setPriced(null); }} /></Wrap>
@@ -117,7 +117,7 @@ export default function OfferScreen() {
       <Field label="Message to the renter (optional)" value={message} onChangeText={setMessage} multiline maxLength={1000} />
       {priced ? (priced.ok === false ? <Notice tone="bad">{priced.error ?? 'This offer cannot be priced.'}</Notice> : (
         <Card testID="priced">
-          {!priced.available ? <Notice tone="bad">The car is not free for these dates.</Notice> : null}
+          {!priced.available ? <Notice tone="bad">The car is not available for these dates.</Notice> : null}
           <Pair k={`Rental, ${priced.booking.billable_days} day${priced.booking.billable_days === 1 ? '' : 's'}`} v={money(priced.booking.rental_charge_cents)} />
           <Pair k="Due to confirm" v={money(priced.booking.renter_due_at_booking_cents ?? priced.booking.total_due_at_booking_cents)} strong />
           <Pair k="Deposit" v={money(priced.booking.deposit_cents)} />

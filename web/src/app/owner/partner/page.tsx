@@ -80,7 +80,7 @@ export default async function PartnerDeskPage({ searchParams }: { searchParams: 
       {tab.key === 'availability' && (
         <section className="stack" data-testid="partner-availability">
           {!viewing && <section className="pt-card stack"><h2 className="d4">Block days</h2><BlockForm cars={approved} /></section>}
-          <section className="pt-card stack-sm"><h2 className="d4">Days not free</h2>
+          <section className="pt-card stack-sm"><h2 className="d4">Days not available</h2>
             {d.blocks.length === 0 ? <p className="muted">None.</p> : <ul className="pt-list">{/* order: days not free, by date */ d.blocks.map((b) => (
               <li key={b.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                 <span>{b.vehicle}: {whenTo(b.starts_at, false)} to {b.ends_at ? whenTo(lastBlockedDay(b.ends_at), false) : 'further notice'}{blockNoteOf(b)}{b.mine ? '' : ', set by CarmaCars'}</span>

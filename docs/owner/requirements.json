@@ -15283,10 +15283,10 @@
     "owner_quote": "\"The section under competing for these dates doesn't even make sense. It says car free, but then it shows you things that are competing for these dates. Which one is it? Make this more clear.\"",
     "rule": "owned by Group 3 portal and site bugs.",
     "done_when": "car free and competing items never contradict.",
-    "proof": "features/booking-page/BookingPage.tsx:479 Car not free or Car is free with the reason; DateConflicts.tsx",
+    "proof": "features/booking-page/BookingPage.tsx:479 Car not available or Car is available with the reason; DateConflicts.tsx",
     "test": "GAP",
     "live_checks": [
-      "code web/src/features/booking-page/BookingPage.tsx has \"Car not free\""
+      "code web/src/features/booking-page/BookingPage.tsx has \"Car not available\""
     ]
   },
   {
@@ -23435,6 +23435,21 @@
     "done_when": "live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.",
     "proof": "live Jan 1 2027 (7991 in 6z11, 8000 in 6z13); both rentals on hold, a send and a lift through the connector refused on the live site: supabase/migrations/7991_req1549_hold_what_goes_to_the_insurer.sql, supabase/migrations/8000_req1549_only_a_person_lifts_a_hold.sql, web/src/features/insurance/InsuranceRental.tsx (Hold, Lift the hold), web/src/features/api-access/tools.ts",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')"
+    ]
+  },
+  {
+    "id": "REQ-1550",
+    "title": "A car with no booking is \"available\", never \"free\" (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027 22:01 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR5gdLYZ3b9pKE7LyDpwAbxG)",
+    "owner_quote": "\"Stop referring to available cars as free. That could get us in some issues. Make sure you just refer to them as available.\"",
+    "rule": "a car, a date or a time with nothing booked on it is \"available\" everywhere we write or speak: agents, texts, emails, WhatsApp, calls, the website, the apps, staff and owner notices and To dos. \"Free delivery\", free days and other no-charge uses stay. A partner who writes \"free\" is still understood.",
+    "done_when": "live, no screen, message or agent calls an available car free, and the lint check and the message check refuse it.",
+    "proof": "built, not live: supabase/migrations/8000_req1550_available_never_free.sql, web/src/features/api-access/free-words.mjs, web/src/features/api-access/plain-words.mjs (refuses the word in a message), office-agent/briefs/common.md",
+    "test": "web/tests/lint/available-not-free.mjs (part of npm run lint), web/src/features/api-access/plain-words.test.ts (REQ-1550)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')"
     ]
