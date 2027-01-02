@@ -2477,9 +2477,13 @@ select test.ok('it is back once its answer is needed', pg_temp.full('rq1538_admi
 select app.door(test.id('rq1538_admin'), 'aal2', 'ops_do', 'ask_later', jsonb_build_object('id', (pg_temp.q('Is the black car clean?')).id, 'for', '30m'));
 select test.ok('put off again after that time: it waits', not pg_temp.full('rq1538_admin', 'Is the black car clean?'));
 select test.throws('nobody puts off a question they may not read', format($$select app.door(%L, 'aal2', 'ops_do', 'ask_later', '{"id": "%s"}')$$, test.id('rq1559_field2'), (pg_temp.q('Is the black car clean?')).id), 'settled already');
+create function pg_temp.held(p_title text) returns text language sql as $$
+  select string_agg(distinct coalesce(app.alert_over(jsonb_populate_record(e, jsonb_build_object('created_at', now() - interval '1 hour')), now()), 'goes'), ' | ') from app_events e where e.entity = 'agent_questions' and e.entity_id = (pg_temp.q(p_title)).id $$;
+select test.eq('a held alert about an open question goes', pg_temp.held('Is the black car clean?'), 'goes');
 select test.throws('an empty answer is refused', format($$select app.door(%L, 'aal2', 'ops_do', 'ask_answer', '{"id": "%s", "text": " "}')$$, test.id('rq1559_field'), (pg_temp.q('Is the black car clean?')).id), 'Tap an answer');
 select app.door(test.id('rq1559_field'), 'aal2', 'ops_do', 'ask_answer', jsonb_build_object('id', (pg_temp.q('Is the black car clean?')).id, 'key', 'o1'));
 select test.ok('answered: gone for everybody', not pg_temp.full('rq1538_admin', 'Is the black car clean?') and not pg_temp.full('rq1559_field', 'Is the black car clean?'));
+select test.eq('and its alert, if it was held, no longer goes', pg_temp.held('Is the black car clean?'), 'the question was answered');
 select test.eq('a screen that showed it can say who answered', (select (q ->> 'mine') || ':' || (q ->> 'answer_text') || ':' || (q ->> 'answered_by' <> '')::text from jsonb_array_elements(app.door(test.id('rq1538_admin'), 'aal2', 'ops_read', 'ask_list', '{}')) q where q ->> 'title' = 'Is the black car clean?'), 'false:Yes:true');
 select test.throws('a second answer is told who was first', format($$select app.door(%L, 'aal2', 'ops_do', 'ask_answer', '{"id": "%s", "key": "o2"}')$$, test.id('rq1538_admin'), (pg_temp.q('Is the black car clean?')).id), 'answered this first');
 select test.eq('its alert opens the page', app.alert_target(test.id('rq1538_admin'), true, false, 'agent_questions', (pg_temp.q('Is the black car clean?')).id) || ' ' || app.alert_target(test.id('rq1559_field'), false, true, 'agent_questions', (pg_temp.q('Is the black car clean?')).id),

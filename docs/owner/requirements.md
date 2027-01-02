@@ -17413,7 +17413,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found: a car owner who was waiting for a step before Dec 25 2026 never got a reminder (owner_step_reminders_from); a stalled owner became an Admin To do, which no agent took; and the agents' instructions told them to send an unfinished owner application no message.
 - Rule: customer service, sales, fleet, finance and growth. Work handed on is taken by the next agent in the same conversation; work that nobody takes raises a fault. Sales closes every car owner who stalls before signing. Customer service asks every renter for a review after the return, once, with one reminder: no reward, and nobody left out because they were unhappy. Leads of owners are REQ-1553.
 - Done when: live, five agents run, no work waits for the two that went, every stalled owner is with Sales by itself, and a handoff that waits an hour shows as a fault.
-- Proof: none yet
+- Proof: built in 8022, 8023 and the agents' briefs on Jan 2 2027; waits for its release, then the live counts
 - Test: GAP
 
 ### REQ-1565 A signing link goes out by itself, and is chased (Jan 1 2027)
@@ -17423,7 +17423,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Found: a car was on rent since Dec 14 with an agreement remade on Dec 30 that was never sent to its renter.
 - Rule: when the agreement of a car that is out is made again, its link goes to the renter by itself; one that waits more than a day is chased by an agent. Insurance rentals are left out: only the insurer gets papers (owner, Dec 30).
 - Done when: live, no car is out for more than a day with an agreement that was never sent, except insurance rentals.
-- Proof: none yet
+- Proof: not built yet: its own thread writes here when it is
 - Test: GAP
 
 ### REQ-1525 A day count says the return time (Jan 1 2027)
@@ -17682,7 +17682,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Where: the website and the installed app versions get it at once (a tapped alert opens the full page). With the next app version it also opens by itself while the app is open, and on an iPhone the alert breaks through Focus (time-sensitive). Apple and Google let no app like this fill a locked screen by itself: on a locked phone the strongest allowed form is a time-sensitive or high-priority alert whose tap opens the page.
 - Done when: a real question opened the full page on the website for an Admin, was answered with one tap there, and closed on a second open screen; the same page opened from the alert on a phone; and the next app version opens it by itself.
 - Test: supabase/tests/99_req556_manager_invite_door.sql (who sees it, put off, first answer, needed time), web/src/features/caller/model.test.ts folded into an existing unit file
-- Proof: none yet
+- Proof: built in 8012, the pages /admin/ask, /staff/ask and /staff/field/ask, and the app (opens by itself from 1.0.42) on Jan 2 2027; waits for its release, then one real question
 
 ### REQ-1550 A car with no booking is "available", never "free" (Jan 1 2027)
 - Status: in progress

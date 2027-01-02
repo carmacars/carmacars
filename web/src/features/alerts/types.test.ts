@@ -51,7 +51,8 @@ test('every Admin and staff page is a page an alert may open (app.alert_routes)'
   const missing = (pageRoutes(join(root, 'web/src/app')) as string[]).filter((r) => !listed.has(r));
   assert.deepEqual(missing, [], 'add these pages to app.alert_routes in a new migration (see 7534)');
   // REQ-1529 (7950): who may open each staff page, so an alert never opens one its reader is refused ("This page has moved")
-  const fns = all.filter((s: string) => s.includes('function app.staff_page_fns(')).at(-1) ?? '';
+  // the newest full list, and what later migrations patched into it
+  const fns = all.slice(Math.max(0, all.findLastIndex((s: string) => s.includes('function app.staff_page_fns(')))).filter((s: string) => s.includes('app.staff_page_fns(')).join('');
   const gates = (staffPageFns(join(root, 'web/src/app')) as Array<[string, string[]]>).map(([r, f]) => `('${r}', '{${f.join(',')}}')`);
   assert.deepEqual(gates.filter((g) => !fns.includes(g)), [], 'these staff pages changed who may open them: redefine app.staff_page_fns in a new migration (node web/scripts/alert-routes.mjs --staff)');
 });

@@ -84,6 +84,13 @@ select pg_temp.patch_fn('app.alert_routes()'::regprocedure, $q$'^/admin/search$'
 select pg_temp.patch_fn('app.alert_entity_kind(text)'::regprocedure, $q$in ('phone_activity',$q$, $q$in ('agent_questions', 'phone_activity',$q$);
 select pg_temp.patch_fn('app.alert_entity_table(text)'::regprocedure, $q$select case p_entity when 'phone_activity'$q$, $q$select case p_entity when 'agent_questions' then 'agent_questions' when 'phone_activity'$q$);
 
+-- the two alert rules of 8011: one alert per question, over once it is answered
+update public.staff_alert_rules set over_when = 'answered', repeats = 'each' where rule in ('agent_question', 'agent_question_field');
+select pg_temp.patch_fn('app.alert_over(app_events,timestamptz)'::regprocedure, $q$    elsif e.entity = 'phone_thread' and app.missed$q$,
+  $q$    elsif e.entity = 'agent_questions' then
+      return (select case when q.status <> 'open' then 'the question was answered' end from agent_questions q where q.id = e.entity_id);
+    elsif e.entity = 'phone_thread' and app.missed$q$);
+
 do $$
 declare f text;
 begin
