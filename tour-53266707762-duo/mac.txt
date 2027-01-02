@@ -25,3 +25,57 @@ PID    COMMAND          %CPU MEM
 123    mds              0.0  31M 
 205    syspolicyd       0.0  31M 
 3003   launchd_sim      0.0  28M 
+Sat Jan  2 08:24:54 UTC 2027
+ 8:24  up 24 mins, 1 user, load averages: 149.40 296.68 274.87
+/dev/disk2s5   190Gi   125Gi    40Gi    76%    1.5M  415M    0%   /System/Volumes/Data
+Load Avg: 149.40, 296.68, 274.87 
+CPU usage: 31.25% user, 68.75% sys, 0.0% idle 
+SharedLibs: 257M resident, 67M data, 68M linkedit.
+MemRegions: 87149 total, 1125M resident, 295M private, 662M shared.
+PhysMem: 7050M used (2112M wired, 1649M compressor), 107M unused.
+VM: 409T vsize, 57G framework vsize, 0(0) swapins, 16(0) swapouts.
+Networks: packets: 2233011/2983M in, 118002/23M out.
+Disks: 911011/66G read, 283050/9175M written.
+
+PID    COMMAND         %CPU MEM 
+2944   SimRenderServer 0.0  324M
+2959   SimMetalHost    0.0  128M
+1097   Runner.Worker   0.0  97M 
+3138   SpringBoard     0.0  94M 
+1084   Runner.Listener 0.0  80M 
+2963   SimMetalHost    0.0  67M 
+164    WindowServer    0.0  58M 
+3342   amsengagementd  0.0  55M 
+412    Siri AI         0.0  52M 
+26610  MobileCal       0.0  35M 
+542    sirittsd        0.0  32M 
+123    mds             0.0  31M 
+205    syspolicyd      0.0  31M 
+3003   launchd_sim     0.0  28M 
+Sat Jan  2 08:24:57 UTC 2027
+ 8:24  up 24 mins, 1 user, load averages: 149.40 296.68 274.87
+/dev/disk2s5   190Gi   125Gi    40Gi    76%    1.5M  415M    0%   /System/Volumes/Data
+Load Avg: 153.45, 295.08, 274.43 
+CPU usage: 47.45% user, 52.54% sys, 0.0% idle 
+SharedLibs: 255M resident, 67M data, 68M linkedit.
+MemRegions: 87072 total, 1078M resident, 284M private, 648M shared.
+PhysMem: 7034M used (2121M wired, 1631M compressor), 124M unused.
+VM: 409T vsize, 57G framework vsize, 0(0) swapins, 16(0) swapouts.
+Networks: packets: 2233542/2984M in, 118304/23M out.
+Disks: 913428/66G read, 283131/9184M written.
+
+PID    COMMAND         %CPU MEM 
+2944   SimRenderServer 0.0  325M
+2959   SimMetalHost    0.0  131M
+1097   Runner.Worker   0.0  97M 
+3138   SpringBoard     0.0  94M 
+1084   Runner.Listener 0.0  80M 
+2963   SimMetalHost    0.0  67M 
+164    WindowServer    0.0  58M 
+3342   amsengagementd  0.0  55M 
+412    Siri AI         0.0  52M 
+26610  MobileCal       0.0  35M 
+542    sirittsd        0.0  32M 
+123    mds             0.0  31M 
+205    syspolicyd      0.0  31M 
+3003   launchd_sim     0.0  28M 
