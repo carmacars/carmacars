@@ -14829,7 +14829,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every size and kind of person is seen by eye on the iPhone Simulator (light, dark, tinted, StandBy, Lock Screen) and the Android emulator with right figures, both ways to choose work, and the build that has them is out.
 
 ### REQ-1364 Dynamic Island cards for everyone, and every app alert mapped to its page (Dec 24 2026)
-- Status: done
+- Status: in progress
 - Asked: Dec 24 2026 21:43 UTC (the owner)
 - Owner: "You never built out the dynamic island stuff and did all the notification mapping for the app. Make sure you do that ASAP. And make sure the app builds for each of the businesses is thoroughly done, including the widgets, the lock screen widget as well, the notifications, the dynamic island, and any other iPhone touches."
 - Found: the cards only covered a trip, a staff handover, an accident report and an owner's car, and none updated with the app closed (Apple's push key was never on the server). 24 alerts opened an empty screen in the app because only the website knew where the page had moved; about 30 more opened a portal's home page. The server would have started cards on app builds that cannot draw them (the black box of REQ-1123).
