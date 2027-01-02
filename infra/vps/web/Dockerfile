@@ -29,6 +29,8 @@ COPY --from=build --chown=node:node /src/scripts/vps-server.mjs ./scripts/vps-se
 COPY --from=build --chown=node:node /src/src/lib ./src/lib
 # the automatic answer's message (inbound email), read by the entry
 COPY --from=build --chown=node:node /src/src/features/auto-reply/faq.ts ./src/features/auto-reply/faq.ts
+# the text length limit the FAQ answer uses (REQ-1459; no imports of its own)
+COPY --from=build --chown=node:node /src/src/features/api-access/plain-words.mjs ./src/features/api-access/plain-words.mjs
 # r48: the server's LISTEN (src/lib/platform/db-listen.ts) speaks to Postgres with this module (no dependencies of its own)
 COPY --from=build --chown=node:node /src/node_modules/postgres ./node_modules/postgres
 # r48 O (3080): sharp crops and writes the cutouts of the decorative sections (src/server/site-cutouts.ts; loaded by name, so
