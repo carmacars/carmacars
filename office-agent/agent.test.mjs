@@ -865,3 +865,24 @@ test('REQ-1504: once a day an agent turns staff corrections into rules, and they
   assert.deepEqual(calls, ['lesson_pairs', 'lesson_save']);
   assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /system\(role, n\.label, n\.note, hb\.text, n\.lessons, n\.name\)/);
 });
+
+test('REQ-1148: every file the runner needs is copied to the server and into its image', () => {
+  // Jan 2 2027: plain-words.mjs began to read free-words.mjs, nothing copied it, and every agent stood still after the release
+  const at = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const sh = at('../scripts/deploy/agents.sh');
+  const sent = new Set([...sh.matchAll(/"\$SRC\/([\w.-]+)"/g)].map((m) => m[1]));
+  const kept = new Set(/\nfor f in (\.dockerignore [^;]+);/.exec(sh)[1].split(' '));
+  const image = /\nCOPY (\*\.mjs [^\n]+) \.\/\n/.exec(at('../infra/vps/agents/Dockerfile'))[1].split(' ');
+  const seen = new Set(), todo = ['agent.mjs', 'mcp-relay.mjs'];
+  while (todo.length) {
+    const f = todo.pop();
+    if (seen.has(f)) continue;
+    seen.add(f);
+    assert.ok(sent.has(f) && kept.has(f), `scripts/deploy/agents.sh copies ${f}`);
+    assert.ok(image.includes(f) || (f.endsWith('.mjs') && image.includes('*.mjs')), `the image holds ${f}`);
+    if (!f.endsWith('.mjs')) continue;
+    for (const m of at(`./${f}`).matchAll(/(?:from |import\()'\.\/([\w.-]+)'|new URL\('\.\/([\w.-]+)'|join\(HERE, '([\w-]+\.[\w.-]+)'\)/g)) todo.push(m[1] ?? m[2] ?? m[3]);
+  }
+  assert.ok(seen.has('free-words.mjs') && seen.has('roles.json') && seen.has('review.mjs'), 'the list is really read');
+  assert.match(sh, /does NOT stay up/, 'the deploy says so when the runner stops again');
+});
