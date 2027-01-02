@@ -79,3 +79,63 @@ field: signed in
 05:56:32 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
 05:58:31 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
 06:00:17 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
+06:01:50 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
+renter: signed in
+06:03:54 renter-text 1/5 /trips
+06:04:01 renter-text 2/5 /trip/S-00001/chat
+06:04:05 renter-text 3/5 /chat
+06:04:10 renter-text 4/5 /trip/S-00001
+06:04:14 renter-text 5/5 /cars
+admin: signed in
+06:04:28 admin-text 1/5 /todo
+06:04:32 admin-text 2/5 /s?path=%2Fadmin%2Fmessages
+06:04:35 admin-text 3/5 /s?path=%2Fadmin%2Fsettings
+06:04:39 admin-text 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+06:04:44 admin-text 5/5 /bookings
+renter: signed in
+06:05:06 renter-dark 1/5 /trips
+06:05:11 renter-dark 2/5 /trip/S-00001/chat
+06:05:15 renter-dark 3/5 /chat
+06:05:19 renter-dark 4/5 /trip/S-00001
+06:05:23 renter-dark 5/5 /cars
+admin: signed in
+06:05:41 admin-dark 1/5 /todo
+06:05:45 admin-dark 2/5 /s?path=%2Fadmin%2Fmessages
+06:05:49 admin-dark 3/5 /s?path=%2Fadmin%2Fsettings
+06:05:54 admin-dark 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+06:05:58 admin-dark 5/5 /bookings
+NOT REACHED public /book
+NOT REACHED public /saved
+NOT REACHED public /list-your-car/apply
+NOT REACHED public /info/how-it-works
+NOT REACHED public /info/faq
+NOT REACHED renter /account/profile
+NOT REACHED renter /account/rewards
+NOT REACHED renter /trip/S-00001/pay
+NOT REACHED renter /trip/S-00001/sign
+NOT REACHED renter /trip/S-00001/check-in
+NOT REACHED renter /account/documents
+NOT REACHED admin /s?path=%2Fadmin%2Fcalendar
+NOT REACHED admin /fleet
+NOT REACHED admin /s?path=%2Fadmin%2Fsales-leads
+NOT REACHED admin /s?path=%2Fadmin%2Fhandovers
+NOT REACHED admin /s?path=%2Fadmin%2Frequests
+NOT REACHED cs /s?path=%2Fstaff%2Fcalendar
+NOT REACHED cs /s?path=%2Fstaff%2Frenters
+NOT REACHED cs /s?path=%2Fstaff%2Fhandovers
+NOT REACHED cs /s?path=%2Fstaff%2Foffers%2Fnew
+NOT REACHED cs /s?path=%2Fstaff%2Fcars
+NOT REACHED cs /s?path=%2Fstaff%2Fscorecard
+NOT REACHED owner /owner/statements
+NOT REACHED owner /owner/invoices
+NOT REACHED owner /owner/documents
+NOT REACHED owner /owner/payouts
+NOT REACHED owner /owner/vehicles/add
+NOT REACHED owner /owner/guide
+NOT REACHED field /s?path=%2Fstaff%2Ffield%2Fnow
+NOT REACHED field /s?path=%2Fstaff%2Ffield%2Fhelp
+NOT REACHED field /s?path=%2Fstaff%2Ffield%2Fguide
+NOT REACHED field /s?path=%2Fstaff%2Ffield%2Ftraining
+NOT REACHED field /s?path=%2Fstaff%2Ffield%2Fprofile
+NOT REACHED field /s?path=%2Fstaff%2Ffield%2Frewards
+duo: 293 checks, 26 failed, 0 close(s), 34 screen(s) not reached
