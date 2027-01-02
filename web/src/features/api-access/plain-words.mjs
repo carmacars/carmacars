@@ -188,12 +188,14 @@ export function carTalk(body) {
 
 /** REQ-1524: a person's task gives the exact words for a customer: "exactly" or "exact words", then the words in double quotes. 'given': the
  *  message is one of them (a last full stop more or less is the same). 'other': it is not. null: the task gives no exact words. Any other quote
- *  in the task, such as what the customer wrote, is not for sending. */
+ *  in the task, such as what the customer wrote, is not for sending. A given "free" may not go out (REQ-1550): up to three other words in its
+ *  place ("available", "at no charge") are still the given words. */
 const EXACT = /\bexact(?:ly)?\b[^".!?]{0,120}"([^"]{5,1000})"/gi;
 export function givenWords(body, task) {
   const plain = (x) => tidy(x).replace(/[\u201c\u201d]/g, '"'), bare = (x) => plain(x).replace(/[\s.!?]+$/, '');
   const all = [...plain(task).matchAll(EXACT)].map((m) => bare(m[1]));
-  return all.length ? (all.includes(bare(body)) ? 'given' : 'other') : null;
+  const same = (given) => given === bare(body) || /\bfree\b/i.test(given) && new RegExp(`^${given.split(/\b(?:an? |feel )?free(?: of charge| to)?\b/i).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(?:[a-z]+ ){0,3}[a-z]+')}$`, 'i').test(bare(body));
+  return all.length ? (all.some(same) ? 'given' : 'other') : null;
 }
 export const NOT_THE_WORDS = 'A person gave you the exact words for this customer, in quotes in your item. Send those and no others. If they are refused, send nothing and hand back with the reason.';
 

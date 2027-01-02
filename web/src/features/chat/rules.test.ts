@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import { escalationFor, isOwnBooking } from './guardrails.ts';
 import assert from 'node:assert/strict';
-import { aiAnswer, knownAnswer, runAgent, type AgentDeps, type ChatFacts, type Turn } from './agent.ts';
+import { aiAnswer, knownAnswer, ownAiAnswer, ownAiFits, runAgent, type AgentDeps, type ChatFacts, type Turn } from './agent.ts';
 import { policyReply } from './policy.ts';
 import { handoffFor } from './reply-path.ts';
 import { datesIn, nameIn, planStep, rangeIn, readAsk, seatsIn, slotsOf } from './rules.ts';
@@ -205,6 +205,15 @@ describe('ai fallback', () => {
     const say = (answer: string) => aiAnswer({ facts: PF, ai: async () => JSON.stringify({ confident: true, answer }) } as never, { history: [], text: 'the car had a problem' });
     assert.equal(await say('You will not be charged for those days.'), null);
     assert.ok(await say('Please tell us what happened and where the car is.'));
+  });
+  it('REQ-1557: a renter\'s plain question is answered from their booking; anything not on it, and anything to do, is an agent\'s', async () => {
+    const b = { live: true, car: 'Honda Civic', pickup: 'Sat Dec 26 at 4:00 pm', return: 'Wed Dec 30 at 10:00 am', pickup_place: '1571 The Queensway, Unit D', owed_cents: 12050 };
+    let seen = '';
+    const say = (answer: string, text = 'hey is it still saturday at the same place?') => ownAiAnswer({ facts: { ...PF, known: [{ topic: 'Return', ask: 'Where is the unit?', answer: 'At the back.' }] }, ai: async (_s: string, u: string) => { seen = u; return JSON.stringify({ confident: true, answer }); } } as never, text, b);
+    assert.match((await say('Yes, Saturday Dec 26 at 4:00 pm at 1571 The Queensway, Unit D.')) ?? '', /4:00 pm/);
+    assert.match(seen, /Where is the unit\? -> At the back\./);   // REQ-1561
+    for (const bad of ['Yes, at 5:00 pm.', 'Yes, on Sunday Dec 27.', 'Yes, and $99.00 is left to pay.', 'Yes, and we will refund the last day.', 'Yes, at 16:00.', 'Yes, tomorrow at noon.']) assert.equal(await say(bad), null, bad);
+    for (const t of ['When do I get my refund?', 'Can I extend it?', 'I am here, where are you?', 'The tire light is on, what now?', 'My wife drives too', 'Can you change the time?', 'Can I come at 7?']) assert.equal(ownAiFits(t), false, t);
   });
   it('is skipped without a model', async () => assert.equal(await aiAnswer({ facts: PF } as never, { history: [], text: 'x' }), null));
 });

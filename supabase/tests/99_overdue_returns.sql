@@ -807,6 +807,19 @@ select test.ok('REQ-1483: over, and the To do closes', not exists (select 1 from
 set session_replication_role = replica;
 update bookings b set status = 'on_rent', return_at = w.return_at, handed_over_at = w.handed_over_at from or_before w where b.id = test.id('booking:OR-OUT');
 set session_replication_role = default;
+-- REQ-1556 (8007): late hours before the next pickup: its own renter is asked already, and that To do gives way to the usual one
+create temp table or_due as select pickup_at, return_at from bookings where id = test.id('booking:OR-OUT');
+set session_replication_role = replica;
+update bookings set pickup_at = pickup_at + (test.or_noon() - interval '4 hours' - return_at), return_at = test.or_noon() - interval '4 hours' where id = test.id('booking:OR-OUT');
+set session_replication_role = default;
+select app.next_renter_waits_sweep(test.or_noon() - interval '3 hours');
+select test.eq('REQ-1556: late five hours before the next pickup: one early To do',
+  (select string_agg(right(dedupe_key, 6), ',') from tasks where booking_id = test.id('booking:OR-NEXT') and task_type = 'next_renter_waits' and status = 'open'), ':early');
+select test.ok('REQ-1556: and it asks the late renter only', (select detail from tasks where booking_id = test.id('booking:OR-NEXT') and dedupe_key like '%:early' and status = 'open') ~ 'Write nothing to the renter of OR-NEXT');
+select test.ok('REQ-1556: every agent reads it at the top of its run', app.handovers_words(test.or_noon() - interval '3 hours') ~ 'OR-NEXT[^\n]*NOT BACK: still out on OR-OUT');
+set session_replication_role = replica;
+update bookings b set pickup_at = d.pickup_at, return_at = d.return_at from or_due d where b.id = test.id('booking:OR-OUT');
+set session_replication_role = default;
 -- a To do for customer service, once for a pickup time, in the hours that we write to renters
 select app.next_renter_waits_sweep(test.or_noon());
 select app.next_renter_waits_sweep(test.or_noon());

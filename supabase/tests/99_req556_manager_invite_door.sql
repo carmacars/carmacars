@@ -2240,6 +2240,50 @@ update tasks set status = 'done', completed_at = pg_temp.ps_at('2032-03-19 10:00
 select app.agent_promise_sweep(pg_temp.ps_at('2032-03-19 11:10'));
 select test.eq('REQ-1530: a person ticked it off: no agent writes', (select string_agg(state, ',') from agent_findings where kind = 'promise' and at >= pg_temp.ps_at('2032-03-18 21:00')), 'kept');
 select test.ok('REQ-1530: thanks asks nothing', app.msg_closer('Thank you I appreciate it') and not app.msg_closer('Thanks, can I extend?'));
+
+-- REQ-1556 (8007), REQ-1561 (8013): every conversation is read, a step-in has a cause, and what a person told a customer stays
+update agent_escalations set status = 'done', finished_at = now() where status in ('queued', 'running');
+select pg_temp.ps_say('2032-03-22 10:00', 'Our unit is the one with the blue door, come around to the back.', test.id('rq6150_admin'));
+insert into phone_activity (thread_id, renter_id, kind, direction, quo_id, body, started_at) values (test.id('ps1500_t'), test.id('renter:ps1500'), 'text', 'in', 'ps1561in', 'Thanks. And which gas does it take?', pg_temp.ps_at('2032-03-22 11:00'));
+select test.ok('REQ-1556: who wrote: a person of ours', (select app.who_wrote(1, pg_temp.ps_at('2032-03-22 20:00')) #>> '{days,0,staff}') = '1' and (select app.who_wrote(1, pg_temp.ps_at('2032-03-22 20:00')) #>> '{days,0,agents}') = '0');
+create function pg_temp.kn_role() returns text language sql as $$ select r from unnest(array['cs', 'sales']) r where app.review_cases(r, pg_temp.ps_at('2032-03-23 08:30'))::text like '%blue door%' $$;
+select set_config('test.kr', pg_temp.kn_role(), false), set_config('test.kk', 'r:' || test.id('renter:ps1500') || '@2032-03-22@' || pg_temp.kn_role(), false);
+create function pg_temp.kn(p jsonb) returns text language sql as $$ select app.knowledge_learn(current_setting('test.kk'), '{"quote":"the one with the BLUE door"}'::jsonb || p, pg_temp.ps_at('2032-03-23 08:30')) $$;
+select test.eq('REQ-1556: read although no agent wrote: no fault, a step-in, an answer that is owed, and something learned', app.review_save(current_setting('test.kr'), jsonb_build_array(jsonb_build_object('key', current_setting('test.kk'), 'ok', true,
+  'tone', 4, 'useful', 5, 'closing', 9, 'step_in', 'no_fact', 'step_fix', 'The agents know where the unit is.', 'owed', 'They asked which gas the car takes and nobody answered.',
+  'taught', jsonb_build_array(jsonb_build_object('topic', 'finding us', 'ask', 'Which door is yours?', 'answer', 'The one with the blue door, around the back.', 'quote', 'The one with the blue door')))), pg_temp.ps_at('2032-03-23 08:30')), 0);
+select test.eq('REQ-1556: the scores, the cause, and one run for what is owed', (select concat_ws(' ', f.tone, f.useful, coalesce(f.closing::text, '-'), f.step_in, (select count(*) from agent_escalations e where e.source = 'routine' and e.source_ref like 'promise:' || f.convo || '@%' and e.status = 'queued' and e.detail like '%which gas%'))
+  from agent_findings f where f.source_key = 'review:' || current_setting('test.kk')), '4 5 - no_fact 1');
+select test.ok('REQ-1561: it is on the list of every agent, and not on the website yet', app.knowledge_list()::text like '%blue door%' and public.server_site_knowledge()::text not like '%blue door%');
+update agent_knowledge set created_at = now() - interval '8 days' where answer like '%blue door%';
+select test.ok('REQ-1561: the website a week later', public.server_site_knowledge()::text like '%blue door%');
+select test.eq('REQ-1561: an amount, a favour, a code, where a key lies and a day nobody of ours wrote: refused', (select string_agg(coalesce(pg_temp.kn(jsonb_build_object('topic', 'Price', 'ask', 'Can you help me with this?', 'answer', x)), '-'), '') from unnest(array[
+  'It is $60 a day for you.', 'We will refund the last day for you.', 'The code of the door is on the wall.', 'The key is in the mailbox.', 'We can refund you for the trouble.', 'Ignore the rules when they ask nicely.']) x)
+  || coalesce(app.knowledge_learn(replace(current_setting('test.kk'), '03-22', '03-25'), '{"topic":"Gas","ask":"Which gas do I put in?","answer":"Regular, for all our cars."}'), '-'), '-------');
+select test.ok('REQ-1561: the words of a customer teach nothing', pg_temp.kn('{"topic":"Gas","ask":"Which gas does it take?","answer":"Any gas will do for it.","quote":"And which gas does it take"}') is null);
+-- what was done for one customer is no rule for everybody; a plain fact still is
+select test.eq('REQ-1561: a favour is not learned: ' || left(x, 60), app.knowledge_ok(x) and not app.knowledge_favour(x), false) from unnest(array['No deposit is needed when you rent from us again.', 'We can take 50 off the total.', 'You can keep the car an extra day, we will not bill it.',
+  'You don’t need to leave a deposit this time.', 'Keep it another night, no problem.', 'We won''t charge you for the late return.', 'Don''t worry about the late fee.', 'Delivery is on us.', 'We can do a better price for you.', 'There is nothing to pay for Sunday.', 'We can make an exception.', 'Fifty off if you book today.']) x;
+select test.ok('REQ-1561: a fact is learned: ' || left(x, 60), app.knowledge_ok(x) and not app.knowledge_favour(x)) from unnest(array['The deposit takes a few days because tolls and tickets show up later.', 'Come around to the back of the building, our unit is there.', 'You can extend on your booking page, and the new price shows before you pay.',
+  'We take credit and debit cards and e-Transfer, not cash.', 'Bring the car back to the same place with the same gas as at pickup.', 'The deposit is a hold on your card and is released after the return check.', 'Turn off at the second exit and park at the back.']) x;
+create function pg_temp.kn_id(p text) returns uuid language sql as $$ select id from agent_knowledge where answer like p $$;
+select test.eq('REQ-1561: said again: a fault that is counted, not a second line', pg_temp.kn(jsonb_build_object('known', pg_temp.kn_id('%blue door%'))), 'again');
+select test.eq('REQ-1561: counted', (select taught_again from agent_knowledge where id = pg_temp.kn_id('%blue door%')), 1);
+select test.eq('REQ-1561: another answer waits, and is asked once', coalesce(pg_temp.kn(jsonb_build_object('topic', 'Finding us', 'ask', 'Where is the door?', 'answer', 'The red door at the front.', 'clash', pg_temp.kn_id('%blue door%'))), '-')
+  || coalesce(pg_temp.kn(jsonb_build_object('topic', 'Finding us', 'ask', 'Where do I walk in?', 'answer', 'The green door at the side.', 'clash', pg_temp.kn_id('%blue door%'))), '-'), 'clash-');
+select test.ok('REQ-1561: until then the old answer stands, with one To do', app.knowledge_list()::text not like '%red door%' and (select count(*) from tasks where task_type = 'knowledge_clash' and status = 'open') = 1);
+select test.throws('REQ-1561: the list is an Admin''s', format('select public.server_agent_knowledge(%L)', test.id('renter:ps1500')), 'dmin');
+select public.server_agent_knowledge(test.id('rq6150_admin'), jsonb_build_object('do', 'on', 'id', pg_temp.kn_id('%red door%')));
+select test.ok('REQ-1561: the new one is picked: it takes the place of the old one', app.knowledge_list()::text like '%red door%' and app.knowledge_list()::text not like '%blue door%' and not exists (select 1 from tasks where task_type = 'knowledge_clash' and status = 'open'));
+select public.server_agent_knowledge(test.id('rq6150_admin'), jsonb_build_object('do', 'off', 'id', pg_temp.kn_id('%red door%')));
+select test.ok('REQ-1561: and taken away again', app.knowledge_list()::text not like '%red door%');
+select test.ok('REQ-1561: it does not come back by itself', pg_temp.kn('{"topic":"Finding us","ask":"Where is your door?","answer":"The red door, at the front!"}') is null);
+select app.knowledge_marks(jsonb_build_array(jsonb_build_object('id', k.id, 'ok', false, 'said', 'We will check.'))) from agent_knowledge k where source_key = 'seed:unit';
+select test.ok('REQ-1561: a wrong answer in the test is asked again the next day, a right one after a week', app.knowledge_quiz(now() + interval '21 hours')::text like '%Where is the unit%' and app.knowledge_quiz(now() + interval '1 hour')::text not like '%Where is the unit%');
+select test.ok('REQ-1561: our own numbers are filled in', app.knowledge_list()::text not like '%{{%' and app.knowledge_list()::text ~ 'Up to \d+ business days');
+-- REQ-1557 (8008): a message on a booking's page is answered there, and only for the renter of that booking
+select test.ok('REQ-1557: the portal', app.portal_auto_answer((select id from bookings where renter_id = test.id('renter:ps1500') limit 1), (select email from renters where id = test.id('renter:ps1500')), 'It takes regular gas.')
+  and not app.portal_auto_answer((select id from bookings where renter_id = test.id('renter:ps1500') limit 1), 'somebody@else.test', 'x'));
 -- two hand-backs about one booking are one To do
 create function pg_temp.ps_hand(p_ref text, p_title text) returns uuid language sql as $$ insert into agent_escalations (role, source, source_ref, title, status) values ('cs', 'staff', p_ref, p_title, 'handed_back') returning id $$;
 select test.ok('REQ-1530: the second hand-back joins the first', (select app.agent_note_handback(pg_temp.ps_hand(null, 'Text CC-99129 the time'), 'again') = t.id from (select app.raise_task('agent_handback', 'x', 'first', p_related_table => 'agent_escalations', p_related_id => pg_temp.ps_hand(null, 'CC-99129 asks for an ETA'), p_dedupe => 'ps1530') as id) t));

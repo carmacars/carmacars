@@ -23004,13 +23004,13 @@
     "id": "REQ-1504",
     "title": "The agents learn from how staff answer (Dec 31 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "done",
+    "status": "in progress",
     "asked": "Dec 31 2026 12:10 pm Toronto (the owner, sent from his other project)",
     "owner_quote": "\"The agents have to look at how we respond and use it to learn what mistakes they're making and how they should be responding instead.\"",
     "rule": "once a day the agents compare what they wrote with what staff wrote to the same customer, write short rules and keep each case as a test in the database. No customer detail goes into the repository.",
     "done_when": "live, and a staff correction of an agent shows up as a rule the next day with no person asking.",
-    "proof": "built, not live: supabase/migrations/7912_req1505_agents_learn_from_staff.sql, office-agent/agent.mjs (learn) Live Jan 1 2027: req-live-audit run 53233190495 (the real event is on the live site).",
-    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1504), office-agent/agent.test.mjs (REQ-1504)",
+    "proof": "supabase/migrations/7912_req1505_agents_learn_from_staff.sql, live since Jan 1 2027 (run 53233190495), but the owner still had to repeat himself (Jan 2): its daily step is replaced by REQ-1561 (8013), and this closes with it",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1504), office-agent/agent.test.mjs (REQ-1561)",
     "live_checks": [
       "sql select exists (select 1 from agent_lessons where active and created_at > timestamptz '2027-01-01' and source_key is not null)"
     ]
@@ -23621,6 +23621,51 @@
     "test": "web/tests/lint/available-not-free.mjs (part of npm run lint), web/src/features/api-access/plain-words.test.ts (REQ-1550)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8001')"
+    ]
+  },
+  {
+    "id": "REQ-1556",
+    "title": "The agents do the work: nobody has to step in (Jan 2 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 2 2027 01:27 to 01:42 UTC (the owner)",
+    "owner_quote": "\"Whenever you're getting involved or I have to get involved, it means that the agents aren't doing their jobs efficiently. So make sure that we are improving the agents as much as possible so that me and you never have to get involved anymore.\"",
+    "rule": "every conversation of the day before is read, also one a person answered or nobody did. It is scored on tone, use and leading to a booking; a step-in gets a cause; what we still owe the customer goes to an agent the same morning. Every run starts with today's and tomorrow's pickups and returns. A car that is late is chased from 12 hours before its next pickup.",
+    "done_when": "live, Agent desk, Review shows each day who wrote to customers and why a person stepped in, and the number of step-ins falls week over week.",
+    "proof": "built, not live: supabase/migrations/8007_req1556_agents_do_it_without_a_person.sql, office-agent/review.mjs, web/src/features/agents/AgentReview.tsx, office-agent/briefs/sales.md (what closed, and what lost them)",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1556), supabase/tests/99_overdue_returns.sql (REQ-1556), office-agent/review.test.mjs",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8007')"
+    ]
+  },
+  {
+    "id": "REQ-1557",
+    "title": "Customers are answered by code, then the website's AI, then the agents (Jan 2 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 2 2027 01:31 UTC (the owner)",
+    "owner_quote": "\"I want to make sure that the agent's communication with clients over email and WhatsApp and text and live chat isn't being done through your usage, and that the agents are actually working through the SDK and through the code first, website AI, and then SDK model properly.\"",
+    "rule": "the website's AI gets a renter's plain question with the facts of their booking. An answer with a day, a time or an amount that is not on the booking is not sent. Money, a change, a fault, an arrival or a complaint is an agent's. The portal takes the same steps. An answer written with an Admin key is counted apart.",
+    "done_when": "live, the day table shows answers of the website's AI to renters with a booking, and none from an Admin key.",
+    "proof": "built, not live: supabase/migrations/8008_req1557_portal_messages_code_first.sql, web/src/features/chat/agent.ts (ownAiAnswer), web/src/server/auto-reply.ts",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1557), web/src/features/chat/rules.test.ts (REQ-1557)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8008')"
+    ]
+  },
+  {
+    "id": "REQ-1561",
+    "title": "What a person tells a customer once, every agent knows from then on (Jan 2 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 2 2027 01:50 UTC (the owner)",
+    "owner_quote": "\"A great example of how the agents should be learning from each time they're interfering is instructions about how to get the cars, or that, we're at the unit in the back, and that, when they're bringing the car back, then that's the end time of the booking, or it should be marked as returned, or responses regarding deposits and how it takes time because we have to check for tickets and tolls with the cities, and that doesn't happen on weekends. It's because we have to wait for the tickets to show up in the system, and that takes a few days, and then sending back the deposit also takes a few days. All of these things, amongst many other details as well, have just been regularly talked about. The agents should be looking at that stuff and learning about how they should respond in the future and what they should say next. Anytime we interfere, they should be learning from the interference and not just looking at it and saying, oh, cool. I don't want to have to repeatedly say things again and again and again. I want it to be a thing that is permanently remembered by these agents.\"",
+    "rule": "the logic names no business. The answers are data in one block at the end of 8013, and what the reader asks is in office-agent/business.json, so another business brings its own.",
+    "done_when": "live, something a person told a customer is on the list the next morning with nobody asking, and the weekly test shows its mark.",
+    "proof": "built, not live: supabase/migrations/8013_req1561_what_our_team_says_is_remembered.sql, office-agent/review.mjs (taught, quiz), web/src/features/agents/AgentKnowledge.tsx, web/src/server/chat.ts (known)",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1561), office-agent/review.test.mjs (REQ-1561), office-agent/agent.test.mjs (REQ-1561)",
+    "live_checks": [
+      "sql select (select count(*) from agent_knowledge where status = 'active') > 20"
     ]
   },
   {

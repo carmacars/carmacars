@@ -74,7 +74,7 @@ def _agents(g, admin):
                   'Agents answer chat escalations and auto-reply hand-offs for the role their words name, and take jobs staff send them. They are off until you switch them on.',
                   blurb='Switch an agent on, give it instructions, and read what it did.')
         g.steps([
-            f'Open {P("Settings", "Site health", "Agent desk")}. It has three tabs, {B("Desk")}, {B("Activity")} and {B("Review")}. On Desk the cards are {B("Tell an agent")}, {B("The agents")}, {B("WhatsApp with the owners")} and {B("Agent desk")}.',
+            f'Open {P("Settings", "Site health", "Agent desk")}. It has four tabs, {B("Desk")}, {B("Activity")}, {B("Review")} and {B("Knowledge")}. On Desk the cards are {B("Tell an agent")}, {B("The agents")}, {B("WhatsApp with the owners")} and {B("Agent desk")}.',
             f'The first time, press {B("Set up all agents")}. It makes an account and a key for every agent, then shows {B("Copy the keys")}: press it once and run the key script on the office PC. The keys are shown only once.',
             f'To talk to an agent, use {B("Talk to this agent")} on its card: type a message and press {B("Send")}. Its answer appears under your message.',
             f'Each agent has a name and shows On or Off. Change the {B("Name")} if you like: one word, and never the name of somebody on the team. Tick {B("Customers see this name")} and the agent signs with it. There are five: customer service, sales, fleet, finance and growth. Fleet also gives field jobs to the field person and schedules details. Sales follows up every car owner who stops before the last step, up to five times. An agent hands work to the next one by itself; work that waits an hour shows as a To do. Check its {B("Agent account (an Admin account with its own API key)")}, add {B("Extra instructions for this agent")} and set {B("Runs an hour at most")}.',
@@ -94,8 +94,15 @@ def _agents(g, admin):
         ])
         g.para('Messages and money cannot be undone. Nor can a record that changed since.')
         g.task('Review')
-        g.para(f'Each morning the agents\' messages and work of the day before are checked. The {B("Review")} tab lists what was wrong, with promises that are still open first. Open a name to read the conversation.')
+        g.para(f'Each morning every conversation of the day before is read, also the ones a person answered. The {B("Review")} tab shows who wrote to customers each day: code, the website\'s AI, the agents, our staff, or an Admin key. Open {B("Why a person stepped in")} for the causes. Below it is what was wrong, with promises that are still open first. Open a name to read the conversation.')
         g.para(f'{B("Details")} shows the agent\'s words and the new rule it learned. If a line is right as it was, press {B("Not a mistake")}: the line goes and the rule is switched off.')
+        g.task('Knowledge')
+        g.para(f'The {B("Knowledge")} tab is what our team tells customers. Every agent and the website\'s AI answer from it. When a person tells a customer something new, it is on the list the next morning. Prices, favours, codes and names never are.')
+        g.steps([
+            f'When our team said something else than the list, it waits under {B("Which answer is right?")}. Press {B("Use the new answer")} or {B("Keep the old answer")}. You are asked once.',
+            f'Open {B("Details")} on a line and press {B("Take it away")} when it is wrong. {B("Use it again")} brings it back.',
+            f'Open {B("Add an answer")} to write one yourself. Untick {B("The website may say it too")} for something only the agents may know.',
+        ])
         g.warn('Money, settings, staff and accepting an offer are in no agent\'s role. Each agent runs on its own Admin account and key, so keep the key private.')
     else:
         g.chapter('Ask an agent',

@@ -662,6 +662,21 @@ test('REQ-1478: the relay reads from the booking that the car is not back, and h
   task = { person_asked: true, person_words: 'CC-2: send exactly "The Sonata reaches you between 2 and 2:30 pm today."' };
   assert.match((await say(news)).error.message, /exact words/);
   assert.ok((await say('The Sonata reaches you between 2 and 2:30 pm today.')).result, 'the exact words go');
+  // AG-6908: the words a person wrote go out as they are, however long; the agent's own stay short
+  const long = `Unit D is at the back of the building. ${'Drive past the front doors and turn left at the end of the lane. '.repeat(5)}The car waits there.`;
+  assert.match((await say(long)).error.message, /exact words/);
+  task = { person_asked: true, person_words: `CC-2: send exactly "${long}"` };
+  const went = await say(long);
+  assert.ok(went.result, went.error?.message);
+  // REQ-1550: "free" in the given words goes out as "available", and that is still what was given
+  task = { person_asked: true, person_words: 'CC-2: send exactly "The Sonata is free now and we have a free car for your friend too."' };
+  assert.match((await say('The Sonata is free now and we have a free car for your friend too.')).error.message, /never write "free"/);
+  const swapped = await say('The Sonata is available now and we have an available car for your friend too.');
+  assert.ok(swapped.result, swapped.error?.message);
+  assert.match((await say('The Sonata is available now and we have an available car for your brother too.')).error.message, /exact words/, 'nothing else changes');
+  task = { person_asked: true, person_words: 'CC-2: send exactly "Parking is free of charge. Feel free to come early."' };
+  assert.ok((await say('Parking is at no charge. Please come early.')).result);
+  task = { person_asked: true, person_words: 'CC-2: send exactly "The Sonata reaches you between 2 and 2:30 pm today."' };
   const called = { at: at(5), dir: 'out', by: 'Sam', channel: 'sms', body: 'I will check.' };
   task = { ...task, staff: called };
   assert.match((await say('The Sonata reaches you between 2 and 2:30 pm today.')).error.message, /A person on our team/, 'staff wrote after the task');
@@ -845,8 +860,8 @@ test('REQ-1497: every run starts with our cars, and "that car is not free" never
     assert.ok((await say()).result);
   } finally { delete process.env.CARMA_CARS; }
   const src = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8');
-  assert.match(src, /return \[torontoNow\(\), cars, `ESCALATION/);
-  assert.match(src, /prompt\(n\.item, role, n\.cars\), dir, n\.cars\b/);
+  assert.match(src, /return \[torontoNow\(\), knowledgeWords\(knowledge\), cars, `ESCALATION/);
+  assert.match(src, /prompt\(n\.item, role, n\.cars, n\.knowledge\), dir, n\.cars\b/);
 });
 
 test('REQ-1505: a person who wrote keeps the customer for two hours; their newer question opens it after 30 minutes', async () => {
@@ -874,17 +889,11 @@ test('REQ-1506: no message tells a renter to stop driving or calls a brake probl
   for (const yes of ['Thanks for letting us know, we will check it at the return.', 'A person is looking at the brake light now.', "You can't drive it into the United States."]) assert.equal(carTalk(yes), null, yes);
 });
 
-test('REQ-1504: once a day an agent turns staff corrections into rules, and they travel with its work', async () => {
-  const { learn, parseLessons } = await import('./agent.mjs');
-  assert.deepEqual(parseLessons('x\nLESSONS [{"key":"a","lesson":"Agree what staff can."},{"key":"zz","lesson":"made up"}]', [{ key: 'a' }]), [{ key: 'a', lesson: 'Agree what staff can.' }]);
-  const calls = [], call = async (role, op, args) => { calls.push(op); return op === 'lesson_pairs' ? { pairs: [{ key: 'a' }] } : { saved: args.lessons.length }; };
-  const run = async () => ({ code: 0, out: 'LESSONS [{"key":"a","lesson":"Agree what staff can."}]' });
-  const opts = { now: new Date('2031-12-31T15:00:00Z'), call, run };
-  assert.equal(await learn('cs', {}, opts), true);
-  assert.equal(await learn('cs', {}, opts), false, 'once a day');
-  assert.equal(await learn('finance', {}, opts), false, 'only the customer agents');
-  assert.deepEqual(calls, ['lesson_pairs', 'lesson_save']);
-  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /system\(role, n\.label, n\.note, hb\.text, n\.lessons, n\.name\)/);
+test('REQ-1561: what our team tells customers is at the top of every run', () => {
+  const src = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8');
+  assert.match(src, /prompt\(n\.item, role, n\.cars, n\.knowledge\)/);
+  assert.match(src, /system\(role, n\.label, n\.note, hb\.text, n\.lessons, n\.name\)/);
+  assert.match(src, /\[torontoNow\(\), knowledgeWords\(knowledge\), cars,/);
 });
 
 test('REQ-1148: every file the runner needs is copied to the server and into its image', () => {

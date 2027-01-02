@@ -676,6 +676,9 @@ test('REQ-1459: the connector holds every message of an agent or a thread to our
   // the exact words of a person go out, also with a time that is not on the booking while the car is out; no others do
   const task = { ...twice, cars_out: ['CC-1'], person_words: 'CC-1: send exactly these words: \u201cThe SUV reaches you between 2 and 2:30 pm today.\u201d' };
   assert.equal(await go('send_text', { body: 'The SUV reaches you between 2 and 2:30 pm today.' }, task, true), null);
+  const long = `The SUV waits at the back. ${'Drive past the front doors and turn left at the end of the lane. '.repeat(5)}`.trim();
+  assert.equal(await go('send_text', { body: long }, { ...twice, person_words: `CC-1: send exactly "${long}"` }, true), null);
+  assert.match((await go('send_text', { body: long }, { ...twice, person_words: null }, true))!, /too long/);
   const gw = (body: string, t: string) => givenWords(body, t);
   assert.equal(gw('It comes at 2 pm', 'CC-1 said "no" twice, so send exactly "It comes at 2 pm."'), 'given');
   assert.equal(gw('We have no time yet.', 'Send exactly "It comes at 2 pm."'), 'other');

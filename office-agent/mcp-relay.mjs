@@ -270,10 +270,10 @@ async function call(convo, body, check, about, { site = SITE, key = KEY, f = fet
 /** REQ-1459: why a message may not go to this person now, or null. Read with the record of this second. */
 function wrong(body, rec, state, { owner = false, text = true, sms = false } = {}) {
   if (rec.hands) return 'Another thread has this customer today. Send nothing: finish as done.';
-  // REQ-1524: a person gave the exact words: no others go, and what only a person can know (a new time, another car) is not held to the record
+  // REQ-1524: a person gave the exact words: no others go, and what only a person can know (a new time, another car) is not held to the record. They chose how long it is, too.
   const given = givenWords(body, rec.words);
   if (given === 'other') return NOT_THE_WORDS;
-  if (given === 'given') return (rec.after ? null : personHasThem(rec.items, Date.now(), { waits: rec.holds || rec.out.length > 0 })) ?? carTalk(body) ?? rec.turn ?? plainWords(body, { places: rec.places, sent: rec.sent, owner, text })
+  if (given === 'given') return (rec.after ? null : personHasThem(rec.items, Date.now(), { waits: rec.holds || rec.out.length > 0 })) ?? carTalk(body) ?? rec.turn ?? plainWords(body, { places: rec.places, sent: rec.sent, owner, text, length: false })
     ?? (owner ? null : deniesMoney(body, rec.due) ?? deniesExtension(body, rec.ext));
   const urgent = urgentNow(body, rec.items, { ...rec, sms });
   // once in a run: when nothing fits them, the second try goes
