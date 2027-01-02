@@ -2366,6 +2366,23 @@ select test.ok('over the target: a Tech To do is raised', app.agent_alerts_check
 select test.eq('once a day', (select count(*)::integer from (select app.agent_alerts_check(now())) x, tasks t where t.task_type = 'agent_alerts_over'), 1);
 select test.ok('the daily line names the number and what waits', app.agent_alerts_line(now()) like 'Asked a person today: %(target 5).%Waiting for you (%rq1538 many%');
 
+-- 8038: the 8 pm summary and its check are scheduled, so they run with WhatsApp not linked; an alert Tech has is the one alert of its booking too
+delete from tasks where task_type = 'agent_alerts_over';
+select app.agent_wa_digest(((now() at time zone 'America/Toronto')::date + time '23:50') at time zone 'America/Toronto') from generate_series(1, 2);
+select test.eq('REQ-1538: the evening run raises the Tech To do once', (select count(*) from tasks where task_type = 'agent_alerts_over'), 1::bigint);
+update tasks set status = 'done', completed_at = now() where task_type in ('agent_handback', 'agent_alerts_over') and status = 'open';
+select app.agent_wa_digest(((now() at time zone 'America/Toronto')::date + time '23:55') at time zone 'America/Toronto');
+select test.eq('REQ-1538: nor again the same day once it is closed', (select count(*) from tasks where task_type = 'agent_alerts_over'), 1::bigint);
+select pg_temp.run('todo', gen_random_uuid()::text, 'rq1538 CC-99001 tool', 'hand_back', 'There is no tool for that step.', 'tool_missing');
+select test.eq('REQ-1538: Tech has the first alert of the booking', (select string_agg(queue, ',') from tasks where task_type = 'agent_handback' and status = 'open'), 'tech');
+select pg_temp.run('todo', gen_random_uuid()::text, 'rq1538 CC-99001 tool two', 'hand_back', 'There is no tool for that step either.', 'tool_missing');
+select test.eq('REQ-1538: a second one for Tech is noted on it', (select string_agg(queue, ',') from tasks where task_type = 'agent_handback' and status = 'open'), 'tech');
+select pg_temp.run('inbox', 'p:rq1538t@1', 'rq1538 CC-99001 dates two', 'hand_back', 'A decision is needed on the dates.');
+select test.eq('REQ-1538: one that asks a person makes it that person''s, still one alert',
+  (select string_agg(queue || '/' || title || '/' || (detail like '%decision is needed%no tool for that step%')::text, ',') from tasks where task_type = 'agent_handback' and status = 'open'),
+  'cs/An agent needs a person: rq1538 CC-99001 dates two/true');
+update tasks set status = 'done', completed_at = now() where task_type = 'agent_handback' and status = 'open';
+
 -- found in review: a waiting item is taken when the customer's car words are in the item, and nothing is passed on in silence
 update agent_escalations set status = 'cancelled' where status = 'queued';
 select test.eq('safety words of the customer are not made to wait', (pg_temp.run('inbox', 'p:rq1538r@1', 'rq1538 my brakes grind', 'hand_back', 'A person on our team wrote to them or spoke with them.') ->> 'status'), 'hand_back');

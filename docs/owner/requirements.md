@@ -17765,7 +17765,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "There are way too many agent needs a person notifications. This is just ridiculous. The whole goal of the agent should be to accomplish everything from A to Z on its own and get customers to book."
 - Found: on Jan 1 to 12:30 pm, 17 alerts for about 10 bookings, over 55 open. By cause: 5 a send limit (a person had written within 2 hours), 1 the twice a day limit, 3 a record that was missing, 3 work at the car, 3 real decisions or a blocked outside site, 1 nothing to do, 1 the agent could have done. One booking was raised by several agents.
 - Done when: a run stopped by a send limit waits and tries again (twice) before anybody is asked; one alert a booking; work at the car goes to the field person and what only we can fix goes to Tech; brakes, steering, smoke, airbag, wheel, an accident and money out still reach a person at once; the day's number of alerts is in the 8 pm summary with what still waits, and over 5 a day raises a Tech To do.
-- Proof: built and tested in 7962 on Jan 1 2027; waits for its release, then the count on the live site
+- Proof: built and tested in 7962 on Jan 1 2027; supabase/migrations/8038_req1538_the_daily_count_runs_by_itself.sql (Jan 2: the count and its To do run from a database schedule, also with WhatsApp unlinked; a hand-back to Tech joins the open alert of the booking); waits for its release, then the count on the live site
 - Test: supabase/tests/99_req556_manager_invite_door.sql and office-agent/agent.test.mjs (REQ-1538)
 - Live check: sql select exists (select 1 from tasks where task_type='agent_alerts_over' and created_at>'2027-01-01')
 - Live check: sql select app.agent_alerts_count('2027-01-02T04:59Z')>5
