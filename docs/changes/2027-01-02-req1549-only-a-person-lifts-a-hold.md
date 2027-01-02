@@ -6,3 +6,6 @@
 
 ## Guides
 No guide change: no button or path changes.
+
+## For Admin
+- Only an Admin on the page lifts a **Hold** on an insurance rental. A connector key can put one on but not lift it.

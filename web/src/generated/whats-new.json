@@ -2309,6 +2309,16 @@
      "You now get reward points on major holidays. See them under Rewards."
     ]
    }
+  },
+  "u20270102": {
+   "date": "2027-01-02",
+   "seq": 0,
+   "summary": "What went live on January 2, 2027.",
+   "sections": {
+    "admins": [
+     "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it."
+    ]
+   }
   }
  }
 }
