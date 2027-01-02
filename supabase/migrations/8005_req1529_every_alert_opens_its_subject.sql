@@ -27,8 +27,9 @@ create table public.alert_page_reasons (
 );
 comment on table public.alert_page_reasons is 'Alerts about a whole page, not one record, and why (REQ-1529): kind rule = staff_alert_rules.rule, code = notification_catalogue.code.';
 alter table public.alert_page_reasons enable row level security;
-create policy alert_page_reasons_admin on public.alert_page_reasons for all to authenticated using (app.is_admin()) with check (app.is_admin());
+create policy admin_all on public.alert_page_reasons for all to authenticated using (app.is_admin()) with check (app.is_admin());
 revoke all on public.alert_page_reasons from anon, authenticated;
+create trigger audit_alert_page_reasons after insert or update or delete on public.alert_page_reasons for each row execute function app.audit_row();
 insert into public.alert_page_reasons (kind, code, why) select 'rule', x.rule, x.why from (values
   ('admin_call_soon', 'the weekly Admin call page'), ('townhall_soon', 'the weekly townhall page'), ('townhall_reminder', 'the weekly townhall page'),
   ('cash_summary', 'the money of the whole day'), ('evening_wrap', 'the whole day'), ('morning_brief_admin', 'the whole day'), ('morning_brief_staff', 'the reader''s own day'),
