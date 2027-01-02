@@ -743,6 +743,8 @@ select test.eq('REQ-1554: no payee at Airwallex, an old statement and over the l
 select test.eq('REQ-1554: the payee is made for the account on the statement', public.server_bill_pay_payee(), '200000000001');
 select test.throws('REQ-1554: a payee made for another account is not kept', $$select public.server_bill_pay_payee('ben_x', '999999999')$$, 'account changed');
 select public.server_bill_pay_payee('ben_407', '200000000001');
+select public.server_bill_pay_payee('ben_2', '200000000001');
+select test.eq('REQ-1554: two Admins at once: the first payee stays', (select beneficiary_id from bill_pay), 'ben_407');
 select test.bill_on(5400, 9000);
 select test.eq('REQ-1554: new limits keep the payee', coalesce(public.server_bill_pay_payee(), '-'), '-');
 select test.throws('REQ-1554: letting an old one go names its amount', $$select test.bill_set('dgx_admin', jsonb_build_object('act', 'allow', 'amount_cents', 1, 'read', test.rt7('b1')))$$, 'amount changed');
@@ -763,6 +765,7 @@ select test.eq('REQ-1554: a new bill goes with no press; the same number, day or
   test.bill_again('select 1') || ', ' || test.bill_again(test.bill_old('bp 1')) || ', ' || test.bill_again(test.bill_old('Z', '2040-01-05')) || ', '
     || test.bill_again(test.bill_old('Z', '2039-01-01', 'discarded') || $$; update toll_notice_read_lines set toll_ticket_id = (select toll_ticket_id from toll_notice_read_lines where read_id = test.rt7('b1')) where id = (select id from toll_notice_read_lines where read_id = test.rt7('r') limit 1)$$),
   'sent' || repeat(', It is new since this was switched on, or an Admin let it go', 3));
+select test.eq('REQ-1554: an older statement, uploaded for the first time now, waits', test.bill_again($$update toll_notice_reads set statement_date = app.today() - 1 where id = test.rt7('b1')$$) like '%It is new since%', true);
 select test.eq('REQ-1554: another account', test.bill_if($$update toll_notice_reads set account_number = '999999999' where id = test.rt7('b1')$$), 'It is for our own 407 account');
 select test.eq('REQ-1554: a changed amount loses the allowance', test.bill_if($$update toll_notice_reads set total_cents = 5300 where id = test.rt7('b1')$$), 'It is new since this was switched on, or an Admin let it go');
 select test.eq('REQ-1554: a total that does not add up', test.bill_if($$update toll_notice_reads set charge_hold = '{x}' where id = test.rt7('b1')$$), 'The trips and fees add up to the amount due');

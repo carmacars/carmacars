@@ -72,7 +72,8 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select distinct 'ticket_pay:' || x from toll_notice_read_lines l join toll_tickets t on t.id = l.toll_ticket_id, lateral unnest(array[t.id, t.import_batch_id]) x
    where l.read_id = p_read and x is not null $$;
 
--- was this bill here before? An earlier copy of it may have been paid by hand and never recorded, so only an Admin lets the
+-- "new" means its statement day and its file both come after the switch: an older bill may have been paid by hand. And it was
+-- not here before: an earlier copy of it may have been paid by hand and never recorded, so only an Admin lets the
 -- new copy go: the same number, the same statement day, or the same trips. A list of trips alone (no number, no total), read
 -- after the switch went on, is not a bill.
 create function app.bill_pay_seen(p_read uuid) returns boolean
@@ -116,7 +117,7 @@ begin
          -- the same trips under another statement number
          or exists (select 1 from toll_notice_read_lines o join toll_notice_read_lines l on l.toll_ticket_id = o.toll_ticket_id where o.read_id = s.read_id and l.read_id = r.id)))
     || app.mc('earlier', 'No earlier bill is still on its way', not exists (select 1 from bill_pay_sends s where s.status in ('claimed', 'sent') and s.read_id <> r.id), true)
-    || app.mc('new', 'It is new since this was switched on, or an Admin let it go', v_allowed or (coalesce(r.created_at >= m.on_since, false) and not app.bill_pay_seen(r.id)))
+    || app.mc('new', 'It is new since this was switched on, or an Admin let it go', v_allowed or (coalesce(r.created_at >= m.on_since and r.statement_date >= app.local_date(m.on_since), false) and not app.bill_pay_seen(r.id)))
     || app.mc('item_limit', format('Within the limit of %s for one', app.fmt_money(m.item_cap_cents)), coalesce(r.total_cents, 0) <= m.item_cap_cents)
     || app.mc('month_limit', format('The month stays within %s (%s sent so far)', app.fmt_money(m.month_cap_cents), app.fmt_money(v_month)), v_month + coalesce(r.total_cents, 0) <= m.month_cap_cents);
 end $$;
@@ -290,7 +291,8 @@ language plpgsql volatile security definer set search_path = public, app, pg_tem
 begin
   if p_beneficiary is null then return (select account_number from bill_pay where on_since is not null and beneficiary_id is null); end if;
   update bill_pay set beneficiary_id = p_beneficiary where on_since is not null and beneficiary_id is null and account_number = p_account;
-  if not found then raise exception 'The 407 account changed while the payee was being made' using errcode = '23514'; end if;
+  -- two Admins switched it on together: the first payee stays
+  if not found and not exists (select 1 from bill_pay where on_since is not null and beneficiary_id is not null and account_number = p_account) then raise exception 'The 407 account changed while the payee was being made' using errcode = '23514'; end if;
   return null;
 end $$;
 
