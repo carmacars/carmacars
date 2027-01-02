@@ -2344,3 +2344,26 @@ select test.eq('a safety hand-back is not passed to another agent', (public.serv
   select pg_temp.claim('rq1538 pass')), 'result', 'hand_back', 'to', 'sales', 'summary', 'The airbag light is on.'), 'test') ->> 'status'), 'hand_back');
 select test.eq('money words: a link to pay a deposit is not money out', app.agent_money_out(null, 'Send them the link to pay the deposit'), false);
 select test.eq('all-wheel drive is not a wheel fault', app.agent_safety_words('They ask whether it is all-wheel drive'), false);
+
+-- 8012 (REQ-1560): a question an agent asks a person, over the whole screen: who reads it, putting it off, the first answer, its page
+select test.suite('99 req1560 full-screen question (8012)');
+create function pg_temp.asks(p_key text) returns integer language sql as $$
+  select count(*)::integer from jsonb_array_elements(app.door(test.id(p_key), 'aal2', 'ops_read', 'ask_list', '{}')) q where q ->> 'title' like 'rq1560%' and q -> 'off_until' = 'null'::jsonb $$;
+insert into agent_questions (id, agent_role, audience, title, options) values
+  (test.id('ask:field'), 'fleet', 'field', 'rq1560 is the car clean', '[{"key": "yes", "label": "Yes", "recommended": true}, {"key": "no", "label": "No"}]'),
+  (test.id('ask:admin'), 'sales', 'admin', 'rq1560 lower the price', '[{"key": "yes", "label": "Yes"}, {"key": "no", "label": "No"}]');
+select test.eq('an Admin reads both', pg_temp.asks('rq1338_admin'), 2);
+select test.eq('staff read the one for them, never a price', pg_temp.asks('rq1338_f1'), 1);
+select test.eq('a renter is refused or reads none', (select count(*)::integer from jsonb_array_elements(public.server_agent_questions(test.id('rq1338_r'))) q), 0);
+select app.door(test.id('rq1338_admin'), 'aal2', 'ops_do', 'ask_later', jsonb_build_object('id', test.id('ask:field'), 'for', '2h'));
+select test.eq('put off: hidden for that person', pg_temp.asks('rq1338_admin'), 1);
+select test.eq('and for nobody else', pg_temp.asks('rq1338_f1'), 1);
+update agent_questions set needed_by = now() - interval '1 minute' where id = test.id('ask:field');
+select test.eq('it is back once its answer is needed', pg_temp.asks('rq1338_admin'), 2);
+select test.throws('staff cannot put off a question they may not read', format($$select app.door(%L, 'aal2', 'ops_do', 'ask_later', '{"id": "%s"}')$$, test.id('rq1338_f1'), test.id('ask:admin')), 'settled already');
+select test.throws('an empty answer is refused', format($$select app.door(%L, 'aal2', 'ops_do', 'ask_answer', '{"id": "%s", "text": " "}')$$, test.id('rq1338_f1'), test.id('ask:field')), 'Tap an answer');
+select app.door(test.id('rq1338_f1'), 'aal2', 'ops_do', 'ask_answer', jsonb_build_object('id', test.id('ask:field'), 'key', 'yes'));
+select test.eq('answered: gone for everybody', (select pg_temp.asks('rq1338_admin') + pg_temp.asks('rq1338_f1')), 1);
+select test.throws('a second answer is told who was first', format($$select app.door(%L, 'aal2', 'ops_do', 'ask_answer', '{"id": "%s", "key": "no"}')$$, test.id('rq1338_admin'), test.id('ask:field')), 'answered this first');
+select test.eq('its alert opens it: Admin', app.alert_target(test.id('rq1338_admin'), true, false, 'agent_questions', test.id('ask:admin')), '/admin/ask?q=' || test.id('ask:admin'));
+select test.eq('its alert opens it: field staff', app.alert_target(test.id('rq1338_f1'), false, true, 'agent_questions', test.id('ask:field')), '/staff/field/ask?q=' || test.id('ask:field'));

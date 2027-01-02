@@ -12,7 +12,7 @@ end $$;
 -- put off, per person: it hides the question for that person only
 create table public.agent_question_snoozes (
   question_id uuid not null references public.agent_questions(id) on delete cascade,
-  user_id uuid not null references auth.users(id) on delete cascade,
+  user_id uuid not null references public.users(id) on delete cascade,
   until timestamptz not null,
   primary key (question_id, user_id)
 );
