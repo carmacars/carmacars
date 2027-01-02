@@ -104,6 +104,8 @@ test('REQ-1302: a hydration report says where the page differs, with shapes and 
   const text = (v: string): DiffNode => ({ nodeType: 3, nodeName: '#text', nodeValue: v, childNodes: [] });
   assert.equal(putByOthers(redraw([ext, main('x')], [el('div', 'ours'), main('x')]), [ext]), false, 'a part of ours only the browser drew');
   assert.equal(putByOthers(redraw([ext, text('Mon'), main('x')], [text('Tue'), main('x')]), [ext]), false, 'our own text, directly in the part');
+  const part = (t: DiffNode, ...n: DiffNode[]) => ({ target: t, removedNodes: [el('link', ''), el('p', '', 'x'), mark, ...n] as DiffNode[], addedNodes: [el('link', ''), el('p', '', 'x')] });
+  assert.equal(hydrationDiff([part(el('div', 'part'))]), null, 'a Suspense part inside an element, drawn again the same');
   const bare = () => el('main', 'main', el('p', '', 'x'));
   assert.equal(hydrationDiff(redraw([bare()], [bare(), el('div', 'ptr-stage')])), "nothing that shows: the page had lost React's comments");
   // REQ-1514: a mismatch on a page of another build is a stale build for the database (app.client_error_kind), any other report stays as it is

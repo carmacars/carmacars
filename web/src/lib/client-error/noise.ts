@@ -63,9 +63,11 @@ function firstDifference(a: DiffNode, b: DiffNode, path: string[], skip: Readonl
   }
   return null;
 }
+const UNSEEN = /^(link|script|style|meta|title|template)$/i;
 /** skip: nodes to leave out (putByOthers) */
 export function hydrationDiff(records: ArrayLike<DiffRecord>, skip: ReadonlySet<DiffNode> = NONE): string | null {
-  const els = (k: 'removedNodes' | 'addedNodes') => Array.from(records).flatMap((r) => Array.from(r[k])).filter((n) => n.nodeType === 1 && !skip.has(n) && !/^(link|script|style|meta|title|template)$/i.test(n.nodeName));
+  const all = (k: 'removedNodes' | 'addedNodes') => Array.from(records).flatMap((r) => Array.from(r[k]));
+  const els = (k: 'removedNodes' | 'addedNodes') => all(k).filter((n) => n.nodeType === 1 && !skip.has(n) && !UNSEEN.test(n.nodeName));
   const added = els('addedNodes'), removed = els('removedNodes');
   let alone: DiffNode | null = null;
   for (const was of removed.slice(0, 40)) {
@@ -76,13 +78,15 @@ export function hydrationDiff(records: ArrayLike<DiffRecord>, skip: ReadonlySet<
   }
   // REQ-542 (Jan 2 2027): the same page drawn again whole, and the comments React marks its parts with are not in the old one: something
   // that rewrites pages (a data saver, a virus scanner, an extension) took them out. This report said nothing before.
-  if (!alone && removed.length && !removed.some((n) => some(n, (c) => c.nodeType === 8 && /^\/?[$&]/.test(c.nodeValue ?? '')))) return "nothing that shows: the page had lost React's comments";
+  if (!alone && removed.length && !all('removedNodes').some((n) => some(n, (c) => c.nodeType === 8 && /^\/?[$&]/.test(c.nodeValue ?? '')))) return "nothing that shows: the page had lost React's comments";
   // an element with no counterpart: the server had one that React did not draw, or the other way round
   if (!alone && !added.length) {
     // REQ-542 (Dec 25): a part that draws nothing (Next's metadata) held an element nobody sees, put there by another script: named
     // here, or the report says nothing. What moves in the head and <body> itself is Next's own.
-    const r = Array.from(records).reverse().find((x) => x.target && !/^(head|html|body|#document)$/i.test(x.target.nodeName) && Array.from(x.removedNodes).some((n) => n.nodeType === 1 && !skip.has(n)));
-    return r ? `${nodeLabel(r.target!)}: only on the server ${nodeLabel(Array.from(r.removedNodes).find((n) => n.nodeType === 1 && !skip.has(n))!)} (unseen)`.slice(0, 300) : null;
+    const again = all('addedNodes').filter((n) => UNSEEN.test(n.nodeName)).map(nodeLabel); // one drawn again is no difference
+    const gone = new Set(all('removedNodes').filter((n) => { if (!UNSEEN.test(n.nodeName) || skip.has(n)) return false; const i = again.indexOf(nodeLabel(n)); if (i >= 0) again.splice(i, 1); return i < 0; }));
+    const r = Array.from(records).reverse().find((x) => x.target && !/^(head|html|body|#document)$/i.test(x.target.nodeName) && Array.from(x.removedNodes).some((n) => gone.has(n)));
+    return r ? `${nodeLabel(r.target!)}: only on the server ${nodeLabel(Array.from(r.removedNodes).find((n) => gone.has(n))!)} (unseen)`.slice(0, 300) : null;
   }
   const home = Array.from(records).find((r) => Array.from(r[alone ? 'removedNodes' : 'addedNodes']).includes((alone ?? added[0])!))?.target;
   return `${home ? `${nodeLabel(home)}: ` : ''}only ${alone ? 'on the server' : 'in the browser'} ${nodeLabel((alone ?? added[0])!)}`.slice(0, 300);

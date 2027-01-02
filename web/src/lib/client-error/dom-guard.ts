@@ -23,17 +23,18 @@ P.insertBefore=function(n,r){if(r&&r.parentNode!==this){w.__ccDomGuard.rescued++
 // (window.__ccHyd.p, worked out only when such an error comes). The browser's reader only adds at the end of an element that is
 // still open (par: where each one stood then, a streamed part moves later), so a node put before another one, or in an element that was already closed, is not from our HTML. Left out: the head,
 // React's own streamed parts (on a page that has some, they go before a comment or a template) and, directly in <body>, what React
-// walks past there (anything but a div or a text).
+// walks past there: all but a div put right before another div (else it excuses nothing: a difference of ours would pass with it).
+// Two parts drawn again in one go are two errors over the same changes: the second gets them too.
 export const HYDRATION_WATCH_SCRIPT = `(function(w){try{
-if(w.__ccHyd||typeof w.MutationObserver!=='function')return;var h=w.__ccHyd={r:[],e:[],p:[],up:false},D=w.document,q=[],on=true;
+if(w.__ccHyd||typeof w.MutationObserver!=='function')return;var h=w.__ccHyd={r:[],e:[],p:[],up:false},D=w.document,q=[],on=true,last=[];
 var o=new w.MutationObserver(function(rs){if(!on)return;if(D.body&&Object.keys(D.body).some(function(k){return k.indexOf('__react')===0}))on=false;else q.push(rs)});
 o.observe(D,{childList:true,subtree:true});
 function put(){var b=D.body,shut=new w.WeakSet(),par=new w.WeakMap(),p=[],parts=w.$RC||w.$RS;
 q.forEach(function(rs){rs.forEach(function(r){var x=r.nextSibling,late=!!x&&!(parts&&(x.nodeType===8||x.nodeName==='TEMPLATE'));if(r.previousSibling)shut.add(r.previousSibling);
 if(!r.addedNodes.length)return;r.addedNodes.forEach(function(n){par.set(n,r.target)});
 for(var t=r.target,i=0;t&&t!==b&&i<100;t=par.get(t)||t.parentNode,i++){if(t.nodeName==='HEAD'||t.nodeName==='HTML')return;if(!x&&shut.has(t))late=true}
-if(late)r.addedNodes.forEach(function(n){if(p.length<20&&(r.target===b?n.nodeName==='DIV'||n.nodeType===3:n.nodeType!==8))p.push(n)})})});return p}
-w.addEventListener('error',function(e){if(!/#4(18|19|23|25)\\b/.test(e.message||''))return;h.r=o.takeRecords();try{h.p=put()}catch(x){}if(!h.up)h.e.push({error:e.error||e.message,r:h.r});});
+if(late)r.addedNodes.forEach(function(n){if(p.length<20&&(r.target===b?n.nodeName==='DIV'&&x.nodeName==='DIV':n.nodeType!==8))p.push(n)})})});return p}
+w.addEventListener('error',function(e){if(!/#4(18|19|23|25)\\b/.test(e.message||''))return;h.r=o.takeRecords();if(h.r.length){last=h.r;w.setTimeout(function(){last=[]},0)}else h.r=last;try{h.p=put()}catch(x){}if(!h.up)h.e.push({error:e.error||e.message,r:h.r});});
 w.addEventListener('load',function(){w.setTimeout(function(){o.disconnect();on=false;q=[];},15000);});
 w.setTimeout(function(){on=false;q=[];},60000);
 }catch(e){}})(window);`;

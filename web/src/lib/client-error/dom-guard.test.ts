@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DOM_GUARD_SCRIPT, HYDRATION_WATCH_SCRIPT } from './dom-guard.ts';
+import { putByOthers, type DiffNode } from './noise.ts';
 
 class FakeNode {
   parentNode: FakeNode | null = null;
@@ -61,6 +62,13 @@ test('REQ-542: what another script put in the page before React is kept, our own
   const theirs = [n('DIV', body), n('DIV', main), n('LINK', title)];
   look([put(theirs[0]!, null, title), put(theirs[1]!, p), put(theirs[2]!, null)]);
   assert.deepEqual(found(), theirs);
+  // a box React skips (another tag follows it) is not kept: a Suspense part of ours that differs is not excused by it
+  const first = n('DIV', body);
+  look([put(first, null, n('SCRIPT', body))]);
+  assert.deepEqual(found(), theirs);
+  const el = (x: N, ...childNodes: DiffNode[]) => Object.assign(x, { nodeValue: null, childNodes }) as unknown as DiffNode;
+  const ours = el(n('MAIN', body)), records = [{ removedNodes: [el(first), ours], addedNodes: [] }, { removedNodes: [], addedNodes: [el(n('MAIN', body))] }];
+  assert.equal(putByOthers(records, w.__ccHyd.p as unknown as DiffNode[]), false);
   delete w.$RC; // a page with no streamed part (the home page): before a comment too
   assert.equal(found().length, 6);
   Object.assign(body, { __reactFiber$x: {} });
