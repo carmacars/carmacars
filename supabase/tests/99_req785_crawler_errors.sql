@@ -522,7 +522,7 @@ select test.eq('15 a place with no landing page keeps all its rental pages in bo
 
 -- 7933: fewer pages offered to Google is one To do, told once
 select app.sitemap_rows_refresh();
--- REQ-367 (8038): a second run with nothing new touches no row (a lock on a row also goes to the log: it shows as xmax)
+-- REQ-367 (8053): a second run with nothing new touches no row (a lock on a row also goes to the log: it shows as xmax)
 select app.sitemap_priority_refresh(); select app.sitemap_priority_refresh(); select app.vehicle_sitemap_files_refresh(); select app.vehicle_sitemap_files_refresh(); select app.sitemap_rows_refresh();
 select test.ok('REQ-367 the sitemap lists are filled, and an unchanged row is not touched again', (select count(*) > 0 and bool_and(xmax::text = '0') from app.sitemap_priority_cache)
   and (select count(*) > 0 and bool_and(xmax::text = '0') from app.sitemap_rows_cache) and not exists (select 1 from app.vehicle_sitemap_paths_cache where xmax::text <> '0'));

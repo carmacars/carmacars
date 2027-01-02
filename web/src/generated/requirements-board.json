@@ -5657,7 +5657,7 @@
   "asked": "Dec 2 19:52; Dec 3; Dec 4",
   "done_when": "A load test at staff peak shows no busy errors and an alert fires before users notice.",
   "reason": "infra/vps/web/docker-compose.yml rest-staff and web/src/lib/db/postgrest.ts:11 (staff on their own pool); migrations/6210_req829_busy_errors.sql (busy pattern, heal alert); scripts/diag/staff-load.mjs and .github/workflows/vps-ops.yml load-test. Not done: the load tes...",
-  "test": "web/src/lib/db/postgrest.test.ts"
+  "test": "infra/vps/bin/heal-agent.test.sh; supabase/tests/99_r50_heal.sql (REQ-561); web/src/lib/db/postgrest.test.ts (the browser list)"
  },
  {
   "id": "REQ-562",

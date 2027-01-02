@@ -2322,11 +2322,16 @@
    "summary": "What went live on January 2, 2027.",
    "sections": {
     "staff": [
+     "The Messages list opens faster.",
      "Check-in and check-out: a new damage always gets its own number, and its close-up is asked for once.",
      "One-time extras are not charged again when a renter extends. The extend page and the booking show the right price.",
      "A field job alert opens that job, finished or cancelled too. All field jobs is one tap away.",
      "An alert about a waiting email opens that email with its words and the buttons to tie it to a booking.",
      "An agent writes to your caller after the call with what was agreed. Text them yourself and the agent waits two hours."
+    ],
+    "renters": [
+     "Searching cars by date is faster.",
+     "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend."
     ],
     "admins": [
      "An added day no longer includes one-time extras such as flowers or a full tank, or a delivery typed in as \"Other charge\".",
@@ -2338,10 +2343,9 @@
      "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it.",
      "After you answer a call, an agent does what you agreed and writes to the customer. Agent desk shows it as Do what was agreed on the call.",
      "Car owners who email or send the form get up to four follow-ups, as owners.",
+     "Search, prices and chat keep answering when somebody floods the public database address with page reads.",
+     "You get an alert the minute the database is almost full, before pages fail. The site fixes it by itself, and tells you again only if that does not work.",
      "To do: each part shows its first five lines; press Show more for the rest."
-    ],
-    "renters": [
-     "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend."
     ]
    }
   }

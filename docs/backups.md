@@ -178,7 +178,7 @@ point-in-time recovery) in the R2 backup bucket, free up to 10 GB. In October 20
 After every checkpoint Postgres writes the whole page the first time it changes ("full-page image"); most of the WAL is
 these images. Fewer checkpoints means fewer images, and lz4 makes each one smaller. Expected: WAL down to about a
 third to a half (roughly 0.8 to 1.2 GB a day before wal-g's own zstd), base backups from 7 full copies to 1 or 2 plus
-small deltas. A crash restart replays up to an hour of WAL (about 75 MB, seconds).
+small deltas. A crash restart replays up to two hours of WAL (about 150 MB, well under a minute).
 
 ### Applying it on the server (by hand, in a quiet hour; not during the 06:10 UTC base backup)
 
@@ -215,7 +215,7 @@ small deltas. A crash restart replays up to an hour of WAL (about 75 MB, seconds
 - wal-g really keeps the newest 2 backups of either kind: the morning after a weekly full backup only one day of log is left, and it grows to
   about 8 days before the next one. Further back: the nightly copies.
 
-vps-ops `backup-report` prints all of this again (`infra/vps/scripts/wal-report.sh`: the last day's log by table).
+vps-ops `backup-report` prints the sizes and the growth a day.
 
 ## Retention since November 6, 2026 (0320): applied every night
 

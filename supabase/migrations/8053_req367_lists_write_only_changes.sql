@@ -1,4 +1,4 @@
--- 8038 (REQ-367, the owner: "won't r2 fill up very quickly?")
+-- 8053 (REQ-367, the owner: "won't r2 fill up very quickly?")
 -- The sitemap lists are made again every half hour and hardly ever change, yet each run wrote to every row: "on conflict do update" locks a
 -- row before its "where" says there is nothing to change, and the lock goes to the log. Measured Jan 2 2027: 1.9 million locks a day,
 -- 11% of the whole log, for about 4,500 rows that changed. Now only a changed or a new row is touched. The lists themselves stay the same.
@@ -6,7 +6,7 @@
 create or replace function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare v text := pg_get_functiondef(p_fn);
 begin
-  if (length(v) - length(replace(v, p_old, ''))) / length(p_old) <> 1 then raise exception '8038: % does not hold the text once: %', p_fn, left(p_old, 80); end if;
+  if (length(v) - length(replace(v, p_old, ''))) / length(p_old) <> 1 then raise exception '8053: % does not hold the text once: %', p_fn, left(p_old, 80); end if;
   execute replace(v, p_old, p_new);
 end $$;
 

@@ -103,7 +103,7 @@ select test.ok('7403: who may read is asked once per conversation, and the raw i
   and not has_function_privilege('authenticated', 'app.msg_items_raw(text, integer)', 'execute')
   and not has_function_privilege('anon', 'app.settings_now()', 'execute'));
 
--- 8036 (REQ-1053): the work of one list does not grow with the texts in it: who typed a text is looked up for the line shown, not for
+-- 8052 (REQ-1053): the work of one list does not grow with the texts in it: who typed a text is looked up for the line shown, not for
 -- every text ever sent, and who counts as a reader once a person. The search plans its per-car functions once and reads only the settings it needs.
 insert into phone_threads (id, number, renter_id, match_kind) values (test.id('thr:w1053'), '+14165551053', test.id('renter:m1053a'), 'renter');
 insert into phone_activity (id, thread_id, kind, direction, body, started_at, renter_id)
@@ -114,11 +114,11 @@ begin
   set local track_functions = 'all';
   select count(*), max(r.last_by) filter (where r.convo = 'r:' || test.id('renter:m1053a')) into v_list, v_by from app.msg_list_rows(v) r;
   select coalesce(sum(calls) filter (where funcname = 'text_by_person'), 0), coalesce(sum(calls) filter (where funcname = 'msg_staff'), 0) into v_typed, v_staff from pg_stat_xact_user_functions;
-  perform test.eq('8036: the line shown still says who typed it', v_by, 'Staff (typed in Quo)');
-  perform test.ok('8036: a list asks who typed a text once a conversation at most, and who is staff once a person (' || v_list || ' listed, ' || v_typed || ', ' || v_staff || ')',
+  perform test.eq('8052: the line shown still says who typed it', v_by, 'Staff (typed in Quo)');
+  perform test.ok('8052: a list asks who typed a text once a conversation at most, and who is staff once a person (' || v_list || ' listed, ' || v_typed || ', ' || v_staff || ')',
     v_typed between 1 and v_list and v_staff <= (select count(distinct user_id) from user_roles where role in ('admin', 'va', 'field')));
 end $t$;
-select test.eq('8036: nothing the search asks for each car is a sql function with a search_path (planned again on every call)',
+select test.eq('8052: nothing the search asks for each car is a sql function with a search_path (planned again on every call)',
   (select string_agg(p.proname, ', ') from pg_proc p join pg_language l on l.oid = p.prolang
     where p.pronamespace = 'app'::regnamespace and l.lanname = 'sql' and p.proname in ('has_role', 'my_renter_id', 'rentalcover_check', 'vehicle_coverage_types', 'card_part_paid', 'booking_all_in',
       'booking_all_in_pre2370', 'keeping_until', 'car_kept_by', 'extension_asked_until', 'agreed_return', 'extension_holds', 'price_limits_for', 'price_line', 'coverage_term', 'offer_held', 'back_by_word', 'text_by_person')), null);
@@ -126,7 +126,7 @@ do $t$
 declare r text; v text := '';
 begin
   for r in execute 'explain (verbose, costs off) select x.hst_bps from app.settings_now() x' loop v := v || r || E'\n'; end loop;
-  perform test.ok('8036: one setting reads one column, not a row of all of them', v like '%hst_bps%' and v not like '%NULL::%' and v not like '%max_rental_days%');
+  perform test.ok('8052: one setting reads one column, not a row of all of them', v like '%hst_bps%' and v not like '%NULL::%' and v not like '%max_rental_days%');
 end $t$;
 
 -- 7405 (REQ-938): the staff Leads page asks about the person and each lead with kept plans, and a load test's errors are not the site's

@@ -271,5 +271,7 @@ test('REQ-561: the Caddyfile lets every function a browser calls through, and no
   const src = at('../../').pathname;
   const called = globSync('**/*.{ts,tsx}', { cwd: src }).flatMap((f) => [...readFileSync(src + f, 'utf8').matchAll(/\b(?:browserRpc|publicRead)\b[^'\n]*\('(\w+)'/g)].map((m) => m[1]!));
   assert.ok(called.length > 15, 'the calls are found');
+  const direct = globSync('**/*.{ts,tsx}', { cwd: src }).filter((f) => !/\.test\.tsx?$/.test(f) && readFileSync(src + f, 'utf8').includes('supabaseBrowser'));
+  assert.deepEqual(direct.sort(), ['lib/browser-rpc.ts', 'lib/supabase/browser.ts'], 'a browser reads the database through browserRpc only');
   for (const fn of called) assert.ok(open.includes(fn), `${fn} is called by browsers but refused by infra/vps/supabase/caddy/Caddyfile @rest_other`);
 });

@@ -10,7 +10,6 @@ held the 20 connections that visitors' searches, prices, calendars and chats als
 - The load test now makes the calls visitors really make, from a search to a price, and fails when one of them is refused.
 - Measured on a local copy with such a flood: before, 6 of 918 visitor calls were refused and half took over 1.4 s. After, none of
   1,775 was refused and half took under 0.03 s.
-- Not covered: somebody who floods the search itself, which has to stay open for visitors.
 
 The deploy puts the Caddyfile on the server, and puts the one before back when the website's sign-in stops answering.
 

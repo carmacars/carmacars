@@ -9,13 +9,13 @@
 create or replace function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare v text := pg_get_functiondef(p_fn);
 begin
-  if (length(v) - length(replace(v, p_old, ''))) / length(p_old) <> 1 then raise exception '8036: % does not hold the text once: %', p_fn, left(p_old, 80); end if;
+  if (length(v) - length(replace(v, p_old, ''))) / length(p_old) <> 1 then raise exception '8052: % does not hold the text once: %', p_fn, left(p_old, 80); end if;
   execute replace(v, p_old, p_new);
 end $$;
 
 create or replace function pg_temp.swap(p_text text, p_old text, p_new text) returns text language plpgsql as $$
 begin
-  if (length(p_text) - length(replace(p_text, p_old, ''))) / length(p_old) <> 1 then raise exception '8036: app.msg_items_raw does not hold the text once: %', left(p_old, 80); end if;
+  if (length(p_text) - length(replace(p_text, p_old, ''))) / length(p_old) <> 1 then raise exception '8052: app.msg_items_raw does not hold the text once: %', left(p_old, 80); end if;
   return replace(p_text, p_old, p_new);
 end $$;
 -- a function in SQL with a search_path, as plpgsql: the same words, the plan kept for the session (as 7937)
@@ -25,7 +25,7 @@ begin
   select p.prosrc, g.lanname into b, l from pg_proc p join pg_language g on g.oid = p.prolang where p.oid = p_fn;
   if l = 'plpgsql' then return; end if;
   v := replace(v, E'\n LANGUAGE sql\n', E'\n LANGUAGE plpgsql\n');
-  if position(b in v) = 0 then raise exception '8036: %', p_fn; end if;
+  if position(b in v) = 0 then raise exception '8052: %', p_fn; end if;
   execute replace(v, b, E'\nbegin\n  return (' || rtrim(b, E' \n;') || E'\n  );\nend ');
 end $$;
 
@@ -58,7 +58,7 @@ declare
   v text := pg_get_functiondef('app.msg_items_raw(text, integer)'::regprocedure);
   c_old constant text := $o$case when app.text_by_person(a) then case a.via when 'whatsapp' then 'Staff (typed in WhatsApp)' else 'Staff (typed in Quo)' end when a.via = 'whatsapp' then 'WhatsApp' end$o$;
 begin
-  if (length(v) - length(replace(v, c_old, ''))) / length(c_old) <> 2 then raise exception '8036: app.msg_items_raw is not the one expected'; end if;
+  if (length(v) - length(replace(v, c_old, ''))) / length(c_old) <> 2 then raise exception '8052: app.msg_items_raw is not the one expected'; end if;
   v := replace(replace(v, c_old, $n$case when a.via = 'whatsapp' then 'WhatsApp' end$n$), 'FUNCTION app.msg_items_raw(', 'FUNCTION app.msg_items_base(');
   -- the summary of a call from its two columns: handing over the whole row unpacked the transcript of every call
   v := replace(v, 'app.call_summary_text(a)', 'app.call_summary_words(a.quo_summary, a.ai_summary)');
@@ -118,7 +118,7 @@ alter function app.msg_summary(text, timestamptz) set plan_cache_mode = force_ge
 
 -- 4. the same patterns, three to a line, and no more sentences read than needed
 do $mig$ begin
-  if (select md5(prosrc) from pg_proc where oid = 'app.msg_stall(text)'::regprocedure) <> 'cfbcf0b0100f4831f801711c69cc9b0c' then raise exception '8036: app.msg_stall changed since: take its new patterns into this file'; end if;
+  if (select md5(prosrc) from pg_proc where oid = 'app.msg_stall(text)'::regprocedure) <> 'cfbcf0b0100f4831f801711c69cc9b0c' then raise exception '8052: app.msg_stall changed since: take its new patterns into this file'; end if;
 end $mig$;
 create or replace function app.msg_stall(p_body text) returns boolean
 language plpgsql immutable set search_path = public, app, pg_temp as $fn$
@@ -195,7 +195,7 @@ begin
   return app.msg_seen_by(p_convo, app.msg_readers(array(select s.user_id from msg_state s where s.convo = p_convo and s.read_at is not null)));
 end $$;
 select pg_temp.patch_fn('app.msg_list_rows(uuid, text)', E'  v_field boolean := app.user_is_field(p_user);\n',
-  E'  v_field boolean := app.user_is_field(p_user);\n  v_readers uuid[] := app.msg_readers(array(select distinct r.user_id from user_roles r where r.role in (\'admin\', \'va\', \'field\')));   -- 8036: once a person, not once a conversation\n');
+  E'  v_field boolean := app.user_is_field(p_user);\n  v_readers uuid[] := app.msg_readers(array(select distinct r.user_id from user_roles r where r.role in (\'admin\', \'va\', \'field\')));   -- 8052: once a person, not once a conversation\n');
 select pg_temp.patch_fn('app.msg_list_rows(uuid, text)', 'else app.msg_seen_at(y.k) end)', 'else app.msg_seen_by(y.k, v_readers) end)');
 
 revoke all on function app.call_summary_words(jsonb, text), app.msg_items_base(text, integer), app.msg_item_by(text, text, text, text), app.msg_readers(uuid[]), app.msg_seen_by(text, uuid[]) from public, anon, authenticated;
