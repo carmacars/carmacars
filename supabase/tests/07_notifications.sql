@@ -874,6 +874,8 @@ begin
   -- 0199: a candidate who gets the text gets no hour-before email; with the hiring texts off the email is built here
   update program_settings set hiring_sms_reminders = false;
   perform app.job_hiring((select starts_at from interview_slots where id = v_slot) - interval '30 minutes');
+  -- that clock can be five days ahead, and the same job then suspends the staff of this file, who hold no role (8029)
+  update staff_profiles set inactive_locked_at = null, lock_reason = null where inactive_locked_at > now();
   update program_settings set hiring_sms_reminders = true;
   perform public.server_hiring_cancel(r ->> 'token');
   perform public.server_hiring_apply(jsonb_build_object('role', 'field-staff', 'full_name', 'Nt Referred', 'email', 'nt.referred@example.test', 'phone', '4165550112',

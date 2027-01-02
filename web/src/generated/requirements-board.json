@@ -7783,10 +7783,10 @@
   "id": "REQ-784",
   "title": "Team WhatsApp group and staff portal access must match both ways",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 5 09:23",
   "done_when": "one sweep is done with the owner's approved list, and the REQ-510 check covers both directions.",
-  "reason": "Staff outside the group lose access: migration 5673 (REQ-510 follow-up and deadline). The other direction: migration 6634 (app.staff_team_roster, door admin_read staff_team_roster) and the card \"Check the Team chat members\" on Admin > Settings > Staff (web/src/app/admin/settin...",
+  "reason": "",
   "test": "supabase/tests/99_req786_academy_practice.sql"
  },
  {
@@ -9673,10 +9673,10 @@
   "id": "REQ-1080",
   "title": "Staff are paid what they are owed now, automatically, with no bank verification (Dec 12 2026)",
   "area": "Messaging and navigation (the co-owner doc 2, Dec 11 2026)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 12 2026 13:14 and 13:24 UTC",
   "done_when": "on the live site November's run is approved, each staff bank-account line has an payment account provider payout sent, staff without one were asked and are paid when they add it, and nobody is asked to verify staff bank details.",
-  "reason": "migrations/6683_req1080_staff_paid_now.sql (payout_bank staff branch, payroll_month_tick auto approve, one-time approvals)",
+  "reason": "",
   "test": "supabase/tests/99_r35c_payroll.sql section 5 (the run approves itself, an unverified bank account gets an approved Airwallex payout)"
  },
  {
@@ -11393,10 +11393,10 @@
   "id": "REQ-1260",
   "title": "Prepaid insurance covers only the first and the last months; every month between is a full month (Dec 21 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 21 2026 21:22 UTC (the owner, relayed by the coordinator)",
   "done_when": "every owner's monthly insurance invoice after the first month is the full monthly fee with no prepaid credit, the last-month prepaid stays untouched until the car leaves, and the Dec 10 statements are corrected.",
-  "reason": "migrations/7355_req1260_prepaid_first_and_last_only.sql (app.insurance_batch_month, app.owner_invoice_first_month, generate_owner_invoice wrapper); migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (Dec 10 statements repair)",
+  "reason": "",
   "test": "supabase/tests/99_r48rw_owner_money.sql (section O)"
  },
  {
@@ -11726,8 +11726,18 @@
   "status": "in progress",
   "asked": "Dec 22 2026 02:54 UTC (the owner)",
   "done_when": "on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.",
-  "reason": "migrations/7419_req1272_incomplete_bank_accounts.sql; migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); migrations/7375_req1272_pay_lines_check_themselves.sql (pay...",
-  "test": "supabase/tests/99_r35c_payroll.sql (sections 9 and 10)"
+  "reason": "migrations/8014_req1272_suspended_staff_add_bank_account.sql; web/src/server/suspended-pay.ts; web/src/lib/security/link-secret.test.ts; migrations/7419_req1272_incomplete_bank_accounts.sql; migrations/7374_req1272_commissions_approve_themselves.sql ...",
+  "test": "supabase/tests/99_r35c_payroll.sql (sections 9 and 10); web/src/lib/security/link-secret.test.ts"
+ },
+ {
+  "id": "REQ-1566",
+  "title": "Suspended staff hold no staff role until an Admin gives it back (Jan 2 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 2 2027 04:04 UTC (the owner)",
+  "done_when": "on the live site a suspended person holds no staff role in any check, and an active one keeps theirs.",
+  "reason": "migrations/8029_req1566_suspended_staff_hold_no_staff_role.sql; web/src/server/door.ts; web/src/server/academy.ts",
+  "test": "supabase/tests/99_r35c_payroll.sql (REQ-1566 lines)"
  },
  {
   "id": "REQ-1269",

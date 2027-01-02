@@ -312,7 +312,8 @@ export function supabaseAuth(): AuthAdapter {
     },
     async mfaFactors() {
       const s = await supabaseServer();
-      const { data } = await s.auth.mfa.listFactors();
+      const { data, error } = await s.auth.mfa.listFactors();
+      if (error) throw error; // an unanswered read is not "no second step"
       return (data?.all ?? []).filter((f) => f.factor_type === 'totp').map((f) => ({ id: f.id, verified: f.status === 'verified' }));
     },
     async mfaEnroll() {

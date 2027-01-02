@@ -9879,7 +9879,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from vehicle_photos ph where ph.is_cover and ph.r48 and nullif(ph.showroom ->> 'named', '') is not null)
 
 ### REQ-784 Team WhatsApp group and staff portal access must match both ways
-- Status: in progress
+- Status: done
 - Proof: Staff outside the group lose access: migration 5673 (REQ-510 follow-up and deadline). The other direction: migration 6634 (app.staff_team_roster, door admin_read staff_team_roster) and the card "Check the Team chat members" on Admin > Settings > Staff (web/src/app/admin/settings/[section]/page.tsx): paste the group member numbers, it lists numbers with no staff account (not the two owners or the CarmaCars number), staff not in the group, staff with no phone, and lines with no number. Nothing is removed by the check.
 - Test: supabase/tests/99_req786_academy_practice.sql
 - Asked: Dec 5 09:23
@@ -9889,8 +9889,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Checked: Dec 24 2026: the first live check asked for a column that was never built (removed_at); the table keeps closed_at and outcome (5673), so it now asks for that. Live: 11 active staff, all in the Team group with their member tag. Left: the owner removes the two people whose access has ended from the Team group in WhatsApp (Group info).
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'team_chat_missing') and exists (select 1 from information_schema.columns where table_name = 'staff_team_chat_followups' and column_name = 'outcome')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')
-
-- Open (owner): one sweep with his approved list. WhatsApp has no API to remove a member, so after the owner reads the list he removes the people in WhatsApp himself; staff outside the group are ended by 5673 or by End access on the same page.
+- Checked: Jan 2 2027, live: no active staff member is missing from the Team group and no follow-up is open. The owner answered the same day that the one field person in question stays on the team.
+- Checked: Jan 2 2027, live audit run 53246573483: no follow-up is open. The site's own mark is not proof: read in WhatsApp the same day, one active salesperson is not in the group. The two people of December 24 were removed on December 25. Left: three members without staff access, asked of the owner by card.
+- Checked: Jan 2 2027, 12:36 am Toronto: the owner chose "Remove all three" on the card that named them; the three members without staff access were removed in WhatsApp (17 members, now 14). One member added by a founder uses initials only, so which of two active salespeople is not in the group is not known; no one's access was changed.
 
 ### REQ-814 Automatic codes never become leads
 - Status: done
@@ -12122,7 +12123,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Checked: Dec 19 sweep (REQ-1223): live audit run on the live train 4z18 passed every check above.
 
 ### REQ-1080 Staff are paid what they are owed now, automatically, with no bank verification (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 13:14 and 13:24 UTC
 - Owner: "Why would I verify bank details? Owners put them in and then we send out payment. There's nothing for me to do there" and "Staff need to be paid out asap for previous amounts owed just like owners do" and (15:54 UTC) "No need for a pay by hand, make them upload their bank details"
 - Rule: a staff member's Canadian bank account is paid as they entered it (no Admin verify step). The monthly run approves itself once it is built (setting payroll_auto_approve, default on), so Airwallex sends each bank-account line at once; nothing is paid by hand (the owner Dec 12 15:54 UTC: "No need for a pay by hand, make them upload their bank details"): a Canadian-dollar line of someone without a Canadian bank account (e-Transfer staff included) waits, they get one email per run (no amount) and a card on their portal home asking for it, and saving it sends the waiting pay through Airwallex at once. Only lines in another currency (overseas staff) go on a To do. At the deploy, earned commissions pending approval of ended months and own-money field spending waiting for approval (as our own expense) are approved, and November's run is built and approved.
@@ -12130,9 +12131,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35c_payroll.sql section 5 (the run approves itself, an unverified bank account gets an approved Airwallex payout)
 - Done when: on the live site November's run is approved, each staff bank-account line has an Airwallex payout sent, staff without one were asked and are paid when they add it, and nobody is asked to verify staff bank details.
 - Live check: code supabase/migrations/6680_req1008_monthly_payroll.sql has "REQ-1080"
-- Live check: sql select not exists (select 1 from payouts where kind = 'staff_pay' and status = 'pending_approval' and scheduled_for < current_date)
+- Live check: sql select not exists (select 1 from field_pay_lines l join field_pay_runs r on r.id = l.run_id join staff_payout_accounts a on a.user_id = l.staff_id and a.is_current where r.status in ('approved','paid') and l.currency = 'CAD' and l.net_cents > 0 and l.status <> 'paid' and r.approved_at < now() - interval '5 days' and app.staff_bank_usable(a) and not app.staff_is_test(l.staff_id))
 - Checked: Dec 19 sweep (REQ-1223): waits for REQ-1225 (wallet pays what fits, 7306) to go live; no owner payout since Dec 10.
 - Checked: Dec 20 (REQ-1223): 7306 is live (4z23) but staff pay b2f1d230 ($365.90, approved Dec 12) never went: its one pay line no longer adds up to the payout, so the claim refused it every 5 minutes in silence. 7316 raises an urgent payout_problem To do for such refusals; the payout needs an Admin to cancel it and build the run again.
+- Checked: Jan 2 2027, live: November's run is approved and released, every line of a person with a usable bank account is paid, the one person without an account got the email asking for it, nobody has a To do to verify staff bank details, and the payroll rates of 2027 are in. The old second live check failed while that person's pay waits, which the Rule allows; it now asks that no line with a usable account is unpaid 5 days after the approval.
+
 
 ### REQ-1114 Staff who left but are still owed money can sign in to My pay only (Dec 12 2026)
 - Status: done
@@ -14048,6 +14051,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_airwallex_payouts.sql (REQ-1225 lines); web/src/server/payout-steps.test.ts (the payouts client)
 - Done when: on the live site the approved staff payouts go out while owner payouts wait for a top-up, and the wallet To do names both.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7306')
+- Checked: Jan 2 2027, live (yes or no): the wallet was short at least once since 7306, that day's To do says an amount went out and the rest wait, and no such To do is open now. Not proven yet: a day on which staff pay went out while an approved owner payout waited for the top-up. The wallet holds enough today, so the next real shortfall proves it; the order is covered by the database test.
+- Checked: Jan 2 2027, live audit run 53246573483 (yes or no): since December 19 no approved staff pay with a usable bank account waited behind an owner payout. Stays open until a real shortfall shows the order.
+
 
 ### REQ-1227 The connector reopens expired offers (Dec 20 2026)
 - Status: done
@@ -14118,7 +14124,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from insurers i, jsonb_array_elements(app.insurer_billing((select ur.user_id from user_roles ur join users u on u.id = ur.user_id and u.status = 'active' where ur.role = 'admin' limit 1), jsonb_build_object('insurer', i.id)) -> 'adjuster_rates') r where jsonb_array_length(r -> 'rates') > 0)
 
 ### REQ-1260 Prepaid insurance covers only the first and the last months; every month between is a full month (Dec 21 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 21 2026 21:22 UTC (the owner, relayed by the coordinator)
 - Owner: "No the 2.5 is up front to cover first 1 and last 1.5. Each month, he owes a full month. Don't make me repeat that every month."
 - Owner (Dec 21 2026 22:50 UTC): "Vehicles should owe insurance from after they're onboarded." and 22:51 UTC: "They weren't onboarded in September." [person 3]'s Outlander and [person 57]'s Elantra count from October (their September terms dates are not onboarding); every car's onboarding date, first month and billed months show on Owner money > This run.
@@ -14128,6 +14134,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql (app.insurance_batch_month, app.owner_invoice_first_month, generate_owner_invoice wrapper); supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (Dec 10 statements repair)
 - Test: supabase/tests/99_r48rw_owner_money.sql (section O)
 - Done when: every owner's monthly insurance invoice after the first month is the full monthly fee with no prepaid credit, the last-month prepaid stays untouched until the car leaves, and the Dec 10 statements are corrected.
+- Live check: sql select not exists (select 1 from owner_invoices i join vehicles v on v.id = i.vehicle_id where i.kind = 'monthly' and i.status <> 'void' and i.period_month > app.insurance_batch_month(i.vehicle_id) and (app.vehicle_fee_end(i.vehicle_id) is null or i.period_month < date_trunc('month', app.vehicle_fee_end(i.vehicle_id))::date) and app.flat_days(i.vehicle_id, i.period_month, (i.period_month + interval '1 month - 1 day')::date) = 0 and (exists (select 1 from owner_invoice_lines l where l.owner_invoice_id = i.id and l.kind = 'prepaid_credit' and l.amount_cents <> 0) or (select coalesce(sum(l.amount_cents), 0) from owner_invoice_lines l where l.owner_invoice_id = i.id and l.kind = 'insurance_fee') <> (app.vehicle_terms(i.vehicle_id, greatest(i.period_month + 14, v.enrollment_date))).insurance_fee_cents))
+- Live check: sql select not exists (select 1 from vehicle_prepaids p where p.kind = 'last_month_insurance' and p.applied_cents > 0 and app.vehicle_fee_end(p.vehicle_id) is null)
+- Live check: sql select not exists (select 1 from vehicles v where v.supply_type = 'program_owner' and v.enrollment_date is not null and app.insurance_batch_month(v.id) < date '2026-12-01' and app.vehicle_fee_end(v.id) is null and not app.fleet_no_fees(v.owner_id, v.id) and v.billing_case not in ('turo_only', 'shareholder') and not exists (select 1 from owner_invoices i where i.vehicle_id = v.id and i.kind = 'monthly' and i.period_month = date '2026-12-01' and i.status <> 'void'))
+- Live check: sql select not exists (select 1 from owner_statements s join owners o on o.id = s.owner_id where s.payout_date = date '2026-12-10' and s.status = 'void' and o.kind = 'program' and not exists (select 1 from owner_statements n where n.owner_id = s.owner_id and n.payout_date = s.payout_date and n.status <> 'void'))
+- Checked: Jan 2 2027, live audit run 53246573483 (yes or no): every monthly insurance bill after a car's first batch month is the full fee with no prepaid credit, no last-month money is used while a car is still with us, every such car has its December bill, and every voided December 10 statement has its corrected one.
 
 ### REQ-1261 One insurance bill per car per month; a second bill only for a first month or a rollover (Dec 21 2026)
 - Status: done
@@ -14493,10 +14504,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: changes REQ-1080 and REQ-1008. The site approves a commission that meets the pay rules (rental returned, paid in full, no open dispute, the month ended for a sales tier rate). From the January 10 run the site checks each pay line itself and holds only a line that fails, with one plain To do for it; every other line is paid. The held November run still waits for his approval of the payout page.
 - Rule (Dec 23, 7419): a bank account without its institution or transit number counts as missing: one email per run and the home page ask for it, an employee cannot save one without both, and saving both sends the pay.
 - Rule (Dec 23, 7419): every payout tells Airwallex the address country, and a staff payout the home address on file; Airwallex refused the first staff payout without it. A refused staff payout is made again by the daily jobs, no tap.
-- Proof: supabase/migrations/7419_req1272_incomplete_bank_accounts.sql; supabase/migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); supabase/migrations/7375_req1272_pay_lines_check_themselves.sql (pay_line_problem, pay_line_checks_todo, payroll_late_people)
-- Test: supabase/tests/99_r35c_payroll.sql (sections 9 and 10)
+- Rule (Jan 2 2027, 8014): a staff member whose access is suspended and who is still owed money gets one page after the right password, without being signed in: where each payment is, and a form for a Canadian bank account while none the pay can go to is on file. An account on file is changed only with their access back. The Admins get the same alert as for any new pay details, the pay waiting is sent as REQ-1080 says, and the website's email about missing details asks them too. Every portal page and door call stays closed to them, and the page is never cached or recorded. Anyone paid abroad needs their access back to change their details. A person suspended first and ended later gets the same page. An account with a second step keeps only the request for access.
+- Proof: supabase/migrations/8014_req1272_suspended_staff_add_bank_account.sql; web/src/server/suspended-pay.ts; web/src/lib/security/link-secret.test.ts; supabase/migrations/7419_req1272_incomplete_bank_accounts.sql; supabase/migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); supabase/migrations/7375_req1272_pay_lines_check_themselves.sql (pay_line_problem, pay_line_checks_todo, payroll_late_people)
+- Test: supabase/tests/99_r35c_payroll.sql (sections 9 and 10); web/src/lib/security/link-secret.test.ts
 - Done when: on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.
 - Live check: sql select not exists (select 1 from staff_commissions c where c.status = 'pending_approval' and c.updated_at < now() - interval '2 days' and not app.staff_is_test(c.staff_id) and app.commission_pay_problem(c.id) is null)
+- Checked: Jan 2 2027, live (yes or no): a person owed money is suspended and has no bank account, so before 8014 their pay could never go out.
+
+
+### REQ-1566 Suspended staff hold no staff role until an Admin gives it back (Jan 2 2027)
+- Status: in progress
+- Asked: Jan 2 2027 04:04 UTC (the owner)
+- Owner: "Finish all ur work, use as many agents in parallel as u can"
+- Rule: follows from REQ-1272 and the staff access rules. A person whose access is suspended (days away, townhalls missed) holds no staff role on the website, in the phone app, in browser calls, in the calendar link or in the database until an Admin gives it back; then everything is as before. Their pay page (8014), their emails, their extension, the commission on what they sold and any renter or owner account of theirs stay. An Admin is never suspended.
+- Proof: supabase/migrations/8029_req1566_suspended_staff_hold_no_staff_role.sql; web/src/server/door.ts; web/src/server/academy.ts
+- Test: supabase/tests/99_r35c_payroll.sql (REQ-1566 lines)
+- Done when: on the live site a suspended person holds no staff role in any check, and an active one keeps theirs.
+
 
 ### REQ-1269 Agents read the renter's calls, a call saying the car is back stops the late notices, no promised calls, no "To be confirmed" place (Dec 22 2026)
 - Status: done
