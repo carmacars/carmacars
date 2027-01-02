@@ -9,7 +9,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFil
 import { createServer } from 'node:http';
 import path from 'node:path';
 
-const API = '/api/m/v1'; const LOCAL = '/_local/vehicle-public/'; const SITE = '@@SITE@@';
+const API = '/api/m/v1'; const LOCAL = '/_local/vehicle-public/'; const SITE = '@@SITE@@'; const LIVE = 'https://carmacars.ca';
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.ico': 'image/x-icon' };
 const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 24);
 const bodyOf = (req) => new Promise((done) => { const all = []; req.on('data', (d) => all.push(d)); req.on('end', () => done(Buffer.concat(all))); });
@@ -32,12 +32,13 @@ function page(web, req, res) {
   const f = [at, `${at}.html`].find((x) => existsSync(x) && statSync(x).isFile()) ?? path.join(web, 'index.html');
   res.writeHead(200, { 'content-type': TYPE[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); res.end(readFileSync(f));
 }
-const ofSite = (u) => /^\/(api|_local|sample-photos|site-plates|cutout|_next\/image|brand|media)\b/.test(u);
+const ofSite = (u) => /^\/(api|_local|sample-photos|addon-photos|photos|site-plates|cutout|_next\/image|brand|media)\b/.test(u);
+const PICTURE = /(?<=["'(]|localhost:\d+)\/(?:_local\/vehicle-public|sample-photos|addon-photos|photos|site-plates|brand)\/[^"'\\ )?]+\.(?:svg|jpe?g|png|webp)/g;
 const listen = (server, port) => new Promise((done) => { server.listen(port, () => done(server)); });
 
 export function record({ dir, up, port, web }) {
   mkdirSync(path.join(dir, 'files'), { recursive: true });
-  const people = new Map(); // access token to email
+  const people = new Map(); const pictures = new Set(); // access token to email; the pictures asked for
   return listen(createServer(async (req, res) => {
     if (web && !ofSite(req.url)) return page(web, req, res);
     const body = await bodyOf(req); const token = req.headers.authorization?.replace(/^Bearer /, '');
@@ -47,15 +48,24 @@ export function record({ dir, up, port, web }) {
     // the answers are for the iPhone app, though a browser asks
     for (const k of Object.keys(headers)) if (/^(origin|referer|sec-)/.test(k)) delete headers[k];
     if (headers['x-carmacars-app']) headers['x-carmacars-app'] = headers['x-carmacars-app'].replace('android', 'ios');
-    let r; try { r = await fetch(up + req.url, { method: req.method, headers, body: body.length ? body : undefined, redirect: 'manual' });
+    let r; try {
+      const ask = () => fetch(up + req.url, { method: req.method, headers, body: body.length ? body : undefined, redirect: 'manual' });
+      // the site's public pages as they are live: their scenes have the fleet's own cars, the seeded ones have none (Home stood black)
+      r = req.method === 'GET' && req.url.startsWith(`${API}/content/`) ? await fetch(LIVE + req.url).then((x) => (x.ok ? x : null), () => null) : null;
+      r ??= await ask();
+      // six people at once: "too many" is asked again, else the walk finds a page with no answer
+      for (let n = 0; n < 4 && req.method === 'GET' && (r.status === 429 || r.status >= 500); n += 1) { await new Promise((d) => { setTimeout(d, 3000); }); r = await ask(); }
       // a photo real-photos.mjs gave a sample car: the public one
-      if (r.status === 404 && req.url.startsWith(LOCAL)) r = await fetch(`https://carmacars.ca/storage/v1/object/public/vehicle-public/${req.url.slice(LOCAL.length)}`);
+      if (r.status >= 400 && req.url.startsWith(LOCAL)) r = await fetch(`${LIVE}/storage/v1/object/public/vehicle-public/${req.url.slice(LOCAL.length)}`);
+      if (r.status >= 400 && req.url.startsWith('/photos/')) r = await fetch(LIVE + req.url);
     } catch { res.writeHead(502); res.end(); return undefined; }
     const type = r.headers.get('content-type') ?? ''; let out = Buffer.from(await r.arrayBuffer());
     res.writeHead(r.status, { 'content-type': type, 'cache-control': 'no-store', ...(r.headers.get('location') ? { location: r.headers.get('location') } : {}) }); res.end(out);
     const said = isText(type) ? json(out) : null; const email = /\/auth\/(sign-in|refresh)$/.test(req.url) ? json(body)?.email ?? people.get(json(body)?.refresh_token) : null;
     if (email && said?.data?.access_token) { people.set(said.data.access_token, email); people.set(said.data.refresh_token, email); }
-    if (r.status >= 500 || r.status === 429) return undefined;
+    if (r.status >= 500 || r.status === 429) { console.log(`NOT KEPT ${r.status} ${req.method} ${req.url.split('?')[0]}`); return undefined; }
+    // a phone shows more of a list than the browser that asked: every picture an answer names is kept too
+    if (/json/.test(type)) for (const [at] of out.toString('utf8').matchAll(PICTURE)) if (!pictures.has(at)) { pictures.add(at); setTimeout(() => { void fetch(`http://localhost:${port}${at}`).then((x) => x.arrayBuffer()).catch(() => {}); }, pictures.size * 40); }
     if (isText(type)) out = Buffer.from(out.toString('utf8').replaceAll(up, SITE).replaceAll(`http://localhost:${port}`, SITE));
     const file = sha(out); writeFileSync(path.join(dir, 'files', file), out);
     const q = question(req, body, people.get(token));
@@ -75,16 +85,19 @@ function longer(o) {
   Object.values(o).forEach(longer);
 }
 
-/** Answers from the folder. `log` holds every question of the app with its time, in order: { t, ask, status }. */
-export async function replay({ dir, port, web }) {
+/** Answers from the folder. `log` holds every question of the app with its time, in order: { t, ask, status }.
+ *  `photos` (film-photos.mjs): real car photos in place of the drawings. `mine(req, body)`: an answer made up by the check itself. */
+export async function replay({ dir, port, web, photos, mine }) {
   const exact = new Map(); const loose = new Map(); const people = new Map(); const log = [];
   for (const l of readFileSync(path.join(dir, 'index.jsonl'), 'utf8').split('\n').filter(Boolean)) {
     const a = JSON.parse(l); exact.set(a.exact, a); loose.set(a.loose, a);
     if (a.exact.startsWith('sign-in ')) { const s = json(readFileSync(path.join(dir, 'files', a.file)))?.data; if (s) for (const t of [s.access_token, s.refresh_token]) people.set(t, a.exact.slice(8)); }
   }
   const server = await listen(createServer(async (req, res) => {
+    if (photos && req.url.startsWith('/sample-photos/film/')) { const b = await photos.bytes(req.url).catch(() => null); res.writeHead(b ? 200 : 404, { 'content-type': 'image/jpeg' }); res.end(b ?? undefined); return undefined; }
     if (web && !ofSite(req.url)) return page(web, req, res);
     const body = await bodyOf(req); const signIn = /\/auth\/(sign-in|refresh)$/.test(req.url);
+    const own = mine?.(req, body); if (own) { log.push({ t: Date.now(), ask: `${req.method} ${req.url}`, status: 200 }); res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(own)); return undefined; }
     const q = question(req, body, people.get(req.headers.authorization?.replace(/^Bearer /, '')));
     if (signIn) q.exact = q.loose = `sign-in ${json(body)?.email ?? people.get(json(body)?.refresh_token)}`;
     const a = exact.get(q.exact) ?? loose.get(q.loose);
@@ -92,7 +105,7 @@ export async function replay({ dir, port, web }) {
     if (!a) { res.writeHead(404, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, code: 'not_found', message: 'Not in this check.' })); return undefined; }
     let out = readFileSync(path.join(dir, 'files', a.file)); const here = `http://localhost:${port}`;
     if (isText(a.type)) {
-      const s = out.toString('utf8').replaceAll(SITE, here); const j = json(Buffer.from(s));
+      let s = out.toString('utf8').replaceAll(SITE, here); if (photos && /json/.test(a.type)) s = await photos.swap(s); const j = json(Buffer.from(s));
       // the kept sign-in lasts for the whole check
       if (signIn && j?.data?.expires_at) j.data.expires_at = Math.round(Date.now() / 1000) + 30 * 86400;
       if (j && /chat|thread|message/i.test(a.loose)) longer(j);

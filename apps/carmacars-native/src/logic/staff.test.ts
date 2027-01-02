@@ -1,24 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clockProblem, elapsed, emptyDraft, firstProblem, reportPayload, sections, type Draft, type JobFacts } from './field.ts';
+import { closeupSeq, nextDamage, clockProblem, elapsed, emptyDraft, firstProblem, reportPayload, sections, type Draft, type JobFacts } from './field.ts';
 import { createPhotoQueue, type QueuedPhoto, type Sent } from './photo-queue.ts';
 import { createSaved, mayKeep, type Cipher, type SavedFiles } from './saved.ts';
 import { mapsTo, parkedOf } from './trip.ts';
 import { heldMessage, holdsSales, homeTab, portalPath, tabsFor, staffTabs } from './roles.ts';
 import type { Roles } from '../shared.ts';
 
-const SHOTS = [{ seq: 1, shot: 'front', guide: null }, { seq: 2, shot: 'rear', guide: null }, { seq: 3, shot: 'odometer', guide: null }, { seq: 4, shot: 'fuel_gauge', guide: null }];
-const pickup: JobFacts = { kind: 'pickup', shots: SHOTS, unattended: false, detailsLater: false, odometerOutKm: null };
-const ret: JobFacts = { kind: 'return', shots: SHOTS, unattended: false, detailsLater: false, odometerOutKm: 42_000 };
+const pickup: JobFacts = { kind: 'pickup', unattended: false, detailsLater: false, odometerOutKm: null };
+const ret: JobFacts = { kind: 'return', unattended: false, detailsLater: false, odometerOutKm: 42_000 };
 const done = (o: Partial<Draft> = {}): Draft => ({ ...emptyDraft(), odometer_km: '42,180', fuel_pct: 88, keys_count: 2, cleanliness: 'clean', licence_seen: true, card_seen: true,
-  renter_signature_ref: 'bookings/b/pickup/signature_renter-1.png', staff_signature_ref: 'bookings/b/pickup/signature_staff-1.png', shotsDone: SHOTS.map((s) => s.shot), ...o });
+  renter_signature_ref: 'bookings/b/pickup/signature_renter-1.png', staff_signature_ref: 'bookings/b/pickup/signature_staff-1.png', photos: 1, ...o });
 
-test('handover: a pickup needs every photo, the readings, the licence and card checks, and both signatures', () => {
+test('handover: a pickup needs photos in any order, the readings, the licence and card checks, and both signatures', () => {
   const start = sections(pickup, emptyDraft());
   assert.deepEqual(start.map((s) => [s.key, s.done]), [['photos', false], ['readings', false], ['damage', true], ['checks', false], ['signatures', false]]);
-  assert.equal(firstProblem(pickup, emptyDraft()), '4 photos to take: Front, Rear, Odometer…');
+  assert.equal(firstProblem(pickup, emptyDraft()), 'Add photos of the car.');
   assert.equal(firstProblem(pickup, done()), null);
-  assert.equal(firstProblem(pickup, done({ shotsDone: ['front', 'rear', 'odometer'] })), '1 photo to take: Fuel gauge');
+  assert.equal(firstProblem(pickup, done({ photos: 0 })), 'Add photos of the car.');
   assert.equal(firstProblem(pickup, done({ odometer_km: '42.5' })), 'Enter the odometer in whole kilometres.');
   assert.equal(firstProblem(pickup, done({ fuel_pct: null })), 'Pick the fuel level.');
   assert.equal(firstProblem(pickup, done({ licence_seen: false })), 'Check the driver\'s licence.');
@@ -26,6 +25,10 @@ test('handover: a pickup needs every photo, the readings, the licence and card c
   assert.equal(firstProblem(pickup, done({ staff_signature_ref: null })), 'Sign as CarmaCars staff.');
 });
 
+test('handover: a booking with no card asks for no look at a card', () => {
+  assert.ok(sections(pickup, done({ card_seen: false })).some((s) => s.problems.includes('Check the card.')));
+  assert.equal(sections({ ...pickup, noCard: true }, done({ card_seen: false })).some((s) => s.problems.includes('Check the card.')), false);
+});
 test('handover: an unattended pickup asks for no renter signature and no licence check', () => {
   const j = { ...pickup, unattended: true };
   assert.equal(sections(j, emptyDraft()).some((s) => s.key === 'checks'), false);
@@ -44,6 +47,10 @@ test('handover: a return checks the odometer against the pickup, and takes "woul
 test('handover: damage needs where and what; what is sent has numbers, no blanks', () => {
   const dmg = { label: '', location: 'rear bumper', description: '', kind: 'scratch', size_cm: 4, position: null, is_new: true };
   assert.equal(firstProblem(ret, done({ damages: [dmg] })), 'Damage 1: say where it is and describe it.');
+  // the server takes no new damage without its close-up; the damage's own name never changes with its words
+  const d1 = { ...dmg, label: nextDamage([]), description: 'scratch' };
+  assert.equal(firstProblem(ret, done({ damages: [d1] })), 'Damage 1: photograph it.'); assert.equal(firstProblem(ret, done({ damages: [d1], closeups: ['D1'] })), null);
+  assert.equal(firstProblem(ret, done({ damages: [{ ...d1, is_new: false }] })), null); assert.deepEqual([nextDamage([{ label: 'D1' }, { label: 'D3' }]), closeupSeq('D1')], ['D4', 20]);
   const p = reportPayload(pickup, done({ damages: [{ ...dmg, description: '4 cm scratch, left of the plate' }], notes: '  ' }));
   assert.equal(p.odometer_km, 42180);
   assert.equal(p.fuel_or_charge_ok, true);
@@ -51,12 +58,15 @@ test('handover: damage needs where and what; what is sent has numbers, no blanks
   assert.equal((p.damages as unknown[]).length, 1);
   assert.equal(reportPayload(pickup, done({ fuel_pct: 50 })).fuel_or_charge_ok, false);
   assert.equal('fuel_or_charge_ok' in reportPayload(ret, done()), false);
+  assert.equal('return_confirmed' in reportPayload(ret, done()), false);
+  assert.equal(reportPayload(ret, done(), true).return_confirmed, true, 'REQ-1546: the tick that answers an early or late return');
+  assert.equal('return_confirmed' in reportPayload(pickup, done(), true), false);
 });
 
 test('handover: an interrupted job opens where it was left (the server\'s report fills the draft)', () => {
-  const d = emptyDraft({ odometer_km: 42180, fuel_pct: 75, keys_count: 2, cleanliness: 'clean', photos: [{ shot: 'front' }, { shot: 'front' }, { shot: 'rear' }], damages: [{ location: 'hood', description: 'chip' }] }, { odometer_km: 1, fuel_pct: 1 });
+  const d = emptyDraft({ odometer_km: 42180, fuel_pct: 75, keys_count: 2, cleanliness: 'clean', photos: [{ shot: 'other' }, { shot: 'other' }, { shot: 'damage_closeup' }], damages: [{ location: 'hood', description: 'chip' }] }, { odometer_km: 1, fuel_pct: 1 });
   assert.equal(d.odometer_km, '42180');
-  assert.deepEqual(d.shotsDone, ['front', 'rear']);
+  assert.equal(d.photos, 2, 'a close-up of damage is not one of them');
   assert.equal(d.damages[0]!.kind, 'other');
   assert.equal(emptyDraft(null, { odometer_km: 42000, fuel_pct: 100 }).odometer_km, '42000');
 });
@@ -130,6 +140,11 @@ test('REQ-1321: a photo taken with no signal waits, survives a restart and is se
   b.as('u1'); await until(() => sent.length === 2);
   await until(() => disk.list.length === 0);
   assert.deepEqual(sent, ['two.jpg', 'three.jpg']); assert.equal(b.arrived('j1', 'front', 1), true);
+  // REQ-1371: many of the car at once, in no set order: none replaces another, and they survive a restart too
+  online = false; for (const f of ['x.jpg', 'y.jpg', 'z.jpg']) b.add({ ...photo(f, 'other', 0), mode: 'add' });
+  assert.equal(b.waiting('j1').length, 3); assert.equal(disk.list.length, 3); await flush();
+  online = true; await until(() => b.waiting('j1').some((x) => x.state === 'failed')); await b.run();
+  assert.deepEqual(b.added('j1'), ['k/x.jpg', 'k/y.jpg', 'k/z.jpg']);
 });
 
 test('REQ-1321: a refused photo stops with the reason and does not hold the others; a signature answers when it arrives', async () => {

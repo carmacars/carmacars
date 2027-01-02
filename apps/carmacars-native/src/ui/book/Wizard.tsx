@@ -450,7 +450,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                 <Text style={[type.h3, { color: color.ink }]}>{byType?.label ?? (carName || WIZ.chooseCar)}</Text>
                 {byType ? <Text style={type.small} testID="rq-type-note">{finding && !car ? TYPE.finding : typeIssue || TYPE.promise(carName)}</Text> : null}
                 {noPick ? <Text style={s.link} accessibilityRole="button" onPress={() => setPickTry((n) => n + 1)}>{TYPE.again}</Text> : null}
-                {noPrice ? null : car ? <Text style={type.small}>{fromDay(car.from)}</Text> : option ? <Text style={type.small}>{fromDay(option.from)}</Text> : null}
+                {noPrice || byType ? null : car ? <Text style={type.small}>{fromDay(car.from)}</Text> : option ? <Text style={type.small}>{fromDay(option.from)}</Text> : null}
                 {!byType && option && !option.yearConfirmed ? <Text style={type.small}>{WIZ.yearLater}</Text> : null}
               </View>
               <Icon name="down" size={18} tint={color.onDark} />
@@ -651,7 +651,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
           <Text style={[type.small, { fontFamily: font.semi, color: color.ink }]} numberOfLines={1}>{WIZ.summary} {noPrice ? null : <Text style={type.small}>{WIZ.estimate}</Text>}</Text>
           <Text style={type.small} numberOfLines={1}>{byType?.label ?? (carName || WIZ.chooseToSee)}</Text>
         </View>
-        {d.coverage === '5' ? null : q?.quote && haveDates ? <Tween text={q.total} cents={q.quote.total_cents} style={type.h3} /> : car ? <Text style={type.h3}>{fromDay(car.from)}</Text> : option ? <Text style={type.h3}>{fromDay(option.from)}</Text> : null}
+        {d.coverage === '5' ? null : q?.quote && haveDates ? <Tween text={q.total} cents={q.quote.total_cents} style={type.h3} /> : byType ? byType.from_cents ? <Text style={type.h3}>{fromDay(byType.from_cents)}</Text> : null : car ? <Text style={type.h3}>{fromDay(car.from)}</Text> : option ? <Text style={type.h3}>{fromDay(option.from)}</Text> : null}
       </Pressable>
       <Sheet open={sheet === 'sum'} onClose={() => setSheet('')} title={noPrice ? WIZ.summary : `${WIZ.summary} ${WIZ.estimate}`}>
         {car ? <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center', marginBottom: space.sm }}>
