@@ -40,20 +40,27 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
   }
   const { user, aal, read } = await vaPage('/staff/fleet', ['fleet']);
   const now = requestNow();
-  const [b, cal, past] = await Promise.all([door<Board>(user.id, 'ops_read', 'field_board', focus, aal),
+  const tab = sp.tab === 'people' || sp.tab === 'feed' ? sp.tab : 'jobs';
+  const approve = one(sp.approve);
+  const whole = !focus.job && !focus.slot;
+  // REQ-318: every read together, and only what the open tab shows (they were five round trips one after another)
+  const ops = <T,>(on: boolean, name: string, none: T) => (on ? door<T>(user.id, 'ops_read', name, {}, aal).catch(() => none) : Promise.resolve(none));
+  const people = whole && (tab === 'people' || !!approve);
+  const [b, cal, past, wl, prep, calls, approvals, onboarding] = await Promise.all([door<Board>(user.id, 'ops_read', 'field_board', focus, aal),
     read<{ vehicles: CalVehicle[] }>('calendar', { from: new Date(now - 86_400_000).toISOString(), to: new Date(now + 2 * 86_400_000).toISOString() }).then((c) => c.vehicles).catch(() => [] as CalVehicle[]),
     // 0910: trips still open after their return time
-    door<{ rows: unknown[] }>(user.id, 'ops_read', 'past_trips', {}, aal).then((x) => x.rows.length).catch(() => 0)]);
+    door<{ rows: unknown[] }>(user.id, 'ops_read', 'past_trips', {}, aal).then((x) => x.rows.length).catch(() => 0),
+    // r35 part X (0930): each person's list of the day with its completion, and the onboarding prep
+    ops<WorkLists | null>(whole && tab === 'jobs', 'field_work_lists', null), ops<PrepList | null>(people, 'field_prep', null),
+    // 1068: the live calls of field applicants who passed the AI interview, in the hour before the townhall
+    ops<FieldCall[]>(people, 'field_call_slots', []),
+    // 1154: onboarding step 4, the staff waiting for an Admin or a Fleet team member to approve
+    ops<ApprovalRow[]>(people, 'staff_onboarding_approvals', []),
+    // r43: the same pipeline as the Admin's (staff stages only), when this role may read the list; else the approvals alone
+    ops<OnboardingRow[]>(people, 'staff_onboarding_list', [])]);
   const [photos, bookPics] = await Promise.all([carPhotos([...b.unscheduled, ...b.jobs, ...(b.one?.job ? [b.one.job] : [])]), bookingPics(b.no_shift_days.map((x) => x.booking_number))]);
-  if (focus.job || focus.slot) return <FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/staff" focus={focus} />;
-  // r35 part X (0930): each person's list of the day with its completion, and the onboarding prep
-  // 1068: the live calls of field applicants who passed the AI interview, in the hour before the townhall
-  const [wl, prep, calls] = await Promise.all([door<WorkLists>(user.id, 'ops_read', 'field_work_lists', {}, aal).catch(() => null), door<PrepList>(user.id, 'ops_read', 'field_prep', {}, aal).catch(() => null),
-    door<FieldCall[]>(user.id, 'ops_read', 'field_call_slots', {}, aal).catch(() => [] as FieldCall[])]);
-  // 1154: onboarding step 4, the staff waiting for an Admin or a Fleet team member to approve
-  const approvals = await door<ApprovalRow[]>(user.id, 'ops_read', 'staff_onboarding_approvals', {}, aal).catch(() => [] as ApprovalRow[]);
+  if (!whole) return <FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/staff" focus={focus} />;
   // REQ-1529: the one onboarding an alert opened
-  const approve = one(sp.approve);
   if (approve) {
     const rows = approvals.filter((a) => a.user_id === approve);
     return (<>
@@ -62,9 +69,6 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
       <p className="row"><Link prefetch={false} className="btn btn--ghost btn--sm" href="/staff/fleet?tab=people">Prep and onboarding</Link></p>
     </>);
   }
-  // r43: the same pipeline as the Admin's (staff stages only), when this role may read the list; else the approvals alone
-  const onboarding = await door<OnboardingRow[]>(user.id, 'ops_read', 'staff_onboarding_list', {}, aal).catch(() => [] as OnboardingRow[]);
-  const tab = sp.tab === 'people' || sp.tab === 'feed' ? sp.tab : 'jobs';
   return (
     <>
       {past > 0 && <PhoneWork grouped testId="past-trips-banner" rows={[{ id: 'past', icon: 'swap', urgent: true, title: 'Unfinished check-outs', sub: 'Still open after the return time', right: String(past), href: '/staff/past-trips' }]}><p className="alert alert--warn" role="status" data-testid="past-trips-banner"><span>{past} {past === 1 ? 'trip is' : 'trips are'} still open after the return time. <Link prefetch={false} className="link" href="/staff/past-trips">Unfinished check-outs</Link></span></p></PhoneWork>}
@@ -74,7 +78,7 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
       {tab === 'jobs' && <>
       {wl && <WorkListsPanel w={wl} />}
       <FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/staff" bookPics={bookPics} />
-      <MissingHandovers userId={user.id} aal={aal} mode="fleet" base="/staff" />
+      <MissingHandovers userId={user.id} aal={aal} mode="fleet" base="/staff" all={sp.missing === 'all'} />
       </>}
       {tab === 'people' && <>
       <h1 className="d3">Prep and onboarding</h1>
