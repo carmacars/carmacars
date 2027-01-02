@@ -82,6 +82,11 @@ status() {
   local out
   out="$(vps_ssh "sudo sh -c 'if [ ! -d $ST ]; then echo not installed; exit 0; fi; cat $ST/status.json 2>/dev/null; for d in outbox sent failed; do echo \"\$d: \$(ls $ST/\$d 2>/dev/null | wc -l)\"; done; docker ps --format \"container: {{.Names}} {{.Status}}\" | grep wa-relay || echo container: not running'")"
   sed 's/"code":"[^"]*"/"code":"(hidden)"/' <<<"$out"
+  # why it does not link: the time, state and error words of the last lines. The run's log is public, so every digit run of 5 or more and every mail-like word is hidden
+  echo "last lines:"
+  vps_ssh "sudo docker logs --tail 60 carmacars-wa-relay 2>&1 || true" \
+    | while IFS= read -r l; do if [[ "$l" == "{"* ]]; then jq -r '"\((.time // 0) / 1000 | floor | todate) \(.msg // "") \(.err.message // .error.message // "")"' <<<"$l" 2>/dev/null || true; elif [[ "$l" =~ ^20[0-9-]+T[0-9:.]+Z\ status ]]; then echo "$l"; fi; done \
+    | sed -E 's/[^ ]+@[^ ]+/(hidden)/g; s/[0-9]{5,}/(hidden)/g' | cut -c1-200 | tail -40
 }
 
 pair() {
