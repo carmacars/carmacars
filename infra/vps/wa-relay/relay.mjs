@@ -32,7 +32,7 @@
 import { readdir, readFile, writeFile, rename, mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import pino from 'pino';
-import { BROWSER, answerFor, pairExpired, siteReports } from './compose.mjs';
+import { BROWSER, answerFor, halfMade, pairExpired, siteReports } from './compose.mjs';
 import makeWASocket, { useMultiFileAuthState, fetchLatestBaileysVersion, DisconnectReason, downloadMediaMessage } from '@whiskeysockets/baileys';
 
 const STATE = process.env.WA_STATE_DIR ?? '/var/lib/carmacars-wa';
@@ -73,7 +73,11 @@ async function findGroup() {
 }
 
 async function start() {
-  const { state, saveCreds } = await useMultiFileAuthState(dirs.auth);
+  let { state, saveCreds } = await useMultiFileAuthState(dirs.auth);
+  if (halfMade(state.creds)) { // its code ran out: signing in with it is refused and looks like an unlinked number
+    await rm(dirs.auth, { recursive: true, force: true });
+    ({ state, saveCreds } = await useMultiFileAuthState(dirs.auth));
+  }
   const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: undefined }));
   sock = makeWASocket({ version, auth: state, logger: pino({ level: 'warn' }), printQRInTerminal: false, markOnlineOnConnect: false, syncFullHistory: false, browser: BROWSER });
   sock.ev.on('creds.update', saveCreds);

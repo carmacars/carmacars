@@ -53,6 +53,9 @@ export const PAIR_TTL_MS = 10 * 60_000;
 /** REQ-1532: WhatsApp makes a pairing code only for a system it knows. A name of our own was answered with bad-request (Jan 1 2027). */
 export const BROWSER = ['Ubuntu', 'Chrome', '22.04.4'];
 
+/** REQ-1532: a sign-in that asked for a code nobody typed. WhatsApp answers it with "logged out" (Jan 1 2027), so the next code starts clean. */
+export const halfMade = (creds) => Boolean(creds?.me && !creds.registered && !creds.account);
+
 export const pairExpired = (writtenMs, nowMs) => nowMs - writtenMs > PAIR_TTL_MS;
 
 /** REQ-1532: the question a message in a partner's chat answers. `open`: our questions in that chat, [{ id, message }]. A reply to one of
