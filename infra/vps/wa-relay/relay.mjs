@@ -32,7 +32,7 @@
 import { readdir, readFile, writeFile, rename, mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import pino from 'pino';
-import { answerFor, pairExpired, siteReports } from './compose.mjs';
+import { BROWSER, answerFor, pairExpired, siteReports } from './compose.mjs';
 import makeWASocket, { useMultiFileAuthState, fetchLatestBaileysVersion, DisconnectReason, downloadMediaMessage } from '@whiskeysockets/baileys';
 
 const STATE = process.env.WA_STATE_DIR ?? '/var/lib/carmacars-wa';
@@ -53,7 +53,7 @@ let status = { state: 'starting' };
 const setStatus = async (s) => {
   status = { ...s, at: new Date().toISOString() };
   await writeFile(join(STATE, 'status.json'), JSON.stringify(status) + '\n').catch(() => {});
-  log('status', s.state, s.code ? '(code shown in status.json)' : '');
+  log('status', s.state, s.code ? '(code shown in status.json)' : s.note ?? '');
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PAIR_FILE = join(STATE, 'pair-phone');
@@ -75,7 +75,7 @@ async function findGroup() {
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState(dirs.auth);
   const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: undefined }));
-  sock = makeWASocket({ version, auth: state, logger: pino({ level: 'warn' }), printQRInTerminal: false, markOnlineOnConnect: false, syncFullHistory: false, browser: ['CarmaCars server', 'Chrome', '1.0'] });
+  sock = makeWASocket({ version, auth: state, logger: pino({ level: 'warn' }), printQRInTerminal: false, markOnlineOnConnect: false, syncFullHistory: false, browser: BROWSER });
   sock.ev.on('creds.update', saveCreds);
   sock.ev.on('messages.upsert', ({ messages, type }) => { if (type === 'notify') for (const m of messages) void onMessage(m).catch((e) => log('message skipped', e.message)); });
   let asked = false;
@@ -89,7 +89,7 @@ async function start() {
       try { await setStatus({ state: 'waiting_for_link', code: await sock.requestPairingCode(phone) }); }
       catch (e) {
         // WhatsApp refuses more codes for a while: asking again only makes the wait longer, so this pair request is over
-        if (/rate-overlimit/i.test(e.message)) await rm(PAIR_FILE, { force: true }); else asked = false;
+        if (/rate-overlimit|bad-request/i.test(e.message)) await rm(PAIR_FILE, { force: true }); else asked = false;
         await setStatus({ state: 'waiting_for_link', note: `code not made: ${e.message}` });
       }
     }
@@ -159,7 +159,8 @@ async function onMessage(m) {
   const phone = await phoneOfSender(m);
   if (!phone) return;
   const who = await whoIs(phone);
-  if (intake ? !(who.staff || who.owner) : !who.owner) return; // other words: only an owner's go to the site (REQ-1218)
+  // other words: only an owner's go to the site (REQ-1218), and a staff member's number that answers an agent's question (REQ-1555)
+  if (intake || /^\W*\d{1,2}(?!\d)/.test(text) ? !(who.staff || who.owner) : !who.owner) return;
   const b = bursts.get(phone) ?? { jid, text: '', files: [], ids: [], timer: null };
   b.jid = jid;
   if (text.trim()) b.text = text.trim();

@@ -47,7 +47,7 @@ export const PARTNER_INTENTS: ReadonlyArray<Intent> = [
       { question: 'How many leads will I get?', answer: 'It depends on your cars, your rates and where they are, so we do not promise a number.' },
       { question: 'Who talks to the renter?', answer: '{{brand}} does. We take the booking, check the renter and collect the payment.' }] },
   { slug: 'list-your-fleet', kicker: 'List your fleet online', title: 'List your rental fleet online in {{place}} | {{brand}}', h1: 'List your rental fleet online in {{place}}',
-    lead: 'Put your whole fleet, or only the cars you want rented, on {{brand}}. Send them as a sheet, a feed or a CRM link, and keep your calendar current so renters only see cars that are free.',
+    lead: 'Put your whole fleet, or only the cars you want rented, on {{brand}}. Send them as a sheet, a feed or a CRM link, and keep your calendar current so renters only see cars that are available.',
     sections: [
       { h: 'Three ways to send your cars', p: 'Share a feed address, connect your CRM, or send a sheet of cars with their rates. Your photos are copied for a car that has none of ours, and your booked dates become blocks on the calendar.', icon: 'fleet' },
       { h: 'You decide which cars', p: 'Either side can take a car out of the program with 14 days notice, but not while it has a confirmed booking. The partner agreement lists the cars it covers.', icon: 'check' }],

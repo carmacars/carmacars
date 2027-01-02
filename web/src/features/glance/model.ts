@@ -204,7 +204,7 @@ function boardOf(g: GlanceInput, today: Row[]): GlanceBoard | null {
       lead: { value: paid === null ? String(out) : dollars(paid), label: paid === null ? 'cars out now' : g.earned!.final ? 'paid out this month' : 'earned this month', tone: 'green', until: null, path: '/owner' },
       next: trips.map(({ inn, at, t }) => ({ kind: inn ? 'in' as const : 'out' as const, at, time: new Date(at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: TZ }), car: shortCar(t.vehicle_name), note: inn ? 'Goes out' : 'Comes back', late: false, path: '/owner' })) };
   }
-  if (g.roles.renter) return { who: 'renter', title: 'CarmaCars', path: '/cars', lead: { value: 'Book a car', label: 'See what is free this week', tone: 'red', until: null, path: '/cars' }, stats: [], chart: null, next: [], nothing: '' };
+  if (g.roles.renter) return { who: 'renter', title: 'CarmaCars', path: '/cars', lead: { value: 'Book a car', label: 'See what is available this week', tone: 'red', until: null, path: '/cars' }, stats: [], chart: null, next: [], nothing: '' };
   return null;
 }
 
@@ -291,7 +291,7 @@ function facesOf(g: GlanceInput, today: Row[]): GlanceFace[] {
     if (paid !== null) out.push(face({ key: 'earned', name: 'This month', label: g.earned!.final ? 'Paid out' : 'This month', value: shortDollars(paid), icon: 'money', ...more, money: true }));
   }
   if (g.roles.renter && g.rewards) out.push(face({ key: 'rewards', name: 'Rewards', label: 'Points', value: g.rewards.points, path: '/account/rewards', icon: 'won', car: stage('Rewards', g.rewards.tier, '/account/rewards'), nothing: g.rewards.line }));
-  if (g.roles.renter && !trip && !g.roles.owner) out.unshift(face({ key: 'book', name: 'Book a car', label: 'CarmaCars', value: 'Book', path: '/cars', icon: 'car', car: stage('Any day', 'Find your car', '/cars'), nothing: 'See what is free this week' }));
+  if (g.roles.renter && !trip && !g.roles.owner) out.unshift(face({ key: 'book', name: 'Book a car', label: 'CarmaCars', value: 'Book', path: '/cars', icon: 'car', car: stage('Any day', 'Find your car', '/cars'), nothing: 'See what is available this week' }));
   return out;
 }
 

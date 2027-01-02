@@ -50,6 +50,9 @@ export const postsFrom = (text) => text.split('\n').flatMap((l) => {
 /** One `wa-relay.sh pair` run waits 10 minutes. A request older than that is dropped: left in place, every reconnect asked WhatsApp
  *  for another code until it refused all of them (rate-overlimit, Dec 18 to 23), so the number could never be linked. */
 export const PAIR_TTL_MS = 10 * 60_000;
+/** REQ-1532: WhatsApp makes a pairing code only for a system it knows. A name of our own was answered with bad-request (Jan 1 2027). */
+export const BROWSER = ['Ubuntu', 'Chrome', '22.04.4'];
+
 export const pairExpired = (writtenMs, nowMs) => nowMs - writtenMs > PAIR_TTL_MS;
 
 /** REQ-1532: the question a message in a partner's chat answers. `open`: our questions in that chat, [{ id, message }]. A reply to one of

@@ -299,7 +299,7 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
   const assign = () => act(async () => { const r = await liveDo<{ name: string | null }>('live_assign', { session_id: v.id, kind: sug?.kind }); return r.name ? `Assigned to ${r.name}, with a task.` : 'A task is waiting for Sales.'; });
   const similar = async () => {
     setBusy(true);
-    try { const r = await liveRead<{ message: string; cars: unknown[] }>('live_similar', { session_id: v.id }); setText(r.message); setComposing(true); setMsg(r.cars.length ? 'Check the message, then press Send.' : 'No similar car is free for those dates.'); }
+    try { const r = await liveRead<{ message: string; cars: unknown[] }>('live_similar', { session_id: v.id }); setText(r.message); setComposing(true); setMsg(r.cars.length ? 'Check the message, then press Send.' : 'No similar car is available for those dates.'); }
     catch (er) { setMsg(er instanceof Error ? er.message : 'That did not work'); } finally { setBusy(false); }
   };
   const band = v.band ?? null;
@@ -355,7 +355,7 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
               <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={() => void invite(preview, sug.kind)} data-testid="act-invite">Invite to chat with this message</button>}
             {!v.chat && preview && <button type="button" className="btn btn--quiet btn--sm" onClick={() => { setText(preview); setComposing(true); }}>Edit the message</button>}
             {(sug.action === 'similar' || v.signals.some((s) => s.kind === 'unavailable')) && !v.chat &&
-              <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => void similar()} data-testid="act-similar">Suggest a similar free car</button>}
+              <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => void similar()} data-testid="act-similar">Suggest a similar available car</button>}
             {cfg.discount.can && <button type="button" className={`btn btn--sm ${sug.action === 'discount' ? 'btn--primary' : 'btn--ghost'}`} disabled={busy} onClick={() => void discount()} data-testid="act-discount">Offer a {cfg.discount.percent}% discount code</button>}
             {!v.assigned && <button type="button" className={`btn btn--sm ${sug.action === 'assign' ? 'btn--primary' : 'btn--ghost'}`} disabled={busy} onClick={() => void assign()} data-testid="act-assign">Assign to Sales</button>}
           </p>

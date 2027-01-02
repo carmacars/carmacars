@@ -52,7 +52,7 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
         <Tile k="overdue" href="#back" label="Overdue" n={overdue} urgent={overdue > 0} note={overdue ? 'not back yet' : 'all on time'} />
         <Tile k="going" href="#going" label="Going out" n={going.length} note="next 72 hours" />
         {money7 && <Tile k="money" href="#money" label="Payments due" n={money7.length} urgent={moneyLate > 0} note={`${money(moneyCents)} in 7 days${moneyLate ? `, ${moneyLate} overdue` : ''}`} />}
-        <Tile k="free" href="#free" label="Free cars" n={free.length} note={shop.length ? `${shop.length} in the shop` : 'ready to rent'} />
+        <Tile k="free" href="#free" label="Available cars" n={free.length} note={shop.length ? `${shop.length} in the shop` : 'ready to rent'} />
       </ul>
       <div className="bn-bar">
         <div className="bn-chips" role="group" aria-label="Bill to">
@@ -146,9 +146,9 @@ export function BookingsNow({ initial: first, at, src, base }: { initial: Board 
         )}
 
         <section className="bn-sec bn-sec--free" id="free" aria-labelledby="bn-free-h" data-testid="bn-free">
-          <header className="bn-sec__head"><h2 id="bn-free-h">Free now <span className="bn-count">{free.length}</span></h2>
+          <header className="bn-sec__head"><h2 id="bn-free-h">Available now <span className="bn-count">{free.length}</span></h2>
             <p className="bn-sec__note">{shop.length ? `${shop.length} in maintenance or cleaning` : 'Longest idle first'}{s.partner_cars ? `. Partners' cars on request: ${s.partner_cars}` : ''}</p></header>
-          {cars.length ? <ul className="bn-cars">{[...free, ...shop].map((c) => <FreeTile key={c.id} c={c} now={now} base={base} />)}</ul> : <p className="bn-none">{b.cars.length ? 'No free car matches the filter.' : 'Every car is out or booked.'}</p>}
+          {cars.length ? <ul className="bn-cars">{[...free, ...shop].map((c) => <FreeTile key={c.id} c={c} now={now} base={base} />)}</ul> : <p className="bn-none">{b.cars.length ? 'No available car matches the filter.' : 'Every car is out or booked.'}</p>}
         </section>
       </div>
     </div>

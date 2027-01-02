@@ -42,10 +42,10 @@ export default async function FindCar({ searchParams }: { searchParams: Promise<
       <form action="/staff/cars" className="adm-filters">
         <label className="field"><span className="label">From</span><DateInput className="input" type="date" name="from" defaultValue={from} /></label>
         <label className="field"><span className="label">To</span><DateInput className="input" type="date" name="to" defaultValue={to} /></label>
-        <button className="btn btn--ghost btn--sm" type="submit">Show free cars</button>
+        <button className="btn btn--ghost btn--sm" type="submit">Show available cars</button>
       </form>
-      <p className="small muted">{dated ? `${shown.length} cars free from ${from} to ${to}.` : 'Pick dates to see only the cars that are free.'} For a partner car, ask the partner if it is free before you promise it.</p>
-      <Table order="cars that are free, by kind and price" rows={shown as unknown as Array<Record<string, unknown>>} empty="No cars match." testId="available-cars-table" cols={[
+      <p className="small muted">{dated ? `${shown.length} cars available from ${from} to ${to}.` : 'Pick dates to see only the cars that are available.'} For a partner car, ask the partner if it is available before you promise it.</p>
+      <Table order="cars that are available, by kind and price" rows={shown as unknown as Array<Record<string, unknown>>} empty="No cars match." testId="available-cars-table" cols={[
         { key: 'name', label: 'Car' }, { key: 'supply_group', label: 'Whose', render: (r) => SUPPLY_LABEL[(r.supply_group as SupplyGroup | undefined) ?? 'ours'] },
         { key: 'daily_rate_cents', label: 'Daily rate', render: (r) => (r.price_on_request ? `Price on request${r.price_note ? ` (${r.price_note})` : ''}` : r.daily_rate_cents ? `$${(Number(r.daily_rate_cents) / 100).toFixed(0)}` : 'none') },
         { key: 'offer', label: '', render: (r) => <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/staff/offers/new?car=${String(r.id)}${dated ? `&from=${from}&to=${to}` : ''}`}>Send an offer</Link> }]} />

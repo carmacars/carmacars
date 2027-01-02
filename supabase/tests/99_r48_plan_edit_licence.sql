@@ -105,7 +105,7 @@ insert into test.r8z select 't3', jsonb_build_object('total', (test.r8zb('b3')).
 -- car1 is out with b1 from day 5 to day 34: moving b3 there over those days is refused; car2 free on b3's own dates
 select test.throws('a car that is not free: refused', format($$select app.door(%L, 'aal2', 'ops_do', 'booking_staff_edit', %L)$$, test.id('r8z_admin'),
   jsonb_build_object('booking', (test.r8zb('b3')).booking_number, 'changes', jsonb_build_object('vehicle_id', (test.r8zv('car1') ->> 'vehicle_id')::uuid,
-    'pickup_at', date_trunc('hour', now()) + interval '10 days', 'return_at', date_trunc('hour', now()) + interval '13 days'), 'reason', 'Move to a free car')), 'not free');
+    'pickup_at', date_trunc('hour', now()) + interval '10 days', 'return_at', date_trunc('hour', now()) + interval '13 days'), 'reason', 'Move to a free car')), 'not available');
 insert into test.r8z select 'e3', app.door(test.id('r8z_admin'), 'aal2', 'ops_do', 'booking_staff_edit', jsonb_build_object('booking', (test.r8zb('b3')).booking_number,
   'changes', jsonb_build_object('vehicle_id', (test.r8zv('car1') ->> 'vehicle_id')::uuid), 'reason', 'The renter asked for another car'));
 select test.eq('the car changed', (test.r8zb('b3')).vehicle_id, (test.r8zv('car1') ->> 'vehicle_id')::uuid);

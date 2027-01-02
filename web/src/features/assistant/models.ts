@@ -73,7 +73,7 @@ export function fakeStep(text: string, tools: ToolName[]): Step {
   if (/\b(send|make|create)\b.*\boffer\b/.test(l) && has('create_offer')) return { action: 'ask', question: 'Which car, the pickup and return (date and time), and the customer (a name, email or phone on file, or a new customer\'s name, email, mobile and date of birth)?', options: [] };
   if (/\b(add|new)\b.*\brental\b/.test(l) && has('add_rental')) return { action: 'ask', question: 'Which car, the pickup and return (date and time), and the renter\'s name, email and mobile?', options: [] };
   if (/\binsur/.test(l)) return { action: 'reply', reply: 'Marking a car insured is done on the car\'s page, not in the assistant yet.' };
-  return { action: 'reply', reply: 'I can tell you what needs doing today, find bookings, renters, owners, cars and invoices, check which cars are free, and prepare changes for you to confirm. What do you need?' };
+  return { action: 'reply', reply: 'I can tell you what needs doing today, find bookings, renters, owners, cars and invoices, check which cars are available, and prepare changes for you to confirm. What do you need?' };
 }
 
 export function fakeModel(): AssistantModel {
