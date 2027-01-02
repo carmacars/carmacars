@@ -6,3 +6,11 @@ ok    admin, app behind: /admin/messages?c=r:f2dd4984-c61b-4844-ac80-e1a705d8db0
 ok    admin, app closed: /admin/messages?c=r:f2dd4984-c61b-4844-ac80-e1a705d8db04
 ok    field, app open: /staff/field/jobs/db77e1f8-d02d-41b6-accb-c259752a0511
 ok    field, app behind: /staff/field/jobs/db77e1f8-d02d-41b6-accb-c259752a0511
+ok    field, app closed: /staff/field/jobs/db77e1f8-d02d-41b6-accb-c259752a0511
+ok    renter, app open: /account/bookings/S-00042
+ok    renter, app behind: /account/bookings/S-00042
+ok    renter, app closed: /account/bookings/S-00042
+ok    owner, app open: /owner/vehicles/1d16f740-967e-4340-a9cf-15c305b3af40
+ok    owner, app behind: /owner/vehicles/1d16f740-967e-4340-a9cf-15c305b3af40
+ok    owner, app closed: /owner/vehicles/1d16f740-967e-4340-a9cf-15c305b3af40
+ALERT TAPS PASSED (15)

@@ -24,3 +24,55 @@ PID    COMMAND         %CPU MEM
 1871   backboardd      0.0  57M 
 159    WindowServer    0.0  54M 
 1601   diskimagesiod   0.0  48M 
+Sat Jan  2 00:56:29 UTC 2027
+ 0:56  up 23 mins, 1 user, load averages: 119.58 125.14 123.29
+Load Avg: 119.58, 125.14, 123.29 
+CPU usage: 41.23% user, 58.76% sys, 0.0% idle 
+SharedLibs: 189M resident, 33M data, 41M linkedit.
+MemRegions: 89423 total, 700M resident, 121M private, 895M shared.
+PhysMem: 6984M used (1951M wired, 2914M compressor), 168M unused.
+VM: 317T vsize, 6144M framework vsize, 300(0) swapins, 10292(0) swapouts.
+Networks: packets: 2148171/2838M in, 169666/37M out.
+Disks: 1202752/33G read, 301499/12G written.
+
+PID    COMMAND          %CPU MEM 
+1837   SimRenderServer  0.0  193M
+1840   SimMetalHost     0.0  193M
+1849   SpringBoard      0.0  169M
+41682  CarmaCars        0.0  152M
+28080  xcodebuild       0.0  95M 
+28682  Gestures-Runner  0.0  94M 
+1079   Runner.Worker    0.0  90M 
+1069   Runner.Listener  0.0  75M 
+449    Spotlight        0.0  74M 
+2878   MercuryPosterExt 0.0  64M 
+1841   SimMetalHost     0.0  61M 
+1871   backboardd       0.0  60M 
+2800   Family           0.0  60M 
+159    WindowServer     0.0  54M 
+Sat Jan  2 00:57:23 UTC 2027
+ 0:57  up 24 mins, 1 user, load averages: 117.83 121.93 122.11
+Load Avg: 117.83, 121.93, 122.11 
+CPU usage: 53.58% user, 46.41% sys, 0.0% idle 
+SharedLibs: 132M resident, 30M data, 40M linkedit.
+MemRegions: 89778 total, 669M resident, 123M private, 887M shared.
+PhysMem: 6911M used (1923M wired, 2822M compressor), 237M unused.
+VM: 319T vsize, 6144M framework vsize, 324(0) swapins, 10520(0) swapouts.
+Networks: packets: 2302759/3044M in, 175632/38M out.
+Disks: 1242575/35G read, 304944/13G written.
+
+PID    COMMAND          %CPU MEM 
+1840   SimMetalHost     0.0  193M
+43733  CarmaCars        0.0  176M
+1849   SpringBoard      0.0  170M
+1837   SimRenderServer  0.0  167M
+1079   Runner.Worker    0.0  91M 
+1841   SimMetalHost     0.0  82M 
+1069   Runner.Listener  0.0  75M 
+449    Spotlight        0.0  74M 
+2878   MercuryPosterExt 0.0  70M 
+1871   backboardd       0.0  61M 
+2800   Family           0.0  60M 
+159    WindowServer     0.0  54M 
+2799   WidgetRenderer_D 0.0  52M 
+1601   diskimagesiod    0.0  48M 
