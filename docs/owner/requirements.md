@@ -18112,3 +18112,4 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live now without code: Finance agent Extra instructions (Agent desk) and task AG-7067.
 - Test: one database test per cause in a) to e)
 - Done when: each cause above has a passing test and is live, and nobody owing money is left without a next request date or an open question.
+- Added Jan 2, 2 pm: two more causes to build for. (7) Renter invoices outside a booking's balance (INV- records) are not read by collect_owed, so the Finance agent never chases them. (8) Invoices replaced by a combined one were left open, so the overdue reminder still goes out for a replaced invoice.
