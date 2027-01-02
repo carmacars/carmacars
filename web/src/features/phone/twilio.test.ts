@@ -226,6 +226,7 @@ test('r48 CM: a Voice SDK error is named with its code', async () => {
   assert.match(httpReason(403, 'The phone could not start'), /refused it \(403\)/);
   assert.match(httpReason(400, 'The phone could not start'), /\(400\)/);
   assert.match(voiceErrorText({ code: 31401 }), /microphone/);
+  assert.match(voiceErrorText({ code: 18, message: 'The operation is insecure.' }), /Reload the page/, 'REQ-1172');
   assert.match(voiceErrorText({ code: 12345 }), /\(12345\)/);
   assert.match(voiceErrorText(null), /did not go through/);
 });
