@@ -41,3 +41,7 @@ cs: signed in
 11:29:38 cs 1/12 /more
 11:30:56 cs 2/12 /s?path=%2Fstaff
 11:32:21 cs 3/12 /s?path=%2Fstaff%2Fmessages
+11:33:42 cs 4/12 /s?path=%2Fstaff%2Fbookings
+11:34:51 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
+11:36:49 cs 6/12 /s?path=%2Fstaff%2Frequests
+11:37:55 cs 7/12 /s?path=%2Fstaff%2Fcalendar
