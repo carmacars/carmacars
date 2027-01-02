@@ -23435,5 +23435,20 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')"
     ]
+  },
+  {
+    "id": "REQ-1553",
+    "title": "Every answered call, every car owner and every waiting customer gets a next step, by the agents alone (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027 8:27 pm Toronto (the owner)",
+    "owner_quote": "\"there was a call made with that I picked up, and we had a conversation, and you never contacted them or chased them as a lead, and you never did the things that were instructed in the call. You fixed that permanently. There's a lot of things that you're not chasing with leads and requests and follow-ups that I have to keep reminding you of, and that's not right. You should know to do this stuff automatically. Even within the emails, there's very clear owner leads in the emails that you're not chasing when you should be chasing them.\"",
+    "rule": null,
+    "done_when": "live, a real answered call had what was agreed done and written by an agent with nobody asking, and a real owner email got an agent's answer and a second follow-up.",
+    "proof": "supabase/migrations/8003_req1553_every_call_and_owner_lead_gets_its_next_step.sql, office-agent/briefs/common.md (7), office-agent/briefs/sales.md (CAR OWNERS, CHASE); waits for its release",
+    "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1553)",
+    "live_checks": [
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8003')"
+    ]
   }
 ]

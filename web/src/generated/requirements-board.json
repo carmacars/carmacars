@@ -14458,5 +14458,15 @@
   "done_when": "live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.",
   "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)"
+ },
+ {
+  "id": "REQ-1553",
+  "title": "Every answered call, every car owner and every waiting customer gets a next step, by the agents alone (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027 8:27 pm Toronto (the owner)",
+  "done_when": "live, a real answered call had what was agreed done and written by an agent with nobody asking, and a real owner email got an agent's answer and a second follow-up.",
+  "reason": "migrations/8003_req1553_every_call_and_owner_lead_gets_its_next_step.sql, office-agent/briefs/common.md (7), office-agent/briefs/sales.md (CAR OWNERS, CHASE); waits for its release",
+  "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1553)"
  }
 ]

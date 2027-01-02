@@ -2320,7 +2320,12 @@
     "admins": [
      "Marketing emails skip office, machine and our own mailboxes.",
      "Logs > Emails shows how late emails really are: a planned wait until 10 am no longer counts.",
-     "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it."
+     "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it.",
+     "After you answer a call, an agent does what you agreed and writes to the customer. Agent desk shows it as Do what was agreed on the call.",
+     "Car owners who email or send the form get up to four follow-ups, as owners."
+    ],
+    "staff": [
+     "An agent writes to your caller after the call with what was agreed. Text them yourself and the agent waits two hours."
     ]
    }
   }
