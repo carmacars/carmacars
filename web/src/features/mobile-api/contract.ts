@@ -152,7 +152,7 @@ export const ROUTES = {
   'trip.licence': send('POST', '/trips/:number/licence', obj({ licence_number: str({ min: 3, max: 40, what: 'The licence number' }), licence_class: str({ min: 1, max: 20 }), licence_issuer: str({ min: 2, max: 100 }), licence_expiry: str({ re: DAY, what: 'The expiry date' }) })),
   'trip.checkinPhoto': photo('/trips/:number/checkin/photos'),
   'trip.checkin': send('POST', '/trips/:number/checkin', obj({ at: opt(str({ max: 40 })), odometer_km: opt(str({ max: 12 })), fuel_pct: opt(str({ max: 6 })), note: opt(str({ max: 2000 })),
-    photos: arr(photoRef, { max: 40 }), reading: opt(bag({ maxBytes: 8000 })), reused: opt(bool) })),
+    photos: arr(photoRef, { max: 40 }), reading: opt(bag({ maxBytes: 8000 })), reused: opt(bool), save_key: opt(str({ max: 60 })) })),
   // REQ-1433: the car's last check-out, to accept as the check-in (preview first, then the copy)
   'trip.checkinPrevious': send('POST', '/trips/:number/checkin-previous', obj({ preview: opt(bool) })),
   'trip.returnPhoto': photo('/trips/:number/return/photos'),

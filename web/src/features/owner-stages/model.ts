@@ -1,6 +1,7 @@
 // The owner pipeline (r50, migration 4511): one stage tracker per owner and car. The database decides every stage
 // (app.owner_stage_track); this words it for the viewer and picks the one action they may take. Pure: unit-tested in
 // model.test.ts.
+import { plateMissing } from '../vehicles/plate.ts';
 
 export type StageCode = 'application' | 'terms' | 'incorporate' | 'agreements' | 'documents' | 'transfer' | 'registration' | 'fleet_policy' | 'inspection' | 'listed';
 export type StageState = 'done' | 'current' | 'todo' | 'not_needed';
@@ -66,13 +67,37 @@ export interface OwnerNow { step: string; mine: boolean; kicker: string; label: 
 export function ownerNow(t: Track): OwnerNow | null {
   const c = t.current;
   if (!c) return null;
+  const rest = { expected: c.expected, bring: null, where: null, whereUrl: null, late: null, after: t.after ?? null, items: [], blockers: [] };
+  // the insurer needs the plate: it is the owner's to add, though the stage is ours (REQ-474)
+  if (c.code === 'fleet_policy' && plateMissing(t.plate)) return { ...rest, step: c.code, mine: true, kicker: 'Your turn', label: 'Add your plate', text: 'Add the plate of your car.', why: 'We need it to put the car on our insurance. Keep your own insurance until we confirm in writing.',
+    action: { label: 'Add the plate', href: `/owner/vehicles/${t.vehicle_id}#plate` } };
   const m = c.actor !== 'owner' ? t.meanwhile ?? null : null;
   const late = c.actor !== 'owner' && t.late ? 'This is taking longer than we said. Our team has been alerted; you do not need to do anything.' : null;
   if (m) return { step: m.code, mine: true, kicker: 'You can do this now', label: m.label, text: `${c.owner_text}`, why: m.why, expected: m.expected, bring: null, where: null, whereUrl: null,
     action: { label: m.code === 'sign' ? 'Read and sign' : 'Open my profile', href: m.href }, late, after: null, items: [], blockers: [] };
   const mine = c.actor === 'owner';
-  return { step: c.code, mine, kicker: waitsOn(c.actor, 'owner'), label: c.owner_label ?? c.label, text: c.owner_text, why: c.owner_why ?? null, expected: c.expected, bring: mine ? c.bring || null : null,
+  const now: OwnerNow = { step: c.code, mine, kicker: waitsOn(c.actor, 'owner'), label: c.owner_label ?? c.label, text: c.owner_text, why: c.owner_why ?? null, expected: c.expected, bring: mine ? c.bring || null : null,
     where: c.where || null, whereUrl: c.where_url, action: actionFor(c, 'owner'), late, after: t.after ?? null, items: mine ? c.items : [], blockers: c.blockers };
+  const left = c.items.filter((i) => !i.done);
+  // signed once already: what is left is the witnesses, so it does not ask to sign the agreements again (REQ-474)
+  if (mine && c.code === 'agreements' && now.action && left.length && left.every((i) => /witness/i.test(i.label))) {
+    return { ...now, label: 'Sign with your witnesses', why: 'Your agreements are signed. Forms C and D also need witnesses beside you.', action: { ...now.action, label: 'Sign with your witnesses' } };
+  }
+  // sent and being checked: nothing for the owner to upload
+  if (!mine && c.code === 'documents' && left.length && left.every((i) => i.state === 'waiting')) {
+    return { ...now, label: 'We check your documents', text: 'Your documents are with us. We tell you if one has to be taken again.', why: null };
+  }
+  return now;
+}
+
+/** REQ-474: a car's card says the same next step as the tracker above it (one next step, not two). */
+export function withStageNext<T extends { vehicle_id: string; next: { item: string; waits_on: string; action: string | null } | null }>(cars: T[], d: Stages | null): T[] {
+  return cars.map((v) => {
+    const t = d?.cars.find((c) => c.vehicle_id === v.vehicle_id);
+    if (!t) return v;
+    const n = ownerNow(t);
+    return { ...v, next: n ? { item: n.label, action: null, waits_on: n.mine ? 'owner' : 'carmacars' } : null };
+  });
 }
 
 /** A link of an action for a portal: {base} is /admin or /staff. */
@@ -111,9 +136,27 @@ export function uploadKinds(t: Track | null): string[] {
   if (!t) return [];
   const docs = t.stages.find((s) => s.code === 'documents')?.items.map((i) => i.kind).filter((k): k is string => !!k) ?? [];
   const transfer = t.stages.find((s) => s.code === 'transfer');
-  const extra = transfer ? transfer.items.map((i) => i.kind).filter((k): k is string => !!k) : [];
-  const reg = t.stages.some((s) => s.code === 'registration') ? ['new_registration'] : [];
+  // a later step's papers are asked for when that step comes (REQ-474: no new permit before the visit)
+  const reached = (s?: Stage) => !!s && s.state !== 'todo';
+  const extra = reached(transfer) ? transfer!.items.map((i) => i.kind).filter((k): k is string => !!k) : [];
+  const reg = reached(t.stages.find((s) => s.code === 'registration')) ? ['new_registration'] : [];
   return [...new Set([...docs, ...extra, ...reg])];
+}
+
+/** A document the car page shows as received: the step's item says so, or a photo of it is on file (the new permit has no
+ *  item of its own once sent). The website and the app (REQ-474). */
+export function docReceived(t: Track | null, photos: Array<{ vehicle_id: string | null; kind: string; review_status: string }>, vehicleId: string, kind: string): boolean {
+  return (t?.stages.flatMap((x) => x.items).find((i) => i.kind === kind)?.done ?? false) || photos.some((p) => p.vehicle_id === vehicleId && p.kind === kind && p.review_status !== 'rejected');
+}
+
+/** REQ-474: the plate is asked first only when the car is at that point; before then it sits under the documents. */
+export function plateComesFirst(t: Track | null): boolean {
+  return !t || ['fleet_policy', 'inspection', 'listed'].includes(t.stage ?? 'listed');
+}
+
+/** Whose cars take the stages' wording: not a partner's, not a fleet supplier's (its car page draws none). */
+export function hasStages(home: { kind?: string | null; fleet_supplier?: boolean | null; vehicles: unknown[] }): boolean {
+  return home.kind !== 'partner' && !home.fleet_supplier && home.vehicles.length > 0;
 }
 
 /** The upload tile of each document kind on the owner's car page. */

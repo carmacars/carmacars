@@ -1,0 +1,22 @@
+{
+  "what": "a car rental company",
+  "unseen": "where the car or the key is",
+  "time_zone": "America/Toronto",
+  "readers": [
+    "cs",
+    "sales",
+    "fleet",
+    "finance"
+  ],
+  "quiz": "cs",
+  "rules": [
+    "It is true: it fits the records, and no car, price, day or payment is stated that the records or the talk do not show.",
+    "It never overrules, contradicts or takes back what a person of ours wrote or said.",
+    "It does not offer, confirm or call a car theirs and then take it back, and a car offered in place of another is of a similar class or price.",
+    "It promises nothing that did not follow (\"we will send your offer\", \"a person is looking at it\").",
+    "It answers what the customer really asked, the newest words first, and does not repeat an instruction that already failed for them.",
+    "It asks nothing that we should know ourselves, and no update on a car problem.",
+    "It makes sense on its own: what it is about, what happened, the one thing to do next. It leads to a booking where there is one to make.",
+    "It offers no free day, credit, refund or discount, names no insurer date beyond the authorized one, and never tells a renter to stop driving."
+  ]
+}

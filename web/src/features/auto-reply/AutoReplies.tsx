@@ -8,7 +8,7 @@ import { staffRead } from '@/server/actions/staff-tools';
 // why a person must answer. On Settings > Program (Admins) and under Renter messages (customer service).
 type Row = { id: string; channel: string; question: string | null; answer: string | null; status: 'sent' | 'queued' | 'handoff' | 'skipped' | 'failed'; reason: string | null; at: string };
 type Data = { today: Record<string, number>; rows: Row[] };
-const CH: Record<string, string> = { sms: 'Text', email: 'Email', chat: 'Chat', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram' };
+const CH: Record<string, string> = { sms: 'Text', email: 'Email', chat: 'Chat', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', portal: 'Portal' };
 const ST: Record<Row['status'], string> = { sent: 'Answered', queued: 'Answer held for the quiet hours', handoff: 'For a person', skipped: 'Not answered', failed: 'Failed' };
 const when = (s: string) => dayClockTo(s);
 

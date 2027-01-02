@@ -28,7 +28,7 @@ export async function airportShell(code: string): Promise<ShellProps | null> {
     facts: [['Airport', a.code], ...(a.delivery_from_cents ? [['Delivery from', money(a.delivery_from_cents)] as [string, string]] : []), ['Handover', 'At the terminal']],
     cars: fleet, labels: Object.fromEntries(classes.map((x) => [x.code, x.label])), want: `a car at ${a.code}`, depth, faq: [...c.faq, ...depth.faq].slice(0, 10),
     ld: [{ '@type': 'Service', name: `Car rental delivered to ${a.name}`, serviceType: 'Car rental', provider: { '@id': `${siteUrl()}/#business` }, areaServed: { '@type': 'Airport', name: a.name, iataCode: a.code } }],
-    links: [...all.filter((x) => x.code !== a.code).map((x) => ({ href: `/airport-car-rental/${x.code.toLowerCase()}`, label: `${x.name} car rental` })), { href: '/delivery', label: 'Delivery and pickup' }, { href: '/events', label: 'Rent a car for Toronto events' }] };
+    links: [{ href: a.code === 'YYZ' ? '/car-rental/pearson-airport-yyz' : '/car-rental/airport', label: a.code === 'YYZ' ? 'Car rental at Toronto Pearson Airport' : 'Airport car rental in Toronto' }, ...all.filter((x) => x.code !== a.code).map((x) => ({ href: `/airport-car-rental/${x.code.toLowerCase()}`, label: `${x.name} car rental` })), { href: '/delivery', label: 'Delivery and pickup' }, { href: '/events', label: 'Rent a car for Toronto events' }] };
 }
 export async function AirportRoute({ code }: { code: string }) {
   const x = await airportShell(code);

@@ -74,4 +74,28 @@ FAKE
 read -r handed reported <<< "$(crawl_case)"
 check "crawler minutes: only the clean crawl line is handed over, as a psql variable" "$handed" 1
 check "crawler minutes: the problem it answers joins the report" "$reported" 1
+
+# REQ-561: the database running out of room is reported before pages fail, the website's own pool included
+pool_case() { # "<all> <one pool>" slow queries, refused calls on the website's pool -> the keys reported
+  local root bin
+  root="$(mktemp -d)"; bin="$root/bin"; mkdir -p "$bin" "$root/web" "$root/state/heal"
+  printf 'WEB_IMAGE_TAG=build1\n' > "$root/web/.env"
+  cat > "$bin/docker" <<FAKE
+#!/usr/bin/env bash
+case "\$1" in
+  inspect) case "\$*" in *carmacars-web*) echo healthy ;; *supabase-caddy* | *-rest*) echo true ;; *) exit 1 ;; esac ;;
+  logs) case "\$*" in *carmacars-rest-web*) for ((k = 0; k < $2; k++)); do echo '"POST /rpc/car_page HTTP/1.1" 504 120'; echo 'Timed out acquiring connection from connection pool.'; done ;; esac ;;
+  exec) case "\$*" in *"select 1"*) echo 1 ;; *authenticator*) echo '$1' ;; *" -c "*) echo 0 ;; *) cat >> "$root/sql" ;; esac ;;
+  *) exit 1 ;;
+esac
+FAKE
+  chmod +x "$bin/docker"
+  PATH="$bin:$PATH" CARMACARS_DIR="$root" timeout 30 bash "$HERE/heal-agent" > "$root/out" 2>&1
+  grep -o '"key":"db_[a-z_]*"' "$root/sql" | cut -d'"' -f4 | paste -sd, -
+  rm -rf "$root"
+}
+check "database: calm, and one refused call, report nothing" "$(pool_case '11 11' 1)" ""
+check "database: 12 slow queries in one pool are reported" "$(pool_case '12 12' 0)" db_pool_busy
+check "database: 15 slow queries over all pools are reported" "$(pool_case '15 6' 0)" db_pool_busy
+check "database: two pages refused on the website's pool are reported" "$(pool_case '0 0' 2)" db_pool_timeouts
 exit $fail

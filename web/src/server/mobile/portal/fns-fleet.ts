@@ -15,6 +15,7 @@ import { handoverFieldPeople } from '@/server/actions/self-handover';
 import { POST as permitRead } from '@/app/api/permit/read/route';
 import { POST as vinRead } from '@/app/api/vin/read/route';
 import { GET as addressSuggest } from '@/app/api/address/route';
+import { codeOf } from '@/features/mobile-api/respond';
 import { dataUrl, formOf } from './upload';
 import { staffDo } from '@/server/actions/staff-tools';
 
@@ -24,7 +25,7 @@ const HOST = 'https://app.carmacars.invalid';
 const route = async (h: (r: Request) => Promise<Response>, path: string, body: FormData | Record<string, unknown>) => {
   const res = await h(new Request(`${HOST}${path}`, body instanceof FormData ? { method: 'POST', body } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
   const j = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  return res.ok && j.ok !== false ? { ok: true as const, data: j } : { ok: false as const, code: 'refused', message: String(j.message ?? j.error ?? 'The upload did not finish. Try again.') };
+  return res.ok && j.ok !== false ? { ok: true as const, data: j } : { ok: false as const, code: codeOf(res.status), message: String(j.message ?? j.error ?? 'The upload did not finish. Try again.') };
 };
 const groups = (v: unknown) => { try { return JSON.parse(String(v ?? '[]')) as unknown; } catch { return []; } };
 

@@ -116,7 +116,7 @@ export async function Debits({ ctx: { read }, sp = {} }: { ctx: AdminPage; sp?: 
         ['Invoices debited', s.kinds.map((k) => k.replace(/_/g, ' ')).join(', ')],
         ['Returned for insufficient funds', `The ${$(s.late_fee_cents)} Late Fee once, as its own invoice line, collected with the next scheduled debit. ${s.max_attempts > 1 ? `One retry of the original amount only, on the later of day ${s.retry_day} and ${s.retry_gap_days} business days after the return, never more than 30 days after the debit. A failed retry puts the invoice in arrears` : 'No retry: the Late Fee and the amount are deducted from the next payout'}`],
         ['Returned for any other reason', 'No retry and no Late Fee. The invoice\'s automatic debit is paused, an Admin gets a task and an email, and the owner is asked to pay from the invoice page or update the bank account'],
-        ['One debit per invoice', 'Each attempt is its own PaymentIntent with its own idempotency key, never more than the notice said']
+        ['One debit per invoice', 'Each try is its own payment and is sent only once, never for more than the notice said']
       ]} />
     </Card>
     <Card title={`Scheduled and processing (${x.upcoming.length})`}>

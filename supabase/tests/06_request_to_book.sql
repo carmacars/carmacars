@@ -604,7 +604,7 @@ select app.adjust_booking(test.b('i1'), test.id('rq_cs'), jsonb_build_object('bi
 select test.eq('I the insurer pays what it authorized (7 days x $60 = $420 + HST $54.60); the rest of the $800 + HST falls to the renter',
   (select rental_charge_cents || '/' || total_due_at_booking_cents || '/' || insurer_share_cents || '/' || insurer_hst_cents || '/' || renter_due_at_booking_cents
      from bookings where id = test.b('i1')), '80000/90400/42000/5460/42940');
-select app.adjust_booking(test.b('i1'), test.id('rq_cs'), '{"pickup_method": "delivered"}');
+select app.adjust_booking(test.b('i1'), test.id('rq_cs'), '{"pickup_method": "delivered", "pickup_place": "12 Elm St"}');
 select test.eq('I billed to the insurer: it also pays the fees charged at booking ($75 delivery + HST), so the renter owes the same',
   (select total_due_at_booking_cents || '/' || insurer_share_cents || '/' || insurer_hst_cents || '/' || renter_due_at_booking_cents
      from bookings where id = test.b('i1')), '98875/49500/6435/42940');

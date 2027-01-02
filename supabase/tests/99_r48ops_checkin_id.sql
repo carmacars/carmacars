@@ -293,9 +293,34 @@ select test.eq('the last sorting call of the day passes', public.server_handover
 select test.eq('the next is refused', public.server_handover_ai_take(), false);
 delete from handover_ai_use;
 
+-- REQ-1371 (8039): what the run behind an upload left is sorted later: a few at a time, again after a wait, and never without end
+select test.mk_owner('ph_o'); select test.mk_vehicle('PHCAR', 'ph_o');
+select test.mk_booking('PH-1', 'PHCAR', 'ph_r', '2024-05-02 10:00', '2024-05-05 10:00', 'closed');
+insert into condition_reports (id, vehicle_id, booking_id, kind, performed_by, performed_at) values (test.id('ph_rep'), test.id('vehicle:PHCAR'), test.id('booking:PH-1'), 'return', test.id('ci_admin'), now() - interval '3 hours');
+insert into condition_report_photos (condition_report_id, seq, shot, storage_path, taken_at)
+select test.id('ph_rep'), g, 'other', 'ph/add-' || g, now() - case when g = 4 then interval '1 minute' else interval '3 hours' end from generate_series(1, 4) g;
+create function pg_temp.ph_left(p_limit integer default 20) returns text language sql as $$
+  select string_agg(x ->> 'path', ' ') from jsonb_array_elements(public.server_handover_sort_left(p_limit) -> 'photos') x where x ->> 'path' like 'ph/%' $$;
+select test.eq('REQ-1371: photos nobody sorted are found; one just added is left to its own run', pg_temp.ph_left(), 'ph/add-1 ph/add-2 ph/add-3');
+select test.eq('REQ-1371: in small batches', pg_temp.ph_left(2), 'ph/add-1 ph/add-2');
+select public.server_handover_try('ph/add-1'), public.server_handover_angle('ph/add-2', 'front');
+select test.eq('REQ-1371: a sorted one is out, a failed one waits while the rest goes on', pg_temp.ph_left(), 'ph/add-3');
+update condition_report_photos set sort_tried_at = now() - interval '61 minutes' where storage_path = 'ph/add-1';
+select test.eq('REQ-1371: then it is asked again, after those never asked', pg_temp.ph_left(), 'ph/add-3 ph/add-1');
+update condition_report_photos set sort_tries = 5, sort_tried_at = now() - interval '9 days' where storage_path = 'ph/add-1';
+select test.eq('REQ-1371: after 5 tries it stays for a person', pg_temp.ph_left(), 'ph/add-3');
+select test.eq('REQ-1371: nor does opening the report ask for it again', (select count(*) from jsonb_array_elements(public.server_handover_unsorted(test.id('booking:PH-1')) -> 'photos') x where x ->> 'path' = 'ph/add-1'), 0::bigint);
+update program_settings set ai_vision_enabled = true where id is not null;
+create temp table ph_fn as select pg_get_functiondef('app.id_face_trial_due(integer)'::regprocedure) as d;
+create or replace function app.id_face_trial_due(p_limit integer default 8) returns jsonb language sql stable as $$ select '[]'::jsonb $$;   -- the fixtures above have a pair of faces waiting
+select test.ok('REQ-1371: the five-minute tick is told that photos wait', (public.server_jobs_due() ->> 'id_review')::boolean);
+update condition_report_photos set angle = 'other' where storage_path like 'ph/%';
+select test.ok('REQ-1371: and not when none does', not public.server_jobs_due() ? 'id_review');
+do $$ begin execute (select d from ph_fn); end $$;
+
 select test.eq('the new doors are for the server only', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.proname in ('server_save_seen', 'server_save_record', 'server_review_photos_add', 'server_handover_unsorted',
-     'server_handover_angle', 'server_handover_angle_move', 'server_handover_ai_take')
+     'server_handover_angle', 'server_handover_angle_move', 'server_handover_ai_take', 'server_handover_sort_left', 'server_handover_try')
      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')))::int, 0);
 select test.eq('nor may anyone signed in call the field door itself', has_function_privilege('authenticated', 'app.field_do(uuid, text, jsonb)', 'execute'), false);
 

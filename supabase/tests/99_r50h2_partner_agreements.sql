@@ -460,9 +460,35 @@ select test.throws('cost: customer service cannot write it (a company expense)',
 select test.throws('cost: not on a program owner''s car', $$select public.door(test.id('zzpp_admin'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.pa5b('a'), 'cost_cents', 20000))$$, '%not on a partner car%');
 select public.door(test.id('zzpp_admin'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.id('booking:ZZPP-2'), 'cost_cents', 20000, 'note', 'Agreed by phone'));
 select public.door(test.id('zzpp_admin'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.id('booking:ZZPP-2'), 'cost_cents', 22000, 'note', 'Corrected'));
+-- REQ-1486 (8026): the connector's tool, and the Finance agent
+select test.mk_user('zzpp_fin', 'admin'), test.mk_user('zzpp_sale', 'admin');
+update agent_roles set user_id = test.id('zzpp_fin'), enabled = true where role = 'finance';
+update agent_roles set user_id = test.id('zzpp_sale'), enabled = true where role = 'sales';
+insert into api_keys (user_id, name, prefix, key_hash, scopes) select test.id(u), u, 'ccak_' || u, encode(sha256(convert_to(u, 'UTF8')), 'hex'), array['admin:read', 'admin:write'] from unnest(array['zzpp_fin', 'zzpp_sale', 'zzpp_admin']) u;
+create function test.zzpp_cost(p_u text, p_cents bigint, p_note text) returns text language plpgsql as $$
+declare h text := encode(sha256(convert_to(p_u, 'UTF8')), 'hex'); a jsonb := jsonb_build_object('booking', 'ZZPP-2', 'cost_cents', p_cents, 'note', p_note); r jsonb;
+begin
+  r := app.api_call(h, 'set_partner_cost', a);
+  if not (r ->> 'ok')::boolean then return r ->> 'error'; end if;
+  return concat(r #>> '{result,before,cost_cents}', '>', r #>> '{result,after,cost_cents}', ' profit ', r #>> '{result,after,profit_cents}', ' ',
+    app.api_call(h, 'set_partner_cost', a || jsonb_build_object('confirm', true, 'preview_id', r #>> '{result,preview_id}')) ->> 'ok');
+end $$;
+select test.ok('REQ-1486: an agent never replaces a figure a person wrote', test.zzpp_cost('zzpp_fin', 21000, 'The partner''s invoice of June 2') like '%A person already wrote%');
+update bookings set partner_cost_cents = null, partner_cost_set_by = null where booking_number = 'ZZPP-2';
+select test.ok('REQ-1486: an agent says where the figure comes from, writes no zero and nothing at or above the renter''s charge; another agent writes none',
+  test.zzpp_cost('zzpp_fin', 21000, 'agreed') like '%where the figure comes from%' and test.zzpp_cost('zzpp_fin', 0, 'The partner''s invoice of June 2') like '%cost nothing%'
+  and test.zzpp_cost('zzpp_fin', 30000, 'The partner''s invoice of June 2') like '%not less than%' and test.zzpp_cost('zzpp_sale', 21000, 'The partner''s invoice of June 2') like '%Only the Finance agent%'
+  and (select partner_cost_cents is null from bookings where booking_number = 'ZZPP-2'));
+create temp table zzpp_ex as select gen_random_uuid() as id;
+insert into company_expenses (id, expense_on, category, description, amount_cents, vehicle_id, created_by) select id, app.today() + 62, 'partner_rental_cost', 'Filed invoice', 21000, test.zzpp_v('car')::uuid, test.id('zzpp_admin') from zzpp_ex;
+select test.ok('REQ-1486: not when the same cost may be in the books already', test.zzpp_cost('zzpp_fin', 21000, 'The partner''s invoice of June 2') like '%count it twice%');
+delete from company_expenses where id = (select id from zzpp_ex);
+select test.eq('REQ-1486: the Finance agent writes it, previewed first, and may correct its own', test.zzpp_cost('zzpp_fin', 21000, 'The partner''s invoice of June 2') || ', ' || test.zzpp_cost('zzpp_fin', 21500, 'The partner''s corrected invoice of June 3'),
+  '>21000 profit 9000 true, 21000>21500 profit 8500 true');
+select test.eq('REQ-1486: an Admin''s key replaces it', test.zzpp_cost('zzpp_admin', 22000, 'Corrected'), '21500>22000 profit 8000 true');
 select test.eq('cost: one live expense of the latest amount, the first replaced',
   (select format('%s/%s/%s', count(*) filter (where voided_at is null), sum(amount_cents) filter (where voided_at is null), count(*) filter (where voided_at is not null))
-     from company_expenses where category = 'partner_rental_cost' and vehicle_id = test.zzpp_v('car')::uuid), '1/22000/1');
+     from company_expenses where category = 'partner_rental_cost' and vehicle_id = test.zzpp_v('car')::uuid), '1/22000/4');
 select test.eq('cost: the profit is the charge less the cost; the To do is done',
   (select format('%s %s %s', q ->> 'charge_cents', q ->> 'cost_cents', q ->> 'profit_cents') from (select app.booking_partner_money(test.id('booking:ZZPP-2')) q) s)
   || ' ' || (select status from tasks where task_type = 'partner_cost_missing' and booking_id = test.id('booking:ZZPP-2')), '30000 22000 8000 done');

@@ -211,6 +211,7 @@ def build():
         'Check What you pay now. The refundable deposit is taken at pickup, not today.',
         'Enter the Name on the card and the card details, in your own name.',
         f'Press {B("Pay $...")} (the button shows the amount).',
+        'Got a payment link for an amount that is still open? The page lists each charge, what you already paid and what is open.',
     ], shot=S('renter/07-pay-desktop', 0, 450, 1440, 1460, pins=[(7, 1015, 615), (8, 930, 557), (9, 930, 1421)]))
     g.tip('Your card is authorized now and charged once the booking is confirmed. It becomes your Card on File for the '
           'deposit at pickup and any later charges you agreed to when you signed.')
@@ -350,6 +351,7 @@ def build():
     g.bullets([
         'At the return we check the odometer, fuel or charge, keys and cleanliness, take photos and compare with pickup. You sign on our screen.',
         f'When staff record one, the photo report of the pickup and the return is in your email, in Documents and on your booking ({B("Photo report")}): the times, the kilometres, the fuel, every photo and any damage. A late return, kilometres over the allowance or less fuel than at pickup are charged from these readings.',
+        'Returning the car yourself with a parking ticket on it? When the page asks "Was there a parking ticket on the car?", add a photo of it. Your return goes through either way.',
         'We release the deposit balance after you return the car. If a toll, ticket or claim is still open, we may hold back what we expect it to cost for a while.',
         f'Your statement appears under Documents. A charge after the return, or an invoice we sent you, shows under {B("Still to pay")} on Your trips and on the booking, each with its Pay button.',
     ])

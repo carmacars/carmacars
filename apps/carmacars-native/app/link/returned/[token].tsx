@@ -9,7 +9,7 @@ import { claimPayload, reportNote, type AccountResponses } from '@/logic/account
 import { emptyReading, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '@/shared';
 import { locate, photoProblem, takePhoto } from '@/native';
 import { color, space, type } from '@/theme';
-import { Appear, Busy, Button, Failed, Field, Screen, Small } from '@/ui/kit';
+import { Appear, Busy, Button, Failed, Field, Row, Screen, Small } from '@/ui/kit';
 import { Say, Section } from '@/ui/account/parts';
 
 // The one-tap link of every overdue notice (/returned/[token], migration 0532): the renter's "I've returned the car" form,
@@ -47,7 +47,7 @@ export default function Returned() {
           </>)}
       </Appear>
       {c && !c.done && c.return_state !== 'returned_pending_confirmation' && c.can_report ? (<>
-        <ReturnedForm token={token} />
+        <ReturnedForm token={token} ticketLine={!!c.ticket_line} />
         <Small style={{ marginTop: space.sm }}>Not back yet? Return it now or extend in your booking.{new Date(c.return_at) > new Date() ? '' : ' The late notices go on until the car is back.'}</Small>
       </>) : null}
       <Button variant="outline" label="Your bookings" onPress={() => open('/account')} style={{ marginTop: space.md }} />
@@ -55,7 +55,30 @@ export default function Returned() {
   );
 }
 
-function ReturnedForm({ token }: { token: string }) {
+// REQ-1552: a parking ticket on the car, photographed here. It goes on its own, at once: the return never waits for it.
+function TicketLine({ token }: { token: string }) {
+  const { api } = useApp();
+  const [state, setState] = useState<string | null>(null);
+  const pick = async (library: boolean) => {
+    const shot = await takePhoto({ library });
+    if (!shot.ok) { setState(photoProblem(shot)); return; }
+    setState('Sending');
+    const x = await api.upload('link.returnedTicket', { token }, shot.shot);
+    setState(x.ok ? 'Ticket photo sent' : x.message || 'The photo could not be sent.');
+  };
+  return (
+    <View testID="returned-ticket" style={{ marginBottom: space.md }}>
+      <Text style={[type.label, { marginBottom: space.xs }]}>Was there a parking ticket on the car?</Text>
+      <Row style={{ gap: space.sm }}>
+        <Button label="Take a photo" variant="outline" disabled={state === 'Sending'} onPress={() => void pick(false)} style={{ flex: 1, marginBottom: 0 }} />
+        <Button label="Camera roll" variant="outline" disabled={state === 'Sending'} onPress={() => void pick(true)} style={{ flex: 1, marginBottom: 0 }} />
+      </Row>
+      {state ? <Small style={{ marginTop: space.xs }}>{state}</Small> : null}
+    </View>
+  );
+}
+
+function ReturnedForm({ token, ticketLine }: { token: string; ticketLine: boolean }) {
   const { api } = useApp();
   const kept = usePhotoForm(`returned.${token.slice(-24)}`, async (f) => { const x = await api.upload('link.returnedPhoto', { token }, f); return x.ok ? { bucket: x.data.bucket ?? 'condition-photos', path: x.data.path } : x.message || 'The photo could not be uploaded.'; });
   const { form: { photos, reading, note }, setReading, setNote } = kept;
@@ -115,6 +138,7 @@ function ReturnedForm({ token }: { token: string }) {
       <AtField label="When you returned it" day={day} time={time} onDay={setDay} onTime={setTime} />
       <DashReading reading={reading} onChange={setReading} onDash={(library) => void dash(library)} onSelfie={() => void selfie()} busy={busy} testID="returned-reading" />
       <Field label="Where are the car and keys? (optional)" value={note} onChangeText={setNote} multiline maxLength={1000} style={{ minHeight: 96, textAlignVertical: 'top' }} />
+      {ticketLine ? <TicketLine token={token} /> : null}
       {err ? <Say tone="bad">{err}</Say> : null}
       <Button label={busy === 'send' ? 'Sending' : uploading ? 'Uploading photos' : "I've returned the car"} busy={busy === 'send'} disabled={busy !== null || kept.waits} onPress={() => void send()} testID="returned-submit" />
     </View>

@@ -4,9 +4,9 @@ import { scrollOption } from '@/lib/nav/same-page';
 import { useRouter } from 'next/navigation';
 import { staffDo, staffRead, uploadNotice } from '@/server/actions/staff-tools';
 import { useDoor } from '@/features/admin/door';
-import { CSV_TARGETS, pickProfile, readText, type Kind, type Profile, type ReadLine, type Rules } from './parse';
-import { csvSave, csvSetup, textSave, type TollSave } from './read-file';
-import { normalizeTollVision } from './vision-schema';
+import { CSV_TARGETS, pickProfile, readText, type Kind, type Profile, type Rules } from './parse';
+import { csvSave, csvSetup, textSave, visionSave, type TollSave } from './read-file';
+import { normalizeTollVision, type VisionRead } from './vision-schema';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // Read a notice or a statement (migration 0042). The file is stored first (it is the proof a renter or owner is
@@ -70,8 +70,8 @@ export function TollReader({ base }: { base: '/admin' | '/staff' }) {
   }
 
   async function vision(pages: Array<() => Promise<string>>, fallbackKind: Kind): Promise<Save> {
-    const lines: ReadLine[] = []; const problems: string[] = [];
-    let head: Partial<Save> = {}; let model: string | null = null; let neurons = 0;
+    const reads: VisionRead[] = []; const problems: string[] = [];
+    let model: string | null = null; let neurons = 0;
     if (!ctx!.settings.vision) return { method: 'manual', kind: fallbackKind, problems: ['Reading with the vision model is off in Program settings: type the lines beside the notice'], lines: [] };
     for (let i = 0; i < pages.length; i++) {
       say(`Reading page ${i + 1} of ${pages.length} with the vision model`);
@@ -81,13 +81,9 @@ export function TollReader({ base }: { base: '/admin' | '/staff' }) {
       model = r.model; neurons += r.neurons;
       const v = normalizeTollVision(r.data, { page: i + 1, plates: ctx!.plates, fallbackKind });
       problems.push(...v.problems.map((p) => `Page ${i + 1}: ${p}`));
-      lines.push(...v.lines);
-      head = { authority: head.authority ?? v.authority, kind: head.kind ?? v.kind, statement_number: head.statement_number ?? v.statement_number,
-        account_number: head.account_number ?? v.account_number, due_on: head.due_on ?? v.due_on, total_cents: head.total_cents ?? v.total_cents };
+      reads.push(v);
     }
-    if (!lines.length && !model) return { method: 'manual', kind: fallbackKind, problems: [...problems, 'Type the lines beside the notice'], lines: [] };
-    return { method: 'vision', kind: head.kind ?? fallbackKind, authority: head.authority ?? null, statement_number: head.statement_number ?? null, account_number: head.account_number ?? null,
-      due_on: head.due_on ?? null, total_cents: head.total_cents ?? null, page_count: pages.length, model, neurons, problems, lines };
+    return visionSave(reads, { kind: fallbackKind, pages: pages.length, model, neurons, problems });
   }
 
   async function read() {

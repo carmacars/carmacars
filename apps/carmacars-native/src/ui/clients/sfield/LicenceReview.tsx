@@ -31,9 +31,9 @@ function LicenceChecks({ read, checks }: { read?: Read | null; checks?: Check[] 
     <View testID="licence-checks" style={{ gap: space.xs, marginVertical: space.xs }}>
       {read && (read.full_name || read.issuer) ? <Small>Read from the {read.source === 'barcode' ? 'back’s barcode' : 'photo'}: {[read.full_name, read.date_of_birth && `born ${read.date_of_birth}`, read.licence_number,
         read.licence_class && `class ${read.licence_class}`, read.expires_on && `expires ${read.expires_on}`, read.issuer].filter(Boolean).join(' · ')}</Small> : null}
-      {checks.filter((c) => c.ok !== null).map((c) => (
+      {checks.filter((c) => c.ok !== null || c.key === 'province').map((c) => (
         <View key={c.key} testID={`licence-check-${c.key}`} style={{ flexDirection: 'row', gap: space.xs, alignItems: 'flex-start' }}>
-          <Badge label={c.ok ? 'Pass' : 'Flag'} tone={c.ok ? 'muted' : 'red'} />
+          <Badge label={c.ok === null ? 'Not checked' : c.ok ? 'Pass' : 'Flag'} tone={c.ok === false ? 'red' : 'muted'} />
           <Text style={[type.small, { flex: 1, color: color.ink }]}>{c.label}{c.detail ? `: ${c.detail}` : ''}</Text>
         </View>))}
     </View>

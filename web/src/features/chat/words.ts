@@ -1,6 +1,14 @@
 // REQ-1316: what a visitor's words mean, before the planner (rules.ts) reads them: spelling slips, slang and a little French made plain,
 // and the cars, makes and models a message names, also the ones we do not have. Plain code, no model. Pure.
-import type { FleetCar } from './agent.ts';
+import type { FleetCar, Turn } from './agent.ts';
+
+const OPENER = /^(?:(?:(?:good|great) (?:question|pick|choice)|(?:happy|glad) to help|sure(?: thing)?|great|of course|absolutely|certainly|no problem|no worries|thanks|thank you|yes|hi|hello|got it|okay|ok|perfect|sorry|carmacars automatic reply)\s*[.,!:]+\s*)+/i;
+const start = (s: string) => s.trim().replace(OPENER, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/** REQ-1158: two answers that say the same, also behind another opener ("Good question.", "Sure."). whole: every word counts, not only the
+ *  start: a price list on the same dates starts like the last one. */
+export const sameAnswer = (a: string, b: string, whole = false): boolean => (whole ? start(a) === start(b) : start(a).slice(0, 60) === start(b).slice(0, 60));
+/** The assistant's last answer in this chat, without its greeting. */
+export const lastAi = (history: Turn[]) => [...history].reverse().find((t) => t.sender === 'ai' && !(t.meta as { greeting?: boolean } | undefined)?.greeting);
 
 /** Edits between two words (a swap of two letters counts once). */
 export function editDistance(a: string, b: string): number {

@@ -42,7 +42,8 @@ export function planSitemaps(o: {
   for (const p of o.files) add(p);
   const want = new Set(desired);
   const remove = o.current.map((s) => s.path).filter((p) => !want.has(p) && isOurSitemap(p, o.base));
-  const submit = desired.filter((p) => o.all || !held.has(p));
+  // REQ-079: the recrawl list again on every run: a submit is what makes Google read it again
+  const submit = desired.filter((p) => o.all || !held.has(p) || p === `${o.base}/sitemap-recrawl.xml`);
   const sub = new Set(submit);
   const retry = desired.filter((p) => !sub.has(p) && Number(held.get(p)?.errors ?? 0) > 0).slice(0, o.retryMax ?? 40);
   return { desired, submit, remove, retry };

@@ -6,6 +6,8 @@ export interface OwnBooking {
   /** null: we bring or collect the car */
   pickup_place: string | null; return_place: string | null;
   owed_cents: number;
+  /** REQ-1478: the renter before still has the car: no answer states the pickup time */
+  car_out?: boolean;
   /** null: no card deposit is asked for (paid, waived, none, or cash or e-Transfer); debit null: a debit card is not taken for it */
   deposit_card_cents: number | null; deposit_debit_cents: number | null;
 }
@@ -13,6 +15,8 @@ export interface OwnBooking {
 export type OwnFacts = { live: true } & Partial<OwnBooking>;
 
 const money = (c: number) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+/** REQ-1561: people stood in front of the building and could not find the unit. */
+const at = (place: string) => (/1571 the queensway/i.test(place) && !/back/i.test(place) ? `${place}, at the back of the building` : place);
 const CAR = String.raw`(?:it|the (?:car|vehicle|rental)|this (?:car|one)|my (?:car|rental))`;
 const I = String.raw`(?:i|we)(?: (?:have|need|supposed) to)?`;
 const TIME = String.raw`(?: (?:for|until|till|to|by|an?|one|two|three|another|more|the|few|couple|of|extra|longer|next|this|\d{1,2}(?:st|nd|rd|th)?|days?|weeks?|months?|weekend|tomorrow|tonight|(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|september|october|november|december|\d{1,2}(?::\d\d)? ?(?:am|pm)))*`;
@@ -39,21 +43,26 @@ export function ownTopic(text: string): string | null {
   return COMPILED.find(([, re]) => re.test(t))?.[0] ?? null;
 }
 
+/** REQ-1478: what every automatic text says in place of a pickup time while the car is not back: the pickup is on, and no time. */
+export const WRITE_WHEN_READY = "We'll write to you as soon as the car is ready.";
+export const pickupLine = (car: string, pickup: string | null, carOut?: boolean) => (carOut ? `Your ${car} pickup is on. ${WRITE_WHEN_READY}` : `Your ${car} pickup is ${pickup}.`);
+
 /** The answer to a plain question about their own booking, or null (the next step has it). */
 export function ownAnswer(text: string, facts: OwnFacts | null): string | null {
   if (!facts?.number) return null;
   const b = facts as OwnBooking, page = `carmacars.ca/account/bookings/${b.number}`, out = b.status === 'on_rent';
   // an offer is not a booking yet: the first to pay gets the car
   const offered = b.status === 'offered' ? ` First to pay gets it: ${page}/offer` : '';
-  const pickup = !out && b.pickup_place ? `Pickup is at ${b.pickup_place}, ${b.pickup}.${offered}` : null;
-  const back = !offered && b.return_place ? `Bring the ${b.car} back to ${b.return_place}, ${b.return}.` : null;
+  const where = b.pickup_place ? at(b.pickup_place) : '';
+  const pickup = !out && b.pickup_place ? b.car_out ? `Pickup is at ${where}. ${WRITE_WHEN_READY}` : `Pickup is at ${where}, ${b.pickup}.${offered}` : null;
+  const back = !offered && b.return_place ? `Bring the ${b.car} back to ${at(b.return_place)}, ${b.return}.` : null;
   const left = b.owed_cents > 0 ? `${money(b.owed_cents)} is left to pay for the rental. Pay it here: ${page}` : null;
   switch (ownTopic(text)) {
     case 'pickup place': return pickup;
     case 'return place': return back;
     case 'place': return out ? back : pickup;
     case 'return time': return offered ? null : `The ${b.car} is due back ${b.return}.`;
-    case 'pickup time': return out ? null : offered ? `The ${b.car} is offered to you from ${b.pickup}.${offered}` : `Your ${b.car} pickup is ${b.pickup}.`;
+    case 'pickup time': return out ? null : offered ? `The ${b.car} is offered to you from ${b.pickup}.${offered}` : pickupLine(b.car, b.pickup, b.car_out);
     case 'extend': return out ? `Pick your new return day here and see the price before you pay: ${page}/extend` : null;
     // a car that is out may have more to pay than the rental: an agent reads it all
     case 'pay': return b.status === 'offered' ? `Approve, sign and pay for the ${b.car} here: ${page}/offer` : out ? null : left;

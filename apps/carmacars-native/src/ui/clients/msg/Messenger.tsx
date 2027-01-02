@@ -16,6 +16,9 @@ import { createAudioPlayer, RecordingPresets, requestRecordingPermissionsAsync, 
 import { useApp } from '@/app-state';
 import { Msg } from '@/shared';
 import { takePhoto, photoProblem } from '@/native';
+import { randomUUID } from 'expo-crypto';
+import { finishWhenSent, NOT_KEPT, queueFile, useQueue } from '@/photo-queue';
+import type { FileMessages } from '@/logic/photo-finish';
 import { pickPhotos } from '../common/pick';
 import { TOUCH, color, font, radius, space, textSize, type } from '@/theme';
 import { Button, Check, Field, Notice, Small, useReducedMotion } from '@/ui/kit';
@@ -48,11 +51,6 @@ function useMsg() {
       const r = await api.call('msg.do', { body: { side, action, p } } as never);
       if (!r.ok) throw new Error(r.message);
       return r.data as T;
-    },
-    upload: async (side: Side, key: string, file: { uri: string; name: string; type: string }): Promise<{ id: string }> => {
-      const r = await api.upload('msg.upload', {}, file, { side, key });
-      if (!r.ok) throw new Error(r.message);
-      return r.data as { id: string };
     },
     fileUrl: async (side: Side, key: string, id: string): Promise<string> => {
       const r = await api.call('msg.fileUrl', { body: { side, key, id } } as never);
@@ -345,48 +343,67 @@ function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; 
   const target = side === 'renter' ? { booking: convo } : side === 'staff' ? { key: convo } : {};
   const canFile = side !== 'staff' || by === 'portal' || by === 'post';
 
-  const send = async (body: string, fileId?: string, last = true) => {
-    if (!body.trim() && !fileId) return;
+  // REQ-1370: files are kept on the phone at once and sent in the background, as messages of their own (src/photo-queue.ts);
+  // writing and sending go on meanwhile
+  const prefix = `msg:${side}:${convo}:`;
+  const queued = useQueue();
+  const coming = queued.items.filter((x) => x.job.startsWith(prefix) && !x.error).length;
+  const going = queued.saves.filter((f) => f.group.startsWith(prefix) && !f.error).length;
+  const were = useRef(going);
+  useEffect(() => { if (going < were.current) void onSent(); were.current = going; }, [going]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const send = async (body: string) => {
+    if (!body.trim()) return;
     setBusy(true); onErr('');
     let unsent = false;
     try {
-      if (side !== 'staff') await m.act(side, 'send', { ...target, body, file_id: fileId });
+      if (side !== 'staff') await m.act(side, 'send', { ...target, body });
       else if (note) await m.act('staff', 'note', { key: convo, body });
       else {
-        // several files are several messages: the choice emails the last one (the website's rule)
-        const email = held && last && anyway;
-        const r = await m.act<{ emailed?: boolean }>('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number, email_anyway: email });
+        const email = held && anyway;
+        const r = await m.act<{ emailed?: boolean }>('staff', 'reply', { key: convo, by, body, booking: ctx?.bookings?.[0]?.number, email_anyway: email });
         unsent = r?.emailed === false && (!held || email);
       }
-      setText(''); if (last) setAnyway(false);
+      setText(''); setAnyway(false);
       await onSent();
       if (unsent) onErr(Msg.NOT_EMAILED_WORDS);
     } catch (e) { onErr(words(e, 'Not sent')); }
     setBusy(false);
   };
   // several go one after another, the typed words with the last one
-  const attach = async (file: { uri: string; name: string; type: string }, last = true) => {
-    setBusy(true); onErr('');
-    try { const r = await m.upload(side, side === 'staff' ? convo : '', file); setBusy(false); await send(last ? text : '', r.id, last); }
-    catch (e) { onErr(words(e, 'Not sent')); setBusy(false); }
+  const attach = async (files: Array<{ uri: string; name: string; type: string }>) => {
+    onErr('');
+    const once = randomUUID();
+    const group = `${prefix}${once}`;
+    const tags: string[] = [];
+    for (const f of files) {
+      const tag = randomUUID();
+      if (!(await queueFile({ job: group, seq: 0, shot: 'message', fields: { via: 'msg.upload', tag, side, key: side === 'staff' ? convo : '', name: f.name } }, f))) { onErr(NOT_KEPT); break; }
+      tags.push(tag);
+    }
+    if (!tags.length) return;
+    const p = side === 'staff' ? { key: convo, by, booking: ctx?.bookings?.[0]?.number } : target;
+    const m0: FileMessages = { side, action: side === 'staff' ? 'reply' : 'send', p, words: keep.text ?? '', anyway: held && anyway, files: tags, once, notEmailed: Msg.NOT_EMAILED_WORDS, held };
+    finishWhenSent(group, 'messages', m0, 'Your message');
+    setText(''); setAnyway(false);
   };
   const photo = async (library: boolean) => {
     if (library) {
       const r = await pickPhotos({ many: true });
       if (!r.ok) { if (r.text) onErr(r.text); return; }
-      for (const f of r.files) await attach({ uri: f.uri, name: f.name, type: f.type }, f === r.files[r.files.length - 1]);
+      await attach(r.files);
       return;
     }
-    const r = await takePhoto({ library }); if (r.ok) await attach(r.shot); else { const why = photoProblem(r); if (why) onErr(why); }
+    const r = await takePhoto({ library }); if (r.ok) await attach([r.shot]); else { const why = photoProblem(r); if (why) onErr(why); }
   };
   const pdf = async () => {
     const r = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], copyToCacheDirectory: true, multiple: false }).catch(() => null);
     const a = r && !r.canceled ? r.assets[0] : null;
-    if (a) await attach({ uri: a.uri, name: a.name, type: a.mimeType ?? 'application/pdf' });
+    if (a) await attach([{ uri: a.uri, name: a.name, type: a.mimeType ?? 'application/pdf' }]);
   };
   const voice = async () => {
     try {
-      if (rec) { await recorder.stop(); setRec(false); const uri = recorder.uri; if (uri) await attach({ uri, name: 'voice-note.m4a', type: 'audio/mp4' }); return; }
+      if (rec) { await recorder.stop(); setRec(false); const uri = recorder.uri; if (uri) await attach([{ uri, name: 'voice-note.m4a', type: 'audio/mp4' }]); return; }
       const g = await requestRecordingPermissionsAsync();
       if (!g.granted) { onErr('CarmaCars cannot use the microphone. Allow it in the phone\'s Settings, then try again.'); return; }
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
@@ -413,6 +430,7 @@ function Composer({ keep, side, convo, t, field, onSent, onErr }: { keep: Keep; 
         {held ? <View testID="msg-held" style={{ paddingHorizontal: 12, paddingTop: 6, gap: 4, alignItems: 'flex-start' }}><Text style={s.whoS}>{Msg.EMAIL_HELD_WORDS}</Text>
           {mode('msg-email-anyway', Msg.EMAIL_ANYWAY_WORDS, anyway, () => setAnyway(!anyway), 'mail')}</View> : null}
       </>) : null}
+      {coming ? <Text testID="msg-sending" accessibilityLiveRegion="polite" style={[s.whoS, { paddingHorizontal: 16, paddingTop: 6 }]}>{`Sending ${coming} file${coming === 1 ? '' : 's'}. You can go on.`}</Text> : null}
       {quick ? <ScrollView style={{ maxHeight: 220, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 10, gap: 8 }} keyboardShouldPersistTaps="handled">{quick.length ? quick.map((r) => (
         <Pressable key={r.id} accessibilityRole="button" onPress={() => { setText(Msg.fillReply(r.body, ctx, Msg.clockWhen)); setQuick(null); }} style={({ pressed }) => [s.quick, pressed && { backgroundColor: color.hair }]}>
           <Text style={{ fontFamily: font.semi, fontSize: textSize.sub, color: color.ink }}>{r.label}</Text><Text numberOfLines={2} style={s.whoS}>{r.body}</Text></Pressable>)) : <Small>No quick replies yet.</Small>}</ScrollView> : null}

@@ -38,6 +38,31 @@ export function parseAngle(data: unknown): string {
   return (SORT_ANGLES as readonly string[]).includes(k) ? k : 'other';
 }
 
+export interface SortSteps<P, I> {
+  /** The picture, small; null: it cannot be opened. */ open(p: P): Promise<I | null>;
+  /** False: the day's questions are used up. */ take(): Promise<boolean>;
+  /** Counts the try before the question, so a photo that always fails stops after a few. */ tried(p: P): Promise<unknown>;
+  ask(img: I): Promise<{ ok: true; data: unknown } | { ok: false; reason: string; usage?: unknown }>;
+  file(p: P, angle: string): Promise<unknown>;
+}
+/** One run over the photos: one that fails is left for a later run and the next one is asked. It ends when the allowance is used up,
+ *  or after 3 failures in a row (the AI is down: the rest is not spent on it). */
+export async function sortEach<P, I>(photos: P[], s: SortSteps<P, I>): Promise<number> {
+  let sorted = 0; let failures = 0;
+  for (const p of photos) {
+    if (failures >= 3) break;
+    const img = await s.open(p).catch(() => null);
+    if (!img) { await s.tried(p); continue; }
+    if (!(await s.take())) break;
+    await s.tried(p);
+    const r = await s.ask(img).catch(() => ({ ok: false as const, reason: 'error' }));
+    if (r.ok) { await s.file(p, parseAngle(r.data)); sorted++; failures = 0; }
+    // REQ-931: a photo the AI read (and billed) without a usable answer stays under Other, never asked again
+    else if (r.reason === 'invalid_output' && 'usage' in r && r.usage) { await s.file(p, parseAngle(null)); failures = 0; } else if (r.reason === 'quota') break; else failures++;
+  }
+  return sorted;
+}
+
 export const DAMAGE_SYSTEM = 'You compare two photos of the same car. Answer with JSON only.';
 export const DAMAGE_PROMPT = 'The left half was taken at check-in and the right half at check-out, from about the same angle. List damage (scratch, dent, crack, scuff, stain, missing part) that shows on the right and not on the left. Ignore light, reflections, dirt and water. Answer as {"new": [{"what": "<a few words>", "where": "<a few words>"}]}; an empty list when you see none or cannot tell.';
 export function parseDamage(data: unknown): string[] {

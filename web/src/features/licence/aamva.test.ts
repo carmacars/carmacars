@@ -3,6 +3,7 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { askVerifik } from '../../integrations/verifik.ts';
 import { aamvaDate, fieldsFromModel, isOntario, licenceDetails, ontarioCheck, ontarioFormat, parseAamva, retakeMessage, backQuality } from './aamva.ts';
 
 // an Ontario card (AAMVA version 9, Canadian dates CCYYMMDD); every value is invented
@@ -96,4 +97,30 @@ test('REQ-1421: a front sent as the back is not read as a back', () => {
   assert.equal(backQuality('licence_back', 'back', 'ok'), 'ok');
   assert.equal(backQuality('licence_back', null, 'ok'), 'not_licence');
   assert.equal(backQuality('licence_front', 'front', 'ok'), 'ok');
+});
+
+test('REQ-1527: Verifik: only a clear answer about our number counts, and a failure never repeats the number', async () => {
+  const N = 'D12345678990125', P = 'D1234-56789-90125';
+  const seen: string[] = [];
+  const say = (status: number, data?: unknown) => async (url: string) => { seen.push(url); return { status, json: async () => ({ data }) }; };
+  const ask = (status: number, data?: unknown) => askVerifik('t', 'ON', N, say(status, data));
+  assert.deepEqual(await ask(200, { documentNumber: P, licenceStatus: 'Valid', verificationNumber: '826XY' }), { result: 'valid', reference: '826XY' });
+  assert.ok(seen[0]?.endsWith(`?documentNumber=${P}`));
+  for (const w of ['Not Valid', 'NOT_VALID', 'Invalid', 'Suspended']) assert.equal((await ask(200, { documentNumber: P, licenceStatus: w })).result, 'not_valid', w);
+  assert.equal((await ask(200, { documentNumber: P, licenceStatus: 'Valid with interlock condition' })).result, 'interlock');
+  assert.deepEqual(await ask(200, { documentNumber: P, licenceStatus: 'Valid, see note 7' }), { result: 'unclear', words: 'Valid see note' });
+  assert.equal((await ask(200, { documentNumber: 'D1234-56789-90126', licenceStatus: 'Valid' })).result, 'unclear');
+  assert.equal((await ask(200)).result, 'unclear');
+  assert.equal((await ask(404)).result, 'not_found');
+  assert.deepEqual([await ask(401), await ask(402), await ask(500)], ['key', 'credits', 'down'].map((reason) => ({ result: 'failed', reason })));
+  assert.deepEqual(await askVerifik('t', 'ON', N, async (url) => { throw new Error(url); }), { result: 'failed', reason: 'down' });
+  const F = 'B123-456-78-910-0', fl = (status: string) => askVerifik('t', 'US-FL', 'B123456789100', say(200, { documentNumber: F, status }));
+  assert.equal((await fl(`As of February 26, 2024, at 12:11 AM, Florida driver license number ${F} is Valid. The class is E.`)).result, 'valid');
+  assert.ok(seen.at(-1)?.endsWith(`/usa/florida/driver-license?documentNumber=${F}`));
+  assert.equal((await fl(`Florida driver license number ${F} is not Valid. The class is E.`)).result, 'not_valid');
+  assert.deepEqual(await fl(`Nothing is known of ${F}.`), { result: 'unclear', words: '' });
+  const before = seen.length;
+  assert.equal((await askVerifik('t', 'QC', N, say(200))).result, 'unclear');
+  assert.equal((await askVerifik('t', 'ON', 'X1', say(200))).result, 'unclear');
+  assert.equal(seen.length, before, 'a number that is not Ontario\'s is never sent');
 });

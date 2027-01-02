@@ -11,7 +11,7 @@ import { countsChanged } from '@/features/alerts/counts';
 import { EMAIL_ANYWAY_WORDS, EMAIL_HELD_WORDS, emailHeld, NOT_EMAILED_WORDS,
   channelLabel, chatHeading, clockWhen, customerRows, customerThread, dayOf, FILTERS, typingWords, fillReply, KIND_WORDS, REPLY_WORDS, replyBy, replyChoices, shortWhen, sortRows, TICK_WORDS, ticks, waitWords,
   type Context, type CustomerRow, type CustomerThread, type Filter, type Item, type List, type Person, type QuickReply, type ReplyBy, type Row, type Side, type Thread
-} from './model';
+, wordsWithFile } from './model';
 
 // Messages (REQ-982, REQ-983; migration 6490): one screen like iMessage and WhatsApp for Admin, every staff role, the
 // renter and the owner (the co-owner doc 2, edit 30). The list beside the chat on a desktop; on a phone the list, and a chat
@@ -239,6 +239,11 @@ function FileView({ side, convo, f }: { side: Side; convo: string; f: NonNullabl
 function Composer({ side, convo, t, field, onSent, onErr, onSending }: { side: Side; convo: string; t: Thread; field: boolean; onSent: () => Promise<void>; onErr: (s: string) => void; onSending: (body: string | null) => void }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  // REQ-1370: files on their way, and the words Send was pressed on meanwhile: they go when the last file has arrived
+  const [attaching, setAttaching] = useState(false);
+  const pressed = useRef<string | null>(null);
+  const box = useRef('');
+  useEffect(() => { box.current = text; }, [text]);
   const [note, setNote] = useState(false);
   const [choice, setChoice] = useState<ReplyBy | null>(null);
   const [anyway, setAnywayState] = useState(false);
@@ -255,10 +260,11 @@ function Composer({ side, convo, t, field, onSent, onErr, onSending }: { side: S
   const held = side === 'staff' && !note && emailHeld(t.kind, by, ctx);
   const target = side === 'renter' ? { booking: convo } : side === 'staff' ? { key: convo } : {};
 
-  const send = async (body: string, fileId?: string, last = true) => {
-    if (!body.trim() && !fileId) return;
+  const send = async (body: string, fileId?: string, last = true): Promise<boolean> => {
+    if (!body.trim() && !fileId) return true;
     setBusy(true); onErr('');
     let unsent = false;
+    let sent = true;
     const shown = !note && !fileId; // a note is not a message and a file has no words to show yet
     if (shown) { onSending(body); setText(''); }
     try {
@@ -270,23 +276,51 @@ function Composer({ side, convo, t, field, onSent, onErr, onSending }: { side: S
         const r = await msgDo<{ emailed?: boolean }>('staff', 'reply', { key: convo, by, body, file_id: fileId, booking: ctx?.bookings?.[0]?.number, email_anyway: email });
         unsent = r?.emailed === false && (!held || email);
       }
-      if (!shown) setText('');
+      if (!shown) setText((now) => (now === body ? '' : now));
       if (last) setAnyway(false);
       await onSent();
       if (unsent) onErr(NOT_EMAILED_WORDS);
     } catch (e) {
       if (shown) setText((typed) => (typed ? `${body}\n${typed}` : body)); // the words come back, ahead of anything typed since
       onErr(e instanceof Error ? e.message : 'Not sent');
+      sent = false;
     }
     if (shown) onSending(null);
     setBusy(false);
+    return sent;
+  };
+  const later = () => {
+    if (!text.trim()) return;
+    pressed.current = pressed.current ? `${pressed.current}\n${text}` : text;
+    setText(''); onSending(pressed.current);
   };
   // several go one after another, the typed words with the last one
-  const attach = async (f: File | Blob, name: string, last = true) => {
+  const attach = async (files: Array<{ f: File | Blob; name: string }>) => {
+    if (!files.length) return;
     if (side === 'staff' && (by === 'sms' || by === 'chat')) { onErr('Files go in the portal or a staff chat: choose Portal and email to send it.'); return; }
-    setBusy(true); onErr('');
-    try { const r = await msgUpload(side, side === 'staff' ? convo : '', f, name); setBusy(false); await send(last ? text : '', r.id, last); }
-    catch (e) { onErr(e instanceof Error ? e.message : 'Not sent'); setBusy(false); }
+    const before = text;
+    setAttaching(true); onErr('');
+    let problem = '';
+    let arrived = false;
+    for (const [i, x] of files.entries()) {
+      const last = i === files.length - 1;
+      let id: string;
+      try { id = (await msgUpload(side, side === 'staff' ? convo : '', x.f, x.name)).id; } catch (e) { problem = e instanceof Error ? e.message : 'Not sent'; continue; }
+      const went = last ? pressed.current : null;
+      if (went !== null) pressed.current = null;
+      // the words leave the box with the file, so a press meanwhile does not send them a second time
+      const words = last ? wordsWithFile(went, before, box.current) : '';
+      if (words) setText((now) => (now === words ? '' : now));
+      const ok = await send(words, id, last);
+      if (went !== null) onSending(null);
+      if (words && !ok) setText((now) => (now ? `${words}\n${now}` : words));
+      arrived = last && ok;
+    }
+    // pressed in the last moment: a message of its own; the last file did not arrive: the words come back to the box
+    const left = pressed.current; pressed.current = null;
+    setAttaching(false);
+    if (left !== null) { onSending(null); if (arrived) await send(left); else setText((now) => (now ? `${left}\n${now}` : left)); }
+    if (problem) onErr(problem);
   };
   const record = async () => {
     if (rec) { rec.stop(); return; }
@@ -295,7 +329,7 @@ function Composer({ side, convo, t, field, onSent, onErr, onSending }: { side: S
       const r = new MediaRecorder(stream);
       const parts: Blob[] = [];
       r.ondataavailable = (e) => parts.push(e.data);
-      r.onstop = () => { stream.getTracks().forEach((x) => x.stop()); setRec(null); const b = new Blob(parts, { type: r.mimeType }); if (b.size) void attach(b, `voice-note.${r.mimeType.includes('mp4') ? 'm4a' : 'webm'}`); };
+      r.onstop = () => { stream.getTracks().forEach((x) => x.stop()); setRec(null); const b = new Blob(parts, { type: r.mimeType }); if (b.size) void attach([{ f: b, name: `voice-note.${r.mimeType.includes('mp4') ? 'm4a' : 'webm'}` }]); };
       r.start(); setRec(r);
     } catch { onErr('The microphone is not allowed in this browser.'); }
   };
@@ -305,7 +339,7 @@ function Composer({ side, convo, t, field, onSent, onErr, onSending }: { side: S
   };
   const canFile = side !== 'staff' || by === 'portal' || by === 'post';
   return (
-    <form className={`msg__compose${note ? ' msg__compose--note' : ''}`} data-testid="msg-compose" onSubmit={(e) => { e.preventDefault(); if (!busy) void send(text); }}>
+    <form className={`msg__compose${note ? ' msg__compose--note' : ''}`} data-testid="msg-compose" onSubmit={(e) => { e.preventDefault(); if (attaching && !note) later(); else if (!busy) void send(text); }}>
       {side === 'staff' && t.kind !== 'g' && (
         <div className="msg__bar">
           <label className="check small"><input type="checkbox" checked={note} onChange={(e) => setNote(e.target.checked)} data-testid="msg-note-mode" /><span>Staff note (not sent)</span></label>
@@ -326,15 +360,15 @@ function Composer({ side, convo, t, field, onSent, onErr, onSending }: { side: S
               : <li className="small muted">No quick replies yet.</li>}</ul>}
           </div>)}
         {!note && canFile && (<>
-          <input ref={fileIn} type="file" hidden accept="image/jpeg,image/png,image/webp,application/pdf,audio/*" multiple onChange={(e) => { const all = [...(e.target.files ?? [])]; e.target.value = ''; void (async () => { for (const f of all) await attach(f, f.name, f === all[all.length - 1]); })(); }} />
-          <button type="button" className="msg__icon" onClick={() => fileIn.current?.click()} disabled={busy} aria-label="Send a photo or a file" data-testid="msg-attach">File</button>
-          <button type="button" className={`msg__icon${rec ? ' msg__rec' : ''}`} onClick={() => void record()} disabled={busy && !rec} aria-label={rec ? 'Stop and send the voice note' : 'Record a voice note'} data-testid="msg-voice">{rec ? 'Stop' : 'Voice'}</button>
+          <input ref={fileIn} type="file" hidden accept="image/jpeg,image/png,image/webp,application/pdf,audio/*" multiple onChange={(e) => { const all = [...(e.target.files ?? [])]; e.target.value = ''; void attach(all.map((f) => ({ f, name: f.name }))); }} />
+          <button type="button" className="msg__icon" onClick={() => fileIn.current?.click()} disabled={busy || attaching} aria-label="Send a photo or a file" data-testid="msg-attach">File</button>
+          <button type="button" className={`msg__icon${rec ? ' msg__rec' : ''}`} onClick={() => void record()} disabled={(busy || attaching) && !rec} aria-label={rec ? 'Stop and send the voice note' : 'Record a voice note'} data-testid="msg-voice">{rec ? 'Stop' : 'Voice'}</button>
         </>)}
         <label className="vh" htmlFor="msg-input">{note ? 'Staff note' : 'Message'}</label>
         <textarea id="msg-input" className="msg__input" rows={1} maxLength={4000} value={text} placeholder={note ? 'A note only staff see' : 'Message'} data-testid="msg-input"
           onChange={(e) => { setText(e.target.value); if (!note && Date.now() - typed.current > 3000) { typed.current = Date.now(); void msgDo(side, 'typing', target).catch(() => undefined); } }}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); (e.currentTarget.form as HTMLFormElement).requestSubmit(); } }} />
-        <button type="submit" className="msg__send" disabled={busy || !text.trim()} data-testid="msg-send">{note ? 'Add note' : 'Send'}</button>
+        <button type="submit" className="msg__send" disabled={(busy && !(attaching && !note)) || !text.trim()} data-testid="msg-send">{note ? 'Add note' : 'Send'}</button>
       </div>
     </form>
   );

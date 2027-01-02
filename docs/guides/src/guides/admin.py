@@ -394,6 +394,7 @@ def build():
         f'The same pop-up is on the booking: the card Renter documents ({B("Review documents")}) on Overview and on Drivers and documents.',
     ])
     g.tip('The site checks each licence by itself: the photos, the name, the date of birth, the expiry, the class and the province. It asks the renter for what is missing, and the person at the handover compares the face. A licence that still may not drive within a day of the pickup goes to customer service, who call the renter. You get a To do only when the face does not match.', label='Good to know')
+    g.warn('A line "Valid with the province" shows when the province was asked about a licence. A refused one takes back the approval and stops the release of the car. Your written override has its own line, "The province refuses a driver\'s licence": use it only when you saw proof that the licence was put right. "Not checked with the province" holds nothing: today only Ontario and Florida licences can be checked.')
     g.tip('Each opening of a renter\'s documents is logged. The links to the images last one minute. Field staff can also check a licence in person at the check-in (photos and four checks): the history says "checked in person". Field staff also review the licence images (not the coverage) of bookings on their own jobs in the next 7 days from My jobs, with the same Approve all or a reason to reject: the history says the reviewer\'s role, field. Sales review the licence images (not the coverage) of any booking being arranged or under way from their To do or the booking, with the same Approve all or a reason to reject: the history says the role, sales.')
 
     g.task('Payments by day', f'{P("Money", "Payments by day")}: every payment and refund of a day or a range, by method, the cash drawer and the refunds waiting. Finance has the same screen.')
@@ -1202,6 +1203,9 @@ def build():
         'Notices read lists every read with its status and counts.',
     ], shot=S('admin/20-tolls-read-desktop', 0, 0, 1440, 760, pins=[(1, 372, 313), (2, 520, 397), (3, 302, 451), (4, 372, 606)]))
 
+    g.tip('Tickets can read themselves: turn on "Read tickets sent to tickets@in.carmacars.ca and photographed at the return" in Program settings and list who may send besides staff. '
+          'A file is read within minutes and shows under Notices read. What was not read well, or a plate that is not ours, is a To do for Finance. Nobody gets an answer.')
+
     g.task('Check the lines and import')
     g.steps([
         f'The notice is on the left ({B("Zoom")}, {B("Open the file")}). The lines are on the right.',
@@ -1660,6 +1664,14 @@ def build():
     ])
     g.tip('Changed pages are sent to IndexNow (Bing and the other engines that use it) by themselves. Google reads the sitemap: submit '
           'carmacars.ca/sitemap.xml once in Search Console.', label='Good to know')
+    g.task('Letters to the press and to businesses', f'{P("Marketing", "Outreach")}.')
+    g.steps([
+        f'{B("Kinds")} has four switches: newspapers and blogs, car rental companies, businesses that own cars, and body shops. Read a kind\'s letter under {B("Words")}, then press {B("Switch on")} and choose how many a day. All kinds together send at most 20 letters a day.',
+        'The Growth agent finds the businesses. The website reads their own page and writes only when it is the business\'s own website, shows that address and does not refuse such email. Somebody we already know, an insurer or a broker gets no letter. Each gets one letter and at most one follow-up.',
+        f'{B("Who")} shows everyone on the list and what came of it. Press {B("Record")} when an article is out.',
+        f'{B("Words")} has the letters and the articles. Press {B("Edit")} to change one.',
+    ])
+    g.tip('A spam complaint, or more than 3 letters in 100 that come back, switches that kind off and makes a To do.', label='Good to know')
     g.task('Business listings, posts and links to us', f'{P("Marketing", "Web presence")}.')
     g.steps([
         f'{B("Listings")} shows every site that should carry our details: which are live, which need your account, and what the weekly check found. Open the site, do its steps, then press {B("Record")} with the address of the live page.',

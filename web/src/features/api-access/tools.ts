@@ -20,7 +20,7 @@ const BOOKING_FIELDS = ['notes', 'pickup_place', 'return_place', 'insurer_claim_
   'marketing_source', 'marketing_source_note', 'do_not_email', 'heard_about'] as const;
 const REQUEST_FIELDS = ['request_note', 'notes', 'pickup_at', 'return_at', 'pickup_place', 'return_place'] as const;
 const OWNER_FIELDS = ['first_name', 'middle_name', 'last_name', 'legal_name', 'corporation_name', 'email', 'phone', 'hst_number', 'address_line1', 'address_line2', 'city',
-  'province', 'postal_code', 'mailing_address_line1', 'mailing_address_line2', 'mailing_city', 'mailing_province', 'mailing_postal_code', 'notify_channel',
+  'province', 'postal_code', 'mailing_address_line1', 'mailing_address_line2', 'mailing_city', 'mailing_province', 'mailing_postal_code', 'notify_channel', 'whatsapp_group_name',
   'signing_officer_name', 'signing_officer_title'] as const;
 export const WRITABLE = { update_booking: BOOKING_FIELDS, update_request: REQUEST_FIELDS, update_owner: OWNER_FIELDS } as const;
 
@@ -288,11 +288,14 @@ export const OPS_TOOLS: Tool[] = [
     { expense_on: date('The day'), category: str('An expense category code'), amount_cents: cents('Amount before HST'), hst_cents: cents('HST'), description: str('What it was'), vehicle_id: id('The car, if any'),
       paid_with: { type: 'string', enum: ['company', 'own'], description: 'Who paid: company (the company card or cash, the default) or own (a staff member\'s own money: it is owed back to them at once)' },
       staff: str('With paid_with own: the staff member to pay back (their id or email)') }),
+  // REQ-1486 (8026): the booking page's "Write the partner cost"
+  write('set_partner_cost', 'Write what we pay a partner', 'Write down what we pay the partner rental company for one booking of its car, before HST (the booking page, Partner car, Write the partner cost; the To do "write down what we pay the partner"). The preview shows the renter\'s charge, the partner\'s listed rate (listed_cents: what the partner lists, not always what we pay) and our profit. It records a company expense and closes the To do; a later figure replaces it. It pays nobody and tells nobody. An Admin, or the Finance agent with where the figure comes from in note; an agent never replaces a figure a person wrote.', ['booking', 'cost_cents', 'note'],
+    { ...booking, cost_cents: cents('What we pay the partner for this booking, before HST'), note: str('Where the figure comes from: the partner\'s invoice or message with its date, or who of us said it') }),
   write('set_invoice_collect_by', 'How an owner invoice is paid', 'Bank debit on the 15th, or deducted from the owner\'s payouts.', ['id', 'collect_by'], { id: id('The invoice'), collect_by: { type: 'string', enum: ['bank_debit', 'payout'] } }),
   write('set_invoice_deduct_from', 'Deduct from payouts starting', 'The first payout date an owner invoice is deducted from (empty: the next payout).', ['id'], { id: str('The invoice id or number'), date: date('The first payout date') }),
   write('match_toll', 'Match a toll or ticket', 'Match a toll or ticket to a booking (or to the owner, staff or CarmaCars), as the tolls page does.', ['id', 'to'], { id: id('The toll or ticket'), to: str('A booking number, or owner, staff, company'), note: str('Why') }),
   write('complete_todo', 'Complete a To do', 'Mark a To do done with a note.', ['id'], { id: id('The To do'), note: str('What was done') }),
-  write('assign_field_job', 'Assign a field job', 'Give a field job to a field staff member on a shift that day (or an Admin).', ['id', 'to'], { id: id('The job'), to: id('The person') }),
+  write('assign_field_job', 'Assign a field job', 'Give a field job to a field staff member on a shift that day (or an Admin). An agent may give it only to the default field person (field_default_person in get_settings).', ['id', 'to'], { id: id('The job'), to: id('The person') }),
   write('approve_onboarding', 'Approve onboarding', 'Approve a staff member waiting at onboarding step 4: their portal opens.', ['user'], { user: id('The person') }),
   write('reject_onboarding', 'Reject onboarding', 'Reject a staff member at onboarding step 4 with the reason they see on Welcome.', ['user', 'reason'], { user: id('The person'), reason: str('What to fix') }),
   write('restore_staff_access', 'Restore staff access', 'Give back staff portal access ended before.', ['user'], { user: id('The person') }),
@@ -635,6 +638,19 @@ export const PRESENCE_TOOLS: Tool[] = [
       checked: { type: 'integer', minimum: 1, maximum: 20, description: 'How many searches were asked, from number 1' }, day: date('The day it was run, today by default') })
 ];
 TOOLS.push(...PRESENCE_TOOLS);
+
+// REQ-1562 (8015): letters to the press and to businesses. The site reads the page itself and sends; the switch is an Admin's, on the page.
+export const OUTREACH_TOOLS: Tool[] = [
+  read('outreach', 'Outreach', 'Marketing > Outreach: kinds (press, rental_company, car_owner, body_shop) with who to look for, wanted (how many more to find) and the counts; stories (the suggested articles for the press); contacts (the businesses already on the list: never add one twice) with their status and why one was held. Read only.'),
+  write('outreach_add', 'Add a business to write to', 'Add one business for outreach, after opening its own website. The site then reads page_url itself: the address must be visible there, with no note against such email, and we must not know the business already; else it is held with the reason. The letter is fixed, its first line too: you only choose which one fits. This sends nothing by itself.',
+    ['kind', 'organization', 'email', 'page_url', 'opening'], { kind: { type: 'string', enum: ['press', 'rental_company', 'car_owner', 'body_shop'] }, organization: str('Its name as its website shows it'),
+      email: str('The address exactly as the page shows it. Never guessed'), page_url: str('The page on the business\'s own website that shows the address, https'),
+      opening: { type: 'integer', minimum: 1, maximum: 9, description: 'The number of the line in openings of this kind (from outreach, the first is 1) that is true for this business' }, story: str('For press: the slug of the story that fits their readers'),
+      person: str('A name only when the page shows it beside this address'), role: str('What the page says the address is for, for example "News tips"'), city: str('Its city') }),
+  write('outreach_record', 'Record an outreach result', 'Record what came of one outreach contact: published (with published_url, after opening the article), declined, close (never write to them) or note.',
+    ['id', 'outcome'], { id: str('The contact\'s id from outreach'), outcome: { type: 'string', enum: ['published', 'declined', 'close', 'note'] }, published_url: str('With published: the address of the article, https'), note: str('A short note, at most 500 characters') })
+];
+TOOLS.push(...OUTREACH_TOOLS);
 
 // Release 50 (5060): Admin > Company documents, Admins only. list_company_documents reads every kind with each document's
 // versions, its state and its signers (never a body or a storage path). company_document_upload adds a document or its next

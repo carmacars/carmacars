@@ -2,7 +2,7 @@
 import { showPill } from '@/lib/pill';
 import { desktopNotice } from './desktop';
 import { canPlay, playSound } from './play';
-import { cue, PLAYED_KEY, type SoundKind } from './sounds';
+import { cue, PLAYED_KEY, popupHelp, type SoundKind } from './sounds';
 
 const MS = 6000;
 const looking = () => document.visibilityState === 'visible' && document.hasFocus();
@@ -23,7 +23,9 @@ export async function notify(o: { kind: SoundKind; sound: boolean; id: string; a
   const c = cue(o.kind, o.sound && canPlay());
   const title = row?.title ?? c.pill!;
   const away = !looking();
-  const line = showPill({ message: title, href: row?.url, tone: 'info', ms: away ? 0 : MS });
+  // a computer that shows no pop-up of its own says so, with what to do about it
+  const help = popupHelp('Notification' in window ? Notification.permission : null);
+  const line = showPill({ message: title, detail: help ?? undefined, href: row?.url, tone: 'info', ms: away ? 0 : MS });
   if (away) {
     const back = () => {
       if (!looking()) return;
@@ -34,7 +36,8 @@ export async function notify(o: { kind: SoundKind; sound: boolean; id: string; a
     window.addEventListener('focus', back);
     document.addEventListener('visibilitychange', back);
   }
-  void desktopNotice(title, `cc-${o.id}`);
+  // an alert mark is what the push carries, whether or not its words could be read just now (else: two pop-ups)
+  void desktopNotice(title, `cc-${o.id}`, o.alertAt !== null);
   // a tab not clicked yet cannot play: it leaves the sound to a tab that can
   if (!c.sound) return;
   try {

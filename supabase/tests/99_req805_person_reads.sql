@@ -103,6 +103,43 @@ select test.ok('7403: who may read is asked once per conversation, and the raw i
   and not has_function_privilege('authenticated', 'app.msg_items_raw(text, integer)', 'execute')
   and not has_function_privilege('anon', 'app.settings_now()', 'execute'));
 
+-- 8052 (REQ-1053): the work of one list does not grow with the texts in it: who typed a text is looked up for the line shown, not for
+-- every text ever sent, and who counts as a reader once a person. The search plans its per-car functions once and reads only the settings it needs.
+insert into phone_threads (id, number, renter_id, match_kind) values (test.id('thr:w1053'), '+14165551053', test.id('renter:m1053a'), 'renter');
+insert into phone_activity (id, thread_id, kind, direction, body, started_at, renter_id)
+  select test.id('act:w1053' || n), test.id('thr:w1053'), 'text', 'out', 'w1053 typed ' || n, app.msg_staff_epoch() + interval '1 hour' + n * interval '1 minute', test.id('renter:m1053a') from generate_series(1, 200) n;
+do $t$
+declare v uuid := test.id('m1053cs'); v_list bigint; v_by text; v_typed bigint; v_staff bigint;
+begin
+  set local track_functions = 'all';
+  select count(*), max(r.last_by) filter (where r.convo = 'r:' || test.id('renter:m1053a')) into v_list, v_by from app.msg_list_rows(v) r;
+  select coalesce(sum(calls) filter (where funcname = 'text_by_person'), 0), coalesce(sum(calls) filter (where funcname = 'msg_staff'), 0) into v_typed, v_staff from pg_stat_xact_user_functions;
+  perform test.eq('8052: the line shown still says who typed it', v_by, 'Staff (typed in Quo)');
+  perform test.ok('8052: a list asks who typed a text once a conversation at most, and who is staff once a person (' || v_list || ' listed, ' || v_typed || ', ' || v_staff || ')',
+    v_typed between 1 and v_list and v_staff <= (select count(distinct user_id) from user_roles where role in ('admin', 'va', 'field')));
+end $t$;
+-- REQ-1567: with more than 300 conversations the list holds the newest 300
+do $t$
+declare v uuid := test.id('m1053cs'); v_got text[]; v_want text[];
+begin
+  for n in 1..310 loop perform test.mk_renter('m1567x' || n); end loop;
+  insert into messages (direction, channel, body, renter_id, status, occurred_at)
+    select 'inbound', 'email', 'm1567 ' || n, test.id('renter:m1567x' || n), 'received', now() - (400 - n) * interval '1 minute' from generate_series(1, 310) n;
+  select array_agg(x ->> 'convo' order by x ->> 'convo') into v_got from jsonb_array_elements(public.server_msg(v, 'list', '{}'::jsonb) -> 'rows') x;
+  select array_agg(convo order by convo) into v_want from (select r.convo from app.msg_list_rows(v) r order by r.pinned desc, r.last_at desc nulls last limit 300) t;
+  perform test.ok('REQ-1567 the list holds the newest 300 conversations', cardinality(v_got) = 300 and v_got = v_want);
+end $t$;
+select test.eq('8052: nothing the search asks for each car is a sql function with a search_path (planned again on every call)',
+  (select string_agg(p.proname, ', ') from pg_proc p join pg_language l on l.oid = p.prolang
+    where p.pronamespace = 'app'::regnamespace and l.lanname = 'sql' and p.proname in ('has_role', 'my_renter_id', 'rentalcover_check', 'vehicle_coverage_types', 'card_part_paid', 'booking_all_in',
+      'booking_all_in_pre2370', 'keeping_until', 'car_kept_by', 'extension_asked_until', 'agreed_return', 'extension_holds', 'price_limits_for', 'price_line', 'coverage_term', 'offer_held', 'back_by_word', 'text_by_person')), null);
+do $t$
+declare r text; v text := '';
+begin
+  for r in execute 'explain (verbose, costs off) select x.hst_bps from app.settings_now() x' loop v := v || r || E'\n'; end loop;
+  perform test.ok('8052: one setting reads one column, not a row of all of them', v like '%hst_bps%' and v not like '%NULL::%' and v not like '%max_rental_days%');
+end $t$;
+
 -- 7405 (REQ-938): the staff Leads page asks about the person and each lead with kept plans, and a load test's errors are not the site's
 select test.eq('7405: no question asked per lead is a sql function (planned again on every call)',
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_language l on l.oid = p.prolang

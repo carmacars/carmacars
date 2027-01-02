@@ -68,3 +68,10 @@ export function odometerDoubt(o: { kind: 'pickup' | 'return'; km: number | undef
   if (o.kind === 'return' ? more > 1500 * days : more > 5000) return { kind: 'far', text: `${n(more)} km more than ${where} (${n(o.last)} km)${o.kind === 'return' ? `, in ${days} day${days === 1 ? '' : 's'}` : ''}.` };
   return null;
 }
+
+/** REQ-1370: the optional cleanliness video of a check-out, in the upload queue: the save gets it once it has arrived. */
+export const VIDEO_TAG = 'clean_video';
+export function withVideo<T extends { report?: unknown }>(payload: T, results: Array<Record<string, unknown>>): T {
+  const v = results.findLast((x) => x.tag === VIDEO_TAG);
+  return v ? { ...payload, report: { ...(payload.report as object), clean_video_ref: String(v.path) } } : payload;
+}

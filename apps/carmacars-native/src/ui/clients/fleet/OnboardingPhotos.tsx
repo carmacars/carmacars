@@ -7,7 +7,9 @@ import { Badge, Button, Card, Field, H2, Notice, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import type { Viewer } from './web';
 import { Small, Disclose, Select } from './parts';
-import { pickPhotoOrPdf, prepareFile, useFleetUpload } from './upload';
+import { pickPhotoOrPdf, prepareFile } from './upload';
+import { NOT_KEPT, queueFor, useArrivals } from '@/photo-queue';
+import { Sending } from '@/ui/sending';
 
 interface PhotoRow { id: string; vehicle_id: string; vehicle_name: string; kind: string; label: string; mime: string | null; created_at: string;
   uploaded_by: 'owner' | 'carmacars' | null; review_status: 'waiting' | 'approved' | 'rejected'; reviewed_at: string | null; review_note: string | null; replaces: string | null }
@@ -19,7 +21,9 @@ const day = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Ameri
 
 function Photo({ p, ownerId, viewer, refresh, view, say, reload, open }: { p: PhotoRow; ownerId: string; viewer: Viewer; refresh: string[]; view: string; say: (t: string) => void; reload: () => void; open: (h: string) => void }) {
   const act = useAct();
-  const send = useFleetUpload();
+  // REQ-1370: a new photo is kept on the phone at once and sent in the background
+  const group = `onboarding-photo:${p.id}`;
+  useArrivals(group, (x) => { say((x.data as { back_to_review?: boolean } | null)?.back_to_review ? 'Replaced. It was approved, so it is checked again.' : 'Replaced. It waits for the check.'); reload(); });
   const [pending, setPending] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [mode, setMode] = useState<'remove' | 'reject' | null>(null);
@@ -36,12 +40,9 @@ function Photo({ p, ownerId, viewer, refresh, view, say, reload, open }: { p: Ph
   const replace = async () => {
     const got = await pickPhotoOrPdf();
     if (!got.ok) { if (got.message) setMsg({ ok: false, text: got.message }); return; }
-    setPending(true);
+    setMsg(null);
     const file = await prepareFile(got.files[0]!, 2400).catch(() => null);
-    if (!file) { setPending(false); done(false, 'The upload did not finish. Try again.'); return; }
-    const r = await send<{ back_to_review?: boolean }>('onboarding_photo_replace', file, { document_id: p.id, owner_id: ownerId, paths: JSON.stringify(refresh) });
-    setPending(false);
-    if (r.ok) { say(r.data.back_to_review ? 'Replaced. It was approved, so it is checked again.' : 'Replaced. It waits for the check.'); reload(); } else done(false, r.message);
+    if (!file || !(await queueFor(group, 'photo', file, { via: 'portal', target: 'onboarding_photo_replace', name: file.name, document_id: p.id, owner_id: ownerId, paths: JSON.stringify(refresh) }))) done(false, NOT_KEPT);
   };
   const noText = (mode === 'reject' && !text.trim()) || (mode === 'remove' && staff && text.trim().length < 3);
   return (
@@ -66,14 +67,15 @@ function Photo({ p, ownerId, viewer, refresh, view, say, reload, open }: { p: Ph
           <Button label="Cancel" variant="ghost" onPress={() => setMode(null)} />
         </View>
       ) : null}
+      <Sending group={group} />
       {msg ? <View testID="onboarding-photo-msg"><Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice></View> : null}
     </Card>
   );
 }
 
 function AddPhoto({ cars, refresh, ownerId, reload }: { cars: Array<{ vehicle_id: string; name: string }>; refresh: string[]; ownerId: string; reload: () => void }) {
-  const send = useFleetUpload();
-  const [pending, setPending] = useState(false);
+  const group = `onboarding-photo-add:${ownerId}`;
+  useArrivals(group, () => { setMsg({ ok: true, text: 'Added. It waits for the check.' }); reload(); });
   const [car, setCar] = useState(cars[0]?.vehicle_id ?? '');
   const [kind, setKind] = useState('ownership_permit');
   const [msg, setMsg] = useState<Msg>(null);
@@ -81,18 +83,16 @@ function AddPhoto({ cars, refresh, ownerId, reload }: { cars: Array<{ vehicle_id
   const add = async () => {
     const got = await pickPhotoOrPdf();
     if (!got.ok) { if (got.message) setMsg({ ok: false, text: got.message }); return; }
-    setPending(true);
+    setMsg(null);
     const file = await prepareFile(got.files[0]!, 2400).catch(() => null);
-    if (!file) { setPending(false); setMsg({ ok: false, text: 'The upload did not finish. Try again.' }); return; }
-    const r = await send('onboarding_photo_add', file, { vehicle_id: car, owner_id: ownerId, kind, paths: JSON.stringify(refresh) });
-    setPending(false);
-    setMsg({ ok: r.ok, text: r.ok ? 'Added. It waits for the check.' : r.message }); if (r.ok) reload();
+    if (!file || !(await queueFor(group, kind, file, { via: 'portal', target: 'onboarding_photo_add', name: file.name, vehicle_id: car, owner_id: ownerId, kind, paths: JSON.stringify(refresh) }))) setMsg({ ok: false, text: NOT_KEPT });
   };
   return (
     <Disclose title="Add a photo for the owner">
       <Select label="Car" value={car} onChange={setCar} options={cars.map((c) => [c.vehicle_id, c.name])} />
       <Select label="What it is" value={kind} onChange={setKind} options={KINDS} />
-      <Button label={pending ? 'Working' : 'Photo or PDF'} variant="outline" disabled={pending} onPress={() => void add()} testID="onboarding-photo-add" />
+      <Button label="Photo or PDF" variant="outline" onPress={() => void add()} testID="onboarding-photo-add" />
+      <Sending group={group} />
       {msg ? <Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice> : null}
     </Disclose>
   );

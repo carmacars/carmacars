@@ -201,7 +201,7 @@ const CASES = {
       await t`insert into condition_report_photos (condition_report_id, seq, shot, angle, storage_path) values (${rep}, 1, 'front', 'front', ${pic}), (${rep}, 2, 'instrument_cluster', 'dashboard', ${pic})`; });
     const page = await phone(x.mail); await page.open(`/trip/${x.n}/checkin`);
     return [page, async () => { await seen(page, 'os-pickup-previous').waitFor(); await page.screenshot({ path: `${out}/checkin-asked.png`, fullPage: true }); const said = (await seen(page, 'os-pickup-previous').innerText()).replace(/\s+/g, ' ');
-      need(/41,250 km/.test(said), `the last check-out: ${said}`); need(!(await seen(page, 'os-pickup-go').count()), 'the form stands under the question'); 
+      need(/41,250 km/.test(said), `the last check-out: ${said}`); need(!(await seen(page, 'os-pickup-go').count()), 'the form stands under the question');
       // no signal on the first tap: the question stays with the reason, and the second tap works
       let cut = 0; await page.route(/\/trips\/[^/]+\/checkin$/, (r) => (r.request().method() === 'POST' && !cut++ ? r.abort() : r.fallback()));
       await seen(page, 'os-pickup-previous-yes').click(); await page.waitForTimeout(4000); await page.screenshot({ path: `${out}/checkin-cut.png`, fullPage: true });

@@ -19,7 +19,7 @@ const trail: Trail = [[CRUMB.home, '/'], [CRUMB['delivery']]];
 
 export async function generateMetadata() {
   const t = await getTokens();
-  return seoMeta({ title: fill('Car rental delivery in {{city}} | {{brand}}', t), path: '/delivery',
+  return seoMeta({ title: fill('How rental car delivery works | {{brand}}', t), path: '/delivery',
     description: fill('{{brand}} delivers rental cars anywhere, including your home, office, hotel and {{city}} airports, and picks them up at the end. From {{delMin}} each way plus distance.', t) });
 }
 

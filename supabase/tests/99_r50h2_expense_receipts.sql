@@ -221,3 +221,74 @@ select test.eq('quotes: the email is linked to its quote', (test.sqq('Ex5 mats',
 update program_settings p set api_access_enabled = s.e, api_calls_per_minute = s.n from ex5_ps s where p.id = s.id;
 update vendor_invoices set status = 'review' where id in (select id from ex5_vrev);
 select app.vendor_invoice_task_sync();
+
+-- REQ-1552 (8034): a ticket or camera notice sent to tickets@ or photographed at the return is kept once, read once and
+-- confirmed only by the checks of every other read. Fixtures start with "nt4".
+create temp table nt4_ps as select id, ticket_intake_enabled e, ticket_intake_senders s from program_settings;
+select test.mk_user('nt4_fleet', 'va', 'fleet');
+select test.mk_owner('nt4_olive');
+select test.mk_vehicle('NT4A', 'nt4_olive');
+select test.mk_vehicle('NT4B', 'nt4_olive');
+select test.mk_renter('nt4_rana');
+select test.mk_booking('NT4-1', 'NT4A', 'nt4_rana', to_char(now() - interval '3 days', 'YYYY-MM-DD HH24:MI'), to_char(now() + interval '1 day', 'YYYY-MM-DD HH24:MI'), 'on_rent');
+create function test.nt4f(n int) returns jsonb language sql immutable as $$
+  select jsonb_build_array(jsonb_build_object('path', 'tolls/2026/00000000-0000-4000-8000-' || lpad(n::text, 12, '0') || '.jpg', 'mime', 'image/jpeg', 'sha256', lpad(n::text, 64, '4'))) $$;
+create function test.nt4(p_from text, n int) returns text language sql as $$
+  select concat_ws('/', r ->> 'ok', r ->> 'reason', r ->> 'added') from public.server_ticket_intake_add(jsonb_build_object('source', 'email', 'from', p_from, 'files', test.nt4f(n))) r $$;
+create function test.nt4r(n int) returns text language sql as $$
+  select concat_ws('/', r ->> 'ok', r ->> 'reason', r ->> 'added') from public.server_ticket_intake_add(jsonb_build_object('source', 'return', 'token', (select return_link_token from bookings where id = test.id('booking:NT4-1')), 'files', test.nt4f(n))) r $$;
+-- the job's two steps for the one file that waits, with what a model would have read
+create function test.nt4s(p_notice text, p_plate text, p_at text default '10:00') returns text language sql as $$
+  select r ->> 'result' from public.server_ticket_intake_save((public.server_ticket_intake_next() ->> 'id')::uuid, jsonb_build_object('method', 'vision', 'authority', 'City of Nt4', 'kind', 'parking', 'problems', '[]'::jsonb,
+    'lines', jsonb_build_array(jsonb_build_object('kind', 'parking', 'notice_number', p_notice, 'plate', p_plate, 'occurred_at', to_char((now() - interval '1 day') at time zone 'America/Toronto', 'YYYY-MM-DD') || 'T' || p_at || ':00', 'amount_cents', 4500, 'confidence', 90)))) r $$;
+create function test.nt4p(p text) returns text language sql stable as $$ select plate from vehicles where id = test.id('vehicle:' || p) $$;
+update users set email = 'nt4.fleet@staff.example.test' where id = test.id('nt4_fleet');
+
+select test.eq('tickets: off as shipped, with nobody listed, and nothing of anybody is kept',
+  (select bool_or(e) || '/' || count(s) from nt4_ps) || '/' || test.nt4('nt4.fleet@staff.example.test', 1) || '/' || test.nt4r(2) || '/' || (select count(*) from ticket_intake), 'false/0/false/off/false/off/0');
+select test.eq('tickets: off, the return page has no ticket line', public.server_return_claim_read((select return_link_token from bookings where id = test.id('booking:NT4-1'))) ->> 'ticket_line', 'false');
+select test.throws('tickets: a public mailbox domain is never a listed sender', $$update program_settings set ticket_intake_senders = 'a@scan.example.test, @gmail.com' where true$$, 'violates check');
+update program_settings set ticket_intake_enabled = true, ticket_intake_senders = 'notices@city.example.test, @scan.example.test' where true;
+select test.eq('tickets: a stranger, a near miss of a listed domain and a former staff member are not taken',
+  test.nt4('stranger@example.test', 1) || ' ' || test.nt4('x@notscan.example.test', 1) || ' ' || test.nt4('x@scan.example.test.evil.test', 1) || ' ' || (select count(*) from ticket_intake), 'false/unknown_sender false/unknown_sender false/unknown_sender 0');
+select test.eq('tickets: staff, a listed address and a listed domain (its bounce host too) are taken',
+  test.nt4('NT4.Fleet@staff.example.test', 1) || ' ' || test.nt4('notices@city.example.test', 2) || ' ' || test.nt4('b-1@mail.scan.example.test', 3), 'true/1 true/1 true/1');
+select test.eq('tickets: the same file again makes nothing', test.nt4('notices@city.example.test', 1) || ' ' || (select count(*) from documents where sha256 = lpad('1', 64, '4')), 'true/0 1');
+select test.eq('tickets: the job is due', public.server_jobs_due() ->> 'notices', 'true');
+select test.eq('tickets: one notice photographed twice is one read; a plate that is not ours is read and waits',
+  test.nt4s('NT4-77 01', test.nt4p('NT4A')) || ' ' || test.nt4s('nt4-7701', test.nt4p('NT4A')) || ' ' || test.nt4s('NT4-7702', 'ZZNT4X'), 'read duplicate read');
+select test.ok('tickets: nothing waits for the job', public.server_ticket_intake_next() is null);
+-- the renter's photo at the return: their car, then the ticket of another car of ours
+select test.eq('tickets: the return page has the line, and its photos are taken', (public.server_return_claim_read((select return_link_token from bookings where id = test.id('booking:NT4-1'))) ->> 'ticket_line') || ' ' || test.nt4r(4) || ' ' || test.nt4r(5), 'true true/1 true/1');
+select test.eq('tickets: both are read', test.nt4s('NT4-7703', test.nt4p('NT4A'), '11:30') || ' ' || test.nt4s('NT4-7704', test.nt4p('NT4B')), 'read read');
+update toll_notice_reads set created_at = now() - interval '1 hour' where id in (select read_id from ticket_intake);
+select app.toll_reads_auto_confirm(now());
+select test.eq('tickets: the automatic confirm takes our plates; a foreign plate and another car''s ticket stay with Finance, each with its To do',
+  (select string_agg(l.notice_number || ':' || r.status || ':' || (select count(*) from toll_tickets t where t.id = l.toll_ticket_id) || ':' || (select count(*) from tasks k where k.dedupe_key = 'toll_read_review:' || r.id and k.status in ('open', 'in_progress', 'waiting')), ' ' order by l.notice_number)
+     from ticket_intake i join toll_notice_reads r on r.id = i.read_id join toll_notice_read_lines l on l.read_id = r.id),
+  'NT4-77 01:confirmed:1:0 NT4-7702:in_review:0:1 NT4-7703:confirmed:1:0 NT4-7704:in_review:0:1');
+select test.eq('tickets: a new scan of a notice that is logged makes no second ticket',
+  test.nt4('notices@city.example.test', 6) || ' ' || test.nt4s('NT4-7703', test.nt4p('NT4A'), '11:30') || ' ' || (select count(*) from toll_tickets where notice_number = 'NT4-7703'), 'true/1 duplicate 1');
+-- what the automatic confirm never decides (8034): each is read, waits, and bills nobody
+create function test.nt4w(p_over jsonb, p_line jsonb) returns text language plpgsql as $$
+declare i jsonb := public.server_ticket_intake_next(); begin
+  perform public.server_ticket_intake_save((i ->> 'id')::uuid, jsonb_build_object('method', 'vision', 'authority', 'City of Nt4', 'kind', 'parking', 'problems', '[]'::jsonb, 'agreed', true) || p_over || jsonb_build_object('lines', jsonb_build_array(
+    jsonb_build_object('kind', coalesce(p_over ->> 'kind', 'parking'), 'plate', test.nt4p('NT4A'), 'occurred_at', to_char((now() - interval '1 day') at time zone 'America/Toronto', 'YYYY-MM-DD') || 'T16:00:00', 'amount_cents', 4500, 'confidence', 90) || p_line)));
+  return (select r.problems[1] || ':' || x.agreed from ticket_intake x join toll_notice_reads r on r.id = x.read_id where x.id = (i ->> 'id')::uuid); end $$;
+select test.eq('tickets: a renter''s photo of a notice from before their pickup', test.nt4r(7) || ' ' || test.nt4w('{}', jsonb_build_object('notice_number', 'NT4-7710', 'occurred_at', to_char(now() - interval '9 days', 'YYYY-MM-DD') || 'T10:00:00')),
+  'true/1 The notice is not of this rental: another car, or a time before the pickup or after the return:true');
+select test.eq('tickets: a reminder of a notice we have, with a late fee and the issuer written another way', test.nt4('notices@city.example.test', 8) || ' ' || test.nt4w('{"authority": "Nt4"}', '{"notice_number": "nt4 7703", "amount_cents": 6000}'), 'true/1 It looks like a notice we already have:true');
+select test.eq('tickets: a 407 bill by email waits for a person and is not the newest statement to pay', test.nt4('notices@city.example.test', 9) || ' '
+  || test.nt4w('{"kind": "toll_invoice", "authority": "407 ETR", "method": "pdf_text", "statement_date": "2045-01-01", "statement_number": "NT4-S"}', '{"amount_cents": 4501}') || ' ' || coalesce((app.bill_pay_newest()).statement_number = 'NT4-S', false),
+  'true/1 A 407 bill that came this way is confirmed by a person:true false');
+update toll_notice_reads set status = 'confirmed' where statement_number = 'NT4-S';
+select test.eq('tickets: nor once it is confirmed (a file whose trips are all logged confirms at once)', coalesce((app.bill_pay_newest()).statement_number = 'NT4-S', false), false);
+select test.nt4('notices@city.example.test', 10);
+update ticket_intake set tries = 4, next_at = now() where sha256 = lpad('10', 64, '4');
+select test.ok('tickets: one that cannot be saved is not tried a fifth time', public.server_ticket_intake_next() is null);
+select test.eq('tickets: it goes to a person', (select count(*) from tasks where task_type = 'ticket_intake_stuck') || ' ' || (select next_at = 'infinity' from ticket_intake where sha256 = lpad('10', 64, '4')), '1 true');
+insert into ticket_intake (source, sha256) select 'email', md5('nt4' || g) || md5(g::text) from generate_series(1, 40) g;
+select test.eq('tickets: more than 40 files in a day are not taken', test.nt4('notices@city.example.test', 11) || ' ' || test.nt4('notices@city.example.test', 12), 'false/too_many false/too_many');
+select test.eq('tickets: Finance is told once', (select count(*) from tasks where task_type = 'ticket_intake_full'), 1::bigint);
+delete from ticket_intake where document_id is null;
+update program_settings p set ticket_intake_enabled = x.e, ticket_intake_senders = x.s from nt4_ps x where x.id = p.id;

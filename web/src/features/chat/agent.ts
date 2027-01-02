@@ -7,7 +7,7 @@ import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, isOwnBooking, isO
 import { brief } from '../api-access/plain-words.mjs';
 import { promiseIn } from '../api-access/promises.ts';
 import { spanWords, type Times } from './when.ts';
-import { carsAsked } from './words.ts';
+import { carsAsked, lastAi, sameAnswer } from './words.ts';
 import { uiFor, type ChatUi, type ShownCar } from './ui.ts';
 import { licenceWords, POLICY_TOPICS, policyExtra, policyReply } from './policy.ts';
 import { RENT_TO_OWN_ASK, RENT_TO_OWN_FAQ, RENT_TO_OWN_SENTENCE } from '../seo/offerings.ts';
@@ -24,6 +24,8 @@ export interface ChatFacts {
     fees?: Record<string, { label: string; unit: string; amount_cents?: number; cap_cents?: number }> };
   fleet: FleetCar[];
   never_say: string[];
+  /** REQ-1561: what our team tells customers (Agent desk, Knowledge) */
+  known?: Array<{ topic: string; ask: string; answer: string }>;
   /** REQ-831: how deposits are taken now, read from the live settings (server_chat_pay_facts) */
   pay?: { card_on: boolean; offline_multiplier: number | null; release_days: number; /** false: Program settings charge no fee on a debit deposit */ debit_fee?: boolean };
 }
@@ -234,11 +236,13 @@ export const AI_FALLBACK_SYSTEM = `You answer a visitor's question for a car ren
 4. Write one to three short plain sentences. Do not use em dashes. Never write the word "free": say "available", "included" or "at no charge".
 5. Return one JSON object: {"confident": true or false, "answer": "your reply"}.`;
 
+const knownText = (f: ChatFacts) => (f.known?.length ? `\n\nWHAT OUR TEAM TELLS CUSTOMERS:\n${f.known.map((k) => `${k.ask} -> ${k.answer}`).join('\n')}` : '');
+
 /** REQ-1095: a model answer grounded in the site's own facts and policies, or null (not confident, refused by the reply rules, or too slow). */
 export async function aiAnswer(deps: AgentDeps, input: AgentInput): Promise<string | null> {
   if (!deps.ai) return null;
   const f = deps.facts;
-  const user = `FACTS:\n${factsText(f, { car: input.car, text: input.text })}\n\nPOLICIES:\n${POLICY_TOPICS.map((t) => t[2](f)).join('\n')}\n\nVISITOR QUESTION:\n${input.text.slice(0, 500)}`;
+  const user = `FACTS:\n${factsText(f, { car: input.car, text: input.text })}\n\nPOLICIES:\n${POLICY_TOPICS.map((t) => t[2](f)).join('\n')}${knownText(f)}\n\nVISITOR QUESTION:\n${input.text.slice(0, 500)}`;
   let raw: string | null = null;
   try { raw = await deps.ai(AI_FALLBACK_SYSTEM, user); } catch { return null; }
   if (!raw) return null;
@@ -251,13 +255,46 @@ export async function aiAnswer(deps: AgentDeps, input: AgentInput): Promise<stri
   return c.ok && !promiseIn(c.text) ? brief(c.text) : null;
 }
 
+/** REQ-1557: a message about their own booking that only asks for a fact. Money, a change, a fault, an arrival or a complaint is for an agent. */
+const OWN_ASK = /\?|^\W*(?:(?:hi|hey|hello|ok|okay|so|and|also)\W+)*(?:what|when|where|how|which|who|is|are|do|does|can|could|will|should)\b/i;
+const OWN_NOT = /\b(?:refund\w*|cancel\w*|discount\w*|cheaper|lower|waiv\w*|extend\w*|extension|longer|keep|early|earlier|late|later|change|switch|swap|instead|another|different|ticket\w*|toll\w*|insur\w*|claim\w*|coverage|accident|damag\w*|broke\w*|problem|issue|light|tires?|brakes?|engine|smell\w*|noise|lockbox|key|keys|here|outside|arriv\w*|waiting|paid|sent|charged|already|deliver\w*|driver|licen[cs]e|lawyer|police|upset|ridiculous|scam\w*|not|never)\b|n['\u2019]t\b/i;
+// "Can I come at 7?" asks for a yes: an agent's
+const OWN_MAY = /\b(?:can|could|may|should|will|would) (?:i|we|my|you)\b|\b(?:ok|okay|fine|possible|allowed) (?:if|to)\b/i;
+export const ownAiFits = (text: string): boolean => text.length <= 300 && OWN_ASK.test(text) && !OWN_NOT.test(text) && !OWN_MAY.test(text);
+/** A time or day in a form that clock() does not read is never sent: it cannot be checked. */
+const LOOSE_TIME = /\b[ap]\.\s?m\b|\b\d{1,2}:\d\d\b(?!\s?[ap]m)|\b(?:noon|midnight|tonight|tomorrow|today|yesterday|o'clock)\b|\b\d{1,2}(?:st|nd|rd|th)\b|\b\d{1,2}\/\d{1,2}\b/i;
+const OWN_AI_SYSTEM = `You answer a renter's question about their own booking at a car rental company. Follow these steps.
+1. Use ONLY the BOOKING and the POLICIES below. If they do not clearly answer every part of the message, set confident to false.
+2. Copy each date, time, place and dollar amount exactly as it is written in the BOOKING. Never work one out. Never promise anything.
+3. Never mention insurance, coverage or an insurer. Never say that a car is ready or that somebody is there.
+4. Write one to three short plain sentences. Do not use em dashes.
+5. Return one JSON object: {"confident": true or false, "answer": "your reply"}.`;
+const clock = (s: string) => new Set((s.toLowerCase().match(/\b\d{1,2}(?::\d\d)?\s?(?:am|pm)\b|\b(?:mon|tue|wed|thu|fri|sat|sun)|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,2}\b/g) ?? []).map((x) => x.replace(/\s|:00/g, '').replace(/^([a-z]{3})[a-z]*(\d)/, '$1$2')));
+export async function ownAiAnswer(deps: Pick<AgentDeps, 'facts' | 'ai'>, text: string, booking: object): Promise<string | null> {
+  if (!deps.ai || !ownAiFits(text)) return null;
+  const f = deps.facts, said = JSON.stringify(booking);
+  const words = Object.entries(booking).filter(([k, v]) => v != null && k !== 'live').map(([k, v]) => `${k.replace(/_cents$/, '').replace(/_/g, ' ')}: ${/_cents$/.test(k) ? money(Number(v)) : String(v)}`).join('\n');
+  let o: { confident?: unknown; answer?: unknown } | null = null;
+  try {
+    const raw = await deps.ai(OWN_AI_SYSTEM, `BOOKING:\n${words}\n\nPOLICIES:\n${POLICY_TOPICS.map((t) => t[2](f)).join('\n')}${knownText(f)}\n\nMESSAGE:\n${text.slice(0, 300)}`);
+    o = JSON.parse(String(raw).trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim());
+  } catch { return null; }
+  if (!o || o.confident !== true || typeof o.answer !== 'string' || !o.answer.trim()) return null;
+  const c = checkReply(o.answer, replyContext(f, [booking], []));
+  const known = clock(said), ours = Object.entries(booking).filter(([k, v]) => /_cents$/.test(k) && typeof v === 'number').map(([, v]) => money(v as number));
+  // a day, a time or an amount that is not on the booking: an agent answers
+  if (!c.ok || promiseIn(c.text) || LOOSE_TIME.test(c.text) || [...clock(c.text)].some((t) => !known.has(t)) || (c.text.match(/\$[\d,.]*\d/g) ?? []).some((m) => !ours.includes(m))) return null;
+  return brief(c.text);
+}
+
 /** The answer the site already has in words (the policies and the common questions), or null. REQ-1145: also used while a chat waits for a
  *  person, so "can I pay the deposit with a debit card?" is answered at once and not left for hours. */
 export function knownAnswer(f: ChatFacts, input: Pick<AgentInput, 'text' | 'history'>): { reply: string; topic: string } | null {
   if (escalationFor(input.text) || isOwnCase(input.text)) return null;
   const a = policyReply(f, input.text, faqReply(f, input.text)) ?? faqReply(f, input.text);
   const c = a && checkReply(a.reply, replyContext(f, [], input.history));
-  return a && c && c.ok ? { reply: c.text, topic: a.topic } : null;
+  const prev = lastAi(input.history)?.body;   // REQ-1158: never the same answer twice in a row
+  return a && c && c.ok && !(prev && sameAnswer(prev, c.text)) ? { reply: c.text, topic: a.topic } : null;
 }
 
 export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<AgentResult> {
@@ -272,13 +309,23 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
   const read = deps.read?.(f, input);
   const faq = faqReply(f, input.text);
   const pol = policyReply(f, input.text, faq, read);
+  // REQ-1158: the answer they just read is no answer to the same question again (LC-1932): the model tries once, then a person
+  const prev = lastAi(input.history)?.body;
+  const fresh = (s: string) => !prev || !sameAnswer(prev, s);
+  const again = async (): Promise<AgentResult> => {
+    const a = await aiAnswer(deps, input);
+    if (a && fresh(a)) return { ok: true, neurons: 0, model: 'ai-fallback', reply: a, meta: { ...meta, faq: 'ai_fallback' } };
+    return { ok: true, neurons: 0, handoff: { reason: ESCALATION_WORDS.repeat, escalation: 'repeat', retry: true }, meta };
+  };
   if (pol && !read?.priced) {
     const c = checkReply(pol.reply, replyContext(f, [], input.history));
+    if (c.ok && !fresh(c.text)) return again();
     if (c.ok) return { ok: true, neurons: 0, model: 'policy', reply: withContactAsk(c.text, input), meta: { ...meta, faq: pol.topic } };
   }
   // a common question: answered from the facts, no model call
   if (faq && !read?.priced) {
     const c = checkReply(faq.reply, replyContext(f, [], input.history));
+    if (c.ok && !fresh(c.text)) return again();
     if (c.ok) return { ok: true, neurons: 0, model: 'faq', reply: withContactAsk(c.text, input), meta: { ...meta, faq: faq.topic } };
   }
   // REQ-1316: something about their own request, booking or account: a person looks it up, never a price list
@@ -314,7 +361,7 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
     const s = r.data;
     if (s.action === 'handoff' && s.retry && deps.ai) {
       const a = await aiAnswer(deps, input);
-      if (a) return { ok: true, neurons, model: 'ai-fallback', reply: withContactAsk(a, input), meta: { ...meta, faq: 'ai_fallback' } };
+      if (a && fresh(a)) return { ok: true, neurons, model: 'ai-fallback', reply: withContactAsk(a, input), meta: { ...meta, faq: 'ai_fallback' } };
     }
     if (s.action === 'handoff') return { ok: true, neurons, model, handoff: { reason: (s.reason || 'the assistant handed over').slice(0, 200), ...(s.repeat ? { escalation: 'repeat' as const } : {}), ...(s.retry ? { retry: true } : {}) }, meta };
     if (s.action === 'quote') {

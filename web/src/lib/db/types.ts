@@ -631,7 +631,7 @@ export type Database = {
       agent_wa_outbox: {
         Row: {
           id: string;
-          to_phone: string;
+          to_phone: string | null;
           body: string;
           ref: string;
           escalation_id: string | null;
@@ -641,8 +641,9 @@ export type Database = {
           last_error: string | null;
           sent_at: string | null;
           failed_at: string | null;
+          to_group: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['agent_wa_outbox']['Row'], 'id' | 'escalation_id' | 'created_at' | 'next_try_at' | 'tries' | 'last_error' | 'sent_at' | 'failed_at'>;
+        Insert: Insert<Database['public']['Tables']['agent_wa_outbox']['Row'], 'id' | 'to_phone' | 'escalation_id' | 'created_at' | 'next_try_at' | 'tries' | 'last_error' | 'sent_at' | 'failed_at' | 'to_group'>;
         Update: Partial<Database['public']['Tables']['agent_wa_outbox']['Row']>;
         Relationships: [];
       };
@@ -1223,6 +1224,50 @@ export type Database = {
         };
         Insert: Insert<Database['public']['Tables']['bank_lines']['Row'], 'id' | 'description' | 'cheque_number' | 'fit_id' | 'running_balance_cents' | 'status' | 'match_kind' | 'matched_table' | 'matched_id' | 'matched_auto' | 'matched_by' | 'matched_at' | 'note' | 'todo_task_id' | 'created_at'>;
         Update: Partial<Database['public']['Tables']['bank_lines']['Row']>;
+        Relationships: [];
+      };
+      bill_pay: {
+        Row: {
+          id: boolean;
+          on_since: string | null;
+          set_by: string | null;
+          set_at: string | null;
+          account_number: string | null;
+          beneficiary_id: string | null;
+          item_cap_cents: number;
+          month_cap_cents: number;
+        };
+        Insert: Insert<Database['public']['Tables']['bill_pay']['Row'], 'id' | 'on_since' | 'set_by' | 'set_at' | 'account_number' | 'beneficiary_id' | 'item_cap_cents' | 'month_cap_cents'>;
+        Update: Partial<Database['public']['Tables']['bill_pay']['Row']>;
+        Relationships: [];
+      };
+      bill_pay_allow: {
+        Row: {
+          read_id: string;
+          amount_cents: number;
+          allowed_by: string;
+          at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['bill_pay_allow']['Row'], 'at'>;
+        Update: Partial<Database['public']['Tables']['bill_pay_allow']['Row']>;
+        Relationships: [];
+      };
+      bill_pay_sends: {
+        Row: {
+          id: string;
+          read_id: string;
+          statement_key: string;
+          amount_cents: number;
+          status: string;
+          request_id: string;
+          transfer_id: string | null;
+          error: string | null;
+          approved_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['bill_pay_sends']['Row'], 'id' | 'status' | 'transfer_id' | 'error' | 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['bill_pay_sends']['Row']>;
         Relationships: [];
       };
       blindspot_box_override_log: {
@@ -3029,6 +3074,40 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['checkin_visits']['Row']>;
         Relationships: [];
       };
+      city_pay: {
+        Row: {
+          id: boolean;
+          on_since: string | null;
+          set_by: string | null;
+          set_at: string | null;
+          bank_id: string | null;
+          bank_last4: string | null;
+          item_cap_cents: number;
+          week_cap_cents: number;
+        };
+        Insert: Insert<Database['public']['Tables']['city_pay']['Row'], 'id' | 'on_since' | 'set_by' | 'set_at' | 'bank_id' | 'bank_last4' | 'item_cap_cents' | 'week_cap_cents'>;
+        Update: Partial<Database['public']['Tables']['city_pay']['Row']>;
+        Relationships: [];
+      };
+      city_pay_sends: {
+        Row: {
+          id: string;
+          ticket_id: string;
+          payee: string;
+          notice_key: string;
+          amount_cents: number;
+          status: string;
+          cheque_id: string | null;
+          cheque_number: string | null;
+          error: string | null;
+          approved_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['city_pay_sends']['Row'], 'id' | 'status' | 'cheque_id' | 'cheque_number' | 'error' | 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['city_pay_sends']['Row']>;
+        Relationships: [];
+      };
       claim_ledger_entries: {
         Row: {
           id: string;
@@ -3510,8 +3589,10 @@ export type Database = {
           angle: string | null;
           added_later_at: string | null;
           client_key: string | null;
+          sort_tries: number;
+          sort_tried_at: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['condition_report_photos']['Row'], 'id' | 'damage_id' | 'storage_bucket' | 'taken_at' | 'uploaded_by' | 'device_taken_at' | 'latitude' | 'longitude' | 'width' | 'height' | 'quality_flags' | 'purge_after' | 'angle' | 'added_later_at' | 'client_key'>;
+        Insert: Insert<Database['public']['Tables']['condition_report_photos']['Row'], 'id' | 'damage_id' | 'storage_bucket' | 'taken_at' | 'uploaded_by' | 'device_taken_at' | 'latitude' | 'longitude' | 'width' | 'height' | 'quality_flags' | 'purge_after' | 'angle' | 'added_later_at' | 'client_key' | 'sort_tries' | 'sort_tried_at'>;
         Update: Partial<Database['public']['Tables']['condition_report_photos']['Row']>;
         Relationships: [];
       };
@@ -6189,8 +6270,9 @@ export type Database = {
           valid_days: number;
           updated_by: string | null;
           updated_at: string;
+          email_owners: boolean;
         };
-        Insert: Insert<Database['public']['Tables']['holiday_greeting_settings']['Row'], 'singleton' | 'enabled' | 'discount_bps' | 'max_discount_cents' | 'valid_days' | 'updated_by' | 'updated_at'>;
+        Insert: Insert<Database['public']['Tables']['holiday_greeting_settings']['Row'], 'singleton' | 'enabled' | 'discount_bps' | 'max_discount_cents' | 'valid_days' | 'updated_by' | 'updated_at' | 'email_owners'>;
         Update: Partial<Database['public']['Tables']['holiday_greeting_settings']['Row']>;
         Relationships: [];
       };
@@ -6205,8 +6287,9 @@ export type Database = {
           sort: number;
           updated_by: string | null;
           updated_at: string;
+          team_message: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['holiday_greetings']['Row'], 'is_solemn' | 'enabled' | 'updated_by' | 'updated_at'>;
+        Insert: Insert<Database['public']['Tables']['holiday_greetings']['Row'], 'is_solemn' | 'enabled' | 'updated_by' | 'updated_at' | 'team_message'>;
         Update: Partial<Database['public']['Tables']['holiday_greetings']['Row']>;
         Relationships: [];
       };
@@ -8702,6 +8785,91 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['outbound_calls']['Row']>;
         Relationships: [];
       };
+      outreach_contacts: {
+        Row: {
+          id: string;
+          kind: string;
+          organization: string;
+          person: string | null;
+          role: string | null;
+          city: string | null;
+          email: string;
+          page_url: string;
+          story: string | null;
+          opening: string;
+          status: string;
+          reason: string | null;
+          proof: Json | null;
+          proof_at: string | null;
+          checks: number;
+          next_check_at: string;
+          replied_at: string | null;
+          reply_from: string | null;
+          published_url: string | null;
+          published_at: string | null;
+          note: string | null;
+          added_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['outreach_contacts']['Row'], 'id' | 'person' | 'role' | 'city' | 'story' | 'status' | 'reason' | 'proof' | 'proof_at' | 'checks' | 'next_check_at' | 'replied_at' | 'reply_from' | 'published_url' | 'published_at' | 'note' | 'added_by' | 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['outreach_contacts']['Row']>;
+        Relationships: [];
+      };
+      outreach_kinds: {
+        Row: {
+          kind: string;
+          label: string;
+          sort: number;
+          enabled: boolean;
+          enabled_at: string | null;
+          stopped_reason: string | null;
+          daily_max: number;
+          follow_up_days: number;
+          agent_role: string;
+          needs_story: boolean;
+          who: string;
+          openings: string[];
+          reply_steps: string;
+          subject: string;
+          letter: string;
+          follow_up: string;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['outreach_kinds']['Row'], 'sort' | 'enabled' | 'enabled_at' | 'stopped_reason' | 'daily_max' | 'follow_up_days' | 'needs_story' | 'updated_by' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['outreach_kinds']['Row']>;
+        Relationships: [];
+      };
+      outreach_messages: {
+        Row: {
+          id: string;
+          contact_id: string;
+          step: number;
+          subject: string;
+          body: string;
+          outbox_id: string | null;
+          created_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['outreach_messages']['Row'], 'id' | 'outbox_id' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['outreach_messages']['Row']>;
+        Relationships: [];
+      };
+      outreach_stories: {
+        Row: {
+          slug: string;
+          title: string;
+          pitch: string;
+          article: string;
+          sources: string[];
+          is_active: boolean;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['outreach_stories']['Row'], 'is_active' | 'updated_by' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['outreach_stories']['Row']>;
+        Relationships: [];
+      };
       outside_reviews: {
         Row: {
           id: string;
@@ -9668,8 +9836,9 @@ export type Database = {
           payout_invoice_choice: string;
           payout_invoice_choice_at: string | null;
           payout_invoice_choice_by: string | null;
+          whatsapp_group_name: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['owners']['Row'], 'id' | 'user_id' | 'corporation_name' | 'corporation_number' | 'registrant_identification_number' | 'is_new_owner_corporation' | 'address_line1' | 'address_line2' | 'city' | 'province' | 'postal_code' | 'country' | 'email' | 'phone' | 'hst_number' | 'referral_code' | 'is_shareholder' | 'payout_method' | 'balance_carried_forward_cents' | 'status' | 'recruited_by' | 'created_at' | 'updated_at' | 'first_name' | 'middle_name' | 'last_name' | 'signing_officer_name' | 'signing_officer_title' | 'mailing_address_line1' | 'mailing_address_line2' | 'mailing_city' | 'mailing_province' | 'mailing_postal_code' | 'auto_debit_paused' | 'auto_debit_paused_reason' | 'auto_debit_paused_at' | 'auto_debit_paused_by' | 'is_test' | 'kind' | 'notify_channel' | 'fees_paid_from' | 'fees_paid_from_set_at' | 'fees_paid_from_set_by' | 'added_alone_at' | 'added_alone_by' | 'recruited_at' | 'recruited_via' | 'show_profit_extras' | 'onboarding_route' | 'price_min_daily_cents' | 'price_max_daily_cents' | 'instant_book_off' | 'first_fees_from' | 'first_fees_from_set_at' | 'first_fees_from_set_by' | 'payout_invoice_choice' | 'payout_invoice_choice_at' | 'payout_invoice_choice_by'>;
+        Insert: Insert<Database['public']['Tables']['owners']['Row'], 'id' | 'user_id' | 'corporation_name' | 'corporation_number' | 'registrant_identification_number' | 'is_new_owner_corporation' | 'address_line1' | 'address_line2' | 'city' | 'province' | 'postal_code' | 'country' | 'email' | 'phone' | 'hst_number' | 'referral_code' | 'is_shareholder' | 'payout_method' | 'balance_carried_forward_cents' | 'status' | 'recruited_by' | 'created_at' | 'updated_at' | 'first_name' | 'middle_name' | 'last_name' | 'signing_officer_name' | 'signing_officer_title' | 'mailing_address_line1' | 'mailing_address_line2' | 'mailing_city' | 'mailing_province' | 'mailing_postal_code' | 'auto_debit_paused' | 'auto_debit_paused_reason' | 'auto_debit_paused_at' | 'auto_debit_paused_by' | 'is_test' | 'kind' | 'notify_channel' | 'fees_paid_from' | 'fees_paid_from_set_at' | 'fees_paid_from_set_by' | 'added_alone_at' | 'added_alone_by' | 'recruited_at' | 'recruited_via' | 'show_profit_extras' | 'onboarding_route' | 'price_min_daily_cents' | 'price_max_daily_cents' | 'instant_book_off' | 'first_fees_from' | 'first_fees_from_set_at' | 'first_fees_from_set_by' | 'payout_invoice_choice' | 'payout_invoice_choice_at' | 'payout_invoice_choice_by' | 'whatsapp_group_name'>;
         Update: Partial<Database['public']['Tables']['owners']['Row']>;
         Relationships: [];
       };
@@ -15354,6 +15523,27 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['terms_versions']['Row']>;
         Relationships: [];
       };
+      ticket_intake: {
+        Row: {
+          id: string;
+          n: number;
+          source: string;
+          sender_user_id: string | null;
+          booking_id: string | null;
+          document_id: string | null;
+          sha256: string;
+          received_at: string;
+          tries: number;
+          next_at: string;
+          read_id: string | null;
+          agreed: boolean;
+          result: string | null;
+          done_at: string | null;
+        };
+        Insert: Insert<Database['public']['Tables']['ticket_intake']['Row'], 'id' | 'n' | 'sender_user_id' | 'booking_id' | 'document_id' | 'received_at' | 'tries' | 'next_at' | 'read_id' | 'agreed' | 'result' | 'done_at'>;
+        Update: Partial<Database['public']['Tables']['ticket_intake']['Row']>;
+        Relationships: [];
+      };
       tip_shares: {
         Row: {
           id: string;
@@ -19465,6 +19655,13 @@ export type Database = {
       server_balance_payreq_send: { Args: { p_id: string; p_link: string }; Returns: Json };
       server_bearer_revoke: { Args: { p_keys: string[]; p_until: string }; Returns: undefined };
       server_bearer_revoked: { Args: { p_keys: string[] }; Returns: boolean };
+      server_bill_pay_claim: { Args: { p_read: string }; Returns: Json };
+      server_bill_pay_due: { Args: never; Returns: Json };
+      server_bill_pay_payee: { Args: { p_beneficiary?: string; p_account?: string }; Returns: string };
+      server_bill_pay_result: { Args: { p_send: string; p: Json }; Returns: Json };
+      server_bill_pay_set: { Args: { p_by: string; p_aal: string; p: Json }; Returns: Json };
+      server_bill_pay_view: { Args: { p_by: string }; Returns: Json };
+      server_bill_pay_watch: { Args: never; Returns: undefined };
       server_blindspot_facts: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_book_choice: { Args: { p_number: string; p_choice: string; p_user?: string }; Returns: Json };
       server_booking_addon_buy: { Args: { p_booking: string; p_by: string; p: Json }; Returns: Json };
@@ -19543,6 +19740,12 @@ export type Database = {
       server_checkin_book: { Args: { p_user: string; p: Json }; Returns: Json };
       server_checkin_id_photo: { Args: { p_by: string; p: Json }; Returns: string };
       server_checkin_renter: { Args: { p_user: string; p_booking: string }; Returns: Json };
+      server_city_pay_claim: { Args: { p_ticket: string }; Returns: Json };
+      server_city_pay_due: { Args: never; Returns: Json };
+      server_city_pay_result: { Args: { p_send: string; p: Json }; Returns: Json };
+      server_city_pay_set: { Args: { p_by: string; p_aal: string; p: Json }; Returns: Json };
+      server_city_pay_view: { Args: { p_by: string }; Returns: Json };
+      server_city_pay_watch: { Args: never; Returns: undefined };
       server_client_error: { Args: { p: Json }; Returns: string };
       server_client_error_pre0532: { Args: { p: Json }; Returns: string };
       server_client_error_pre2340: { Args: { p: Json }; Returns: string };
@@ -19705,6 +19908,8 @@ export type Database = {
       server_handover_angle: { Args: { p_path: string; p_angle: string }; Returns: undefined };
       server_handover_angle_move: { Args: { p_by: string; p_path: string; p_angle: string }; Returns: undefined };
       server_handover_field_people: { Args: { p_user: string }; Returns: Json };
+      server_handover_sort_left: { Args: { p_limit: number }; Returns: Json };
+      server_handover_try: { Args: { p_path: string }; Returns: undefined };
       server_handover_unsorted: { Args: { p_booking: string }; Returns: Json };
       server_hire_auto_done: { Args: { p_app: string; p: Json }; Returns: Json };
       server_hire_auto_due: { Args: { p_limit?: number }; Returns: Json };
@@ -19832,6 +20037,9 @@ export type Database = {
       server_outbox_note_ses_fallback: { Args: { p_id: string; p_error: string }; Returns: undefined };
       server_outbox_record_bounce: { Args: { p_provider_id: string; p_kind: string; p_detail?: string; p_email?: string }; Returns: string };
       server_outbox_stale_report: { Args: { p_since?: string }; Returns: Json };
+      server_outreach_checked: { Args: { p: Json }; Returns: string };
+      server_outreach_due: { Args: never; Returns: Json };
+      server_outreach_run: { Args: never; Returns: Json };
       server_own_booking: { Args: { p: Json }; Returns: Json };
       server_owner_agreement_extras: { Args: { p_owner: string }; Returns: Json };
       server_owner_agreement_facts: { Args: { p_owner: string; p_by: string }; Returns: Json };
@@ -20173,10 +20381,16 @@ export type Database = {
       server_studio_marketing_ready: { Args: { p_admin: string; p_copy: string; p_dry?: boolean }; Returns: Json };
       server_studio_ready: { Args: { p_admin: string; p_photo: string; p_dry?: boolean }; Returns: Json };
       server_submit_owner_application: { Args: { p: Json; p_by?: string }; Returns: Json };
+      server_suspended_pay: { Args: { p_user: string }; Returns: Json };
+      server_suspended_pay_save: { Args: { p: Json; p_user: string }; Returns: Json };
       server_terms_accept: { Args: { p_by: string; p: Json }; Returns: Json };
       server_terms_decline: { Args: { p_by: string; p: Json }; Returns: Json };
       server_terms_pending: { Args: { p_by: string }; Returns: Json };
       server_text_door: { Args: { p_id: string }; Returns: Json };
+      server_ticket_intake_add: { Args: { p: Json }; Returns: Json };
+      server_ticket_intake_next: { Args: never; Returns: Json };
+      server_ticket_intake_save: { Args: { p_id: string; p_save: Json }; Returns: Json };
+      server_ticket_intake_vision: { Args: { p_id: string; p_call?: Json }; Returns: Json };
       server_tip_options: { Args: { p_booking: string }; Returns: Json };
       server_tip_pledge: { Args: { p_booking: string; p_by: string; p_amount: number; p_percent_bps: number; p_source: string }; Returns: Json };
       server_today_board: { Args: { p_user: string }; Returns: Json };
@@ -20268,6 +20482,7 @@ export type Database = {
       sitemap_languages: { Args: never; Returns: Json };
       sitemap_priority: { Args: never; Returns: Json };
       sitemap_read: { Args: { p_name: string }; Returns: Json };
+      sitemap_recrawl: { Args: never; Returns: Json };
       sitemap_rows: { Args: never; Returns: { path: string; kind: string; lastmod: string }[] };
       staff_accept_card_name: { Args: { p_by: string; p_booking: string; p_reason: string }; Returns: Json };
       stock_photos_generic: { Args: { p_slot: string }; Returns: Json };

@@ -2,11 +2,11 @@
 // the camera or the library and PDFs, with an amount and a note; open one; tie it to a toll, claim or cost line; remove it.
 // The website's own route and actions do the work (booking.file* in web/src/server/mobile/portal/fns-booking.ts); the
 // database decides who may do what.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { randomUUID } from 'expo-crypto';
-import { useApp } from '@/app-state';
+import { NOT_KEPT, queueFile, useGroup } from '@/photo-queue';
 import type { UploadFile } from '@/api/client';
 import { openSite, photoProblem, takePhoto } from '@/native';
 import { color, radius, space, type } from '@/theme';
@@ -23,13 +23,17 @@ const keyOf = (f: BookingFileRow) => `${f.source}:${f.id}`;
 
 export const BookingFiles: ClientComp<{ booking: string; files: BookingFileRow[]; staff: boolean }> = ({ p, ctx }) => {
   const { booking, files, staff } = p;
-  const { api } = useApp();
   const { fn } = useCall();
   const [pending, run] = useRun();
   const [kind, setKind] = useState(FILE_KINDS[0]!.kind);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
-  const [busy, setBusy] = useState('');
+  const group = `booking-files:${booking}`;
+  const q = useGroup(group);
+  // the list is read again as they arrive
+  const onWay = q.waiting.length;
+  const was = useRef(onWay);
+  useEffect(() => { if (onWay < was.current) ctx.reload(); was.current = onWay; }, [onWay]); // eslint-disable-line react-hooks/exhaustive-deps
   const [msg, setMsg] = useState<Msg>(null);
   const [links, setLinks] = useState<Record<string, string | null>>({});
   const [targets, setTargets] = useState<Targets | null>(null);
@@ -57,17 +61,13 @@ export const BookingFiles: ClientComp<{ booking: string; files: BookingFileRow[]
   const send = async (picked: UploadFile[]) => {
     if (!picked.length) return;
     const batch = randomUUID();
-    let failed = '';
-    for (const [i, file] of picked.entries()) {
-      setBusy(`Uploading ${i + 1} of ${picked.length}`);
+    // REQ-1370: kept at once and sent in the background (src/photo-queue.ts)
+    for (const file of picked) {
       const values = { booking, kind, batch, note, ...(priced && amount.trim() ? { amount } : {}) };
-      const r = await (api.upload('portal.upload', {}, file, { action: 'booking.fileAdd', p: JSON.stringify(values) }) as unknown as Promise<{ ok: boolean; message?: string }>)
-        .catch(() => ({ ok: false, message: 'The upload did not finish. Try again.' }));
-      if (!r.ok) { failed = r.message ?? 'The upload did not finish. Try again.'; break; }
+      const kept = await queueFile({ job: group, seq: 0, shot: kind, fields: { via: 'portal', action: 'booking.fileAdd', p: JSON.stringify(values) } }, file);
+      if (!kept) { setMsg({ ok: false, text: NOT_KEPT }); return; }
     }
-    setBusy('');
-    if (failed) setMsg({ ok: false, text: failed }); else { setNote(''); setAmount(''); setMsg({ ok: true, text: picked.length === 1 ? 'Added.' : `${picked.length} files added.` }); }
-    ctx.reload();
+    setNote(''); setAmount(''); setMsg({ ok: true, text: picked.length === 1 ? 'Added. It sends in the background.' : `${picked.length} files added. They send in the background.` });
   };
   const camera = () => run(async () => {
     setMsg(null);
@@ -120,13 +120,14 @@ export const BookingFiles: ClientComp<{ booking: string; files: BookingFileRow[]
       <Select label="What is it" value={kind} options={FILE_KINDS.map((k) => [k.kind, k.label] as [string, string])} onChange={setKind} testID="bf-kind" />
       {priced ? <Field label="Amount (optional)" placeholder="24.50" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} testID="bf-amount" /> : null}
       <Field label={`Note${kind === 'other' ? '' : ' (optional)'}`} maxLength={500} value={note} onChangeText={setNote} testID="bf-note" />
-      <Button label={busy || 'Take a photo'} busy={!!busy} disabled={pending} onPress={camera} testID="bf-camera" />
+      <Button label="Take a photo" disabled={pending} onPress={camera} testID="bf-camera" />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Button label="Choose photos" variant="outline" disabled={pending} onPress={library} style={{ flex: 1 }} testID="bf-library" />
         <Button label="Choose PDFs" variant="outline" disabled={pending} onPress={pdfs} style={{ flex: 1 }} testID="bf-pdf" />
       </View>
       <Small style={{ marginBottom: space.sm }}>Up to 10 MB each. Do not upload a credit card: we never ask for one here.</Small>
       <Said m={msg} />
+      {onWay > 0 ? <Small testID="bf-sending">Sending {onWay}: carry on.</Small> : null}
       {files.length === 0 ? <Small testID="bf-empty">Nothing added yet.</Small> : null}
       {[...new Set(files.map((f) => f.stage))].map((st) => (
         <View key={st} accessibilityLabel={st} style={{ marginTop: space.md }}>

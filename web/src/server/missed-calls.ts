@@ -1,7 +1,7 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
-import { closest, pickAnswer, AI_LABEL } from '@/features/auto-reply/faq';
+import { closest, labelled, pickAnswer, AI_LABEL } from '@/features/auto-reply/faq';
 import { escalationFor, needsPerson as beyondRules, isOwnCase } from '@/features/chat/guardrails';
 import { planReply, withAnswer, wordsOf, type MissedCall, type MissedPlan } from '@/features/phone/missed-reply';
 import { faqEntries } from '@/server/auto-reply';
@@ -16,10 +16,12 @@ async function ask(text: string): Promise<{ answer: string; how: 'faq' | 'assist
   if (isOwnCase(text) || beyondRules(text) || escalationFor(text)) return null;
   const entries = closest(text, await faqEntries());
   const a = entries.length ? pickAnswer(text, entries, 'sms') : null;
-  if (a?.confident) return { answer: a.answer.replace(AI_LABEL.sms.before, '').replace(AI_LABEL.sms.after, ''), how: 'faq' };
+  const bare = (s: string) => s.replace(AI_LABEL.sms.before, '').replace(AI_LABEL.sms.after, '');
+  if (a?.confident) return { answer: bare(a.answer), how: 'faq' };
   const { channelAnswer } = await import('@/server/chat');
   const c = await channelAnswer(text).catch(() => null);
-  return c ? { answer: c.reply, how: 'assistant' } : null;
+  const said = c ? bare(labelled(c.reply, 'sms')) : '';   // REQ-1459: one car, whole sentences
+  return said ? { answer: said, how: 'assistant' } : null;
 }
 
 /** Every missed call that is due gets its reply or a person. A failure of one leaves it for the next run and never stops the others. */

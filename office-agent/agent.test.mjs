@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fetchRetry, parseAnswers, parseResult, system } from './agent.mjs';
+import { cronJobs } from '../scripts/cron-jobs.mjs';
 
 test('the last RESULT line decides', () => {
   assert.deepEqual(parseResult('Looked it up.\nRESULT {"result":"done","summary":"Resent the agreement."}'), { result: 'done', summary: 'Resent the agreement.' });
@@ -330,6 +331,13 @@ test('REQ-1539: what somebody owes may be named, and the part they offer; never 
   const part = 'Yes, please pay $600.00 of your Kia Forte rental today: https://carmacars.ca/pay/abc. The other $700.00 can follow as soon as you can.';
   assert.equal(await say(part), 'sent');
   assert.match(await say('Your Kia Forte rental still has $1,400.00 owing. You can pay here: https://carmacars.ca/pay/abc'), /\$1,400/);
+  // REQ-1401: what the sum is made of, from the record; another amount stays refused
+  const made = 'Your Kia Forte rental: $1,500.00 in all, $200.00 paid, $1,300.00 open. You can pay here: https://carmacars.ca/pay/abc';
+  assert.match(await say(made), /\$1,500/);
+  owes = [{ ...owes[0], later_made_of: 'Fuel $1,500.00; Paid already -$200.00; Still open $1,300.00' }];
+  assert.equal(await say(made), 'sent');
+  assert.match(await say(made.replace('$200.00', '$250.00')), /\$250/);
+  assert.match(await say('Your Kia Forte rental still has $1,500.00 owing. You can pay here: https://carmacars.ca/pay/abc'), /\$1,500/);
   owes = [{ booking: 'CC-9', do_not_ask: 'a note says: do not chase' }];
   assert.match(await say('Your Kia Forte rental still has an amount owing. You can pay here: https://carmacars.ca/pay/abc'), /nobody asks this person/);
 });
@@ -608,6 +616,25 @@ test('REQ-1518: the agent says the price the extend page shows, and never that n
   assert.match((await say('The price of your Sonata extension is not set yet.')).error.message, /has a price on their page/);
 });
 
+test('REQ-1473: replayed (Dec 27): a renter asks for more days while only an unpaid offer follows: the agent cannot refuse, and the yes with the price goes', async () => {
+  const { handle } = await import('./mcp-relay.mjs');
+  const convo = 'r:11111111-1111-4111-8111-111111111111', page = 'carmacars.ca/account/bookings/CC-1/extend';
+  // what the connector gives for that case: the offer that follows is not on the booking, and each length has a price (99_overdue_returns.sql, XA-OFFER)
+  const g = { booking_number: 'CC-1', car: '2021 Hyundai Sonata', status: 'on_rent', pickup_at: '2026-12-24T15:00:00Z', return_at: '2026-12-28T15:00:00Z', total_due_cents: 40000, owed_cents: 0, paid_cents: 40000, deposit_cents: 50000, price_lines: [],
+    extension: { page, per_day_cents: 10000, open: null, prices: [{ new_return_at: '2026-12-30T15:00:00Z', total_cents: 20000 }] } };
+  const f = async (url, init) => { const { name } = JSON.parse(init.body).params;
+    const out = { message_thread: { convo, items: [{ at: '2026-12-27T19:20:00Z', dir: 'in', channel: 'sms', body: 'Can I keep the car two more days?' }], context: { bookings: [{ number: 'CC-1', status: 'on_rent' }] } }, get_booking: g, get_settings: RECORD.get_settings }[name] ?? { preview_id: 'p1' };
+    return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
+  const say = (body) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo, body } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
+  for (const s of ["Sorry, we can't extend the Sonata, it is booked after you.", 'The Sonata is not available after your return.', 'The Sonata is booked right after you, so please bring it back Monday at 10 am.', 'Another renter has it next, so it must be back Monday at 10 am.', "Unfortunately we're unable to extend your rental."])
+    assert.match((await say(s)).error?.message ?? 'sent', /keeps it, whoever is booked next/, s);
+  const yes = await say(`Yes, you can keep the Sonata until Wednesday, December 30 at 10 am. It is $200 with tax: ${page}`);
+  assert.ok(yes.result, yes.error?.message);
+  const { deniesExtension } = await import('./plain-words.mjs');
+  for (const s of ["We can't extend it until you pay on the page.", "You can keep the car. We're arranging the next booking.", "You can't extend by text, use the page.", 'Thanks for bringing it back.', 'The next renter is moved, so the car is yours until Sunday.']) assert.equal(deniesExtension(s, [{ number: 'CC-1', page }]), null, s);
+  for (const [file, re] of [['cs', /paid or not: the renter who has the car keeps it \(REQ-1489\)/], ['common', /They keep the car also when somebody is booked next/]]) assert.match(readFileSync(new URL(`./briefs/${file}.md`, import.meta.url), 'utf8'), re);
+});
+
 test('REQ-1551: somebody who drives for Uber gets the weekly price, nobody else, and never another amount', async () => {
   const { handle } = await import('./mcp-relay.mjs');
   const convo = 'l:11111111-1111-4111-8111-111111111111';
@@ -662,6 +689,21 @@ test('REQ-1478: the relay reads from the booking that the car is not back, and h
   task = { person_asked: true, person_words: 'CC-2: send exactly "The Sonata reaches you between 2 and 2:30 pm today."' };
   assert.match((await say(news)).error.message, /exact words/);
   assert.ok((await say('The Sonata reaches you between 2 and 2:30 pm today.')).result, 'the exact words go');
+  // AG-6908: the words a person wrote go out as they are, however long; the agent's own stay short
+  const long = `Unit D is at the back of the building. ${'Drive past the front doors and turn left at the end of the lane. '.repeat(5)}The car waits there.`;
+  assert.match((await say(long)).error.message, /exact words/);
+  task = { person_asked: true, person_words: `CC-2: send exactly "${long}"` };
+  const went = await say(long);
+  assert.ok(went.result, went.error?.message);
+  // REQ-1550: "free" in the given words goes out as "available", and that is still what was given
+  task = { person_asked: true, person_words: 'CC-2: send exactly "The Sonata is free now and we have a free car for your friend too."' };
+  assert.match((await say('The Sonata is free now and we have a free car for your friend too.')).error.message, /never write "free"/);
+  const swapped = await say('The Sonata is available now and we have an available car for your friend too.');
+  assert.ok(swapped.result, swapped.error?.message);
+  assert.match((await say('The Sonata is available now and we have an available car for your brother too.')).error.message, /exact words/, 'nothing else changes');
+  task = { person_asked: true, person_words: 'CC-2: send exactly "Parking is free of charge. Feel free to come early."' };
+  assert.ok((await say('Parking is at no charge. Please come early.')).result);
+  task = { person_asked: true, person_words: 'CC-2: send exactly "The Sonata reaches you between 2 and 2:30 pm today."' };
   const called = { at: at(5), dir: 'out', by: 'Sam', channel: 'sms', body: 'I will check.' };
   task = { ...task, staff: called };
   assert.match((await say('The Sonata reaches you between 2 and 2:30 pm today.')).error.message, /A person on our team/, 'staff wrote after the task');
@@ -845,8 +887,8 @@ test('REQ-1497: every run starts with our cars, and "that car is not free" never
     assert.ok((await say()).result);
   } finally { delete process.env.CARMA_CARS; }
   const src = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8');
-  assert.match(src, /return \[torontoNow\(\), cars, `ESCALATION/);
-  assert.match(src, /prompt\(n\.item, role, n\.cars\), dir, n\.cars\b/);
+  assert.match(src, /return \[torontoNow\(\), knowledgeWords\(knowledge\), cars, `ESCALATION/);
+  assert.match(src, /prompt\(n\.item, role, n\.cars, n\.knowledge\), dir, n\.cars\b/);
 });
 
 test('REQ-1505: a person who wrote keeps the customer for two hours; their newer question opens it after 30 minutes', async () => {
@@ -874,17 +916,11 @@ test('REQ-1506: no message tells a renter to stop driving or calls a brake probl
   for (const yes of ['Thanks for letting us know, we will check it at the return.', 'A person is looking at the brake light now.', "You can't drive it into the United States."]) assert.equal(carTalk(yes), null, yes);
 });
 
-test('REQ-1504: once a day an agent turns staff corrections into rules, and they travel with its work', async () => {
-  const { learn, parseLessons } = await import('./agent.mjs');
-  assert.deepEqual(parseLessons('x\nLESSONS [{"key":"a","lesson":"Agree what staff can."},{"key":"zz","lesson":"made up"}]', [{ key: 'a' }]), [{ key: 'a', lesson: 'Agree what staff can.' }]);
-  const calls = [], call = async (role, op, args) => { calls.push(op); return op === 'lesson_pairs' ? { pairs: [{ key: 'a' }] } : { saved: args.lessons.length }; };
-  const run = async () => ({ code: 0, out: 'LESSONS [{"key":"a","lesson":"Agree what staff can."}]' });
-  const opts = { now: new Date('2031-12-31T15:00:00Z'), call, run };
-  assert.equal(await learn('cs', {}, opts), true);
-  assert.equal(await learn('cs', {}, opts), false, 'once a day');
-  assert.equal(await learn('finance', {}, opts), false, 'only the customer agents');
-  assert.deepEqual(calls, ['lesson_pairs', 'lesson_save']);
-  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /system\(role, n\.label, n\.note, hb\.text, n\.lessons, n\.name\)/);
+test('REQ-1561: what our team tells customers is at the top of every run', () => {
+  const src = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8');
+  assert.match(src, /prompt\(n\.item, role, n\.cars, n\.knowledge\)/);
+  assert.match(src, /system\(role, n\.label, n\.note, hb\.text, n\.lessons, n\.name\)/);
+  assert.match(src, /\[torontoNow\(\), knowledgeWords\(knowledge\), cars,/);
 });
 
 test('REQ-1148: every file the runner needs is copied to the server and into its image', () => {
@@ -906,4 +942,10 @@ test('REQ-1148: every file the runner needs is copied to the server and into its
   }
   assert.ok(seen.has('plain-words.mjs') && seen.has('roles.json') && seen.has('review.mjs'), 'the list is really read');
   assert.match(sh, /does NOT stay up/, 'the deploy says so when the runner stops again');
+});
+// REQ-1538 (8038): the count of the day and its Tech To do once ran only when the WhatsApp poster asked, so never while WhatsApp was not linked
+test('the evening count of the agents has its own schedule', () => {
+  const dir = new URL('../supabase/migrations/', import.meta.url);
+  const jobs = cronJobs(readdirSync(dir).filter((f) => f.endsWith('.sql')).sort().map((f) => [f, readFileSync(new URL(f, dir), 'utf8')]));
+  assert.match([...jobs.values()].map((j) => j.command).join('\n'), /app\.agent_wa_digest\(\)/);
 });

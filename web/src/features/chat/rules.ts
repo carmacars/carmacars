@@ -3,11 +3,11 @@
 // busy server model can never leave a visitor waiting. Every price still comes from the database's pricing functions through the
 // same tools, and every reply still passes checkReply (guardrails.ts). A message no rule understands is handed to a person.
 import { withArticle } from '../../lib/article.ts';
-import { carByCode, codesIn, CONTACT_ASK, quoteWords, type AgentInput, type ChatFacts, type FleetCar, type QuoteResult, type SearchRow, type Step, type Turn } from './agent.ts';
+import { carByCode, codesIn, CONTACT_ASK, quoteWords, type AgentInput, type ChatFacts, type FleetCar, type QuoteResult, type SearchRow, type Step } from './agent.ts';
 import { money, needsPerson } from './guardrails.ts';
 import type { ShownCar } from './ui.ts';
 import { kmWords, policyExtra } from './policy.ts';
-import { canonMake, carsAsked, kindOf, makeOf, plain, type CarsAsked, type Kind } from './words.ts';
+import { canonMake, carsAsked, kindOf, lastAi, makeOf, plain, sameAnswer, type CarsAsked, type Kind } from './words.ts';
 import { addDays, datesIn, dayWords, daysBetween, lengthIn, rangeIn, spanWords, timesIn, type Times } from './when.ts';
 export { addDays, datesIn, lengthIn, rangeIn } from './when.ts';
 
@@ -49,7 +49,6 @@ const visitorTexts = (input: AgentInput) => {
   if (said[said.length - 1]?.trim() === input.text.trim()) said.pop();
   return [...said, input.text];
 };
-const lastAi = (history: Turn[]) => [...history].reverse().find((t) => t.sender === 'ai' && !(t.meta as { greeting?: boolean } | undefined)?.greeting);
 
 /** What the assistant said just before each of those messages, in the same order ("What day will you bring the car back?"). */
 function before(input: AgentInput): string[] {
@@ -445,13 +444,12 @@ function planStepRaw(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step 
 
 /** REQ-1158: never say the same thing twice in a row. A visitor who would read the assistant's last answer again gets an
  *  apology and a person at once (REQ-1316, LC-1850). */
-const norm60 = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 60);
 export function planStep(f: ChatFacts, input: AgentInput, st: ToolState = {}): Step {
   const s = planStepRaw(f, input, st);
   if (s.action !== 'reply' || !s.reply || st.quote || (st.quoteFailed && !st.rows)) return s; // a quote again can be the answer: it also has the kilometres
   const tool = !!st.rows; // a price list starts like the last one on the same dates: only the very same one counts
   const prev = lastAi(input.history)?.body;
-  if (prev && (tool ? prev === s.reply : norm60(prev) === norm60(s.reply))) {
+  if (prev && sameAnswer(prev, s.reply, tool)) {
     // a greeting or a thank-you said twice needs no person
     const t = input.text.trim();
     if (GREET.test(t) || THANKS.test(t) || ONLY_YES.test(t) || ONLY_NO.test(t)) return { action: 'reply', reply: 'I am here. Tell me your dates and the car or number of seats you need and I will price it. Or tap Talk to a person.' };

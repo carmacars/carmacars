@@ -1,3 +1,4 @@
+import { checkReply } from '../chat/guardrails.ts';
 // API access (release 28, B3): the tool list, the scopes and the secrets.   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,10 +54,14 @@ const SQL = BASELINE_SQL
   + readFileSync(new URL('../../../../supabase/migrations/7882_req1466_mark_keeping_from_the_connector.sql', import.meta.url), 'utf8')
   // REQ-1498 (7904): set_staff_phone
   + readFileSync(new URL('../../../../supabase/migrations/7904_req1498_admin_changes_a_staff_phone.sql', import.meta.url), 'utf8')
+  // REQ-1562 (8015): outreach_add, outreach_record
+  + readFileSync(new URL('../../../../supabase/migrations/8015_req1562_growth_outreach.sql', import.meta.url), 'utf8')
   // REQ-1541 (7976): set_car_supply
   + readFileSync(new URL('../../../../supabase/migrations/7976_req1541_who_supplies_a_car_from_the_connector.sql', import.meta.url), 'utf8')
   // REQ-1531 (7954): replace_driver
   + readFileSync(new URL('../../../../supabase/migrations/7954_req1531_replace_an_additional_driver.sql', import.meta.url), 'utf8')
+  // REQ-1486 (8026): set_partner_cost
+  + readFileSync(new URL('../../../../supabase/migrations/8026_req1486_partner_cost_and_what_a_sum_is_made_of.sql', import.meta.url), 'utf8')
   // REQ-1398 (7757): credit_owner_invoice
   + readFileSync(new URL('../../../../supabase/migrations/7757_req1398_credit_note_reaches_the_payout.sql', import.meta.url), 'utf8');
 
@@ -674,6 +679,9 @@ test('REQ-1459: the connector holds every message of an agent or a thread to our
   // the exact words of a person go out, also with a time that is not on the booking while the car is out; no others do
   const task = { ...twice, cars_out: ['CC-1'], person_words: 'CC-1: send exactly these words: \u201cThe SUV reaches you between 2 and 2:30 pm today.\u201d' };
   assert.equal(await go('send_text', { body: 'The SUV reaches you between 2 and 2:30 pm today.' }, task, true), null);
+  const long = `The SUV waits at the back. ${'Drive past the front doors and turn left at the end of the lane. '.repeat(5)}`.trim();
+  assert.equal(await go('send_text', { body: long }, { ...twice, person_words: `CC-1: send exactly "${long}"` }, true), null);
+  assert.match((await go('send_text', { body: long }, { ...twice, person_words: null }, true))!, /too long/);
   const gw = (body: string, t: string) => givenWords(body, t);
   assert.equal(gw('It comes at 2 pm', 'CC-1 said "no" twice, so send exactly "It comes at 2 pm."'), 'given');
   assert.equal(gw('We have no time yet.', 'Send exactly "It comes at 2 pm."'), 'other');
@@ -786,4 +794,7 @@ test('REQ-1469: money is chased once a day, unless the amount is new or they hav
 test('REQ-1550: a message never says "free", in any sense', () => {
   for (const s of ['The Civic is free on Saturday.', 'Which cars are free for your dates?', 'Both are free', 'Delivery is free.', 'Tolls are free on that road', 'You have a free rental day.', 'Feel free to call.']) assert.match(plainWords(s) ?? '', /REQ-1550/, s);
   for (const s of ['The Civic is available on Saturday.', 'Delivery is included, at no charge.', 'See carmacars.ca/free-delivery']) assert.doesNotMatch(plainWords(s) ?? '', /REQ-1550/, s);
+  // the website chat rewords its own answer, so it does not fall back to a person
+  const ctx = { allowedCents: new Set<number>(), allowedPercents: new Set<number>(), neverSay: [] };
+  for (const s of ['Cancellation is free up to 24 hours before pickup.', 'Call our toll-free line.', 'Feel free to ask about free delivery.']) assert.equal(checkReply(s, ctx).ok, true, s);
 });
