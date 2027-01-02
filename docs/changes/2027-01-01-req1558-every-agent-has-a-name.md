@@ -2,7 +2,7 @@
 
 The seven agents were shown by their job only, and three of them had no way to answer a customer.
 
-- Customer service is Layla, sales Sarah, fleet Gary, finance Yusuf, growth Jonah, Admin tasks Winston, field jobs Diego. Staff see the name and the job together. An Admin changes a name on Agent desk. Customers hear a name only after the Admin ticks Customers see this name.
+- Customer service is Layla, sales Sarah, fleet Gary, finance Jonah, growth Yusuf, Admin tasks Winston, field jobs Diego. Staff see the name and the job together. An Admin changes a name on Agent desk. Customers hear a name only after the Admin ticks Customers see this name.
 - Every agent can answer by text, live chat and email. The limits stay: one agent for a conversation, the same number of messages a day.
 - An agent asked who it is says that it is CarmaCars' AI assistant.
 

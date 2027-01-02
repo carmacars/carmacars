@@ -76,13 +76,13 @@ select pg_temp.patch_fn(pg_temp.layer('agent_guard%', $o$p_tool not in ('assign_
 
 -- 3. the names themselves, last: this file holds agent_roles only from here to its end (REQ-1059) -------------------------------------------------
 update users u set full_name = left('Agent ' || n.name || ', ' || r.label, 80)
-  from agent_roles r join (values ('cs', 'Layla'), ('sales', 'Sarah'), ('fleet', 'Gary'), ('finance', 'Yusuf'), ('growth', 'Jonah'), ('admin', 'Winston'), ('field', 'Diego')) n(role, name) on n.role = r.role
+  from agent_roles r join (values ('cs', 'Layla'), ('sales', 'Sarah'), ('fleet', 'Gary'), ('finance', 'Jonah'), ('growth', 'Yusuf'), ('admin', 'Winston'), ('field', 'Diego')) n(role, name) on n.role = r.role
  where u.id = r.user_id and lower(u.email) like 'agent-%@agents.invalid';
 alter table agent_roles add column name text, add column job text, add column name_shown boolean not null default false;
 alter table agent_roles
-  alter column name type text using case role when 'cs' then 'Layla' when 'sales' then 'Sarah' when 'fleet' then 'Gary' when 'finance' then 'Yusuf' when 'growth' then 'Jonah' when 'admin' then 'Winston' when 'field' then 'Diego' end,
+  alter column name type text using case role when 'cs' then 'Layla' when 'sales' then 'Sarah' when 'fleet' then 'Gary' when 'finance' then 'Jonah' when 'growth' then 'Yusuf' when 'admin' then 'Winston' when 'field' then 'Diego' end,
   alter column job type text using label,
-  alter column label type text using coalesce(case role when 'cs' then 'Layla' when 'sales' then 'Sarah' when 'fleet' then 'Gary' when 'finance' then 'Yusuf' when 'growth' then 'Jonah' when 'admin' then 'Winston' when 'field' then 'Diego' end || ', ', '') || label;
+  alter column label type text using coalesce(case role when 'cs' then 'Layla' when 'sales' then 'Sarah' when 'fleet' then 'Gary' when 'finance' then 'Jonah' when 'growth' then 'Yusuf' when 'admin' then 'Winston' when 'field' then 'Diego' end || ', ', '') || label;
 alter table agent_roles add constraint agent_roles_name_check check (name ~ '^[[:alpha:]][[:alpha:]''-]{1,19}$');
 create unique index agent_roles_name_key on agent_roles (lower(name));
 comment on column agent_roles.name is 'REQ-1558: the agent''s own name. label and the name of its account are made from it.';
