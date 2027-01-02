@@ -1,0 +1,27 @@
+Sat Jan  2 12:02:40 UTC 2027
+12:02  up 18 mins, 1 user, load averages: 137.53 146.94 115.15
+/dev/disk2s5   320Gi   205Gi    94Gi    69%    1.9M  990M    0%   /System/Volumes/Data
+Load Avg: 137.53, 146.94, 115.15 
+CPU usage: 50.18% user, 49.81% sys, 0.0% idle 
+SharedLibs: 132M resident, 43M data, 68M linkedit.
+MemRegions: 83850 total, 539M resident, 116M private, 579M shared.
+PhysMem: 6998M used (1958M wired, 2936M compressor), 155M unused.
+VM: 316T vsize, 6144M framework vsize, 0(0) swapins, 0(0) swapouts.
+Networks: packets: 697985/927M in, 102957/18M out.
+Disks: 1052198/25G read, 285689/7056M written.
+
+PID    COMMAND         %CPU MEM 
+3053   SimRenderServer 0.0  209M
+3056   SimMetalHost    0.0  194M
+3098   SpringBoard     0.0  167M
+34149  CarmaCars       0.0  137M
+32097  xcodebuild      0.0  91M 
+1047   Runner.Worker   0.0  91M 
+1032   Runner.Listener 0.0  79M 
+3058   SimMetalHost    0.0  78M 
+439    Spotlight       0.0  76M 
+33103  Gestures-Runner 0.0  69M 
+4020   Family          0.0  60M 
+159    WindowServer    0.0  54M 
+3120   backboardd      0.0  53M 
+1605   diskimagesiod   0.0  48M 
