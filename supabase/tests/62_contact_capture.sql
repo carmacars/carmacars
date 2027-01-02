@@ -226,6 +226,34 @@ select test.eq('REQ-1430: once sent, still no row holds one', test.cs_kept(), 0:
 select app.admin_do(test.id('cap_admin'), 'outbox_resend', jsonb_build_object('id', id)) from cs;
 select test.eq('REQ-1430: sent again by an Admin, each carries its link', (select string_agg(test.cs_sent(c.payload::text), ',' order by c.code) from app.outbox_claim(50, now() + interval '30 minutes') c where c.code in (select code from cs)), 'form,password,partner');
 select test.ok('REQ-1430: the same email to another address carries none', test.cs_sent(app.outbox_links_open(o.payload, jsonb_populate_record(o, '{"to_address": "cl.other@example.test"}'))::text) = 'lost') from notification_outbox o join cs using (id);
+-- a signing code: an Admin sees that one was sent, never its digits; the email, a resend and the text carry it
+update notification_outbox set status = 'skipped' where status in ('queued', 'delayed', 'sending');
+select app.emit_event('document_signing_code', 'esign_session', test.id('cl_sign'), jsonb_build_object('signer_email', 'Cl.Sign@example.test', 'signer_name', 'Cl Sign', 'code', '739164', 'document_label', 'your document'), 'cl-code');
+select app.process_events(100000);
+create temp table cc as select id from notification_outbox where code = 'document_signing_code' and to_address = 'cl.sign@example.test';
+create function test.cc_kept() returns text language sql as $$
+  select coalesce(string_agg(w, ','), '') from (select 'event' w from app_events where payload::text like '%739164%' union select 'outbox' from notification_outbox where payload::text like '%739164%'
+    union select 'notice' from notifications where concat(title, body) like '%739164%' union select 'message' from messages where concat(subject, body) like '%739164%'
+    union select 'audit' from audit_log where concat(before, after) like '%739164%' union select 'text' from phone_outbox where body like '%739164%'
+    union select 'phone' from phone_activity where body like '%739164%' union select 'thread' from phone_threads where last_preview like '%739164%') x $$;
+select test.eq('REQ-1430: the code waits and no row holds it', (select count(*) from cc) || '|' || test.cc_kept(), '1|');
+create function test.cc_go() returns text language sql as $$
+  select c.subject || '|' || (c.payload ->> 'code') from app.outbox_claim(50, now() + interval '15 minutes') c join cc using (id) $$;
+select test.eq('REQ-1430: the email carries it, in the subject too', test.cc_go(), 'Your CarmaCars signing code: 739164|739164');
+select app.outbox_mark_sent(id, 'ses:cc', 'Your code 739164') from cc;
+select test.ok('REQ-1430: the copy of the sent email shows a code was sent, not which', (select concat(subject, '|', body) ~ '^Your CarmaCars signing code: [(]hidden [0-9a-f]{8}[)][|]Your code [(]hidden [0-9a-f]{8}[)]$' from messages m join cc on m.related_id = cc.id) and test.cc_kept() = '');
+select app.admin_do(test.id('cap_admin'), 'outbox_resend', jsonb_build_object('id', id)) from cc;
+select test.eq('REQ-1430: sent again by an Admin, it carries the code', (select string_agg(c.subject || '|' || (c.payload ->> 'code'), ',') from app.outbox_claim(50, now() + interval '15 minutes') c where c.to_address = 'cl.sign@example.test'), 'Your CarmaCars signing code: 739164|739164');
+select test.ok('REQ-1430: to another address it stays hidden', app.outbox_links_open(o.payload, jsonb_populate_record(o, '{"to_address": "cl.other@example.test"}')) = o.payload) from notification_outbox o join cc using (id);
+update notification_outbox set status = 'delayed', sent_at = null where id = (select id from cc);   -- an email still waiting can be texted instead
+create temp table cc_text as select (app.phone_outbox_put('+14165550177', app.outbox_text_body(o), 'booking', null, null, o.code, o.id, 'cl-code-text', now())).id from notification_outbox o join cc using (id);
+select test.eq('REQ-1430: the text instead of the email keeps the mark', (select count(*) from phone_outbox join cc_text using (id) where status = 'queued' and body like '%signing code is (hidden %') || '|' || test.cc_kept(), '1|');
+update phone_outbox set status = 'skipped' where status = 'queued' and id not in (select id from cc_text);
+select test.eq('REQ-1430: the phone service gets the digits', (select count(*) from jsonb_array_elements(app.server_phone_due(20) -> 'texts') x join cc_text on cc_text.id::text = x ->> 'id' where x ->> 'body' like 'CarmaCars: your signing code is 739164.%'), 1::bigint);
+select public.server_phone_sent(jsonb_build_object('id', id, 'ok', true, 'quo_id', 'cl-quo')) from cc_text;
+select test.eq('REQ-1430: the phone inbox keeps the mark', test.cc_kept(), '');
+select test.eq('REQ-1430: a code text that comes back from the phone service is hidden', app.redact_links('CarmaCars signing code: 739164. It expires in 10 minutes.') || '|' || app.redact_links('CarmaCars code: 739164. It expires'),
+  'CarmaCars signing code: 000000. It expires in 10 minutes.|CarmaCars code: 000000. It expires');
 -- quiet hours: no new to-do
 update program_settings set uptime_quiet_from_hour = 0, uptime_quiet_until_hour = 23;
 select test.cap_do('quiet', jsonb_build_object('visitor_id', test.id('cap-vis-q'), 'form', 'contact', 'phone', '4165550122', 'browser', true));
