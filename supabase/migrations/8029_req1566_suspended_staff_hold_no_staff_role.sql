@@ -24,7 +24,7 @@ alter policy field_select on field_shift_slots using (app.has_role('field') and 
 create or replace function public.my_roles(p_user uuid) returns jsonb language sql stable set search_path = public, app as $$
   select r || case when coalesce((r ->> 'inactive_locked')::boolean, false)
                    then jsonb_build_object('va', null, 'va_functions', '[]'::jsonb, 'functions', '[]'::jsonb, 'field', false, 'staff', false) else '{}'::jsonb end
-    from (select app.my_roles(p_user) as r) x
+    from (select app.my_roles(p_user) as r offset 0) x
 $$;
 
 -- their calendar link and the live change signals of the staff screens stop too

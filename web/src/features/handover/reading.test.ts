@@ -142,3 +142,11 @@ test('sorting photos: one that fails does not stop the rest, and each try is cou
   assert.deepEqual(await run({ a: 'quota', b: 'rear' }), { n: 0, filed: '', tried: 'a' });
   assert.deepEqual(await run({ a: 'front', b: 'rear' }, 1), { n: 1, filed: 'a=front', tried: 'a' });
 });
+
+test('REQ-931: a photo the AI read and billed without a usable answer stays under Other and is not asked again', async () => {
+  const filed: string[] = [];
+  await sortEach(['a', 'b'], { open: async (p) => p, take: async () => true, tried: async () => {},
+    ask: async (img) => (img === 'a' ? { ok: false as const, reason: 'invalid_output', usage: {} } : { ok: false as const, reason: 'invalid_output' }),
+    file: async (p, angle) => { filed.push(`${p} ${angle}`); } });
+  assert.deepEqual(filed, [`a ${parseAngle(null)}`]);
+});
