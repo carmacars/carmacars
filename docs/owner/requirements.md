@@ -2967,9 +2967,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select app.draft_missing('rental', '{"f":{"vehicle_id":"x","pickup_at":"a","return_at":"b","full_name":"N","email":"e","date_of_birth":"d"},"paid_by":"cash"}'::jsonb) = '{}'::text[]
 
 ### REQ-235 Field staff take cash deposits; address lookups stay in the free limit
-- Status: in progress
+- Status: done
 - Proof: cash deposit at handover: web/src/features/field/ReadyResolve.tsx:153 (field deposit_offline cash); clause 6.1: docs/source/field_staff_agreement.md:72; caps: supabase/migrations/0113_maps_daily_cap.sql; built here: 7150_req235_maps_lookups_shown.sql (month count kept, app.maps_usage) and Settings > Usage card (web/src/app/admin/settings/usage/page.tsx)
-- Proof: Jan 2 2027 (not live yet): web/src/features/field/ReadyResolve.tsx (cash, card-only line), ReadyCard.tsx (jump), apps/carmacars-native/src/ui/clients/booking/ready-resolve.tsx (ResolveDeposit), 8050_req235_cash_not_for_card_cover.sql
+- Proof: live Jan 2 2027 (6z16, live audit run 53338416344 PASS): web/src/features/field/ReadyResolve.tsx (cash, card-only line), ReadyCard.tsx (jump), apps/carmacars-native/src/ui/clients/booking/ready-resolve.tsx (ResolveDeposit), 8050_req235_cash_not_for_card_cover.sql
 - Test: supabase/tests/96_field_finance_owner_mtd.sql, web/src/features/field/one-screen.test.ts; supabase/tests/99_safeupdate_usage_server.sql (REQ-235 section)
 - Asked: Oct 24 to 25 (chat turn 1869 and 1878)
 - Owner: "Field staff can take cash deposit | Are the address look ups still within the free limit? | Lawyer approved everything thanks"
@@ -18079,7 +18079,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8003')
 
 ### REQ-1563 Every "could not be done" alert is fixed at its cause, and a To do closes itself (Jan 1 2027)
-- Status: in progress
+- Status: done
 - Asked: Jan 2 2027 02:05 UTC, Jan 1 9:05 pm Toronto (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9426dfcKybo7YJ71ty6AjB)
 - Owner: "Have you gone through all of the error alerts and alerts that state that something couldn't get done properly and made sure to fix those issues permanently so that it doesn't happen again?"
 - Found (Jan 1 2027): 563 To dos were open, of 126 kinds. About one in six was over already: a late return of a rental extended since, cover to buy for a car that is back, the deposit of a rental that has one, a check list of an earlier day. Each of those kinds closed only when a person pressed Done or the booking ended. The Protection Plan was sold on four rentals with an 18 year old driver though it covers ages 19 to 75: only the policy step checked the age, after the sale.
@@ -18087,7 +18087,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule (8019): the Protection Plan cannot be put on a booking when a driver is outside 19 to 75 at pickup: not by a request, an offer, a switch or an added driver. The website and the app do not offer it then and say why. Bookings that had it stay as they are.
 - Rule (8020): a signature check that got no answer is asked again by itself for about 16 hours, and only then by a person. A real answer (unclear, different) asks a person at once.
 - Rule (8021): a card hold that ended at the bank is recorded as released by expiry 14 days later, only when the trip is over, nothing is owed and no claim is open. It moves no money. A deposit that was really taken is never released by itself (REQ-1446, REQ-1447).
-- Proof: built Jan 2 2027, waits for its release: supabase/migrations/8018_req1563_to_dos_close_themselves.sql, supabase/migrations/8019_req1563_plan_only_for_drivers_it_covers.sql, supabase/migrations/8020_req1563_signature_check_tries_again.sql, supabase/migrations/8021_req1563_ended_card_holds_settle.sql, web/src/server/signature-match.ts (recheckSignatures), web/src/features/booking/request-options.ts (planAges)
+- Proof: live Jan 2 2027 (6z16, live audit run 53338416344 PASS): supabase/migrations/8018_req1563_to_dos_close_themselves.sql, supabase/migrations/8019_req1563_plan_only_for_drivers_it_covers.sql, supabase/migrations/8020_req1563_signature_check_tries_again.sql, supabase/migrations/8021_req1563_ended_card_holds_settle.sql, web/src/server/signature-match.ts (recheckSignatures), web/src/features/booking/request-options.ts (planAges)
 - Test: supabase/tests/99_booking_moments.sql (REQ-1563), supabase/tests/99_req186_drawn_signatures.sql (REQ-1563), supabase/tests/97_deposit_guard.sql (REQ-1563), supabase/tests/99_r41_protection.sql (REQ-1563), web/src/features/booking/refusal.test.ts (REQ-1563)
 - Done when: live, the count of open To dos by cause before and after is reported, each cause is fixed, or has a named owner, or truly needs a person, and no new booking has the plan with a driver outside 19 to 75.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8021') and not exists (select 1 from bookings b where b.created_at > '2027-01-03' and b.coverage_option = 3 and b.status::text in ('requested', 'offered', 'pending_payment', 'confirmed') and app.plan_age_block(b) is not null)
