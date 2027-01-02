@@ -20,12 +20,12 @@ export async function unpaidAddons(bookingId: string, by: string): Promise<Unpai
 }
 
 /** The PaymentIntent for what is due now; a new amount gets a new intent (the idempotency key carries it). */
-export async function addonIntent(u: UnpaidAddons, by: string): Promise<Intent> {
+export async function addonIntent(u: UnpaidAddons, by: string, after: string | null = null): Promise<Intent> {
   const p = await payments();
   const customerId = await renterCustomer(p, { id: u.renter_id, legal_name: u.legal_name, email: u.email });
   const keyOf = u.items.map((i) => i.booking_addon_id).sort().join('.');
   const i = await p.createAddonIntent({ bookingId: u.booking_id, bookingNumber: u.booking_number, amountCents: u.total_cents, customerId,
-    description: `CarmaCars add-ons for ${u.booking_number}`, idempotencyKey: `addons:${u.booking_id}:${u.total_cents}:${keyOf}` });
+    description: `CarmaCars add-ons for ${u.booking_number}`, idempotencyKey: `addons:${u.booking_id}:${u.total_cents}:${keyOf}${after ? `:after:${after}` : ''}` });
   await intentOpened({ payment_id: i.id, purpose: 'addon_unpaid', booking_id: u.booking_id, amount_cents: i.amountCents, by });
   return i;
 }

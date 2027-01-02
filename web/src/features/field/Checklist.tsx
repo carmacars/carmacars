@@ -21,7 +21,7 @@ import type { FieldJob } from './types';
 import { depositAutoText } from '@/features/money/deposit-auto-text';
 import { money } from '@/lib/format';
 import { closeupSeq, dayWords, nextDamage, oneLine } from './format';
-import { mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded, type Part } from './one-screen';
+import { VIDEO_TAG, mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded, type Part } from './one-screen';
 import { LateReturnChoice } from '@/features/handover/LateReturnChoice';
 import { RETURN_SURE, isReturnDoubt } from '@/features/handover/skip';
 import { SkipPhotos } from '@/features/handover/SkipPhotos';
@@ -187,7 +187,13 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
   // the car's photos: those on the report, plus those picked here that have arrived or are on their way
   const box = useOutbox();
   const group = `field:${jobId}`;
-  const added = box.group(group);
+  const inBox = box.group(group);
+  const added = inBox.filter((x) => x.args.tag !== VIDEO_TAG);
+  // REQ-1370: the cleanliness video waits in the same queue, so Finish waits for it too
+  const video = inBox.find((x) => x.args.tag === VIDEO_TAG);
+  const videoOnWay = Boolean(video && video.state !== 'done' && (video.state !== 'failed' || video.retry));
+  const videoCame = video?.result ? String(video.result.path) : undefined;
+  if (videoCame && r.clean_video_ref !== videoCame) setR((s) => ({ ...s, clean_video_ref: videoCame }));
   const filed = new Set((j.report?.photos ?? []).filter((p) => p.shot !== 'damage_closeup' && !p.shot.startsWith('clean_')).map((p) => p.storage_path));
   const sending = added.filter((x) => x.state !== 'done' && (x.state !== 'failed' || x.retry)).length;
   const count = new Set([...filed, ...added.flatMap((x) => (x.result ? [String(x.result.path)] : []))]).size + sending;
@@ -208,8 +214,9 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
   const cleanVideo = async (file: File | undefined) => {
     if (!file) return;
     if (file.size > 40 * 1024 * 1024) { setTip('The video must be under 40 MB: keep it short (15 to 30 seconds).'); return; }
-    try { const k = await uploads.addAndWait({ job: jobId, seq: 950, shot: 'clean_video', mode: 'raw', blob: file, taken_at: new Date().toISOString() }); set({ clean_video_ref: k }); }
-    catch (e) { setTip(e instanceof Error ? e.message : 'The video was not sent.'); }
+    // another video takes the earlier one's place
+    for (const x of inBox) if (x.args.tag === VIDEO_TAG) await outbox.remove(x.id);
+    sendPhotos(group, [file], '/api/field/upload', { job: jobId, seq: '950', shot: 'clean_video', mode: 'raw', tag: VIDEO_TAG, ready: '1', taken_at: new Date().toISOString() });
   };
   const queueEmpty = q.pending.length === 0;
   const oldMarks: Mark[] = (pickup ? j.baseline_damages : j.pickup?.damages ?? []).map((d) => ({ label: d.label, position: d.position ?? null, old: true }));
@@ -242,6 +249,8 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
     setMsg(null);
     if (lateProblem) { setMsg(lateProblem); go('late'); return; }
     try {
+      // a video that was refused is optional and said so above: it does not hold the check-out
+      if (video?.state === 'failed' && !video.retry) await outbox.remove(video.id);
       // photos still on their way: the completion waits for them in the queue and the person goes on
       if (outbox.unsent(group)) {
         const choice = !pickup && late ? choicePayload(lateChoice, late) : null;
@@ -370,8 +379,9 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
         <p className="small" data-testid="clean-count">{cleanPhotos} of at least 3 photos taken</p>
         <label className="field"><span className="label">Describe it: the smell, where, how strong (the renter sees this)</span>
           <textarea className="input" value={r.clean_description ?? ''} onChange={(e) => set({ clean_description: e.target.value })} data-testid="clean-description" placeholder="Strong cigarette smell in the whole cabin; ash in both cupholders; a burn on the rear seat" /><SpeakButton value={r.clean_description ?? ''} onText={(t) => set({ clean_description: t })} testId="clean-speak" /></label>
-        <label className="btn btn--ghost btn--sm fd-cam">{r.clean_video_ref ? 'Video kept: replace it' : 'Add a short video (optional)'}
+        <label className="btn btn--ghost btn--sm fd-cam">{videoOnWay ? 'Video sending: carry on' : r.clean_video_ref ? 'Video kept: replace it' : 'Add a short video (optional)'}
           <input className="vh" type="file" accept="video/*" capture="environment" data-testid="clean-video" onChange={(e) => { void cleanVideo(e.target.files?.[0]); e.target.value = ''; }} /></label>
+        {video?.state === 'failed' && !video.retry && <p className="alert alert--error small" role="alert"><span>{video.error}</span></p>}
       </div>) },
     { id: 'tracker', title: 'Tracker', ok: trackerOk, need: 'Tracker', skip: !pickup || later, body: (
       <div className="stack" data-testid="tracker">
@@ -427,7 +437,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
         <div className="fd-progress" role="progressbar" aria-label="Checklist progress" aria-valuemin={0} aria-valuemax={mustCount} aria-valuenow={doneCount} aria-valuetext={`${doneCount} of ${mustCount} done`}>
           {shown.filter((x) => !x.optional).map((x) => <span key={x.id} className={x.ok ? 'is-done' : needed[0]?.id === x.id ? 'is-now' : undefined} />)}
         </div>
-        <SaveState state={saved} pending={q.pending.length + sending} resend={resend} />
+        <SaveState state={saved} pending={q.pending.length + sending + (videoOnWay ? 1 : 0)} resend={resend} />
       </div>
       {shown.map((x) => (
         <section key={x.id} id={`hs-${x.id}`} className={`fd-sec${x.optional ? ' is-optional' : x.ok ? ' is-ok' : ' is-todo'}`} aria-labelledby={`hs-${x.id}-t`} data-testid={`part-${x.id}`} data-guide={`ho-${x.id}`} data-ok={x.ok ? 'yes' : 'no'}>
@@ -497,7 +507,7 @@ function SaveState({ state, pending, resend }: { state: 'idle' | 'saving' | 'sav
         : state === 'saving' ? <><FdIcon name="cloud" /><span>Saving</span></>
         : state === 'saved' ? <><FdIcon name="check" /><span>Saved</span></>
         : <><FdIcon name="cloud" /><span>Answers save as you go</span></>}
-      {pending > 0 && <span className="fd-savestate__photos">{pending} photo{pending > 1 ? 's' : ''} sending</span>}
+      {pending > 0 && <span className="fd-savestate__photos">{pending} file{pending > 1 ? 's' : ''} sending</span>}
     </div>
   );
 }

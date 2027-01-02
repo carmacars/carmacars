@@ -874,3 +874,16 @@ update phone_activity set started_at = started_at - interval '3 days', ended_at 
  where kind = 'call' and started_at > now() - interval '1 day';
 -- REQ-1514: the agents' round has its own time limit (PostgREST gives the call the limit its function names), not the 8 seconds of the site's role
 select test.ok('the agents'' round may take 30 seconds', (select 'statement_timeout=30s' = any (proconfig) from pg_proc where oid = 'public.server_agent_op(text, text, jsonb, text)'::regprocedure));
+
+-- ================================================================ REQ-1490 (8040): a new deposit adds no licence fee line
+create temp table rq1490 as select vlf_daily_cents v from program_settings where id = (app.settings()).id;
+update program_settings set vlf_daily_cents = 500 where id = (app.settings()).id;
+insert into test.rq6 select 'dep', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new('{"claim_number": "RQ6-DEP", "car": {"year": 2024, "make": "Honda", "model": "Fit"}, "daily_rate_cents": 5000}'));
+create function test.rq6lines() returns text language sql as $$
+  select (test.rq6b('dep')).total_due_at_booking_cents || ': ' || string_agg(charge_type || ' ' || amount_cents, ', ' order by charge_type::text, amount_cents) from booking_line_items
+   where booking_id = (test.rq6b('dep')).id and voided_at is null $$;
+select test.rq6lines() as rq6_before \gset
+select app.booking_staff_edit(test.id('rq6_admin'), jsonb_build_object('booking', test.rq6v('dep') ->> 'booking_number', 'changes', '{"deposit_cents": 30000}'::jsonb, 'reason', 'Said on the phone'));
+select test.eq('REQ-1490: the deposit is changed', (test.rq6b('dep')).deposit_cents, 30000::bigint);
+select test.eq('REQ-1490: every other line and the total stay', test.rq6lines(), :'rq6_before');
+update program_settings set vlf_daily_cents = (select v from rq1490) where id = (app.settings()).id;

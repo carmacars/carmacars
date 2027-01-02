@@ -7,7 +7,7 @@ import { KIND, RAIL, type AutoRow, type Mode, type MoneyAutoView } from './model
 // REQ-1446: one switch, the items with what each one passed or failed, and the two limits.
 const MODES: Array<[Mode, string, string]> = [['off', 'Off', 'Nothing is checked and nothing is sent'], ['report', 'Report only', 'Every item is checked, nothing is sent'], ['on', 'On', 'Items that pass every check are sent by themselves']];
 
-async function save(body: unknown): Promise<string> {
+export async function saveAuto(body: unknown): Promise<string> {
   const r = await fetch('/api/admin/money-auto', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
   const j = (await r?.json().catch(() => null)) as { ok: boolean; message?: string } | null;
   return j?.ok ? '' : j?.message ?? 'The site did not answer. Try again.';
@@ -19,7 +19,7 @@ export function MoneyAuto({ v }: { v: MoneyAutoView }) {
   const [err, setErr] = useState('');
   const act = async (body: unknown) => {
     setBusy(true);
-    const e = await save(body);
+    const e = await saveAuto(body);
     setErr(e); setBusy(false);
     if (!e) router.refresh();
   };

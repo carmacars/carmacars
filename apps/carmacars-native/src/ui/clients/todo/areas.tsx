@@ -9,7 +9,7 @@ import { color, font, space, textSize } from '@/theme';
 import { Appear, Button } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { CarFilterBar, useCarKeeps } from '../common/car-filter';
-import { AREA_SHOWS, linesShown } from '../../../../../../web/src/features/admin/todo/shows.ts';
+import { AREA_SHOWS, linesShown, summaryOf } from '../../../../../../web/src/features/admin/todo/shows.ts';
 import { CountChip, kitVariant, Sheet } from './parts';
 
 // Admin > To do in areas (REQ-817; web features/admin/todo/TodoAreas.tsx): a filter by urgency with counts, then one
@@ -61,11 +61,11 @@ export const TodoAreas: ClientComp<{ sections: AreaSection[] }> = ({ p, ctx, kid
         return (
           <View key={s.area} style={[RAISED, { paddingHorizontal: 14 }]} testID={`todo-area-${s.area}`}>
             <Pressable onPress={() => setOpen((x) => ({ ...x, [s.area]: !isOpen }))} accessibilityRole="button" accessibilityState={{ expanded: isOpen }}
-              accessibilityLabel={`${s.label}, ${s.lines.length}. ${s.summary}`} style={({ pressed }) => [st.head, pressed && { opacity: 0.6 }]}>
+              accessibilityLabel={`${s.label}, ${s.lines.length}. ${summaryOf(s.lines)}`} style={({ pressed }) => [st.head, pressed && { opacity: 0.6 }]}>
               <IconTile icon={AREA_ICON[s.area] ?? 'list'} size={36} tint={s.counts[1] ? color.red : undefined} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={st.name}>{s.label}</Text>
-                <Text style={st.sum}>{s.summary}</Text>
+                <Text style={st.sum}>{summaryOf(s.lines)}</Text>
               </View>
               <Text style={[st.n, s.counts[1] ? { color: color.red } : null]}>{s.lines.length}</Text>
               <View style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint={color.groupedMark} /></View>

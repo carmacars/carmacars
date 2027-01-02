@@ -29,3 +29,4 @@
 .rc-row { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--grey-200); }
 .rc-row:last-child { border-bottom: 0; }
 .rc-row__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.ag-note + .ag-actions { margin-top: 8px; }

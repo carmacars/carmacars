@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { beneficiaryBody, cadWallet, createPayee, refusalIsFinal, transferBody, type PayoutClaim } from './payout-steps.ts';
 import { airwallexPayoutsApi, fakePayoutsApi, PAYOUTS_API_VERSION } from '../integrations/payments/airwallex-payouts.ts';
-import { interacBeneficiary, interacTransfer, outcomeOfTransfer, type AutoClaim } from './money-auto-steps.ts';
+import { postGridApi } from '../integrations/payments/postgrid.ts';
+import { chequeBank, chequeBody, chequeFrom, outcomeOfCheque, runCheques } from './city-pay-steps.ts';
+import { billBeneficiary, billTransfer, interacBeneficiary, interacTransfer, outcomeOfTransfer, type AutoClaim } from './money-auto-steps.ts';
 
 const claim = (over: Partial<PayoutClaim> = {}): PayoutClaim => ({
   ok: true, payout_id: 'p1', request_id: 'cc_payout_abc', recover: false, amount_cents: 123456, reason: 'wages_salary', reference: 'CARMACARS PAYOUT ABC',
@@ -126,4 +128,72 @@ test('REQ-1446: only PAID counts as arrived', () => {
   assert.equal(outcomeOfTransfer('PAID'), 'done');
   assert.equal(outcomeOfTransfer('SENT'), 'sent');
   assert.equal(outcomeOfTransfer('FAILED'), 'failed');
+});
+
+test('REQ-1554: a 407 bill goes to biller 990006 for our account, in dollars, with the claim\'s own request id', () => {
+  const b = billBeneficiary('200000000000') as { beneficiary: { bank_details: Record<string, unknown> } };
+  assert.deepEqual(b.beneficiary.bank_details, { account_currency: 'CAD', account_name: '407 ETR', account_number: '200000000000', bank_country_code: 'CA',
+    local_clearing_system: 'BILL_PAYMENT', account_routing_type1: 'biller_id', account_routing_value1: '990006' });
+  assert.throws(() => billBeneficiary('2000-1'), /not complete/);
+  const c = { ok: true as const, send_id: 's', request_id: 'cc_bill_1', amount_cents: 8163, beneficiary_id: 'ben1' };
+  const t = billTransfer(c);
+  assert.deepEqual([t.request_id, t.beneficiary_id, t.transfer_amount, t.source_currency, t.transfer_currency], ['cc_bill_1', 'ben1', '81.63', 'CAD', 'CAD']);
+  for (const bad of [0, -5, 1.5]) assert.throws(() => billTransfer({ ...c, amount_cents: bad }), /No amount/);
+});
+
+test('REQ-1552: a cheque names the city, our address and the violation number; only a live, mailed one counts', () => {
+  const from = chequeFrom({ name: 'Test Inc.', address: '1 Test Street, Unit D, Toronto, ON M1M1M1, Canada' })!;
+  assert.deepEqual(from, { companyName: 'Test Inc.', addressLine1: '1 Test Street', addressLine2: 'Unit D', city: 'Toronto', provinceOrState: 'ON', postalOrZip: 'M1M 1M1', countryCode: 'CA' });
+  for (const address of [null, '1 Test Street, Toronto', 'Toronto, ON M1M 1M1']) assert.equal(chequeFrom({ name: 'Test Inc.', address }), null);
+  const c = { ok: true as const, send_id: 's1', amount_cents: 9039, bank_id: 'bank_1', notice: 'PQ123456', to: { name: 'City', line1: 'Box 1', line2: null, city: 'Toronto', postal: 'M5W 5W5' } };
+  const b = chequeBody(c, from) as Record<string, unknown>;
+  assert.deepEqual([b.amount, b.currencyCode, b.memo, b.bankAccount, b.metadata], [9039, 'CAD', 'Violation PQ123456', 'bank_1', { send: 's1' }]);
+  for (const bad of [0, 1.5, 50_001]) assert.throws(() => chequeBody({ ...c, amount_cents: bad }, from), /No amount/);
+  assert.deepEqual(['ready', 'printing', 'processed_for_delivery', 'completed', 'cancelled'].map((status) => outcomeOfCheque({ live: true, status }).status), ['sent', 'sent', 'mailed', 'mailed', 'failed']);
+  assert.equal(outcomeOfCheque({ live: false, status: 'completed' }).status, 'failed');
+  const ca = { id: 'b', live: true, bankCountryCode: 'CA' };
+  assert.equal(chequeBank([ca, { ...ca, bankCountryCode: 'US' }]), ca);
+  for (const bad of [[], [ca, ca], [{ ...ca, live: false }]]) assert.equal(typeof chequeBank(bad), 'string');
+});
+
+test('REQ-1552: a cheque whose answer was lost is found in the whole list; "none" is said only when every one was seen', async () => {
+  const list = Array.from({ length: 130 }, (_, i) => ({ id: `c${i}`, live: true, status: 'ready', description: `Ticket X (s${i})` }));
+  const asked: string[] = [];
+  const site = (total: unknown) => postGridApi('k', (async (u: string) => { asked.push(u); const skip = Number(new URL(u).searchParams.get('skip')); return new Response(JSON.stringify({ data: list.slice(skip, skip + 100), totalCount: total })); }) as unknown as typeof fetch);
+  assert.equal((await site(130).chequeBySend('s129'))?.id, 'c129');
+  assert.equal(asked.length, 2);
+  assert.equal(await site(130).chequeBySend('nobody'), null);
+  await assert.rejects(() => site(undefined).chequeBySend('nobody'), /how many/);
+  const no = postGridApi('k', (async () => new Response('{"error": {"message": "bad memo"}}', { status: 422 })) as unknown as typeof fetch);
+  await assert.rejects(() => no.createCheque({}, 's1'), (e: { status?: number; message: string }) => e.status === 422 && e.message === 'bad memo');
+});
+
+test('REQ-1552: a cheque is asked for once: a lost answer is looked up, a refusal goes to a person, nothing is asked twice', async () => {
+  const from = { name: 'Test Inc.', address: '1 Test Street, Toronto, ON M1M 1M1' };
+  const claim = { ok: true, send_id: 's1', amount_cents: 5000, bank_id: 'b', notice: 'PQ123456', to: { name: 'City', line1: 'Box 1', line2: null, city: 'Toronto', postal: 'M5W 5W5' } };
+  const run = async (o: { send?: boolean; open?: unknown[]; claim?: unknown; make?: () => Promise<unknown>; find?: () => Promise<unknown> }) => {
+    const told: unknown[] = []; let made = 0; let sent = false;
+    const call = async (fn: string, a: Record<string, unknown>) => {
+      if (fn === 'server_city_pay_due') return { send: o.send && !sent ? 't1' : null, from, open: o.open ?? [] };
+      if (fn === 'server_city_pay_claim') { sent = true; return o.claim ?? claim; }
+      if (fn === 'server_city_pay_result') { const p = a.p as Record<string, unknown>; told.push([a.p_send, p.status, p.cheque_id ?? null]); }
+      return null;
+    };
+    const mail = { banks: async () => [], createCheque: async () => { made++; return o.make!(); }, cheque: async () => o.find!(), chequeBySend: async () => o.find!() };
+    const out = await runCheques(call, mail as never);
+    return { told, made, out };
+  };
+  const ok = { id: 'c1', live: true, status: 'ready', number: 7 };
+  assert.deepEqual((await run({ send: true, make: async () => ok })).told, [['s1', 'sent', 'c1']]);
+  const lost = await run({ send: true, make: async () => { throw new Error('timeout'); } });
+  assert.deepEqual([lost.told, lost.made, lost.out.held], [[], 1, 'timeout'], 'not answered: it stays claimed');
+  for (const status of [401, 409, 429, 500]) assert.deepEqual((await run({ send: true, make: async () => { throw Object.assign(new Error('x'), { status }); } })).told, [], String(status));
+  assert.deepEqual((await run({ send: true, make: async () => { throw Object.assign(new Error('bad'), { status: 422 }); } })).told, [['s1', 'failed', null]]);
+  const open = (stale: boolean) => [{ send_id: 's1', cheque_id: null, stale }];
+  assert.deepEqual((await run({ open: open(true), find: async () => ({ ...ok, status: 'completed' }) })).told, [['s1', 'mailed', 'c1']]);
+  assert.deepEqual((await run({ open: open(false), find: async () => null })).told, []);
+  assert.deepEqual((await run({ open: open(true), find: async () => null })).told, [['s1', 'failed', null]]);
+  assert.deepEqual((await run({ open: open(true), find: async () => { throw new Error('down'); } })).told, [], 'no answer is never "no cheque"');
+  const refused = await run({ send: true, claim: { ok: false, reason: 'over the limit' } });
+  assert.deepEqual([refused.made, refused.out.held], [0, 'over the limit']);
 });

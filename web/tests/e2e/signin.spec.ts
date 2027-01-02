@@ -437,8 +437,9 @@ test('view as matches the person\'s own sign-in: a Sales assistant and a custome
       const kinds = new Set(Array.from(document.querySelectorAll('.adm__main [data-testid]')).map((e) => e.getAttribute('data-testid')!)
         // the overdue count shows only while some task is overdue: other tests add and close tasks; the globe button
         // shows once the map library has started.
+        // the full-screen question (REQ-1560) rings the person it is for, so it is not put on an Admin's screen while viewing as them
         // Next up's buttons show only while the queue has something waiting; the visitor figures (vp-) come in after the page, on their own time
-        .filter((t) => !/^(guide-banner|va-next-|vp-)/.test(t) && !['sort-select', 'va-stat-overdue'].includes(t))
+        .filter((t) => !/^(guide-banner|va-next-|vp-)/.test(t) && !['sort-select', 'va-stat-overdue', 'ask-full'].includes(t))
         .map((t) => t.replace(/^(va-reply|va-licence|task|booking|row|car)-.*$/, '$1-*')));
       // the sort box of a list shows only once the list has two rows (r43), which other tests change while this one runs: left out
       // a count badge on the menu shows only while the count is above 0 (other tests add and close tasks): left out

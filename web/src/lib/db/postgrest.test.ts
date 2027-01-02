@@ -256,3 +256,22 @@ test('REQ-1059: a call that gave up says where its time went', () => {
   assert.equal(gaveUpWhere(0, 200, 6_010, 6_000), ' (no answer in time)');
   assert.equal(gaveUpWhere(0, 200, 9_000, 6_000), ' (the website was stalled)');
 });
+
+// REQ-561 (Jan 2 2027): from outside, Caddy lets through the functions a browser calls and nothing else of the database API
+test('REQ-561: the Caddyfile lets every function a browser calls through, and no page read', async () => {
+  const { readFileSync, globSync } = await import('node:fs');
+  const at = (p: string) => new URL(p, import.meta.url);
+  const rule = /@rest_other \{\n([\s\S]*?)\n\t\}/.exec(readFileSync(at('../../../../infra/vps/supabase/caddy/Caddyfile'), 'utf8'))![1]!;
+  assert.match(rule, /^\t\tpath \/rest\/\*$/m);
+  assert.match(rule, /^\t\tnot remote_ip private_ranges$/m, 'the website\'s own calls are never refused');
+  const open = [...rule.matchAll(/\/rest\/v1\/rpc\/(\S+)/g)].map((m) => m[1]!);
+  const list = /BROWSER_FUNCTIONS = new Set<FnName>\(\[([\s\S]*?)\]\)/.exec(readFileSync(at('./repo.ts'), 'utf8'))![1]!.replace(/\/\/.*$/gm, '');
+  const browser = new Set([...list.matchAll(/'(\w+)'/g)].map((m) => m[1]!));
+  assert.deepEqual([...open].sort(), [...browser, 'site_settings_public', 'server_*', 'photo_render_backfill'].sort());
+  const src = at('../../').pathname;
+  const called = globSync('**/*.{ts,tsx}', { cwd: src }).flatMap((f) => [...readFileSync(src + f, 'utf8').matchAll(/\b(?:browserRpc|publicRead)\b[^'\n]*\('(\w+)'/g)].map((m) => m[1]!));
+  assert.ok(called.length > 15, 'the calls are found');
+  const direct = globSync('**/*.{ts,tsx}', { cwd: src }).filter((f) => !/\.test\.tsx?$/.test(f) && readFileSync(src + f, 'utf8').includes('supabaseBrowser'));
+  assert.deepEqual(direct.sort(), ['lib/browser-rpc.ts', 'lib/supabase/browser.ts'], 'a browser reads the database through browserRpc only');
+  for (const fn of called) assert.ok(open.includes(fn), `${fn} is called by browsers but refused by infra/vps/supabase/caddy/Caddyfile @rest_other`);
+});

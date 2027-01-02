@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { useHoldsScreen } from '@/push/busy';
 import { Alert, Platform, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { forgetLoaded, useAct, useApp, useLoad } from '@/app-state';
@@ -44,6 +45,7 @@ export default function JobPage() {
 }
 
 function JobScreen({ id }: { id: string }) {
+  useHoldsScreen();
   const { api, config } = useApp();
   const router = useRouter();
   const job = useLoad<Job>(`field.job:${id}`, () => api.call('field.job', { params: { id } }) as Promise<{ ok: true; data: Job } | { ok: false; code: string; message: string }>);

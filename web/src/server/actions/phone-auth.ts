@@ -24,7 +24,7 @@ async function rules(): Promise<PhoneRules> {
     ?? { enabled: false, us_allowed: false, code_length: 6, code_minutes: 5 };
 }
 const REASON: Record<string, string> = {
-  rate_limited: 'Too many codes asked for. Wait a while, then try again, or sign in with your email.',
+  rate_limited: 'Too many codes asked for. Wait up to an hour, then try again, or sign in with your email.',
   off: 'Sign-in by phone is not available right now. Sign in with your email.'
 };
 const PROFILE_PATHS = ['/account/profile', '/owner/profile', '/owner/account', '/staff/profile', '/staff/field/profile'];
@@ -61,7 +61,7 @@ export async function verifyPhoneCode(input: { phone: string; code: string; purp
   if (!code) return { ok: false, code: 'invalid', message: 'Enter the 6-digit code from the text.', fieldErrors: { code: 'Enter the 6 digits.' } };
   const meta = await requestMeta();
   const lim = (await rpc('server_signin_phone_request', { p: { phone, ip: meta.ip, kind: 'verify' } }, SR)) as unknown as { ok: boolean; reason?: string };
-  if (!lim.ok && lim.reason === 'rate_limited') return { ok: false, code: 'rate_limited', message: 'Too many tries. Wait a while, then ask for a new code.' };
+  if (!lim.ok && lim.reason === 'rate_limited') return { ok: false, code: 'rate_limited', message: 'Too many tries. Wait up to an hour, then ask for a new code.' };
   const a = await auth();
   if (input.purpose === 'add') {
     const user = await a.currentUser();

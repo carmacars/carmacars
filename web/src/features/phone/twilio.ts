@@ -371,6 +371,8 @@ export function voiceErrorText(e: { code?: number; message?: string } | null | u
   const c = e?.code;
   const m = (e?.message ?? '').slice(0, 120);
   if (c === 31401 || c === 31402 || /permission|NotAllowed/i.test(m)) return 'The browser did not allow the microphone. Allow it for this site (the icon in the address bar) and call again.';
+  // REQ-1172: the browser's own refusal (code 18, "The operation is insecure"): the tab runs an older page's security policy
+  if (c === 18 || /insecure/i.test(m)) return 'This tab cannot place calls. Reload the page and call again.';
   if (c === 20101 || c === 20104 || c === 31204 || c === 31205) return `The phone service refused the sign-in token (${c}): the API key or secret is wrong, or the key was deleted. Ask an Admin to run Test call.`;
   if (c === 31005 || c === 31009 || c === 53000 || c === 53405) return `The call dropped: the connection to the phone service was lost (${c}). Check your internet and call again.`;
   if (c === 31002 || c === 31003) return `The phone service could not reach our call handler (${c}). Ask an Admin to run Test call.`;

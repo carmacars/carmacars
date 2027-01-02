@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { publicRead, tooOld } from './renew.ts';
 import { wentThrough } from './acted.ts';
 import { test } from 'node:test';
@@ -377,4 +378,30 @@ test('REQ-1529: a tapped alert knows its page on both phones, for a plain tap an
   // every action of the alert reads it that way: content.data alone is empty on an iPhone
   const src = readFileSync(new URL('../push/index.ts', import.meta.url).pathname, 'utf8');
   assert.ok(!/content\.data|\bc\.data/.test(src), 'src/push reads an alert through logic/alert-tap.ts');
+});
+
+// REQ-1560: an agent's question opens by itself, never over typing or a call, and once
+test('a question for a person opens its page by itself when the person is free', async () => {
+  const { askQueue, opensItself } = await import('./ask-open.ts');
+  assert.ok(opensItself('agent_question', '/admin/ask?q=1') && opensItself('agent_question_field', '/staff/field/ask?q=1'));
+  assert.ok(!opensItself('request_new', '/admin/ask?q=1') && !opensItself('agent_question', null) && !opensItself(undefined, '/admin/ask?q=1'));
+  const m = { active: true, typing: true, busy: false, quiet: false, at: 0 }; const seen: string[] = [];
+  const q = askQueue((u) => { seen.push(u); m.busy = true; }, () => m);
+  const free = () => { m.typing = m.busy = m.quiet = false; m.at += 10_000; };
+  assert.equal(q.add('/admin/ask?q=1'), false, 'typing: the banner shows and it waits');
+  m.typing = false; m.busy = true; assert.equal(q.look(), false, 'a call, a signature or a handover: it waits');
+  // the older one waits and a newer one comes as the person is free: the older opens, the newer keeps its alert
+  free(); assert.equal(q.add('/admin/ask?q=2'), false);
+  assert.deepEqual(seen, ['/admin/ask?q=1']);
+  free(); assert.equal(q.add('/admin/ask?q=1'), false, 'never the same one twice');
+  assert.equal(q.add('/admin/ask?q=2'), true);
+  // several alerts in the phone's list as the app opens: one page, and nothing on top of it, also before the page says it is on
+  const two = askQueue((u) => { seen.push(u); }, () => m); free(); seen.length = 0;
+  assert.deepEqual(['/admin/ask?q=5', '/admin/ask?q=6', '/admin/ask?q=7'].map((u) => two.add(u)), [true, false, false]);
+  m.busy = true; m.at += 60_000; assert.equal(two.look(), false, 'the question page is open');
+  free(); assert.equal(two.look(), true); assert.deepEqual(seen, ['/admin/ask?q=5', '/admin/ask?q=6']);
+  free(); m.quiet = true; assert.equal(two.add('/admin/ask?q=8'), false, 'a customer holds the device');
+  // the screens that hold a person say so
+  for (const f of ['src/ui/inputs.tsx', 'app/field/job/[id].tsx', 'src/ui/clients/booking/checklist.tsx', 'src/ui/clients/people/EsignFlow.tsx', 'src/ui/clients/sself/EsignFlow.tsx', 'app/s.tsx'])
+    assert.match(readFileSync(decodeURIComponent(new URL(`../../${f}`, import.meta.url).pathname), 'utf8'), /^  useHoldsScreen\(/m, `${f} says when it holds the person`);
 });

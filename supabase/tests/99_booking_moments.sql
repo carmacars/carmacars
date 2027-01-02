@@ -416,7 +416,19 @@ select test.ok('REQ-1475: ' || c.code || ' says it is automatic, where, which ca
 select test.ok('REQ-1475: an extension is priced as the extra time only, with the new return',
   (app.sms_text_for('renter_extension_approved', '{"new_return_date": "Mon, Jan 11", "new_return_time": "2:00 pm", "extension_amount": "$120.00"}', 'renter', test.id('booking:BM-OFF')) ->> 'body')
     like '%until Mon, Jan 11 at 2:00 pm. To pay now, for the extra time only: $120.00%');
+select test.ok('REQ-1475: a changed price says when the car is due back (8030)',
+  (app.sms_text_for('renter_price_changed', app.ntf_booking(b.id) || '{"new_total": "$500.00", "old_total": "$450.00", "money_text": ""}', 'renter', b.id) ->> 'body') ~ ' Return [A-Z][^{}]* at [0-9]+:[0-9]{2} [ap]m\.')
+  from bookings b where b.id = test.id('booking:BM-OFF');
+select test.eq('REQ-1475: the answers written in code say that they are automatic (8030)',
+  (select count(*) from unnest(array['app.inbound_ack(jsonb)', 'app.lead_first_touch()', 'app.request_first_touch()', 'app.contact_confirm(text,text,text,text,text)']) f
+    where pg_get_functiondef(f::regprocedure) like '%it''''s CarmaCars'''' automatic reply. %'), 4::bigint);
 select test.ok('REQ-1475: a message a person wrote is not called automatic', (app.sms_text_for('renter_staff_message', '{}', 'renter', test.id('booking:BM-OFF')) ->> 'body') not like '%automatic%');
+
+-- ================================================================ REQ-1475 (8047): the caller card shows the booking that is on, not an older open request
+select test.mk_renter('bm_cora');
+select test.mk_booking('BM-OLDASK', 'bm_end', 'bm_cora', test.bmt('12:00', '20 days'), test.bmt('12:00', '22 days'), 'requested');
+select test.mk_booking('BM-IS-ON', 'bm_unrec', 'bm_cora', test.bmt('12:00', '30 days'), test.bmt('12:00', '32 days'), 'confirmed');
+select test.eq('REQ-1475: a caller''s confirmed booking comes before an open request for earlier dates (8047)', app.caller_booking(test.id('renter:bm_cora')), test.id('booking:BM-IS-ON'));
 
 -- ================================================================ REQ-1134 (6557): due-back reminders by text as well as email
 -- Ivan has a mobile on his renter record and never verified a phone: the urgent due-back text still goes, to that mobile

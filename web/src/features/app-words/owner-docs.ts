@@ -24,7 +24,7 @@ export const COMMON = {
 } as const;
 
 // ---------------------------------------------------------------- /owner/documents
-export const DOC_KIND: Record<string, string> = { form_a_trust_declaration: 'Form A', form_b_lease_summary: 'Form B', form_c_finance_permission_ack: 'Form C, signed', form_d_power_of_attorney: 'Form D, signed', enrollment_agreement: 'Enrollment Agreement', title_agreement: 'Title-Holding and Lease Agreement', additional_vehicle_schedule: 'Additional Vehicle Schedule', vehicle_schedule: 'Vehicle Schedule', ownership_permit: 'Ownership permit', insurer_confirmation: 'Insurer confirmation', owner_invoice: 'Invoice', owner_statement: 'Statement', registry_form: 'Registry form' };
+export const DOC_KIND: Record<string, string> = { form_a_trust_declaration: 'Form A', form_b_lease_summary: 'Form B', form_c_finance_permission_ack: 'Form C, signed', form_d_power_of_attorney: 'Form D, signed', enrollment_agreement: 'Enrollment Agreement', title_agreement: 'Title-Holding and Lease Agreement', additional_vehicle_schedule: 'Additional Vehicle Schedule', vehicle_schedule: 'Vehicle Schedule', ownership_permit: 'Ownership permit', owner_id: "Driver's licence", owner_insurance_proof: 'Insurance slip', finance_party_permission: 'Lender or lessor permission', lien_payout_letter: "Lender's payout letter", corporate_documents: 'Corporate documents', uvip: 'Used Vehicle Information Package', safety_certificate: 'Safety Standards Certificate', new_registration: 'New ownership permit', insurer_confirmation: 'Insurer confirmation', owner_invoice: 'Invoice', owner_statement: 'Statement', registry_form: 'Registry form' };
 export const kindWord = (kind: string) => DOC_KIND[kind] ?? kind.replace(/_/g, ' ');
 
 export const DOCS = {

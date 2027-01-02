@@ -19,7 +19,7 @@ import type { OwnerForecast } from '@/features/owner/forecast';
 import type { OwnerHistory } from '@/features/maintenance/model';
 import { STATUS_LABEL } from '@/features/maintenance/model';
 import type { SignStatus } from '@/features/owner-path/path';
-import { ownerNow, UPLOAD_TEXT, uploadKinds, type Stages } from '@/features/owner-stages/model';
+import { docReceived, hasStages, ownerNow, plateComesFirst, UPLOAD_TEXT, uploadKinds, withStageNext, type Stages } from '@/features/owner-stages/model';
 import { plateMissing } from '@/features/vehicles/plate';
 import { fmtDay, m as termMoney, payLine, pc, sinceLine, type CarTermsData } from '@/features/owner-billing/terms-shared';
 import { limitsText, type PriceLimitsData } from '@/features/rates/price-limits';
@@ -64,7 +64,7 @@ async function homePage(c: C) {
     Promise.all(shownCars.map(async (v) => [v.vehicle_id, await door<OwnerHistory>(user.id, 'ops_read', 'maint_owner', { vehicle_id: v.vehicle_id }).catch(() => null)] as const)),
     door<OwnerForecast>(user.id, 'ops_read', 'owner_forecast', { owner_id: home.owner.id }).catch(() => null),
     home.kind === 'partner' ? Promise.resolve(null) : door<SignStatus>(user.id, 'ops_read', 'owner_sign_status', { owner_id: home.owner.id }).catch(() => null),
-    home.kind === 'partner' || !home.vehicles.length ? Promise.resolve(null) : door<Stages>(user.id, 'ops_read', 'owner_stages', { owner_id: home.owner.id }).catch(() => null)]);
+    !hasStages(home) ? Promise.resolve(null) : door<Stages>(user.id, 'ops_read', 'owner_stages', { owner_id: home.owner.id }).catch(() => null)]);
   const tracked = (stages?.cars.length ?? 0) > 0;
   const handsOff = !!home.owner.is_shareholder; // REQ-1262: a shareholder has nothing to do by hand
   const path = handsOff ? null : pathView(sign);
@@ -128,7 +128,7 @@ async function homePage(c: C) {
     months: monthsView(months), forecast: forecast ? forecastView(forecast) : null,
     pending: pending.slice(0, 3).map(invoiceView),
     onboarding: onboarding && untracked.length > 0 ? checklistView({ ...onboarding, cars: untracked }, 'Onboarding checklist') : null,
-    cars: home.vehicles.slice(0, 4).map((v) => carCard(v, { trackers: home.trackers_available, photo: photo[v.vehicle_id], live: live[v.vehicle_id], month: carThisMonth(months, v.vehicle_id), next: nextOf(v.vehicle_id), service: service[v.vehicle_id] ?? null }))
+    cars: withStageNext(home.vehicles.slice(0, 4), stages).map((v) => carCard(v, { trackers: home.trackers_available, photo: photo[v.vehicle_id], live: live[v.vehicle_id], month: carThisMonth(months, v.vehicle_id), next: nextOf(v.vehicle_id), service: service[v.vehicle_id] ?? null }))
   } satisfies OwnerHomePage);
 }
 
@@ -143,6 +143,7 @@ async function carsPage(c: C) {
     rpc('server_owner_car_terms', { p_by: u.id }, SR).catch(() => null) as Promise<unknown>,
     home.fleet_supplier || !home.vehicles.length ? Promise.resolve(null) : rpc('server_owner_price_limits', { p_by: u.id }, SR).catch(() => null) as Promise<unknown>,
     (await data()).ownerView(u, home)]);
+  const stages = !hasStages(home) ? null : await door<Stages>(u.id, 'ops_read', 'owner_stages', { owner_id: home.owner.id }).catch(() => null);
   const referred = (referredRaw as unknown as Array<{ vehicle_id: string; name: string | null; fleet_number: string | null; share_bps: number; days_booked_30: number; bookings_month: number; revenue_month_cents: number; revenue_3m_cents: number; share_paid_cents: number; upcoming: Array<{ pickup_at: string; return_at: string }> }> | null) ?? [];
   const toSign = ((signRaw as unknown as Array<{ link_id: string; referred: string; status: string }> | null) ?? []).filter((r) => r.status !== 'signed');
   const t = terms as CarTermsData | null;
@@ -154,7 +155,7 @@ async function carsPage(c: C) {
     partner: home.kind === 'partner',
     tabs: [{ key: 'cars', label: CARS_TAB_LABELS.cars }, { key: 'bookings', label: CARS_TAB_LABELS.bookings }, ...(referred.length ? [{ key: 'referred', label: CARS_TAB_LABELS.referred }] : [])],
     toSign: toSign.map((r) => ({ label: CARS.referralLine(r.referred), href: `/owner/referral-agreement/${r.link_id}` })),
-    cars: home.vehicles.map((v) => carCard(v, { trackers: home.trackers_available, photo: photo[v.vehicle_id], live: live[v.vehicle_id], month: carThisMonth(months, v.vehicle_id), next: nextOf(v.vehicle_id) })),
+    cars: withStageNext(home.vehicles, stages).map((v) => carCard(v, { trackers: home.trackers_available, photo: photo[v.vehicle_id], live: live[v.vehicle_id], month: carThisMonth(months, v.vehicle_id), next: nextOf(v.vehicle_id) })),
     terms: t && t.cars.length ? { note: CARS.termsNote(t.notice_days), rows: inCarsOrder(t.cars, home.vehicles).map((x) => {
       const flat = x.pay?.arrangement === 'flat_monthly';
       const f = x.scheduled[0];
@@ -289,7 +290,7 @@ async function vehiclePage(c: C) {
   const lastDeclined = leaving?.buyouts.find((b) => b.status === 'declined') ?? null;
   const track = (stages as Stages | null)?.cars.find((x) => x.vehicle_id === id) ?? null;
   const kinds = track ? uploadKinds(track).filter((k) => UPLOAD_TEXT[k]) : [];
-  const docDone = (k: string) => track?.stages.flatMap((x) => x.items).find((i) => i.kind === k)?.done ?? false;
+  const docDone = (k: string) => docReceived(track, ob?.photos ?? [], id, k);
   const l = limits as PriceLimitsData | null;
   const carLimits = l?.cars.find((x) => x.vehicle_id === id) ?? null;
   const carTerms = (termsAll as CarTermsData | null)?.cars.find((x) => x.vehicle_id === id) ?? null;
@@ -302,6 +303,7 @@ async function vehiclePage(c: C) {
     kicker: `${plateMissing(v.plate) ? HOME.plateToCome : v.plate} · ${MODE_LABEL[v.management_mode] ?? v.management_mode}`,
     badge: v.onboarding_status && v.onboarding_status !== 'enrolled' ? ONBOARDING_STATUS[v.onboarding_status] ?? v.onboarding_status : v.status.replace(/_/g, ' '),
     plateStep: plateMissing(v.plate) && !['exited', 'total_loss', 'declined'].includes(v.status),
+    plateLast: !plateComesFirst(track),
     stages: track ? stagesView(stages as Stages, VEHICLE.stepsTitle, id) : null,
     onboarding: !track && v.checklist && ob ? checklistView(ob.overview, VEHICLE.onboarding, id) : null,
     uploads: track && kinds.length ? kinds.map((k) => ({ kind: k, title: UPLOAD_TEXT[k]!.title, hint: UPLOAD_TEXT[k]!.hint, done: docDone(k) })) : null,

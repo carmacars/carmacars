@@ -1,6 +1,7 @@
 import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { Call, CallInvite, Voice, type AudioDevice } from '@twilio/voice-react-native-sdk';
 import type { usePortalAct } from '@/api/portal';
+import { setOnCall } from '@/push/busy';
 import { voiceErrorText } from '../../../../../../web/src/features/phone/twilio.ts';
 
 // web/src/features/phone/voice.ts in the app: the staff phone on the CarmaCars number, with Twilio's Voice SDK for React
@@ -55,7 +56,7 @@ const ACTIVE: VoicePhase[] = ['starting', 'calling', 'ringing_in', 'in_call'];
 let state: VoiceState = { phase: 'idle' };
 let minimized = false;
 const subs = new Set<() => void>();
-const set = (s: VoiceState) => { state = { ...s, min: minimized }; busyNow(); for (const f of subs) f(); };
+const set = (s: VoiceState) => { state = { ...s, min: minimized }; setOnCall(ACTIVE.includes(s.phase)); busyNow(); for (const f of subs) f(); };
 export const voiceState = (): VoiceState => state;
 export function subscribeVoice(f: () => void): () => void { subs.add(f); return () => { subs.delete(f); }; }
 export function setMinimized(on: boolean): void { minimized = on && state.phase !== 'idle'; set(state); }

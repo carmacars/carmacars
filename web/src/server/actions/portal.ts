@@ -1,7 +1,7 @@
 'use server';
 import { refundRefused } from '@/server/card-settle';
 import { cardStarted } from '@/server/portal/intent-key';
-import type { ExtendOutcome } from '@/features/mobile-api/renter-views';
+import { EXTEND_OPTIONS, type ExtendOutcome } from '@/features/mobile-api/renter-views';
 import { CARD_OFF_RENTER, cardOffMessage, cardPaymentsOn, cardStartFailed, checkCardProcessor } from '@/server/card-provider';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -196,6 +196,7 @@ async function signatureArgs(input: SignInput, owner: string) {
 
 export async function signAgreement(number: string, input: SignInput): Promise<R> {
   let target = '';
+  let signed = false;
   try {
     const { userId, b } = await mine(number);
     // 0183: signing does not wait for the account to be confirmed (the e-sign code still proves who signs)
@@ -223,6 +224,7 @@ export async function signAgreement(number: string, input: SignInput): Promise<R
       // the one signature covers the second agreement too (Blind Spot's, 0127): its SHA-256 is checked with it
       p_companion_sha256: input.companionSha || undefined
     }, SR);
+    signed = true;
     // a rental staff added by hand with the saved card (the legal review, 0053): the card is charged now, on "Accept and
     // sign", exactly as the amendment flow does (the key is the booking's, so it is never charged twice)
     const added = addedLive(b);
@@ -240,7 +242,11 @@ export async function signAgreement(number: string, input: SignInput): Promise<R
     // while already underway with a payment link (0074) goes on to pay online
     // r33: back to the same Sign and pay page, at the card form (no payment step after: the booking)
     target = (added && !b.link_due) || b.paid_unsigned ? `${bookingPath(number)}?signed=1` : `${bookingPath(number, 'checkout')}?signed=1#pay`;
-  } catch (e) { return fail(dbMessage(e)); }
+  } catch (e) {
+    // REQ-1475: a step after the signature failed: never "nothing was changed" for a signature that is recorded
+    if (signed) { console.error('after signing', e); return fail('Your agreement is signed. A later step did not finish: reload the page, and call us if it still asks you to sign or pay.', 'after_signing'); }
+    return fail(dbMessage(e));
+  }
   redirect(target);
 }
 
@@ -441,7 +447,7 @@ export async function extensionPayLink(number: string, extensionId: string): Pro
 // the outcome's shape is shared with the app (src/features/mobile-api/renter-views.ts)
 export type { ExtendOutcome };
 export async function extendWithOption(number: string, option: string): Promise<R<ExtendOutcome>> {
-  if (!['1h', '3h', '6h', '1d', '3d', '1w', '1m'].includes(option)) return fail('Choose how long to extend.');
+  if (!(EXTEND_OPTIONS as readonly string[]).includes(option)) return fail('Choose how long to extend.');
   let step: 'request' | 'pay' = 'request';
   try {
     const { userId, b } = await mine(number);
@@ -832,6 +838,9 @@ export async function sendBookingMessage(number: string, body: string): Promise<
   try {
     const { userId, b } = await mine(number);
     await rpc('renter_send_message', { p_booking: b.id, p_by: userId, p_body: t }, SR);
+    // REQ-1557: the same steps as a text: code, then the website's AI; what neither is sure of is the agent's (the To do is open already)
+    const { after } = await import('next/server'), { email } = await requireUser(bookingPath(number));
+    if (email) after(async () => { await (await import('@/server/auto-reply')).autoReply('portal', email, t, { ownOnly: true, booking: b.id }); });
     refresh(number);
     return { ok: true, data: null };
   } catch (e) { return fail(dbMessage(e)); }

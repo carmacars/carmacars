@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded, toEighths, type HandoverDefaults } from './one-screen.ts';
+import { mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded, toEighths, withVideo, type HandoverDefaults } from './one-screen.ts';
 import { missingAtDoor, moneyLines } from './ready.ts';
 import { checkGroups, checkRows, type CheckRow } from './check-list.ts';
 
@@ -121,4 +121,10 @@ test('REQ-1300: a reading that cannot be right is confirmed first', () => {
   const out = (km: number) => odometerDoubt({ kind: 'pickup', km, last: 41000, days: 0 })?.kind ?? null;
   assert.deepEqual([out(41000), out(45000), out(47000), out(4100)], [null, null, 'far', 'below']);
   assert.equal(odometerDoubt({ kind: 'pickup', km: 12, last: null, days: 0 }), null, 'nothing to compare it with');
+});
+
+test('REQ-1370: a check-out finished while its cleanliness video was sending is saved with the video', () => {
+  const p = { job: 'j', report: { fuel_pct: 50, clean_video_ref: 'old' } };
+  assert.deepEqual(withVideo(p, [{ path: 'a.jpg', tag: null }, { path: 'v.mp4', tag: 'clean_video' }]), { job: 'j', report: { fuel_pct: 50, clean_video_ref: 'v.mp4' } });
+  assert.equal(withVideo(p, [{ path: 'a.jpg' }]), p);
 });

@@ -6,8 +6,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { useApp } from '@/app-state';
 import { photoProblem, takePhoto, type Shot } from '@/native';
-import { shotName } from '@/logic/field';
-import { NOT_KEPT, queuePhoto, removePhoto, sendPhoto, useJobPhotos, waitingLine } from '@/photo-queue';
+import { NOT_KEPT, queuePhoto, sendPhoto, useJobPhotos, waitingLine } from '@/photo-queue';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear } from '@/ui/kit';
 import type { ClientCtx } from '../types';
@@ -148,15 +147,14 @@ export function useJobPhoto() {
     return sendPhoto(p, r.shot);
   };
 }
-/** The photos of a job still on this phone: how many wait, and each one the server refused with its reason. */
+/** The photos of a job still on this phone: how many wait (one the server refused is on the line of every screen, ui/sending.tsx). */
 export function PhotosWaiting({ job, style }: { job?: string; style?: object }) {
   const { online } = useApp();
   const q = useJobPhotos(job);
-  if (!q.waiting.length && !q.refused.length) return null;
+  if (!q.waiting.length) return null;
   return (
     <View testID="photos-waiting" accessibilityLiveRegion="polite" style={[{ marginVertical: space.sm }, style]}>
       {q.waiting.length ? <Text style={[type.small, { color: color.ink }]}>{waitingLine(q.waiting.length, online)}</Text> : null}
-      {q.refused.map((x) => <Text key={x.id} accessibilityRole="alert" style={[type.small, { color: color.red }]}>{x.mode === 'add' ? 'A photo' : shotName(x.shot)}: {x.error} Take it again, or <Text accessibilityRole="button" onPress={() => removePhoto(x.id)} style={{ textDecorationLine: 'underline' }}>remove it</Text>.</Text>)}
     </View>
   );
 }

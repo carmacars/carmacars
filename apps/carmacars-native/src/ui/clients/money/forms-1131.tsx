@@ -5,6 +5,8 @@ import { Button, Check, Field, Notice, Pair, Row } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { INVOICE_VOICE, VoiceFillAs } from '@/ui/speak';
 import { putLines } from '@/shared';
+import { NOT_KEPT, queueFor, useArrivals } from '@/photo-queue';
+import { Sending } from '@/ui/sending';
 import type { ClientComp } from '../types';
 import { Select, useCall, useRun } from '../booking/parts';
 import { FilePick, wire, type Picked } from '../common/pick';
@@ -154,12 +156,20 @@ export const ClaimItemForm: ClientComp<{ claim: string }> = ({ p, ctx }) => {
   const [msg, setMsg] = useState<Msg>(null);
   const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
   const money = !['photo', 'note'].includes(f.kind);
+  // REQ-1370: a line with a file is kept on the phone at once and sent in the background
+  const group = `claim-item:${p.claim}`;
+  useArrivals(group, () => { setMsg({ ok: true, text: 'Added.' }); ctx.reload(); });
   const add = () => run(async () => {
     const item = { claim: p.claim, kind: f.kind, amount_cents: money ? dollars(f.amount) : null, from_party: f.kind === 'recovery' ? f.from_party : null, on_date: f.on_date, vendor: f.vendor, description: f.description };
-    const r = (await fn('claims.claimItem', { item, ...(file ? { file: wire(file) } : {}) })) as { ok: boolean; message?: string };
-    if (!r.ok) { setMsg({ ok: false, text: r.message ?? 'Not added.' }); return; }
-    setMsg({ ok: true, text: 'Added.' }); setF((s) => ({ ...s, amount: '', vendor: '', description: '' })); setFile(null);
-    ctx.reload();
+    if (file) {
+      if (!(await queueFor(group, f.kind, file, { via: 'portal', action: 'claims.claimItem', p: JSON.stringify({ item }), name: file.name }))) { setMsg({ ok: false, text: NOT_KEPT }); return; }
+      setMsg(null);
+    } else {
+      const r = (await fn('claims.claimItem', { item })) as { ok: boolean; message?: string };
+      if (!r.ok) { setMsg({ ok: false, text: r.message ?? 'Not added.' }); return; }
+      setMsg({ ok: true, text: 'Added.' }); ctx.reload();
+    }
+    setF((s) => ({ ...s, amount: '', vendor: '', description: '' })); setFile(null);
   });
   return (
     <View style={{ gap: space.sm }} testID="cc-item">
@@ -171,6 +181,7 @@ export const ClaimItemForm: ClientComp<{ claim: string }> = ({ p, ctx }) => {
       <Field label={f.kind === 'note' ? 'Note' : 'Description (optional)'} value={f.description} onChangeText={set('description')} />
       <FilePick label={`File (photo${f.kind === 'photo' ? '' : ', optional'})`} value={file} onChange={setFile} name="claim" />
       <Said m={msg} />
+      <Sending group={group} />
       <Button label={pending ? 'Adding' : 'Add to the claim'} disabled={pending} onPress={add} testID="ci-add" />
     </View>
   );

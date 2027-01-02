@@ -99,7 +99,8 @@ test('the owner\'s details, once; the counts and the next step', () => {
 
 test('a VIN list: pasted, a CSV with a VIN column, typos kept to report, at most 50', () => {
   assert.deepEqual(parseVinList('1hgcm82633a004352\n 1HGCM82693A200019, 2T1BURHE0JC000000').vins, ['1HGCM82633A004352', '1HGCM82693A200019', '2T1BURHE0JC000000']);
-  assert.deepEqual(parseVinList('Year,Make,VIN,Price\n2021,Toyota,"1HGCM82633A004352",25000\n2022,Honda,1HGCM8263,1').vins, ['1HGCM82633A004352']);
+  assert.deepEqual(parseVinList('Year,Make,VIN,Price\n2021,Toyota,"1HGCM82633A004352",25000\n2022,Honda,1HGCM8263,1').vins, ['1HGCM82633A004352', '1HGCM8263']);
+  assert.deepEqual(parseVinList('1HGCM82633A004352\nABC123\n2021 Civic').vins, ['1HGCM82633A004352', 'ABC123'], 'REQ-474: a wrong VIN on its own line is shown, not dropped');
   assert.deepEqual(parseVinList('Our cars: 1HGCM82633A00435 and 2021 Civic').vins, ['1HGCM82633A00435']);
   const many = Array.from({ length: 52 }, () => '1HGCM82633A004352').join('\n');
   assert.deepEqual([parseVinList(many).vins.length, parseVinList(many).extra], [VIN_LIST_MAX, 2]);

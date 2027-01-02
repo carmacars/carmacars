@@ -382,6 +382,8 @@
    "sections": {
     "renters": [
      "Your booking pages say each step once, and the button in your offer email opens your offer even before you have a password",
+     "A payment link shows what the amount is for: each charge, what you already paid and what is still open",
+     "In the app, check-in photos, documents and files are kept on the phone at once and sent in the background, also after a lost signal",
      "Renting because of an accident? The booking form shows no prices or discounts: your insurer pays for the rental",
      "Checkout now fills in your card and licence details when we already have them, so you only check and save.",
      "With your credit card's coverage, the rental and deposit are paid by that card. Choosing e-Transfer or debit switches you to the Protection Plan, and you see the new total first.",
@@ -400,6 +402,7 @@
      "Returning the car is never blocked: documents still being checked, the deposit, the agreement or money owed never stop a return, even when your pickup was never recorded (it is then recorded at your booked time). A licence approved on an earlier booking counts on every booking until it expires, and your booking asks only for what is really still missing"
     ],
     "owners": [
+     "A partner company with cars adds its next car straight from Cars",
      "Send to sign, under Documents: upload your own PDF, check the boxes and send it to the people who sign; you both get the signed copy",
      "Your application and each car's onboarding are a line of checkpoints that tick as you go; play a game a day in Rewards for points",
      "What you could earn now depends on your car's year as well as its make and model: an older car is estimated lower, a newer one higher",
@@ -2295,7 +2298,9 @@
      "\"Cancel by CarmaCars\" works again, and a booking cancelled after its refund was sent no longer asks for the same refund twice.",
      "A late car with an agreed return time can be offered for the days after it.",
      "A renter whose two accounts were joined can get offers again.",
-     "The seven agents have names: Layla, Yusuf, Gary, Jonah, Sarah, Winston and Diego. Change one in Settings, Agent desk, then tick Customers see this name."
+     "An agent's question you have not opened in the app comes to your WhatsApp. Send back the number of your answer.",
+     "The seven agents have names: Layla, Yusuf, Gary, Jonah, Sarah, Winston and Diego. Change one in Settings, Agent desk, then tick Customers see this name.",
+     "An agent that needs a decision now asks you one short question with its advice. Tap an answer and the agent finishes the job."
     ],
     "renters": [
      "Your booking page says where to go, which car to look for, how to check in and when to return.",
@@ -2324,44 +2329,102 @@
    "summary": "What went live on January 2, 2027.",
    "sections": {
     "staff": [
+     "The Messages list opens faster, and always holds the newest conversations.",
+     "If your access is suspended and you are still owed pay, sign in: a page opens where you can add your bank account.",
+     "Job checklists and check-in visits: add your photos and go on; they send by themselves and the job is saved when they arrive.",
+     "Check-out: finish at once after adding the cleanliness video; it is saved when the video has arrived.",
+     "Listing photos send in the background: press Submit at once and it goes when the photos have arrived.",
+     "In the app, old photos, registrations and owner handoff photos send by themselves, also after a lost signal.",
      "Check-in and check-out: a new damage always gets its own number, and its close-up is asked for once.",
+     "Check-in and check-out photos left under Other are sorted into angles by themselves, a few every five minutes.",
      "A booking page says each thing once: why the answer buttons are off, whether the car is available, and what is left to do.",
      "One-time extras are not charged again when a renter extends. The extend page and the booking show the right price.",
+     "While a car is not back, automatic texts tell the next renter that the pickup is on and that we write when the car is ready. They state no time.",
+     "When the live chat would repeat its last answer, the chat comes to you.",
+     "A delivery needs its address and deposit before the renter gets the confirmation or a deposit link. A To do says what to add.",
+     "A licence can now show \"Valid with the province\". Flag means the province refuses it: this driver does not take the car.",
+     "\"Not checked with the province\" is not a flag: there is no answer yet, or no check for that place. Review the licence as usual.",
      "A field job alert opens that job, finished or cancelled too. All field jobs is one tap away.",
      "An alert about a waiting email opens that email with its words and the buttons to tie it to a booking.",
+     "Live chats nobody wrote in for a week end by themselves and leave To do.",
      "An agent writes to your caller after the call with what was agreed. Text them yourself and the agent waits two hours.",
      "To dos that are settled or too old to act on close by themselves within the hour, each with the reason.",
      "The Protection Plan can no longer be put on a booking with a driver younger than 19 or older than 75. Use their own policy (OPCF 27) or credit card coverage.",
+     "For a field job or a detail, ask the Fleet agent.",
      "Field jobs opens faster. The missing check-ins show the newest 30 first. Press Show all for the rest.",
-     "Leads open faster."
+     "Leads open faster.",
+     "A call your browser blocks now tells you to reload the page.",
+     "A new lead, visitor or chat shows a pop-up with its sound, or the page says why not."
     ],
     "renters": [
+     "Searching cars by date is faster.",
+     "In the app, pick all your check-in photos at once; press Check in when you like and it sends once they have arrived.",
+     "In the app, send an accident report at once: photos still sending join it when they arrive.",
+     "Messages: press Send while a photo is attaching; your words go with it when it has arrived.",
+     "A payment link shows what the amount is for: each charge, what you already paid and what is still open",
      "Your booking pages say each step once and stop asking for what you have already sent.",
      "The button in your offer email opens your offer even before you have a password.",
+     "Your booking page says what a late return costs.",
+     "You can extend your rental by 2 days.",
      "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend.",
-     "The request form offers the Protection Plan only when every driver is 19 to 75 at pickup, and says so."
+     "A question you write on your booking page now gets an answer right away when the booking shows it.",
+     "The request form offers the Protection Plan only when every driver is 19 to 75 at pickup, and says so.",
+     "Winter tire and 407 toll fees are in the first line of their guides."
     ],
     "admins": [
+     "A suspended staff member who is still owed pay can now add their bank account by signing in. You get the usual alert.",
+     "Messages: press Send while a file is attaching; your words go with it when it has arrived.",
+     "In the app, fee evidence and claim files send in the background; one that is refused says why, with Try again.",
+     "The Finance agent closes the To do write down what we pay the partner by itself when a record shows the figure. Otherwise it asks once for all such bookings",
+     "In the app, the time of the last save beside a button is readable in full.",
+     "Staff tasks shows a deposit only when somebody can act on it. Until then the 407 and ticket checks run by themselves.",
+     "Ask Claude to text a customer and it gives the job to an agent first. It writes itself only when you asked for that exact message.",
      "An added day no longer includes one-time extras such as flowers or a full tank, or a delivery typed in as \"Other charge\".",
+     "A delivery without its address or deposit amount tells the renter nothing yet. One To do says what is missing, and the confirmation goes out when you save it.",
+     "Changing only the deposit of a booking leaves the other lines and the total alone.",
      "Field jobs: a pickup or return that was not recorded on an earlier day now shows that day.",
      "Alerts open the exact thing: a field job, a shift, a waiting email, a payout or an urgent To do opens on its own, from the phone, the bell and the email.",
      "Receipts and automatic emails no longer say that somebody is waiting for an answer.",
      "Marketing emails skip office, machine and our own mailboxes.",
      "Logs > Emails shows how late emails really are: a planned wait until 10 am no longer counts.",
+     "Live chats nobody wrote in for a week end by themselves and leave To do.",
+     "The alert \"An email could not be sent\" opens that email, with Resend.",
+     "On ten major holidays, owners are greeted in their own WhatsApp group, and staff by email, with their holiday points and no code.",
      "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it.",
+     "City tickets can be paid by a mailed cheque with no person. It is off until an Admin sets the limits under Automatic releases.",
+     "New in Program settings, off until you turn it on: tickets sent to tickets@in.carmacars.ca, or photographed at the return, read themselves",
      "After you answer a call, an agent does what you agreed and writes to the customer. Agent desk shows it as Do what was agreed on the call.",
      "Car owners who email or send the form get up to four follow-ups, as owners.",
+     "The 407 bill can be paid from the Airwallex wallet by itself. It is off until an Admin sets the limits under Automatic releases.",
+     "A question for you fills the screen: tap an answer, open the record, or have it ask again later.",
+     "Agent desk has a new tab, Knowledge: what our team tells customers. Every agent and the website answer from it, and it grows by itself each morning. Add a line, take one away, or pick the right one when two answers disagree.",
+     "Review shows who wrote to customers each day (code, the website's AI, agents, our staff) and why a person had to step in.",
+     "Marketing > Outreach is new: the Growth agent finds newspapers, rental companies, car owners and body shops, and the website writes to them. Read the letters under Words, then press Switch on.",
      "To dos that are settled or too old to act on close by themselves within the hour, each with the reason.",
      "The Protection Plan can no longer be put on a booking with a driver younger than 19 or older than 75.",
      "A card hold that ended is marked settled by itself after 14 days when nothing is owed.",
      "A signature check that got no answer is tried again before it asks you.",
+     "There are five agents now: customer service, sales, fleet, finance and growth. Fleet gives out the field jobs.",
+     "Sales follows up every car owner who stops before signing. You get a To do only when five follow-ups brought nothing.",
+     "A renter with nothing signed for today gets the link by itself, and the agent follows up.",
      "Calendar, Bookings and Leads open faster when there is a lot in them.",
      "Field jobs: the missing check-ins show the newest 30 first. Press Show all for the rest.",
+     "With alerts on, a sound comes with one pop-up, not two.",
      "A page that a browser extension changed no longer opens a \"Website crash\" To do. A fault of the site still does.",
-     "To do: each part shows its first five lines; press Show more for the rest."
+     "Search, prices and chat keep answering when somebody floods the public database address with page reads.",
+     "You get an alert the minute the database is almost full, before pages fail. The site fixes it by itself, and tells you again only if that does not work.",
+     "To do: each part shows its first five lines; press Show more for the rest.",
+     "To do: with a filter on, each part says how many of the lines shown are now, today and when you can."
     ],
     "owners": [
-     "Cars > Bookings and your rental history open faster."
+     "Your car's listing photos send in the background: you can go on while they upload.",
+     "In the app, your documents, onboarding photos and message attachments send in the background too.",
+     "Cars > Bookings and your rental history open faster.",
+     "One next step for each car, the same on its card and its page.",
+     "Your car's page shows your documents first; you add the plate when the car gets to insurance."
+    ],
+    "partners": [
+     "Cars: press Add a car to add your next car."
     ]
    }
   }

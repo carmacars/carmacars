@@ -486,8 +486,9 @@ export type Database = {
           block: string | null;
           not_before: string | null;
           waits: number;
+          question_id: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['agent_escalations']['Row'], 'id' | 'number' | 'source_ref' | 'detail' | 'priority' | 'status' | 'attempts' | 'asked_by' | 'claimed_by' | 'claimed_at' | 'finished_at' | 'outcome' | 'actions' | 'task_id' | 'created_at' | 'reply_phone' | 'block' | 'not_before' | 'waits'>;
+        Insert: Insert<Database['public']['Tables']['agent_escalations']['Row'], 'id' | 'number' | 'source_ref' | 'detail' | 'priority' | 'status' | 'attempts' | 'asked_by' | 'claimed_by' | 'claimed_at' | 'finished_at' | 'outcome' | 'actions' | 'task_id' | 'created_at' | 'reply_phone' | 'block' | 'not_before' | 'waits' | 'question_id'>;
         Update: Partial<Database['public']['Tables']['agent_escalations']['Row']>;
         Relationships: [];
       };
@@ -523,6 +524,66 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['agent_lessons']['Row']>;
         Relationships: [];
       };
+      agent_question_snoozes: {
+        Row: {
+          question_id: string;
+          user_id: string;
+          until: string;
+          put_off_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['agent_question_snoozes']['Row'], 'put_off_at'>;
+        Update: Partial<Database['public']['Tables']['agent_question_snoozes']['Row']>;
+        Relationships: [];
+      };
+      agent_question_whatsapp: {
+        Row: {
+          question_id: string;
+          phone: string;
+          user_id: string | null;
+          first_no: number | null;
+          slots: number;
+          created_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['agent_question_whatsapp']['Row'], 'user_id' | 'first_no' | 'slots' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['agent_question_whatsapp']['Row']>;
+        Relationships: [];
+      };
+      agent_questions: {
+        Row: {
+          id: string;
+          escalation_id: string;
+          agent_role: string;
+          audience: string;
+          field_user: string | null;
+          matter: string;
+          booking_id: string | null;
+          convo: string | null;
+          entity: string;
+          entity_id: string;
+          who: string | null;
+          title: string;
+          body: string | null;
+          advice: string | null;
+          options: Json;
+          allow_text: boolean;
+          urgent: boolean;
+          asked_at: string;
+          needed_by: string | null;
+          passed_up_at: string | null;
+          status: string;
+          answered_by: string | null;
+          answered_at: string | null;
+          answer_via: string | null;
+          answer_key: string | null;
+          answer_text: string | null;
+          ended_why: string | null;
+          ends_with_booking: boolean;
+          money_task_id: string | null;
+        };
+        Insert: Insert<Database['public']['Tables']['agent_questions']['Row'], 'id' | 'field_user' | 'booking_id' | 'convo' | 'who' | 'body' | 'advice' | 'options' | 'allow_text' | 'urgent' | 'asked_at' | 'needed_by' | 'passed_up_at' | 'status' | 'answered_by' | 'answered_at' | 'answer_via' | 'answer_key' | 'answer_text' | 'ended_why' | 'ends_with_booking' | 'money_task_id'>;
+        Update: Partial<Database['public']['Tables']['agent_questions']['Row']>;
+        Relationships: [];
+      };
       agent_roles: {
         Row: {
           role: string;
@@ -537,8 +598,9 @@ export type Database = {
           name: string | null;
           job: string | null;
           name_shown: boolean;
+          gone_to: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['agent_roles']['Row'], 'user_id' | 'enabled' | 'note' | 'max_per_hour' | 'updated_at' | 'updated_by' | 'name' | 'job' | 'name_shown'>;
+        Insert: Insert<Database['public']['Tables']['agent_roles']['Row'], 'user_id' | 'enabled' | 'note' | 'max_per_hour' | 'updated_at' | 'updated_by' | 'name' | 'job' | 'name_shown' | 'gone_to'>;
         Update: Partial<Database['public']['Tables']['agent_roles']['Row']>;
         Relationships: [];
       };
@@ -569,7 +631,7 @@ export type Database = {
       agent_wa_outbox: {
         Row: {
           id: string;
-          to_phone: string;
+          to_phone: string | null;
           body: string;
           ref: string;
           escalation_id: string | null;
@@ -579,8 +641,9 @@ export type Database = {
           last_error: string | null;
           sent_at: string | null;
           failed_at: string | null;
+          to_group: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['agent_wa_outbox']['Row'], 'id' | 'escalation_id' | 'created_at' | 'next_try_at' | 'tries' | 'last_error' | 'sent_at' | 'failed_at'>;
+        Insert: Insert<Database['public']['Tables']['agent_wa_outbox']['Row'], 'id' | 'to_phone' | 'escalation_id' | 'created_at' | 'next_try_at' | 'tries' | 'last_error' | 'sent_at' | 'failed_at' | 'to_group'>;
         Update: Partial<Database['public']['Tables']['agent_wa_outbox']['Row']>;
         Relationships: [];
       };
@@ -1161,6 +1224,50 @@ export type Database = {
         };
         Insert: Insert<Database['public']['Tables']['bank_lines']['Row'], 'id' | 'description' | 'cheque_number' | 'fit_id' | 'running_balance_cents' | 'status' | 'match_kind' | 'matched_table' | 'matched_id' | 'matched_auto' | 'matched_by' | 'matched_at' | 'note' | 'todo_task_id' | 'created_at'>;
         Update: Partial<Database['public']['Tables']['bank_lines']['Row']>;
+        Relationships: [];
+      };
+      bill_pay: {
+        Row: {
+          id: boolean;
+          on_since: string | null;
+          set_by: string | null;
+          set_at: string | null;
+          account_number: string | null;
+          beneficiary_id: string | null;
+          item_cap_cents: number;
+          month_cap_cents: number;
+        };
+        Insert: Insert<Database['public']['Tables']['bill_pay']['Row'], 'id' | 'on_since' | 'set_by' | 'set_at' | 'account_number' | 'beneficiary_id' | 'item_cap_cents' | 'month_cap_cents'>;
+        Update: Partial<Database['public']['Tables']['bill_pay']['Row']>;
+        Relationships: [];
+      };
+      bill_pay_allow: {
+        Row: {
+          read_id: string;
+          amount_cents: number;
+          allowed_by: string;
+          at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['bill_pay_allow']['Row'], 'at'>;
+        Update: Partial<Database['public']['Tables']['bill_pay_allow']['Row']>;
+        Relationships: [];
+      };
+      bill_pay_sends: {
+        Row: {
+          id: string;
+          read_id: string;
+          statement_key: string;
+          amount_cents: number;
+          status: string;
+          request_id: string;
+          transfer_id: string | null;
+          error: string | null;
+          approved_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['bill_pay_sends']['Row'], 'id' | 'status' | 'transfer_id' | 'error' | 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['bill_pay_sends']['Row']>;
         Relationships: [];
       };
       blindspot_box_override_log: {
@@ -2967,6 +3074,40 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['checkin_visits']['Row']>;
         Relationships: [];
       };
+      city_pay: {
+        Row: {
+          id: boolean;
+          on_since: string | null;
+          set_by: string | null;
+          set_at: string | null;
+          bank_id: string | null;
+          bank_last4: string | null;
+          item_cap_cents: number;
+          week_cap_cents: number;
+        };
+        Insert: Insert<Database['public']['Tables']['city_pay']['Row'], 'id' | 'on_since' | 'set_by' | 'set_at' | 'bank_id' | 'bank_last4' | 'item_cap_cents' | 'week_cap_cents'>;
+        Update: Partial<Database['public']['Tables']['city_pay']['Row']>;
+        Relationships: [];
+      };
+      city_pay_sends: {
+        Row: {
+          id: string;
+          ticket_id: string;
+          payee: string;
+          notice_key: string;
+          amount_cents: number;
+          status: string;
+          cheque_id: string | null;
+          cheque_number: string | null;
+          error: string | null;
+          approved_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['city_pay_sends']['Row'], 'id' | 'status' | 'cheque_id' | 'cheque_number' | 'error' | 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['city_pay_sends']['Row']>;
+        Relationships: [];
+      };
       claim_ledger_entries: {
         Row: {
           id: string;
@@ -3448,8 +3589,10 @@ export type Database = {
           angle: string | null;
           added_later_at: string | null;
           client_key: string | null;
+          sort_tries: number;
+          sort_tried_at: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['condition_report_photos']['Row'], 'id' | 'damage_id' | 'storage_bucket' | 'taken_at' | 'uploaded_by' | 'device_taken_at' | 'latitude' | 'longitude' | 'width' | 'height' | 'quality_flags' | 'purge_after' | 'angle' | 'added_later_at' | 'client_key'>;
+        Insert: Insert<Database['public']['Tables']['condition_report_photos']['Row'], 'id' | 'damage_id' | 'storage_bucket' | 'taken_at' | 'uploaded_by' | 'device_taken_at' | 'latitude' | 'longitude' | 'width' | 'height' | 'quality_flags' | 'purge_after' | 'angle' | 'added_later_at' | 'client_key' | 'sort_tries' | 'sort_tried_at'>;
         Update: Partial<Database['public']['Tables']['condition_report_photos']['Row']>;
         Relationships: [];
       };
@@ -6127,8 +6270,9 @@ export type Database = {
           valid_days: number;
           updated_by: string | null;
           updated_at: string;
+          email_owners: boolean;
         };
-        Insert: Insert<Database['public']['Tables']['holiday_greeting_settings']['Row'], 'singleton' | 'enabled' | 'discount_bps' | 'max_discount_cents' | 'valid_days' | 'updated_by' | 'updated_at'>;
+        Insert: Insert<Database['public']['Tables']['holiday_greeting_settings']['Row'], 'singleton' | 'enabled' | 'discount_bps' | 'max_discount_cents' | 'valid_days' | 'updated_by' | 'updated_at' | 'email_owners'>;
         Update: Partial<Database['public']['Tables']['holiday_greeting_settings']['Row']>;
         Relationships: [];
       };
@@ -6143,8 +6287,9 @@ export type Database = {
           sort: number;
           updated_by: string | null;
           updated_at: string;
+          team_message: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['holiday_greetings']['Row'], 'is_solemn' | 'enabled' | 'updated_by' | 'updated_at'>;
+        Insert: Insert<Database['public']['Tables']['holiday_greetings']['Row'], 'is_solemn' | 'enabled' | 'updated_by' | 'updated_at' | 'team_message'>;
         Update: Partial<Database['public']['Tables']['holiday_greetings']['Row']>;
         Relationships: [];
       };
@@ -8640,6 +8785,91 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['outbound_calls']['Row']>;
         Relationships: [];
       };
+      outreach_contacts: {
+        Row: {
+          id: string;
+          kind: string;
+          organization: string;
+          person: string | null;
+          role: string | null;
+          city: string | null;
+          email: string;
+          page_url: string;
+          story: string | null;
+          opening: string;
+          status: string;
+          reason: string | null;
+          proof: Json | null;
+          proof_at: string | null;
+          checks: number;
+          next_check_at: string;
+          replied_at: string | null;
+          reply_from: string | null;
+          published_url: string | null;
+          published_at: string | null;
+          note: string | null;
+          added_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['outreach_contacts']['Row'], 'id' | 'person' | 'role' | 'city' | 'story' | 'status' | 'reason' | 'proof' | 'proof_at' | 'checks' | 'next_check_at' | 'replied_at' | 'reply_from' | 'published_url' | 'published_at' | 'note' | 'added_by' | 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['outreach_contacts']['Row']>;
+        Relationships: [];
+      };
+      outreach_kinds: {
+        Row: {
+          kind: string;
+          label: string;
+          sort: number;
+          enabled: boolean;
+          enabled_at: string | null;
+          stopped_reason: string | null;
+          daily_max: number;
+          follow_up_days: number;
+          agent_role: string;
+          needs_story: boolean;
+          who: string;
+          openings: string[];
+          reply_steps: string;
+          subject: string;
+          letter: string;
+          follow_up: string;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['outreach_kinds']['Row'], 'sort' | 'enabled' | 'enabled_at' | 'stopped_reason' | 'daily_max' | 'follow_up_days' | 'needs_story' | 'updated_by' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['outreach_kinds']['Row']>;
+        Relationships: [];
+      };
+      outreach_messages: {
+        Row: {
+          id: string;
+          contact_id: string;
+          step: number;
+          subject: string;
+          body: string;
+          outbox_id: string | null;
+          created_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['outreach_messages']['Row'], 'id' | 'outbox_id' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['outreach_messages']['Row']>;
+        Relationships: [];
+      };
+      outreach_stories: {
+        Row: {
+          slug: string;
+          title: string;
+          pitch: string;
+          article: string;
+          sources: string[];
+          is_active: boolean;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['outreach_stories']['Row'], 'is_active' | 'updated_by' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['outreach_stories']['Row']>;
+        Relationships: [];
+      };
       outside_reviews: {
         Row: {
           id: string;
@@ -9606,8 +9836,9 @@ export type Database = {
           payout_invoice_choice: string;
           payout_invoice_choice_at: string | null;
           payout_invoice_choice_by: string | null;
+          whatsapp_group_name: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['owners']['Row'], 'id' | 'user_id' | 'corporation_name' | 'corporation_number' | 'registrant_identification_number' | 'is_new_owner_corporation' | 'address_line1' | 'address_line2' | 'city' | 'province' | 'postal_code' | 'country' | 'email' | 'phone' | 'hst_number' | 'referral_code' | 'is_shareholder' | 'payout_method' | 'balance_carried_forward_cents' | 'status' | 'recruited_by' | 'created_at' | 'updated_at' | 'first_name' | 'middle_name' | 'last_name' | 'signing_officer_name' | 'signing_officer_title' | 'mailing_address_line1' | 'mailing_address_line2' | 'mailing_city' | 'mailing_province' | 'mailing_postal_code' | 'auto_debit_paused' | 'auto_debit_paused_reason' | 'auto_debit_paused_at' | 'auto_debit_paused_by' | 'is_test' | 'kind' | 'notify_channel' | 'fees_paid_from' | 'fees_paid_from_set_at' | 'fees_paid_from_set_by' | 'added_alone_at' | 'added_alone_by' | 'recruited_at' | 'recruited_via' | 'show_profit_extras' | 'onboarding_route' | 'price_min_daily_cents' | 'price_max_daily_cents' | 'instant_book_off' | 'first_fees_from' | 'first_fees_from_set_at' | 'first_fees_from_set_by' | 'payout_invoice_choice' | 'payout_invoice_choice_at' | 'payout_invoice_choice_by'>;
+        Insert: Insert<Database['public']['Tables']['owners']['Row'], 'id' | 'user_id' | 'corporation_name' | 'corporation_number' | 'registrant_identification_number' | 'is_new_owner_corporation' | 'address_line1' | 'address_line2' | 'city' | 'province' | 'postal_code' | 'country' | 'email' | 'phone' | 'hst_number' | 'referral_code' | 'is_shareholder' | 'payout_method' | 'balance_carried_forward_cents' | 'status' | 'recruited_by' | 'created_at' | 'updated_at' | 'first_name' | 'middle_name' | 'last_name' | 'signing_officer_name' | 'signing_officer_title' | 'mailing_address_line1' | 'mailing_address_line2' | 'mailing_city' | 'mailing_province' | 'mailing_postal_code' | 'auto_debit_paused' | 'auto_debit_paused_reason' | 'auto_debit_paused_at' | 'auto_debit_paused_by' | 'is_test' | 'kind' | 'notify_channel' | 'fees_paid_from' | 'fees_paid_from_set_at' | 'fees_paid_from_set_by' | 'added_alone_at' | 'added_alone_by' | 'recruited_at' | 'recruited_via' | 'show_profit_extras' | 'onboarding_route' | 'price_min_daily_cents' | 'price_max_daily_cents' | 'instant_book_off' | 'first_fees_from' | 'first_fees_from_set_at' | 'first_fees_from_set_by' | 'payout_invoice_choice' | 'payout_invoice_choice_at' | 'payout_invoice_choice_by' | 'whatsapp_group_name'>;
         Update: Partial<Database['public']['Tables']['owners']['Row']>;
         Relationships: [];
       };
@@ -12297,8 +12528,9 @@ export type Database = {
           search_scope_since: string | null;
           staff_whatsapp_template: string | null;
           open_whatsapp_template: string | null;
+          owner_chase_days: number[];
         };
-        Insert: Insert<Database['public']['Tables']['program_settings']['Row'], 'id' | 'timezone' | 'hst_bps' | 'billing_day' | 'retry_day' | 'payout_day' | 'fleet_report_day' | 'investor_payment_day' | 'owner_late_fee_cents' | 'install_fee_cents' | 'deductible_cents' | 'kickback_bps' | 'shareholder_company_share_bps' | 'non_refundable_discount_bps' | 'notice_period_days' | 'free_retransfer_months' | 'buyout_premium_bps' | 'max_rental_days' | 'min_renter_age' | 'standard_min_age' | 'safety_certificate_days' | 'liability_floor_cents' | 'min_fleet_count' | 'tentative_hold_minutes' | 'turnaround_buffer_minutes' | 'deposit_hold_max_days' | 'deposit_release_business_days' | 'deposit_holdback_days' | 'refund_business_days' | 'investor_min_cents' | 'investor_lockup_months' | 'investor_redemption_notice_months' | 'retention_id_face_days' | 'retention_tracker_months' | 'retention_records_years' | 'owner_arrears_removal_days' | 'retransfer_business_days' | 'total_loss_balance_business_days' | 'damage_late_report_hours' | 'fleet_warning_count' | 'staff_customer_window_days' | 'company_legal_name' | 'company_trade_name' | 'company_hst_number' | 'company_address' | 'company_email' | 'company_phone' | 'incident_line_phone' | 'privacy_officer_name' | 'privacy_officer_email' | 'created_by' | 'created_at' | 'offer_expiry_hours' | 'notify_daily_cap' | 'notify_monthly_cap' | 'notify_class_limits' | 'notify_marketing_daily_max' | 'notify_marketing_from' | 'notify_marketing_until' | 'notify_max_attempts' | 'notify_backoff_minutes' | 'notify_sending_lock_minutes' | 'notify_event_batch' | 'notify_base_url' | 'notify_unsubscribe_path' | 'notify_digest_morning' | 'notify_digest_eod' | 'notify_field_today' | 'notify_field_tomorrow' | 'notify_weekly_dow' | 'notify_weekly_time' | 'notify_booking_reminder_hours' | 'notify_pickup_details_hours' | 'notify_return_reminder_hours' | 'notify_offer_reminder_hours' | 'notify_offer_halfway_below_hours' | 'notify_identity_chase_hours' | 'notify_agreement_unsigned_minutes' | 'notify_request_waiting_minutes' | 'notify_late_staff_minutes' | 'notify_late_final_deadline_minutes' | 'notify_review_request_days' | 'notify_comeback_1w_days' | 'notify_comeback_1m_days' | 'notify_comeback_1w_bps' | 'notify_comeback_1m_bps' | 'notify_comeback_valid_days' | 'notify_followup_time' | 'notify_balance_overdue_days' | 'notify_insurer_due_days' | 'notify_insurer_repeat_days' | 'notify_insurer_admin_days' | 'notify_daily_checks_time' | 'notify_statements_reminder_day' | 'notify_statements_reminder_time' | 'notify_payouts_due_time' | 'notify_cancellation_admin_cents' | 'notify_review_alert_max_rating' | 'notify_offer_paid_immediate_hours' | 'notify_payment_failed_alert_hours' | 'notify_digest_waiting_hours' | 'booking_min_notice_minutes' | 'booking_request_hourly_limit' | 'booking_open_request_limit' | 'public_rate_limit_per_minute' | 'accepted_licence_classes' | 'other_licence_for_review' | 'max_additional_drivers' | 'max_baby_seats' | 'request_note_max_chars' | 'info_request_reply_hours' | 'verification_due_hours_before_pickup' | 'verification_review_hours' | 'require_staff_two_step' | 'opening_hours' | 'insurer_terms_days' | 'incident_report_hours' | 'tracker_notice_minutes' | 'tracker_reading_max_minutes' | 'statement_interest_days' | 'deposit_due_warning_business_days' | 'holdback_warning_days' | 'chase_offer_hours' | 'chase_verification_hours' | 'handover_schedule_hours' | 'take_deposit_lead_minutes' | 'job_acknowledge_lead_minutes' | 'late_admin_minutes' | 'provisional_watch_days' | 'turo_expiry_notice_days' | 'plate_renewal_notice_days' | 'payout_unmatched_business_days' | 'early_return_minutes' | 'toll_boundary_margin_minutes' | 'toll_unmatched_business_days' | 'toll_charge_business_days' | 'toll_due_soon_days' | 'company_statement_draft_days_before_payout' | 'company_rin' | 'signing_officer_name' | 'signing_officer_title' | 'listing_review_required_roles' | 'listing_min_photos' | 'listing_job_max_attempts' | 'listing_job_backoff_minutes' | 'listing_job_lock_minutes' | 'photo_daily_budget_microusd' | 'listing_default_home_area' | 'listing_headline_chars' | 'listing_description_words' | 'listing_features_count' | 'listing_faq_count' | 'listing_banned_phrases' | 'form_draft_days' | 'form_resume_link_hours' | 'form_submitted_keep_days' | 'lead_hourly_limit' | 'fee_change_notice_days' | 'notify_photo_base_url' | 'housekeeping_hour' | 'rate_limit_keep_hours' | 'company_latitude' | 'company_longitude' | 'delivery_per_km_cents' | 'delivery_min_cents' | 'delivery_max_cents' | 'delivery_round_cents' | 'trackers_available' | 'request_response_target_minutes' | 'staff_blocked_terms' | 'listing_ai_daily_neurons' | 'images_free_monthly_transformations' | 'owner_debit_enabled' | 'owner_debit_notice_days' | 'owner_debit_max_attempts' | 'owner_debit_retry_gap_days' | 'owner_debit_run_hour' | 'owner_debit_poll_hours' | 'owner_debit_kinds' | 'owner_statement_email_day' | 'company_statement_email_day' | 'booking_change_accept_hours' | 'booking_change_reminder_hours' | 'booking_change_lead_hours' | 'booking_driver_link_hours' | 'turnaround_block_enabled' | 'turnaround_block_minutes' | 'listing_similarity_enabled' | 'listing_similarity_copy_bps' | 'toll_read_min_confidence' | 'toll_read_auto_charge' | 'toll_read_max_pages' | 'ai_vision_enabled' | 'ai_vision_model' | 'ai_vision_fallback_model' | 'ai_vision_daily_neurons' | 'listing_plate_check_required' | 'plate_cover_style' | 'plate_cover_text' | 'plate_detect_enabled' | 'notify_cap_warn_bps' | 'notify_count_auth_emails' | 'partner_commission_bps' | 'manual_rental_va_payment_modes' | 'manual_rental_va_promo' | 'manual_rental_past_max_days' | 'partner_insurance_warn_days' | 'staff_agreement_defaults' | 'owner_debit_show_legal_name' | 'signing_officer_authorized_on' | 'signing_officer_user_id' | 'staff_commission_bps' | 'sales_tier_low_bps' | 'sales_tier_mid_bps' | 'sales_tier_high_bps' | 'sales_tier_mid_days' | 'sales_tier_high_days' | 'custom_price_floor_daily_cents' | 'custom_price_max_discount_bps' | 'visitor_tracking_enabled' | 'visitor_events_keep_days' | 'visitor_live_minutes' | 'visitor_spree_cars' | 'visitor_spree_minutes' | 'visitor_offer_no_answer_hours' | 'visitor_proposal_opens' | 'visitor_returning_visits' | 'visitor_pay_left_minutes' | 'visitor_request_stopped_minutes' | 'visitor_followup_tasks' | 'chat_enabled' | 'chat_ai_enabled' | 'chat_ai_model' | 'chat_ai_daily_neurons' | 'chat_ai_total_daily_neurons' | 'chat_ai_max_replies' | 'chat_greeting_seconds' | 'chat_greeting_text' | 'chat_shift_minutes' | 'chat_keep_days' | 'seo_ai_daily_neurons' | 'seo_copy_max_attempts' | 'seo_copy_retry_hours' | 'seo_copy_similarity_max_bps' | 'seo_landing_min_real_cars' | 'seo_rating_min_reviews' | 'google_review_delay_days' | 'indexnow_enabled' | 'calendar_sync_enabled' | 'calendar_sync_minutes' | 'calendar_feed_alert_failures' | 'calendar_export_turnaround' | 'recovery_emails_enabled' | 'recovery_request_hours' | 'recovery_offer_hours' | 'recovery_pay_minutes' | 'recovery_change_hours' | 'recovery_second_hours' | 'recovery_max_emails' | 'recovery_send_from_hour' | 'recovery_send_until_hour' | 'uptime_enabled' | 'uptime_interval_minutes' | 'uptime_fail_threshold' | 'uptime_alert_email' | 'uptime_alert_cooldown_minutes' | 'uptime_backup_max_hours' | 'uptime_email_failures' | 'uptime_keep_days' | 'turo_email_enabled' | 'turo_email_address' | 'turo_email_forwarders' | 'turo_email_ai' | 'turo_email_keep_days' | 'uptime_page_alert_minutes' | 'uptime_email_alert_minutes' | 'uptime_max_alert_emails' | 'uptime_quiet_from_hour' | 'uptime_quiet_until_hour' | 'uptime_quiet_outage_minutes' | 'default_km_allowance_per_day' | 'stale_request_expire' | 'stale_request_email_renter' | 'addon_portal_cutoff_hours' | 'owner_invoice_due_days' | 'game_enabled' | 'game_weights' | 'game_prizes' | 'game_max_discount_cents' | 'game_code_valid_days' | 'game_trigger_car_pages' | 'game_trigger_seconds' | 'game_exit_intent' | 'game_dismiss_days' | 'game_task_min_cars' | 'game_reminder_hours' | 'listing_publish_new_cars_automatically' | 'listing_default_daily_rate_cents' | 'coverage_proof_max_pages' | 'coverage_reminder_hours' | 'cancel_refund_within_24h_of_booking_bps' | 'cancel_refund_48h_plus_bps' | 'cancel_refund_24_to_48h_bps' | 'cancel_refund_under_24h_bps' | 'usage_alert_max_emails' | 'assistant_enabled' | 'assistant_daily_neurons' | 'assistant_claude_model' | 'assistant_claude_input_usd_per_m' | 'assistant_claude_output_usd_per_m' | 'game_reshow_car_pages' | 'game_reshow_seconds' | 'game_max_per_visit' | 'game_booking_offer' | 'phone_enabled' | 'phone_record_calls' | 'phone_record_texts' | 'phone_missed_call_text_enabled' | 'phone_missed_call_text' | 'phone_missed_call_text_hours' | 'phone_missed_call_task' | 'phone_missed_call_queue' | 'phone_ai_drafts' | 'phone_ai_summaries' | 'phone_ai_daily_neurons' | 'phone_link_visitors' | 'phone_keep_months' | 'phone_sms_booking' | 'phone_sms_quiet_hours' | 'phone_sms_stop_line' | 'phone_sms_offer_sent' | 'phone_sms_offer_sent_text' | 'phone_sms_payment_confirmed' | 'phone_sms_payment_confirmed_text' | 'phone_sms_payment_received' | 'phone_sms_payment_received_text' | 'phone_sms_pickup_tomorrow' | 'phone_sms_pickup_tomorrow_text' | 'phone_sms_return_reminder' | 'phone_sms_return_reminder_text' | 'phone_sms_payment_link' | 'phone_sms_payment_link_text' | 'fleet_number_prefix' | 'fleet_number_first' | 'young_driver_classes' | 'car_defaults_rates_on_add' | 'maint_due_soon_km' | 'maint_due_soon_days' | 'maint_default_km_per_day' | 'maint_km_per_day_window_days' | 'maint_winter_on_reminder' | 'maint_winter_on_by' | 'maint_winter_off_from' | 'maint_winter_off_by' | 'maint_tire_replace_mm' | 'maint_tire_soon_mm' | 'maint_tasks_enabled' | 'maint_digest_enabled' | 'maint_winter_addon_link' | 'capture_enabled' | 'capture_continue_minutes' | 'capture_link_hours' | 'capture_close_days' | 'capture_rate_per_minute' | 'capture_followup_tasks' | 'signin_phone_enabled' | 'signin_phone_us_allowed' | 'signin_phone_hourly_per_number' | 'signin_phone_hourly_per_ip' | 'signin_confirm_required' | 'signin_confirm_by_phone' | 'partner_markup_bps' | 'game_max_per_day' | 'place_db_cap_mb' | 'place_hubs_index' | 'sale_hubs_index' | 'detailing_hubs_index' | 'bodyshop_hubs_index' | 'place_quality_gate' | 'place_delivery_reach_km' | 'place_sitemap_file_urls' | 'sale_disclaimer' | 'sms_alerts_enabled' | 'sms_default_with_phone' | 'sms_default_phone_only' | 'sms_quiet_hours' | 'sms_quiet_from_hour' | 'sms_quiet_until_hour' | 'sms_stop_line' | 'sms_generic_text' | 'sms_stop_confirm_text' | 'sms_start_confirm_text' | 'vpage_index_mode' | 'vpage_model_min_years' | 'vpage_popular_from_year' | 'vpage_year_min_cars' | 'vpage_trim_min_cars' | 'vpage_gas_cents_per_litre' | 'vpage_premium_extra_cents' | 'vpage_electricity_cents_per_kwh' | 'vpage_import_every_days' | 'vpage_import_db_cap_mb' | 'vpage_place_index' | 'vpage_colour_index' | 'vpage_term_index' | 'vpage_buy_index' | 'vpage_detailing_index' | 'vpage_bodyshop_index' | 'vpage_finance_disclaimer' | 'indexnow_daily_max' | 'indexnow_batch' | 'chat_greeting_topic_text' | 'visitor_heartbeat_seconds' | 'db_plan' | 'db_cap_free_mb' | 'db_cap_pro_mb' | 'maps_daily_cap_autocomplete' | 'maps_daily_cap_place_details' | 'maps_daily_cap_routes' | 'vpage_extra_sources' | 'visitor_sessions_keep_days' | 'visitor_daily_keep_days' | 'e_transfer_email' | 'booking_licence_required' | 'booking_licence_selfie_required' | 'booking_return_auto_charges' | 'statement_fuel_cents_per_eighth' | 'ai_assistant_reserve_bps' | 'ai_background_bps' | 'ai_release_hour' | 'ai_assistant_cushion' | 'seo_ai_writer_enabled' | 'owner_lower_share_without_signature' | 'staff_max_rental_days' | 'long_rental_period_days' | 'long_rental_cycle' | 'long_rental_agreement_lead_days' | 'long_rental_autocharge' | 'staff_may_edit_fees' | 'staff_may_edit_bookings' | 'review_program_enabled' | 'review_checkin_enabled' | 'review_checkin_min_days' | 'review_checkin_after_hours' | 'review_ask_after_minutes' | 'review_reminder_hours' | 'review_final_days' | 'review_send_from_hour' | 'review_send_until_hour' | 'review_hold_incidentals' | 'review_ask_max_days' | 'review_google_match_days' | 'review_google_auto_match' | 'vpage_stock_photos' | 'field_jobs_auto' | 'field_jobs_auto_assign' | 'field_offline_deposit_methods' | 'field_tracker_override' | 'agreement_claim_check' | 'esign_strict' | 'esign_typed_fallback' | 'esign_code_minutes' | 'deposit_toll_window_days' | 'deposit_hold_capture_hours' | 'deposit_auto_capture' | 'balance_auto_collect' | 'deposit_auto_max_age_days' | 'owner_revenue_visibility' | 'promo_default_valid_days' | 'promo_reminders_enabled' | 'promo_reminder_3d_days' | 'promo_reminder_1d_on' | 'referral_partner_flat_cents' | 'referral_partner_percent_bps' | 'field_pay_anchor' | 'field_default_hourly_cents' | 'field_overtime_on' | 'field_overtime_weekly_hours' | 'field_overtime_bps' | 'field_vacation_pay_bps' | 'field_shift_max_hours' | 'ads_rate_change_bps' | 'ads_social_drafts_enabled' | 'recruit_outreach_enabled' | 'game_replay_after_claim_days' | 'hiring_sms_reminders' | 'hiring_retention_months' | 'hiring_apply_hourly_limit' | 'sales_remote_tier_low_bps' | 'sales_remote_tier_mid_bps' | 'sales_remote_tier_high_bps' | 'sales_remote_min_touches' | 'sales_remote_drop_tiers' | 'sales_remote_floor_bps' | 'sales_remote_cover_hours' | 'sales_remote_reply_minutes' | 'sales_remote_peak_from_hour' | 'sales_remote_peak_until_hour' | 'game_saved_again_days' | 'request_claim_minutes' | 'request_sales_after_minutes' | 'hiring_evening_reminder' | 'esign_code_required' | 'deposit_release_reminder_days' | 'phone_quo_contacts' | 'vlf_daily_cents' | 'owner_flat_agreements_awaiting_lawyer' | 'academy_gate' | 'academy_pass_bps' | 'channel_feed_hourly_max' | 'owner_followup_enabled' | 'owner_followup_days' | 'search_scope' | 'usage_alert_texts' | 'cf_email_enabled' | 'cf_email_monthly_included' | 'card_types_accepted' | 'non_refundable_min_days' | 'deposit_timing' | 'deposit_auto_hour' | 'debit_deposit_multiplier' | 'essentials_reminders' | 'essentials_task_hour' | 'weekend_premium_bps' | 'phone_gate_gallery' | 'phone_gate_free_photos' | 'phone_gate_dates' | 'phone_gate_request' | 'phone_gate_verify' | 'phone_gate_allow_unverified' | 'phone_gate_texts_per_number_day' | 'phone_gate_texts_per_ip_day' | 'phone_gate_texts_per_day' | 'ai_vision_permit_enabled' | 'ai_vision_permit_daily_per_person' | 'field_renter_walkthrough' | 'push_enabled' | 'capture_followup_days' | 'usage_banner_red_usd' | 'crawler_guard_usd' | 'crawler_guard_month' | 'fleet_trending_weights' | 'fleet_trending_days' | 'fleet_hot_count' | 'game_visit_gap_minutes' | 'owner_calc_insurance_fee' | 'owner_calc_tracker_fee' | 'lead_time_enabled' | 'lead_time_tiers' | 'lead_time_insurer' | 'partner_discount_bps' | 'chat_auto_close_minutes' | 'ai_live_bps' | 'hiring_ai_interviews' | 'hiring_ai_interview_days' | 'hiring_ai_followups' | 'hiring_ai_transcribe_model' | 'marketplace_posts_per_day' | 'marketplace_renew_days' | 'marketplace_location' | 'notify_pickup_soon' | 'notify_pickup_soon_hours' | 'notify_trip_started' | 'notify_return_soon' | 'notify_return_soon_hours' | 'notify_return_due' | 'notify_late_auto' | 'notify_late_first_minutes' | 'notify_renter_from_hour' | 'notify_renter_until_hour' | 'notify_pickup_unrecorded' | 'notify_pickup_unrecorded_minutes' | 'notify_pickup_unrecorded_admin_minutes' | 'notify_not_back' | 'notify_not_back_minutes' | 'notify_lead_new' | 'notify_request_unfinished' | 'notify_owner_lead_new' | 'notify_hot_visitor' | 'notify_lead_burst_count' | 'notify_lead_burst_minutes' | 'alert_money_threshold_cents' | 'alert_escalate_enabled' | 'alert_escalate_minutes' | 'alert_brief_enabled' | 'app_store_url' | 'play_store_url' | 'alert_complaint_words' | 'alert_burst_count' | 'alert_burst_minutes' | 'late_fee_hourly_bps' | 'late_fee_hourly_min_cents' | 'extension_short_discount_bps' | 'extension_discount_bps' | 'extension_auto_approve' | 'booking_buffer_minutes' | 'phone_quo_buttons' | 'marketplace_max_live_per_car' | 'marketplace_listing_days' | 'stuck_help_on' | 'stuck_idle_minutes' | 'stuck_errors' | 'notify_cf_daily_budget' | 'notify_resend_daily_budget' | 'deposit_extended_holds' | 'amend_without_signature' | 'partner_invoice_payee' | 'partner_invoice_etransfer' | 'partner_invoice_due_days' | 'ai_vision_vin_enabled' | 'ai_vision_vin_daily_per_person' | 'ai_vision_vin_daily_per_visitor' | 'ai_vision_vin_daily_visitors' | 'api_access_enabled' | 'api_calls_per_minute' | 'listing_photo_enhance' | 'hiring_ai_answer_seconds' | 'hiring_ai_retakes' | 'hiring_ai_video_days' | 'licence_auto_approve' | 'licence_primary_ontario' | 'licence_auto_approver' | 'fleet_lease_agreements_awaiting_lawyer' | 'referral_agreements_awaiting_lawyer' | 'field_handover_requires_fleet_policy' | 'fleet_lease_default_regular_cents' | 'fleet_lease_default_troubled_cents' | 'fleet_lease_default_claim_profit_bps' | 'fleet_lease_default_early_writeoff_bps' | 'fleet_lease_default_writeoff_months' | 'fleet_lease_default_later_writeoff_bps' | 'fleet_lease_default_notice_days' | 'second_signing_officer_name' | 'second_signing_officer_title' | 'debit_deposit_fee_bps' | 'debit_deposit_fee_cents' | 'google_drive_api_key' | 'owner_hide_insurance_only' | 'insurance_fee_hst' | 'notify_repeat_window_minutes' | 'notify_merge_window_minutes' | 'notify_reminder_confirm_gap_hours' | 'owner_void_hold_minutes' | 'owner_void_next_day_hour' | 'accident_plan_provider_name' | 'accident_plan_policy_number' | 'accident_plan_claims_phone' | 'field_clean_every_days' | 'field_offer_alert_hours' | 'field_late_cancel_hours' | 'late_chase_grace_minutes' | 'late_chase_at_place_km' | 'alert_quiet_summary' | 'listing_showroom' | 'listing_showroom_ai' | 'listing_showroom_ai_model' | 'listing_showroom_ai_daily' | 'deposit_review_required' | 'deposit_review_sweep_days' | 'deposit_review_toll_url' | 'deposit_review_ticket_places' | 'accident_plan_claim_url' | 'listing_cf_transformations' | 'marketing_scenes' | 'staff_agreement_gate' | 'hiring_refer_va_to_sales' | 'hiring_auto_hire_sales' | 'hiring_auto_hire_mark' | 'hiring_ai_all_roles' | 'whatsapp_sales_group_url' | 'whatsapp_team_group_url' | 'staff_inactive_lock_days' | 'staff_inactive_warn_days' | 'va_clock_starts' | 'va_clock_days' | 'unanswered_sla_minutes' | 'townhall_weekday' | 'townhall_time' | 'townhall_minutes' | 'townhall_call_url' | 'townhall_finance_to_staff' | 'in_person_area_km' | 'in_person_area_cities' | 'indexnow_sweep_batch' | 'indexnow_queue_batch' | 'bs_billing_name' | 'bs_billing_email' | 'bs_billing_phone' | 'bs_pay_account_name' | 'bs_pay_institution' | 'bs_pay_institution_number' | 'bs_pay_transit_number' | 'bs_pay_account_number' | 'bs_pay_etransfer_email' | 'cc_pay_account_name' | 'cc_pay_institution' | 'cc_pay_institution_number' | 'cc_pay_transit_number' | 'cc_pay_account_number' | 'cc_pay_etransfer_email' | 'unreturned_ev_charger_cents' | 'unreturned_phone_mount_cents' | 'unreturned_child_seat_cents' | 'unreturned_booster_seat_cents' | 'unreturned_other_times' | 'unreturned_other_min_cents' | 'staff_onboarding_gate' | 'academy_read_wpm' | 'academy_fail_cooldown_minutes' | 'academy_attempts_per_day' | 'academy_rapid_seconds' | 'statement_cutoff_day' | 'rentalcover_api_allowed' | 'rentalcover_markup_enabled' | 'rentalcover_markup_pct' | 'rentalcover_markup_flat_cents' | 'rentalcover_quote_cache_minutes' | 'rentalcover_max_vehicle_value_cents' | 'rentalcover_unknown_value_allowed' | 'instant_book_repeat_enabled' | 'instant_book_min_rentals' | 'card_exotic_makes' | 'opcf27_before_payment' | 'fuel_price_regular_cents' | 'fuel_price_premium_cents' | 'fuel_price_diesel_cents' | 'fuel_prices_updated_on' | 'fuel_price_multiplier' | 'refuel_fee_cents' | 'ev_charge_kwh_cents' | 'fuel_tank_default_litres' | 'ev_battery_default_kwh' | 'delivery_base_cents' | 'delivery_included_km' | 'delivery_road_factor' | 'staff_late_grace_minutes' | 'va_salary_defaults' | 'va_salary_currency' | 'kpi_rate_target_pct' | 'kpi_on_time_grace_minutes' | 'kpi_cs_first_reply_minutes' | 'kpi_cs_conversations_week' | 'kpi_cs_licences_week' | 'kpi_cs_requests_week' | 'kpi_fleet_photo_reviews_week' | 'kpi_fleet_dispatch_week' | 'kpi_fleet_calls_week' | 'kpi_finance_deposit_review_hours' | 'kpi_finance_toll_checks_week' | 'kpi_field_jobs_week' | 'kpi_field_min_photos' | 'intent_ai_enabled' | 'intent_hot_score' | 'intent_warm_score' | 'delivery_origin_address' | 'cf_email_daily_budget' | 'field_min_shifts_week' | 'field_claim_ahead_days' | 'field_unclaimed_alert_hours' | 'field_standing_ahead_days' | 'va_breaks_paid' | 'va_break_reminder_minutes' | 'va_idle_alert_minutes' | 'va_idle_followup_minutes' | 'va_idle_nudge_minutes' | 'kpi_idle_minutes_week' | 'va_idle_call_grace_minutes' | 'va_idle_townhall_grace_minutes' | 'investor_sheet_daily_rate_cents' | 'seo_click_goal' | 'seo_low_ctr_pct' | 'seo_low_ctr_min_impressions' | 'seo_digest_on' | 'usage_cached_pct' | 'usage_cached_since' | 'review_preask_enabled' | 'review_preask_days_before' | 'phone_twilio_record' | 'phone_twilio_delete_recording' | 'fleet_demand_cap_bps' | 'fleet_demand_cap_rank' | 'fleet_demand_min_requests' | 'seo_rental_count_min' | 'tracker_product_enabled' | 'tracker_product_name' | 'tracker_product_monthly_cents' | 'tracker_product_install_cents' | 'tracker_product_features' | 'tracker_product_details' | 'own_apr_bps' | 'own_term_months' | 'own_km_per_month' | 'own_depreciation_bps' | 'own_cleaning_monthly_cents' | 'seo_i18n_min_coverage_bps' | 'listing_cover_model_prompt' | 'listing_cover_flyer' | 'auto_reply_sms' | 'auto_reply_email' | 'auto_reply_chat' | 'auto_reply_whatsapp' | 'auto_reply_messenger' | 'auto_reply_instagram' | 'auto_reply_quiet_from_hour' | 'auto_reply_quiet_until_hour' | 'auto_reply_per_sender_day' | 'auto_reply_min_confidence_bps' | 'auto_reply_model' | 'auto_reply_email_inboxes' | 'auto_reply_handoff_text' | 'auto_reply_meta_verify_token' | 'auto_reply_whatsapp_phone_id' | 'listing_angle_prompt' | 'social_video_cta' | 'social_video_brand' | 'social_video_seconds_per_photo' | 'social_video_max_photos' | 'seo_i18n_vehicle_places' | 'meet_hold_minutes' | 'channel_api_enabled' | 'seo_i18n_grace_days' | 'seo_striking_min_pos' | 'seo_striking_max_pos' | 'listing_showroom_photo_bg' | 'listing_showroom_car_width' | 'listing_cutout_min_quality' | 'vpage_min_year' | 'marketing_everyone_enabled' | 'marketing_weekly_enabled' | 'marketing_weekly_dow' | 'marketing_weekly_hour' | 'marketing_weekly_cars' | 'marketing_new_vehicle_enabled' | 'marketing_auto_volume' | 'marketing_transactional_reserve' | 'plate_auto_enabled' | 'plate_auto_cover_min' | 'plate_auto_clear_min' | 'email_ses_enabled' | 'email_ses_daily_max' | 'email_ses_marketing' | 'hiring_ai_auto_decide' | 'hiring_ai_harder' | 'email_cloudflare_enabled' | 'owner_weekly_summary_enabled' | 'gsc_sync_on' | 'gsc_rewrite_on' | 'gsc_rewrite_daily_max' | 'gsc_inspect_daily_max' | 'auto_reply_after_staff_minutes' | 'listing_photo_spec_auto' | 'phone_browser_calls' | 'phone_inbound_ring' | 'phone_inbound_ring_seconds' | 'phone_inbound_forward_number' | 'phone_inbound_message' | 'phone_call_own_mobile' | 'listing_photo_r45_auto' | 'listing_photo_r45_reserve' | 'listing_photo_r45_batch' | 'profile_address_max_months' | 'field_slots_auto' | 'field_slot_template' | 'field_slots_auto_days' | 'field_slots_auto_from' | 'fleet_low_occupancy_first' | 'listing_photo_r48_auto' | 'card_name_check' | 'offer_cutoff_before_pickup_minutes' | 'offer_unpaid_hold_minutes' | 'deposit_pending_retry' | 'email_production_ready' | 'rolling_weekly_lead_hours' | 'listing_photo_scene' | 'offline_deposit_double' | 'offline_deposit_multiplier' | 'tips_on' | 'tip_percents_bps' | 'tip_sales_share_bps' | 'occupancy_season' | 'occupancy_base_pct' | 'speeding_180_fee_cents' | 'speeding_220_fee_cents' | 'speeding_300_fee_cents' | 'text_stale_minutes' | 'text_retry_paused_minutes' | 'staff_inactive_grace_from' | 'listing_photo_real_bg_auto' | 'non_return_fee_cents' | 'improper_return_fee_cents' | 'theft_recovery_fee_cents' | 'roadside_admin_fee_cents' | 'fee_evidence_gate' | 'clean_evidence_min_photos' | 'hiring_resend_per_run' | 'lead_auto_merge' | 'lead_auto_merge_days' | 'tracker_product_tiers' | 'tracker_product_launch_note' | 'tracker_owner_device_cents' | 'tracker_free_preorder_cap' | 'tracker_free_preorder_public' | 'tracker_preorder_price_cents' | 'tracker_regular_price_cents' | 'notify_pref_digest_hour' | 'notify_pref_weekly_dow' | 'notify_pref_quiet_from_minute' | 'notify_pref_quiet_until_minute' | 'staff_perk_enabled' | 'staff_perk_base_bps' | 'staff_perk_days_per_free_day' | 'staff_perk_handovers_per_free_day' | 'staff_perk_handover_kinds' | 'staff_perk_silver_days' | 'staff_perk_silver_bps' | 'staff_perk_gold_days' | 'staff_perk_gold_bps' | 'staff_perk_gold_bonus_days' | 'staff_perk_top_seller_days' | 'staff_perk_max_ahead_hours' | 'staff_perk_expiry_months' | 'staff_perk_expiry_notice_days' | 'staff_perk_count_from' | 'owner_reward_enabled' | 'owner_reward_fleet_bps' | 'owner_reward_ff_bps' | 'owner_reward_refer_cents' | 'owner_reward_refer_live_days' | 'owner_reward_merch_months' | 'owner_reward_merch_premium_months' | 'owner_reward_merch_cost_cents' | 'owner_reward_merch_premium_cost_cents' | 'owner_reward_birthday_cents' | 'owner_reward_birthday_valid_days' | 'owner_reward_upgrade_default_cents' | 'social_cal_enabled' | 'social_cal_mix' | 'social_cal_pillars' | 'social_cal_times' | 'social_cal_hashtags' | 'social_cal_music' | 'social_cal_generate_day' | 'social_cal_remind_days' | 'owner_use_bill' | 'owner_use_charge_due_days' | 'owner_use_reminder_days' | 'owner_use_settle_minutes' | 'owner_insurance_late_fee_bps' | 'owner_insurance_late_fee_from' | 'owner_insurance_late_fee_hst' | 'owner_insurance_late_reminder_days' | 'owner_calc_base_days' | 'owner_calc_discount_pct' | 'owner_calc_season' | 'email_low_class_stop_pct' | 'email_auth_reserve' | 'email_reserve_from_cap' | 'booking_licence_before_payment' | 'finance_bank_unmatched_days' | 'finance_bank_todo_window_days' | 'finance_match_window_days' | 'bank_data_provider' | 'gift_cards_on' | 'gift_card_min_cents' | 'gift_card_max_cents' | 'gift_card_presets_cents' | 'gift_rental_max_days' | 'gift_card_min_card_cents' | 'gift_voucher_max_cents' | 'card_payments' | 'card_provider' | 'owner_sign_first' | 'checkin_enabled' | 'checkin_min_days' | 'checkin_interval_days' | 'checkin_lead_days' | 'checkin_slot_minutes' | 'checkin_day_start_hour' | 'checkin_day_end_hour' | 'checkin_slot_capacity' | 'checkin_place_text' | 'owner_stage_enabled' | 'owner_stage_stall_days' | 'owner_stage_finder_url' | 'owner_stage_uvip_url' | 'calls_mode' | 'staff_notice_days' | 'listing_showroom_ai_call_microusd' | 'listing_photo_r48_daily_tries' | 'listing_photo_r48_max_calls_per_pass' | 'listing_photo_r48_extras' | 'listing_photo_r48_paused_at' | 'listing_photo_r48_pause_why' | 'lead_gen_flat_cents' | 'owner_calc_typical_cents' | 'owner_calc_floor_cents' | 'owner_calc_occupancy_pct' | 'owner_calc_typical_age' | 'owner_calc_age_step_pct' | 'owner_calc_premium_max_age' | 'owner_calc_class_factor' | 'admin_call_weekday' | 'admin_call_time' | 'admin_call_minutes' | 'rewards_game_on' | 'rewards_game_prizes' | 'hiring_ai_reminder_hours' | 'hiring_ai_reminder_last_hours' | 'hiring_ai_self_renewals' | 'academy_hold_hours' | 'old_photos_days' | 'old_photos_match_hours' | 'old_photos_group_minutes' | 'old_photos_plate_daily' | 'academy_integrity_void' | 'academy_focus_loss_max' | 'academy_answer_floor_seconds' | 'phone_line_area_code' | 'phone_line_message' | 'owner_reward_refer_from' | 'lead_gen_wait_days' | 'townhall_attend_share_bps' | 'exit_notice_months' | 'hiring_ai_short' | 'phone_ext_key' | 'phone_ext_prompt' | 'phone_ext_greeting' | 'handover_autofill_hours' | 'game_points_max_per_day' | 'lead_first_touch_enabled' | 'townhall_min_attendees' | 'field_shifts_manual' | 'team_chat_followup_days' | 'social_auto_post_paused' | 'social_ai_monthly_budget_microusd' | 'game_site_max_per_day' | 'auto_reply_whatsapp_call_text' | 'listing_max_photos' | 'listing_photo_cf_redo' | 'photo_shrink_max_px' | 'photo_shrink_quality' | 'photo_shrink_old_days' | 'photo_shrink_old_px' | 'close_returned_enabled' | 'close_returned_pattern' | 'close_returned_exclude' | 'close_returned_actor' | 'investor_blended_months' | 'meeting_minutes' | 'meeting_notice_hours' | 'meeting_days_ahead' | 'payouts_airwallex_on' | 'owner_trip_email_max_age_hours' | 'staff_perk_min_days' | 'staff_perk_min_sales' | 'staff_perk_min_handovers' | 'commission_request_max_bps' | 'money_sync_day' | 'owner_rebill_markup_bps' | 'toll_dispute_first' | 'sitemap_place_ring' | 'sitemap_place_ring_step' | 'sitemap_place_ring_max' | 'lens_enabled' | 'lens_sample_percent' | 'lens_keep_days' | 'lens_live_enabled' | 'payroll_pay_day' | 'payroll_approval_sends' | 'payroll_auto_approve' | 'contact_confirm_enabled' | 'field_cards_on' | 'field_cards_limit_cents' | 'recover_charges_auto' | 'payouts_held_at' | 'payouts_held_by' | 'self_return_auto_complete' | 'pdf_sign_link_days' | 'pdf_sign_daily_limit' | 'pdf_sign_daily_emails' | 'pdf_sign_daily_recipients' | 'field_default_person' | 'api_payout_daily_cap_cents' | 'api_payout_window' | 'guided_photo_steps' | 'owner_step_reminder_days' | 'owner_step_reminders_from' | 'owner_auto_approve' | 'owner_auto_approve_from' | 'follow_up_whatsapp' | 'search_scope_since' | 'staff_whatsapp_template' | 'open_whatsapp_template'>;
+        Insert: Insert<Database['public']['Tables']['program_settings']['Row'], 'id' | 'timezone' | 'hst_bps' | 'billing_day' | 'retry_day' | 'payout_day' | 'fleet_report_day' | 'investor_payment_day' | 'owner_late_fee_cents' | 'install_fee_cents' | 'deductible_cents' | 'kickback_bps' | 'shareholder_company_share_bps' | 'non_refundable_discount_bps' | 'notice_period_days' | 'free_retransfer_months' | 'buyout_premium_bps' | 'max_rental_days' | 'min_renter_age' | 'standard_min_age' | 'safety_certificate_days' | 'liability_floor_cents' | 'min_fleet_count' | 'tentative_hold_minutes' | 'turnaround_buffer_minutes' | 'deposit_hold_max_days' | 'deposit_release_business_days' | 'deposit_holdback_days' | 'refund_business_days' | 'investor_min_cents' | 'investor_lockup_months' | 'investor_redemption_notice_months' | 'retention_id_face_days' | 'retention_tracker_months' | 'retention_records_years' | 'owner_arrears_removal_days' | 'retransfer_business_days' | 'total_loss_balance_business_days' | 'damage_late_report_hours' | 'fleet_warning_count' | 'staff_customer_window_days' | 'company_legal_name' | 'company_trade_name' | 'company_hst_number' | 'company_address' | 'company_email' | 'company_phone' | 'incident_line_phone' | 'privacy_officer_name' | 'privacy_officer_email' | 'created_by' | 'created_at' | 'offer_expiry_hours' | 'notify_daily_cap' | 'notify_monthly_cap' | 'notify_class_limits' | 'notify_marketing_daily_max' | 'notify_marketing_from' | 'notify_marketing_until' | 'notify_max_attempts' | 'notify_backoff_minutes' | 'notify_sending_lock_minutes' | 'notify_event_batch' | 'notify_base_url' | 'notify_unsubscribe_path' | 'notify_digest_morning' | 'notify_digest_eod' | 'notify_field_today' | 'notify_field_tomorrow' | 'notify_weekly_dow' | 'notify_weekly_time' | 'notify_booking_reminder_hours' | 'notify_pickup_details_hours' | 'notify_return_reminder_hours' | 'notify_offer_reminder_hours' | 'notify_offer_halfway_below_hours' | 'notify_identity_chase_hours' | 'notify_agreement_unsigned_minutes' | 'notify_request_waiting_minutes' | 'notify_late_staff_minutes' | 'notify_late_final_deadline_minutes' | 'notify_review_request_days' | 'notify_comeback_1w_days' | 'notify_comeback_1m_days' | 'notify_comeback_1w_bps' | 'notify_comeback_1m_bps' | 'notify_comeback_valid_days' | 'notify_followup_time' | 'notify_balance_overdue_days' | 'notify_insurer_due_days' | 'notify_insurer_repeat_days' | 'notify_insurer_admin_days' | 'notify_daily_checks_time' | 'notify_statements_reminder_day' | 'notify_statements_reminder_time' | 'notify_payouts_due_time' | 'notify_cancellation_admin_cents' | 'notify_review_alert_max_rating' | 'notify_offer_paid_immediate_hours' | 'notify_payment_failed_alert_hours' | 'notify_digest_waiting_hours' | 'booking_min_notice_minutes' | 'booking_request_hourly_limit' | 'booking_open_request_limit' | 'public_rate_limit_per_minute' | 'accepted_licence_classes' | 'other_licence_for_review' | 'max_additional_drivers' | 'max_baby_seats' | 'request_note_max_chars' | 'info_request_reply_hours' | 'verification_due_hours_before_pickup' | 'verification_review_hours' | 'require_staff_two_step' | 'opening_hours' | 'insurer_terms_days' | 'incident_report_hours' | 'tracker_notice_minutes' | 'tracker_reading_max_minutes' | 'statement_interest_days' | 'deposit_due_warning_business_days' | 'holdback_warning_days' | 'chase_offer_hours' | 'chase_verification_hours' | 'handover_schedule_hours' | 'take_deposit_lead_minutes' | 'job_acknowledge_lead_minutes' | 'late_admin_minutes' | 'provisional_watch_days' | 'turo_expiry_notice_days' | 'plate_renewal_notice_days' | 'payout_unmatched_business_days' | 'early_return_minutes' | 'toll_boundary_margin_minutes' | 'toll_unmatched_business_days' | 'toll_charge_business_days' | 'toll_due_soon_days' | 'company_statement_draft_days_before_payout' | 'company_rin' | 'signing_officer_name' | 'signing_officer_title' | 'listing_review_required_roles' | 'listing_min_photos' | 'listing_job_max_attempts' | 'listing_job_backoff_minutes' | 'listing_job_lock_minutes' | 'photo_daily_budget_microusd' | 'listing_default_home_area' | 'listing_headline_chars' | 'listing_description_words' | 'listing_features_count' | 'listing_faq_count' | 'listing_banned_phrases' | 'form_draft_days' | 'form_resume_link_hours' | 'form_submitted_keep_days' | 'lead_hourly_limit' | 'fee_change_notice_days' | 'notify_photo_base_url' | 'housekeeping_hour' | 'rate_limit_keep_hours' | 'company_latitude' | 'company_longitude' | 'delivery_per_km_cents' | 'delivery_min_cents' | 'delivery_max_cents' | 'delivery_round_cents' | 'trackers_available' | 'request_response_target_minutes' | 'staff_blocked_terms' | 'listing_ai_daily_neurons' | 'images_free_monthly_transformations' | 'owner_debit_enabled' | 'owner_debit_notice_days' | 'owner_debit_max_attempts' | 'owner_debit_retry_gap_days' | 'owner_debit_run_hour' | 'owner_debit_poll_hours' | 'owner_debit_kinds' | 'owner_statement_email_day' | 'company_statement_email_day' | 'booking_change_accept_hours' | 'booking_change_reminder_hours' | 'booking_change_lead_hours' | 'booking_driver_link_hours' | 'turnaround_block_enabled' | 'turnaround_block_minutes' | 'listing_similarity_enabled' | 'listing_similarity_copy_bps' | 'toll_read_min_confidence' | 'toll_read_auto_charge' | 'toll_read_max_pages' | 'ai_vision_enabled' | 'ai_vision_model' | 'ai_vision_fallback_model' | 'ai_vision_daily_neurons' | 'listing_plate_check_required' | 'plate_cover_style' | 'plate_cover_text' | 'plate_detect_enabled' | 'notify_cap_warn_bps' | 'notify_count_auth_emails' | 'partner_commission_bps' | 'manual_rental_va_payment_modes' | 'manual_rental_va_promo' | 'manual_rental_past_max_days' | 'partner_insurance_warn_days' | 'staff_agreement_defaults' | 'owner_debit_show_legal_name' | 'signing_officer_authorized_on' | 'signing_officer_user_id' | 'staff_commission_bps' | 'sales_tier_low_bps' | 'sales_tier_mid_bps' | 'sales_tier_high_bps' | 'sales_tier_mid_days' | 'sales_tier_high_days' | 'custom_price_floor_daily_cents' | 'custom_price_max_discount_bps' | 'visitor_tracking_enabled' | 'visitor_events_keep_days' | 'visitor_live_minutes' | 'visitor_spree_cars' | 'visitor_spree_minutes' | 'visitor_offer_no_answer_hours' | 'visitor_proposal_opens' | 'visitor_returning_visits' | 'visitor_pay_left_minutes' | 'visitor_request_stopped_minutes' | 'visitor_followup_tasks' | 'chat_enabled' | 'chat_ai_enabled' | 'chat_ai_model' | 'chat_ai_daily_neurons' | 'chat_ai_total_daily_neurons' | 'chat_ai_max_replies' | 'chat_greeting_seconds' | 'chat_greeting_text' | 'chat_shift_minutes' | 'chat_keep_days' | 'seo_ai_daily_neurons' | 'seo_copy_max_attempts' | 'seo_copy_retry_hours' | 'seo_copy_similarity_max_bps' | 'seo_landing_min_real_cars' | 'seo_rating_min_reviews' | 'google_review_delay_days' | 'indexnow_enabled' | 'calendar_sync_enabled' | 'calendar_sync_minutes' | 'calendar_feed_alert_failures' | 'calendar_export_turnaround' | 'recovery_emails_enabled' | 'recovery_request_hours' | 'recovery_offer_hours' | 'recovery_pay_minutes' | 'recovery_change_hours' | 'recovery_second_hours' | 'recovery_max_emails' | 'recovery_send_from_hour' | 'recovery_send_until_hour' | 'uptime_enabled' | 'uptime_interval_minutes' | 'uptime_fail_threshold' | 'uptime_alert_email' | 'uptime_alert_cooldown_minutes' | 'uptime_backup_max_hours' | 'uptime_email_failures' | 'uptime_keep_days' | 'turo_email_enabled' | 'turo_email_address' | 'turo_email_forwarders' | 'turo_email_ai' | 'turo_email_keep_days' | 'uptime_page_alert_minutes' | 'uptime_email_alert_minutes' | 'uptime_max_alert_emails' | 'uptime_quiet_from_hour' | 'uptime_quiet_until_hour' | 'uptime_quiet_outage_minutes' | 'default_km_allowance_per_day' | 'stale_request_expire' | 'stale_request_email_renter' | 'addon_portal_cutoff_hours' | 'owner_invoice_due_days' | 'game_enabled' | 'game_weights' | 'game_prizes' | 'game_max_discount_cents' | 'game_code_valid_days' | 'game_trigger_car_pages' | 'game_trigger_seconds' | 'game_exit_intent' | 'game_dismiss_days' | 'game_task_min_cars' | 'game_reminder_hours' | 'listing_publish_new_cars_automatically' | 'listing_default_daily_rate_cents' | 'coverage_proof_max_pages' | 'coverage_reminder_hours' | 'cancel_refund_within_24h_of_booking_bps' | 'cancel_refund_48h_plus_bps' | 'cancel_refund_24_to_48h_bps' | 'cancel_refund_under_24h_bps' | 'usage_alert_max_emails' | 'assistant_enabled' | 'assistant_daily_neurons' | 'assistant_claude_model' | 'assistant_claude_input_usd_per_m' | 'assistant_claude_output_usd_per_m' | 'game_reshow_car_pages' | 'game_reshow_seconds' | 'game_max_per_visit' | 'game_booking_offer' | 'phone_enabled' | 'phone_record_calls' | 'phone_record_texts' | 'phone_missed_call_text_enabled' | 'phone_missed_call_text' | 'phone_missed_call_text_hours' | 'phone_missed_call_task' | 'phone_missed_call_queue' | 'phone_ai_drafts' | 'phone_ai_summaries' | 'phone_ai_daily_neurons' | 'phone_link_visitors' | 'phone_keep_months' | 'phone_sms_booking' | 'phone_sms_quiet_hours' | 'phone_sms_stop_line' | 'phone_sms_offer_sent' | 'phone_sms_offer_sent_text' | 'phone_sms_payment_confirmed' | 'phone_sms_payment_confirmed_text' | 'phone_sms_payment_received' | 'phone_sms_payment_received_text' | 'phone_sms_pickup_tomorrow' | 'phone_sms_pickup_tomorrow_text' | 'phone_sms_return_reminder' | 'phone_sms_return_reminder_text' | 'phone_sms_payment_link' | 'phone_sms_payment_link_text' | 'fleet_number_prefix' | 'fleet_number_first' | 'young_driver_classes' | 'car_defaults_rates_on_add' | 'maint_due_soon_km' | 'maint_due_soon_days' | 'maint_default_km_per_day' | 'maint_km_per_day_window_days' | 'maint_winter_on_reminder' | 'maint_winter_on_by' | 'maint_winter_off_from' | 'maint_winter_off_by' | 'maint_tire_replace_mm' | 'maint_tire_soon_mm' | 'maint_tasks_enabled' | 'maint_digest_enabled' | 'maint_winter_addon_link' | 'capture_enabled' | 'capture_continue_minutes' | 'capture_link_hours' | 'capture_close_days' | 'capture_rate_per_minute' | 'capture_followup_tasks' | 'signin_phone_enabled' | 'signin_phone_us_allowed' | 'signin_phone_hourly_per_number' | 'signin_phone_hourly_per_ip' | 'signin_confirm_required' | 'signin_confirm_by_phone' | 'partner_markup_bps' | 'game_max_per_day' | 'place_db_cap_mb' | 'place_hubs_index' | 'sale_hubs_index' | 'detailing_hubs_index' | 'bodyshop_hubs_index' | 'place_quality_gate' | 'place_delivery_reach_km' | 'place_sitemap_file_urls' | 'sale_disclaimer' | 'sms_alerts_enabled' | 'sms_default_with_phone' | 'sms_default_phone_only' | 'sms_quiet_hours' | 'sms_quiet_from_hour' | 'sms_quiet_until_hour' | 'sms_stop_line' | 'sms_generic_text' | 'sms_stop_confirm_text' | 'sms_start_confirm_text' | 'vpage_index_mode' | 'vpage_model_min_years' | 'vpage_popular_from_year' | 'vpage_year_min_cars' | 'vpage_trim_min_cars' | 'vpage_gas_cents_per_litre' | 'vpage_premium_extra_cents' | 'vpage_electricity_cents_per_kwh' | 'vpage_import_every_days' | 'vpage_import_db_cap_mb' | 'vpage_place_index' | 'vpage_colour_index' | 'vpage_term_index' | 'vpage_buy_index' | 'vpage_detailing_index' | 'vpage_bodyshop_index' | 'vpage_finance_disclaimer' | 'indexnow_daily_max' | 'indexnow_batch' | 'chat_greeting_topic_text' | 'visitor_heartbeat_seconds' | 'db_plan' | 'db_cap_free_mb' | 'db_cap_pro_mb' | 'maps_daily_cap_autocomplete' | 'maps_daily_cap_place_details' | 'maps_daily_cap_routes' | 'vpage_extra_sources' | 'visitor_sessions_keep_days' | 'visitor_daily_keep_days' | 'e_transfer_email' | 'booking_licence_required' | 'booking_licence_selfie_required' | 'booking_return_auto_charges' | 'statement_fuel_cents_per_eighth' | 'ai_assistant_reserve_bps' | 'ai_background_bps' | 'ai_release_hour' | 'ai_assistant_cushion' | 'seo_ai_writer_enabled' | 'owner_lower_share_without_signature' | 'staff_max_rental_days' | 'long_rental_period_days' | 'long_rental_cycle' | 'long_rental_agreement_lead_days' | 'long_rental_autocharge' | 'staff_may_edit_fees' | 'staff_may_edit_bookings' | 'review_program_enabled' | 'review_checkin_enabled' | 'review_checkin_min_days' | 'review_checkin_after_hours' | 'review_ask_after_minutes' | 'review_reminder_hours' | 'review_final_days' | 'review_send_from_hour' | 'review_send_until_hour' | 'review_hold_incidentals' | 'review_ask_max_days' | 'review_google_match_days' | 'review_google_auto_match' | 'vpage_stock_photos' | 'field_jobs_auto' | 'field_jobs_auto_assign' | 'field_offline_deposit_methods' | 'field_tracker_override' | 'agreement_claim_check' | 'esign_strict' | 'esign_typed_fallback' | 'esign_code_minutes' | 'deposit_toll_window_days' | 'deposit_hold_capture_hours' | 'deposit_auto_capture' | 'balance_auto_collect' | 'deposit_auto_max_age_days' | 'owner_revenue_visibility' | 'promo_default_valid_days' | 'promo_reminders_enabled' | 'promo_reminder_3d_days' | 'promo_reminder_1d_on' | 'referral_partner_flat_cents' | 'referral_partner_percent_bps' | 'field_pay_anchor' | 'field_default_hourly_cents' | 'field_overtime_on' | 'field_overtime_weekly_hours' | 'field_overtime_bps' | 'field_vacation_pay_bps' | 'field_shift_max_hours' | 'ads_rate_change_bps' | 'ads_social_drafts_enabled' | 'recruit_outreach_enabled' | 'game_replay_after_claim_days' | 'hiring_sms_reminders' | 'hiring_retention_months' | 'hiring_apply_hourly_limit' | 'sales_remote_tier_low_bps' | 'sales_remote_tier_mid_bps' | 'sales_remote_tier_high_bps' | 'sales_remote_min_touches' | 'sales_remote_drop_tiers' | 'sales_remote_floor_bps' | 'sales_remote_cover_hours' | 'sales_remote_reply_minutes' | 'sales_remote_peak_from_hour' | 'sales_remote_peak_until_hour' | 'game_saved_again_days' | 'request_claim_minutes' | 'request_sales_after_minutes' | 'hiring_evening_reminder' | 'esign_code_required' | 'deposit_release_reminder_days' | 'phone_quo_contacts' | 'vlf_daily_cents' | 'owner_flat_agreements_awaiting_lawyer' | 'academy_gate' | 'academy_pass_bps' | 'channel_feed_hourly_max' | 'owner_followup_enabled' | 'owner_followup_days' | 'search_scope' | 'usage_alert_texts' | 'cf_email_enabled' | 'cf_email_monthly_included' | 'card_types_accepted' | 'non_refundable_min_days' | 'deposit_timing' | 'deposit_auto_hour' | 'debit_deposit_multiplier' | 'essentials_reminders' | 'essentials_task_hour' | 'weekend_premium_bps' | 'phone_gate_gallery' | 'phone_gate_free_photos' | 'phone_gate_dates' | 'phone_gate_request' | 'phone_gate_verify' | 'phone_gate_allow_unverified' | 'phone_gate_texts_per_number_day' | 'phone_gate_texts_per_ip_day' | 'phone_gate_texts_per_day' | 'ai_vision_permit_enabled' | 'ai_vision_permit_daily_per_person' | 'field_renter_walkthrough' | 'push_enabled' | 'capture_followup_days' | 'usage_banner_red_usd' | 'crawler_guard_usd' | 'crawler_guard_month' | 'fleet_trending_weights' | 'fleet_trending_days' | 'fleet_hot_count' | 'game_visit_gap_minutes' | 'owner_calc_insurance_fee' | 'owner_calc_tracker_fee' | 'lead_time_enabled' | 'lead_time_tiers' | 'lead_time_insurer' | 'partner_discount_bps' | 'chat_auto_close_minutes' | 'ai_live_bps' | 'hiring_ai_interviews' | 'hiring_ai_interview_days' | 'hiring_ai_followups' | 'hiring_ai_transcribe_model' | 'marketplace_posts_per_day' | 'marketplace_renew_days' | 'marketplace_location' | 'notify_pickup_soon' | 'notify_pickup_soon_hours' | 'notify_trip_started' | 'notify_return_soon' | 'notify_return_soon_hours' | 'notify_return_due' | 'notify_late_auto' | 'notify_late_first_minutes' | 'notify_renter_from_hour' | 'notify_renter_until_hour' | 'notify_pickup_unrecorded' | 'notify_pickup_unrecorded_minutes' | 'notify_pickup_unrecorded_admin_minutes' | 'notify_not_back' | 'notify_not_back_minutes' | 'notify_lead_new' | 'notify_request_unfinished' | 'notify_owner_lead_new' | 'notify_hot_visitor' | 'notify_lead_burst_count' | 'notify_lead_burst_minutes' | 'alert_money_threshold_cents' | 'alert_escalate_enabled' | 'alert_escalate_minutes' | 'alert_brief_enabled' | 'app_store_url' | 'play_store_url' | 'alert_complaint_words' | 'alert_burst_count' | 'alert_burst_minutes' | 'late_fee_hourly_bps' | 'late_fee_hourly_min_cents' | 'extension_short_discount_bps' | 'extension_discount_bps' | 'extension_auto_approve' | 'booking_buffer_minutes' | 'phone_quo_buttons' | 'marketplace_max_live_per_car' | 'marketplace_listing_days' | 'stuck_help_on' | 'stuck_idle_minutes' | 'stuck_errors' | 'notify_cf_daily_budget' | 'notify_resend_daily_budget' | 'deposit_extended_holds' | 'amend_without_signature' | 'partner_invoice_payee' | 'partner_invoice_etransfer' | 'partner_invoice_due_days' | 'ai_vision_vin_enabled' | 'ai_vision_vin_daily_per_person' | 'ai_vision_vin_daily_per_visitor' | 'ai_vision_vin_daily_visitors' | 'api_access_enabled' | 'api_calls_per_minute' | 'listing_photo_enhance' | 'hiring_ai_answer_seconds' | 'hiring_ai_retakes' | 'hiring_ai_video_days' | 'licence_auto_approve' | 'licence_primary_ontario' | 'licence_auto_approver' | 'fleet_lease_agreements_awaiting_lawyer' | 'referral_agreements_awaiting_lawyer' | 'field_handover_requires_fleet_policy' | 'fleet_lease_default_regular_cents' | 'fleet_lease_default_troubled_cents' | 'fleet_lease_default_claim_profit_bps' | 'fleet_lease_default_early_writeoff_bps' | 'fleet_lease_default_writeoff_months' | 'fleet_lease_default_later_writeoff_bps' | 'fleet_lease_default_notice_days' | 'second_signing_officer_name' | 'second_signing_officer_title' | 'debit_deposit_fee_bps' | 'debit_deposit_fee_cents' | 'google_drive_api_key' | 'owner_hide_insurance_only' | 'insurance_fee_hst' | 'notify_repeat_window_minutes' | 'notify_merge_window_minutes' | 'notify_reminder_confirm_gap_hours' | 'owner_void_hold_minutes' | 'owner_void_next_day_hour' | 'accident_plan_provider_name' | 'accident_plan_policy_number' | 'accident_plan_claims_phone' | 'field_clean_every_days' | 'field_offer_alert_hours' | 'field_late_cancel_hours' | 'late_chase_grace_minutes' | 'late_chase_at_place_km' | 'alert_quiet_summary' | 'listing_showroom' | 'listing_showroom_ai' | 'listing_showroom_ai_model' | 'listing_showroom_ai_daily' | 'deposit_review_required' | 'deposit_review_sweep_days' | 'deposit_review_toll_url' | 'deposit_review_ticket_places' | 'accident_plan_claim_url' | 'listing_cf_transformations' | 'marketing_scenes' | 'staff_agreement_gate' | 'hiring_refer_va_to_sales' | 'hiring_auto_hire_sales' | 'hiring_auto_hire_mark' | 'hiring_ai_all_roles' | 'whatsapp_sales_group_url' | 'whatsapp_team_group_url' | 'staff_inactive_lock_days' | 'staff_inactive_warn_days' | 'va_clock_starts' | 'va_clock_days' | 'unanswered_sla_minutes' | 'townhall_weekday' | 'townhall_time' | 'townhall_minutes' | 'townhall_call_url' | 'townhall_finance_to_staff' | 'in_person_area_km' | 'in_person_area_cities' | 'indexnow_sweep_batch' | 'indexnow_queue_batch' | 'bs_billing_name' | 'bs_billing_email' | 'bs_billing_phone' | 'bs_pay_account_name' | 'bs_pay_institution' | 'bs_pay_institution_number' | 'bs_pay_transit_number' | 'bs_pay_account_number' | 'bs_pay_etransfer_email' | 'cc_pay_account_name' | 'cc_pay_institution' | 'cc_pay_institution_number' | 'cc_pay_transit_number' | 'cc_pay_account_number' | 'cc_pay_etransfer_email' | 'unreturned_ev_charger_cents' | 'unreturned_phone_mount_cents' | 'unreturned_child_seat_cents' | 'unreturned_booster_seat_cents' | 'unreturned_other_times' | 'unreturned_other_min_cents' | 'staff_onboarding_gate' | 'academy_read_wpm' | 'academy_fail_cooldown_minutes' | 'academy_attempts_per_day' | 'academy_rapid_seconds' | 'statement_cutoff_day' | 'rentalcover_api_allowed' | 'rentalcover_markup_enabled' | 'rentalcover_markup_pct' | 'rentalcover_markup_flat_cents' | 'rentalcover_quote_cache_minutes' | 'rentalcover_max_vehicle_value_cents' | 'rentalcover_unknown_value_allowed' | 'instant_book_repeat_enabled' | 'instant_book_min_rentals' | 'card_exotic_makes' | 'opcf27_before_payment' | 'fuel_price_regular_cents' | 'fuel_price_premium_cents' | 'fuel_price_diesel_cents' | 'fuel_prices_updated_on' | 'fuel_price_multiplier' | 'refuel_fee_cents' | 'ev_charge_kwh_cents' | 'fuel_tank_default_litres' | 'ev_battery_default_kwh' | 'delivery_base_cents' | 'delivery_included_km' | 'delivery_road_factor' | 'staff_late_grace_minutes' | 'va_salary_defaults' | 'va_salary_currency' | 'kpi_rate_target_pct' | 'kpi_on_time_grace_minutes' | 'kpi_cs_first_reply_minutes' | 'kpi_cs_conversations_week' | 'kpi_cs_licences_week' | 'kpi_cs_requests_week' | 'kpi_fleet_photo_reviews_week' | 'kpi_fleet_dispatch_week' | 'kpi_fleet_calls_week' | 'kpi_finance_deposit_review_hours' | 'kpi_finance_toll_checks_week' | 'kpi_field_jobs_week' | 'kpi_field_min_photos' | 'intent_ai_enabled' | 'intent_hot_score' | 'intent_warm_score' | 'delivery_origin_address' | 'cf_email_daily_budget' | 'field_min_shifts_week' | 'field_claim_ahead_days' | 'field_unclaimed_alert_hours' | 'field_standing_ahead_days' | 'va_breaks_paid' | 'va_break_reminder_minutes' | 'va_idle_alert_minutes' | 'va_idle_followup_minutes' | 'va_idle_nudge_minutes' | 'kpi_idle_minutes_week' | 'va_idle_call_grace_minutes' | 'va_idle_townhall_grace_minutes' | 'investor_sheet_daily_rate_cents' | 'seo_click_goal' | 'seo_low_ctr_pct' | 'seo_low_ctr_min_impressions' | 'seo_digest_on' | 'usage_cached_pct' | 'usage_cached_since' | 'review_preask_enabled' | 'review_preask_days_before' | 'phone_twilio_record' | 'phone_twilio_delete_recording' | 'fleet_demand_cap_bps' | 'fleet_demand_cap_rank' | 'fleet_demand_min_requests' | 'seo_rental_count_min' | 'tracker_product_enabled' | 'tracker_product_name' | 'tracker_product_monthly_cents' | 'tracker_product_install_cents' | 'tracker_product_features' | 'tracker_product_details' | 'own_apr_bps' | 'own_term_months' | 'own_km_per_month' | 'own_depreciation_bps' | 'own_cleaning_monthly_cents' | 'seo_i18n_min_coverage_bps' | 'listing_cover_model_prompt' | 'listing_cover_flyer' | 'auto_reply_sms' | 'auto_reply_email' | 'auto_reply_chat' | 'auto_reply_whatsapp' | 'auto_reply_messenger' | 'auto_reply_instagram' | 'auto_reply_quiet_from_hour' | 'auto_reply_quiet_until_hour' | 'auto_reply_per_sender_day' | 'auto_reply_min_confidence_bps' | 'auto_reply_model' | 'auto_reply_email_inboxes' | 'auto_reply_handoff_text' | 'auto_reply_meta_verify_token' | 'auto_reply_whatsapp_phone_id' | 'listing_angle_prompt' | 'social_video_cta' | 'social_video_brand' | 'social_video_seconds_per_photo' | 'social_video_max_photos' | 'seo_i18n_vehicle_places' | 'meet_hold_minutes' | 'channel_api_enabled' | 'seo_i18n_grace_days' | 'seo_striking_min_pos' | 'seo_striking_max_pos' | 'listing_showroom_photo_bg' | 'listing_showroom_car_width' | 'listing_cutout_min_quality' | 'vpage_min_year' | 'marketing_everyone_enabled' | 'marketing_weekly_enabled' | 'marketing_weekly_dow' | 'marketing_weekly_hour' | 'marketing_weekly_cars' | 'marketing_new_vehicle_enabled' | 'marketing_auto_volume' | 'marketing_transactional_reserve' | 'plate_auto_enabled' | 'plate_auto_cover_min' | 'plate_auto_clear_min' | 'email_ses_enabled' | 'email_ses_daily_max' | 'email_ses_marketing' | 'hiring_ai_auto_decide' | 'hiring_ai_harder' | 'email_cloudflare_enabled' | 'owner_weekly_summary_enabled' | 'gsc_sync_on' | 'gsc_rewrite_on' | 'gsc_rewrite_daily_max' | 'gsc_inspect_daily_max' | 'auto_reply_after_staff_minutes' | 'listing_photo_spec_auto' | 'phone_browser_calls' | 'phone_inbound_ring' | 'phone_inbound_ring_seconds' | 'phone_inbound_forward_number' | 'phone_inbound_message' | 'phone_call_own_mobile' | 'listing_photo_r45_auto' | 'listing_photo_r45_reserve' | 'listing_photo_r45_batch' | 'profile_address_max_months' | 'field_slots_auto' | 'field_slot_template' | 'field_slots_auto_days' | 'field_slots_auto_from' | 'fleet_low_occupancy_first' | 'listing_photo_r48_auto' | 'card_name_check' | 'offer_cutoff_before_pickup_minutes' | 'offer_unpaid_hold_minutes' | 'deposit_pending_retry' | 'email_production_ready' | 'rolling_weekly_lead_hours' | 'listing_photo_scene' | 'offline_deposit_double' | 'offline_deposit_multiplier' | 'tips_on' | 'tip_percents_bps' | 'tip_sales_share_bps' | 'occupancy_season' | 'occupancy_base_pct' | 'speeding_180_fee_cents' | 'speeding_220_fee_cents' | 'speeding_300_fee_cents' | 'text_stale_minutes' | 'text_retry_paused_minutes' | 'staff_inactive_grace_from' | 'listing_photo_real_bg_auto' | 'non_return_fee_cents' | 'improper_return_fee_cents' | 'theft_recovery_fee_cents' | 'roadside_admin_fee_cents' | 'fee_evidence_gate' | 'clean_evidence_min_photos' | 'hiring_resend_per_run' | 'lead_auto_merge' | 'lead_auto_merge_days' | 'tracker_product_tiers' | 'tracker_product_launch_note' | 'tracker_owner_device_cents' | 'tracker_free_preorder_cap' | 'tracker_free_preorder_public' | 'tracker_preorder_price_cents' | 'tracker_regular_price_cents' | 'notify_pref_digest_hour' | 'notify_pref_weekly_dow' | 'notify_pref_quiet_from_minute' | 'notify_pref_quiet_until_minute' | 'staff_perk_enabled' | 'staff_perk_base_bps' | 'staff_perk_days_per_free_day' | 'staff_perk_handovers_per_free_day' | 'staff_perk_handover_kinds' | 'staff_perk_silver_days' | 'staff_perk_silver_bps' | 'staff_perk_gold_days' | 'staff_perk_gold_bps' | 'staff_perk_gold_bonus_days' | 'staff_perk_top_seller_days' | 'staff_perk_max_ahead_hours' | 'staff_perk_expiry_months' | 'staff_perk_expiry_notice_days' | 'staff_perk_count_from' | 'owner_reward_enabled' | 'owner_reward_fleet_bps' | 'owner_reward_ff_bps' | 'owner_reward_refer_cents' | 'owner_reward_refer_live_days' | 'owner_reward_merch_months' | 'owner_reward_merch_premium_months' | 'owner_reward_merch_cost_cents' | 'owner_reward_merch_premium_cost_cents' | 'owner_reward_birthday_cents' | 'owner_reward_birthday_valid_days' | 'owner_reward_upgrade_default_cents' | 'social_cal_enabled' | 'social_cal_mix' | 'social_cal_pillars' | 'social_cal_times' | 'social_cal_hashtags' | 'social_cal_music' | 'social_cal_generate_day' | 'social_cal_remind_days' | 'owner_use_bill' | 'owner_use_charge_due_days' | 'owner_use_reminder_days' | 'owner_use_settle_minutes' | 'owner_insurance_late_fee_bps' | 'owner_insurance_late_fee_from' | 'owner_insurance_late_fee_hst' | 'owner_insurance_late_reminder_days' | 'owner_calc_base_days' | 'owner_calc_discount_pct' | 'owner_calc_season' | 'email_low_class_stop_pct' | 'email_auth_reserve' | 'email_reserve_from_cap' | 'booking_licence_before_payment' | 'finance_bank_unmatched_days' | 'finance_bank_todo_window_days' | 'finance_match_window_days' | 'bank_data_provider' | 'gift_cards_on' | 'gift_card_min_cents' | 'gift_card_max_cents' | 'gift_card_presets_cents' | 'gift_rental_max_days' | 'gift_card_min_card_cents' | 'gift_voucher_max_cents' | 'card_payments' | 'card_provider' | 'owner_sign_first' | 'checkin_enabled' | 'checkin_min_days' | 'checkin_interval_days' | 'checkin_lead_days' | 'checkin_slot_minutes' | 'checkin_day_start_hour' | 'checkin_day_end_hour' | 'checkin_slot_capacity' | 'checkin_place_text' | 'owner_stage_enabled' | 'owner_stage_stall_days' | 'owner_stage_finder_url' | 'owner_stage_uvip_url' | 'calls_mode' | 'staff_notice_days' | 'listing_showroom_ai_call_microusd' | 'listing_photo_r48_daily_tries' | 'listing_photo_r48_max_calls_per_pass' | 'listing_photo_r48_extras' | 'listing_photo_r48_paused_at' | 'listing_photo_r48_pause_why' | 'lead_gen_flat_cents' | 'owner_calc_typical_cents' | 'owner_calc_floor_cents' | 'owner_calc_occupancy_pct' | 'owner_calc_typical_age' | 'owner_calc_age_step_pct' | 'owner_calc_premium_max_age' | 'owner_calc_class_factor' | 'admin_call_weekday' | 'admin_call_time' | 'admin_call_minutes' | 'rewards_game_on' | 'rewards_game_prizes' | 'hiring_ai_reminder_hours' | 'hiring_ai_reminder_last_hours' | 'hiring_ai_self_renewals' | 'academy_hold_hours' | 'old_photos_days' | 'old_photos_match_hours' | 'old_photos_group_minutes' | 'old_photos_plate_daily' | 'academy_integrity_void' | 'academy_focus_loss_max' | 'academy_answer_floor_seconds' | 'phone_line_area_code' | 'phone_line_message' | 'owner_reward_refer_from' | 'lead_gen_wait_days' | 'townhall_attend_share_bps' | 'exit_notice_months' | 'hiring_ai_short' | 'phone_ext_key' | 'phone_ext_prompt' | 'phone_ext_greeting' | 'handover_autofill_hours' | 'game_points_max_per_day' | 'lead_first_touch_enabled' | 'townhall_min_attendees' | 'field_shifts_manual' | 'team_chat_followup_days' | 'social_auto_post_paused' | 'social_ai_monthly_budget_microusd' | 'game_site_max_per_day' | 'auto_reply_whatsapp_call_text' | 'listing_max_photos' | 'listing_photo_cf_redo' | 'photo_shrink_max_px' | 'photo_shrink_quality' | 'photo_shrink_old_days' | 'photo_shrink_old_px' | 'close_returned_enabled' | 'close_returned_pattern' | 'close_returned_exclude' | 'close_returned_actor' | 'investor_blended_months' | 'meeting_minutes' | 'meeting_notice_hours' | 'meeting_days_ahead' | 'payouts_airwallex_on' | 'owner_trip_email_max_age_hours' | 'staff_perk_min_days' | 'staff_perk_min_sales' | 'staff_perk_min_handovers' | 'commission_request_max_bps' | 'money_sync_day' | 'owner_rebill_markup_bps' | 'toll_dispute_first' | 'sitemap_place_ring' | 'sitemap_place_ring_step' | 'sitemap_place_ring_max' | 'lens_enabled' | 'lens_sample_percent' | 'lens_keep_days' | 'lens_live_enabled' | 'payroll_pay_day' | 'payroll_approval_sends' | 'payroll_auto_approve' | 'contact_confirm_enabled' | 'field_cards_on' | 'field_cards_limit_cents' | 'recover_charges_auto' | 'payouts_held_at' | 'payouts_held_by' | 'self_return_auto_complete' | 'pdf_sign_link_days' | 'pdf_sign_daily_limit' | 'pdf_sign_daily_emails' | 'pdf_sign_daily_recipients' | 'field_default_person' | 'api_payout_daily_cap_cents' | 'api_payout_window' | 'guided_photo_steps' | 'owner_step_reminder_days' | 'owner_step_reminders_from' | 'owner_auto_approve' | 'owner_auto_approve_from' | 'follow_up_whatsapp' | 'search_scope_since' | 'staff_whatsapp_template' | 'open_whatsapp_template' | 'owner_chase_days'>;
         Update: Partial<Database['public']['Tables']['program_settings']['Row']>;
         Relationships: [];
       };
@@ -15289,6 +15521,27 @@ export type Database = {
         };
         Insert: Insert<Database['public']['Tables']['terms_versions']['Row'], 'id' | 'requires_acceptance' | 'published_at' | 'published_by'>;
         Update: Partial<Database['public']['Tables']['terms_versions']['Row']>;
+        Relationships: [];
+      };
+      ticket_intake: {
+        Row: {
+          id: string;
+          n: number;
+          source: string;
+          sender_user_id: string | null;
+          booking_id: string | null;
+          document_id: string | null;
+          sha256: string;
+          received_at: string;
+          tries: number;
+          next_at: string;
+          read_id: string | null;
+          agreed: boolean;
+          result: string | null;
+          done_at: string | null;
+        };
+        Insert: Insert<Database['public']['Tables']['ticket_intake']['Row'], 'id' | 'n' | 'sender_user_id' | 'booking_id' | 'document_id' | 'received_at' | 'tries' | 'next_at' | 'read_id' | 'agreed' | 'result' | 'done_at'>;
+        Update: Partial<Database['public']['Tables']['ticket_intake']['Row']>;
         Relationships: [];
       };
       tip_shares: {
@@ -19283,6 +19536,9 @@ export type Database = {
       server_agent_overview: { Args: { p_user: string }; Returns: Json };
       server_agent_partner_hold: { Args: { p_hash: string; p_tool: string; p_args: Json }; Returns: string };
       server_agent_person_only: { Args: { p_hash: string; p_args: Json }; Returns: string };
+      server_agent_question_answer: { Args: { p_user: string; p_id: string; p_key?: string; p_text?: string; p_via?: string }; Returns: Json };
+      server_agent_question_reply: { Args: { p_phone: string; p_text: string }; Returns: Json };
+      server_agent_questions: { Args: { p_user: string }; Returns: Json };
       server_agent_review: { Args: { p_admin: string; p?: Json }; Returns: Json };
       server_agent_set_name: { Args: { p_admin: string; p_role: string; p_name: string; p_shown?: boolean }; Returns: Json };
       server_agent_set_role: { Args: { p_admin: string; p_role: string; p_user: string; p_enabled: boolean; p_note?: string; p_max?: number }; Returns: Json };
@@ -19399,6 +19655,13 @@ export type Database = {
       server_balance_payreq_send: { Args: { p_id: string; p_link: string }; Returns: Json };
       server_bearer_revoke: { Args: { p_keys: string[]; p_until: string }; Returns: undefined };
       server_bearer_revoked: { Args: { p_keys: string[] }; Returns: boolean };
+      server_bill_pay_claim: { Args: { p_read: string }; Returns: Json };
+      server_bill_pay_due: { Args: never; Returns: Json };
+      server_bill_pay_payee: { Args: { p_beneficiary?: string; p_account?: string }; Returns: string };
+      server_bill_pay_result: { Args: { p_send: string; p: Json }; Returns: Json };
+      server_bill_pay_set: { Args: { p_by: string; p_aal: string; p: Json }; Returns: Json };
+      server_bill_pay_view: { Args: { p_by: string }; Returns: Json };
+      server_bill_pay_watch: { Args: never; Returns: undefined };
       server_blindspot_facts: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_book_choice: { Args: { p_number: string; p_choice: string; p_user?: string }; Returns: Json };
       server_booking_addon_buy: { Args: { p_booking: string; p_by: string; p: Json }; Returns: Json };
@@ -19477,6 +19740,12 @@ export type Database = {
       server_checkin_book: { Args: { p_user: string; p: Json }; Returns: Json };
       server_checkin_id_photo: { Args: { p_by: string; p: Json }; Returns: string };
       server_checkin_renter: { Args: { p_user: string; p_booking: string }; Returns: Json };
+      server_city_pay_claim: { Args: { p_ticket: string }; Returns: Json };
+      server_city_pay_due: { Args: never; Returns: Json };
+      server_city_pay_result: { Args: { p_send: string; p: Json }; Returns: Json };
+      server_city_pay_set: { Args: { p_by: string; p_aal: string; p: Json }; Returns: Json };
+      server_city_pay_view: { Args: { p_by: string }; Returns: Json };
+      server_city_pay_watch: { Args: never; Returns: undefined };
       server_client_error: { Args: { p: Json }; Returns: string };
       server_client_error_pre0532: { Args: { p: Json }; Returns: string };
       server_client_error_pre2340: { Args: { p: Json }; Returns: string };
@@ -19640,6 +19909,8 @@ export type Database = {
       server_handover_angle: { Args: { p_path: string; p_angle: string }; Returns: undefined };
       server_handover_angle_move: { Args: { p_by: string; p_path: string; p_angle: string }; Returns: undefined };
       server_handover_field_people: { Args: { p_user: string }; Returns: Json };
+      server_handover_sort_left: { Args: { p_limit: number }; Returns: Json };
+      server_handover_try: { Args: { p_path: string }; Returns: undefined };
       server_handover_unsorted: { Args: { p_booking: string }; Returns: Json };
       server_hire_auto_done: { Args: { p_app: string; p: Json }; Returns: Json };
       server_hire_auto_due: { Args: { p_limit?: number }; Returns: Json };
@@ -19767,6 +20038,9 @@ export type Database = {
       server_outbox_note_ses_fallback: { Args: { p_id: string; p_error: string }; Returns: undefined };
       server_outbox_record_bounce: { Args: { p_provider_id: string; p_kind: string; p_detail?: string; p_email?: string }; Returns: string };
       server_outbox_stale_report: { Args: { p_since?: string }; Returns: Json };
+      server_outreach_checked: { Args: { p: Json }; Returns: string };
+      server_outreach_due: { Args: never; Returns: Json };
+      server_outreach_run: { Args: never; Returns: Json };
       server_own_booking: { Args: { p: Json }; Returns: Json };
       server_owner_agreement_extras: { Args: { p_owner: string }; Returns: Json };
       server_owner_agreement_facts: { Args: { p_owner: string; p_by: string }; Returns: Json };
@@ -20108,10 +20382,16 @@ export type Database = {
       server_studio_marketing_ready: { Args: { p_admin: string; p_copy: string; p_dry?: boolean }; Returns: Json };
       server_studio_ready: { Args: { p_admin: string; p_photo: string; p_dry?: boolean }; Returns: Json };
       server_submit_owner_application: { Args: { p: Json; p_by?: string }; Returns: Json };
+      server_suspended_pay: { Args: { p_user: string }; Returns: Json };
+      server_suspended_pay_save: { Args: { p: Json; p_user: string }; Returns: Json };
       server_terms_accept: { Args: { p_by: string; p: Json }; Returns: Json };
       server_terms_decline: { Args: { p_by: string; p: Json }; Returns: Json };
       server_terms_pending: { Args: { p_by: string }; Returns: Json };
       server_text_door: { Args: { p_id: string }; Returns: Json };
+      server_ticket_intake_add: { Args: { p: Json }; Returns: Json };
+      server_ticket_intake_next: { Args: never; Returns: Json };
+      server_ticket_intake_save: { Args: { p_id: string; p_save: Json }; Returns: Json };
+      server_ticket_intake_vision: { Args: { p_id: string; p_call?: Json }; Returns: Json };
       server_tip_options: { Args: { p_booking: string }; Returns: Json };
       server_tip_pledge: { Args: { p_booking: string; p_by: string; p_amount: number; p_percent_bps: number; p_source: string }; Returns: Json };
       server_today_board: { Args: { p_user: string }; Returns: Json };
@@ -20203,6 +20483,7 @@ export type Database = {
       sitemap_languages: { Args: never; Returns: Json };
       sitemap_priority: { Args: never; Returns: Json };
       sitemap_read: { Args: { p_name: string }; Returns: Json };
+      sitemap_recrawl: { Args: never; Returns: Json };
       sitemap_rows: { Args: never; Returns: { path: string; kind: string; lastmod: string }[] };
       staff_accept_card_name: { Args: { p_by: string; p_booking: string; p_reason: string }; Returns: Json };
       stock_photos_generic: { Args: { p_slot: string }; Returns: Json };

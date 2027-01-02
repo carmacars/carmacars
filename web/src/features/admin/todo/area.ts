@@ -1,6 +1,8 @@
 import type { Prompt } from './types.ts';
 import type { PromptLine } from './group.ts';
-import { AREA_SHOWS } from './shows.ts';
+import { AREA_SHOWS, countWords } from './shows.ts';
+
+export { countWords };
 
 // REQ-817 (the co-owner, Dec 6: "the admin portal to-do list is just way too long and it's way too much scrolling"):
 // Admin > To do sorts its lines into a few areas, each one a section that folds, with a count of what is Now, Today and
@@ -55,8 +57,4 @@ export function requestsFirst(lines: PromptLine[]): { lines: PromptLine[]; shows
   const asks = (l: PromptLine) => head(l).kind === 'requests';
   const first = lines.filter(asks);
   return { lines: [...first, ...lines.filter((l) => !asks(l))], shows: Math.max(AREA_SHOWS, first.length) };
-}
-/** "3 now, 2 today" for an area's heading; the parts with nothing are left out. */
-export function countWords(c: Record<When, number>): string {
-  return ([[1, 'now'], [2, 'today'], [3, 'when you can']] as Array<[When, string]>).filter(([k]) => c[k] > 0).map(([k, w]) => `${c[k]} ${w}`).join(', ');
 }

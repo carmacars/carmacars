@@ -324,6 +324,7 @@ export function Words({ children, style }: { children: ReactNode; style?: StyleP
 export function Notice({ tone = 'info', children, title, testID }: { tone?: 'info' | 'ok' | 'warn' | 'bad'; children?: ReactNode; title?: string; testID?: string }) {
   const bad = tone === 'bad';
   const grouped = useGrouped();
+  if (!title && (children == null || children === '' || children === false)) return null; // a tick in an empty box says nothing (a request nobody claimed)
   return (
     <DropIn><View testID={testID} accessibilityRole={bad ? 'alert' : undefined} accessibilityLiveRegion={bad ? 'assertive' : 'polite'}
       style={[s.notice, bad && { borderLeftColor: color.red, backgroundColor: color.redSoft }, tone === 'warn' && s.noticeWarn, grouped && s.noticeGrouped, grouped && bad && { backgroundColor: color.redSoft }]}>
@@ -383,7 +384,8 @@ export function SegTabs<K extends string>({ items, current, onPick, style }: { i
     </View>
   );
 }
-export const Row = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ flexDirection: 'row', alignItems: 'center', gap: space.sm }, style]}>{children}</View>;
+/** Small words beside a button go to a second line; they ran off the screen ("Last saved Jan 1, 10:"). */
+export const Row = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ flexDirection: 'row', alignItems: 'center', gap: space.sm }, style]}>{Children.map(children, (c) => (isValidElement(c) && c.type === Small ? <View style={{ flexShrink: 1, minWidth: 0 }}>{c}</View> : c))}</View>;
 export const Wrap = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }, style]}>{children}</View>;
 export const Line = () => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginVertical: space.md }} />;
 export const Pair = ({ k, v, strong }: { k: string; v: string; strong?: boolean }) => (

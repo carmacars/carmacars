@@ -228,3 +228,42 @@ select test.eq('an offer keeps its own amount', app.deposit_amount_said(jsonb_po
 update bookings set deposit_pay_method = 'e_transfer' where booking_number = 'CC-DPD5';
 select test.eq('an e-Transfer deposit: said at its own amount, a card hold asks the card amount', app.deposit_amount_said(test.dpd_b('CC-DPD5')) || '/' || app.deposit_card_amount(test.dpd_b('CC-DPD5')), '100000/50000');
 select test.eq('its booking page says its own amount, the hold in the walkthrough the card amount', test.dpd_need('CC-DPD5') || '/' || public.server_deposit_amount((test.dpd_b('CC-DPD5')).id, true), '100000/50000');
+
+-- ================================================================ REQ-1490 (8040): a delivery with no address or no deposit amount tells the renter nothing yet
+select test.mk_booking('CC-DPV1', 'DPDE', 'dpd_r', test.dpd_at(24 * 20), test.dpd_at(24 * 22), 'confirmed');
+select test.mk_booking('CC-DPV2', 'DPDE', 'dpd_r', test.dpd_at(24 * 24), test.dpd_at(24 * 26), 'confirmed');
+select app.process_events(100000);
+update bookings set pickup_method = 'delivered', pickup_place = null, deposit_cents = 0, deposit_pay_method = 'card' where booking_number = 'CC-DPV1';
+update bookings set pickup_method = 'delivered', pickup_place = '100 Test Street, Toronto', deposit_cents = 50000, deposit_pay_method = 'card' where booking_number = 'CC-DPV2';
+create function test.dpd_tell(p_number text, p_code text) returns void language sql as $$
+  select app.emit_event(p_code, 'booking', (test.dpd_b(p_number)).id, '{}'::jsonb, 'rq1490:' || p_code || ':' || p_number) $$;
+create function test.dpd_out(p_number text) returns text language sql as $$
+  select coalesce(string_agg(distinct o.code, ',' order by o.code), 'nothing') from notification_outbox o join app_events e on e.id = o.event_id
+   where o.entity_id = (test.dpd_b(p_number)).id and e.dedupe_key like 'rq1490:%' $$;
+create function test.dpd_todo(p_number text) returns text language sql as $$
+  select coalesce(string_agg(t.status || ' ' || t.queue || ': ' || t.title, '; '), 'none') from tasks t where t.dedupe_key = 'delivery_details:' || (test.dpd_b(p_number)).id $$;
+select test.dpd_tell(n, c) from unnest(array['CC-DPV1', 'CC-DPV2']) n, unnest(array['renter_booking_confirmed', 'renter_pickup_details']) c;
+select app.process_events(100000);
+select test.eq('REQ-1490: no confirmation and no pickup message without the address and the deposit', test.dpd_out('CC-DPV1'), 'nothing');
+select test.eq('REQ-1490: a complete delivery gets both', test.dpd_out('CC-DPV2') || ' / ' || test.dpd_todo('CC-DPV2'), 'renter_booking_confirmed,renter_pickup_details / none');
+select test.eq('REQ-1490: no automatic deposit link', public.server_deposit_link_payreq((test.dpd_b('CC-DPV1')).id, test.dpd_tok()) ->> 'ok', 'false');
+select test.eq('REQ-1490: one To do says what is missing', test.dpd_todo('CC-DPV1'), 'open admin: Delivery CC-DPV1: add the delivery address and the deposit amount');
+select test.ok('REQ-1490: in plain words', (select detail like '%this delivery has no delivery address and no deposit amount. Add it with Edit booking%' from tasks where dedupe_key = 'delivery_details:' || (test.dpd_b('CC-DPV1')).id));
+create function test.dpd_hold(p_number text, p_channel text) returns text language sql as $$
+  select app.payreq_create(test.id('dpd_admin'), jsonb_build_object('booking', p_number, 'kind', 'hold', 'covers', 'deposit', 'channel', p_channel, 'token_sha256', test.dpd_tok())) ->> 'amount_cents' $$;
+update bookings set deposit_cents = 50000 where booking_number = 'CC-DPV1';
+select test.eq('REQ-1490: the same To do, now the address only', test.dpd_todo('CC-DPV1'), 'open admin: Delivery CC-DPV1: add the delivery address');
+select test.throws('REQ-1490: staff cannot text the deposit link yet', $$select test.dpd_hold('CC-DPV1', 'text')$$, '%add the delivery address to the booking first%');
+select test.eq('REQ-1490: the card can still be taken at the counter', test.dpd_hold('CC-DPV1', 'device'), '50000');
+select test.eq('REQ-1490: a complete delivery gets its link', test.dpd_hold('CC-DPV2', 'text'), '50000');
+update bookings set pickup_place = (app.settings()).company_address where booking_number = 'CC-DPV1';
+select app.process_events(100000);
+select test.eq('REQ-1490: our own office is not a delivery address', test.dpd_out('CC-DPV1'), 'nothing');
+update bookings set pickup_place = '200 Sample Road, Toronto' where booking_number = 'CC-DPV1';
+select app.process_events(100000);
+select test.eq('REQ-1490: complete: both go out once and the To do closes', test.dpd_out('CC-DPV1') || ' / ' || test.dpd_todo('CC-DPV1'),
+  'renter_booking_confirmed,renter_pickup_details / done admin: Delivery CC-DPV1: add the delivery address');
+select test.ok('REQ-1490: with the address of the renter', (select bool_and(o.payload::text like '%200 Sample Road%') from notification_outbox o
+  where o.entity_id = (test.dpd_b('CC-DPV1')).id and o.code = 'renter_booking_confirmed' and o.event_id in (select id from app_events where dedupe_key like 'rq1490:%')));
+select test.ok('REQ-1490: a waived deposit counts, and a collected car needs no address', app.delivery_missing(jsonb_populate_record(test.dpd_b('CC-DPV2'), '{"deposit_cents": 0, "deposit_waived_at": "2026-12-01"}')) is null
+  and app.delivery_missing(jsonb_populate_record(test.dpd_b('CC-DPV2'), '{"pickup_method": "self", "pickup_place": null, "deposit_cents": 0}')) is null);

@@ -145,8 +145,19 @@ export async function plainHeld(tool: string, args: unknown, facts: () => Promis
   const mayGo = isAgent ? f.person_asked : /^\s*(?:sorry|correction)\b/i.test(String(a.body)) || !notYourTurn(f.items, Date.now(), { waits: true });
   const why = (turn && !mayGo ? turn : null) ?? chased
     ?? (f.owner || f.staff || (given && isAgent) || !APPROVABLE.includes(tool) ? null : carNotBack(a.body, f.cars_out))
-    ?? keys.map((k) => plainWords(a[k], { places: f.places, owner: f.owner, staff: f.staff, text, sent: text && !f.staff ? sentToday(f.items) : [] })).find(Boolean);
+    ?? keys.map((k) => plainWords(a[k], { places: f.places, owner: f.owner, staff: f.staff, text, length: !(given && isAgent), sent: text && !f.staff ? sentToday(f.items) : [] })).find(Boolean);
   return why ? `REQ-1459: not sent. ${why}` : null;
+}
+
+/** REQ-1472 (the owner, Dec 27: "I don't want you messaging these people yourself. I want you to get the agents to do it."): a message to a customer
+ *  comes from a role agent. Another key sends one only with why_not_agent: what a person asked for in their own words, or what stopped the agent. */
+export async function agentFirst(tool: string, args: unknown, staff: () => Promise<boolean>, agent: () => Promise<boolean>): Promise<string | null> {
+  if (!APPROVABLE.includes(tool)) return null;
+  const why = (args as { why_not_agent?: unknown } | null | undefined)?.why_not_agent;
+  if (typeof why === 'string' && why.trim().length >= 20) return null;
+  if (await agent() || await staff()) return null;
+  return 'REQ-1472: this message was not sent. The agents write to customers: give the facts to the Customer service, Sales or Finance agent on Admin > Agent desk. '
+    + 'When a person asked you for this exact message in their own words, or the agent was stopped (name its AG number and why), send it with why_not_agent.';
 }
 
 /** Why a connector call may not go on, or null. agent: whether the key is a role agent's (asked only when an approval is given). */

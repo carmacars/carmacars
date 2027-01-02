@@ -245,8 +245,9 @@ const worker = {
     const raw = await new Response(message.raw).text();
     const auth = `Bearer ${await workerToken(secret)}`;
     // REQ-977 (6463): receipt photos from staff, as in routeInbound (src/lib/platform/inbound-email.ts)
-    if (/^receipts@/i.test(message.to)) {
-      const rr: Response = await handler.fetch(new Request(`${base.replace(/\/$/, '')}/api/inbound/receipts`, {
+    const files = /^(receipts|tickets)@/i.exec(message.to)?.[1]?.toLowerCase();
+    if (files) {
+      const rr: Response = await handler.fetch(new Request(`${base.replace(/\/$/, '')}/api/inbound/${files}`, {
         method: 'POST', body: raw, headers: { authorization: auth, 'content-type': 'message/rfc822', 'x-envelope-from': message.from, 'x-envelope-to': message.to }
       }), env, ctx);
       if (rr.status === 413) { message.setReject('Message too large'); return; }
@@ -340,6 +341,8 @@ const worker = {
     if (due.car_values) run('/api/jobs/car-values');
     // REQ-1468 (7867): an e-Transfer the code could not place
     if (due.etransfers) run('/api/jobs/etransfers');
+    // REQ-1562 (8015): outreach pages to check and letters that may go now
+    if (due.outreach) run('/api/jobs/outreach');
     // a car put on or taken off the site in the database alone (0070's automatic publishing, a slug changed, a car
     // deleted): the fleet page, home, the model pages and the sitemaps are rebuilt (src/lib/edge/fleet-sig.ts)
     // (only with a tag store: pages served as built from the assets are never rebuilt)
@@ -391,6 +394,7 @@ const worker = {
     if (due.money) run('/api/jobs/money-auto');
     // the retention purge of private files (0071), once an hour on the second tick
     run('/api/jobs/cover'); // REQ-1451
+    run('/api/jobs/licence-province'); // REQ-1527
     if (plan.minute >= 5 && plan.minute < 10) run('/api/jobs/purge');
     // the usage guard (0080): Cloudflare's figures when the Worker has an analytics token, the alerts, once an hour on the third tick
     if (plan.minute >= 10 && plan.minute < 15) run('/api/jobs/usage');
@@ -539,7 +543,8 @@ const worker = {
     // page kept from a previous deploy, whose style files are gone (home loaded unstyled on phones, Oct 21). The
     // data centre's copy above is unaffected (it is kept before this line).
     // A signed-in page is the visitor's own: marked private, so no proxy between here and the browser keeps it.
-    headers.set('cache-control', response.headers.get(STALE_HEADER) === 'busy' ? 'no-store' : hasSession(request.headers.get('cookie')) ? 'private, no-cache, no-transform' : 'no-cache');
+    // The suspended-pay page (REQ-1272) is never kept, so Back on a shared computer asks again.
+    headers.set('cache-control', path === '/suspended-pay' ? 'private, no-store' : response.headers.get(STALE_HEADER) === 'busy' ? 'no-store' : hasSession(request.headers.get('cookie')) ? 'private, no-cache, no-transform' : 'no-cache');
     const nonce = newNonce();
     headers.set('Content-Security-Policy', cspHeader(nonce, { turnstile: true, connectOrigins: supabaseOrigin(env.NEXT_PUBLIC_SUPABASE_URL), frameAncestors: framed ? 'https:' : undefined, voice: voicePage(path), calls: callPage(path) ? mediaOrigins((env as { LIVEKIT_URL?: string }).LIVEKIT_URL) : undefined }));
     const out = new Response(response.body, { status: response.status, statusText: response.statusText, headers });

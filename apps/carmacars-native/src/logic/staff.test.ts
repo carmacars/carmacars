@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { closeupSeq, nextDamage, clockProblem, elapsed, emptyDraft, firstProblem, reportPayload, sections, type Draft, type JobFacts } from './field.ts';
-import { createPhotoQueue, type QueuedPhoto, type Sent } from './photo-queue.ts';
+import { createPhotoQueue, TOO_OLD, type QueuedPhoto, type Saves, type Sent } from './photo-queue.ts';
+import { finishSave, pathOf, sendDocument } from './photo-finish.ts';
 import { createSaved, mayKeep, type Cipher, type SavedFiles } from './saved.ts';
 import { mapsTo, parkedOf } from './trip.ts';
 import { heldMessage, holdsSales, homeTab, portalPath, tabsFor, staffTabs } from './roles.ts';
@@ -162,6 +163,84 @@ test('REQ-1321: a refused photo stops with the reason and does not hold the othe
   assert.equal(q.waiting()[0]!.error, 'This job is closed.'); assert.equal(q.has('j', 'front', 1), false, 'it must be taken again');
   const again = q.addAndWait(p('signature_staff', 901)); q.as('other'); assert.equal((await again).ok, false, 'never waits for ever after a change of person');
   q.as('u'); q.remove(q.waiting()[0]!.id); assert.equal(q.waiting().length, 0);
+});
+
+test('REQ-1370: several files of one group are all kept; the save waits for every one and gets what arrived', async () => {
+  let online = false; const calls: Array<[string, unknown]> = []; let disk: Saves = { finishes: [], arrived: [] };
+  const q = createPhotoQueue({ load: async () => [], save: () => undefined, drop: () => undefined,
+    send: async (x): Promise<Sent> => (!online ? { ok: false, code: 'offline', message: '' } : x.file === 'bad' ? { ok: false, code: 'refused', message: 'Not a photo.' } : { ok: true, key: `k/${x.file}` }),
+    more: { load: async () => ({ finishes: [], arrived: [] }), save: (x) => { disk = structuredClone(x); },
+      finish: (f, got) => finishSave(f, got, async (_kind, action, p) => { calls.push([action, p]); return { ok: true }; }) } });
+  q.as('u');
+  for (const file of ['a', 'b', 'bad']) q.add({ job: 'j', seq: 500, shot: 'tools', mode: 'photo', many: true, file, type: 'image/jpeg', fields: { tag: 'step:tools' } });
+  assert.equal(q.waiting('j').length, 3, 'one does not take another\'s place');
+  q.finishWhenSent('j', 'job-photos', { job: 'j', done: true, answers: {} });
+  await until(() => q.waiting('j')[0]?.state === 'failed'); assert.equal(calls.length, 0);
+  assert.equal(disk.finishes.length, 1, 'the save is kept on the phone');
+  online = true; await q.run(); await until(() => !!q.waiting('j')[0]?.error);
+  assert.equal(calls.length, 0, 'never saved while a file did not arrive');
+  q.remove(q.waiting('j')[0]!.id); await until(() => !q.saveOf('j'));
+  assert.deepEqual(calls.map((c) => c[0]), ['sfield.act', 'sfield.act']);
+  assert.deepEqual((calls[0]![1] as { p: unknown }).p, { job: 'j', answers: { tools: { photos: ['k/a', 'k/b'] } } });
+  assert.equal((calls[1]![1] as { action: string }).action, 'complete_job');
+});
+
+test('REQ-1370: a form saves with the photos that arrived; a refusal is said once and tried again only when asked', async () => {
+  let refuse = true; let tries = 0; const calls: Array<[string, Record<string, unknown>]> = [];
+  const q = createPhotoQueue({ load: async () => [], save: () => undefined, drop: () => undefined,
+    send: async (x): Promise<Sent> => ({ ok: true, key: `k/${x.file}` }),
+    more: { load: async () => ({ finishes: [], arrived: [] }), save: () => undefined,
+      // an answer with no code is the website's own refusal
+      finish: (f, got) => finishSave(f, got, async (_k, action, p) => { tries++; if (refuse) return { ok: false, message: 'The odometer is too low.' }; calls.push([action, p]); return { ok: true }; }) } });
+  q.as('u');
+  q.add({ job: 'g', seq: 0, shot: 'front', mode: 'photo', many: true, file: 'a', type: 'image/jpeg', fields: { tag: 't1' } });
+  q.finishWhenSent('g', 'form', { call: 'route', action: 'trip.checkin', p: { km: 5, photos: [{ path: pathOf('t1') }, { path: pathOf('removed') }, { path: 'k/old' }] } });
+  await until(() => !!q.saveOf('g')?.error); await q.run();
+  assert.equal(tries, 1, 'not repeated by itself'); assert.equal(q.saveOf('g')!.error, 'The odometer is too low.');
+  refuse = false; q.retry('g'); await until(() => !q.saveOf('g'));
+  assert.deepEqual(calls, [['trip.checkin', { km: 5, photos: [{ path: 'k/a' }, { path: 'k/old' }] }]]);
+  const f = (kind: string, args: object) => ({ group: 'g', who: 'u', kind, args: args as Record<string, unknown> });
+  const got = ['m1', 'm2'].map((tag) => ({ group: 'g', who: 'u', tag, shot: '', seq: 0, key: `k/${tag}` }));
+  const say = async (_k: string, action: string, p: Record<string, unknown>) => { calls.push([action, p]); return { ok: true }; };
+  const selfie = await finishSave(f('form', { call: 'ops', action: 'x', p: { selfie: pathOf('removed') } }), got, say);
+  assert.equal(selfie.ok, false, 'never saved without a photo it needs'); assert.equal(calls.length, 1);
+  const more: Array<Record<string, unknown>> = [];
+  await finishSave(f('accident-media', { number: 'N', incident: 'I', files: [pathOf('m1')] }), got, async (_k, _a, p) => { more.push(p as Record<string, unknown>); return { ok: true }; });
+  assert.deepEqual(more.map((x) => 'save_key' in x), [false], 'a kept answer would leave out the photos added since');
+  await finishSave(f('messages', { side: 'customer', action: 'send', p: {}, words: 'Here', files: ['m1', 'm2'], once: 'o', notEmailed: '' }), got, say);
+  assert.deepEqual(calls.slice(1).map(([, c]) => { const p = c.p as Record<string, unknown>; return [p.body, p.file_id, p.once]; }), [['', 'k/m1', 'm1'], ['Here', 'k/m2', 'm2']]);
+});
+
+test('REQ-1370: a save never goes without a photo: not while files are being added, nor after one grew too old, nor because it was closed', async () => {
+  const saved: string[][] = []; let refuse = false; const now = 100 * 86_400_000; const dropped: string[] = [];
+  const old: QueuedPhoto = { id: 'o', who: 'u', job: 'old', seq: 0, shot: 'a', mode: 'photo', many: true, file: 'old.jpg', type: 'image/jpeg', fields: { tag: 'o' }, at: now - 15 * 86_400_000, state: 'waiting' };
+  const q = createPhotoQueue({ now: () => now, load: async () => [old], save: () => undefined, drop: (f) => { dropped.push(f); },
+    send: async (x): Promise<Sent> => (x.file === 'broken' ? { ok: false, code: 'busy', message: '' } : { ok: true, key: x.file }),
+    more: { load: async () => ({ finishes: [{ group: 'old', who: 'u', kind: 'form', args: {} }], arrived: [] }), save: () => undefined,
+      finish: async (_f, got) => { if (refuse) return { ok: false, code: 'refused', message: 'The odometer is too low.' }; saved.push(got.map((x) => x.key)); return { ok: true, key: '' }; } } });
+  const put = (file: string, job = 'g') => q.add({ job, seq: 0, shot: 's', mode: 'photo', many: true, file, type: 'image/jpeg', fields: { tag: file } });
+  q.as('u'); await q.load(); await flush();
+  assert.equal(q.saveOf('old')!.error, TOO_OLD); assert.deepEqual([dropped, saved], [['old.jpg'], []]);
+  // one the server fails on is tried again and does not hold the others
+  put('broken', 'other'); await q.hold('g', async () => {
+    put('a'); q.finishWhenSent('g', 'form', {}); await until(() => q.arrivedOf('g').length === 1); await flush();
+    assert.deepEqual(saved, [], 'the second file is not in the queue yet'); put('b');
+  });
+  await until(() => saved.length === 1); assert.deepEqual(saved, [['a', 'b']]); assert.equal(q.went('g')!.n, 1);
+  assert.equal(q.waiting('other')[0]!.error, undefined, 'a busy server is not a refusal');
+  refuse = true; put('c'); q.finishWhenSent('g', 'form', {}); await until(() => !!q.saveOf('g')?.error);
+  assert.equal(q.went('g')!.n, 1, 'not told as saved'); q.dropSave('g');
+  assert.deepEqual([q.saveOf('g'), q.arrivedOf('g').map((x) => x.key)], [undefined, ['c']], 'closed: the form still has its photo');
+});
+
+test('REQ-1370: an owner\'s document whose record got no answer is recorded again, not stored twice; a refused file is said', async () => {
+  let starts = 0; let lost = true; let status: number | null = 200; const kept: { ticket?: string } = {};
+  const d = { start: async () => ({ ok: true as const, data: { url: '/u', headers: {}, ticket: `t${++starts}` } }), put: async () => status,
+    done: async () => (lost ? { ok: false as const, code: 'offline', message: '' } : { ok: true as const, data: null }) };
+  assert.equal((await sendDocument(d, kept)).ok, false); lost = false;
+  assert.deepEqual([await sendDocument(d, kept), starts], [{ ok: true, key: 't1' }, 1]);
+  const codeAt = async (s: number | null) => { status = s; const r = await sendDocument(d, {}); return r.ok ? 'ok' : r.code; };
+  assert.deepEqual([await codeAt(null), await codeAt(503), await codeAt(413)], ['offline', 'busy', 'refused']);
 });
 
 test('REQ-1321: kept reads are sealed, one person\'s, a week old at most, and never the Admin\'s or money pages', async () => {

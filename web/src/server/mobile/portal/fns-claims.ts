@@ -1,5 +1,6 @@
 import 'server-only';
 import { pdfLines } from '@/features/tolls/pdf-lines';
+import { openServerPdf, pdfScans } from '@/server/notice-read';
 import type { PortalFn } from './fns';
 import { currentUser } from '@/server/portal/data';
 import { rolesOf } from '@/server/door';
@@ -54,27 +55,9 @@ const pdfRead = async (p: Record<string, unknown>) => {
   const f = p.file as { b64: string };
   const bytes = new Uint8Array(Buffer.from(f.b64, 'base64'));
   const maxPages = Math.max(1, Math.min(40, Number(p.maxPages) || 40));
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false, disableFontFace: true, useWorkerFetch: false, verbosity: 0 }).promise;
+  const doc = await openServerPdf(bytes);
   const { lines, chars } = await pdfLines(doc, maxPages);
-  const pages = Math.min(doc.numPages, maxPages);
-  const scans: Array<string | null> = [];
-  if (chars < 80) {
-    const { PDFDocument, PDFName, PDFDict, PDFRawStream } = await import('pdf-lib');
-    const pd = await PDFDocument.load(bytes, { ignoreEncryption: true });
-    for (const page of pd.getPages().slice(0, pages)) {
-      let best: Uint8Array | null = null;
-      const xo = page.node.Resources()?.lookupMaybe(PDFName.of('XObject'), PDFDict);
-      for (const [, ref] of xo?.entries() ?? []) {
-        const s = pd.context.lookup(ref);
-        if (!(s instanceof PDFRawStream) || s.dict.get(PDFName.of('Subtype')) !== PDFName.of('Image')) continue;
-        const flt = s.dict.get(PDFName.of('Filter'));
-        if (flt !== PDFName.of('DCTDecode') && !String(flt).includes('DCTDecode')) continue;
-        if (!best || s.contents.length > best.length) best = s.contents;
-      }
-      scans.push(best && best.length < 3_300_000 ? Buffer.from(best).toString('base64') : null);
-    }
-  }
+  const scans = chars < 80 ? (await pdfScans(bytes, Math.min(doc.numPages, maxPages))).map((b) => (b && b.length < 3_300_000 ? Buffer.from(b).toString('base64') : null)) : [];
   return { ok: true, data: { lines, chars, pages: doc.numPages, scans } };
 };
 

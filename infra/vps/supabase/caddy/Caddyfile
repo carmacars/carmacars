@@ -41,6 +41,25 @@
 		}
 	}
 	respond @auth_other `{"code":403,"error_code":"not_here","msg":"Sign in on carmacars.ca or in the app."}` 403
+	# REQ-561: the database functions a visitor's browser calls (BROWSER_FUNCTIONS in web/src/lib/db/repo.ts, kept the same by
+	# postgrest.test.ts). Anything else from outside is refused: the page reads (fleet, site_facts, seo_links and the like) are
+	# the website's server's, and a flood of them held every connection that visitors' searches and prices need (Dec 23).
+	@rest_other {
+		path /rest/*
+		not remote_ip private_ranges
+		not method OPTIONS
+		not path /rest/v1/rpc/public_vehicle_calendar /rest/v1/rpc/quote_booking /rest/v1/rpc/addons_for_car /rest/v1/rpc/search_available /rest/v1/rpc/handover_places /rest/v1/rpc/booking_car /rest/v1/rpc/sample_car_match /rest/v1/rpc/car_type_prices /rest/v1/rpc/vehicle_photos_public /rest/v1/rpc/owner_calc_data
+		not path /rest/v1/rpc/record_cookie_choice /rest/v1/rpc/record_cookie_notice /rest/v1/rpc/cookie_choice /rest/v1/rpc/chat_poll /rest/v1/rpc/chat_typing /rest/v1/rpc/chat_greeting /rest/v1/rpc/live_poll /rest/v1/rpc/game_cfg /rest/v1/rpc/game_start /rest/v1/rpc/game_reveal
+		# the checks of the workflows (vps-health, vps-ops, ci) and what they do with the server key, which the database checks
+		not path /rest/v1/rpc/site_settings_public /rest/v1/rpc/server_* /rest/v1/rpc/photo_render_backfill
+		# infra/vps/bin/server-update asks from the host itself
+		not {
+			method GET
+			path /rest/v1/public_vehicle_listings
+			expression `{query} == "select=*&limit=1"`
+		}
+	}
+	respond @rest_other `{"code":"not_here","message":"Not open from outside."}` 403
 	reverse_proxy kong:8000 {
 		# Edge Functions may run 150 s (calendar-sync allows 120 s)
 		transport http {

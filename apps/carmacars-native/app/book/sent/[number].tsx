@@ -113,7 +113,7 @@ export default function Sent() {
               <Step h={h} who={i === 2 ? SENT.you : T.brand}>{t}{i === 0 ? SENT.replyLine(T) : null}{i === 1 ? <>{SENT.byEmail}{email}. {SENT.offerLine(T)}</> : null}{i === 2 ? SENT.takenLine : null}</Step>
             </Appear>))}
           {r?.coverage === '5' ? null : <Step h={SENT.coverage} who={SENT.you}>{SENT.coverageBody(T)}{r ? SENT.coverageOption[r.coverage] ?? '' : ''}</Step>}
-          <Step h={SENT.pickupDay} who={SENT.both}>{SENT.pickupDayBody(T)}</Step>
+          <Step h={SENT.pickupDay} who={SENT.both}>{SENT.pickupDayBody}</Step>
 
           {r ? (
             <View style={{ marginTop: space.lg }}>
