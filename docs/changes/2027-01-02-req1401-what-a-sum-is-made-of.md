@@ -4,6 +4,8 @@
 - The Finance agent reads the same lines and writes them in its request. Until now our own message check refused them.
 - The Finance agent writes down what we pay a partner for a booking (connector action set_partner_cost, previewed first): with where the figure comes from, never over a figure a person wrote, never a second time. It pays nobody.
 
+One partner cost is in the books once (REQ-1486, 8026): with the cost on the booking, an agent can't also file the partner's invoice or add it as an expense, and the other way round. An invoice that would file itself waits in Vendor invoices to sort and says why. A person may still file it.
+
 ## Guides
 
 `renter/sign-and-pay` has one line about the list on the pay page.

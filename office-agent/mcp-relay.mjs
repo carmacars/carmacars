@@ -185,8 +185,23 @@ const OPEN = ['requested', 'offered', 'tentative', 'pending_payment', 'confirmed
 const money = (c) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const lastDay = (day, at) => { const local = new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); return new Date(Date.parse(at) + Date.parse(day) - Date.parse(local)).toISOString(); };
 const UBER_WEEK = 40000, DRIVES = /\b(?:uber|lyft|door ?dash|skip ?the ?dishes|instacart|ride ?-?shar(?:e|ing)|delivery driv(?:er|ing)|hopp)\b/i;
-/** REQ-1401: what a sum is made of may be said only beside the sum that is asked for now: a total or a part already paid is never the debt. */
-const withParts = (body, { cents, made = [] }) => new Set([...cents, ...made.filter((m) => amountsIn(body).some((c) => m.open.includes(c))).flatMap((m) => m.parts)]);
+/** REQ-1401: what a sum is made of may be said only in the sentence that also says what is open now, and never as the debt itself: "$540.00 in
+ * all, $300.00 paid, $240.00 open" goes, "$540.00 owing" and "pay $540.00" do not. */
+const AS_DEBT = /\b(?:owes?|owed|owing|pay|be paid|send|transfer|outstanding|balance|due|open|unpaid|left|remain(?:s|ing)?|still)\b/i;
+const withParts = (body, { cents, made = [] }) => {
+  const ok = new Set(cents);
+  const no = new Set();
+  for (const part of String(body ?? '').split(/(?<=[.!?])(?<!\bincl\.)\s+/i)) {
+    const named = amountsIn(part);
+    for (const piece of part.split(/[,;:()]\s+|\s\(|\s(?:and|of which|so)\s/i)) for (const c of amountsIn(piece)) {
+      const at = made.filter((x) => x.parts.includes(c));
+      if (!at.length || cents.has(c)) continue;
+      (at.some((x) => x.open.some((o) => o > 0 && named.includes(o))) && !AS_DEBT.test(piece) ? ok : no).add(c);
+    }
+  }
+  for (const c of no) ok.delete(c);
+  return ok;
+};
 async function record(convo, opts) {
   const ask = async (name, args) => { const r = await forward({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, opts); if (refusal(r)) throw new Error(refusal(r)); return JSON.parse(r.result.content[0].text); };
   const th = await ask('message_thread', { convo });

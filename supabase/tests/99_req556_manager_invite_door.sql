@@ -2424,9 +2424,11 @@ select test.eq('REQ-1538: Tech has the first alert of the booking', (select stri
 select pg_temp.run('todo', gen_random_uuid()::text, 'rq1538 CC-99001 tool two', 'hand_back', 'There is no tool for that step either.', 'tool_missing');
 select test.eq('REQ-1538: a second one for Tech is noted on it', (select string_agg(queue, ',') from tasks where task_type = 'agent_handback' and status = 'open'), 'tech');
 select pg_temp.run('inbox', 'p:rq1538t@1', 'rq1538 CC-99001 dates two', 'hand_back', 'A decision is needed on the dates.');
-select test.eq('REQ-1538: one that asks a person makes it that person''s, still one alert',
-  (select string_agg(queue || '/' || title || '/' || (detail like '%decision is needed%no tool for that step%')::text, ',') from tasks where task_type = 'agent_handback' and status = 'open'),
-  'cs/An agent needs a person: rq1538 CC-99001 dates two/true');
+-- since 8011 (REQ-1559) a person is asked by a question, not by an alert: Tech keeps its one alert and the person gets one open question
+select test.eq('REQ-1538: one that asks a person asks them once, and Tech still has the one alert',
+  (select string_agg(queue, ',') from tasks where task_type = 'agent_handback' and status = 'open') || '/' ||
+  (select count(*) from agent_questions where title = 'rq1538 CC-99001 dates two' and status = 'open'),
+  'tech/1');
 update tasks set status = 'done', completed_at = now() where task_type = 'agent_handback' and status = 'open';
 
 -- found in review: a waiting item is taken when the customer's car words are in the item, and nothing is passed on in silence
