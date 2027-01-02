@@ -20,21 +20,25 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
+update notification_catalogue set trigger_text = trigger_text || ' Active staff (and, once switched on, owners without a WhatsApp group) get the approved words and their points, never a code, on the ten holidays of REQ-1534.'
+ where code = 'marketing_greeting';
+
 -- ------------------------------------------------------------------ 1. the words, apart from the renter's: a sale written into those never reaches an owner
 alter table holiday_greetings add column team_message text check (length(btrim(team_message)) between 10 and 400);
 comment on column holiday_greetings.team_message is 'REQ-1534 (8041): the approved words to owners and staff. Empty: they are not greeted on this day.';
-update holiday_greetings h set team_message = v.message from (values
-  ('new_year', 'Happy New Year! 🎉 A new year is like a full tank: what matters is where you take it. Wishing you and your family a year of good health and open roads.'),
-  ('eid_al_fitr', 'Eid Mubarak! 🌙 After a month of discipline, may the road ahead be smooth. Wishing you and your family a joyful Eid.'),
-  ('family_day', 'Happy Family Day! The best seats in any car are filled with the people you love. Enjoy the day together.'),
-  ('good_friday', 'Wishing you a peaceful Good Friday. Some days are for slowing down and taking the scenic route.'),
-  ('easter', 'Happy Easter! 🐣 Spring is nature''s fresh start, no jump cables needed. Wishing you and your family a bright day.'),
-  ('eid_al_adha', 'Eid Mubarak! 🌙 What we give with an open heart always finds its way back. Wishing you and your family a blessed Eid.'),
-  ('canada_day', 'Happy Canada Day! 🇨🇦 A big country is a good excuse for a long drive. Enjoy the day and the fireworks.'),
-  ('labour_day', 'Happy Labour Day! Even the hardest working engine needs to cool down. Enjoy the day off.'),
-  ('thanksgiving', 'Happy Thanksgiving! 🍂 Gratitude is the one thing that gets better mileage the more you use it. We''re thankful for you.'),
-  ('christmas', 'Merry Christmas! 🎄 The best gifts don''t fit in a trunk. Wishing you and your family a warm and peaceful day.')
-) v(code, message) where h.code = v.code;
+-- the words are written by the same kind of lock as the column: no update runs while the table is locked
+alter table holiday_greetings alter column team_message type text using case code
+  when 'new_year' then 'Happy New Year! 🎉 A new year is like a full tank: what matters is where you take it. Wishing you and your family a year of good health and open roads.'
+  when 'eid_al_fitr' then 'Eid Mubarak! 🌙 After a month of discipline, may the road ahead be smooth. Wishing you and your family a joyful Eid.'
+  when 'family_day' then 'Happy Family Day! The best seats in any car are filled with the people you love. Enjoy the day together.'
+  when 'good_friday' then 'Wishing you a peaceful Good Friday. Some days are for slowing down and taking the scenic route.'
+  when 'easter' then 'Happy Easter! 🐣 Spring is nature''s fresh start, no jump cables needed. Wishing you and your family a bright day.'
+  when 'eid_al_adha' then 'Eid Mubarak! 🌙 What we give with an open heart always finds its way back. Wishing you and your family a blessed Eid.'
+  when 'canada_day' then 'Happy Canada Day! 🇨🇦 A big country is a good excuse for a long drive. Enjoy the day and the fireworks.'
+  when 'labour_day' then 'Happy Labour Day! Even the hardest working engine needs to cool down. Enjoy the day off.'
+  when 'thanksgiving' then 'Happy Thanksgiving! 🍂 Gratitude is the one thing that gets better mileage the more you use it. We''re thankful for you.'
+  when 'christmas' then 'Merry Christmas! 🎄 The best gifts don''t fit in a trunk. Wishing you and your family a warm and peaceful day.'
+end;
 
 -- ------------------------------------------------------------------ 2. the group of an owner, and a message to a group in the WhatsApp queue
 alter table owners add column whatsapp_group_name text check (length(btrim(whatsapp_group_name)) between 1 and 100);
@@ -172,8 +176,6 @@ select pg_temp.patch_fn('app.job_holiday_greetings(timestamptz)'::regprocedure,
      and not (g.team_message is not null and exists (select 1 from app.holiday_team_people(g.code, v_today) t where (t.email = m.email or t.user_id = m.user_id)
                        and (not t.is_owner or t.group_name is not null or coalesce((select s.email_owners from holiday_greeting_settings s limit 1), false))));$n$);
 
-update notification_catalogue set trigger_text = trigger_text || ' Active staff (and, once switched on, owners without a WhatsApp group) get the approved words and their points, never a code, on the ten holidays of REQ-1534.'
- where code = 'marketing_greeting';
 
 revoke all on function app.greeting_wa_pending(timestamptz), app.holiday_team_people(text, date), app.holiday_team_greet(text, date, timestamptz) from public, anon, authenticated;
 grant execute on function app.greeting_wa_pending(timestamptz), app.holiday_team_people(text, date), app.holiday_team_greet(text, date, timestamptz) to service_role;

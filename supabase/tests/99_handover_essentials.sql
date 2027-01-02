@@ -50,7 +50,7 @@ select app.essentials_sweep(test.he_at('2027-03-10 18:30'));
 select test.eq('one task, not one per run', (select count(*) from tasks where booking_id = test.id('booking:CC-HE1') and task_type = 'handover_essentials'), 1::bigint);
 
 -- done: the list says so, nothing more is sent
-update booking_drivers set identity_verified_on = current_date where booking_id = test.id('booking:CC-HE1');
+update booking_drivers set identity_verified_on = current_date where booking_id = test.id('booking:CC-HE1');   -- date-safe: only that it is filled in counts
 update bookings set agreement_on_paper = true where booking_number = 'CC-HE1';
 insert into deposits (booking_id, amount_cents, method, status, taken_at) values (test.id('booking:CC-HE1'), 50000, 'card_hold', 'held', now());
 select test.eq('all three done: ready for the handover', app.handover_essentials(test.id('booking:CC-HE1')) ->> 'ready_for_handover', 'true');

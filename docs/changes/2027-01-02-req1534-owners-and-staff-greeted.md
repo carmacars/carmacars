@@ -7,7 +7,7 @@ On the ten holidays with approved words (next: Family Day, February 15, 2027), e
 - An owner who also rents gets this greeting, not the one with a code.
 
 ## Guides
-- `admin/` Promo calendar: one sentence on owners and staff.
+- `admin/advertising-and-owner-recruitment`: one sentence on owners and staff.
 
 ## For admins
 - On ten major holidays, owners are greeted in their own WhatsApp group, and staff by email, with their holiday points and no code.
