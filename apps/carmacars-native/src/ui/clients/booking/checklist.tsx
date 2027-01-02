@@ -9,6 +9,7 @@ import { Appear, Button, Chip, Field, Notice, Pair, Wrap } from '@/ui/kit';
 import { SignaturePad } from '@/ui/inputs';
 import { useKept } from '@/ui/use-kept';
 import { money } from '@/logic/format';
+import { closeupSeq, nextDamage } from '@/logic/field';
 import type { ClientComp } from '../types';
 import { NOT_KEPT, queuePhotos, useJobPhotos } from '@/photo-queue';
 import { pickMedia } from '@/ui/account/media';
@@ -56,7 +57,6 @@ const linkWhen = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: '
 /** What the server already has of a started report, beside the readings. */
 const KEPT = ['licence_seen', 'card_seen', 'renter_signature_ref', 'staff_signature_ref', 'notes', 'odour', 'belongings_found', 'car_diagram'] as const;
 const strip = (r: Report) => { const o: Record<string, unknown> = { ...r }; for (const k of Object.keys(o)) if (o[k] === undefined || o[k] === '') delete o[k]; return o; };
-const damageSeqs = (ds: Damage[]): Array<[string, number]> => ds.filter((d) => d.is_new).map((d, i) => [d.label, 20 + i]);
 type Raw = { ok?: boolean; key?: string; message?: string };
 
 const Mark = ({ ok }: { ok: boolean | undefined }) => (
@@ -239,7 +239,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
   });
 
   const count = new Set([...(j.report?.photos ?? []).filter((x) => x.shot !== 'damage_closeup' && !x.shot?.startsWith('clean_')).map((x) => x.storage_path ?? String(x.seq)), ...q.added]).size + q.waiting.filter((x) => x.mode === 'add').length;
-  const closeupsMissing = damages.filter((d) => d.is_new && !damageSeqs(damages).some(([l, s]) => l === d.label && has(s)));
+  const closeupsMissing = damages.filter((d) => d.is_new && !has(closeupSeq(d.label)));
   const cleanPhotos = CLEAN_SHOTS.filter((_, i) => has(CLEAN_SEQ0 + i)).length;
   const cleanNeed = pickup ? null : cleanMissing(r.cleanliness, cleanPhotos, r.clean_description);
   const oldDamages = pickup ? j.baseline_damages : j.pickup?.damages ?? [];
@@ -459,7 +459,7 @@ function Damages({ damages, setDamages, save, has, photo, old, oldLabel }: { dam
   const add = async () => {
     setErr(null);
     if (f.description.trim().length < 3) { setErr('Describe the damage.'); return; }
-    const d: Damage = { label: `D${damages.filter((x) => x.is_new).length + 1}`, location: f.location, kind: f.kind, size_cm: f.size ? Number(f.size) : null, description: f.description.trim(), position: null, is_new: true };
+    const d: Damage = { label: nextDamage(damages), location: f.location, kind: f.kind, size_cm: f.size ? Number(f.size) : null, description: f.description.trim(), position: null, is_new: true };
     const r = await save({ damages: [d] });
     if (!r.ok) { setErr(r.message || 'Not saved.'); return; }
     setDamages([...damages, d]); setF({ ...f, size: '', description: '' });
@@ -467,10 +467,10 @@ function Damages({ damages, setDamages, save, has, photo, old, oldLabel }: { dam
   return (
     <View>
       {old.length > 0 ? old.map((d) => <Small key={d.label}>{oldLabel}: <B>{d.label}</B> {d.location}, {d.description}</Small>) : null}
-      {damages.filter((d) => d.is_new).map((d, i) => (
+      {damages.filter((d) => d.is_new).map((d) => (
         <View key={d.label} testID={`damage-${d.label}`} style={{ marginVertical: space.sm }}>
           <Text style={type.body}><B>{d.label}</B> {d.location}, {d.kind}{d.size_cm ? `, ${d.size_cm} cm` : ''}: {d.description}</Text>
-          <Button label={has(20 + i) ? 'Close-up taken: retake' : 'Take the close-up'} variant="outline" onPress={() => void photo(20 + i, 'damage_closeup', d.label)} testID={`closeup-${d.label}`} />
+          <Button label={has(closeupSeq(d.label)) ? 'Close-up taken: retake' : 'Take the close-up'} variant="outline" onPress={() => void photo(closeupSeq(d.label), 'damage_closeup', d.label)} testID={`closeup-${d.label}`} />
         </View>))}
       <Label>Add new damage</Label>
       <Select label="Where" value={f.location} options={LOCATIONS.map((x) => [x, x] as [string, string])} onChange={(v) => setF({ ...f, location: v })} testID="damage-location" />
