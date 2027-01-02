@@ -27,6 +27,12 @@ async function ourNumber(): Promise<string | null> {
   return ours.n;
 }
 
+/** REQ-1555: our number is connected and answers by itself. */
+export async function whatsappAnswers(): Promise<boolean> {
+  if (!env().TELNYX_API_KEY || !env().TELNYX_PUBLIC_KEY) return false;
+  const c = (await rpc('server_meta_messaging', {}, SR)) as unknown as { whatsapp_phone_id: string | null; on: { whatsapp: boolean } } | null;
+  return !!c?.whatsapp_phone_id && c.on.whatsapp;
+}
 /** REQ-1536: the door of one text. A person who wrote on WhatsApp is answered there, and a staff alert tries WhatsApp first; null: by text. */
 async function byWhatsapp(r: Send): Promise<{ id: string | null } | null> {
   const key = env().TELNYX_API_KEY;

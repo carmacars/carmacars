@@ -14420,6 +14420,16 @@
   "test": "supabase/tests/99_booking_moments.sql (REQ-1535), supabase/tests/99_phone_gate.sql (the welcome text fits in one part)"
  },
  {
+  "id": "REQ-1555",
+  "title": "Every agent can use WhatsApp with anybody (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027, 8:35 pm Toronto (the owner, project chat)",
+  "done_when": "live and connected, a renter, a lead, an owner and a staff member each have a WhatsApp conversation with an agent, one started by us reaches somebody who did not write that day, and no message gets two answers.",
+  "reason": "migrations/8006_req1555_whatsapp_for_every_agent.sql, web/src/server/whatsapp-intake.ts, web/src/app/api/webhooks/whatsapp/route.ts; waits for its release and for the number to be connected (the owner opens the account, REQ-1536)",
+  "test": "supabase/tests/99_booking_moments.sql (REQ-1555), web/src/features/phone/phone.test.ts"
+ },
+ {
   "id": "REQ-1536",
   "title": "WhatsApp answers staff, owners and renters the way texts do (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

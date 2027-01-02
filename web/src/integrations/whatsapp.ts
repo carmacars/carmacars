@@ -20,7 +20,7 @@ export async function verifyWhatsapp(raw: string, sig: string | null, ts: string
 
 export interface WhatsAppEvent { event_id: string; type: 'message.received' | 'message.delivered'; direction: 'in' | 'out'; quo_id: string; their_number: string | null; text: string; at: string | null }
 export interface WhatsAppFile { sender: string; url: string | null; mediaId: string | null; caption: string }
-export interface WhatsAppDelivery { ours: string | null; event?: WhatsAppEvent; file?: WhatsAppFile; status?: { id: string; status: 'delivered' | 'read' | 'failed'; error: string | null } }
+export interface WhatsAppDelivery { ours: string | null; event?: WhatsAppEvent; file?: WhatsAppFile; picture?: boolean; status?: { id: string; status: 'delivered' | 'read' | 'failed'; error: string | null } }
 const SAID: Record<string, string> = { image: '(picture)', video: '(video)', audio: '(voice message)', document: '(document)', sticker: '(sticker)', location: '(location)', contacts: '(contact card)' };
 const phone = (v: unknown) => e164(str(v) ?? str(obj(v).phone_number) ?? str(obj(arr(v)[0]).phone_number));
 
@@ -44,6 +44,7 @@ export function readWhatsapp(raw: unknown): WhatsAppDelivery | null {
   const their = out ? phone(p.to) : phone(p.from) ?? phone(m.from), s = Number(m.timestamp);
   const at = Number.isFinite(s) && s > 0 ? new Date(s * 1000).toISOString() : str(p.received_at) ?? str(d.occurred_at);
   return { ours: out ? phone(p.from) : phone(p.to),
+    ...(type === 'image' && !out ? { picture: true } : {}),
     event: { event_id: `wa:${id}`, type: out ? 'message.delivered' : 'message.received', direction: out ? 'out' : 'in', quo_id: id, their_number: their, text: text.slice(0, 4000), at },
     ...(!out && their && (type === 'image' || type === 'document') ? { file: { sender: their, url: str(said.url), mediaId: str(said.id), caption: (str(said.caption) ?? '').slice(0, 1000) } } : {}) };
 }

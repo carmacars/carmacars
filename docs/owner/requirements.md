@@ -17499,6 +17499,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_booking_moments.sql (REQ-1535), supabase/tests/99_phone_gate.sql (the welcome text fits in one part)
 - Done when: on the live site an automatic staff text whose alert was opened is not sent, one whose alert was not opened goes after its wait, and a new welcome text fits in one part.
 
+### REQ-1555 Every agent can use WhatsApp with anybody (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 8:35 pm Toronto (the owner, project chat)
+- Owner: "The WhatsApp linking shouldn't just be for messaging O1 motors and Salga City. It should be for letting all agents communicate with anybody through WhatsApp. And I just want to confirm that all agents have access to text and live chat and email and WhatsApp, right? It's not just the customer service one. And we should also name each agent. I don't know how many agents there are at the moment, but they should each have a name."
+- Here: WhatsApp. Which agent has which channel, and the names, are the agents thread's own REQ.
+- Rule: groups go through the phone link of the server, private chats through Meta's official connection (REQ-1536). The link sends no automatic answers to customers. One message gets one answer, whichever of the two sees it.
+- Rule: an agent answers on WhatsApp whoever wrote there, and can choose WhatsApp for anybody we know or who wrote to us. Not delivered: it goes as a text. STOP, one agent per person and the limits are those of texts.
+- Done when: live and connected, a renter, a lead, an owner and a staff member each have a WhatsApp conversation with an agent, one started by us reaches somebody who did not write that day, and no message gets two answers.
+- Proof: supabase/migrations/8006_req1555_whatsapp_for_every_agent.sql, web/src/server/whatsapp-intake.ts, web/src/app/api/webhooks/whatsapp/route.ts; waits for its release and for the number to be connected (the owner opens the account, REQ-1536)
+- Test: supabase/tests/99_booking_moments.sql (REQ-1555), web/src/features/phone/phone.test.ts
+
 ### REQ-1536 WhatsApp answers staff, owners and renters the way texts do (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 12:10 pm Toronto (the owner)

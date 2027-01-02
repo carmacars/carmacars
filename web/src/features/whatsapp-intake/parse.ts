@@ -34,3 +34,7 @@ export function parseIntake(raw: string): Intake | null {
 
 /** Text worth sending to the site from a chat with no photo: only these ever leave the server's poster. */
 export const WORTH_FORWARDING = /^\s*(bug|receipt)\b|\bCC[-\s]?\d{3,7}\b/i;
+
+/** REQ-1555: with our number on Meta's platform too, the linked phone keeps what it alone can do (several photos at once, bug reports, receipts): a
+ *  message that says so, or a photo with no words. Everything else is the webhook's. */
+export const linkedPhoneTakes = (words: string, picture: boolean): boolean => WORTH_FORWARDING.test(words) || (picture && !words.trim());

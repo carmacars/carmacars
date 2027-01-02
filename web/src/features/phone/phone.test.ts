@@ -5,6 +5,7 @@ import { SAMPLES, OUR, THEM } from './samples.ts';
 import { ensureWebhook, listNumbers, sendText, QuoError } from './quo-api.ts';
 import { sendSocialOutbox, type SocialRow } from '../../server/social-outbox-send.ts';
 import { readWhatsapp, sendWhatsapp, verifyWhatsapp } from '../../integrations/whatsapp.ts';
+import { linkedPhoneTakes } from '../whatsapp-intake/parse.ts';
 
 // Quo (migration 0085): signatures, the sample payloads of Quo's documentation and the API client.
 const SECRET = 'whsec_' + Buffer.from('a test signing secret of 32 bytes!').toString('base64');
@@ -172,7 +173,10 @@ test('WhatsApp: a signed delivery is read as a message, an answer typed on the p
   const q = got({ foreign_id: 'm1', timestamp: '1798800000', type: 'text', text: { body: 'Is the Civic free?' } });
   assert.deepEqual([q?.ours, q?.event?.type, q?.event?.quo_id, q?.event?.their_number, q?.event?.text], [US, 'message.received', 'm1', HIM, 'Is the Civic free?']);
   const pic = got({ foreign_id: 'm2', type: 'image', image: { id: 'f', caption: 'my licence' } });
-  assert.deepEqual([pic?.event?.text, pic?.file?.mediaId], ['(picture) my licence', 'f']);
+  assert.deepEqual([pic?.event?.text, pic?.file?.mediaId, pic?.picture], ['(picture) my licence', 'f', true]);
+  // REQ-1555: the linked phone and Telnyx both see a private chat, and for every message exactly one of them answers staff
+  const words: [string, boolean, boolean][] = [['CC-12345 in', true, true], ['', true, true], ['bug the page is blank', false, true], ['receipt', true, true], ['214.50 hst 24.68 brakes', true, false], ['Who picks up the Civic?', false, false]];
+  assert.deepEqual(words.map(([w, p]) => linkedPhoneTakes(w, p)), words.map((w) => w[2]));
   assert.equal(got({ foreign_id: 'm3', type: 'reaction', reaction: { emoji: 'ok' } }), null);
   assert.equal(got({ foreign_id: 'm4', group_id: 'g', type: 'text', text: { body: 'in a group' } }), null);
   assert.equal(got({ foreign_id: 'm5', from_user_id: 'CA.1', type: 'text', text: { body: 'number hidden' } }, { from: {} })?.event?.their_number, null);
