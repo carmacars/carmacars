@@ -50,3 +50,16 @@ select pg_temp.patch_fn('app.unanswered_rows(timestamptz)'::regprocedure,
 -- 4
 update task_rules set queue = 'tech', admin_only = false where task_type in ('follow_ups_late', 'agent_over_person');
 update tasks set queue = 'tech' where task_type in ('follow_ups_late', 'agent_over_person') and status in ('open', 'in_progress', 'waiting') and queue = 'admin';
+
+-- 5. Owner Jan 2 2027 1:14 pm: "there's no actionable button". A question about money or safety had no answers, only a To do with
+--    nothing to press. It has the answers now. An answer is a decision the agent acts on: the To do stays, and money out is
+--    still only prepared for an Admin to approve.
+select pg_temp.patch_fn('app.agent_question_open(public.agent_escalations,text,text,jsonb,uuid)'::regprocedure,
+  $q$case when p_task is not null then '[]'::jsonb else app.agent_question_options(a -> 'options') end$q$, $q$app.agent_question_options(a -> 'options') /* 8057 */$q$);
+select pg_temp.patch_fn('app.agent_question_open(public.agent_escalations,text,text,jsonb,uuid)'::regprocedure, $q$p_task is null, v_soon$q$, $q$true, v_soon$q$);
+select pg_temp.patch_fn('app.agent_question_answer(uuid,uuid,text,text,text)'::regprocedure,
+  $q$  if q.money_task_id is not null then raise exception 'Open the To do: this is approved there, not with an answer' using errcode = '22023'; end if;$q$, '');
+update agent_questions set options = app.agent_question_options(null), allow_text = true where status = 'open' and jsonb_array_length(options) = 0;
+
+-- 6. A job that is not confirmed is the field person's and the fleet's, not an Admin's
+update staff_alert_rules set who = '{assigned,fn:fleet}' where rule = 'field_job_not_covered';

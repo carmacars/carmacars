@@ -24,7 +24,7 @@ export function AskCard({ q, refresh, onRecord, titleId }: { q: Ask; refresh: st
         {q.allow_text && <Act ops action="ask_answer" payload={{ id: q.id }} label="Type an answer" title="Your answer" submitLabel="Send" fields={[{ name: 'text', label: 'What should the agent do?', type: 'textarea', required: true }]} refresh={refresh} testId="ask-text" done={titleId ? '' : 'Sent. The agent gets on with it now.'} />}
       </div>
       <p className="ask__links">
-        {q.url && <Link prefetch={false} className={`btn btn--sm ${q.money_task_id ? 'btn--primary' : 'btn--ghost'}`} href={q.url} onClick={onRecord} data-testid="ask-open">{openWords(q.entity)}</Link>}
+        {q.url && <Link prefetch={false} className={`btn btn--sm ${q.money_task_id && !q.options.length ? 'btn--primary' : 'btn--ghost'}`} href={q.url} onClick={onRecord} data-testid="ask-open">{openWords(q.entity)}</Link>}
       </p>
       <div className="ask__later"><span className="small muted">Ask me again</span>
         {LATER.map(([k, label]) => <Act key={k} ops action="ask_later" payload={{ id: q.id, for: k }} label={label} variant="quiet" refresh={refresh} testId={`ask-later-${k}`} done={titleId ? '' : 'Put off for you. The others can still answer.'} />)}

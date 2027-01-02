@@ -25,3 +25,15 @@ select test.ok('"Respect" asks nothing, a question still does',
   app.message_is_closing('Respect.') and not app.message_is_closing('With respect, where is my deposit?'));
 select test.eq('the agents own faults go to the tech queue',
   (select count(*) from task_rules where task_type in ('follow_ups_late', 'agent_over_person') and queue = 'tech'), 2::bigint);
+
+-- a question about money has answers to tap, and answering it leaves its To do for the approval
+insert into tasks (queue, task_type, title) values ('finance', 'agent_handback', 'quiet money to do');
+insert into agent_escalations (role, source, source_ref, title, detail) values ('finance', 'staff', null, 'quiet money', 'quiet money');
+select app.agent_question_open(e, 'Refund them $50?', 'money_out', null, (select id from tasks where title = 'quiet money to do'))
+  from agent_escalations e where e.title = 'quiet money';
+select test.ok('the money question has answers to tap',
+  (select jsonb_array_length(options) >= 2 and allow_text from agent_questions where money_task_id = (select id from tasks where title = 'quiet money to do')));
+select app.agent_question_answer(test.id('quiet_admin'), id, 'go', null, 'web') from agent_questions where money_task_id = (select id from tasks where title = 'quiet money to do');
+select test.eq('an Admin''s tap answers it and the To do stays open',
+  (select q.status || '|' || t.status from agent_questions q join tasks t on t.id = q.money_task_id where t.title = 'quiet money to do'), 'answered|open');
+select test.eq('an unconfirmed job rings no Admin', (select who::text from staff_alert_rules where rule = 'field_job_not_covered'), '{assigned,fn:fleet}');

@@ -18126,4 +18126,5 @@ Widened the same day (not built yet; waits for the usage reset):
   6. First and last month invoice (5): needs a default rule from the owner.
   7. Stay with a person: prepared money (12), card purchases of cover and tickets (12 with missing cover), car out unpaid (2), account deletions (4), override (1), payroll and CRA (3).
 - Live check for this part comes with its build.
+- Also asked Jan 2 1:14 pm (the owner): "I clicked it and it didn't go anywhere. And then I went on the app and I clicked alerts and I found it, clicked it, and there's no actionable button." Built: an agent question about money or safety has answer buttons; an unconfirmed field job alerts the field person and the fleet, not an Admin (migration 8057, web/src/features/ask/AskCard.tsx; Test: supabase/tests/99_req1568_site_faults_quiet.sql). Not reproduced: the phone tap that opened nothing.
 
