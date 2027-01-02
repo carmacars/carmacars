@@ -7,7 +7,7 @@ Airwallex can pay 407 ETR as a bill payment straight from the wallet. The site n
 - While a bill is being sent, its "Pay 407" To do says not to pay it by hand. When it arrives, each notice is recorded as paid and the To do closes.
 
 ## Guides
-Admin: Automatic releases, "407 bills".
+`admin/automatic-releases`: the section "407 bills".
 
 ## For Admin
 - The 407 bill can be paid from the Airwallex wallet by itself. It is off until an Admin sets the limits under Automatic releases.
