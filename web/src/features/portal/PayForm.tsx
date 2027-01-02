@@ -14,7 +14,7 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 // number never touches our pages); locally the fake adapter stands in with the usual test card numbers.
 // The card is authorized here; the server confirms the booking and only then captures.
 
-export function PayForm({ number, amountCents, depositCents, coverageOption = null, debitOk = false }: { number: string; amountCents: number; depositCents: number; coverageOption?: number | null;
+export function PayForm({ number, amountCents, coverageOption = null, debitOk = false }: { number: string; amountCents: number; coverageOption?: number | null;
   /** 0093 and 0230: this booking takes a debit card (a car marked no credit card needed, an Admin's override or the site-wide setting) */ debitOk?: boolean }) {
   const router = useRouter();
   const [p, setP] = useState<StartedPayment | null>(null);
@@ -160,7 +160,7 @@ export function PayForm({ number, amountCents, depositCents, coverageOption = nu
         </div>
       ) : <div className="pt-cardwrap"><div className="pt-cardbox" ref={mount} role="group" aria-label="Card details" />{!p && <div className="skeleton sk-line" aria-hidden="true" />}</div>}
       {p?.coverageNetwork && <p className="alert alert--warn" role="note" data-testid="pay-coverage-network"><span>{coverageNetworkNotice(p.coverageNetwork.label)}</span></p>}
-      <p className="small">This card becomes your Card on File for the {money(depositCents)} deposit hold on the day of pickup and any later charges, as you authorized when signing.</p>
+      <p className="small">This card becomes your Card on File for the deposit hold on the day of pickup and any later charges, as you authorized when signing.</p>
       {debitOk && coverageOption !== 2 && <p className="small muted" data-testid="pay-debit-note">With a debit or prepaid card, the deposit hold lowers the money available on your card or account until it is released, and the release can take several business days.</p>}
       {msg && <p className={`alert ${msg.kind === 'wait' ? 'alert--warn' : 'alert--error'}`} role={msg.kind === 'wait' ? 'status' : 'alert'} data-testid="pay-message"><span>{msg.text}
         {msg.coverage && <> <a className="link" href={`/account/bookings/${encodeURIComponent(number)}/verify#pt-cov`}>Change how the car is covered</a></>}</span></p>}

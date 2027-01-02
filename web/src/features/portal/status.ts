@@ -4,6 +4,7 @@ import { money } from '@/lib/format';
 import { expiredWords } from '@/features/offers/pickup-passed';
 import { sentence } from './now';
 import { signPayOf, signPayOpen, signPayWords, type SignPay } from './sign-pay';
+import { stillNeededOf } from './still-needed';
 
 // What each status means to the renter and what to do next (02-booking-and-renter.md sections 2 and 7.1).
 export const STATUS: Record<BookingStatus, { label: string; badge: string; blurb: string }> = {
@@ -121,13 +122,16 @@ export function progress(b: MyBooking): Progress[] {
   const renterSigned = sp.signed || (sp.step === 'none' && !!b.agreement?.signers.find((s) => s.role === 'renter')?.signed_at);
   const paid = b.payments.some((p) => p.purpose === 'booking_total' && p.status === 'succeeded');
   const missing = b.readiness?.missing ?? ['identity', 'coverage'];
+  // REQ-1430: a step we are checking is not the renter's turn: the link shows only while something is still to send
+  const needs = stillNeededOf(b);
+  const toSend = (re: RegExp) => !needs || needs.items.some((i) => re.test(i.key) && (i.status === 'missing' || i.status === 'rejected'));
   return [
     { label: 'Request sent', done: true },
     { label: 'Offer approved', done: b.offer_approved_version !== null && after(['pending_payment', ...live]), href: b.status === 'offered' ? path('offer') : undefined },
     { label: 'Agreement signed', done: renterSigned || (after(live) && !awaitingSignature(b)), href: sp.step === 'sign' || sp.step === 'drivers' ? path('checkout') : undefined },
     { label: 'Paid', done: paid || after(live), href: sp.step === 'pay' ? path('checkout') : undefined },
-    { label: 'Drivers verified', done: after(live) && !missing.includes('identity'), href: b.status === 'confirmed' ? path('verify') : undefined },
-    { label: 'Coverage confirmed', done: !!b.coverage_confirmed_at, href: b.status === 'confirmed' ? path('verify') : undefined },
+    { label: 'Drivers verified', done: after(live) && !missing.includes('identity'), href: b.status === 'confirmed' && toSend(/^(licence|selfie):/) ? path('verify') : undefined },
+    { label: 'Coverage confirmed', done: !!b.coverage_confirmed_at, href: b.status === 'confirmed' && toSend(/^coverage/) ? path('verify') : undefined },
     { label: 'Pickup', done: !!b.handed_over_at },
     { label: 'Return', done: !!b.checked_in_at },
     { label: 'Statement', done: b.status === 'closed' }
@@ -152,7 +156,8 @@ export function offerChanges(b: MyBooking): Array<{ label: string; before: strin
     add('Total', money(prev.total_cents), money(cur.total_cents));
     add('Deposit (on the day of pickup)', money(prev.deposit_cents), money(cur.deposit_cents));
   } else {
-    add('Car', car(req.vehicle), car(cur.vehicle));
+    // a request that did not name a year did not change when the offer names one
+    add('Car', car(req.vehicle), car(cur.vehicle && req.vehicle && !req.vehicle.year ? { ...cur.vehicle, year: null } : cur.vehicle));
     add('Pickup', req.pickup_at ? when(String(req.pickup_at)) : '', when(cur.pickup_at));
     add('Return', req.return_at ? when(String(req.return_at)) : '', when(cur.return_at));
     add('Pickup place', (req.pickup_place as string | null) ?? 'Our location', b.pickup_place ?? 'Our location');

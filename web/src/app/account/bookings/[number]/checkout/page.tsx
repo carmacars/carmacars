@@ -5,7 +5,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
 import { consents, when } from '@/features/agreement/model';
 import { AgreementView } from '@/features/agreement/AgreementView';
-import { bookingPath, carName } from '@/features/portal/status';
+import { bookingPath } from '@/features/portal/status';
 import { addedLive } from '@/features/portal/types';
 import { Back, PriceBreakdown } from '@/features/portal/Blocks';
 import { DetailsForm } from '@/features/portal/DetailsForm';
@@ -158,7 +158,6 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
           {steps.length > 1 && <ol className="sp-steps" aria-label="Steps" data-testid="sign-pay-steps" data-guide="sign-pay-steps">{steps.map((x) => <li key={x.label} data-state={x.state} aria-current={x.state === 'now' ? 'step' : undefined}>{x.label}{x.state === 'done' ? <span className="vh"> (done)</span> : null}</li>)}</ol>}
         </section>
       )}
-      {sp0.signed && paying && <p className="alert alert--ok" role="status" data-testid="sign-pay-signed" data-guide="sign-pay-signed"><span>Signed. Now pay {due} below to confirm your booking.</span></p>}
       {beforePickup.length > 0 && (
         <p className="alert alert--warn" role="note" data-testid="sign-pay-before-pickup"><span className="alert__title">Upload before pickup</span>
           <span>{beforePickup.join(', ')}. {paying ? 'You can pay now; we' : 'We'} check them before handing over the car. <Link prefetch={false} className="link" href={bookingPath(b.booking_number, 'verify')} data-testid="sign-pay-upload-now">Upload now</Link></span></p>)}
@@ -175,11 +174,10 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
           <>
             {s.stale && va && <p className="alert alert--warn" role="note" data-testid="sign-pay-stale"><span>The offer was updated after the renter signed: a fresh agreement opens when the renter opens this page.</span></p>}
             <div className="pt-strip" data-testid="sign-summary" role="group" aria-label="Summary">
-              <div><span>Car</span>{carName(b)}</div>
-              <div><span>Dates</span>{when(b.pickup_at)} to {when(b.return_at)}</div>
               {!noPay && <div data-testid={live ? 'sign-pay-after' : 'sign-due-now'}><span>{live ? 'Paid online after you sign' : 'Due now'}</span>{due}</div>}
               {charge && <div data-testid="sign-charge"><span>Charged when you sign</span>{money(charge.amount_cents, { cents: true })}</div>}
-              <div><span>Deposit (on the day of pickup)</span>{money(depositSaid ?? b.deposit_cents)}</div>
+              {/* REQ-1430: the car and dates are in the header; with a pay step below, the deposit is said there */}
+              {!s.pay_after && <div><span>Deposit (on the day of pickup)</span>{money(depositSaid ?? b.deposit_cents)}</div>}
               <div><span>Deductible</span>{money(b.deductible_cents)}</div>
               <div><span>Cancellation</span>{b.booking_type === 'non_refundable' ? 'Non-refundable' : 'Standard tiers'}</div>
             </div>
@@ -216,7 +214,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
                   {partnerMissing.length > 0 ? <p className="alert alert--warn" role="alert" data-testid="sign-partner-missing"><span>The car owner&apos;s own agreement ({partnerMissing.join(', ')}) is not ready yet, so you cannot sign right now. We have been told and are fixing it. Reload this page in a few minutes.</span></p> : (
                   <SignForm number={b.booking_number} sha={b.agreement.document_sha256} companionSha={companion?.status === 'open' ? companion.document_sha256 : null} partnerShas={partners.map((p) => p.document_sha256)} consents={consents()} legalName={legal} fixNameHref="#pt-details" terms={bundle ? keyTerms(bundle) : []}
                       button={charge ? 'Accept and sign' : noPay ? 'Sign the agreement' : `Sign, then pay ${due} below`} />)}
-                  <p className="xs muted">We record the time, your IP address and device with your signature. CarmaCars countersigns {!noPay ? 'when you pay' : b.status === 'pending_payment' ? 'when the booking is confirmed' : 'as soon as you sign'}. <Link prefetch={false} className="link" href="/privacy">Privacy</Link></p>
+                  <p className="xs muted">CarmaCars countersigns {!noPay ? 'when you pay' : b.status === 'pending_payment' ? 'when the booking is confirmed' : 'as soon as you sign'}. <Link prefetch={false} className="link" href="/privacy">Privacy</Link></p>
                 </section>
               </>
             )}
@@ -237,8 +235,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
                 {choice?.may_choose && <PayChoice number={b.booking_number} state={choice} />}
                 {et ? (
                   <div className="stack" data-testid="pay-card-off">
-                    <EtransferPay s={et} />
-                    <p className="small muted">{depositLine}</p>
+                    <EtransferPay s={et} />{/* REQ-1430: the deposit sentence is under the price beside it */}
                   </div>
                 ) : payOffline && offline ? (
                   <section className="pt-card stack" aria-labelledby="pt-pay" data-testid="pay-offline"><h3 className="d4" id="pt-pay">How you pay</h3>

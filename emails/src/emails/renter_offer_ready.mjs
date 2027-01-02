@@ -16,6 +16,7 @@ export default {
     is_revised: false,
     has_adjustments: true,
     has_note: true,
+    offer_url: 'https://carmacars.ca/account/bookings/CC-10482/offer',
     offer_note: 'The car comes back from another rental at 9:30, so we moved your pickup and return to 10:00. The price is unchanged.',
     adjustments: [
       { label: 'Pickup time', before: 'Fri, Oct 23, 9:00 am', after: 'Fri, Oct 23, 10:00 am' },
@@ -48,7 +49,8 @@ export default {
       ['Security deposit', '{{deposit_amount}} on a credit card, a hold on the day of pickup, separate from the total'],
       ['Paying by debit', 'A debit card is welcome. Choose debit when you pay: the deposit is higher with debit.'],
     ),
-    button('Review, approve and pay', '@booking_offer'),
+    // the offer page; for a renter who never confirmed the email (no password yet), a one-time link that signs them in
+    button('Review, approve and pay', '{{offer_url}}'),
     when('licence_missing', [
       notice('alert', 'Upload your driver\'s licence', 'We need the front and back of your licence and a selfie holding it before you can accept the offer. It takes a minute: [upload your licence](@booking_verify).'),
     ]),

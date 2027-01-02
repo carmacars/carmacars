@@ -93,7 +93,7 @@ import type { AccidentCardData } from '@/features/accident-card/model';
 import { CountdownTable } from '@/features/deposit-review/Countdowns';
 import { stageWords, type Countdowns, type ReviewView } from '@/features/deposit-review/model';
 import { activityQuery, readParams, type ActivityPage } from '@/features/activity/model';
-import { SALE_STATUSES, readinessLines, readinessSummary, saleSteps, showReadiness } from './readiness';
+import { SALE_STATUSES, readinessLines, readinessSummary, readyNext, saleSteps, showReadiness } from './readiness';
 import { Milestones } from '@/components/portal-ui/Milestones';
 import { PrepareProgress } from '@/features/field-portal/PrepareProgress';
 import type { PrepareProgressData } from '@/features/field-portal/prepare';
@@ -470,8 +470,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
           paidCents: (payments ?? []).filter((r) => r.kind === 'charge' && r.status === 'succeeded').reduce((a, r) => a + Number(r.amount_cents ?? 0), 0),
           readiness: b.readiness, insurerBilled: b.bill_to !== 'renter', addons: prepare ? { total: prepare.total, ticked: prepare.ticked } : null };
         const steps = (
-          <div id="booking-readiness"><Card title="From sale to pickup" testId="sale-steps" aside={showReadiness(b.status) ? <span className="small" data-testid="booking-readiness-summary">{readinessSummary(readinessLines(facts))}</span> : undefined}>
-            <Milestones steps={saleSteps(facts, base)}
+          <div id="booking-readiness"><Card title="From sale to pickup" testId="sale-steps" aside={showReadiness(b.status) && !readyNext(readinessLines(facts)) ? <span className="small" data-testid="booking-readiness-summary">{readinessSummary(readinessLines(facts))}</span> : undefined}>
+            <Milestones steps={saleSteps(facts, base, step.action?.href)}
               storageKey={`sale-${b.booking_number}`} testId="sale-steps-ms" label={`Steps from the sale to the pickup of ${b.booking_number}`} finish="Customer on the road" fold />
           </Card></div>);
         // REQ-1299: a request that still needs its offer: the steps fold, so the offer form is not a screen lower
@@ -508,7 +508,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {(section === 'overview' || section === 'car') && (can.handover || can.admin) && ['offered', 'pending_payment', 'confirmed', 'on_rent'].includes(b.status) && <HandoverOverride booking={b.id} userId={user.id} aal={aal} refresh={[base]} />}
       {(section === 'overview' || section === 'car') && ['pending_payment', 'confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && <HandoverPanel userId={user.id} aal={aal} base={base} canHandover={can.handover} canSign={can.sign}
         b={{ id: b.id, booking_number: b.booking_number, status: b.status, return_at: b.return_at, checked_in_at: (b.checked_in_at as string | null | undefined) ?? null, minutes_late: (b.minutes_late as number | null | undefined) ?? null,
-          handed_over_at: (b.handed_over_at as string | null | undefined) ?? null, pickup_at: (b.pickup_at as string | null | undefined) ?? null }} />}
+          handed_over_at: (b.handed_over_at as string | null | undefined) ?? null, pickup_at: (b.pickup_at as string | null | undefined) ?? null, deposit_status: (b.deposit?.status as string | undefined) ?? null }} />}
       {section === 'activity' && ['confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && <ReviewPanel booking={b.booking_number} userId={user.id} aal={aal} refresh={[base]} />}
       {review?.exists && (on('overview') || on('money')) && <Card title="Deposit review" testId="booking-deposit-review" aside={<Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/deposit-review`} data-testid="deposit-review-link">Open the review</Link>}>
         <p className="small">{stageWords(review.state)}. {review.state?.stage === 'done' ? 'Bill what is owed or release the deposit on Money.' : 'The deposit stays held until Fleet and Finance signed every item.'}</p>
@@ -527,7 +527,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
           <p className="small muted">Licence front, back and selfie; a rejection tells the renter why. Coverage is reviewed by customer service or an Admin.</p>
         </Card>)}
       {/* staff upload the renter's documents: licence, insurance policy or pink card, insurer letters (0183) */}
-      {can.staffUpload && ['pending_payment', 'confirmed', 'on_rent', 'returned'].includes(b.status) && notOwner && (
+      {/* REQ-1430: the "Renter documents" card below has the same upload button where it shows */}
+      {can.staffUpload && ['pending_payment', 'confirmed', 'on_rent', 'returned'].includes(b.status) && notOwner && !(can.renterDocs && (section === 'overview' || section === 'documents') && ['pending_payment', 'confirmed'].includes(b.status)) && (
         <Card title="Upload a renter document" testId="booking-staff-upload">
           <StaffDocUpload bookingId={String(b.id)} drivers={(b.drivers ?? []).map((d) => ({ driver_id: String(d.driver_id), full_name: String(d.full_name ?? '') }))} />
         </Card>)}
@@ -558,7 +559,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
                 ['Offer', b.current_offer_version ? `version ${b.current_offer_version}${b.offer_expires_at ? `, open until ${t(b.offer_expires_at)}` : ''}` : 'not sent yet'],
                 ...(can.admin ? [['Came from', came ? <MarketingSource key="mk" m={came} booking={b.booking_number} refresh={refresh} /> : ''],
                   ['Sales credit', credit ? <SalesCreditLine key="sc" c={credit} booking={b.booking_number} refresh={refresh} /> : '']] as Array<[string, React.ReactNode]>
-                  : [['Car available', b.available ? 'yes' : 'no']] as Array<[string, React.ReactNode]>), ...helpedRow]} />
+                  : b.available ? [] : [['Car available', 'no']] as Array<[string, React.ReactNode]>), ...helpedRow]} />
             </Card>
             {can.admin && <Card title="Competing for these dates" testId="competing" aside={<span className="small">{!b.available ? <b className="adm-late">Car not available: a confirmed booking or block holds these dates</b>
               : b.competing.some((c) => c.holds) ? <b className="adm-late">Car not available</b>
@@ -572,7 +573,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
             : <span>Requests, offers and payment are fine; the car cannot be handed over until the insurer confirms it (the car&apos;s onboarding).</span>}</p>}
           {/* the renter's licence, uploaded with the request (0130) */}
           {can.renterDocs && <RenterDocs b={b} refresh={[base]} admin={can.admin} />}
-          <ClaimGate testId="claim-gate-review" explain><BookingReview folded={sp.tab !== 'review'} warnings={hasWarnings(sendChecks)} key={revertOk ? `revert-${revertOk.version}` : 'review'} revert={revertOk} ourAddr={site} ownerTrip={!notOwner} noCredit={!can.admin && fn !== 'sales'} b={b} insurers={ins.rows} insurerRates={insurerCard?.rates ?? []} kmChoices={km.rows.map((k) => k.km_per_day)} offerHours={settings?.program.offer_expiry_hours ?? 12}
+          <ClaimGate testId="claim-gate-review"><BookingReview folded={sp.tab !== 'review'} warnings={hasWarnings(sendChecks)} key={revertOk ? `revert-${revertOk.version}` : 'review'} revert={revertOk} ourAddr={site} ownerTrip={!notOwner} noCredit={!can.admin && fn !== 'sales'} b={b} insurers={ins.rows} insurerRates={insurerCard?.rates ?? []} kmChoices={km.rows.map((k) => k.km_per_day)} offerHours={settings?.program.offer_expiry_hours ?? 12}
             editable={['requested', 'offered'].includes(b.status) || (b.status === 'pending_payment' && can.editOfferPending)} /></ClaimGate>
         </>
       )}
@@ -810,9 +811,11 @@ function SalesCreditLine({ c, booking, refresh }: { c: SalesCredit; booking: str
 function RenterDocs({ b, refresh, admin = false }: { b: Detail; refresh: string[]; admin?: boolean }) {
   const r = b.readiness ?? {};
   const missing = [r.all_drivers_verified === false ? 'every driver’s identity' : '', r.coverage_confirmed === false ? 'the proof of coverage' : ''].filter(Boolean);
+  // REQ-1430: "confirmed" only when the database says so; a request or offer has no readiness yet
+  const allOk = r.all_drivers_verified === true && r.coverage_confirmed === true;
   return (
     <Card title="Renter documents" testId="booking-doc-review" tone={missing.length ? 'next' : undefined} aside={<DocumentReview booking={b.booking_number} refresh={refresh} label="Review documents" />}>
-      <p className="small">{missing.length ? `Still needed before the handover: ${missing.join(' and ')}. Approve or reject what the renter sent; a rejection tells them why.` : 'Identity and coverage are confirmed.'}</p>
+      <p className="small">{missing.length ? `Still needed before the handover: ${missing.join(' and ')}. Approve or reject what the renter sent; a rejection tells them why.` : allOk ? 'Identity and coverage are confirmed.' : 'Identity and coverage are checked before the handover.'}</p>
       <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-3)' }}>
         <StaffDocUpload bookingId={String(b.id)} drivers={(b.drivers ?? []).map((d) => ({ driver_id: String(d.driver_id), full_name: String(d.full_name ?? '') }))} />
         {/* hotfix 2026-11-23 (BR-3, migration 3410): an Admin who checked the renter's insurance another way (by email, on the

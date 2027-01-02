@@ -38,7 +38,7 @@ function recordFields(kind: 'pickup' | 'return'): Field[] {
 }
 
 export async function HandoverPanel({ b, base, userId, aal, canHandover, canSign }: {
-  b: { id: string; booking_number: string; status: string; return_at: string; checked_in_at?: string | null; minutes_late?: number | null; handed_over_at?: string | null; pickup_at?: string | null };
+  b: { id: string; booking_number: string; status: string; return_at: string; checked_in_at?: string | null; minutes_late?: number | null; handed_over_at?: string | null; pickup_at?: string | null; deposit_status?: string | null };
   base: string; userId: string; aal?: 'aal1' | 'aal2' | null; canHandover: boolean; canSign: boolean;
 }) {
   const signing = canSign && (SIGNING_STATUSES as readonly string[]).includes(b.status)
@@ -54,7 +54,7 @@ export async function HandoverPanel({ b, base, userId, aal, canHandover, canSign
   const pending = canHandover && ['on_rent', 'returned', 'closed'].includes(b.status)
     ? ((await door<{ details_pending?: Array<'pickup' | 'return'> }>(userId, 'ops_read', 'handover_report', { booking: b.id }, aal).catch(() => null))?.details_pending ?? []) : [];
   // 0185: in-person signing while the booking waits for payment too, and never an empty card
-  const v = handoverPanelView({ status: b.status, canHandover, signing, late: !!late, detailsPending: pending });
+  const v = handoverPanelView({ status: b.status, canHandover, signing, late: !!late, detailsPending: pending, depositStatus: b.deposit_status });
   // 0532: the renter's "I've returned the car" report (Confirm or Deny), for everyone who checks a car in
   const claim = canHandover && ['on_rent', 'confirmed', 'returned', 'closed'].includes(b.status) ? <ReturnClaimCard booking={b.id} base={base} userId={userId} aal={aal} /> : null;
   if (!v.show) return claim;
@@ -83,7 +83,7 @@ export async function HandoverPanel({ b, base, userId, aal, canHandover, canSign
           {v.recordPickup && b.pickup_at && pickupNotRecorded({ status: b.status, pickup_at: b.pickup_at, handed_over_at: b.handed_over_at }) && <Act ops action="pickup_record_booked_time" payload={{ booking: b.id }}
             label="Record pickup at the booked time" testId="record-pickup-booked-time" refresh={[base]}
             done="Pickup recorded at the booked time. Fleet has a To do with anything still owed or to review." />}
-          {v.recordPickup && <Act ops action="deposit_pending_allow" payload={{ booking: b.id }} label="Deposit not taken: let the car go owing it" testId="deposit-pending-allow" refresh={[base]}
+          {v.owe && <Act ops action="deposit_pending_allow" payload={{ booking: b.id }} label="Deposit not taken: let the car go owing it" testId="deposit-pending-allow" refresh={[base]}
             done="Done. The check-in can go ahead with the deposit owed; the renter is asked for it each morning."
             fields={[{ name: 'reason', label: 'Why the car goes before the deposit is taken', type: 'text', required: true, wide: true }]} />}
           {v.recordReturn && <Act ops action="handover_record_now" payload={{ booking: b.id, kind: 'return' }} label="Record the return now (details later)" testId="record-return-now" refresh={[base]}

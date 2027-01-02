@@ -18,7 +18,7 @@ export const SENT = {
   takenLine: ' If someone else pays for the same car and dates first, we tell you and offer another car or other dates.',
   coverage: 'You send your coverage proof', coverageBody: (t: SentTokens) => `Your proof of coverage, and your licence if you have not sent it, at least ${t.verifyHours} hours before pickup.`,
   coverageOption: { '1': ' For option 1, add the policy page or insurer letter that shows OPCF 27.', '2': ' For option 2, add your card’s benefits certificate, and pay with that card.', '3': ' For option 3, we activate the Protection Plan once it is paid.' } as Record<string, string>,
-  pickupDay: 'Pickup day', pickupDayBody: (t: SentTokens) => `We take the deposit ${t.depWhen}. Bring your original licence and, if you paid by card, that card. We walk around the car with you and hand over the keys.`,
+  pickupDay: 'Pickup day', pickupDayBody: 'Bring your original licence and, if you paid by card, that card. We walk around the car with you and hand over the keys.',
   /** the second step's text follows "By email" and the address */
   enquirySteps: (t: SentTokens, match: boolean) => [
     [match ? 'We confirm the similar car' : 'We find a similar real car', `The same kind of car at a similar price, available for your dates. ${t.reply}, day or night.`, t.brand],
@@ -28,7 +28,7 @@ export const SENT = {
   you: 'You', both: 'Both', byEmail: ' By email',
   asked: 'What you asked for', withUs: 'Your request is with us', withUsBody: 'The details are in the email we send you. Keep your request number for any question.',
   rows: { car: 'Car', pickup: 'Pickup', ret: 'Return', length: 'Length', total: 'Estimated total', deposit: (when: string) => `Deposit, ${when}`, delivered: ', delivered',
-    totalNote: ' with HST. An estimate that may go up or down. Not charged.' },
+    totalNote: ' with HST.' },
   change: 'Need to change something?', questions: 'Questions?',
   emailWith: (what: 'request' | 'enquiry') => ` with your ${what} number`, orCall: ', or call ',
   back: 'Back to the fleet', how: 'How it works'

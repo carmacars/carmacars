@@ -18,7 +18,7 @@ export interface ClaimView {
   /** this person may press Take over now */
   canTakeOver: boolean;
   mine: boolean;
-  /** 2026-10-28: why the buttons are off and when they come on, said beside the buttons themselves (null when not locked) */
+  /** 2026-10-28: why the buttons are off and when they come on, said once in the banner (null when not locked) */
   why: string | null;
   /** when the buttons come on by themselves (the Sales wait ends, or the other person's claim runs out), or null */
   opensAt: string | null;
@@ -56,7 +56,7 @@ function claimViewBase(s: ClaimState | null, now: number): Omit<ClaimView, 'call
     const at = s.sales_opens_at;
     return { locked: true, note: `${s.sales_text ?? opensToYou(at) ?? 'Open to Sales later'}. Customer service answers it first.`, canTakeOver: false, mine: false, opensAt: at,
       off: `Off until ${at ? time(at) : 'later'}: customer service answers this request first.`,
-      why: `A request from the website goes to customer service first. ${at ? `It opens to you at ${time(at)}` : 'It opens to you later'} if nobody has answered it: the buttons come on by themselves then. Meanwhile, call or email the renter from the request above.` };
+      why: `A request from the website goes to customer service first. ${at ? `It opens to you at ${time(at)}` : 'It opens to you later'} if nobody has answered it: the buttons come on by themselves then.` };
   }
   const c = s.claim && new Date(s.claim.until).getTime() > now ? s.claim : null;
   if (!c) return { ...OPEN, note: s.sales_text ? `${s.sales_text}.` : null, canTakeOver: false, mine: false };

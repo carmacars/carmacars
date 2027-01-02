@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import Link from '@/components/Link';
 import { LiveCountdown } from '@/components/portal-ui/live';
 import { NowPanel, type NowFact } from '@/features/portal-nav/NowPanel';
-import { splitActions, type NextAction } from './next-action';
+import { onTripPage, splitActions, type NextAction } from './next-action';
 import { StickyNext } from './StickyNext';
 
 // r40 "Do this next": the one card at the top of /account and of each booking, on the portals' shared Now panel (the
@@ -11,10 +11,10 @@ import { StickyNext } from './StickyNext';
 // same red button kept at the bottom of the screen once the card has scrolled away (StickyNext).
 const ext = (h: string) => /^(tel:|mailto:|https?:)/.test(h);
 
-export function NextActionPanel({ a, testId, titleId, primaryTestId, dropTrip, extra, children }: {
-  a: NextAction; testId: string; titleId: string; primaryTestId?: string; dropTrip?: boolean; extra?: ReactNode; children?: ReactNode;
+export function NextActionPanel({ a, testId, titleId, primaryTestId, onBookingPage, extra, children }: {
+  a: NextAction; testId: string; titleId: string; primaryTestId?: string; /** the booking page has its own tiles for these (REQ-1430: one button for one thing) */ onBookingPage?: boolean; extra?: ReactNode; children?: ReactNode;
 }) {
-  const actions = a.actions.filter((x) => !(dropTrip && x.key === 'trip')).map((x) => (x.primary && primaryTestId && x.key === 'step' ? { ...x, testId: primaryTestId } : x));
+  const actions = (onBookingPage ? onTripPage(a.actions) : a.actions).map((x) => (x.primary && primaryTestId && x.key === 'step' ? { ...x, testId: primaryTestId } : x));
   const { shown, more } = splitActions(actions);
   const d = a.deadline;
   const facts: NowFact[] = [];

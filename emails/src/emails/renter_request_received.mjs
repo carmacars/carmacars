@@ -23,7 +23,7 @@ export default {
       ['Return place', '{{return_place}}'],
       // REQ-1515: booked by type (7920)
       { label: 'You booked by type', value: '{{car_type}}. We picked this car. If it has to change, you get a similar one at the same price.', when: 'car_type' },
-      { label: 'Estimate', value: '{{estimate_amount}} with HST. This is an estimate.', when: 'estimate_amount' },
+      { label: 'Estimate', value: '{{estimate_amount}} with HST', when: 'estimate_amount' },
     ),
     // REQ-1420: the final step first, only when the database says this request can become an offer by itself (7790)
     when('book_now', [

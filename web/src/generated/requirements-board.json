@@ -13386,8 +13386,8 @@
   "status": "in progress",
   "asked": "Dec 26 2026",
   "done_when": "it is live, and a test booking walked from request to return, as the renter and as staff, shows no step twice and asks for nothing already given.",
-  "reason": "web/src/features/portal/next-action.ts, web/src/app/account/bookings/[number]/page.tsx, web/src/features/admin/BookingReview.tsx, web/src/features/booking/sent-copy.ts, web/src/features/portal/after-trip.ts",
-  "test": "web/src/features/portal/next-action.test.ts"
+  "reason": "web/src/features/portal/next-action.ts, web/src/app/account/bookings/[number]/page.tsx, web/src/features/admin/BookingReview.tsx, web/src/features/booking/sent-copy.ts, web/src/features/portal/after-trip.ts, migrations/8051_req1430_walk.sql",
+  "test": "web/src/features/portal/next-action.test.ts, supabase/tests/62_contact_capture.sql, supabase/tests/86_long_rentals_2.sql"
  },
  {
   "id": "REQ-1439",

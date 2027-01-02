@@ -20,6 +20,6 @@ export const REQUEST_NEXT_INSURER = [
 export const REQUEST_ONE_LINE = 'The price is an estimate and may go up or down. A salesperson sends you an offer to accept. Nothing is booked until you accept it.';
 export const REQUEST_NEXT = [
   ['We review your request', 'We check the car, the dates and the price.'],
-  ['A salesperson sends you an offer', 'It shows your final price, which may be higher or lower than the estimate, and anything we changed.'],
+  ['A salesperson sends you an offer', 'It shows your final price and anything we changed.'],
   ['You accept the offer', 'Only then is the car booked. You sign and pay at that point.'],
 ] as const;

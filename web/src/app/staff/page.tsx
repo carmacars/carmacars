@@ -112,6 +112,9 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
       since: x.created_at, href: taskHref(x), cta: REPLY[x.task_type]!.cta }))
   ].sort((a, b) => a.since.localeCompare(b.since)) : [];
 
+  // REQ-1430: Sales' licences to check are work too: the page never says the queue is clear above one
+  const toCheck: WaitingItem[] = fn === 'sales' ? licences.map((l): WaitingItem => ({ key: `l-${l.booking_number}`, what: 'Licence to check', who: l.renter_first_name ?? 'Renter', name: l.renter_first_name ?? 'Renter', pic: byBooking[l.booking_number] ?? null, detail: `${l.vehicle_label} · ${l.booking_number}`,
+    since: l.waiting_since, href: `/staff/verify/${encodeURIComponent(l.booking_number)}`, cta: 'Review the licence' })) : [];
   // the full list below, filtered as before, and by lane
   const tab = sp.tab ?? 'all';
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto' }).format(new Date(now));
@@ -124,7 +127,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
   const count = (b: string) => all.filter((r) => r.bucket === b).length;
   const dateWords = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(now));
   // the same number everywhere on the page: the tasks, and the requests and chats waiting that are not tasks (REQ-1454)
-  const needs = lanes.reduce((n, l) => n + l.count, 0);
+  const needs = lanes.reduce((n, l) => n + l.count, 0) + toCheck.length;
   const late = lanes.filter((l) => l.heat >= 2).length;
   const m = sales?.commissions.month;
 
@@ -174,7 +177,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
       <PhoneSlot at={2}>
       {toSign > 0 && <PhoneWork grouped testId="va-to-sign" rows={[{ id: 'sign', icon: 'pencil', urgent: true, title: `${toSign === 1 ? 'A document' : `${toSign} documents`} to sign`, sub: 'Read and sign', href: '/staff/sign' }]}><p className="alert alert--warn" role="status" data-testid="va-to-sign"><span>You have {toSign === 1 ? 'a document' : `${toSign} documents`} to sign. <Link prefetch={false} className="link" href="/staff/sign">Read and sign</Link></span></p></PhoneWork>}
 
-      <NextUp task={top?.first ?? null} lane={top} now={now} target={tm} userId={user.id} pic={top?.first ? picOf(top.first) : null} waiting={replies.find((r) => r.cta !== 'Open') ?? null} />
+      <NextUp task={top?.first ?? null} lane={top} now={now} target={tm} userId={user.id} pic={top?.first ? picOf(top.first) : null} waiting={replies.find((r) => r.cta !== 'Open') ?? toCheck[0] ?? null} />
       {leadDash?.leads_open === false && <LeadsNotOpen />}</PhoneSlot>
       <PhoneSlot at={5}><LaneBoard lanes={lanes} now={now} target={tm} /></PhoneSlot>
       {/* r27 consolidation: Admin's Data health, this role's problem lines (fleet: car gaps; customer service: licences;
@@ -253,7 +256,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
           pic: picOf(r) ?? (r.booking_number ? null : undefined), pills: [...(r.escalated ? [{ label: 'Escalated', tone: 'red' as const }] : []), ...(r.overdue ? [{ label: 'Overdue', tone: 'red' as const }] : []), { label: sentence(r.priority), tone: r.priority === 'urgent' ? 'red' as const : r.priority === 'high' ? 'warn' as const : 'grey' as const }, ...(r.assigned_to === user.id ? [{ label: 'Mine', tone: 'ink' as const }] : r.assignee_name ? [{ label: r.assignee_name }] : [])],
           act: <><Link prefetch={false} className="btn btn--ghost btn--sm" href={`/staff/tasks/${r.id}`}>Sheet</Link>{r.assigned_to !== user.id && <Act action="task_take" payload={{ id: r.id }} label="Take it" refresh={['/staff']} />}</> }))}
           empty={{ icon: 'tick', title: all.length ? 'No task matches these filters' : 'Queue clear' }}>
-        <Table<Task & Record<string, unknown>> list="staff-queue" order="To do: urgent and due first" testId="queue" limit={20 /* REQ-1299: 84 tasks were 30 phone screens; the sort and the car filter still read every task */} carOf={(r) => r.id} caption="Open tasks" rows={rows as Array<Task & Record<string, unknown>>} empty={all.length ? 'No task matches these filters. Choose All to see every open task.' : 'Queue clear: nothing is waiting for you. New tasks appear here as they come in.'} cols={[
+        <Table<Task & Record<string, unknown>> list="staff-queue" order="To do: urgent and due first" testId="queue" limit={20 /* REQ-1299: 84 tasks were 30 phone screens; the sort and the car filter still read every task */} carOf={(r) => r.id} caption="Open tasks" rows={rows as Array<Task & Record<string, unknown>>} empty={all.length ? 'No task matches these filters. Choose All to see every open task.' : 'No open tasks. New tasks appear here as they come in.'} cols={[
           { key: 'priority', label: 'Priority', render: (r) => <Badge s={r.priority === 'urgent' ? 'failed' : r.priority === 'high' ? 'needs_review' : 'open'}>{sentence(r.priority)}</Badge> },
           { key: 'title', label: 'Task', className: 'wrap', render: (r) => <><Link prefetch={false} className="link" href={taskHref(r)} data-testid={`task-${r.task_type}`}>{plain(r.title)}</Link>{r.escalated ? <span className="adm-flag adm-flag--red">escalated</span> : null}</> },
           { key: 'record', label: 'Record', render: (r) => r.booking_number ?? r.plate ?? r.vehicle_name ?? '' },

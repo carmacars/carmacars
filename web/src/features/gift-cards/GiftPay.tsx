@@ -47,7 +47,7 @@ export function GiftPay({ number, state, depositCents, coverageOption, debitOk }
     setMsg({ kind: 'error', text: r.ok ? r.data.message ?? 'Not confirmed. Please try again or call us.' : r.message });
   };
 
-  const card = <PayForm key={s?.applied_cents ?? 0} number={number} amountCents={s?.card_due_cents ?? 0} depositCents={depositCents} coverageOption={coverageOption} debitOk={debitOk} />;
+  const card = <PayForm key={s?.applied_cents ?? 0} number={number} amountCents={s?.card_due_cents ?? 0} coverageOption={coverageOption} debitOk={debitOk} />;
   if (!s) return card;
   const open = s.cards.filter((c) => !s.applications.some((a) => a.gift_card_id === c.id));
   const covered = s.applied_cents > 0 && s.card_due_cents <= 0;

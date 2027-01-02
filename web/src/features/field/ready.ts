@@ -22,7 +22,7 @@ export function moneyLines(m: Money | null | undefined, deposit: string): string
   else if (m.pay_later) out.push(`Rental: ${dollars(m.open_cents)} to be paid later, an Admin approved it`);
   else if (m.plan) out.push(`Rental: ${dollars(m.open_cents)} left on the payment plan`);
   else if (m.insurer) out.push(`Rental: ${dollars(m.open_cents)}, the insurer pays`);
-  if (deposit === 'taken') out.push(`Deposit: ${dollars(m.deposit_cents)} received`);
+  if (deposit === 'taken') out.push(`Deposit: ${dollars(m.deposit_cents)} taken`);
   else if (deposit === 'waived') out.push('Deposit: waived');
   else if (deposit === 'none') out.push('Deposit: none on this booking');
   else if (deposit === 'pending') out.push(`Deposit: ${dollars(m.deposit_cents)} still owed, the car may go`);

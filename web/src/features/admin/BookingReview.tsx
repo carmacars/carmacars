@@ -640,7 +640,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
 
         {editable && <div className="stack rv-send" id="rv-send" data-testid="review-revise" data-mo-explicit>
           {diffs.length > 0 && <ul className="pt-changes small" aria-label="What changes" data-testid="review-send-diffs">{diffs.map(([k, a, z]) => <li key={k}><span className="small muted">{k}</span><span><del>{a}</del> <span className="vh">changed to</span> <ins>{z}</ins></span></li>)}</ul>}
-          {sendable && !out && fresh && <p className="small" data-testid="review-check">The renter gets: {shown.vehicle?.name ?? 'the car'}, {when(shown.pickup_at)} to {when(shown.return_at)}, {money(total, { cents: true })} due at booking. {(preview?.available ?? true) ? 'The car is available.' : <b className="adm-late">The car is not available for these dates.</b>}</p>}
+          {sendable && !out && fresh && <p className="small" data-testid="review-check">The renter gets: {shown.vehicle?.name ?? 'the car'}, {when(shown.pickup_at)} to {when(shown.return_at)}, {money(total, { cents: true })} due at booking. {(preview?.available ?? true) ? null : <b className="adm-late">The car is not available for these dates.</b>}</p>}
           {!fresh && <p className="small muted" role="status" data-testid="review-updating">Updating the price for what you changed…</p>}
           {sendable && passed && <p className="alert alert--error" role="alert" data-testid="review-pickup-passed"><span>{PICKUP_PASSED}</span></p>}
           {problem && <p className="alert alert--error" role="alert" data-testid="review-problem"><span>{problem}</span></p>}

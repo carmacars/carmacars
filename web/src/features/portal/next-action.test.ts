@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { needLabel, nextAction, newlyDone, splitActions, stageSummary, stages, todos } from './next-action.ts';
+import { needLabel, nextAction, newlyDone, onTripPage, splitActions, stageSummary, stages, todos } from './next-action.ts';
+import { samePage, stageMilestones } from './stage-hints.ts';
+import { docTitle } from './document-copies.ts';
 import type { NextStep, Progress } from './status.ts';
 import { sentence } from './now.ts';
 import type { BookingSummary } from './types.ts';
@@ -152,4 +154,15 @@ test('REQ-1314: at the return time the return comes before a form; the pickup an
   const early = nextAction(b({ status: 'on_rent', handed_over_at: '2026-11-08T15:00:00Z' }), step, { ...places, needs: needs('missing') });
   assert.equal(early.kind, 'verify');
   assert.equal(stages([{ label: 'Return', done: false }], 'on_rent').find((s) => s.key === 'return')?.yours, true);
+});
+
+test('REQ-1430: a step is said once: no second button for the page the card opens, no trip buttons on the booking page', () => {
+  assert.equal(samePage('/account/bookings/CC-1001/verify?x=1', '/account/bookings/CC-1001/verify'), true);
+  assert.equal(samePage('/account/bookings/CC-1001/verify', null), false);
+  assert.deepEqual(onTripPage([{ key: 'trip' }, { key: 'extend' }, { key: 'message' }, { key: 'pay' }]).map((x) => x.key), ['pay']);
+  const offer = { key: 'offer', label: 'Offer', state: 'now' as const, yours: true, href: '/account/bookings/CC-1001/offer' };
+  assert.deepEqual([stageMilestones([offer])[0]!.hint, stageMilestones([offer])[0]!.cta], ['Review the offer and approve it.', 'Do it now']);
+  assert.equal(stageMilestones([offer], offer.href)[0]!.cta, null);
+  assert.equal(docTitle({ kind: 'rental_amendment', title: 'Rental agreement RA-1, version 2 (as picked up), booking CC-1001' } as Parameters<typeof docTitle>[0], { rental_amendment: 'Rental agreement' }), 'Rental agreement RA-1, version 2 (as picked up)');
+  assert.equal(docTitle({ kind: 'rental_agreement', title: 'Rental agreement RA-1, version 3 (as returned), booking CC-1001' } as Parameters<typeof docTitle>[0], { rental_agreement: 'Rental agreement' }), 'Rental agreement RA-1, version 3 (as returned)');
 });

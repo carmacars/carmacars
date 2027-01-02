@@ -233,7 +233,7 @@ select test.eq('staff add: approved: no "approved" email; the set-up email is as
 select test.ot_do('ot_admin', 'owner_setup_email', jsonb_build_object('application_id', (test.ot_napp()).id, 'password_url', 'https://carmacars.ca/auth/callback?token_hash=ot&type=invite&next=/update-password'));
 select test.eq('staff add: one set-up email, with the link to choose a password; asked twice, sent once',
   (select count(*) from app_events where code = 'owner_car_set_up' and entity_id = (test.ot_napp()).id) || '/'
-  || (select (payload ->> 'password_url') like 'https://carmacars.ca/auth/callback%' from app_events where code = 'owner_car_set_up' and entity_id = (test.ot_napp()).id) || '/'
+  || (select (payload ->> 'password_url') like 'https://carmacars.ca/link-expired?ref=%' from app_events where code = 'owner_car_set_up' and entity_id = (test.ot_napp()).id) || '/'
   || (test.ot_do('ot_admin', 'owner_setup_email', jsonb_build_object('application_id', (test.ot_napp()).id)) ->> 'sent'), '1/true/false');
 -- an Admin adds another car for an owner they sourced: approved at once, terms from the owner's other car
 insert into test.ot select 'a_add', test.ot_do('ot_admin', 'staff_add_owner_car', jsonb_build_object('owner_id', (test.ot_napp()).owner_id, 'sourced', true,

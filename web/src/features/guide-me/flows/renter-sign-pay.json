@@ -50,7 +50,7 @@
         "exists": "rental-sign"
       },
       "done": {
-        "exists": "sign-pay-signed"
+        "exists": "sign-pay-signed-card"
       }
     },
     {

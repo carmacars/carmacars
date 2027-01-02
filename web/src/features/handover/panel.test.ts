@@ -81,3 +81,8 @@ test('0195: record the pickup or the return now beside the checklist, and add th
   // a return still on rent is recorded, not completed
   assert.deepEqual(handoverPanelView({ status: 'on_rent', canHandover: true, late: false, signing: null, detailsPending: ['return'] }).addDetails, []);
 });
+
+test('REQ-1430: "the car goes owing the deposit" is offered only while no deposit is held', () => {
+  const at = (depositStatus: string | null) => handoverPanelView({ status: 'confirmed', canHandover: true, late: false, depositStatus, signing: state({ status: 'confirmed', agreement: agreement('completed') }) }).owe;
+  assert.deepEqual([at(null), at('held')], [true, false]);
+});
