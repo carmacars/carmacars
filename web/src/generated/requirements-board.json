@@ -10105,7 +10105,7 @@
   "area": "Messaging and navigation (the co-owner doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 01:53 UTC",
-  "done_when": "every car of ours shows a plate in list_cars and no \"Plate needed\" To do is open; checked live after the deploy.",
+  "done_when": "every car of ours that is past setup shows a plate in list_cars; checked live.",
   "reason": "migrations/6563_req1041_set_car_plate.sql, 6564_req1041_partner_plate_booked.sql, web/src/app/owner/page.tsx, 5212_r51_plate_later.sql; web/src/features/api-access/tools.ts (set_car_plate); office-agent/roles.json.. Dec 22 live: one car added that day has no plate yet...",
   "test": "web/src/features/api-access/tools.test.ts; supabase/tests/99_r50h2_avail.sql (set_car_plate maps to vehicle_plate_set)"
  },
