@@ -18,7 +18,7 @@ const BOOKING_FIELDS = ['notes', 'pickup_place', 'return_place', 'insurer_claim_
   'marketing_source', 'marketing_source_note', 'do_not_email', 'heard_about'] as const;
 const REQUEST_FIELDS = ['request_note', 'notes', 'pickup_at', 'return_at', 'pickup_place', 'return_place'] as const;
 const OWNER_FIELDS = ['first_name', 'middle_name', 'last_name', 'legal_name', 'corporation_name', 'email', 'phone', 'hst_number', 'address_line1', 'address_line2', 'city',
-  'province', 'postal_code', 'mailing_address_line1', 'mailing_address_line2', 'mailing_city', 'mailing_province', 'mailing_postal_code', 'notify_channel',
+  'province', 'postal_code', 'mailing_address_line1', 'mailing_address_line2', 'mailing_city', 'mailing_province', 'mailing_postal_code', 'notify_channel', 'whatsapp_group_name',
   'signing_officer_name', 'signing_officer_title'] as const;
 export const WRITABLE = { update_booking: BOOKING_FIELDS, update_request: REQUEST_FIELDS, update_owner: OWNER_FIELDS } as const;
 

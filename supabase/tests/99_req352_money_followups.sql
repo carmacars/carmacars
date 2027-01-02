@@ -138,6 +138,14 @@ update bookings set created_at = now() - interval '3 years' where booking_number
 select test.eq('other marketing may reach the do-not-email and insurer renters, a greeting may not',
   array[app.marketing_can_email('hg_quiet@example.test'), app.marketing_can_email('hg_insurer@example.test'), app.greeting_may_email('hg_quiet@example.test'),
         app.greeting_may_email('hg_insurer@example.test'), app.greeting_may_email('hg_amy@example.test')], array[true, true, false, false, true]);
+-- REQ-1534 (8041): the release itself greets nobody, nor does the job on a day that is no approved holiday, with a current owner in a group
+select test.mk_owner('hg_group'); select test.mk_vehicle('HGCARG', 'hg_group');
+update owners set whatsapp_group_name = 'Hg Group' where id = test.id('owner:hg_group');
+create function test.hg_team() returns integer language sql stable as $$
+  select (select count(*) from agent_wa_outbox where to_group is not null)::integer + (select count(*) from app_events where dedupe_key like 'greeting_team:%')::integer $$;
+select test.eq('REQ-1534: nothing goes out at the release, on the day after it, or on a holiday without approved words',
+  app.job_holiday_greetings(test.hg_at('2027-01-02 10:16')) || ' ' || app.holiday_team_greet('valentines_day', '2027-02-14', test.hg_at('2027-02-14 10:16')) || ' ' || test.hg_team(), 'no holiday today 0 0');
+select test.ok('REQ-1534: the next holiday with approved words is Family Day 2027', (select min(d.on_date) from holiday_greeting_dates d join holiday_greetings g using (code) where g.team_message is not null and d.on_date > '2027-01-02') = '2027-02-15');
 select test.eq('no greeting before the marketing hours', app.job_holiday_greetings(test.hg_at('2030-10-14 09:45')), 'outside the hours');
 select test.eq('no greeting on an ordinary day', app.job_holiday_greetings(test.hg_at('2030-10-15 10:16')), 'no holiday today');
 select app.job_holiday_greetings(test.hg_at('2030-10-14 10:16'));
@@ -216,6 +224,49 @@ select test.eq('an owner and a staff member get the holiday points once, an Admi
 select test.ok('a staff member''s points record does not put them on the customer list',
   not exists (select 1 from marketing_contacts where email = 'hg_staff@example.test' and 'renter' = any (sources)));
 select test.ok('the renter rewards read says the day they were given', (app.comms_renter_rewards(test.id('mf_admin'), '{"renter": "hg_staff@example.test"}') ->> 'holiday_points_on') is not null);
+-- REQ-1534 (8041): on the day each owner and staff member gets one greeting: the owner's group, or the email without a code
+create function test.hg_posts(p_at text) returns jsonb language sql as $$ select app.greeting_wa_pending(test.hg_at(p_at)) $$;
+create function test.hg_team_mail(p_day text) returns text language sql stable as $$
+  select string_agg(split_part(split_part(e.dedupe_key, ':', 4), '@', 1) || ' ' || (e.payload ->> 'points_text') || ' ' || (e.payload ->> 'has_offer'), ', ' order by e.dedupe_key)
+    from app_events e where e.dedupe_key like 'greeting_team:%:' || p_day || ':hg%' $$;
+select test.mk_owner('hg_twin'); select test.mk_vehicle('HGCARH', 'hg_twin');
+select test.mk_owner('hg_rents'); select test.mk_vehicle('HGCARI', 'hg_rents');
+select test.mk_renter('hg_rents', false); update renters set user_id = test.id('hg_rents') where id = test.id('renter:hg_rents');
+select test.mk_booking('HG-R', 'mf_car', 'hg_rents', '2029-03-04 10:00', '2029-03-06 10:00', 'closed');
+update bookings set created_at = now() - interval '3 years' where booking_number = 'HG-R';
+update owners set whatsapp_group_name = ' hg group ' where id = test.id('owner:hg_twin');
+update holiday_greetings set message = 'our family sale is on, 10% off.' where code = 'family_day';   -- a sale in the renters' words
+select app.marketing_audience_refresh(test.hg_at('2032-02-16 09:00'));
+select test.ok('REQ-1534: an owner who also rents could get the renter greeting', app.greeting_may_email('hg_rents@example.test') and exists (select 1 from marketing_contacts where email = 'hg_rents@example.test'));
+select app.job_holiday_greetings(test.hg_at('2032-02-16 10:01'));
+select app.job_holiday_greetings(test.hg_at('2032-02-16 10:16'));
+select test.eq('REQ-1534: one post to a group two owners share, in the approved words with their points and no offer', (select string_agg(lower(m ->> 'group') || '|' || (m ->> 'text'), '#') from jsonb_array_elements(test.hg_posts('2032-02-16 10:20')) m where lower(btrim(m ->> 'group')) = 'hg group'),
+  'hg group|Happy Family Day! The best seats in any car are filled with the people you love. Enjoy the day together.' || E'\n\nWe added 100 points to your CarmaCars account.');
+select test.eq('REQ-1534, REQ-1542: an owner without a group and staff get one email with their points and no code', test.hg_team_mail('2032-02-16'), 'hg_owner 100 points false, hg_rents 100 points false, hg_staff 100 points false, hg_va 100 points false');
+select test.ok('REQ-1534: ...and not the renter greeting with a code, which a renter still gets', test.hg_send('family_day', 'hg_rents') is null and test.hg_send('family_day', 'hg_amy') is not null);
+select test.ok('REQ-1534: the agents'' messages to a phone never carry it', not exists (select 1 from jsonb_array_elements(app.agent_wa_pending(test.hg_at('2032-02-16 10:20'))) m where m ->> 'text' like '%Family Day%'));
+select public.server_wa_relay_linked(true, test.hg_at('2032-02-16 12:00'));
+select test.eq('REQ-1534: WhatsApp linked again on the day: it still waits; after the day''s last post time and the next day it is not handed out',
+  array[jsonb_array_length(test.hg_posts('2032-02-16 12:05')), jsonb_array_length(test.hg_posts('2032-02-16 14:46')), jsonb_array_length(test.hg_posts('2032-02-17 10:20'))], array[1, 0, 0]);
+select app.job_holiday_greetings(test.hg_at('2032-02-16 15:01'));
+select app.job_holiday_greetings(test.hg_at('2032-02-16 15:16'));
+select test.eq('REQ-1534: not posted by then: the email the same day, once each', test.hg_team_mail('2032-02-16') || ' ' || (select count(*) from agent_wa_outbox where to_group is not null and failed_at is null),
+  'hg_group 100 points false, hg_owner 100 points false, hg_rents 100 points false, hg_staff 100 points false, hg_twin 100 points false, hg_va 100 points false 0');
+select app.process_events(500);
+select test.eq('REQ-1534: the email as it is written', (select o.status || '|' || app.render_text(c.subject, o.payload) || '|' || (o.payload ->> 'message') from notification_outbox o join notification_catalogue c on c.code = o.code
+   where o.code = 'marketing_greeting' and o.to_address = 'hg_twin@example.test' order by o.created_at desc limit 1), 'queued|Happy Family Day|the best seats in any car are filled with the people you love. Enjoy the day together.');
+-- posted: no email; the group's name wrong three times: the email
+select app.job_holiday_greetings(test.hg_at('2032-07-01 10:01'));
+select public.server_partner_wa_done(id, true) from agent_wa_outbox where ref like 'greet:canada_day:2032-07-01:%';
+select app.job_holiday_greetings(test.hg_at('2032-07-01 15:01'));
+select test.ok('REQ-1534: posted in the group, so no email to either owner', test.hg_team_mail('2032-07-01') !~ 'hg_(group|twin)');
+update owners set whatsapp_group_name = null where id = test.id('owner:hg_twin');
+select app.job_holiday_greetings(test.hg_at('2032-09-06 10:01'));
+select public.server_partner_wa_done(o.id, false, 'no group') from agent_wa_outbox o where o.ref like 'greet:labour_day:2032-09-06:%';
+select public.server_partner_wa_done(o.id, false, 'no group') from agent_wa_outbox o where o.ref like 'greet:labour_day:2032-09-06:%';
+select public.server_partner_wa_done(o.id, false, 'no group') from agent_wa_outbox o where o.ref like 'greet:labour_day:2032-09-06:%';
+select app.job_holiday_greetings(test.hg_at('2032-09-06 10:31'));
+select test.ok('REQ-1534: a group that cannot be found becomes the email at the next run', test.hg_team_mail('2032-09-06') ~ 'hg_group' and test.hg_team_mail('2032-09-06') ~ 'hg_twin');
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, status, sent_at)
 values ('marketing_promo', 'marketing', 5, 'renter', 'hg_two@example.test', 'hg2a', 'sent', test.hg_at('2032-06-01 10:00'));
 insert into notification_outbox (code, category, priority, audience, to_address, dedupe_key, send_after)
