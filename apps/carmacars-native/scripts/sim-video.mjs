@@ -2,7 +2,7 @@
 // The walkthrough film of one portal: the real app on the iPhone Simulator goes through the plan of walk-plan.mjs with real
 // touches. The site's answers are kept ones (answers.mjs), so the Mac runs only the Simulator. Writes <who>-NN.mov, a new part
 // every 25 screens (a Mac that drops out loses one part), and events-<who>.jsonl with the time of every screen and press.
-//   node scripts/sim-video.mjs --udid <simulator> --answers build/answers --who renter --out build/video --minutes 100
+//   node scripts/sim-video.mjs --udid <simulator> --answers build/answers --who renter --out build/video --minutes 100   (--who admin@50-100: a part)
 import { spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -12,10 +12,12 @@ import { finger } from './fingers.mjs';
 import { crashSince, reports, sim, sleep } from './sim-app.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
-const udid = arg('udid'); const out = arg('out', 'build/video'); const dir = arg('answers', 'build/answers'); const who = arg('who'); const PORT = 4604;
+const udid = arg('udid'); const out = arg('out', 'build/video'); const dir = arg('answers', 'build/answers'); const [who, range = ''] = arg('who').split('@'); const PORT = 4604;
 const until = Date.now() + Number(arg('minutes', '100')) * 60000;
 mkdirSync(out, { recursive: true });
 const plan = JSON.parse(readFileSync(`${dir}/plan.json`, 'utf8')).find((p) => p.who === who);
+// admin@50-100: only those screens of the plan, one part of a long film
+const [from, to] = range.split('-').map(Number); if (plan && range) plan.screens = plan.screens.slice(from, to || undefined);
 if (!plan?.screens.length) { console.error(`no plan for ${who}`); process.exit(1); }
 const say = (t) => { console.log(t); appendFileSync(`${out}/log.txt`, `${t}\n`); };
 const event = (e) => appendFileSync(`${out}/events-${who}.jsonl`, `${JSON.stringify({ at: Date.now(), ...e })}\n`);
@@ -24,6 +26,12 @@ const hand = await finger('phone', udid);
 sim('privacy', udid, 'grant', 'location', 'ca.carmacars.app');
 // a Simulator has no camera and iOS closes an app that opens it there: those buttons are shown, not pressed
 sim('privacy', udid, 'revoke', 'camera', 'ca.carmacars.app'); const CAMERA = /take (a|the|it|your|another) ?(photo|picture|selfie|now)?|selfie|scan|camera/i;
+// these leave the app for a file or another site, which the kept answers do not hold: the film showed an empty page
+const AWAY = /\bpdf\b|\bcsv\b|print|connect google|open the (407|demo|deck|money board)|open as a person/i;
+// the rest is looked at once a screen: each look costs a slow Mac seconds
+const OPENS = /voice|speak|photo|file|upload|allow|alerts|share|copy|calendar|export|import|choose|guide me|join/i;
+/** what a press left on top (a question of iOS, a picker, the share sheet) is put away, or the app starts again: it covered every later screen */
+const clear = async (all) => { const r = await hand.clear(all); if (!r.ok) throw new Error('something stayed on top'); return r.did; };
 
 // the app asks what to do next (src/ui/tour.ts) and is told to ask again while the finger works
 let waiting = null; let told = null; let holding;
@@ -74,13 +82,14 @@ async function reach(label, { w, h }, end) {
 }
 /** one screen: its buttons, then down to the end and back up */
 async function show(s, size) {
+  await clear(true);
   if ((await tell({ path: `app:${s.path}` })).note !== 'shown') throw new Error('not shown');
   event({ shown: s.path }); await sleep(1500); const at = await where(); let missed = 0; const end = Date.now() + 120000; // a long page takes the finger minutes to search
   for (const p of s.presses) {
-    if (CAMERA.test(p.label)) continue;
+    if (CAMERA.test(p.label) || AWAY.test(p.label)) continue;
     if (Date.now() > end || !await reach(p.label, size, end) || !await press(p.label, 'press')) { missed++; continue; }
     await sleep(1300);
-    if (p.close) { if (!await press(p.close, 'close')) { event({ kind: 'would not close', label: p.label }); throw new Error(`"${p.label}" would not close`); } await sleep(600); }
+    if (p.close) { if (!await press(p.close, 'close')) { event({ kind: 'would not close', label: p.label }); throw new Error(`"${p.label}" would not close`); } await sleep(600); } else if (OPENS.test(p.label)) await clear();
     if (await where() !== at) await tell({ path: `app:${s.path}` });
   }
   if (missed) say(`  ${s.path}: ${missed} of ${s.presses.length} buttons not found on the phone`);

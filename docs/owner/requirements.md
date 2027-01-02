@@ -10039,12 +10039,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-817 Admin To do is short: areas, an urgency filter, counts, the rest folded
 - Status: in progress
 - Proof: features/admin/todo/area.ts:8 areas, TodoAreas.tsx (urgency chips with counts, folding areas), app/admin/page.tsx health cards folded
-- Test: GAP
+- Test: web/src/features/admin/todo/group.test.ts
 - Asked: Dec 6
 - Owner: "my business partner told me that the admin portal to-do list is just way too long and it's way too much scrolling to do"
 - Rule: Admin > To do groups its lines by area (Bookings and renters, Live chats, Money, Cars and owners, Staff, Website and checks), each a section that folds with a count of Now, Today and When you can on its heading, the most urgent area first and open. Chips filter by urgency with counts. Nothing is dropped: every line is one tap away. The health cards below are one folded section. The staff home has its own lanes and is not this list.
 - Done when: on the live To do with about 110 lines the page shows the areas, the filter and the first area at 1440 without scrolling past two screens, every line is reachable, and the co-owner confirms it is short enough.
 - Proof: Dec 24 2026: nothing left to build. Left: the co-owner opens Admin > To do and says it is short enough.
+- Checked: Jan 2 2027, on the live page with 129 lines: 15 screens long, so NOT met: an open area listed every line (28 chats, then 47 lines on bookings). Now an area shows its first five lines and "Show N more" (web/src/features/admin/todo/area.ts requestsFirst, shows.ts; the app's areas.tsx the same), booking requests first and never behind the button. Left: measure the live page after the release.
 - Live check: doc docs/changes/2026-12-06-req816-819-booking-screens.md has "REQ-817"
 - Live check: owner the co-owner opens Admin > To do and confirms it is short enough
 
@@ -15877,7 +15878,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Rather than this it should just be all photos and then u sort it into angles so that fleet staff / agent can compare images for check in and check out for damages"
 - Rule: one Add photos button, no numbered boxes; the site sorts into angles (unsure ones are Other, one tap moves them; field staff are never asked to sort); a missing angle is one short line; fleet staff, Admin and the fleet agent compare check-in and check-out side by side by angle; likely new damage is a suggestion a person confirms; nothing is charged or sent by itself; photos already filed under the 19 slots show in the compare view.
 - Proof: web/src/features/field/Checklist.tsx AddPhotos, supabase/migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql; the app: apps/carmacars-native/app/field/job/[id].tsx and src/ui/clients/booking/checklist.tsx (from 1.0.40)
-- Test: web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql
+- Test: web/src/features/field/format.test.ts (a new damage keeps its own name and close-up, Jan 2 2027); web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql
 - Done when: field staff add all photos in one pick or in a row, they are sorted, and a person can compare both sides angle by angle.
 
 ### REQ-1388 Listing photos for every car made by Claude from our real photos, compared with Gemini (Dec 25 2026)
@@ -17280,7 +17281,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: an agent's offer on a partner's car needs an Admin's answer that the car is available, for that car and those dates. Another car or dates outside the confirmed ones need a new answer. The database refuses the offer without it, whatever tool the agent uses. An Admin gets one To do for the car and the dates, with "It's available" and "It's taken"; only an Admin answers it. The Sales agent then sends the offer, or offers one of our own cars. Until then the renter reads that we are checking the car for their dates, with no word about a partner. (Nobody writes to the partner by itself: changed by REQ-1532.) The same holds for an agent that moves a booking to such a car or to other dates, or books an open offer for the renter; the car a renter drives now stays with them. Dates the partner said are taken are not asked again. Everybody an agent was stopped on gets the answer. A question closes by itself when its pickup time passes. A person's own offer needs no answer: that person checked. Our own cars are not changed.
 - Proof: supabase/migrations/7935_req1521_partner_car_confirmed_first.sql, web/src/app/api/mcp/route.ts, web/src/features/admin/todo/registry.tsx, office-agent/briefs/sales.md
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1521)
-- Done when: live, a request for a partner's car gets one To do, no agent offer goes out before its answer, and the offer goes out after "It's free".
+- Done when: live, a request for a partner's car gets one To do, no agent offer goes out before its answer, and the offer goes out after "It's available".
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7935') and exists (select 1 from pg_trigger where tgname = 'booking_offers_partner_confirmed' and tgenabled <> 'D') and not exists (select 1 from booking_offers o join vehicles v on v.id = o.vehicle_id where v.supply_type = 'partner' and app.is_agent_user(o.sent_by) and o.version = 1 and o.created_at > (select min(c.asked_at) from partner_car_checks c) and not app.partner_car_confirmed(o.booking_id, o.vehicle_id, o.pickup_at, o.return_at))
 
 ### REQ-1524 An agent's answer to a customer gets past the message limits (Jan 1 2027)
@@ -17312,11 +17313,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Jan 1 2027, 3:37 pm Toronto (the owner, WhatsApp group)
 - Owner: "Uber drivers are going to start messaging us again. Make sure that you're offering them cars at $400 per week."
+- Owner (Jan 1, 8:20 pm, same group): "Lots of returns tomorrow for cars that can go out to uber drivers, make sure u contact anyone that's mentioned uber in the last 3 weeks and isn't in a rental car with us and offer them uber driver rentals at 400 per week". Done the same evening: see Proof.
 - Rule: a person who says that they drive for Uber, Lyft or a delivery app is offered one of our own sedans at $400 a week, for one week or more. Read as tax included, as on the earlier booking at this price, and not for SUVs, trucks or luxury cars: our reading, told to the owner in the group on Jan 1, 3:48 pm.
 - Found with it: the price check refused $400 in a text, because it was on no record. It now takes the weekly price, up to 4 weeks, only when the person wrote that they drive.
 - Done when: live, a driver who writes gets the weekly price in the first answer and an offer with that total, and nobody else is given it.
 - Proof: in the extra instructions of Sales and Customer service since Jan 1 2027, 3:43 pm; built in office-agent/briefs/common.md and office-agent/mcp-relay.mjs; waits for its release and for a real driver
 - Test: office-agent/agent.test.mjs (REQ-1551)
+
+### REQ-1558 Every agent has a name (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 8:35 pm Toronto (project chat and the owners' WhatsApp group)
+- Owner: "And we should also name each agent. I don't know how many agents there are at the moment, but they should each have a name."
+- Owner (group, 8:35 to 8:40 pm): "Let's name each agent", a suggestion of Leyla for one of them (Maryam was the field person's), and "Well we need 7 different names".
+- Owner (Jan 1, 9:04 pm): "And send the name suggestions to the WhatsApp chat. Let the guys decide as well." (9:05 pm, about the first set): "These names are just way too Arab." (9:06 pm, about the second): "make them more distinct names, because these names all seem a little bit similar to each other." (group, 9:16 pm): "Name one of them Layla and another one Yusuf and another Gary and another one Jonah and another one Sarah", then (9:19 pm): "Make Sarah sales and Yusuf finance and Jonah as growth", then (9:22 pm): "Swap Yusuf and Jonah". (9:03 pm): "make sure you're building it for all Almash builds [...] all of the Almash builds can share names, but the Karma Cars agents should have their own names."
+- Rule: the names are suggestions until the owners' group has picked. Customers hear a name only after an Admin ticks "Customers see this name" on that agent. The names are a setting (agent_roles), nothing in the engine is fixed to a brand.
+- Rule: seven agents, seven names: customer service Layla, sales Sarah, fleet Gary, finance Jonah, growth Yusuf (the owner's picks, in the group, 9:16 to 9:22 pm); Winston and Diego stand in for General Admin tasks and field dispatch until those two agents are gone (REQ-1564). The name shows wherever staff see the agent, always with its job, and an email an agent signs carries it. No agent has the name of somebody on the team or an owner. An agent never says that it is a person: asked, it says that it is CarmaCars' AI assistant. An Admin changes a name on Agent desk, in the agent's setup.
+- Same message: every agent answers by text, live chat and email as well (the owner: "I just want to confirm that all agents have access to text and live chat and email and WhatsApp, right?"). Growth, General Admin tasks and field dispatch had none, and finance no first text. WhatsApp is REQ-1555. One agent for each conversation and the message limits stay as they are for all seven.
+- Done when: live, Agent desk shows the seven names, a message of an agent shows its name to staff, each of the seven can send an answer, and two agents never write to one person at once.
+- Proof: built in 8010 and office-agent/roles.json on Jan 1 2027; waits for its release, then the check on the live site
+- Live check: sql select (select count(distinct name) from agent_roles) = 7 and not exists (select 1 from agent_roles r join users u on u.id = r.user_id where u.full_name not like 'Agent ' || r.name || ', %')
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1558), office-agent/agent.test.mjs (REQ-1558)
 
 ### REQ-1525 A day count says the return time (Jan 1 2027)
 - Status: in progress
@@ -17572,3 +17588,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/tests/lint/available-not-free.mjs (part of npm run lint), web/src/features/api-access/plain-words.test.ts (REQ-1550)
 - Done when: live, no screen, message or agent calls an available car free, and the lint check and the message check refuse it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8001')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')
+
+### REQ-1553 Every answered call, every car owner and every waiting customer gets a next step, by the agents alone (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027 8:27 pm Toronto (the owner)
+- Owner: "there was a call made with that I picked up, and we had a conversation, and you never contacted them or chased them as a lead, and you never did the things that were instructed in the call. You fixed that permanently. There's a lot of things that you're not chasing with leads and requests and follow-ups that I have to keep reminding you of, and that's not right. You should know to do this stuff automatically. Even within the emails, there's very clear owner leads in the emails that you're not chasing when you should be chasing them."
+- Owner (same message): "Implement these fixes for the agents permanently so that we're no longer using our usage for this, and instead the agents are accomplishing all of these tasks and completing them 100%."
+- Owner (8:31 pm): "I want to make sure that the agent's communication with clients over email and WhatsApp and text and live chat isn't being done through your usage"
+- Found: (1) a call that a person answered was read by no agent, and for two hours after it every agent stayed away from that customer; (2) car owners were left out of every follow-up on purpose (7876, 7906), and their emails to the general inbox were filed as renters' questions; (3) a waiting customer that an agent read without answering was in no list any more.
+- Rule (calls): each answered call of 30 seconds or more with something agreed, or with a new person, is one item for an agent minutes after it ends. It does what was agreed with its tools, then writes the result. A text by a person of ours after the call gives them two hours. From 8 am to 10 pm. Never an insurer (REQ-1495), police, a garage, a supplier, a partner or staff.
+- Rule (car owners): up to four follow-ups over 60 days, by text and email in turn, as an owner and never with a rental car (REQ-1485). They stop when the person applies, says no, sends STOP or is an owner here. The fixed emails stop where the agents begin.
+- Rule (nobody left): each hour from 9 am to 8 pm, somebody who waits three hours after their last words with every run ended goes once to the other agent. An email that an agent read and left is not looked at again: most are not for us.
+- Proof: supabase/migrations/8003_req1553_every_call_and_owner_lead_gets_its_next_step.sql, office-agent/briefs/common.md (7), office-agent/briefs/sales.md (CAR OWNERS, CHASE); waits for its release
+- Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1553)
+- Done when: live, a real answered call had what was agreed done and written by an agent with nobody asking, and a real owner email got an agent's answer and a second follow-up.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8003')
