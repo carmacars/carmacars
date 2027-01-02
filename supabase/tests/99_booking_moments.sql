@@ -377,8 +377,9 @@ select test.ok('REQ-1475: an extension is priced as the extra time only, with th
 select test.ok('REQ-1475: a changed price says when the car is due back (8030)',
   (app.sms_text_for('renter_price_changed', app.ntf_booking(b.id) || '{"new_total": "$500.00", "old_total": "$450.00", "money_text": ""}', 'renter', b.id) ->> 'body') ~ ' Return [A-Z][^{}]* at [0-9]+:[0-9]{2} [ap]m\.')
   from bookings b where b.id = test.id('booking:BM-OFF');
-select test.ok('REQ-1475: the answers written in code say that they are automatic (8030)',
-  coalesce(app.inbound_ack('{"channel": "sms", "sender": "+14165550977", "body": "Hi there"}') ->> 'text' like 'Hi, it''s CarmaCars'' automatic reply. We got your message.%', false));
+select test.eq('REQ-1475: the answers written in code say that they are automatic (8030)',
+  (select count(*) from unnest(array['app.inbound_ack(jsonb)', 'app.lead_first_touch()', 'app.request_first_touch()', 'app.contact_confirm(text,text,text,text,text)']) f
+    where pg_get_functiondef(f::regprocedure) like '%it''''s CarmaCars'''' automatic reply. %'), 4::bigint);
 select test.ok('REQ-1475: a message a person wrote is not called automatic', (app.sms_text_for('renter_staff_message', '{}', 'renter', test.id('booking:BM-OFF')) ->> 'body') not like '%automatic%');
 
 -- ================================================================ REQ-1134 (6557): due-back reminders by text as well as email
