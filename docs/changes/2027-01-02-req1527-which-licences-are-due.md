@@ -1,11 +1,11 @@
-# REQ-1527: the list of licences to check with the province
+# REQ-1527: Ontario licences checked with the province through Verifik
 
-The site now knows which licences are due for a check with the province: every driver of a confirmed or accepted booking from 48 hours before the pickup, once a rental. A refused licence that the renter sends again is due again. Test bookings and licences from outside Canada are left out.
+Every driver of a confirmed or accepted booking is checked once, from 48 hours before the pickup: is the Ontario licence valid. The site sends Verifik the licence number and nothing else. Test bookings are left out, and a refused licence that the renter sends again is asked about again.
 
-The service that is asked is not chosen yet, so nobody is asked and nothing changes for a booking. The Fleet agent now has instructions for a refused licence.
+It is off until the key is saved (GitHub secret VERIFIK_TOKEN). Until Verifik's refusals were compared with Ontario's own page, a refusal holds nothing: Fleet gets a To do and a person looks the licence up. No key, no credits or no answer never stops a booking or a pickup. The privacy policy names Verifik.
 
 ## Guides
-Field staff, staff and Admin: what "Valid with the province" means and what to do when it says Flag.
+- `field/my-jobs`, `va/customer-service`, `admin/requests-offers-and-bookings`: what "Valid with the province" means and what to do when it says Flag.
 
 ## For staff
-- No change for staff
+- A licence can now show "Valid with the province". Flag means the province refuses it: this driver does not take the car.

@@ -50,6 +50,8 @@ export function jobsForTick(plan: { full: boolean; minute: number }, due: JobsDu
   add(due.money, '/api/jobs/money-auto');
   // REQ-1451 (7838): paid Protection Plans get their RentalCover policy, or a To do to buy it
   add(true, '/api/jobs/cover');
+  // REQ-1527 (8028): licences due for a check with the province; nothing without the service's key
+  add(true, '/api/jobs/licence-province');
   // the retention purge once an hour on the second tick, the usage guard on the third
   add(plan.minute >= 5 && plan.minute < 10, '/api/jobs/purge');
   add(plan.minute >= 10 && plan.minute < 15, '/api/jobs/usage');
