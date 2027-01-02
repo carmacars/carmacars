@@ -17,7 +17,7 @@ export default {
   body: [
     hero('Welcome', 'You are all set, {{first_name}}', 'Your email is confirmed and your CarmaCars account is open. Offers, agreements and receipts will come to this address.'),
     button('Browse cars', '@cars'),
-    small('Next time, sign in at carmacars.ca with this email and the password you chose.'),
+    small('Next time, sign in at carmacars.ca with this email and your password. No password yet? Set one at carmacars.ca/reset-password.'),
     steps(
       ['Request a car', 'Pick your dates and send a request. No card is needed to ask.'],
       ['Get our offer', 'We check the car and reply with a firm price. An offer does not hold the car.'],

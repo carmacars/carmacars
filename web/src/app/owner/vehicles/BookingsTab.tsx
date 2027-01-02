@@ -12,7 +12,8 @@ import type { HistoryQuery } from '@/features/owner/history';
 import { RentalHistory } from './RentalHistory';
 
 const TZ = 'America/Toronto';
-const ymd = (d: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const DAY = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const ymd = (d: Date) => DAY.format(d);
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // A month of the owner's cars: each day shows the bookings on it. Renter names only where the
@@ -22,12 +23,15 @@ function Month({ year, month, bookings }: { year: number; month: number; booking
   const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const lead = first.getUTCDay();
   const cells: Array<{ d: number; iso: string } | null> = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => ({ d: i + 1, iso: `${year}-${String(month + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}` }))];
-  const on = (iso: string) => bookings.filter((b) => ymd(new Date(b.pickup_at)) <= iso && ymd(new Date(b.return_at)) >= iso);
+  // REQ-318: each booking's two days worked out once, not again for every day of the month (2 seconds with 400 bookings)
+  const monthStart = `${year}-${String(month + 1).padStart(2, '0')}-01`, monthEnd = `${year}-${String(month + 1).padStart(2, '0')}-${days}`;
+  const here = bookings.map((b) => ({ b, from: ymd(new Date(b.pickup_at)), to: ymd(new Date(b.return_at)) })).filter((x) => x.to >= monthStart && x.from <= monthEnd);
+  const on = (iso: string) => here.filter((x) => x.from <= iso && x.to >= iso).map((x) => x.b);
   const title = new Intl.DateTimeFormat('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(first);
   return (
     <section className="pt-card" aria-label={title}>
       <h2 className="d4">{title}</h2>
-      <p className="vh">{(() => { const n = bookings.filter((b) => ymd(new Date(b.return_at)) >= `${year}-${String(month + 1).padStart(2, '0')}-01` && ymd(new Date(b.pickup_at)) <= `${year}-${String(month + 1).padStart(2, '0')}-${days}`).length; return n ? `${n} bookings this month, listed below.` : 'No bookings this month.'; })()}</p>
+      <p className="vh">{here.length ? `${here.length} bookings this month, listed below.` : 'No bookings this month.'}</p>
       <div className="ow-cal" aria-hidden="true">
         <div className="ow-cal__head">{WEEK.map((w) => <span key={w}>{w}</span>)}</div>
         <div className="ow-cal__grid">

@@ -24,13 +24,15 @@ export interface PanelView {
   /** 0195: "Record the pickup now (details later)" / "Record the return now (details later)" */
   recordPickup: boolean;
   recordReturn: boolean;
+  /** "Deposit not taken: let the car go owing it": REQ-1430, never once the deposit is in */
+  owe: boolean;
   /** 0195: a check-in or check-out recorded with the details later: "Add the photos and readings" */
   addDetails: Array<'pickup' | 'return'>;
 }
 
 export function handoverPanelView(o: { status: string; canHandover: boolean; signing: SigningState | null; late: boolean;
   /** 0195: the reports of this booking waiting for their photos and readings */
-  detailsPending?: Array<'pickup' | 'return'> }): PanelView {
+  detailsPending?: Array<'pickup' | 'return'>; depositStatus?: string | null }): PanelView {
   const s = o.signing;
   const inSigning = (SIGNING_STATUSES as readonly string[]).includes(o.status);
   const agreement = s?.agreement?.status ?? null;
@@ -56,6 +58,7 @@ export function handoverPanelView(o: { status: string; canHandover: boolean; sig
   return {
     show: checkout || checkin || report || o.late || signNow || note !== null || addDetails.length > 0,
     checkout, checkin, report, signNow, waiting: unsigned.map((g) => g.name), sendLink: renterUnsigned, note,
-    recordPickup: checkout, recordReturn: checkin, addDetails
+    recordPickup: checkout, recordReturn: checkin, addDetails,
+    owe: checkout && !['held', 'captured'].includes(o.depositStatus ?? '')
   };
 }

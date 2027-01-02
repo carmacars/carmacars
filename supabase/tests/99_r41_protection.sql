@@ -184,6 +184,31 @@ select test.throws('the website request with card coverage and no card is refuse
     'consents', jsonb_build_object('terms', jsonb_build_object('accepted', true, 'version', 'v', 'text', 't'), 'privacy', jsonb_build_object('accepted', true, 'version', 'v', 'text', 't')))), null);
 select test.eq('nothing was kept from the refused request', (select count(*) from bookings where vehicle_id = (test.prv('car3') ->> 'vehicle_id')::uuid and pickup_at > now() + interval '19 days'), 0::bigint);
 
+-- REQ-1563 (8019): the plan covers drivers aged 19 to 75, so it is never sold to anyone else
+update vehicles set allows_18_to_20 = true where id = (test.prv('car3') ->> 'vehicle_id')::uuid;
+create function test.pr_ask(p_dob interval, p_cover integer, p_n integer) returns text language plpgsql as $$
+declare v jsonb; r jsonb := test.prreq('car3', make_interval(days => 20 + p_n * 5), make_interval(days => 22 + p_n * 5), p_n);
+begin
+  v := app.door(test.id('pr_cs'), 'aal2', 'ops_do', 'offer_create', r || jsonb_build_object('coverage_option', p_cover, 'renter', (r -> 'renter')
+         || jsonb_build_object('full_name', 'Yan Young', 'email', 'yan.young' || p_n || '@example.test', 'mobile', '(289) 555-086' || p_n,
+                               'date_of_birth', (app.local_date((r ->> 'pickup_at')::timestamptz) - p_dob)::date)));
+  insert into test.pr values ('young' || p_n, v);
+  return 'taken/' || (test.prb('young' || p_n)).coverage_option;
+exception when check_violation then return 'refused/' || (app.request_refusal('', sqlerrm) ->> 'field') || '/' || (app.request_refusal('', sqlerrm) ->> 'code');
+end $$;
+select test.eq('the plan: refused the day before the 19th birthday, taken on it, refused at 76; at 18 their own policy is taken',
+  concat_ws(', ', test.pr_ask(interval '19 years' - interval '1 day', 3, 1), test.pr_ask(interval '19 years', 3, 2), test.pr_ask(interval '76 years', 3, 3), test.pr_ask(interval '18 years', 1, 4)),
+  'refused/coverage/coverage_age, taken/3, refused/coverage/coverage_age, taken/1');
+select test.ok('the switch says why', app.protection_block(test.prb('young4'), 3) like 'The Protection Plan covers drivers aged 19 to 75%');
+select test.throws('a young driver is not added while the plan is on the booking', format($$insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
+  select %L, d.driver_id, 'additional', 'Yves Young', d.date_of_birth, 18, '18_to_20' from booking_drivers d where d.booking_id = %L$$, (test.prb('young2')).id, (test.prb('young4')).id), '%covers drivers aged 19 to 75%');
+-- a booking that has it from before: the driver's record can still be corrected
+set session_replication_role = replica;
+update booking_drivers set age_at_pickup = 18 where booking_id = (test.prb('young2')).id;
+set session_replication_role = origin;
+update booking_drivers set date_of_birth = date_of_birth + 3 where booking_id = (test.prb('young2')).id;
+select test.ok('an older booking with the plan keeps working', (test.prb('young2')).coverage_option = 3);
+
 delete from card_rental_coverage where issuer = 'PR Test Bank';
 update fee_defaults set amount_cents = null where fee_type_code = 'coverage_sold' and note = 'test';
 update program_settings p set weekend_premium_bps = w.weekend_premium_bps, staff_may_edit_fees = w.staff_may_edit_fees from pr_prog w where w.id = p.id;

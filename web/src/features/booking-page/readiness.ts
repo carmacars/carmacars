@@ -41,7 +41,7 @@ export function readinessLines(f: ReadyFacts): ReadyLine[] {
   const r = f.readiness ?? {};
   const flag = (k: string) => r[k] === true;
   const lines: ReadyLine[] = [
-    { key: 'offer', label: 'Offer accepted', done: !['requested', 'offered'].includes(f.status), hint: 'Edit the offer or send it again with a later expiry.' },
+    { key: 'offer', label: 'Offer accepted', done: !['requested', 'offered'].includes(f.status), hint: 'Nothing to do while it is open. If it runs out, send it again with a later expiry.' },
     { key: 'paid', label: f.insurerBilled ? 'Renter\'s part paid' : 'Rental paid', done: f.dueCents <= 0 || f.paidCents >= f.dueCents || isLeftover(f.dueCents - f.paidCents), hint: 'Send a pay link on Money (text or email), or take the card on this device.' },
     { key: 'identity', label: flag('all_drivers_verified') ? 'Licence and selfie reviewed and approved' : 'Licence and selfie verified', done: flag('all_drivers_verified'), hint: 'Review documents: approve, or reject with the reason the renter sees.' },
     { key: 'coverage', label: 'Coverage confirmed', done: flag('coverage_confirmed'), hint: coverageHint(r) },
@@ -87,7 +87,7 @@ export const readyNext = (lines: ReadyLine[]) => lines.find((l) => !l.done) ?? n
  *  first one not done is the one to do now. */
 export interface SaleStep { key: string; label: string; state: 'done' | 'now' | 'later'; hint: string | null; href: string | null; cta: string | null; yours: boolean; turn: string }
 export const SALE_STATUSES = ['requested', 'offered', 'pending_payment', 'tentative', 'confirmed', 'on_rent', 'returned', 'closed'];
-export function saleSteps(f: ReadyFacts, base: string): SaleStep[] {
+export function saleSteps(f: ReadyFacts, base: string, shown?: string | null): SaleStep[] {
   const lines = readinessLines(f);
   const line = (k: string) => lines.find((l) => l.key === k);
   const out = ['on_rent', 'returned', 'closed'].includes(f.status);
@@ -105,5 +105,6 @@ export function saleSteps(f: ReadyFacts, base: string): SaleStep[] {
   const done = raw.map((r) => out || r.done);
   const first = done.indexOf(false);
   return raw.map((r, i) => ({ key: r.key, label: r.label, state: done[i] ? 'done' : i === first ? 'now' : 'later', hint: done[i] ? null : r.hint,
-    href: done[i] ? null : readinessHref(r.line, base), cta: done[i] ? null : 'Go there', yours: !r.renter, turn: r.renter ? 'Waiting on the renter: nudge them' : 'Your turn' }));
+    // REQ-1430: no second button to where the "Next step" card's button (shown) already goes
+    href: done[i] ? null : readinessHref(r.line, base), cta: done[i] || readinessHref(r.line, base).split('#')[0] === shown?.split('#')[0] ? null : 'Go there', yours: !r.renter, turn: r.renter ? 'Waiting on the renter' : 'Your turn' }));
 }

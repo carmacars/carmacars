@@ -16,7 +16,7 @@ export default {
   body: [
     hero('Agreement signed', 'Here is your signed agreement', 'Everyone has signed the rental agreement for the {{vehicle_name}}. This is your copy to keep, {{first_name}}.'),
     facts(
-      ['Agreement no.', '{{booking_number}}'],
+      ['Booking', '{{booking_number}}'],
       ['Signed', '{{signed_at}}'],
       ['Signed by', '{{signers}}'],
     ),

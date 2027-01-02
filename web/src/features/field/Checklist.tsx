@@ -281,7 +281,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
   const parts: Array<Part & { body: React.ReactNode; skip?: boolean; fold?: string }> = [
     { id: 'ready', title: 'Ready check', ok: readyOk, need: 'Ready check', skip: !pickup || later, body: (
       <div className="stack">
-      <ReadySum items={ready ? [ready.signed !== false, ready.identity, ready.coverage, ready.drivers_accepted, ready.calendar, depositOk] : []} />
+      <ReadySum items={ready ? [ready.signed !== false, ready.identity, ready.coverage, ready.drivers_accepted, ready.calendar, depositOk] : []} tracker={!pickup || later || trackerOk} />
       {/* ready: one green line; the six lines open only when something is to fix */}
       <details className="fd-more" open={!readyOk || undefined}><summary data-testid="ready-open">The six checks</summary>
       <ul className="fd-checks" data-testid="ready-check">
@@ -488,13 +488,13 @@ function Row({ ok, text, children }: { ok: boolean | undefined; text: string; ch
   );
 }
 // the ready check at a glance: green when the car may go, red with how many lines are left to fix
-function ReadySum({ items }: { items: Array<boolean | undefined> }) {
+function ReadySum({ items, tracker }: { items: Array<boolean | undefined>; /** REQ-1430: never "may be released" while the Tracker still stops it */ tracker: boolean }) {
   const left = items.filter((x) => !x).length;
   const ok = items.length > 0 && left === 0;
   return (
     <div className={`fd-readysum ${ok ? 'is-ok' : 'is-bad'}`}>
       <span className="fd-line__mark" aria-hidden="true"><FdIcon name={ok ? 'check' : 'cross'} /></span>
-      <p><b>{ok ? 'Ready: the car may be released' : items.length ? `${left} of ${items.length} to fix before the car is released` : 'The ready check could not be read'}</b>
+      <p><b>{ok ? tracker ? 'Ready: the car may be released' : 'The six checks pass. The Tracker is still to fix.' : items.length ? `${left} of ${items.length} to fix before the car is released` : 'The ready check could not be read'}</b>
         {!ok && <span className="small"> Fix each red line below, then press Check again.</span>}</p>
     </div>
   );

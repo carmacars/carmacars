@@ -43,8 +43,8 @@ select test.throws('a good email without a confirmed code is refused', format($s
 select test.eq('...and nothing was signed', (select count(*) from sign_requests where id = test.cos_req('Ada Partner') and status = 'signed'), 0::bigint);
 select test.throws('a code check before any code is asked for', format($s$select test.cos_check(%L, 'ada.partner@example.test', '123456')$s$, test.cos_req('Ada Partner')), '%Ask for a code%');
 select test.lives('a code is sent', format($s$select test.cos_issue(%L, 'Ada.Partner@example.test')$s$, test.cos_req('Ada Partner')));
-select test.eq('...by email event to that address, with the code', (select count(*) from app_events where code = 'document_signing_code' and entity = 'sign_request' and entity_id = test.cos_req('Ada Partner')
-  and payload ->> 'signer_email' = 'ada.partner@example.test' and payload ->> 'code' = '123456'), 1::bigint);
+select test.eq('...by email event to that address; the event keeps no code', (select count(*) from app_events where code = 'document_signing_code' and entity = 'sign_request' and entity_id = test.cos_req('Ada Partner')
+  and payload ->> 'signer_email' = 'ada.partner@example.test' and payload ->> 'code' like '(hidden %'), 1::bigint);
 select test.eq('...and only its hash is kept', (select (code_hash <> '123456' and code_hash ~ '^[0-9a-f]{64}$') from company_document_email_codes where request_id = test.cos_req('Ada Partner')), true);
 select test.eq('a wrong code does not confirm', (test.cos_check(test.cos_req('Ada Partner'), 'ada.partner@example.test', '000000') ->> 'verified'), 'false');
 select test.throws('...and the signature is still refused', format($s$select test.cos_sign(%L, 'ada.partner@example.test')$s$, test.cos_req('Ada Partner')), '%Confirm your personal email%');

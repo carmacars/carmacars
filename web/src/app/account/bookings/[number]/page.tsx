@@ -48,6 +48,7 @@ import { cardPayments } from '@/server/card-provider';
 import type { HandoverReportData } from '@/features/handover/types';
 import { partyLines, ruleLines, type BookingParties } from '@/features/partner-portal/rules';
 import { AnimatedNumber, Disclosure, DocumentList, DocumentRow, MoneyCard, PortalCard, ProgressRing, QuickAction, QuickActions, type MoneyPart } from '@/components/portal-ui';
+import { samePage } from '@/features/portal/stage-hints';
 import { TripHero, ourAddress, tripPhoto } from '@/features/portal/trip';
 import { CheckinCard } from '@/features/checkins/CheckinCard';
 import { renterCheckin } from '@/server/checkins';
@@ -74,7 +75,7 @@ import { cardName, type CardList } from '@/features/coverage/cards';
 import { RequestNotice } from '@/features/booking/RequestNotice';
 import { BookNowPopup } from '@/features/booking/BookNow';
 import { instantPath } from '@/server/portal/book-now';
-import { newestCopies } from '@/features/portal/document-copies';
+import { docTitle, newestCopies } from '@/features/portal/document-copies';
 import { TipPicker } from '@/features/portal/TipPicker';
 import type { TipOptions } from '@/features/money/tips';
 import { ASK } from '@/features/portal/ask-prefill';
@@ -142,7 +143,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const nx = await renterStep(asked, user.id);
   // REQ-1420: the pop-up on an open request that can become an offer by itself
   const bookNow = b.status === 'requested' && !b.info_requests.some((q) => q.status === 'open') ? await instantPath(b.booking_number, user.id) : null;
-  const step = b.status === 'returned' && dep ? { ...nx, note: `Your deposit: ${dep.title.charAt(0).toLowerCase()}${dep.title.slice(1)}.` } : nx;
+  const step = b.status === 'returned' && dep ? { ...nx, note: '' } : nx; // the deposit card right below says where the money is
   // what is still owing after a change by our team (0132): the balance, with Pay
   const balance = OWED_STATUSES.includes(b.status)
     ? ((await rpc('renter_balance', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as RenterBalance | null) : null;
@@ -217,8 +218,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const receipts = [...b.documents.filter((d) => !d.purged && ['receipt', 'renter_statement'].includes(d.kind)).map((d) => ({ key: d.id, kind: d.kind, title: KIND[d.kind] ?? d.title ?? 'Receipt', at: d.created_at, href: `/account/documents/${d.id}` })),
     ...files.filter((f) => ['receipt', 'renter_statement', 'statement'].includes(f.kind)).map((f) => ({ key: `${f.kind}:${f.key}`, kind: f.kind, title: f.title, at: f.at, href: `/files/${f.kind}/${f.key}` }))];
 
-  const next = <NextActionPanel a={act} testId="booking-next-step" titleId="booking-next-step-h" primaryTestId={stepId} dropTrip
-    extra={live ? <>{wallet && <a className="btn now__btn" href={bookingPath(b.booking_number, 'wallet')} data-testid="add-to-wallet">Add to Apple Wallet</a>}{gwallet && <a className="btn now__btn" href={bookingPath(b.booking_number, 'google-wallet')} data-testid="add-to-google-wallet">Add to Google Wallet</a>}{phone && <a className="btn now__btn" href={`tel:${tel}`}>Call us {phone}</a>}</> : null} />;
+  // REQ-1430: confirmed, the big countdown below is the one clock on the page
+  const counting = countdownOn && b.status === 'confirmed';
+  const next = <NextActionPanel a={counting ? { ...act, deadline: null } : act} testId="booking-next-step" titleId="booking-next-step-h" primaryTestId={stepId} onBookingPage
+    extra={live && (wallet || gwallet) ? <>{wallet && <a className="btn now__btn" href={bookingPath(b.booking_number, 'wallet')} data-testid="add-to-wallet">Add to Apple Wallet</a>}{gwallet && <a className="btn now__btn" href={bookingPath(b.booking_number, 'google-wallet')} data-testid="add-to-google-wallet">Add to Google Wallet</a>}</> : null} />; // calling us has its tile below
 
   return (
     <>
@@ -247,7 +250,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       </section>}
       {!['cancelled', 'declined', 'expired', 'closed', 'no_show'].includes(b.status) ? (
         <PortalCard id="pt-prog" title={stageSummary(track).text} testId="trip-progress">
-          <StepTracker number={b.booking_number} stages={track} todos={todos(b.booking_number, stillNeededOf(asked), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, (licMissing?.length ?? 0) > 0)).filter((t) => !t.href || t.href !== heroHref)}>
+          <StepTracker number={b.booking_number} stages={track} shown={heroHref} todos={todos(b.booking_number, stillNeededOf(asked), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, (licMissing?.length ?? 0) > 0)).filter((t) => !t.href || !samePage(t.href, heroHref))}>
             {detailsMissing.length > 0 && <Disclosure summary={<>Your details for the agreement <span className="pu-pill pu-pill--ready">Needed</span></>} open testId="todo-details">
               <CompleteDetails bare number={b.booking_number} missing={detailsMissing} known={rd.known} /></Disclosure>}
           </StepTracker>
@@ -257,8 +260,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {tripOver && dep && <DepositCard v={dep} number={b.booking_number} />}
       {after && <RefundCard refunds={after.refunds} none={b.status === 'cancelled' && b.cancellation?.refund_cents === 0} />}
       {after && <ChargesCard charges={after.charges} number={b.booking_number} deposit={dep} />}
-      <TripHero b={b} photo={photo} settings={s} kmDriven={report?.km_driven ?? null} prepaidFuel={(addons?.items ?? []).some((a) => a.prepaid_fuel)} deposit={dep}>
-        {b.status !== 'requested' && <p className="small muted" data-testid="status-blurb">{awaitingSignature(b) ? AWAITING_SIGNATURE.blurb : STATUS[b.status].blurb}
+      <TripHero b={b} photo={photo} settings={s} kmDriven={report?.km_driven ?? null} prepaidFuel={(addons?.items ?? []).some((a) => a.prepaid_fuel)} deposit={dep} noClock={counting}>
+        {b.status !== 'requested' && <p className="small muted" data-testid="status-blurb">{awaitingSignature(b) ? AWAITING_SIGNATURE.blurb : sp.paid && b.status === 'confirmed' || signed && b.status === 'pending_payment' ? '' : STATUS[b.status].blurb}
           {b.status === 'confirmed' && <> Bring your original licence{card ? ` and the card ending ${card.card_last4}` : ', and your card if you paid by card'}.</>}</p>}
       </TripHero>
       {b.status === 'requested' && <RequestNotice testId="portal-request-notice" />}
@@ -293,7 +296,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
 
       <div className="pt-split">
         <div className="pu-stack">
-          {walk?.enabled && b.status !== 'closed' && (
+          {walk?.enabled && b.status !== 'closed' && !b.checked_in_at && (
             <PortalCard id="pt-walk" title="Your rental, step by step" testId="walk-card"
               action={<Link prefetch={false} className="btn btn--primary btn--sm" href={bookingPath(b.booking_number, 'walkthrough')} data-testid="walk-open" data-guide="walk-open">{(walk.done ?? 0) > 0 ? 'Continue' : 'Start the walkthrough'}</Link>}>
               <div className="pu-ringrow"><ProgressRing value={walk.done ?? 0} max={walk.total ?? 13} size={64} stroke={7} accent title={`${walk.done} of ${walk.total} steps done`} label={`${walk.done}/${walk.total}`} />
@@ -307,7 +310,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               {(b.status === 'on_rent' || b.status === 'confirmed') && <QuickAction href={bookingPath(b.booking_number, 'extend')} icon="extend" title={ext?.status === 'approved' ? 'Pay for the extension' : 'Extend'} note={ext?.status === 'requested' ? `Asked for ${when(ext.new_return_at)}` : 'Ask for more time with the car'} tone={ext?.status === 'approved' ? 'brand' : 'neutral'} testId="action-extend" />}
               {/* 0532: the car is back but the late notices keep coming: one tap stops them while staff check */}
               {/* 0545: the renter's own check-in at pickup, and own checkout (the same form as the late notices' link) */}
-              {selfPickupOffered(b.status) && <QuickAction href={bookingPath(b.booking_number, 'pickup')} icon="camera" title="Check in yourself" note="Your photos, km and fuel at pickup" testId="action-self-pickup" />}
+              {selfPickupOffered(b.status) && <QuickAction href={bookingPath(b.booking_number, 'pickup')} icon="camera" title={b.status === 'on_rent' ? 'Your pickup photos' : 'Check in yourself'} note={b.status === 'on_rent' ? 'Add your own photos, km and fuel from pickup' : 'Your photos, km and fuel at pickup'} testId="action-self-pickup" />}
               {returnReportable(b.status, b.return_at, new Date(), b.pickup_at, b.handed_over_at) && <QuickAction href={bookingPath(b.booking_number, 'returned')} icon="key" title="Return the car yourself" note="Photos, km and fuel: done in one step" testId="action-returned" />}
               {b.status === 'confirmed' && <QuickAction href={bookingPath(b.booking_number, 'change')} icon="calendar" title="Ask to change dates" note="See the difference first" />}
               <QuickAction href="#messages" icon="chat" title="Message us" note={thread.length ? `${thread.length} ${thread.length === 1 ? 'message' : 'messages'} on this booking` : 'About this booking'} testId="action-message" />
@@ -399,7 +402,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <Messages key={sp.ask ?? 'none'} number={b.booking_number} thread={thread} prefill={sp.ask ? ASK[sp.ask] : undefined} />
           <PortalCard id="documents" title="Documents" testId="booking-documents">
             {b.documents.length ? <DocumentList plain>{newestFirst(newestCopies(b.documents.filter((d) => !d.purged)), 'created_at').map((d) => (
-              <DocumentRow key={d.id} badge={BADGE[d.kind] ?? 'PDF'} external title={d.kind === 'rental_amendment' && d.title ? d.title : KIND[d.kind] ?? d.title} meta={when(d.created_at, false)} href={`/account/documents/${d.id}`} linkTestId={`doc-${d.kind}`} />
+              <DocumentRow key={d.id} badge={BADGE[d.kind] ?? 'PDF'} external title={docTitle(d, KIND)} meta={when(d.created_at, false)} href={`/account/documents/${d.id}`} linkTestId={`doc-${d.kind}`} />
             ))}</DocumentList> : files.length ? null : <p className="muted small">Your agreement, receipts and statements appear here.</p>}
             {files.length > 0 && <DocumentList plain testId="generated-files">{newestFirst(files, 'at').map((f) => (
               <DocumentRow key={`${f.kind}:${f.key}`} external title={f.title} meta={when(f.at, false)} href={`/files/${f.kind}/${f.key}`} linkTestId={`file-${f.kind}`} />

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { at, nearestFree, timeProblem } from '../calendar/availability.ts';
-import { cleanName, freeCarFilters, sameName } from './request-options.ts';
+import { cleanName, freeCarFilters, planAges, sameName } from './request-options.ts';
 import { KEPT_HERE, addonsNote, refusalResult, transient, uniqueDrivers } from './refusal.ts';
 
 test('a refusal with a field puts the same message beside that field', () => {
@@ -72,4 +72,14 @@ test('REQ-1311: the notice message ends with one full stop', () => {
   const m = timeProblem({ from: '2027-01-05', tf: '09:00', to: '2027-01-05', tt: '18:00', blocks: [], todayIso: '2027-01-05', nowMinutes: 955, noticeMinutes: 120, noticeText: '2 hours', turnaroundText: '90 minutes' });
   assert.match(m, /6:00 p\.m\.$/);
   assert.doesNotMatch(m, /\.\.$/);
+});
+
+test('REQ-1563: the Protection Plan is offered only when every driver is 19 to 75 on the pickup day', () => {
+  const born = (dobY: string) => ({ dobY, dobM: '01', dobD: '10' });
+  const on = '2027-01-06';
+  assert.equal(planAges({ ...born('2008'), drivers: [] }, on), false); // 18, 19 four days later
+  assert.equal(planAges({ ...born('2008'), drivers: [] }, '2027-01-10'), true);
+  assert.equal(planAges({ ...born('1951'), drivers: [] }, '2027-01-10'), false); // 76
+  assert.equal(planAges({ ...born('1990'), drivers: [born('2008')] }, on), false);
+  assert.equal(planAges({ ...born(''), drivers: [born('1990')] }, on), true); // not typed yet
 });

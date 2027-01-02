@@ -18,12 +18,12 @@ export const HYDRATION = /#4(18|23|25)\b/;
 export const oldPageReport = (message: string | undefined, page: unknown, live: string): string | undefined =>
   message && live && page !== live && HYDRATION.test(message) ? `On a page of an older or newer deployment: ${message}`.slice(0, 500) : message;
 /** tz and age (REQ-1302): the browser's time zone and the seconds since the page was asked for: a clock or zone read during render. */
-export function hydrationHints(doc: HintDoc, at?: { tz: string; age: number }): string {
+export function hydrationHints(doc: HintDoc, at?: { tz: string; age: number; put?: readonly object[] }): string {
   const ours = (el: object) => Object.keys(el).some((k) => k.startsWith('__react'));
-  const name = (el: object) => { const e = el as { tagName?: string; id?: string }; return `${String(e.tagName ?? '?').toLowerCase()}${e.id ? `#${e.id}` : ''}`; };
+  const name = (el: object) => { const e = el as { tagName?: string; id?: string }; return `${String(e.tagName ?? 'text').toLowerCase()}${e.id ? `#${markShape(e.id)}` : ''}`; };
   const foreign = doc.body ? Array.from(doc.body.children).filter((el) => !ours(el) && !/^(script|style|noscript|link|template)$/i.test(String((el as { tagName?: string }).tagName))).map(name) : [];
   return `hints html[${doc.documentElement.getAttributeNames().join(' ')}] body[${doc.body?.getAttributeNames().join(' ') ?? ''}] foreign[${foreign.slice(0, 8).join(' ')}]`
-    + ` font=${doc.querySelectorAll('font').length} tel=${doc.querySelectorAll('a[href^="tel:"]').length}${at ? ` tz=${at.tz} age=${at.age}s` : ''}`;
+    + ` font=${doc.querySelectorAll('font').length + (at?.put ?? []).filter((e) => (e as { tagName?: string }).tagName === 'FONT').length} tel=${doc.querySelectorAll('a[href^="tel:"]').length}${at ? ` tz=${at.tz} age=${at.age}s` : ''}${at?.put?.length ? ` put[${at.put.slice(0, 8).map(name).join(' ')}]` : ''}`;
 }
 
 /** REQ-1302 (Dec 25): React #419 without a digest: the page's answer stopped before its last part arrived (the connection
@@ -47,39 +47,63 @@ const nodeLabel = (n: DiffNode): string => {
   const mark = n.getAttribute?.('data-testid') || n.id || (typeof n.className === 'string' ? n.className.trim().split(/\s+/)[0] : '');
   return `${n.nodeName.toLowerCase()}${mark ? `[${markShape(mark)}]` : ''}`;
 };
-const drawn = (n: DiffNode): DiffNode[] => Array.from(n.childNodes).filter((c) => c.nodeType === 1 || (c.nodeType === 3 && !!c.nodeValue));
-function firstDifference(a: DiffNode, b: DiffNode, path: string[]): string | null {
+const NONE: ReadonlySet<DiffNode> = new Set();
+const drawn = (n: DiffNode, skip: ReadonlySet<DiffNode>): DiffNode[] => Array.from(n.childNodes).filter((c) => !skip.has(c) && (c.nodeType === 1 || (c.nodeType === 3 && !!c.nodeValue)));
+const some = (n: DiffNode, test: (x: DiffNode) => boolean): boolean => test(n) || Array.from(n.childNodes).some((c) => some(c, test));
+function firstDifference(a: DiffNode, b: DiffNode, path: string[], skip: ReadonlySet<DiffNode>): string | null {
   const at = [...path, nodeLabel(a)].slice(-6).join(' > ');
   if (a.nodeName !== b.nodeName) return `${path.slice(-6).join(' > ')}: server ${nodeLabel(a)}, browser ${nodeLabel(b)}`;
   if (a.nodeType === 3) return a.nodeValue === b.nodeValue ? null : `${path.slice(-6).join(' > ')}: server "${textShape(a.nodeValue ?? '')}", browser "${textShape(b.nodeValue ?? '')}"`;
-  const x = drawn(a), y = drawn(b);
+  const x = drawn(a, skip), y = drawn(b, skip);
   for (let i = 0; i < Math.max(x.length, y.length); i++) {
     if (!y[i]) return `${at}: only on the server ${nodeLabel(x[i]!)}`;
     if (!x[i]) return `${at}: only in the browser ${nodeLabel(y[i]!)}`;
-    const d = firstDifference(x[i]!, y[i]!, [...path, nodeLabel(a)]);
+    const d = firstDifference(x[i]!, y[i]!, [...path, nodeLabel(a)], skip);
     if (d) return d;
   }
   return null;
 }
-export function hydrationDiff(records: ArrayLike<DiffRecord>): string | null {
-  const els = (k: 'removedNodes' | 'addedNodes') => Array.from(records).flatMap((r) => Array.from(r[k])).filter((n) => n.nodeType === 1 && !/^(link|script|style|meta|title|template)$/i.test(n.nodeName));
-  const added = els('addedNodes');
+const UNSEEN = /^(link|script|style|meta|title|template)$/i;
+/** skip: nodes to leave out (putByOthers) */
+export function hydrationDiff(records: ArrayLike<DiffRecord>, skip: ReadonlySet<DiffNode> = NONE): string | null {
+  const all = (k: 'removedNodes' | 'addedNodes') => Array.from(records).flatMap((r) => Array.from(r[k]));
+  const els = (k: 'removedNodes' | 'addedNodes') => all(k).filter((n) => n.nodeType === 1 && !skip.has(n) && !UNSEEN.test(n.nodeName));
+  const added = els('addedNodes'), removed = els('removedNodes');
   let alone: DiffNode | null = null;
-  for (const was of els('removedNodes').slice(0, 40)) {
+  for (const was of removed.slice(0, 40)) {
     const i = added.findIndex((n) => nodeLabel(n) === nodeLabel(was));
     if (i < 0) { alone ??= was; continue; }
-    const d = firstDifference(was, added.splice(i, 1)[0]!, []);
+    const d = firstDifference(was, added.splice(i, 1)[0]!, [], skip);
     if (d) return d.slice(0, 300);
   }
+  // REQ-542 (Jan 2 2027): the same page drawn again whole, and the comments React marks its parts with are not in the old one: something
+  // that rewrites pages (a data saver, a virus scanner, an extension) took them out. This report said nothing before.
+  if (!alone && removed.length && !all('removedNodes').some((n) => some(n, (c) => c.nodeType === 8 && /^\/?[$&]/.test(c.nodeValue ?? '')))) return "nothing that shows: the page had lost React's comments";
   // an element with no counterpart: the server had one that React did not draw, or the other way round
   if (!alone && !added.length) {
     // REQ-542 (Dec 25): a part that draws nothing (Next's metadata) held an element nobody sees, put there by another script: named
     // here, or the report says nothing. What moves in the head and <body> itself is Next's own.
-    const r = Array.from(records).reverse().find((x) => x.target && !/^(head|html|body|#document)$/i.test(x.target.nodeName) && Array.from(x.removedNodes).some((n) => n.nodeType === 1));
-    return r ? `${nodeLabel(r.target!)}: only on the server ${nodeLabel(Array.from(r.removedNodes).find((n) => n.nodeType === 1)!)} (unseen)`.slice(0, 300) : null;
+    const again = all('addedNodes').filter((n) => UNSEEN.test(n.nodeName)).map(nodeLabel); // one drawn again is no difference
+    const gone = new Set(all('removedNodes').filter((n) => { if (!UNSEEN.test(n.nodeName) || skip.has(n)) return false; const i = again.indexOf(nodeLabel(n)); if (i >= 0) again.splice(i, 1); return i < 0; }));
+    const r = Array.from(records).reverse().find((x) => x.target && !/^(head|html|body|#document)$/i.test(x.target.nodeName) && Array.from(x.removedNodes).some((n) => gone.has(n)));
+    return r ? `${nodeLabel(r.target!)}: only on the server ${nodeLabel(Array.from(r.removedNodes).find((n) => gone.has(n))!)} (unseen)`.slice(0, 300) : null;
   }
   const home = Array.from(records).find((r) => Array.from(r[alone ? 'removedNodes' : 'addedNodes']).includes((alone ?? added[0])!))?.target;
   return `${home ? `${nodeLabel(home)}: ` : ''}only ${alone ? 'on the server' : 'in the browser'} ${nodeLabel((alone ?? added[0])!)}`.slice(0, 300);
+}
+
+/** REQ-542 (Jan 2 2027): the page differs only by what another script put in it before React began (put: dom-guard.ts): take that out and
+ *  the server's page and the browser's are the same (the pull to refresh, which only the browser draws, comes new). Such a report is kept with these words first, which
+ *  app.client_error_kind reads as foreign: no crash, no To do. Anything else that differs keeps the report a crash. */
+export const BY_OTHERS = 'Another script changed the page before it woke: ';
+const BROWSER_ONLY = /^div\[ptr(-stage)?\]$/; // PullToRefresh.tsx: its server snapshot is "off"
+export function putByOthers(records: ArrayLike<DiffRecord>, put: readonly DiffNode[]): boolean {
+  const skip = new Set(put);
+  if (!skip.size || !Array.from(records).some((r) => Array.from(r.removedNodes).some((n) => some(n, (c) => skip.has(c))))) return false;
+  for (const r of Array.from(records)) for (const n of Array.from(r.addedNodes)) if (BROWSER_ONLY.test(nodeLabel(n))) skip.add(n);
+  // hydrationDiff compares elements: a text directly in the part drawn again is compared here
+  const texts = (k: 'removedNodes' | 'addedNodes') => JSON.stringify(Array.from(records).flatMap((r) => Array.from(r[k])).filter((n) => n.nodeType === 3 && !!n.nodeValue && !skip.has(n)).map((n) => n.nodeValue));
+  return hydrationDiff(records, skip) === null && texts('removedNodes') === texts('addedNodes');
 }
 
 /** REQ-542: what did not match, from the error's own link (its query is not kept with the message): text or HTML (an element). */

@@ -114,6 +114,10 @@ jobs:
       - name: SEO
         if: ${{ !cancelled() && matrix.seo }}
         run: node tests/lint/seo-audit.mjs
+      # REQ-318: these roles' pages on a phone (375 px, slow CPU, 4G) against docs/perf/response-budget.json, before the crawl adds data
+      - name: Response budget of the portal pages
+        if: ${{ !cancelled() && matrix.roles && matrix.roles != 'anon' && startsWith(matrix.part, '1/') }}
+        run: node --experimental-strip-types --no-warnings tests/lint/response-budget.mjs --portals --roles ${{ matrix.roles }} --out reports/budget.json
       - name: Crawl as ${{ matrix.roles }} ${{ matrix.part }}
         if: ${{ !cancelled() && matrix.roles }}
         run: node tests/lint/crawl-roles.mjs --per-shape 1 --roles ${{ matrix.roles }} --part ${{ matrix.part }} --out reports/crawl.json

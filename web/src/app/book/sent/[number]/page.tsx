@@ -79,7 +79,7 @@ export default async function Sent({ params }: { params: Promise<{ number: strin
                 {REQUEST_NEXT.map(([h, t], i) => <li key={i}><div><h3>{h}</h3><p>{t}{i === 0 && SENT.replyLine(T)}{i === 1 && <>{SENT.byEmail}<ConfEmail number={number} />. {SENT.offerLine(T)}</>}{i === 2 && SENT.takenLine}</p><span className="seq__who">{i === 2 ? SENT.you : s.brand_name}</span></div></li>)}
                 <li><div><h3>{SENT.coverage}</h3><p>{SENT.coverageBody(T)}<ConfCoverage number={number} /></p><span className="seq__who">{SENT.you}</span></div></li>
                 </>} />
-              <li><div><h3>{SENT.pickupDay}</h3><p>{SENT.pickupDayBody(T)}</p><span className="seq__who">{SENT.both}</span></div></li>
+              <li><div><h3>{SENT.pickupDay}</h3><p>{SENT.pickupDayBody}</p><span className="seq__who">{SENT.both}</span></div></li>
             </ol>
           </div>
           <aside className="c-4 s-8 stack-lg" aria-label="Your request">

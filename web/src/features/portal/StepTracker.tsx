@@ -11,9 +11,10 @@ import { stageMilestones, type Stage } from './stage-hints';
 // each step opening what it means and where to do it. The to-do list stays under it.
 /** todos: the booking's one to-do list (still needed, the quick links), each with its small button, under the stages;
  *  children: a to-do done in place (the agreement's details form on the booking page). */
-export function StepTracker({ number, stages, todos = [], testId = 'step-tracker', children }: { number: string; stages: Stage[]; todos?: Todo[]; testId?: string; children?: ReactNode }) {
+export function StepTracker({ number, stages, shown, todos = [], testId = 'step-tracker', children }: { number: string; stages: Stage[];
+  /** where the "Do this next" button goes: no step repeats it */ shown?: string | null; todos?: Todo[]; testId?: string; children?: ReactNode }) {
   return (
-    <Milestones steps={stageMilestones(stages)} storageKey={`booking-${number}`} testId={testId} label={`Steps for booking ${number}`} finish="Trip complete" titled
+    <Milestones steps={stageMilestones(stages, shown)} storageKey={`booking-${number}`} testId={testId} label={`Steps for booking ${number}`} finish="Trip complete" titled
       finishNote="Thanks for driving with CarmaCars.">
       {(todos.length > 0 || children) && <>
         <p className="pu-eyebrow" id={`${testId}-todo-h`}>To do</p>

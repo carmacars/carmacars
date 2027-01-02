@@ -43,6 +43,13 @@ export function sameName(a: string, b: string): boolean {
 /** The young driver band the quote prices. */
 export const band = (age: number | null) => (age === null ? '26_plus' : age < 21 ? '18_to_20' : age < 26 ? '21_to_25' : '26_plus');
 
+// REQ-1563: the Protection Plan covers drivers aged 19 to 75, every driver of the booking (app.plan_age_ok, 8019)
+export const PLAN_AGE = 'The Protection Plan covers drivers aged 19 to 75: choose your own policy with OPCF 27, or credit card coverage.';
+type Born = { dobY: string; dobM: string; dobD: string };
+/** False once a typed date of birth is outside the plan's ages on the pickup day; a date not typed yet stops nothing. */
+export const planAges = (d: Born & { drivers: Born[] }, onIso: string) =>
+  [d, ...d.drivers].map((x) => ageOn(x.dobY, x.dobM, x.dobD, onIso)).every((a) => a === null || (a >= 19 && a <= 75));
+
 export type Place = 'ours' | 'owner' | 'delivery' | 'airport';
 export interface AddonChoice { code: string; quantity: number; hours?: number | null }
 /** add-ons carried from the car page: ?addons=baby_seat:2,chauffeur:1:4 */
@@ -65,7 +72,8 @@ export function quoteOptions(d: OptionsInput, ctx: { todayIso: string; bookingTy
   const far = (k: Place) => k === 'delivery' || k === 'airport';
   const on = d.from || ctx.todayIso;
   return {
-    booking_type: ctx.bookingType, coverage_option: d.coverage && d.coverage !== '5' ? Number(d.coverage) : undefined, // REQ-1171: '5' (insurance replacement) has no coverage price
+    booking_type: ctx.bookingType, // REQ-1171: '5' (insurance replacement) has no coverage price; REQ-1563: nor has a plan these drivers cannot have
+    coverage_option: d.coverage && d.coverage !== '5' && !(d.coverage === '3' && !planAges(d, on)) ? Number(d.coverage) : undefined,
     pickup_method: far(d.pickupAt) ? 'delivered' : 'collected', return_method: far(d.returnAt) ? 'picked_up' : 'returned',
     pickup_location: d.pickupAt === 'airport' ? { kind: 'airport', airport_code: d.pickupAirport } : d.pickupAt === 'delivery' ? { kind: 'delivery' } : undefined,
     return_location: d.returnAt === 'airport' ? { kind: 'airport', airport_code: d.returnAirport } : d.returnAt === 'delivery' ? { kind: 'delivery' } : undefined,

@@ -57,6 +57,14 @@ test('the deposit at the check-in is a hold, whatever the length of the rental',
   assert.doesNotMatch(src, /'setup'/);
 });
 
+// REQ-235: "Take the deposit" at the top of a started check-in went to the help page, which has the card hold only, and the app had no cash choice
+test('the cash deposit is reachable on the check-in: on the website and in the app', () => {
+  const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  assert.match(read('./ReadyCard.tsx'), /m\.key === 'deposit' && j\.job\.status === 'in_progress' && j\.resolve \? <a [^>]*href="#fix-deposit"/);
+  assert.match(read('./ReadyResolve.tsx'), /id="fix-deposit"/);
+  assert.match(read('../../../../apps/carmacars-native/src/ui/clients/booking/ready-resolve.tsx'), /act\('deposit_offline', \{ method: 'cash' \}/);
+});
+
 const all = { signed: true, drivers_accepted: true, coverage: true, calendar: true, identity: true, deposit: 'taken' };
 const door = { match: true, stopped: false, unattended: false };
 const keys = (r: Partial<typeof all>, d: Partial<typeof door> = {}) => missingAtDoor({ ...all, ...r }, { ...door, ...d }).map((m) => m.key);
@@ -82,7 +90,7 @@ test('REQ-1367: unpaid money is listed with its amount; reported, pay later and 
   const k = (over: object) => missingAtDoor(all, door, { ...m, ...over }).map((x) => x.text);
   assert.deepEqual(k({}), ['Rental not paid: $879.50']);
   for (const over of [{ reported: 'rental' }, { pay_later: true }, { insurer: true }, { plan: true }, { open_cents: 0 }]) assert.deepEqual(k(over), []);
-  assert.deepEqual(moneyLines({ ...m, open_cents: 0 }, 'taken'), ['Rental: paid', 'Deposit: $1,000.00 received']);
+  assert.deepEqual(moneyLines({ ...m, open_cents: 0 }, 'taken'), ['Rental: paid', 'Deposit: $1,000.00 taken']);
 });
 test('REQ-1367: a silent tracker is not good to go', () => {
   assert.deepEqual(missingAtDoor(all, { ...door, tracker: false }).map((x) => x.key), ['tracker']);

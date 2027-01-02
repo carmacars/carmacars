@@ -2325,9 +2325,9 @@
   "area": "Added by the Nov 29 chat audit, second pass",
   "status": "in progress",
   "asked": "Oct 24 to 25 (chat turn 1869 and 1878)",
-  "done_when": "A field staff user records a cash deposit at handover and it shows on the booking Money tab; the agreement carries clause 6.1; the address lookup count is shown against the free limit with a cap.",
-  "reason": "cash deposit at handover: web/src/features/field/ReadyResolve.tsx:153 (field deposit_offline cash); clause 6.1: docs/source/field_staff_agreement.md:72; caps: migrations/0113_maps_daily_cap.sql; built here: 7150_req235_maps_lookups_shown.sql (month count kept, app.map...",
-  "test": "supabase/tests/99_safeupdate_usage_server.sql (REQ-235 section)"
+  "done_when": "Field staff can record a cash deposit on a started check-in, website and app, wherever the booking allows it; it shows on the Money tab; the give-back is an Admin To do; cash is switched on live; the agreement carries clause 6.1; the address lookup count is shown against the free limit with a cap. A first real cash payment is not a condition.",
+  "reason": "Jan 2 2027 (not live yet): web/src/features/field/ReadyResolve.tsx (cash, card-only line), ReadyCard.tsx (jump), apps/carmacars-native/src/ui/clients/booking/ready-resolve.tsx (ResolveDeposit), 8050_req235_cash_not_for_card_cover.sql",
+  "test": "supabase/tests/96_field_finance_owner_mtd.sql, web/src/features/field/one-screen.test.ts; supabase/tests/99_safeupdate_usage_server.sql (REQ-235 section)"
  },
  {
   "id": "REQ-236",
@@ -3156,8 +3156,8 @@
   "status": "in progress",
   "asked": "Nov 25 (chat turn 6165)",
   "done_when": "the budget is written per page, met on phone, and checked by a test.",
-  "reason": "Dec 25: the nightly check (run 51691210185) found a car page over its budget (first byte p75 793 ms; measured live 0.6 to 2.3 s, although Next.js had it kept). Car pages now answer from the website entry's own copy for 30 minutes and a change retires it (page-cache.ts CAR_TTL_...",
-  "test": "web/src/lib/response-budget.test.ts; web/src/lib/db/friendly.test.ts; web/src/lib/edge/page-cache.test.ts"
+  "reason": "37 portal pages measured at 375 px, CPU 4x, Jan 2 2027 (not live yet): first byte p75 at most 316 ms, first paint at most 1068 ms; budgets in docs/perf/response-budget.json, checked nightly by response-budget.mjs --portals (audits.yml); 8048_req318_portal_pages_answer_faster.sql",
+  "test": "supabase/tests/99_r44_availability_a.sql; web/src/lib/response-budget.test.ts; web/src/lib/db/friendly.test.ts; web/src/lib/edge/page-cache.test.ts"
  },
  {
   "id": "REQ-319",
@@ -4836,8 +4836,8 @@
   "status": "in progress",
   "asked": "Nov 29 15:50",
   "done_when": "each open bug report is fixed (status fixed, with a reply), already fixed, or marked as needing the owner; each error group of the last 14 days has a cause and a fix commit or a named next step; each fix has a test that fails before it.",
-  "reason": "Dec 25 2026, 4z99 live: BR-489 and BR-505 closed, no connector file, agent or connector timeouts after the release. One React #418 on the home page at 10:12 UTC, cause unknown: replays of the live page show it comes from an element nobody sees inside Next's title part or at th...",
-  "test": "supabase/tests/99_req785_crawler_errors.sql (9d, 9e); web/src/lib/caught-read.test.ts; web/src/lib/client-error/noise.test.ts"
+  "reason": "Jan 2 2027 (not live yet): the Dec 25 #418 on the home page has no provable cause: its report named no element and no build. Reproduced: an element another script puts first in the page, at the end of main or in the title part before React starts gives this error. 224 loads of...",
+  "test": "web/src/lib/client-error/dom-guard.test.ts; supabase/tests/99_req785_crawler_errors.sql (9d, 9e, 9f); web/src/lib/caught-read.test.ts; web/src/lib/client-error/noise.test.ts"
  },
  {
   "id": "REQ-484",
@@ -13416,8 +13416,8 @@
   "status": "in progress",
   "asked": "Dec 26 2026",
   "done_when": "it is live, and a test booking walked from request to return, as the renter and as staff, shows no step twice and asks for nothing already given.",
-  "reason": "web/src/features/portal/next-action.ts, web/src/app/account/bookings/[number]/page.tsx, web/src/features/admin/BookingReview.tsx, web/src/features/booking/sent-copy.ts, web/src/features/portal/after-trip.ts",
-  "test": "web/src/features/portal/next-action.test.ts"
+  "reason": "one booking walked Jan 2 2027 as renter, Admin, Sales and field staff with its emails; the repeats found are fixed. The offer email signs in a renter with no password; no stored row, staff list or alert holds a working sign-in link or signing code (8051). Live walk still to do.",
+  "test": "web/src/features/portal/next-action.test.ts, supabase/tests/62_contact_capture.sql, supabase/tests/86_long_rentals_2.sql"
  },
  {
   "id": "REQ-1439",
@@ -14608,6 +14608,16 @@
   "done_when": "live, a real answered call had what was agreed done and written by an agent with nobody asking, and a real owner email got an agent's answer and a second follow-up.",
   "reason": "migrations/8003_req1553_every_call_and_owner_lead_gets_its_next_step.sql, office-agent/briefs/common.md (7), office-agent/briefs/sales.md (CAR OWNERS, CHASE); waits for its release",
   "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1553)"
+ },
+ {
+  "id": "REQ-1563",
+  "title": "Every \"could not be done\" alert is fixed at its cause, and a To do closes itself (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 2 2027 02:05 UTC, Jan 1 9:05 pm Toronto (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR9426dfcKybo7YJ71ty6AjB)",
+  "done_when": "live, the count of open To dos by cause before and after is reported, each cause is fixed, or has a named owner, or truly needs a person, and no new booking has the plan with a driver outside 19 to 75.",
+  "reason": "built Jan 2 2027, waits for its release: migrations/8018_req1563_to_dos_close_themselves.sql, migrations/8019_req1563_plan_only_for_drivers_it_covers.sql, migrations/8020_req1563_signature_check_tries_again.sql, migrations/8021_req1563_ended...",
+  "test": "supabase/tests/99_booking_moments.sql (REQ-1563), supabase/tests/99_req186_drawn_signatures.sql (REQ-1563), supabase/tests/97_deposit_guard.sql (REQ-1563), supabase/tests/99_r41_protection.sql (REQ-1563), web/src/features/booking/refusal.test.ts (REQ-1563)"
  },
  {
   "id": "REQ-1567",

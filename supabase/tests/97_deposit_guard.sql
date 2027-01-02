@@ -315,6 +315,18 @@ select test.eq('the old step is not on the list to run, and the server gets noth
 select test.eq('the lapsed hold is not captured', (select count(*) from jsonb_array_elements(test.dgv('sw2') -> 'captures') x where x ->> 'booking_number' = 'DG-16'), 0::bigint);
 select test.eq('Finance reviews the old step and the lapsed hold', (select string_agg(b.booking_number, ',' order by b.booking_number) from tasks t join bookings b on b.id = t.booking_id
   where t.task_type = 'deposit_money_review' and t.status = 'open' and b.booking_number in ('DG-14', 'DG-16')), 'DG-14,DG-16');
+-- REQ-1563 (8021): two weeks after it ended the record says so, unless something is owed; no money moves
+select test.mk_booking('DG-16B', 'DGE', 'dgx_r', test.dgl(-60), test.dgl(-55), 'closed', null, 'standard', null, null, test.dgl(-55));
+select test.dg_hold('DG-16B', now() - interval '20 days');
+select test.mk_booking('DG-16C', 'DGE', 'dgx_r', test.dgl(-70), test.dgl(-65), 'closed', null, 'standard', null, null, test.dgl(-65));
+select test.dg_hold('DG-16C', now() - interval '20 days');
+select test.dg_statement('DG-16C', 'cleaning', 10000);
+insert into test.dg select 'pay16', to_jsonb((select count(*) from payments));
+select public.server_deposit_guard_sweep();
+select test.eq('REQ-1563 only the old hold with nothing owed is recorded as ended', (select string_agg(b.booking_number || ':' || d.status, ',' order by b.booking_number)
+  from deposits d join bookings b on b.id = d.booking_id where b.booking_number in ('DG-16', 'DG-16B', 'DG-16C')), 'DG-16:held,DG-16B:settled,DG-16C:held');
+select test.eq('REQ-1563 no payment is made for it, and it asks nobody', (select (select count(*) from payments) - (test.dgv('pay16'))::text::bigint) || '/' ||
+  (select count(*) from tasks where booking_id = test.dgb('DG-16B') and status = 'open' and task_type = 'deposit_money_review'), '0/0');
 select test.eq('the old balance: reviewed, never charged or chased by itself', (public.server_balance_next(test.dgb('DG-15')) ->> 'action') || '/' ||
   (select count(*) from payments where booking_id = test.dgb('DG-15') and server_action is not null) || '/' ||
   (select count(*) from payment_requests where booking_id = test.dgb('DG-15')), 'review/0/0');

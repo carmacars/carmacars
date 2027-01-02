@@ -62,6 +62,10 @@ export async function ReviewPage({ d: v, report, base, tollsHref, refresh }: { d
     { name: 'amount_cents', label: 'Amount to bill (if an issue)', type: 'money', value: it.finance?.amount_cents ?? it.fleet?.amount_cents ?? undefined },
     { name: 'note', label: it.item === 'tolls' ? 'What the toll operator shows (required for an issue)' : 'Your note (required for an issue)', type: 'textarea', value: it.finance?.note ?? '' }];
   const done = st?.stage === 'done';
+  // the count is on the card's chip and the places are in the table below: neither is listed twice
+  // a search counts only from 5 business days after the return, so a place can read "None found" and still hold the deposit
+  const blockerWords = (l: string, places: boolean) => l.replace(/^(The deposit review is not finished):.*/, '$1')
+    .replace(/^Tickets are not checked yet:.*/, (all) => (places ? 'Tickets: a search counts from 5 business days after the return (see the places below)' : all));
   const byNumber = (r: Place) => !!v.number_places?.includes(r.key);
   const numberLeft = v.places.filter((r) => byNumber(r) && !r.check);
   return (
@@ -71,7 +75,7 @@ export async function ReviewPage({ d: v, report, base, tollsHref, refresh }: { d
           ['Deposit', v.deposit ? `${$(v.deposit.amount_cents)} ${v.deposit.status}${v.deposit.released_cents ? `, ${$(v.deposit.released_cents)} released` : ''}${v.deposit.held_back_cents ? `, ${$(v.deposit.held_back_cents)} held back` : ''}` : 'none'],
           ['Promised back by', v.deposit?.release_due_on ? d(v.deposit.release_due_on) : ''], ['Tolls and tickets window ends', v.toll_window_ends_on ? d(v.toll_window_ends_on) : '']]} />
         {!v.exists && <p className="small muted">This booking has no deposit review (no deposit, an Owner Booking, or returned before the review started).</p>}
-        {v.blockers.length > 0 && <div className="alert alert--warn" role="status" data-testid="dr-blockers"><span>The deposit stays held: {v.blockers.map((b) => b.label).join('; ')}.{v.may.admin ? ' As an Admin you can release it on Money with the reason.' : ''}</span></div>}
+        {v.blockers.length > 0 && <div className="alert alert--warn" role="status" data-testid="dr-blockers"><span>The deposit stays held: {v.blockers.map((b) => blockerWords(b.label, v.may.finance)).join('; ')}.{v.may.admin ? ' As an Admin you can release it on Money with the reason.' : ''}</span></div>}
         <p className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
           <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/report`}>Photo report</Link>
           {v.may.finance && <Link prefetch={false} className="btn btn--primary btn--sm" href={`${base}?tab=money`} data-testid="dr-money" data-guide="dr-money">{done ? 'Bill or release on Money' : 'Money'}</Link>}

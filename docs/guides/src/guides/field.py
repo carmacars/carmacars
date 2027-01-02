@@ -163,7 +163,7 @@ def build():
         f'Press {B("Card hold: hand this phone to the renter")}. They press the button with the amount and their saved card. For a different card they press {B("Use another card")} and type it in the secure form, which opens by itself when no card is saved.',
         f'They see "Hold placed": take the phone back and press {B("Back to the job")}. The ready check shows the deposit taken.',
         'A rental of any length takes the hold here, a long one too.',
-        'No credit card? When CarmaCars allows it, the renter pays the deposit by e-Transfer or in cash: record it under the Deposit line.',
+        'No credit card? When CarmaCars allows it, the renter pays the deposit by e-Transfer or in cash: record it under the Deposit line. Credit card coverage is different: the deposit goes on that card only, so no cash or e-Transfer is offered.',
     ])
     g.task('Add-ons to put in the car', 'A booking may come with add-ons: a baby seat, a child or booster seat, flowers, an umbrella, a phone charger or a prepaid full tank.')
     g.steps([

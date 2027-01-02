@@ -19,7 +19,7 @@ import { B, Fold, Hint, Said, Small, pickPhoto, readPicked, useCall, useRun, wir
 type Licence = { licence_front?: string | null; licence_back?: string | null; selfie?: string | null; expiry: string | null };
 export interface Resolve {
   drivers?: Array<{ driver_id: string; name: string; role: string; verified: boolean; licence: Licence }>;
-  deposit_cents: number; deposit_offline_cents?: number; deposit_methods?: Array<'e_transfer' | 'cash'>; e_transfer_email?: string | null; selfie_required?: boolean;
+  deposit_cents: number; deposit_offline_cents?: number; deposit_methods?: Array<'e_transfer' | 'cash'>; /** REQ-235: credit card coverage, that card only */ deposit_card_only?: boolean; e_transfer_email?: string | null; selfie_required?: boolean;
   tracker_override_allowed: boolean; tracker_override: { reason: string } | null;
 }
 const KINDS = [['licence_front', 'Licence, front'], ['licence_back', 'Licence, back'], ['selfie', 'Selfie with the licence']] as const;
@@ -102,8 +102,9 @@ export function ResolveDeposit({ job, number, r, declined, back, ctx }: { job: s
   });
   return (
     <View testID="fix-deposit">
-      <Small style={{ marginBottom: space.sm }}>{`Deposit ${money(r.deposit_cents)}${offline !== r.deposit_cents ? ` on a credit card, ${money(offline)} in cash or by e-Transfer` : ''}${declined ? ': the card was declined. Ask for another credit card in the renter\u2019s name.' : '.'}`}</Small>
-      {cardOn(card) ? <Button label="Card hold: hand this phone to the renter" busy={pending} onPress={hold} testID="fix-deposit-card" /> : <CardPausedNote compact card={card} bookingNumber={number} depositCents={offline} />}
+      <Small style={{ marginBottom: space.sm }}>{`Deposit ${money(r.deposit_cents)}${offline !== r.deposit_cents && !r.deposit_card_only ? ` on a credit card, ${money(offline)} in cash or by e-Transfer` : ''}${declined ? ': the card was declined. Ask for another credit card in the renter\u2019s name.' : '.'}`}</Small>
+      {cardOn(card) ? <Button label="Card hold: hand this phone to the renter" busy={pending} onPress={hold} testID="fix-deposit-card" /> : r.deposit_card_only ? <Small testID="fix-deposit-paused">Card payments are paused. Call the office before you hand over the car.</Small> : <CardPausedNote compact card={card} bookingNumber={number} depositCents={offline} />}
+      {r.deposit_card_only ? <Small testID="fix-deposit-card-only">Credit card coverage: the deposit goes on that card only. No cash or e-Transfer. For another way, call the office.</Small> : null}
       {methods.includes('e_transfer') ? <Fold summary="Paid by e-Transfer" testID="fix-deposit-etransfer">
         <Small style={{ marginBottom: space.sm }}>{`The renter sends ${money(offline)}${r.e_transfer_email ? ` to ${r.e_transfer_email}` : ''} and shows you the confirmation with its reference number.`}</Small>
         <Field label="e-Transfer reference number" autoCapitalize="characters" autoCorrect={false} value={ref} onChangeText={setRef} testID="fix-etransfer-ref" />

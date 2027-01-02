@@ -6,15 +6,20 @@ export interface StageStep { key: string; label: string; state: Stage['state']; 
 
 const HINT: Record<string, string> = {
   offer: 'We check the car and the dates and send you an offer with the price. You approve it in one tap.',
-  'sign-pay': 'Sign the rental agreement and pay before pickup: your booking is then confirmed.',
+  'sign-pay': 'Your booking is confirmed once the agreement is signed and paid.',
   verify: 'Your licence photos and selfie, and your proof of insurance (or our protection plan).',
   pickup: 'Bring your original licence, and your card if you paid by card. The walk-around of the car takes about 10 minutes.',
   return: 'Bring it back on time with the same fuel or charge. The return photos take a minute.',
   statement: 'Your final statement: the deposit released and every charge explained.'
 };
 
+/** The same page, whatever the part of it a link points at. */
+export const samePage = (a: string, b?: string | null): boolean => !!b && a.split(/[?#]/)[0] === b.split(/[?#]/)[0];
+
 /** The booking's stages as tracker steps (pure). */
-export function stageMilestones(stages: Stage[]): StageStep[] {
-  return stages.map((s) => ({ key: s.key, label: s.label, state: s.state, hint: HINT[s.key] ?? null, href: s.href ?? null, cta: s.href ? 'Do it now' : null, yours: s.yours }));
+export function stageMilestones(stages: Stage[], shown?: string | null): StageStep[] {
+  // REQ-1430: an offer already sent is not "we send you one", and the button "Do this next" shows is not repeated
+  return stages.map((s) => ({ key: s.key, label: s.label, state: s.state, hint: s.key === 'offer' && s.yours && s.href ? 'Review the offer and approve it.' : HINT[s.key] ?? null,
+    href: s.href ?? null, cta: s.href && !samePage(s.href, shown) ? 'Do it now' : null, yours: s.yours }));
 }
 

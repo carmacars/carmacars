@@ -104,9 +104,11 @@ end $$;
 select test.eq('an account capture never touched is not gated', public.server_capture_unconfirmed(test.id('cap_admin')), false);
 
 -- ================================================================ 5. the link confirms; every unverified session ends
+-- 8051: capture_new_link gives a reference; only the sender's claim reads the link itself
+create function test.cap_link(p_ref text) returns text language sql as $$ select token from app.continue_links where p_ref = 'ref-' || link_hash $$;
 select test.eq('the continue link opens the account and its landing', (select (public.server_capture_continue_open(x.t) ->> 'email') || '|' || (public.server_capture_continue_open(x.t) ->> 'ok')
-  from (select app.capture_new_link((test.capv('new') ->> 'user_id')::uuid, '/book/cap-car') as t) x), 'maya.capture@example.test|true');
-insert into test.cap select 'link', to_jsonb(app.capture_new_link((test.capv('new') ->> 'user_id')::uuid, '/book/cap-car'));
+  from (select test.cap_link(app.capture_new_link((test.capv('new') ->> 'user_id')::uuid, '/book/cap-car')) as t) x), 'maya.capture@example.test|true');
+insert into test.cap select 'link', to_jsonb(test.cap_link(app.capture_new_link((test.capv('new') ->> 'user_id')::uuid, '/book/cap-car')));
 select test.eq('a wrong or expired link opens nothing', (public.server_capture_continue_open('nope') ->> 'error'), 'expired');
 -- a second unverified session for the account (as if made before), then confirmation through the link
 insert into capture_sessions (user_id, token_hash, visitor_id, expires_at) values ((test.capv('new') ->> 'user_id')::uuid, app.token_hash('cap-second'), test.id('cap-vis-x'), now() + interval '30 days');
@@ -119,7 +121,7 @@ select test.eq('the draft of this browser becomes the account''s own; the one ty
   (select count(*) from form_drafts where user_id = (test.capv('new') ->> 'user_id')::uuid and form_code = 'booking_request'), 1::bigint);
 select test.eq('confirmed: the gate lets the account through', public.server_capture_unconfirmed((test.capv('new') ->> 'user_id')::uuid), false);
 update users set email_verified_at = now() - interval '2 hours' where id = (test.capv('new') ->> 'user_id')::uuid;
-select test.eq('the link stops an hour after the email was confirmed', public.server_capture_continue_open(test.capv('link') #>> '{}') ->> 'error', 'used');
+select test.eq('the link stops an hour after the email was confirmed', (select (x ->> 'error') || '|' || (x ->> 'next') from (select public.server_capture_continue_open(test.capv('link') #>> '{}') x) q), 'used|/book/cap-car');
 update users set email_verified_at = now() where id = test.id('cap_renter');
 do $$ begin
   perform public.renter_approve_offer(test.id('booking:CAP-1'), 99, test.id('cap_renter'));
@@ -177,6 +179,81 @@ update app_events set processed_at = now() where processed_at is null and code <
 select app.process_events(100000);
 select test.eq('the email renders: recipient and values', (select o.to_address || '|' || (o.payload ->> 'started_what') || '|' || (o.payload ->> 'continue_url' like '%/continue?t=%')::text
   from notification_outbox o where o.code = 'renter_continue_request' and o.to_address = 'typo.person@example.test'), 'typo.person@example.test|a message to us|true');
+-- REQ-1430, REQ-128: nobody but the renter can read the sign-in link; the email sent still carries it, a resend too
+create temp table cl as select o.id, l.token, l.link_hash from notification_outbox o join app.continue_links l on l.user_id = o.recipient_user_id and o.payload ->> 'continue_url' like '%' || l.link_hash
+  where o.code = 'renter_continue_request' and o.to_address = 'typo.person@example.test';
+create function test.cl_kept() returns text language sql as $$
+  select concat_ws(',', (select 'event' from app_events e, cl where e.payload::text like '%' || cl.token || '%' limit 1), (select 'outbox' from notification_outbox o, cl where o.payload::text like '%' || cl.token || '%' limit 1),
+    (select 'notice' from notifications n, cl where n.url like '%' || cl.token || '%' limit 1), (select 'audit' from audit_log a, cl where concat(a.before, a.after) like '%' || cl.token || '%' limit 1),
+    (select 'message' from messages m, cl where m.body like '%' || cl.token || '%' limit 1)) $$;
+select test.eq('REQ-1430: one link, kept in no row that staff read', (select count(*) from cl) || '|' || test.cl_kept(), '1|');
+select test.eq('REQ-1430: its reference signs nobody in, it only says the page', (select (x ->> 'ok') || '|' || (x ->> 'error') || '|' || (x ? 'email')::text || '|' || (x ->> 'next' like '/%')::text
+  from (select public.server_capture_continue_open('ref-' || link_hash) x from cl) q), 'false|expired|false|true');
+update notification_outbox set status = 'skipped' where status in ('queued', 'delayed') and id not in (select id from cl);
+create temp table cl_go as select c.* from app.outbox_claim(50, now() + interval '15 minutes') c;
+select test.eq('REQ-1430: the email sent carries the real link', (select g.payload ->> 'continue_url' like '%/continue?t=' || cl.token from cl_go g join cl using (id)), true);
+select app.outbox_mark_sent(cl.id, 'ses:cl-1', 'Open: ' || (g.payload ->> 'continue_url')) from cl join cl_go g using (id);
+select test.eq('REQ-1430: the copy of the sent email hides it', (select m.body from messages m join cl on m.related_id = cl.id) || '|' || test.cl_kept(), 'Open: (private link)|');
+update notification_outbox set status = 'queued', sent_at = null, send_after = now() where id = (select id from cl);
+select test.eq('REQ-1430: sent again, it still carries the link', (select c.payload ->> 'continue_url' like '%/continue?t=' || cl.token from app.outbox_claim(50, now() + interval '15 minutes') c join cl using (id)), true);
+select test.ok('REQ-1430: an email to somebody else never gets it', app.continue_links_open(o.payload, test.id('cap_admin')) = o.payload) from notification_outbox o join cl using (id);
+insert into audit_log (action, entity_table, entity_id, after) values ('INSERT', 'notification_outbox', 'cl-old', jsonb_build_object('payload', jsonb_build_object('continue_url', 'https://example.test/continue?t=' || repeat('ab', 32))));
+select test.eq('REQ-1430: an audit row from before shows no link in the Admin list',
+  app.admin_list(test.id('cap_admin'), 'audit_log', '{"eq": {"entity_id": "cl-old"}}') #>> '{rows,0,after,payload,continue_url}', 'https://example.test/continue?t=(private link)');
+-- the other links that open an account or a saved form: kept in no row, sent and resent whole
+select app.send_link_email('cl.link@example.test', 'Cl Link', 'https://carmacars.ca/list-your-car/apply/resume?t=' || repeat('cd', 32), '24 hours', 'cl-link');
+select test.mk_owner('cl_owner');
+update owners set email = 'cl.owner@example.test' where id = test.id('owner:cl_owner');
+select app.emit_event('owner_car_set_up', 'owner', test.id('owner:cl_owner'), jsonb_build_object('owner_id', test.id('owner:cl_owner'), '_immediate', true,
+  'password_url', 'https://carmacars.ca/auth/callback?token_hash=' || repeat('ef', 28) || '&type=invite&next=%2Fowner%2Freview'), 'cl-setup');
+select app.process_events(100000);
+insert into notification_outbox (code, category, priority, audience, to_address, payload, dedupe_key, status) values
+  ('partner_email_confirm', 'transactional', 1, 'partner', 'cl.partner@example.test', '{"confirm_url": "https://carmacars.ca/api/partner-email-confirm?t=5f0c2f5e-1111-4222-8333-444455556666"}', 'cl-partner', 'queued');
+create temp table cs as select id, code from notification_outbox where to_address in ('cl.link@example.test', 'cl.owner@example.test', 'cl.partner@example.test') and code in ('account_sign_in_link', 'owner_car_set_up', 'partner_email_confirm');
+create function test.cs_kept() returns bigint language sql as $$
+  select (select count(*) from app_events where payload::text ~ app.secret_link_re()) + (select count(*) from notification_outbox where payload::text ~ app.secret_link_re())
+    + (select count(*) from notifications where concat(url, body) ~ app.secret_link_re()) + (select count(*) from messages where body ~ app.secret_link_re())
+    + (select count(*) from audit_log where concat(before, after) ~ app.secret_link_re()) $$;
+create function test.cs_sent(c text) returns text language sql as $$ select case
+  when c like '%/apply/resume?t=' || repeat('cd', 32) || '"%' then 'form' when c like '%/auth/callback?token_hash=' || repeat('ef', 28) || '&type=invite&next=%2Fowner%2Freview"%' then 'password'
+  when c like '%/api/partner-email-confirm?t=5f0c2f5e-1111-4222-8333-444455556666"%' then 'partner' else 'lost' end $$;
+select test.eq('REQ-1430: three emails wait, no row holds their links', (select count(*) from cs) || '/' || test.cs_kept(), '3/0');
+update notification_outbox set status = 'queued', send_after = now() where id in (select id from cs);
+create temp table cs_go as select c.* from app.outbox_claim(50, now() + interval '15 minutes') c join cs using (id);
+select test.eq('REQ-1430: each goes out with its own link', (select string_agg(test.cs_sent(payload::text), ',' order by code) from cs_go), 'form,password,partner');
+select app.outbox_mark_sent(id, 'ses:' || id, 'Open ' || coalesce(payload ->> 'sign_in_url', payload ->> 'password_url', payload ->> 'confirm_url')) from cs_go;
+select test.eq('REQ-1430: once sent, still no row holds one', test.cs_kept(), 0::bigint);
+select app.admin_do(test.id('cap_admin'), 'outbox_resend', jsonb_build_object('id', id)) from cs;
+select test.eq('REQ-1430: sent again by an Admin, each carries its link', (select string_agg(test.cs_sent(c.payload::text), ',' order by c.code) from app.outbox_claim(50, now() + interval '30 minutes') c where c.code in (select code from cs)), 'form,password,partner');
+select test.ok('REQ-1430: the same email to another address carries none', test.cs_sent(app.outbox_links_open(o.payload, jsonb_populate_record(o, '{"to_address": "cl.other@example.test"}'))::text) = 'lost') from notification_outbox o join cs using (id);
+-- a signing code: an Admin sees that one was sent, never its digits; the email, a resend and the text carry it
+update notification_outbox set status = 'skipped' where status in ('queued', 'delayed', 'sending');
+select app.emit_event('document_signing_code', 'esign_session', test.id('cl_sign'), jsonb_build_object('signer_email', 'Cl.Sign@example.test', 'signer_name', 'Cl Sign', 'code', '739164', 'document_label', 'your document'), 'cl-code');
+select app.process_events(100000);
+create temp table cc as select id from notification_outbox where code = 'document_signing_code' and to_address = 'cl.sign@example.test';
+create function test.cc_kept() returns text language sql as $$
+  select coalesce(string_agg(w, ','), '') from (select 'event' w from app_events where payload::text like '%739164%' union select 'outbox' from notification_outbox where payload::text like '%739164%'
+    union select 'notice' from notifications where concat(title, body) like '%739164%' union select 'message' from messages where concat(subject, body) like '%739164%'
+    union select 'audit' from audit_log where concat(before, after) like '%739164%' union select 'text' from phone_outbox where body like '%739164%'
+    union select 'phone' from phone_activity where body like '%739164%' union select 'thread' from phone_threads where last_preview like '%739164%') x $$;
+select test.eq('REQ-1430: the code waits and no row holds it', (select count(*) from cc) || '|' || test.cc_kept(), '1|');
+create function test.cc_go() returns text language sql as $$
+  select c.subject || '|' || (c.payload ->> 'code') from app.outbox_claim(50, now() + interval '15 minutes') c join cc using (id) $$;
+select test.eq('REQ-1430: the email carries it, in the subject too', test.cc_go(), 'Your CarmaCars signing code: 739164|739164');
+select app.outbox_mark_sent(id, 'ses:cc', 'Your code 739164') from cc;
+select test.ok('REQ-1430: the copy of the sent email shows a code was sent, not which', (select concat(subject, '|', body) ~ '^Your CarmaCars signing code: [(]hidden [0-9a-f]{8}[)][|]Your code [(]hidden [0-9a-f]{8}[)]$' from messages m join cc on m.related_id = cc.id) and test.cc_kept() = '');
+select app.admin_do(test.id('cap_admin'), 'outbox_resend', jsonb_build_object('id', id)) from cc;
+select test.eq('REQ-1430: sent again by an Admin, it carries the code', (select string_agg(c.subject || '|' || (c.payload ->> 'code'), ',') from app.outbox_claim(50, now() + interval '15 minutes') c where c.to_address = 'cl.sign@example.test'), 'Your CarmaCars signing code: 739164|739164');
+select test.ok('REQ-1430: to another address it stays hidden', app.outbox_links_open(o.payload, jsonb_populate_record(o, '{"to_address": "cl.other@example.test"}')) = o.payload) from notification_outbox o join cc using (id);
+update notification_outbox set status = 'delayed', sent_at = null where id = (select id from cc);   -- an email still waiting can be texted instead
+create temp table cc_text as select (app.phone_outbox_put('+14165550177', app.outbox_text_body(o), 'booking', null, null, o.code, o.id, 'cl-code-text', now())).id from notification_outbox o join cc using (id);
+select test.eq('REQ-1430: the text instead of the email keeps the mark', (select count(*) from phone_outbox join cc_text using (id) where status = 'queued' and body like '%signing code is (hidden %') || '|' || test.cc_kept(), '1|');
+update phone_outbox set status = 'skipped' where status = 'queued' and id not in (select id from cc_text);
+select test.eq('REQ-1430: the phone service gets the digits', (select count(*) from jsonb_array_elements(app.server_phone_due(20) -> 'texts') x join cc_text on cc_text.id::text = x ->> 'id' where x ->> 'body' like 'CarmaCars: your signing code is 739164.%'), 1::bigint);
+select public.server_phone_sent(jsonb_build_object('id', id, 'ok', true, 'quo_id', 'cl-quo')) from cc_text;
+select test.eq('REQ-1430: the phone inbox keeps the mark', test.cc_kept(), '');
+select test.eq('REQ-1430: a code text that comes back from the phone service is hidden', app.redact_links('CarmaCars signing code: 739164. It expires in 10 minutes.') || '|' || app.redact_links('CarmaCars code: 739164. It expires'),
+  'CarmaCars signing code: 000000. It expires in 10 minutes.|CarmaCars code: 000000. It expires');
 -- quiet hours: no new to-do
 update program_settings set uptime_quiet_from_hour = 0, uptime_quiet_until_hour = 23;
 select test.cap_do('quiet', jsonb_build_object('visitor_id', test.id('cap-vis-q'), 'form', 'contact', 'phone', '4165550122', 'browser', true));

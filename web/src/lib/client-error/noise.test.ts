@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NOISE, cutOff, foreignError, hydrationDiff, oldPageReport, hydrationHints, hydrationKind, HYDRATION, type DiffNode } from './noise.ts';
+import { NOISE, cutOff, foreignError, hydrationDiff, oldPageReport, hydrationHints, hydrationKind, putByOthers, HYDRATION, type DiffNode } from './noise.ts';
 import { hydrated } from '../../portable/motion/hydrated.ts';
 
 const O = 'https://example.test';
@@ -28,6 +28,10 @@ test('hydrationHints (REQ-1059): names what changed the page before React, no te
     querySelectorAll: (sel: string) => ({ length: sel === 'font' ? 0 : 2 }) };
   assert.equal(hydrationHints(doc), 'hints html[lang class] body[data-gr-ext-installed] foreign[grammarly-desktop-integration] font=0 tel=2');
   assert.ok(hydrationHints(doc, { tz: 'Asia/Manila', age: 4 }).endsWith(' tel=2 tz=Asia/Manila age=4s'));
+  // REQ-542: what was in the page before React is gone from it by now: named from the watch, a translator's <font> counted as one
+  assert.ok(hydrationHints(doc, { tz: 'UTC', age: 1, put: [{ tagName: 'DIV', id: 'ext' }, { tagName: 'FONT' }] }).endsWith(' font=1 tel=2 tz=UTC age=1s put[div#ext font]'));
+  const ids = hydrationHints(doc, { tz: 'UTC', age: 1, put: [{ tagName: 'DIV', id: 'row-jo@example.test' }, { tagName: 'DIV', id: 'plate-ABCD123' }] });
+  assert.ok(ids.endsWith(' put[div#row-@ div#plate-A9]'), ids);
   assert.ok(HYDRATION.test('Minified React error #418; visit https://react.dev/errors/418?args[]=HTML'));
   assert.ok(!HYDRATION.test('error #4180'));
   assert.equal(hydrationKind('Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]='), 'kind=text');
@@ -86,6 +90,24 @@ test('REQ-1302: a hydration report says where the page differs, with shapes and 
   const unseen = (target: DiffNode) => ({ target, removedNodes: [el('link', '')], addedNodes: [] });
   assert.equal(hydrationDiff([unseen(el('div', '')), unseen(el('body', ''))]), 'div: only on the server link (unseen)');
   assert.equal(hydrationDiff([unseen(el('head', '')), unseen(el('body', ''))]), null);
+  // REQ-542 (Jan 2 2027): only what another script put in before React differs: not ours. Anything else beside it: ours
+  const mark: DiffNode = { nodeType: 8, nodeName: '#comment', nodeValue: '$', childNodes: [] };
+  const body = el('body', ''), ext = el('div', 'ext-root', el('p', '', 'Hi')), inMain = el('div', 'bar');
+  const redraw = (was: DiffNode[], now: DiffNode[]) => was.map((n) => ({ target: body, removedNodes: [n] as DiffNode[], addedNodes: [] as DiffNode[] })).concat(now.map((n) => ({ target: body, removedNodes: [], addedNodes: [n] })));
+  const main = (t: string, ...more: DiffNode[]) => { const m = el('main', 'main', el('p', 'due', t), ...more); (m.childNodes as DiffNode[]).push(mark); return m; };
+  const first = redraw([ext, main('x')], [main('x'), el('div', 'ptr-stage')]);
+  assert.equal(hydrationDiff(first), 'body: only on the server div[ext-root]');
+  assert.deepEqual([putByOthers(first, [ext]), putByOthers(first, [])], [true, false]);
+  assert.equal(putByOthers(redraw([main('x', inMain)], [main('x')]), [inMain]), true);
+  assert.equal(putByOthers(redraw([ext, main('x')], [main('x y')]), [ext]), false, 'our own text differs too');
+  assert.equal(putByOthers(redraw([main('x')], [main('x')]), [ext]), false, 'what they put in was not in the part drawn again');
+  const text = (v: string): DiffNode => ({ nodeType: 3, nodeName: '#text', nodeValue: v, childNodes: [] });
+  assert.equal(putByOthers(redraw([ext, main('x')], [el('div', 'ours'), main('x')]), [ext]), false, 'a part of ours only the browser drew');
+  assert.equal(putByOthers(redraw([ext, text('Mon'), main('x')], [text('Tue'), main('x')]), [ext]), false, 'our own text, directly in the part');
+  const part = (t: DiffNode, ...n: DiffNode[]) => ({ target: t, removedNodes: [el('link', ''), el('p', '', 'x'), mark, ...n] as DiffNode[], addedNodes: [el('link', ''), el('p', '', 'x')] });
+  assert.equal(hydrationDiff([part(el('div', 'part'))]), null, 'a Suspense part inside an element, drawn again the same');
+  const bare = () => el('main', 'main', el('p', '', 'x'));
+  assert.equal(hydrationDiff(redraw([bare()], [bare(), el('div', 'ptr-stage')])), "nothing that shows: the page had lost React's comments");
   // REQ-1514: a mismatch on a page of another build is a stale build for the database (app.client_error_kind), any other report stays as it is
   const was = 'Minified React error #418 at div[cal]';
   assert.match(oldPageReport(was, 'b1', 'b2')!, /older or newer deployment: Minified React error #418/);

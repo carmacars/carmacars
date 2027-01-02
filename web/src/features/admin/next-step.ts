@@ -118,7 +118,7 @@ function nextStepOnly(x: NextStepInput): NextStep {
     }
     case 'confirmed': {
       // Release 24b: the licence first (no car without it), then the signature, then the deposit
-      if (x.licenceOk === false) return { step: 'licence', who: 'The renter, then customer service', text: `The driver's licence is not approved yet. The renter uploads it (photo, HEIC or PDF scan) and staff approve it before pickup (${when(x.pickupAt)}).`,
+      if (x.licenceOk === false) return { step: 'licence', who: 'The renter, then customer service', text: `The driver's licence is not approved yet. Approve what the renter sent, or ask them to send it, before pickup (${when(x.pickupAt)}).`,
         ...btn('handover', 'Review the licence', `${x.base}?tab=documents`, 'next-step-licence') };
       if (x.awaitingSignature || x.agreementDone === false) return { step: 'sign', who: 'The renter', text: 'Booked and paid. The renter signs the rental agreement: on this device, or from the link in their email.',
         ...btn('sign', 'Sign on this device', `${x.base}/sign-now`, 'next-step-sign') };
