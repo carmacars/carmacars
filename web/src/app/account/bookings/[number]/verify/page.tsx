@@ -84,7 +84,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
       {!early && b.readiness && (
         <section className="pt-card" aria-labelledby="pt-ready" data-testid="readiness"><h2 className="d4" id="pt-ready">Before pickup</h2>
           {/* r36: how far along the checklist is, the bar filling to it */}
-          {(() => { const steps = verifySteps(missing, b.drivers, sentSteps(b.uploads, lic?.drivers ?? [], cov));
+          {(() => { const steps = verifySteps(missing, b.drivers, sentSteps(b.uploads, rd?.drivers ?? [], cov));
             return <><ChecklistProgress done={steps.filter((x) => x.done).length} total={steps.length} label="Before pickup" testId="readiness-progress" />
               <ol className="pt-steps">{steps.map((x) => <li key={x.key} className={x.done ? 'is-done' : ''}>{x.text}<span className="vh">{x.done ? ', done' : x.checking ? ', being checked' : ', to do'}</span></li>)}</ol></>; })()}
         </section>

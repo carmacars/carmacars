@@ -459,7 +459,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       <PhoneOrder>
       <PhoneSlot at={1}>
       {!!b.overlaps?.length && <OverlapNotice items={b.overlaps} portal={portal} />}
-      {b.status === 'requested' && <PartnerCheck check={b.partner_check ?? null} partnerHref={b.partner_check ? `${can.admin ? '/admin' : '/staff'}/partners/${b.partner_check.partner_id}` : undefined} />}
+      {['requested', 'offered'].includes(b.status) && <PartnerCheck check={b.partner_check ?? null} partnerHref={b.partner_check ? `${can.admin ? '/admin' : '/staff'}/partners/${b.partner_check.partner_id}` : undefined} />}
       {depLine && <p className={`small ${depPending?.overdue ? 'adm-late' : 'muted'}`} data-testid="deposit-pending-line">{depLine}{can.money && <> <Link prefetch={false} className="link" href={`${base}?tab=money`}>Money tab</Link></>}</p>}
       {can.admin && b.placeholder?.on ? <PlaceholderBanner p={b.placeholder} items={b.competing} /> : <PhoneHide><NextStepPanel s={step} /></PhoneHide>}
       </PhoneSlot>

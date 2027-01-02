@@ -104,9 +104,11 @@ end $$;
 select test.eq('an account capture never touched is not gated', public.server_capture_unconfirmed(test.id('cap_admin')), false);
 
 -- ================================================================ 5. the link confirms; every unverified session ends
+-- 8051: capture_new_link gives a reference; only the sender's claim reads the link itself
+create function test.cap_link(p_ref text) returns text language sql as $$ select token from app.continue_links where p_ref = 'ref-' || link_hash $$;
 select test.eq('the continue link opens the account and its landing', (select (public.server_capture_continue_open(x.t) ->> 'email') || '|' || (public.server_capture_continue_open(x.t) ->> 'ok')
-  from (select app.capture_new_link((test.capv('new') ->> 'user_id')::uuid, '/book/cap-car') as t) x), 'maya.capture@example.test|true');
-insert into test.cap select 'link', to_jsonb(app.capture_new_link((test.capv('new') ->> 'user_id')::uuid, '/book/cap-car'));
+  from (select test.cap_link(app.capture_new_link((test.capv('new') ->> 'user_id')::uuid, '/book/cap-car')) as t) x), 'maya.capture@example.test|true');
+insert into test.cap select 'link', to_jsonb(test.cap_link(app.capture_new_link((test.capv('new') ->> 'user_id')::uuid, '/book/cap-car')));
 select test.eq('a wrong or expired link opens nothing', (public.server_capture_continue_open('nope') ->> 'error'), 'expired');
 -- a second unverified session for the account (as if made before), then confirmation through the link
 insert into capture_sessions (user_id, token_hash, visitor_id, expires_at) values ((test.capv('new') ->> 'user_id')::uuid, app.token_hash('cap-second'), test.id('cap-vis-x'), now() + interval '30 days');
@@ -119,7 +121,7 @@ select test.eq('the draft of this browser becomes the account''s own; the one ty
   (select count(*) from form_drafts where user_id = (test.capv('new') ->> 'user_id')::uuid and form_code = 'booking_request'), 1::bigint);
 select test.eq('confirmed: the gate lets the account through', public.server_capture_unconfirmed((test.capv('new') ->> 'user_id')::uuid), false);
 update users set email_verified_at = now() - interval '2 hours' where id = (test.capv('new') ->> 'user_id')::uuid;
-select test.eq('the link stops an hour after the email was confirmed', public.server_capture_continue_open(test.capv('link') #>> '{}') ->> 'error', 'used');
+select test.eq('the link stops an hour after the email was confirmed', (select (x ->> 'error') || '|' || (x ->> 'next') from (select public.server_capture_continue_open(test.capv('link') #>> '{}') x) q), 'used|/book/cap-car');
 update users set email_verified_at = now() where id = test.id('cap_renter');
 do $$ begin
   perform public.renter_approve_offer(test.id('booking:CAP-1'), 99, test.id('cap_renter'));
@@ -177,6 +179,27 @@ update app_events set processed_at = now() where processed_at is null and code <
 select app.process_events(100000);
 select test.eq('the email renders: recipient and values', (select o.to_address || '|' || (o.payload ->> 'started_what') || '|' || (o.payload ->> 'continue_url' like '%/continue?t=%')::text
   from notification_outbox o where o.code = 'renter_continue_request' and o.to_address = 'typo.person@example.test'), 'typo.person@example.test|a message to us|true');
+-- REQ-1430, REQ-128: nobody but the renter can read the sign-in link; the email sent still carries it, a resend too
+create temp table cl as select o.id, l.token, l.link_hash from notification_outbox o join app.continue_links l on l.user_id = o.recipient_user_id and o.payload ->> 'continue_url' like '%' || l.link_hash
+  where o.code = 'renter_continue_request' and o.to_address = 'typo.person@example.test';
+create function test.cl_kept() returns text language sql as $$
+  select concat_ws(',', (select 'event' from app_events e, cl where e.payload::text like '%' || cl.token || '%' limit 1), (select 'outbox' from notification_outbox o, cl where o.payload::text like '%' || cl.token || '%' limit 1),
+    (select 'notice' from notifications n, cl where n.url like '%' || cl.token || '%' limit 1), (select 'audit' from audit_log a, cl where concat(a.before, a.after) like '%' || cl.token || '%' limit 1),
+    (select 'message' from messages m, cl where m.body like '%' || cl.token || '%' limit 1)) $$;
+select test.eq('REQ-1430: one link, kept in no row that staff read', (select count(*) from cl) || '|' || test.cl_kept(), '1|');
+select test.eq('REQ-1430: its reference signs nobody in, it only says the page', (select (x ->> 'ok') || '|' || (x ->> 'error') || '|' || (x ? 'email')::text || '|' || (x ->> 'next' like '/%')::text
+  from (select public.server_capture_continue_open('ref-' || link_hash) x from cl) q), 'false|expired|false|true');
+update notification_outbox set status = 'skipped' where status in ('queued', 'delayed') and id not in (select id from cl);
+create temp table cl_go as select c.* from app.outbox_claim(50, now() + interval '15 minutes') c;
+select test.eq('REQ-1430: the email sent carries the real link', (select g.payload ->> 'continue_url' like '%/continue?t=' || cl.token from cl_go g join cl using (id)), true);
+select app.outbox_mark_sent(cl.id, 'ses:cl-1', 'Open: ' || (g.payload ->> 'continue_url')) from cl join cl_go g using (id);
+select test.eq('REQ-1430: the copy of the sent email hides it', (select m.body from messages m join cl on m.related_id = cl.id) || '|' || test.cl_kept(), 'Open: (private link)|');
+update notification_outbox set status = 'queued', sent_at = null, send_after = now() where id = (select id from cl);
+select test.eq('REQ-1430: sent again, it still carries the link', (select c.payload ->> 'continue_url' like '%/continue?t=' || cl.token from app.outbox_claim(50, now() + interval '15 minutes') c join cl using (id)), true);
+select test.ok('REQ-1430: an email to somebody else never gets it', app.continue_links_open(o.payload, test.id('cap_admin')) = o.payload) from notification_outbox o join cl using (id);
+insert into audit_log (action, entity_table, entity_id, after) values ('INSERT', 'notification_outbox', 'cl-old', jsonb_build_object('payload', jsonb_build_object('continue_url', 'https://example.test/continue?t=' || repeat('ab', 32))));
+select test.eq('REQ-1430: an audit row from before shows no link in the Admin list',
+  app.admin_list(test.id('cap_admin'), 'audit_log', '{"eq": {"entity_id": "cl-old"}}') #>> '{rows,0,after,payload,continue_url}', 'https://example.test/continue?t=(private link)');
 -- quiet hours: no new to-do
 update program_settings set uptime_quiet_from_hour = 0, uptime_quiet_until_hour = 23;
 select test.cap_do('quiet', jsonb_build_object('visitor_id', test.id('cap-vis-q'), 'form', 'contact', 'phone', '4165550122', 'browser', true));

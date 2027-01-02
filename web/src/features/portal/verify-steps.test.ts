@@ -33,8 +33,10 @@ test('REQ-469: the Ontario main-driver step shows only while it is missing; the 
 
 test('REQ-1430: photos sent are being checked, and only details the reader read are confirmed', () => {
   const up = ['licence_front', 'licence_back', 'selfie'].map((kind) => ({ kind, driver_id: 'd1', status: 'uploaded' }));
-  assert.deepEqual(sentSteps(up, [{ driver_id: 'd1' }], { option: 1, needs: [] }), ['identity', 'coverage']);
-  assert.deepEqual(sentSteps([...up, { kind: 'selfie', driver_id: 'd1', status: 'rejected' }], [{ driver_id: 'd1' }], { option: 1, needs: ['x'] }), []);
+  const sent = { driver_id: 'd1', licence_number: 'A1', licence_expiry: '2030-01-01', ask: null };
+  assert.deepEqual(sentSteps(up, [sent], { option: 1, needs: [] }), ['identity', 'coverage']);
+  assert.deepEqual(sentSteps([...up, { kind: 'selfie', driver_id: 'd1', status: 'rejected' }], [sent], { option: 1, needs: ['x'] }), []);
+  for (const gap of [{ ask: 'A clearer photo of the front' }, { licence_number: null }, { licence_expiry: null }]) assert.deepEqual(sentSteps(up, [{ ...sent, ...gap }], null), []);
   const d = { driver_id: 'd1', read: true, confirmed_at: null, licence_number: 'A1', licence_expiry: null };
   assert.equal(licencesToConfirm([d], null).length, 1);
   assert.equal(licencesToConfirm([d], 'd1').length, 0);

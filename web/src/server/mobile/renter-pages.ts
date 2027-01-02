@@ -245,7 +245,7 @@ export async function verifyView(user: SessionUser, b: MyBooking): Promise<Verif
   const mine = rd?.drivers.find((x) => x.driver_id === me?.driver_id);
   const cov = early ? null : await myCoverage(user, b.id).catch(() => null);
   const cards = cov?.option === 2 ? (((await rpc('card_coverage_public', {}).catch(() => null)) as unknown as CardList | null)?.cards ?? []) : [];
-  const steps = !early && b.readiness ? verifySteps(b.readiness.missing ?? [], b.drivers, sentSteps(b.uploads, lic?.drivers ?? [], cov)) : null;
+  const steps = !early && b.readiness ? verifySteps(b.readiness.missing ?? [], b.drivers, sentSteps(b.uploads, rd?.drivers ?? [], cov)) : null;
   const fmtDay = (d: string) => when(`${d.slice(0, 10)}T12:00:00Z`, false);
   const sw = cov?.last_switch;
   return {

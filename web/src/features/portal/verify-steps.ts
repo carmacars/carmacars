@@ -12,11 +12,13 @@ const DONE: Record<string, string> = { identity: 'Driver\'s licence reviewed and
 
 const CHECKING: Record<string, string> = { identity: 'Licence photos and selfie received: our team is checking them', coverage: 'Proof of coverage received: our team is checking it' };
 
-/** REQ-1430: which of the two steps the renter has sent all of (the team has not approved them yet). */
-export function sentSteps(uploads: Array<{ kind: string; driver_id: string | null; status: string }>, drivers: Array<{ driver_id: string }>,
+/** REQ-1430: which of the two steps the renter has sent all of (the team has not approved them yet). A driver the licence
+ *  check asked something of, or whose licence number or expiry date is missing, still has something to send. */
+export function sentSteps(uploads: Array<{ kind: string; driver_id: string | null; status: string }>,
+  drivers: Array<{ driver_id: string; licence_number: string | null; licence_expiry: string | null; ask?: string | null }>,
   cov: { confirmed?: boolean; option: number | null; needs?: unknown[]; opcf27_missing?: unknown[] } | null): string[] {
   const has = (k: string, d: string) => { const u = uploads.filter((x) => x.kind === k && x.driver_id === d).pop(); return !!u && u.status !== 'rejected'; };
-  const identity = drivers.length > 0 && drivers.every((d) => ['licence_front', 'licence_back', 'selfie'].every((k) => has(k, d.driver_id)));
+  const identity = drivers.length > 0 && drivers.every((d) => !d.ask && !!d.licence_number && !!d.licence_expiry && ['licence_front', 'licence_back', 'selfie'].every((k) => has(k, d.driver_id)));
   const coverage = !!cov && !cov.confirmed && (cov.option === 1 || cov.option === 2) && !(cov.needs?.length || cov.opcf27_missing?.length);
   return [...(identity ? ['identity'] : []), ...(coverage ? ['coverage'] : [])];
 }

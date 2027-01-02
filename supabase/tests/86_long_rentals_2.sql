@@ -400,6 +400,19 @@ create function test.offer_button(p_link text) returns text language sql as $$
     from bookings b join renters r on r.id = b.renter_id where b.id = (test.drv('deliv') ->> 'booking_id')::uuid $$;
 select test.eq('REQ-1430: the button signs in a renter with no password', test.offer_button('https://example.test/continue?t=abc'), 'https://example.test/continue?t=abc');
 select test.ok('REQ-1430: otherwise it opens the offer', test.offer_button(null) like '%/account/bookings/%/offer');
+-- the sign-in link only when the email goes to the account's own address; an older link still says its page
+create temp table ol as select b.id as booking, b.booking_number, r.id as renter, r.user_id, r.email as renter_email, u.email, u.email_verified_at from bookings b join renters r on r.id = b.renter_id join users u on u.id = r.user_id where b.id = (test.drv('deliv') ->> 'booking_id')::uuid;
+update users set email = 'deliv.same@example.test', email_verified_at = null where id = (select user_id from ol);
+update renters set email = ' Deliv.Same@example.test' where id = (select renter from ol);
+select test.ok('REQ-1430: the same address, other capitals: the link, as a reference', app.offer_continue_link((select booking from ol)) ~ '/continue[?]t=ref-[0-9a-f]{64}$');
+create temp table ol_old as select token from app.continue_links where user_id = (select user_id from ol) order by created_at desc limit 1;
+select test.ok('REQ-1430: a second offer makes a new link', app.offer_continue_link((select booking from ol)) is not null);
+select test.eq('REQ-1430: the older link signs nobody in and still leads to the offer', (select (x ->> 'ok') || '|' || (x ->> 'next') from (select public.server_capture_continue_open(token) x from ol_old) q),
+  'false|/account/bookings/' || (select booking_number from ol) || '/offer');
+update renters set email = 'deliv.other@example.test' where id = (select renter from ol);
+select test.ok('REQ-1430: another address on the renter record: no sign-in link', app.offer_continue_link((select booking from ol)) is null);
+update renters set email = (select renter_email from ol) where id = (select renter from ol);
+update users set email = (select email from ol), email_verified_at = (select email_verified_at from ol) where id = (select user_id from ol);
 update users set email_verified_at = now() - interval '2 days' where id = (select r.user_id from bookings b join renters r on r.id = b.renter_id where b.id = (test.drv('deliv') ->> 'booking_id')::uuid);
 select test.ok('one with a confirmed email gets none', app.offer_continue_link((test.drv('deliv') ->> 'booking_id')::uuid) is null);
 
