@@ -480,11 +480,33 @@ select test.ok('REQ-1486: an agent says where the figure comes from, writes no z
   and test.zzpp_cost('zzpp_fin', 30000, 'The partner''s invoice of June 2') like '%not less than%' and test.zzpp_cost('zzpp_sale', 21000, 'The partner''s invoice of June 2') like '%Only the Finance agent%'
   and (select partner_cost_cents is null from bookings where booking_number = 'ZZPP-2'));
 create temp table zzpp_ex as select gen_random_uuid() as id;
-insert into company_expenses (id, expense_on, category, description, amount_cents, vehicle_id, created_by) select id, app.today() + 62, 'partner_rental_cost', 'Filed invoice', 21000, test.zzpp_v('car')::uuid, test.id('zzpp_admin') from zzpp_ex;
+insert into company_expenses (id, expense_on, category, description, amount_cents, vehicle_id, created_by) select id, app.today() + 62, 'other', 'Filed invoice for ZZPP-2', 9900, null, test.id('zzpp_admin') from zzpp_ex;
 select test.ok('REQ-1486: not when the same cost may be in the books already', test.zzpp_cost('zzpp_fin', 21000, 'The partner''s invoice of June 2') like '%count it twice%');
 delete from company_expenses where id = (select id from zzpp_ex);
 select test.eq('REQ-1486: the Finance agent writes it, previewed first, and may correct its own', test.zzpp_cost('zzpp_fin', 21000, 'The partner''s invoice of June 2') || ', ' || test.zzpp_cost('zzpp_fin', 21500, 'The partner''s corrected invoice of June 3'),
   '>21000 profit 9000 true, 21000>21500 profit 8500 true');
+-- the other order: the cost is written, then the partner's invoice is filed or the expense is added
+create function test.zzpp_call(p_u text, p_tool text, p_a jsonb) returns text language plpgsql as $$
+declare h text := encode(sha256(convert_to(p_u, 'UTF8')), 'hex'); r jsonb := app.api_call(h, p_tool, p_a); begin
+  if not (r ->> 'ok')::boolean then return r ->> 'error'; end if;
+  return coalesce((app.api_call(h, p_tool, p_a || jsonb_build_object('confirm', true, 'preview_id', r #>> '{result,preview_id}'))) ->> 'error', 'done'); end $$;
+insert into vendor_invoices (id, source, submitted_by, vendor, invoice_number, invoice_on, amount_cents, hst_cents, category, description, vehicle_id, status) values
+  (test.id('zzpp_vi'), 'admin', test.id('zzpp_admin'), 'A garage', 'A-1', app.today() + 62, 21500, 0, 'other', 'Rental', test.zzpp_v('car')::uuid, 'review');
+select test.ok('REQ-1486: with the cost written, the agent files no invoice of the same sum and adds no expense that names the booking, with or without the car',
+  test.zzpp_call('zzpp_fin', 'sort_vendor_invoice', jsonb_build_object('id', test.id('zzpp_vi'), 'vehicle_id', test.zzpp_v('car'))) like '%in the books already%'
+  and test.zzpp_call('zzpp_fin', 'add_expense', jsonb_build_object('category', 'other', 'amount_cents', 9900, 'description', 'Partner bill ZZPP-2')) like '%in the books already%'
+  and (select count(*) = 1 from company_expenses where voided_at is null and vehicle_id = test.zzpp_v('car')::uuid));
+select test.eq('REQ-1486: it sets the invoice aside, and another expense still goes in', test.zzpp_call('zzpp_fin', 'sort_vendor_invoice', jsonb_build_object('id', test.id('zzpp_vi'), 'discard', true, 'reason', 'written on ZZPP-2'))
+  || ' ' || test.zzpp_call('zzpp_fin', 'add_expense', jsonb_build_object('category', 'other', 'amount_cents', 1234, 'description', 'Parking')), 'done done');
+select test.eq('REQ-1486: an invoice that would file itself waits for a person when the cost may be written already; another one files itself',
+  (select string_agg(app.vendor_invoice_take(test.id('zzpp_admin'), jsonb_build_object('source', 'admin', 'vendor', 'A garage', 'invoice_number', n, 'amount_cents', c, 'category', 'other', 'vehicle_id', test.zzpp_v('car'), 'description', d)) ->> 'status', ' ' order by n)
+     from (values ('B-1', 21500, 'Rental ZZPP-2'), ('B-2', 4400, 'Oil change')) q(n, c, d)), 'review filed');
+select test.ok('REQ-1486: the waiting one says why, and the sum with HST in it is the same sum; a tow for that booking is another cost',
+  (select app.vendor_invoice_json(x.id) ->> 'note' like '%already%ZZPP-2%' from vendor_invoices x where x.invoice_number = 'B-1')
+  and (select bool_and(app.partner_cost_same(b.id, b.partner_cost_cents, e) = (e.category = 'other'))
+         from bookings b, lateral (select (jsonb_populate_record(null::company_expenses, jsonb_build_object('vehicle_id', b.vehicle_id, 'hst_cents', 0, 'expense_on', app.today() + 62) || x)).*
+           from (values (jsonb_build_object('category', 'other', 'description', 'Rental', 'amount_cents', round(b.partner_cost_cents * 1.13))),
+                        (jsonb_build_object('category', 'towing', 'description', 'Tow for ZZPP-2', 'amount_cents', 4500))) q(x)) e where b.booking_number = 'ZZPP-2'));
 select test.eq('REQ-1486: an Admin''s key replaces it', test.zzpp_cost('zzpp_admin', 22000, 'Corrected'), '21500>22000 profit 8000 true');
 select test.eq('cost: one live expense of the latest amount, the first replaced',
   (select format('%s/%s/%s', count(*) filter (where voided_at is null), sum(amount_cents) filter (where voided_at is null), count(*) filter (where voided_at is not null))

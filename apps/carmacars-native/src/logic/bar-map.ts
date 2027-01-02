@@ -54,6 +54,7 @@ export const PORTAL_PAGES: Record<PortalKind, string> = {
     admin/listings admin/vehicles staff/cars staff/fleet staff/listings`,
   list: `
     admin/car-gaps admin/send-to-sign admin/supplier-quotes staff/car-gaps staff/send-to-sign
+    admin/ask admin/marketing/outreach staff/ask staff/field/ask
     admin/admin-call admin/agents admin/alerts admin/applications admin/audit admin/bookings/past-trips admin/bug-reports admin/calendar
     admin/calendar-sync admin/call-flags admin/chat admin/chauffeur admin/check-ins admin/commission-requests admin/comms-unmatched admin/company-claims
     admin/company-documents admin/contact-blocks admin/damages admin/debits admin/deposit-reviews admin/expenses admin/field-jobs admin/field-jobs/plan

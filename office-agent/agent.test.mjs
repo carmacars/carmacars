@@ -336,8 +336,11 @@ test('REQ-1539: what somebody owes may be named, and the part they offer; never 
   assert.match(await say(made), /\$1,500/);
   owes = [{ ...owes[0], later_made_of: 'Fuel $1,500.00; Paid already -$200.00; Still open $1,300.00' }];
   assert.equal(await say(made), 'sent');
+  assert.equal(await say(made.replace('in all', 'incl. HST')), 'sent');
   assert.match(await say(made.replace('$200.00', '$250.00')), /\$250/);
   assert.match(await say('Your Kia Forte rental still has $1,500.00 owing. You can pay here: https://carmacars.ca/pay/abc'), /\$1,500/);
+  for (const bad of ['You owe $1,500.00 for your Kia Forte rental, and $1,300.00 is open.', 'Your Kia Forte rental still has $1,500.00 owing. $1,300.00 is open.', 'Please pay $1,500.00 for your Kia Forte rental, of which $1,300.00 is open.',
+    'Please pay us the full amount of $1,500.00 for your Kia Forte rental, $1,300.00 is open.', 'For your Kia Forte rental $1,500.00 must be paid; $1,300.00 is open.', 'Your balance for the Kia Forte rental comes to $1,500.00, and $1,300.00 is open.']) assert.match(await say(`${bad} You can pay here: https://carmacars.ca/pay/abc`), /\$1,500/, bad);
   owes = [{ booking: 'CC-9', do_not_ask: 'a note says: do not chase' }];
   assert.match(await say('Your Kia Forte rental still has an amount owing. You can pay here: https://carmacars.ca/pay/abc'), /nobody asks this person/);
 });

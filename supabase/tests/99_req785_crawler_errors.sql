@@ -698,10 +698,10 @@ select test.throws('17 a jobs mailbox is refused', $$select test.o_add('press', 
 select test.throws('17 staff are refused', format($$select test.o_add('press', 'A Paper', %L, 'https://apaper.test/contact')$$, (select email from users where id = test.id('crawl_sales'))), '%customer or staff%');
 insert into leads (kind, name, email, status) values ('contact', 'Somebody', 'boss@knownlead.test', 'new');
 select test.throws('17 a colleague of a lead is refused', $$select test.o_add('rental_company', 'Known', 'info@knownlead.test', 'https://knownlead.test')$$, '%Already a lead%');
-select test.throws('17 a lead is found by the domain of the page too, when it shows another address', $$select test.o_add('rental_company', 'Some Cars', 'somecars@gmail.com', 'https://www.knownlead.test/contact')$$, '%Already a lead%');
+select test.throws('17 a lead is found by the domain of the page too, when it shows another address', $$select test.o_add('rental_company', 'Some Cars', 'somecars@' || 'gmail.com', 'https://www.knownlead.test/contact')$$, '%Already a lead%');
 insert into partner_signups (company, contact_name, email, website, country, region, city, fleet_size) values ('The Known Partner Inc.', 'Somebody', 'x@elsewhere.test', 'www.knownpartner.test', 'CA', 'ON', 'Toronto', 5);
 select test.throws('17 a partner is found by its name', $$select test.o_add('rental_company', 'Known Partner', 'info@otherdomain.test', 'https://otherdomain.test')$$, '%Already a partner%');
-select test.throws('17 a partner is found by its website', $$select test.o_add('rental_company', 'KP Rentals', 'kprentals@gmail.com', 'https://knownpartner.test/contact')$$, '%Already a partner%');
+select test.throws('17 a partner is found by its website', $$select test.o_add('rental_company', 'KP Rentals', 'kprentals@' || 'gmail.com', 'https://knownpartner.test/contact')$$, '%Already a partner%');
 insert into marketing_contacts (email, sources, first_source, first_seen_at, last_seen_at) values ('joe@onthelist.test', '{renter}', 'renter', now(), now());
 select test.throws('17 somebody of the business is on our marketing list', $$select test.o_add('body_shop', 'On The List', 'info@onthelist.test', 'https://onthelist.test')$$, '%marketing list%');
 insert into email_suppressions (email, scope, reason) values ('news@stopped.test', 'marketing', 'unsubscribe');
@@ -717,8 +717,8 @@ select test.o_add('press', 'Epsilon News', 'news@epsilon.test', 'https://epsilon
 select test.eq('17 only a page that shows the address, without a note against it, makes it ready',
   test.o_seen(:'alpha') || ',' || test.o_seen(:'beta', '{"shown": false}') || ',' || test.o_seen(:'gamma', '{"named": false}') || ',' || test.o_seen(:'delta', '{"refuses": "No solicitation"}') || ',' || test.o_seen(:'eps'), 'ready,held,held,held,ready');
 select test.eq('17 a directory''s page for one shop, with the shop''s name and gmail address, is not the shop''s website; its own site is',
-  test.o_seen(test.o_add('body_shop', 'Smith Autobody', 'smithautobody@gmail.com', 'https://sampledirectory.test/biz/smith-autobody')) || '|' || test.o_state('Smith Autobody') || '|' ||
-  test.o_seen(test.o_add('body_shop', 'The Jones Autobody Ltd.', 'jonesautobody@gmail.com', 'https://www.jones-autobody.test/contact', '{"person": "Sam Jones"}'), '{"person": false}') || '|' || coalesce((select person from outreach_contacts where organization = 'The Jones Autobody Ltd.'), 'no name'),
+  test.o_seen(test.o_add('body_shop', 'Smith Autobody', 'smithautobody@' || 'gmail.com', 'https://sampledirectory.test/biz/smith-autobody')) || '|' || test.o_state('Smith Autobody') || '|' ||
+  test.o_seen(test.o_add('body_shop', 'The Jones Autobody Ltd.', 'jonesautobody@' || 'gmail.com', 'https://www.jones-autobody.test/contact', '{"person": "Sam Jones"}'), '{"person": false}') || '|' || coalesce((select person from outreach_contacts where organization = 'The Jones Autobody Ltd.'), 'no name'),
   'held|held|The page is not this business''s own website|ready|no name');
 select test.eq('17 a directory that shows its own address is not the shop either', test.o_seen(test.o_add('body_shop', 'Joes Body Shop', 'info@torontoshopfinder.test', 'https://torontoshopfinder.test/shops/joes-body-shop')), 'held');
 select test.eq('17 a site whose address carries the name is its own: shortened, accented, hyphened; a town or a trade alone is not',

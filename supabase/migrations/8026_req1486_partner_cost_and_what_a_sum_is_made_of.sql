@@ -35,10 +35,9 @@ select pg_temp.patch_fn('app.partner_cost_set(uuid,jsonb)'::regprocedure, $o$  s
     if b.partner_cost_cents is not null and not exists (select 1 from agent_roles r where r.user_id = b.partner_cost_set_by) then
       raise exception 'A person already wrote the partner cost of %: it stays. Ask a person if it is wrong', b.booking_number using errcode = '23514';
     end if;
-    -- the same cost may be in the books already, as an expense or a filed invoice of this car that no booking holds
-    if exists (select 1 from company_expenses e where e.vehicle_id = b.vehicle_id and e.voided_at is null and not exists (select 1 from bookings o where o.partner_cost_expense_id = e.id)
-                 and (e.category = 'partner_rental_cost' or e.amount_cents = v_cost or e.description ~* ('\m' || b.booking_number || '\M'))
-                 and (e.description ~* ('\m' || b.booking_number || '\M') or e.expense_on between app.local_date(b.pickup_at) - 31 and app.local_date(b.return_at) + 92)) then
+    -- the same cost may be in the books already, as an expense or a filed invoice that no booking holds
+    perform pg_advisory_xact_lock(8026);
+    if exists (select 1 from company_expenses e where e.voided_at is null and app.partner_cost_same(b.id, v_cost, e) and not exists (select 1 from bookings o where o.partner_cost_expense_id = e.id)) then
       raise exception 'An expense for this car is in the books already and may be this same cost: writing it again would count it twice. Ask a person which one stays' using errcode = '23514';
     end if;
     if v_cost >= coalesce((app.booking_partner_money(b.id) ->> 'charge_cents')::bigint, 0) then
@@ -46,6 +45,64 @@ select pg_temp.patch_fn('app.partner_cost_set(uuid,jsonb)'::regprocedure, $o$  s
     end if;
   end if;
   select p2.* into pr from partners p2 join$n$);
+
+-- one cost is in the books once: may this expense be what we pay the partner for that booking? It names the booking (a tow or a
+-- reward for that booking is another cost: its category says so), or it is of that car (or of no car) around those dates and is a partner cost,
+-- names the partner, or is the same sum (with or without HST; of that car only)
+create function app.partner_cost_same(p_booking uuid, p_cost bigint, e company_expenses) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select coalesce((select (e.description ~* ('\m' || b.booking_number || '\M') and (e.category in ('partner_rental_cost', 'other') or s.same))
+      or ((e.vehicle_id = b.vehicle_id or e.vehicle_id is null) and e.expense_on between app.local_date(b.pickup_at) - 31 and app.local_date(b.return_at) + 92
+          and (e.category = 'partner_rental_cost' or position(lower(p.business_name) in lower(e.description)) > 0
+               or (e.vehicle_id = b.vehicle_id and s.same)))
+    from bookings b join vehicles v on v.id = b.vehicle_id join partners p on p.id = v.partner_id
+    cross join lateral (select e.amount_cents in (p_cost, round(p_cost * 1.13)) or e.amount_cents + coalesce(e.hst_cents, 0) in (p_cost, round(p_cost * 1.13)) as same) s
+    where b.id = p_booking), false)
+$$;
+-- the booking whose written partner cost this expense may repeat
+create function app.partner_cost_twin(e company_expenses) returns text
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select b.booking_number from bookings b join company_expenses w on w.id = b.partner_cost_expense_id and w.voided_at is null
+   where w.id <> e.id and app.partner_cost_same(b.id, b.partner_cost_cents, e) order by b.pickup_at desc limit 1
+$$;
+-- the other order: the cost is on the booking, then the invoice is filed or the expense is added. An agent is refused. What files itself waits
+-- for a person instead (below). A person may still file it: that is a decision.
+create function app.company_expense_not_twice() returns trigger
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare v_twin text;
+begin
+  if new.voided_at is not null or coalesce(current_setting('app.partner_cost_writing', true), '') = 'on'
+     or not exists (select 1 from agent_roles r where r.user_id = coalesce(auth.uid(), new.created_by)) then return new; end if;
+  perform pg_advisory_xact_lock(8026);
+  v_twin := app.partner_cost_twin(new);
+  if v_twin is not null then
+    raise exception 'What we pay the partner for % is in the books already, and this may be the same cost. Set the invoice aside with the reason "written on %", or ask a person when it is another cost', v_twin, v_twin using errcode = '23514';
+  end if;
+  return new;
+end $$;
+create trigger company_expenses_not_twice before insert or update of vehicle_id, amount_cents, hst_cents, category, description, expense_on, voided_at on company_expenses
+  for each row execute function app.company_expense_not_twice();
+select pg_temp.patch_fn('app.partner_cost_set(uuid,jsonb)'::regprocedure, $o$    insert into company_expenses (expense_on,$o$, $n$    perform set_config('app.partner_cost_writing', 'on', true);   -- 8026: this is the cost itself
+    insert into company_expenses (expense_on,$n$);
+select pg_temp.patch_fn('app.partner_cost_set(uuid,jsonb)'::regprocedure, $o$    returning id into v_exp;$o$, $n$    returning id into v_exp;
+    perform set_config('app.partner_cost_writing', '', true);$n$);
+-- the same question for a vendor invoice that is not in the books yet
+create function app.vendor_invoice_twin(p_vehicle uuid, p_amount bigint, p_hst bigint, p_category text, p_on date, p_text text) returns text
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select app.partner_cost_twin(jsonb_populate_record(null::company_expenses, jsonb_build_object('id', gen_random_uuid(), 'vehicle_id', p_vehicle, 'amount_cents', p_amount, 'hst_cents', p_hst,
+    'category', p_category, 'expense_on', p_on, 'description', p_text)))
+$$;
+-- an invoice that comes in and would file itself waits in "Vendor invoices to sort" when it may be a cost written already, and the list says why
+select pg_temp.patch_fn('app.vendor_invoice_take(uuid,jsonb,boolean)'::regprocedure, $o$  if (m ->> 'sure')::boolean and v_amount is not null and v_cat is not null then$o$,
+  $n$  if (m ->> 'sure')::boolean and v_amount is not null and v_cat is not null
+     and (ce.id is not null or app.vendor_invoice_twin((m ->> 'vehicle_id')::uuid, v_amount, v_hst, v_cat, v_on, concat_ws(' ', v_vendor, v_num, p ->> 'description', p ->> 'text')) is null) then$n$);
+select pg_temp.patch_fn('app.vendor_invoice_take(uuid,jsonb,boolean)'::regprocedure, $o$        when (c ->> 'charge_owner')::boolean then format('Matched$o$,
+  $n$        when ce.id is null and app.vendor_invoice_twin((m ->> 'vehicle_id')::uuid, v_amount, v_hst, v_cat, v_on, concat_ws(' ', v_vendor, v_num, p ->> 'description', p ->> 'text')) is not null
+          then 'It may be a partner cost that is in the books already: it waits in Vendor invoices to sort for a person.'
+        when (c ->> 'charge_owner')::boolean then format('Matched$n$);
+select pg_temp.patch_fn('app.vendor_invoice_json(uuid)'::regprocedure, $o$'note', r.note,$o$,
+  $n$'note', case when r.status = 'review' then coalesce((select 'May be in the books already, as what we pay the partner for ' || t || ': then set it aside' from app.vendor_invoice_twin(r.vehicle_id, r.amount_cents, r.hst_cents,
+      r.category, r.invoice_on, concat_ws(' ', r.vendor, r.invoice_number, r.description, r.hints ->> 'text')) t where t is not null), r.note) else r.note end,$n$);
 
 -- 2. what a sum is made of ------------------------------------------------------------------------------------------------------------------
 -- p_part: later (charges after the rental) or balance (the rental and its fees). p_ask: the sum that is asked for now, when it is a part of it.
@@ -96,7 +153,7 @@ select pg_temp.patch_fn('app.agent_collect(timestamptz)'::regprocedure, $o$coale
   $n$coalesce(' (' || (o ->> 'later_for') || ')', '') || '.', '')) || coalesce(E'\n  The rental is made of: ' || (o ->> 'rental_made_of'), '') || coalesce(E'\n  After the rental: ' || (o ->> 'later_made_of'), ''), E'\n')$n$);
 
 do $$ declare f regprocedure; begin
-  foreach f in array array['app.owed_lines(uuid,text,bigint)', 'app.owed_words(uuid,text)']::regprocedure[] loop
+  foreach f in array array['app.owed_lines(uuid,text,bigint)', 'app.owed_words(uuid,text)', 'app.partner_cost_same(uuid,bigint,company_expenses)', 'app.partner_cost_twin(company_expenses)', 'app.vendor_invoice_twin(uuid,bigint,bigint,text,date,text)', 'app.company_expense_not_twice()']::regprocedure[] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;

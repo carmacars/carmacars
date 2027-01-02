@@ -17988,6 +17988,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a real question opened the full page on the website for an Admin, was answered with one tap there, and closed on a second open screen; the same page opened from the alert on a phone; and the next app version opens it by itself.
 - Test: supabase/tests/99_req556_manager_invite_door.sql (who sees it, put off, first answer, needed time), web/src/features/caller/model.test.ts folded into an existing unit file
 - Proof: built in 8012, the pages /admin/ask, /staff/ask and /staff/field/ask, and the app (opens by itself from 1.0.42) on Jan 2 2027; waits for its release, then one real question
+
 ### REQ-1562 The growth agent asks local press, car owners, rental companies and body shops (Jan 1 2027)
 - Status: in progress
 - Asked: Jan 1 2027, 9:02 pm Toronto (the owner)
