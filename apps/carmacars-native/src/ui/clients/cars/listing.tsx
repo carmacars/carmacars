@@ -131,7 +131,7 @@ function UseHandoverPhotos({ vehicleId, shots, required, ctx }: { vehicleId: str
   const { pending, run } = useRun();
   const [msg, setMsg] = useState<Res>(null);
   return (
-    <View>
+    <View style={{ maxWidth: '100%' }}>
       <Button variant="outline" busy={pending} label={pending ? 'Copying' : `Use the handover photos (${shots}${required ? `, ${required} required` : ''})`} testID={`use-handover-${vehicleId}`} onPress={() => run(async () => {
         setMsg(null);
         const r = await fn<{ copied: number; missing: string[]; submitted: boolean }>('listingFromHandover', { vehicle: vehicleId, refresh: ['/admin/listings'] });

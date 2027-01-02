@@ -34,3 +34,10 @@ export function parseIntake(raw: string): Intake | null {
 
 /** Text worth sending to the site from a chat with no photo: only these ever leave the server's poster. */
 export const WORTH_FORWARDING = /^\s*(bug|receipt)\b|\bCC[-\s]?\d{3,7}\b/i;
+
+/** REQ-1555: with our number on Meta's platform too, the linked phone keeps what it alone can do (several photos at once, bug reports, receipts):
+ *  a photo that says so or has no words, and words that only announce photos ("CC-12345 in"). Everything else, a request that names a booking
+ *  too, is the webhook's. */
+export const linkedPhoneTakes = (words: string, picture: boolean): boolean =>
+  picture ? !words.trim() || WORTH_FORWARDING.test(words)
+    : /^\s*(bug|receipt)\b/i.test(words) || (WORTH_FORWARDING.test(words) && !/[a-z0-9]/i.test(words.replace(BOOKING, ' ').replace(CAR, ' ').replace(/\b(check|checkin|checkout|in|out|pick|pickup|up|drop|off|return|returned|photos?|pictures?|pics?|for|the|of)\b/gi, ' ')));
