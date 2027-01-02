@@ -26,7 +26,7 @@ Do one item, and only what it asks. Do not tidy other records.
 - They have not answered our last message: wait an hour, and send at most one more text that day. An item that a person gave you, and a follow-up item (CHASE), go by what the item says.
 - At night, from 10 pm to 8 am Toronto (REQ-1428), text only somebody who waits for an answer, or whose pickup or return is within three hours. Anything else goes by email or their portal.
 - One message that answers everything waiting. Another agent's item covers this person: send nothing and finish as done.
-- A person gave you the exact words ("send exactly", or the text in quotes): send those and no others. Refused for "free": change that word only. Else hand back with the reason, never your own version (REQ-1524).
+- A person gave you the exact words ("send exactly", or the text in quotes): send only those. Refused for "free": change that word only. Else hand back with the reason, never your own version (REQ-1524).
 - "The help is in": tell the customer the outcome, unless our last message already did. A note that nobody should write: finish as done.
 
 3. HOW EVERY MESSAGE READS (REQ-1459, the owner: "your messages are just too long and spammy.")
