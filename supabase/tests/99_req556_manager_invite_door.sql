@@ -212,8 +212,8 @@ begin
   perform test.eq('the key of a role that was not named still works', public.server_agent_op(encode(sha256('rq856-cs'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'cs');
   perform test.eq('the field agent starts switched off', (select enabled from agent_roles where role = 'field'), false);
   perform test.throws('the field agent is not switched on before its academy', format($q$ select public.server_agent_set_role(%L, 'field', (select user_id from agent_roles where role = 'field'), true) $q$, test.id('rq856_admin')), '%academy%');
-  perform test.eq('REQ-1330: the field agent confirms its three writes and nothing else', (select string_agg(t, ',' order by t) from unnest(array['assign_field_job', 'schedule_detail', 'complete_todo', 'record_handover', 'update_booking', 'reply_message', 'send_text', 'undo_return', 'send_offer']) t
-    where public.server_agent_guard(encode(sha256('rq856-field'::bytea), 'hex'), t, true) is null), 'assign_field_job,complete_todo,schedule_detail');
+  perform test.eq('REQ-1330: the field agent confirms its three writes and an answer, and nothing else', (select string_agg(t, ',' order by t) from unnest(array['assign_field_job', 'schedule_detail', 'complete_todo', 'record_handover', 'update_booking', 'reply_message', 'send_text', 'undo_return', 'send_offer']) t
+    where public.server_agent_guard(encode(sha256('rq856-field'::bytea), 'hex'), t, true) is null), 'assign_field_job,complete_todo,reply_message,schedule_detail,send_text');
   perform test.eq('the new key works', public.server_agent_op(encode(sha256('rq856-sales-2'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
   perform test.eq('a second press makes no new accounts', (select count(*)::integer from users), n);
   -- 6343 (REQ-1071): the database holds an agent key to the agent limits

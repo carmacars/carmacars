@@ -37,6 +37,8 @@ declare v text := btrim(coalesce(p_name, ''));
 begin
   perform app.assert_admin(p_admin);
   if v !~ '^[[:alpha:]][[:alpha:]''-]{1,19}$' then raise exception 'An agent''s name is one word of 2 to 20 letters' using errcode = '22023'; end if;
+  -- saving the card with the same name changes nothing, also when somebody of that name joined the team since
+  if exists (select 1 from agent_roles where role = p_role and name = v) then return jsonb_build_object('ok', true); end if;
   if exists (select 1 from agent_roles where lower(name) = lower(v) and role <> p_role) then raise exception 'Another agent has the name %', v using errcode = '22023'; end if;
   if exists (select 1 from users u where u.status = 'active' and lower(split_part(btrim(u.full_name), ' ', 1)) = lower(v) and lower(u.email) not like '%@agents.invalid'
                 and exists (select 1 from user_roles ur where ur.user_id = u.id and ur.role::text in ('admin', 'va', 'field'))) then
