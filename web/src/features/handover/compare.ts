@@ -55,7 +55,7 @@ export async function sortEach<P, I>(photos: P[], s: SortSteps<P, I>): Promise<n
     if (!img) { await s.tried(p); continue; }
     if (!(await s.take())) break;
     await s.tried(p);
-    const r = await s.ask(img).catch(() => ({ ok: false as const, reason: 'error' }));
+    const r = await s.ask(img).catch(() => ({ ok: false as const, reason: 'error', usage: undefined }));
     if (r.ok) { await s.file(p, parseAngle(r.data)); sorted++; failures = 0; }
     // REQ-931: a photo the AI read (and billed) without a usable answer stays under Other, never asked again
     else if (r.reason === 'invalid_output' && r.usage) { await s.file(p, parseAngle(null)); failures = 0; } else if (r.reason === 'quota') break; else failures++;
