@@ -10039,12 +10039,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-817 Admin To do is short: areas, an urgency filter, counts, the rest folded
 - Status: in progress
 - Proof: features/admin/todo/area.ts:8 areas, TodoAreas.tsx (urgency chips with counts, folding areas), app/admin/page.tsx health cards folded
-- Test: GAP
+- Test: web/src/features/admin/todo/group.test.ts
 - Asked: Dec 6
 - Owner: "my business partner told me that the admin portal to-do list is just way too long and it's way too much scrolling to do"
 - Rule: Admin > To do groups its lines by area (Bookings and renters, Live chats, Money, Cars and owners, Staff, Website and checks), each a section that folds with a count of Now, Today and When you can on its heading, the most urgent area first and open. Chips filter by urgency with counts. Nothing is dropped: every line is one tap away. The health cards below are one folded section. The staff home has its own lanes and is not this list.
 - Done when: on the live To do with about 110 lines the page shows the areas, the filter and the first area at 1440 without scrolling past two screens, every line is reachable, and the co-owner confirms it is short enough.
 - Proof: Dec 24 2026: nothing left to build. Left: the co-owner opens Admin > To do and says it is short enough.
+- Checked: Jan 2 2027, on the live page with 129 lines: 15 screens long, so NOT met: an open area listed every line (28 chats, then 47 lines on bookings). Now an area shows its first five lines and "Show N more" (web/src/features/admin/todo/area.ts requestsFirst, shows.ts; the app's areas.tsx the same), booking requests first and never behind the button. Left: measure the live page after the release.
 - Live check: doc docs/changes/2026-12-06-req816-819-booking-screens.md has "REQ-817"
 - Live check: owner the co-owner opens Admin > To do and confirms it is short enough
 
@@ -17636,3 +17637,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/tests/lint/available-not-free.mjs (part of npm run lint), web/src/features/api-access/plain-words.test.ts (REQ-1550)
 - Done when: live, no screen, message or agent calls an available car free, and the lint check and the message check refuse it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8001')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')
+
+### REQ-1553 Every answered call, every car owner and every waiting customer gets a next step, by the agents alone (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027 8:27 pm Toronto (the owner)
+- Owner: "there was a call made with that I picked up, and we had a conversation, and you never contacted them or chased them as a lead, and you never did the things that were instructed in the call. You fixed that permanently. There's a lot of things that you're not chasing with leads and requests and follow-ups that I have to keep reminding you of, and that's not right. You should know to do this stuff automatically. Even within the emails, there's very clear owner leads in the emails that you're not chasing when you should be chasing them."
+- Owner (same message): "Implement these fixes for the agents permanently so that we're no longer using our usage for this, and instead the agents are accomplishing all of these tasks and completing them 100%."
+- Owner (8:31 pm): "I want to make sure that the agent's communication with clients over email and WhatsApp and text and live chat isn't being done through your usage"
+- Found: (1) a call that a person answered was read by no agent, and for two hours after it every agent stayed away from that customer; (2) car owners were left out of every follow-up on purpose (7876, 7906), and their emails to the general inbox were filed as renters' questions; (3) a waiting customer that an agent read without answering was in no list any more.
+- Rule (calls): each answered call of 30 seconds or more with something agreed, or with a new person, is one item for an agent minutes after it ends. It does what was agreed with its tools, then writes the result. A text by a person of ours after the call gives them two hours. From 8 am to 10 pm. Never an insurer (REQ-1495), police, a garage, a supplier, a partner or staff.
+- Rule (car owners): up to four follow-ups over 60 days, by text and email in turn, as an owner and never with a rental car (REQ-1485). They stop when the person applies, says no, sends STOP or is an owner here. The fixed emails stop where the agents begin.
+- Rule (nobody left): each hour from 9 am to 8 pm, somebody who waits three hours after their last words with every run ended goes once to the other agent. An email that an agent read and left is not looked at again: most are not for us.
+- Proof: supabase/migrations/8003_req1553_every_call_and_owner_lead_gets_its_next_step.sql, office-agent/briefs/common.md (7), office-agent/briefs/sales.md (CAR OWNERS, CHASE); waits for its release
+- Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1553)
+- Done when: live, a real answered call had what was agreed done and written by an agent with nobody asking, and a real owner email got an agent's answer and a second follow-up.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8003')

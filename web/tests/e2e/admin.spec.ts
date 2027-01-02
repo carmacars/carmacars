@@ -306,7 +306,7 @@ test('admin: rates, site settings, listing review, tolls, statements', async ({ 
   const tuser = await mkRenter(sql, temail, 'Toby Toll');
   const [renter] = await sql`insert into renters (user_id, legal_name, email, mobile) values (${tuser}, 'Toby Toll', ${temail}, '+16475550177') returning id`;
   const number = `E2E-T${Date.now() % 1_000_000}`;
-  const pick = new Date(Date.now() - 11 * 86_400_000); const ret = new Date(Date.now() - 7 * 86_400_000); // date-safe: a past trip relative to now, compared with itself
+  const pick = new Date(Date.now() - 11 * 86_400_000); const ret = new Date(pick.getTime() + 4 * 86_400_000); // date-safe: a past trip relative to now; the clock is read once, a millisecond more made it five days
   await sql`insert into bookings (booking_number, booking_type, status, vehicle_id, renter_id, booked_at, pickup_at, return_at, original_return_at, billable_days, handed_over_at, checked_in_at,
       daily_rate_cents, weekend_rate_cents, weekly_rate_cents, monthly_rate_cents, rate_applied, daily_days, weekend_days, rental_charge_cents, discount_cents, km_allowance_per_day, km_allowance_total, overage_cents_per_km,
       deposit_cents, subtotal_at_booking_cents, hst_at_booking_cents, total_due_at_booking_cents)

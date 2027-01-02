@@ -7917,7 +7917,7 @@
   "asked": "Dec 6",
   "done_when": "on the live To do with about 110 lines the page shows the areas, the filter and the first area at 1440 without scrolling past two screens, every line is reachable, and the co-owner confirms it is short enough.",
   "reason": "Dec 24 2026: nothing left to build. Left: the co-owner opens Admin > To do and says it is short enough.",
-  "test": ""
+  "test": "web/src/features/admin/todo/group.test.ts"
  },
  {
   "id": "REQ-818",
@@ -14518,5 +14518,15 @@
   "done_when": "live, no screen, message or agent calls an available car free, and the lint check and the message check refuse it.",
   "reason": "built, not live: migrations/8001_req1550_available_never_free.sql, web/src/features/api-access/free-words.mjs, web/src/features/api-access/plain-words.mjs (refuses the word in a message), office-agent/briefs/common.md",
   "test": "web/tests/lint/available-not-free.mjs (part of npm run lint), web/src/features/api-access/plain-words.test.ts (REQ-1550)"
+ },
+ {
+  "id": "REQ-1553",
+  "title": "Every answered call, every car owner and every waiting customer gets a next step, by the agents alone (Jan 1 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 1 2027 8:27 pm Toronto (the owner)",
+  "done_when": "live, a real answered call had what was agreed done and written by an agent with nobody asking, and a real owner email got an agent's answer and a second follow-up.",
+  "reason": "migrations/8003_req1553_every_call_and_owner_lead_gets_its_next_step.sql, office-agent/briefs/common.md (7), office-agent/briefs/sales.md (CAR OWNERS, CHASE); waits for its release",
+  "test": "supabase/tests/99_r50h2_hotfix.sql (REQ-1553)"
  }
 ]
