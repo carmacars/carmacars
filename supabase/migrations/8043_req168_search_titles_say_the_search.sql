@@ -10,7 +10,7 @@ update seo_pages set copy = jsonb_set(copy, '{seo_title}', '"Car Rental at Toron
 update seo_pages set copy = jsonb_set(copy, '{seo_title}', '"7 Seater and Minivan Rental in {{city}} | {{brand}}"'), content_updated_at = now(), updated_at = now()
  where slug = 'minivan' and copy ->> 'seo_title' like 'Minivan and 7 Seat Rental in %';
 
-update seo_pages set copy = jsonb_set(copy, '{seo_title}', '"Car Rental for Uber and Rideshare Drivers in {{city}} | {{brand}}"'), content_updated_at = now(), updated_at = now()
+update seo_pages set copy = jsonb_set(copy, '{seo_title}', '"Uber and Rideshare Car Rental in {{city}} | {{brand}}"'), content_updated_at = now(), updated_at = now()
  where slug = 'rideshare' and copy ->> 'seo_title' like 'Car Rental for Rideshare Drivers in %';
 update seo_pages set copy = jsonb_set(copy, '{h1}', '"Car rental for Uber, rideshare and delivery drivers in {{city}}"'), content_updated_at = now(), updated_at = now()
  where slug = 'rideshare' and copy ->> 'h1' = 'Car rental for rideshare and delivery drivers';

@@ -4,6 +4,7 @@ import { absPhoto } from '@/features/seo/meta';
 import { siteUrl } from '@/lib/site';
 import { env } from '@/lib/env';
 import { inCrawlScope } from '@/lib/edge/crawl-scope';
+import { PRIVATE_PATHS } from './crawlers';
 import { withEpoch } from './lastmod';
 import { coreScope, memo, strongScope } from './scope';
 import { TRACKER_PATHS } from '@/features/trackers/pages';
@@ -148,7 +149,7 @@ function entries(name: SitemapName, all: Row[], prio: Prio = [], hubs: Prio = []
     case 'hubs': return hubs.filter((r) => !core || inCrawlScope(r.path, new Set())).map((r) => ({ loc: url(r.path), lastmod: iso(r.lastmod) }));
     case 'families': return fam.map((r) => ({ loc: url(r.path), lastmod: own(r.lastmod) }));
     case 'languages': return languageEntries(langs, base, own);
-    case 'recrawl': return again.filter((r) => !core || inCrawlScope(r.path, new Set(all.filter((x) => x.kind === 'landing').map((x) => x.path)))).map((r) => ({ loc: url(r.path), lastmod: own(r.lastmod) }));
+    case 'recrawl': return again.filter((r) => !PRIVATE_PATHS.some((x) => !x.includes('?') && r.path.startsWith(x)) && (!core || inCrawlScope(r.path, new Set(all.filter((x) => x.kind === 'landing').map((x) => x.path))))).map((r) => ({ loc: url(r.path), lastmod: own(r.lastmod) }));
   }
 }
 
