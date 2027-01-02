@@ -13,7 +13,8 @@ end $$;
 
 create function app.agent_not_for_a_person(p_block text, p_text text) returns boolean
 language sql immutable set search_path = public, app, pg_temp as $$
-  select not app.agent_never_waits(p_block, p_text) and (coalesce(p_block, '') = 'nobody_on_shift' or coalesce(p_text, '') ~*
+  select not app.agent_never_waits(p_block, p_text)
+     and coalesce(p_text, '') !~* '(licen[cs]e|\mupset|unhappy|complain|stolen|theft|\mcash\M|\$ ?[0-9]|\mcosts?\M|\mpays?\M|\mpaid\M|\mcharge)' and (coalesce(p_block, '') = 'nobody_on_shift' or coalesce(p_text, '') ~*
     '(text limit|message limit|limit on (texts|messages)|already (texted|wrote)|(person|someone)( on our team| here)? (wrote|texted|spoke)|refused (my|the|our) (text|message|reply)|send nothing|date of birth|birth ?date|\mDOB\M|\mon shift|who (takes|will take|can take|meets|will meet)|can you take the)')
 $$;
 revoke all on function app.agent_not_for_a_person(text, text) from public, anon, authenticated;
@@ -22,7 +23,7 @@ grant execute on function app.agent_not_for_a_person(text, text) to service_role
 select pg_temp.patch_fn((select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname = 'agent_ask_person'),
   $o$  if jsonb_typeof(p_args -> 'ask') is distinct from 'object' and (v_block = 'car_not_recorded'$o$,
   $n$  if e.waits < 2 and (jsonb_typeof(p_args -> 'ask') = 'object' or v_block = 'nobody_on_shift')
-     and app.agent_not_for_a_person(p_args ->> 'block', concat_ws(' ', v_text, p_args -> 'ask' ->> 'question', p_args -> 'ask' ->> 'advice')) then   -- 8063
+     and app.agent_not_for_a_person(v_block, concat_ws(' ', v_text, p_args -> 'ask' ->> 'question', p_args -> 'ask' ->> 'advice')) then   -- 8063
     chk := app.api_key_check(p_hash, 'admin:write', 'agent_finish', p_args - 'summary' - 'ask', p_client);
     if not (chk ->> 'ok')::boolean then return chk; end if;
     update agent_escalations set status = 'queued', claimed_by = null, attempts = 0, waits = waits + 1, not_before = now() + interval '5 minutes', outcome = v_text,

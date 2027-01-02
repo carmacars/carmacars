@@ -3135,5 +3135,8 @@ select test.ok('a text limit, a birth date and who takes a return are for the ag
   and app.agent_not_for_a_person('nobody_on_shift', 'Nobody to collect the car.'));
 select test.ok('safety, money and price decisions still reach a person', not app.agent_not_for_a_person(null, 'A person on our team wrote to them. The brakes grind.')
   and not app.agent_not_for_a_person('money_off', 'They want a discount and a person wrote.') and not app.agent_not_for_a_person(null, 'They want one more week at the old price.'));
+select test.ok('a licence, an upset customer, a theft or money in it still reaches a person', not app.agent_not_for_a_person(null, 'Their licence shows another date of birth.')
+  and not app.agent_not_for_a_person(null, 'They are upset that a person wrote.') and not app.agent_not_for_a_person(null, 'Someone texted: the car was stolen.')
+  and not app.agent_not_for_a_person(null, 'Can you take the $200 cash?') and not app.agent_not_for_a_person('upset', 'Who will meet them?'));
 select test.ok('the gate is in the door that asks', (select pg_get_functiondef(oid) like '%agent_not_for_a_person%' from pg_proc where proname = 'agent_ask_person' and pronamespace = 'app'::regnamespace));
 select test.ok('the shift lines name the default field person', app.agent_shift_lines(now()) like '%Default field person, full time%');
