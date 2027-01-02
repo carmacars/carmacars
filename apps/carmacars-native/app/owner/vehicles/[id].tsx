@@ -91,10 +91,11 @@ export default function OwnerVehicle() {
         <Row style={{ marginBottom: 12 }}><PillBadge pill={v.pill} />{v.badge.toLowerCase() === v.pill.label.toLowerCase() ? null : <Badge label={v.badge} tone="muted" />}</Row>
       </Appear>
 
-      {v.plateStep ? <PlateForm id={v.vehicle_id} onDone={p.reload} /> : null}
+      {v.plateStep && !v.plateLast ? <PlateForm id={v.vehicle_id} onDone={p.reload} /> : null}
       {v.stages ? <StagesCard stages={v.stages} onSaved={p.reload} /> : null}
       {v.onboarding ? <ChecklistCard list={v.onboarding} /> : null}
       {v.uploads ? <><H2>{VEHICLE.docsTitle}</H2><Small style={{ marginBottom: space.sm }}>{VEHICLE.docsBody}</Small><UploadTiles vehicleId={v.vehicle_id} tiles={v.uploads} onDone={p.reload} /></> : null}
+      {v.plateStep && v.plateLast ? <PlateForm id={v.vehicle_id} onDone={p.reload} /> : null}
       {v.photos ? <><H2>{VEHICLE.photosTitle}</H2><UploadTiles vehicleId={v.vehicle_id} tiles={v.photos} onDone={p.reload} /></> : null}
       {v.estimate ? <Small>{v.estimate}</Small> : null}
       {v.listing ? (

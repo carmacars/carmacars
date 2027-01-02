@@ -11,12 +11,13 @@ export const openWords = (entity: string | null | undefined): string => `Open th
 
 /** What the full-screen page does now: `full` covers the screen; `bar` waits in one line (something is being typed, a call is
  *  on, or the record is open beside it); nothing when every question is settled or put off. The one on screen stays on screen
- *  while it is open: a newer one waits its turn. */
-export function askView(list: readonly Ask[], now: number, s: { busy: boolean; aside: readonly string[]; onPage: boolean; shown?: string | null }): { mode: 'none' | 'bar' | 'full'; q: Ask | null; more: number } {
+ *  while it is open: a newer one waits its turn. `hold`: somebody signs or hands a car over, maybe with the customer at the
+ *  screen: nothing shows until that is done. */
+export function askView(list: readonly Ask[], now: number, s: { busy: boolean | 'hold'; aside: readonly string[]; onPage: boolean; shown?: string | null }): { mode: 'none' | 'bar' | 'full'; q: Ask | null; more: number } {
   const due = list.filter((q) => q.status !== 'answered' && q.status !== 'ended' && (!q.off_until || Date.parse(q.off_until) <= now));
   const ready = due.filter((q) => !s.aside.includes(q.id));
   const q = ready.find((x) => x.id === s.shown) ?? ready[0] ?? due[0] ?? null;
-  if (!q || s.onPage) return { mode: 'none', q: null, more: 0 };
+  if (!q || s.onPage || s.busy === 'hold') return { mode: 'none', q: null, more: 0 };
   return { mode: s.busy || !ready.length ? 'bar' : 'full', q, more: due.length - 1 };
 }
 

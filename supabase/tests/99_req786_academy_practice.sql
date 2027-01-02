@@ -152,3 +152,11 @@ select test.eq('REQ-1226: a clocked shift counts as activity for the inactivity 
 delete from field_shifts where staff_id = test.id('rp786_field');
 -- REQ-1075: leave no staff member mid-academy behind (another file's nudge run counts everyone who is in the academy step)
 update staff_profiles set onboarding_exempt = true where user_id in (select test.id(n) from unnest(array['rp786_cs','rp786_fin','rp786_field','rp786_done','rp786_new']) n);
+
+-- REQ-1550 (8032): no lesson, quiz, saved answer or follow-up message calls a car or a time "free"
+select test.eq('REQ-1550: stored words say available, never free, of a car or a time',
+  (select count(*) from (
+    select title || scenes::text as w from academy_lessons union all select prompt || options::text || coalesce(explain, '') from academy_questions
+    union all select message from visitor_signal_rules union all select title || coalesce(description, '') from task_rules
+    union all select data::text || coalesce(body, '') from site_content_blocks union all select body_md || faq::text from articles) x
+   where w ~* '(car|which ones|friday to sunday it''s) (is|are|be)? ?free|free (cars?|times?)\M'), 0::bigint);

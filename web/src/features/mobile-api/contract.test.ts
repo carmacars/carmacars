@@ -47,7 +47,7 @@ test('only the listed routes work without a session: the public catalogue, the p
     'careers.salesOffer', 'careers.salesYes', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path',
     'investor.file', 'kiosk.draft', 'kiosk.submit', 'link.driver', 'link.driverCheck', 'link.driverLicence', 'link.driverPhoto', 'link.driverSign', 'link.esign', 'link.giftCard', 'link.invoice', 'link.meet',
     'link.meetAct', 'link.owner', 'link.ownerSign', 'link.partner', 'link.partnerBank', 'link.partnerContact', 'link.partnerInvite', 'link.partnerInviteClaim', 'link.partnerNotify', 'link.pay', 'link.pdfSign', 'link.pdfSignSign', 'link.returned',
-    'link.returnedDash', 'link.returnedPhoto', 'link.returnedSend', 'link.review', 'link.reviewAct', 'link.unsubscribe', 'link.unsubscribeDo', 'link.version',
+    'link.returnedDash', 'link.returnedPhoto', 'link.returnedSend', 'link.returnedTicket', 'link.review', 'link.reviewAct', 'link.unsubscribe', 'link.unsubscribeDo', 'link.version',
     'link.versionSign', 'pages.ownerApply', 'pages.vinLookup', 'pages.vinModels', 'pagesb.form', 'pagesb.giftPrice', 'site', 'verify.sha',
     'vin.read']);
   for (const id of ROUTE_IDS) if (/^(me|trip|trips|field|sales|owner|notices|request|upload)\b/.test(id)) assert.equal(def(id).auth, 'user', id);
@@ -129,6 +129,8 @@ test('answers: the envelope as it is, a refusal with its status, a plain value w
   assert.equal(answerOf({ ok: false, code: 'invalid', message: 'x', fieldErrors: { a: 'b' } }).status, 400);
   assert.equal(answerOf({ ok: false, code: 'not_found', message: 'x', status: 404 }).status, 404);
   assert.equal(answerOf({ ok: false, code: 'rate_limited', message: 'x' }).status, 429);
+  // REQ-1370: a website route that failed or was busy is tried again by the app's photo queue; its refusal is not
+  assert.deepEqual([500, 429, 401, 403, undefined].map((status) => { const b = answerOf({ ok: false, message: 'x', status }).body; return b.ok ? '' : b.code; }), ['busy', 'busy', 'auth', 'refused', 'refused']);
   assert.equal(answerOf({ ok: false, message: '' }).body.ok, false);
 });
 

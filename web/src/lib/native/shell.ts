@@ -57,6 +57,7 @@ export function appleAppSiteAssociation(teamId: string | null | undefined): Reco
         // every page opens in the app, except files and feeds that are not pages
         components: [
           { '/': '/api/*', exclude: true, comment: 'the site\'s programs' },
+          { '/': '/suspended-pay', exclude: true, comment: 'a suspended person signs in on the website for it (REQ-1272)' },
           { '/': '/files/*', exclude: true }, { '/': '/guide-pdf/*', exclude: true },
           { '/': '/partner-feed/*', exclude: true }, { '/': '/partner-widget/*', exclude: true },
           { '/': '/sitemap*', exclude: true }, { '/': '/llms*', exclude: true }, { '/': '/.well-known/*', exclude: true },

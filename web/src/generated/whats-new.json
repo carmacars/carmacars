@@ -2293,6 +2293,7 @@
      "\"Cancel by CarmaCars\" works again, and a booking cancelled after its refund was sent no longer asks for the same refund twice.",
      "A late car with an agreed return time can be offered for the days after it.",
      "A renter whose two accounts were joined can get offers again.",
+     "An agent's question you have not opened in the app comes to your WhatsApp. Send back the number of your answer.",
      "The seven agents have names: Layla, Yusuf, Gary, Jonah, Sarah, Winston and Diego. Change one in Settings, Agent desk, then tick Customers see this name.",
      "An agent that needs a decision now asks you one short question with its advice. Tap an answer and the agent finishes the job."
     ],
@@ -2327,21 +2328,33 @@
      "One-time extras are not charged again when a renter extends. The extend page and the booking show the right price.",
      "A field job alert opens that job, finished or cancelled too. All field jobs is one tap away.",
      "An alert about a waiting email opens that email with its words and the buttons to tie it to a booking.",
-     "An agent writes to your caller after the call with what was agreed. Text them yourself and the agent waits two hours."
+     "Live chats nobody wrote in for a week end by themselves and leave To do.",
+     "An agent writes to your caller after the call with what was agreed. Text them yourself and the agent waits two hours.",
+     "For a field job or a detail, ask the Fleet agent."
     ],
     "admins": [
+     "Staff tasks shows a deposit only when somebody can act on it. Until then the 407 and ticket checks run by themselves.",
+     "Ask Claude to text a customer and it gives the job to an agent first. It writes itself only when you asked for that exact message.",
      "An added day no longer includes one-time extras such as flowers or a full tank, or a delivery typed in as \"Other charge\".",
      "Field jobs: a pickup or return that was not recorded on an earlier day now shows that day.",
      "Alerts open the exact thing: a field job, a shift, a waiting email, a payout or an urgent To do opens on its own, from the phone, the bell and the email.",
      "Receipts and automatic emails no longer say that somebody is waiting for an answer.",
      "Marketing emails skip office, machine and our own mailboxes.",
      "Logs > Emails shows how late emails really are: a planned wait until 10 am no longer counts.",
+     "Live chats nobody wrote in for a week end by themselves and leave To do.",
+     "The alert \"An email could not be sent\" opens that email, with Resend.",
      "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it.",
      "After you answer a call, an agent does what you agreed and writes to the customer. Agent desk shows it as Do what was agreed on the call.",
      "Car owners who email or send the form get up to four follow-ups, as owners.",
+     "A question for you fills the screen: tap an answer, open the record, or have it ask again later.",
+     "There are five agents now: customer service, sales, fleet, finance and growth. Fleet gives out the field jobs.",
+     "Sales follows up every car owner who stops before signing. You get a To do only when five follow-ups brought nothing.",
+     "A renter with nothing signed for today gets the link by itself, and the agent follows up.",
      "To do: each part shows its first five lines; press Show more for the rest."
     ],
     "renters": [
+     "Your booking page says what a late return costs.",
+     "You can extend your rental by 2 days.",
      "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend."
     ]
    }

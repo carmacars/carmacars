@@ -6,6 +6,7 @@ import { Card, H3 } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { Small } from './parts';
 import { pickPhotos } from './upload';
+import { NOT_KEPT } from '@/photo-queue';
 import { UploadList, useUploads, type Kind } from './useUploads';
 
 export const OneBooking: ClientComp<{ booking: string; kinds: Kind[]; counts: Record<Kind, number> }> = ({ p }) => {
@@ -13,7 +14,7 @@ export const OneBooking: ClientComp<{ booking: string; kinds: Kind[]; counts: Re
   const [kind, setKind] = useState<Kind | null>(kinds.length === 1 ? kinds[0]! : null);
   const [reading, setReading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const up = useUploads();
+  const up = useUploads(() => setErr(NOT_KEPT));
   const pick = async () => {
     if (!kind) return;
     setErr(null); setReading(true);

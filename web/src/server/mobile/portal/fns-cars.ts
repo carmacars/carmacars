@@ -37,6 +37,7 @@ export const FNS: Record<string, PortalFn> = {
   'cars.cutoutSave': async (p) => (await import('@/server/mobile/listing-photo')).cutoutSave(p),
   'cars.listingRecompose': async (p) => post(import('@/app/api/listing/recompose/route'), JSON.stringify(p)),
   'cars.staffDo': async (p) => (await import('@/server/actions/staff-tools')).staffDo(p.action as never, (p.p ?? {}) as never, refresh(p)),
+  'cars.ownerHandoffOnce': async (p) => (await import('@/server/actions/self-handover')).ownerHandoffOnce((p.p ?? {}) as never, refresh(p), String(p.key ?? '')),
   'cars.staffRead': async (p) => (await import('@/server/actions/staff-tools')).staffRead(p.what as never, (p.p ?? {}) as never),
   'cars.photoUrls': async (p) => ({ ok: true, data: ((p.paths ?? []) as string[]).map((await import('@/lib/photo')).photoUrl) }),
   'cars.driveImportStart': async (p) => (await import('@/server/actions/drive-import')).driveImportStart(p.link as never, (p.vehicle ?? null) as never, p.submit as never),

@@ -9,7 +9,8 @@
 .ask__answers > .btn, .ask__answers > div > .btn { width: 100%; min-height: 3.25rem; font-size: var(--fs-body); white-space: normal; }
 .ask__links, .ask__later { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .ask-full { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; background: var(--bg); color: var(--text); overflow: auto; }
-.ask-full__in { min-height: 100%; box-sizing: border-box; display: grid; align-content: center; justify-items: center; gap: var(--s-4); padding: calc(var(--s-6) + env(safe-area-inset-top)) var(--gutter) calc(var(--s-6) + env(safe-area-inset-bottom)); }
+.ask-full__in { min-height: 100%; box-sizing: border-box; display: grid; align-content: center; justify-items: center; gap: var(--s-4); padding: calc(4.5rem + env(safe-area-inset-top)) var(--gutter) calc(var(--s-6) + env(safe-area-inset-bottom)); }
+.ask-full__x { position: fixed; z-index: 1; top: calc(var(--s-3) + env(safe-area-inset-top)); right: var(--gutter); background: var(--bg); }
 .ask-full .ask__title:focus { outline: none; }
 .ask-bar { position: fixed; z-index: 95; inset-inline: var(--s-3); bottom: calc(var(--s-3) + env(safe-area-inset-bottom) + var(--dock-room, 0px)); max-width: 40rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
   padding: var(--s-3) var(--s-4); border-radius: var(--ui-r-card); background: var(--grey-950); color: var(--white); box-shadow: var(--shadow-1); }

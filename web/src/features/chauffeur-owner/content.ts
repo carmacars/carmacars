@@ -50,7 +50,7 @@ export const CHAUFFEUR_INTENTS: ReadonlyArray<Intent> = [
       { question: 'How much does a chauffeur cost by the hour?', answer: 'The rate depends on the vehicle, and every vehicle with its 2 hour and 3 hour rate is listed on the chauffeur page. Rates are before HST.' },
       { question: 'What is the minimum number of hours?', answer: 'The minimum is {{chMin}} hours.' },
       { question: 'Can I add time during the booking?', answer: 'Yes. Extra time is added by the hour.' }] },
-  { slug: 'wedding-chauffeur', kicker: 'Wedding chauffeur', title: 'Wedding chauffeur in {{city}} | {{brand}}', h1: 'Wedding chauffeur in {{city}}',
+  { slug: 'wedding-chauffeur', kicker: 'Wedding chauffeur', title: 'Wedding car rental with a chauffeur in {{city}} | {{brand}}', h1: 'Wedding car rental with a chauffeur in {{city}}',
     lead: '{{brand}} provides a professional chauffeur and a luxury car or van for weddings in {{city}} and the area, by the hour with {{chMin}} hours minimum.',
     sections: [
       { h: 'Your wedding day, with a driver', p: 'Weddings are one of the occasions we drive for. Tell us the date, the start time, the hours you need and each address you want us to stop at, and we confirm the vehicle and the price before you pay.' },

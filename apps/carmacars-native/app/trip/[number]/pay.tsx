@@ -17,6 +17,7 @@ import { money } from '@/logic/format';
 import type { GiftState } from '@/logic/renter/shared';
 import { payByCard as cardSheet } from '@/ui/card-pay';
 import { Radio } from '@/ui/account/parts';
+import { PAY_FORM } from '../../../../../web/src/features/app-words/owner-money.ts';
 
 // Sign and pay (the site's /account/bookings/[number]/checkout): what is left, the steps, 1. Sign (the signed card, or
 // the signing screen), then 2. Pay: locked until signed, the e-Transfer box when card payments are off, the agreed
@@ -28,9 +29,11 @@ export default function Pay() {
   const router = useRouter();
   const go = useGo();
   const v = useView('renter.checkout', number);
-  const { busy, error, act } = useAct();
+  const { busy, error, act, setError } = useAct();
   const [gift, setGift] = useState<GiftState | null>(null);
   const [cardMsg, setCardMsg] = useState<string | null>(null);
+  // REQ-1475: the card was approved and our recording failed: the card button stays off
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const [asking, setAsking] = useState<'credit' | 'debit' | 'e_transfer' | null>(null);
   if (v.loading) return <Screen grouped><Busy label="Opening sign and pay" /></Screen>;
   if (!v.data) return <TripFailed v={v} message="This page could not be loaded." />;
@@ -66,9 +69,10 @@ export default function Pay() {
     if (done.kind === 'error') { setCardMsg(done.message); again(); return; }
     if (done.kind === 'processing') { setCardMsg('Your payment is processing. We will email you when it clears.'); again(); return; }
     const f = await act('card', () => api.call('trip.payFinish', { params: { number }, body: { intentId: done.intentId } }));
-    const d = f.ok ? (f.data as { ok: boolean; status?: string; message?: string }) : null;
+    if (!f.ok) { setError(null); setUnconfirmed(true); setCardMsg(PAY_FORM.unconfirmed); again(); return; }
+    const d = f.data as { ok: boolean; status?: string; message?: string };
     if (d?.ok) { router.replace(`/trip/${number}?paid=1` as never); return; }
-    setCardMsg(d?.message ?? (f.ok ? 'Your payment is processing. We will email you when it clears.' : f.message));
+    setCardMsg(d?.message ?? 'Your payment is processing. We will email you when it clears.');
     again();
   };
 
@@ -155,7 +159,7 @@ export default function Pay() {
               {g ? <GiftBox number={number} state={g} depositCents={c.deposit_cents} onChange={setGift} onPaid={() => router.replace(`/trip/${number}?paid=1` as never)} /> : null}
               {c.card_closed ? <Notice tone="warn">Your coverage is on your credit card, and card payments are paused for a short while. Please try again later, or message us from your booking.</Notice> : null}
               {!covered && !c.card_closed ? (<>
-                <Button label={`Pay ${g && g.applied_cents > 0 ? c$(g.card_due_cents) : c.due}`} busy={busy === 'card'} onPress={() => void payByCard()} testID="pay-now" />
+                <Button label={`Pay ${g && g.applied_cents > 0 ? c$(g.card_due_cents) : c.due}`} busy={busy === 'card'} disabled={unconfirmed} onPress={() => void payByCard()} testID="pay-now" />
                 {cardMsg ? <Notice tone="bad">{cardMsg}</Notice> : null}
                 <Small>Card details go straight to our payment provider. CarmaCars never sees your full card number.</Small>
                 <Small style={{ marginTop: space.sm }}>{c.deposit_line}</Small>

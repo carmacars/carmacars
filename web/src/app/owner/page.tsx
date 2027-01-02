@@ -26,7 +26,7 @@ import { OwnerPathCard } from '@/features/owner-path/OwnerPath';
 import { ownerPath, type SignStatus } from '@/features/owner-path/path';
 import { StageTracker } from '@/features/owner-stages/StageTracker';
 import { plateMissing } from '@/features/vehicles/plate';
-import { ownerNow, type Stages } from '@/features/owner-stages/model';
+import { hasStages, ownerNow, withStageNext, type Stages } from '@/features/owner-stages/model';
 import { ActionTiles, PortalHero, Sparkline, StatCard, Timeline, TimelineItem, type ActionTileItem } from '@/components/portal-ui';
 
 export const dynamic = 'force-dynamic';
@@ -57,7 +57,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
     // r50 (3800): sign first, then cars: the owner's guided path
     home.kind === 'partner' ? Promise.resolve(null) : door<SignStatus>(user.id, 'ops_read', 'owner_sign_status', { owner_id: home.owner.id }).catch(() => null),
     // r50 (4511): the owner pipeline: each car's steps and the one thing to do now
-    home.kind === 'partner' || !home.vehicles.length ? Promise.resolve(null) : door<Stages>(user.id, 'ops_read', 'owner_stages', { owner_id: home.owner.id }).catch(() => null)]);
+    !hasStages(home) ? Promise.resolve(null) : door<Stages>(user.id, 'ops_read', 'owner_stages', { owner_id: home.owner.id }).catch(() => null)]);
   const tracked = (stages?.cars.length ?? 0) > 0;
   const path = sign ? ownerPath(sign) : null;
   const handsOff = !!home.owner.is_shareholder; // REQ-1262: nothing to do by hand
@@ -193,7 +193,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
       {onboarding && untracked.length > 0 && <OnboardingChecklist data={{ ...onboarding, cars: untracked }} />}
       <section className="stack" aria-labelledby="ow-cars">
         <div className="row" style={{ justifyContent: 'space-between' }}><h2 className="pt-section-title" id="ow-cars">{HOME.yourCars(home.vehicles.length)}</h2>{!partner && <Link prefetch={false} className="btn btn--ghost btn--sm" href="/list-your-car/apply">{HOME.addVehicle}</Link>}</div>
-        <ul className="ow-cars">{home.vehicles.slice(0, 4).map((v) => <VehicleCard key={v.vehicle_id} v={v} compact trackers={home.trackers_available} photo={photo[v.vehicle_id]} live={live[v.vehicle_id]} month={carThisMonth(months, v.vehicle_id)} next={nextOf(v.vehicle_id)} service={service[v.vehicle_id] ?? null} />)}</ul>
+        <ul className="ow-cars">{withStageNext(home.vehicles.slice(0, 4), stages).map((v) => <VehicleCard key={v.vehicle_id} v={v} compact trackers={home.trackers_available} photo={photo[v.vehicle_id]} live={live[v.vehicle_id]} month={carThisMonth(months, v.vehicle_id)} next={nextOf(v.vehicle_id)} service={service[v.vehicle_id] ?? null} />)}</ul>
         {home.vehicles.length > 4 && <p><Link prefetch={false} className="link" href="/owner/vehicles">{HOME.allCars(home.vehicles.length)}</Link></p>}
       </section>
     </>

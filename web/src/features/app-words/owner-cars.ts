@@ -91,7 +91,7 @@ export const CARS = {
   purposeCars: 'Where each car is right now, this month so far, its terms and what it still needs. Open one for its months and bookings.',
   purposeBookings: 'What is out now, what is booked ahead and what is finished, with the money of each booking. Filter by car.',
   purposeReferred: 'The cars of the owners you referred: bookings, use and revenue, read only. Your referral share is on your statements.',
-  addVehicle: 'Add a vehicle', addFromVins: 'Add cars from a VIN list',
+  addVehicle: 'Add a vehicle', partnerAddCar: 'Add a car', addFromVins: 'Add cars from a VIN list',
   noVehicles: 'No vehicles yet', partnerNoCars: 'Add each car on your partner desk, with its plate or VIN and your price a day.', addFirst: 'Add your first vehicle',
   referralSign: 'Sign your Referral Override Agreement', referralLine: (who: string) => `The cars of ${who}: read and sign`,
   limitsTitle: 'Price limits for every car', limitsBody: 'The lowest and highest daily rate your cars are rented at. Short-notice and booked-ahead pricing, promo codes and our offers stay between them. A car can have its own on its page.',

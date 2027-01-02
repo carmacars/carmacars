@@ -56,11 +56,11 @@ create policy admin_all on agent_questions for all to authenticated using (app.i
 revoke all on agent_questions from public, anon, authenticated;
 create trigger audit_agent_questions after insert or update or delete on agent_questions for each row execute function app.audit_row('redact');
 
-insert into staff_alert_rules (rule, label, grp, who, tier, topic, enabled, wired, hint, sort, pref_type, over_when) values
+insert into staff_alert_rules (rule, label, grp, who, tier, topic, enabled, wired, hint, sort, pref_type, over_when, repeats) values
   ('agent_question', 'An agent asks an Admin', 'Agents', '{admin}', 'normal', 'requests', true, true,
-   '8011 (REQ-1559): a decision an agent needs, with answers to tap.', 30, 'staff_system', null),
+   '8011 (REQ-1559): a decision an agent needs, with answers to tap.', 30, 'staff_system', 'never', 'each'),
   ('agent_question_field', 'An agent asks the field person', 'Agents', '{assigned}', 'normal', 'handovers', true, true,
-   '8011 (REQ-1559): about a car, a handover or a field job.', 31, 'staff_jobs', null);
+   '8011 (REQ-1559): about a car, a handover or a field job.', 31, 'staff_jobs', 'never', 'each');
 
 -- a field person never gets prices, money, or what is between us and an owner
 create function app.agent_field_may_see(p_text text) returns boolean language sql immutable set search_path = public, app, pg_temp as $$

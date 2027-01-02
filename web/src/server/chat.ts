@@ -5,7 +5,8 @@ import { env } from '@/lib/env';
 import { getFacts } from '@/lib/site';
 import { torontoInstant, torontoParts } from '@/lib/dates';
 import { PAUSE } from '@/features/usage/model';
-import { aiAnswer, knownAnswer, runAgent, type AgentDeps, type AgentResult, type ChatFacts, type QuoteResult, type SearchRow, type Turn } from '@/features/chat/agent';
+import { aiAnswer, knownAnswer, ownAiAnswer, ownAiFits, runAgent, type AgentDeps, type AgentResult, type ChatFacts, type QuoteResult, type SearchRow, type Turn } from '@/features/chat/agent';
+import type { OwnFacts } from '@/features/auto-reply/own-booking';
 import { planStep, readAsk, slotsOf } from '@/features/chat/rules';
 import { typesOf, type ChatCard, type ChatUiShown, type ShownCar } from '@/features/chat/ui';
 import { getFleet } from '@/lib/site';
@@ -33,6 +34,7 @@ export async function chatFacts(): Promise<ChatFacts> {
     // REQ-831: how deposits are taken comes from the live settings, so the chat cannot say what the site no longer does
     facts.pay = ((await rpc('server_chat_pay_facts', {} as never, SR).catch(() => null)) as unknown as ChatFacts['pay'] | null) ?? undefined;
     if (facts.pay) facts.pay.debit_fee = await getFacts().then((x) => (x.debit_deposit_fee_bps ?? 0) > 0, () => false);
+    facts.known = ((await rpc('server_site_knowledge' as never, {} as never, SR).catch(() => null)) as unknown as ChatFacts['known'] | null) ?? undefined;
     cache = { at: Date.now(), facts };
   }
   return cache.facts;
@@ -54,7 +56,9 @@ async function aiFallback(): Promise<((system: string, user: string) => Promise<
   const { apiChat } = await import('@/integrations/ai/api');
   return async (system, user) => {
     const call = apiChat(conf, conf.textModel, { system, user, format: 'json', maxTokens: 220, temperature: 0.1, priority: 'person' }, 5000);
-    const r = await Promise.race([call, new Promise<null>((ok) => setTimeout(() => ok(null), 5000))]);
+    const t0 = Date.now(), r = await Promise.race([call, new Promise<null>((ok) => setTimeout(() => ok(null), 5000))]);
+    // REQ-1557: counted in Admin, Settings, Usage like every other AI call
+    void rpc('server_ai_served' as never, { p: { purpose: 'customer_answer', provider: 'workers_ai', ok: !!r?.ok, reason: r ? (r.ok ? null : 'failed') : 'timeout', model: conf.textModel, ms: Date.now() - t0 } as unknown as Json } as never, SR).catch(() => undefined);
     return r && r.ok ? r.content : null;
   };
 }
@@ -80,6 +84,12 @@ async function agentDeps(lead: AgentDeps['lead']): Promise<AgentDeps> {
 export async function channelAnswer(text: string, history: Turn[] = []): Promise<{ reply: string; model: string } | null> {
   const r = await runAgent(await agentDeps(async () => ({ ok: false, missing: 'a booking request sent on the car\'s page at carmacars.ca' })), { history, text, email: 'known', phone: 'known' });
   return r.reply ? { reply: r.reply, model: r.model ?? 'assistant' } : null;
+}
+
+/** REQ-1557: the website's AI on a renter's own booking, from that booking's facts only, or null (an agent answers). */
+export async function ownBookingAi(text: string, facts: OwnFacts): Promise<string | null> {
+  const ai = ownAiFits(text) ? await aiFallback() : undefined;
+  return ai ? ownAiAnswer({ facts: await chatFacts(), ai }, text, facts) : null;
 }
 
 /** REQ-1158: "Talk to a person" asks the assistant (the model, Workers AI) first. It answers the visitor's last words from the site's

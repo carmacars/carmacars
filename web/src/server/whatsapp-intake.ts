@@ -40,11 +40,19 @@ const words = (e: unknown) => (e instanceof Error ? e.message.replace(/^.*?ERROR
 export const ownerWhatsapp = (phone: string, text: string, message: string | null, check = false) =>
   rpc('server_agent_wa_inbound' as never, { p_phone: phone, p_text: text, p_check: check, p_message: message } as never, SR) as unknown as Promise<{ contact?: boolean; reply?: string | null }>;
 
+/** REQ-1555 (8024): "2" answers the agent's question that gave 2 as an answer. Not handled: it is an ordinary message. */
+export const questionReply = (phone: string, text: string) =>
+  rpc('server_agent_question_reply', { p_phone: phone, p_text: text }, SR) as unknown as Promise<{ handled: boolean; reply: string | null }>;
+
 export async function handleWaIntake(o: WaIn): Promise<WaOut> {
   const uid = (await rpc('server_wa_sender', { p_from: o.from }, SR)) as unknown as string | null;
   // REQ-1555: WhatsApp is connected and answers: private chats are the webhook's then, and the linked phone keeps a staff member's photos and reports
   const connected = await whatsappAnswers();
   if (connected && !o.check && o.files.length < 2 && !linkedPhoneTakes(o.text, o.files.length > 0)) return { staff: !!uid, reply: null };
+  if (!connected && !o.check && !o.files.length && o.text) {
+    const q = await questionReply(o.from, o.text);
+    if (q.handled) return { staff: !!uid, reply: q.reply };
+  }
   // REQ-1218: an owner's words (anything that is not photos, a bug or a receipt) go to the agents
   if (!connected && (await ownerWhatsapp(o.from, '', null, true)).contact) {
     if (o.check) return { staff: !!uid, owner: true, reply: null };

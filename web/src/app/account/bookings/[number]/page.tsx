@@ -21,6 +21,7 @@ import { Back, PriceBreakdown } from '@/features/portal/Blocks';
 import { AddToCalendar } from '@/features/portal/AddToCalendar';
 import { PickupCountdown } from '@/features/portal/PickupCountdown';
 import { PickupSteps } from '@/features/portal/PickupSteps';
+import type { AgreementExtra } from '@/features/agreement/extra';
 import { ourPlace } from '@/features/portal/our-place';
 import { requestNow } from '@/features/va/lanes';
 import { googleWalletReady, walletReady } from '@/server/wallet';
@@ -110,6 +111,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     b.checked_in_at ? rpc('server_renter_handover_report', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).then((x) => x as unknown as HandoverReportData | null).catch(() => null) : Promise.resolve(null),
     // the rental walkthrough (0291): how far the renter is, for the card that opens it
     rpc('server_my_walkthrough', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).then((x) => x as unknown as Walk | null).catch(() => null)]);
+  // REQ-1475 (CC-11018): the late-return terms of this booking, for How pickup works
+  const lateTerms = b.status === 'confirmed'
+    ? await rpc('server_agreement_extra', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).then((x) => (x as unknown as AgreementExtra | null)?.late ?? null).catch(() => null) : null;
   // 5132: the renter's notes on their open request
   const reqNotes = ['requested', 'offered', 'pending_payment'].includes(b.status)
     ? await rpc('renter_request_notes', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as RequestNote[]).catch(() => [] as RequestNote[]) : null;
@@ -238,7 +242,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {/* r50 hotfix 2: Add to calendar (Apple, Google, Outlook, .ics) from the offer on; the live countdown once the booking is confirmed */}
       {countdownOn && <section className="stack" aria-label="Your pickup" data-testid="pickup-block">
         {b.status === 'confirmed' && <PickupCountdown until={b.pickup_at} initialMs={pickupLeft} place={placeText(b.pickup_place ?? addr, b.pickup_method, true)} />}
-        {b.status === 'confirmed' && <PickupSteps b={b} place={ourPlace(b.pickup_place, addr)} tel={tel} phone={phone} />}
+        {b.status === 'confirmed' && <PickupSteps b={b} place={ourPlace(b.pickup_place, addr)} tel={tel} phone={phone} late={lateTerms} />}
         <div className="row"><AddToCalendar number={b.booking_number} car={`${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`} pickup={b.pickup_at} ret={b.return_at} place={placeText(b.pickup_place ?? addr, b.pickup_method, true)} /></div>
       </section>}
       {!['cancelled', 'declined', 'expired', 'closed', 'no_show'].includes(b.status) ? (

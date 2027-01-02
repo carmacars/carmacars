@@ -3,6 +3,7 @@ import type { MESSAGES } from '@/features/mobile-api/routes/messages';
 import type { Side } from '@/features/messenger/model';
 import type { AreaHandlers } from '../routes';
 import { fail, ok } from '../util';
+import { codeOf } from '@/features/mobile-api/respond';
 
 // Handlers for the routes in src/features/mobile-api/routes/messages.ts (REQ-982). The same calls as the website's
 // /api/messages (server/messenger.ts): the database decides who may open and answer each conversation.
@@ -19,13 +20,15 @@ export const MESSAGES_H: AreaHandlers<keyof typeof MESSAGES> = {
   'msg.do': async ({ body }) => {
     const w = await who(body.side);
     if (!w) return noOne();
-    try { return ok(await (await import('@/server/messenger')).msgDo(w, body.action, body.p ?? {})); } catch (e) { return fail('refused', words(e), 400); }
+    // REQ-1370: a message sent again by the app's queue after a lost answer (its `once` key) goes out once
+    const { once, ...p } = body.p ?? {};
+    try { return await (await import('@/server/once')).onceFor(w.id, once, async () => ok(await (await import('@/server/messenger')).msgDo(w, body.action, p))); } catch (e) { return fail('refused', words(e), 400); }
   },
   'msg.upload': async ({ req }) => {
     const { POST } = await import('@/app/api/messages/file/route');
     const res = await POST(req);
     const j = (await res.json().catch(() => ({}))) as { id?: string; kind?: string; error?: string };
-    return res.ok && j.id ? ok({ id: j.id, kind: j.kind }) : fail('refused', j.error ?? 'Not sent. Try again.', res.status >= 400 ? res.status : 400);
+    return res.ok && j.id ? ok({ id: j.id, kind: j.kind }) : fail(codeOf(res.status), j.error ?? 'Not sent. Try again.', res.status >= 400 ? res.status : 400);
   },
   'msg.voice': async ({ req }) => {
     const { POST } = await import('@/app/api/bug-report/transcribe/route');

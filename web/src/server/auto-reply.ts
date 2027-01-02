@@ -14,11 +14,14 @@ const SR = { role: 'service_role' as const };
 interface Gate { allowed: boolean; reason?: string; model?: string; min_confidence?: number; handoff_text?: string | null; brand?: string }
 export interface Outcome { status: 'sent' | 'queued' | 'handoff' | 'skipped' | 'failed'; answer: string | null; reason: string | null; send: Array<{ id: string; to: string; body: string }>; handoff_text?: string | null }
 
-let faqCache: { at: number; rows: FaqEntry[] } | null = null;
+let faqCache: { at: number; rows: FaqEntry[]; /** REQ-1561: what our team tells customers */ known: FaqEntry[] } | null = null;
+/** Somebody who tells us something (the car is back, something was left in it) needs more than a line from the list. */
+const ABOUT_THEM = /\b(my|i've|i'm|left|brought|sent)\b/i;
 const strip = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 /** The site's FAQ (the FAQ page's groups and the owners' FAQ), the {{tokens}} filled, read every 10 minutes at most. */
-export async function faqEntries(): Promise<FaqEntry[]> {
-  if (faqCache && Date.now() - faqCache.at < 10 * 60_000) return faqCache.rows;
+export async function faqEntries(): Promise<FaqEntry[]> { return (await faqRead()).rows; }
+async function faqRead(): Promise<{ rows: FaqEntry[]; known: FaqEntry[] }> {
+  if (faqCache && Date.now() - faqCache.at < 10 * 60_000) return faqCache;
   const [blocks, t] = await Promise.all([getBlocks(), getTokens()]);
   const F = (s: string) => { try { return fill(s, t); } catch { return s.replace(/\{\{\w+\}\}/g, ''); } };
   const rows: FaqEntry[] = [];
@@ -26,8 +29,10 @@ export async function faqEntries(): Promise<FaqEntry[]> {
     const items = (b.data.items as Array<{ question?: string; answer?: string }> | undefined) ?? [];
     items.forEach((q, i) => { if (q.question && q.answer) rows.push({ key: `${b.key}#${i + 1}`, q: strip(F(q.question)), a: strip(F(q.answer)) }); });
   }
-  faqCache = { at: Date.now(), rows };
-  return rows;
+  const list = ((await rpc('server_site_knowledge' as never, {} as never, SR).catch(() => null)) ?? []) as unknown as Array<{ id: string; ask: string; answer: string }>;
+  const known = list.filter((k) => !ABOUT_THEM.test(k.ask)).map((k) => ({ key: `known#${k.id}`, q: k.ask, a: k.answer }));
+  faqCache = { at: Date.now(), rows, known };
+  return faqCache;
 }
 
 async function record(p: Record<string, unknown>): Promise<Outcome> {
@@ -48,9 +53,9 @@ export async function whatsappNoNumber(text: string, id: string): Promise<void> 
 }
 
 /** Answers one question when the site may, or hands it to staff. Never throws: a failure is recorded and nothing is sent. */
-export async function autoReply(channel: Channel, sender: string, question: string, { ownOnly = false }: { ownOnly?: boolean } = {}): Promise<Outcome> {
+export async function autoReply(channel: Channel, sender: string, question: string, { ownOnly = false, booking }: { ownOnly?: boolean; /** the portal: the booking the message is on */ booking?: string } = {}): Promise<Outcome> {
   const text = question.replace(/\s+/g, ' ').trim().slice(0, 1000);
-  const base = { channel, sender, question: text };
+  const base = { channel, sender, question: text, ...(booking ? { booking } : {}) };
   try {
     // REQ-1145: any real message (not "ok", "thanks" or STOP) may get an answer, not only a question word; unsure goes to a person
     if (!worthAnswering(text) && !ownTopic(text)) return { status: 'skipped', answer: null, reason: 'not a question', send: [] };
@@ -63,14 +68,21 @@ export async function autoReply(channel: Channel, sender: string, question: stri
       return { status: 'skipped', answer: null, reason: gate?.reason ?? 'not allowed', send: [] };
     }
     // REQ-1463: first the code that reads their own booking; a renter with one goes on to an agent, not to the general answers
-    const facts = (await rpc('server_own_booking', { p: { channel, sender } }, SR).catch(() => null)) as unknown as OwnFacts | null, own = ownAnswer(text, facts);
+    const facts = (await rpc('server_own_booking', { p: { channel, sender, ...(booking ? { booking } : {}) } }, SR).catch(() => null)) as unknown as OwnFacts | null, own = ownAnswer(text, facts);
     if (own) return await record({ ...base, model: 'own-booking', neurons: 0, duration_ms: 0, ok: true, error: null, answer: own, confident: true, confidence: 1, faq: [] });
+    // REQ-1557: then the website's AI with the same facts, when the message asks a fact and nothing else; not sure: the agent has it
+    if (facts?.number) {
+      const t0 = Date.now(), { ownBookingAi } = await import('@/server/chat');
+      const ai = await ownBookingAi(text, facts).catch(() => null);
+      if (ai) return await record({ ...base, model: 'own-ai', neurons: 0, duration_ms: Date.now() - t0, ok: true, error: null, answer: ai, confident: true, confidence: 1, faq: [] });
+    }
     if (ownOnly) return { status: 'skipped', answer: null, reason: 'an agent answers a renter with a booking', send: [] };
     // REQ-266: a booking, payment or complaint is a person's job, never an automatic answer
     if (needsPerson(text, !!facts)) return await record({ ...base, answer: '', confident: false, reason: 'a booking, payment or complaint goes to a person' });
     // REQ-835: plain code picks the FAQ entry (faq.ts pickAnswer); no model, so nothing waits and nothing fails slowly
-    const entries = closest(text, await faqEntries());
-    const a = entries.length ? pickAnswer(text, entries, channel) : null;
+    // the FAQ page first, then what our team tells customers: together, two lines that say the same would each make the other unsure
+    const { rows, known } = await faqRead(), entries = closest(text, rows);
+    const a = [entries, closest(text, known)].map((e) => (e.length ? pickAnswer(text, e, channel) : null)).find((x) => x?.confident);
     if (a?.confident) return await record({ ...base, model: 'rules', neurons: 0, duration_ms: 0, ok: true, error: null, answer: a.answer, confident: true, confidence: a.confidence, faq: a.faq });
     // REQ-1145: then the live chat's assistant (its rules, prices from the pricing functions, Workers AI last); unsure: a person
     if (notRenting(text)) return await record({ ...base, answer: '', confident: false, reason: 'about their own car or their own offer, not a rental: an agent answers' });

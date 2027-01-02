@@ -31,9 +31,9 @@ export const ACCOUNT_ROUTES = {
   'account.incident': get('/account/incident'),
   'account.incidentDoc': get('/account/incident/doc/:id'),
   'account.accidentMedia': photo('/account/incident/:booking/media'),
-  'account.accidentReport': send('POST', '/account/incident/report', obj({ number: str({ min: 3, max: 20 }), booking: str({ min: 30, max: 40 }), draft: bag({ maxBytes: 20_000 }) })),
+  'account.accidentReport': send('POST', '/account/incident/report', obj({ number: str({ min: 3, max: 20 }), booking: str({ min: 30, max: 40 }), draft: bag({ maxBytes: 20_000 }), save_key: opt(str({ max: 60 })) })),
   'account.accidentMore': send('POST', '/account/incident/more', obj({ number: str({ min: 3, max: 20 }), incident: str({ min: 30, max: 40 }),
-    media: arr(obj({ bucket: str({ max: 60 }), path: str({ max: 300 }) }), { max: 20 }) })),
+    media: arr(obj({ bucket: str({ max: 60 }), path: str({ max: 300 }) }), { max: 20 }), save_key: opt(str({ max: 60 })) })),
   'account.profile': get('/account/profile'),
   'account.profileAct': send('POST', '/account/profile', obj({ action: oneOf(...PROFILE_ACTIONS), p: bag({ maxBytes: 8000 }) })),
   'account.address': get('/account/address'),
@@ -50,6 +50,8 @@ export const ACCOUNT_ROUTES = {
   'link.returned': get('/links/returned/:token', 'public'),
   'link.returnedPhoto': linkPhoto('/links/returned/:token/photo'),
   'link.returnedDash': linkPhoto('/links/returned/:token/dash-read'),
+  // REQ-1552: a parking ticket on the car, photographed at the return
+  'link.returnedTicket': linkPhoto('/links/returned/:token/ticket'),
   'link.returnedSend': send('POST', '/links/returned/:token', obj({ returned_at: opt(str({ max: 40 })), odometer_km: opt(str({ max: 12 })), fuel_pct: opt(str({ max: 6 })), note: opt(str({ max: 1000 })),
     photos: arr(obj({ bucket: str({ max: 60 }), path: str({ max: 300 }), angle: opt(str({ max: 40 })) }), { max: 30 }), reading: opt(bag({ maxBytes: 8000 })) }), 'public'),
   'link.version': get('/links/sign/agreement/:token', 'public'),
@@ -153,10 +155,11 @@ export interface AccountResponses {
   };
   'link.review': { ok: boolean; first_name?: string; booking_number?: string; vehicle?: string | null; days?: number | null; delivered?: boolean; staff?: string[]; google_url?: string | null; reviewed?: boolean;
     brand: string; public_email: string | null; phone_display: string | null };
-  'link.returned': { claim: { number: string; car: string | null; return_at: string; return_place: string | null; status: string; return_state: string | null; can_report: boolean; done: boolean;
+  'link.returned': { claim: { number: string; car: string | null; return_at: string; return_place: string | null; status: string; return_state: string | null; can_report: boolean; done: boolean; ticket_line?: boolean;
     claim: { status: 'pending' | 'confirmed' | 'denied'; claimed_at: string; decision_note: string | null } | null } | null; phone_display: string | null };
   'link.returnedPhoto': { bucket: string; path: string };
   'link.returnedDash': import('./renter-views.ts').DashReadAnswer;
+  'link.returnedTicket': { ok: boolean };
   'link.version': { found: boolean; open?: boolean; booking_number?: string; name?: string; status?: string; signed_at?: string | null; version_no?: number;
     changes?: Array<{ label: string; before: string; after: string }>; carmacars_sha256?: string; blindspot_sha256?: string | null; terms?: AccTerm[]; consents?: Record<string, string>; statement?: string };
   'link.versionSign': { version_signed: boolean };

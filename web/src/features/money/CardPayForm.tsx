@@ -32,8 +32,9 @@ export interface CardPayActions {
 
 /** number: the invoice (shown); id: what the actions take (the number, or a pay link's token); page: where it lives.
  *  REQ-928: saving a card (no money) passes its own lead, button word and the page to go back to. */
-export function CardPayForm({ number, id, amountCents, page, actions, lead, submitLabel, doneHref }: { number: string; id: string; amountCents: number; page: string; actions: CardPayActions;
-  lead?: string; submitLabel?: string; doneHref?: string }) {
+export function CardPayForm({ number, id, amountCents, page, actions, lead, submitLabel, doneHref, noMoney }: { number: string; id: string; amountCents: number; page: string; actions: CardPayActions;
+  lead?: string; submitLabel?: string; doneHref?: string;
+  /** REQ-1475: a form that charges nothing (saving a card): what to say when the processor or our step cannot be reached; the button stays usable */ noMoney?: string }) {
   const router = useRouter();
   const [p, setP] = useState<CardPayStarted | null>(null);
   const [card, setCard] = useState({ name: '', number: '', exp: '', cvc: '' });
@@ -84,10 +85,16 @@ export function CardPayForm({ number, id, amountCents, page, actions, lead, subm
     setMsg({ kind: 'wait', text: PAY_FORM.approved });
     const r = await actions.finalize(id, intentId);
     const done = doneHref ?? `${page}?paid=1`;
-    if (r.ok && r.data.ok && r.data.status === 'succeeded') { router.push(done, scrollOption(done)); router.refresh(); return; }
-    if (r.ok && r.data.ok && r.data.status === 'pending') { router.refresh(); return; }
+    // REQ-1475: our own step failed after the card was approved: the button stays off, so nobody pays twice
+    if (!r.ok) {
+      trouble('not_recorded');
+      if (noMoney) { setMsg({ kind: 'error', text: r.message }); setBusy(false); return; }
+      setMsg({ kind: 'wait', text: PAY_FORM.unconfirmed }); return;
+    }
+    if (r.data.ok && r.data.status === 'succeeded') { router.push(done, scrollOption(done)); router.refresh(); return; }
+    if (r.data.ok && r.data.status === 'pending') { router.refresh(); return; }
     trouble('not_recorded');
-    setMsg({ kind: 'error', text: r.ok ? (r.data.ok ? r.data.message ?? PAY_FORM.notThrough : r.data.message) : r.message });
+    setMsg({ kind: 'error', text: r.data.ok ? r.data.message ?? PAY_FORM.notThrough : r.data.message });
     setBusy(false);
   };
 
@@ -104,11 +111,14 @@ export function CardPayForm({ number, id, amountCents, page, actions, lead, subm
     setErrors(fe);
     if (Object.keys(fe).length) { requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()); return; }
     setBusy(true); setMsg(null);
+    // REQ-1475: set just before finish(): only an approved card may say "do not pay again"
+    let approved = false;
     try {
       if (p.provider === 'fake') {
         const c = await actions.fakeConfirm(id, p.intentId, { number: card.number, name: card.name, exp: card.exp });
         if (!c.ok) { setMsg({ kind: 'error', text: c.message }); setBusy(false); return; }
         if (c.data.status !== 'succeeded') { setMsg({ kind: 'error', text: c.data.error ?? PAY_FORM.declined }); setBusy(false); return; }
+        approved = true;
         await finish(p.intentId);
       } else if (box.current) {
         const ask = () => box.current!.js.confirmPayment({ elements: box.current!.elements, redirect: 'if_required', confirmParams: { return_url: `${location.origin}${page}` }, onTrouble: trouble });
@@ -127,12 +137,14 @@ export function CardPayForm({ number, id, amountCents, page, actions, lead, subm
           r = await ask();
         }
         if (r.error) { setMsg({ kind: 'error', text: r.error.message ?? PAY_FORM.notThrough }); setBusy(false); return; }
+        approved = true;
         await finish(r.paymentIntent?.id ?? at.intentId);
       }
     } catch (err) {
       reportClientError(new Error(`invoice pay did not finish: ${err instanceof Error ? err.message : String(err)}`));
-      trouble('not_recorded');
-      setMsg({ kind: 'wait', text: PAY_FORM.sent });
+      trouble(approved ? 'not_recorded' : 'not_loaded');
+      if (!approved || noMoney) { setMsg({ kind: 'error', text: noMoney ?? PAY_FORM.unreachable }); setBusy(false); return; }
+      setMsg({ kind: 'wait', text: PAY_FORM.unconfirmed });
       setTimeout(() => router.refresh(), 4000);
     }
   };

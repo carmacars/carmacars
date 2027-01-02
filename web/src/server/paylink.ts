@@ -11,7 +11,8 @@ import { CARD_NOT_CREDIT, holdAmountMessage, holdAmountStep, payCardStep } from 
 const SR = { role: 'service_role' as const };
 
 export interface PayLinkFacts { id: string; kind: 'charge' | 'hold' | 'setup'; covers: string; amount_cents: number; reason: string | null; status: string; expires_at: string;
-  intent_id: string | null; booking_id: string; booking_number: string; vehicle_name: string; pickup_at: string; return_at: string; renter_name: string; hold_days: number }
+  intent_id: string | null; booking_id: string; booking_number: string; vehicle_name: string; pickup_at: string; return_at: string; renter_name: string; hold_days: number;
+  /** REQ-1401 (8026): what the sum is made of, what was paid and what is open; null when the lines do not add up to it */ lines?: Array<{ label: string; cents: number; total?: boolean }> | null }
 
 export async function payLinkFacts(token: string): Promise<PayLinkFacts | null> {
   if (!isPayToken(token)) return null;

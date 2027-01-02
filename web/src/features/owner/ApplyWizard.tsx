@@ -62,7 +62,7 @@ function Choice<T extends string>({ name, legend, value, options, onChange, err 
 /** 0710: the fleet supplier route's lease a month by tier (Program settings), shown beside the tier choice. */
 export interface FleetFacts { regular_cents: number; troubled_cents: number }
 
-export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile = false, fleetFacts = null }: { initial: ApplyState; facts: ProgramFacts; signedIn: boolean; ownerOnFile: boolean;
+export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile = false, fleetFacts = null, calc = null }: { /** the earnings calculator, shown before the questions only */ calc?: React.ReactNode; initial: ApplyState; facts: ProgramFacts; signedIn: boolean; ownerOnFile: boolean;
   /** 0710: the owner on file is a fleet supplier: his next cars come in on the same route. */
   fleetOnFile?: boolean; fleetFacts?: FleetFacts | null }) {
   const [s, setS] = useState<ApplyState>(initial);
@@ -262,6 +262,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
         </div>
       </div>
 
+      {!s.started && calc}
       {!s.started && (() => {
         return (
           <section className="pt-card stack" aria-labelledby="ap-start-h" data-testid="apply-start"
@@ -352,7 +353,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
           {o.owner_type === 'individual' && (
             <div className="field-row">
               <ApplyWizardField id="ap-lic" label="Driver's licence number" err={errs.licence_number} hint="It goes on the registry forms. Never saved in a draft: enter it again if you come back later."><input className="input" {...aria('ap-lic', errs.licence_number, 'hint')} value={o.licence_number} onChange={(e) => { setOwner({ licence_number: e.target.value.toUpperCase() }); clearErr('licence_number'); }} placeholder="A1234-12345-12345" autoComplete="off" /></ApplyWizardField>
-              <ApplyWizardField id="ap-dob" label="Date of birth" err={errs.date_of_birth}><DateInput className="input" type="date" {...aria('ap-dob', errs.date_of_birth)} value={o.date_of_birth} onChange={(e) => { setOwner({ date_of_birth: e.target.value }); clearErr('date_of_birth'); }} autoComplete="bday" /></ApplyWizardField>
+              <ApplyWizardField id="ap-dob" label="Date of birth" err={errs.date_of_birth}><DateInput className="input" type="date" placeholder="YYYY-MM-DD" {...aria('ap-dob', errs.date_of_birth)} value={o.date_of_birth} onChange={(e) => { setOwner({ date_of_birth: e.target.value }); clearErr('date_of_birth'); }} autoComplete="bday" /></ApplyWizardField>
             </div>
           )}
           <div className="field-row">

@@ -77,6 +77,7 @@ def build():
         f'One is wrong? Open {B("Reject this one")} under it, type the reason the renter reads and press {B("Reject")}. The renter is told why and sends a new one.',
         f'Then press {B("Approve all")}: everything still waiting is approved at once. A licence that may not drive alone (a G1) or that ends before the return is refused here: only an Admin allows it.',
     ])
+    g.warn('A line "Valid with the province" with Flag means the province refuses this licence. Do not hand over the car to this driver, even with a good card. Call the office: the renter may not know yet. They send the licence again, or another driver takes the car. Only an Admin can release the car. "Not checked with the province" is not a flag: check the licence as usual and hand over the car.')
     g.tip('The renter\'s proof of coverage stays with the office. Meeting the renter at the handover? You can still check the original licence in person from the ready check (see A handover).')
 
     g.task('Move a car')
@@ -226,7 +227,7 @@ def build():
     g.task('Your pay and your pay statements', 'A pay period is a calendar month. On the 10th the pay of the month before is worked out and an Admin approves it.')
     g.steps([
         'The pay is your hours times your hourly rate, plus the commissions and referral fees an Admin approved by the time the pay is worked out (see Commissions) and the spending an Admin agreed to pay back. Vacation pay (4% of your wages and commissions) is added to each pay, and CPP, EI and income tax come off. Overtime is added only if CarmaCars has switched it on.',
-        'On the 10th the pay run approves itself and Airwallex pays your Canadian bank account. No bank account on file yet? A card on your home page, Add your bank account, asks for it; your pay waits and goes out the moment you save it. If you leave while pay is still owed, signing in opens only My pay (your pay details and statements) until it is all paid, then only your pay statements for a year after the last payment. You get an email with the amount and how you were paid.',
+        'On the 10th the pay run approves itself and Airwallex pays your Canadian bank account. No bank account on file yet? A card on your home page, Add your bank account, asks for it; your pay waits and goes out the moment you save it. If you leave while pay is still owed, signing in opens only My pay (your pay details and statements) until it is all paid, then only your pay statements for a year after the last payment. If your access is suspended while pay is still owed, signing in opens one page where you can add your bank account or ask for your access back. You get an email with the amount and how you were paid.',
         f'Under {B("Pay statements")} on {B("My hours")}, press {B("PDF")} for the statement of a period: your hours day by day, the amounts, the commissions in it, the vacation pay, CPP, EI and income tax, your net pay and how it was paid.',
     ])
     g.tip('CarmaCars sends the CPP, EI and income tax taken off your pay to the Canada Revenue Agency. You get a T4 slip by the end of February for the year before. Reimbursements are not taxed.')

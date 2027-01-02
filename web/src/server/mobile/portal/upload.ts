@@ -26,10 +26,14 @@ export async function portalUpload(req: Request): Promise<unknown> {
     try { const j = JSON.parse(raw) as unknown; if (j && typeof j === 'object' && !Array.isArray(j)) p = j as Record<string, unknown>; } catch { return { ok: false, code: 'invalid', message: 'Send the file again.' }; }
   }
   for (const [k, v] of form.entries()) {
-    if (k === 'action' || k === 'target' || k === 'p') continue;
+    if (k === 'action' || k === 'target' || k === 'p' || k === 'once') continue;
     p[k] = typeof v === 'string' ? v : { name: v.name || 'file', type: v.type || 'application/octet-stream', b64: Buffer.from(await v.arrayBuffer()).toString('base64') } satisfies FilePart;
   }
-  return portalAct('fn', action, p);
+  const run = () => portalAct('fn', action, p) as Promise<{ ok: boolean }>;
+  // REQ-1370: the app's queue sends a file again when the answer was lost: the same key, so it is attached once
+  const key = form.get('once');
+  const user = key ? await (await import('@/server/portal/data')).currentUser() : null;
+  return user ? (await import('@/server/once')).onceFor(user.id, key, run) : run();
 }
 
 /** The website form a fleet upload step posts: every text value as a field, every file as a File. */

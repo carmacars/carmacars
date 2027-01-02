@@ -13,12 +13,15 @@ export function parseVinList(text: string): { vins: string[]; extra: number } {
   let tokens: string[];
   const head = lines.length ? cells(lines[0]!).map((c) => c.toLowerCase()) : [];
   const col = head.findIndex((c) => c === 'vin' || c === 'vins' || c === 'vin number' || c === 'vehicle identification number');
+  // a cell of the VIN column, or a line on its own with letters and digits, was meant as a VIN however short (REQ-474)
+  const meant = (v: string) => /^[A-Z0-9]{6,20}$/.test(v) && /[A-Z]/.test(v) && /\d/.test(v);
   if (col >= 0) tokens = lines.slice(1).map((l) => cells(l)[col] ?? '');
   else tokens = lines.flatMap((l) => l.split(/[\s,;]+/)).map((t) => t.replace(/^"|"$/g, ''));
+  const alone = new Set(col >= 0 ? tokens.map(cleanVin) : lines.map((l) => cleanVin(l.trim())));
   const out: string[] = [];
   for (const t of tokens) {
     const v = cleanVin(t);
-    if (/^[A-Z0-9]{11,20}$/.test(v)) out.push(v);
+    if (/^[A-Z0-9]{11,20}$/.test(v) || (alone.has(v) && (col >= 0 ? v !== '' : meant(v)))) out.push(v);
   }
   return { vins: out.slice(0, VIN_LIST_MAX), extra: Math.max(0, out.length - VIN_LIST_MAX) };
 }

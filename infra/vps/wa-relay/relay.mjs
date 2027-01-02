@@ -21,6 +21,7 @@
 // REQ-1215: it also posts requests for a partner's car (01 Motors, Sauga City) to that partner's own WhatsApp group. It asks the
 // site for the posts due (GET /api/whatsapp-relay/partner-requests), sends each to the one group with that exact name (none or
 // two groups with the name: not sent, the site retries) and tells the site the result. The text holds only the car and the dates.
+// REQ-1534: the same list carries the holiday greetings to the owners' groups, marked quiet: nothing is ever read in those groups.
 //
 // REQ-1218: the role agents and the company's owners (the numbers on the Agent desk's WhatsApp list, kept by the site). A text from
 // one of those numbers is sent to the site, which hands it to the agents and answers in one line. The agents' messages to them
@@ -32,7 +33,7 @@
 import { readdir, readFile, writeFile, rename, mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import pino from 'pino';
-import { BROWSER, answerFor, pairExpired, siteReports } from './compose.mjs';
+import { BROWSER, answerFor, halfMade, pairAsk, pairExpired, siteReports } from './compose.mjs';
 import makeWASocket, { useMultiFileAuthState, fetchLatestBaileysVersion, DisconnectReason, downloadMediaMessage } from '@whiskeysockets/baileys';
 
 const STATE = process.env.WA_STATE_DIR ?? '/var/lib/carmacars-wa';
@@ -62,7 +63,7 @@ let fresh = false; // just linked with a new code
 const phoneOf = async () => {
   const written = (await stat(PAIR_FILE).catch(() => null))?.mtimeMs;
   if (written && pairExpired(written, Date.now())) await rm(PAIR_FILE, { force: true });
-  return (await readFile(PAIR_FILE, 'utf8').catch(() => '')).replace(/\D/g, '');
+  return pairAsk(await readFile(PAIR_FILE, 'utf8').catch(() => ''));
 };
 
 async function findGroup() {
@@ -73,7 +74,11 @@ async function findGroup() {
 }
 
 async function start() {
-  const { state, saveCreds } = await useMultiFileAuthState(dirs.auth);
+  let { state, saveCreds } = await useMultiFileAuthState(dirs.auth);
+  if (halfMade(state.creds)) { // its code ran out: signing in with it is refused and looks like an unlinked number
+    await rm(dirs.auth, { recursive: true, force: true });
+    ({ state, saveCreds } = await useMultiFileAuthState(dirs.auth));
+  }
   const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: undefined }));
   sock = makeWASocket({ version, auth: state, logger: pino({ level: 'warn' }), printQRInTerminal: false, markOnlineOnConnect: false, syncFullHistory: false, browser: BROWSER });
   sock.ev.on('creds.update', saveCreds);
@@ -83,7 +88,8 @@ async function start() {
     const { connection, lastDisconnect, qr } = u;
     if (u.isNewLogin) fresh = true;
     if (qr && !state.creds.registered && !asked) {
-      const phone = await phoneOf();
+      const { phone, byQr } = await phoneOf();
+      if (phone && byQr) { await setStatus({ state: 'waiting_for_link', qr }); return; } // a new one every 20 to 60 seconds, no limit on them
       if (!phone) { await setStatus({ state: 'waiting_for_link', note: 'run wa-relay.sh pair' }); return; }
       asked = true;
       try { await setStatus({ state: 'waiting_for_link', code: await sock.requestPairingCode(phone) }); }
@@ -94,6 +100,11 @@ async function start() {
       }
     }
     if (connection === 'open') {
+      const { phone, byQr } = await phoneOf();
+      if (byQr && phone !== String(sock.user?.id ?? '').split(/[:@]/)[0]) { // anybody can scan a picture: only the CarmaCars number stays
+        await setStatus({ state: 'waiting_for_link', note: 'another WhatsApp number scanned the picture: it was unlinked again' });
+        return void sock.logout().catch((e) => log('logout failed', e.message));
+      }
       toSite.answer({ linked: true, new_link_at: fresh ? new Date().toISOString() : undefined }); fresh = false; // before connected: the loop tells the site first
       connected = true; await rm(PAIR_FILE, { force: true }); await rm(UNLINKED_FILE, { force: true });
       const g = await findGroup().catch(() => null);
@@ -159,8 +170,11 @@ async function onMessage(m) {
   const phone = await phoneOfSender(m);
   if (!phone) return;
   const who = await whoIs(phone);
-  if (intake ? !(who.staff || who.owner) : !who.owner) return; // other words: only an owner's go to the site (REQ-1218)
-  const b = bursts.get(phone) ?? { jid, text: '', files: [], ids: [], timer: null };
+  // other words: only an owner's go to the site (REQ-1218), and a staff member's number that answers an agent's question (REQ-1555)
+  const number = !image && /^\W*\d{1,2}(?!\d)/.test(text);
+  if (intake || number ? !(who.staff || who.owner) : !who.owner) return;
+  const key = number ? `${phone}:${m.key.id}` : phone; // two numbers in a row are two answers
+  const b = bursts.get(key) ?? { jid, phone, text: '', files: [], ids: [], timer: null };
   b.jid = jid;
   if (text.trim()) b.text = text.trim();
   b.ids.push(m.key.id ?? String(Date.now()));
@@ -172,13 +186,14 @@ async function onMessage(m) {
     }
   }
   if (b.timer) clearTimeout(b.timer);
-  b.timer = setTimeout(() => void flush(phone).catch((e) => log('inbound failed', e.message)), BURST_MS);
-  bursts.set(phone, b);
+  b.timer = setTimeout(() => void flush(key).catch((e) => log('inbound failed', e.message)), BURST_MS);
+  bursts.set(key, b);
 }
 
-async function flush(phone) {
-  const b = bursts.get(phone); bursts.delete(phone);
+async function flush(key) {
+  const b = bursts.get(key); bursts.delete(key);
   if (!b) return;
+  const phone = b.phone;
   let text = b.text;
   const last = lastCaption.get(phone);
   if (!text && b.files.length && last && Date.now() - last.at < CAPTION_MS) text = last.text;
@@ -254,7 +269,7 @@ async function partnerPosts() {
     let ok = false, error = '', message;
     if (hits.length !== 1) error = hits.length ? 'more than one group has that name' : 'the linked number is in no group with that name';
     else { try { const s = await sock.sendMessage(hits[0].id, { text: p.text }); message = s?.key?.id; ok = true; sentAt.push(Date.now()); } catch (e) { error = String(e.message ?? e); } }
-    if (ok) asked.push({ id: p.id, chat: hits[0].id, message }); // they can answer within seconds
+    if (ok && !p.quiet) asked.push({ id: p.id, chat: hits[0].id, message }); // they can answer within seconds
     toSite.report({ id: p.id, ok, error, chat: hits.length === 1 ? hits[0].id : undefined, message });
     await toSite.flush();
     log(ok ? 'partner post sent' : `partner post not sent: ${error}`);

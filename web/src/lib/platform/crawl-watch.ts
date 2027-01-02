@@ -124,6 +124,11 @@ export function aiBot(ua: string | null | undefined): string | null {
   return [...AI_BOTS].sort((a, b) => b.length - a.length).find((b) => low.includes(b.toLowerCase())) ?? null;
 }
 
+/** The bots that answer a person (search and answer engines), out of all the ones we count: they read few pages and each one matters. */
+const ANSWER_BOTS = new Set<string>(['OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'Claude-SearchBot', 'Claude-User', 'ClaudeBot', 'PerplexityBot', 'Perplexity-User', 'BraveSearchBot', 'Bravebot',
+  'DuckDuckBot', 'DuckAssistBot', 'MistralAI-User', 'Google-Extended']);
+export const answerBot = (ua: string | null | undefined): boolean => ANSWER_BOTS.has(aiBot(ua) ?? '');
+
 export interface AiBotMinute { m: string; b: string; hits: number; e5xx: number; e4xx: number }
 export class AiBotWatch {
   private rows = new Map<string, AiBotMinute>();

@@ -10,6 +10,10 @@ import { WhenField } from '@/ui/inputs';
 import type { ClientComp } from '../types';
 import { B, Fold, Head, Hint, Label, Radios, Said, Select, Small, instantOf, localParts, pickPhoto, useCall, useRun, wire, type Msg } from './parts';
 import { pickPhotos } from '../common/pick';
+import { randomUUID } from 'expo-crypto';
+import { MISSING, SAVING, type FormCall } from '@/logic/photo-finish';
+import { finishWhenSent, forgetGroup, NOT_KEPT, picking, queueFor, saveOf, unqueue, useGroup, useSaved } from '@/photo-queue';
+import { Sending } from '@/ui/sending';
 import { EsignFlow } from '../people/EsignFlow';
 import type { Term } from '../../../../../../web/src/features/signing/terms.ts';
 import { useWhenSaved } from '@/ui/when-saved';
@@ -165,7 +169,10 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
   const [photos, setPhotos] = useState<Picked[]>(p.initialPhotos ?? []);
   // REQ-953 (7591): photos put on this booking from the Unsorted tray are here already
   useEffect(() => { if (who === 'staff') void fn<Picked[]>('sfield.trayWaiting', { booking, kind }).then((r) => { if (r.ok && r.data?.length) setPhotos((cur) => [...cur, ...r.data.filter((x) => !cur.some((y) => y.path === x.path))]); }); }, [who, booking, kind]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [busy, setBusy] = useState(0);
+  // REQ-1370: every photo is kept on the phone at once and sent in the background (src/photo-queue.ts); the save waits for them
+  const group = `handover:${booking}:${kind}`;
+  const q = useGroup(group);
+  const [saveKey, setSaveKey] = useState(randomUUID);
   const [dep, setDep] = useState(''); const [owed, setOwed] = useState(''); const [sig, setSig] = useState('');
   const [people, setPeople] = useState<Array<{ id: string; name: string }>>([]);
   const [onBehalf, setOnBehalf] = useState('');
@@ -178,32 +185,32 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
   const dayOf = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(iso));
 
   // one photo to private storage (the web's /api/handover-photo), as the signed-in person
-  const send = async (file: { name: string; type: string; b64: string; uri: string }): Promise<{ bucket: string; path: string; uri: string; takenAt: string } | null> => {
-    setBusy((n) => n + 1);
-    const x = (await fn('booking.handoverPhoto', { scope: who === 'renter' ? 'self-pickup' : 'one-screen', id: booking, file: { name: file.name, type: file.type, b64: file.b64 } })) as Raw & { bucket?: string; path?: string };
-    setBusy((n) => n - 1);
-    if (!x.ok || !x.path) { setMsg({ ok: false, text: x.message ?? 'The photo could not be uploaded.' }); return null; }
-    return { bucket: x.bucket ?? 'condition-photos', path: x.path, uri: file.uri, takenAt: new Date().toISOString() };
+  const send = async (file: { name: string; type: string; uri: string }): Promise<{ bucket: string; path: string; uri: string; takenAt: string } | null> => {
+    // the save that waits was given the photos of that moment: a later one would miss the report
+    if (saveOf(group) && !saveOf(group)!.error) { setMsg({ ok: false, text: SAVING }); return null; }
+    const path = await queueFor(group, 'photo', file, { via: 'portal', action: 'booking.handoverPhoto', p: JSON.stringify({ scope: who === 'renter' ? 'self-pickup' : 'one-screen', id: booking }) });
+    if (!path) { setMsg({ ok: false, text: NOT_KEPT }); return null; }
+    return { bucket: 'condition-photos', path, uri: file.uri, takenAt: new Date().toISOString() };
   };
   const upload = async (o: { camera: boolean; front?: boolean }) => {
     const r = await pickPhoto(o);
     if (!r.ok) { if (r.message) setMsg({ ok: false, text: r.message }); return null; }
-    const sent = await send(r.file);
+    const sent = await picking(group, () => send(r.file));
     return sent ? { ...sent, file: r.file } : null;
   };
   const joined = (x: Awaited<ReturnType<typeof send>>) => { if (x) setPhotos((cur) => [...cur, { bucket: x.bucket, path: x.path, angle: null, uri: x.uri }]); };
-  // REQ-1370: many at once from the camera roll; each sends while the rest of the screen is filled in
+  const again = (old: { path: string } | null | undefined) => { if (old) unqueue(old.path); };
   const addPhoto = async (camera: boolean) => {
     if (camera) { joined(await upload({ camera })); return; }
     const r = await pickPhotos({ many: true });
     if (!r.ok) { if (r.text) setMsg({ ok: false, text: r.text }); return; }
-    for (const file of r.files) joined(await send(file));
+    await picking(group, async () => { for (const file of r.files) { const x = await send(file); if (!x) return; joined(x); } });
   };
-  const dash = async () => { const x = await upload({ camera: true }); if (!x) return; setDashUri(x.uri);
+  const dash = async () => { const x = await upload({ camera: true }); if (!x) return; again(reading.dash); setDashUri(x.uri);
     setReadBusy(true); await readDash(setReading, { bucket: x.bucket, path: x.path }, () => fn<DashReadAnswer>('fleet.catchup_dash', { booking, file: wire(x.file) })); setReadBusy(false); };
   const selfie = async () => {
     const [x, fix] = await Promise.all([upload({ camera: !onBehalf, front: true }), locate()]);
-    if (x) { setSelfieUri(x.uri); setReading((s) => ({ ...s, selfie: { bucket: x.bucket, path: x.path, taken_at: x.takenAt, live: !onBehalf && selfieLive(Date.parse(x.takenAt)), latitude: fix?.lat ?? null, longitude: fix?.lng ?? null } })); }
+    if (x) { again(reading.selfie); setSelfieUri(x.uri); setReading((s) => ({ ...s, selfie: { bucket: x.bucket, path: x.path, taken_at: x.takenAt, live: !onBehalf && selfieLive(Date.parse(x.takenAt)), latitude: fix?.lat ?? null, longitude: fix?.lng ?? null } })); }
   };
   const showPreview = () => runReuse(async () => {
     setMsg(null);
@@ -236,12 +243,20 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
     if (problem) { setMsg({ ok: false, text: problem }); return; }
     const ph = [...photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), ...readingPhotos(reading)];
     const { odometer_km: km, fuel_pct: fuel } = readingValues(reading);
-    const r = await fn('booking.oneScreenHandover', { booking, kind, at, odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: readingPayload(reading), deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, odometer_confirmed: sure || undefined, return_confirmed: here || undefined, condition: kind === 'return' && anyFound(found) ? found : undefined, reused: !!reusedFrom });
+    const body = { booking, kind, at, odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: readingPayload(reading), deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, odometer_confirmed: sure || undefined, return_confirmed: here || undefined, condition: kind === 'return' && anyFound(found) ? found : undefined, reused: !!reusedFrom, save_key: saveKey };
+    if (q.onWay) { finishWhenSent(group, 'form', { call: 'fn', action: 'booking.oneScreenHandover', p: body } satisfies FormCall, `${pickup ? 'Check-in' : 'Check-out'} ${p.number}`); return; }
+    const now = q.ready(body);
+    if (!now) { setMsg({ ok: false, text: MISSING }); return; }
+    const r = await fn('booking.oneScreenHandover', now);
     setMsg(r.ok ? { ok: true, text: (onBehalf ? `Entered for ${people.find((x) => x.id === onBehalf)?.name ?? 'the field person'}, who gets the credit. ` : '') + (pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.') } : { ok: false, text: r.message });
     if (!r.ok && isOdometerDoubt(r.message)) setDoubted(true);
     if (!r.ok && isReturnDoubt(r.message)) setTimeDoubted(true);
-    if (r.ok) { p.onSaved?.(); setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setFound(noneFound()); setDoubted(false); setSure(false); setDashUri(null); setSelfieUri(null); setTimeDoubted(false); setHere(false); ctx.reload(); }
+    if (r.ok) { forgetGroup(group); saved(); }
   });
+  const saved = () => { p.onSaved?.(); setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setFound(noneFound()); setDoubted(false); setSure(false); setDashUri(null); setSelfieUri(null); setTimeDoubted(false); setHere(false); setSaveKey(randomUUID()); ctx.reload(); };
+  useSaved(group, () => { setMsg({ ok: true, text: pickup ? 'Checked in.' : 'Checked out.' }); saved(); });
+  // refused while it waited: the same ticks as when it is refused at once
+  const why = q.save?.error ?? '';
   const angles = ANGLES.filter(([k]) => !['odometer', 'fuel'].includes(k));
   return (
     <View testID={`one-screen-${kind}`}>
@@ -263,11 +278,11 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
           <View key={`${x.path}-${i}`} style={{ width: 96 }}>
             {x.uri ? <Image source={{ uri: x.uri }} style={{ width: 96, height: 72, borderRadius: radius.sm }} contentFit="cover" accessibilityLabel={`Photo ${i + 1}`} /> : <View style={{ width: 96, height: 72, borderRadius: radius.sm, backgroundColor: color.field, alignItems: 'center', justifyContent: 'center' }}><Small>{x.angle?.replace(/_/g, ' ') ?? `Photo ${i + 1}`}</Small></View>}
             <Select label="Angle" value={x.angle ?? ''} options={[['', 'None'], ...angles.map(([k, l]) => [k, l] as [string, string])]} onChange={(a) => setPhotos((cur) => cur.map((y, j) => (j === i ? { ...y, angle: a || null } : y)))} />
-            <Button label="Remove" variant="outline" onPress={() => setPhotos((cur) => cur.filter((_, j) => j !== i))} />
+            <Button label="Remove" variant="outline" onPress={() => { unqueue(x.path); setPhotos((cur) => cur.filter((_, j) => j !== i)); }} />
           </View>))}
       </Wrap>
       <View style={{ flexDirection: 'row', gap: space.sm }} testID={`os-${kind}-photos`}>
-        <Button label="Take a photo" variant="outline" busy={busy > 0} onPress={() => void addPhoto(true)} style={{ flex: 1 }} />
+        <Button label="Take a photo" variant="outline" onPress={() => void addPhoto(true)} style={{ flex: 1 }} />
         <Button label="From photos" variant="outline" onPress={() => void addPhoto(false)} style={{ flex: 1 }} />
       </View>
 
@@ -301,10 +316,11 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
         <Field label="Deposit not taken: the reason it is waived" value={dep} onChangeText={setDep} />
         <Field label="Without the renter's signature on the report: the reason" value={sig} onChangeText={setSig} />
       </Fold> : null}
-      {doubted ? <Check label="I checked the dash: the odometer is right" on={sure} onChange={setSure} testID={`os-${kind}-sure`} /> : null}
-      {timeDoubted ? <Check label={RETURN_SURE} on={here} onChange={setHere} testID={`os-${kind}-here`} /> : null}
+      {doubted || isOdometerDoubt(why) ? <Check label="I checked the dash: the odometer is right" on={sure} onChange={setSure} testID={`os-${kind}-sure`} /> : null}
+      {timeDoubted || isReturnDoubt(why) ? <Check label={RETURN_SURE} on={here} onChange={setHere} testID={`os-${kind}-here`} /> : null}
+      <Sending group={group} />
       <Said m={msg} />
-      <Button label={pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'} busy={pending} disabled={busy > 0 || readBusy} onPress={go} testID={`os-${kind}-go`} />
+      <Button label={pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'} busy={pending} disabled={readBusy || q.adding || (!!q.save && !q.save.error)} onPress={go} testID={`os-${kind}-go`} />
       {who === 'staff' ? <SkipPhotos booking={booking} kind={kind} at={at || undefined} testId={`os-${kind}-skip`} reload={ctx.reload}
         extra={{ deposit_pending_reason: owed || null, ...(isAdmin ? { deposit_waiver_reason: dep || null, signature_override_reason: sig || null } : {}) }} /> : null}
     </View>

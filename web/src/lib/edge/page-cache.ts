@@ -31,7 +31,7 @@ const MAX_TTL_S = 86_400;
 const MIN_TTL_S = 10;
 
 /** First path segments that are never kept: signed-in portals, the API, files and the signing links. */
-const PRIVATE = new Set(['admin', 'account', 'owner', 'va', 'field', 'staff', 'investor', 'api', 'auth', 'two-step', 'choose-portal', 'sign', 'sign-document',
+const PRIVATE = new Set(['admin', 'account', 'owner', 'va', 'field', 'staff', 'staff-restore', 'suspended-pay', 'investor', 'api', 'auth', 'two-step', 'choose-portal', 'sign', 'sign-document',
   'd', 'files', 'r', 'guide-pdf', 'unsubscribe', 'review', 'link-expired', 'partner-invite', 'read-only', 'update-password', 'media', '_next', 'cdn-cgi']);
 /** The programmatic vehicle pages (0097): the /cars tree below a make, /buy and the term trees /t/<term>. They are
  *  rendered on demand with no ISR entry (no KV write per page: millions of pages), so their only copy is this one, kept
@@ -39,7 +39,7 @@ const PRIVATE = new Set(['admin', 'account', 'owner', 'va', 'field', 'staff', 'i
  *  crawlers with PROGRAMMATIC_CC. */
 // 0124: the directories that lead to them (/makes, /places and its pages) too: rendered on demand, crawled often
 // release 36: the events, airport, renting vs owning and GPS tracker pages, and the language versions (/<lang>/...)
-export const PROGRAMMATIC = /^\/(cars\/[^/]+\/[^/]+(\/[^/]+){0,5}|buy(\/[^/]+){1,7}|t\/[^/]+(\/[^/]+){1,7}|makes|places(\/\d{1,6})?|events(\/[a-z0-9-]+)?|airport-car-rental(\/[a-z0-9]+)?|rent-vs-own(\/[a-z0-9-]+){0,4}|trackers(\/[a-z0-9-]+){0,2}|(fr|pa|zh|yue|ar|ur|tl|es|pt|it|ta|fa|ko|ru|hi|gu|vi|pl)(\/(car-rental|events|airport-car-rental)\/[a-z0-9-]+|\/cars(\/[a-z0-9-]+){4,6}|\/t(\/[a-z0-9-]+){5})?)$/;
+export const PROGRAMMATIC = /^\/(cars\/[^/]+\/[^/]+(\/[^/]+){0,5}|buy(\/[^/]+){1,7}|t(\/[^/]+){1,8}|makes|places(\/\d{1,6})?|events(\/[a-z0-9-]+)?|airport-car-rental(\/[a-z0-9]+)?|rent-vs-own(\/[a-z0-9-]+){0,4}|trackers(\/[a-z0-9-]+){0,2}|(fr|pa|zh|yue|ar|ur|tl|es|pt|it|ta|fa|ko|ru|hi|gu|vi|pl)(\/(car-rental|events|airport-car-rental)\/[a-z0-9-]+|\/cars(\/[a-z0-9-]+){4,6}|\/t(\/[a-z0-9-]+){5})?)$/;
 export const PROGRAMMATIC_TTL_S = 86_400;
 export const PROGRAMMATIC_CC = 'public, max-age=600, s-maxage=86400, stale-while-revalidate=604800';
 // 0124: the sitemaps at the site's root (/sitemap-index-<n>.xml, /sitemap-priority-<n>.xml, /sitemap-vehicles-<file>.xml,

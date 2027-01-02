@@ -31,6 +31,9 @@ const schema = z.object({
   AIRWALLEX_WEBHOOK_SECRET: z.string().optional(),
   /** REQ-741: prod (live) or demo (the sandbox). */
   AIRWALLEX_ENV: z.enum(['prod', 'demo']).default('prod'),
+  /** REQ-1552: PostGrid (postgrid.com > Print & Mail > Settings > API keys), which prints and mails the cheques for city tickets.
+   *  The live key; unset: no cheque is ever sent. */
+  POSTGRID_API_KEY: z.string().optional(),
   /** Signs links that act without a session (additional drivers' signing links, upload tickets, local storage links). */
   LINK_SIGNING_KEY: z.string().min(32).optional(),
   /** r2: S3 API with R2_* keys; r2-binding: the Worker's R2 bindings (signed links through /api/storage);
@@ -86,6 +89,9 @@ const schema = z.object({
    *  defaults to RentalCover's staging API; set RENTALCOVER_API_BASE to the production URL RentalCover gives. */
   RENTALCOVER_API_KEY: z.string().optional(),
   RENTALCOVER_API_BASE: z.string().url().default('https://api-staging.rentalcover.com'),
+  /** REQ-1527 (8028): Verifik, which says whether an Ontario driver's licence is valid (GitHub secret VERIFIK_TOKEN). Unset: no licence
+   *  is asked about and nothing waits for it. */
+  VERIFIK_TOKEN: z.string().optional(),
   QUO_PROVIDER: z.enum(['quo', 'fake']).default('fake'),
   QUO_API_KEY: z.string().optional(),
   QUO_API_BASE: z.string().url().optional(),

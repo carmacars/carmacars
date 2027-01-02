@@ -7,16 +7,20 @@ import { Button, Card, Chip, Field, Notice, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { Small } from './parts';
 import { CHECKIN_ANGLES, issuesOf, missingAngles, serviceWords, type NextService, type Photo } from './web';
-import { pickPhotos, useFleetUpload } from './upload';
+import { pickPhotos } from './upload';
+import { finishWhenSent, forgetGroup, NOT_KEPT, queuePhoto, removePhoto, useGroup, useSaved } from '@/photo-queue';
 
 interface Props { visitId: string; bookingId: string; currentKm: number | null; next: NextService | null; refresh?: string[] }
 
 export const CheckinChecklist: ClientComp<Props> = ({ p, ctx }) => {
   const { visitId, bookingId, currentKm, next } = p;
   const act = useAct();
-  const send = useFleetUpload();
-  const [photos, setPhotos] = useState<Photo[]>([]);
-  const [uploading, setUploading] = useState<string | null>(null);
+  // REQ-1370: a photo is sent in the background (src/photo-queue.ts); Save waits for them
+  const group = `checkin:${visitId}`;
+  const q = useGroup(group);
+  const onWay = (angle: string) => q.waiting.some((x) => x.shot === angle);
+  const photos: Photo[] = [...new Map(q.got.map((x) => [x.tag, { angle: x.tag, bucket: 'condition-photos', path: x.key }])).values(),
+    ...q.waiting.map((x) => ({ angle: x.shot, bucket: '', path: '' }))];
   const [km, setKm] = useState('');
   const [damage, setDamage] = useState<boolean | null>(null);
   const [damageNote, setDamageNote] = useState('');
@@ -30,27 +34,33 @@ export const CheckinChecklist: ClientComp<Props> = ({ p, ctx }) => {
   const treadN = tread.trim() === '' ? null : Number(tread);
   const found = issuesOf({ tread_mm: treadN, fluids_ok: fluids, warning_lights: lights, next });
 
-  const upload = async (angle: string) => {
+  const upload = async (angle: string, library?: boolean) => {
     setMsg(null);
-    const got = await pickPhotos({ camera: true });
+    const got = await pickPhotos({ camera: !library });
     if (!got.ok) { if (got.message) setMsg({ ok: false, text: got.message }); return; }
-    setUploading(angle);
-    const r = await send<{ bucket?: string; path?: string }>('checkin_photo', got.files[0]!, { scope: 'checkin', id: bookingId });
-    setUploading(null);
-    if (!r.ok || !r.data.path) { setMsg({ ok: false, text: r.ok ? 'The photo could not be uploaded.' : r.message }); return; }
-    setPhotos((x) => [...x.filter((y) => y.angle !== angle), { angle, bucket: r.data.bucket ?? 'condition-photos', path: r.data.path! }]);
+    const f = got.files[0]!;
+    // taken again: the refused one of this angle leaves the queue
+    for (const x of q.refused) if (x.shot === angle) removePhoto(x.id);
+    // not `many`: the newer photo of an angle takes the older one's place
+    const kept = await queuePhoto({ job: group, seq: 0, shot: angle, fields: { via: 'portal', tag: angle, target: 'checkin_photo', scope: 'checkin', id: bookingId } }, { uri: f.uri, name: f.name, type: f.type });
+    if (!kept) setMsg({ ok: false, text: NOT_KEPT });
   };
+
+  // the save that waited went through: the page shows the visit as it is kept
+  useSaved(group, () => { setMsg({ ok: true, text: 'Visit saved.' }); ctx.reload(); });
 
   const submit = async () => {
     if (pending) return;
+    const payload = { op: 'complete', id: visitId, odometer_km: km.trim() === '' ? null : Number(km), damage_found: damage, damage_note: damageNote,
+      tread_mm: treadN, fluids_ok: fluids, warning_lights: lights, notes };
+    if (q.waiting.length) { finishWhenSent(group, 'checkin', { payload }, 'The check-in visit'); setMsg({ ok: true, text: 'This saves by itself when the photos arrive. Keep the app open.' }); return; }
     setPending(true);
-    const r = await act<{ issues: string[] }>('ops', 'checkin_do', {
-      op: 'complete', id: visitId, photos, odometer_km: km.trim() === '' ? null : Number(km), damage_found: damage, damage_note: damageNote,
-      tread_mm: treadN, fluids_ok: fluids, warning_lights: lights, notes });
+    const r = await act<{ issues: string[] }>('ops', 'checkin_do', { ...payload, photos });
     setPending(false);
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
     const n = r.data.issues?.length ?? 0;
     setMsg({ ok: true, text: `Visit saved.${n ? ` A To do is raised for: ${r.data.issues.join('; ')}.` : ' Nothing to look after.'}${damage ? ' The damage is logged for the Admins.' : ''}` });
+    forgetGroup(group);
     ctx.reload();
   };
 
@@ -70,8 +80,9 @@ export const CheckinChecklist: ClientComp<Props> = ({ p, ctx }) => {
           <Card key={k} onPress={() => void upload(k)} label={`${l}: ${have ? 'Added' : 'Not yet'}`} testID={`checkin-photo-${k}`} style={{ marginBottom: space.sm }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Text style={[type.small, { fontWeight: '700' }]}>{l}</Text>
-              <Text testID={`checkin-photo-${k}-state`} style={[type.small, { color: have ? color.ink : color.muted }]}>{uploading === k ? 'Uploading' : have ? 'Added' : 'Not yet'}</Text>
+              <Text testID={`checkin-photo-${k}-state`} style={[type.small, { color: have ? color.ink : color.muted }]}>{onWay(k) ? 'Added, sending' : have ? 'Added' : 'Not yet'}</Text>
             </Row>
+            <Button label="From your photos" variant="ghost" onPress={() => void upload(k, true)} testID={`checkin-pick-${k}`} />
           </Card>);
       })}
       <Field label="2. Odometer (km)" keyboardType="number-pad" value={km} onChangeText={(v) => setKm(v.replace(/[^0-9]/g, ''))} testID="checkin-km"
@@ -87,7 +98,7 @@ export const CheckinChecklist: ClientComp<Props> = ({ p, ctx }) => {
       {found.length > 0 ? <View testID="checkin-issues"><Notice tone="warn">{`Saving raises a Fleet To do for: ${found.join('; ')}.`}</Notice></View> : null}
       {msg ? <View testID="checkin-msg"><Notice tone={msg.ok ? 'ok' : 'warn'}>{msg.text}</Notice></View> : null}
       <Button label={pending ? 'Saving' : missing.length ? `Add ${missing.length} more photo${missing.length > 1 ? 's' : ''}` : 'Save the visit'} busy={pending}
-        disabled={!!uploading || missing.length > 0 || !km || damage === null || fluids === null} onPress={() => void submit()} testID="checkin-save" />
+        disabled={q.save?.kind === 'checkin' && !q.save.error || missing.length > 0 || !km || damage === null || fluids === null} onPress={() => void submit()} testID="checkin-save" />
       {why ? <Small>{why}</Small> : null}
     </View>
   );

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { chainText, chainTranscriber, chainVision, providerOrder, type Served } from './chain.ts';
+import { chainText, chainTranscriber, chainVision, heldBack, providerOrder, type Served } from './chain.ts';
 import { createLane, priorityOf } from './queue.ts';
 import { apiModel } from '../../features/assistant/models.ts';
 import { apiChat, apiConfFrom, apiText, apiTranscriber, apiVision } from './api.ts';
@@ -62,6 +62,15 @@ test('REQ-1407: on the paid plan background text stops at the day too, a person\
   assert.deepEqual(calls, []);
   await chainText({ api }, day).generate(chatReq);
   assert.deepEqual(calls, ['api']);
+});
+
+test('REQ-931: a job that can wait asks first: held by the month or the day, never for a person, and nothing is recorded', async () => {
+  const { served, d } = deps();
+  assert.equal(await heldBack('handover_sort', d, false), null);
+  assert.equal(await heldBack('handover_sort', { ...d, shareUsed: async () => true }, false), 'day_share');
+  assert.equal(await heldBack('handover_sort', { ...d, apiStopped: async () => true }, false), 'quota');
+  assert.equal(await heldBack('licence_read', { ...d, apiStopped: async () => true, shareUsed: async () => true }, false), null);
+  assert.deepEqual(served, []);
 });
 
 test('no API key: unavailable, recorded as none, never another provider', async () => {

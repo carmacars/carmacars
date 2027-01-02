@@ -1,10 +1,9 @@
 /* eslint-disable @next/next/no-img-element -- private signed photos, not optimised */
 'use client';
 import { dateClockTo } from '@/lib/clock';
-import { isNetworkError, LOST_CONNECTION } from '@/lib/client-error/network';
 import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { toStandardImage } from '@/features/uploads/standard-image';
+import { outbox, sendPhotos, useOutbox } from '@/features/uploads/outbox';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { attachBookingFile, bookingFileTargets, removeBookingFile, type FileTargets } from '@/server/actions/booking-files';
 import { FILE_KINDS, type BookingFileRow } from './types';
@@ -23,35 +22,22 @@ export function BookingFiles({ booking, files, staff }: { booking: string; files
   const [kind, setKind] = useState(FILE_KINDS[0]!.kind);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
-  const [busy, setBusy] = useState('');
+  // REQ-1370: many at once, sent in the background (features/uploads); the page is read again as they arrive
+  const box = useOutbox();
+  const group = `booking-files:${booking}`;
+  const jobs = box.group(group);
+  const sending = jobs.filter((j) => j.state !== 'done' && !(j.state === 'failed' && !j.retry)).length;
+  const refused = jobs.find((j) => j.state === 'failed' && !j.retry);
   const [error, setError] = useState('');
   const [targets, setTargets] = useState<FileTargets | null>(null);
   const money_ = FILE_KINDS.find((k) => k.kind === kind)?.money ?? false;
 
-  const send = async (list: FileList | null) => {
+  const send = (list: FileList | null) => {
     if (!list || list.length === 0) return;
-    const picked = Array.from(list);
     setError('');
-    const batch = crypto.randomUUID();
-    let failed = '';
-    for (let i = 0; i < picked.length; i += 1) {
-      const f = picked[i]!;
-      setBusy(`Uploading ${i + 1} of ${picked.length}`);
-      try {
-        const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
-        const body: Blob = isPdf ? f : await toStandardImage(f);
-        const fd = new FormData();
-        fd.set('booking', booking); fd.set('kind', kind); fd.set('batch', batch); fd.set('note', note);
-        if (money_ && amount.trim()) fd.set('amount', amount);
-        fd.set('file', body, isPdf ? 'file.pdf' : 'file.jpg');
-        const res = await fetch('/api/booking-files', { method: 'POST', body: fd });
-        const j = (await res.json().catch(() => null)) as { ok: boolean; message?: string } | null;
-        if (!res.ok || !j?.ok) { failed = j?.message ?? 'The upload did not finish. Try again.'; break; }
-      } catch (e) { failed = isNetworkError(e) ? LOST_CONNECTION : e instanceof Error ? e.message : 'The upload did not finish. Try again.'; break; }
-    }
-    setBusy('');
-    if (failed) setError(failed); else { setNote(''); setAmount(''); }
-    router.refresh();
+    sendPhotos(group, Array.from(list), '/api/booking-files', { booking, kind, batch: crypto.randomUUID(), note, ...(money_ && amount.trim() ? { amount } : {}), keepPdf: '1' });
+    void outbox.finishWhenSent({ group, kind: 'sent', args: null, label: 'Booking files', href: window.location.pathname + window.location.search });
+    setNote(''); setAmount('');
   };
   const remove = async (f: BookingFileRow) => {
     setError('');
@@ -79,15 +65,16 @@ export function BookingFiles({ booking, files, staff }: { booking: string; files
         <div className="field"><label className="label" htmlFor={`${id}-note`}>Note{kind === 'other' ? '' : ' (optional)'}</label>
           <input className="input" id={`${id}-note`} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} data-testid="bf-note" /></div>
         <div className="bf__buttons">
-          <label className="btn btn--primary btn--sm" htmlFor={`${id}-cam`}>{busy || 'Take photos'}</label>
-          <input id={`${id}-cam`} className="bf__file" type="file" accept="image/*" capture="environment" multiple disabled={!!busy} aria-label="Take photos" data-testid="bf-camera"
-            onChange={(e) => { const l = e.target.files; void send(l).finally(() => { e.target.value = ''; }); }} />
+          <label className="btn btn--primary btn--sm" htmlFor={`${id}-cam`}>Take photos</label>
+          <input id={`${id}-cam`} className="bf__file" type="file" accept="image/*" capture="environment" multiple aria-label="Take photos" data-testid="bf-camera"
+            onChange={(e) => { send(e.target.files); e.target.value = ''; }} />
           <label className="btn btn--quiet btn--sm" htmlFor={`${id}-lib`}>Choose photos or PDFs</label>
-          <input id={`${id}-lib`} className="bf__file" type="file" accept={PHOTO_ACCEPT} multiple disabled={!!busy} aria-label="Choose photos or PDFs" data-testid="bf-library"
-            onChange={(e) => { const l = e.target.files; void send(l).finally(() => { e.target.value = ''; }); }} />
+          <input id={`${id}-lib`} className="bf__file" type="file" accept={PHOTO_ACCEPT} multiple aria-label="Choose photos or PDFs" data-testid="bf-library"
+            onChange={(e) => { send(e.target.files); e.target.value = ''; }} />
         </div>
-        <p className="hint small">Photos and PDFs up to 10 MB each. Pick many at once. Do not upload a credit card: we never ask for one here.</p>
-        {error && <p className="alert alert--warn" role="alert"><span>{error}</span></p>}
+        <p className="hint small">Photos and PDFs up to 10 MB each. Pick many at once; they send in the background. Do not upload a credit card: we never ask for one here.</p>
+        {sending > 0 && <p className="small" role="status" data-testid="bf-sending">Sending {sending}: carry on.</p>}
+        {(error || refused) && <p className="alert alert--warn" role="alert"><span>{error || `${refused!.name}: ${refused!.error}`}</span></p>}
       </form>
       {files.length === 0 && <p className="small muted" data-testid="bf-empty">Nothing added yet.</p>}
       {/* order: pickup, trip, return */ stages.map((st) => (

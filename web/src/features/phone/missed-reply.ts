@@ -3,8 +3,10 @@
 // What the rules do not know goes to the FAQ and the assistant (server/missed-calls.ts), then to a person. Pure: rules.test.ts.
 
 import { brief, TEXT_MAX } from '../api-access/plain-words.mjs';
+import { pickupLine } from '../auto-reply/own-booking.ts';
 
-export interface MissedBooking { number: string; status: string; car: string | null; pickup: string | null; return: string | null; pickup_today: boolean; return_today: boolean }
+export interface MissedBooking { number: string; status: string; car: string | null; pickup: string | null; return: string | null; pickup_today: boolean; return_today: boolean;
+  /** REQ-1478: the renter before still has the car */ car_out?: boolean }
 /** hold: why nothing may be written to them (an insurer, an owner, opted out); calls: how often they tried in the last two hours; heard: what
  *  the caller said on a call picked up while nobody on our side spoke. */
 export interface MissedCall { id: string; claim: string; hold: string | null; calls: number; name: string | null; voicemail: string | null; heard?: string | null; texted: boolean; booking: MissedBooking | null }
@@ -64,14 +66,14 @@ const LIVE = new Set(['on_rent', 'confirmed']);
 const carOf = (b: MissedBooking) => b.car?.replace(/^\d{4} /, '') || 'car';
 function aboutBooking(b: MissedBooking): string {
   if (b.status === 'on_rent') return `The ${carOf(b)} is due back ${b.return}.`;
-  if (b.status === 'confirmed') return `Your ${carOf(b)} pickup is ${b.pickup}.`;
+  if (b.status === 'confirmed') return pickupLine(carOf(b), b.pickup, b.car_out);
   return `We have your request for the ${carOf(b)}.`;
 }
 /** The words around an answer: the caller's first name when it is one, who is writing, and where to go on. */
 export function dress(c: Pick<MissedCall, 'name' | 'voicemail'>, body: string): string {
   const n = (c.name ?? '').trim();
   const hi = /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'-]{1,20}$/.test(n) ? `Hi ${n[0]!.toUpperCase()}${n.slice(1)}` : 'Hi';
-  const start = `${hi}, it's CarmaCars. ${c.voicemail ? 'We got your voicemail.' : 'Sorry we missed your call.'} `;
+  const start = `${hi}, it's CarmaCars' automatic reply. ${c.voicemail ? 'We got your voicemail.' : 'Sorry we missed your call.'} `;
   let b = body.replace(/\s*[\u2014\u2013]\s*/g, ', ').replace(/\s+/g, ' ').trim();
   b = brief(b, TEXT_MAX - start.length);
   return start + b;

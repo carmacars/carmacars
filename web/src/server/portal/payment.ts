@@ -4,7 +4,7 @@ import { payments, type Intent } from '@/integrations/payments';
 import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { enqueuePdfJobs } from '@/server/pdf-jobs';
 import { intentOpened } from './intent-log';
-import { recheckCapture } from './capture-check';
+import { amountRefusal, recheckCapture } from './capture-check';
 import { bookingIntentKey } from './intent-key';
 
 // Paying for a booking (02-booking-and-renter.md section 6 and section 2 step 9). The card is
@@ -90,10 +90,13 @@ export async function settleIntent(intentId: string, by: string | null, eventId:
     return { ok: false, reason, message: reasonMessage(reason, message), bookingNumber: f.booking_number };
   };
   // the processor's facts, checked against the database before anything is recorded (13-security.md section 8)
-  if (i.currency !== 'cad' || i.amountCents !== cardDue(f)) return void_('amount_mismatch');
+  if (i.currency !== 'cad') return void_('amount_mismatch');
+  // REQ-1475 (CC-11053): a paid booking is answered by the database, a revised price reads as a changed offer
+  const offerVersion = Number(i.metadata.offer_version);
+  const early = amountRefusal(f, { cents: i.amountCents, version: offerVersion }, cardDue(f));
+  if (early) return void_(early);
   // r48 (2912): the name on the card is never a reason to void the payment. Names are compared tolerantly by the
   // database when the card is put on file; one that still differs goes to staff review ("Check the name on the card")
-  const offerVersion = Number(i.metadata.offer_version);
   const res = (await rpc('server_record_booking_payment', {
     p_booking: bookingId,
     p_processor: { processor: 'stripe', payment_id: i.id, charge_id: i.chargeId, customer_id: i.customerId, method_id: i.paymentMethodId, fingerprint: i.card?.fingerprint ?? null },

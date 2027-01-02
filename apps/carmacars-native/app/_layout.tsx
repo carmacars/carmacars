@@ -12,6 +12,7 @@ import { usePortalChoice } from '@/ui/auth/portal-choice';
 import { color } from '@/theme';
 import { useFonts } from 'expo-font';
 import { LockScreen, OfflineBanner, PreviewBar } from '@/ui/shell';
+import { SendingTray } from '@/ui/sending';
 import { LaunchScreen } from '@/ui/loader';
 import { AppBar } from '@/ui/bar';
 import { BarDefaults } from '@/ui/bar-items';
@@ -106,6 +107,7 @@ function Shell() {
         <Stack.Screen name="kiosk" options={{ headerShown: false, gestureEnabled: false, animation: 'none' }} />
         <Stack.Screen name="chat" options={{ title: 'Chat' }} />
       </Stack>
+      <SendingTray />
       <OfflineBanner />
       <PreviewBar />
       <LockScreen />

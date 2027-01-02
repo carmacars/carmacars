@@ -3,6 +3,7 @@
 // action the site's page calls. The views' types are in renter-views.ts (no imports, shared with the app).
 import { arr, bag, bool, num, obj, oneOf, opt, str } from './shape.ts';
 import { bare, get, photo, send } from './route-def.ts';
+import { EXTEND_OPTIONS } from './renter-views.ts';
 import type { DashReadAnswer, GiftState, PickupPageView, VerifyView } from './renter-views.ts';
 import type { AccidentView, AddonPayView, ExtendOutcome, BookingView, CancelView, ChangeView, CheckinVisitView, CheckoutView, ExtendView, HomeView, OfferView, ReportView, ReviewView, RideshareView, TipView, WalkView } from './renter-views.ts';
 import type { EsignView } from './contract.ts';
@@ -44,7 +45,7 @@ export const RENTER_ROUTES = {
   'renter.changePay': bare('POST', '/renter/trips/:number/change/:id/pay'),
   'renter.changeDecline': send('POST', '/renter/trips/:number/change/:id/decline', obj({ reason: opt(str({ max: 500 })) })),
   // one tap on an extension offer (the site's ExtendOffers): paid with the card on file, a request, or the pay link
-  'renter.extendOption': send('POST', '/renter/trips/:number/extension/option', obj({ option: oneOf('1h', '3h', '6h', '1d', '2d', '3d', '1w', '1m') })),
+  'renter.extendOption': send('POST', '/renter/trips/:number/extension/option', obj({ option: oneOf(...EXTEND_OPTIONS) })),
   'renter.extendLink': bare('POST', '/renter/trips/:number/extension/:id/link'),
   // an extension that is not paid yet is taken back, and another length can be chosen
   'renter.extendWithdraw': bare('POST', '/renter/trips/:number/extension/:id/withdraw'),
