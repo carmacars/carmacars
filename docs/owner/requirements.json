@@ -16939,7 +16939,7 @@
     "id": "REQ-1041",
     "title": "Every car has its plate on file (Dec 12 2026)",
     "area": "Messaging and navigation (the co-owner doc 2, Dec 11 2026)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 12 2026 01:53 UTC",
     "owner_quote": "\"We need to make sure every single car's license plate is on file.\"",
     "rule": "the connector's set_car_plate saves a plate (REQ-141's call: real plate, no duplicate, logged). A car of ours without a plate already has the Fleet To do \"Plate needed\" and cannot be published or handed over (5212). A partner's car needs no plate (REQ-1068 undid 6564: the owner Dec 12, \"Sauga city and 01 motors don't need to give us plates, that's unnecessary\").",

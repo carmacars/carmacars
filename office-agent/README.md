@@ -25,8 +25,10 @@ deploy installs it. `.github/workflows/agents.yml` runs one action by hand: stat
    agents.yml install writes it to the server and starts the container.
 3. Training: agents.yml academy (each agent takes its role's academy quiz). Live test: agents.yml once. Then switch each role on
    in Admin > Agents.
-4. No browser on the server: an agent that must reply to a customer writes the reply in its summary and hands back. The growth
-   agent's Gemini studio photo work needs the owner's signed-in Gemini, so it stays a hand-back too.
+4. Browser: the roles with `"browser": true` in roles.json have a headless browser on the server. The roles with `reply_message`
+   in their tool list answer customers themselves; the others hand back. What the server browser cannot do stays a hand-back: the
+   407 account (its sign-in asks for a second code), Toronto and Richmond Hill ticket pages (they refuse the server), and the growth
+   agent's Gemini studio photo work (the owner's signed-in Gemini).
 5. Running it on a PC still works (`node --env-file=agent.env agent.mjs`, settings in agent.env.example), but keys made for a PC
    stop the server's keys and the reverse: run one place only.
 

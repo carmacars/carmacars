@@ -12632,14 +12632,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code supabase/migrations/6560_req1040_ticket_dispute_first.sql has "REQ-1040"
 
 ### REQ-1041 Every car has its plate on file (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 01:53 UTC
 - Owner: "We need to make sure every single car's license plate is on file."
 - Rule: the connector's set_car_plate saves a plate (REQ-141's call: real plate, no duplicate, logged). A car of ours without a plate already has the Fleet To do "Plate needed" and cannot be published or handed over (5212). A partner's car needs no plate (REQ-1068 undid 6564: the owner Dec 12, "Sauga city and 01 motors don't need to give us plates, that's unnecessary").
 - Proof: supabase/migrations/6563_req1041_set_car_plate.sql, 6564_req1041_partner_plate_booked.sql, web/src/app/owner/page.tsx, 5212_r51_plate_later.sql; web/src/features/api-access/tools.ts (set_car_plate); office-agent/roles.json.. Dec 22 live: one car added that day has no plate yet (its owner is asked; it is not registered yet)
 - Test: web/src/features/api-access/tools.test.ts; supabase/tests/99_r50h2_avail.sql (set_car_plate maps to vehicle_plate_set)
 - Rule (Jan 2 2027): a car still being set up has no plate until it is registered, and new ones keep arriving, so "no To do open at all" can never stay true. The line is: no car past setup without a plate. A car in setup cannot be published or handed over without one.
-- Live (Jan 2 2027, list_cars): 38 cars of ours, 31 with a plate; the 7 without are all still being set up (onboarding).
+- Live (Jan 2 2027, list_cars): 38 cars of ours, 31 with a plate; the 7 without are all still being set up (onboarding). Live audit passed (run 53245990970).
 - Done when: every car of ours that is past setup shows a plate in list_cars; checked live.
 - Live check: code supabase/migrations/6563_req1041_set_car_plate.sql has "REQ-1041"
 - Live check: sql select not exists (select 1 from vehicles v where app.plate_needed(v) and v.status::text <> 'onboarding')
