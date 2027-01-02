@@ -64,7 +64,7 @@ export function Select<V extends string>({ label, value, options, onChange, disa
       <Label>{label}</Label>
       <Pressable testID={testID} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} accessibilityState={{ disabled: !!disabled, expanded: open }} onPress={() => setOpen(true)}
         style={[st.select, disabled && { opacity: 0.5 }]}>
-        <Text style={[type.body, { color: color.ink, flex: 1 }]} numberOfLines={2}>{shown}</Text>
+        <Text style={[type.body, { color: color.ink, flexGrow: 1, flexShrink: 1 }]} numberOfLines={2}>{shown}</Text>
         <Icon name="down" size={18} tint={color.muted} />
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>

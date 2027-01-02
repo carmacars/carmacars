@@ -5,6 +5,7 @@ import { Act } from '@/features/admin/Act';
 import { t } from '@/features/admin/ui';
 import { CF_EMAIL_STEPS, emailNowLine, emailTodayLine, CF_EMAIL_STEPS_HREF, PAUSE, bannerLine, bannerTone, cfEmailNeedsSetup, cfEmailSentence, noteLine, paidCost, share, shortLabel, usd, usedUpTitle, type BannerRow, type CfEmail, type ServiceState } from './model';
 import { UsageAllow } from './UsageAllow';
+import { stop } from '@/lib/clock';
 
 // The usage guard on Admin > To do (migration 0080): one quiet card at 80% of an included allowance, one card when it is
 // used up (with "Allow paid usage" where paying is possible), and a banner while emails are held by the plan's limits.
@@ -28,7 +29,7 @@ export async function UsageCards({ userId }: { userId: string }) {
 
 function UsageCard({ c }: { c: CardRow }) {
   const name = shortLabel(c.label);
-  const resets = c.resets_at ? `Resets ${t(c.resets_at)}.` : '';
+  const resets = c.resets_at ? `Resets ${stop(t(c.resets_at))}` : '';
   if (c.level < 100) {
     return (
       <section className="pt-card adm-card" aria-labelledby={`u-${c.alert_id}`} data-testid={`usage-card-${c.service}`} data-level={c.level}>

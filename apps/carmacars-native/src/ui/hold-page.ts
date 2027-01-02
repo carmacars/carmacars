@@ -7,3 +7,5 @@ export function holdPage(view: unknown): () => void {
   for (let n = (view as Node | null)?.parentElement; n; n = n.parentElement) if (/ScrollView$/.test(n.nodeName ?? '') && n.setNativeProps) { n.setNativeProps({ scrollEnabled: false }); held.push(n); }
   return () => { for (const n of held.splice(0)) n.setNativeProps?.({ scrollEnabled: true }); };
 }
+/** nativeID of every view that takes a sideways drag itself: the iPhone's swipe back does not start there (DRAG in plugins/with-carmacars.js). */
+export const OWN_DRAG = 'own-drag';

@@ -240,6 +240,21 @@ select test.eq('REQ-1479: ...while it is on rent past the pickup it is not', app
 set session_replication_role = replica;
 delete from bookings where booking_number = 'H2F-79';
 set session_replication_role = origin;
+-- REQ-1532 (8009): a car still onboarding that nobody rented is not ours to offer yet, however far the pickup is; one that was rented is
+set session_replication_role = replica;
+create temp table h2f_onb as select app.car_with_us(test.id('vehicle:H2FD'), now() + interval '20 days') as listed, null::boolean as onboarding, null::boolean as named, null::boolean as rented;
+update vehicles set status = 'onboarding' where id = test.id('vehicle:H2FD');
+update h2f_onb set onboarding = app.car_with_us(test.id('vehicle:H2FD'), now() + interval '20 days'),
+  named = exists (select 1 from app.cars_to_offer(now() + interval '20 days', now() + interval '22 days', null, false) c where c.vehicle_id = test.id('vehicle:H2FD'));
+set session_replication_role = origin;
+select test.mk_booking('H2F-8009', 'H2FD', 'h2f_r2', test.h2ft(interval '-60 days'), test.h2ft(interval '-58 days'), 'closed');
+set session_replication_role = replica;
+update h2f_onb set rented = app.car_with_us(test.id('vehicle:H2FD'), now() + interval '20 days');
+delete from bookings where booking_number = 'H2F-8009';
+update vehicles set status = 'available' where id = test.id('vehicle:H2FD');
+set session_replication_role = origin;
+select test.eq('REQ-1532: a car in the fleet is offered for a far pickup; still onboarding and never rented it is not, nor named to an agent; once rented it is',
+  (select concat_ws(':', listed, onboarding, named, rented) from h2f_onb), 't:f:f:t');
 -- an agent refused a car is told the free cars with their prices, the nearest price first
 select test.mk_renter('h2f_r72');
 select test.h2f_new('H2F-O1', 'h2f_r72', interval '6 days');
@@ -998,6 +1013,79 @@ update users set phone = null where id = test.id('h2f_admin');
 delete from phone_outbox where to_number = '+14165550181';
 update leads set status = 'closed', closed_reason = 'test' where name like 'h2f form%';
 delete from insurer_adjusters where email = 'claims@h2fins.example.test';
+-- REQ-1553 (8003): a call that a person answered gives an agent its steps, a car owner is followed up as an owner, and nobody is left without an answer
+update agent_escalations set status = 'done', finished_at = now() where status in ('queued', 'running');
+create function test.h2f_call(tel text, r text, dir text, t timestamptz, said text, steps jsonb default '[]', us text default 'Well, thank you.', mins integer default 4) returns void language plpgsql as $f$
+declare v_t uuid;
+begin
+  insert into phone_threads (number, renter_id, match_kind, last_at) values (tel, test.id('renter:' || r), case when r is null then 'unknown' else 'renter' end, t) on conflict (number) do update set last_at = excluded.last_at returning id into v_t;
+  insert into phone_activity (thread_id, renter_id, kind, direction, quo_id, started_at, answered_at, ended_at, duration_seconds, staff_user_id, quo_summary, next_steps, transcript)
+  values (v_t, test.id('renter:' || r), 'call', dir, 'h2f' || md5(tel || t), t, t, t + make_interval(mins => mins), mins * 60, test.id('h2f_admin'), jsonb_build_array(said), steps, jsonb_build_array(jsonb_build_object('who', 'us', 'text', us)));
+end $f$;
+create function test.h2f_calls(t timestamptz) returns text language sql as $f$
+  select app.call_steps_sweep(t); select coalesce(string_agg(concat_ws(':', right(h.number, 4), e.role, e.detail like 'AFTER A CALL%(an Admin)%What was said:%'), ',' order by h.number), 'none')
+    from agent_escalations e join phone_threads h on split_part(substr(e.source_ref, 6), '@', 1) in ('r:' || h.renter_id, 'p:' || h.id) where e.source_ref like 'call:%' and e.status = 'queued' $f$;
+select test.h2f_call('+14165550176', 'h2f_r71', 'in', '2031-05-06 18:50 America/Toronto', 'They take the Ram at the same price.', '["Change the booking to the Ram."]');
+select test.h2f_call('+14165550191', null, 'in', '2031-05-06 18:40 America/Toronto', 'They asked which SUV is available on Friday.');
+select test.h2f_call('+14165550192', null, 'out', '2031-05-06 18:40 America/Toronto', 'The officer said the car stays there.', '["Call the sergeant."]');
+select test.h2f_call('+18885550193', null, 'in', '2031-05-06 18:40 America/Toronto', 'A company offered a service.', '["Call them back."]');
+select test.h2f_call('+14165550194', 'h2f_r73', 'in', '2031-05-06 18:40 America/Toronto', 'They said thanks.');
+select test.h2f_call('+14165550195', null, 'in', '2031-05-03 18:40 America/Toronto', 'They asked for a van.');
+insert into phone_activity (thread_id, kind, direction, body, started_at, sent_by, sms_kind) select id, 'text', 'out', 'The van is $90 a day for your days.', '2031-05-04 10:00 America/Toronto', test.id('h2f_admin'), 'staff' from phone_threads where number = '+14165550195';
+-- a short call after it hides nothing; after a person of ours texts, two hours are theirs
+select test.h2f_call('+14165550176', 'h2f_r71', 'in', '2031-05-06 18:56 America/Toronto', 'They are outside.', mins => 1);
+select test.h2f_call('+14165550197', null, 'in', '2031-05-06 18:40 America/Toronto', 'They asked for a truck.');
+insert into phone_activity (thread_id, kind, direction, body, started_at) select id, 'text', 'out', 'The truck is $90 a day.', '2031-05-06 18:46 America/Toronto' from phone_threads where number = '+14165550197';
+create temp table h2f_cs (n serial, got text);
+insert into h2f_cs (got) values (test.h2f_calls('2031-05-06 18:55 America/Toronto')), (test.h2f_calls('2031-05-06 19:05 America/Toronto')), (test.h2f_calls('2031-05-06 23:05 America/Toronto'));
+update agent_escalations set status = 'done', finished_at = now() where source_ref like 'call:%';
+insert into h2f_cs (got) values (test.h2f_calls('2031-05-07 09:05 America/Toronto'));
+select test.eq('REQ-1553: each answered call with something to do is one item, minutes later; not the police we called, a toll-free number, a plain thank you, or a call we wrote after',
+  (select string_agg(got, ' / ' order by n) from h2f_cs), '0191:sales:t / 0176:sales:t,0191:sales:t / 0176:sales:t,0191:sales:t / none');
+delete from agent_escalations where source_ref like 'call:%';
+-- the call itself keeps agents away for two hours; the item that came of it may write, one made before the call may not
+update phone_activity set started_at = now() - interval '20 minutes', answered_at = now() - interval '20 minutes', ended_at = now() - interval '15 minutes' where thread_id = (select id from phone_threads where number = '+14165550195') and kind = 'call';
+create temp table h2f_cg (n serial, got boolean);
+insert into h2f_cg (got) values (app.person_has_them('+14165550195'));
+insert into agent_escalations (role, source, source_ref, title, status, claimed_by, claimed_at, created_at) values ('sales', 'routine', 'call:p:' || (select id from phone_threads where number = '+14165550195') || '@1', 'x', 'running', test.id('h2f_admin'), now(), now() - interval '10 minutes');
+insert into h2f_cg (got) values (app.person_has_them('+14165550195')), (app.agent_person_asked(array['t:+14165550195'])), (app.agent_person_asked(array['t:+14165550176']));
+update agent_escalations set created_at = now() - interval '1 hour' where source_ref like 'call:%';
+insert into h2f_cg (got) values (app.person_has_them('+14165550195'));
+select test.eq('REQ-1553: only the item of that call may write within two hours of it', (select string_agg(got::text, ',' order by n) from h2f_cg), 'true,false,true,false,true');
+delete from agent_escalations where source_ref like 'call:%';
+delete from phone_activity where thread_id in (select id from phone_threads where number in ('+14165550191', '+14165550176', '+14165550192', '+18885550193', '+14165550194', '+14165550195', '+14165550197'));
+-- whose words are a car owner's
+select test.eq('REQ-1553: whose words are a car owner''s', (select string_agg(left(app.owner_words(x)::text, 1), '' order by n) from unnest(array[
+  'Hello, I recently came across your vehicle owner program.', 'I want to list my 2022 Honda car with you', 'Can you manage my vehicle for me?', 'I would like to put my Civic on your platform', 'I am planning to purchase a new vehicle for your business',
+  'My car is in the shop, I need a rental', 'Do you have a van in your fleet?', 'I want to buy the car in your fleet', 'Can I rent a car for a week?', 'Who is the owner of this car?',
+  'Can I purchase the extra insurance for the rental with your company?', 'I have trouble managing my booking for the car', 'Add a child seat to the car in your program', 'Please add my wife to the booking on the platform']) with ordinality u(x, n)), 'tttttfffffffff');
+insert into leads (kind, name, email, message, source, created_at) values ('contact', 'h2f owner a', 'h2f.owner@gmail.example.test', 'I want to list my 2022 Honda car with you', 'email', '2027-02-02 09:00 America/Toronto');
+insert into leads (kind, name, email, message, source, created_at) values ('contact', 'h2f owner b', 'h2f.owner@gmail.example.test', 'Thanks, and who pays for the tires?', 'email', '2027-02-02 09:30 America/Toronto'),
+  ('contact', 'h2f owner c', 'h2f.ownerc@gmail.example.test', 'My car is in the shop, I need a rental', 'email', '2027-02-02 09:00 America/Toronto'),
+  ('contact', 'h2f owner e', 'h2f.owner@gmail.example.test', 'How much is the Civic for Friday? I want to rent it', 'email', '2027-02-02 09:40 America/Toronto'),
+  ('owner_program', 'h2f owner d', 'h2f.ownerd@gmail.example.test', 'I will not proceed without a guarantee.', 'web', '2027-02-02 09:00 America/Toronto');
+select test.eq('REQ-1553: an email about their own car is an owner lead in any inbox, and so is the next one', (select string_agg(right(name, 1) || ':' || kind, ',' order by name) from leads where name like 'h2f owner%'), 'a:owner_program,b:owner_program,c:contact,d:owner_program,e:contact');
+create function test.h2f_own(t timestamptz) returns text language sql as $f$ select coalesce(string_agg(concat_ws(':', right(l.name, 1), c.grp, c.state, c.runs || ' of ' || c.of_runs), ',' order by l.name), 'nobody') from app.chase_rows(t) c join leads l on c.convo = 'l:' || l.id where l.name like 'h2f owner%' and l.name <> 'h2f owner c' $f$;
+create temp table h2f_ow (n serial, got text);
+insert into app_events (code, entity, payload, created_at) values ('sales_lead_reply', 'leads', jsonb_build_object('to', 'h2f.owner@gmail.example.test', 'answer', 'You pay for tires.', 'by', test.id('h2f_admin')), '2027-02-02 10:00 America/Toronto');
+insert into h2f_ow (got) values (regexp_replace(test.h2f_own('2027-02-02 12:30 America/Toronto'), '^.', 'x')), (regexp_replace(test.h2f_own('2027-02-04 12:30 America/Toronto'), '^.', 'x'));
+select app.agent_chase('2027-02-04 12:30 America/Toronto');
+insert into h2f_ow (got) select e.title || ':' || (e.detail like '%CAR OWNER%Never a rental car%') || ':' || (e.detail like '%we need them booked%') from agent_escalations e where e.source_ref in (select 'chase:l:' || id || '@2027-02-04' from leads where name like 'h2f owner%' and name <> 'h2f owner c');
+update leads set pipeline_stage = 'applied' where name like 'h2f owner%';
+insert into h2f_ow (got) values (test.h2f_own('2027-02-04 12:30 America/Toronto'));
+select test.eq('REQ-1553: an owner lead gets up to four follow-ups, as an owner, never after a no or once they applied', (select string_agg(got, ' / ' order by n) from h2f_ow),
+  'x:owner:resting:0 of 4 / x:owner:due:0 of 4 / Follow up a car owner:true:false / nobody');
+delete from agent_escalations where source_ref like 'chase:%'; update leads set status = 'closed', closed_reason = 'test' where name like 'h2f owner%';
+-- three hours after their words an agent read it and nobody answered: the other agent looks once
+insert into phone_threads (number, last_at) values ('+14165550196', now());
+insert into phone_activity (thread_id, kind, direction, quo_id, body, started_at) select id, 'text', 'in', 'h2f8003w', 'Is the Jetta still $60 a day?', '2031-05-06 09:00 America/Toronto' from phone_threads where number = '+14165550196';
+create function test.h2f_wait(t timestamptz) returns text language sql as $f$ select app.no_answer_sweep(t); select coalesce(string_agg(e.role, ','), 'none') from agent_escalations e where e.source_ref like 'wait:p:' || (select id from phone_threads where number = '+14165550196') || '@%' $f$;
+create temp table h2f_wt (n serial, got text);
+insert into h2f_wt (got) values (test.h2f_wait('2031-05-06 13:00 America/Toronto'));
+insert into agent_escalations (role, source, source_ref, title, status, created_at, finished_at, outcome) select 'sales', 'inbox', 'p:' || id || '@1', 'x', 'done', '2031-05-06 09:05 America/Toronto', '2031-05-06 09:06 America/Toronto', 'A person is on it' from phone_threads where number = '+14165550196';
+insert into h2f_wt (got) values (test.h2f_wait('2031-05-06 11:00 America/Toronto')), (test.h2f_wait('2031-05-06 13:00 America/Toronto')), (test.h2f_wait('2031-05-06 14:00 America/Toronto'));
+select test.eq('REQ-1553: still no answer after three hours and a finished run: one more, once (here only Sales is on)', (select string_agg(got, ' / ' order by n) from h2f_wt), 'none / none / sales / sales');
+delete from agent_escalations where source_ref like 'wait:%' or title = 'x'; delete from phone_activity where quo_id = 'h2f8003w';
 -- REQ-1501 (7907): the chat writes up to four times, each time something else, never on a payment page
 select test.ok('REQ-1501: four different chat messages, a welcome back, and none on a payment page or after the fourth',
   (select count(distinct public.chat_greeting('/cars', i) ->> 'text') = 4 from generate_series(1, 4) i) and public.chat_greeting('/cars', 1, true) ->> 'text' ilike 'welcome back%'

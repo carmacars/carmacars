@@ -198,7 +198,7 @@ create function test.bm_wa(p_id text, p_number text, p_text text) returns jsonb 
 create function test.bm_door(p_number text, p_kind text default 'staff', p_by uuid default null, p_sms text default null) returns jsonb language plpgsql as $$
 declare o phone_outbox := app.phone_outbox_put(p_number, 'bm wa ' || gen_random_uuid(), p_kind, p_by => p_by, p_sms_kind => p_sms);
 begin return public.server_text_door(o.id); end $$;
-create temp table bm_wa_was as select auto_reply_whatsapp a, auto_reply_whatsapp_phone_id p, staff_whatsapp_template t from program_settings limit 1;
+create temp table bm_wa_was as select auto_reply_whatsapp a, auto_reply_whatsapp_phone_id p, staff_whatsapp_template t, open_whatsapp_template n from program_settings limit 1;
 select test.bm_wa('bm-wa-1', '+16475550171', 'Do you have a Civic this weekend?');
 select test.eq('whatsapp: not connected, so our answer goes as a text', test.bm_door('+16475550171') ->> 'via', 'sms');
 update program_settings set auto_reply_whatsapp = true, auto_reply_whatsapp_phone_id = '1000000001';
@@ -246,8 +246,39 @@ create temp table bm_wa_due2 as select app.server_phone_due_pre7336(50) as r;
 select test.eq('whatsapp: a pause of Quo holds the texts only', (select (r -> 'texts' @> jsonb_build_array(jsonb_build_object('id', q.wa)))::text || '/' || (r -> 'texts' @> jsonb_build_array(jsonb_build_object('id', q.sms)))::text from bm_wa_due2, bm_wa_q q), 'true/false');
 update phone_provider_state s set quo_failed_at = w.quo_failed_at, quo_ok_at = w.quo_ok_at, quo_probe_at = w.quo_probe_at from bm_quo_was w;
 delete from auto_replies where sender = '+16475550173';
+-- REQ-1555 (8006): an agent can choose WhatsApp for anybody we know; the template opens it, and a text follows when it is not delivered
+create function test.bm_api(p_to text, p_by text, p_body text default 'bm wa api') returns text language plpgsql as $$
+declare r jsonb;
+begin r := app.api_text_send(test.id('bm_admin'), jsonb_build_object('to', p_to, 'body', p_body, 'by', p_by)); return r ->> 'goes_by';
+exception when check_violation then return sqlerrm; end $$;
+select test.eq('whatsapp: chosen, with no approved template', test.bm_api('+16475550142', 'whatsapp'), 'They did not write on WhatsApp in the last 24 hours, and our template for a first message is not approved yet: send it as a text');
+update program_settings set open_whatsapp_template = 'carmacars_message';
+select test.eq('whatsapp: chosen for somebody who wrote there, for somebody who did not, as a text, for a stranger, after STOP',
+  concat_ws('/', test.bm_api('+16475550174', 'whatsapp'), test.bm_api('+16475550171', 'whatsapp', 'bm wa start'), test.bm_api('+16475550171', null), left(test.bm_api('+16475550176', 'whatsapp'), 26), left(test.bm_api('+16475550172', 'whatsapp'), 21)),
+  'whatsapp/whatsapp/text/We do not know this number/This number opted out');
+update phone_activity set started_at = now() - interval '3 days' where quo_id in ('bm-wa-1', 'bm-wa-11');
+create temp table bm_wa_s as select id from phone_outbox where body = 'bm wa start' and want_whatsapp;
+select test.eq('whatsapp: a first message goes in the template', (select public.server_text_door(id)::text from bm_wa_s), '{"via": "whatsapp", "params": ["bm wa start"], "template": "carmacars_message"}');
+select test.eq('whatsapp: days after their WhatsApp an answer somebody writes goes there, an automatic one as a text',
+  (test.bm_door('+16475550174', p_by => test.id('bm_admin')) ->> 'template') || '/' || (test.bm_door('+16475550174') ->> 'via'), 'carmacars_message/sms');
+select public.server_phone_sent(jsonb_build_object('id', id, 'ok', true, 'quo_id', 'bm-wa-s1', 'via', 'whatsapp')) from bm_wa_s;
+select test.eq('whatsapp: a first message not delivered in 15 minutes goes as a text, once',
+  app.whatsapp_undelivered(now() + interval '14 minutes') || '/' || app.whatsapp_undelivered(now() + interval '16 minutes'), '0/1');
+select test.eq('whatsapp: and that door is the text', (select public.server_text_door(id) ->> 'via' from bm_wa_s), 'sms');
+update insurers set claims_phone = '+16475550174' where id = test.id('insurer:bm');
+select test.eq('whatsapp: an insurer gets no first message there, chosen or as an answer',
+  test.bm_api('+16475550174', 'whatsapp') || '/' || (test.bm_door('+16475550174', p_by => test.id('bm_admin')) ->> 'via'), 'An insurer gets no first WhatsApp message: send it as a text or by email/sms');
+update insurers set claims_phone = null where id = test.id('insurer:bm');
+-- one reader for a staff member's photos: the linked phone, while its link works
+update users set phone = '+16475550142' where id = test.id('bm_field') and phone is distinct from '+16475550142';
+select public.server_wa_link_seen();
+create temp table bm_wa_r as select public.server_whatsapp_linked_reads('+16475550142') as staff, public.server_whatsapp_linked_reads('+16475550174') as other;
+update phone_provider_state set wa_link_seen_at = now() - interval '4 minutes';
+select test.eq('whatsapp: the linked phone reads staff photos only, and Telnyx takes them when the link is silent',
+  (select staff || '/' || other from bm_wa_r) || '/' || public.server_whatsapp_linked_reads('+16475550142'), 'true/false/false');
+update phone_provider_state set wa_link_seen_at = null;
 select test.ok('whatsapp: only the server asks for the door and reports', not has_function_privilege('authenticated', 'public.server_text_door(uuid)', 'execute') and not has_function_privilege('anon', 'public.server_whatsapp_status(jsonb)', 'execute'));
-update program_settings set auto_reply_whatsapp = w.a, auto_reply_whatsapp_phone_id = w.p, staff_whatsapp_template = w.t from bm_wa_was w;
+update program_settings set auto_reply_whatsapp = w.a, auto_reply_whatsapp_phone_id = w.p, staff_whatsapp_template = w.t, open_whatsapp_template = w.n from bm_wa_was w;
 delete from phone_activity where quo_id like 'bm-wa-%' or quo_id = 'bm-sms-1';
 delete from phone_outbox where body like 'bm wa %' or dedupe_key = 'bm-1536:staff';
 select app.job_ops_watch(test.bm_at('14:46'));
@@ -310,6 +341,21 @@ select test.eq('every hour: the fault is one line that opens the booking',
   (select string_agg(line || ' ' || path, ';') from app.job_alert_faults(now()) where kind = 'made_again'),
   'BM again: this To do closed and was made again 3 times in six hours /admin/bookings/BM-HOURS');
 delete from tasks where title = 'BM again';
+-- REQ-1529 (7999): every To do reads like a person wrote it, whoever makes it; a crash report keeps its words
+select test.eq('a To do title is one a person would write: a job without a name, the checks of the day',
+  app.job_word('other') || '/' || (select count(*) from tasks where task_type in ('opening_checks', 'closing_checks') and title ~ '\d{4}-\d{2}-\d{2}'), 'Job/0');
+insert into tasks (queue, task_type, title, detail) values ('admin', 'bm_plain', 'Due 2027-01-05 at 09:00 PM', 'Call before 2027-01-04, 08:30 am. Ref r:2027-01-04-x'), ('admin', 'site_alert', 'BM crash 2027-01-05', null),
+  ('admin', 'bm_plain', 'The field return_at is empty', null), ('admin', 'bm_plain', 'Write to bm_ivan.smith@example.test, see my_file.pdf', null);
+select test.eq('a To do: date and time in words, a key and a crash report as they came',
+  (select string_agg(title || '|' || coalesce(detail, ''), ';' order by title) from tasks where title like 'BM crash%' or title like 'Due %' and task_type = 'bm_plain'),
+  'BM crash 2027-01-05|;Due Jan 5, 2027 at 9:00 pm|Call before Jan 4, 2027, 8:30 am. Ref r:2027-01-04-x');
+select test.eq('data health names the To do whose title is still a field name, only that one',
+  (select string_agg(line, ';') from app.job_alert_faults(now()) where kind = 'odd_title'), '"The field return_at is empty": this To do title is not written for a person');
+delete from tasks where task_type = 'bm_plain' or title = 'BM crash 2027-01-05';
+select count(app.insurer_call_todo('00000000-0000-4000-8000-000000007999', 'They said 2027-01-05 at 09:00 PM')) from generate_series(1, 3);
+select test.eq('a To do: the same line from a call is added once, in plain words',
+  (select detail from tasks where dedupe_key = 'insurer_call:00000000-0000-4000-8000-000000007999'), E'Number: \nThey said Jan 5, 2027 at 9:00 pm');
+delete from tasks where dedupe_key = 'insurer_call:00000000-0000-4000-8000-000000007999';
 
 -- ================================================================ switches
 update program_settings set notify_return_soon = false where id = (app.settings()).id;

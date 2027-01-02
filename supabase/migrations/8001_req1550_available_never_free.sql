@@ -1,4 +1,4 @@
--- 8000 (REQ-1550): a car with no booking is "available", never "free", in every message the database writes: refusals,
+-- 8001 (REQ-1550): a car with no booking is "available", never "free", in every message the database writes: refusals,
 -- offer and reminder texts, To dos, staff notices, the agents' work items and car lists, and the call answers.
 -- A partner who writes "free" is still understood (app.partner_answer_words is not touched), and "free delivery",
 -- free days and other no-charge words stay.
@@ -6,7 +6,7 @@ create function pg_temp.say(p_sig regprocedure, p_old text, p_new text) returns 
 language plpgsql as $$
 declare d text := replace(pg_get_functiondef(p_sig), chr(13), '');
 begin
-  if position(p_old in d) = 0 then raise exception '8000: the words to change are not in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '8001: the words to change are not in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
