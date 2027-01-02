@@ -19,7 +19,7 @@ import type { OwnerForecast } from '@/features/owner/forecast';
 import type { OwnerHistory } from '@/features/maintenance/model';
 import { STATUS_LABEL } from '@/features/maintenance/model';
 import type { SignStatus } from '@/features/owner-path/path';
-import { ownerNow, UPLOAD_TEXT, uploadKinds, type Stages } from '@/features/owner-stages/model';
+import { ownerNow, UPLOAD_TEXT, uploadKinds, withStageNext, type Stages } from '@/features/owner-stages/model';
 import { plateMissing } from '@/features/vehicles/plate';
 import { fmtDay, m as termMoney, payLine, pc, sinceLine, type CarTermsData } from '@/features/owner-billing/terms-shared';
 import { limitsText, type PriceLimitsData } from '@/features/rates/price-limits';
@@ -128,7 +128,7 @@ async function homePage(c: C) {
     months: monthsView(months), forecast: forecast ? forecastView(forecast) : null,
     pending: pending.slice(0, 3).map(invoiceView),
     onboarding: onboarding && untracked.length > 0 ? checklistView({ ...onboarding, cars: untracked }, 'Onboarding checklist') : null,
-    cars: home.vehicles.slice(0, 4).map((v) => carCard(v, { trackers: home.trackers_available, photo: photo[v.vehicle_id], live: live[v.vehicle_id], month: carThisMonth(months, v.vehicle_id), next: nextOf(v.vehicle_id), service: service[v.vehicle_id] ?? null }))
+    cars: withStageNext(home.vehicles.slice(0, 4), stages).map((v) => carCard(v, { trackers: home.trackers_available, photo: photo[v.vehicle_id], live: live[v.vehicle_id], month: carThisMonth(months, v.vehicle_id), next: nextOf(v.vehicle_id), service: service[v.vehicle_id] ?? null }))
   } satisfies OwnerHomePage);
 }
 
@@ -143,6 +143,7 @@ async function carsPage(c: C) {
     rpc('server_owner_car_terms', { p_by: u.id }, SR).catch(() => null) as Promise<unknown>,
     home.fleet_supplier || !home.vehicles.length ? Promise.resolve(null) : rpc('server_owner_price_limits', { p_by: u.id }, SR).catch(() => null) as Promise<unknown>,
     (await data()).ownerView(u, home)]);
+  const stages = home.kind === 'partner' || !home.vehicles.length ? null : await door<Stages>(u.id, 'ops_read', 'owner_stages', { owner_id: home.owner.id }).catch(() => null);
   const referred = (referredRaw as unknown as Array<{ vehicle_id: string; name: string | null; fleet_number: string | null; share_bps: number; days_booked_30: number; bookings_month: number; revenue_month_cents: number; revenue_3m_cents: number; share_paid_cents: number; upcoming: Array<{ pickup_at: string; return_at: string }> }> | null) ?? [];
   const toSign = ((signRaw as unknown as Array<{ link_id: string; referred: string; status: string }> | null) ?? []).filter((r) => r.status !== 'signed');
   const t = terms as CarTermsData | null;
@@ -154,7 +155,7 @@ async function carsPage(c: C) {
     partner: home.kind === 'partner',
     tabs: [{ key: 'cars', label: CARS_TAB_LABELS.cars }, { key: 'bookings', label: CARS_TAB_LABELS.bookings }, ...(referred.length ? [{ key: 'referred', label: CARS_TAB_LABELS.referred }] : [])],
     toSign: toSign.map((r) => ({ label: CARS.referralLine(r.referred), href: `/owner/referral-agreement/${r.link_id}` })),
-    cars: home.vehicles.map((v) => carCard(v, { trackers: home.trackers_available, photo: photo[v.vehicle_id], live: live[v.vehicle_id], month: carThisMonth(months, v.vehicle_id), next: nextOf(v.vehicle_id) })),
+    cars: withStageNext(home.vehicles, stages).map((v) => carCard(v, { trackers: home.trackers_available, photo: photo[v.vehicle_id], live: live[v.vehicle_id], month: carThisMonth(months, v.vehicle_id), next: nextOf(v.vehicle_id) })),
     terms: t && t.cars.length ? { note: CARS.termsNote(t.notice_days), rows: inCarsOrder(t.cars, home.vehicles).map((x) => {
       const flat = x.pay?.arrangement === 'flat_monthly';
       const f = x.scheduled[0];

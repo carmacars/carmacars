@@ -1,7 +1,7 @@
 // The owner pipeline's wording (r50, 4511). npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { actionFor, columns, daysWords, fillScript, hrefFor, ownerNow, progressLine, uploadKinds, waitsOn, type Board, type Stage, type Track } from './model.ts';
+import { actionFor, columns, daysWords, fillScript, hrefFor, ownerNow, progressLine, uploadKinds, waitsOn, withStageNext, type Board, type Stage, type Track } from './model.ts';
 
 const stage = (o: Partial<Stage>): Stage => ({ code: 'transfer', label: 'Ownership transfer', state: 'current', actor: 'owner', items: [], override: null, action: null, blockers: [],
   bring: null, where: null, where_url: null, expected: '30 to 60 minutes', call_script: 'Hi {{first_name}}', owner_text: 'Book', staff_text: 'Help', ...o });
@@ -59,8 +59,22 @@ test('days in stage and the progress line', () => {
 test('the owner uploads what the route asks for: the documents, the UVIP and certificate, the new permit', () => {
   const t = track([stage({ code: 'documents', state: 'current', items: [{ label: 'Driver\'s licence', kind: 'owner_id', done: false }, { label: 'Ownership permit', kind: 'ownership_permit', done: true }] }),
     stage({ code: 'transfer', state: 'todo', items: [{ label: 'UVIP', kind: 'uvip', done: false }, { label: 'Appointment', done: false }] }), stage({ code: 'registration', state: 'todo' })]);
-  assert.deepEqual(uploadKinds(t), ['owner_id', 'ownership_permit', 'uvip', 'new_registration']);
+  assert.deepEqual(uploadKinds(t), ['owner_id', 'ownership_permit'], 'a later step\'s papers wait for that step');
+  const later = track([t.stages[0]!, { ...t.stages[1]!, state: 'done' }, { ...t.stages[2]!, state: 'current' }]);
+  assert.deepEqual(uploadKinds(later), ['owner_id', 'ownership_permit', 'uvip', 'new_registration']);
   assert.deepEqual(uploadKinds(null), []);
+});
+
+test('REQ-474: one next step, in words that fit what is left', () => {
+  const witness = track([stage({ code: 'agreements', items: [{ label: 'Sign the agreement', done: true }, { label: 'Forms C and D signed with witnesses', done: false }], action: { owner: { label: 'Sign your agreements', href: '/owner/documents#ow-wit' } } })]);
+  assert.equal(ownerNow(witness)!.action!.label, 'Sign with your witnesses');
+  const checking = track([stage({ code: 'documents', actor: 'fleet', owner_label: 'Upload your documents', items: [{ label: 'Permit', done: false, state: 'waiting' }] })]);
+  assert.equal(ownerNow(checking)!.label, 'We check your documents');
+  const noPlate = { ...track([stage({ code: 'fleet_policy', actor: 'fleet' })]), plate: null };
+  assert.equal(ownerNow(noPlate)!.mine, true);
+  assert.equal(ownerNow(noPlate)!.action!.href, '/owner/vehicles/v#plate');
+  const [car] = withStageNext([{ vehicle_id: 'v', next: { item: 'Ownership permit', waits_on: 'owner', action: 'Upload' } }], { cars: [checking] } as never);
+  assert.deepEqual(car!.next, { item: 'We check your documents', waits_on: 'carmacars', action: null });
 });
 
 test('the board: one column a stage, Application only when a car is there', () => {

@@ -78,11 +78,22 @@ export default async function OwnerVehicle({ params, searchParams }: { params: P
     home.fleet_supplier ? Promise.resolve(null) : door<Stages>(user.id, 'ops_read', 'owner_stages', { vehicle_id: id }).catch(() => null)]) : [null, null];
   const track = stages?.cars.find((c) => c.vehicle_id === id) ?? null;
   const kinds = track ? uploadKinds(track).filter((k) => UPLOAD_TEXT[k]) : [];
-  const docState = (k: string) => track?.stages.flatMap((x) => x.items).find((i) => i.kind === k)?.done ?? false;
+  // received: the step's item says so, or a photo of it is on file (the new permit has no item of its own once sent)
+  const docState = (k: string) => (track?.stages.flatMap((x) => x.items).find((i) => i.kind === k)?.done ?? false) || !!ob?.photos.some((p) => p.vehicle_id === id && p.kind === k && p.review_status !== 'rejected');
   // 1205: the lowest and highest daily rate for this car (empty: the owner's limits for every car, or none)
   const limits = fleetCar ? null : ((await rpc('server_owner_price_limits', { p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as PriceLimitsData | null);
   const carLimits = limits?.cars.find((c) => c.vehicle_id === id) ?? null;
   const terms = fleetCar ? null : ((await rpc('server_owner_car_terms', { p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as CarTermsData | null)?.cars.find((c) => c.vehicle_id === id) ?? null;
+  // REQ-141 (5212): the plate, once the car is registered; needed before it is listed or handed over. REQ-474: first only
+  // when the car is at that point; before then it sits under the documents, so it is not the first thing asked of a new owner
+  const plateNow = !track || ['fleet_policy', 'inspection', 'listed'].includes(track.stage ?? 'listed');
+  const plate = plateMissing(v.plate) && !['exited', 'total_loss', 'declined'].includes(v.status) ? (
+
+            <section className="pt-card stack" id="plate" aria-labelledby="ow-plate-h" data-testid="owner-plate-step"><h2 className="d4" id="ow-plate-h">Add the plate</h2>
+              <p className="small">Once your car is registered, add its plate here. We need it before the car is listed on the website or handed to a renter.</p>
+              <OwnerPlateForm vehicleId={id} />
+            </section>
+  ) : null;
   const P = `/owner/vehicles/${id}`;
   const tab = sp.tab === 'bookings' || sp.tab === 'terms' || (sp.tab === 'location' && loc) ? sp.tab : 'car';
   return (
@@ -98,13 +109,7 @@ export default async function OwnerVehicle({ params, searchParams }: { params: P
       <Tabs label="This car" current={`${P}?tab=${tab}`} items={[[`${P}?tab=car`, 'Car'], [`${P}?tab=bookings`, 'Bookings'], ...(loc ? [[`${P}?tab=location`, 'Location'] as [string, string]] : []), [`${P}?tab=terms`, 'Terms and leaving']]} />
       <div className="stack-lg">
         {tab === 'car' && <>
-          {/* REQ-141 (5212): the plate, once the car is registered; needed before it is listed or handed over */}
-          {plateMissing(v.plate) && !['exited', 'total_loss', 'declined'].includes(v.status) && (
-            <section className="pt-card stack" id="plate" aria-labelledby="ow-plate-h" data-testid="owner-plate-step"><h2 className="d4" id="ow-plate-h">Add the plate</h2>
-              <p className="small">Once your car is registered, add its plate here. We need it before the car is listed on the website or handed to a renter.</p>
-              <OwnerPlateForm vehicleId={id} />
-            </section>
-          )}
+          {plateNow && plate}
           {track && <StageTracker data={stages} only={id} base="/owner" refresh={[`/owner/vehicles/${id}`]} title="Your car's steps" />}
           {!track && v.checklist && ob && <OnboardingChecklist data={ob.overview} only={id} title="Onboarding" />}
           {track && kinds.length > 0 && (
@@ -113,6 +118,7 @@ export default async function OwnerVehicle({ params, searchParams }: { params: P
               <div className="pt-uploads">{kinds.map((k) => <OwnerUpload key={k} vehicleId={id} kind={k as UploadKind} title={UPLOAD_TEXT[k]!.title} hint={UPLOAD_TEXT[k]!.hint} done={docState(k)} />)}</div>
             </section>
           )}
+          {!plateNow && plate}
           {v.checklist && v.status === 'onboarding' && !track && (
             <section className="pt-card stack" aria-labelledby="ow-up"><h2 className="d4" id="ow-up">Add photos</h2>
               <div className="pt-uploads">
