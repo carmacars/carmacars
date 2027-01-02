@@ -2007,6 +2007,7 @@
      "Notification settings: the sound switches look right again when they are on."
     ],
     "renters": [
+     "In the new app version you can pick many photos at once, and they stay when you leave the page.",
      "With your credit card's coverage, the rental and deposit are paid by that card. Choosing e-Transfer or debit switches you to the Protection Plan, and you see the new total first.",
      "Your trips show the same photo of the car as its page on the website.",
      "The chat now shows cars with photos and prices. Tap to like one, hide one or start a booking request.",
@@ -2019,6 +2020,7 @@
      "Check in with one tap if the car's last check-out photos are accurate, or upload your own.",
      "After you send your check-in, the page tells you that we have it. You do not send it twice.",
      "Once your licence and selfie are sent, we show them as received and do not ask again.",
+     "In the new app version you can sign your rental agreement and any change to it. Details we still need are asked first.",
      "If your phone app cannot take your signature, it now opens our website's signing page. Sign in there once, then sign with your finger.",
      "In the app you can add up to 24 photos at once at check-in and return, and they stay when you leave the page.",
      "The rental agreement is easier to read.",
@@ -2321,6 +2323,7 @@
    "summary": "What went live on January 2, 2027.",
    "sections": {
     "admins": [
+     "An added day no longer includes one-time extras such as flowers or a full tank, or a delivery typed in as \"Other charge\".",
      "Alerts open the exact thing: a field job, a shift, a waiting email, a payout or an urgent To do opens on its own, from the phone, the bell and the email.",
      "Receipts and automatic emails no longer say that somebody is waiting for an answer.",
      "Marketing emails skip office, machine and our own mailboxes.",
@@ -2329,8 +2332,12 @@
      "A question for you fills the screen: tap an answer, open the record, or have it ask again later."
     ],
     "staff": [
+     "One-time extras are not charged again when a renter extends. The extend page and the booking show the right price.",
      "A field job alert opens that job, finished or cancelled too. All field jobs is one tap away.",
      "An alert about a waiting email opens that email with its words and the buttons to tie it to a booking."
+    ],
+    "renters": [
+     "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend."
     ]
    }
   }

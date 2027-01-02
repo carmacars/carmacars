@@ -3408,8 +3408,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select not exists (select 1 from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id join bookings b on b.id = l.booking_id where s.voided_at is null and l.owner_revenue_cents > 0 and coalesce(b.owner_revenue_excluded, false))
 
 ### REQ-270 Sourcing follow-up: every supplier message answered, every RFQ quote logged
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: every Made-in-China quote answered and logged on the Supplier Quote Desk, Dec 26. Open: Alibaba replies since Dec 4 and Made-in-China replies since Dec 26. Both sites were signed out on Jan 1, see REQ-1181
 - Test: GAP
 - Asked: Nov 12 (chat turn 4317, 4336, 4338 and 4347)
 - Owner: "u also didnt follow up on the duns check, do the alibaba/madeinchina shit, or the seo shit, or the photos shit or the owner payouts shit | You were already working on the Alibaba and made in China quotes do you have more quotes for me that you can source from those websites from your RFQ's? | This is literally still open. I don't understand how you forgot about Alibaba and Made in China | Load made in China wtf."
@@ -3817,7 +3817,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-302 Quote Desk shows current quotes
 - Status: in progress
-- Proof: Dec 24: the Supplier Quote Desk artifact names the best confirmed price of every item, labels prices nobody confirmed, has its check date, and the 9 quotes filed under the wrong item are moved. Open: the supplier replies since Dec 4 (needs the Almash Chrome)
+- Proof: Dec 26: rebuilt as an order list, see REQ-1181. Dec 24: the Supplier Quote Desk artifact names the best confirmed price of every item, labels prices nobody confirmed, has its check date, and the 9 quotes filed under the wrong item are moved. Open: the supplier replies since Dec 4 (needs the Almash Chrome)
 - Test: GAP
 - Asked: Nov 24 (chat turn 5920)
 - Owner: "U need to get me back on made in China asap and update the quote desk and also the rental desk"
@@ -4213,8 +4213,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/src/features/forms/AuthForms.tsx has "sms_ok"
 
 ### REQ-334 Recover the tracker supplier from Made-in-China
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: the account is back; the inbox was read Dec 26. Tracker suppliers there: Shenzhen Vioneer Telematics (vioneergroup.com, model VG02G, USD 19 FOB; the full feature list needs a custom build with a USD 7,500 development fee) and Huizhou Great-Will Industrial (greatwilliot.com, USD 30 FOB; no remote door lock or door and hood alarm). Neither meets every must-have feature. Open: the supplier the owner found to match everything (told Great-Will "yes multiple" on Sep 28) is not in this inbox; look in the Alibaba messages once signed in
 - Test: GAP
 - Asked: Nov 21 (chat turn 5805; date inferred)
 - Owner: "That made in China tab is extremely important because that's where the tracker supplier was. U need to make sure I get back in there"
@@ -6391,7 +6391,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 
 ### REQ-503 Sales applicants who pass the AI interview are hired at once; AI interviews run for every role; Field passers book 10 minute slots
 - Status: in progress
-- Proof: Dec 22 (owner: "applicants that pass the AI interview for sales should be hired automatically"): migration 7395 turns hiring_auto_hire_sales on and makes on the default; supabase/tests/99_r35k_rates_location.sql checks who is and is not hired. The deploy hires nobody: older passes wait for a person. Live Dec 22 22:10Z (train4z47): the switch reads on, no applicant was hired by the deploy, no site errors in the hour. Open: the first real automatic hire. The text AI that scores the interviews is off since about Dec 21 (Cloudflare Free plan, the owner's click in docs/owner/laptop.md item 1), so no new pass can be scored until then. Earlier: AI interview for every role: web/src/features/careers/ai-interview.ts, migrations 5500 to 5509 (Fleet no longer skips it; 5509 every role books the live call). Field passers: app.townhall_field_slots makes 10 minute slots in the hour before the townhall (live check Dec 12: townhall_status lists 6 slots, one booked by a Field applicant). Declined Field applicants get the Sales referral: migrations 5500, 5505 (Refer to Sales in one click). Sales one-step hire: program_settings.hiring_auto_hire_sales (migrations 1060, 2590, 5504) works but is OFF since 5509.
+- Proof: Dec 22 (owner: "applicants that pass the AI interview for sales should be hired automatically"): migration 7395 turns hiring_auto_hire_sales on and makes on the default; supabase/tests/99_r35k_rates_location.sql checks who is and is not hired. The deploy hires nobody: older passes wait for a person. Live Dec 22 22:10Z (train4z47): the switch reads on, no applicant was hired by the deploy, no site errors in the hour. Jan 1 2027: the switch still reads on, pass mark 80. Jan 2: the scoring model answers again (REQ-836) and no finished interview waits for a score. Open: the first real automatic hire, which needs a Sales applicant to finish an interview and reach the mark. Earlier: AI interview for every role: web/src/features/careers/ai-interview.ts, migrations 5500 to 5509 (Fleet no longer skips it; 5509 every role books the live call). Field passers: app.townhall_field_slots makes 10 minute slots in the hour before the townhall (live check Dec 12: townhall_status lists 6 slots, one booked by a Field applicant). Declined Field applicants get the Sales referral: migrations 5500, 5505 (Refer to Sales in one click). Sales one-step hire: program_settings.hiring_auto_hire_sales (migrations 1060, 2590, 5504) works but is OFF since 5509.
 - Test: supabase/tests/99_r35k_rates_location.sql; supabase/tests/99_r44_calls_a.sql
 - Asked: Nov 8 (chat turns 3541, 3589; dates inferred)
 - Owner: "everyone that applies for sales that scores high enough should be auto hired, for both in person and for va. make sure ai interviews work for every single role." (3541)
@@ -6403,6 +6403,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'hire_auto_mark')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'field_call_slots')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'job_applications' and column_name = 'referred_role_id')
+- Live check: sql select not exists (select 1 from ai_interviews where state = 'submitted' and purged_at is null and submitted_at < now() - interval '7 hours')
 - Live check: sql select coalesce((select hiring_auto_hire_sales from program_settings order by effective_from desc limit 1), false)
 
 - Decision (Dec 12, coordinator, later rule wins): the Sales one-step hire of this item is superseded by REQ-674 (Dec 2): every passer of the AI interview, Sales included, books the Wednesday live call. hiring_auto_hire_sales stays off. SUPERSEDED Dec 22 by the owner ("applicants that pass the AI interview for sales should be hired automatically"): it is on. The rest of this item (AI interview for every role, Field 10 minute slots, Sales referral) is built.
@@ -6729,7 +6730,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 
 ### REQ-526 Alibaba and Made-in-China email notifications are off
 - Status: not started
-- Proof: none yet
+- Proof: none yet. Jan 1: both sites are signed out; the switches are set right after the owner signs in
 - Test: GAP
 - Asked: Nov 11 (date inferred), chat turn 3796
 - Owner: "Please turn off email notifications for Alibaba and maid in China because I'm getting spammed"
@@ -6739,7 +6740,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 
 ### REQ-527 Quote replies: delayed, no samples, ready to pay, every 30 minutes
 - Status: not started
-- Proof: none yet
+- Proof: none yet. Jan 1: both sites are signed out; the reply round runs right after the owner signs in
 - Test: GAP
 - Asked: Nov 11 (date inferred), chat turns 3800, 3802, 3906, 3921
 - Owner: "Set up a thing to reply to all of the people that submit quotes ... but give it several hours before you do those responses" | "Don't bother with samples we'll go straight to production. Tell them that we're ready to pay right away." | "Do another round of Alibaba and made in China responses every 30 minutes for today" | "If anyone is waiting on a quote, tell them that they will get it today and apologize for the delay"
@@ -10162,8 +10163,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from agreement_signoff_evidence e where nullif(e.evidence_sha256, '') is null or nullif(e.note, '') is null)
 
 ## REQ-836 Site AI on a paid API instead of the server's own model (Dec 7 2026)
-- Status: in progress
-- Proof: web/src/integrations/ai/api.ts, chain.ts, migration 6254 (spend guard), docs/owner/ai-provider.md; infra/vps/ai/warm.sh removes carmacars-llm and carmacars-stt; 7180 and infra/vps/bin/heal-agent drop the last restart_llm step Dec 24: the key is set and Workers AI answered text and speech live until the paid plan lapsed about Dec 21 (REQ-164). The free plan refuses the text model (HTTP 403, vps-ops ai-check run 51233959814); the image model and speech answer. Built: the image model answers text while the text model is refused, never an interview score (docs/owner/ai-provider.md). The local model containers are gone: none in the server's container list on Dec 23 (vps-ops db-load run 51215960019); each deploy log now says so. Left: after the release, one ai-check run with the stand-in answering; interview scores need Workers Paid (docs/owner/laptop.md, item 1).
+- Status: done
+- Proof: web/src/integrations/ai/api.ts, chain.ts, migration 6254 (spend guard), docs/owner/ai-provider.md; infra/vps/ai/warm.sh removes carmacars-llm and carmacars-stt; 7180 and infra/vps/bin/heal-agent drop the last restart_llm step Dec 24: the key is set and Workers AI answered text and speech live until the paid plan lapsed about Dec 21 (REQ-164). The free plan refuses the text model (HTTP 403, vps-ops ai-check run 51233959814); the image model and speech answer. Built: the image model answers text while the text model is refused, never an interview score (docs/owner/ai-provider.md). The local model containers are gone: none in the server's container list on Dec 23 (vps-ops db-load run 51215960019); each deploy log now says so. Jan 2 2027 (vps-ops ai-check run 53233751076): the text model answers again (HTTP 200; it refused on Dec 23), the stand-in and the image model answer too, and the week's record shows text, photo reads and speech answered by the API.
 - Test: web/src/integrations/ai/chain.test.ts (REQ-836 cases), supabase/tests/60_usage_guard_assistant.sql (section 11)
 - Asked: Dec 7 2026 01:24 UTC; 01:46 "the photos should be happening through the gemini subscription on my laptop"; 01:54 "if we already have that plan then ya just do that" and "and get rid of the local model"; earlier "It's definitely cheaper to use an AI API than to get another server. We could either use Kimi, or maybe we could switch to the Cloudflare $5 a month workers plan"
 - Owner: "Figure out what the best option is. I think it's Kimi but maybe it's Cloudflare idk and if we have a paid plan then we should dissemble the local model"
@@ -10173,7 +10174,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'ai_served' and column_name = 'usd')
 - Live check: sql select exists (select 1 from app.ai_served where provider = 'workers_ai' and ok)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6254')
-- Live check: owner only for interview scores: Cloudflare dashboard > Workers plans > Workers Paid (docs/owner/laptop.md, item 1)
 
 ### REQ-837 staff_onboarding_status hides test staff
 - Status: done
@@ -13625,11 +13625,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1181 Follow up Alibaba, OnlineJobs, Made in China; choose a forwarder
 - Status: in progress
-- Proof: docs/owner/supplier-forwarder-comparison.md (published prices of four forwarders, Dec 24) and a decision card for the owner. Open: supplier replies since Dec 4 (needs the Almash Chrome) and the forwarders' written quotes (needs his go-ahead)
+- Proof: docs/owner/supplier-forwarder-comparison.md (Dec 26: USENT Express chosen, reasons and published prices); Supplier Quote Desk rebuilt Dec 26 with the order list, shipping and totals; 19 Made-in-China follow-ups sent Dec 26, including the 11 left over from Dec 4. Open: Alibaba replies since Dec 4 (waits on the owner typing his password) and the written shipping quote (asked from USENT Express Dec 26 with the owner's yes; its terms came Dec 28 and are in the comparison, its rates were in an attachment that cannot be opened, asked again Jan 1). Jan 1: Made-in-China is signed out too, so its replies since Dec 26 wait on the same sign-in
 - Asked: Dec 15 2026 08:08 UTC (the owner)
 - Owner: "You need to do a follow-up on Alibaba and online jobs and Made in China. And then we have to find a company to use to ship everything to, have them package it all together, and then ship it here. I’m thinking like Kako Buy, for example."
+- Owner (Dec 26): "We also have to order all that stuff from China ASAP. So do another round of follow-ups on Made in China and Alibaba, and update the supplier request artifact and make that artifact easier to use and more visually appealing, and also find a freight forwarder / place to ship everything to and have it packaged together then ship it over all at once. I was thinking Kakobai, but I don't know if you know anything better, then let's go with that instead."
+- Owner (Dec 26): "you have my permission to go through with getting a quote from Kakabye or Usent or whatever."
+- Added rule (Dec 26): the Supplier Quote Desk opens on one order list with quantities, supplier and totals including shipping, duty and tax; one company in China receives every carton and ships once. Ordering and paying stay with the owner.
 - Rule: Every supplier thread has a next action and the Supplier Quote Desk is current; a forwarder comparison (Kakobuy and others) is posted for his choice. Build notes: /mnt/project-files/after-reset-dec15.md.
-- Done when: Desk current, comparison posted, decision card answered.
+- Done when: Desk current with an order list and totals, every supplier on both sites answered, one shipper chosen with a written quote.
 - Live check: owner answer the decision card that compares forwarders (Desk current, comparison posted)
 
 ### REQ-1182 Submit and index on Brave, Bing and other engines and AI sources
@@ -15255,7 +15258,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 24 2026, found by the REQ-1223 sweep
 - Owner: no direct quote; recorded from the queue doc section 16. Dec 24 2026 20:14 UTC (the owner): "do all of the ideas that I've previously noted, implement them all right now."
 - Rule: quotes from email and PDF are compared side by side.
-- Proof: supabase/migrations/7555_req1340_supplier_quotes.sql (suppliers, sourcing_items, supplier_quotes); web/src/app/admin/supplier-quotes/page.tsx; web/src/features/sourcing/{quote.ts,SupplierQuoteForm.tsx,SupplierQuotes.tsx}; connector tools in web/src/features/api-access/tools.ts; app form apps/carmacars-native/src/ui/clients/claims/SupplierQuoteForm.tsx. Live Dec 25 2026 (release 4z99): live check passes and the Admin page opens. Dec 25 2026: 12 products and 24 quotes (two low prices each, not confirmed) are loaded with the connector. Open: the other quotes, the supplier replies since Dec 4, and no supplier has been asked about Alipay or cards.
+- Proof: supabase/migrations/7555_req1340_supplier_quotes.sql (suppliers, sourcing_items, supplier_quotes); web/src/app/admin/supplier-quotes/page.tsx; web/src/features/sourcing/{quote.ts,SupplierQuoteForm.tsx,SupplierQuotes.tsx}; connector tools in web/src/features/api-access/tools.ts; app form apps/carmacars-native/src/ui/clients/claims/SupplierQuoteForm.tsx. Live Dec 25 2026 (release 4z99): live check passes and the Admin page opens. Dec 25 2026: 12 products and 24 quotes (two low prices each, not confirmed) are loaded with the connector. Open (Jan 1: both supplier sites are signed out): the other quotes, the supplier replies since Dec 4, and no supplier has been asked about Alipay or cards.
 - Test: supabase/tests/99_r50h2_expense_receipts.sql (REQ-1340 section); web/src/features/expenses/receipt-read.test.ts; web/src/features/api-access/tools.test.ts
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7555')
 - Done when: each product shows every supplier quote and payment method, unasked quotes apart, and products with no quote are listed.
@@ -15873,7 +15876,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 25 2026 00:42 UTC (the owner), with a field staff complaint about the 19 numbered photo boxes
 - Owner: "Rather than this it should just be all photos and then u sort it into angles so that fleet staff / agent can compare images for check in and check out for damages"
 - Rule: one Add photos button, no numbered boxes; the site sorts into angles (unsure ones are Other, one tap moves them; field staff are never asked to sort); a missing angle is one short line; fleet staff, Admin and the fleet agent compare check-in and check-out side by side by angle; likely new damage is a suggestion a person confirms; nothing is charged or sent by itself; photos already filed under the 19 slots show in the compare view.
-- Proof: web/src/features/field/Checklist.tsx AddPhotos, supabase/migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql
+- Proof: web/src/features/field/Checklist.tsx AddPhotos, supabase/migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql; the app: apps/carmacars-native/app/field/job/[id].tsx and src/ui/clients/booking/checklist.tsx (from 1.0.40)
 - Test: web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql
 - Done when: field staff add all photos in one pick or in a row, they are sorted, and a person can compare both sides angle by angle.
 
@@ -16272,7 +16275,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "the photos on the app don't even look like the photos on the website. Like when I say the photos on the app kind of look like again like a mashup of different styles, which is kind of annoying. They're being inconsistent with like the website."
 - Found (Dec 26): the public list and car page show the same files as the website. The mix was in the signed-in screens: one list showed a cutout on a grey stage for some cars, a photo for others and a line drawing for the rest, and that photo was the row marked cover, not always the photo of the car's card on the website. A booking or message row never had a photo at all, only a cutout or a line drawing. A card's photo was cut to 4:3 in lists, was not put at the sample car's place, and the full-size file was loaded. The home page's first car stood on an oval in place of the website's dark street.
 - Rule: a car has one picture everywhere, the photo of its card on the website (web/src/server/car-photos.ts siteCovers). Lists never mix cutouts with photos. A cutout is only for a scene (home, delivery, pull to refresh, the drive-off) and the widgets. A photo is shown 3:2 with the website's fit (lib/car-fit.ts). A car with no photo of its own shows the drawing the website shows. This changes which picture is shown, never a car's own photos.
-- Proof: web/src/server/car-photos.ts; web/src/server/car-pics.ts; web/src/lib/car-pic.ts; web/src/server/portal/data.ts (myTripPhotos); web/src/server/messenger.ts (pics); supabase/migrations/7797_req1425_booking_cars.sql; apps/carmacars-native/src/ui/look.tsx (CarStage); apps/carmacars-native/src/ui/look.tsx (CarStage: photo first, 3:2), apps/carmacars-native/src/ui/book/CarCard.tsx (the website's fit), apps/carmacars-native/src/ui/slot-scene.tsx (SceneBand: the website's street); web/src/server/car-photos.ts withCovers (Bookings, Requests and the Calendar, through web/src/server/bookings-now.ts). Website half live Dec 26 2026 (5z38): of 21 cars in Admin > Bookings, all 19 on the website show their /cars photo; closes when app 1.0.40 is on phones. Jan 1 2027: in app 1.0.41 (iPhone 38300, Android 37100), tested and next in line for the App Store; 1.0.39 waits for Apple since Dec 26. Left: the app public, then the same car looked at side by side.
+- Proof: web/src/server/car-photos.ts; web/src/server/car-pics.ts; web/src/lib/car-pic.ts; web/src/server/portal/data.ts (myTripPhotos); web/src/server/messenger.ts (pics); supabase/migrations/7797_req1425_booking_cars.sql; apps/carmacars-native/src/ui/look.tsx (CarStage); apps/carmacars-native/src/ui/look.tsx (CarStage: photo first, 3:2), apps/carmacars-native/src/ui/book/CarCard.tsx (the website's fit), apps/carmacars-native/src/ui/slot-scene.tsx (SceneBand: the website's street); web/src/server/car-photos.ts withCovers (Bookings, Requests and the Calendar, through web/src/server/bookings-now.ts). Website half live Dec 26 2026 (5z38): of 21 cars in Admin > Bookings, all 19 on the website show their /cars photo; closes when app 1.0.40 is on phones. Jan 1 2027: in app 1.0.41 (iPhone 38300, Android 37100), tested and next in line for the App Store; 1.0.39 waits for Apple since Dec 26. Left: the app public, then the same car looked at side by side; apps/carmacars-native/src/ui/renter/parts.tsx StepHead
 - Test: supabase/tests/99_booking_calendar.sql (7797); web/src/features/mobile-api/contract.test.ts (REQ-1425)
 - Done when: live, the same car shows the same photo on the website and in the app on home, the car list, the car page, a booking, a message, an owner's car, a staff list and an Admin list, looked at side by side, and the app build with the crop and the home scene is out.
 
@@ -16327,9 +16330,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 26 2026 05:34 UTC (the owner)
 - Owner: "Overlapping text and also the signing isn't working" and "Make sure to fix those issues across the whole app, not just in this one section, because I'm sure they appear in other places as well."
-- Rule: in the app a box the site scrolls takes its full height, so no words run under other words. In every signature box each stroke stays and the page holds still while the finger draws.
-- Proof: built, waits for the next app build: apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx. Jan 1 2027: in app 1.0.41 (iPhone 38300, Android 37100), tested and next in line for the App Store; 1.0.39 waits for Apple since Dec 26. A finger signature was kept whole on the iPhone Simulator. Left: the same on a real phone.
-- Test: GAP
+- Rule: in the app a box the site scrolls takes its full height, so no words run under other words. In every signature box each stroke stays and the page holds still while the finger draws; a sideways stroke never goes back.
+- Proof: built, waits for the next app build: apps/carmacars-native/plugins/with-carmacars.js, apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx. Jan 1 2027: in app 1.0.41 (iPhone 38300, Android 37100), tested and next in line for the App Store; 1.0.39 waits for Apple since Dec 26. A finger signature was kept whole on the iPhone Simulator. Left: the same on a real phone.
+- Test: apps/carmacars-native/scripts/sign-live-test.mjs, apps/carmacars-native/scripts/sim-sign.mjs, apps/carmacars-native/src/logic/app.test.ts
 - Done when: on a phone with the next build, the agreement reads cleanly and a signature of several strokes is kept.
 
 ### REQ-1436 A renter is never asked again for what they already gave (Dec 26 2026)
@@ -16642,18 +16645,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - What happens: an extension costs the booking's whole total divided by its days, times the added days (app.extension_all_in, supabase/migrations/0001_baseline_schema.sql:64306). One-time fees such as delivery are part of that total.
 - Example: CC-10993 paid $736.08 for 4 days, so 2 added days cost $368.04. That includes $56.50 of the $113 delivery fee, and the booking note says the car was picked up at the shop. The booking has not been changed.
 - Owner's choice (Dec 29 2026): "obviously don't charge delivery again".
-- Rule: the delivery and pickup fees are left out of the price of an added day (built with REQ-1518).
-- Proof: supabase/migrations/7925_req1518_an_extension_approves_itself.sql (app.booking_day_price)
-- Test: supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql
-- Done when: live, and an added day on a booking with a delivery fee costs the same as on one without it.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7925')
-- Owner (Dec 29 2026 23:28 UTC, the answer): "obviously don't charge delivery again"
 - Decided: an extension never includes the delivery fee. The short-notice fee stays (the owner did not mention it). CC-10879 was priced by hand this way.
-- Asked: Dec 28 2026 00:04 UTC (the owner: "you at least document these issues for the future")
-- What happens: an extension costs the booking's whole total divided by its days, times the added days (app.extension_all_in, supabase/migrations/0001_baseline_schema.sql:64306). One-time fees such as delivery are part of that total.
-- Example: CC-10993 paid $736.08 for 4 days, so 2 added days cost $368.04. That includes $56.50 of the $113 delivery fee, and the booking note says the car was picked up at the shop. The booking has not been changed.
-- Proof: not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.
-- Done when: the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.
+- Rule: what happens once is left out of the price of an added day: the delivery and pickup fees (7925, built with REQ-1518), extras priced per trip or by the hour, and a delivery, pickup or drop-off typed in as "Other charge" (8017). A typed charge stays in when it is rent (a rate adjustment), names a period (a day, a week) or is about delivery driving or a pickup truck.
+- Proof: supabase/migrations/7925_req1518_an_extension_approves_itself.sql and supabase/migrations/8017_req1474_one_time_fees_stay_out_of_an_added_day.sql (app.booking_day_price)
+- Test: supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql
+- Done when: live, and an added day on a booking with a delivery fee costs the same as on one without it; the same for every other one-time fee.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8017')
 
 ### REQ-1475 Changes customers asked for about the AI and the site's wording (Dec 27 2026)
 - Status: in progress
@@ -17307,9 +17304,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a return more than a day before the booked end, or more than a day after it, is refused once and asks for a tick: "The car is here and the time is right". The one-screen return, Record now, the old photos, the field checklist, the Override, the connector and the agents all meet the same check in the database. A real late return is one tap more.
 - Found with it: the tick for a very high odometer (REQ-1300) was shown on the one-screen handover but never sent, so that return stayed refused.
 - Done when: live, an early return without the confirmation is refused on each way to record one, and no return is recorded from old photos for a car that is still out.
-- Proof: built in 7982 on Jan 1 2027; waits for its release, then the check on the live site
+- Proof: built in 7982 on Jan 1 2027; waits for its release, then the check on the live site; the app side (job page and Admin Override ask for the tick) is built at f3a5e52dc for app 1.0.42: apps/carmacars-native/app/field/job/[id].tsx, src/ui/clients/common/act.tsx; the Override tick was not pressed in the app yet
 - Live check: sql select exists (select 1 from pg_proc where pronamespace = 'app'::regnamespace and proname = 'return_time_check') and pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) like '%return_time_check%'
-- Test: supabase/tests/99_overdue_returns.sql (REQ-1546)
+- Test: supabase/tests/99_overdue_returns.sql (REQ-1546); the app: apps/carmacars-native/src/logic/staff.test.ts and scripts/sign-live-test.mjs (case job)
 
 ### REQ-1551 Uber and delivery drivers get a car at $400 a week (Jan 1 2027)
 - Status: in progress
@@ -17552,8 +17549,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: an automatic text to a staff member waits while the alert on their phone or browser is tried: 5 minutes when urgent, an hour for paperwork, else 10 minutes. They opened that alert: no text. Not opened, or no alert device: the text goes. WhatsApp comes before the text once the number is connected (REQ-1536). A text a person wrote, a sign-in code and a customer's text do not wait. Curly quotes and long dashes become plain signs, because one of them makes a text cost up to twice as much.
 - Proof: supabase/migrations/7959_req1535_staff_app_first.sql; waits for its release, then the check on the live site
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'phone_outbox_zzzz_app_first' and tgenabled <> 'D') and app.text_plain(chr(8217)) = ''''
+- Live check: sql select not exists (select 1 from phone_outbox o where o.created_at > '2027-01-01 19:40+00' and app.staff_text_person(o) is not null and app.staff_text_device(app.staff_text_person(o), o.sms_kind) and o.status = 'sent' and o.sent_at < o.created_at + interval '4 minutes')
+- Live check: sql select exists (select 1 from phone_outbox o where o.created_at > '2027-01-01 19:40+00' and o.status_reason like 'not sent: they opened the alert%')
+- Live check: sql select exists (select 1 from phone_outbox o where o.created_at > '2027-01-01 19:40+00' and app.staff_text_person(o) is not null and app.staff_text_device(app.staff_text_person(o), o.sms_kind) and o.status = 'sent' and o.sent_at >= o.created_at + interval '4 minutes')
+- Live check: sql select coalesce((select length(o.body) <= 160 from phone_outbox o where o.sms_kind = 'contact_confirm' and o.created_at > '2027-01-01 19:40+00' order by o.created_at desc limit 1), false)
 - Test: supabase/tests/99_booking_moments.sql (REQ-1535), supabase/tests/99_phone_gate.sql (the welcome text fits in one part)
 - Done when: on the live site an automatic staff text whose alert was opened is not sent, one whose alert was not opened goes after its wait, and a new welcome text fits in one part.
+
+### REQ-1555 Every agent can use WhatsApp with anybody (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 8:35 pm Toronto (the owner, project chat)
+- Owner: "The WhatsApp linking shouldn't just be for messaging O1 motors and Salga City. It should be for letting all agents communicate with anybody through WhatsApp. And I just want to confirm that all agents have access to text and live chat and email and WhatsApp, right? It's not just the customer service one. And we should also name each agent. I don't know how many agents there are at the moment, but they should each have a name."
+- Here: WhatsApp. Which agent has which channel, and the names, are the agents thread's own REQ.
+- Rule: groups go through the phone link of the server, private chats through Meta's official connection (REQ-1536). The link sends no automatic answers to customers. One message gets one answer, whichever of the two sees it.
+- Rule: an agent answers on WhatsApp whoever wrote there, and can choose WhatsApp for anybody we know or who wrote to us. Not delivered: it goes as a text. STOP, one agent per person and the limits are those of texts.
+- Done when: live and connected, a renter, a lead, an owner and a staff member each have a WhatsApp conversation with an agent, one started by us reaches somebody who did not write that day, and no message gets two answers.
+- Proof: supabase/migrations/8006_req1555_whatsapp_for_every_agent.sql, web/src/server/whatsapp-intake.ts, web/src/app/api/webhooks/whatsapp/route.ts; waits for its release and for the number to be connected (the owner opens the account, REQ-1536)
+- Test: supabase/tests/99_booking_moments.sql (REQ-1555), web/src/features/phone/phone.test.ts
 
 ### REQ-1536 WhatsApp answers staff, owners and renters the way texts do (Jan 1 2027)
 - Status: in progress

@@ -35,6 +35,7 @@ export default function Verify() {
   const trip = useLoad<TripData>(`trip:${number}`, () => loadTrip(api, number));
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorAt, setErrorAt] = useState('');   // the photo or 'licence' it is about: the reason stands at that button
   const [retake, setRetake] = useState<Record<string, string | undefined>>({});
   const [taken, setTaken] = useState<Record<string, Shot | undefined>>({});
   const [sent, setSent] = useState<Record<string, number | undefined>>({});
@@ -59,9 +60,9 @@ export default function Verify() {
   // shown at once, sent with a progress bar, saved, and only then read in the background; a photo the read cannot use
   // comes back as "take it again" while the renter carries on (the website's UploadCard does the same)
   const capture = async (k: Kind, driverId: string, o: { front?: boolean; library?: boolean }) => {
-    setError(null);
-    if (!(await mayUseAi('licence'))) { setError(AI_NO.licence); return; }
     const key = `${driverId}:${k}`;
+    setError(null); setErrorAt(key);
+    if (!(await mayUseAi('licence'))) { setError(AI_NO.licence); return; }
     const shot = await takePhoto({ ...o, target: ID_TARGET_BYTES });
     if (!shot.ok) { setError(photoProblem(shot)); return; }
     setTaken((t) => ({ ...t, [key]: shot.shot }));
@@ -86,7 +87,7 @@ export default function Verify() {
     } catch { setError('The photo did not upload. Check your connection and try again.'); } finally { setBusy(null); setSent((x) => ({ ...x, [key]: undefined })); }
   };
   const saveLicence = async () => {
-    setBusy('licence'); setError(null);
+    setBusy('licence'); setError(null); setErrorAt('licence');
     const r = await api.call('trip.licence', { params: { number }, body: lic });
     setBusy(null);
     if (r.ok) { setLicSaved(true); trip.reload(); v.reload(); } else setError(r.message);
@@ -103,7 +104,6 @@ export default function Verify() {
       {path && now ? <Card testID="verify-book-now"><BookNowSteps path={path} />{path.state === 'ready' ? <BookNowButton number={number} path={path} /> : null}</Card> : null}
       {v.data?.contact ? <Card testID="verify-contact"><H2>Your contact details</H2><ContactForm initial={v.data.contact} onSaved={() => { forgetTrip(); v.reload(); trip.reload(); }} /></Card> : null}
       <Notice>{v.data?.consent ?? 'Signing the rental agreement includes your consent to identity verification.'} Our staff who verify drivers, and our insurer where required, see these images. We delete licence and face photos 90 days after your rental ends.</Notice>
-      {error ? <Notice tone="bad">{error}</Notice> : null}
       {v.data?.asks?.map((x) => <View key={x.text} testID="licence-ask"><Notice tone="warn" title={x.title}>{x.text}</Notice></View>)}
       {v.data?.confirm.map((d) => <LicenceConfirm key={d.driver_id} number={number} d={d} onChange={d.mine ? () => setChange(true) : undefined} onDone={() => { v.reload(); trip.reload(); }} />)}
       {v.data?.licence && (v.data.licence.ask || change) ? (
@@ -117,6 +117,7 @@ export default function Verify() {
             <View style={{ flex: 1 }}><Field label="Province or country" value={lic.licence_issuer} onChangeText={(x) => setLic({ ...lic, licence_issuer: x })} autoCapitalize="characters" /></View>
           </Row>
           <WhenField label="Expiry date" mode="date" value={lic.licence_expiry} onChange={(x) => setLic({ ...lic, licence_expiry: x })} />
+          {error && errorAt === 'licence' ? <Notice tone="bad">{error}</Notice> : null}
           <Button label="Save the details" variant="outline" onPress={() => void saveLicence()} busy={busy === 'licence'} disabled={lic.licence_number.trim().length < 3 || !lic.licence_expiry} />
         </View>) : null}
       {v.data?.licence?.complete && early && !now && b.status !== 'offered' ? <View testID="licence-complete"><Notice tone="ok" title="Licence received">Nothing more is needed before you accept the offer.</Notice></View> : null}
@@ -141,6 +142,7 @@ export default function Verify() {
                     <View style={{ height: 6, borderRadius: radius.pill, backgroundColor: color.track, overflow: 'hidden' }}><View style={{ width: `${sent[key]}%`, height: 6, backgroundColor: color.red }} /></View>
                     <Small style={{ marginTop: space.xs }}>{sent[key]! >= 100 ? 'Sent. Saving' : `Sending ${sent[key]}%`}</Small>
                   </View>) : null}
+                {error && errorAt === key ? <Notice tone="bad">{error}</Notice> : null}
                 <View style={{ marginTop: space.md }}>
                   <Button label={need ? 'Open the camera' : 'Take it again'} variant={need ? 'primary' : 'outline'} onPress={() => void capture(s.kind, d.driver_id, { front: s.front })} busy={busy === key} testID={`camera-${s.kind}`} />
                   {s.kind !== 'selfie' ? <Button label="Choose a photo instead" variant="outline" onPress={() => void capture(s.kind, d.driver_id, { library: true })} /> : null}

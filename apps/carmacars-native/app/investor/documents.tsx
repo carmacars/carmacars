@@ -5,13 +5,14 @@ import { DOCS, FILE_PATHS, INVESTOR_DOC_TAB_LIST, SIGN, STATEMENT, cents, day, f
 import { color, space, type } from '@/theme';
 import { Button, Empty, Notice, Screen, Small } from '@/ui/kit';
 import { DocRow, Gate, Panel, Tabs, useFile, useInvestor } from '@/ui/investor';
-import { SignForm, SignSummary, type SignDoc, type SignWords } from '@/ui/investor-sign';
+import { SignForm, type SignDoc, type SignWords } from '@/ui/investor-sign';
+import { SignSummary } from '@/ui/owner-docs';
 import { SortedList } from '@/ui/sorted-list';
 
 // Documents (app/investor/documents/page.tsx): the statements, the documents to sign, the investor's files and the
 // business documents, as four tabs. ?tab= opens one, as on the website.
 type Key = (typeof INVESTOR_DOC_TAB_LIST)[number]['key'];
-export interface SignList extends SignWords { open: Array<SignDoc & { extra?: unknown }>; signed: Array<{ id: string; title: string; method: string; signed_on: string; document_id: string | null; signed_document_id?: string | null; awaiting_countersignature?: boolean }>; summary: Array<{ label: string; value: string }> }
+export interface SignList extends SignWords { open: Array<SignDoc & { extra?: unknown }>; signed: Array<{ id: string; title: string; method: string; signed_on: string; document_id: string | null; signed_document_id?: string | null; awaiting_countersignature?: boolean }>; summary: Array<{ label: string; value: string; fix?: string | null }> }
 
 export default function Documents() {
   const { tab } = useLocalSearchParams<{ tab?: string }>();

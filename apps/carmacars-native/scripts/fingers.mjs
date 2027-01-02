@@ -25,7 +25,8 @@ async function duo(udid) {
   return {
     start: start(udid), first: 'folded', rail: true,
     poses: {
-      folded: async () => { if (open) ctl('close'); open = false; ctl('rotate', 'portrait'); },
+      // a page full of photos folds later than the tool waits on a busy Mac (Cars, each run): the app was fine seconds after
+      folded: async () => { if (open) try { ctl('close'); } catch (e) { if (!/cover screen did not become active/.test(String(e.message))) throw e; await sleep(10000); ctl('close'); } open = false; ctl('rotate', 'portrait'); },
       open: async () => { if (!open) ctl('open'); open = true; ctl('rotate', 'landscape'); },
       'open-turned': async () => { if (!open) ctl('open'); open = true; ctl('rotate', 'portrait'); }
     },
@@ -58,7 +59,7 @@ export async function touch(udid) {
     poses: { upright: () => step({ do: 'rotate', to: 'portrait' }), side: () => step({ do: 'rotate', to: 'landscape' }) },
     size: () => step({ do: 'size' }), swipe: (x1, y1, x2, y2) => step({ do: 'swipe', x1, y1, x2, y2 }), tap: (x, y) => step({ do: 'tap', x, y }),
     press: async (c) => (await step({ do: 'press', ...c })).ok, pressAt: (c) => step({ do: 'press', ...c }), place: (label, id) => step({ do: 'place', label, id }), seen: async (id) => (await step({ do: 'seen', id })).ok,
-    type: (text) => step({ do: 'type', text }), allow: () => step({ do: 'allow' }), home: () => step({ do: 'home' }), banner: async (has, file) => { const r = await step({ do: 'banner', has, file: path.resolve(file) }); return r.ok && (r.late ? 'late' : 'tapped'); }, control: (has) => step({ do: 'control', has }), there: async (has) => (await step({ do: 'there', has })).ok, tree: async () => (await step({ do: 'tree' })).tree, shot: (file) => step({ do: 'shot', file: path.resolve(file) }),
+    type: (text) => step({ do: 'type', text }), allow: () => step({ do: 'allow' }), home: () => step({ do: 'home' }), banner: async (has, file) => { const r = await step({ do: 'banner', has, file: path.resolve(file) }); return r.ok && (r.late ? 'late' : 'tapped'); }, control: (has) => step({ do: 'control', has }), there: async (has) => (await step({ do: 'there', has })).ok, tree: async () => (await step({ do: 'tree' })).tree, photos: (n, file) => step({ do: 'photos', n, file: path.resolve(file) }), shot: (file) => step({ do: 'shot', file: path.resolve(file) }),
     async stop() { await Promise.race([step({ do: 'end' }), sleep(3000)]); test.kill(); server.close(); server.closeAllConnections(); }
   };
 }

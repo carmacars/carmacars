@@ -11,7 +11,8 @@ Decided Dec 14 (REQ-164): Workers Paid lapses on Dec 21 as cancelled; Workers AI
   text model is refused: HTTP 403, "not available on the Workers Free plan". So text features were off from about Dec 21.
 - Fix (REQ-836): when the text model is refused for that reason, the image model (Qwen 3.8 27B, on the free plan) answers the text
   call. The text model is asked first each time, so a paid plan takes over by itself. Interview scores never use the stand-in: a
-  score can hire a person, and this model was not tested for it. They stay off and staff score by hand until Workers Paid is on.
+  score can hire a person, and this model was not tested for it. They were off while the text model was refused.
+- Jan 2 2027 (run 53233751076): the text model answers again (HTTP 200), so interview scores run by themselves. Why the account may use it again was not checked. If it is refused again, scores stop and staff score by hand.
 - After the deploy of this fix, `ai-check` also makes a text call to the stand-in and prints its answer.
 
 ## Models
