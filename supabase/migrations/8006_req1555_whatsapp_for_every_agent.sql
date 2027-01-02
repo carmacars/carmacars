@@ -44,6 +44,7 @@ begin
   if (p_ask or v_last.via = 'whatsapp') and v_wa > now() - interval '23 hours 50 minutes' then return 'open'; end if;
   if (p_ask or (p_written and v_last.via = 'whatsapp')) and (app.settings()).open_whatsapp_template is not null
      and length(p_body) <= 900
+     and not app.insurer_number(t.number)   -- the template names CarmaCars
      and p_body !~* '\mreply stop\M'   -- a sales follow-up has its own templates (REQ-1500)
      and (v_last.id is not null or coalesce(t.renter_id, t.owner_id, t.lead_id, t.staff_user_id) is not null) then return 'template'; end if;
   return null;
@@ -84,6 +85,7 @@ select pg_temp.patch_fn('app.api_text_send_pre7338(uuid,jsonb)'::regprocedure, $
   if lower(btrim(a ->> 'by')) = 'whatsapp' and app.whatsapp_way(t.id, true, true, v_body) is null then
     raise exception '%', case when not app.auto_reply_on('whatsapp') then 'WhatsApp is not connected yet: send it as a text'
       when (app.settings()).open_whatsapp_template is null then 'They did not write on WhatsApp in the last 24 hours, and our template for a first message is not approved yet: send it as a text'
+      when app.insurer_number(t.number) then 'An insurer gets no first WhatsApp message: send it as a text or by email'
       when length(v_body) > 900 then 'A first WhatsApp message is at most 900 characters'
       when v_body ~* '\mreply stop\M' then 'A sales follow-up does not go this way on WhatsApp: send it as a text'
       else 'We do not know this number and it never wrote to us: WhatsApp allows no first message' end using errcode = '23514';
