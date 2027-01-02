@@ -15,7 +15,7 @@ create function app.deposit_expiry_settle_due(p_now timestamptz default now())
 returns setof uuid language sql stable security definer set search_path = public, app, pg_temp as $$
   select d.id from deposits d join bookings b on b.id = d.booking_id
    where app.deposit_hold_expired(d) and d.hold_expires_at < p_now - interval '14 days'
-     and b.status::text in ('returned', 'closed', 'cancelled', 'no_show') and d.captured_cents = 0
+     and b.status::text in ('returned', 'closed', 'cancelled', 'no_show') and d.captured_cents = 0 and d.held_back_cents = 0 and not coalesce(d.held_as_charge, false)
      and app.booking_balance_open(b.id) <= 0
      and not exists (select 1 from payments p where p.booking_id = b.id and p.status = 'pending' and p.server_action is not null)
      and not exists (select 1 from claims c where c.booking_id = b.id and c.status::text not in ('closed', 'denied', 'withdrawn', 'distributed')) $$;
@@ -26,20 +26,25 @@ create function app.deposit_expiry_settle()
 returns integer language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare d deposits; b bookings; v_left bigint; v_n integer := 0;
 begin
-  for d in select x.* from deposits x where x.id in (select app.deposit_expiry_settle_due()) for update skip locked loop
-    select * into b from bookings where id = d.booking_id;
-    v_left := greatest(d.amount_cents - d.applied_cents - d.held_back_cents - d.released_cents, 0);
-    perform set_config('app.deposit_expiry', d.id::text, true);
-    update deposits set status = 'settled', released_cents = released_cents + v_left, updated_at = now() where id = d.id;
-    perform set_config('app.deposit_expiry', '', true);
-    insert into deposit_events (deposit_id, kind, amount_cents, note) values (d.id, 'released', v_left, 'Released by expiry: the card hold ended; no money moved');
-    perform app.resolve_tasks(array['approve_deposit_release', 'release_deposit', 'deposit_hold_lapsed', 'deposit_hold_expiring'], b.id, null, 'Released by expiry');
-    update tasks set status = 'done', completed_at = now(), completion_note = 'The card hold ended at the bank; recorded as released by expiry'
-     where dedupe_key = 'deposit_money_review:hold:' || d.id and status in ('open', 'in_progress', 'waiting');
-    perform app.log_booking_event(b.id, 'adjusted', b.status::text, b.status::text, null,
-      format('Deposit marked settled: released by expiry (the card hold of %s ended)', app.fmt_money(d.amount_cents)), null, 'system',
-      jsonb_build_object('deposit_id', d.id, 'released_by_expiry', true));
-    v_n := v_n + 1;
+  for d in select x.* from deposits x where x.id in (select app.deposit_expiry_settle_due())
+            and x.method = 'card_hold' and x.status = 'held' and x.captured_cents = 0 for update skip locked loop   -- rechecked on the locked row
+    begin
+      select * into b from bookings where id = d.booking_id;
+      v_left := greatest(d.amount_cents - d.applied_cents - d.held_back_cents - d.released_cents, 0);
+      perform set_config('app.deposit_expiry', d.id::text, true);
+      update deposits set status = 'settled', released_cents = released_cents + v_left, updated_at = now() where id = d.id;
+      perform set_config('app.deposit_expiry', '', true);
+      insert into deposit_events (deposit_id, kind, amount_cents, note) values (d.id, 'released', v_left, 'Released by expiry: the card hold ended; no money moved');
+      perform app.resolve_tasks(array['approve_deposit_release', 'release_deposit', 'deposit_hold_lapsed', 'deposit_hold_expiring'], b.id, null, 'Released by expiry');
+      update tasks set status = 'done', completed_at = now(), completion_note = 'The card hold ended at the bank; recorded as released by expiry'
+       where dedupe_key = 'deposit_money_review:hold:' || d.id and status in ('open', 'in_progress', 'waiting');
+      perform app.log_booking_event(b.id, 'adjusted', b.status::text, b.status::text, null,
+        format('Deposit marked settled: released by expiry (the card hold of %s ended)', app.fmt_money(d.amount_cents)), null, 'system',
+        jsonb_build_object('deposit_id', d.id, 'released_by_expiry', true));
+      v_n := v_n + 1;
+    exception when others then   -- one deposit never stops the hourly check
+      raise warning '8021: deposit % not settled: %', d.id, sqlstate;
+    end;
   end loop;
   return v_n;
 end $$;

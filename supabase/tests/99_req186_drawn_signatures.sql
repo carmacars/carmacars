@@ -112,6 +112,10 @@ select test.eq('REQ-1563: after the last try nothing is compared', jsonb_array_l
 select test.eq('REQ-1563: after the last try a person is asked',
   (select id_match from esign_sessions where id = (select v::uuid from h67_x where k = 's')) || '/'
   || (select count(*) from tasks where task_type = 'signature_id_review' and booking_id = test.h67b() and status = 'open'), 'unsure/1');
+update tasks set detail = replace(detail, 'The check did not answer in five tries', 'The model did not answer: a person checks it'), priority = 'normal' where task_type = 'signature_id_review' and booking_id = test.h67b() and status = 'open';
+select public.server_esign_id_match_set((select v::uuid from h67_x where k = 's'), 'mismatch', 'Other letters');
+select test.eq('REQ-1563: a real answer later shows on the same To do', (select (detail like '%found different against%Other letters%') || '/' || (detail like '%did not answer%') || '/' || priority
+  from tasks where task_type = 'signature_id_review' and booking_id = test.h67b() and status = 'open'), 'true/false/high');
 select public.server_esign_id_match_set((select v::uuid from h67_x where k = 's'), 'match', 'Similar');
 select test.eq('REQ-1563: a match later closes the To do', (select count(*) from tasks where task_type = 'signature_id_review' and booking_id = test.h67b() and status = 'open'), 0::bigint);
 select public.server_esign_id_match_set((select v::uuid from h67_x where k = 's'), 'mismatch', 'Different letters');

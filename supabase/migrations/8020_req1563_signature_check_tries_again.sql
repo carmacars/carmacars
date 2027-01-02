@@ -37,11 +37,16 @@ select pg_temp.patch_fn('public.server_esign_id_match_set(uuid,text,text)'::regp
   update esign_sessions set$q$);
 -- a check that answered "match" (or found no ID to compare with) closes the To do it raised earlier; one that also asks about the name stays
 select pg_temp.patch_fn('public.server_esign_id_match_set(uuid,text,text)'::regprocedure, $q$  return true;
-end$q$, $q$  if p_result = 'match' then   -- 8020
-    update tasks t set status = 'done', completed_at = now(), completion_note = 'Checked again: the signature looks like the one on the ID'
+end$q$, $q$  if p_result in ('match', 'no_id') then   -- 8020
+    update tasks t set status = 'done', completed_at = now(), completion_note = case p_result when 'match' then 'Checked again: the signature looks like the one on the ID' else 'No ID on file to compare with' end
      where t.dedupe_key = 'signature_id_review:' || s.id::text and t.status in ('open', 'in_progress', 'waiting')
        and t.task_type = 'signature_id_review' and t.title = 'Check a signature against the ID'
        and (length(t.detail) - length(replace(t.detail, 'signed with a drawn signature', ''))) = length('signed with a drawn signature');
+  elsif p_result in ('mismatch', 'unsure') then   -- the To do raised for "no answer" says the answer now
+    update tasks t set detail = regexp_replace(t.detail, '(found )unclear( against the signature on their ID: )(The model did not answer|The comparison failed|The day''s ID check allowance is used)(: a person checks it)?',
+                                  '\1' || case p_result when 'mismatch' then 'different' else 'unclear' end || '\2' || replace(left(coalesce(p_reason, ''), 200), '\', '')),
+           priority = case when p_result = 'mismatch' then 'high' else t.priority end
+     where t.dedupe_key = 'signature_id_review:' || s.id::text and t.status in ('open', 'in_progress', 'waiting');
   end if;
   return true;
 end$q$);
@@ -67,12 +72,13 @@ select pg_temp.patch_fn('public.server_esign_step(uuid,text,jsonb,text,text)'::r
 -- the five-minute tick starts the ID review job for them too
 select pg_temp.patch_fn('app.server_jobs_due_pre7573()'::regprocedure, 'or jsonb_array_length(app.licence_read_due(1)) > 0 then', 'or jsonb_array_length(app.licence_read_due(1)) > 0 or exists (select app.esign_recheck_due(1)) then');
 
--- a signature nobody compared is of no use once the rental is settled or never happened
+-- a signature nobody compared is of no use once the rental is settled or never happened (one that looked different stays)
 select pg_temp.patch_fn('app.dh_resolved_tasks_8018()'::regprocedure, $q$      when o.task_type in ('card_name_review', 'pickup_gap') then true$q$,
   $q$      when o.task_type in ('card_name_review', 'pickup_gap') then true
-      when o.task_type = 'signature_id_review' then o.st <> 'returned'   -- 8020$q$);
+      when o.task_type = 'signature_id_review' then o.st <> 'returned' and o.detail not like '% typed "%' and exists (select 1 from esign_sessions e
+           where o.dedupe_key = 'signature_id_review:' || e.id and (e.id_match = 'not_checked' or e.id_match_reason like 'The check did not answer%'))   -- 8020$q$);
 
 -- the checks that asked a person only because nothing answered are asked again now; their To do closes when the signature matches
 update esign_sessions e set id_match = 'not_checked', id_match_tries = 1, id_match_reason = 'The check did not answer yet: it is asked again by itself', id_match_at = now() - interval '1 hour'
- where e.id_match = 'unsure' and (e.id_match_reason like 'The model did not answer%' or e.id_match_reason like 'The comparison failed%' or e.id_match_reason like 'The day''s ID check allowance%')
+ where e.id_match = 'unsure' and e.signature_path is not null and e.signed_at > now() - interval '60 days' and (e.id_match_reason like 'The model did not answer%' or e.id_match_reason like 'The comparison failed%' or e.id_match_reason like 'The day''s ID check allowance%')
    and exists (select 1 from tasks t where t.dedupe_key = 'signature_id_review:' || e.id::text and t.status in ('open', 'in_progress', 'waiting'));
