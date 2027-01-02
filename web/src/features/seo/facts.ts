@@ -52,10 +52,10 @@ export const getEntityFacts = cache(async (): Promise<EntityFacts> => {
     ...(ch ? [{ name: 'Chauffeur service by the hour', path: '/chauffeur' }] : []),
     ...ix.filter((p) => p.slug === 'insurance-replacement').map((p) => ({ name: 'Insurance replacement rental', path: p.path, note: 'A car while yours is repaired; we can bill your insurer when the adjuster approves' })),
     ...(toronto ? WORK_TERMS.map((slug) => ({ name: slug === 'uber-eats-car-rental' ? 'Car rental for Uber Eats and delivery work' : 'Car rental for Uber and rideshare drivers',
-      path: hubPath('rental', slug, toronto), note: 'Weekly and monthly rates; not affiliated with or endorsed by Uber or any other platform' })) : []),
+      path: slug === 'uber-rental-car' && ix.some((p) => p.slug === 'rideshare') ? '/car-rental/rideshare' : hubPath('rental', slug, toronto), note: 'Weekly and monthly rates; not affiliated with or endorsed by Uber or any other platform' })) : []),
     { name: 'Car detailing', path: '/detailing' },
     { name: 'Auto body shop and collision repair', path: '/body-shop' },
-    ...CHAUFFEUR_OWNER_FACTS, ...TURO_FACT_ENTRIES,
+    ...CHAUFFEUR_OWNER_FACTS, ...TURO_FACT_ENTRIES.map((x) => ({ ...x, note: F(x.note) })),
     { name: 'What to do after a car accident in Ontario', path: '/accident-help', note: 'Call us first: we help with the claim, towing, repairs and a replacement rental' },
     { name: 'List your car with us (owner program)', path: '/list-your-car', note: 'We find and check the renters, take the payments and send a monthly statement' },
     // r48: the tracker's pages and the page of every service
