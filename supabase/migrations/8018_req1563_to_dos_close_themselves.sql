@@ -21,11 +21,18 @@ language sql stable security definer set search_path = public, app, pg_temp as $
      and (o.over or o.dedupe_key is distinct from 'rolling_week_due:' || o.b_id || ':' || extract(epoch from o.return_at)::bigint)
   union all
   select o.id, 'The booking is over (' || replace(o.st, '_', ' ') || ')'
-    from o where o.over and o.task_type in ('cover_buy', 'cover_missing', 'card_name_review', 'insurer_replacement_request', 'pickup_gap')
+    from o where o.over and case
+      when o.task_type in ('card_name_review', 'pickup_gap') then true
+      -- a car that came back with the plan still charged and no policy: a person decides about that money
+      when o.task_type in ('cover_buy', 'cover_missing') then o.st not in ('returned', 'closed')
+           or not exists (select 1 from booking_line_items l where l.booking_id = o.b_id and l.charge_type = 'coverage_sold' and l.voided_at is null)
+      -- an expired request still waits for the insurer (app.insurer_request_open) until the days it asked for are over
+      when o.task_type = 'insurer_replacement_request' then o.st <> 'expired' or o.return_at < now() end
   union all
   -- a card hold that ended: another deposit is there, or an Admin waived it
   select o.id, 'The deposit is taken or waived'
     from o where o.task_type in ('deposit_hold_lapsed', 'deposit_hold_expiring') and o.b_id is not null
+     and not exists (select 1 from deposits h where h.booking_id = o.b_id and h.status = 'held' and h.method = 'card_hold' and not app.deposit_hold_expired(h))
      and (o.deposit_waived_at is not null
           or exists (select 1 from deposits d where d.booking_id = o.b_id and (d.status = 'captured' or d.status = 'held' and d.method <> 'card_hold')))
   union all
@@ -80,8 +87,9 @@ select pg_temp.patch_fn('app.todo_expires_after(text)'::regprocedure, $q$then in
   $q$then interval '2 days'
               when p_type in ('opening_checks', 'closing_checks') then interval '1 day'   -- 8018
               when p_type = 'agent_over_person' then interval '2 days'
-              when p_type = 'offer_pickup_passed' then interval '3 days'
-              when p_type in ('auto_reply_handoff', 'live_rental_condition') then interval '7 days' else$q$);
+              when p_type = 'live_rental_condition' then interval '7 days'
+              when p_type = 'auto_reply_handoff' then interval '14 days' else   -- as long as the agents look back for an email that waits (app.waiting_elsewhere)
+                $q$);
 
 -- a rental the insurer pays has its coverage from the insurer (the rule of app.protection_block): no proof is asked for
 select pg_temp.patch_fn('app.manual_rental_went_out(uuid,uuid)'::regprocedure, $q$if b.booking_type <> 'owner' and coalesce(b.coverage_option, 0) not in (3, 4)$q$,

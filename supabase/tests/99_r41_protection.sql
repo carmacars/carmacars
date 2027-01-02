@@ -202,6 +202,12 @@ select test.eq('the plan: refused the day before the 19th birthday, taken on it,
 select test.ok('the switch says why', app.protection_block(test.prb('young4'), 3) like 'The Protection Plan covers drivers aged 19 to 75%');
 select test.throws('a young driver is not added while the plan is on the booking', format($$insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
   select %L, d.driver_id, 'additional', 'Yves Young', d.date_of_birth, 18, '18_to_20' from booking_drivers d where d.booking_id = %L$$, (test.prb('young2')).id, (test.prb('young4')).id), '%covers drivers aged 19 to 75%');
+-- a booking that has it from before: the driver's record can still be corrected
+set session_replication_role = replica;
+update booking_drivers set age_at_pickup = 18 where booking_id = (test.prb('young2')).id;
+set session_replication_role = origin;
+update booking_drivers set date_of_birth = date_of_birth + 3 where booking_id = (test.prb('young2')).id;
+select test.ok('an older booking with the plan keeps working', (test.prb('young2')).coverage_option = 3);
 
 delete from card_rental_coverage where issuer = 'PR Test Bank';
 update fee_defaults set amount_cents = null where fee_type_code = 'coverage_sold' and note = 'test';

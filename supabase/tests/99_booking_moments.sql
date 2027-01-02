@@ -346,7 +346,7 @@ insert into tasks (queue, task_type, title, detail, booking_id, vehicle_id, dedu
 insert into tasks (queue, task_type, title, detail, created_at) values
   ('cs', 'auto_reply_handoff', 'BS mail answered', 'From bm_asked@example.test. The automatic answer was not used: x. Reply in the inbox.', now() - interval '1 day'),
   ('cs', 'auto_reply_handoff', 'BS mail waits', 'From bm_waits@example.test. The automatic answer was not used: x. Reply in the inbox.', now() - interval '1 day'),
-  ('cs', 'auto_reply_handoff', 'BS mail old', 'From bm_old@example.test. The automatic answer was not used: x. Reply in the inbox.', now() - interval '8 days');
+  ('cs', 'auto_reply_handoff', 'BS mail old', 'From bm_old@example.test. The automatic answer was not used: x. Reply in the inbox.', now() - interval '15 days');
 insert into app_events (code, entity, payload) values ('sales_lead_reply', 'lead', '{"to": "bm_asked@example.test", "answer": "Yes"}');
 set session_replication_role = origin;
 create or replace function test.bm_self() returns text language sql stable as $$
@@ -357,14 +357,14 @@ set session_replication_role = replica;
 update bookings set status = 'returned' where booking_number = 'BM-GONE';
 update bookings set bill_to = 'insurer', insurer_id = test.id('insurer:bm'), deposit_waived_at = now(), deposit_waived_by = test.id('bm_admin'), deposit_waived_reason = 'x' where booking_number = 'BM-SELF';
 set session_replication_role = origin;
-select test.eq('closes itself: after the return, the insurer pays, the deposit waived; money still owed stays', test.bm_self(),
+select test.eq('closes itself: after the return with no plan charged, the insurer pays, the deposit waived; money still owed stays', test.bm_self(),
   'BM-GONE card_name_review, BM-GONE cover_buy, BM-GONE rolling_week_due, BM-GONE rolling_week_due 5, BM-SELF deposit_hold_lapsed, BM-SELF late_return, BM-SELF live_rental_coverage, BM-SELF live_rental_deposit, BM-SELF past_trip_open, BM-SELF rolling_week_due 5, mail answered');
 delete from tasks where title = 'BS BM-SELF rolling_week_due';   -- the sweep keeps one of two of a kind
 select app.job_todo_sweep_pre7310(now());
-select test.eq('the sweep closes them with the reason; the email nobody answered stays for 7 days',
+select test.eq('the sweep closes them with the reason; the email nobody answered stays for 14 days',
   (select string_agg(t.title || ': ' || t.completion_note, '; ' order by t.title) from tasks t where t.title in ('BS mail answered', 'BS mail old', 'BS BM-GONE cover_buy')) || '/' ||
   (select string_agg(t.title, ', ' order by t.title) from tasks t where t.title like 'BS %' and t.status = 'open' and (t.title like '%owed' or t.title like '%mail%' or t.task_type = 'card_name_review')),
-  'BS BM-GONE cover_buy: The booking is over (returned): closed by itself; BS mail answered: The email is answered: closed by itself; BS mail old: Expired: nobody needed it after 7 days'
+  'BS BM-GONE cover_buy: The booking is over (returned): closed by itself; BS mail answered: The email is answered: closed by itself; BS mail old: Expired: nobody needed it after 14 days'
   || '/BS BM-GONE rolling_week_due 5:owed, BS BM-SELF card_name_review, BS BM-SELF rolling_week_due 5:owed, BS mail waits');
 delete from tasks where title like 'BS %';
 

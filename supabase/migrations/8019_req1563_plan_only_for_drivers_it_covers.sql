@@ -18,8 +18,10 @@ create function app.booking_driver_plan_age() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare b bookings;
 begin
-  if tg_op = 'UPDATE' and new.date_of_birth is not distinct from old.date_of_birth and new.age_at_pickup is not distinct from old.age_at_pickup then return new; end if;
   select * into b from bookings where id = new.booking_id;
+  -- a date of birth first filled in, or corrected for a driver who was outside the ages already, is never blocked: it is the record
+  if tg_op = 'UPDATE' and (coalesce(old.age_at_pickup::text, old.date_of_birth::text) is null
+       or not app.plan_age_ok(coalesce(old.age_at_pickup, app.age_on(old.date_of_birth, app.local_date(b.pickup_at))))) then return new; end if;
   if b.coverage_option = 3 and b.booking_type <> 'owner' and b.status::text not in ('on_rent', 'returned', 'closed', 'cancelled', 'expired', 'declined', 'no_show')
      and not app.plan_age_ok(coalesce(new.age_at_pickup, app.age_on(new.date_of_birth, app.local_date(b.pickup_at)))) then
     raise exception 'The Protection Plan covers drivers aged 19 to 75: change the coverage of this booking first, to their own policy with OPCF 27 or credit card coverage.'
