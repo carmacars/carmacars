@@ -4,6 +4,8 @@ Listing photos, the check-in visit checklist, a field job's checklist and the fi
 
 Field check-out: Complete the return waits for the cleanliness video too; before, a return finished while the video was sending was saved without it.
 
+Messages: Send works while a file attaches. The words go with the last file as soon as it has arrived; if it does not arrive they come back to the box. Words typed meanwhile are no longer lost.
+
 ## Guides
 - none: the buttons and the steps are the same; only the waiting is gone.
 
@@ -19,3 +21,7 @@ Field check-out: Complete the return waits for the cleanliness video too; before
 
 ## For Renter
 - In the app, pick all your check-in photos at once; press Check in when you like and it sends once they have arrived.
+- Messages: press Send while a photo is attaching; your words go with it when it has arrived.
+
+## For Admin
+- Messages: press Send while a file is attaching; your words go with it when it has arrived.
