@@ -89,6 +89,9 @@ const schema = z.object({
    *  defaults to RentalCover's staging API; set RENTALCOVER_API_BASE to the production URL RentalCover gives. */
   RENTALCOVER_API_KEY: z.string().optional(),
   RENTALCOVER_API_BASE: z.string().url().default('https://api-staging.rentalcover.com'),
+  /** REQ-1527 (8028): Verifik, which says whether an Ontario driver's licence is valid (GitHub secret VERIFIK_TOKEN). Unset: no licence
+   *  is asked about and nothing waits for it. */
+  VERIFIK_TOKEN: z.string().optional(),
   QUO_PROVIDER: z.enum(['quo', 'fake']).default('fake'),
   QUO_API_KEY: z.string().optional(),
   QUO_API_BASE: z.string().url().optional(),

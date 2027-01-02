@@ -81,6 +81,7 @@ The deploy then lists what is still waiting: every production deploy ends with t
 | Feature | Open | Copy | Paste | Click |
 | --- | --- | --- | --- | --- |
 | Post ads to Facebook and Instagram | Meta Business Suite > Settings > System users | The Page access token, the Page id and Instagram account id | Admin > Settings > **Meta publishing** | Turn on |
+| Driver's licence check (Verifik) | Verifik > Settings > API Keys | The key (pick the longest life); keep credits on the account | GitHub secret `VERIFIK_TOKEN` | Add |
 | RentalCover quotes | RentalCover partner dashboard | The API key; the production URL when given | GitHub secret `RENTALCOVER_API_KEY`; variable `RENTALCOVER_API_BASE` | Add |
 | RentalCover affiliate link | The affiliate dashboard | The tracking link (and ID if it has `{id}`) | Admin > Settings > **Coverage affiliate** | Turn on |
 | Partner CRM (GoHighLevel) | GoHighLevel > Private Integrations | The Private Integration token (renew every 90 days) | Admin > Partners > the partner > **CRM** | Save |

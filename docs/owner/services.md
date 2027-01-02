@@ -20,6 +20,7 @@ CI check: `node scripts/check-services.mjs` (allow list: `scripts/services-allow
 - Google Wallet API (REQ-922): approved Dec 8 2026 to create Passes in the Google Pay and Wallet Console (case 05855360). Unlocks the stamp card and other passes in a renter's Google Wallet. Setup state: memory file carmacars-google-wallet.
 - Approvals found in the rent@ Services folder (Dec 12 read): Apple Developer Program (Dec 6) and App Store Connect API access (Dec 6, builds reach TestFlight); Twilio Business Profile approved (Dec 6); Quo US carrier registration for texting US numbers, received Dec 6 (approval not seen yet); Google Cloud paid account (Nov 14); Google Business Profile account live (Sep 17). Not approved yet: TikTok audit, Quo US registration.
 - WhatsApp on our own number: Telnyx, for WhatsApp only (REQ-1536, the owner's choice on Jan 1 2027: no monthly fee, a small fee a message on top of Meta's). Code: web/src/integrations/whatsapp.ts. Calls and texts stay with Quo and Twilio.
+- Driver's licence check with the province: Verifik (REQ-1527, the owner's choice on Jan 1 2027: about US$0.40 a check, no monthly fee). Ontario and Florida. It gets the licence number and nothing else. Code: web/src/integrations/verifik.ts.
 
 - Mailed cheques for city tickets: PostGrid Print & Mail (REQ-1552, Jan 2 2027). Built, off: no account yet, the owner opens it and pastes the key (repository secret POSTGRID_API_KEY). Code: web/src/integrations/payments/postgrid.ts. Used for nothing else.
 

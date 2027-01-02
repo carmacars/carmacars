@@ -394,6 +394,7 @@ const worker = {
     if (due.money) run('/api/jobs/money-auto');
     // the retention purge of private files (0071), once an hour on the second tick
     run('/api/jobs/cover'); // REQ-1451
+    run('/api/jobs/licence-province'); // REQ-1527
     if (plan.minute >= 5 && plan.minute < 10) run('/api/jobs/purge');
     // the usage guard (0080): Cloudflare's figures when the Worker has an analytics token, the alerts, once an hour on the third tick
     if (plan.minute >= 10 && plan.minute < 15) run('/api/jobs/usage');

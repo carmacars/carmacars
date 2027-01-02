@@ -764,11 +764,14 @@ alter table bookings enable trigger user;
 -- ================================================================ REQ-1527 (7948): the province's answer
 create function test.lic_prov(p_n text, p_result text, p_number text default 'I1234-56789-00505') returns text language sql volatile as $$
   select public.server_licence_province_record(jsonb_build_object('booking_id', test.id('booking:' || p_n), 'driver_id', test.id('driver:' || p_n), 'licence_number', p_number, 'result', p_result, 'source', 'test service')) ->> 'held' $$;
+create function test.lic_line(p_booking text, p_driver text) returns text language sql volatile as $$
+  select (c ->> 'label') || case when c ->> 'ok' is null then ', not a pass or a flag' else ', ' || (c ->> 'ok') end || ': ' || (c ->> 'detail')
+    from jsonb_array_elements(app.licence_checks(test.id('booking:' || p_booking), test.id('driver:' || p_driver))) c where c ->> 'key' = 'province' $$;
 create function test.lic_code(p_n text) returns text language sql volatile as $$
   select coalesce(app.licence_issue(test.id('booking:' || p_n), test.id('driver:' || p_n)) ->> 'code', 'none') $$;
 update program_settings set licence_auto_approve = false;
 select test.lic_id('LPV');
-select test.eq('REQ-1527: nobody asked yet: nothing waits and no line is shown', test.lic_code('LPV') || '/' || coalesce(test.lic_check('LPV', 'LPV', 'province'), 'no line'), 'none/no line');
+select test.eq('REQ-1527: nobody asked yet: nothing waits, staff read that it is not checked', test.lic_code('LPV') || '/' || test.lic_line('LPV', 'LPV'), 'none/Not checked with the province, not a pass or a flag: no answer yet');
 select test.ok('REQ-1527: nor the release of the car', app.licence_province_why(test.id('booking:LPV'), test.id('driver:LPV')) is null);
 create temp table lic_held (held text);
 insert into lic_held select test.lic_prov('LPV', 'valid');   -- its own statement: a stable function does not see a row added in the same one
@@ -830,3 +833,154 @@ select test.ok('REQ-1527: who recorded an answer and when is in the audit log', 
 select test.throws('REQ-1527: an answer we do not know is refused and prints no number', $q$select test.lic_prov('LPV', 'maybe')$q$, 'The answer or the name of the service is not one we know');
 select test.ok('REQ-1527: only the server records an answer', not has_function_privilege('authenticated', 'public.server_licence_province_record(jsonb)', 'execute')
   and not has_table_privilege('authenticated', 'public.licence_province_checks', 'insert'));
+
+-- ================================================================ REQ-1527 (8028): which licences are due for a check with the province
+create function test.lic_due(p_n text, p_now timestamptz default now()) returns text language sql volatile as $$
+  select coalesce((select province || '/' || licence_number from app.licence_province_due(100, p_now, array['ON', 'QC', 'NL']) where driver_id = test.id('driver:' || p_n)), 'no') $$;
+select test.lic_id('LPD');
+-- the photos and their reads, as old as said
+create function test.lic_age(p_age interval) returns void language sql as $$
+  update licence_reads set created_at = now() - p_age where driver_id = test.id('driver:LPD');
+  update verification_uploads set uploaded_at = now() - p_age where driver_id = test.id('driver:LPD') $$;
+select test.lic_age('1 hour');
+select test.eq('REQ-1527: a pickup far away: not due', test.lic_due('LPD'), 'no');
+update bookings set pickup_at = now() + interval '49 hours', return_at = now() + interval '121 hours' where id = test.id('booking:LPD');
+select test.eq('REQ-1527: due from 48 hours before the pickup, not before', test.lic_due('LPD') || ' ' || test.lic_due('LPD', now() + interval '2 hours'), 'no ON/I12345678900505');
+update bookings set pickup_at = now() + interval '30 hours', return_at = now() + interval '102 hours' where id = test.id('booking:LPD');
+-- a second booking of the same driver: one check, for the first pickup
+select test.mk_vehicle('CARLPE', 'lic_olga');
+select test.mk_booking('LPE', 'CARLPE', 'LPD', '2031-10-02 10:00', '2031-10-05 10:00', 'confirmed');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
+  values (test.id('booking:LPE'), test.id('driver:LPD'), 'renter', 'Lic Test Idee', date '1990-05-05', 41, '26_plus');
+update bookings set pickup_at = now() + interval '40 hours', return_at = now() + interval '112 hours' where id = test.id('booking:LPE');
+select test.eq('REQ-1527: two bookings of one driver are one paid check, for the first pickup', (select count(*) || '/' || min(booking_id::text) from app.licence_province_due(100) where driver_id = test.id('driver:LPD')), '1/' || test.id('booking:LPD'));
+-- only what a province can answer
+update licence_reads set issuer = 'PAKISTAN' where booking_id = test.id('booking:LPD');
+select test.eq('REQ-1527: a licence from outside Canada is not asked about', test.lic_due('LPD'), 'no');
+update licence_reads set issuer = 'NL', country = 'NLD' where booking_id = test.id('booking:LPD');
+select test.eq('REQ-1527: a Dutch licence is not taken for Newfoundland', test.lic_due('LPD'), 'no');
+update licence_reads set issuer = 'Québec', country = 'Canada' where booking_id = test.id('booking:LPD');
+select test.eq('REQ-1527: another province is named as it is', split_part(test.lic_due('LPD'), '/', 1), 'QC');
+select test.ok('REQ-1527: but not sent while the service does not cover it', not exists (select 1 from app.licence_province_due(100) where driver_id = test.id('driver:LPD')));
+select test.ok('REQ-1527: it says so in plain words and never stands in the way of an approval', test.lic_line('LPD', 'LPD') = 'Not checked with the province, not a pass or a flag: there is no check for the place that issued it yet'
+  and app.licence_all_pass('[{"key": "age", "ok": true}, {"key": "province", "ok": null}]') and not app.licence_all_pass('[{"key": "age", "ok": null}, {"key": "province", "ok": true}]') and not app.licence_all_pass('[{"key": "age", "ok": true}, {"key": "province", "ok": false}]'));
+update licence_reads set issuer = 'FL', country = 'USA' where booking_id = test.id('booking:LPD');
+select test.eq('REQ-1527: a Florida licence goes to Florida''s check', (select province from app.licence_province_due(100) where driver_id = test.id('driver:LPD')), 'US-FL');
+update licence_reads set country = null where booking_id = test.id('booking:LPD');
+select test.eq('REQ-1527: also when the photo gave no country', (select province from app.licence_province_due(100) where driver_id = test.id('driver:LPD')), 'US-FL');
+update licence_reads set issuer = null where booking_id = test.id('booking:LPD');
+select test.ok('REQ-1527: a place that was not read is said so', test.lic_line('LPD', 'LPD') like '%: we could not read where it was issued');
+update licence_reads set issuer = 'NY', country = 'USA' where booking_id = test.id('booking:LPD');
+select test.ok('REQ-1527: a state with no check is not sent anywhere', not exists (select 1 from app.licence_province_due(100) where driver_id = test.id('driver:LPD')));
+update licence_reads set issuer = 'ON', country = 'CAN' where booking_id = test.id('booking:LPD');
+-- a new photo is being read: wait for the other side
+update licence_reads set created_at = now() - interval '1 minute' where booking_id = test.id('booking:LPD') and side = 'licence_back';
+select test.eq('REQ-1527: not while the photos are coming in', test.lic_due('LPD'), 'no');
+select test.lic_age('1 hour');
+-- asked: not again for this rental, again after a week
+update lic_held set held = test.lic_prov('LPD', 'valid');
+select test.eq('REQ-1527: answered: not paid for twice', test.lic_due('LPD'), 'no');
+update licence_province_checks set checked_at = now() - interval '8 days' where driver_id = test.id('driver:LPD');
+select test.eq('REQ-1527: an answer of last week is asked again for a new rental', test.lic_due('LPD'), 'ON/I12345678900505');
+-- refused: asked again only once the renter sent the licence again
+update lic_held set held = test.lic_prov('LPD', 'not_valid');
+update licence_province_checks set checked_at = now() - interval '30 minutes' where driver_id = test.id('driver:LPD') and result = 'not_valid';
+select test.eq('REQ-1527: refused: not asked again by itself', test.lic_due('LPD'), 'no');
+select test.lic_age('10 minutes');
+select test.eq('REQ-1527: refused, then sent again: asked again', test.lic_due('LPD'), 'ON/I12345678900505');
+select test.lic_age('1 hour');
+update verification_uploads set uploaded_at = now() - interval '10 minutes' where driver_id = test.id('driver:LPD') and kind = 'licence_front';
+select test.eq('REQ-1527: sent again while the reader could not read it: asked again too', test.lic_due('LPD'), 'ON/I12345678900505');
+insert into licence_province_checks (driver_id, licence_number, result, source, checked_at)
+  select test.id('driver:LPD'), 'I12345678900505', 'not_valid', 'test service', now() - interval '20 minutes' - n * interval '1 minute' from generate_series(1, 4) n;
+select test.eq('REQ-1527: five answers a day for one driver is the most', test.lic_due('LPD'), 'no');
+delete from licence_province_checks where driver_id = test.id('driver:LPD');
+-- the job: a claim is written down before the service is asked; its answer replaces it
+select test.lic_age('1 hour');
+create temp table lic_ask (ask text);
+create function test.lic_claim() returns void language sql as $$
+  delete from lic_ask; insert into lic_ask select d ->> 'ask' from jsonb_array_elements(public.server_licence_province_claim('Verifik', 100)) d where d ->> 'number' = 'I12345678900505' $$;
+create function test.lic_answer(p jsonb) returns text language sql volatile as $$ select public.server_licence_province_answer(p || jsonb_build_object('ask', (select ask from lic_ask limit 1))) ->> 'ok' $$;
+create function test.lic_row() returns text language sql volatile as $$
+  select string_agg(result || '/' || counts, ',' order by checked_at, result) from licence_province_checks where driver_id = test.id('driver:LPD') $$;
+create function test.lic_open(p_type text) returns bigint language sql volatile as $$ select count(*) from tasks where task_type = p_type and status = 'open' $$;
+select test.lic_claim();
+select test.eq('REQ-1527: one claim a driver, and nothing is known yet', (select count(*) from lic_ask) || ' ' || test.lic_row() || ' ' || test.lic_code('LPD'), '1 failed/false none');
+select test.eq('REQ-1527: claimed: a second run or a crash never pays again', test.lic_due('LPD') || ' ' || test.lic_due('LPD', now() + interval '7 hours'), 'no ON/I12345678900505');
+select test.lic_answer('{"result": "valid", "reference": "826XY"}');
+select test.eq('REQ-1527: valid: counts, shown to staff', test.lic_row() || ' ' || left(test.lic_check('LPD', 'LPD', 'province'), 4), 'valid/true true');
+select test.throws('REQ-1527: one answer a claim', $q$select test.lic_answer('{"result": "not_valid"}')$q$, 'This ask is not open');
+delete from licence_province_checks where driver_id = test.id('driver:LPD');
+select test.lic_claim();
+select test.lic_answer('{"result": "not_valid"}');
+select test.eq('REQ-1527: a refusal by Verifik holds nothing while it is compared: one To do for a person, the licence stands',
+  test.lic_row() || ' ' || test.lic_code('LPD') || ' ' || (app.licence_province_why(test.id('booking:LPD'), test.id('driver:LPD')) is null) || ' ' || test.lic_open('licence_province_confirm') || ' ' || test.lic_due('LPD'), 'not_valid/false none true 1 no');
+insert into licence_province_checks (driver_id, licence_number, result, source, checked_at) values (test.id('driver:LPD'), 'I12345678900505', 'valid', 'Verifik', now() - interval '9 days');
+select test.eq('REQ-1527: an older valid answer is not shown over a newer refusal a person still looks up', test.lic_line('LPD', 'LPD'), 'Not checked with the province, not a pass or a flag: a person looks it up first');
+delete from licence_province_checks where driver_id = test.id('driver:LPD') and result = 'valid';
+select test.ok('REQ-1527: the To do holds no licence number', not exists (select 1 from tasks where task_type = 'licence_province_confirm' and regexp_replace(title || detail, '[^A-Z0-9]', '', 'g') ~ '[A-Z][0-9]{14}'));
+-- the first booking ends: the To do moves to the driver's other booking, unpaid; a person closes it: not raised again; valid closes it
+create function test.lic_confirm() returns text language sql volatile as $$
+  select coalesce(string_agg(b.booking_number || '/' || t.status, ',' order by t.created_at, b.booking_number), 'none') from tasks t join bookings b on b.id = t.booking_id where t.task_type = 'licence_province_confirm' $$;
+create temp table lic_bn as select (select booking_number from bookings where id = test.id('booking:LPD')) as d, (select booking_number from bookings where id = test.id('booking:LPE')) as e;
+set session_replication_role = replica;
+update bookings set status = 'cancelled' where id = test.id('booking:LPD');
+set session_replication_role = origin;
+select app.licence_province_confirm_sweep();
+select test.eq('REQ-1527: the booking ended: its To do closes and the driver''s next booking gets one, nothing is asked or paid again', test.lic_confirm() || ' ' || test.lic_due('LPD'), (select d || '/done,' || e || '/open no' from lic_bn));
+update tasks set status = 'done', completed_at = now(), completion_note = 'Valid on Ontario''s page' where task_type = 'licence_province_confirm' and status = 'open';
+select test.eq('REQ-1527: closed by a person: not raised again for the same answer', app.licence_province_confirm_sweep()::text, '0');
+update tasks set status = 'open', completed_at = null, completion_note = null where task_type = 'licence_province_confirm' and booking_id = test.id('booking:LPE');
+update lic_held set held = public.server_licence_province_record(jsonb_build_object('booking_id', test.id('booking:LPE'), 'driver_id', test.id('driver:LPD'), 'licence_number', 'I12345678900505', 'result', 'valid', 'source', 'Verifik')) ->> 'held';
+update licence_province_checks set checked_at = now() + interval '1 second' where driver_id = test.id('driver:LPD') and result = 'valid';
+select app.licence_province_confirm_sweep();
+select test.eq('REQ-1527: a later valid answer closes the To do by itself', test.lic_open('licence_province_confirm')::text, '0');
+set session_replication_role = replica;
+update bookings set status = 'confirmed' where id = test.id('booking:LPD');
+set session_replication_role = origin;
+delete from licence_province_checks where driver_id = test.id('driver:LPD');
+select test.lic_claim();
+select test.lic_answer('{"result": "unclear", "words": "Pending"}');
+select test.eq('REQ-1527: an unclear answer is paid too: not asked again after 7 hours', test.lic_row() || ' ' || test.lic_due('LPD', now() + interval '7 hours'), 'unclear/false no');
+delete from licence_province_checks where driver_id = test.id('driver:LPD');
+create or replace function app.licence_province_trusted(p_source text) returns boolean language sql immutable as $$ select true $$;
+select test.lic_claim();
+select test.lic_answer('{"result": "not_valid"}');
+select test.eq('REQ-1527: once it is trusted a refusal holds the licence', test.lic_row() || ' ' || test.lic_code('LPD'), 'not_valid/true province');
+delete from licence_province_checks where driver_id = test.id('driver:LPD');
+select test.lic_claim();
+select test.lic_answer('{"result": "failed", "reason": "down"}');
+select test.eq('REQ-1527: no answer once: nobody is bothered', test.lic_row() || ' ' || test.lic_open('licence_service_down'), 'failed/false 0');
+delete from licence_province_checks where driver_id = test.id('driver:LPD');
+select test.lic_claim();
+select test.lic_answer('{"result": "failed", "reason": "credits"}');
+select test.eq('REQ-1527: no credits left: one To do for the owner', test.lic_open('licence_service_down')::text, '1');
+delete from licence_province_checks where driver_id = test.id('driver:LPD');
+select test.lic_claim();
+select test.lic_answer('{"result": "valid"}');
+select test.eq('REQ-1527: and it closes with the next answer', test.lic_open('licence_service_down')::text, '0');
+delete from licence_province_checks where driver_id = test.id('driver:LPD');
+-- not a paid booking, or not a real one
+set session_replication_role = replica;   -- the switch itself needs a person and a reason; here only the list is tested
+update bookings set is_placeholder = true where id in (test.id('booking:LPD'), test.id('booking:LPE'));
+select test.eq('REQ-1527: a placeholder is never asked about', test.lic_due('LPD'), 'no');
+update bookings set is_placeholder = false where id in (test.id('booking:LPD'), test.id('booking:LPE'));
+update bookings set status = 'cancelled' where id in (test.id('booking:LPD'), test.id('booking:LPE'));
+update bookings set status = 'pending_payment', offer_approved_version = null where id in (test.id('booking:LPD'), test.id('booking:LPE'));
+select test.eq('REQ-1527: nor an offer nobody accepted', test.lic_due('LPD'), 'no');
+update bookings set current_offer_version = 2, offer_approved_version = 2, offer_approved_at = now(), offer_approved_by = test.id('lic_admin') where id = test.id('booking:LPD');
+select test.eq('REQ-1527: an accepted booking still to be paid is asked about', test.lic_due('LPD'), 'ON/I12345678900505');
+update bookings set status = 'confirmed', handed_over_at = now() where id = test.id('booking:LPD');
+select test.eq('REQ-1527: not once the car is out', test.lic_due('LPD'), 'no');
+update bookings set handed_over_at = null where id = test.id('booking:LPD');
+update renters set email = 'verify-lpd@carmacars.ca' where id = (select renter_id from bookings where id = test.id('booking:LPD'));
+select test.eq('REQ-1527: a test booking is never paid for', test.lic_due('LPD'), 'no');
+set session_replication_role = origin;
+select test.eq('REQ-1527: nor a cancelled booking', test.lic_due('LPD'), 'no');
+select test.ok('REQ-1527: only the server claims, answers and reads the list, they have licence numbers', not exists (
+  select 1 from unnest(array['public.server_licence_province_claim(text, integer)', 'public.server_licence_province_answer(jsonb)', 'app.licence_province_due(integer, timestamptz, text[])']) f, unnest(array['anon', 'authenticated']) r
+   where has_function_privilege(r, f, 'execute')) and has_function_privilege('service_role', 'public.server_licence_province_claim(text, integer)', 'execute'));
+-- the last photo of the driver goes: so do the asks, also about a number no photo had
+insert into licence_province_checks (driver_id, licence_number, result, source, counts) values (test.id('driver:LPD'), 'T12345678900505', 'failed', 'Verifik', false);
+update documents set purged_at = now() where id in (select document_id from verification_uploads where driver_id = test.id('driver:LPD') union select document_id from licence_reads where driver_id = test.id('driver:LPD'));
+select test.eq('REQ-1527: no photo left: no ask keeps a number', (select count(*) from licence_province_checks where driver_id = test.id('driver:LPD')), 0::bigint);
