@@ -2,6 +2,8 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import { storage, type Bucket } from '@/integrations/storage';
 import { visionModel } from '@/integrations/vision';
+import { heldBack } from '@/integrations/ai/chain';
+import { chainDeps } from '@/integrations/ai/links';
 import { decodeImage, shrink, smallJpegDataUrl } from '@/features/licence/barcode';
 import { DAMAGE_PROMPT, DAMAGE_SYSTEM, SORT_PROMPT, SORT_SYSTEM, parseAngle, parseDamage } from '@/features/handover/compare';
 
@@ -26,14 +28,19 @@ export async function sortHandover(booking: string): Promise<void> {
     if (!u?.model) return;
     const vision = await visionModel();
     for (const p of u.photos) {
+      // REQ-931: with today's or the month's AI used the photos wait: nothing is asked, counted or recorded as refused
+      // (every upload and every staff look at the report comes here again)
+      if (await heldBack('handover_sort', chainDeps(), false)) break;
       const img = await small(p.bucket, p.path).catch(() => null);
       if (!img) continue;
       if (!(await take())) break;
       const r = await vision.read({ purpose: 'handover_sort', imageDataUrl: smallJpegDataUrl(img, 640), system: SORT_SYSTEM, prompt: SORT_PROMPT, maxOutputTokens: 40 },
         [u.model, u.fallback_model ?? ''].filter(Boolean));
-      // no answer (allowance, timeout): left unsorted, tried again the next time
-      if (!r.ok) break;
-      await rpc('server_handover_angle' as never, { p_path: p.path, p_angle: parseAngle(r.data) } as never, SR);
+      // REQ-931: a photo the AI read (and billed) without a usable answer stays under Other, never asked again
+      const unreadable = !r.ok && r.reason === 'invalid_output' && !!r.usage;
+      // no answer (allowance, timeout, refused key): left unsorted, tried again the next time
+      if (!r.ok && !unreadable) break;
+      await rpc('server_handover_angle' as never, { p_path: p.path, p_angle: parseAngle(r.ok ? r.data : null) } as never, SR);
     }
   } catch (e) {
     console.error('handover sort', e instanceof Error ? e.name : 'error');

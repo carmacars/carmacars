@@ -1,4 +1,5 @@
 'use client';
+import { PAY_FORM } from '@/features/app-words/owner-money';
 import { useEffect, useRef, useState } from 'react';
 import { hasCardBox, loadCardJs, type CardJs } from '@/lib/card-js';
 import { scrollOption } from '@/lib/nav/same-page';
@@ -6,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { fakeConfirmAddonCard, finalizeAddonPayment, startAddonPayment, type StartedAddonPayment } from '@/server/actions/addon-pay';
 import { money } from '@/lib/format';
 import { noticeIfStale } from '@/lib/client-error/recover';
+import { reportClientError } from '@/lib/client-error/report';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // The add-on pay page's card form (migration 0079): the processor's card form in its own frame; locally the fake
@@ -43,8 +45,10 @@ export function AddonPayForm({ number, amountCents }: { number: string; amountCe
   const finish = async (intentId: string) => {
     setMsg({ kind: 'wait', text: 'Card approved. We are recording your payment.' });
     const r = await finalizeAddonPayment(number, intentId);
-    if (r.ok && r.data.ok) { router.push(`${back}?addons_paid=1`, scrollOption(`${back}?addons_paid=1`)); return; }
-    setMsg({ kind: 'error', text: r.ok ? (r.data as { message: string }).message : r.message });
+    // REQ-1475: our own step failed after the card was approved: the button stays off, so nobody pays twice
+    if (!r.ok) { setMsg({ kind: 'wait', text: PAY_FORM.unconfirmed }); return; }
+    if (r.data.ok) { router.push(`${back}?addons_paid=1`, scrollOption(`${back}?addons_paid=1`)); return; }
+    setMsg({ kind: 'error', text: (r.data as { message: string }).message });
     setBusy(false);
   };
 
@@ -61,19 +65,25 @@ export function AddonPayForm({ number, amountCents }: { number: string; amountCe
     setErrors(fe);
     if (Object.keys(fe).length) { requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()); return; }
     setBusy(true); setMsg(null);
+    // REQ-1475: set just before finish(): only an approved card may say "do not pay again"
+    let approved = false;
     try {
       if (p.provider === 'fake') {
         const c = await fakeConfirmAddonCard(number, p.intentId, { number: card.number, name, exp: card.exp });
         if (!c.ok) { setMsg({ kind: 'error', text: c.message }); setBusy(false); return; }
         if (c.data.status !== 'succeeded') { setMsg({ kind: 'error', text: c.data.error ?? 'Your card was declined.' }); setBusy(false); return; }
+        approved = true;
         await finish(p.intentId);
       } else if (box.current) {
         const r = await box.current.js.confirmPayment({ elements: box.current.elements, redirect: 'if_required', confirmParams: { payment_method_data: { billing_details: { name } }, return_url: `${location.origin}${back}/addons/pay` } });
         if (r.error) { setMsg({ kind: 'error', text: r.error.message ?? 'Your card was declined.' }); setBusy(false); return; }
+        approved = true;
         await finish(r.paymentIntent?.id ?? p.intentId);
       }
-    } catch {
-      setMsg({ kind: 'wait', text: 'Card approved. We are recording your payment. This page will update.' });
+    } catch (err) {
+      reportClientError(new Error(`pay did not finish: ${err instanceof Error ? err.message : String(err)}`));
+      if (!approved) { setMsg({ kind: 'error', text: PAY_FORM.unreachable }); setBusy(false); return; }
+      setMsg({ kind: 'wait', text: PAY_FORM.unconfirmed });
       setTimeout(() => router.refresh(), 4000);
     }
   };

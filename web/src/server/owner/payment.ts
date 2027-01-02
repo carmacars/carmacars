@@ -26,7 +26,7 @@ export async function invoiceFacts(invoiceId: string, by: string): Promise<Invoi
 export interface StartedInvoicePayment { provider: 'airwallex' | 'fake' | 'off'; intentId: string; clientSecret: string; amountCents: number; ownerName: string; ownerEmail: string }
 
 /** One PaymentIntent per invoice, amount and attempt (the idempotency key), so a reload reuses it. */
-export async function invoiceIntent(f: InvoiceFacts): Promise<Intent> {
+export async function invoiceIntent(f: InvoiceFacts, after: string | null = null): Promise<Intent> {
   const p = await payments();
   // never the customer id on file (f.customer_id, f.saved): it may belong to the closed processor (REQ-792). createCustomer finds
   // the owner's Airwallex customer or makes it.
@@ -35,7 +35,7 @@ export async function invoiceIntent(f: InvoiceFacts): Promise<Intent> {
   const i = await p.createInvoiceIntent({
     invoiceId: f.id, invoiceNumber: f.invoice_number, ownerId: f.owner_id, amountCents: f.balance_cents, customerId,
     description: `CarmaCars invoice ${f.invoice_number}, ${f.vehicle_name}`,
-    idempotencyKey: `owner-invoice:${f.id}:card:${f.balance_cents}:${attempt}`
+    idempotencyKey: `owner-invoice:${f.id}:card:${f.balance_cents}:${attempt}${after ? `:after:${after}` : ''}`
   });
   // the payment form opened, on record before anything is paid (0079)
   await intentOpened({ payment_id: i.id, purpose: 'owner_invoice', owner_invoice_id: f.id, amount_cents: i.amountCents });

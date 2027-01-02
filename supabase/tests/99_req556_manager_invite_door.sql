@@ -2641,3 +2641,383 @@ select test.eq('REQ-1564: then one To do, in the queue of Sales', (select string
 delete from agent_escalations where source_ref like 'chase:o:' || test.id('owner:rq1564_own') || '@%';
 insert into leads (kind, name, email, source, status, do_not_contact_at) values ('owner_program', 'Ona', 'owner@rq1564.test', 'web', 'closed', now());
 select test.eq('REQ-1564: an owner who asked us to stop gets nothing', app.owner_chase(pg_temp.rq1564_at(30)), 0);
+
+-- 8045 (REQ-1464, REQ-1217): a customer who wrote is answered, whatever limit, round or fault stands in between. Fixtures start with "nm1464_".
+-- It goes at the end of supabase/tests/99_req556_manager_invite_door.sql and also runs alone after helpers.sql.
+select test.suite('99 req1464 nobody waits behind a limit (8045)');
+update program_settings set api_access_enabled = true, api_calls_per_minute = 600, phone_enabled = true where id is not null;
+update agent_escalations set status = 'cancelled' where status in ('queued', 'running');
+update tasks set status = 'done', completed_at = now() where status in ('open', 'in_progress', 'waiting');
+select test.mk_user('nm1464_admin', 'admin');
+select test.mk_user('nm1464_cs', 'admin');
+insert into api_keys (user_id, name, prefix, key_hash, scopes) values (test.id('nm1464_cs'), 'nm1464 cs', 'ccak_nm1464a', encode(sha256('nm1464-secret'::bytea), 'hex'), array['admin:read', 'admin:write']);
+update agent_roles set enabled = false, user_id = null where role is not null;
+update agent_roles set user_id = test.id('nm1464_cs'), enabled = true, max_per_hour = 100 where role = 'cs';
+select test.mk_renter('nm1464_' || k, false) from unnest(array['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'n', 'i', 'j', 'k', 'l', 'm', 'o', 'q']) k;
+update renters r set mobile = '416-555-17' || (20 + n), email = 'nm1464_' || k || '@nm1464.test' from unnest(array['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'n', 'i', 'j', 'k', 'l', 'm', 'o', 'q']) with ordinality x(k, n) where r.id = test.id('renter:nm1464_' || k);
+insert into phone_threads (id, number, renter_id, last_at) select test.id('nm1464_t' || k), '+141655517' || (20 + n), test.id('renter:nm1464_' || k), now()   -- date-safe: a wait
+  from unnest(array['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'n', 'i', 'j', 'k', 'l', 'm', 'o', 'q']) with ordinality x(k, n);
+create function pg_temp.nr(k text) returns text language sql as $$ select 'r:' || test.id('renter:nm1464_' || k) $$;
+-- a text of theirs (in) or of the agent through the site (out), m minutes ago
+create function pg_temp.nt(k text, p_dir text, m integer, p_body text, p_kind text default null) returns void language plpgsql as $$
+declare v_out uuid := gen_random_uuid(); v_at timestamptz := now() - make_interval(mins => m);
+begin
+  if p_dir = 'out' and p_kind is null then
+    insert into phone_outbox (id, thread_id, to_number, body, kind, renter_id, status, sent_by, created_at) select v_out, t.id, t.number, p_body, 'staff', t.renter_id, 'sent', test.id('nm1464_cs'), v_at from phone_threads t where t.id = test.id('nm1464_t' || k);
+  end if;
+  insert into phone_activity (quo_id, kind, direction, thread_id, renter_id, body, started_at, sms_kind, sent_by, outbox_id)
+  values ('nm1464-' || k || p_dir || m, 'text', p_dir, test.id('nm1464_t' || k), test.id('renter:nm1464_' || k), p_body, v_at, p_kind, case when p_dir = 'out' and p_kind is null then test.id('nm1464_cs') end, case when p_dir = 'out' and p_kind is null then v_out end);
+end $$;
+create function pg_temp.nsend(k text, p_body text) returns text language plpgsql as $$
+begin
+  return app.api_text_send(test.id('nm1464_cs'), jsonb_build_object('to', (select number from phone_threads where id = test.id('nm1464_t' || k)), 'body', p_body)) ->> 'status';
+exception when others then return left(sqlerrm, 42);
+end $$;
+
+create function pg_temp.nop(p_op text, p_args jsonb default '{}') returns jsonb language sql as $$ select public.server_agent_op(encode(sha256('nm1464-secret'::bytea), 'hex'), p_op, p_args, 'test') $$;
+create function pg_temp.nitem(k text) returns uuid language plpgsql as $$   -- an item of this renter, taken by the agent
+declare v uuid;
+begin
+  update agent_escalations set status = 'cancelled' where status in ('queued', 'running');
+  insert into agent_escalations (role, source, source_ref, title, priority) values ('cs', 'inbox', pg_temp.nr(k) || '@1', 'nm1464 ' || k, 2) returning id into v;
+  perform pg_temp.nop('next');
+  return v;
+end $$;
+
+-- 1. the limit ------------------------------------------------------------------------------------------------------------------------------
+select pg_temp.nt('a', 'in', 60, 'What is the total for 3 days?');
+select pg_temp.nt('a', 'out', 59, 'Got your message, thanks! We''re on it.');
+select pg_temp.nitem('a') is null as x \gset
+select test.ok('an answer after our own holding line is not refused', pg_temp.nsend('a', 'It is $450.00 with tax for the 3 days.') = 'queued');
+select test.eq('and once it is on its way the next text is refused', pg_temp.nsend('a', 'Do you still want the car for the 3 days?'), 'An agent already texted this number in the');
+select pg_temp.nt('b', 'out', 300, 'The Malibu is $60 a day. Want it?');
+insert into messages (direction, channel, body, renter_id, occurred_at, status) values ('inbound', 'portal', 'nm1464 and with a child seat?', test.id('renter:nm1464_b'), now() - interval '5 minutes', 'received');   -- date-safe: a wait
+select test.eq('only the run on their conversation may: a chase or a round is refused', pg_temp.nsend('b', 'Still thinking about it?'), 'An agent already texted this number in the');
+select pg_temp.nitem('b') is null as x \gset
+select test.ok('a question in the portal may be answered by text the same day', pg_temp.nsend('b', 'Yes, the seat is $10 a day.') = 'queued');
+select pg_temp.nt('c', 'in', 400, 'How much is the Malibu?');
+select pg_temp.nt('c', 'out', 300, 'The Malibu is $60 a day. Want it?');
+select pg_temp.nitem('c') is null as x \gset
+select test.eq('a text nobody asked for stays refused', pg_temp.nsend('c', 'Still thinking about the Malibu?'), 'An agent already texted this number in the');
+select pg_temp.nt('d', 'in', 60, 'Can I keep it until Friday?');
+select pg_temp.nt('d', 'out', 59, 'Got your message, thanks! We''re on it.');
+select pg_temp.nitem('d') is null as x \gset
+select test.eq('a second holding line stays refused', pg_temp.nsend('d', 'Got your message, thanks! We''re on it.'), 'An agent already texted this number in the');
+-- the pauses of the connector and the relay read the same
+select pg_temp.nt('d', 'out', 5, 'Your return is tomorrow at 5 pm.', 'reminder');
+select test.ok('a reminder of the site after their question does not hold the answer', (public.server_message_facts(jsonb_build_object('convo', pg_temp.nr('d'))) ->> 'person_asked')::boolean
+  and (app.api_msg_thread(test.id('nm1464_cs'), jsonb_build_object('convo', pg_temp.nr('d'))) ->> 'person_asked')::boolean);
+select pg_temp.nitem('c') is null as x \gset
+select test.ok('with nobody waiting the pauses stand', not (public.server_message_facts(jsonb_build_object('convo', pg_temp.nr('c'))) ->> 'person_asked')::boolean
+  and not (app.api_msg_thread(test.id('nm1464_cs'), jsonb_build_object('convo', pg_temp.nr('c'))) ->> 'person_asked')::boolean);
+select test.ok('no conversation: nobody waits', app.customer_waits(null) is null and app.customer_waits('s:x') is null and app.number_convo(null) is null);
+select test.ok('a failed text answers nobody', app.customer_waits(pg_temp.nr('a')) is null);
+update phone_outbox set status = 'failed' where to_number = '+14165551721' and body like 'It is $450.00%';
+select test.ok('a failed text answers nobody, so they wait again', app.customer_waits(pg_temp.nr('a')) is not null);
+
+select pg_temp.nt('l', 'in', 30, 'Do you have a van?');
+select pg_temp.nt('l', 'out', 20, 'Yes, the Sienna is $95 a day.');
+select test.ok('an answer that arrived is one', app.customer_waits(pg_temp.nr('l')) is null);
+update phone_activity set status = 'undelivered' where quo_id = 'nm1464-lout20';
+select test.ok('an undelivered one is not', app.customer_waits(pg_temp.nr('l')) is not null);
+insert into messages (direction, channel, body, renter_id, sent_by, occurred_at, status) values ('outbound', 'email', 'nm1464 the Sienna is $95 a day.', test.id('renter:nm1464_l'), test.id('nm1464_cs'), now() - interval '10 minutes', 'failed');   -- date-safe: a wait
+select test.ok('nor an email that failed', app.customer_waits(pg_temp.nr('l')) is not null);
+-- words that need no answer give no free pass
+select pg_temp.nt('i', 'out', 300, 'The Malibu is $60 a day. Want it?');
+insert into messages (direction, channel, body, renter_id, occurred_at, status) values ('inbound', 'portal', 'nm1464 please do not text me about it every day', test.id('renter:nm1464_i'), now() - interval '10 minutes', 'received');   -- date-safe: a wait
+do $$
+declare v uuid := pg_temp.nitem('i'); k text := pg_temp.nr('i');
+begin
+  perform test.ok('while the run reads them they wait', app.customer_waits(k) is not null and (public.server_message_facts(jsonb_build_object('convo', k)) ->> 'person_asked')::boolean);
+  perform pg_temp.nop('finish', jsonb_build_object('id', v, 'result', 'done', 'customer', 'no_answer_needed', 'summary', 'nm1464 they asked for fewer texts'));
+  perform test.eq('no answer needed is kept on the run', (select status || ' ' || block from agent_escalations where id = v), 'done no_answer_needed');
+  perform test.ok('and nobody waits any more', app.customer_waits(k) is null);
+  v := pg_temp.nitem('i');
+  perform test.ok('so the limits stand, also in another run', pg_temp.nsend('i', 'The Malibu is still free. Want it?') like 'An agent already texted%' and not (public.server_message_facts(jsonb_build_object('convo', k)) ->> 'person_asked')::boolean);
+  insert into phone_activity (quo_id, kind, direction, thread_id, renter_id, body, started_at) values ('nm1464-i-new', 'text', 'in', test.id('nm1464_ti'), test.id('renter:nm1464_i'), 'Is the Malibu free on Friday?', clock_timestamp());   -- date-safe: now
+  perform test.ok('new words wait again', app.customer_waits(k, clock_timestamp()) is not null);
+  update renters set is_blocked = true where id = test.id('renter:nm1464_i');
+  perform test.ok('who we leave alone waits for no agent', app.customer_waits(k, clock_timestamp()) is null);
+  update renters set is_blocked = false where id = test.id('renter:nm1464_i');
+end $$;
+-- the limit on answers by email
+insert into inbound_emails (id, message_id, from_address, from_name, subject, body, received_at) values (test.id('nm1464_mail'), 'nm1464-1', 'nm1464.mail@nm1464.test', 'Nm Mail', 'A van', 'How much is a van for a week?', now() - interval '20 minutes');   -- date-safe: a wait
+insert into app_events (code, entity, entity_id, payload, dedupe_key, created_at) values ('sales_lead_reply', 'lead_reply', gen_random_uuid(), jsonb_build_object('to', 'nm1464.mail@nm1464.test', 'answer', 'Got your message, thanks! We''re on it.', 'by', test.id('nm1464_cs')), 'nm1464-mail', now() - interval '15 minutes');   -- date-safe: a wait
+create function pg_temp.nmail(p_body text) returns text language plpgsql as $$
+begin
+  return case when app.api_msg_reply(test.id('nm1464_cs'), jsonb_build_object('convo', 'e:' || test.id('nm1464_mail'), 'body', p_body)) ->> 'sent' = 'true' then 'sent' end;
+exception when others then return left(sqlerrm, 45);
+end $$;
+update agent_escalations set status = 'cancelled' where status in ('queued', 'running');
+select test.eq('by email the limit stands outside the run on that email', pg_temp.nmail('A van is $650 for a week.'), 'We already answered them in the last 24 hours');
+insert into agent_escalations (role, source, source_ref, title, priority) values ('cs', 'inbox', 'e:' || test.id('nm1464_mail') || '@1', 'nm1464 mail', 2);
+select pg_temp.nop('next') is null as x \gset
+select test.eq('a second holding line by email is refused', pg_temp.nmail('Got your message, we''ll get back to you.'), 'We already answered them in the last 24 hours');
+select test.eq('the answer by email is not refused for our own holding line', pg_temp.nmail('A van is $650 for a week.'), 'sent');
+select test.eq('and then the next one is', pg_temp.nmail('A minivan is $600 for a week.'), 'We already answered them in the last 24 hours');
+-- two agents, one customer
+select test.mk_user('nm1464_sales', 'admin');
+update agent_roles set user_id = test.id('nm1464_sales'), enabled = true where role = 'sales';
+select pg_temp.nt('m', 'in', 10, 'Can I add a driver?');
+select pg_temp.nitem('m') is null as x \gset
+insert into messages (direction, channel, body, renter_id, sent_by, occurred_at, status) values ('outbound', 'portal', 'nm1464 yes, add them on your booking page.', test.id('renter:nm1464_m'), test.id('nm1464_sales'), clock_timestamp(), 'sent');   -- date-safe: now
+do $$
+begin
+  perform app.api_msg_reply(test.id('nm1464_cs'), jsonb_build_object('convo', pg_temp.nr('m'), 'by', 'portal', 'body', 'Yes, a second driver is $10 a day.'));
+  perform test.ok('a second agent does not answer the same words again', false);
+exception when others then perform test.ok('a second agent does not answer the same words again', sqlerrm like 'Another agent has just answered%', sqlerrm);
+end $$;
+update agent_roles set user_id = null, enabled = false where role = 'sales';
+
+-- 2, 3 and 5. the queue ---------------------------------------------------------------------------------------------------------------------
+create function pg_temp.nrest(p_id uuid) returns text language sql as $$ select status || ' ' || round(extract(epoch from not_before - now()) / 60) from agent_escalations where id = p_id $$;
+select pg_temp.nt('e', 'in', 10, 'Is the Malibu free on Sunday?');
+do $$
+declare v uuid := pg_temp.nitem('e');
+begin
+  perform pg_temp.nop('finish', jsonb_build_object('id', v, 'result', 'hand_back', 'summary', 'An agent already texted this number in the last 24 hours, so nothing was sent.'));
+  perform test.eq('a limit: who waits is tried again in 3 minutes, not in 12 hours', pg_temp.nrest(v), 'queued 3');
+  v := pg_temp.nitem('c');
+  perform pg_temp.nop('finish', jsonb_build_object('id', v, 'result', 'hand_back', 'summary', 'An agent already texted this number in the last 24 hours, so nothing was sent.'));
+  perform test.eq('with nobody waiting it rests 12 hours as before', pg_temp.nrest(v), 'queued 720');
+end $$;
+select pg_temp.nt('f', 'in', 12, 'And is the deposit back?');
+insert into phone_outbox (thread_id, to_number, body, kind, renter_id, status, sent_by, created_at) select id, number, 'See you at five.', 'staff', renter_id, 'sent', test.id('nm1464_admin'), now() - interval '20 minutes' from phone_threads where id = test.id('nm1464_tf');   -- date-safe: a wait
+do $$
+declare v uuid := pg_temp.nitem('f');
+begin
+  perform pg_temp.nop('finish', jsonb_build_object('id', v, 'result', 'hand_back', 'summary', 'A person on our team wrote to them or spoke with them. What they said stands.'));
+  perform test.eq('a person wrote before their question: until 31 minutes after it, not 130', pg_temp.nrest(v), 'queued 19');
+end $$;
+do $$
+declare v uuid := pg_temp.nitem('f'); r jsonb;
+begin
+  update agent_escalations set waits = 2 where id = v;
+  r := pg_temp.nop('finish', jsonb_build_object('id', v, 'result', 'done', 'customer', 'not_answered', 'summary', 'A person of ours has them.'));
+  perform test.eq('a run that leaves them to a person of ours comes back when that time is over, and is not counted', pg_temp.nrest(v) || ', tries ' || (select waits from agent_escalations where id = v), 'queued 19, tries 2');
+end $$;
+select pg_temp.nt('g', 'in', 10, 'Where do I pick it up?');
+do $$
+declare v uuid := pg_temp.nitem('g'); r jsonb; i integer; v_done jsonb;
+begin
+  v_done := jsonb_build_object('id', v, 'result', 'done', 'customer', 'answered', 'summary', 'nm1464 somebody answered');
+  r := pg_temp.nop('finish', v_done);
+  perform test.eq('done with no answer sent: the agent has it back', (r ->> 'status') || ' ' || pg_temp.nrest(v), 'queued queued 3');
+  perform test.ok('and it is told why', (select detail like '%still have no answer of ours%' from agent_escalations where id = v));
+  for i in 1..2 loop
+    update agent_escalations set not_before = null where id = v;
+    perform pg_temp.nop('next');
+    r := pg_temp.nop('finish', v_done);
+  end loop;
+  perform test.eq('the third time a person is asked', (select status from agent_escalations where id = v)
+    || ' ' || ((select count(*) from agent_questions where escalation_id = v) + (select count(*) from tasks where related_id = v and status = 'open') > 0)::text, 'handed_back true');
+  v := pg_temp.nitem('g');
+  r := pg_temp.nop('finish', jsonb_build_object('id', v, 'result', 'done', 'customer', 'no_answer_needed', 'summary', 'a receipt'));
+  perform test.eq('words that need no answer end as done', (select status from agent_escalations where id = v), 'done');
+  v := pg_temp.nitem('g');
+  r := pg_temp.nop('finish', jsonb_build_object('id', v, 'result', 'done', 'summary', 'an older runner'));
+  perform test.eq('a runner that does not say it yet ends as before', (select status from agent_escalations where id = v), 'done');
+  v := pg_temp.nitem('c');
+  r := pg_temp.nop('finish', jsonb_build_object('id', v, 'result', 'done', 'customer', 'answered', 'summary', 'answered'));
+  perform test.eq('an answered customer ends as done', (select status from agent_escalations where id = v), 'done');
+  -- who waits goes before older work
+  update agent_escalations set status = 'cancelled' where status in ('queued', 'running');
+  insert into agent_escalations (role, source, source_ref, title, priority, created_at) values ('cs', 'todo', 'nm1464-old', 'nm1464 an older to do', 2, now() - interval '3 hours'),
+    ('cs', 'chat', test.id('nm1464_x')::text, 'nm1464 who waits', 3, now());
+  perform test.eq('who waits goes before an older To do', pg_temp.nop('next') #>> '{item,title}', 'nm1464 who waits');
+  update agent_escalations set status = 'cancelled' where status in ('queued', 'running');
+end $$;
+
+-- 4. a failed run ---------------------------------------------------------------------------------------------------------------------------
+select pg_temp.nt('h', 'in', 12, 'Do you have a van?');
+insert into agent_escalations (role, source, source_ref, title, status, outcome, created_at, finished_at) select 'cs', 'inbox', pg_temp.nr('h') || '@' || floor(extract(epoch from a.started_at))::bigint, 'nm1464 h', 'failed', 'The agent stopped (code -1).', now() - interval '8 minutes', now() - interval '4 minutes' from phone_activity a where a.quo_id = 'nm1464-hin12';   -- date-safe: a wait
+create function pg_temp.nwaits() returns boolean language sql as $$ select exists (select 1 from app.agent_waits(test.id('nm1464_admin'), now()) w where w.convo = pg_temp.nr('h')) $$;
+select test.ok('a failed run is tried again after 3 minutes', pg_temp.nwaits());
+update agent_escalations set status = 'handed_back' where title = 'nm1464 h';
+select test.ok('one handed to a person after 30, as before', not pg_temp.nwaits());
+delete from agent_escalations where title = 'nm1464 h';
+
+-- 6. one fault never stops the round --------------------------------------------------------------------------------------------------------
+create function pg_temp.nbreak() returns trigger language plpgsql as $$
+begin
+  if new.title like '%nm1464 broken%' or new.source_ref like pg_temp.nr('e') || '@%' then raise exception 'nm1464 broken'; end if;
+  return new;
+end $$;
+create trigger nm1464_break before insert on agent_escalations for each row execute function pg_temp.nbreak();
+insert into tasks (queue, task_type, title, priority, created_at) values ('cs', 'nm1464_check', 'nm1464 broken', 'urgent', now() - interval '40 minutes'), ('cs', 'nm1464_check', 'nm1464 sound', 'urgent', now() - interval '30 minutes');   -- date-safe: older than the 20-minute wait
+do $$
+begin
+  perform app.agent_sweep();
+  perform test.ok('one To do that fails leaves the next To do in the queue', exists (select 1 from agent_escalations where title = 'To do: nm1464 sound' and status = 'queued'));
+  perform test.ok('a conversation and a To do that fail leave the other customers in the queue', exists (select 1 from agent_escalations where source_ref like pg_temp.nr('h') || '@%' and status = 'queued')
+    and not exists (select 1 from agent_escalations where source_ref like pg_temp.nr('e') || '@%' and status = 'queued'));
+exception when others then perform test.ok('a conversation and a To do that fail leave the other customers in the queue', false, sqlerrm);
+end $$;
+drop trigger nm1464_break on agent_escalations;
+
+-- 7. the alert ------------------------------------------------------------------------------------------------------------------------------
+create function pg_temp.nalert(k text) returns bigint language sql as $$ select count(*) from app_events where payload ->> 'rule' = 'staff_unanswered' and payload ->> 'alert_title' ilike 'nm1464 ' || k || ' is waiting%' $$;
+update phone_threads set name = 'Nm1464 N' where id = test.id('nm1464_tn');
+select pg_temp.nt('n', 'in', 3, 'Hello?');
+select app.job_unanswered();
+select test.eq('three minutes: no alert yet', pg_temp.nalert('n'), 0::bigint);
+select pg_temp.nt('n', 'in', 22, 'Is anybody there?');
+select app.job_unanswered();
+select test.eq('each new text does not start the 15 minutes again', pg_temp.nalert('n'), 1::bigint);
+select test.ok('the alert says how long they have waited', (select payload::text like '%waiting for 22 minutes: Hello?%' from app_events where payload ->> 'rule' = 'staff_unanswered' and payload ->> 'alert_title' ilike 'nm1464 n is waiting%'));
+select pg_temp.nt('n', 'in', -10, 'Hello??');
+select app.job_unanswered(now() + interval '30 minutes');
+select test.eq('another text in the same wait gives no second alert', pg_temp.nalert('n'), 1::bigint);
+select test.mk_renter('nm1464_p', false);
+update renters set mobile = '416-555-1749', email = 'nm1464_p@nm1464.test' where id = test.id('renter:nm1464_p');
+select test.mk_owner('nm1464_own');
+select test.mk_vehicle('nm1464_car', 'nm1464_own');
+select test.mk_booking('NM1464-1', 'nm1464_car', 'nm1464_p', '2029-05-01 10:00', '2029-05-04 10:00', 'confirmed');
+update bookings set notes = 'Only a person writes to this renter.' where booking_number = 'NM1464-1';
+insert into messages (direction, channel, body, renter_id, occurred_at, status) values ('inbound', 'portal', 'nm1464 are you there?', test.id('renter:nm1464_p'), now() - interval '20 minutes', 'received');   -- date-safe: a wait
+select app.job_unanswered_elsewhere();
+select test.eq('a renter only a person writes to raises the alert in the portal too', pg_temp.nalert('p'), 1::bigint);
+-- what it costs: one person with 3,000 texts and 300 others who wait. Counted in calls, not in seconds; taken away again inside the function.
+create function pg_temp.ncalls() returns text language plpgsql as $$
+declare v_raw oid := 'app.msg_items_raw(text,integer)'::regprocedure; v_talks oid := 'app.msg_talks(text,text,text,text)'::regprocedure; v_since oid := 'app.text_waits_since(uuid,timestamptz)'::regprocedure; a bigint[]; b bigint[]; n bigint; v text := '';
+begin
+  perform set_config('track_functions', 'all', true);
+  update agent_escalations set status = 'cancelled' where status in ('queued', 'running');
+  insert into phone_activity (quo_id, kind, direction, thread_id, renter_id, body, started_at, sms_kind) select 'nm1464-many' || i, 'text', case when i % 2 = 0 then 'in' else 'out' end, test.id('nm1464_to'), test.id('renter:nm1464_o'), 'nm1464 words ' || i,
+    now() - make_interval(mins => i), case when i % 2 = 1 then 'staff' end from generate_series(20, 3019) i;   -- date-safe: a wait
+  insert into phone_threads (id, number, last_at) select test.id('nm1464_w' || i), '+1416554' || lpad(i::text, 4, '0'), now() from generate_series(1, 300) i;   -- date-safe: a wait
+  insert into phone_activity (quo_id, kind, direction, thread_id, body, started_at) select 'nm1464-w' || i, 'text', 'in', test.id('nm1464_w' || i), 'nm1464 hello', now() - interval '20 minutes' from generate_series(1, 300) i;   -- date-safe: a wait
+  a := array[coalesce(pg_stat_get_xact_function_calls(v_raw), 0), coalesce(pg_stat_get_xact_function_calls(v_talks), 0)];
+  perform app.customer_waits(pg_temp.nr('o'));
+  b := array[coalesce(pg_stat_get_xact_function_calls(v_raw), 0), coalesce(pg_stat_get_xact_function_calls(v_talks), 0)];
+  v := v || case when b[1] - a[1] between 1 and 2 and b[2] - a[2] <= 60 then 'person ok' else format('person %s reads, %s looks', b[1] - a[1], b[2] - a[2]) end;
+  perform pg_temp.nsend('o', 'Still thinking about the Malibu?');   -- no run on them: the conversation is not read for the limit
+  v := v || case when coalesce(pg_stat_get_xact_function_calls(v_raw), 0) = b[1] then ', send ok' else format(', send %s reads', pg_stat_get_xact_function_calls(v_raw) - b[1]) end;
+  select count(*) into n from app.unanswered_rows();
+  a := array[coalesce(pg_stat_get_xact_function_calls(v_since), 0)];
+  perform app.job_unanswered();
+  raise exception using errcode = 'P1464', message = v || case when n >= 300 and pg_stat_get_xact_function_calls(v_since) - a[1] <= n then ', alert ok' else format(', alert %s reads for %s', pg_stat_get_xact_function_calls(v_since) - a[1], n) end;
+exception when sqlstate 'P1464' then return sqlerrm;
+end $$;
+select test.eq('each person and each conversation is read once, however many messages there are', pg_temp.ncalls(), 'person ok, send ok, alert ok');
+select test.ok('only the service role may call the new functions', (select bool_and(has_function_privilege('service_role', f, 'execute') and not has_function_privilege('anon', f, 'execute') and not has_function_privilege('authenticated', f, 'execute'))
+  from unnest(array['app.number_convo(text)', 'app.customer_waits(text,timestamptz)', 'app.agent_item_convo(text,text)', 'app.agent_item_on(uuid,text[])', 'app.number_keys(text)', 'app.agent_answer_turn(uuid,text[])', 'app.person_rest(text,timestamptz)', 'app.agent_limit_wait(agent_escalations,interval)', 'app.agent_not_answered(text,jsonb,text)', 'app.text_waits_since(uuid,timestamptz)']) f));
+
+-- REQ-1022 (8046): a deposit To do shows only while a person can act on it, one for a booking, and a held back one comes back by itself
+update program_settings set deposit_review_required = true;
+select test.mk_user('rq1022_admin', 'admin');
+select test.mk_user('rq1022_fin', 'va', 'finance');
+select test.mk_owner('rq1022_own'); select test.mk_vehicle('RQ1022', 'rq1022_own'); select test.mk_renter('rq1022_r');
+update vehicles set plate = 'RQTENTWO' where id = test.id('vehicle:RQ1022');
+create function pg_temp.rq1022_day(d integer) returns text language sql as $$ select to_char(app.today() + d, 'YYYY-MM-DD') || ' 10:00' $$;
+create function pg_temp.rq1022_rental(p text, p_pickup integer, p_back integer) returns void language sql as $$
+  select test.mk_booking(p, 'RQ1022', 'rq1022_r', pg_temp.rq1022_day(p_pickup), pg_temp.rq1022_day(p_back), 'returned');
+  insert into deposits (id, booking_id, amount_cents, method, status, release_due_on, taken_at) values (test.id('dep:' || p), test.id('booking:' || p), 50000, 'charged', 'captured', app.today() - 1, now() - interval '30 days') $$;
+-- what a person sees for the booking, and what is held back
+create function pg_temp.rq1022_see(p text) returns text language sql as $$
+  select coalesce(string_agg(t.task_type, ',' order by t.task_type) filter (where t.status = 'open'), '-') || '/' || coalesce(string_agg(t.task_type || ': ' || t.waiting_reason, ', ' order by t.task_type) filter (where t.status = 'waiting'), '-')
+    from tasks t where t.booking_id = test.id('booking:' || p) and t.task_type ~ 'deposit' $$;
+create function pg_temp.rq1022_release(p text) returns uuid language sql as $$
+  select app.raise_task(p_type => 'release_deposit', p_title => 'Release the deposit for ' || p, p_booking => test.id('booking:' || p), p_priority => 'urgent', p_due_at => app.local_midnight(app.today()), p_related_table => 'deposits', p_related_id => test.id('dep:' || p), p_dedupe => 'release_deposit:' || test.id('dep:' || p)) $$;
+create function pg_temp.rq1022_sign(p text, p_side text, p_result text default 'ok') returns void language plpgsql as $$
+declare i text; begin
+  for i in select item from deposit_review_items where booking_id = test.id('booking:' || p) order by item loop
+    perform app.drr_sign(test.id('rq1022_admin'), jsonb_build_object('booking', p, 'side', p_side, 'item', i, 'result', case when i = 'fuel' then p_result else 'ok' end, 'note', 'Looked at')); end loop; end $$;
+create function pg_temp.rq1022_urgent() returns text language sql as $$
+  select t.priority || ':' || (select count(*) from notification_outbox o where o.dedupe_key = 'admin_now|task:' || t.id || '|' || test.id('rq1022_admin')) from tasks t where t.booking_id = test.id('booking:DT-1') and t.task_type = 'release_deposit' $$;
+create function pg_temp.rq1022_search(p text) returns void language sql as $$
+  insert into deposit_review_ticket_checks (booking_id, place_key, place_name, result, checked_by) select test.id('booking:' || p), x ->> 'key', x ->> 'name', 'none_found', test.id('rq1022_admin')
+    from jsonb_array_elements((app.settings()).deposit_review_ticket_places) x on conflict do nothing $$;
+insert into toll_account_checks (checked_through, trips, note, checked_by, plates) values (app.today() - 25, 0, 'rq1022', test.id('rq1022_admin'), array['RQTENTWO']);
+
+-- the return is not checked yet: only Fleet's To do
+select pg_temp.rq1022_rental('DT-1', -24, -20);
+select pg_temp.rq1022_release('DT-1');
+select test.eq('REQ-1022: the release waits behind the return check', pg_temp.rq1022_see('DT-1'), 'deposit_review_fleet/release_deposit: By itself: Fleet checks the returned car first');
+select test.ok('REQ-1022: and no urgent To do reaches the Admins for it', (select priority = 'high' from tasks where booking_id = test.id('booking:DT-1') and task_type = 'release_deposit'));
+-- Fleet signed, the searches run: nobody is asked
+select pg_temp.rq1022_sign('DT-1', 'fleet');
+select app.job_todo_sweep();
+select test.eq('REQ-1022: nothing to do while the 407 and the tickets are searched', pg_temp.rq1022_see('DT-1'),
+  '-/deposit_review_finance: By itself: the 407 trips and the tickets are being checked, release_deposit: By itself: the Finance check of this return comes first');
+select test.ok('REQ-1022: not in the list of Finance', not exists (select 1 from jsonb_array_elements(app.va_read(test.id('rq1022_fin'), 'queue')) x where x ->> 'booking_id' = test.id('booking:DT-1')::text));
+select app.job_deposits_due((app.today() + time '07:00') at time zone 'America/Toronto');
+select test.eq('REQ-1022: no notice to release it before it can be', (select count(*) from notifications where code = 'staff_deposit_release_due' and entity_id = test.id('dep:DT-1')), 0::bigint);
+-- forgotten never: with the sweep stopped, the older job brings both back
+begin;
+select app.wake_tasks(now() + interval '49 hours');
+select pg_temp.rq1022_see('DT-1') as rq1022_woken \gset
+rollback;
+select test.eq('REQ-1022: a stopped sweep hides nothing', :'rq1022_woken', 'deposit_review_finance,release_deposit/-');
+-- 30 days after the return it comes back, unless the 407 account is the open To do
+begin;
+select app.deposit_todo_sync(now() + interval '11 days');
+select pg_temp.rq1022_see('DT-1') as rq1022_long \gset
+rollback;
+select test.ok('REQ-1022: a search that takes too long comes back', :'rq1022_long' like 'deposit_review_finance/%', :'rq1022_long');
+-- searched: Finance has one To do, then the release
+select pg_temp.rq1022_search('DT-1');
+begin;
+select app.raise_task(p_type => 'toll_statement_missing', p_queue => 'admin', p_title => '407 tolls are not checked', p_dedupe => 'toll_statement_missing:rq1022');
+select app.deposit_todo_sync(now() + interval '11 days');
+select pg_temp.rq1022_see('DT-1') as rq1022_407 \gset
+update tasks set status = 'waiting', waiting_reason = 'Later', wake_at = now() + interval '90 days' where dedupe_key = 'toll_statement_missing:rq1022';
+select app.deposit_todo_sync(now() + interval '22 days');
+select pg_temp.rq1022_see('DT-1') as rq1022_before \gset
+select app.deposit_todo_sync(now() + interval '25 days');
+select pg_temp.rq1022_see('DT-1') as rq1022_end \gset
+rollback;
+begin;
+update toll_account_checks set voided_at = now(), voided_by = test.id('rq1022_admin') where voided_at is null;
+select app.deposit_todo_sync();
+select pg_temp.rq1022_see('DT-1') as rq1022_none \gset
+rollback;
+select test.ok('REQ-1022: 44 days after the return it shows, with the 407 To do open or snoozed', :'rq1022_before' like '-/%' and :'rq1022_end' like 'deposit_review_finance/%', :'rq1022_before' || ' then ' || :'rq1022_end');
+select test.ok('REQ-1022: with no 407 check on record nothing is hidden for it', :'rq1022_none' like 'deposit_review_finance/%', :'rq1022_none');
+select test.ok('REQ-1022: the one To do about the 407 account stands for every deposit that waits for it', :'rq1022_407' like '-/deposit_review_finance: By itself: the 407 trips are being checked%', :'rq1022_407');
+insert into toll_account_checks (checked_from, checked_through, trips, note, checked_by, plates) values (app.today() - 24, app.today() - 4, 0, 'rq1022', test.id('rq1022_admin'), array['RQTENTWO']);
+select app.job_todo_sweep();
+select test.eq('REQ-1022: the searches are done: the Finance check comes back by itself', pg_temp.rq1022_see('DT-1'), 'deposit_review_finance/release_deposit: By itself: the Finance check of this return comes first');
+select pg_temp.rq1022_sign('DT-1', 'finance');
+select test.eq('REQ-1022: no urgent email while it waited', pg_temp.rq1022_urgent(), 'high:0');
+begin;
+update tasks set due_at = now() + interval '3 days' where booking_id = test.id('booking:DT-1') and task_type = 'release_deposit';
+select app.deposit_todo_sync();
+select pg_temp.rq1022_urgent() as rq1022_early \gset
+rollback;
+begin;
+select app.wake_tasks(now() + interval '49 hours');
+select app.deposit_todo_sync();
+select pg_temp.rq1022_urgent() as rq1022_late \gset
+rollback;
+select test.eq('REQ-1022: not due yet: not urgent; brought back by the older job: urgent at the next sweep', :'rq1022_early' || ' ' || :'rq1022_late', 'high:0 urgent:1');
+select app.job_todo_sweep();
+select test.eq('REQ-1022: then the release', pg_temp.rq1022_see('DT-1'), 'release_deposit/-');
+select app.deposit_todo_sync();
+select test.eq('REQ-1022: it is due, so it comes back urgent, with one email to an Admin', pg_temp.rq1022_urgent(), 'urgent:1');
+select test.eq('REQ-1022: nothing holds that deposit but the person', app.deposit_blockers(test.id('booking:DT-1')), '[]'::jsonb);
+select app.deposit_todo_sync();
+select test.eq('REQ-1022: and it stays', pg_temp.rq1022_see('DT-1'), 'release_deposit/-');
+delete from job_runs where job_name = 'deposits-due';
+select app.job_deposits_due((app.today() + time '07:00') at time zone 'America/Toronto');
+select test.ok('REQ-1022: the notice goes out now', exists (select 1 from notifications where code = 'staff_deposit_release_due' and entity_id = test.id('dep:DT-1')));
+-- a prepared release is the one To do, and is never held back
+insert into tasks (task_type, title, booking_id, queue) values ('api_prepared_money', 'Prepared by Claude: deposit release of $500.00 on DT-1', test.id('booking:DT-1'), 'admin');
+select app.job_todo_sweep();
+select test.eq('REQ-1022: the prepared release waits for the Admin, in sight', (select status from tasks where task_type = 'api_prepared_money' and booking_id = test.id('booking:DT-1')) || ' ' || pg_temp.rq1022_see('DT-1'),
+  'open -/release_deposit: By itself: the release is prepared and waits for an Admin');
+update tasks set status = 'cancelled', completed_at = now() where task_type = 'api_prepared_money' and booking_id = test.id('booking:DT-1');
+select app.deposit_todo_sync();
+select test.eq('REQ-1022: refused: the release is back', pg_temp.rq1022_see('DT-1'), 'release_deposit/-');
+-- what a person snoozed or took is left alone
+update tasks set status = 'waiting', waiting_reason = 'The renter calls back', wake_at = now() + interval '5 days' where booking_id = test.id('booking:DT-1') and task_type = 'release_deposit';
+select app.deposit_todo_sync();
+select test.eq('REQ-1022: a person''s own snooze stays', pg_temp.rq1022_see('DT-1'), '-/release_deposit: The renter calls back');
+
+-- an issue to bill, or an open toll, is work for a person whatever is still searched
+select pg_temp.rq1022_rental('DT-2', -12, -3);
+select pg_temp.rq1022_sign('DT-2', 'fleet', 'issue');
+select app.deposit_todo_sync();
+select test.eq('REQ-1022: an issue Fleet found shows to Finance at once', pg_temp.rq1022_see('DT-2'), 'deposit_review_finance/-');
+select test.ok('REQ-1022: the site''s own functions only', not has_function_privilege('authenticated', 'app.deposit_todo_sync(timestamptz)', 'execute') and not has_function_privilege('anon', 'app.deposit_todo_waits(text, uuid, timestamptz)', 'execute'));
+update program_settings set deposit_review_required = false;

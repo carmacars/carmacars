@@ -232,7 +232,7 @@ def build():
     g.task('Your booking page', 'Every booking opens with a large photo of your car, its name, the status and a clock: "Pickup in 2 days 4 h", or "Return by Sun 7 PM" while you have the car.')
     g.steps([
         f'Open {B("My bookings")}, then your booking. The status is on the photo, for example Confirmed, with your booking number.',
-        'Under the photo: when and where you pick up and return the car (tap a place to open it in Maps), the kilometres included, the fuel rule and the deposit. Once it is confirmed, How pickup works says where to go, who meets you, which car to look for with its plate, how to check in and when to return.',
+        'Under the photo: when and where you pick up and return the car (tap a place to open it in Maps), the kilometres included, the fuel rule and the deposit. Once it is confirmed, How pickup works says where to go, who meets you, which car to look for with its plate, how to check in, when to return and what a late return costs.',
         f'Next step tells you the one thing still needed, with its button, for example {B("Upload documents")}. When nothing is needed it says you are all set, with {B("Add to calendar")}.',
         f'Manage your trip holds {B("Licence and coverage")}, {B("Extend")}, {B("Ask to change dates")}, {B("Message us")}, {B("Call us")}, {B("Add a driver")}, {B("Documents")} and {B("Cancel booking")}.',
     ], shot=S('renter/08-booking-confirmed-desktop', 0, 230, 1440, 1130,

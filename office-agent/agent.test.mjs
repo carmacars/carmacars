@@ -111,6 +111,32 @@ test('REQ-1277: no date, price or payment step on a renter\'s word: the booking 
   f('mcp__carmacars__etransfer_receipts', {});
   assert.equal(f('mcp__carmacars__prepare_money_action', {}), null);
 });
+test('REQ-1464: the agents that answer customers never wait for a round of the others', async () => {
+  const { lanes, runMs } = await import('./agent.mjs');
+  assert.deepEqual(lanes(['cs', 'fleet', 'sales', 'finance', 'growth']), [['cs', 'sales'], ['fleet', 'finance', 'growth']]);
+  assert.deepEqual(lanes(['finance']), [['finance']]);
+  assert.deepEqual([runMs('cs') / 60_000, runMs('sales') / 60_000, runMs('finance') / 60_000], [8, 8, 20]);
+});
+test('REQ-1464: two lines of agents hold the limits of the day and the month together, and the money kept for customers stays theirs', async () => {
+  const { planned, runBudget, dayStep } = await import('./agent.mjs');
+  const day = (today, more = {}) => ({ spent: 50, dailyCap: 6, today, left: 6 - today, dayNear: today >= 4.5, dayOver: today >= 5.9, paused: false, roles: {}, ...more });
+  const cents = (...a) => Math.round(runBudget(...a) * 100);
+  // $3.60 used and a Finance run that may take $0.90 more: as if $4.50 were used
+  const p = planned(day(3.6), { finance: 0.9 });
+  assert.deepEqual([p.today, p.dayNear, p.dayOver, p.roles.finance.usd], [4.5, true, false, 0.9]);
+  assert.equal(dayStep('fleet', p), null, 'nothing else starts on the money of the run under way');
+  assert.deepEqual([dayStep('cs', p), cents('cs', p)], [{ max_priority: 2 }, 25], 'who waits is answered');
+  // no run but a customer's takes the last $1.50; the other roles leave Finance its dollar
+  assert.deepEqual([cents('finance', day(3.6)), cents('finance', day(4.45)), cents('fleet', day(3.3)), cents('fleet', day(3.45)), cents('fleet', day(3.45, { roles: { finance: { usd: 1 } } }))], [90, 0, 20, 0, 25]);
+  // never under the minimum of ten cents; the daily reading of old talks is no answer
+  assert.deepEqual([cents('cs', day(5.8)), cents('cs', day(5.95)), cents('cs', day(4.6), 0.4, false), cents('cs', planned(day(5.5), { sales: 0.45 }))], [20, 0, 0, 0]);
+  // the month: $199.80 of $200 used
+  assert.deepEqual([cents('cs', day(1, { left: 0.2 })), cents('finance', day(1, { left: 0.2 }))], [20, 0]);
+  // whatever the two lines start, the sum stays under the day
+  let used = 0;
+  for (const role of ['finance', 'cs', 'fleet', 'finance', 'growth', 'cs', 'finance', 'sales', 'fleet', 'finance', ...Array(40).fill('cs')]) { const st = planned(day(used), {}); if (dayStep(role, st)) used += runBudget(role, st); }
+  assert.ok(used <= 6.0001 && used > 5.8, String(used));
+});
 test('REQ-1276: over the daily cap nothing starts; near it only customer roles, urgent items only', async () => {
   const { dayStep, runLimits, dayCaps } = await import('./agent.mjs');
   assert.deepEqual(dayStep('finance', { dayOver: false, dayNear: true, roles: {} }), { max_priority: 3 }, 'the deposit check sweep is not starved');
@@ -120,7 +146,7 @@ test('REQ-1276: over the daily cap nothing starts; near it only customer roles, 
   assert.deepEqual(dayStep('cs', { dayOver: false, dayNear: true }), { max_priority: 3 }, 'renters waiting (priority 3) still get an answer');
   // REQ-1399, REQ-1443: the last $1.50 is kept for customers waiting now and the "keeping the car?" questions
   const last = { dayOver: false, dayNear: true, dailyCap: 6, today: 4.6, roles: {} };
-  assert.deepEqual([dayStep('cs', last), dayStep('sales', last), dayStep('finance', last), dayStep('finance', { ...last, roles: { finance: { usd: 1 } } }), dayStep('fleet', last)], [{ max_priority: 2 }, { max_priority: 2 }, { max_priority: 3 }, null, null]);
+  assert.deepEqual([dayStep('cs', last), dayStep('sales', last), dayStep('finance', last), dayStep('finance', { ...last, roles: { finance: { usd: 1 } } }), dayStep('fleet', last)], [{ max_priority: 2 }, { max_priority: 2 }, null, null, null], 'the last $1.50 is for the customers alone (REQ-1464)');
   assert.deepEqual(dayStep('cs', { ...last, today: 4.4 }), { max_priority: 3 });
   // Dec 26: with $15 for the day and $9.78 used, requests and To dos (priority 3 and 4) had not run since the first $1.50
   assert.deepEqual([dayStep('sales', { ...last, dayNear: false, dailyCap: 15, today: 9.78 }), dayStep('fleet', { ...last, dayNear: false, dailyCap: 15, today: 9.78 }), dayStep('sales', { ...last, dailyCap: 15, today: 13.6 })], [{}, {}, { max_priority: 2 }]);

@@ -1,7 +1,7 @@
 // r47: a capture clash is re-checked before a capture_failed To do.   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { IDEMPOTENCY_CLASH, recheckCapture, recheckDelays } from './capture-check.ts';
+import { amountRefusal, IDEMPOTENCY_CLASH, recheckCapture, recheckDelays } from './capture-check.ts';
 import { bookingIntentKey, payRefusal } from './intent-key.ts';
 
 const CLASH = 'There is currently another in-progress request using this Idempotent Key (that probably means you submitted twice, and the other request is still going through): capture:pi_x.';
@@ -61,4 +61,16 @@ test('a debit fee and a gift card stay in the key', () => {
 test('REQ-1271: a payment that cannot start is logged with the processor\'s own reason, long numbers masked', () => {
   const e = Object.assign(new Error('The request_id 1234567890 was used'), { status: 400, code: 'duplicate_request' });
   assert.equal(payRefusal(e), 'pay refused: 400 duplicate_request: The request_id *** was used');
+});
+
+test('REQ-1475: a confirmed booking is never told the amount changed; a revised price is a changed offer', () => {
+  const at = (status: string, cents: number, version = 2, due = 50_000) => amountRefusal({ status, current_offer_version: 2 }, { cents, version }, due);
+  assert.equal(at('pending_payment', 40_000), 'amount_mismatch');
+  assert.equal(at('pending_payment', 50_000), null);
+  // a $100 gift card, used by the confirmation: the card amount reads $500 again
+  assert.equal(at('confirmed', 40_000), null);
+  // staff revised the price while the card form was open: never "someone else confirmed this car"
+  assert.equal(at('offered', 40_000, 1), 'offer_changed');
+  assert.equal(at('offered', 50_000, 1), 'offer_changed');
+  assert.equal(at('cancelled', 50_000), null);
 });

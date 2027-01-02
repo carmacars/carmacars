@@ -13176,7 +13176,7 @@
   "status": "in progress",
   "asked": "Dec 26 2026 19:21 and 19:24 UTC (the owner)",
   "done_when": "it is live, a day passes in which no customer waits longer than the alert time without an alert, WhatsApp is in the same list, and the other Almash brands follow the same rules.",
-  "reason": "migrations/7861_req1464_who_is_really_waiting.sql, migrations/7890_req1464_at_the_shop_first.sql, migrations/7891_req1464_customers_never_wait_for_the_hourly_limit.sql, web/src/features/unanswered/Unanswered.tsx, web/src/features/api-access/plain-wor...",
+  "reason": "migrations/8045_req1464_who_wrote_is_answered.sql, office-agent/agent.mjs (lanes, runMs)",
   "test": "supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_booking_moments.sql, supabase/tests/99_phone_gate.sql, office-agent/agent.test.mjs"
  },
  {
@@ -13716,7 +13716,7 @@
   "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner)",
   "done_when": "each line above is changed or the owner has declined it, and a new call or test for that case shows the change.",
-  "reason": "migrations/7952_req1475_texts_say_where_what_and_when.sql, web/src/features/portal/PickupSteps.tsx, web/src/server/licence-read.ts",
+  "reason": "migrations/8047_req1475_the_booking_that_is_on.sql, web/src/server/portal/capture-check.ts (amountRefusal), web/src/features/portal/PayForm.tsx, web/src/features/portal/PickupSteps.tsx",
   "test": "supabase/tests/99_booking_moments.sql (REQ-1475), supabase/tests/99_extend_offers.sql"
  },
  {

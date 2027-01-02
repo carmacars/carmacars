@@ -2333,6 +2333,7 @@
      "For a field job or a detail, ask the Fleet agent."
     ],
     "admins": [
+     "Staff tasks shows a deposit only when somebody can act on it. Until then the 407 and ticket checks run by themselves.",
      "Ask Claude to text a customer and it gives the job to an agent first. It writes itself only when you asked for that exact message.",
      "An added day no longer includes one-time extras such as flowers or a full tank, or a delivery typed in as \"Other charge\".",
      "Field jobs: a pickup or return that was not recorded on an earlier day now shows that day.",
@@ -2352,6 +2353,7 @@
      "To do: each part shows its first five lines; press Show more for the rest."
     ],
     "renters": [
+     "Your booking page says what a late return costs.",
      "You can extend your rental by 2 days.",
      "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend."
     ]

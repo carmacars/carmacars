@@ -38,3 +38,16 @@ export async function recheckCapture(errorMessage: string, read: () => Promise<I
   }
   return 'failed';
 }
+
+/** A booking in one of these is paid for already: the database answers a second settlement (a replay, or a refusal). */
+const PAID = ['confirmed', 'on_rent', 'returned', 'closed'];
+
+/** REQ-1475: why an approved card must not be recorded, before the database is asked; null: ask the database. A confirmed
+ *  booking is never compared (the webhook got there first and a used gift card no longer counts as applied). A price
+ *  revised while the card form was open leaves the booking offered: that is a changed offer, not a car taken. */
+export function amountRefusal(f: { status: string; current_offer_version: number | null }, intent: { cents: number; version: number }, cardDueCents: number): 'amount_mismatch' | 'offer_changed' | null {
+  if (PAID.includes(f.status)) return null;
+  const amount = intent.cents !== cardDueCents;
+  if (f.status === 'pending_payment') return amount ? 'amount_mismatch' : null;
+  return amount || (f.current_offer_version !== null && intent.version !== f.current_offer_version) ? 'offer_changed' : null;
+}

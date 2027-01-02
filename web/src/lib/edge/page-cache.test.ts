@@ -221,7 +221,9 @@ test('the programmatic vehicle pages: no ISR entry, kept at the edge for 6 hours
   for (const p of ['/events', '/events/tiff', '/airport-car-rental/yyz', '/rent-vs-own/toyota/camry/2022/mississauga', '/trackers', '/trackers/kill-switch-for-car', '/trackers/install/mississauga', '/fr', '/fr/car-rental/mississauga', '/pa/events/tiff'])
     assert.ok(PROGRAMMATIC.test(p), p);
   for (const p of ['/xx/car-rental/a', '/fr/admin/x', '/events/a/b']) assert.ok(!PROGRAMMATIC.test(p), p);
-  for (const p of ['/cars', '/cars/porsche-911', '/buy', '/t/car-hire', '/admin/x']) assert.ok(!PROGRAMMATIC.test(p), p);
+  for (const p of ['/cars', '/cars/porsche-911', '/buy', '/t', '/admin/x']) assert.ok(!PROGRAMMATIC.test(p), p);
+  // REQ-931: a term's list of makes is a long-tail page too (kept copy, render gate), as /buy/<make> is
+  assert.ok(PROGRAMMATIC.test('/t/car-hire'));
   assert.equal(edgeTtl('/cars/volkswagen/jetta/2020', 200, h({ 'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate' })), PROGRAMMATIC_TTL_S);
   assert.equal(edgeTtl('/buy/volkswagen', 200, h({ 'cache-control': 'private, no-store', 'set-cookie': 'a=1' })), 0);
   assert.equal(edgeTtl('/t/car-hire/volkswagen', 404, h({})), 0);

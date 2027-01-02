@@ -24,8 +24,11 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Re
   if (sp.mine) eq.assigned_to = user.id;
   const person = /^[0-9a-f-]{36}$/.test(sp.person ?? '') ? sp.person! : null;   // REQ-990: from the person's page
   if (person) eq.assigned_to = person;
-  const [{ rows, count }, who] = await Promise.all([list('tasks', { eq, order: 'due_at', asc: true, limit: 500 }),
+  const [{ rows: all, count: total }, who] = await Promise.all([list('tasks', { eq, order: 'due_at', asc: true, limit: 500 }),
     person ? read<{ staff: Array<{ id: string; full_name: string | null; email: string }> }>('settings').then((s) => s.staff.find((x) => x.id === person) ?? null) : null]);
+  // REQ-1022: a deposit To do the site holds back until somebody can act on it (app.todo_held_back) shows only by its own link
+  const rows = one ? all : all.filter((r) => !(r.status === 'waiting' && String(r.waiting_reason ?? '').startsWith('By itself: ')));
+  const count = total === null || total === undefined ? total : total - (all.length - rows.length);
   const R = ['/admin/tasks'];
   const tomorrow = inADay();
   const [byCar, byBooking] = await Promise.all([carPics(rows), bookingPics(rows.map((r) => r.booking_number as string | null))]);
