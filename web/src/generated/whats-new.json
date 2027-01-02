@@ -2321,6 +2321,11 @@
    "seq": 0,
    "summary": "What went live on January 2, 2027.",
    "sections": {
+    "staff": [
+     "Check-in and check-out: a new damage always gets its own number, and its close-up is asked for once.",
+     "One-time extras are not charged again when a renter extends. The extend page and the booking show the right price.",
+     "An agent writes to your caller after the call with what was agreed. Text them yourself and the agent waits two hours."
+    ],
     "admins": [
      "An added day no longer includes one-time extras such as flowers or a full tank, or a delivery typed in as \"Other charge\".",
      "Field jobs: a pickup or return that was not recorded on an earlier day now shows that day.",
@@ -2329,16 +2334,9 @@
      "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it.",
      "After you answer a call, an agent does what you agreed and writes to the customer. Agent desk shows it as Do what was agreed on the call.",
      "Car owners who email or send the form get up to four follow-ups, as owners.",
-<<<<<<< HEAD
      "Agent desk has a new tab, Knowledge: what our team tells customers. Every agent and the website answer from it, and it grows by itself each morning. Add a line, take one away, or pick the right one when two answers disagree.",
      "Review shows who wrote to customers each day (code, the website's AI, agents, our staff) and why a person had to step in.",
-=======
->>>>>>> 23c5cabbeeae06b4fbe19ce4ad5a799b1e4df668
      "To do: each part shows its first five lines; press Show more for the rest."
-    ],
-    "staff": [
-     "One-time extras are not charged again when a renter extends. The extend page and the booking show the right price.",
-     "An agent writes to your caller after the call with what was agreed. Text them yourself and the agent waits two hours."
     ],
     "renters": [
      "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend.",

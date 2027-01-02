@@ -304,11 +304,7 @@ async function work(role) {
   const dir = mkdtempSync(join(tmpdir(), `agent-${role}-`));
   try {
     const hb = HANDBOOK ? await site(role, 'handbook').catch(() => ({ text: '' })) : { text: '' };
-<<<<<<< HEAD
-    const run = await runClaude(role, system(role, n.label, n.note, hb.text, n.lessons), prompt(n.item, role, n.cars, n.knowledge), dir, n.cars, n.item.source === 'routine' && /^Keep a promise to /.test(n.item.title ?? ''));
-=======
-    const run = await runClaude(role, system(role, n.label, n.note, hb.text, n.lessons, n.name), prompt(n.item, role, n.cars), dir, n.cars, n.item.source === 'routine' && /^Keep a promise to /.test(n.item.title ?? ''));
->>>>>>> 23c5cabbeeae06b4fbe19ce4ad5a799b1e4df668
+    const run = await runClaude(role, system(role, n.label, n.note, hb.text, n.lessons, n.name), prompt(n.item, role, n.cars, n.knowledge), dir, n.cars, n.item.source === 'routine' && /^Keep a promise to /.test(n.item.title ?? ''));
     const { noAnswer, ...res } = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `The agent stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
     if (!noAnswer) await holding(role, n.item);
     // REQ-1484: a daily round's summary asks nobody: each thing in it has its own To do. REQ-1539: one renter who questions what they owe is no summary

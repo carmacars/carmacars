@@ -2,11 +2,7 @@ import { NextResponse } from 'next/server';
 import { realUser } from '@/server/portal/data';
 import { foreignOrigin } from '@/lib/security/same-origin';
 import { assertAdmin } from '@/server/admin/data';
-<<<<<<< HEAD
-import { agentActionUndo, agentAsk, agentTell, agentCancel, agentKnowledge, agentReview, agentSetRole, agentSetup, agentUndo, agentWaContactSave } from '@/server/agents';
-=======
-import { agentActionUndo, agentAsk, agentTell, agentCancel, agentReview, agentSetName, agentSetRole, agentSetup, agentUndo, agentWaContactSave } from '@/server/agents';
->>>>>>> 23c5cabbeeae06b4fbe19ce4ad5a799b1e4df668
+import { agentActionUndo, agentAsk, agentTell, agentCancel, agentKnowledge, agentReview, agentSetName, agentSetRole, agentSetup, agentUndo, agentWaContactSave } from '@/server/agents';
 import { AGENT_ROLES } from '@/features/agents/model';
 
 // REQ-781 (6150): the Agents pages' actions (Admin and staff). The database decides who may do what: staff ask and cancel
