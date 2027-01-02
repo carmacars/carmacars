@@ -4,6 +4,8 @@ The app's own screens now have the steps that were only on the website: the dash
 
 Second part: a page's own Save button (the triage of a bug report, the week's drafts) now saves in the app: it did nothing before. The pay links of a booking show in its money card with Resend, and a cash payment names who took it. A booking of another account says so and offers to sign in with the other one (REQ-1313). The accident help pages by situation and the page of an invoice sent by link open in the app.
 
+Signing the staff document package in the app is fixed: the built site shortened the name of its action, so the app answered "This step is not in the app yet" (only on the live site, never in a local try).
+
 ## Guides
 No button or menu path of the website changed; the app uses the website's own names.
 
@@ -21,3 +23,4 @@ No button or menu path of the website changed; the app uses the website's own na
 - Cover a plate, edit a cut-out and move the car on the studio from your phone.
 - A booking's pay links, with Resend, are in its money card in the app.
 - Save on a bug report and the week's drafts now work in the app.
+- You can sign your staff documents in the app.

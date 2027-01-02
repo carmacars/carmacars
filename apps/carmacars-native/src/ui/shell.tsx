@@ -40,7 +40,7 @@ export function OfflineBanner() {
   if (!ready || (online && !at)) return null;
   return (
     <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.offline} testID="offline-banner">
-      <Text style={{ color: color.white, fontFamily: font.semi, fontSize: 13 }}>{online ? 'No answer from the server.' : 'No connection.'} {at ? `You see what was loaded ${when(new Date(at).toISOString())}` : 'You see what was loaded before.'} {online ? '' : ' Changes need a signal.'}</Text>
+      <Text style={{ color: color.white, fontFamily: font.semi, fontSize: 13 }}>{online ? 'No answer from the server.' : 'No connection.'} {at ? `You see what was loaded ${when(new Date(at).toISOString())}` : 'You see what was loaded before.'} {online ? '' : 'Changes need a signal.'}</Text>
     </View>
   );
 }

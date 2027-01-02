@@ -105,6 +105,14 @@ export function shortId(id: string): string {
 }
 
 /** Props of a client component as plain data: children become nodes, a server action becomes its id. */
+// A built site shortens the names of its functions ("f"), so an action the app answers to is known by its id, never by its
+// own name: signing the staff package said "not in the app yet" on the live site only.
+let named: Promise<Map<string, string>> | null = null;
+const actionNames = () => (named ??= (async () => {
+  const [{ signPortalPackage }, { writeWeekDrafts }, { updateBugReport }, { signOut }] = await Promise.all([import('@/server/actions/signing'), import('@/server/actions/ads'),
+    import('@/server/actions/bug-reports'), import('@/server/actions/auth')]);
+  return new Map(Object.entries({ signPortalPackage, writeWeekDrafts, updateBugReport, signOut }).map(([name, fn]) => [String((fn as Ref).$$id), name]));
+})());
 async function plain(v: unknown, st: { n: number }, depth = 0): Promise<unknown> {
   if (v === null || v === undefined || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v ?? null;
   if (typeof v === 'bigint') return String(v);
@@ -116,7 +124,7 @@ async function plain(v: unknown, st: { n: number }, depth = 0): Promise<unknown>
     // a server action with arguments bound by the page (signPortalPackage.bind(null, spec)): the arguments go with a
     // signature, and the app's call is refused unless they come back unchanged (boundArgs below)
     const bound = Array.isArray(r.$$bound) && r.$$bound.length ? await plain(r.$$bound, st, depth + 1) : null;
-    const name = String(r.name ?? '').replace(/^(bound )+/, '');
+    const name = (await actionNames()).get(r.$$id) ?? '';
     return bound ? { $action: r.$$id, name, bound, sig: signBound(`${r.$$id}#${name}`, bound) } : { $action: r.$$id, name };
   }
   if (isValidElement(v)) return { $nodes: await walk(v as ReactNode, st) };

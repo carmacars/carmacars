@@ -218,10 +218,12 @@ const WEB = path.resolve(APP, '../../web/src');
 // REQ-844: a form of a portal page that a server action saves is sent by name (common.formAction): a name that is not there
 // was a Save button that did nothing (Triage of a bug report, the week's drafts).
 {
-  const fns = readFileSync(path.join(WEB, 'server/mobile/portal/fns-common.ts'), 'utf8');
+  const fns = readFileSync(path.join(WEB, 'server/mobile/portal/fns-common.ts'), 'utf8'); const known = readFileSync(path.join(WEB, 'server/mobile/screen.ts'), 'utf8').match(/Object\.entries\(\{([^}]*)\}\)\.map/)?.[1] ?? '';
+  // the same for an action a page binds its arguments to (signing the staff package): a built site shortens function names
+  for (const e of readdirSync(path.join(WEB, 'server/mobile/portal'))) for (const [, name] of readFileSync(path.join(WEB, 'server/mobile/portal', e), 'utf8').matchAll(/boundArgs\([^)]*'(\w+)'\)/g)) ok(new RegExp(`\\b${name}\\b`).test(known), `server/mobile/portal/${e}: ${name} is not in actionNames (server/mobile/screen.ts): the built site would refuse it`);
   for (const d of ['app/admin', 'app/staff']) for (const e of readdirSync(path.join(WEB, d), { recursive: true })) {
     if (!/page\.tsx$/.test(e)) continue;
-    for (const [, name] of readFileSync(path.join(WEB, d, e), 'utf8').matchAll(/<form\b[^>]*?\baction=\{(\w+)(?=\.bind|\})/g)) ok(name === 'signOut' || new RegExp(`^  ${name}: `, 'm').test(fns), `web/src/${d}/${e}: the form of ${name} does nothing in the app: add it to FORMS in server/mobile/portal/fns-common.ts`);
+    for (const [, name] of readFileSync(path.join(WEB, d, e), 'utf8').matchAll(/<form\b[^>]*?\baction=\{(\w+)(?=\.bind|\})/g)) ok(new RegExp(`\\b${name}\\b`).test(known) && (name === 'signOut' || new RegExp(`^  ${name}: `, 'm').test(fns)), `web/src/${d}/${e}: the form of ${name} does nothing in the app: add it to actionNames in server/mobile/screen.ts and to FORMS in server/mobile/portal/fns-common.ts`);
   }
 }
 const seen = new Set();
