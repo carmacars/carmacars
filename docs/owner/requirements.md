@@ -11678,6 +11678,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I don't understand why the AI stuff is still failing if you switched it out of the local model and onto the Cloudflare Workers AI, as well as switching a bunch of stuff to code instead of AI. And also, Google and Bing shouldn't be struggling to reach pages. What's up with that?"
 - Rule: owned by Switch site AI to a paid API; Keep Googlebot free of server errors.
 - Done when: AI calls succeed on the paid plan and crawlers reach pages with no 5xx.
+- Checked live Jan 2 2027: the AI answers, and Google and Bing got no 5xx in the last 24 hours. Still open: some AI calls are refused by our own daily cap (the handover photo sort most), pages under /t/ can fail while the database is busy, and 97 older 5xx pages in Search Console wait to be crawled again.
 - Live check: sql select exists (select 1 from app.ai_served where ok and at > now() - interval '1 day')
 
 - Live check: sql select exists (select 1 from app.ai_served where purpose = 'licence_read' and ok and at > '2026-12-23 01:10+00')
