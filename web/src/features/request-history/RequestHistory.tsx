@@ -4,6 +4,7 @@ import { when } from '@/features/agreement/model';
 import { Card } from '@/features/admin/ui';
 import { Chip } from '@/features/bookings-now/parts';
 import { INSTANT_REPEAT, OFFER_STATUS, OWNER_TRIP, PROOF_TONE, lineWords, priceChange, revertHref, type CoverageCard, type History, type OfferVersion, type Price } from './model';
+import { stop } from '@/lib/clock';
 
 // r35a (1300): on the booking page of an Admin, customer service, Sales and Fleet: the coverage the renter chose with its
 // proof status (at the top), the request exactly as the renter sent it, and every offer version with its price, who sent it
@@ -29,7 +30,7 @@ export type CoverageChange = { from_label: string; to_label: string; at: string;
 /** REQ-685: "Changed from Basic to Protection Plan by <name> on <date>", in plain words. */
 export function changeSentence(x: CoverageChange): string {
   const who = x.by ?? (x.side === 'renter' ? 'the renter' : 'staff');
-  return `Changed from ${x.from_label} to ${x.to_label} by ${who} on ${when(x.at, false)}.`;
+  return `Changed from ${x.from_label} to ${x.to_label} by ${who} on ${stop(when(x.at, false))}`;
 }
 export function CoverageStrip({ c, ownerTrip, last = null }: { c: CoverageCard | null; ownerTrip: boolean; last?: CoverageChange | null }) {
   if (!c) return null;

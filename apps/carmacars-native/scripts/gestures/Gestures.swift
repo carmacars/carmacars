@@ -43,7 +43,8 @@ import XCTest
         said["ok"] = e.waitForExistence(timeout: 30)
         if said["ok"] as? Bool == true {
           try? XCUIScreen.main.screenshot().image.jpegData(compressionQuality: 0.6)?.write(to: URL(fileURLWithPath: c["file"] as? String ?? "/tmp/x.jpg"))
-          e.tap()
+          // a stalled Mac sends the touch after the alert has left the screen: said, so the caller can show it again
+          let t = Date(); e.tap(); said["late"] = Date().timeIntervalSince(t) > 4
         }
       case "tap": at(n("x"), n("y")).tap()
       case "type": app.typeText(c["text"] as? String ?? "") // into the field that has the keyboard

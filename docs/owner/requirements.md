@@ -17408,7 +17408,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule (7994): a To do or alert says 3:00 pm, 2 hours and Dec 31, never 03:00 pm, 120 minutes or 2026-12-31; the "offer an extension" To do ends when the rental is extended, returned or cancelled.
 - Rule (7997): a booking has one To do about one problem until it is solved. A job does not raise a To do that the hourly sweep would merge into an open one; data health names any To do the site closes and makes again three times in six hours.
 - Rule (7999): every To do, whichever function makes it, has its dates and times in words (app.plain_times, a trigger on tasks); data health names an open To do whose title holds a raw date, a field name or a bare "Other".
-- Still open: a tap proven on the iPhone Simulator, and the same checks on the hub and the 8 Almash brands.
+- Rule (8002): marketing goes to people only (app.not_a_customer_mailbox): never to a sender we know, a no-reply or payment notice address, an insurer, a partner or our own mailbox, unless that person rented from us. Checked when a recipient is chosen and again when the email is queued. Logs > Emails counts from when an email is due, so marketing held until 10 am is not shown as slow.
+- Checked live (Jan 2 01:20 UTC): after 7997 no late return or unrecorded pickup To do was made again at the hourly runs of 00:18, 00:31 and 01:18; no open To do title holds a raw date or a bare "Other" (7999). On the iPhone Simulator all 15 alert taps opened their record: admin, field, renter and owner, with the app open, behind and closed (apps-native run 53223231930). The hub and the 8 Almash brands: almash REQ-156.
+- Still open: 8002 live.
 - Proof: supabase/migrations/7950_req1529_alerts_open_their_own_record.sql, supabase/migrations/7951_req1529_a_changed_request_stays_one.sql, supabase/migrations/7972_req1529_one_alert_per_matter.sql, supabase/migrations/7973_req1529_right_message_at_the_right_time.sql, supabase/migrations/7974_req1529_how_often_each_alert_repeats.sql, supabase/migrations/7975_req1529_what_a_real_renter_read.sql, web/src/lib/push/fcm.ts, apps/carmacars-native/src/logic/alert-tap.ts, web/src/lib/clock.ts, emails/src/engine.mjs, apps/carmacars-native/scripts/sim-taps.mjs, supabase/migrations/7958_req1529_finance_opens_the_owner_invoice.sql, supabase/migrations/7994_req1529_times_and_dates_a_person_writes.sql, supabase/migrations/7997_req1529_one_to_do_until_it_is_solved.sql, supabase/migrations/7999_req1529_a_to_do_reads_like_a_person_wrote_it.sql
 - Test: supabase/tests/99_req707_quo_webhook_alert.sql, supabase/tests/99_req293_car_swap_price.sql, supabase/tests/99_req556_manager_invite_door.sql, supabase/tests/99_r35w_booking_ops.sql, supabase/tests/99_overdue_returns.sql, supabase/tests/99_booking_moments.sql, web/src/features/alerts/types.test.ts, web/src/features/chat/rules.test.ts, web/src/lib/clock.test.ts
 - Done when: live, every alert kind opens its record for each role that gets it, a changed request makes no new-request alert and no second entry, and the repeats and wrong messages listed above are gone on every brand.
@@ -17545,14 +17547,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7979')
 
 ### REQ-1549 A Hold on an insurance rental stops everything to the insurer (Jan 1 2027)
-- Status: in progress
+- Status: done
 - Asked: part of REQ-1545; asked by the coordinator, Jan 1 2027 21:59 UTC
 - Owner: "make sure that there's some sort of workflow inputted so that the insurance calls are already pulling out information and updating the insurance bookings when possible." (Dec 30 2026)
 - Found (Jan 1 2027): the stop of REQ-1545 does not see a car that was named only in an older email. On two rentals only a note said not to send.
 - Rule: one reason puts a rental on hold. While it is on, no invoice, estimate, fax or adjuster email goes to the insurer, by email or another way. Only an Admin lifts it, never an agent. No alert, no To do. A payment that comes in is still recorded.
 - Limit: an email written in the mailbox itself is not stopped by the site.
 - Found (Jan 1 2027, live check): both rentals are on hold and refuse to send, but the connector previewed a lift for an Admin's key. The insurer tools never set the marker 7991 looked at. 8000 sets it for every tool, in the preview and the confirm.
-- Proof: 7991 live in 6z11, 8000 built, not live: supabase/migrations/7991_req1549_hold_what_goes_to_the_insurer.sql, supabase/migrations/8000_req1549_only_a_person_lifts_a_hold.sql, web/src/features/insurance/InsuranceRental.tsx (Hold, Lift the hold), web/src/features/api-access/tools.ts
+- Proof: live Jan 1 2027 (7991 in 6z11, 8000 in 6z13); both rentals on hold, a send and a lift through the connector refused on the live site: supabase/migrations/7991_req1549_hold_what_goes_to_the_insurer.sql, supabase/migrations/8000_req1549_only_a_person_lifts_a_hold.sql, web/src/features/insurance/InsuranceRental.tsx (Hold, Lift the hold), web/src/features/api-access/tools.ts
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)
 - Done when: live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')

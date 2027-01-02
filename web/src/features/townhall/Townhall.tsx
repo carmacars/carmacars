@@ -86,7 +86,7 @@ export async function TownhallDeck({ userId, aal, base, week }: { userId: string
         : <p className="small muted">No figures yet. There is no API for these: enter them each week.</p>}
     </Card>}
     {!v.deck ? <p className="small muted">The first deck is built on Sunday night from the week&apos;s live data.</p> : <>
-      <p className="small muted">The week of {day(v.deck.week_of)}. Built {when(v.deck.built_at)}.{v.run_minutes ? ` A ${v.run_minutes}-minute run.` : ''}</p>
+      <p className="small muted">The week of {day(v.deck.week_of)}. Built {stop(when(v.deck.built_at))}{v.run_minutes ? ` A ${v.run_minutes}-minute run.` : ''}</p>
       <ol className="th-deck stack" data-testid="townhall-deck">{slides.map((s, i) => { const at = clock[i] ?? 0; return (
         <li key={s.key} className="pt-card adm-card stack" data-testid={`townhall-slide-${s.key}`}>
           <h2 className="d3">{i + 1}. {s.title}{s.admin_only ? <span className="adm-b adm-b--light"> Admin</span> : null}{s.minutes ? <span className="small muted" data-testid={`townhall-minutes-${s.key}`}> {at}:00 to {at + s.minutes}:00, {s.minutes} min</span> : null}</h2>
