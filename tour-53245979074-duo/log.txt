@@ -17,3 +17,11 @@ typing-renter-2-folded: the box was at undefined, is at undefined of 678
 typing-renter-2-open: the box was at undefined, is at undefined of 669
   the app heard: will show at 667, a field true; will show at 667, a field true; will show at 667, a field true; did show at 667, a field true; did show at 667, a field true; did show at 667, a field true; will show at 404, a field true; will show at 404, a field true; will show at 404, a field true; did show at 404, a field true; did show at 404, a field true; did show at 404, a field true; will show at 404, a field true; will show at 404, a field true; will show at 404, a field true; did show at 404, a field true; did show at 404, a field true; did show at 404, a field true; keyboard away; keyboard away; keyboard away; keyboard away; keyboard away; keyboard away; keyboard away; keyboard away; keyboard away; keyboard away; keyboard away; keyboard away; keyboard away; keyboard away; keyboard away; will show at 404, a field true; will show at 404, a field true; will show at 404, a field true; will show at 404, a field true; did show at 404, a field true; did show at 404, a field true; did show at 404, a field true; did show at 404, a field true; will show at 401, a field true; will show at 401, a field true; will show at 401, a field true; will show at 401, a field true; did show at 401, a field true; did show at 401, a field true; did show at 401, a field true; did show at 401, a field true; will show at 401, a field true; will show at 401, a field true; will show at 401, a field true; will show at 401, a field true; did show at 401, a field true; did show at 401, a field true; did show at 401, a field true; did show at 401, a field true
 renter: signed in
+05:07:36 renter 1/12 /more
+  FAIL renter: the tab "Home" opens / (/more)
+  FAIL renter: the tab "Cars" opens /cars (/more)
+  FAIL renter: the tab "Trips" opens /trips (/more)
+  FAIL renter: the tab "Rewards" opens /rewards (/more)
+  FAIL renter: the tab "Account" opens /profile (/more)
+05:09:13 renter 2/12 /trips
+05:11:57 renter 3/12 /trip/S-00001/chat
