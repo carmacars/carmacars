@@ -99,7 +99,8 @@ for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
   read -r -t 60 line <&"${PSQL[0]}" || break
   if [[ "$line" =~ ^[0-9A-F]+-[0-9A-F]+-[0-9A-F-]+$ ]]; then snap="$line"; break; fi
 done
-dump_args=(--format=custom --compress=6 --no-comments --verbose)
+# zstd (REQ-367): about 15% smaller than gzip 6 on our largest tables; pg_restore 16 or newer reads it
+dump_args=(--format=custom --compress=zstd:9 --no-comments --verbose)
 for s in "${SCHEMAS[@]}"; do dump_args+=(--schema="$s"); done
 if [[ "$snap" =~ ^[0-9A-F-]+$ ]]; then
   log "snapshot $snap"

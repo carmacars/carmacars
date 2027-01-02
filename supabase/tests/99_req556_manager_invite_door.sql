@@ -952,7 +952,7 @@ select test.eq('REQ-1330: one item per person: the newest lead, and the email wi
 -- REQ-1059 (7667): the check reads a conversation once, in the Messages list (it read each three times and took 7 s of its 8)
 do $t$
 declare v uuid := test.id('ag1217_admin'); v_list bigint; v_all bigint; v_once bigint;
-  v_n constant text := $q$select coalesce(sum(calls), 0) from pg_stat_xact_user_functions where funcname = 'msg_items_raw'$q$;
+  v_n constant text := $q$select coalesce(sum(calls), 0) from pg_stat_xact_user_functions where funcname = 'msg_items_base'$q$;
 begin
   set local track_functions = 'all';
   perform count(*) from app.msg_list_rows(v);

@@ -4644,6 +4644,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Asked: Oct 27 and Oct 28 (chat turns 2133, 2135, 2252; date inferred)
 - Owner: "won't r2 fill up very quickly?" "After weekly limit resets" | "Do both during release 20"
 - Rule: Two fixes: database server WAL compression and fewer full-page writes; stored photos shrunk to 2000 px WebP, and shrunk again after 90 days. Admin gets a warning at 70% of the bucket. The bucket was at 82.5% of 10 GB when asked. REQ-115 is the nightly cleanup, a different job.
+- Proof (Jan 2 2027): the log grows 0.87 to 0.96 GB a day (six full days), so below 1 GB. supabase/migrations/8053_req367_lists_write_only_changes.sql, checkpoint every 60 minutes and zstd copies cut it further after the release. The bucket holds 30.7 to 40.7 GB, and 7 GB cannot be reached: the uploaded files alone are 10.9 GB, and on Dec 4 the owner chose to pay and keep the history (docs/backups.md). That part of Done when is replaced by: no retention rule is shortened without the owner's yes. Cost at the peak: about US$0.51 a month.
 - Done when: WAL growth falls below 1 GB a day, stored photos are shrunk, the Admin usage page warns at 70%, and the bucket stays under 7 GB.
 - Decided Dec 14: the second shrink after 90 days is 1600 px on the long side (sharp on a 1440 px page and a 3x phone).
 - Live check: sql select ((select photo_shrink_max_px = 2000 from program_settings order by effective_from desc limit 1))
@@ -7302,6 +7303,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "this can never happen again ... is the server overloaded or is this a bug? fix it permanently"
 - Rule: Find the cause (load or bug) with evidence, fix it permanently, add monitoring and alerts. About 20 staff were affected at once.
 - Dec 4 bug sweep (staff bug reports BR-441 to BR-460): the same busy and bad gateway errors blocked calls and the Leads pages for Sales staff on Dec 1 to Dec 3 (BR-447 "Bad gateway Error code 502"; BR-458 and BR-459 "our servers are busy right now"). Evidence and causes are in REQ-715 and REQ-716.
+- Proof (Jan 2 2027, built, live check after the release): supabase/migrations/8035_req561_told_before_the_database_is_full.sql (one urgent Admin alert at the first check, while the fix runs); infra/vps/bin/heal-agent (the website's own pool is watched too); infra/vps/supabase/caddy/Caddyfile @rest_other (only the functions browsers call are open from outside, so nobody can hold the connections visitors need). Cause of the failed phase of Dec 23: 60 clients ran the page reads, which no browser calls, on the 20 connections that visitors' searches use. Local load test, 20 staff, 60 visitors and that flood: before 6 of 918 visitor calls refused, after 0 of 1,775; no staff call refused. Not run on the live server.
+- Test: infra/vps/bin/heal-agent.test.sh; supabase/tests/99_r50_heal.sql (REQ-561); web/src/lib/db/postgrest.test.ts (the browser list)
 - Done when: A load test at staff peak shows no busy errors and an alert fires before users notice.
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'heal_incidents')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'site_setup_problems')
@@ -10670,6 +10673,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof (follow-up): supabase/migrations/6659_req1053_date_search_speed.sql
 - Proof (Dec 22, second speed fix): supabase/migrations/7403_req1053_search_and_messages_speed.sql (local, 94 cars: 700 to 340 ms; list 434 to 135 ms Admin, 1,310 to 126 ms Sales; every quote and row the same). Live, vps-ops db-load run 51215960019 after the deploy (Dec 23 01:12Z): date search 1.25 and 1.42 s (was 2.7 s), the Messages list 0.44 s Admin, 0.26 to 0.30 s Sales (was 1.1 to 1.2 s), and server_msg is not in the list of top database functions.
 - Test: supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars); supabase/tests/99_lead_time_partner_pricing.sql (a blocked car after the search); supabase/tests/99_holiday_uplift_admin.sql (uplift kept, change seen)
+- Proof (Jan 2 2027, third speed fix, live check after the release): live at 05:05Z the date search took 1.5 to 2.6 s and the Messages list 3.4 s (Admin) and 1.2 s (Sales). supabase/migrations/8052_req1053_search_and_messages_work_once.sql: settings read by column, 18 price and availability functions keep their plan, a text's author is looked up only for the line shown. Local, production size: search 515 to 225 ms, list 2,300 to 640 ms (Admin), 390 to 175 ms (Sales); 39,540 compared lines the same.
 - Done when: after the deploy, db-load shows the date search under 1.5 s and the Messages list under 1 s for an Admin and for a Sales member, server_msg is not among the top database users, and site_errors shows no "system was busy" or "database is busy" for 24 hours.
 - Live check: code supabase/migrations/6603_req1053_messages_list_speed.sql has "REQ-1053"
 
@@ -18056,3 +18060,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r50h2_hotfix.sql (REQ-1553)
 - Done when: live, a real answered call had what was agreed done and written by an agent with nobody asking, and a real owner email got an agent's answer and a second follow-up.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8003')
+
+### REQ-1567 The Messages list shows the newest conversations when there are more than 300 (Jan 2 2027)
+- Status: in progress
+- Asked: Jan 2 2027, found while REQ-1053 was fixed (Messages list speed), not asked by the owner
+- Owner: none
+- Rule: the list holds 300 conversations: the pinned ones and the newest. Before, it held any 300, so an Admin with more could miss a new one.
+- Proof: supabase/migrations/8052_req1053_search_and_messages_work_once.sql (6)
+- Test: supabase/tests/99_req805_person_reads.sql (REQ-1567)
+- Done when: live, the list holds the newest 300.
+- Live check: sql select pg_get_functiondef('public.server_msg(uuid,text,jsonb)'::regprocedure) like '%order by r.pinned desc, r.last_at desc nulls last limit 300%'

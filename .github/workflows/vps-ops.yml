@@ -28,8 +28,8 @@ name: vps-ops
 #   sign-in-lock         (REQ-1359; confirm: LOCK) customer logins let in after a burst of refusals: signed out, a new
 #                        password asked for by email, one private Admin To do. Without LOCK it only reads. Yes or no only.
 #   load-test            (REQ-561, REQ-247; confirm: LOAD) 90 s of load on the live database API from inside the website's
-#                        container: 20 staff gate readers alone, then with 60 crawler-style readers; counts and milliseconds
-#                        only; PASS when no staff call is refused and the staff p95 is under 3 s. Reads only.
+#                        container: 20 staff gate readers alone, then with 60 visitors' browsers; counts and milliseconds
+#                        only; PASS when no call of either is refused and the staff p95 is under 3 s. Reads only.
 #   map-tiles            REQ-676: the bin/ and systemd units installed, then the Live map's own street tiles built now,
 #                        by hand and off peak (Planetiler, about an hour, 4 GB, lowest priority; the script refuses to start
 #                        on a busy server). Not part of a deploy. The map uses OpenFreeMap's tiles until the file exists.
@@ -82,7 +82,7 @@ on:
         options: [backup-report, greeting-check, update-rehearsal, server-update-check, server-update-db, server-update-db-back, server-update-caddy, server-update-caddy-back, server-backup-copy, drive-backup-run, drive-backup-restore-test, api-answers, default-accounts, sign-in-lock, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, field-route-check, todo-pile, call-volume, texts-check, offer-audit, alert-trace, app-push-check, agent-runs, agent-sweep-time, id-check, charges-check, etransfer-audit, ext-check]
         default: backup-report
       confirm:
-        description: reboot - type REBOOT; server-update - type UPDATE; load-test - type LOAD (20 staff + 60 crawler readers) or LOAD-LOW (4 + 10, for a quiet hour)
+        description: reboot - type REBOOT; server-update - type UPDATE; load-test - type LOAD (20 staff + 60 visitors) or LOAD-LOW (4 + 10, for a quiet hour)
         type: string
         default: ''
 
