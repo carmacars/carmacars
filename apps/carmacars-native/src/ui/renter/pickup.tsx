@@ -16,7 +16,7 @@ import { useKept } from '@/ui/use-kept';
 import { RenterTop } from '@/ui/account/top';
 import { DashAnswer, readDash } from '@/ui/dash-read';
 import { PickupIdentityStep } from '@/ui/pickup-identity';
-import { GuidedShots } from './guided';
+import { GuidedShots, skipWords } from './guided';
 import { forgetTrip, useView } from './load';
 import { Select } from './booking';
 import { img } from '@/ui/book/img';
@@ -27,7 +27,7 @@ import { useGo } from './parts';
 // time, the dashboard photo with the odometer and fuel, a selfie in front of the car, a note, then Check in. The same
 // action as the site (trip.checkin, selfPickup): the database checks the booking, the photos and the readings.
 export interface Picked { bucket: string; path: string; angle: string | null; name: string; uri: string }
-export interface PhotoForm { photos: Picked[]; /** picked and not at CarmaCars yet: a closed app or a lost signal loses none */ unsent: Array<UploadFile & { angle?: string }>; reading: ReadingState; note: string }
+export interface PhotoForm { photos: Picked[]; /** picked and not at CarmaCars yet: a closed app or a lost signal loses none */ unsent: Array<UploadFile & { angle?: string }>; reading: ReadingState; note: string; /** steps of the guided check-in left out, with the reason */ skips?: Record<string, string> }
 /** The form of a check-in or a return, kept on the phone: a call, the back button or a closed app loses nothing. `send` answers where a photo is, or what went wrong. */
 export function usePhotoForm(key: string, send: (f: UploadFile) => Promise<{ bucket: string; path: string } | string>) {
   const [form, setForm, drop] = useKept<PhotoForm>(key, { photos: [], unsent: [], reading: emptyReading(), note: '' });
@@ -60,7 +60,8 @@ export function usePhotoForm(key: string, send: (f: UploadFile) => Promise<{ buc
       await put([f]);
     }),
     setReading: (f: ReadingState | ((x: ReadingState) => ReadingState)) => setForm((w) => ({ ...w, reading: typeof f === 'function' ? f(w.reading) : f })),
-    setNote: (note: string) => setForm((w) => ({ ...w, note }))
+    setNote: (note: string) => setForm((w) => ({ ...w, note })),
+    setSkips: (skips: Record<string, string>) => setForm((w) => ({ ...w, skips }))
   };
 }
 
@@ -76,7 +77,6 @@ export function SelfPickup({ number }: { number: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const page = useView('renter.pickup', number);
   const [guided, setGuided] = useState(false);
-  const [skipped, setSkipped] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [done, setDone] = useState('');
   // REQ-1433: the car's last check-out, to accept in one tap
@@ -108,7 +108,7 @@ export function SelfPickup({ number }: { number: string }) {
     return { ...r.data, shot: shot.shot, takenAt: shot.shot.takenAt };
   };
   const dash = async (library: boolean) => { const p = await upload('dashboard', { library }); if (!p) return;
-    setBusy('reading'); await readDash(setReading, { bucket: p.bucket, path: p.path }, () => api.upload('renter.dashRead', { number }, p.shot)); setBusy(null); };
+    setBusy('reading'); await readDash(setReading, { bucket: p.bucket, path: p.path }, () => api.upload('renter.dashRead', { number }, p.shot), { askFirst: true }); setBusy(null); };
   const selfie = async () => {
     const [p, fix] = await Promise.all([upload('selfie', { front: true }), locate()]);
     if (p) setReading((s) => ({ ...s, selfie: { bucket: p.bucket, path: p.path, taken_at: p.takenAt, live: selfieLive(Date.parse(p.takenAt)), latitude: fix?.lat ?? null, longitude: fix?.lng ?? null } }));
@@ -134,7 +134,7 @@ export function SelfPickup({ number }: { number: string }) {
     if (problem) { setMsg({ ok: false, text: problem }); return; }
     const v = readingValues(reading);
     setBusy('submit');
-    const r = await api.call('trip.checkin', { params: { number }, body: { at: torontoInstant(day, time), odometer_km: v.odometer_km, fuel_pct: v.fuel_pct, note: [note.trim(), skipped].filter(Boolean).join(' ') || undefined,
+    const r = await api.call('trip.checkin', { params: { number }, body: { at: torontoInstant(day, time), odometer_km: v.odometer_km, fuel_pct: v.fuel_pct, note: [note.trim(), skipWords(page.data?.steps ?? [], kept.form.skips ?? {}, (k) => photos.some((x) => x.angle === k))].filter(Boolean).join(' ') || undefined,
       photos: [...photos.map(({ bucket, path, angle }) => ({ bucket, path, angle: angle ?? undefined })), ...readingPhotos(reading)], reading: readingPayload(reading), reused: undefined } });
     setBusy(null);
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
@@ -168,7 +168,7 @@ export function SelfPickup({ number }: { number: string }) {
           <Button label="No, upload my own check-in" variant="outline" disabled={!!busy} onPress={() => { setMsg(null); setLast(null); }} testID="os-pickup-previous-no" />
         </View>) : <>
       {page.data?.steps.length ? <Button label={guided ? 'Hide the step-by-step guide' : 'Guide me step by step'} variant="outline" onPress={() => setGuided(!guided)} testID="os-pickup-guided-toggle" /> : null}
-      {guided && page.data ? <GuidedShots steps={page.data.steps} count={photos.length} has={(k) => photos.some((x) => x.angle === k)} busy={kept.photos.busy} onShoot={kept.shoot} onSkips={setSkipped} /> : null}
+      {guided && page.data ? <GuidedShots steps={page.data.steps} count={photos.length} has={(k) => photos.some((x) => x.angle === k)} busy={kept.photos.busy} onShoot={kept.shoot} skips={kept.form.skips ?? {}} onSkips={kept.setSkips} /> : null}
       <PhotoPicker label="Photos of the car as you get it (all sides, inside, any damage)" {...kept.photos} testID="os-pickup-photos" />
 
       {page.data && !page.data.identity_known ? <PickupIdentityStep staff={false} last={page.data.identity} onChecked={forgetTrip}

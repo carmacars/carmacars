@@ -1,3 +1,4 @@
+import { mayUseAi } from '@/ai-permission';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import type { DashReadAnswer } from '@/logic/renter/shared';
@@ -13,8 +14,10 @@ type Ask = () => Promise<{ ok: true; data: DashReadAnswer } | { ok: false }>;
 const WAIT_MS = 20_000;
 
 /** The photo is saved at `at`: ask the reader, and keep its answer while this is still the photo on the form. */
-export async function readDash(set: (f: (s: ReadingState) => ReadingState) => void, at: { bucket: string; path: string }, ask: Ask): Promise<void> {
+export async function readDash(set: (f: (s: ReadingState) => ReadingState) => void, at: { bucket: string; path: string }, ask: Ask, o: { askFirst?: boolean } = {}): Promise<void> {
   set((s) => ({ ...s, dash: at, ai: null, confirmed: false }));
+  // a renter is asked first (App Store rule 5.1.2(i)); with Not now the boxes to type it stay
+  if (o.askFirst && !(await mayUseAi('dash'))) return;
   const r = await Promise.race([ask().catch(() => null), new Promise<null>((done) => setTimeout(() => done(null), WAIT_MS))]);
   if (!r?.ok || r.data.odometer_km === null || r.data.fuel_eighths === null) return;
   const ai = { odometer_km: r.data.odometer_km, fuel_eighths: r.data.fuel_eighths, model: r.data.model };

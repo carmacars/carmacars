@@ -105,7 +105,7 @@ function ReviewPhotos({ number }: { number: string }) {
   };
   return (
     <View testID="review-photos" style={{ marginTop: space.sm }}>
-      <Small>{sent ? `${sent} photo${sent === 1 ? '' : 's'} added.` : 'Add a photo of your trip to your review and earn extra reward points.'}</Small>
+      <Small>{sent ? `${sent} photo${sent === 1 ? '' : 's'} added.` : 'Add up to 6 photos of your trip to your review and earn extra reward points.'}</Small>
       <Button label={busy ? 'Sending' : 'Add photos'} variant="outline" busy={busy} disabled={sent >= 6} onPress={() => void add()} testID="review-photo-input" />
       {say ? <Notice tone={say.ok ? 'ok' : 'warn'}>{say.text}</Notice> : null}
     </View>

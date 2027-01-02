@@ -8,8 +8,7 @@ change one, change both.
 
 1. **Site release, then app build.** The account deletion page (`https://carmacars.ca/delete-account`) and the location
    disclosure in the app are made but not live. Release the site, and upload a build made with the disclosure.
-2. **Privacy policy and location (not yet done).** The policy does not mention the app's location. It is text in the
-   database, so it needs a migration. Add a paragraph: "**Location in our app.** If you are staff, accept our monitoring
+2. **Privacy policy and location: done in migration 8054, live with the same site release.** The paragraph reads: "**Location in our app.** If you are staff, accept our monitoring
    policy and allow it, the app collects your phone's location while you are on shift or on a job, also when the app is
    closed or not in use, to show you on our team's live map. If you are a renter or a car owner and allow it, the app or
    site shares your location with our team only while it is open, two hours either side of a pickup or return, so we can

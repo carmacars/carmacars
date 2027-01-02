@@ -81,7 +81,7 @@ function ReturnedForm({ token }: { token: string }) {
     return { bucket: x.data.bucket ?? 'condition-photos', path: x.data.path, shot: shot.shot, takenAt: shot.shot.takenAt };
   };
   const dash = async (library: boolean) => { const p = await upload('dashboard', { library }); if (!p) return;
-    setBusy('reading'); await readDash(setReading, { bucket: p.bucket, path: p.path }, () => api.upload('link.returnedDash', { token }, p.shot)); setBusy(null); };
+    setBusy('reading'); await readDash(setReading, { bucket: p.bucket, path: p.path }, () => api.upload('link.returnedDash', { token }, p.shot), { askFirst: true }); setBusy(null); };
   const selfie = async () => {
     const [p, fix] = await Promise.all([upload('selfie', { front: true }), locate()]);
     if (p) setReading((s) => ({ ...s, selfie: { bucket: p.bucket, path: p.path, taken_at: p.takenAt, live: selfieLive(Date.parse(p.takenAt)), latitude: fix?.lat ?? null, longitude: fix?.lng ?? null } }));

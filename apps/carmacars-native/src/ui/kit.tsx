@@ -104,6 +104,8 @@ export function Screen({ children, onRefresh, refreshing = false, footer, padded
   // --gutter at the sides), never a phone screen stretched across the glass
   const l = useLayout();
   const view = useViewport();
+  // the same box at every width: with it only on a wide screen, turning an iPhone or opening a Duo built the page anew, and what
+  // was typed was gone (Jan 2)
   const frame: ViewStyle | false = padded && l.tablet && { width: '100%', maxWidth: l.frame, alignSelf: 'center', paddingHorizontal: l.gutter };
   // REQ-1251 (the owner, Dec 16: "the refresh thing isn't working on every page"): every screen takes the branded pull-down
   // (screen/pull-actions.tsx). A screen with no reload of its own reloads every read now on screen.
@@ -113,8 +115,8 @@ export function Screen({ children, onRefresh, refreshing = false, footer, padded
   return (
     <PullActions onRefresh={refresh} refreshing={own ? refreshing : pulled} testID={testID} grouped={grouped} scrollApi={scrollApi} onScrollTick={view.onScroll}
       contentStyle={padded ? (l.tablet ? { paddingVertical: space.lg, paddingBottom: space.xxl } : s.pad) : undefined} padded={padded}
-      rawFooter footer={footer ? <View style={[s.footer, frame ? { alignItems: 'center' } : null]}>{frame ? <View style={{ width: '100%', maxWidth: 720 }}>{footer}</View> : footer}</View> : undefined}>
-      <view.Provider value={view.vp}><ScrollCtx.Provider value={jump}><PageEnter>{frame ? <View style={frame}>{children}</View> : children}</PageEnter></ScrollCtx.Provider></view.Provider>
+      rawFooter footer={footer ? <View style={[s.footer, frame ? { alignItems: 'center' } : null]}><View style={{ width: '100%', maxWidth: frame ? 720 : undefined }}>{footer}</View></View> : undefined}>
+      <view.Provider value={view.vp}><ScrollCtx.Provider value={jump}><PageEnter><View style={frame || { flexGrow: 1 }}>{children}</View></PageEnter></ScrollCtx.Provider></view.Provider>
     </PullActions>
   );
 }

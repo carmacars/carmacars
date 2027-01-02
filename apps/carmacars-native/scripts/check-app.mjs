@@ -274,6 +274,8 @@ for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]
   ok(!/renderScrollComponent[:=][^\n]*=> ?<\w+[^>]*[^/]>/.test(src), `${rel}: renderScrollComponent must return one self-closing component that takes the rows and the ref (GlideScroll in screen/pull-actions.tsx): a list hands them to that element, and with a wrapper there it does not scroll`);
   ok(rel === 'src/ui/keyboard.tsx' || !/(^|[\s,])KeyboardAvoidingView\b/.test(rn), `${rel} takes KeyboardAvoidingView from react-native: use @/ui/keyboard (its own keeps the place of a keyboard that is gone)`);
   ok(!/^import (?!type)[^;]*from '@azzapp\/react-native-skia-video'/m.test(src), `${rel}: the video recorder starts itself as it is read and stopped ten pages on Android: ask for it when a video is made (marketing/ShortVideo.tsx)`);
+  // with a box only at one width, turning the phone or opening a Duo builds the page anew and what was typed is gone (Jan 2)
+  ok(!/\?\s*\(?<([A-Z][\w.]*)[^>]*>\{(children|footer)\}<\/\1>\)?\s*:\s*\2\b/.test(src), `${rel}: keep the same box round {children} and change only its style, or a turned phone loses what was typed`);
   ok(!/SafeAreaView[^']*from 'react-native-safe-area-context'/.test(src), `${rel} takes SafeAreaView from the library: use @/ui/safe`);
   ok(['src/ui/layout.tsx', 'src/ui/loader.tsx'].includes(rel) || !/\{[^}]*\bwidth\b[^}]*\} = useWindowDimensions\(|useWindowDimensions\(\)\.width|Dimensions\.get\('window'\)\.width/.test(src), `${rel} reads the window's width from react-native: use useWindow of @/ui/layout`);
 }

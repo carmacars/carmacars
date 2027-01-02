@@ -20,7 +20,7 @@ async function formAction(p: Record<string, unknown>) {
   // arguments the page bound come back with their signature, unchanged, or the form is refused
   const bound = !run ? null : a.bound === undefined && a.name !== 'updateBugReport' ? [] : boundArgs(a, String(a.name));
   if (!run || !bound) return { ok: false, message: 'This form cannot be sent from the app. Open the page again.' };
-  try { await run(bound, formOf((p.values ?? {}) as Record<string, unknown>)); return { ok: true, data: { next: null } }; }
+  try { await run(bound, formOf(Object.fromEntries(Object.entries((p.values ?? {}) as Record<string, unknown>).filter(([k, v]) => !(k.includes('\n') && v === '')).map(([k, v]) => [k.split('\n')[0]!, v])))); return { ok: true, data: { next: null } }; }
   catch (e) {
     const d = (e as { digest?: unknown } | null)?.digest;
     if (typeof d === 'string' && d.startsWith('NEXT_REDIRECT')) return { ok: true, data: { next: d.split(';')[2] ?? null } };

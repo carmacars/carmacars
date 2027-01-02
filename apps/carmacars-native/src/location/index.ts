@@ -41,10 +41,10 @@ export async function perms(): Promise<Perms> {
     return { foreground: grant(f), background: grant(b) };
   } catch { return { foreground: 'undetermined', background: 'undetermined' }; }
 }
-// our own words before the phone's question. The web export has no dialog of this kind: the browser asks by itself
+// our own words before the phone's question. On an iPhone they only lead to it (Apple 5.1.1(iv)): the no is said there. The web export has no dialog of this kind: the browser asks by itself
 const disclose = (s: MyLocation | null): Promise<boolean> => (Platform.OS === 'web' ? Promise.resolve(true) : new Promise((done) => {
   const d = disclosure(s);
-  Alert.alert(d.title, d.body, [{ text: 'Not now', style: 'cancel', onPress: () => done(false) }, { text: 'Continue', onPress: () => done(true) }], { cancelable: true, onDismiss: () => done(false) });
+  Alert.alert(d.title, d.body, [...(Platform.OS === 'ios' ? [] : [{ text: 'Not now', style: 'cancel' as const, onPress: () => done(false) }]), { text: 'Continue', onPress: () => done(true) }], { cancelable: Platform.OS !== 'ios', onDismiss: () => done(false) });
 }));
 
 /** Our disclosure, then the phone's own questions: while using the app, then (staff only) always. null: Not now, nothing asked. */

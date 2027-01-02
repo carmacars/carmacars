@@ -232,6 +232,8 @@ select test.eq('captures typed more recently are kept', (select count(*) from co
 -- ================================================================ 12. privileges
 select test.eq('the privacy policy has the row for forms you start and its retention', coalesce((select (body like '%| Forms you start:%' and body like '%| Contact details typed into a form you did not send | 24 months%')::text
   from site_content_blocks where block_key = 'legal.privacy' and body like '%| Discount games:%'), 'true'), 'true');
+select test.eq('REQ-1122: the privacy policy, where it is loaded, says once that the app reads a staff phone''s location also when it is closed', coalesce((select ((length(body) - length(replace(body, '**Location in our app.**', ''))) = length('**Location in our app.**') and body like '%also when the app is closed or not in use%')::text
+  from site_content_blocks where block_key = 'legal.privacy' and body like '%The Tracker records the vehicle%'), 'true'), 'true');
 select test.ok('the server calls are the service role''s only', not has_function_privilege('anon', 'public.server_capture_contact(jsonb)', 'execute')
   and not has_function_privilege('authenticated', 'public.server_capture_contact(jsonb)', 'execute') and has_function_privilege('service_role', 'public.server_capture_contact(jsonb)', 'execute'));
 select test.ok('the tables are not readable by visitors', not has_table_privilege('anon', 'contact_captures', 'select') and not has_table_privilege('authenticated', 'capture_sessions', 'select'));
