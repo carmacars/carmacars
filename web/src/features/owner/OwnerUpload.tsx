@@ -32,7 +32,7 @@ export function OwnerUpload({ vehicleId, kind, title, hint, done }: { vehicleId:
     <div className="pt-up" data-testid={`owner-upload-${kind}`}>
       <div className="pt-card__head"><h3 className="d4">{title}</h3>{have && <span className="badge badge--outline">Received</span>}</div>
       <p className="small muted" id={`${id}-hint`}>{hint}</p>
-      <label className={`btn ${have ? 'btn--ghost' : 'btn--primary'} btn--sm`} htmlFor={`${id}-file`}>{busy ? `Sending ${busy}: you can carry on` : have ? 'Add another page' : 'Take photos or choose files'}</label>
+      <label className="btn btn--ghost btn--sm" htmlFor={`${id}-file`}>{busy ? `Sending ${busy}: you can carry on` : have ? 'Add another page' : 'Take photos or choose files'}</label>
       <input id={`${id}-file`} type="file" multiple accept={PHOTO_ACCEPT} onChange={pick} aria-describedby={`${id}-hint ${id}-err`} aria-label={`${title}: choose photos or a PDF`} />
       <p className="error" role="alert" id={`${id}-err`}>{error}</p>
     </div>

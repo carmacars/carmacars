@@ -91,6 +91,7 @@ def build():
         'The card says whose turn it is, what to do and why, how long it takes, what to bring and what comes after. When it is with us, there is nothing for you to do: we email you when it is your turn.',
         f'{B("Questions about this step")} opens the answers to what owners ask at that step.',
         f'Anything else: write in {B("Messages")} or reply to one of our emails. Common questions, and "What is next?", are answered at once. A person answers the rest.',
+        f'On a car\'s page the steps come first, then {B("Your documents")}. A missing plate is asked below the documents under {B("Add the plate")}, and moves to the top once the car reaches the insurance step. A document you sent shows as received. When your agreements are signed and only the witnesses are left, the card says {B("Sign with your witnesses")}.',
         'If a step waits for you, we remind you by email after 2, 5 and 10 days.',
     ])
 

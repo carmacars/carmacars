@@ -144,3 +144,51 @@ test('a new thing always shows its line, the sound only when the tab can play', 
   assert.equal(show(seen, { visitor: 9 }, null), null);
   assert.equal(show(null, { alert: { at: 6, kind: 'alert' } }, null), null);
 });
+
+import { desktopNotice } from '../sounds/desktop.ts';
+import { popupHelp } from '../sounds/sounds.ts';
+
+test('REQ-1192: a sound never comes with nothing on the computer', async () => {
+  const shown: string[] = [];
+  class N { static permission = 'granted'; onclick = null; constructor(title: string) { shown.push(title); } close() {} }
+  const g = globalThis as unknown as Record<string, unknown>;
+  const had = { window: g.window, Notification: g.Notification, navigator: Object.getOwnPropertyDescriptor(globalThis, 'navigator')! };
+  g.window = { Notification: N }; g.Notification = N;
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { serviceWorker: { getRegistration: async () => ({ pushManager: { getSubscription: async () => ({}) } }) } } });
+  try {
+    await desktopNotice('An alert the site pushes', 'a');
+    await desktopNotice('A new website visitor', 'b', false);
+  } finally {
+    g.window = had.window; g.Notification = had.Notification; Object.defineProperty(globalThis, 'navigator', had.navigator);
+  }
+  assert.deepEqual(shown, ['A new website visitor'], 'push on: what no push carries is still shown');
+  // refused or never asked: the line says how to turn the pop-up on
+  assert.equal(popupHelp('granted'), null);
+  assert.match(popupHelp('denied')!, /Allow notifications/);
+  assert.match(popupHelp('default')!, /turn alerts on/);
+});
+
+// notify.ts as the browser loads it: the pill is not drawn in Node, and its imports carry no file ending
+import { registerHooks } from 'node:module';
+
+test('REQ-1192: with push on, an alert whose words cannot be read pops up once, by the push', async () => {
+  registerHooks({ resolve: (spec, ctx, next) => spec === '@/lib/pill' ? { url: 'data:text/javascript,export const showPill=()=>({update(){}})', shortCircuit: true }
+    : next(ctx.parentURL?.includes('/features/sounds/') && spec.startsWith('./') && !spec.endsWith('.ts') ? `${spec}.ts` : spec, ctx) });
+  const { notify } = await import('../sounds/notify.ts');
+  const shown: string[] = [];
+  class N { static permission = 'granted'; onclick = null; constructor(title: string) { shown.push(title); } close() {} }
+  const names = ['window', 'document', 'Notification', 'navigator', 'fetch'] as const;
+  const had = names.map((n) => [n, Object.getOwnPropertyDescriptor(globalThis, n)] as const);
+  const set = (n: string, value: unknown) => Object.defineProperty(globalThis, n, { configurable: true, writable: true, value });
+  set('window', { Notification: N }); set('Notification', N); set('document', { visibilityState: 'visible', hasFocus: () => true });
+  set('navigator', { serviceWorker: { getRegistration: async () => ({ pushManager: { getSubscription: async () => ({}) } }) } });
+  set('fetch', async () => ({ ok: false })); // the lookup of the alert's words fails
+  try {
+    await notify({ kind: 'alert', sound: false, id: 'a', alertAt: 5 });
+    await notify({ kind: 'visitor', sound: false, id: 'b', alertAt: null });
+    await new Promise((r) => setTimeout(r, 0));
+  } finally {
+    for (const [n, d] of had) { if (d) Object.defineProperty(globalThis, n, d); else delete (globalThis as unknown as Record<string, unknown>)[n]; }
+  }
+  assert.deepEqual(shown, [KIND_LABEL.visitor]);
+});

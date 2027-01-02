@@ -69,6 +69,8 @@ export interface OwnerBookingsPage {
 export interface UploadTile { kind: string; title: string; hint: string; done: boolean }
 export interface OwnerVehiclePage {
   vehicle_id: string; name: string; photo: PhotoView | null; pill: Pill; kicker: string; badge: string;
+  /** the plate sits under the documents (REQ-474); older apps ignore it and ask first */
+  plateLast: boolean;
   plateStep: boolean; stages: StagesView | null; onboarding: ChecklistView | null; uploads: UploadTile[] | null; photos: UploadTile[] | null; estimate: string | null;
   listing: string | null;
   /** the open listing (web ListingSteps and ListingCapture props), drawn by the shared counterparts */

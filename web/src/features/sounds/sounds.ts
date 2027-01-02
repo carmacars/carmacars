@@ -51,6 +51,13 @@ export function cue(kind: SoundKind | null, canSound: boolean): { pill: string |
   return kind ? { pill: KIND_LABEL[kind], sound: canSound } : { pill: null, sound: false };
 }
 
+/** REQ-1192: why no pop-up of the computer's came with the sound, and what to do (null: it came, or this browser has none). */
+export function popupHelp(permission: 'granted' | 'denied' | 'default' | null): string | null {
+  if (permission === 'denied') return 'No pop-up: this browser blocks them. Allow notifications for this site in its settings.';
+  if (permission === 'default') return 'No pop-up: turn alerts on in Alerts, Settings.';
+  return null;
+}
+
 /** The person's choices as kept in the browser; anything unreadable is the default (all sounds on). */
 export function readPrefs(raw: string | null | undefined): Prefs {
   try {
