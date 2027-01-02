@@ -169,3 +169,9 @@ select test.eq('REQ-1529: after a quiet week the chat and its To do end, a young
   (select string_agg(c.number || ' ' || c.status || ' ' || t.status, ', ' order by c.number) from chat_conversations c join tasks t on t.id = c.followup_task_id where c.id in (test.id('r1529:old'), test.id('r1529:new'))),
   'LC-Rnew waiting open, LC-Rold closed cancelled');
 select test.eq('REQ-1529: and nobody is written to', (select count(*) from notification_outbox) - (select n from r1529_sent), 0::bigint);
+-- REQ-1529 (8027): a function that writes a portal alert by itself gives it an exact address too, unless it is about the whole page
+select test.eq('REQ-1529: no function writes an alert by hand that opens a list',
+  (select string_agg(distinct p.proname || ' ' || m[1], ', ') from pg_proc p, lateral regexp_matches(p.prosrc, '''(?:https://carmacars.ca)?(/(?:admin|staff|field|owner)[a-z/_?=#&-]*)''', 'g') m
+    where p.pronamespace = 'app'::regnamespace and p.prosrc ~ 'insert into (public\.)?notifications' and m[1] !~ '[/=]$' and not app.alert_link_exact(m[1])
+      -- every deposit that waits, the data check, the email service, and the start of an address that ends in the document
+      and p.proname not in ('deposit_review_chase', 'job_data_health', 'outbox_claim_0018', 'outbox_claim_pre0530', 'outbox_defer', 'sign_request_create_0044')), null::text);
