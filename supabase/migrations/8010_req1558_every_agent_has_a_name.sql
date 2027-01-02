@@ -20,14 +20,6 @@ begin
 end $$;
 
 -- 1. the names ------------------------------------------------------------------------------------------------------------------------------
-alter table agent_roles add column name text, add column job text;
-update agent_roles set job = label, name = case role when 'cs' then 'Leyla' when 'sales' then 'Maryam' when 'fleet' then 'Omar' when 'finance' then 'Nora'
-  when 'growth' then 'Zara' when 'admin' then 'Adam' when 'field' then 'Rami' end;
-alter table agent_roles add constraint agent_roles_name_check check (name ~ '^[[:alpha:]][[:alpha:]''-]{1,19}$');
-create unique index agent_roles_name_key on agent_roles (lower(name));
-comment on column agent_roles.name is 'REQ-1558: the agent''s own name. label and the name of its account are made from it.';
-comment on column agent_roles.job is 'REQ-1558: what the agent does, as staff read it (the label before the names).';
-
 create function app.agent_role_named() returns trigger language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
   new.job := coalesce(new.job, new.label);
@@ -40,9 +32,6 @@ begin
 end $$;
 revoke all on function app.agent_role_named() from public, anon, authenticated;
 grant execute on function app.agent_role_named() to service_role;
-create trigger agent_roles_named before insert or update of name, job, label, user_id on agent_roles for each row execute function app.agent_role_named();
-update agent_roles set name = name;
-
 create function app.agent_set_name(p_admin uuid, p_role text, p_name text) returns jsonb language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare v text := btrim(coalesce(p_name, ''));
 begin
@@ -78,3 +67,18 @@ select pg_temp.patch_fn(pg_temp.layer('agent_guard%', $o$if v_role = 'admin' and
   $n$if v_role = 'admin' and coalesce(p_confirm, false) and p_tool not in ('reply_message', 'send_text') then$n$);
 select pg_temp.patch_fn(pg_temp.layer('agent_guard%', $o$p_tool not in ('assign_field_job', 'schedule_detail', 'complete_todo')$o$), $o$p_tool not in ('assign_field_job', 'schedule_detail', 'complete_todo')$o$,
   $n$p_tool not in ('assign_field_job', 'schedule_detail', 'complete_todo', 'reply_message', 'send_text')$n$);
+
+-- 3. the names themselves, last: this file holds agent_roles only from here to its end (REQ-1059) -------------------------------------------------
+update users u set full_name = left('Agent ' || n.name || ', ' || r.label, 80)
+  from agent_roles r join (values ('cs', 'Leyla'), ('sales', 'Maryam'), ('fleet', 'Omar'), ('finance', 'Nora'), ('growth', 'Zara'), ('admin', 'Adam'), ('field', 'Rami')) n(role, name) on n.role = r.role
+ where u.id = r.user_id and lower(u.email) like 'agent-%@agents.invalid';
+alter table agent_roles add column name text, add column job text;
+alter table agent_roles
+  alter column name type text using case role when 'cs' then 'Leyla' when 'sales' then 'Maryam' when 'fleet' then 'Omar' when 'finance' then 'Nora' when 'growth' then 'Zara' when 'admin' then 'Adam' when 'field' then 'Rami' end,
+  alter column job type text using label,
+  alter column label type text using coalesce(case role when 'cs' then 'Leyla' when 'sales' then 'Maryam' when 'fleet' then 'Omar' when 'finance' then 'Nora' when 'growth' then 'Zara' when 'admin' then 'Adam' when 'field' then 'Rami' end || ', ', '') || label;
+alter table agent_roles add constraint agent_roles_name_check check (name ~ '^[[:alpha:]][[:alpha:]''-]{1,19}$');
+create unique index agent_roles_name_key on agent_roles (lower(name));
+comment on column agent_roles.name is 'REQ-1558: the agent''s own name. label and the name of its account are made from it.';
+comment on column agent_roles.job is 'REQ-1558: what the agent does, as staff read it (the label before the names).';
+create trigger agent_roles_named before insert or update of name, job, label, user_id on agent_roles for each row execute function app.agent_role_named();
