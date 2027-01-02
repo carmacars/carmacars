@@ -193,7 +193,9 @@ begin
   perform public.server_agent_set_name(test.id('rq856_admin'), 'sales', 'Samira');
   perform test.ok('REQ-1558: a new name reaches the label and the account', (select a.label = 'Samira, ' || a.job and u.full_name = 'Agent ' || a.label from agent_roles a join users u on u.id = a.user_id where a.role = 'sales'));
   perform test.ok('REQ-1558: customers hear a name only when an Admin says so', (select not bool_or(name_shown) from agent_roles));
+  perform test.ok('REQ-1558: before that a customer reads no "Agent wrote to you"', (select app.sender_for_customer(a.user_id) from agent_roles a where a.role = 'sales') is null and app.sender_for_customer(test.id('rq856_admin')) is not null);
   perform public.server_agent_set_name(test.id('rq856_admin'), 'sales', 'Samira', true);
+  perform test.eq('REQ-1558: after it a customer reads the name', (select app.sender_for_customer(a.user_id) from agent_roles a where a.role = 'sales'), 'Samira');
   perform test.ok('REQ-1558: and then that agent''s only', (select bool_and(name_shown = (role = 'sales')) from agent_roles));
   perform test.throws('REQ-1558: two agents never share a name', format($q$ select public.server_agent_set_name(%L, 'fleet', 'samira') $q$, test.id('rq856_admin')), 'Another agent');
   update users set full_name = 'Zofia Probe' where id = test.id('rq6150_staff');

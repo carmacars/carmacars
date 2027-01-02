@@ -23242,7 +23242,7 @@
     "proof": "built in 8010 and office-agent/roles.json on Jan 1 2027; waits for its release, then the check on the live site",
     "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1558), office-agent/agent.test.mjs (REQ-1558)",
     "live_checks": [
-      "sql select (select count(distinct name) from agent_roles) = 7 and not exists (select 1 from agent_roles r join users u on u.id = r.user_id where u.full_name not like 'Agent ' || r.name || ', %')"
+      "sql select (select count(distinct name) from agent_roles where gone_to is null) = 5 and not exists (select 1 from agent_roles r join users u on u.id = r.user_id where u.full_name not like 'Agent ' || r.name || ', %')"
     ]
   },
   {

@@ -251,10 +251,19 @@ select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure, '  -- 8011
   -- 8011 (REQ-1559)
   begin');
 
+-- REQ-1558: a customer read "Agent wrote to you": the first word of an agent's account. Who wrote, for a customer: a person's first name; an agent's
+-- own name once "Customers see this name" is ticked, and before that nobody in particular (the caller's own word for the team).
+create function app.sender_for_customer(p_user uuid) returns text language sql stable security definer set search_path = public, app, pg_temp as $$
+  select case when lower(u.email) like 'agent-%@agents.invalid' then (select r.name from agent_roles r where r.user_id = u.id and r.name_shown order by r.role limit 1)
+              else nullif(split_part(btrim(coalesce(u.full_name, '')), ' ', 1), '') end from users u where u.id = p_user $$;
+select pg_temp.patch_fn('app.ntf_payload_0033(text,app_events,jsonb)'::regprocedure, $o$nullif(split_part(btrim(coalesce(app.sent_by_line(m.sent_by), '')), ' ', 1), '')$o$, 'app.sender_for_customer(m.sent_by)');
+select pg_temp.patch_fn('app.ntf_payload_pre0193(text,app_events,jsonb)'::regprocedure, $o$nullif(split_part(btrim(coalesce((select u.full_name from users u where u.id = m.sent_by), '')), ' ', 1), '')$o$, 'app.sender_for_customer(m.sent_by)');
+select pg_temp.patch_fn('app.booking_thread(uuid)'::regprocedure, $o$nullif(split_part(btrim(coalesce(u.full_name, '')), ' ', 1), '')$o$, 'app.sender_for_customer(m.sent_by)');
+
 do $$
 declare f regprocedure;
 begin
-  foreach f in array array['app.agent_role_now(text,text)', 'app.agent_handoffs_check(timestamptz)', 'app.agent_invoice_facts(jsonb)', 'app.owner_chase_never(owners)', 'app.owner_chase_tries(uuid,timestamptz)', 'app.owner_chase(timestamptz)']::regprocedure[] loop
+  foreach f in array array['app.sender_for_customer(uuid)', 'app.agent_role_now(text,text)', 'app.agent_handoffs_check(timestamptz)', 'app.agent_invoice_facts(jsonb)', 'app.owner_chase_never(owners)', 'app.owner_chase_tries(uuid,timestamptz)', 'app.owner_chase(timestamptz)']::regprocedure[] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;

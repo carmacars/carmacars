@@ -6,6 +6,7 @@ Seven agents shared the work of five, two of them had little to do, and a car ow
 - An agent hands work to the next one in the same conversation, also from its daily round. Work that nobody takes for an hour goes first and raises a fault, which closes by itself.
 - Sales follows up every car owner who stops at a step of theirs: after 2, 5, 10, 20 and 40 days. That includes owners who stopped before the automatic reminders began, and owners with no sign-in. An owner who asked us to stop is left alone. A person gets a To do only after the last follow-up.
 - An agent that answers about one of our invoices or a booking with a driver is told what the record says. A customer who had paid was told twice that we could not find the invoice.
+- A customer's email and booking page no longer say "Agent wrote to you": they say "Our team", or the agent's name once "Customers see this name" is ticked (REQ-1558).
 
 ## Guides
 `admin/role-agents`, `va/ask-an-agent`: the five agents and what each does. No academy section names them.
