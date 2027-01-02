@@ -17760,7 +17760,9 @@
     "done_when": "agents.yml status shows the container up with every key set, agents.yml once takes a waiting item on Haiku and spend.json on the server shows its cost, each role has passed its academy and is switched on in Admin > Agents.",
     "proof": "live Jan 1 2027 (agents.yml status run 53189442315): container up, every key set, every role passed its academy and is on, the runner takes items on claude-haiku-5-5 and the server's ledger records the cost.",
     "test": "office-agent/agent.test.mjs (state folder for the ledger)",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from agent_escalations where finished_at > now() - interval '24 hours')"
+    ]
   },
   {
     "id": "REQ-1149",
@@ -21628,7 +21630,9 @@
     "done_when": "the agents on the server run with it.",
     "proof": "live since Dec 26 2026; the agents' container was rebuilt with it on Jan 2 2027, 04:04 UTC (deploy of 451fb5b7b), office-agent/guardrails.mjs STOPS_A_SALE. Jan 2: two wordings that went out on Dec 31 (wait with the e-Transfer; do nothing on the offer) are refused too.",
     "test": "office-agent/agent.test.mjs",
-    "live_checks": []
+    "live_checks": [
+      "sql select not exists (select 1 from messages m join users u on u.id = m.sent_by where u.email like 'agent-%@agents.invalid' and m.occurred_at > now() - interval '7 days' and m.body ~* '(don.t|do not) (sign|approve|accept) (it|the|that|this)')"
+    ]
   },
   {
     "id": "REQ-1459",
