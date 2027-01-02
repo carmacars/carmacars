@@ -2328,6 +2328,8 @@
    "sections": {
     "staff": [
      "The Messages list opens faster, and always holds the newest conversations.",
+     "In the new app version, the buttons at the end of a list row are there again, and a message you send shows at once.",
+     "On a phone, the car picker on the Marketing kit works again.",
      "If your access is suspended and you are still owed pay, sign in: a page opens where you can add your bank account.",
      "Job checklists and check-in visits: add your photos and go on; they send by themselves and the job is saved when they arrive.",
      "Check-out: finish at once after adding the cleanliness video; it is saved when the video has arrived.",
@@ -2347,10 +2349,17 @@
      "An agent writes to your caller after the call with what was agreed. Text them yourself and the agent waits two hours.",
      "For a field job or a detail, ask the Fleet agent.",
      "A call your browser blocks now tells you to reload the page.",
-     "A new lead, visitor or chat shows a pop-up with its sound, or the page says why not."
+     "A new lead, visitor or chat shows a pop-up with its sound, or the page says why not.",
+     "The ready checklist in the app fixes an identity check or a deposit in place.",
+     "Cover a plate, edit a cut-out and move the car on the studio from your phone.",
+     "A booking's pay links, with Resend, are in its money card in the app.",
+     "Save on a bug report and the week's drafts now work in the app.",
+     "You can sign your staff documents in the app."
     ],
     "renters": [
      "Searching cars by date is faster.",
+     "A page that says how to delete your account, with or without the app.",
+     "Turning your phone no longer empties a form in the app.",
      "In the app, pick all your check-in photos at once; press Check in when you like and it sends once they have arrived.",
      "In the app, send an accident report at once: photos still sending join it when they arrive.",
      "Messages: press Send while a photo is attaching; your words go with it when it has arrived.",
@@ -2359,7 +2368,11 @@
      "You can extend your rental by 2 days.",
      "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend.",
      "A question you write on your booking page now gets an answer right away when the booking shows it.",
-     "Winter tire and 407 toll fees are in the first line of their guides."
+     "Winter tire and 407 toll fees are in the first line of their guides.",
+     "In the app you can photograph the dashboard at pickup and return, and the kilometres and fuel fill in by themselves.",
+     "You can add photos to your review, and send a coverage page as a PDF.",
+     "A booking sent to another email address now says so, and you can switch account there.",
+     "An invoice link opens in the app."
     ],
     "admins": [
      "A suspended staff member who is still owed pay can now add their bank account by signing in. You get the usual alert.",
@@ -2403,7 +2416,8 @@
      "Your car's listing photos send in the background: you can go on while they upload.",
      "In the app, your documents, onboarding photos and message attachments send in the background too.",
      "One next step for each car, the same on its card and its page.",
-     "Your car's page shows your documents first; you add the plate when the car gets to insurance."
+     "Your car's page shows your documents first; you add the plate when the car gets to insurance.",
+     "Partners set the days, send their own agreement and remove a file in the app."
     ],
     "partners": [
      "Cars: press Add a car to add your next car."
