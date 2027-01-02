@@ -29,13 +29,12 @@ $$;
 
 -- their calendar link and the live change signals of the staff screens stop too
 select pg_temp.patch_fn('app.shift_feed_scopes(uuid)'::regprocedure, 'app.staff_is_member(p_user)', 'app.staff_is_member(p_user) and not app.inactive_locked(p_user)');
-create or replace function public.server_live_topics(p_user uuid, p_scopes text[]) returns jsonb language sql stable security definer set search_path = public, app, pg_temp as $$
-  select app.server_live_topics(p_user, case when app.inactive_locked(p_user) then array(select s from unnest(p_scopes) s where s not like 'staff:%') else p_scopes end)
-$$;
+select pg_temp.patch_fn('app.server_live_topics_pre2980(uuid,text[])'::regprocedure, 'from user_roles r where r.user_id = p_user;', 'from user_roles r where r.user_id = p_user and not app.inactive_locked(p_user);');
+select pg_temp.patch_fn('app.server_live_topics(uuid,text[])'::regprocedure, 'if ''staff:tasks'' = any (coalesce(p_scopes, ''{}''))', 'if ''staff:tasks'' = any (coalesce(p_scopes, ''{}'')) and not app.inactive_locked(p_user)');
 
 -- what they sold is still theirs: a suspension changes no commission (an extension they handled, a request that names them)
 create function app.sales_credit_ok(p_user uuid) returns boolean language sql stable security definer set search_path = public, app, pg_temp as $$
-  select app.user_va_has_sales(p_user) or (app.inactive_locked(p_user) and exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id and u.status = 'active'
+  select app.user_va_has_sales(p_user) or (app.inactive_locked(p_user) and app.staff_fully_onboarded(p_user) and exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id and u.status = 'active'
       join user_roles r on r.user_id = sp.user_id and r.role = 'va' where sp.user_id = p_user and sp.is_active and 'sales' = any (sp.functions)))
 $$;
 revoke all on function app.sales_credit_ok(uuid) from public, anon, authenticated;
