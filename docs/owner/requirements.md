@@ -17544,7 +17544,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Jan 1 2027 22:01 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR5gdLYZ3b9pKE7LyDpwAbxG)
 - Owner: "Stop referring to available cars as free. That could get us in some issues. Make sure you just refer to them as available."
-- Rule: a car, a date or a time with nothing booked on it is "available" everywhere we write or speak: agents, texts, emails, WhatsApp, calls, the website, the apps, staff and owner notices and To dos. "Free delivery", free days and other no-charge uses stay. A partner who writes "free" is still understood.
+- Asked again: Jan 2 2027 03:05 UTC (the owner, cmsg_01VfHNze1tXFscE8wFFwjMUR7LbaXu9nHdxMwPkxSoK8ti): "The agents must never, ever, ever say free from now on. They should say available instead."
+- Rule for agents: they never write "free" in any sense (a cost is "included" or "at no charge"); the check before sending refuses it and the agent rewrites. The same holds for the agents of every Almash build.
+- Rule: a car, a date or a time with nothing booked on it is "available" everywhere we write or speak: agents, texts, emails, WhatsApp, calls, the website, the apps, staff and owner notices and To dos. "Free delivery", free days and other no-charge uses stay. Outside the agents' own words, a partner who writes "free" is still understood.
 - Proof: built, not live: supabase/migrations/8000_req1550_available_never_free.sql, web/src/features/api-access/free-words.mjs, web/src/features/api-access/plain-words.mjs (refuses the word in a message), office-agent/briefs/common.md
 - Test: web/tests/lint/available-not-free.mjs (part of npm run lint), web/src/features/api-access/plain-words.test.ts (REQ-1550)
 - Done when: live, no screen, message or agent calls an available car free, and the lint check and the message check refuse it.

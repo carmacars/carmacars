@@ -200,11 +200,11 @@ test('REQ-1409, REQ-1443: after a stopped promise the customer still gets an ans
   const { handle, HOLDING } = await import('./mcp-relay.mjs');
   const calls = [];
   const f = async (url, init) => { const m = JSON.parse(init.body); calls.push(m.params.name);
-    return reads(m.params.name) ?? { text: async () => JSON.stringify(m.params.arguments.body === 'free day' ? { jsonrpc: '2.0', id: 1, error: { code: -32001, message: 'REQ-1409: this message was not sent. It promises' } } : { jsonrpc: '2.0', id: 1, result: {} }) }; };
+    return reads(m.params.name) ?? { text: async () => JSON.stringify(m.params.arguments.body === 'comp day' ? { jsonrpc: '2.0', id: 1, error: { code: -32001, message: 'REQ-1409: this message was not sent. It promises' } } : { jsonrpc: '2.0', id: 1, result: {} }) }; };
   const opts = { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } };
   const call = (name, body) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { convo: 'CC-1', booking: 'CC-1', body } } }, opts);
   assert.ok((await call('reply_message', 'hello')).result);
-  assert.match((await call('reply_message', 'free day')).error.message, /not sent/);
+  assert.match((await call('reply_message', 'comp day')).error.message, /not sent/);
   assert.match((await call('send_offer', '')).error.message, /Make no offer/);
   assert.ok((await call('get_booking', '')).result, 'reading still works');
   // the promise in other words is stopped here, the plain answer goes out
