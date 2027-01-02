@@ -4,6 +4,7 @@ import { getSettings } from '@/lib/site';
 import type { ACCOUNT_ROUTES } from '@/features/mobile-api/routes-account';
 import type { Ctx, Handler } from './routes';
 import { asUser, fail, ok, SR } from './reply';
+import { codeOf } from '@/features/mobile-api/respond';
 
 // REQ-844 slice 1: handlers for the renter's account pages and link pages (routes in src/features/mobile-api/routes-account.ts). Each is a thin call to what
 // the website already runs for the same page: a server action, a read of src/server, or an existing route. The link pages
@@ -20,7 +21,7 @@ const linkOf = (res: Response, missing = 'Not found.') => { const url = where(re
 async function passOn(res: Response) {
   const j = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (res.ok && j.ok !== false) { const data = { ...j }; delete data.ok; return ok(data); }
-  return { ...fail(res.status === 401 ? 'auth' : 'refused', S(j.message ?? j.error) || 'Not done. Try again.'), status: res.status >= 400 ? res.status : 400 };
+  return { ...fail(codeOf(res.status), S(j.message ?? j.error) || 'Not done. Try again.'), status: res.status >= 400 ? res.status : 400 };
 }
 /** The app's photo as the form the site's own upload reads, with extra fields. */
 async function formOf(req: Request, extra: Record<string, string> = {}): Promise<Request> {

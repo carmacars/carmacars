@@ -17,6 +17,9 @@ export interface Pending {
   payload: Record<string, unknown>; who?: 'staff' | 'renter'; refresh?: string[]; url?: string;
 }
 
+/** A save the same key is still running is asked again (server/once.ts); any other no is the server's answer. */
+const no = (r: { message: string; code?: string }): Error => (r.code === 'busy' ? new Error('busy') : new Refused(r.message));
+
 /** Those already stored, then each arrived one once, then the readings' photos. */
 export function allPhotos(p: Pick<Pending, 'kept' | 'tail'>, results: Result[]): Photo[] {
   const kept = new Set(p.kept.map((x) => x.path));
@@ -85,7 +88,7 @@ export async function finish(kind: string, args: unknown, results: Result[], key
   if (kind === 'field') {
     const a = args as { action: 'complete_handover' | 'complete_return'; payload: Record<string, unknown>; key: string };
     const r = await fieldCompleteOnce(a.action, withVideo(a.payload, results), key);
-    if (!r.ok) throw new Refused(r.message);
+    if (!r.ok) throw no(r);
     try { localStorage.removeItem(a.key); } catch { /* private mode */ }
     return;
   }
@@ -102,5 +105,5 @@ export async function finish(kind: string, args: unknown, results: Result[], key
   const r = kind === 'owner-handoff' ? await ownerHandoffOnce(body, p.refresh ?? [], key)
     : p.who === 'renter' ? await selfPickup({ ...body, save_key: key } as unknown as Parameters<typeof selfPickup>[0])
       : await oneScreenHandover({ ...body, save_key: key } as unknown as Parameters<typeof oneScreenHandover>[0]);
-  if (!r.ok) throw new Refused(r.message);
+  if (!r.ok) throw no(r);
 }

@@ -3,6 +3,7 @@ import type { MESSAGES } from '@/features/mobile-api/routes/messages';
 import type { Side } from '@/features/messenger/model';
 import type { AreaHandlers } from '../routes';
 import { fail, ok } from '../util';
+import { codeOf } from '@/features/mobile-api/respond';
 
 // Handlers for the routes in src/features/mobile-api/routes/messages.ts (REQ-982). The same calls as the website's
 // /api/messages (server/messenger.ts): the database decides who may open and answer each conversation.
@@ -27,7 +28,7 @@ export const MESSAGES_H: AreaHandlers<keyof typeof MESSAGES> = {
     const { POST } = await import('@/app/api/messages/file/route');
     const res = await POST(req);
     const j = (await res.json().catch(() => ({}))) as { id?: string; kind?: string; error?: string };
-    return res.ok && j.id ? ok({ id: j.id, kind: j.kind }) : fail('refused', j.error ?? 'Not sent. Try again.', res.status >= 400 ? res.status : 400);
+    return res.ok && j.id ? ok({ id: j.id, kind: j.kind }) : fail(codeOf(res.status), j.error ?? 'Not sent. Try again.', res.status >= 400 ? res.status : 400);
   },
   'msg.voice': async ({ req }) => {
     const { POST } = await import('@/app/api/bug-report/transcribe/route');

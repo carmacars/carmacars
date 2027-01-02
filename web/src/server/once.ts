@@ -1,6 +1,6 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
-import { once } from '@/features/uploads/once';
+import { inTurn, once } from '@/features/uploads/once';
 
 // REQ-1370: the keys of saves and uploads already done, each person's own (handover_saves, migration 7634).
 const SR = { role: 'service_role' as const, skipViewAs: true };
@@ -10,3 +10,5 @@ export const savesOf = (user: string) => ({
 });
 /** Runs it, unless this person's same key already went through: then the answer of that time. */
 export const onceFor = <T extends { ok: boolean }>(user: string, key: unknown, run: () => Promise<T>): Promise<T> => once(savesOf(user), key, run);
+/** One try of the same key at a time (the caller keeps the answer itself). */
+export const inTurnFor = <T extends { ok: boolean }>(user: string, key: unknown, run: () => Promise<T>): Promise<T> => inTurn(savesOf(user), key, run);

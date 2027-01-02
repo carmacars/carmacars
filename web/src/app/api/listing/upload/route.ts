@@ -30,8 +30,9 @@ export async function POST(req: Request) {
   try {
     const num = (k: string) => { const v = Number(form?.get(k)); return Number.isInteger(v) && v > 0 && v < 20000 ? v : null; };
     const r = await onceFor(user.id, form?.get('once'), async () => ({ ok: true, ...(await addListingPhoto(user.id, { intake, shot: asked, bytes: new Uint8Array(await file.arrayBuffer()), width: num('width'), height: num('height') }, aal)) }));
-    return NextResponse.json(r);
+    return NextResponse.json(r, { status: r.ok ? 200 : 503 });
   } catch (e) {
-    return NextResponse.json({ ok: false, message: e instanceof Error ? e.message : 'The photo could not be saved.' }, { status: e instanceof ListingPhotoError ? e.status : 422 });
+    // not a refusal (storage or the database did not answer): the queue sends it again
+    return NextResponse.json({ ok: false, message: e instanceof Error ? e.message : 'The photo could not be saved.' }, { status: e instanceof ListingPhotoError ? e.status : 500 });
   }
 }

@@ -1,5 +1,6 @@
 import 'server-only';
 import { DbError, rpc } from '@/lib/db/repo';
+import { codeOf } from '@/features/mobile-api/respond';
 import { env } from '@/lib/env';
 import { photoUrl } from '@/lib/photo';
 import { getClasses, getFacts, getFleet, getSettings } from '@/lib/site';
@@ -84,7 +85,7 @@ const wallClock = (v: string) => { const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})
 async function passOn(res: Response): Promise<ApiResult<unknown> & { status?: number }> {
   const j = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (res.ok && j.ok !== false) { const data = { ...j }; delete data.ok; return ok(data); }
-  return { ...fail(res.status === 401 ? 'auth' : res.status >= 500 ? 'busy' : 'refused', String(j.message ?? j.error ?? 'Not done. Try again.')), status: res.status >= 400 ? res.status : 400 };
+  return { ...fail(codeOf(res.status), String(j.message ?? j.error ?? 'Not done. Try again.')), status: res.status >= 400 ? res.status : 400 };
 }
 /** The same request, as a form the site's own upload route reads (the photo and its fields). */
 async function formOf(req: Request, extra: Record<string, string>): Promise<Request> {

@@ -10,7 +10,7 @@ import { fieldAct } from '@/server/actions/field';
 import { staffDo } from '@/server/actions/staff-tools';
 import { currentUser } from '@/server/portal/data';
 import { door, sessionAal, VA_FN_COOKIE } from '@/server/door';
-import { savesOf } from '@/server/once';
+import { inTurnFor, savesOf } from '@/server/once';
 import { serverReadingProblem } from '@/features/handover/reading';
 import { reuseFuel, reuseNote, type ReuseSource } from '@/features/handover/reuse';
 import { shortDate, torontoParts } from '@/lib/dates';
@@ -38,20 +38,24 @@ const record = async (user: string, key: string | undefined, result: unknown) =>
 export async function ownerHandoffOnce(payload: Record<string, unknown>, refresh: string[], key: string): Promise<{ ok: true } | { ok: false; message: string }> {
   const { user } = await me();
   if (await seen(user.id, key)) return { ok: true };
-  const r = await staffDo('owner_handoff_save', payload, refresh);
-  if (!r.ok) return { ok: false, message: r.message };
-  await record(user.id, key, {});
-  return { ok: true };
+  return inTurnFor(user.id, key, async () => {
+    const r = await staffDo('owner_handoff_save', payload, refresh);
+    if (!r.ok) return { ok: false, message: r.message };
+    await record(user.id, key, {});
+    return { ok: true };
+  });
 }
 
 /** The field checklist's completion, queued behind its photos (REQ-1370): sent twice, it completes once. */
 export async function fieldCompleteOnce(action: 'complete_handover' | 'complete_return', payload: Record<string, unknown>, key: string): Promise<{ ok: true } | { ok: false; message: string }> {
   const { user } = await me();
   if (await seen(user.id, key)) return { ok: true };
-  const r = await fieldAct(action, payload);
-  if (!r.ok) return { ok: false, message: r.message };
-  await record(user.id, key, {});
-  return { ok: true };
+  return inTurnFor(user.id, key, async () => {
+    const r = await fieldAct(action, payload);
+    if (!r.ok) return { ok: false, message: r.message };
+    await record(user.id, key, {});
+    return { ok: true };
+  });
 }
 
 export async function selfPickup(p: { number: string; at?: string; odometer_km?: string; fuel_pct?: string; note?: string; photos: Array<{ bucket: string; path: string; angle: string | null }>;
@@ -79,6 +83,7 @@ export async function selfPickup(p: { number: string; at?: string; odometer_km?:
     if (before) return { ok: true, data: before.result as { status: string; reason?: string } };
     const km = (p.odometer_km ?? '').replace(/[\s,]/g, '');
     if (km && !/^\d{1,7}$/.test(km)) return { ok: false, message: 'Enter the odometer in whole kilometres.' };
+    return await inTurnFor(user.id, p.save_key, async () => {
     const out = (await rpc('server_self_handover_submit' as never, { p_user: user.id, p: { booking: b.id, kind: 'pickup', at: p.at || null, odometer_km: km || null,
       fuel_pct: p.fuel_pct || null, note: [p.note, confirmed].filter(Boolean).join(' '), photos: p.photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), reading: p.reading ?? null } } as never, SR)) as unknown as { status: string; reason?: string };
     if (on) await rpc('server_renter_carried_note' as never, { p_by: user.id, p_booking: b.id, p_on: on } as never, SR);
@@ -86,6 +91,7 @@ export async function selfPickup(p: { number: string; at?: string; odometer_km?:
     revalidatePath(bookingPath(p.number));
     after(() => sortHandover(b.id));
     return { ok: true, data: out };
+    });
   } catch (e) { return { ok: false, message: msg(e) }; }
 }
 
@@ -113,6 +119,7 @@ export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | '
       reused = reuseNote(p.kind, src, (iso) => shortDate(torontoParts(iso).date));
     }
     const km = (p.odometer_km ?? '').replace(/[\s,]/g, '');
+    return await inTurnFor(user.id, p.save_key, async () => {
     const r = await door<{ report_id?: string; booking_status?: string }>(user.id, 'ops_do', 'handover_one_screen', {
       booking: p.booking, kind: p.kind, at: p.at ? new Date(p.at).toISOString() : null, odometer_km: km || null, fuel_pct: p.fuel_pct || null, note: [reused, p.note ?? ''].filter(Boolean).join(' ').slice(0, 1000),
       photos: p.photos, reading: p.reading ?? null, odometer_confirmed: p.odometer_confirmed || null, return_confirmed: p.return_confirmed || null, deposit_waiver_reason: p.deposit_waiver_reason || null, deposit_pending_reason: p.deposit_pending_reason || null, signature_override_reason: p.signature_override_reason || null, on_behalf_of: p.on_behalf_of || null, condition: p.kind === 'return' ? p.condition ?? null : null, ...(va ? { _va: va } : {})
@@ -121,6 +128,7 @@ export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | '
     for (const x of p.refresh ?? []) revalidatePath(x);
     after(() => sortHandover(p.booking));
     return { ok: true, data: r };
+    });
   } catch (e) { return { ok: false, message: msg(e) }; }
 }
 

@@ -49,7 +49,7 @@ export async function POST(req: Request) {
       try { await s.put('documents', key, bytes, mime); } catch { await rpc('booking_file_delete', { p_by: user.id, p_booking: booking, p_id: r.id }, SR).catch(() => undefined); throw new Error('The upload did not finish. Try again.'); }
       return { ok: true, id: r.id, batch: r.batch };
     });
-    return NextResponse.json(added, { headers: H });
+    return NextResponse.json(added, { status: added.ok ? 200 : 503, headers: H });
   } catch (e) {
     return NextResponse.json({ ok: false, message: e instanceof Error && !(e instanceof DbError) ? e.message : msg(e) }, { status: e instanceof DbError ? 403 : 500, headers: H });
   }
