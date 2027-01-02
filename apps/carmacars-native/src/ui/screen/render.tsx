@@ -148,11 +148,14 @@ export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; tex
     const flat = lead ? [lead] : [];
     const a = e.length === 1 && isLink(e[0]!) ? e[0]! : only.length === 1 && flat[0] === only[0] ? only[0]! : null;
     const said = textOf(r);
+    // a link inside a sentence is underlined, as on the website; a link that stands alone is not
+    const beside = (ns: SNode[]): string => ns.map((n) => (n.t === 'text' ? n.v : isLink(n) ? '' : beside(n.kids ?? []))).join('');
+    const sentence = !a && only.length > 0 && /\p{L}{2}/u.test(beside(r));
     // a short word beside other parts of a row keeps its width ("Paid" broke into "Pai" and "d"); a figure of a tile
     // stays on one line, a little smaller when it has to be
     const word = stays(said);
     const figure = said.length <= 16 && isFigure(e, scope.chain);
-    const txt = <Text key={a ? undefined : key} style={[lone(r), a ? s.plain : null, scope.row && !word ? s.shrink : null]} {...(figure ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.6 } : {})}><Inlines nodes={r} /></Text>;
+    const txt = <Text key={a ? undefined : key} style={[lone(r), a ? s.plain : null, scope.row && !word ? s.shrink : null]} {...(figure ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.6 } : {})}><SentenceCtx.Provider value={sentence}><Inlines nodes={r} /></SentenceCtx.Provider></Text>;
     return a ? <Pressable key={key} accessibilityRole="link" onPress={() => ctx.open(hrefOf(a)!)} hitSlop={scope.tight ? 12 : undefined} style={[scope.tight ? s.tightLink : s.loneLink, scope.row ? s.shrink : null]}>{txt}</Pressable> : txt;
   };
   const flush = () => {
@@ -226,6 +229,8 @@ function Inlines({ nodes }: { nodes: SNode[] }) {
   })}</>;
 }
 
+const SentenceCtx = createContext(false);
+
 function Inline({ n: n0, lead = null }: { n: SNode; lead?: string | null }) {
   const ctx = useScreen();
   const count = useContext(CountCtx);
@@ -243,12 +248,13 @@ function InlineEl({ n }: { n: Extract<SNode, { t: 'el' }> }) {
   const ctx = useScreen();
   const scope = useScope();
   const dark = useOnDark();
+  const sentence = useContext(SentenceCtx);
   const m = look(n, scope.chain);
   if (m.hide) return null;
   const st = [inlineStyle(n), textOut(m.t)];
   if (n.tag === 'a' && typeof n.a?.href === 'string') {
     const href = n.a.href;
-    return <Text accessibilityRole="link" style={[inlineStyle(n), dark ? null : s.link, textOut(m.t), s.plain]} onPress={() => ctx.open(href)}><Inlines nodes={n.kids} /></Text>;
+    return <Text accessibilityRole="link" style={[inlineStyle(n), dark ? null : s.link, textOut(m.t), sentence ? null : s.plain]} onPress={() => ctx.open(href)}><Inlines nodes={n.kids} /></Text>;
   }
   // a chip keeps its colour in a line too: its white words stood on the card's white ("Coverage: not chosen yet", staff booking)
   const fill = fillOf(m);
@@ -650,18 +656,21 @@ function TrackGrid({ tracks, style, kids }: { tracks: Array<number | 'fr' | 'aut
   const one = fontScale > 1.2 && items.some((k, i) => tracks[i % tracks.length] === 'auto' && textOf([k]).length > 6);
   // a part that spans every column takes a row of its own (a list row's second line)
   const wide = (k: SNode) => one || (k.t === 'el' && (matchCss(k.tag, classes(k), chain).h.span ?? 1) >= tracks.length);
-  const rows: SNode[][] = []; const whole = new Set<SNode[]>();
-  let open: SNode[] | null = null;
+  const rows: Array<Array<SNode | null>> = []; const whole = new Set<Array<SNode | null>>();
+  let open: Array<SNode | null> | null = null;
   for (const k of items) {
     if (wide(k)) { const r = [k]; whole.add(r); rows.push(r); open = null; continue; }
-    if (!open || open.length === tracks.length) { open = []; rows.push(open); }
+    // "grid-column: 2" starts in that column, the ones before it left empty
+    const col = (!one && k.t === 'el' && matchCss(k.tag, classes(k), chain).h.col) || 0;
+    if (!open || open.length === tracks.length || (col > 0 && open.length > col)) { open = []; rows.push(open); }
+    while (open.length < Math.min(col, tracks.length - 1)) open.push(null);
     open.push(k);
   }
   return (
     <View style={[style as ViewStyle, { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch', rowGap }]}>
       {rows.map((r, i) => (
         <View key={i} style={{ flexDirection: 'row', alignSelf: 'stretch', columnGap: gap, alignItems: (flat.alignItems as ViewStyle['alignItems']) ?? 'stretch' }}>
-          {r.map((k, j) => { const t = whole.has(r) ? 'fr' : tracks[j]; return <View key={j} style={typeof t === 'number' ? { width: textOf([k]).trim() ? Math.round(t * Math.max(1, fontScale)) : t /* a column of words widens with them */, flexShrink: 0 } : t === 'auto' ? { flexShrink: 0, maxWidth: '60%' } : { flex: 1, minWidth: 0 }}><Nodes nodes={[k]} /></View>; })}
+          {r.map((k, j) => { const t = whole.has(r) ? 'fr' : tracks[j]; return <View key={j} style={typeof t === 'number' ? { width: textOf(k ? [k] : []).trim() ? Math.round(t * Math.max(1, fontScale)) : t /* a column of words widens with them */, flexShrink: 0 } : t === 'auto' ? { flexShrink: 0, maxWidth: '60%' } : { flex: 1, minWidth: 0 }}>{k ? <Nodes nodes={[k]} /> : null}</View>; })}
         </View>
       ))}
     </View>
@@ -807,6 +816,9 @@ function ColumnTable({ head, rows, narrow, fixed, style }: { head: string[]; row
 /** One row of a card table: its title and first details, the rest behind "All details" (REQ-998 design pass: a car was a
  *  ten-line table on the phone). */
 const ROW_SHOWN = 4;
+/** Something is drawn: a span counts for what is in it (the two buttons of a cell stand in one). */
+const drawn = (k: SNode): boolean => k.t === 'c' || (k.t === 'el' && (k.tag !== 'span' || k.kids.some(drawn)));
+const clients = (k: SNode): boolean => k.t === 'c' || (k.t === 'el' && k.kids.some(clients));
 const firstHref = (nodes: SNode[]): string | null => {
   for (const k of nodes) {
     const x = asHost(k);
@@ -835,7 +847,7 @@ const noLink = (n: SNode): SNode => { const h = asHost(n); return h.t === 'text'
 function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
   const ctx = useScreen();
   const [all, setAll] = useState(false);
-  const filled = cs.map((cell, j) => ({ cell, j })).filter(({ cell }) => { const kids = cell.t === 'el' ? cell.kids : []; return kids.length && (textOf(kids) || kids.some((x) => x.t === 'c' || (x.t === 'el' && x.tag !== 'span'))); });
+  const filled = cs.map((cell, j) => ({ cell, j })).filter(({ cell }) => { const kids = cell.t === 'el' ? cell.kids : []; return kids.length && (textOf(kids) || kids.some(drawn)); });
   const { fontScale } = useWindow();
   const scope = useScope();
   const inCard = useMemo(() => ({ ...scope, tight: true }), [scope]);
@@ -850,7 +862,8 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
   // (a cell that is only a badge, "Normal", or a rank, "1", names nothing)
   const at = filled.find(({ cell }) => /[^\s\d.#]/.test(textOf(kidsOf(cell))) && !onlyBadge(kidsOf(cell))) ?? filled.find(({ cell }) => textOf(kidsOf(cell)));
   if (at && at !== filled[0]) { filled.splice(filled.indexOf(at), 1); filled.unshift(at); }
-  const shown = all ? filled : filled.slice(0, ROW_SHOWN);
+  // a cell of buttons only is never folded away
+  const shown = all ? filled : filled.filter(({ cell }, i) => i < ROW_SHOWN || (!textOf(kidsOf(cell)) && kidsOf(cell).some(clients)));
   const more = filled.length - shown.length;
   const first = kidsOf(at?.cell ?? cs[0]);
   const href = firstHref(first);

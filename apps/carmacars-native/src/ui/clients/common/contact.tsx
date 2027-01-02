@@ -65,8 +65,9 @@ function Control({ kind, look, label, onPress, testID, children, quiet }: { kind
   const inRow = place === 'row' ? s.inRow : place === 'hero' ? s.inHero : null;
   // on a black card (a driver's job) ink on black could not be read
   const tint = place === 'hero' || dark ? color.white : color.ink;
-  const icon = kind === 'call' ? <PhoneIcon c={tint} /> : <BubbleIcon c={tint} />;
-  if (look === 'icons' || (look === 'link' && kind === 'text')) return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} hitSlop={2} style={[s.icon, inRow]}>{icon}</Pressable>;
+  const draw = (c: string) => (kind === 'call' ? <PhoneIcon c={c} /> : <BubbleIcon c={c} />);
+  const icon = draw(tint);
+  if (look === 'icons' || (look === 'link' && kind === 'text')) return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} hitSlop={2} style={[s.icon, inRow]}>{draw(place === 'hero' ? color.white : color.ink) /* the round button is light even on a black card */}</Pressable>;
   if (look === 'link') return <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} testID={testID} style={s.link}><Words style={[type.body, { color: tint, textDecorationLine: 'underline' }]}>{children}</Words></Pressable>;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} style={({ pressed }) => [s.pill, quiet ? null : s.ghost, dark && !quiet ? { borderColor: color.onDarkStrong } : null, pressed && { backgroundColor: dark ? color.glass : color.field }]}>
