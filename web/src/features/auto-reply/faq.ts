@@ -154,6 +154,14 @@ export function labelled(answer: string, channel: Channel): string {
   return `${lab.before}${a}${lab.after}`;
 }
 
+/** REQ-1570 (the owner, Jan 2 2027): somebody with no booking who is told where we are is first told to book: no car is held without one. */
+export const NOT_HELD = 'Book first: no car is held until you book and pay, carmacars.ca/cars.';
+export function warnUnheld(answer: string, channel: Channel): string {
+  if (!/1571 The Queensway|come by|see the car/i.test(answer) || /until you (book|pay)/i.test(answer)) return answer;
+  const lab = AI_LABEL[channel === 'sms' ? 'sms' : 'other'];
+  return labelled(`${NOT_HELD} ${answer.replace(lab.before, '').replace(lab.after, '')}`, channel) || answer;
+}
+
 /** REQ-835: the FAQ entry that answers a question, chosen in plain code (no model). An entry answers it only when it clearly
  *  leads: at least half of the question's meaningful words are in the entry, it scores at least 3, and the next entry
  *  scores at least 2 less. Anything else is "not sure" and goes to staff. The answer is the entry's own text.

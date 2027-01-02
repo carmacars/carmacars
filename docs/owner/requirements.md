@@ -18133,7 +18133,9 @@ Widened the same day (not built yet; waits for the usage reset):
 - Owner's words (1:48 pm): "way too many questions ... I'm getting assigned the questions for Jamal, too ... most of these questions are unnecessary, and they don't actually need a human."
 - Owner's words (1:49 pm): "customers should always be warned that they do not have a booking and somebody else could rent a car until they have a booking and pay."
 - Rule: a conversation handed to an agent is worked at once. A retired agent is in no list of colleagues. Customer service and Sales may run 60 times an hour (the daily money cap still holds). A task that names a renter by phone lets the agent write. A field question reaches an Admin only when it is passed up. No paid or offered booking: the agent says so, and that somebody else can rent the car.
-- Proof: supabase/migrations/8061_req1570_handed_to_an_agent.sql; office-agent/briefs/common.md
+- Owner's words (2:02 pm): "this is another error that the agents are making when they should be pushing for a booking first." The automatic answers that give our address say it too.
+- Proof: supabase/migrations/8061_req1570_handed_to_an_agent.sql; office-agent/briefs/common.md; web/src/features/auto-reply/faq.ts
+- Test: web/src/features/auto-reply/faq.test.ts (REQ-1570)
 - Test: supabase/tests/99_req1570_handed_to_an_agent.sql
 - Done when: live, a hand-over to an agent gets a message out within minutes, the hand-over list has no retired agent, the log no longer says the hourly limit holds follow-ups, an Admin's question page shows no field question that was not passed up, and the same is built on every Almash brand with agents.
 - Live check: sql select count(*) = 0 from agent_roles r join users u on u.id = r.user_id where r.gone_to is not null and u.status = 'active'

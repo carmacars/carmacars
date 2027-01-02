@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_LABEL, closest, isQuestion, labelled, pickAnswer, replyMime, robotEmail, notACustomer, worthAnswering, words, type FaqEntry } from './faq.ts';
+import { AI_LABEL, closest, isQuestion, labelled, pickAnswer, replyMime, robotEmail, notACustomer, worthAnswering, words, type FaqEntry, warnUnheld, NOT_HELD } from './faq.ts';
 import { OWNER_ANSWERS, ownerEmailReply, ownerReply } from '../owner-help/help.ts';
 
 const FAQ: FaqEntry[] = [
@@ -167,4 +167,11 @@ test('REQ-1463: a question about our rules may be answered from the FAQ; their o
   const { notRenting } = await import('./faq.ts');
   for (const t of ['I am not comfortable transferring ownership of my vehicle or adding your company as a co-owner.', 'Owner rental program inquiry, 2024 SUV', 'I want to rent out my car with you', 'Once we have these details, we will be able to provide you with an accurate quote.']) assert.equal(notRenting(t), true, t);
   for (const t of ['I need a car while my car is in the shop', 'Do you have an SUV this weekend?', 'Can you send me a quote for a 7 seater?', 'We need a car for a week, can you give us your rates?', 'Can I rent my car from Friday to Sunday?', 'What car can I get for $60 a day?']) assert.equal(notRenting(t), false, t);
+});
+
+test('REQ-1570: an automatic answer that gives our address to somebody with no booking says to book first', () => {
+  const where = labelled('We are at 1571 The Queensway, Unit D. Drive around to the back, our cars are parked by the garage doors.', 'sms');
+  const out = warnUnheld(where, 'sms');
+  assert.ok(out.includes(NOT_HELD) && out.includes('1571 The Queensway') && out.length <= 300, out);
+  assert.equal(warnUnheld(labelled('We open at 9.', 'sms'), 'sms'), labelled('We open at 9.', 'sms'));
 });
