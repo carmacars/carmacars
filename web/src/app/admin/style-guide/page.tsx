@@ -19,14 +19,14 @@ export default async function StyleGuide({ searchParams }: { searchParams: Promi
   return (
     <div className="stack" data-testid="style-guide">
       <PageHeader title="Style guide" lead="Shared components. Rules: docs/style-guide.md."
-        actions={<><button type="button" className="btn btn--ghost btn--sm">Secondary</button><button type="button" className="btn btn--primary btn--sm">Primary</button></>}
+        actions={<><button type="button" data-state="sample" className="btn btn--ghost btn--sm">Secondary</button><button type="button" data-state="sample" className="btn btn--primary btn--sm">Primary</button></>}
         tabs={<SegTabs label="Sample tabs" current={tab} items={[{ href: '/admin/style-guide', label: 'First tab', count: 3 }, { href: '/admin/style-guide?tab=b', label: 'Second tab' }]} />} />
       <Card title="Buttons">
         <p className="small muted">One shape everywhere: the pill. Primary (red) is the one main action of a screen; black is a firm action; ghost is secondary; quiet sits in a row of text.</p>
         <div className="adm-actions">
-          <button type="button" className="btn btn--primary">Primary</button><button type="button" className="btn">Black</button>
-          <button type="button" className="btn btn--ghost">Ghost</button><button type="button" className="btn btn--quiet">Quiet</button>
-          <button type="button" className="btn btn--primary btn--sm">Small</button><><button type="button" className="btn btn--sm" disabled aria-describedby="why-page-28">Disabled</button><WhyDisabled id="why-page-28" why={((true)) ? 'An example: a greyed-out button says what to do first' : null} /></>
+          <button type="button" data-state="sample" className="btn btn--primary">Primary</button><button type="button" data-state="sample" className="btn">Black</button>
+          <button type="button" data-state="sample" className="btn btn--ghost">Ghost</button><button type="button" data-state="sample" className="btn btn--quiet">Quiet</button>
+          <button type="button" data-state="sample" className="btn btn--primary btn--sm">Small</button><><button type="button" data-state="sample" className="btn btn--sm" disabled aria-describedby="why-page-28">Disabled</button><WhyDisabled id="why-page-28" why={((true)) ? 'An example: a greyed-out button says what to do first' : null} /></>
         </div>
       </Card>
       <Card title="Tabs and filter chips">

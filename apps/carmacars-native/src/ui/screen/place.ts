@@ -34,6 +34,10 @@ export function useButtonPlace(): ButtonPlace {
   return 'page';
 }
 
+/** A card's second button, outlined on the website (ghost, black or plain .btn): outlined here too, never red words.
+ *  The main one stays a red word (REQ-998) and a quiet or link button a word. */
+export const isSecond = (variant: string, cls: string[]) => (variant === 'outline' || variant === 'dark') && cls.some((c) => c === 'btn' || c === 'btn--ghost' || c === 'btn--dark') && !cls.includes('btn--quiet') && !cls.includes('btn--link');
+
 /** Whether a control sits on one of the app's dark panels (app-skin.ts: the black hero, the red Next up panel): 'red',
  *  'black' or null. Read from the text colour in force, so any page the skin paints dark gets readable buttons. */
 export function useOnDark(): 'red' | 'black' | null {

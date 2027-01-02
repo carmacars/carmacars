@@ -59,7 +59,8 @@ export async function POST(req: Request) {
   const { user, aal, kind, src, slots, matches } = r;
   const st = await storage();
   if (body.preview === true) {
-    const items = await Promise.all(matches.map(async (m, i) => ({ i, shot: m.shot, ok: Boolean(await st.get(m.photo.bucket as Bucket, m.photo.path).catch(() => null)) })));
+    const items = await Promise.all(matches.map(async (m, i) => ({ i, shot: m.shot, ok: Boolean(await st.get(m.photo.bucket as Bucket, m.photo.path).catch(() => null)),
+      url: await st.signedDownloadUrl(m.photo.bucket as Bucket, m.photo.path, 600).catch(() => null) })));
     const ok = items.filter((x) => x.ok).length;
     if (!ok) return NextResponse.json({ ok: false, message: 'None of the earlier photos fit the shots still to take, or they could not be found. Take them now.' }, { status: 404, headers: H });
     return NextResponse.json({ ok: true, preview: true, booking_number: src.booking_number, completed_at: src.completed_at, odometer_km: src.odometer_km ?? null, fuel_pct: src.fuel_pct ?? null,

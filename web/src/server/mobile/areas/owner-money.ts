@@ -59,6 +59,7 @@ export const OWNER_MONEY_H: AreaHandlers<K> = {
     const fees = await ownerFeeBreakdown(who(c), st.id);
     return ok({ ...s, fees, view: { period: w.periodOf(st), debit_day_text: h.auto_debit.terms.debit_day_text,
       lead: w.statementLead({ paid: !!s.payout?.paid_at, payout_date: st.payout_date, waits: w.payoutWaitingOn(h).length > 0, debit_day_text: h.auto_debit.terms.debit_day_text }, w.torontoDay(new Date()), w.day), modes: w.MODE_LABEL,
+      waiting: s.payout?.paid_at ? [] : w.payoutWaitingOn(h),
       partial: w.partialMonthNotice({ statement_month: st.statement_month, period_starts_on: s.period_starts_on ?? st.period_starts_on, period_ends_on: s.period_ends_on ?? st.period_ends_on, partial_month: s.partial_month }) } });
   },
   // app/owner/invoices/[number]/page.tsx
