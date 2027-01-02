@@ -9,8 +9,6 @@ export type Picked = { ok: true; files: UploadFile[] } | { ok: false; message: s
 
 export async function pickMedia(max = 20, videos = true): Promise<Picked> {
   try {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return { ok: false, message: 'CarmaCars cannot see your photos. Allow it in the phone\'s Settings, then try again.' };
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: videos ? ['images', 'videos'] : ['images'], allowsMultipleSelection: true, selectionLimit: max, quality: 0.9, exif: false });
     if (r.canceled) return { ok: false, message: null };
     const files: UploadFile[] = [];

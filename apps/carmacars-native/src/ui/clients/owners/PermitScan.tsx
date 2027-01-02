@@ -33,8 +33,7 @@ export function PermitScan({ onRead, prefix = 'permit', note }: { onRead: (r: Pe
   const go = async (camera: boolean) => {
     setErr(null);
     try {
-      const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) { setErr("CarmaCars cannot use the photos. Allow it in the phone's Settings, then try again."); return; }
+      if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) { setErr("CarmaCars cannot use the camera. Allow it in the phone's Settings, then try again."); return; }
       const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
       const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
       const a = r.canceled ? null : r.assets[0];
