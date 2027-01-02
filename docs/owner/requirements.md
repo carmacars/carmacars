@@ -16683,14 +16683,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: asked to extend a car that only an unpaid offer or unpaid booking follows, the agent says yes and gives the extend link; a test or a replayed case shows it; a request that cannot get an offer is answered within 10 minutes with what is needed.
 
 ### REQ-1474 An extension charges one-time fees again (pricing fault, Dec 27 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 28 2026 00:04 UTC (the owner: "you at least document these issues for the future")
 - What happens: an extension costs the booking's whole total divided by its days, times the added days (app.extension_all_in, supabase/migrations/0001_baseline_schema.sql:64306). One-time fees such as delivery are part of that total.
 - Example: CC-10993 paid $736.08 for 4 days, so 2 added days cost $368.04. That includes $56.50 of the $113 delivery fee, and the booking note says the car was picked up at the shop. The booking has not been changed.
 - Owner's choice (Dec 29 2026): "obviously don't charge delivery again".
 - Decided: an extension never includes the delivery fee. The short-notice fee stays (the owner did not mention it). CC-10879 was priced by hand this way.
 - Rule: what happens once is left out of the price of an added day: the delivery and pickup fees (7925, built with REQ-1518), extras priced per trip or by the hour, and a delivery, pickup or drop-off typed in as "Other charge" (8017). A typed charge stays in when it is rent (a rate adjustment), names a period (a day, a week) or is about delivery driving or a pickup truck.
-- Proof: supabase/migrations/7925_req1518_an_extension_approves_itself.sql and supabase/migrations/8017_req1474_one_time_fees_stay_out_of_an_added_day.sql (app.booking_day_price)
+- Proof: supabase/migrations/7925_req1518_an_extension_approves_itself.sql and supabase/migrations/8017_req1474_one_time_fees_stay_out_of_an_added_day.sql (app.booking_day_price). Live with 6z15, checked Jan 1 2027, 11:15 pm: CC-10879 (with a delivery fee) is offered a week without it, and the rate adjustment on CC-10293 is still in its day price. No booking that is out or coming up has one of the other one-time extras, so those are proven by the tests only.
 - Test: supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql
 - Done when: live, and an added day on a booking with a delivery fee costs the same as on one without it; the same for every other one-time fee.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8017')
