@@ -1,6 +1,6 @@
 # REQ-318: the portal pages answer faster, and each has a measured budget on a phone
 
-The owner: "And website/app is still far too slow with responding". The portal pages (renter, owner, Admin, each staff role, field, investor) had never been measured on a phone. Now 38 of them are: signed in as the role, 375 px wide, a 4 times slower CPU, a phone's network, 5 loads each.
+The owner: "And website/app is still far too slow with responding". The portal pages (renter, owner, Admin, each staff role, field, investor) had never been measured on a phone. Now 37 of them are: signed in as the role, 375 px wide, a 4 times slower CPU, a phone's network, 5 loads each.
 
 What was slow, seen on a database with 1,150 bookings, 20,000 messages and 3,000 leads (the seeded one is too small to show it), and what changed:
 
