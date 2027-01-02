@@ -13623,10 +13623,10 @@
   "id": "REQ-1467",
   "title": "A notification at each milestone of visitors at once and requests in a day, per business and for all",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 26 2026 19:33 UTC (the owner)",
   "done_when": "live, and the job has run on the live database and the counts feed answers the signed reader.",
-  "reason": "built and tested on the branch, waiting for its release: migrations/7865_req1467_milestones.sql, web/src/app/api/feeds/counts/route.ts",
+  "reason": "",
   "test": "supabase/tests/99_req785_crawler_errors.sql, web/src/features/api-access/files.test.ts"
  },
  {
