@@ -303,6 +303,7 @@ Defaults: requests, bookings, payments, alerts, documents. A tap opens the page 
 | `owner_payment_recorded` | Immediate | yes | some | payments | normal | on | Open |
 | `owner_payment_reversed` | Immediate | yes | some | payments | normal | on | Open |
 | `owner_payout_sent` | 10th of each month, when the transfer is sent | yes | some | payments | normal | on | Open |
+| `outreach_letter` | Working days, when its kind is switched on (8015) | yes | some | none | none | - | - |
 | `owner_recruit_outreach` | Immediate, when the Admin sends it | yes | some | none | none | - | - |
 | `owner_registry_visit` | Immediate | yes | some | documents | normal | on | Open |
 | `owner_schedule_resign` | Immediate | yes | some | documents | normal | on | Open |

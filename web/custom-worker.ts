@@ -340,6 +340,8 @@ const worker = {
     if (due.car_values) run('/api/jobs/car-values');
     // REQ-1468 (7867): an e-Transfer the code could not place
     if (due.etransfers) run('/api/jobs/etransfers');
+    // REQ-1562 (8015): outreach pages to check and letters that may go now
+    if (due.outreach) run('/api/jobs/outreach');
     // a car put on or taken off the site in the database alone (0070's automatic publishing, a slug changed, a car
     // deleted): the fleet page, home, the model pages and the sitemaps are rebuilt (src/lib/edge/fleet-sig.ts)
     // (only with a tag store: pages served as built from the assets are never rebuilt)

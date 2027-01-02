@@ -58,7 +58,7 @@ const srcFiles = walk(join(WEB, 'src'), (n) => /\.(tsx|ts)$/.test(n) && !/\.test
 const corpus = srcFiles.map((f) => readFileSync(f, 'utf8')).join('\n');
 const migs = walk(join(ROOT, 'supabase', 'migrations'), (n) => n.endsWith('.sql'))
   .filter((f) => !/guide|academy|lesson/i.test(f)) // the guides themselves are not evidence
-  .map((f) => readFileSync(f, 'utf8')).join('\n');
+  .map((f) => readFileSync(f, 'utf8')).join('\n').replaceAll("''", "'"); // SQL writes an apostrophe twice
 const norm = (s) => s.toLowerCase().replace(/&amp;/g, '&').replace(/&#39;|&apos;|[‘’]/g, "'").replace(/\s+/g, ' ');
 const hay = norm(corpus);
 const hayMig = norm(migs);

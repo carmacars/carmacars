@@ -17,6 +17,8 @@ export function jobsForTick(plan: { full: boolean; minute: number }, due: JobsDu
   add(due.phone, '/api/jobs/phone');
   // REQ-1468 (7867): an e-Transfer the code could not place: a renter may be waiting for it
   add(due.etransfers, '/api/jobs/etransfers');
+  // REQ-1562 (8015): outreach pages to check and letters that may go now
+  add(due.outreach, '/api/jobs/outreach');
   add(due.interviews, '/api/jobs/interviews');
   add(pushDue, '/api/jobs/push');
   add(due.reviews, '/api/jobs/reviews');

@@ -17437,6 +17437,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: built in 8022, 8023 and the agents' briefs on Jan 2 2027; waits for its release, then the live counts
 - Live check: sql select count(*) = 5 from agent_roles where gone_to is null
 - Test: supabase/tests/99_req556_manager_invite_door.sql (8023), office-agent/agent.test.mjs (REQ-1564), web/src/features/agents/model.test.ts
+- Proof: being built after REQ-1559; no part of it is in the code yet (Jan 1 2027)
+- Test: GAP
 
 ### REQ-1565 A signing link goes out by itself, and is chased (Jan 1 2027)
 - Status: in progress
@@ -17448,6 +17450,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Cause: a new version after a quiet change, or within a day of the last signing email, was never sent, also when nothing was signed for the days the car is out.
 - Proof: built in 8025 on Jan 2 2027; waits for its release, then the live check
 - Test: supabase/tests/86_long_rentals_2.sql (REQ-1565)
+- Proof: being built after REQ-1559; no part of it is in the code yet (Jan 1 2027)
+- Test: GAP
 
 ### REQ-1525 A day count says the return time (Jan 1 2027)
 - Status: done
@@ -17709,6 +17713,20 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a real question opened the full page on the website for an Admin, was answered with one tap there, and closed on a second open screen; the same page opened from the alert on a phone; and the next app version opens it by itself.
 - Test: supabase/tests/99_req556_manager_invite_door.sql (who sees it, put off, first answer, needed time), web/src/features/caller/model.test.ts folded into an existing unit file
 - Proof: built in 8012, the pages /admin/ask, /staff/ask and /staff/field/ask, and the app (opens by itself from 1.0.42) on Jan 2 2027; waits for its release, then one real question
+### REQ-1562 The growth agent asks local press, car owners, rental companies and body shops (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 9:02 pm Toronto (the owner)
+- Owner: "growth agent should be reaching out to local newspapers and blogs and stuff and whatever else for PR to get us written about and published with suggested articles and stuff like that, amongst doing a bunch of other stuff to kind of grow us and doing outreach to car owners and car rental companies and whatever else is relevant."
+- Found: the growth agent only read and reported. Owner recruitment had a consent log but was off, was for an Admin to send by hand, and had nothing for press or rental companies.
+- Rule: the agent finds the business and its page; code reads that page and keeps the address only when the business itself shows it there with no note against such email. No private person, nobody we already know (customer, owner, partner, insurer, supplier, lead), nobody twice. The words come from letters and articles an Admin can read and edit; the first line is one of ours too: the agent only chooses which one is true for the business. Our name, mailing address and an unsubscribe are in every email. Two emails at most: the letter and one follow-up, and none after an answer.
+- Rule: each kind has its own switch, off until the owner has seen a sample. A low number a day, at most 20 for all kinds together, working days and hours only, checked again when a letter leaves. While a kind is off nothing is read, looked for or queued. Returned emails or one complaint stop it by themselves. An answer from a business that is interested goes to Sales; an answer from a journalist stays with Growth.
+- Limit: no money is offered or paid, no quote, customer or figure is made up, and the owner is not named.
+- Not in this one: the other agents' roles, handovers and reviews (REQ-1556 to 1559).
+- Decided Jan 1 2027, 10:51 pm (the owner, after one sample of each kind and the numbers): "Yes, all four, 5 a day each", once the update is live.
+- Proof: supabase/migrations/8015_req1562_growth_outreach.sql, web/src/server/outreach-check.ts, web/src/features/outreach/Outreach.tsx, office-agent/briefs/growth.md; built, not live; the release switches nothing on, an Admin does after the live check
+- Test: supabase/tests/99_req785_crawler_errors.sql (REQ-1562), web/src/lib/email-ses.test.ts (REQ-1562)
+- Done when: live and switched on, one letter of each kind went to a business that showed its address itself, an answer reached the right agent, and an unsubscribe stopped the next email.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8015')
 
 ### REQ-1550 A car with no booking is "available", never "free" (Jan 1 2027)
 - Status: in progress

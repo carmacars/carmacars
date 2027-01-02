@@ -8702,6 +8702,91 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['outbound_calls']['Row']>;
         Relationships: [];
       };
+      outreach_contacts: {
+        Row: {
+          id: string;
+          kind: string;
+          organization: string;
+          person: string | null;
+          role: string | null;
+          city: string | null;
+          email: string;
+          page_url: string;
+          story: string | null;
+          opening: string;
+          status: string;
+          reason: string | null;
+          proof: Json | null;
+          proof_at: string | null;
+          checks: number;
+          next_check_at: string;
+          replied_at: string | null;
+          reply_from: string | null;
+          published_url: string | null;
+          published_at: string | null;
+          note: string | null;
+          added_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['outreach_contacts']['Row'], 'id' | 'person' | 'role' | 'city' | 'story' | 'status' | 'reason' | 'proof' | 'proof_at' | 'checks' | 'next_check_at' | 'replied_at' | 'reply_from' | 'published_url' | 'published_at' | 'note' | 'added_by' | 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['outreach_contacts']['Row']>;
+        Relationships: [];
+      };
+      outreach_kinds: {
+        Row: {
+          kind: string;
+          label: string;
+          sort: number;
+          enabled: boolean;
+          enabled_at: string | null;
+          stopped_reason: string | null;
+          daily_max: number;
+          follow_up_days: number;
+          agent_role: string;
+          needs_story: boolean;
+          who: string;
+          openings: string[];
+          reply_steps: string;
+          subject: string;
+          letter: string;
+          follow_up: string;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['outreach_kinds']['Row'], 'sort' | 'enabled' | 'enabled_at' | 'stopped_reason' | 'daily_max' | 'follow_up_days' | 'needs_story' | 'updated_by' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['outreach_kinds']['Row']>;
+        Relationships: [];
+      };
+      outreach_messages: {
+        Row: {
+          id: string;
+          contact_id: string;
+          step: number;
+          subject: string;
+          body: string;
+          outbox_id: string | null;
+          created_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['outreach_messages']['Row'], 'id' | 'outbox_id' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['outreach_messages']['Row']>;
+        Relationships: [];
+      };
+      outreach_stories: {
+        Row: {
+          slug: string;
+          title: string;
+          pitch: string;
+          article: string;
+          sources: string[];
+          is_active: boolean;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['outreach_stories']['Row'], 'is_active' | 'updated_by' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['outreach_stories']['Row']>;
+        Relationships: [];
+      };
       outside_reviews: {
         Row: {
           id: string;
@@ -19832,6 +19917,9 @@ export type Database = {
       server_outbox_note_ses_fallback: { Args: { p_id: string; p_error: string }; Returns: undefined };
       server_outbox_record_bounce: { Args: { p_provider_id: string; p_kind: string; p_detail?: string; p_email?: string }; Returns: string };
       server_outbox_stale_report: { Args: { p_since?: string }; Returns: Json };
+      server_outreach_checked: { Args: { p: Json }; Returns: string };
+      server_outreach_due: { Args: never; Returns: Json };
+      server_outreach_run: { Args: never; Returns: Json };
       server_own_booking: { Args: { p: Json }; Returns: Json };
       server_owner_agreement_extras: { Args: { p_owner: string }; Returns: Json };
       server_owner_agreement_facts: { Args: { p_owner: string; p_by: string }; Returns: Json };

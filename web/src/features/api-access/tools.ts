@@ -636,6 +636,19 @@ export const PRESENCE_TOOLS: Tool[] = [
 ];
 TOOLS.push(...PRESENCE_TOOLS);
 
+// REQ-1562 (8015): letters to the press and to businesses. The site reads the page itself and sends; the switch is an Admin's, on the page.
+export const OUTREACH_TOOLS: Tool[] = [
+  read('outreach', 'Outreach', 'Marketing > Outreach: kinds (press, rental_company, car_owner, body_shop) with who to look for, wanted (how many more to find) and the counts; stories (the suggested articles for the press); contacts (the businesses already on the list: never add one twice) with their status and why one was held. Read only.'),
+  write('outreach_add', 'Add a business to write to', 'Add one business for outreach, after opening its own website. The site then reads page_url itself: the address must be visible there, with no note against such email, and we must not know the business already; else it is held with the reason. The letter is fixed, its first line too: you only choose which one fits. This sends nothing by itself.',
+    ['kind', 'organization', 'email', 'page_url', 'opening'], { kind: { type: 'string', enum: ['press', 'rental_company', 'car_owner', 'body_shop'] }, organization: str('Its name as its website shows it'),
+      email: str('The address exactly as the page shows it. Never guessed'), page_url: str('The page on the business\'s own website that shows the address, https'),
+      opening: { type: 'integer', minimum: 1, maximum: 9, description: 'The number of the line in openings of this kind (from outreach, the first is 1) that is true for this business' }, story: str('For press: the slug of the story that fits their readers'),
+      person: str('A name only when the page shows it beside this address'), role: str('What the page says the address is for, for example "News tips"'), city: str('Its city') }),
+  write('outreach_record', 'Record an outreach result', 'Record what came of one outreach contact: published (with published_url, after opening the article), declined, close (never write to them) or note.',
+    ['id', 'outcome'], { id: str('The contact\'s id from outreach'), outcome: { type: 'string', enum: ['published', 'declined', 'close', 'note'] }, published_url: str('With published: the address of the article, https'), note: str('A short note, at most 500 characters') })
+];
+TOOLS.push(...OUTREACH_TOOLS);
+
 // Release 50 (5060): Admin > Company documents, Admins only. list_company_documents reads every kind with each document's
 // versions, its state and its signers (never a body or a storage path). company_document_upload adds a document or its next
 // version: a PDF (pdf_base64, under 15 MB; the web layer checks and stores the bytes) or a text to sign (body_md with
