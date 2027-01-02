@@ -1,1 +1,0 @@
-../web/src/features/api-access/free-words.mjs

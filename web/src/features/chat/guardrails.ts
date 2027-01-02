@@ -119,8 +119,12 @@ export function tidy(text: string): string {
 }
 
 /** Checks one assistant reply. A refused reply is never shown; the caller replaces it. */
+/** REQ-1550: the chat's own answer never says "free", and is reworded where that is safe so nobody waits for a person. */
+const noFree = (t: string) => t.replace(/\bfeel free to\b/gi, 'please').replace(/\b(?:for free|free of charge)\b/gi, 'at no charge')
+  .replace(/\bfree (delivery|cancell?ation|pick ?up|parking)\b/gi, '$1 at no charge');
+
 export function checkReply(raw: string, ctx: ReplyContext): ReplyCheck {
-  const text = tidy(raw ?? '');
+  const text = noFree(tidy(raw ?? ''));
   if (!text) return { ok: false, reason: 'empty', text };
   if (text.length > 1400) return { ok: false, reason: 'too long', text };
   for (const a of amountsIn(text)) if (!ctx.allowedCents.has(a)) return { ok: false, reason: `an amount the database did not give: ${(a / 100).toFixed(2)}`, text };
