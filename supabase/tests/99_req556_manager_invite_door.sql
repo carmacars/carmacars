@@ -2406,6 +2406,18 @@ select test.eq('an agent that takes work on the booking knows it is asked', (sel
 select test.eq('the first answer counts', public.server_agent_question_answer(test.id('rq1538_admin'), (pg_temp.q('Keep the old price for CC-99159?')).id, 'o1', null, 'app') ->> 'already', 'false');
 select test.eq('a later one changes nothing', (select (r ->> 'already') || ':' || (r ->> 'answer_text') from public.server_agent_question_answer(test.id('rq1538_admin'), (pg_temp.q('Keep the old price for CC-99159?')).id, 'o2', null, 'web') r), 'true:Old price');
 select test.eq('the answer goes back to that agent at once', (select count(*) || ':' || min(role) || ':' || bool_and(detail like '%The answer: "Old price"%' and detail like '%decides this one case%')::text from agent_escalations where status = 'queued' and title like 'The help is in: Keep the old price%'), '1:cs:true');
+do $$   -- the run that has the answer fails: it is tried again, and the answer is never lost
+declare h text := encode(sha256('rq1538-secret'::bytea), 'hex'); r jsonb; x jsonb;
+begin
+  for i in 1..3 loop
+    r := public.server_agent_op(h, 'next', '{}', 'test');
+    x := public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'failed', 'summary', 'The agent stopped (code 1).'), 'test');
+    perform test.eq('a failed answer run, time ' || i, x ->> 'status', case when i < 3 then 'queued' else 'failed' end);
+    update agent_escalations set not_before = now() - interval '1 minute' where status = 'queued';
+  end loop;
+  perform test.ok('then the answer stands in the To do', exists (select 1 from tasks where id = (x ->> 'todo')::uuid and detail like '%The answer: "Old price"%'));
+  delete from tasks where task_type = 'agent_failed';
+end $$;
 select test.eq('and its alert is closed', (select count(*)::integer from notifications where entity = 'agent_questions' and entity_id = (pg_temp.q('Keep the old price for CC-99159?')).id and read_at is null), 0);
 update agent_escalations set status = 'cancelled' where status = 'queued';
 
@@ -2413,6 +2425,7 @@ update agent_escalations set status = 'cancelled' where status = 'queued';
 select pg_temp.ask('p:rq1559c@1', 'rq1559 where is it', 'Which spot is the car in?', '{"for":"field","question":"Is the silver car in the back unit?","options":[{"label":"Yes"},{"label":"No"}]}');
 select test.ok('asked of the field person; another field person can''t see it, an Admin can', pg_temp.sees('rq1559_field', 'Is the silver car in the back unit?') and not pg_temp.sees('rq1559_field2', 'Is the silver car in the back unit?') and pg_temp.sees('rq1538_admin', 'Is the silver car in the back unit?'));
 select pg_temp.ask('p:rq1559d@1', 'rq1559 price for the field', 'What now?', '{"for":"field","question":"Is the plate on?","about":"The renter still owes the deposit."}');
+select test.eq('a plain question to the field person is not urgent, so it rings nobody at night', (pg_temp.q('Is the silver car in the back unit?')).urgent, false);
 select test.eq('money or an owner in it: an Admin is asked instead', (select audience from pg_temp.q('Is the plate on?')), 'admin');
 select public.server_agent_question_answer(test.id('rq1559_field'), (pg_temp.q('Is the silver car in the back unit?')).id, 'o1', 'next to the door', 'web');
 select test.ok('the field person''s answer is a fact, not a decision', exists (select 1 from agent_escalations where status = 'queued' and detail like '%The answer: "Yes: next to the door"%not a decision on a price or money%'));
@@ -2429,6 +2442,15 @@ select test.ok('money out keeps its To do, and the question opens it', (select q
 select test.throws('no answer approves it', format($$ select public.server_agent_question_answer(%L, %L, null, 'yes') $$, test.id('rq1538_admin'), (pg_temp.q('Refund the deposit?')).id), 'Open the To do');
 select pg_temp.settle();
 
+select pg_temp.ask('p:rq1559f2@1', 'rq1559 back', 'Unhappy about the wait.', '{"for":"owner","question":"Give them back the 200?","options":[{"label":"Yes"},{"label":"No"}]}');
+select test.ok('money out asked in other words, with an innocent summary: the same', (pg_temp.q('Give them back the 200?')).money_task_id is not null);
+select test.eq('what is money out, and what is not', (select string_agg(app.agent_asks_money_out('money_off', w)::text, ',' order by n) from unnest(array['Credit them 50?', 'e-Transfer them 300 bucks?', 'Pay them back?', 'Return $200 to them?', 'Lift the security hold?',
+  'Keep the old price of $400?', 'Is their credit card cover enough?', 'Send the offer at $400 a week?', 'May they return it at 9 pm?']) with ordinality x(w, n)), 'true,true,true,true,true,false,false,false,false');
+select pg_temp.settle();
+select test.eq('the field person reads a first name, no phone number, no email', app.agent_field_words('Rita St. James needs the seat: 416-555-0199 rita@example.com', 'Rita St. James'), 'Rita needs the seat:');
+select test.ok('a pause is no question', (select r ->> 'question' is null from pg_temp.ask('p:rq1559p@1', 'rq1559 pause', 'Agents are paused: the daily limit is used.', null) r));
+select pg_temp.settle();
+
 -- "I'll handle it" stays on that person's list; a question nobody needs any more goes away
 select pg_temp.ask('p:rq1559g@1', 'rq1559 take it', 'A hard one.', '{"for":"owner","question":"Call them about the scratch?"}');
 select public.server_agent_question_answer(test.id('rq1538_admin'), (pg_temp.q('Call them about the scratch?')).id, 'own');
@@ -2437,25 +2459,28 @@ select test.ok('I''ll handle it: a To do for that person, no agent run', exists 
 select test.mk_booking('CC-99160', 'rq1538_car', 'rq1538_rita', '2029-06-01 10:00', '2029-06-03 10:00', 'requested', 20000);
 select pg_temp.ask('p:rq1559h@1', 'rq1559 CC-99160 dates', 'Which dates?', '{"for":"owner","question":"Move CC-99160 by a day?"}');
 update bookings set status = 'declined' where booking_number = 'CC-99160';
-update agent_questions set asked_at = now() - interval '1 minute' where title = 'Move CC-99160 by a day?';   -- one transaction: everything has the same time
 select app.agent_questions_sweep(now());
 select test.eq('the booking ended: the question goes away', (select status || ':' || ended_why from pg_temp.q('Move CC-99160 by a day?')), 'ended:The booking ended');
 
 -- 8012 (REQ-1560): the same questions over the whole screen: who reads one, putting it off, the first answer, its page
 select test.suite('99 req1560 full-screen question (8012)');
 create function pg_temp.full(p_user text, p_title text) returns boolean language sql as $$
-  select exists (select 1 from jsonb_array_elements(app.door(test.id(p_user), 'aal2', 'ops_read', 'ask_list', '{}')) q where q ->> 'title' = p_title and q -> 'off_until' = 'null'::jsonb) $$;
+  select exists (select 1 from jsonb_array_elements(app.door(test.id(p_user), 'aal2', 'ops_read', 'ask_list', '{}')) q where q ->> 'title' = p_title and q ->> 'status' = 'open' and q -> 'off_until' = 'null'::jsonb) $$;
 select pg_temp.ask('p:rq1560a@1', 'rq1560 clean', 'Is it clean?', '{"for":"field","question":"Is the black car clean?","options":[{"label":"Yes"},{"label":"No"}]}');
 select test.ok('the page is for an Admin and the field person asked, nobody else', pg_temp.full('rq1538_admin', 'Is the black car clean?') and pg_temp.full('rq1559_field', 'Is the black car clean?') and not pg_temp.full('rq1559_field2', 'Is the black car clean?'));
 select test.ok('an answered question never opens it', not pg_temp.full('rq1538_admin', 'Is the silver car in the back unit?'));
 select app.door(test.id('rq1538_admin'), 'aal2', 'ops_do', 'ask_later', jsonb_build_object('id', (pg_temp.q('Is the black car clean?')).id, 'for', '2h'));
 select test.ok('put off: hidden for that person only', not pg_temp.full('rq1538_admin', 'Is the black car clean?') and pg_temp.full('rq1559_field', 'Is the black car clean?'));
 update agent_questions set needed_by = now() - interval '1 minute' where title = 'Is the black car clean?';
+update agent_question_snoozes set put_off_at = now() - interval '1 hour' where question_id = (pg_temp.q('Is the black car clean?')).id;
 select test.ok('it is back once its answer is needed', pg_temp.full('rq1538_admin', 'Is the black car clean?'));
+select app.door(test.id('rq1538_admin'), 'aal2', 'ops_do', 'ask_later', jsonb_build_object('id', (pg_temp.q('Is the black car clean?')).id, 'for', '30m'));
+select test.ok('put off again after that time: it waits', not pg_temp.full('rq1538_admin', 'Is the black car clean?'));
 select test.throws('nobody puts off a question they may not read', format($$select app.door(%L, 'aal2', 'ops_do', 'ask_later', '{"id": "%s"}')$$, test.id('rq1559_field2'), (pg_temp.q('Is the black car clean?')).id), 'settled already');
 select test.throws('an empty answer is refused', format($$select app.door(%L, 'aal2', 'ops_do', 'ask_answer', '{"id": "%s", "text": " "}')$$, test.id('rq1559_field'), (pg_temp.q('Is the black car clean?')).id), 'Tap an answer');
 select app.door(test.id('rq1559_field'), 'aal2', 'ops_do', 'ask_answer', jsonb_build_object('id', (pg_temp.q('Is the black car clean?')).id, 'key', 'o1'));
 select test.ok('answered: gone for everybody', not pg_temp.full('rq1538_admin', 'Is the black car clean?') and not pg_temp.full('rq1559_field', 'Is the black car clean?'));
+select test.eq('a screen that showed it can say who answered', (select (q ->> 'mine') || ':' || (q ->> 'answer_text') || ':' || (q ->> 'answered_by' <> '')::text from jsonb_array_elements(app.door(test.id('rq1538_admin'), 'aal2', 'ops_read', 'ask_list', '{}')) q where q ->> 'title' = 'Is the black car clean?'), 'false:Yes:true');
 select test.throws('a second answer is told who was first', format($$select app.door(%L, 'aal2', 'ops_do', 'ask_answer', '{"id": "%s", "key": "o2"}')$$, test.id('rq1538_admin'), (pg_temp.q('Is the black car clean?')).id), 'answered this first');
 select test.eq('its alert opens the page', app.alert_target(test.id('rq1538_admin'), true, false, 'agent_questions', (pg_temp.q('Is the black car clean?')).id) || ' ' || app.alert_target(test.id('rq1559_field'), false, true, 'agent_questions', (pg_temp.q('Is the black car clean?')).id),
   '/admin/ask?q=' || (pg_temp.q('Is the black car clean?')).id || ' /staff/field/ask?q=' || (pg_temp.q('Is the black car clean?')).id);

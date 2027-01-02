@@ -563,9 +563,10 @@ export type Database = {
           answer_key: string | null;
           answer_text: string | null;
           ended_why: string | null;
+          ends_with_booking: boolean;
           money_task_id: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['agent_questions']['Row'], 'id' | 'field_user' | 'booking_id' | 'convo' | 'who' | 'body' | 'advice' | 'options' | 'allow_text' | 'urgent' | 'asked_at' | 'needed_by' | 'passed_up_at' | 'status' | 'answered_by' | 'answered_at' | 'answer_via' | 'answer_key' | 'answer_text' | 'ended_why' | 'money_task_id'>;
+        Insert: Insert<Database['public']['Tables']['agent_questions']['Row'], 'id' | 'field_user' | 'booking_id' | 'convo' | 'who' | 'body' | 'advice' | 'options' | 'allow_text' | 'urgent' | 'asked_at' | 'needed_by' | 'passed_up_at' | 'status' | 'answered_by' | 'answered_at' | 'answer_via' | 'answer_key' | 'answer_text' | 'ended_why' | 'ends_with_booking' | 'money_task_id'>;
         Update: Partial<Database['public']['Tables']['agent_questions']['Row']>;
         Relationships: [];
       };

@@ -4,7 +4,7 @@
 -- straight back to that agent, which finishes the job. One question for one matter; the first answer counts.
 --   Never here: money out. The To do that an Admin approves stays as it is, and the question only points to it. A safety matter keeps its urgent To do too.
 --   The channel is not fixed: the app and the website call server_agent_question_answer, WhatsApp (REQ-1555) calls the same function.
--- The screens are 8012 (REQ-1560).
+-- The screens are 8012 (REQ-1560): this file never goes live without them, or nobody could answer.
 set local check_function_bodies = off;
 
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -42,14 +42,17 @@ create table agent_questions (
   answer_key text,
   answer_text text,
   ended_why text,
+  ends_with_booking boolean not null default false,  -- asked while the booking was live: when it ends, nobody needs the answer
   money_task_id uuid references tasks (id) on delete set null
 );
 comment on table agent_questions is 'REQ-1559: what an agent asks a person. Read and answered only through server_agent_questions and server_agent_question_answer.';
 create unique index agent_questions_one_open on agent_questions (matter) where status = 'open';
 create index agent_questions_booking on agent_questions (booking_id) where booking_id is not null;
 create index agent_questions_escalation on agent_questions (escalation_id);
+create index agent_questions_field_user on agent_questions (field_user) where field_user is not null;
+create index agent_questions_money_task on agent_questions (money_task_id) where money_task_id is not null;
 alter table agent_questions enable row level security;
-create policy admin_all on agent_questions for all to authenticated using (app.is_admin()) with check (app.is_admin());
+create policy admin_all on agent_questions for all to authenticated using (app.is_admin()) with check (app.is_admin());   -- with no grant below, so only the functions write
 revoke all on agent_questions from public, anon, authenticated;
 create trigger audit_agent_questions after insert or update or delete on agent_questions for each row execute function app.audit_row('redact');
 
@@ -61,8 +64,37 @@ insert into staff_alert_rules (rule, label, grp, who, tier, topic, enabled, wire
 
 -- a field person never gets prices, money, or what is between us and an owner
 create function app.agent_field_may_see(p_text text) returns boolean language sql immutable set search_path = public, app, pg_temp as $$
-  select coalesce(p_text, '') !~* '(\$ ?[0-9]|[0-9] ?(dollars|cad)\M|\m(price[sd]?|pricing|refund|deposit|payout|paid|unpaid|payments?|pays?|owners?|insur[a-z]*|discount|waive[a-z]*|rates?|owes?|owed|owing|balance|invoice[sd]?|commission|charge[sd]?|fees?|dispute[sd]?|chargeback|police|lawyer|legal)\M)'
+  select coalesce(p_text, '') !~* '(\$ ?[0-9]|[0-9] ?(dollars|bucks|cad)\M|\mcad ?[0-9]|\m(price[sd]?|pricing|refund|deposit|payout|paid|unpaid|payments?|pays?|owners?|insur[a-z]*|discount|waive[a-z]*|rates?|costs?|cash|money|amounts?|quote[sd]?|e-?transfer[a-z]*|owes?|owed|owing|balance|invoice[sd]?|commission|charge[sd]?|fees?|dispute[sd]?|chargeback|police|lawyer|legal)\M)'
 $$;
+-- what the field person reads has the first name only, and no phone number or email
+create function app.agent_field_words(p_text text, p_name text) returns text language sql immutable set search_path = public, app, pg_temp as $$
+  select btrim(regexp_replace(regexp_replace(regexp_replace(
+    case when p_name ~ ' ' then regexp_replace(p_text, '\m' || regexp_replace(regexp_replace(btrim(p_name), '^\S+\s+', ''), '([][\\.^$*+?(){}|])', '\\\1', 'g') || '\M', '', 'gi') else p_text end,
+    '[^\s@]+@[^\s@]+\.[a-z]{2,}', '', 'gi'), '(\+?1[ .-]?)?\(?[0-9]{3}\)?[ .-]?[0-9]{3}[ .-]?[0-9]{4}\M', '', 'g'), ' {2,}', ' ', 'g'))
+$$;
+-- 7962 knows money out from a hand-back's own words; an agent can ask for it in others ("give them back the 200?"). Wider on purpose: too much only means
+-- that an Admin opens the To do in place of a tap.
+create function app.agent_asks_money_out(p_block text, p_text text) returns boolean language sql immutable set search_path = public, app, pg_temp as $$
+  select app.agent_money_out(p_block, p_text) or coalesce(p_text, '') ~* ('(\m(giv(e|ing)|pay|paying|send|sending|transfer|put)\M[^.;,?]{0,40}\mback\M|\mpay (them|him|her|the (owner|renter|customer))\M|\m(send|give|transfer|e-?transfer) (them|him|her|it to|the (owner|renter|customer))\M ?(\$ ?|cad ?)?[0-9]'
+    || '|\mreturn(ing)?\M (their |the |his |her )?\$ ?[0-9]|\mcredit(s|ed|ing)?\M(?! ?cards?)|\mcompensat|\mgoodwill|\m(release|let go of|drop|lift)\M[^.;,?]{0,30}\mhold\M)')
+$$;
+-- safety and money out, in the hand-back or in the question itself: its To do stays
+create function app.agent_keeps_todo(p_args jsonb) returns boolean language sql stable set search_path = public, app, pg_temp as $$
+  select app.agent_safety_words(t.v) or app.agent_asks_money_out(p_args ->> 'block', t.v)
+    from (select concat_ws('. ', p_args ->> 'summary', a ->> 'question', a ->> 'about', a ->> 'advice',
+                   (select string_agg(concat_ws('. ', o ->> 'label', o ->> 'note'), '. ') from jsonb_array_elements(case when jsonb_typeof(a -> 'options') = 'array' then a -> 'options' else '[]'::jsonb end) o where jsonb_typeof(o) = 'object')) as v
+            from (select case when jsonb_typeof(p_args -> 'ask') = 'object' then p_args -> 'ask' else '{}'::jsonb end as a) x) t
+$$;
+-- the booking a question is about. A number that stands only in the customer's own words counts only when that booking is theirs.
+create function app.agent_question_booking(e agent_escalations, p_words text) returns uuid language plpgsql stable security definer set search_path = public, app, pg_temp as $$
+declare v uuid := app.agent_item_booking(e.source, e.source_ref, concat_ws(' ', p_words, e.title)); v_convo text := lower(split_part(coalesce(e.source_ref, ''), '@', 1));
+begin
+  if v is not null then return v; end if;
+  v := app.agent_item_booking(e.source, e.source_ref, e.detail);
+  if v is null or e.source not in ('inbox', 'chat', 'auto_reply') then return v; end if;
+  if e.source = 'chat' then v_convo := 'c:' || v_convo; end if;
+  return (select b.id from bookings b where b.id = v and ('r:' || b.renter_id = v_convo or app.convo_person('r:' || b.renter_id) && app.convo_person(v_convo)));
+end $$;
 -- an agent's account is an Admin account: it never answers a question
 create function app.agent_question_may_answer(p_user uuid, q agent_questions) returns boolean language sql stable security definer set search_path = public, app, pg_temp as $$
   select not exists (select 1 from agent_roles r where r.user_id = p_user)
@@ -110,9 +142,9 @@ language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   a jsonb := case when jsonb_typeof(p_ask) = 'object' then p_ask else '{}'::jsonb end;
   q agent_questions; b bookings; v_convo text; v_booking uuid; v_block text := app.agent_block_code(p_block, p_summary);
-  v_title text; v_body text; v_advice text; v_field uuid; v_aud text := 'admin'; v_ref text := lower(split_part(coalesce(e.source_ref, ''), '@', 1)); v_opts jsonb; v_who text; v_by timestamptz; v_safety boolean := app.agent_safety_words(p_summary);
+  v_title text; v_body text; v_advice text; v_field uuid; v_aud text := 'admin'; v_ref text := lower(split_part(coalesce(e.source_ref, ''), '@', 1)); v_opts jsonb; v_who text; v_by timestamptz; v_safety boolean := app.agent_safety_words(p_summary); v_name text; v_matter text; v_soon boolean;
 begin
-  v_booking := app.agent_item_booking(e.source, e.source_ref, concat_ws(' ', a ->> 'question', e.title, e.detail, p_summary));
+  v_booking := app.agent_question_booking(e, concat_ws(' ', a ->> 'question', p_summary));
   select * into b from bookings where id = v_booking;
   v_convo := case when e.source = 'inbox' then v_ref when e.source = 'chat' then 'c:' || v_ref end;
   if v_convo !~ '^[rolpce]:[0-9a-f-]{36}$' then v_convo := null; end if;
@@ -120,26 +152,35 @@ begin
   v_body := left(coalesce(nullif(btrim(a ->> 'about'), ''), btrim(p_summary)), 900);
   v_advice := left(nullif(btrim(a ->> 'advice'), ''), 300);
   v_opts := case when p_task is not null then '[]'::jsonb else app.agent_question_options(a -> 'options') end;
+  select r.legal_name into v_name from renters r where r.id = b.renter_id;
   if a ->> 'for' = 'field' and p_task is null and not v_safety and app.agent_field_may_see(concat_ws(' ', v_title, v_body, v_advice, v_opts::text)) then
     v_field := app.field_default_person();
-    if v_field is not null then v_aud := 'field'; end if;
+    if v_field is not null then
+      v_aud := 'field'; v_title := app.agent_field_words(v_title, v_name); v_body := app.agent_field_words(v_body, v_name); v_advice := app.agent_field_words(v_advice, v_name);
+      v_opts := (select jsonb_agg(x.o || jsonb_strip_nulls(jsonb_build_object('label', app.agent_field_words(x.o ->> 'label', v_name), 'note', app.agent_field_words(x.o ->> 'note', v_name))) order by x.n) from jsonb_array_elements(v_opts) with ordinality x(o, n));
+    end if;
   end if;
-  v_who := left(concat_ws(', ', b.booking_number, (select case when v_aud = 'field' then split_part(btrim(r.legal_name), ' ', 1) else r.legal_name end from renters r where r.id = b.renter_id), app.vehicle_name(b.vehicle_id)), 160);
+  v_who := left(concat_ws(', ', b.booking_number, case when v_aud = 'field' then split_part(btrim(v_name), ' ', 1) else v_name end, app.vehicle_name(b.vehicle_id)), 160);
   -- when it starts or ends within a day, the answer is needed an hour before that
   v_by := case when b.status in ('offered', 'tentative', 'pending_payment', 'confirmed') and b.pickup_at between now() and now() + interval '1 day' then greatest(b.pickup_at - interval '1 hour', now() + interval '10 minutes')
                when b.status = 'on_rent' and b.return_at between now() and now() + interval '1 day' then greatest(b.return_at - interval '1 hour', now() + interval '10 minutes') end;
+  v_soon := v_safety or coalesce(v_by <= now() + interval '4 hours', false);   -- before the three hours of the field person: those ring nobody at night
   if v_aud = 'field' then v_by := least(v_by, now() + interval '3 hours'); end if;
-  insert into agent_questions (escalation_id, agent_role, audience, field_user, matter, booking_id, convo, entity, entity_id, who, title, body, advice, options, allow_text, urgent, needed_by, money_task_id)
-  values (e.id, e.role, v_aud, v_field, case when p_task is not null then 'task:' || p_task else coalesce(v_booking::text, v_convo, nullif(app.agent_subject(e.source, e.source_ref), e.source || ':'), e.id::text) || ':' || v_block || ':' || v_aud end,
+  v_matter := case when p_task is not null then 'task:' || p_task else e.role || ':' || coalesce(v_booking::text, v_convo, nullif(app.agent_subject(e.source, e.source_ref), e.source || ':'), e.id::text) || ':' || v_block || ':' || v_aud end;   -- another agent's question is its own: each does its own work with the answer
+  for i in 1..3 loop
+  insert into agent_questions (escalation_id, agent_role, audience, field_user, matter, booking_id, convo, entity, entity_id, who, title, body, advice, options, allow_text, urgent, needed_by, money_task_id, ends_with_booking)
+  values (e.id, e.role, v_aud, v_field, v_matter,
           v_booking, v_convo, case when p_task is not null then 'task' when v_booking is not null then 'booking' else 'agent_escalation' end, coalesce(p_task, v_booking, e.id),
-          nullif(v_who, ''), v_title, v_body, v_advice, v_opts, p_task is null, v_safety or coalesce(v_by <= now() + interval '4 hours', false), v_by, p_task)
+          nullif(v_who, ''), v_title, v_body, v_advice, v_opts, p_task is null, v_soon, v_by, p_task, coalesce(b.status not in ('cancelled', 'declined', 'expired', 'no_show'), false))
   on conflict (matter) where status = 'open' do nothing returning * into q;
+  exit when q.id is not null;
   if q.id is null then   -- asked already: what is new is added, nobody is rung again
     update agent_questions x set body = case when position(v_title in concat_ws(' ', x.title, x.body)) > 0 then x.body else left(concat_ws(E'\n', x.body, 'Also asked: ' || v_title || case when a ->> 'question' is null then '. ' || left(v_body, 400) else '' end), 1800) end
-     where x.matter = (case when p_task is not null then 'task:' || p_task else coalesce(v_booking::text, v_convo, nullif(app.agent_subject(e.source, e.source_ref), e.source || ':'), e.id::text) || ':' || v_block || ':' || v_aud end)
-       and x.status = 'open' returning * into q;
-    return q.id;
+     where x.matter = v_matter and x.status = 'open' returning * into q;
+    if q.id is not null then return q.id; end if;   -- none: it was answered this very moment, ask again
   end if;
+  end loop;
+  if q.id is null then return null; end if;
   perform app.agent_question_alert(q.id, case v_aud when 'field' then 'agent_question_field' else 'agent_question' end);
   return q.id;
 end $$;
@@ -149,8 +190,16 @@ create function app.agent_ask_person(e agent_escalations, p_hash text, p_args js
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare chk jsonb; v_actions jsonb; v_text text := left(coalesce(nullif(btrim(p_args ->> 'summary'), ''), 'No summary given.'), 4000); v_block text := app.agent_block_code(p_args ->> 'block', p_args ->> 'summary'); v_q uuid;
 begin
+  -- an answer never gets lost: a run that failed or met a pause is tried again, and after that the answer stands in the To do
+  if e.title like 'The help is in: %' and e.waits < 5 and (p_args ->> 'result' = 'failed' and e.waits < 2 or v_text like 'Agents are paused%') then
+    chk := app.api_key_check(p_hash, 'admin:write', 'agent_finish', p_args - 'summary' - 'ask', p_client);
+    if not (chk ->> 'ok')::boolean then return chk; end if;
+    update agent_escalations set status = 'queued', claimed_by = null, attempts = 0, waits = waits + 1, not_before = now() + case when v_text like 'Agents are paused%' then interval '1 hour' else interval '15 minutes' end, outcome = v_text where id = e.id;
+    return jsonb_build_object('ok', true, 'number', e.number, 'status', 'queued', 'actions', 0, 'todo', null);
+  end if;
+  if v_text like 'Agents are paused%' then return null; end if;   -- nothing to decide: the site gives it back to the agent (7817)
   if p_args ->> 'result' <> 'hand_back' or e.source not in ('inbox', 'chat', 'auto_reply', 'todo', 'staff') then return null; end if;
-  if app.agent_safety_words(v_text) or app.agent_money_out(p_args ->> 'block', v_text) then return null; end if;            -- its To do, and a question that points to it
+  if app.agent_keeps_todo(p_args) then return null; end if;            -- its To do, and a question that points to it
   if p_args ->> 'to' in ('cs', 'sales', 'fleet', 'finance') and p_args ->> 'to' <> e.role and e.title not like 'Passed on: %' then return null; end if;
   if jsonb_typeof(p_args -> 'ask') is distinct from 'object' and (v_block = 'car_not_recorded' or v_block in ('tool_missing', 'records_differ', 'texts_off') and e.source in ('todo', 'staff')) then return null; end if;   -- work at the car, or ours to build
   chk := app.api_key_check(p_hash, 'admin:write', 'agent_finish', p_args - 'summary' - 'ask', p_client);
@@ -158,6 +207,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('at', c.created_at, 'tool', c.tool, 'target', c.target, 'ok', c.ok, 'error', c.error, 'before', c.before, 'after', c.after, 'args', c.args) order by c.created_at), '[]'::jsonb)
     into v_actions from (select * from api_calls where user_id = p_user and created_at >= e.claimed_at and tool not like 'agent\_%' and tool <> 'whoami' order by created_at limit 150) c;
   v_q := app.agent_question_open(e, v_text, p_args ->> 'block', p_args -> 'ask');
+  if v_q is null then return null; end if;
   update agent_escalations set status = 'handed_back', finished_at = now(), outcome = v_text, block = v_block, actions = actions || v_actions, question_id = v_q where id = e.id;
   if e.source = 'todo' then
     update agent_escalations set task_id = app.agent_note_todo(e.source_ref, e.number, (select label from agent_roles where role = e.role), 'Asked: "' || (select title from agent_questions where id = v_q) || '" ' || v_text) where id = e.id;
@@ -171,7 +221,7 @@ declare e agent_escalations; v_booking uuid; v_ref text; v text;
 begin
   if jsonb_typeof(p_out -> 'item') is distinct from 'object' then return p_out; end if;
   select * into e from agent_escalations where id = (p_out #>> '{item,id}')::uuid;
-  v_booking := app.agent_item_booking(e.source, e.source_ref, concat_ws(' ', e.title, e.detail)); v_ref := lower(split_part(coalesce(e.source_ref, ''), '@', 1));
+  v_booking := app.agent_question_booking(e, null); v_ref := lower(split_part(coalesce(e.source_ref, ''), '@', 1));
   select string_agg(x.line, E'\n' order by x.at) into v from (
     select q.asked_at as at, case when q.status = 'open' then format('- Asked %s and still open: "%s". Do not ask it again; do the rest.', to_char(q.asked_at at time zone 'America/Toronto', 'Mon FMDD FMHH12:MI a.m.'), q.title)
       else format('- "%s" %s answered %s: %s', q.title, case when app.user_is_admin(q.answered_by) then 'An Admin' else 'The field person' end, to_char(q.answered_at at time zone 'America/Toronto', 'Mon FMDD FMHH12:MI a.m.'), left(q.answer_text, 400)) end as line
@@ -191,21 +241,29 @@ select pg_temp.patch_fn('app.agent_op(text,text,jsonb,text)'::regprocedure, 'if 
 select pg_temp.patch_fn('app.agent_op(text,text,jsonb,text)'::regprocedure, '  r := app.agent_op_pre7962(p_hash, p_op, p_args, p_client);
   v_task := ', '  r := app.agent_ask_person(e, p_hash, p_args, p_client, v_user);   -- 8011
   if r is not null then return r; end if;
+  if e.title like ''The help is in: %'' and p_args ->> ''result'' in (''failed'', ''hand_back'') then
+    p_args := p_args || jsonb_build_object(''summary'', left(concat_ws(E''\n'', v_text, substring(e.detail from ''You asked: [^\n]*''), substring(e.detail from ''The answer: [^\n]*'')), 4000));
+  end if;
   r := app.agent_op_pre7962(p_hash, p_op, p_args, p_client);
   v_task := ');
 -- safety and money out: their To do stays, and a question rings and opens it
 select pg_temp.patch_fn('app.agent_op(text,text,jsonb,text)'::regprocedure, '  if v_task is null then return r; end if;
   if app.agent_safety_words(v_text) then', '  if v_task is null then return r; end if;
-  if p_args ->> ''result'' = ''hand_back'' and e.source in (''inbox'', ''chat'', ''auto_reply'', ''staff'') and (app.agent_safety_words(v_text) or app.agent_money_out(v_block, v_text)) then   -- 8011
+  if p_args ->> ''result'' = ''hand_back'' and e.source in (''inbox'', ''chat'', ''auto_reply'', ''staff'') and app.agent_keeps_todo(p_args) then   -- 8011
     update agent_escalations set question_id = app.agent_question_open(e, v_text, v_block, p_args -> ''ask'', v_task) where id = e.id;
   end if;
   if app.agent_safety_words(v_text) then');
 
 -- the link of a question is its exact record, for whoever looks
-select pg_temp.patch_fn('app.alert_target(uuid,boolean,boolean,text,uuid,text,jsonb)'::regprocedure, '  if p_id is null or p_field_only or v_path', '  if p_entity = ''agent_questions'' then   -- 8011
+do $p$
+declare f regprocedure := 'app.alert_target(uuid,boolean,boolean,text,uuid,text,jsonb)'::regprocedure;
+  v_at text := case when pg_get_functiondef(f) like '%if p_id is null or p_field_only or v_path%' then '  if p_id is null or p_field_only or v_path' else '  if p_id is null or p_field_only then' end;   -- with and without 8005
+begin
+  perform pg_temp.patch_fn(f, v_at, '  if p_entity = ''agent_questions'' then   -- 8011
     return (select app.alert_target(p_user, p_admin, p_field_only, q.entity, q.entity_id, p_rule, p_payload) from agent_questions q where q.id = p_id);
   end if;
-  if p_id is null or p_field_only or v_path');
+' || v_at);
+end $p$;
 
 create function app.agent_questions_for(p_user uuid) returns jsonb language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare v_admin boolean := app.user_is_admin(p_user);
@@ -248,8 +306,9 @@ begin
       'You asked: "' || q.title || '"', 'The answer: "' || v_text || '"',
       case when p_key = 'go' or v_opt ->> 'recommended' = 'true' then 'Your advice was: ' || q.advice end,
       'What you had found: ' || left(coalesce(e.outcome, ''), 1200),
-      case when e.source = 'todo' then 'It was for To do ' || e.source_ref || ': close it with complete_todo when it is done.' end,
-      case when q.convo is not null then 'Conversation: ' || q.convo || ' (message_thread, reply_message).' end,
+      (select 'It was for To do ' || string_agg(x.source_ref, ', ') || ': close it with complete_todo when it is done.' from agent_escalations x where x.question_id = q.id and x.source = 'todo'),
+      (select 'These conversations wait for it, look at each with message_thread: ' || string_agg('(convo ' || x.c || ')', ', ') from (select distinct case when x.source = 'chat' then 'c:' || lower(split_part(x.source_ref, '@', 1)) else lower(split_part(x.source_ref, '@', 1)) end as c
+         from agent_escalations x where x.question_id = q.id and x.source in ('inbox', 'chat') and x.source_ref is not null) x),
       case when v_admin then 'This decides this one case, nothing else. Do it now with your tools and finish the job, and tell the customer the outcome in plain words when they wait for one.'
            else 'This is a fact about the car or the job, not a decision on a price or money. Use it, finish the job, and tell the customer the outcome when they wait for one.' end,
       'Check the records first: when it changed since, or our last message already told them, do only what is left. Never quote the answer and never say who gave it. Money out is only prepared for an Admin.',
@@ -278,11 +337,11 @@ end $$;
 create function app.agent_questions_sweep(p_now timestamptz default now()) returns integer language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare q record; v_why text; n integer := 0;
 begin
-  for q in select x.*, b.status::text as b_status, b.updated_at as b_at, m.status as m_status, e.source, e.source_ref, e.block from agent_questions x join agent_escalations e on e.id = x.escalation_id
+  for q in select x.*, b.status::text as b_status, m.status as m_status, e.source, e.source_ref, e.block from agent_questions x join agent_escalations e on e.id = x.escalation_id
              left join bookings b on b.id = x.booking_id left join tasks m on m.id = x.money_task_id where x.status = 'open' order by x.asked_at loop
     v_why := case
       when q.money_task_id is not null then case when q.m_status in ('done', 'cancelled') then 'The To do is closed' end
-      when q.b_status in ('cancelled', 'declined', 'expired', 'no_show') and q.b_at > q.asked_at then 'The booking ended'
+      when q.ends_with_booking and q.b_status in ('cancelled', 'declined', 'expired', 'no_show') then 'The booking ended'
       when q.source = 'todo' and exists (select 1 from tasks t where t.id::text = q.source_ref and t.status in ('done', 'cancelled')) then 'The To do is closed'
       when q.convo is not null and q.convo not like 'e:%' and not app.agent_never_waits(q.block, q.body) and app.convo_person_answer(q.convo, q.asked_at) then 'A person answered the customer' end;
     if v_why is not null then perform app.agent_question_end(q.id, v_why); n := n + 1;
@@ -301,6 +360,10 @@ select pg_temp.patch_fn('app.agent_sweep(timestamptz)'::regprocedure, '  -- 3c. 
 
   -- 3c. the daily round of each role, from 9 am Toronto');
 
+-- what a person took or decided stays on their list until it is done: it never expires
+select pg_temp.patch_fn('app.job_todo_sweep_pre7310(timestamptz)'::regprocedure, '     and not (t.task_type in (''agent_handback'', ''agent_failed'')   -- 7598', '     and not (t.task_type = ''agent_handback'' and t.title ~ ''^(You took this|Answered, and the agent is off): '')   -- 8011
+     and not (t.task_type in (''agent_handback'', ''agent_failed'')   -- 7598');
+
 -- the daily count of what reached a person, and the Agent desk
 select pg_temp.patch_fn('app.agent_alerts_count(timestamptz)'::regprocedure, '  select count(*)::integer from tasks t', '  select (select count(*) from agent_questions q where q.money_task_id is null and q.asked_at >= ((p_now at time zone ''America/Toronto'')::date)::timestamp at time zone ''America/Toronto'' and q.asked_at <= p_now)::integer   -- 8011
        + count(*)::integer from tasks t');
@@ -314,7 +377,7 @@ language sql security definer set search_path = public, app, pg_temp as $$ selec
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where (n.nspname, p.proname) in (('public', 'server_agent_questions'), ('public', 'server_agent_question_answer'), ('app', 'agent_questions_for'),
       ('app', 'agent_question_answer'), ('app', 'agent_question_end'), ('app', 'agent_questions_sweep'), ('app', 'agent_question_open'), ('app', 'agent_ask_person'), ('app', 'agent_known_answers'), ('app', 'agent_question_alert'),
-      ('app', 'agent_question_close_alerts'), ('app', 'agent_question_may_answer'), ('app', 'agent_question_first'), ('app', 'agent_question_options'), ('app', 'agent_field_may_see')) loop
+      ('app', 'agent_question_close_alerts'), ('app', 'agent_question_may_answer'), ('app', 'agent_question_first'), ('app', 'agent_question_options'), ('app', 'agent_field_may_see'), ('app', 'agent_field_words'), ('app', 'agent_asks_money_out'), ('app', 'agent_keeps_todo'), ('app', 'agent_question_booking')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
@@ -322,3 +385,4 @@ end $$;
 
 -- last: a change of an existing table after every other statement
 alter table agent_escalations add column question_id uuid references agent_questions (id) on delete set null;
+create index agent_escalations_question on agent_escalations (question_id) where question_id is not null;

@@ -18,16 +18,16 @@ export function AskCard({ q, base, refresh, onRecord, titleId }: { q: Ask; base:
       <div className="ask__answers">
         {q.options.map((o) => (
           <div key={o.key}>
-            <Act ops action="ask_answer" payload={{ id: q.id, key: o.key }} label={o.key === 'own' ? "I'll handle it" : o.label} variant={o.recommended ? 'primary' : 'ghost'} refresh={refresh} testId={`ask-${o.key}`} done={o.key === 'own' ? 'It is on your To do list now.' : 'Sent. The agent gets on with it now.'} />
+            <Act ops action="ask_answer" payload={{ id: q.id, key: o.key }} label={o.key === 'own' ? "I'll handle it" : o.label} variant={o.recommended ? 'primary' : 'ghost'} refresh={refresh} testId={`ask-${o.key}`} done={titleId ? '' : o.key === 'own' ? 'It is on your To do list now.' : 'Sent. The agent gets on with it now.'} />
             {o.note && <p className="small muted">{o.note}</p>}
           </div>))}
-        {q.allow_text && <Act ops action="ask_answer" payload={{ id: q.id }} label="Type an answer" title="Your answer" submitLabel="Send" fields={[{ name: 'text', label: 'What should the agent do?', type: 'textarea', required: true }]} refresh={refresh} testId="ask-text" done="Sent. The agent gets on with it now." />}
+        {q.allow_text && <Act ops action="ask_answer" payload={{ id: q.id }} label="Type an answer" title="Your answer" submitLabel="Send" fields={[{ name: 'text', label: 'What should the agent do?', type: 'textarea', required: true }]} refresh={refresh} testId="ask-text" done={titleId ? '' : 'Sent. The agent gets on with it now.'} />}
       </div>
       <p className="ask__links">
         {q.url && <Link prefetch={false} className={`btn btn--sm ${q.money_task_id ? 'btn--primary' : 'btn--ghost'}`} href={q.url} onClick={onRecord} data-testid="ask-open">{openWords(q.entity)}</Link>}
       </p>
       <div className="ask__later"><span className="small muted">Ask me again</span>
-        {LATER.map(([k, label]) => <Act key={k} ops action="ask_later" payload={{ id: q.id, for: k }} label={label} variant="quiet" refresh={refresh} testId={`ask-later-${k}`} done="Put off for you. The others can still answer." />)}
+        {LATER.map(([k, label]) => <Act key={k} ops action="ask_later" payload={{ id: q.id, for: k }} label={label} variant="quiet" refresh={refresh} testId={`ask-later-${k}`} done={titleId ? '' : 'Put off for you. The others can still answer.'} />)}
       </div>
     </div>
   );

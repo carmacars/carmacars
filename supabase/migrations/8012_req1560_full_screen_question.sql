@@ -14,6 +14,7 @@ create table public.agent_question_snoozes (
   question_id uuid not null references public.agent_questions(id) on delete cascade,
   user_id uuid not null references public.users(id) on delete cascade,
   until timestamptz not null,
+  put_off_at timestamptz not null default now(),
   primary key (question_id, user_id)
 );
 create index agent_question_snoozes_user on public.agent_question_snoozes (user_id);
@@ -21,13 +22,17 @@ alter table public.agent_question_snoozes enable row level security;
 create policy admin_all on public.agent_question_snoozes for all to authenticated using (app.is_admin()) with check (app.is_admin());
 revoke all on public.agent_question_snoozes from anon, authenticated;
 
--- the open questions of this person, soonest needed first. A put-off one says until when; it is back once its answer is needed.
+-- the open questions of this person: a safety matter first, then the soonest needed. A put-off one says until when: at the latest
+-- when its answer is needed, unless it was put off after that time. What was settled in the last quarter of an hour comes too, so a
+-- screen that shows it can say who answered.
 create function app.ask_list(p_user uuid) returns jsonb
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
-  select coalesce(jsonb_agg(x.q - 'answered_by' - 'answer_text' - 'ended_why' || jsonb_build_object('off_until', x.off) order by (x.q ->> 'needed_by')::timestamptz nulls last, (x.q ->> 'asked_at')::timestamptz), '[]'::jsonb)
-    from (select q.q, (select s.until from agent_question_snoozes s where s.question_id = (q.q ->> 'id')::uuid and s.user_id = p_user and s.until > now()
-                         and coalesce((q.q ->> 'needed_by')::timestamptz > now(), true)) as off
-            from jsonb_array_elements(public.server_agent_questions(p_user)) q(q) where q.q ->> 'status' = 'open') x
+  select coalesce(jsonb_agg(x.q || jsonb_build_object('mine', x.mine, 'off_until', case when x.off > now() then x.off end)
+           order by x.q ->> 'status' <> 'open', (x.q ->> 'urgent')::boolean desc nulls last, (x.q ->> 'needed_by')::timestamptz nulls last, (x.q ->> 'asked_at')::timestamptz), '[]'::jsonb)
+    from (select q.q, a.answered_by = p_user as mine,
+                 (select case when s.put_off_at < a.needed_by then least(s.until, a.needed_by) else s.until end from agent_question_snoozes s where s.question_id = a.id and s.user_id = p_user) as off
+            from jsonb_array_elements(public.server_agent_questions(p_user)) q(q) join agent_questions a on a.id = (q.q ->> 'id')::uuid
+           where a.status = 'open' or a.answered_at > now() - interval '15 minutes') x
 $$;
 
 -- an answer. The first one counts: a later tap is refused with the name of who settled it.
@@ -43,17 +48,17 @@ begin
   return r;
 end $$;
 
--- put off for this person: some minutes, or until 8 am tomorrow in Toronto
+-- put off for this person: some minutes, or until the next 8 am in Toronto
 create function app.ask_later(p_user uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path to 'public', 'app', 'pg_temp' as $$
 declare v_id uuid := (p ->> 'id')::uuid; v_until timestamptz;
 begin
   if not exists (select 1 from jsonb_array_elements(public.server_agent_questions(p_user)) q where q ->> 'id' = v_id::text and q ->> 'status' = 'open') then
     raise exception 'This question is settled already' using errcode = 'P0001'; end if;
-  v_until := case p ->> 'for' when 'morning' then (((now() at time zone 'America/Toronto')::date + 1) + time '08:00') at time zone 'America/Toronto'
+  v_until := case p ->> 'for' when 'morning' then (((now() + interval '17 hours') at time zone 'America/Toronto')::date + time '08:00') at time zone 'America/Toronto'
     when '2h' then now() + interval '2 hours' else now() + interval '30 minutes' end;
   insert into agent_question_snoozes (question_id, user_id, until) values (v_id, p_user, v_until)
-    on conflict (question_id, user_id) do update set until = excluded.until;
+    on conflict (question_id, user_id) do update set until = excluded.until, put_off_at = now();
   return jsonb_build_object('ok', true, 'until', v_until);
 end $$;
 
