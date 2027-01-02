@@ -82,15 +82,22 @@ status() {
   local out
   out="$(vps_ssh "sudo sh -c 'if [ ! -d $ST ]; then echo not installed; exit 0; fi; cat $ST/status.json 2>/dev/null; for d in outbox sent failed; do echo \"\$d: \$(ls $ST/\$d 2>/dev/null | wc -l)\"; done; docker ps --format \"container: {{.Names}} {{.Status}}\" | grep wa-relay || echo container: not running'")"
   sed 's/"code":"[^"]*"/"code":"(hidden)"/' <<<"$out"
+  # why it does not link: the time, state and error words of the last lines. The run's log is public, so every digit run of 5 or more and every mail-like word is hidden
+  echo "last lines:"
+  vps_ssh "sudo docker logs --tail 60 carmacars-wa-relay 2>&1 || true" \
+    | while IFS= read -r l; do if [[ "$l" == "{"* ]]; then jq -r '"\((.time // 0) / 1000 | floor | todate) \(.msg // "") \(.err.message // .error.message // "")"' <<<"$l" 2>/dev/null || true; elif [[ "$l" =~ ^20[0-9-]+T[0-9:.]+Z\ status ]]; then echo "$l"; fi; done \
+    | sed -E 's/[^ ]+@[^ ]+/(hidden)/g; s/[0-9]{5,}/(hidden)/g' | cut -c1-200 | tail -40
 }
 
 pair() {
   local phone="${1//[^0-9]/}"
   [[ "$phone" =~ ^[0-9]{10,15}$ ]] || die "pair needs the CarmaCars WhatsApp number with its country code, digits only (for example 1XXXXXXXXXX)"
+  # the number of an earlier try goes first: a poster that asks with it and is refused deletes the new number too (most likely Jan 1, 8:42 pm: no code, no reason)
+  vps_ssh "sudo rm -f $ST/pair-phone"
   install_relay
   vps_ssh "sudo sh -c 'printf %s $phone > $ST/pair-phone && chown 1000:1000 $ST/pair-phone && rm -f $ST/status.json && docker restart carmacars-wa-relay > /dev/null'"
   say "In WhatsApp Business on the CarmaCars phone: Settings > Linked devices > Link a device > Link with phone number instead, then type the code below."
-  local i last="" st code state
+  local i last="" said="" st code state note
   for i in $(seq 1 120); do
     sleep 5
     st="$(vps_ssh "sudo cat $ST/status.json 2>/dev/null || true")"
@@ -99,6 +106,9 @@ pair() {
     if grep -q rate-overlimit <<<"$st"; then die "WhatsApp is refusing new pairing codes for now (rate-overlimit): wait a few hours, then run pair ONCE"; fi
     if grep -q bad-request <<<"$st"; then die "WhatsApp refused to make a code (bad-request): the poster's request is wrong, trying again does not help"; fi
     if [ "$state" = group_missing ]; then die "linked, but the number is in no group named exactly \"${WA_GROUP_NAME:-CarmaCars Team}\""; fi
+    note="$(jq -r '.note // empty' <<<"$st" 2>/dev/null | sed -E 's/[0-9]{5,}/(hidden)/g' || true)"
+    if [ -n "$note" ] && [ "$note" != "$said" ]; then said="$note"; say "the poster says: $note"; fi
+    if [ "$note" = "run wa-relay.sh pair" ]; then die "the poster has no number to link: nothing was asked of WhatsApp"; fi
     if [ -n "$code" ] && [ "$code" != "$last" ]; then last="$code"; echo "::notice title=wa-relay pairing code::$code"; say "pairing code: $code"; fi
   done
   die "not linked after 10 minutes: run the pair action again"
