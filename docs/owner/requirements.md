@@ -18148,6 +18148,7 @@ Widened the same day (not built yet; waits for the usage reset):
 - Owner's words (2:33 pm): "the agents aren't responding to this guy either. And there's many missed calls that aren't getting responded to, and there's many messages that just are not getting responded to, and live chats ... You have to fix this ASAP."
 - Rule: a text that asks something, or a call we missed, that came after our last word is answered by an agent after 2 minutes, also when a person of ours wrote in the last two hours. STOP, unsubscribes, only-a-person-writes, quiet hours and follow-up limits stay. A fact that is missing is asked of the customer.
 - Proof: supabase/migrations/8062_req1571_who_came_last_is_answered.sql; web/src/features/api-access/plain-words.mjs
+- Gate (8063): a question about a message limit, a fact the customer knows or who takes a field job goes back to the agents twice before a person is asked. The default field person is always available.
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1571); office-agent/agent.test.mjs
 - Done when: live, no customer whose text or missed call is newer than our last message waits more than 15 minutes, on every Almash brand with agents too.
 - Live check: sql select pg_get_functiondef('app.person_has_them(text,timestamptz)'::regprocedure) like '%interval ''2 minutes''%'

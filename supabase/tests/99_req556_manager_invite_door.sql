@@ -3127,3 +3127,13 @@ update agent_escalations set detail = 'Text 647-555-01429 about it' where source
 select test.ok('another number does not', not app.agent_person_asked(array['t:+16475550142'], test.id('hg_layla')));
 select test.ok('field questions reach an Admin only when passed up',
   pg_get_functiondef('app.ask_list(uuid)'::regprocedure) like '%a.passed_up_at is not null%');
+
+-- 8063 (REQ-1571): needless questions stay with the agents
+select test.suite('99 req1571 no needless questions');
+select test.ok('a text limit, a birth date and who takes a return are for the agents', app.agent_not_for_a_person(null, 'A person on our team wrote to them at 1:46.')
+  and app.agent_not_for_a_person(null, 'I need the date of birth before the offer.') and app.agent_not_for_a_person(null, 'Jamal, can you take the 3:00 pm return?')
+  and app.agent_not_for_a_person('nobody_on_shift', 'Nobody to collect the car.'));
+select test.ok('safety, money and price decisions still reach a person', not app.agent_not_for_a_person(null, 'A person on our team wrote to them. The brakes grind.')
+  and not app.agent_not_for_a_person('money_off', 'They want a discount and a person wrote.') and not app.agent_not_for_a_person(null, 'They want one more week at the old price.'));
+select test.ok('the gate is in the door that asks', (select pg_get_functiondef(oid) like '%agent_not_for_a_person%' from pg_proc where proname = 'agent_ask_person' and pronamespace = 'app'::regnamespace));
+select test.ok('the shift lines name the default field person', app.agent_shift_lines(now()) like '%Default field person, full time%');
