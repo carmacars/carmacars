@@ -18101,3 +18101,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req805_person_reads.sql (REQ-1567)
 - Done when: live, the list holds the newest 300.
 - Live check: sql select pg_get_functiondef('public.server_msg(uuid,text,jsonb)'::regprocedure) like '%order by r.pinned desc, r.last_at desc nulls last limit 300%'
+
+### REQ-1570 The agents answer and chase by themselves, and ask people far less (Jan 2 2027)
+- Owner's words (Jan 2, 1:35 pm): "there's an option to hand it over to an agent, and when I clicked that, I noticed that the agents that we got rid of are still listed there ... when I click hand over to Layla, it doesn't like have her automatically start talking ... there's a bunch of leads coming in. It's not chasing."
+- Owner's words (1:48 pm): "way too many questions ... I'm getting assigned the questions for Jamal, too ... most of these questions are unnecessary, and they don't actually need a human."
+- Owner's words (1:49 pm): "customers should always be warned that they do not have a booking and somebody else could rent a car until they have a booking and pay."
+- Rule: a conversation handed to an agent is worked at once. A retired agent is in no list of colleagues. Customer service and Sales may run 60 times an hour (the daily money cap still holds). A task that names a renter by phone lets the agent write. A field question reaches an Admin only when it is passed up. No paid or offered booking: the agent says so, and that somebody else can rent the car.
+- Proof: supabase/migrations/8061_req1570_handed_to_an_agent.sql; office-agent/briefs/common.md
+- Test: supabase/tests/99_req1570_handed_to_an_agent.sql
+- Done when: live, a hand-over to an agent gets a message out within minutes, the hand-over list has no retired agent, the log no longer says the hourly limit holds follow-ups, an Admin's question page shows no field question that was not passed up, and the same is built on every Almash brand with agents.
+- Live check: sql select count(*) = 0 from agent_roles r join users u on u.id = r.user_id where r.gone_to is not null and u.status = 'active'
