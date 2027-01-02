@@ -18,3 +18,15 @@ typing-renter-3-upright: the box was at {"ok":true,"x":201,"y":661.9999828338623
   the app heard: keyboard away; keyboard away; keyboard away; keyboard away; will show at 546, a field false; will show at 546, a field false; did show at 546, a field true; did show at 546, a field true
 renter: signed in
 10:56:31 renter 1/12 /more
+10:57:17 renter 2/12 /trips
+10:57:36 renter 3/12 /trip/S-00001/chat
+10:58:02 renter 4/12 /chat
+10:58:24 renter 5/12 /trip/S-00001
+10:59:01 renter 6/12 /cars
+10:59:44 renter 7/12 /account/profile
+11:00:22 renter 8/12 /account/rewards
+11:00:39 renter 9/12 /trip/S-00001/pay
+11:00:59 renter 10/12 /trip/S-00001/sign
+11:01:21 renter 11/12 /trip/S-00001/check-in
+11:01:40 renter 12/12 /account/documents
+admin: signed in
