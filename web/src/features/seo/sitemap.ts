@@ -28,7 +28,9 @@ type Row = { path: string; kind: string; lastmod: string | null; images: Array<{
 // 0128: without the cars and landing pages, which are in their own files (each address in one sitemap file).
 // release 36 (2004): 'families', the new page families (events, airports, the GPS tracker, renting vs owning), and
 // 'languages', each ready language's versions with their hreflang alternates (xhtml:link), both with their own dates.
-export const SITEMAPS = ['priority', 'pages', 'cars', 'landing', 'guides', 'notes', 'hubs', 'families', 'languages'] as const;
+// REQ-079: 'recrawl', the pages Google still holds an old error for that answer now (some are in another file too), with the
+// day they answered again; listed in the index only while there is one.
+export const SITEMAPS = ['priority', 'pages', 'cars', 'landing', 'guides', 'notes', 'hubs', 'families', 'languages', 'recrawl'] as const;
 export type SitemapName = (typeof SITEMAPS)[number];
 
 // 1100: the content epoch, when every programmatic page's content last changed together (the facts all pages show, the
@@ -90,6 +92,9 @@ async function hubRows(all: Row[], index = false): Promise<Prio> {
   catch { return fromRows; }
 }
 
+// a list that cannot be read leaves the file out of the index for now (and the file itself answers 503)
+const recrawlRows = async (): Promise<Prio> => ((await memo('sitemap_recrawl', () => rpc('sitemap_recrawl', {}, SR))) ?? []) as unknown as Prio;
+
 type Entry = { loc: string; lastmod: string | null; images?: string[]; alternates?: Array<[string, string]> };
 type Fam = Prio;
 type Langs = { languages: Array<{ code: string; hreflang: string }>; pages: Prio };
@@ -120,7 +125,7 @@ export function languageEntries(l: Langs, base: string, lastmod: (d: string | nu
   }).slice(0, 50_000);
 }
 
-function entries(name: SitemapName, all: Row[], prio: Prio = [], hubs: Prio = [], core = false, fam: Fam = [], langs: Langs = { languages: [], pages: [] }, trackers = false): Entry[] {
+function entries(name: SitemapName, all: Row[], prio: Prio = [], hubs: Prio = [], core = false, fam: Fam = [], langs: Langs = { languages: [], pages: [] }, trackers = false, again: Prio = []): Entry[] {
   const base = siteUrl();
   const url = (p: string) => base + (p === '/' ? '' : p);
   switch (name) {
@@ -143,6 +148,7 @@ function entries(name: SitemapName, all: Row[], prio: Prio = [], hubs: Prio = []
     case 'hubs': return hubs.filter((r) => !core || inCrawlScope(r.path, new Set())).map((r) => ({ loc: url(r.path), lastmod: iso(r.lastmod) }));
     case 'families': return fam.map((r) => ({ loc: url(r.path), lastmod: own(r.lastmod) }));
     case 'languages': return languageEntries(langs, base, own);
+    case 'recrawl': return again.filter((r) => !core || inCrawlScope(r.path, new Set(all.filter((x) => x.kind === 'landing').map((x) => x.path)))).map((r) => ({ loc: url(r.path), lastmod: own(r.lastmod) }));
   }
 }
 
@@ -248,11 +254,11 @@ const sm = (loc: string, last: string | null | undefined) => `<sitemap><loc>${es
 async function siteEntries(): Promise<string[]> {
   // R23, Core: no place files (the place pages are out of the crawl scope; the landing pages have their own file)
   const core = await coreScope();
-  const [all, places, prio, fam, langs, partners] = await Promise.all([rows(), core ? Promise.resolve([] as PlaceFile[]) : placeFiles(true), priorityRows(), familyRows(true), languageRows(true), partnerFiles()]);
+  const [all, places, prio, fam, langs, partners, again] = await Promise.all([rows(), core ? Promise.resolve([] as PlaceFile[]) : placeFiles(true), priorityRows(), familyRows(true), languageRows(true), partnerFiles(), recrawlRows().catch(() => [] as Prio)]);
   const hubs = await hubRows(all, true);
   return [...SITEMAPS.flatMap((name) => {
-    const e = entries(name, all, prio, hubs, core, fam, langs);
-    if (name === 'languages' && !e.length) return [];
+    const e = entries(name, all, prio, hubs, core, fam, langs, false, again);
+    if ((name === 'languages' || name === 'recrawl') && !e.length) return [];
     if (name === 'priority') return chunk(e, PRIORITY_CHUNK).map((c, i) => sm(sitemapUrl.priority(i + 1), lastOf(c)));
     return [sm(`${siteUrl()}/sitemap-${name}.xml`, lastOf(e))];
   }), ...places.slice(0, 45_000).map((f) => sm(sitemapUrl.places(f.file), iso(f.lastmod))),
@@ -307,7 +313,7 @@ export async function sitemapFile(name: Exclude<SitemapName, 'priority'>): Promi
     (l) => languageEntries(l ?? { languages: [], pages: [] }, siteUrl(), own).length) : undefined;
   if (langs === null) return NOT_FOUND();
   const fam = name === 'families' ? await familyRows() : [];
-  const list = entries(name, all, [], name === 'hubs' ? await hubRows(all) : [], await coreScope(), fam, langs, name === 'pages' && await trackerOn());
+  const list = entries(name, all, [], name === 'hubs' ? await hubRows(all) : [], await coreScope(), fam, langs, name === 'pages' && await trackerOn(), name === 'recrawl' ? await recrawlRows() : []);
   // REQ-1522: /buy is listed with its tree's makes; with the tree out of the sitemaps, here
   if (name === 'pages' && (await strongScope())) list.push({ loc: `${siteUrl()}/buy`, lastmod: null });
   // REQ-1422: the pages of the place directory

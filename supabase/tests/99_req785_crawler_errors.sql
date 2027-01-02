@@ -329,6 +329,22 @@ select test.ok('12 REQ-079 a stored 5xx is handed to the live check too', app.gs
 select app.gsc_live_store('["/req1176/busy"]');
 select test.eq('12 REQ-079 a stored 5xx that answers again is no open incident',
   (select n from _g079) - coalesce((select max(x.evidence ->> 'count')::int from app.heal_signals(now()) x where x.source = 'gsc' and x.key = 'server_error'), 0), 1);
+-- REQ-079 (NNNN): the recrawl list holds what Google still has as an error and that answers now, with a steady date
+insert into app.gsc_url_inspection (path, state, bucket, last_crawl, inspected_at) values
+  ('/req1176/blocked', 'Blocked by robots.txt', 'other', now() - interval '20 days', now()),
+  ('/req1176/down', 'Server error (5xx)', 'other', now() - interval '20 days', now()),
+  ('/req1176/fine', 'Submitted and indexed', 'indexed', now() - interval '20 days', now());
+select test.ok('12 REQ-079 a blocked page is asked again too', app.gsc_missing_paths() @> '["/req1176/blocked"]');
+update app.gsc_url_inspection set live_ok_at = null, last_crawl = now() - interval '20 days' where path = '/req1176/busy';
+select app.gsc_live_store('["/req1176/blocked", "/req1176/busy", "/req1176/fine"]', now() - interval '2 days');
+select app.gsc_live_store('["/req1176/blocked"]');
+select test.eq('12 REQ-079 the recrawl list: the answering error pages only, dated when first seen answering',
+  (select string_agg(format('%s|%s', x ->> 'path', (x ->> 'lastmod')::timestamptz < now() - interval '1 day'), ' ' order by x ->> 'path')
+     from jsonb_array_elements(public.sitemap_recrawl()) x where x ->> 'path' like '/req1176/%'), '/req1176/blocked|t /req1176/busy|t');
+update app.gsc_url_inspection set last_crawl = now() + interval '1 hour' where path = '/req1176/busy';
+select test.ok('12 REQ-079 a page Google has read since is off the list', not public.sitemap_recrawl() @> '[{"path": "/req1176/busy"}]');
+select test.ok('12 REQ-079 the recrawl list is the server''s only',
+  not has_function_privilege('anon', 'public.sitemap_recrawl()', 'execute') and has_function_privilege('service_role', 'public.sitemap_recrawl()', 'execute'));
 delete from app.gsc_url_inspection where path like '/req1176/%';
 
 -- ================================================================ 13. REQ-1188, REQ-1182 (7430): the weekly AI answer check and the bot visits through the connector
