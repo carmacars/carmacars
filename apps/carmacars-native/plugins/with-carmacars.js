@@ -80,6 +80,7 @@ function neverEmpty(lib) {
 // material). The screens library tells the bar only in its new containers; ours is the older one, which asks for it here.
 const SCREEN = ['RNSScreen.mm', '- (void)updateContentScrollViewEdgeEffectsIfExists\n{\n', `- (void)registerDescendantScrollView:(UIScrollView *)scrollView fromMarker:(UIView *)marker
 {
+  [CarmaListTop list:scrollView isOf:self.controller];
   [self.controller setContentScrollView:scrollView forEdge:NSDirectionalRectEdgeTop];
   if ([marker conformsToProtocol:@protocol(RNSScrollEdgeEffectProviding)]) {
     [RNSScrollEdgeEffectApplicator applyToScrollView:scrollView withProvider:(id<RNSScrollEdgeEffectProviding>)marker];
@@ -159,15 +160,75 @@ const FIELD = ['RNSScreenStackHeaderConfig.mm', '          navitem.searchControl
             });
           }
 `];
+// Letters typed fast in a field of one line landed in the middle of the words (iOS 26, Jan 1, found in the other Almash apps). After each letter
+// React Native finds that the field's words look a little different from its own copy and writes the same words again; the letters that
+// wait come in meanwhile and the cursor goes back to before them. While somebody types there only the words are compared, as React
+// Native does for passwords. The grey word iOS guesses behind the cursor is off: it was taken for typed letters. Keyboard: ui/keyboard.tsx.
+const TYPING = `@interface CarmaTyping : NSObject
+@end
+
+@implementation CarmaTyping
++ (void)load
+{
+  if (@available(iOS 17.0, *)) {
+    for (NSString *name in @[ @"RCTUITextField", @"RCTUITextView" ]) {
+      Class field = NSClassFromString(name);
+      Method m = field == nil ? nil : class_getInstanceMethod(field, @selector(initWithFrame:));
+      if (m == nil) continue;
+      id (*was)(id, SEL, CGRect) = (id (*)(id, SEL, CGRect))method_getImplementation(m);
+      IMP now = imp_implementationWithBlock(^id(id me, CGRect frame) {
+        id<UITextInputTraits> made = was(me, @selector(initWithFrame:), frame);
+        made.inlinePredictionType = UITextInlinePredictionTypeNo;
+        return made;
+      });
+      if (!class_addMethod(field, @selector(initWithFrame:), now, method_getTypeEncoding(m))) method_setImplementation(m, now);
+    }
+  }
+  Class box = NSClassFromString(@"RCTTextInputComponentView");
+  SEL same = NSSelectorFromString(@"_textOf:equals:");
+  Method m = box == nil ? nil : class_getInstanceMethod(box, same);
+  if (m == nil) return;
+  BOOL (*was)(id, SEL, id, id) = (BOOL (*)(id, SEL, id, id))method_getImplementation(m);
+  method_setImplementation(m, imp_implementationWithBlock(^BOOL(id me, NSAttributedString *words, NSAttributedString *shown) {
+    UIView *field = [me valueForKey:@"_backedTextInputView"];
+    if ([field isKindOfClass:UITextField.class] && field.isFirstResponder) return [words.string ?: @"" isEqualToString:shown.string ?: @""];
+    return was(me, same, words, shown);
+  }));
+}
+@end
+`;
 // React Native takes 0 for a list's top. Under the system's bar the top is above 0 by the bar's height, so each keyboard, and the one
 // an iPhone Duo speaks of as it is opened, moved a page at its top up under its bar (the first line gone, Dec 25), and "back to the
 // top" stopped there too.
+// React Native keeps a list that has gone and gives it to another page. A bar that still names a list of another page sent iOS round in
+// circles, and another Almash app closed the second time its iPhone Duo was opened (Jan 1): the bar lets go of the list first.
 const TOP = ['RNSScreen.mm', '@implementation RNSScreenView {\n', `@interface CarmaListTop : NSObject
++ (void)list:(UIScrollView *)list isOf:(UIViewController *)page;
 @end
 
 @implementation CarmaListTop
+static NSMapTable<UIScrollView *, UIViewController *> *carmaPages;
+
++ (void)list:(UIScrollView *)list isOf:(UIViewController *)page
+{
+  if (list == nil) return;
+  if (carmaPages == nil) carmaPages = [NSMapTable weakToWeakObjectsMapTable];
+  UIViewController *before = [carmaPages objectForKey:list];
+  if (before != nil && before != page && [before contentScrollViewForEdge:NSDirectionalRectEdgeTop] == list) {
+    [before setContentScrollView:nil forEdge:NSDirectionalRectEdgeTop];
+  }
+  if (page == nil) [carmaPages removeObjectForKey:list]; else [carmaPages setObject:page forKey:list];
+}
 + (void)load
 {
+  Method gone = class_getInstanceMethod([RCTScrollViewComponentView class], @selector(prepareForRecycle));
+  if (gone != nil) {
+    void (*then)(id, SEL) = (void (*)(id, SEL))method_getImplementation(gone);
+    method_setImplementation(gone, imp_implementationWithBlock(^(RCTScrollViewComponentView *me) {
+      [CarmaListTop list:me.scrollView isOf:nil];
+      then(me, @selector(prepareForRecycle));
+    }));
+  }
   Method m = class_getInstanceMethod([RCTScrollViewComponentView class], @selector(scrollTo:y:animated:));
   if (m == nil) return;
   void (*was)(id, SEL, double, double, BOOL) = (void (*)(id, SEL, double, double, BOOL))method_getImplementation(m);
@@ -183,13 +244,28 @@ const TOP = ['RNSScreen.mm', '@implementation RNSScreenView {\n', `@interface Ca
 }
 @end
 
+${TYPING}
 @implementation RNSScreenView {
 `];
+// REQ-1428: since iOS 26 a stroke to the right anywhere on a page goes back, so a signature with a sideways stroke closed its own
+// page (Dec 26). A view that takes the drag itself carries nativeID OWN_DRAG (src/ui/hold-page.ts); a touch there never goes back.
+const DRAG = ['RNSScreenStack.mm', `- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceivePressOrTouchEvent:(NSObject *)event
+{
+`, `- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceivePressOrTouchEvent:(NSObject *)event
+{
+  if ([event isKindOfClass:[UITouch class]]) {
+    for (UIView *v = ((UITouch *)event).view; v != nil && v != self; v = v.superview) {
+      if ([v isKindOfClass:[RCTViewComponentView class]] && [((RCTViewComponentView *)v).nativeId isEqualToString:@"own-drag"]) {
+        return NO;
+      }
+    }
+  }
+`];
 function barFollows(lib) {
-  for (const [f, from, to] of [['RNSScreen.mm', '#import "RNSScreen.h"\n', '#import "RNSScreen.h"\n#import <objc/runtime.h>\n'], TOP, SCREEN, FIELD, ...VEIL]) {
+  for (const [f, from, to] of [['RNSScreen.mm', '#import "RNSScreen.h"\n', '#import "RNSScreen.h"\n#import <objc/runtime.h>\n'], TOP, SCREEN, FIELD, ['RNSScreenStack.mm', '#import <React/RCTSurfaceView.h>\n', '#import <React/RCTSurfaceView.h>\n#import <React/RCTViewComponentView.h>\n'], DRAG, ...VEIL]) {
     const p = path.join(lib, f); const s = fs.readFileSync(p, 'utf8');
     if (s.includes(to)) continue;
-    if (s.split(from).length !== 2) throw new Error(`react-native-screens' ${f} changed: update TOP, SCREEN, FIELD and VEIL in plugins/with-carmacars.js`);
+    if (s.split(from).length !== 2) throw new Error(`react-native-screens' ${f} changed: update TOP, SCREEN, FIELD, DRAG and VEIL in plugins/with-carmacars.js`);
     fs.writeFileSync(p, s.replace(from, () => to));
   }
 }

@@ -123,7 +123,7 @@ export function Pick({ label, options, value, onChange, placeholder = 'Choose', 
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} accessibilityState={{ disabled: !!disabled, expanded: open }} disabled={disabled}
         onPress={() => setOpen(true)} style={[st.select, !!error && { borderColor: color.red }, disabled && { opacity: 0.45 }]}>
-        <Text style={[type.body, { flex: 1, color: value || options.some(([v]) => v === value) ? color.ink : color.muted }]} numberOfLines={2}>{shown}</Text>
+        <Text style={[type.body, { flexGrow: 1, flexShrink: 1, color: value || options.some(([v]) => v === value) ? color.ink : color.muted }]} numberOfLines={2}>{shown}</Text>
         <Icon name="down" size={18} tint={color.muted} />
       </Pressable>
       {error ? <Text style={[type.small, { color: color.red, marginTop: space.xs }]}>{error}</Text> : null}
