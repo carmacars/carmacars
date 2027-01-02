@@ -32,7 +32,7 @@ export function SampleMatch({ vehicleId, name, from, to, tf, tt, onSwitch, href,
   const price = `from $${(m.from_cents / 100).toLocaleString('en-CA', { minimumFractionDigits: m.from_cents % 100 ? 2 : 0, maximumFractionDigits: 2 })} a day`;
   return (
     <div className="alert alert--ok" role="status" data-testid="sample-match">
-      <span className="alert__title">Good news: we have a {m.name} free for your dates</span>
+      <span className="alert__title">Good news: we have a {m.name} available for your dates</span>
       <span>The {name} is an example car. The {m.label.replace(/, from \$[\d,.]+ a day$/, '')} is a real car{noPrice ? '. Switch to it.' : `, ${price}. Switch to it and the price beside the form is the real one.`}</span>
       <span className="row">
         {onSwitch ? <button type="button" className="btn btn--primary" data-testid="sample-match-switch" onClick={() => onSwitch(m.slug)}>Switch to the {m.name}</button>

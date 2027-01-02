@@ -57,7 +57,7 @@
       "id": "car",
       "target": "offer-car",
       "on": "{base}/offers/new",
-      "text": "Choose the car. Each car says whether it is free for these dates.",
+      "text": "Choose the car. Each car says whether it is available for these dates.",
       "done": {
         "attr": "offer-ready",
         "name": "data-missing",

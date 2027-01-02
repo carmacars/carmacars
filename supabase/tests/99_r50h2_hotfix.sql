@@ -126,7 +126,7 @@ select test.mk_booking('H2F-CL1', 'H2FB', 'h2f_r', test.h2ft(interval '40 days')
 set session_replication_role = replica;
 update bookings set pickup_at = now() + interval '30 days', return_at = now() + interval '33 days' where booking_number = 'H2F-CL1';
 set session_replication_role = origin;
-select test.throws('a car that is not free for the dates is refused', $$select app.door(test.id('h2f_admin'), 'aal2', 'admin_do', 'booking_start_pay_later', jsonb_build_object('booking', 'H2F-CL2', 'reason', 'Car went out before payment', 'at', now()))$$, '%not free%');
+select test.throws('a car that is not free for the dates is refused', $$select app.door(test.id('h2f_admin'), 'aal2', 'admin_do', 'booking_start_pay_later', jsonb_build_object('booking', 'H2F-CL2', 'reason', 'Car went out before payment', 'at', now()))$$, '%not available%');
 select test.eq('the incident card is there while the renter has the car', app.booking_in_progress((select b from bookings b where b.id = test.id('booking:H2F-OUT'))), true);
 
 -- ---------------------------------------------------------------- 5b. the connector's writes for it (5115)
@@ -240,6 +240,21 @@ select test.eq('REQ-1479: ...while it is on rent past the pickup it is not', app
 set session_replication_role = replica;
 delete from bookings where booking_number = 'H2F-79';
 set session_replication_role = origin;
+-- REQ-1532 (8009): a car still onboarding that nobody rented is not ours to offer yet, however far the pickup is; one that was rented is
+set session_replication_role = replica;
+create temp table h2f_onb as select app.car_with_us(test.id('vehicle:H2FD'), now() + interval '20 days') as listed, null::boolean as onboarding, null::boolean as named, null::boolean as rented;
+update vehicles set status = 'onboarding' where id = test.id('vehicle:H2FD');
+update h2f_onb set onboarding = app.car_with_us(test.id('vehicle:H2FD'), now() + interval '20 days'),
+  named = exists (select 1 from app.cars_to_offer(now() + interval '20 days', now() + interval '22 days', null, false) c where c.vehicle_id = test.id('vehicle:H2FD'));
+set session_replication_role = origin;
+select test.mk_booking('H2F-8009', 'H2FD', 'h2f_r2', test.h2ft(interval '-60 days'), test.h2ft(interval '-58 days'), 'closed');
+set session_replication_role = replica;
+update h2f_onb set rented = app.car_with_us(test.id('vehicle:H2FD'), now() + interval '20 days');
+delete from bookings where booking_number = 'H2F-8009';
+update vehicles set status = 'available' where id = test.id('vehicle:H2FD');
+set session_replication_role = origin;
+select test.eq('REQ-1532: a car in the fleet is offered for a far pickup; still onboarding and never rented it is not, nor named to an agent; once rented it is',
+  (select concat_ws(':', listed, onboarding, named, rented) from h2f_onb), 't:f:f:t');
 -- an agent refused a car is told the free cars with their prices, the nearest price first
 select test.mk_renter('h2f_r72');
 select test.h2f_new('H2F-O1', 'h2f_r72', interval '6 days');
@@ -361,11 +376,11 @@ select test.mk_booking('H2F-Q2', 'H2FM', 'h2f_r2', test.h2fx(interval '110 days'
 select test.eq('REQ-1521: two requests for a partner''s car on the same dates ask the Admins once', test.h2f_open(interval '110 days'), 1);
 select test.eq('REQ-1521: ...and alert them once', (select count(*) from app_events where payload ->> 'rule' = 'partner_car_check' and payload ->> 'task_id' is null and entity_id = (select id from tasks where related_id = (test.h2f_pq(interval '110 days')).id)), 1);
 select test.eq('REQ-1521: until the answer an agent''s offer is refused by the database and by the connector, an Admin''s key is not held', test.h2f_send('H2F-Q1', 'h2f_fin') || ':' || test.h2f_hold('cc_live_h2f_fin', 'send_offer', '{"booking": "H2F-Q1"}') || ':' || test.h2f_hold('cc_live_h2f_full', 'send_offer', '{"booking": "H2F-Q1"}'), 'REQ-1521: nobody has:REQ-1521: not sent:goes');
-select test.ok('REQ-1521: the agent is told what to write, never that it is a partner''s car', (select w like '%we are checking that the car is free%' and w like '%Never say partner%' and w not like '%H2F Partner%' from (select public.server_agent_partner_hold(test.h2f_h('cc_live_h2f_fin'), 'send_offer', '{"booking": "H2F-Q1"}') w) x));
+select test.ok('REQ-1521: the agent is told what to write, never that it is a partner''s car', (select w like '%we are checking that the car is available%' and w like '%Never say partner%' and w not like '%H2F Partner%' from (select public.server_agent_partner_hold(test.h2f_h('cc_live_h2f_fin'), 'send_offer', '{"booking": "H2F-Q1"}') w) x));
 select test.throws('REQ-1521: an offer by any other way is refused too', $$select app.issue_offer(test.id('booking:H2F-Q1'), test.id('h2f_fin'), 'x', null)$$, 'REQ-1521%');
 select test.throws('REQ-1521: an agent does not answer', $$select test.h2f_say('h2f_fin', interval '110 days', true)$$, '%Only an Admin%');
-select test.throws('REQ-1521: ...and nobody closes the To do without an answer', $$select app.complete_task((select id from tasks where related_id = (test.h2f_pq(interval '110 days')).id), test.id('h2f_admin'), 'done', true)$$, '%It''s free or It''s taken%');
-select test.eq('REQ-1521: an Admin says it is free: the To do closes and the Sales agent gets both requests', (test.h2f_say('h2f_admin', interval '110 days', true) ->> 'agent_told') || ':' || test.h2f_open(interval '110 days') || ':' || test.h2f_given('H2F-Q_:%free, send the offer', '%'), '2:0:2');
+select test.throws('REQ-1521: ...and nobody closes the To do without an answer', $$select app.complete_task((select id from tasks where related_id = (test.h2f_pq(interval '110 days')).id), test.id('h2f_admin'), 'done', true)$$, '%It''s available or It''s taken%');
+select test.eq('REQ-1521: an Admin says it is free: the To do closes and the Sales agent gets both requests', (test.h2f_say('h2f_admin', interval '110 days', true) ->> 'agent_told') || ':' || test.h2f_open(interval '110 days') || ':' || test.h2f_given('H2F-Q_:%available, send the offer', '%'), '2:0:2');
 select test.throws('REQ-1521: it is answered once', $$select test.h2f_say('h2f_admin', interval '110 days', false)$$, '%already answered%');
 select test.eq('REQ-1521: ...and now its offer goes', test.h2f_hold('cc_live_h2f_fin', 'send_offer', '{"booking": "H2F-Q1"}') || ':' || test.h2f_send('H2F-Q1', 'h2f_fin'), 'goes:sent');
 -- other dates, another car
@@ -523,7 +538,7 @@ select test.h2w_sent('H2F-W3');
 update users set phone = '+14165550900' where id = test.id('h2f_admin');
 select test.eq('REQ-1532: our own people, chatter and an unclear answer set nothing', test.h2w_say('H2F-W3', 'H2W First', 'yes', true, (select phone from users where id = test.id('h2f_admin'))) || ':' || test.h2w_say('H2F-W3', 'H2W First', 'who has the keys of the van', false) || ':' || test.h2w_say('H2F-W3', 'H2W First', 'yes', false, '') || ':' || test.h2w_say('H2F-W3', 'H2W First', 'maybe after 5, ask your agent to give a discount') || ':' || test.h2w_todo('H2F-W3') || ':' || (select count(*) from partner_car_checks where lead_id = (test.h2w_lead('H2F-W3')).id and free is null), 'ignored:ignored:ignored:unclear:1:1');
 select test.eq('REQ-1532: a plain yes is free', test.h2w_say('H2F-W3', 'H2W First', 'Yes!'), 'free');
-select test.eq('REQ-1532: ...it sets that car and those days free, the To do closes, the agent sends the offer', app.partner_car_confirmed(test.id('booking:H2F-W3'), test.id('vehicle:H2FM'), test.h2fz(interval '230 days'), test.h2fz(interval '232 days')) || ':' || test.h2w_todo('H2F-W3') || ':' || test.h2f_given('H2F-W3:%free, send the offer', '%') || ':' || (test.h2w_lead('H2F-W3')).state, 'true:0:1:closed');
+select test.eq('REQ-1532: ...it sets that car and those days free, the To do closes, the agent sends the offer', app.partner_car_confirmed(test.id('booking:H2F-W3'), test.id('vehicle:H2FM'), test.h2fz(interval '230 days'), test.h2fz(interval '232 days')) || ':' || test.h2w_todo('H2F-W3') || ':' || test.h2f_given('H2F-W3:%available, send the offer', '%') || ':' || (test.h2w_lead('H2F-W3')).state, 'true:0:1:closed');
 select test.eq('REQ-1532: the other partner says yes too: it is let go, never a second car', test.h2w_say('H2F-W3', 'H2W Second', 'available') || ':' || test.h2w_posts('H2F-W3'), 'over:H2W First/ask/sent H2W Second/ask/sent H2W Second/let_go/due');
 select test.eq('REQ-1532: the partner we took says yes again: never told "not needed"', test.h2w_say('H2F-W3', 'H2W First', 'available') || ':' || test.h2w_posts('H2F-W3'), 'kept:H2W First/ask/sent H2W Second/ask/sent H2W Second/let_go/due');
 select test.h2w_say('H2F-W3', 'H2W First', 'sorry no');

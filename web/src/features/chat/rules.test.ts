@@ -220,7 +220,7 @@ describe('REQ-1145: a make or class asked for narrows the list', () => {
   it('says plainly when no car of that make is free, then the nearest', () => {
     const f = { ...FACTS, fleet: [...FACTS.fleet, { ...FACTS.fleet[0]!, slug: 'bmw-x5', name: '2022 BMW X5', vehicle_id: 'v3' }] };
     const r = planStep(f, { history: [], text: 'Bmw' }, { rows: { rows, from: '2026-11-02', to: '2026-11-04' } });
-    assert.match(r.reply ?? '', /^No BMW is free from Nov 2 to Nov 4/);
+    assert.match(r.reply ?? '', /^No BMW is available from Nov 2 to Nov 4/);
   });
   it('lists only the class named', () => assert.doesNotMatch(after('premium?').reply ?? '', /Corolla/));
 });
@@ -250,7 +250,7 @@ describe('REQ-1158: answer the question asked, never repeat the pitch', () => {
     assert.notEqual(s.action === 'reply' && /from \$99\.00 a day/.test(s.reply ?? ''), true);
   });
   it('the same reply twice in a row is replaced', () => {
-    const h: Turn[] = [{ sender: 'ai', body: 'Hello! I can give you a price, check which cars are free on your dates, or start a booking request. Which car and dates?' }];
+    const h: Turn[] = [{ sender: 'ai', body: 'Hello! I can give you a price, check which cars are available on your dates, or start a booking request. Which car and dates?' }];
     const s = planStep(FACTS, { history: h, text: 'hi' });
     assert.equal(s.action, 'reply');
     assert.match(s.reply ?? '', /I am here/);

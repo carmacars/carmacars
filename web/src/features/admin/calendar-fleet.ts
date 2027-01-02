@@ -8,7 +8,7 @@ export type GroupBy = 'none' | 'class' | 'owner' | 'status' | 'avail';
 export const GROUPS: Array<[GroupBy, string]> = [['none', 'No groups'], ['class', 'Class'], ['owner', 'Owner'], ['status', 'Car status'], ['avail', 'Availability']];
 /** What "Availability" filters on: the badge of the car right now, or its free days in the dates shown. */
 export type AvailFilter = '' | 'free_now' | 'free_today' | 'free_all' | 'out' | 'busy' | 'off';
-export const AVAIL_FILTERS: Array<[AvailFilter, string]> = [['', 'Any availability'], ['free_now', 'Available now'], ['free_today', 'Free today'], ['free_all', 'Free every day shown'],
+export const AVAIL_FILTERS: Array<[AvailFilter, string]> = [['', 'Any availability'], ['free_now', 'Available now'], ['free_today', 'Available today'], ['free_all', 'Available every day shown'],
   ['out', 'Out or booked now'], ['busy', 'Blocked, in shop or on hold'], ['off', 'Not bookable']];
 /** Whose car, make, model and class are the shared car filter's (REQ-1356). */
 export interface FleetFilter { status: string; avail: AvailFilter }

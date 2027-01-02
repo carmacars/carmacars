@@ -2,7 +2,7 @@
 // chat, the deck in sync with the presenter, the people and, for Admin, who is in, who left and who has not joined) and the
 // end screen. The ticket, the attendance (join, a heartbeat every 30 s, leave) and the live list come from the website's own
 // routes (people.callToken, people.callPresence, people.callLive); the media is LiveKit on the phone (callSession.ts).
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Linking, Switch, Text, View } from 'react-native';
 import { VideoTrack } from '@livekit/react-native';
 import { Appear, Button, Card, Field, H3, Notice, Row, Small } from '@/ui/kit';
@@ -17,11 +17,11 @@ interface Chat { id: string; from: string; name: string; text: string; at: numbe
 interface Live { in: Array<{ identity: string; name: string; role: string; since: string }>; left: Array<{ identity: string; name: string; minutes: number }>; not_joined: Array<{ user_id: string; name: string }> }
 type Tab = 'deck' | 'chat' | 'people' | 'side';
 
-export const CallRoom: ClientComp<{ join: { as?: Record<string, unknown>; guest?: boolean; meetGuest?: boolean }; title: string; slides?: DeckSlide[]; sideTitle?: string; live?: boolean; fallbackUrl?: string | null; leaveHref: string; side?: unknown }> = ({ p, kids, ctx }) => {
+export const CallRoom: ClientComp<{ join: { as?: Record<string, unknown>; guest?: boolean; meetGuest?: boolean }; title: string; slides?: DeckSlide[]; sideTitle?: string; live?: boolean; fallbackUrl?: string | null; leaveHref: string; side?: ReactNode }> = ({ p, ctx }) => {
   const fn = usePeopleFn();
   const slides = p.slides;
   const n = slides?.length ?? 0;
-  const hasSide = !!kids;
+  const hasSide = !!p.side;
   const [phase, setPhase] = useState<'lobby' | 'joining' | 'in' | 'left'>('lobby');
   const [error, setError] = useState<string | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
@@ -163,7 +163,7 @@ export const CallRoom: ClientComp<{ join: { as?: Record<string, unknown>; guest?
             {!presenting && !follow ? <Button label="Back to the presenter" variant="outline" onPress={() => setFollow(true)} testID="call-slide-follow" /> : null}
           </Row>
         </View>) : null}
-      {tab === 'side' ? <View>{kids}</View> : null}
+      {tab === 'side' ? <View>{p.side}</View> : null}
       {tab === 'chat' ? (
         <View testID="call-chat">
           {chat.map((c) => <Text key={c.id} accessibilityLiveRegion="polite" style={type.body}><Text style={{ fontFamily: font.semi }}>{c.from === me?.identity ? 'You' : c.name}</Text> {c.text}</Text>)}

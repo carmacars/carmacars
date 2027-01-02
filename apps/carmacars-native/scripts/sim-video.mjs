@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { replay } from './answers.mjs';
+import { carPhotos } from './film-photos.mjs';
 import { finger } from './fingers.mjs';
 import { crashSince, reports, sim, sleep } from './sim-app.mjs';
 
@@ -18,9 +19,11 @@ const plan = JSON.parse(readFileSync(`${dir}/plan.json`, 'utf8')).find((p) => p.
 if (!plan?.screens.length) { console.error(`no plan for ${who}`); process.exit(1); }
 const say = (t) => { console.log(t); appendFileSync(`${out}/log.txt`, `${t}\n`); };
 const event = (e) => appendFileSync(`${out}/events-${who}.jsonl`, `${JSON.stringify({ at: Date.now(), ...e })}\n`);
-const { log } = await replay({ dir, port: 3000 });
+const { log } = await replay({ dir, port: 3000, photos: await carPhotos() });
 const hand = await finger('phone', udid);
 sim('privacy', udid, 'grant', 'location', 'ca.carmacars.app');
+// a Simulator has no camera and iOS closes an app that opens it there: those buttons are shown, not pressed
+sim('privacy', udid, 'revoke', 'camera', 'ca.carmacars.app'); const CAMERA = /take (a|the|it|your|another) ?(photo|picture|selfie|now)?|selfie|scan|camera/i;
 
 // the app asks what to do next (src/ui/tour.ts) and is told to ask again while the finger works
 let waiting = null; let told = null; let holding;
@@ -60,8 +63,8 @@ async function begin() {
 const PW = 'correct horse battery staple';
 async function press(c, kind) { const r = await hand.pressAt({ label: c }); if (r.ok) event({ at: r.at, x: r.x, y: r.y, label: c, kind }); return r.ok; }
 /** scrolls until a button is on the screen */
-async function reach(label, { w, h }) {
-  for (let i = 0; i < 9; i++) {
+async function reach(label, { w, h }, end) {
+  for (let i = 0; i < 9 && Date.now() < end; i++) {
     const f = await hand.place(label); if (!f.ok) return false;
     if (f.y > 120 && f.y < h - 110) return true;
     const by = Math.max(-h * 0.5, Math.min(h * 0.5, f.y - h * 0.45)); event({ kind: 'scroll' });
@@ -72,9 +75,10 @@ async function reach(label, { w, h }) {
 /** one screen: its buttons, then down to the end and back up */
 async function show(s, size) {
   if ((await tell({ path: `app:${s.path}` })).note !== 'shown') throw new Error('not shown');
-  event({ shown: s.path }); await sleep(1500); const at = await where(); let missed = 0;
+  event({ shown: s.path }); await sleep(1500); const at = await where(); let missed = 0; const end = Date.now() + 120000; // a long page takes the finger minutes to search
   for (const p of s.presses) {
-    if (!await reach(p.label, size) || !await press(p.label, 'press')) { missed++; continue; }
+    if (CAMERA.test(p.label)) continue;
+    if (Date.now() > end || !await reach(p.label, size, end) || !await press(p.label, 'press')) { missed++; continue; }
     await sleep(1300);
     if (p.close) { if (!await press(p.close, 'close')) { event({ kind: 'would not close', label: p.label }); throw new Error(`"${p.label}" would not close`); } await sleep(600); }
     if (await where() !== at) await tell({ path: `app:${s.path}` });
@@ -83,11 +87,11 @@ async function show(s, size) {
   for (let i = 0; i < Math.min(8, s.pages ?? 0); i++) { event({ kind: 'scroll' }); await hand.swipe(size.w * 0.5, size.h * 0.76, size.w * 0.5, size.h * 0.22); await sleep(700); }
 }
 let starts = 0; let going = false; let done = 0; const crashes = [];
-await filmOn(); const size = await hand.size();
+await filmOn(); let size; // the finger answers only once the app runs
 for (let i = 0; i < plan.screens.length && Date.now() < until && starts < 40;) {
   const s = plan.screens[i]; const before = new Set(reports());
   try {
-    if (!going) { starts++; await begin(); going = true; }
+    if (!going) { starts++; await begin(); size ??= await hand.size(); going = true; }
     say(`${new Date().toISOString().slice(11, 19)} ${who} ${i + 1}/${plan.screens.length} ${s.path}`); await show(s, size); done++;
     if (!app.alive()) throw new Error('closed');
   } catch (e) { await sleep(2000); const c = { path: s.path, what: String(e.message), ...(app?.alive() ? {} : crashSince(before)) }; crashes.push(c); say(`PROBLEM ${JSON.stringify(c)}`); going = false; }

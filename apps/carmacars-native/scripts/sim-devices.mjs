@@ -97,6 +97,8 @@ async function look(who, n, s, gestures) {
   const t1 = Date.now();
   for (const [pose, take] of Object.entries(hand.poses)) if (pose !== hand.first) { await take(); await sleep(1500); await hand.shot(`${out}/${name}-${pose}.jpg`); check(await where() === at, `${who} ${s.path}: the same screen when the device is held "${pose}"`); }
   await hand.poses[hand.first](); await sleep(800);
+  // opened a second time with the page on screen: another Almash app closed there, every time (Jan 1)
+  if (gestures && kind === 'duo') { await hand.poses.open(); await sleep(1500); check(await where() === at, `${who} ${s.path}: the same screen when it is opened a second time`); await hand.poses[hand.first](); await sleep(800); }
   if (gestures && s.row && kind !== 'duo') check(await hand.seen('msg-log'), `${who} ${s.path}: the open conversation is still open after the device was turned or opened`);
   check(await where() === at && !log.some((l) => l.t > t1 && /^sign-in/.test(l.ask)), `${who} ${s.path}: the same screen when it is back as before`);
   if (gestures) await hand.shot(`${out}/${name}-back.jpg`);

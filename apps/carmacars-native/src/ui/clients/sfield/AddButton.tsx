@@ -168,7 +168,7 @@ function PhotoForm({ cars, done, ctx }: { cars: Car[]; done: () => void; ctx: Cl
       <PhotoPick file={file} set={setFile} />
       <Field label="Note" value={note} maxLength={200} onChangeText={setNote} placeholder="What it shows" />
       <Button label={pending ? 'Saving' : 'Save the photo'} busy={pending} disabled={!file || !car} onPress={() => void run(() => send('car_photo', { vehicle: car, note }, file), 'Saved on the car.', () => setTimeout(done, 900))} />
-      {why(!file || !car ? (!file ? 'Choose the file first' : 'Choose the car first') : null)}
+      {why(!file || !car ? (!file ? 'Take the photo first' : 'Choose the car first') : null)}
       <Msg m={msg} />
     </View>
   );
