@@ -6,6 +6,7 @@ import { rpc } from '@/lib/db/repo';
 import type { TypePrice } from '@/features/booking/category';
 import { addDays, clock, shortDate, torontoInstant, torontoMinutesNow, torontoToday } from '@/lib/dates';
 import { money, FUEL_LABEL } from '@/lib/format';
+import { rentalDays } from '@/lib/rental-days';
 import { fill, getClasses, getFacts, getFleet, getSettings, getTokens, listItems, photoUrl } from '@/lib/site';
 import type { CarPage, CarRow, Photo } from '@/lib/types';
 import { colourGroup } from '@/features/fleet/car-search';
@@ -184,7 +185,8 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
       promoOff: q?.promo?.applied ? money(-(q.lines.find((l) => l.charge_type === 'promo_discount')?.amount_cents ?? 0), { cents: true }) : null,
       // REQ-UPSELL: add days for the weekly or monthly rate, from the car's real rates and this quote's rental charge
       nudge: (() => { const u = q ? upsell({ days: q.billable_days, rentalCents: q.lines.find((l) => l.charge_type === 'rental_charge')?.amount_cents ?? 0, weekly: car.weekly_rate_cents, monthly: car.monthly_rate_cents, maxDays: f.max_rental_days }) : null; return u ? { ...upsellText(u), addDays: u.addDays } : null; })(),
-      dates: { from: shortDate(body.from), tf: clock(tf), to: shortDate(body.to), tt: clock(tt), days: q?.billable_days ?? null }, problem, error, match
+      dates: { from: shortDate(body.from), tf: clock(tf), to: shortDate(body.to), tt: clock(tt), days: q?.billable_days ?? null,
+        unit: q ? rentalDays(q.billable_days, torontoInstant(body.from, tf), torontoInstant(body.to, tt)).replace(/^\d+ /, '') : null }, problem, error, match
     });
   },
   'book.types': async ({ body }) => {

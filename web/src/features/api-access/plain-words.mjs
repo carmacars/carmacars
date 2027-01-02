@@ -31,6 +31,8 @@ export function strangeAddress(body, places) {
     // "2024 Drive", "5 minute drive": no name of a street; "2018 Honda ... Way" is a car's year only with a make after it, so years are read too
     if (!name.length && !/^(?:queensway|kingsway|esplanade)$/i.test(m[3])) continue;
     if (/^(?:minutes?|hours?|days?|weeks?|km)$/i.test(name[0] ?? '')) continue;
+    // REQ-1487: "2021 Hyundai Sonata N Line" is a car: a renter was not told of their new car for it (Dec 29)
+    if (isYear(m[1]) && /\b(?:N|R|S|GT|ST)[- ]Line$/i.test(m[0])) continue;
     found.push([m[0], m[1], name[0] ?? m[3].toLowerCase()]);
   }
   for (const m of text.matchAll(AT)) if (!isYear(m[1]) && !NOT_A_STREET.test(words(m[2])[0] ?? '')) found.push([m[0].replace(/^.*?(?=\d)/, ''), m[1], words(m[2])[0]]);
@@ -59,6 +61,16 @@ const CALLS = /\b(?:we|i|someone|somebody|he|she|they)(?:'ll| will|'re going to|
 export const promisesCall = (body) => CALLS.test(tidy(body));
 /** REQ-1481 (the owner, Dec 29: "the agent shouldn't be telling the guy not to come. Instead, it should be offering him a different vehicle."). */
 const TURN_AWAY = /(?<!\bif you )\b(?:(?:please )?(?:don't|do not) (?:(?:come|head) (?:in|by|down|yet|today|now|out)|drive (?:in|by|down|over here|out here)\b)|hold off (?:on )?coming|(?:please )?(?:don't|do not) come(?=[.!,]|$))/i;
+/** REQ-1492 (the owner, Dec 30: "Stop telling people they can't drive their cars"): no message tells a renter to leave the car they pay for.
+ *  A rule of the rental (not over the km, not off road, not out of the country, not without a licence) is no such message. */
+const THE_CAR = '(?: (?:it|(?:the|your|this|that) (?:[\\w-]+ )?[\\w-]+))?';
+const RULE = '(?:over|past|more|faster|above|beyond|off|out|outside|across|into|by|down|away|after|drunk|impaired|uninsured|without|unless|under the influence|in(?! (?:this|its|that|the meantime))|to(?! (?:work|home|school|the shop|the office|the garage|a garage|us|our))|with (?:alcohol|an?y? |more|no |pets?|expired|suspended)|on (?:the )?(?:\\d|highway|hwy|toll|any |ice|gravel|unpaved|private|a |an )|for (?:uber|lyft|ride|hire|money|pay|deliver|commercial|doordash|skip|any))';
+const DONT_DRIVE = new RegExp(`\\b(?:(?:don't|do not|never|shouldn't|should not|better not|best not|please not|not to|stop|avoid|hold off on)(?: (?:be|keep|please|yet|continue|continue to|to|even))? driv(?:e|ing)\\b(?!${THE_CAR} ${RULE})|(?:don't|do not|stop|avoid|hold off on) us(?:e|ing) (?:the|your|this) (?:car|vehicle|truck|suv|van)\\b(?! (?:for|to|as|in|off|outside|over|without|unless|after)\\b)|(?:leave|keep) (?:it|(?:the|your) (?:[\\w-]+ )?[\\w-]+) parked (?:there |here )?(?:until|till|for now))`, 'i');
+/** The other half of REQ-1492: nobody who has not seen the car says that it is safe. "Fine to drive to Ottawa" is about a place. */
+const SAFE_DRIVE = /\bsafe (?:for you )?to (?:keep |still )?driv(?:e|ing)\b(?!(?: (?:it|(?:the|your) [\w-]+))? (?:in|at)\b)|\b(?:fine|okay|ok|good) (?:for you )?to (?:keep |still )?driv(?:e|ing)\b(?!(?: (?:it|(?:the|your) [\w-]+))? (?:to|out|into|in|across|up|with|at|from|there|once|when|after|if|as soon)\b)|\bcan (?:still )?safely (?:keep )?driv(?:e|ing)\b|\bdriv(?:e|ing) (?:it |the car )?safely (?:for now|until|till|as is)\b/i;
+/** REQ-1493 (the owner, Dec 30: "Stop asking customers for updates regarding issues with their cars."). */
+const FAULT = '(?:warning|(?:brake|check engine|tire|low|dash|head|tail)?[ -]?lights?|headlights?|taillights?|brakes?|(?:tire )?pressure|noise|squeal\\w*|leak\\w*|smoke|steering|vibrat\\w*|coolant|overheat\\w*)';
+const ASKS_FAULT = new RegExp(`\\b(?:is|are|does|do|did|has|have)\\b[^.!?]{0,50}\\b${FAULT}\\b[^.!?]{0,40}\\b(?:still|again|now|back|gone|on|off|better|worse|working|fixed|happening)\\b[^.!?]*\\?|\\bstill\\b(?! (?:want|need|like))[^.!?]{0,40}\\b${FAULT}\\b[^.!?]*\\?|\\bhow(?:'s| is| are) (?:the|your) ${FAULT}\\b[^.!?]*\\?|\\bwhat(?:'s| is)? (?:exactly )?(?:is )?wrong with (?:it|the|your)\\b(?! (?:payment|link|page|card|licence|photo|site|code|upload))|\\bwhat (?:kind of |exact )?(?:noise|warning|light)\\b[^.!?]*\\?|\\b(?:send|share|text|take|get)\\b(?![^.!?]*\\b(?:pick ?-?up|return|odometer|fuel|gas|km)\\b)[^.!?]{0,30}\\b(?:photos?|pictures?|pics?|videos?)\\b[^.!?]{0,30}\\b(?:${FAULT}|tire|fault)\\b|\\b(?:tell us|let us know|text us|message us)\\b[^.!?]{0,20}\\bif\\b[^.!?]{0,30}\\b${FAULT}\\b`, 'i');
 const NOT_BOOKED = /\bnothing is (?:booked|confirmed|held|reserved)\b/i;
 
 /** The links of a message, as they are compared: no https, no tail. */
@@ -72,8 +84,8 @@ export function sentences(body) {
 
 /** Why a message to a customer may not go out, in words its writer can act on, or null.
  *  places: our office and the booking's own places. text: false for an email. owner: a car owner reads it (a partner agreement may be named).
- *  sent: our earlier messages in this conversation. length false: only the words are checked. */
-export function plainWords(body, { places = null, text = true, owner = false, sent = [], length = true } = {}) {
+ *  staff: one of our own people reads it. sent: our earlier messages in this conversation. length false: only the words are checked. */
+export function plainWords(body, { places = null, text = true, owner = false, staff = false, sent = [], length = true } = {}) {
   const x = tidy(body);
   if (!x) return null;
   if (places?.length) {
@@ -91,6 +103,12 @@ export function plainWords(body, { places = null, text = true, owner = false, se
   if (w) return `"${w}": we are there. Never say that a time or somebody at the shop is not confirmed.`;
   w = owner ? null : found(TURN_AWAY);
   if (w) return `"${w}": never turn a customer away. Offer one named car that is free for their time (car_calendar) and what to do to take it.`;
+  w = owner || staff ? null : found(DONT_DRIVE);
+  if (w) return `"${w}": never tell a renter to stop driving a car they pay for (REQ-1492). Say what we do about it and when it is fixed or swapped. Brakes, lights, steering, smoke, an airbag or a wheel: hand back with "SAFETY" first, and a person calls them.`;
+  w = owner || staff ? null : found(SAFE_DRIVE);
+  if (w) return `"${w}": never say that a car is safe to drive (REQ-1492). Say what we do about it; a person who knows the car answers that question.`;
+  w = owner || staff ? null : found(ASKS_FAULT);
+  if (w) return `"${w}": never ask a renter about a problem with their car, and no photo of it (REQ-1493). Say what we do about it, and put the facts they gave in your hand-back.`;
   w = owner ? null : found(OWES_NOTHING);
   if (w) return `"${w}": never say that damage costs the renter nothing. The rental agreement has them pay it up to the $2,500 deductible, and they claim it from the Protection Plan.`;
   if (text) {
@@ -139,15 +157,16 @@ export function notYourTurn(items, now = Date.now()) {
 }
 
 /** REQ-1505 (the owner, Dec 31, on a renter told to ignore what staff had just typed): a person's message or call. Their side stands for two
- *  hours; a newer question of the customer opens it again only after 30 minutes with no answer of a person (7912 holds the same at the door). */
+ *  hours; a newer question of the customer opens it again only after 30 minutes with no answer of a person (7912 holds the same at the door).
+ *  waits: the next renter waits for this car today: 5 minutes (REQ-1524, 7943). */
 const NOT_A_PERSON = /^(?:agent\b|assistant\b|carmacars\b)/i;
 /** Their words that ask nothing: an ok or a thank you after what the person said. */
 const DONE_TALKING = /^\W*(?:(?:ok(?:ay)?|k|yes|sure|thanks?|thank you|thx|ty|no problem|np|great|perfect|cool|got it|sounds good|you too|bye|so much)\b\W*)+$/i;
-export function personHasThem(items, now = Date.now()) {
+export function personHasThem(items, now = Date.now(), { waits = false } = {}) {
   const at = (i) => Date.parse(i.at) || 0;
   const last = Math.max(0, ...(items ?? []).filter((i) => i.dir === 'out' && i.by && !NOT_A_PERSON.test(i.by) && i.channel !== 'email' && at(i) <= now).map(at));
   if (!last || now - last >= 2 * 3_600_000) return null;
-  const open = (items ?? []).some((i) => i.dir === 'in' && at(i) > last && now - at(i) >= 30 * 60_000 && !DONE_TALKING.test(tidy(i.body)));
+  const open = (items ?? []).some((i) => i.dir === 'in' && at(i) > last && now - at(i) >= (waits ? 5 : 30) * 60_000 && !DONE_TALKING.test(tidy(i.body)));
   return open ? null : 'A person on our team wrote to them or spoke with them. What they said stands: send nothing, and never correct or overrule it (REQ-1505). A safety worry goes in your hand-back, not to the customer.';
 }
 
@@ -171,13 +190,14 @@ export function carNotBack(body, out = []) {
 }
 const ASKS_BACK = /\b(?:bring(?:ing)?|return(?:ing)?|drop(?:ping)?|back)\b[^!]{0,160}\?/i;
 /** true: this message may go although we wrote last. Telling the next renter that the car is not back, once a day; or asking the renter who
- *  has the car when it comes back, once in three hours. After "the car isn't back" the next news may go at once too, three times a day. */
-export function urgentNow(body, items, { out = [], holds = false } = {}, now = Date.now()) {
-  const x = tidy(body), said = (re, h) => (items ?? []).some((i) => i.dir === 'out' && now - Date.parse(i.at) < h * 3_600_000 && re.test(tidy(i.body)));
+ *  has the car when it comes back, once in three hours. After "the car isn't back" the next news may go at once too, three times a day.
+ *  sms: this is a text, and a portal message that the car is not back did not reach their phone (REQ-1524). */
+export function urgentNow(body, items, { out = [], holds = false, sms = false } = {}, now = Date.now()) {
+  const x = tidy(body), said = (re, h, only) => (items ?? []).some((i) => i.dir === 'out' && (!only || i.channel === only) && now - Date.parse(i.at) < h * 3_600_000 && re.test(tidy(i.body)));
   const mine = (items ?? []).filter((i) => i.dir === 'out' && live(i) && !noAnswer(i.body) && now - Date.parse(i.at) < DAY).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   // REQ-1480: news is something new. Saying again that the car is not back is not (CC-11068, Dec 29: two agents, 9 minutes apart).
   const news = !NOT_BACK.test(x) && NOT_BACK.test(tidy(mine.at(-1)?.body)) && mine.filter((i) => NOT_BACK.test(tidy(i.body))).length < 3;
-  return Boolean(news || (out?.length && NOT_BACK.test(x) && !said(NOT_BACK, 24)) || (holds && ASKS_BACK.test(x) && !said(ASKS_BACK, 3)));
+  return Boolean(news || (out?.length && NOT_BACK.test(x) && !said(NOT_BACK, 24, sms ? 'sms' : null)) || (holds && ASKS_BACK.test(x) && !said(ASKS_BACK, 3)));
 }
 
 const AMOUNT = /\$\s?\d[\d,]*(?:\.\d\d)?/g;

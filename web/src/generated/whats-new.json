@@ -415,6 +415,7 @@
      "3-row SUVs listed with 5 seats now show their real seat count, so the 7+ filter finds them (REQ-426)."
     ],
     "admins": [
+     "Follow-ups go out 2 to 4 times for every lead, request, offer and returning visitor, by text and email, until the person answers. One To do tells you when they are more than a day late",
      "Calls with insurers now update the insurance rentals and their draft invoices by themselves. Anything unclear is one To do for the call",
      "Renters on insurance rentals get no new agreement or invoice emails, only a text with the last day authorized",
      "Write Only a person writes to this renter in a booking's notes, and no automatic message and no agent writes to that renter",
@@ -2139,32 +2140,84 @@
    "summary": "What went live on January 1, 2027.",
    "sections": {
     "admins": [
+     "Tickets: the notice page now says when a photo or PDF of the notice is missing. The renter is charged once it is attached and the car is back.",
+     "Agents no longer tell a renter to stop driving, call a car safe, or ask for updates about a fault.",
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
+     "Staff list, Actions: Change phone number. Job texts and calls go to the new number at once, and the person is emailed.",
+     "People who typed in a booking request, contact or sign-up form and did not send it get up to three follow-ups by text and email. Each one says how to stop.",
+     "A customer with two accounts and one phone number gets one follow-up, not two.",
+     "The agents follow up every lead, request and offer 2 to 4 times by text and email, and stop when the person answers.",
+     "You get one To do when follow-ups are more than a day late. It closes by itself.",
+     "Jobs close by themselves when the pickup or return is recorded. Site health shows any job without a person close to its time and any alert sent after its event.",
      "Settings > Search now shows one line a week: clicks from searches, searches on page one, main pages in Google and AI answers that name us. If one falls, you get a To do on Monday.",
+     "If the number of pages we offer to Google falls by more than a tenth, you get a To do the same day.",
      "Partner cars and sample cars can no longer be booked instantly, and the site no longer sends an offer on them by itself. Every new one is covered without a setting.",
      "Data health has a new line: Instant bookings on partner or sample cars.",
      "The site check \"Scheduled jobs\" stays red until a failed job has run well again.",
      "The fleet report To do names each insured car with no VIN on file.",
+     "The fleet report and the fleet count hold only cars on our own policy, not partners' cars. January's report was made again.",
      "Renters can book by type of car. The request says \"Booked by type\". If its car is taken, the site moves them to a similar one at the same price.",
      "A new To do says when a type has no car left to offer.",
+     "While you preview another portal, your own alerts, messages, calls and menu keep working.",
+     "A renter's own charge on a rental an insurer pays for, such as a toll or a ticket, is collected from the renter as usual.",
      "A booking paid more than its bill is reported the same day, and its later charges use that money before the card.",
      "Extensions are approved by the site at once. You get an urgent To do only when one is stuck or a renter could not pay.",
-     "An added day no longer includes the delivery or pickup fee."
+     "An added day no longer includes the delivery or pickup fee.",
+     "Messages opens in about a second again.",
+     "If it ever fails to load, you get a To do the same day.",
+     "Messages puts who has waited in the last two weeks on top. Older waits sit by their date, and stay under \"Needs answer\".",
+     "A request for a partner's car gives you one To do: ask the partner, then press It's free or It's taken. The Sales agent does the rest.",
+     "Google is now offered only our strong pages: cars, main cities, airports, guides and model pages. Every other page still opens for visitors.",
+     "One switch changes it: Settings > Vehicle pages > Search scope. Around February 26 a To do asks you to keep it or go back to every page.",
+     "Viewing as someone now opens their Messages and shows every part of their pages.",
+     "What you open stays unread for them, and nothing can be sent or changed.",
+     "A task you give an agent about a customer goes out: one message for each task is no longer stopped by the daily text limits.",
+     "Give an agent the exact words in quotes and it sends those, or tells you why it can't."
     ],
     "staff": [
+     "Ticket checks: a ticket that came by mail no longer counts as a search of that city. The car is still checked there before its deposit goes back.",
+     "A renter who waits for their insurer's approval gets no price, offer or pay link from an agent.",
+     "A renter who reports a fault hears what we do about it. Agents no longer ask them for updates or photos of it.",
      "When you record an authorization by hand, fill in \"Last day covered\". The renter is told that day.",
+     "The Sales agent now follows up forms that were not sent. When you write or call somebody yourself, it waits two days.",
+     "The Sales agent sees two accounts with the same phone number as one customer.",
+     "The Sales agent follows up your leads, requests and offers 2 to 4 times. When you write or call somebody yourself, it waits two days.",
+     "The live chat writes more than once to a visitor who stays on the site, so more chats can come in.",
+     "A pickup, return or detail job now reaches you before it is due, and moves when the return time changes. You no longer get alerts about a trip that is already over.",
+     "The check-in checklist fits the phone screen: no more sliding sideways.",
+     "Jobs of an old trip are taken off your list once the car is with the next renter, also when nobody recorded that trip.",
+     "Your leads from email now hold only people asking to rent or offering a car. Supplier and other mail no longer shows up.",
+     "Messages puts whoever is waiting for an answer on top, with chips for Renters, Owners and Leads.",
+     "Other email waits on Unmatched. One about a deposit, refund or legal step is its own high To do: answer it the same day.",
+     "Messages puts whoever is waiting on top. The chip \"Waiting\" is now \"Needs answer\".",
      "A request for a partner car always waits for you or the Sales agent: check that the car is there, then send the offer.",
      "The fleet report To do names each insured car with no VIN on file. Add the VIN before the report goes out.",
      "A request can say \"Booked by type\": the site picked the car. Change it only to a similar car at the same price.",
      "A renter who only wants \"a sedan\" or \"an SUV\" can pick a type on the Cars page, and the site picks the car.",
+     "On a small laptop the bookings list shows the dates, the total and who pays.",
+     "The calendar of a date field always shows whole.",
+     "On a booking, \"Check in the car\" and \"Check out the car\" work from every tab.",
+     "\"Speak instead of typing\" works inside pop-up windows too, for example when you report a bug.",
+     "The To do \"paid more than it was billed\" no longer comes up for an insurer's payment. It comes up only when the renter paid too much.",
      "New To do \"paid more than it was billed\": compare the payments with the charges, then prepare the refund or add the missing charge. It closes by itself once they agree.",
      "A charge you take right after a return is no longer taken again by the automatic charge.",
      "A renter's extension is approved and payable at once. You are asked only when something stands in the way, and the To do says what.",
-     "A car whose renter asked to keep it is not free until their new return. Unpaid offers on those days move to another car."
+     "A car whose renter asked to keep it is not free until their new return. Unpaid offers on those days move to another car.",
+     "Messages opens in about a second again.",
+     "Messages opens in about a second again.",
+     "Messages puts who has waited in the last two weeks on top. Older waits sit by their date.",
+     "Messages puts who has waited in the last two weeks on top. Older waits sit by their date.",
+     "The Sales agent offers a partner's car only after an Admin has confirmed it for those dates. Your own offer still goes at once: check with the partner before you send it."
     ],
     "renters": [
      "Pick a type of car, such as an economy sedan or an SUV, and we pick the car. You see the price first.",
-     "Ask for more time and pay right away on the same page. Delivery is not charged again."
+     "When you book by type, the day price beside your request is the same as in the list of types.",
+     "The phone number box in a car's photos closes with one press.",
+     "Ask for more time and pay right away on the same page. Delivery is not charged again.",
+     "When your price counts a part of a day as a day, your receipt and your trip page say when the car is due back."
+    ],
+    "owners": [
+     "\"Speak instead of typing\" works in the chat and in pop-up windows."
     ]
    }
   }

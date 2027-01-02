@@ -4,6 +4,7 @@ import { isLate, parseQuoEvent, signQuo, signQuoLegacy, transcriptText, verifyQu
 import { SAMPLES, OUR, THEM } from './samples.ts';
 import { ensureWebhook, listNumbers, sendText, QuoError } from './quo-api.ts';
 import { sendSocialOutbox, type SocialRow } from '../../server/social-outbox-send.ts';
+import { sendMetaReply } from '../../integrations/meta-messaging.ts';
 
 // Quo (migration 0085): signatures, the sample payloads of Quo's documentation and the API client.
 const SECRET = 'whsec_' + Buffer.from('a test signing secret of 32 bytes!').toString('base64');
@@ -152,6 +153,19 @@ test('each row is sent with the right token and its result recorded', async () =
   assert.equal(wa.to, '14165550100');
   assert.equal(ig.pageToken, 'pt');
   assert.deepEqual(done, [['a', true, null], ['b', false, 'Meta 400: window closed']]);
+});
+
+// REQ-1500: a follow-up by WhatsApp is a template Meta approved, never a free text
+test('a WhatsApp follow-up goes out as its template', async () => {
+  const sent: string[] = [];
+  const fake = (async (_u: string, init: RequestInit) => { sent.push(String(init.body)); return new Response('{}', { status: 200 }); }) as unknown as typeof fetch;
+  await sendSocialOutbox({
+    claim: async () => [{ id: 'c', channel: 'whatsapp', to: '+14165550100', body: 'Hi Sam', template: 'carmacars_offer_open', params: ['Sam', 'Civic', 'LINK'] }],
+    cfg: async () => ({ graph_version: 'v21.0', page_token: null, whatsapp_phone_id: 'pid' }), done: async () => {}, whatsappToken: 'wt',
+    send: (o) => sendMetaReply(o, fake),
+  });
+  const b = JSON.parse(sent[0]!) as { type: string; to: string; template: { name: string; components: { parameters: { text: string }[] }[] } };
+  assert.deepEqual([b.type, b.to, b.template.name, b.template.components[0]!.parameters.map((p) => p.text)], ['template', '14165550100', 'carmacars_offer_open', ['Sam', 'Civic', 'LINK']]);
 });
 
 test('Meta not set up: nothing is sent and every row is recorded as failed', async () => {

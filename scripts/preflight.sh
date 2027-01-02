@@ -141,6 +141,7 @@ if [ "$E2E" = 1 ] && [ -n "${E2EF// /}" ]; then
   ( cd web && sed "s#^DATABASE_URL=.*#DATABASE_URL=$E2E_URL#" .env.example > .env.local && bash scripts/local-db.sh up > "$LOGS/local-stack.log" 2>&1 && scripts/site-pack.sh build "$LOGS/site.tgz" > "$LOGS/build.log" 2>&1 ) || { echo "  FAIL  local stack or site build (see $LOGS/local-stack.log, build.log)"; FAIL=1; E2E=0; }
   if [ "$E2E" = 1 ]; then
     if curl -sf -o /dev/null http://localhost:3000/robots.txt || curl -s -o /dev/null http://127.0.0.1:3100/; then echo "  FAIL  port 3000 or 3100 already serves another build (an old preflight or dev server): stop it and run again"; exit 1; fi
+    rm -rf "${LOGS:?}/site"   # pages an earlier run kept call that build's server actions, which this one does not have (Jan 1)
     SERVE_LOG="$LOGS/serve.log" web/scripts/site-pack.sh start "$LOGS/site.tgz" "$LOGS/site" || { echo "  FAIL  the site did not start"; FAIL=1; }
     for proj in phone-375 desktop-1440; do
       ( cd web && npx playwright test --project "$proj" --max-failures=20 $E2EF > "$LOGS/e2e-$proj.log" 2>&1 )

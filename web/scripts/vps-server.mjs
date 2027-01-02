@@ -36,7 +36,7 @@ import { addNonce, nonceRewriter } from '../src/lib/security/nonce-stream.ts';
 import { cssOnce } from '../src/lib/edge/css-once.ts';
 import { drawn404 } from '../src/lib/edge/drawn-404.ts';
 import { callPage, cspHeader, embeddable, mediaOrigins, newNonce, securityHeaders, voicePage } from '../src/lib/security/csp.ts';
-import { ADMIN_AREA_HEADER, isAdminArea, viewAsRefusal, viewAsWriteRefused } from '../src/lib/security/view-as-guard.ts';
+import { ADMIN_AREA_HEADER, adminThemselves, viewAsRefusal, viewAsWriteRefused } from '../src/lib/security/view-as-guard.ts';
 import { crossSiteRefusal, crossSiteWriteRefused, unusedFrameworkPath } from '../src/lib/security/request-guard.ts';
 import { refreshSession } from '../src/lib/auth/edge-refresh.ts';
 import { emailLinkCookie } from '../src/lib/track/shared.ts';
@@ -482,7 +482,7 @@ async function handle(req, res) {
     }
   }
   if (crossSiteWriteRefused(method, url.toString(), head('origin'), head('sec-fetch-site'))) { req.resume(); return sendWeb(res, crossSiteRefusal(secHeaders())); }
-  if (viewAsWriteRefused(method, pathname, head('cookie'))) { req.resume(); return sendWeb(res, viewAsRefusal(req.headers['next-action'] !== undefined, secHeaders())); }
+  if (viewAsWriteRefused(method, pathname, head('cookie'), head('referer'), host)) { req.resume(); return sendWeb(res, viewAsRefusal(req.headers['next-action'] !== undefined, secHeaders())); }
   // R48 integration: a staff portal page with no session is a real 307 to sign in, as in the Worker (custom-worker.ts), not a
   // redirect streamed as 200 from inside a loading.tsx boundary (src/lib/edge/portal-gate.ts)
   { const signIn = portalSignIn(method, url.toString(), { get: (n) => head(n) ?? null });
@@ -493,7 +493,7 @@ async function handle(req, res) {
   headers['accept-encoding'] = 'identity';
   headers['x-forwarded-host'] = host; headers['x-forwarded-proto'] = proto;
   delete headers[ADMIN_AREA_HEADER];
-  if (isAdminArea(pathname)) headers[ADMIN_AREA_HEADER] = '1';
+  if (adminThemselves(pathname, head('referer'), host)) headers[ADMIN_AREA_HEADER] = '1';
   // R48: a portal page's path for its layout (src/server/portal-access.ts), never the client's own value
   delete headers[PATH_HEADER];
   { const p = portalPathHeader(pathname, url.search); if (p) headers[PATH_HEADER] = p; }

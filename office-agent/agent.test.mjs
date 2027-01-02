@@ -14,7 +14,7 @@ test('no RESULT line is a failure, never a success', () => {
 });
 test('no role may move money out, change settings or staff, or accept an offer', () => {
   const never = ['record_payment', 'etransfer_check', 'stripe_record_paid', 'helcim_record_paid', 'airwallex_record_paid', 'airwallex_payment_link', 'airwallex_import_payouts', 'book_offer_now', 'set_setting',
-    'hire_applicant', 'set_staff_functions', 'rename_staff', 'end_staff_access', 'restore_staff_access', 'verify_staff_pay_details', 'approve_onboarding', 'reject_onboarding', 'issue_owner_invoice',
+    'hire_applicant', 'set_staff_functions', 'rename_staff', 'set_staff_phone', 'end_staff_access', 'restore_staff_access', 'verify_staff_pay_details', 'approve_onboarding', 'reject_onboarding', 'issue_owner_invoice',
     'void_owner_invoice', 'change_owner_terms', 'cancel_booking', 'waive_deposit', 'waive_deposit_decide', 'set_car_rates', 'set_car_fee', 'townhall_set_call_url', 'company_document_upload'];
   const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
   for (const [r, v] of Object.entries(roles)) for (const t of never) assert.ok(!v.write.includes(t), `${r} must not have ${t}`);
@@ -590,7 +590,7 @@ test('REQ-1485, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sol
   const { plainWords } = await import('./plain-words.mjs');
   assert.match(plainWords("Sorry, please don't come yet."), /never turn a customer away/);
   assert.equal(plainWords("The Elantra is free: come at 5:30 pm."), null);
-  assert.equal(plainWords("Please don't drive now: the brakes need a check first."), null, 'a safety message goes out');
+  assert.match(plainWords("Please don't drive now: the brakes need a check first."), /REQ-1492/, 'a person answers that, not an agent');
   // REQ-1484: another agent is named, and nothing left to do is not a person's job
   const line = (r) => parseResult(`x\nRESULT ${JSON.stringify(r)}`);
   assert.equal(line({ result: 'hand_back', to: 'sales', summary: 'Send the offer.' }).to, 'sales');
@@ -710,6 +710,11 @@ test('REQ-1505: a person who wrote keeps the customer for two hours; their newer
   assert.equal(personHasThem([at(60, 'out', 'See you then.', 'Sam (typed in Quo)'), at(40, 'in', 'Where do I park?')], now), null, 'an open question of 30 minutes');
   assert.match(personHasThem([at(60, 'out', 'See you then.', 'Sam'), at(40, 'in', 'Thanks!')], now), /stands/);
   assert.equal(personHasThem([at(130, 'out', 'See you then.', 'Sam')], now), null);
+  // REQ-1524: the next renter waits for the car today: 5 minutes
+  const late = [at(12, 'out', 'We need the car back before 11:30', 'Sam'), at(8, 'in', 'I am not close enough')];
+  assert.match(personHasThem(late, now), /stands/);
+  assert.equal(personHasThem(late, now, { waits: true }), null);
+  assert.match(personHasThem([late[0], at(3, 'in', 'I am not close enough')], now, { waits: true }), /stands/);
 });
 
 test('REQ-1506: no message tells a renter to stop driving or calls a brake problem safe', async () => {

@@ -7,6 +7,7 @@ import { getFacts, getSettings } from '@/lib/site';
 import { ourPlace } from '@/features/portal/our-place';
 import { ourAddress } from '@/features/portal/trip';
 import { when } from '@/features/agreement/model';
+import { rentalDays } from '@/lib/rental-days';
 import { bookingPath, carName, offerChanges } from '@/features/portal/status';
 import { Back, Dl, PriceBreakdown, placeText } from '@/features/portal/Blocks';
 import { Countdown } from '@/features/portal/Countdown';
@@ -90,7 +91,7 @@ export default async function OfferPage({ params }: { params: Promise<{ number: 
             <Dl rows={[
               ['Pickup', `${when(o.pickup_at)}, ${placeText(ourPlace(b.pickup_place, addr), b.pickup_method, true)}`],
               ['Return', `${when(o.return_at)}, ${placeText(ourPlace(b.return_place, addr), b.return_method, false)}`],
-              ['Length', `${o.billable_days} days`],
+              ['Length', rentalDays(o.billable_days, o.pickup_at, o.return_at)],
               ['Rate', b.booking_type === 'non_refundable' ? 'Non-refundable (10% off the rental charge)' : 'Standard: cancel under our policy'],
               cardOff ? ['Deposit (refundable)', `${money(depState?.offline_cents ?? o.deposit_cents)} by e-Transfer or cash, given back the same way`] : ['Deposit (on the day of pickup)', `${money(o.deposit_cents)}${offlineDeposit ? `; ${money(offlineDeposit)} by e-Transfer, cash or debit` : debitDeposit ? `; ${money(debitDeposit)} with a debit or prepaid card` : ''}`],
               ...(cardOff ? [['How you pay', 'By Interac e-Transfer after you accept and sign: the email, the message and the exact amounts are on the next page'] as [string, string]] : []),

@@ -208,7 +208,7 @@ def build():
 
     g.task('Messages and Find a renter')
     g.steps([
-        f'{B("Messages")} lists every conversation with the newest first. Open one, type the reply and press {B("Send")} (see the Messages chapter).',
+        f'{B("Messages")} lists every conversation, whoever is waiting first. Open one, type the reply and press {B("Send")} (see the Messages chapter).',
         f'{B("Find a renter")}: search by name, email, phone or booking number.',
         f'To open a renter\'s private details, press {B("Open with a reason")}. The reason is kept in the access log.',
     ], shot=S('va-cs/06-messages-desktop', 0, 60, 1440, 320, pins=[(1, 470, 186)]))
@@ -695,7 +695,8 @@ def build():
     g.task('Unmatched calls, texts and emails', f'Open {P("Renters", "Unmatched")}: calls and texts from numbers nobody knows, and emails to rent@ from addresses on no renter or owner, '
            f'from the last 30 days. Someone paying for a friend is the usual case. Press {B("Tie to a booking")} and type the booking number: its calls and texts, or the email, '
            f'show on that booking and its renter. {B("Tie to a renter")} takes their email or phone. A shop we buy from: {B("A supplier")} with its name, and its next receipts file themselves. Spam and wrong numbers: {B("Not a customer")} with the reason. '
-           'Emails with a certain match file themselves, so only the rest are here; the To do for them closes when the list is empty.')
+           'Emails with a certain match file themselves, so only the rest are here; the To do for them closes when the list is empty. '
+           'Sales gets an email as a lead only when it asks to rent or offers a car. One about a deposit, refund or legal step is its own high priority To do: answer it the same day.')
     g.para('Quo\'s contacts follow the site: everyone on the site with a phone number is a contact in Quo under the same name, added or updated within about five minutes. '
            'Change a name or number on the site, not in Quo: the site\'s version is sent again.')
     g.para('Which calls you see: the call pop-up shows only your own calls, the ones you place from the site and the ones you answer, including a call to your extension. A call another person is on, or one nobody has answered, does not show on your screen. An Admin sees every call.')

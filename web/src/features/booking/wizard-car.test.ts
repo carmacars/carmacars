@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toWizardCar } from './wizard-car.ts';
-import { fromLine, pickAsk, typeHref, typeLine, typeProblem, type TypePrice } from './category.ts';
+import { fromCentsOf, fromLine, pickAsk, typeHref, typeLine, typeProblem, type TypePrice } from './category.ts';
 
 test('the request form car from public.booking_car (0102)', () => {
   const c = toWizardCar({
@@ -30,6 +30,9 @@ test('a type shows its price, or that it has no car; an insurance replacement sh
     ['Economy sedan, from $60 a day', 'Economy sedan', 'Economy sedan (none right now)', 'From $60.50 a day', 'None right now']);
   assert.deepEqual([typeProblem(t({})), typeProblem(t({ state: 'taken' })), typeProblem(t({ state: 'none', label: 'SUV' })), typeProblem(null)],
     ['', 'No economy sedan is free for these dates. Change the dates or choose another type.', 'We have no SUV right now. Choose another type or a car.', '']);
+});
+test('the summary before dates says the price of the type, as its line does, not the month rate of the car picked for it', () => {
+  assert.deepEqual([fromCentsOf(t({ from_cents: 13500 }), { from: 9000 }), fromCentsOf(t({ from_cents: 13500 }), null), fromCentsOf(t({ state: 'none', from_cents: undefined }), { from: 9000 }), fromCentsOf(null, { from: 9000 }), fromCentsOf(null, null)], [13500, 13500, 0, 9000, 0]);
 });
 test('the pick is asked again for other dates or drivers, never for a promo code or the plan quote', () => {
   const x = { category: 'suv', from: '2027-02-01', to: '2027-02-03', tf: '10:00', tt: '10:00', options: { drivers: [{ age_band: '26_plus' }] as object[], promo_code: undefined as string | undefined } };

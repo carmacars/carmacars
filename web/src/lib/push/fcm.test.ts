@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fcmAccessToken, fcmAssertion, fcmLiveMessage, fcmMessage, fcmOutcomeOf, parseFcmAccount, resetFcmToken, sendFcm, type FcmAccount } from './fcm.ts';
-import { alertConvo } from '../../features/messenger/model.ts';
+import { alertConvo, sortRows, type Row } from '../../features/messenger/model.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the message is plain JSON read field by field
 type Msg = { message: Record<string, any> };
@@ -106,4 +106,14 @@ test('REQ-1364: a Live Activity push names the phone, the card and its state, an
   const body = JSON.stringify({ aps: { timestamp: 1000, event: 'update', 'content-state': { name: 'Work', props: '{}' } } });
   assert.deepEqual(fcmLiveMessage({ token: 'phone', live: 'ab12', body }),
     { message: { token: 'phone', apns: { live_activity_token: 'ab12', headers: { 'apns-priority': '10' }, payload: JSON.parse(body) } } });
+});
+
+test('Messages: a fresh wait is on top, a month-old one never sits above it (REQ-1509)', () => {
+  const now = Date.parse('2031-12-31T10:00:00-05:00');
+  const row = (convo: string, waiting: string | null, last: string): Row => ({ convo, kind: 'r', title: convo, sub: null, last_body: null, last_at: last, last_dir: 'in', last_by: null,
+    unread: 0, waiting_since: waiting, pinned: false, muted: false, assigned_name: null, typing: false, ref: null });
+  const rows = [row('old', '2031-11-14T10:00:00-05:00', '2031-11-14T10:00:00-05:00'), row('answered', null, '2031-12-31T09:00:00-05:00'),
+    row('hour', '2031-12-31T09:00:00-05:00', '2031-12-31T09:00:00-05:00'), row('day', '2031-12-30T09:00:00-05:00', '2031-12-30T09:00:00-05:00')];
+  assert.deepEqual(sortRows(rows, 'all', now).map((r) => r.convo), ['day', 'hour', 'answered', 'old']);
+  assert.deepEqual(sortRows(rows.filter((r) => r.waiting_since), 'waiting', now).map((r) => r.convo), ['day', 'hour', 'old']);
 });

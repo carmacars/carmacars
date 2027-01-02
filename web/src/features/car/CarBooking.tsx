@@ -7,8 +7,9 @@ import { TimeSelect } from '@/features/calendar/TimeSelect';
 import { blocksFromCalendar, clash, timeProblem, type Block } from '@/features/calendar/availability';
 import { Estimate, Tween, useQuote, type LabelTokens } from '@/features/booking/Estimate';
 import { browserRpc } from '@/lib/browser-rpc';
-import { addDays, shortDate, torontoMinutesNow, torontoToday, validIso, validTime } from '@/lib/dates';
+import { addDays, clock, shortDate, torontoInstant, torontoMinutesNow, torontoToday, validIso, validTime } from '@/lib/dates';
 import { money } from '@/lib/format';
+import { partDay, rentalDays } from '@/lib/rental-days';
 import { AddonPicker, useAddonOptions } from '@/features/addons/AddonPicker';
 import { addonsPayload, type AddonChoice } from '@/features/addons/model';
 import { FreeInstead } from '@/features/booking/FreeInstead';
@@ -151,7 +152,7 @@ export function CarBooking(p: CarBookingProps) {
   useEffect(() => {
     const s = query.toString();
     window.history.replaceState(null, '', `/cars/${p.slug}${s ? '?' + s : ''}${window.location.hash}`);
-    window.dispatchEvent(new CustomEvent('cc:estimate', { detail: { href, total: q && ready ? q.total_cents : null, days: q?.billable_days ?? null, from, to } }));
+    window.dispatchEvent(new CustomEvent('cc:estimate', { detail: { href, total: q && ready ? q.total_cents : null, days: q?.billable_days ?? null, from, to, tf, tt } }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [href, q, ready]);
 
@@ -214,7 +215,7 @@ export function CarBooking(p: CarBookingProps) {
 // The sticky Request to book bar: appears once the car header has scrolled away, hides while the
 // estimate's own button is on screen; carries the total from the estimate.
 export function BookBar({ name, daily, slug }: { name: string; daily: number; slug: string }) {
-  const [state, setState] = useState<{ href: string; total: number | null; days: number | null; from: string; to: string }>({ href: `/book/${slug}`, total: null, days: null, from: '', to: '' });
+  const [state, setState] = useState<{ href: string; total: number | null; days: number | null; from: string; to: string; tf: string; tt: string }>({ href: `/book/${slug}`, total: null, days: null, from: '', to: '', tf: '', tt: '' });
   const [on, setOn] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -238,13 +239,14 @@ export function BookBar({ name, daily, slug }: { name: string; daily: number; sl
   }, []);
   useEffect(() => { document.documentElement.style.setProperty('--bar-h', on && bar.current ? bar.current.offsetHeight + 'px' : '0px'); }, [on]);
   const ready = state.total !== null && state.days !== null && state.from && state.to;
+  const span: [number, string, string] | null = ready ? [state.days!, torontoInstant(state.from, state.tf), torontoInstant(state.to, state.tt)] : null;
   return (
     <div className={`bookbar${on ? ' is-on' : ''}`} role="region" aria-label="Request to book" ref={bar} inert={!on}>
       <div className="wrap bookbar__in">
         <div className="bookbar__car"><b>{name}</b></div>
         <div className="bookbar__price">
           {ready ? <Tween className="num" cents={state.total!} /> : <b className="num">{W.barFrom(money(daily))}</b>}
-          <span className="xs muted">{ready ? `${state.days} ${state.days === 1 ? 'day' : 'days'}, ${shortDate(state.from).split(', ')[1]} to ${shortDate(state.to).split(', ')[1]}, with HST` : W.barPick}</span>
+          <span className="xs muted">{span ? `${rentalDays(...span)}, ${shortDate(state.from).split(', ')[1]} to ${shortDate(state.to).split(', ')[1]}${partDay(...span) ? ` at ${clock(state.tt)}` : ''}, with HST` : W.barPick}</span>
         </div>
         <a className="btn btn--quiet btn--sm bookbar__dates" href="#dates">{W.changeDates}</a>
         <Link className="btn btn--primary" href={state.href}>{state.href.includes('how=instant') ? W.instant : W.request}</Link>
