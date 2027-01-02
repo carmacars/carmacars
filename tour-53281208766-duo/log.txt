@@ -73,3 +73,43 @@ renter: signed in
 admin: signed in
 12:01:29 admin-text 1/5 /todo
 12:01:33 admin-text 2/5 /s?path=%2Fadmin%2Fmessages
+12:01:37 admin-text 3/5 /s?path=%2Fadmin%2Fsettings
+12:01:41 admin-text 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+12:01:45 admin-text 5/5 /bookings
+renter: signed in
+12:02:05 renter-dark 1/5 /trips
+12:02:09 renter-dark 2/5 /trip/S-00001/chat
+12:02:13 renter-dark 3/5 /chat
+12:02:16 renter-dark 4/5 /trip/S-00001
+12:02:20 renter-dark 5/5 /cars
+admin: signed in
+12:02:35 admin-dark 1/5 /todo
+12:02:39 admin-dark 2/5 /s?path=%2Fadmin%2Fmessages
+12:02:44 admin-dark 3/5 /s?path=%2Fadmin%2Fsettings
+12:02:48 admin-dark 4/5 /s?path=%2Fadmin%2Fmoney%3Ftab%3Dday
+12:02:52 admin-dark 5/5 /bookings
+NOT REACHED public /info/how-it-works
+NOT REACHED public /info/faq
+NOT REACHED renter /account/profile
+NOT REACHED renter /account/rewards
+NOT REACHED renter /trip/S-00001/pay
+NOT REACHED renter /trip/S-00001/sign
+NOT REACHED renter /trip/S-00001/check-in
+NOT REACHED renter /account/documents
+NOT REACHED admin /fleet
+NOT REACHED admin /s?path=%2Fadmin%2Fsales-leads
+NOT REACHED admin /s?path=%2Fadmin%2Fhandovers
+NOT REACHED admin /s?path=%2Fadmin%2Frequests
+NOT REACHED cs /s?path=%2Fstaff%2Fhandovers
+NOT REACHED cs /s?path=%2Fstaff%2Foffers%2Fnew
+NOT REACHED cs /s?path=%2Fstaff%2Fcars
+NOT REACHED cs /s?path=%2Fstaff%2Fscorecard
+NOT REACHED owner /owner/invoices
+NOT REACHED owner /owner/documents
+NOT REACHED owner /owner/payouts
+NOT REACHED owner /owner/vehicles/add
+NOT REACHED owner /owner/guide
+NOT REACHED field /s?path=%2Fstaff%2Ffield%2Ftraining
+NOT REACHED field /s?path=%2Fstaff%2Ffield%2Fprofile
+NOT REACHED field /s?path=%2Fstaff%2Ffield%2Frewards
+duo: 354 checks, 0 failed, 0 close(s), 24 screen(s) not reached
