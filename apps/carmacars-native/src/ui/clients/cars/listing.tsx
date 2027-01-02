@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Svg, { Path } from 'react-native-svg';
@@ -16,6 +16,7 @@ import { isExtra } from '@/shared';
 import type { ClientComp, ClientCtx } from '../types';
 import { useCarList } from '../common/car-filter';
 import { Line, Msg, Section, Select, pickPhotos, useCall, usePhotoUrls, useRun, wire, type Picked, type Res } from './parts';
+import { finishWhenSent, forgetGroup, NOT_KEPT, queueFile, removePhoto, useGroup } from '@/photo-queue';
 import { Icon } from '@/ui/icons';
 
 // Listings (REQ-842): the native counterparts of web/src/features/listing/* and admin/ListingReview.tsx. Same words, same
@@ -563,27 +564,23 @@ const SHRINK = { maxEdge: 2048, quality: 0.8 } as const;
 export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }> = ({ p: { initial, refresh = [] }, ctx }) => {
   const { fn } = useCall();
   const [c, setC] = useState(initial);
-  const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<Res>(null);
-  const [failed, setFailed] = useState<Record<string, Picked>>({});
-  const [similar, setSimilar] = useState(0);
   const [sure, setSure] = useState<string | null>(null);
   const [guide, setGuide] = useState(false);
-  const [batch, setBatch] = useState<{ at: number; of: number } | null>(null);
   const { pending, run } = useRun();
   const urls = usePhotoUrls(c.shots.flatMap((x) => x.photos.map((p) => (p.processed_path && p.processed_path !== p.original_path ? p.processed_path : null))));
   const reload = async () => { const r = await fn<Capture>('listingCapture', { intake: c.intake_id }); if (r.ok) setC(r.data); };
-  const send = async (shot: string, f: Picked) => (await fn<never>('listingUpload', { intake: c.intake_id, shot, width: f.width || undefined, height: f.height || undefined, file: wire(f) })) as unknown as Up;
-  const upload = async (shot: string, f: Picked | undefined) => {
-    if (!f) return;
-    setBusy(shot); setMsg(null);
-    try {
-      const j = await send(shot, f).catch((): Up => ({ ok: false, message: 'No connection. Check your signal and send it again.' }));
-      if (!j.ok) { setMsg({ ok: false, text: j.message ?? 'The upload failed.' }); setFailed((x) => ({ ...x, [shot]: f })); }
-      else { setFailed((x) => { const n = { ...x }; delete n[shot]; return n; }); if (j.similar) setSimilar(j.similar); }
-      await reload();
-    } finally { setBusy(null); }
-  };
+  // REQ-1370: a pick returns at once; the photos send in the background (src/photo-queue.ts), one at a time (each is sorted
+  // to its angle on the server); Submit waits for them
+  const group = `listing:${c.intake_id}`;
+  const q = useGroup(group);
+  const onWay = q.waiting.length;
+  const similar = q.got.some((x) => x.similar);
+  const flagged = q.got.filter((x) => x.watermark).length;
+  const submitting = q.save?.kind === 'listing-submit';
+  const arrived = q.got.length;
+  const seen = useRef(0);
+  useEffect(() => { if (seen.current !== arrived) { seen.current = arrived; void reload(); ctx.reload(); } });
   const remove = (photo: string) => run(async () => {
     const r = await fn('listingPhotoRemove', { photo, refresh });
     setSure(null);
@@ -591,7 +588,9 @@ export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }
     await reload(); ctx.reload();
   });
   const submit = () => run(async () => {
+    if (onWay) { finishWhenSent(group, 'listing-submit', { intake: c.intake_id, refresh }); setMsg({ ok: true, text: 'This submits by itself when the photos arrive. Keep the app open.' }); return; }
     const r = await fn('listingSubmit', { intake: c.intake_id, refresh });
+    if (r.ok) forgetGroup(group);
     setMsg(r.ok ? { ok: true, text: 'Submitted. The details and photos are being prepared; this takes a few minutes.' } : { ok: false, text: r.message });
     await reload(); ctx.reload();
   });
@@ -600,27 +599,23 @@ export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }
   const pct = Math.min(100, Math.round((100 * done) / MIN));
   const MAX = c.max_photos ?? 30;
   const have = c.photo_count ?? c.shots.filter((x) => x.code !== 'odometer').reduce((n, x) => n + x.photos.length, 0);
-  const room = Math.max(0, MAX - have);
-  const addMany = async (all: Picked[], shot = 'auto') => {
+  const room = Math.max(0, MAX - have - onWay);
+  const add = async (all: Picked[], shot = 'auto') => {
     if (!all.length) return;
-    const list = all.slice(0, room);
-    const over = all.length - list.length;
+    // a retake of the one photo of an angle takes no new place
+    const retake = shot !== 'auto' && c.shots.some((x) => x.code === shot && x.max_count === 1 && x.photos.length > 0);
+    const list = retake ? all.slice(0, 1) : all.slice(0, room);
     setMsg(null);
     if (!list.length) { setMsg({ ok: false, text: `This car has ${MAX} photos, the most a car takes. Remove a photo before you add another.` }); return; }
-    let failedN = 0, flagged = 0, refused: string | null = null;
-    for (let i = 0; i < list.length; i++) {
-      setBatch({ at: i + 1, of: list.length }); setBusy('auto');
-      try {
-        const j = await send(shot, { ...list[i]!, name: `photo-${i + 1}.jpg` });
-        if (!j.ok) { failedN++; if (j.status === 422 && j.message) refused = j.message; } else { if (j.similar) setSimilar(j.similar); if (j.watermark) flagged++; }
-      } catch { failedN++; }
+    // a refused photo of this angle is taken again: it leaves the queue
+    for (const x of q.refused) if (x.shot === shot && shot !== 'auto') removePhoto(x.id);
+    for (const f of list) {
+      const kept = await queueFile({ job: group, seq: 0, shot, fields: { via: 'portal', tag: 'listing', action: 'cars.listingUpload', p: JSON.stringify({ intake: c.intake_id, shot, width: f.width || undefined, height: f.height || undefined }) } },
+        { uri: f.uri, name: f.name, type: f.type });
+      if (!kept) { setMsg({ ok: false, text: NOT_KEPT }); return; }
     }
-    setBatch(null); setBusy(null);
-    const added = list.length - failedN;
-    const notSent = over > 0 ? ` ${over} not added: a car takes ${MAX} photos at most. Remove a photo to add another.` : '';
-    setMsg(failedN || over ? { ok: false, text: `${added} of ${all.length} photos added.${failedN ? ` ${failedN} did not upload${refused ? ` (${refused})` : ''}. Add those again.` : ''}${notSent}` }
-      : { ok: true, text: `${added} photo${added === 1 ? '' : 's'} added and sorted to their angles.${flagged ? ` ${flagged} with a watermark or text on it: kept off the site until replaced.` : ''}` });
-    await reload(); ctx.reload();
+    const over = all.length - list.length;
+    if (over) setMsg({ ok: false, text: `${over} not added: a car takes ${MAX} photos at most. Remove a photo to add another.` });
   };
   const choose = async (o: { camera?: boolean; many?: boolean }, then: (files: Picked[]) => Promise<void>) => {
     const r = await pickPhotos({ ...o, limit: o.many ? room || 1 : 1, ...SHRINK });
@@ -632,11 +627,15 @@ export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }
     <Section title="Photos" testID="listing-capture">
       <Line muted>{c.submitted ? 'Submitted. A retake replaces the photo and is processed again.' : `Daylight, landscape, the whole car in frame, no people, no other plates readable. ${done} of at least ${MIN} photos added; no angle is required.`}</Line>
       {c.may_upload ? <View style={s.drop} testID="listing-add-photos">
-        <Button label={batch ? `Adding ${batch.at} of ${batch.of}` : 'Add photos'} busy={!!batch} disabled={!!busy || room === 0} onPress={() => void choose({ many: true }, (f) => addMany(f))} testID="listing-add-photos-input" />
-        <Button label="Take photos" variant="outline" disabled={!!busy || room === 0} onPress={() => void choose({ camera: true }, (f) => addMany(f))} />
+        <Button label="Add photos" disabled={room === 0} onPress={() => void choose({ many: true }, (f) => add(f))} testID="listing-add-photos-input" />
+        <Button label="Take photos" variant="outline" disabled={room === 0} onPress={() => void choose({ camera: true }, (f) => add(f))} />
         <Line muted>Choose photos, up to {MAX} for this car, in any order. Each is sorted to its angle; outside photos get the studio background, inside and detail photos are touched up.</Line>
         <Text style={[type.small, { color: color.ink }]} testID="listing-photo-count"><Text style={{ fontFamily: font.semi }}>{have} of {MAX}</Text> photos{room === 0 ? ': full. Remove a photo to add another.' : ''}</Text>
+        {onWay > 0 ? <Line muted>Sending {onWay}: carry on, it happens in the background.</Line> : null}
+        {flagged > 0 ? <Line muted>{flagged} with a watermark or text on it: kept off the site until replaced.</Line> : null}
       </View> : null}
+      {q.refused.map((x) => <View key={x.id}><Notice tone="warn">{x.error ?? 'A photo was not accepted.'}</Notice><Button label="Remove it" variant="ghost" onPress={() => removePhoto(x.id)} /></View>)}
+      {q.save?.error ? <View><Notice tone="warn">{`Not submitted: ${q.save.error}`}</Notice><Button label="Dismiss" variant="ghost" onPress={() => forgetGroup(group)} /></View> : null}
       {photos.length > 0 ? <View testID="listing-photos" style={{ gap: space.sm, marginTop: space.md }}>{photos.map((x) => {
         const src = x.processed_path && x.processed_path !== x.original_path ? urls[x.processed_path] : null;
         return (
@@ -645,13 +644,13 @@ export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }
             <Text style={[type.small, { flex: 1, color: color.ink }]} numberOfLines={2}>{x.shot.label}</Text>
             {c.may_remove !== false ? (sure === x.id
               ? <View><Button label="Remove it" disabled={pending} onPress={() => remove(x.id)} testID={`photo-remove-yes-${x.id}`} /><Button label="Keep" variant="ghost" onPress={() => setSure(null)} /></View>
-              : <Button label="Remove" variant="outline" hint={`Remove the ${x.shot.label} photo`} disabled={pending || !!busy} onPress={() => setSure(x.id)} testID={`photo-remove-${x.id}`} />) : null}
+              : <Button label="Remove" variant="outline" hint={`Remove the ${x.shot.label} photo`} disabled={pending} onPress={() => setSure(x.id)} testID={`photo-remove-${x.id}`} />) : null}
           </View>);
       })}</View> : null}
       <View accessibilityRole="progressbar" accessibilityLabel="Photos added" accessibilityValue={{ min: 0, max: MIN, now: done }} testID="capture-progress" style={{ marginVertical: space.md }}>
         <Bar pct={pct} />
       </View>
-      {similar > 0 ? <Notice tone="warn">This car looks like another car on file. Staff check it before it is published; keep going.</Notice> : null}
+      {similar ? <Notice tone="warn">This car looks like another car on file. Staff check it before it is published; keep going.</Notice> : null}
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: guide }} onPress={() => setGuide(!guide)} style={s.summary}>
         <Text style={type.small}><Text style={{ fontFamily: font.semi, color: color.ink }}>Shot guide</Text> (optional): take each angle with the camera</Text>
         <Icon name="down" size={18} tint={color.ink} />
@@ -663,18 +662,17 @@ export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }
           <Appear key={x.code} style={[s.shot, has && { borderColor: color.ok }]}>
             <Text style={type.label}>{x.label}</Text>
             {x.guide ? <Line muted>{x.guide}</Line> : null}
-            <Line>{busy === x.code ? 'Uploading' : has ? `Added${last?.status === 'processed' ? ', processed' : last?.background_status === 'original_used' ? ', kept as taken' : ''}` : 'Not taken (optional)'}</Line>
+            <Line>{q.waiting.some((w) => w.shot === x.code) ? 'Sending' : has ? `Added${last?.status === 'processed' ? ', processed' : last?.background_status === 'original_used' ? ', kept as taken' : ''}` : 'Not taken (optional)'}</Line>
             {c.may_upload ? <Row style={{ flexWrap: 'wrap' }}>
-              <Button label={has && x.max_count === 1 ? 'Retake' : 'Take photo'} hint={`for ${x.label}`} variant="outline" disabled={!!busy} testID={`shot-${x.code}`}
-                onPress={() => void choose({ camera: true }, async (f) => upload(x.code, { ...f[0]!, name: `${x.code}.jpg` }))} />
-              <Button label="From photos" hint={`for ${x.label}`} variant="outline" disabled={!!busy} testID={`shot-pick-${x.code}`}
-                onPress={() => void choose({ many: x.max_count > 1 }, async (f) => { if (x.max_count > 1 && f.length > 1) await addMany(f, x.code); else await upload(x.code, f[0] && { ...f[0], name: `${x.code}.jpg` }); })} />
-              {failed[x.code] ? <Button label="Send again" disabled={!!busy} onPress={() => void upload(x.code, failed[x.code])} testID={`shot-retry-${x.code}`} /> : null}
+              <Button label={has && x.max_count === 1 ? 'Retake' : 'Take photo'} hint={`for ${x.label}`} variant="outline" testID={`shot-${x.code}`}
+                onPress={() => void choose({ camera: true }, (f) => add(f, x.code))} />
+              <Button label="From photos" hint={`for ${x.label}`} variant="outline" testID={`shot-pick-${x.code}`}
+                onPress={() => void choose({ many: x.max_count > 1 }, (f) => add(f, x.code))} />
             </Row> : null}
           </Appear>);
       }) : null}
       {!c.submitted && c.may_upload ? <View style={{ marginTop: space.md }}>
-        <Button label={pending ? 'Submitting' : done === 0 ? 'Submit without photos (sample photos)' : 'Submit for listing'} busy={pending} disabled={!!busy} onPress={submit} testID="listing-submit" />
+        <Button label={pending ? 'Submitting' : submitting ? 'Submits when the photos arrive' : done === 0 && !onWay ? 'Submit without photos (sample photos)' : 'Submit for listing'} busy={pending} disabled={submitting} onPress={submit} testID="listing-submit" />
         {c.missing.length > 0 ? <Line muted>{done > 0 ? 'Can be added later' : 'Still needed'}: {c.missing.join(', ')}.</Line> : null}
       </View> : null}
       <Msg r={msg} />

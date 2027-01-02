@@ -4,10 +4,17 @@
 // Pure: the files, the clock and the upload are handed in (src/photo-queue.ts), so the unit test runs it in Node.
 export interface QueuedPhoto {
   id: string; /** whose photo: sent only while the same person is signed in */ who: string; job: string; seq: number; shot: string; mode: 'photo' | 'raw';
+  /** REQ-1370: one of several of the same shot, so a later one does not take its place */ many?: boolean;
   /** the photo's file: its name in the queue's folder */ file: string; type: string; fields: Record<string, string>; at: number; state: 'waiting' | 'sending' | 'failed'; error?: string;
 }
-export type Sent = { ok: true; key: string } | { ok: false; code: string; message: string };
+export type Sent = { ok: true; key: string; similar?: boolean; watermark?: boolean } | { ok: false; code: string; message: string };
+/** REQ-1370: the save that waits for a group's files (the group is the item's `job`): run once they have all arrived. */
+export interface Finish { group: string; who: string; kind: string; args: Record<string, unknown>; error?: string }
+/** One that arrived and carries a `tag` field: what its finish or its screen needs. */
+export interface Arrived { group: string; who: string; tag: string; shot: string; seq: number; key: string; similar?: boolean; watermark?: boolean }
+export interface Saves { finishes: Finish[]; arrived: Arrived[] }
 export interface QueueDeps {
+  more?: { load(): Promise<Saves>; save(x: Saves): void; finish(f: Finish, arrived: Arrived[]): Promise<Sent> };
   load(): Promise<QueuedPhoto[]>; save(items: QueuedPhoto[]): void; drop(file: string): void;
   send(item: QueuedPhoto): Promise<Sent>; now?: () => number;
 }
@@ -24,11 +31,14 @@ export function createPhotoQueue(d: QueueDeps) {
   let version = 0; let who: string | null = null; let loaded: Promise<void> | null = null; let running = false;
   const arrived = new Map<string, string>();
   const waiters = new Map<string, (r: Sent) => void>();
+  let saves: Saves = { finishes: [], arrived: [] };
+  const keepSaves = () => d.more?.save(saves);
   const ls = new Set<() => void>();
   const emit = () => { version++; for (const l of ls) l(); };
   // a photo somebody waits for (a signature, a checklist answer) is worth nothing after a restart: only the others are kept
   const keep = () => d.save(items.filter((x) => x.mode === 'photo').map((x) => ({ ...x, state: 'waiting' as const })));
-  const load = () => (loaded ??= d.load().then((old) => {
+  const load = () => (loaded ??= Promise.all([d.load(), d.more?.load()]).then(([old, was]) => {
+    if (was) saves = { finishes: [...was.finishes.filter((f) => !saves.finishes.some((x) => x.group === f.group)), ...saves.finishes], arrived: [...was.arrived, ...saves.arrived] };
     const known = new Set(items.map((x) => x.id));
     for (const x of old) {
       if (known.has(x.id)) continue;
@@ -45,7 +55,16 @@ export function createPhotoQueue(d: QueueDeps) {
       const tried = new Set<string>();
       for (;;) {
         const x = items.find((i) => i.who === who && !tried.has(i.id) && i.state !== 'sending' && !i.error);
-        if (!x) return;
+        if (!x) {
+          const f = saves.finishes.find((i) => i.who === who && !i.error && !tried.has(`save:${i.group}`) && !items.some((p) => p.who === who && p.job === i.group));
+          if (!f || !d.more) return;
+          tried.add(`save:${f.group}`);
+          const r = await d.more.finish(f, saves.arrived.filter((a) => a.who === f.who && a.group === f.group));
+          // replaced while it ran (more files, or pressed again): the newer one stays
+          if (r.ok) { if (saves.finishes.includes(f)) forget(f.group); } else if (!AGAIN.has(r.code)) f.error = r.message;
+          keepSaves(); emit();
+          continue;
+        }
         tried.add(x.id);
         x.state = 'sending'; emit();
         const r = await d.send(x);
@@ -54,6 +73,12 @@ export function createPhotoQueue(d: QueueDeps) {
         if (r.ok) {
           items = items.filter((i) => i !== x);
           if (x.mode === 'photo') arrived.set(`${x.job}:${x.shot}:${x.seq}`, r.key);
+          const tag = x.fields.tag;
+          if (tag) {
+            saves.arrived = [...saves.arrived.filter((a) => x.many || !(a.group === x.job && a.shot === x.shot && a.seq === x.seq)),
+              { group: x.job, who: x.who, tag, shot: x.shot, seq: x.seq, key: r.key, similar: r.similar, watermark: r.watermark }];
+            keepSaves();
+          }
           d.drop(x.file); keep(); done(x.id, r); emit();
         } else if (AGAIN.has(r.code)) { x.state = 'failed'; emit(); if (r.code !== 'error') return; }
         else {
@@ -69,7 +94,7 @@ export function createPhotoQueue(d: QueueDeps) {
 
   function add(p: Omit<QueuedPhoto, 'id' | 'who' | 'at' | 'state'>): string | null {
     if (!who) return null;
-    if (p.mode === 'photo') {
+    if (p.mode === 'photo' && !p.many) {
       for (const old of items.filter((x) => x.mode === 'photo' && x.job === p.job && x.shot === p.shot && x.seq === p.seq)) { items = items.filter((x) => x !== old); d.drop(old.file); }
     }
     const x: QueuedPhoto = { ...p, id: `${p.job}-${p.seq}-${now()}-${Math.random().toString(36).slice(2, 7)}`, who, at: now(), state: 'waiting' };
@@ -77,7 +102,21 @@ export function createPhotoQueue(d: QueueDeps) {
     keep(); emit();
     return x.id;
   }
+  /** A group is done with: its save and what arrived for it. */
+  function forget(group: string) {
+    saves = { finishes: saves.finishes.filter((f) => !(f.group === group && f.who === who)), arrived: saves.arrived.filter((a) => !(a.group === group && a.who === who)) };
+    keepSaves(); emit();
+  }
   return {
+    forget,
+    /** REQ-1370: the save that waits for a group's files. It replaces any earlier one for the group. */
+    finishWhenSent(group: string, kind: string, args: Record<string, unknown>) {
+      if (!who) return;
+      saves.finishes = [...saves.finishes.filter((f) => !(f.group === group && f.who === who)), { group, who, kind, args }];
+      keepSaves(); emit(); void run();
+    },
+    saveOf: (group: string) => saves.finishes.find((f) => f.group === group && f.who === who),
+    arrivedOf: (group: string) => saves.arrived.filter((a) => a.group === group && a.who === who),
     /** Who is signed in; null (signed out, or previewing somebody): nothing is sent. */
     as(id: string | null) {
       // another person: what somebody waited for on a screen that is gone is not sent
@@ -88,7 +127,7 @@ export function createPhotoQueue(d: QueueDeps) {
     /** A photo of a shot: kept, then sent in the background. */
     add(p: Omit<QueuedPhoto, 'id' | 'who' | 'at' | 'state'>): boolean { const kept = add(p) !== null; void run(); return kept; },
     /** A refused photo the person does not want any more. */
-    remove(id: string) { const x = items.find((i) => i.id === id); if (x) { leave(x, GAVE_UP); keep(); emit(); } },
+    remove(id: string) { const x = items.find((i) => i.id === id); if (x) { leave(x, GAVE_UP); keep(); emit(); void run(); } },
     /** One whose storage key is needed for the next step: answers when it has arrived, or was refused. */
     addAndWait(p: Omit<QueuedPhoto, 'id' | 'who' | 'at' | 'state' | 'mode'>): Promise<Sent> {
       return new Promise((res) => {

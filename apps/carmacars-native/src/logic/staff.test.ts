@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { clockProblem, elapsed, emptyDraft, firstProblem, reportPayload, sections, type Draft, type JobFacts } from './field.ts';
-import { createPhotoQueue, type QueuedPhoto, type Sent } from './photo-queue.ts';
+import { createPhotoQueue, type QueuedPhoto, type Saves, type Sent } from './photo-queue.ts';
+import { finishSave } from './photo-finish.ts';
 import { createSaved, mayKeep, type Cipher, type SavedFiles } from './saved.ts';
 import { mapsTo, parkedOf } from './trip.ts';
 import { heldMessage, holdsSales, homeTab, portalPath, tabsFor, staffTabs } from './roles.ts';
@@ -147,6 +148,26 @@ test('REQ-1321: a refused photo stops with the reason and does not hold the othe
   assert.equal(q.waiting()[0]!.error, 'This job is closed.'); assert.equal(q.has('j', 'front', 1), false, 'it must be taken again');
   const again = q.addAndWait(p('signature_staff', 901)); q.as('other'); assert.equal((await again).ok, false, 'never waits for ever after a change of person');
   q.as('u'); q.remove(q.waiting()[0]!.id); assert.equal(q.waiting().length, 0);
+});
+
+test('REQ-1370: several files of one group are all kept; the save waits for every one and gets what arrived', async () => {
+  let online = false; const calls: Array<[string, unknown]> = []; let disk: Saves = { finishes: [], arrived: [] };
+  const q = createPhotoQueue({ load: async () => [], save: () => undefined, drop: () => undefined,
+    send: async (x): Promise<Sent> => (!online ? { ok: false, code: 'offline', message: '' } : x.file === 'bad' ? { ok: false, code: 'refused', message: 'Not a photo.' } : { ok: true, key: `k/${x.file}` }),
+    more: { load: async () => ({ finishes: [], arrived: [] }), save: (x) => { disk = structuredClone(x); },
+      finish: (f, got) => finishSave(f, got, async (_kind, action, p) => { calls.push([action, p]); return { ok: true }; }) } });
+  q.as('u');
+  for (const file of ['a', 'b', 'bad']) q.add({ job: 'j', seq: 500, shot: 'tools', mode: 'photo', many: true, file, type: 'image/jpeg', fields: { tag: 'step:tools' } });
+  assert.equal(q.waiting('j').length, 3, 'one does not take another\'s place');
+  q.finishWhenSent('j', 'job-photos', { job: 'j', done: true, answers: {} });
+  await until(() => q.waiting('j')[0]?.state === 'failed'); assert.equal(calls.length, 0);
+  assert.equal(disk.finishes.length, 1, 'the save is kept on the phone');
+  online = true; await q.run(); await until(() => !!q.waiting('j')[0]?.error);
+  assert.equal(calls.length, 0, 'never saved while a file did not arrive');
+  q.remove(q.waiting('j')[0]!.id); await until(() => !q.saveOf('j'));
+  assert.deepEqual(calls.map((c) => c[0]), ['sfield.act', 'sfield.act']);
+  assert.deepEqual((calls[0]![1] as { p: unknown }).p, { job: 'j', answers: { tools: { photos: ['k/a', 'k/b'] } } });
+  assert.equal((calls[1]![1] as { action: string }).action, 'complete_job');
 });
 
 test('REQ-1321: kept reads are sealed, one person\'s, a week old at most, and never the Admin\'s or money pages', async () => {

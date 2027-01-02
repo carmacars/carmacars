@@ -114,3 +114,17 @@ test('another sign-in gets none of it, and a save keeps what was added while it 
   release(); await tick();
   assert.equal(box.group('g').length, 1, 'the later file stays');
 });
+
+test('REQ-1370: a listing\'s photos go one at a time (each is sorted by what is already there), other groups beside them', async () => {
+  let now = 0; const going: string[] = []; const ends: Array<() => void> = [];
+  const store: Store = { all: async () => [], put: async () => {}, del: async () => {} };
+  const box = new Outbox(store, () => ++now);
+  box.sender('s', (j) => { going.push(j.name); return new Promise((res) => ends.push(() => res({}))); });
+  const blob = new Blob(['x']);
+  for (const name of ['a', 'b']) await box.add({ group: 'listing:1', name, blob, sender: 's', args: { serial: '1' } });
+  await box.add({ group: 'other', name: 'c', blob, sender: 's', args: {} });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(going, ['a', 'c']);
+  ends[0]!(); await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(going, ['a', 'c', 'b']);
+});

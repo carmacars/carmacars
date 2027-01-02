@@ -1,0 +1,15 @@
+# REQ-1370: four more places send photos in the background
+
+Listing photos, the check-in visit checklist, a field job's checklist and the files on a booking made the person wait for each upload. Now a pick returns at once, on the website and in the app. Submit, Save the visit and Done wait for the photos by themselves and use only what arrived. A job checklist's photo step and the app's check-in visit also take photos from the camera roll.
+
+## Guides
+- none: the buttons and the steps are the same; only the waiting is gone.
+
+## For Field
+- Job checklists and check-in visits: add your photos and go on; they send by themselves and the job is saved when they arrive.
+
+## For Fleet
+- Listing photos send in the background: press Submit at once and it goes when the photos have arrived.
+
+## For Owner
+- Your car's listing photos send in the background: you can go on while they upload.
