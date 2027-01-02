@@ -1,7 +1,6 @@
 // REQ-1459 (owner, Dec 26 2026): how a message to a customer reads. The office's own address and never one from a call summary, "our cars" and
 // never a partner, no person to wait for, and the answer in two or three short sentences. Pure and with no imports: the connector
 // (app/api/mcp), the site's own texts and the role agents (office-agent/plain-words.mjs is a link to this file) all ask it.
-import { freeSaid } from './free-words.mjs';
 
 /** A text is at most this long, and has at most this many sentences after the greeting. An email may explain more. */
 export const TEXT_MAX = 300;
@@ -94,8 +93,8 @@ export function plainWords(body, { places = null, text = true, owner = false, st
     if (odd) return `"${odd}" is not an address of ours. A call summary can mishear a street: never take an address from one. Ours is ${places[0]}.`;
   }
   const found = (re) => re.exec(x)?.[0];
-  let w = freeSaid(x);
-  if (w) return `"${w}": say "available", never "free", for a car, a date or a time (REQ-1550).`;
+  let w = /[^.!?\n]{0,30}\bfree\b[^.!?\n]{0,25}/i.exec(x.replace(/\b(?:https?:\/\/|\w+\.(?:ca|com)\/)\S+/gi, ' '))?.[0].trim();
+  if (w) return `"${w}": never write "free", in any sense (REQ-1550). Rewrite it and send: a car or date is "available", a cost is "included" or "at no charge", and "feel free to" is "please".`;
   w = owner ? null : found(PARTNER);
   if (w) return `"${w}": every car is one of our cars. Never name a partner or another company to a customer.`;
   w = found(PERSON);
