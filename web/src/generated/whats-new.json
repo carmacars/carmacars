@@ -2336,6 +2336,7 @@
      "Staff tasks shows a deposit only when somebody can act on it. Until then the 407 and ticket checks run by themselves.",
      "Ask Claude to text a customer and it gives the job to an agent first. It writes itself only when you asked for that exact message.",
      "An added day no longer includes one-time extras such as flowers or a full tank, or a delivery typed in as \"Other charge\".",
+     "Changing the car on a request made by type keeps the first price. Type a price to change it.",
      "Field jobs: a pickup or return that was not recorded on an earlier day now shows that day.",
      "Alerts open the exact thing: a field job, a shift, a waiting email, a payout or an urgent To do opens on its own, from the phone, the bell and the email.",
      "Receipts and automatic emails no longer say that somebody is waiting for an answer.",

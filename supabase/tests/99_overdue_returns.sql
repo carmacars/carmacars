@@ -960,6 +960,43 @@ select test.eq('by type: one step up keeps the type, a dearer car of another kin
   (select string_agg(app.car_type_keeps(jsonb_populate_record(null::bookings, jsonb_build_object('vehicle_id', gen_random_uuid(), 'request_details', jsonb_build_object('category', c))), test.ct_id('CTD'))::text, ',' order by c) from unnest(array['economy_sedan', 'suv']) c), 'true,false');
 update vehicle_class_links set class_code = 'suv' where vehicle_id = test.ct_id('CTD') and class_code = 'sedan';
 select test.throws('by type: an agent cannot move it to another kind', format('select app.adjust_booking(%L, %L, %L)', (test.ct_b('a')).id, test.id('or_cs'), jsonb_build_object('vehicle_id', test.ct_id('CTD'))), '%booked by type: Economy sedan%');
+-- 8048: a car change by an agent or a person keeps the first price too, unless the person types one
+create function test.ct_to(p_by text, p_car text, p jsonb default '{}') returns text language plpgsql as $f$
+declare w bookings := test.ct_b('a'); b bookings; v text;
+begin
+  perform app.adjust_booking(w.id, test.id(p_by), jsonb_build_object('vehicle_id', test.ct_id(p_car)) || p, 'test');
+  b := test.ct_b('a');
+  v := (b.vehicle_id = test.ct_id(p_car)) || '/' || sign(b.total_due_at_booking_cents - w.total_due_at_booking_cents) || '/' || (b.deposit_cents <= w.deposit_cents) || '/' || ((b.request_details ->> 'category_moved')::uuid = b.vehicle_id);
+  raise exception 'got %', v;
+exception when raise_exception then return sqlerrm;
+end $f$;
+select test.eq('REQ-1515: an agent''s change to a dearer car of the type keeps the price and the deposit', test.ct_to('or_cs', 'CTC'), 'got true/0/true/true');
+select test.eq('REQ-1515: a person''s change does too', test.ct_to('or_admin', 'CTC'), 'got true/0/true/true');
+select test.eq('REQ-1515: a person may type another price', split_part(test.ct_to('or_admin', 'CTC', '{"rental_charge_cents": 90000, "price_reason": "agreed"}'), '/', 2), '1');
+create function test.ct_typed(p_by text) returns text language plpgsql as $f$
+declare v text;
+begin
+  perform app.adjust_booking((test.ct_b('a')).id, test.id('or_admin'), '{"rental_charge_cents": 15000, "price_reason": "agreed"}', 'test');
+  v := test.ct_to(p_by, 'CTC');
+  raise exception '%', v;
+exception when raise_exception then return sqlerrm;
+end $f$;
+select test.eq('REQ-1515: a price typed before stays as well', (select string_agg(test.ct_typed(k), ',' order by k) from unnest(array['or_admin', 'or_cs']) k), 'got true/0/true/true,got true/0/true/true');
+-- 8048 (REQ-1420): the ready offer replaces a request email that still waits; a request email after the offer is not sent
+create function test.ct_mail(p_to text, p_code text) returns void language sql as $f$
+  insert into notification_outbox (code, category, priority, audience, to_address, booking_id, entity, entity_id, payload, dedupe_key, status)
+  values (p_code, 'transactional', 2, 'renter', p_to, (test.ct_b('a')).id, 'booking', (test.ct_b('a')).id, '{}', 'ct-mail:' || p_to || p_code, 'queued') $f$;
+update program_settings set notify_merge_window_minutes = 2 where id = (app.settings()).id;
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
+create table ct_text as select (app.phone_outbox_put('+14165550991', 'Your request', 'notify', (test.ct_b('a')).id, null, 'renter_request_received', null, 'ct-text', now())).id as id;
+select test.ct_mail('ct.m1@example.com', c) from unnest(array['renter_request_received', 'renter_offer_ready']) c;
+select test.ct_mail('ct.m2@example.com', c) from unnest(array['renter_offer_ready', 'renter_request_received']) c;
+select test.eq('REQ-1420: one email, the offer, whichever came first',
+  (select string_agg(split_part(to_address, '@', 1) || ' ' || code || ' ' || status, ', ' order by to_address, code) from notification_outbox where dedupe_key like 'ct-mail:%'),
+  'ct.m1 renter_offer_ready queued, ct.m1 renter_request_received skipped, ct.m2 renter_offer_ready queued, ct.m2 renter_request_received skipped');
+select test.eq('REQ-1420: its waiting text is not sent either', (select o.status from phone_outbox o join ct_text using (id)), 'skipped');
+update program_settings set notify_merge_window_minutes = 0 where id = (app.settings()).id;
+select set_config('app.settings_gen', gen_random_uuid()::text, true);
 -- a type with none left to book at all: one To do, closed when a car is back
 update vehicles set status = 'out_of_service' where id in (select test.ct_id(v) from unnest(array['CTA', 'CTB', 'CTC', 'CTM']) v);
 truncate ct_got;
