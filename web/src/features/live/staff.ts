@@ -58,7 +58,7 @@ export interface AiStatus { on: boolean; reason: string | null; failing?: boolea
 /** The line Live chat shows when the assistant does not answer (0370). */
 export const aiPausedText = (ai?: AiStatus | null) => (ai && !ai.on ? `AI replies paused: ${ai.reason ?? 'the assistant is not available'}` : null);
 /** Why a chat closed, in staff words (0370). */
-export const closedWords = (r?: string | null) => (r === 'visitor_left' ? 'Visitor left, no contact' : null);
+export const closedWords = (r?: string | null) => (r === 'visitor_left' ? 'Visitor left, no contact' : r === 'quiet_week' ? 'Ended after a quiet week' : null);
 /** New visitor messages that wait for staff since the last look: one alert each (0370). Seed `seen` with the rows on
  *  screen first (seenFrom), so a chat already waiting when the page opens does not alert again. */
 export function newWaitingMessages(rows: ChatRow[], seen: Map<string, number>): ChatRow[] {
