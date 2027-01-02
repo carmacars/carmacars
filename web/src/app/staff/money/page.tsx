@@ -51,7 +51,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
   if (tab === 'deposits') return <Deposits ctx={ctx} sort={one('sort')} />;
   // 0547: invoices to partners (body shops, tow trucks, storage) and the money they send
   // r29 (0581): kickbacks and repair costs for the business, by owner and by car
-  if (tab === 'kickbacks') return <ProfitExtras userId={ctx.user.id} aal={ctx.aal} level="business" sp={Object.fromEntries(['from', 'to'].map((k) => [k, one(k)]))} base="/staff/money?tab=kickbacks" carLink={(v) => `/staff/vehicles/${v}`} />;
+  if (tab === 'kickbacks') return <><PageHead title="Kickbacks and repairs" /><ProfitExtras userId={ctx.user.id} aal={ctx.aal} level="business" sp={Object.fromEntries(['from', 'to'].map((k) => [k, one(k)]))} base="/staff/money?tab=kickbacks" carLink={(v) => `/staff/vehicles/${v}`} /></>;
   // REQ-974 (7530): every dollar per car and month, as Admin has it
   if (tab === 'earnings') return <CarEarnings userId={ctx.user.id} aal={ctx.aal} va={ctx.fn} sp={{ month: one('month'), car: one('car') }} base="/staff/money?tab=earnings" bookingBase="/staff/bookings" />;
   if (tab === 'partners') return <PartnerInvoices userId={ctx.user.id} aal={ctx.aal} base="/staff/money?tab=partners" sp={Object.fromEntries(['invoice', 'claim', 'partner'].map((k) => [k, one(k)]))} />;

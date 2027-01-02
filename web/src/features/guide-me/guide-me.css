@@ -25,7 +25,7 @@
 .gm-card { position: fixed; z-index: 70; left: 0; top: 0; width: min(22rem, calc(100vw - 32px)); padding: var(--s-3) var(--s-4); background: var(--black); color: var(--white);
   border-left: 5px solid var(--red-600); border-radius: var(--r-2); box-shadow: var(--shadow-float); transition: transform 200ms var(--ease, ease-out); }
 @media (max-width: 359px) { .gm-card { width: calc(100vw - 16px); padding: var(--s-3); } }
-.gm-card--offer { left: auto; top: auto; right: var(--s-4); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px)); transform: none; }
+.gm-card--offer { left: auto; top: auto; right: var(--s-4); bottom: max(calc(var(--dock-room, 0px) + var(--s-3)), calc(var(--s-4) + env(safe-area-inset-bottom, 0px))); transform: none; }
 /* REQ-1178: while a call panel or the phone is open, the guide offer moves to the top right so it never covers the call controls (they sit above the guide: z 75/76 against 70) */
 body:has(.cpop, .vc) .gm-card--offer { bottom: auto; top: calc(4.5rem + env(safe-area-inset-top, 0px)); }
 /* the Guide menu clear of the phone during a call: under its bar on a phone, right of it on a computer */
@@ -59,6 +59,7 @@ body:has(.cpop, .vc) .gm-card--offer { bottom: auto; top: calc(4.5rem + env(safe
 .gm-card--away { left: auto; top: auto; right: var(--s-3); bottom: calc(var(--dock-room, 0px) + var(--s-3)); transform: none !important; }
 /* the end of the page scrolls clear of the line */
 body:has(.gm-card--away) .site-footer { padding-bottom: 5.5rem; }
+html body:has(.gm-card--offer) .site-footer { padding-bottom: 9rem; }
 .gm-card--away > :is(.gm-card__bar, .gm-card__text, .gm-card__more), .gm-card--away .gm-card__flow, .gm-card--away .gm-card__acts > .btn { display: none; }
 .gm-card--away > .gm-card__top { order: 1; margin: 0; }
 .gm-card--away > p.small { flex: 1 1 8rem; min-width: 0; margin: 0; }
