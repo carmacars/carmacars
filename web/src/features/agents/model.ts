@@ -18,7 +18,15 @@ export interface AgentOverview { admin: boolean; admins: Array<{ id: string; nam
 export const REVIEW_KIND = { promise: 'Promise not kept in time', over_person: 'Wrote over a person', same_link: 'Same link again and again', holding: 'Standard line instead of an answer', not_done: 'Said done, was not', review: 'Found by the second reader' } as const;
 export const REVIEW_ROLE: Record<string, string> = { cs: 'Customer service', sales: 'Sales', fleet: 'Fleet', finance: 'Finance', growth: 'Growth', admin: 'General Admin tasks', field: 'Field dispatch' };
 export interface ReviewRow { id: string; kind: keyof typeof REVIEW_KIND; role: string; convo: string | null; who: string | null; said: string | null; detail: string; at: string; state: 'open' | 'fixed' | 'noted'; lesson: string | null }
-export interface Review { messages: number; read: number; problems: number; open: number; rows: ReviewRow[] }
+export interface Review { messages: number; read: number; problems: number; open: number; rows: ReviewRow[]
+  /** REQ-1556 (8007): averages of 7 days, out of 5 */
+  scores: { tone: number | null; useful: number | null; closing: number | null }
+  wrote: { days: Array<Wrote & { day: string; asked: number }>; channels: Array<Wrote & { channel: string; n: number }> }
+  step_ins: Array<{ why: keyof typeof STEP_IN; n: number; fix: string | null }> }
+export interface Wrote { code: number; site_ai: number; agents: number; staff: number; keys: number }
+/** Why a person wrote in place of an agent, in the words of the daily reader. */
+export const STEP_IN = { no_fact: 'The agent could not see a fact', no_tool: 'The agent has no tool for it', limit: 'A site limit held the agent back', wrong: 'An agent or automatic message was wrong', late: 'Nobody had answered yet', owner: 'Only an owner decides it', not_needed: 'The agent could have done it' } as const;
+export const WROTE_CHANNEL: Record<string, string> = { sms: 'Text', email: 'Email', chat: 'Live chat', portal: 'Portal', whatsapp: 'WhatsApp', call: 'Calls', messenger: 'Messenger', instagram: 'Instagram' };
 
 export const AGENT_ROLES = ['cs', 'sales', 'fleet', 'finance', 'growth', 'admin', 'field'] as const;
 export const STATUS_LABEL: Record<AgentStatus, string> = { queued: 'Waiting', running: 'Working', done: 'Done', handed_back: 'Needs a person', failed: 'Failed', cancelled: 'Cancelled' };
@@ -52,3 +60,7 @@ export function bookingRefs(it: AgentItem): string[] {
   const text = [it.title, it.detail, it.outcome, ...it.actions.map((a) => a.target)].filter(Boolean).join(' ');
   return [...new Set(text.match(/\bCC-\d{3,7}\b/gi)?.map((x) => x.toUpperCase()) ?? [])].slice(0, 5);
 }
+
+/** REQ-1561: one thing our team tells customers. waits: our team said something else than instead_of, an Admin picks. */
+export interface KnowledgeRow { id: string; topic: string; ask: string; answer: string; website: boolean; origin: 'owner' | 'staff' | 'admin'; status: 'active' | 'waits' | 'off'; taught_again: number; checked_ok: boolean | null; checked_note: string | null; instead_of: string | null }
+export interface Knowledge { rows: KnowledgeRow[]; again: number; checked: number; right: number }

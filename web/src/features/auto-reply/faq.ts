@@ -3,7 +3,7 @@
 // {{tokens}} filled, and the owners' FAQ). pickAnswer chooses the entry that clearly answers it; anything it is not sure of
 // goes to staff. Nothing here calls the database (server/auto-reply.ts does).
 
-export type Channel = 'sms' | 'email' | 'chat' | 'whatsapp' | 'messenger' | 'instagram';
+export type Channel = 'sms' | 'email' | 'chat' | 'whatsapp' | 'messenger' | 'instagram' | 'portal';
 export interface FaqEntry { key: string; q: string; a: string }
 export interface ModelAnswer { faq: string[]; answer: string; confident: boolean; confidence: number }
 

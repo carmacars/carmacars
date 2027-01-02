@@ -14106,8 +14106,8 @@
   "status": "in progress",
   "asked": "Dec 31 2026 12:10 pm Toronto (the owner, sent from his other project)",
   "done_when": "live, and a staff correction of an agent shows up as a rule the next day with no person asking.",
-  "reason": "built, not live: migrations/7912_req1505_agents_learn_from_staff.sql, office-agent/agent.mjs (learn)",
-  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1504), office-agent/agent.test.mjs (REQ-1504)"
+  "reason": "built, not live: migrations/7912_req1505_agents_learn_from_staff.sql, its daily step is replaced by REQ-1561 (8013)",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1504), office-agent/agent.test.mjs (REQ-1561)"
  },
  {
   "id": "REQ-1505",
@@ -14458,5 +14458,35 @@
   "done_when": "live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.",
   "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)"
+ },
+ {
+  "id": "REQ-1556",
+  "title": "The agents do the work: nobody has to step in (Jan 2 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 2 2027 01:27 to 01:42 UTC (the owner)",
+  "done_when": "live, Agent desk, Review shows each day who wrote to customers and why a person stepped in, and the number of step-ins falls week over week.",
+  "reason": "built, not live: migrations/8007_req1556_agents_do_it_without_a_person.sql, office-agent/review.mjs, web/src/features/agents/AgentReview.tsx, office-agent/briefs/sales.md (what closed, and what lost them)",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1556), supabase/tests/99_overdue_returns.sql (REQ-1556), office-agent/review.test.mjs"
+ },
+ {
+  "id": "REQ-1557",
+  "title": "Customers are answered by code, then the website's AI, then the agents (Jan 2 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 2 2027 01:31 UTC (the owner)",
+  "done_when": "live, the day table shows answers of the website's AI to renters with a booking, and none from an Admin key.",
+  "reason": "built, not live: migrations/8008_req1557_portal_messages_code_first.sql, web/src/features/chat/agent.ts (ownAiAnswer), web/src/server/auto-reply.ts",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1557), web/src/features/chat/rules.test.ts (REQ-1557)"
+ },
+ {
+  "id": "REQ-1561",
+  "title": "What a person tells a customer once, every agent knows from then on (Jan 2 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 2 2027 01:50 UTC (the owner)",
+  "done_when": "live, something a person told a customer is on the list the next morning with nobody asking, and the weekly test shows its mark.",
+  "reason": "built, not live: migrations/8013_req1561_what_our_team_says_is_remembered.sql, office-agent/review.mjs (taught, quiz), web/src/features/agents/AgentKnowledge.tsx, web/src/server/chat.ts (known)",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1561), office-agent/review.test.mjs (REQ-1561), office-agent/agent.test.mjs (REQ-1561)"
  }
 ]

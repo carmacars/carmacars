@@ -2320,7 +2320,12 @@
     "admins": [
      "Marketing emails skip office, machine and our own mailboxes.",
      "Logs > Emails shows how late emails really are: a planned wait until 10 am no longer counts.",
-     "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it."
+     "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it.",
+     "Agent desk has a new tab, Knowledge: what our team tells customers. Every agent and the website answer from it, and it grows by itself each morning. Add a line, take one away, or pick the right one when two answers disagree.",
+     "Review shows who wrote to customers each day (code, the website's AI, agents, our staff) and why a person had to step in."
+    ],
+    "renters": [
+     "A question you write on your booking page now gets an answer right away when the booking shows it."
     ]
    }
   }

@@ -17128,8 +17128,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "The agents have to look at how we respond and use it to learn what mistakes they're making and how they should be responding instead."
 - Rule: once a day the agents compare what they wrote with what staff wrote to the same customer, write short rules and keep each case as a test in the database. No customer detail goes into the repository.
 - Agents: no
-- Proof: built, not live: supabase/migrations/7912_req1505_agents_learn_from_staff.sql, office-agent/agent.mjs (learn)
-- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1504), office-agent/agent.test.mjs (REQ-1504)
+- Proof: built, not live: supabase/migrations/7912_req1505_agents_learn_from_staff.sql, its daily step is replaced by REQ-1561 (8013)
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1504), office-agent/agent.test.mjs (REQ-1561)
 - Done when: live, and a staff correction of an agent shows up as a rule the next day with no person asking.
 
 ### REQ-1505 A staff text typed in Quo is a person's, and no agent overrules a person (Dec 31 2026)
@@ -17543,3 +17543,43 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)
 - Done when: live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')
+
+### REQ-1556 The agents do the work: nobody has to step in (Jan 2 2027)
+- Status: in progress
+- Asked: Jan 2 2027 01:27 to 01:42 UTC (the owner)
+- Owner: "Whenever you're getting involved or I have to get involved, it means that the agents aren't doing their jobs efficiently. So make sure that we are improving the agents as much as possible so that me and you never have to get involved anymore."
+- Owner (01:29 UTC): "Did u finish ur audit of all agent interactions and messages and all conversations with everybody through email and text, and live chat, so that you can figure out What processes should be changed and how to improve the agents."
+- Owner (01:30 UTC): "Well, also just like fixed tonality and like how useful it is and how good it is at closing, and just any other issues you might see in the conversations."
+- Found: the daily reader read only what an agent wrote. Most step-ins were about a car that is back or ready, which no agent could see in one place.
+- Rule: every conversation of the day before is read, also one a person answered or nobody did. It is scored on tone, use and leading to a booking; a step-in gets a cause; what we still owe the customer goes to an agent the same morning. Every run starts with today's and tomorrow's pickups and returns. A car that is late is chased from 12 hours before its next pickup.
+- Proof: built, not live: supabase/migrations/8007_req1556_agents_do_it_without_a_person.sql, office-agent/review.mjs, web/src/features/agents/AgentReview.tsx, office-agent/briefs/sales.md (what closed, and what lost them)
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1556), supabase/tests/99_overdue_returns.sql (REQ-1556), office-agent/review.test.mjs
+- Done when: live, Agent desk, Review shows each day who wrote to customers and why a person stepped in, and the number of step-ins falls week over week.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8007')
+
+### REQ-1557 Customers are answered by code, then the website's AI, then the agents (Jan 2 2027)
+- Status: in progress
+- Asked: Jan 2 2027 01:31 UTC (the owner)
+- Owner: "I want to make sure that the agent's communication with clients over email and WhatsApp and text and live chat isn't being done through your usage, and that the agents are actually working through the SDK and through the code first, website AI, and then SDK model properly."
+- Found: a renter with a booking went from code straight to an agent, and a message in the portal straight to an agent. The website's AI answered almost nothing.
+- Rule: the website's AI gets a renter's plain question with the facts of their booking. An answer with a day, a time or an amount that is not on the booking is not sent. Money, a change, a fault, an arrival or a complaint is an agent's. The portal takes the same steps. An answer written with an Admin key is counted apart.
+- Proof: built, not live: supabase/migrations/8008_req1557_portal_messages_code_first.sql, web/src/features/chat/agent.ts (ownAiAnswer), web/src/server/auto-reply.ts
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1557), web/src/features/chat/rules.test.ts (REQ-1557)
+- Done when: live, the day table shows answers of the website's AI to renters with a booking, and none from an Admin key.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8008')
+
+### REQ-1561 What a person tells a customer once, every agent knows from then on (Jan 2 2027)
+- Status: in progress
+- Asked: Jan 2 2027 01:50 UTC (the owner)
+- Owner: "A great example of how the agents should be learning from each time they're interfering is instructions about how to get the cars, or that, we're at the unit in the back, and that, when they're bringing the car back, then that's the end time of the booking, or it should be marked as returned, or responses regarding deposits and how it takes time because we have to check for tickets and tolls with the cities, and that doesn't happen on weekends. It's because we have to wait for the tickets to show up in the system, and that takes a few days, and then sending back the deposit also takes a few days. All of these things, amongst many other details as well, have just been regularly talked about. The agents should be looking at that stuff and learning about how they should respond in the future and what they should say next. Anytime we interfere, they should be learning from the interference and not just looking at it and saying, oh, cool. I don't want to have to repeatedly say things again and again and again. I want it to be a thing that is permanently remembered by these agents."
+- Owner (02:03 UTC): "when you're building this stuff, make sure you're building it for all Almash builds, so we don't have to redo all of this from scratch with all of this new logic and whatever."
+- Found: the learning of Dec 31 (REQ-1504) read only a text typed after an agent's own text, refused any sentence with deposit, refund, free or a long number, kept 20 rules an agent and dropped the oldest, and never reached the other agents or the website.
+- Rule: one list of questions and answers for every agent and the website's AI. Nothing leaves it by itself. Each morning what a person told a customer and is not on it is added. A price, a favour, a refund, a promise, a code, where a key lies or a name never is. An answer that disagrees with the list waits for an Admin, asked once. Something a person had to say although it was on the list counts as a fault. An Admin sees, adds and takes away lines in Agent desk, Knowledge.
+- Rule: each week the agents answer the questions of the list and a stronger model marks them. What was wrong is asked again the next day.
+- Rule: a line needs the person's own words, found in that day's conversation; a customer's words teach nothing. The agents use a new line at once, the website a week later. What an Admin took away does not come back by itself.
+- Rule: the logic names no business. The answers are data in one block at the end of 8013, and what the reader asks is in office-agent/business.json, so another business brings its own.
+- Found (replay, Jan 2 2027): 26 questions that our team had to answer, in the customers' words, each answered by the agents' model with the old instructions and with the new list, marked without knowing which was which: 4 right before, 22 right after.
+- Proof: built, not live: supabase/migrations/8013_req1561_what_our_team_says_is_remembered.sql, office-agent/review.mjs (taught, quiz), web/src/features/agents/AgentKnowledge.tsx, web/src/server/chat.ts (known)
+- Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1561), office-agent/review.test.mjs (REQ-1561), office-agent/agent.test.mjs (REQ-1561)
+- Done when: live, something a person told a customer is on the list the next morning with nobody asking, and the weekly test shows its mark.
+- Live check: sql select (select count(*) from agent_knowledge where status = 'active') > 20

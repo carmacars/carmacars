@@ -832,6 +832,9 @@ export async function sendBookingMessage(number: string, body: string): Promise<
   try {
     const { userId, b } = await mine(number);
     await rpc('renter_send_message', { p_booking: b.id, p_by: userId, p_body: t }, SR);
+    // REQ-1557: the same steps as a text: code, then the website's AI; what neither is sure of is the agent's (the To do is open already)
+    const { after } = await import('next/server'), { email } = await requireUser(bookingPath(number));
+    if (email) after(async () => { await (await import('@/server/auto-reply')).autoReply('portal', email, t, { ownOnly: true, booking: b.id }); });
     refresh(number);
     return { ok: true, data: null };
   } catch (e) { return fail(dbMessage(e)); }

@@ -812,8 +812,8 @@ test('REQ-1497: every run starts with our cars, and "that car is not free" never
     assert.ok((await say()).result);
   } finally { delete process.env.CARMA_CARS; }
   const src = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8');
-  assert.match(src, /return \[torontoNow\(\), cars, `ESCALATION/);
-  assert.match(src, /prompt\(n\.item, role, n\.cars\), dir, n\.cars\b/);
+  assert.match(src, /return \[torontoNow\(\), knowledgeWords\(knowledge\), cars, `ESCALATION/);
+  assert.match(src, /prompt\(n\.item, role, n\.cars, n\.knowledge\), dir, n\.cars\b/);
 });
 
 test('REQ-1505: a person who wrote keeps the customer for two hours; their newer question opens it after 30 minutes', async () => {
@@ -841,15 +841,9 @@ test('REQ-1506: no message tells a renter to stop driving or calls a brake probl
   for (const yes of ['Thanks for letting us know, we will check it at the return.', 'A person is looking at the brake light now.', "You can't drive it into the United States."]) assert.equal(carTalk(yes), null, yes);
 });
 
-test('REQ-1504: once a day an agent turns staff corrections into rules, and they travel with its work', async () => {
-  const { learn, parseLessons } = await import('./agent.mjs');
-  assert.deepEqual(parseLessons('x\nLESSONS [{"key":"a","lesson":"Agree what staff can."},{"key":"zz","lesson":"made up"}]', [{ key: 'a' }]), [{ key: 'a', lesson: 'Agree what staff can.' }]);
-  const calls = [], call = async (role, op, args) => { calls.push(op); return op === 'lesson_pairs' ? { pairs: [{ key: 'a' }] } : { saved: args.lessons.length }; };
-  const run = async () => ({ code: 0, out: 'LESSONS [{"key":"a","lesson":"Agree what staff can."}]' });
-  const opts = { now: new Date('2031-12-31T15:00:00Z'), call, run };
-  assert.equal(await learn('cs', {}, opts), true);
-  assert.equal(await learn('cs', {}, opts), false, 'once a day');
-  assert.equal(await learn('finance', {}, opts), false, 'only the customer agents');
-  assert.deepEqual(calls, ['lesson_pairs', 'lesson_save']);
-  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /system\(role, n\.label, n\.note, hb\.text, n\.lessons\)/);
+test('REQ-1561: what our team tells customers is at the top of every run', () => {
+  const src = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8');
+  assert.match(src, /prompt\(n\.item, role, n\.cars, n\.knowledge\)/);
+  assert.match(src, /system\(role, n\.label, n\.note, hb\.text, n\.lessons\)/);
+  assert.match(src, /\[torontoNow\(\), knowledgeWords\(knowledge\), cars,/);
 });
