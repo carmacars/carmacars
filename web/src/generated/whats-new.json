@@ -381,6 +381,7 @@
    "summary": "Owners sign their agreement before any car comes over, card payments move to a new Canadian card processor with e-Transfer whenever cards are off, field expenses say whose money paid, and every car is shown in one studio look whose renders now actually finish.",
    "sections": {
     "renters": [
+     "Your booking pages say each step once, and the button in your offer email opens your offer even before you have a password",
      "Renting because of an accident? The booking form shows no prices or discounts: your insurer pays for the rental",
      "Checkout now fills in your card and licence details when we already have them, so you only check and save.",
      "With your credit card's coverage, the rental and deposit are paid by that card. Choosing e-Transfer or debit switches you to the Protection Plan, and you see the new total first.",
@@ -486,6 +487,7 @@
      "Supplier receipts sent by email wait in Vendor invoices to sort; a company bill that failed or is overdue is a Finance To do"
     ],
     "staff": [
+     "A booking page says each thing once: what is left to do, and why the answer buttons are off",
      "When the last day an insurer authorized changes, the agent texts the renter; you do not need to",
      "On a booking with credit card coverage, change the coverage to the Protection Plan before you record an e-Transfer, cash or a debit payment.",
      "A booking marked \"do not email\" now says so when you reply. Tick Email this reply anyway to send that one reply by email",
@@ -2323,12 +2325,21 @@
    "sections": {
     "staff": [
      "Check-in and check-out: a new damage always gets its own number, and its close-up is asked for once.",
+     "A booking page says each thing once: why the answer buttons are off, whether the car is available, and what is left to do.",
      "One-time extras are not charged again when a renter extends. The extend page and the booking show the right price.",
      "A field job alert opens that job, finished or cancelled too. All field jobs is one tap away.",
      "An alert about a waiting email opens that email with its words and the buttons to tie it to a booking.",
      "An agent writes to your caller after the call with what was agreed. Text them yourself and the agent waits two hours.",
      "To dos that are settled or too old to act on close by themselves within the hour, each with the reason.",
-     "The Protection Plan can no longer be put on a booking with a driver younger than 19 or older than 75. Use their own policy (OPCF 27) or credit card coverage."
+     "The Protection Plan can no longer be put on a booking with a driver younger than 19 or older than 75. Use their own policy (OPCF 27) or credit card coverage.",
+     "Field jobs opens faster. The missing check-ins show the newest 30 first. Press Show all for the rest.",
+     "Leads open faster."
+    ],
+    "renters": [
+     "Your booking pages say each step once and stop asking for what you have already sent.",
+     "The button in your offer email opens your offer even before you have a password.",
+     "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend.",
+     "The request form offers the Protection Plan only when every driver is 19 to 75 at pickup, and says so."
     ],
     "admins": [
      "An added day no longer includes one-time extras such as flowers or a full tank, or a delivery typed in as \"Other charge\".",
@@ -2344,11 +2355,13 @@
      "The Protection Plan can no longer be put on a booking with a driver younger than 19 or older than 75.",
      "A card hold that ended is marked settled by itself after 14 days when nothing is owed.",
      "A signature check that got no answer is tried again before it asks you.",
+     "Calendar, Bookings and Leads open faster when there is a lot in them.",
+     "Field jobs: the missing check-ins show the newest 30 first. Press Show all for the rest.",
+     "A page that a browser extension changed no longer opens a \"Website crash\" To do. A fault of the site still does.",
      "To do: each part shows its first five lines; press Show more for the rest."
     ],
-    "renters": [
-     "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend.",
-     "The request form offers the Protection Plan only when every driver is 19 to 75 at pickup, and says so."
+    "owners": [
+     "Cars > Bookings and your rental history open faster."
     ]
    }
   }
