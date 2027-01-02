@@ -31,6 +31,9 @@ const schema = z.object({
   AIRWALLEX_WEBHOOK_SECRET: z.string().optional(),
   /** REQ-741: prod (live) or demo (the sandbox). */
   AIRWALLEX_ENV: z.enum(['prod', 'demo']).default('prod'),
+  /** REQ-1552: PostGrid (postgrid.com > Print & Mail > Settings > API keys), which prints and mails the cheques for city tickets.
+   *  The live key; unset: no cheque is ever sent. */
+  POSTGRID_API_KEY: z.string().optional(),
   /** Signs links that act without a session (additional drivers' signing links, upload tickets, local storage links). */
   LINK_SIGNING_KEY: z.string().min(32).optional(),
   /** r2: S3 API with R2_* keys; r2-binding: the Worker's R2 bindings (signed links through /api/storage);

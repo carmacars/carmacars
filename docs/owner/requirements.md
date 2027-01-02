@@ -14023,7 +14023,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7342')
 
 ### REQ-1552 The Finance agent pays tickets by itself, for good (Jan 1 2027)
-- Status: not started
+- Status: in progress
 - Asked: Jan 1 2027 22:38 UTC (the owner, in the WhatsApp group)
 - Owner: "Figure out a permanent solution to this so the finance agent can pay tickets"
 - Owner (Jan 2 2027, 01:25 UTC): "You need to be able to pay by card, whether that means I give you a dedicated card or I set up like a saved card on file, whatever it is, just figure it out. I'll give you the card and you can get this done."
@@ -14036,8 +14036,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Facts on cards for agents (read Jan 2 2027): agent payments by Visa and Mastercard in Canada are tests with the banks, with no sign-up for us. Agentcard Vault uses the owner's own card with the number hidden, but pays without a tap in US dollars only and has to drive the browser, where the city runs a bot check. Ramp's agent cards are in early access, Canada not stated. Airwallex Issuing is still off for our key. No fleet account, bank payee or transfer to the renter was found for the city. The 407 takes pre-authorized debit with no person after the setup. None of these pays the city by card without a person.
 - Owner (Jan 2 2027, 01:33 UTC): "I'm sure there's a way that you can pay using the Airwallex card."
 - Facts on Airwallex (read Jan 2 2027): its bill payments reach about 5,240 Canadian billers straight from our wallet. 407 ETR is one (REQ-1554). For Toronto, Brampton, Mississauga, Vaughan and Richmond Hill the list has taxes or utilities only, no parking. An Airwallex card works on the city's page only when a person pays there.
-- Recommended (Jan 2 2027): a staff member pays each ticket from a To do with the link, the number, the amount and the due date, on a low-limit card the owner gives once; the site does the matching, the billing, the reminders and the record. The other choice is a mailed cheque with no person, for a ticket with about 8 business days left. The 407 by pre-authorized debit.
-- Proof: not built: the owner has to choose between the two ways (asked Jan 2 2027); facts read on the issuers' pages that day
+- Facts (read Jan 2 2027, 04:15 to 06:00 UTC): a mailed cheque by API (PostGrid) is the only way found that pays a city with no person: about US$1.18 to 2.57 a cheque, no monthly fee on its free plan, about 2 business days to print, then Canada Post. The city counts the day it arrives. Checking: no city has a fleet feed or a bulk search, and Toronto's search needs a person, so notices are read as they reach us.
+- Recommended (Jan 2 2027, replaces "a staff member pays"): one setup. Notices reach the site by email (a mailbox that scans our post, or staff) and by the renter's photo at the return, and read themselves. A ticket that passes every check is paid by a mailed cheque. A ticket with under 8 business days left is a person's.
+- Proof: built, switched off: supabase/migrations/8033_req1552_city_tickets_by_mailed_cheque.sql, supabase/migrations/8034_req1552_ticket_notices_read_themselves.sql, web/src/server/city-pay.ts, web/src/server/ticket-intake.ts, /admin/money-auto. No cheque was ever sent and no notice was ever emailed. Needs the owner: a PostGrid account with our bank account and its key, the limits, and the mailbox.
+- Test: supabase/tests/99_r50h2_tolls_407.sql and supabase/tests/99_r50h2_expense_receipts.sql (REQ-1552 lines), web/src/server/payout-steps.test.ts, web/src/lib/deploy-scripts.test.ts
 - Done when: on the live site a ticket within the limit is paid by the Finance agent without a person, the payment is on its notice, and each refusal is tested.
 
 ### REQ-1554 The 407 bill is paid from the Airwallex wallet (Jan 2 2027)

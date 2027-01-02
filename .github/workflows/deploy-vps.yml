@@ -140,6 +140,8 @@ jobs:
       AIRWALLEX_CLIENT_ID: ${{ secrets.AIRWALLEX_CLIENT_ID }}
       AIRWALLEX_API_KEY: ${{ secrets.AIRWALLEX_API_KEY }}
       AIRWALLEX_WEBHOOK_SECRET: ${{ secrets.AIRWALLEX_WEBHOOK_SECRET }}
+      # REQ-1552: the cheques for city tickets; unset: none is sent
+      POSTGRID_API_KEY: ${{ secrets.POSTGRID_API_KEY }}
       # Google Wallet (queue 240): kept in the vault as deploy_google_wallet_* by supabase.sh secrets; unset: the vault's copy is used
       GOOGLE_WALLET_ISSUER_ID: ${{ secrets.GOOGLE_WALLET_ISSUER_ID }}
       GOOGLE_WALLET_SA_EMAIL: ${{ secrets.GOOGLE_WALLET_SA_EMAIL }}

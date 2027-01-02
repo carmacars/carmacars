@@ -11323,11 +11323,11 @@
   "id": "REQ-1552",
   "title": "The Finance agent pays tickets by itself, for good (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Jan 1 2027 22:38 UTC (the owner, in the WhatsApp group)",
   "done_when": "on the live site a ticket within the limit is paid by the Finance agent without a person, the payment is on its notice, and each refusal is tested.",
-  "reason": "not built: the owner has to choose between the two ways (asked Jan 2 2027); facts read on the issuers' pages that day",
-  "test": ""
+  "reason": "built, switched off: migrations/8033_req1552_city_tickets_by_mailed_cheque.sql, migrations/8034_req1552_ticket_notices_read_themselves.sql, web/src/server/city-pay.ts, web/src/server/ticket-intake.ts, /admin/money-auto. No cheque was ever sent and no notice w...",
+  "test": "supabase/tests/99_r50h2_tolls_407.sql and supabase/tests/99_r50h2_expense_receipts.sql (REQ-1552 lines), web/src/server/payout-steps.test.ts, web/src/lib/deploy-scripts.test.ts"
  },
  {
   "id": "REQ-1554",

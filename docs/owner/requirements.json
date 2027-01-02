@@ -18829,13 +18829,13 @@
     "id": "REQ-1552",
     "title": "The Finance agent pays tickets by itself, for good (Jan 1 2027)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Jan 1 2027 22:38 UTC (the owner, in the WhatsApp group)",
     "owner_quote": "\"Figure out a permanent solution to this so the finance agent can pay tickets\"",
     "rule": "no agent or thread types a card number, and no site block is worked around. The owner connects the payment source once. The checks are code, each with a test: a limit per ticket and per week, the ticket matches a car and a rental, its notice is on file, never twice for one notice, each payment recorded on its notice. Nothing pays for real before the owner approves the way and its limit.",
     "done_when": "on the live site a ticket within the limit is paid by the Finance agent without a person, the payment is on its notice, and each refusal is tested.",
-    "proof": "not built: the owner has to choose between the two ways (asked Jan 2 2027); facts read on the issuers' pages that day",
-    "test": null,
+    "proof": "built, switched off: supabase/migrations/8033_req1552_city_tickets_by_mailed_cheque.sql, supabase/migrations/8034_req1552_ticket_notices_read_themselves.sql, web/src/server/city-pay.ts, web/src/server/ticket-intake.ts, /admin/money-auto. No cheque was ever sent and no notice was ever emailed. Needs the owner: a PostGrid account with our bank account and its key, the limits, and the mailbox.",
+    "test": "supabase/tests/99_r50h2_tolls_407.sql and supabase/tests/99_r50h2_expense_receipts.sql (REQ-1552 lines), web/src/server/payout-steps.test.ts, web/src/lib/deploy-scripts.test.ts",
     "live_checks": []
   },
   {

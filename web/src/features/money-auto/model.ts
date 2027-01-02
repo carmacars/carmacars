@@ -33,3 +33,9 @@ export function billSays(v: BillPayView): string {
   if (!failed.length) return 'goes next';
   return failed.length === 1 && failed[0]!.k === 'new' ? 'it may have been paid by hand before, so it waits for you' : `held, not met: ${failed[0]!.label}`;
 }
+
+// REQ-1552: city tickets paid by a cheque that PostGrid prints and mails.
+export interface CityTicket { id: string; notice: string | null; amount_cents: number; due_on: string | null; status: 'claimed' | 'sent' | 'mailed' | 'failed' | null; why: string | null }
+export interface CityPayView { on: boolean; item_cap_cents: number; week_cap_cents: number; bank_last4: string | null; tickets: CityTicket[] }
+export const CHEQUE_STATUS = { claimed: 'being sent', sent: 'cheque being printed', mailed: 'cheque mailed', failed: 'cheque not sent, see the To do' } as const;
+export const citySays = (v: CityPayView, x: CityTicket): string => (x.status ? CHEQUE_STATUS[x.status] : !v.on ? 'a person pays it' : x.why ? `a person pays it, not met: ${x.why.split('; ')[0]}` : 'goes next');

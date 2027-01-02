@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { beneficiaryBody, cadWallet, createPayee, refusalIsFinal, transferBody, type PayoutClaim } from './payout-steps.ts';
 import { airwallexPayoutsApi, fakePayoutsApi, PAYOUTS_API_VERSION } from '../integrations/payments/airwallex-payouts.ts';
+import { chequeBank, chequeBody, chequeFrom, outcomeOfCheque } from './city-pay-steps.ts';
 import { billBeneficiary, billTransfer, interacBeneficiary, interacTransfer, outcomeOfTransfer, type AutoClaim } from './money-auto-steps.ts';
 
 const claim = (over: Partial<PayoutClaim> = {}): PayoutClaim => ({
@@ -137,4 +138,19 @@ test('REQ-1554: a 407 bill goes to biller 990006 for our account, in dollars, wi
   const t = billTransfer(c);
   assert.deepEqual([t.request_id, t.beneficiary_id, t.transfer_amount, t.source_currency, t.transfer_currency], ['cc_bill_1', 'ben1', '81.63', 'CAD', 'CAD']);
   for (const bad of [0, -5, 1.5]) assert.throws(() => billTransfer({ ...c, amount_cents: bad }), /No amount/);
+});
+
+test('REQ-1552: a cheque names the city, our address and the violation number; only a live, mailed one counts', () => {
+  const from = chequeFrom({ name: 'Test Inc.', address: '1 Test Street, Unit D, Toronto, ON M1M1M1, Canada' })!;
+  assert.deepEqual(from, { companyName: 'Test Inc.', addressLine1: '1 Test Street', addressLine2: 'Unit D', city: 'Toronto', provinceOrState: 'ON', postalOrZip: 'M1M 1M1', countryCode: 'CA' });
+  for (const address of [null, '1 Test Street, Toronto', 'Toronto, ON M1M 1M1']) assert.equal(chequeFrom({ name: 'Test Inc.', address }), null);
+  const c = { ok: true as const, send_id: 's1', amount_cents: 9039, bank_id: 'bank_1', notice: 'PQ123456', to: { name: 'City', line1: 'Box 1', line2: null, city: 'Toronto', postal: 'M5W 5W5' } };
+  const b = chequeBody(c, from) as Record<string, unknown>;
+  assert.deepEqual([b.amount, b.currencyCode, b.memo, b.bankAccount, b.metadata], [9039, 'CAD', 'Violation PQ123456', 'bank_1', { send: 's1' }]);
+  for (const bad of [0, 1.5, 50_001]) assert.throws(() => chequeBody({ ...c, amount_cents: bad }, from), /No amount/);
+  assert.deepEqual(['ready', 'printing', 'processed_for_delivery', 'completed', 'cancelled'].map((status) => outcomeOfCheque({ live: true, status }).status), ['sent', 'sent', 'mailed', 'mailed', 'failed']);
+  assert.equal(outcomeOfCheque({ live: false, status: 'completed' }).status, 'failed');
+  const ca = { id: 'b', live: true, bankCountryCode: 'CA' };
+  assert.equal(chequeBank([ca, { ...ca, bankCountryCode: 'US' }]), ca);
+  for (const bad of [[], [ca, ca], [{ ...ca, live: false }]]) assert.equal(typeof chequeBank(bad), 'string');
 });

@@ -5,7 +5,7 @@ import { Appear, Badge, Card, Chip, Field, Small, Wrap } from '@/ui/kit';
 import { Stat, Stats } from '@/ui/investor';
 import { space, type } from '@/theme';
 import type { ClientComp } from '../types';
-import { billLimits, billSays, KIND, RAIL, type AutoRow, type BillPayView, type Mode, type MoneyAutoView } from '../../../../../../web/src/features/money-auto/model.ts';
+import { billLimits, billSays, citySays, KIND, RAIL, type AutoRow, type BillPayView, type CityPayView, type Mode, type MoneyAutoView } from '../../../../../../web/src/features/money-auto/model.ts';
 import { Btn, More, Msg, refusal, useMoneyAct, useRun, type MsgState } from './parts';
 import { money as cents } from '@/logic/format';
 import { when } from '../ops/_kit';
@@ -112,6 +112,38 @@ export const BillPay: ClientComp<{ v: BillPayView }> = ({ p: { v }, ctx }) => {
         </More>
       ) : null}
       {v.on && b && !b.status ? <More label="Every check">{b.checks.map((c) => <Text key={c.k} style={type.small}>{c.ok ? '✓' : c.wait ? '…' : '✗'} {c.label}</Text>)}</More> : null}
+    </Card>
+  );
+};
+
+// REQ-1552: city tickets by mailed cheque. Mirrors web/src/features/money-auto/CityPay.tsx.
+export const CityPay: ClientComp<{ v: CityPayView }> = ({ p: { v }, ctx }) => {
+  const { fn } = useMoneyAct();
+  const [busy, run] = useRun();
+  const [msg, setMsg] = useState<MsgState>(null);
+  const [item, setItem] = useState(v.item_cap_cents ? String(v.item_cap_cents / 100) : '');
+  const [week, setWeek] = useState(v.week_cap_cents ? String(v.week_cap_cents / 100) : '');
+  const act = (city: Record<string, unknown>) => run(async () => {
+    const r = await fn('money.autoRelease', { city });
+    setMsg(r.ok ? null : { ok: false, text: refusal(r) });
+    if (r.ok) ctx.reload();
+  });
+  const limits = billLimits(item, week);
+  return (
+    <Card testID="city-pay">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <Text style={[type.label, { flex: 1 }]}>City tickets by mailed cheque</Text>
+        <Badge label={v.on ? 'On' : 'Off'} tone={v.on ? 'ok' : 'muted'} />
+      </View>
+      {v.tickets.length ? v.tickets.map((x) => <Small key={x.id}>{`${x.notice ?? 'No number'}, ${cents(x.amount_cents)}, due ${x.due_on ?? 'not read'}: ${citySays(v, x)}`}</Small>) : <Small>No ticket is waiting.</Small>}
+      <Msg msg={msg} />
+      {v.on ? <Btn label="Turn off" kind="ghost" busy={busy} onPress={() => act({ act: 'off' })} /> : (
+        <More label="Turn on">
+          <Field label="Limit for one ticket ($)" value={item} onChangeText={setItem} keyboardType="decimal-pad" />
+          <Field label="Limit for a week ($)" value={week} onChangeText={setWeek} keyboardType="decimal-pad" />
+          <Btn label="Turn on" busy={busy} disabled={!limits} onPress={() => act({ act: 'on', item_cap_cents: limits!.item_cap_cents, week_cap_cents: limits!.month_cap_cents })} />
+        </More>
+      )}
     </Card>
   );
 };

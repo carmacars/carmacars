@@ -21,6 +21,8 @@ CI check: `node scripts/check-services.mjs` (allow list: `scripts/services-allow
 - Approvals found in the rent@ Services folder (Dec 12 read): Apple Developer Program (Dec 6) and App Store Connect API access (Dec 6, builds reach TestFlight); Twilio Business Profile approved (Dec 6); Quo US carrier registration for texting US numbers, received Dec 6 (approval not seen yet); Google Cloud paid account (Nov 14); Google Business Profile account live (Sep 17). Not approved yet: TikTok audit, Quo US registration.
 - WhatsApp on our own number: Telnyx, for WhatsApp only (REQ-1536, the owner's choice on Jan 1 2027: no monthly fee, a small fee a message on top of Meta's). Code: web/src/integrations/whatsapp.ts. Calls and texts stay with Quo and Twilio.
 
+- Mailed cheques for city tickets: PostGrid Print & Mail (REQ-1552, Jan 2 2027). Built, off: no account yet, the owner opens it and pastes the key (repository secret POSTGRID_API_KEY). Code: web/src/integrations/payments/postgrid.ts. Used for nothing else.
+
 ## Not used (remove, never add)
 - Vercel, for any brand.
 - The Claude or Anthropic API on the site or in CI (the CI review above uses the subscription; only the office role agents above use an API key, on the plan's credits), the Gemini API or any paid Google AI.
