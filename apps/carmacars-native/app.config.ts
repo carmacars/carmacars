@@ -24,9 +24,9 @@ const APP_LINK_PATHS = ['/cars', '/account', '/owner', '/staff', '/admin', '/app
   '/reset-password', '/link-expired', '/two-step', '/verify', '/careers/book', '/careers/interview', '/careers/sales-yes', '/call/i', '/pay/', '/review/', '/returned/',
   '/sign/', '/gift-cards/card', '/meet/', '/unsubscribe'];
 // the phone's location questions (store review reads these): what it is for, and never off duty
-// REQ-844: the microphone, for the team's video calls only (every plugin that asks gets the same sentence)
+// REQ-844, REQ-1122: the microphone, for voice messages, dictation and calls (every plugin that asks gets the same sentence)
 const CAMERA = 'CarmaCars uses the camera for your driver\'s licence, your selfie, and photos of the car at pickup and return.';
-const MIC = 'CarmaCars uses the microphone when you join a team call, a meeting or an interview.';
+const MIC = 'CarmaCars uses the microphone when you record a voice message or dictate, and for calls, meetings and interviews.';
 const LOC_IN_USE = 'CarmaCars uses your location to clock staff in and out at the car, to record where an agreement was signed, and to show you on the team\'s live map only while you are on shift or on a job, or around your pickup or return.';
 const LOC_ALWAYS = 'CarmaCars staff keep sharing their location with the team\'s live map while on shift or on an active job, also with the app closed. It is never taken off duty, and you can turn it off in Profile, Location on the live map.';
 
@@ -82,9 +82,12 @@ const config: ExpoConfig = {
       NSPrivacyCollectedDataTypes: [
         ...['NSPrivacyCollectedDataTypeName', 'NSPrivacyCollectedDataTypeEmailAddress', 'NSPrivacyCollectedDataTypePhoneNumber', 'NSPrivacyCollectedDataTypePhysicalAddress',
           'NSPrivacyCollectedDataTypePhotosorVideos', 'NSPrivacyCollectedDataTypeSensitiveInfo', 'NSPrivacyCollectedDataTypeOtherUserContent', 'NSPrivacyCollectedDataTypeUserID',
-          'NSPrivacyCollectedDataTypePurchaseHistory', 'NSPrivacyCollectedDataTypePaymentInfo', 'NSPrivacyCollectedDataTypePreciseLocation', 'NSPrivacyCollectedDataTypeDeviceID']
+          'NSPrivacyCollectedDataTypePurchaseHistory', 'NSPrivacyCollectedDataTypeAudioData', 'NSPrivacyCollectedDataTypePaymentInfo', 'NSPrivacyCollectedDataTypePreciseLocation', 'NSPrivacyCollectedDataTypeDeviceID']
           .map((t) => ({ NSPrivacyCollectedDataType: t, NSPrivacyCollectedDataTypeLinked: true, NSPrivacyCollectedDataTypeTracking: false,
-            NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'] }))
+            NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'] })),
+        // an error report (src/logic/report-error.ts) carries the screen and the app version, no account
+        { NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataTypeCrashData', NSPrivacyCollectedDataTypeLinked: false, NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'] }
       ],
       NSPrivacyAccessedAPITypes: [
         { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
@@ -104,7 +107,9 @@ const config: ExpoConfig = {
       'POST_NOTIFICATIONS', 'USE_BIOMETRIC', 'USE_FINGERPRINT', 'VIBRATE',
       // REQ-844: the microphone for video calls only (asked when a call starts)
       'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS'],
-    blockedPermissions: ['android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW'],
+    blockedPermissions: ['android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW',
+      // REQ-1122: nothing plays with the app closed, and Add to calendar opens the phone's own sheet: Google Play asks no declaration
+      'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'android.permission.READ_CALENDAR', 'android.permission.WRITE_CALENDAR'],
     intentFilters: [{
       action: 'VIEW', autoVerify: true, category: ['BROWSABLE', 'DEFAULT'],
       data: [SITE, `www.${SITE}`].flatMap((host) => APP_LINK_PATHS.map((pathPrefix) => ({ scheme: 'https', host, pathPrefix })))
