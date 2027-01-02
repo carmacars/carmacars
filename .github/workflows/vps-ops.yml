@@ -5,6 +5,8 @@ name: vps-ops
 #                        backups, the Storage files' copy, anything else) against R2's free 10 GB, wal-g's backup list, the retention in effect
 #                        (wal-g full backups kept; the logical backups' cleanup) and the retention that keeps the
 #                        projected total under 70% of the free tier
+#                        and (REQ-367) what fills the log and the disk: the last day's archived log by table, the largest tables,
+#                        uploaded files by bucket. Sizes, counts and names of tables, functions and jobs only
 #   apply-retention      the scripts of infra/vps/bin installed on the server (walg-base reads WALG_RETAIN_FULL from
 #                        walg.env), then the retention of backup-report's plan set on the server (walg.env,
 #                        backup/logical-keep-days) and the backups beyond it deleted now

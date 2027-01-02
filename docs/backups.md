@@ -9,7 +9,7 @@ and a restore of each backup is tested the same night. Free: GitHub Actions minu
 | --- | --- |
 | Workflow | `.github/workflows/backup.yml`: nightly at 07:23 UTC (backup and restore test), Mondays at 13:41 UTC (the weekly check); run by hand from Actions > backup > Run workflow (`backup` or `check`) |
 | Scripts | `scripts/backup/backup.sh` (dump, encrypt, upload, keep 30 days), `scripts/backup/restore-test.sh` (download, decrypt, restore into a scratch PostgreSQL, compare every table) |
-| What is in a backup | `pg_dump` 17, custom format, of the schemas `public`, `app`, `auth` (sign-in accounts), `storage` (the file records, not the files) and `supabase_migrations` (the migration history). Taken through the session pooler in one snapshot; every table's row count is read in that same snapshot |
+| What is in a backup | `pg_dump` 17, custom format (zstd since January 2, 2027, gzip before; `pg_restore` 16 or newer reads both), of the schemas `public`, `app`, `auth` (sign-in accounts), `storage` (the file records, not the files) and `supabase_migrations` (the migration history). Taken through the session pooler in one snapshot; every table's row count is read in that same snapshot |
 | Files | Storage bucket `backups` (private), `nightly/<UTC stamp>/`: `carmacars-<stamp>.dump.age.part01` (and more parts above 45 MB, the free plan's 50 MB file limit), `manifest.json` (table names, row counts, sizes, checksums, versions; no data), `restore-report.json` (the restore test's result) |
 | Encryption | age. The job encrypts to the public key in the vault secret `backup_age_recipient`. Only the private key, vault secret `backup_age_identity`, decrypts. The plain dump never leaves the runner |
 | Kept | the last 7 nights and each Sunday of the last 4 weeks (scripts/backup/keep.sh); the others are deleted by the nightly job |
@@ -28,7 +28,8 @@ Save the line that starts with `AGE-SECRET-KEY-` as "CarmaCars backup key". Neve
 
 **Uploaded files:** not in the database dump, but `infra/vps/bin/storage-backup` (timer `carmacars-storage-backup`, 06:50 UTC) copies
 them every night to the same R2 bucket (`storage/current`, encrypted, incremental; deletions kept 14 days in `storage/trash`). The
-Admin Usage line "Backups (Cloudflare R2)" is that whole bucket. **Not in the dump:** the vault's secrets (they are encrypted with the project's own key; the deploy's `deploy_*` secrets are entered
+Admin Usage line "Backups (Cloudflare R2)" is that whole bucket. Not copied: the stock photos and, since January 2, 2027, the `deploy-reports` bucket (test reports; the
+workflows make them again). **Not in the dump:** the vault's secrets (they are encrypted with the project's own key; the deploy's `deploy_*` secrets are entered
 again), the scheduled jobs (the deploy schedules them) and the Edge Functions (deployed from this repository).
 
 ## The copy on Google Drive (REQ-1410)
@@ -168,8 +169,8 @@ point-in-time recovery) in the R2 backup bucket, free up to 10 GB. In October 20
 | Setting | Before | Now | Where |
 | --- | --- | --- | --- |
 | `wal_compression` | `on` (pglz) | `lz4` (`PG_WAL_COMPRESSION`; `on` is the fallback) | `infra/vps/supabase/docker-compose.yml`, `defaults.env` |
-| `checkpoint_timeout` | 5 min (Postgres default) | 15 min (`PG_CHECKPOINT_TIMEOUT`) | same |
-| `max_wal_size` | 4 GB | 4 GB (unchanged; room for 15 minutes between checkpoints) | `defaults.env` |
+| `checkpoint_timeout` | 5 min (Postgres default), then 15 | 60 min (REQ-367, January 2, 2027) | `docker-compose.yml` |
+| `max_wal_size` | 4 GB | 4 GB (unchanged; an hour writes well under 1 GB) | `defaults.env` |
 | `archive_timeout` | 5 min | 5 min (unchanged: at most 5 minutes of changes can be lost) | `docker-compose.yml` |
 | Base backups | a full backup every night, 7 kept | a full backup once a week and a delta the other nights (`WALG_DELTA_MAX_STEPS=6`); the newest 7 kept (`WALG_RETAIN_FULL`) with the full they start from | `infra/vps/bin/walg-base`, `bin/backup-configure` |
 | WAL kept | from the oldest of 7 full backups | from the oldest backup kept: 7 to 13 days | wal-g `delete retain FIND_FULL` |
@@ -177,7 +178,7 @@ point-in-time recovery) in the R2 backup bucket, free up to 10 GB. In October 20
 After every checkpoint Postgres writes the whole page the first time it changes ("full-page image"); most of the WAL is
 these images. Fewer checkpoints means fewer images, and lz4 makes each one smaller. Expected: WAL down to about a
 third to a half (roughly 0.8 to 1.2 GB a day before wal-g's own zstd), base backups from 7 full copies to 1 or 2 plus
-small deltas. A crash restart replays up to 15 minutes of WAL instead of 5 (seconds at this volume).
+small deltas. A crash restart replays up to an hour of WAL (about 75 MB, seconds).
 
 ### Applying it on the server (by hand, in a quiet hour; not during the 06:10 UTC base backup)
 
@@ -193,7 +194,7 @@ small deltas. A crash restart replays up to 15 minutes of WAL instead of 5 (seco
    ```sql
    select name, setting, unit from pg_settings
     where name in ('wal_compression', 'checkpoint_timeout', 'max_wal_size', 'archive_mode', 'archive_command');
-   -- wal_compression lz4 (or on), checkpoint_timeout 900 s, max_wal_size 4096 MB, archive_mode on
+   -- wal_compression lz4 (or on), checkpoint_timeout 3600 s, max_wal_size 4096 MB, archive_mode on
    select pg_stat_reset_shared('wal');   -- then the next day:
    select pg_size_pretty(wal_bytes) as wal_per_day, wal_fpi as full_page_images, stats_reset from pg_stat_wal;
    select archived_count, failed_count, last_failed_time from pg_stat_archiver;   -- failed_count stays 0
@@ -203,6 +204,17 @@ small deltas. A crash restart replays up to 15 minutes of WAL instead of 5 (seco
    journal says so: `journalctl -u carmacars-walg-base -n 20`. `walg backup-list` shows names with `_D_` for deltas.
 5. A week later run vps-ops `backup-report` (WAL per day, full and delta counts, the projection), and
    `apply-retention` if the plan is lower than 7 / 30. `walg-restore-test` restores LATEST, delta chains included.
+
+### Measured January 2, 2027 (REQ-367)
+
+- The log: 0.87 to 0.96 GB a day in the bucket over the last 6 full days (1.76 GB before wal-g packs it), from 2.85 GB in December. 1.16 GB
+  of the 1.76 GB is whole pages written after a checkpoint; the same day with a checkpoint every 60 minutes has 0.83 GB.
+- The bucket: 40.7 GB. Nightly database copies 14.4 (10 of them), uploaded files 10.9 and their trash 1.6, the log 7.6, base backups 6.2.
+- **7 GB cannot be reached**: the uploaded files alone take 10.9 GB. The owner's choice of December 4 (pay, keep the history) stands.
+- wal-g really keeps the newest 2 backups of either kind: the morning after a weekly full backup only one day of log is left, and it grows to
+  about 8 days before the next one. Further back: the nightly copies.
+
+vps-ops `backup-report` prints all of this again (`infra/vps/scripts/wal-report.sh`: the last day's log by table).
 
 ## Retention since November 6, 2026 (0320): applied every night
 

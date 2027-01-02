@@ -522,6 +522,13 @@ select test.eq('15 a place with no landing page keeps all its rental pages in bo
 
 -- 7933: fewer pages offered to Google is one To do, told once
 select app.sitemap_rows_refresh();
+-- REQ-367 (8038): a second run with nothing new touches no row (a lock on a row also goes to the log: it shows as xmax)
+select app.sitemap_priority_refresh(); select app.sitemap_priority_refresh(); select app.vehicle_sitemap_files_refresh(); select app.vehicle_sitemap_files_refresh(); select app.sitemap_rows_refresh();
+select test.ok('REQ-367 the sitemap lists are filled, and an unchanged row is not touched again', (select count(*) > 0 and bool_and(xmax::text = '0') from app.sitemap_priority_cache)
+  and (select count(*) > 0 and bool_and(xmax::text = '0') from app.sitemap_rows_cache) and not exists (select 1 from app.vehicle_sitemap_paths_cache where xmax::text <> '0'));
+update app.sitemap_priority_cache set sort = -1 where path = '/car-rental/suv-rental/r1512-town-on'; delete from app.sitemap_rows_cache where path = (select min(path) from app.sitemap_rows_cache);
+create temp table r367 as select count(*) n from app.sitemap_rows_cache; select app.sitemap_priority_refresh(); select app.sitemap_rows_refresh();
+select test.ok('REQ-367 a changed row is put right and a missing one comes back', (select min(sort) > 0 from app.sitemap_priority_cache) and (select count(*) from app.sitemap_rows_cache) = (select n + 1 from r367));
 select test.eq('15 every kind of list is counted', (select string_agg(family, ',' order by family) from app.sitemap_counts_now() where urls > 0 and family in ('main list', 'site pages: landing', 'place pages: rental', 'place pages: sale')),
   'main list,place pages: rental,place pages: sale,site pages: landing');
 insert into app.sitemap_counts values ('2031-02-10', 'r1512 gone', 1000), ('2031-02-10', 'r1512 few', 9);

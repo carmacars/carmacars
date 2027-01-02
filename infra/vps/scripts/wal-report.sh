@@ -14,9 +14,6 @@ echo "== log written since the counters were reset"
 P "select stats_reset::date as since, round(extract(epoch from now() - stats_reset)::numeric / 86400, 1) as days, wal_records, wal_fpi as full_pages, pg_size_pretty(wal_bytes) as total, pg_size_pretty(wal_bytes / greatest(extract(epoch from now() - stats_reset)::numeric / 86400, 0.01)) as per_day from pg_stat_wal"
 P "select num_timed as timed_checkpoints, num_requested as requested, buffers_written, stats_reset::date from pg_stat_checkpointer"
 P "select archived_count, failed_count, stats_reset::date from pg_stat_archiver"
-echo "== log by statement: name, calls a day, MB a day, full pages a day"
-P "with i as (select greatest(extract(epoch from now() - stats_reset)::numeric / 86400, 0.01) d from pg_stat_statements_info), s as (select $NAME as fn, calls, wal_bytes, wal_fpi from pg_stat_statements) select fn, round(sum(calls) / max(d)) as calls, round(sum(wal_bytes) / max(d) / 1e6, 1) as mb, round(sum(wal_fpi) / max(d)) as fpi from s, i group by 1 having sum(wal_bytes) > 0 order by sum(wal_bytes) desc" 45
-P "select 'statement counters since', stats_reset::date, dealloc as evictions from pg_stat_statements_info"
 echo "== rows written per table a day: inserted, updated (in place), deleted"
 P "with d as (select greatest(extract(epoch from now() - coalesce(stats_reset, pg_postmaster_start_time()))::numeric / 86400, 0.01) d, coalesce(stats_reset::date::text, 'never reset') r from pg_stat_database where datname = current_database()) select schemaname || '.' || relname, round(n_tup_ins / d), round(n_tup_upd / d), round(n_tup_hot_upd / d) as hot, round(n_tup_del / d), d.r from pg_stat_all_tables, d where schemaname not like 'pg_toast%' order by n_tup_ins + n_tup_upd + n_tup_del desc" 45
 echo "== largest tables: total, table, indexes, toast, rows"
@@ -32,7 +29,6 @@ find "$V" -type f -printf '%P\t%s\t%TY-%Tm-%Td\n' | sed -E 's#^(stub/stub/|[^/]+
 echo "records: $(wc -l < "$known"), files: $(wc -l < "$disk")"
 awk -F '\t' -v K="$known" 'BEGIN { while ((getline l < K) > 0) k[l] = 1 } { split($1, a, "/"); t[a[1]]++; if (!($1 in k)) { n[a[1]]++; b[a[1]] += $2; if ($3 > d[a[1]]) d[a[1]] = $3 } } END { for (x in t) if (x ~ /^[a-z-]+$/) printf "%s | files %d | without a record %d | %.0f MB | newest %s\n", x, t[x], n[x], b[x] / 1e6, d[x] }' "$disk" | sort
 rm -f "$known" "$disk"
-docker inspect supabase-storage --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^(PG_QUEUE_ENABLE|STORAGE_BACKEND|TUS_[A-Z_]*|IMAGE_TRANSFORMATION_ENABLED)=' || true
 echo "== the visit records of REQ-367: rows by choice, their copies in the audit log"
 P "select choice, count(*), min(recorded_at)::date, max(recorded_at)::date from cookie_consents group by 1 order by 2 desc"
 P "select entity_table, count(*), min(at)::date, max(at)::date, count(*) filter (where at > now() - interval '24 hours') as last_24h from audit_log group by 1 order by 2 desc" 15
@@ -46,6 +42,11 @@ for t in audit_log:0.5 cookie_consents:1 ca_addresses:1 game_plays:3 lens_record
   z=$(command -v zstd > /dev/null && zstd -9 -q -c "$f" | wc -c || echo 0)
   awk -v n="$n" -v p="$pct" -v g="$(gzip -6 -c "$f" | wc -c)" -v z="$z" -v r="$(wc -l < "$f")" 'BEGIN { printf "%s | gzip %.0f | zstd %.0f | sampled rows %d\n", n, g * 100 / p / 1e6, z * 100 / p / 1e6, r }'
   rm -f "$f"
+done
+# the audit log without its copies of those visit records, packed as the nightly dump now is
+for w in "" "where not (entity_table = 'cookie_consents' and action = 'INSERT' and after->>'choice' = 'implied')"; do
+  f=$(mktemp); docker exec supabase-db psql -U supabase_admin -d postgres -Xqc "copy (select * from public.audit_log tablesample system (1) repeatable (1) $w) to stdout" > "$f" 2> /dev/null
+  echo "audit_log $([ -z "$w" ] && echo whole || echo "without the copies"): $(( $(wc -c < "$f") * 100 / 1000000 )) MB as text, $(( $(zstd -9 -q -c "$f" 2> /dev/null | wc -c) * 100 / 1000000 )) MB packed, $(( $(wc -l < "$f") * 100 )) rows"; rm -f "$f"
 done
 echo "== the second copy on Google Drive: $(jq -r '"\(.state) at \(.at), \(.database_copies // 0) database copies"' /opt/carmacars/state/drive-backup.json 2> /dev/null || echo 'no result yet')"
 echo "== scheduled jobs by runs a day"
@@ -82,18 +83,10 @@ if [[ "$cur" =~ ^[0-9A-F]{24}$ ]]; then
         for (k in kb) printf "kind %s | changes %.1f MB | full pages %.1f MB\n", k, kb[k] / 1e6, kf[k] / 1e6
         for (r in rb) all[r] = 1; for (r in rf) all[r] = 1
         for (r in all) printf "%.1f MB | %s | %d records | changes %.1f MB | full pages %.1f MB\n", (rb[r] + rf[r]) / 1e6, r, rn[r], rb[r] / 1e6, rf[r] / 1e6 | "sort -rn | head -n 70" }'
-  # the full pages of three files, packed page by page as the other setting (wal_compression = zstd) would
-  mkdir "$W/p"; chmod 777 "$W/p"
-  for f in $(find "$W/f" -maxdepth 1 -type f -printf '%f\n' | sort | awk 'NR % 90 == 45'); do
-    docker run --rm --network none --cpu-shares 128 -v "$W/f:/w:ro" -v "$W/p:/p" --entrypoint pg_waldump "$img" --save-fullpage="/p/$f" "/w/$f" > /dev/null 2>&1
-  done
-  echo "three sample files: $(find "$W/p" -type f | wc -l) full pages; lz4 is what the log holds now, zstd page by page: $(command -v zstd > /dev/null && find "$W/p" -type f -print0 | xargs -0 -r zstd -3 -q --no-check --rm && find "$W/p" -type f -printf '%s\n' | awk '{t += $1} END {printf "%.2f MB", t / 1e6}')"
-  for f in $(find "$W/f" -maxdepth 1 -type f -printf '%f\n' | sort | awk 'NR % 90 == 45'); do docker run --rm --network none -v "$W/f:/w:ro" --entrypoint pg_waldump "$img" -b "/w/$f" 2> /dev/null; done \
-    | awk '/FPW/ { z = 8192; if (match($0, /length: [0-9]+/)) z -= substr($0, RSTART + 8, RLENGTH - 8); if (match($0, /saved: [0-9]+/)) z -= substr($0, RSTART + 7, RLENGTH - 7); t += z; n++ } END { printf "the same %d pages with lz4: %.2f MB\n", n, t / 1e6 }'
 fi
 echo "== raw size of the log files still on the server: $(du -sm "$DATA/pg_wal" | cut -f1) MB; waiting to be sent: $(find /opt/carmacars/wal-spool -type f 2>/dev/null | wc -l) files"
 # the counters as they are: two reports an hour apart give what each statement wrote in between
 echo "== counters at $(date -u +%FT%TZ)"
 P "select 'raw-wal', wal_records, wal_fpi, wal_bytes from pg_stat_wal"
-P "select 'raw-stmt', $NAME as fn, sum(calls), sum(wal_bytes), sum(wal_fpi) from pg_stat_statements group by 2 having sum(wal_bytes) > 1e6 order by 4 desc" 200
+P "select 'raw-stmt', $NAME as fn, sum(calls), sum(wal_bytes), sum(wal_fpi) from pg_stat_statements group by 2 having sum(wal_bytes) > 1e6 order by 4 desc" 60
 exit 0
