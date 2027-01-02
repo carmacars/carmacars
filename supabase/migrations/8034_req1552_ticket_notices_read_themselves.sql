@@ -31,6 +31,8 @@ create table public.ticket_intake (
   tries smallint not null default 0,
   next_at timestamptz not null default now(),
   read_id uuid references public.toll_notice_reads(id),
+  -- two different models read the same number, plate, time, amount and due date (or the text came from the file itself)
+  agreed boolean not null default false,
   result text check (result in ('read', 'duplicate')),
   done_at timestamptz,
   check (source <> 'return' or booking_id is not null),
@@ -83,6 +85,12 @@ begin
     if (select count(*) from ticket_intake where booking_id = b.id) >= 5 then return jsonb_build_object('ok', false, 'reason', 'too_many'); end if;
   else raise exception 'Unknown source' using errcode = '22023';
   end if;
+  -- the reading allowance is shared with plates and receipts: one day's post is never more than this
+  if (select count(*) from ticket_intake where received_at > now() - interval '24 hours') >= 40 then
+    perform app.raise_task(p_type => 'ticket_intake_full', p_queue => 'finance', p_title => 'More than 40 ticket notices in a day: the rest was not taken',
+      p_detail => 'Look who sends them. Read the ones that are left with Read a notice.', p_dedupe => 'ticket_intake_full:' || app.today());
+    return jsonb_build_object('ok', false, 'reason', 'too_many');
+  end if;
   for f in select * from jsonb_array_elements(coalesce(p -> 'files', '[]'::jsonb)) limit 10 loop
     if coalesce(f ->> 'path', '') !~ '^tolls/[0-9]{4}/[0-9a-f-]{36}\.(jpg|png|pdf)$' then raise exception 'Unknown file' using errcode = '22023'; end if;
     -- the same file is on a notice already, or its read waits or was confirmed
@@ -106,6 +114,11 @@ create function public.server_ticket_intake_next() returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare i ticket_intake; v_by uuid;
 begin
+  -- saving it failed again and again: a person reads it, and it is not tried any more
+  for i in update ticket_intake set next_at = 'infinity' where done_at is null and tries >= 4 and next_at <= now() returning * loop
+    perform app.raise_task(p_type => 'ticket_intake_stuck', p_queue => 'finance', p_title => format('Notice %s could not be read by itself', i.n),
+      p_detail => 'Open the file and read it with Read a notice.', p_booking => i.booking_id, p_related_table => 'documents', p_related_id => i.document_id, p_dedupe => 'ticket_intake_stuck:' || i.id);
+  end loop;
   select * into i from ticket_intake where done_at is null and next_at <= now() order by received_at limit 1 for update skip locked;
   if i.id is null then return null; end if;
   v_by := app.ticket_intake_actor(i.sender_user_id);
@@ -151,14 +164,35 @@ begin
     return jsonb_build_object('result', 'duplicate');
   end if;
   v_by := app.ticket_intake_actor(i.sender_user_id);
-  v_read := (app.toll_read_save(v_by, p_save || jsonb_build_object('document_id', d.id, 'file_name', d.title, 'mime_type', d.mime_type)) ->> 'id')::uuid;
-  -- a renter's photo confirms by itself only for the car they returned; any other plate is for a person
-  if i.booking_id is not null and exists (select 1 from toll_notice_read_lines l, bookings b where l.read_id = v_read and b.id = i.booking_id and l.vehicle_id is distinct from b.vehicle_id) then
-    update toll_notice_reads set problems = problems || 'The plate is not the car of this return'::text where id = v_read;
-  end if;
-  update ticket_intake set result = 'read', read_id = v_read, done_at = now() where id = i.id;
+  v_read := (app.toll_read_save(v_by, (p_save - 'agreed') || jsonb_build_object('document_id', d.id, 'file_name', d.title, 'mime_type', d.mime_type)) ->> 'id')::uuid;
+  -- what a person decides: each of these stops the automatic confirm, so nobody is billed
+  update toll_notice_reads r set problems = r.problems || q.why from (select array_agg(x) as why from (
+    -- a renter's photo is only about their own rental: that car, between the pickup and the return
+    select 'The notice is not of this rental: another car, or a time before the pickup or after the return'::text as x where i.booking_id is not null and exists (
+      select 1 from toll_notice_read_lines l, bookings b where l.read_id = v_read and b.id = i.booking_id
+         and (l.vehicle_id is distinct from b.vehicle_id or l.time_unknown or l.occurred_at is null or l.occurred_at < b.pickup_at or l.occurred_at > coalesce(b.checked_in_at, now())))
+    union all
+    -- money of the 407 account never starts from an email or a renter's photo (REQ-1554 pays the newest statement)
+    select 'A 407 bill that came this way is confirmed by a person' where exists (select 1 from toll_notice_reads k left join toll_notice_read_lines l on l.read_id = k.id where k.id = v_read and coalesce(l.kind, k.kind) = 'toll_invoice')
+    union all
+    -- a reminder with a late fee, or a misread of one we have: never a second bill
+    select 'It looks like a notice we already have' where exists (
+      select 1 from toll_notice_read_lines l where l.read_id = v_read and (
+        exists (select 1 from toll_tickets t where t.kind <> 'toll_invoice' and app.norm_plate(t.plate) = app.norm_plate(l.plate) and (app.bill_key(t.notice_number) = app.bill_key(l.notice_number) or t.occurred_at = l.occurred_at))
+        or exists (select 1 from toll_notice_read_lines o join toll_notice_reads k on k.id = o.read_id where o.read_id <> v_read and k.status = 'in_review' and o.status <> 'excluded' and coalesce(o.kind, k.kind) <> 'toll_invoice'
+             and app.norm_plate(o.plate) = app.norm_plate(l.plate) and (app.bill_key(o.notice_number) = app.bill_key(l.notice_number) or o.occurred_at = l.occurred_at))))) z) q
+   where r.id = v_read and q.why is not null;
+  update ticket_intake set result = 'read', read_id = v_read, agreed = coalesce((p_save ->> 'agreed')::boolean, false) or p_save ->> 'method' = 'pdf_text', done_at = now() where id = i.id;
   return jsonb_build_object('result', 'read', 'read', v_read);
 end $$;
+
+-- a statement that came this way and waits for a person is not "the newest statement" yet: it would stop the real one (8004)
+create or replace function app.bill_pay_newest() returns public.toll_notice_reads
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select r.* from toll_notice_reads r
+   where r.kind = 'toll_invoice' and r.authority ~ '^\s*407' and r.status <> 'discarded' and r.statement_date is not null
+     and not (r.status = 'in_review' and exists (select 1 from ticket_intake i where i.read_id = r.id))
+   order by r.statement_date desc, r.created_at desc limit 1 $$;
 
 -- the renter's return page shows the ticket line only while this is on
 select pg_temp.patch_fn('public.server_return_claim_read(uuid)'::regprocedure, $o$'can_report', $o$, $n$'ticket_line', (app.settings()).ticket_intake_enabled, 'can_report', $n$);

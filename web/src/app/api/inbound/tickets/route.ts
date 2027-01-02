@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { jobAuthorized } from '@/server/job-auth';
-import { addressOf, mimeFiles, parseMime } from '@/features/turo/email';
+import { mimeFiles } from '@/features/turo/email';
+import { signedSender } from '@/features/money/interac-dkim';
 import { MAX_RECEIPT_BYTES } from '@/lib/platform/inbound-email';
 import { takeTicketFiles } from '@/server/ticket-intake';
 
@@ -13,9 +14,12 @@ export async function POST(req: Request) {
   if (!(await jobAuthorized(req))) return new NextResponse('Forbidden', { status: 403 });
   const raw = await req.text();
   if (!raw || raw.length > MAX_RECEIPT_BYTES) return NextResponse.json({ ok: false, error: 'empty or too large' }, { status: 413 });
+  // a staff or listed address counts only when its own domain signed the message (DKIM): an envelope can say anything
+  const from = await signedSender(raw).catch(() => null);
+  if (!from) return NextResponse.json({ ok: false, reason: 'not_signed' });
   const files = mimeFiles(raw);
   // not the logos of a signature, unless a small picture is all there is
   const big = files.filter((f) => f.type === 'application/pdf' || f.bytes.length > 60_000);
-  const r = await takeTicketFiles({ source: 'email', from: addressOf(req.headers.get('x-envelope-from') || parseMime(raw).from), files: (big.length ? big : files).map((f) => f.bytes) });
+  const r = await takeTicketFiles({ source: 'email', from, files: (big.length ? big : files).map((f) => f.bytes) });
   return NextResponse.json(r);
 }

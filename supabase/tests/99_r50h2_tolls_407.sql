@@ -843,7 +843,7 @@ declare v text; begin
   begin execute p_sql; v := test.city_why(); raise exception 'undo' using errcode = 'P0099'; exception when sqlstate 'P0099' then return v; end; end $$;
 create function test.city_ticket(p_id uuid, p_no text, p_cents bigint) returns void language sql as $$
   insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id, dispute_stage, due_on, matched_to, booking_id)
-  select p_id, 'parking', 'City of Toronto', p_no, plate, id, '2026-11-20 10:00 America/Toronto', p_cents, test.rt7('doc2'), 'not_disputed', '2040-02-05', 'renter',
+  select p_id, 'parking', 'City of Toronto', p_no, plate, id, '2026-11-20 10:00 America/Toronto', p_cents, test.rt7('doc2'), 'not_disputed', app.today() + 30, 'renter',
          (select booking_id from toll_tickets where vehicle_id = test.id('vehicle:RT7A') and booking_id is not null limit 1) from vehicles where id = test.id('vehicle:RT7A') $$;
 create function test.city_todo() returns text language sql as $$ select string_agg(status || ':' || (title like '%do not pay it by hand%'), ',') from tasks where dedupe_key = 'ticket_pay:' || test.id('rt7:city') $$;
 
@@ -856,14 +856,29 @@ select test.throws('REQ-1552: nor with no bank account at PostGrid', $$select te
 select test.city_ticket(test.id('rt7:city'), 'PQ 123456', 9000);
 select test.eq('REQ-1552: off: nothing is sent', test.city_why() || ':' || coalesce(public.server_city_pay_due() ->> 'send', '-'), 'Paying city tickets is switched off:-');
 select test.city_on(9000, 20000);
-update toll_tickets set created_at = now() + interval '1 second' where id = test.id('rt7:city');
-select test.eq('REQ-1552: a ticket from before the switch is a person''s', test.city_if($$update toll_tickets set created_at = now() - interval '1 day' where id = test.id('rt7:city')$$), 'It came after this was switched on');
+update city_pay set on_since = '2026-11-19 10:00 America/Toronto' where true;
+create function test.city_read(p_method text, p_total bigint, p_auto boolean, p_agreed boolean) returns void language plpgsql as $$
+declare v uuid; begin
+  v := (app.toll_read_save(test.id('rt7_fin'), jsonb_build_object('method', p_method, 'authority', 'City of Toronto', 'kind', 'parking', 'total_cents', p_total, 'lines',
+    jsonb_build_array(jsonb_build_object('kind', 'parking', 'notice_number', 'PQ 123456', 'plate', (select plate from vehicles where id = test.id('vehicle:RT7A')), 'occurred_at', '2026-11-20T10:00:00', 'amount_cents', 9000, 'confidence', 95)))) ->> 'id')::uuid;
+  update toll_notice_read_lines set toll_ticket_id = test.id('rt7:city'), status = 'checked' where read_id = v;
+  update toll_notice_reads set status = 'confirmed' where id = v;
+  if p_auto then perform app.heal_audit('toll_read_auto_confirmed', 'toll_notice_reads', v::text, '{}'); end if;
+  insert into ticket_intake (source, sha256, read_id, agreed, result, done_at) values ('email', repeat('7', 64), v, p_agreed, 'read', now());
+end $$;
+select test.eq('REQ-1552: a ticket from before the switch is a person''s', test.city_if($$update toll_tickets set created_at = '2026-11-18' where id = test.id('rt7:city')$$), 'It came after this was switched on');
 select test.eq('REQ-1552: a city with no address on file', test.city_if($$update toll_tickets set authority = 'City of Vaughan' where id = test.id('rt7:city')$$), 'The city takes a mailed cheque');
 select test.eq('REQ-1552: a private lot with the city in its name', test.city_if($$update toll_tickets set authority = 'Toronto Private Parking Inc' where id = test.id('rt7:city')$$), 'The city takes a mailed cheque');
 select test.eq('REQ-1552: each city''s own payee; an old camera order has none', (select string_agg(coalesce(app.city_payee(k, a, d::timestamptz) ->> 'postal', '-'), ' ' order by o) from (values
   (1, 'parking', 'Toronto Police Service', '2026-11-20'), (2, 'camera_offence', 'The City of Toronto', '2026-11-20'), (3, 'camera_offence', 'City of Toronto', '2025-01-10'),
   (4, 'parking', 'The Corporation of the City of Mississauga', '2026-11-20'), (5, 'parking', 'Brampton', '2026-11-20'), (6, 'camera_offence', 'Brampton', '2026-11-20')) x(o, k, a, d)), 'M5W 5W5 M5W 3M2 - L5A 4E3 L6V 2K7 -');
-select test.eq('REQ-1552: no violation number', test.city_if($$update toll_tickets set notice_number = null where id = test.id('rt7:city')$$), 'It has a violation number');
+select test.eq('REQ-1552: no violation number', test.city_if($$update toll_tickets set notice_number = null where id = test.id('rt7:city')$$), 'It has a violation number of the city''s own form');
+select test.eq('REQ-1552: a number that is not Toronto''s form', test.city_if($$update toll_tickets set notice_number = 'PQ12345' where id = test.id('rt7:city')$$), 'It has a violation number of the city''s own form');
+select test.eq('REQ-1552: read once by the AI and confirmed by itself: no cheque', test.city_if($$select test.city_read('vision', 9000, true, false)$$), 'Its number, amount and due date were read twice alike or checked by a person');
+select test.eq('REQ-1552: read twice alike, or confirmed by a person: it goes', test.city_if($$select test.city_read('vision', 9000, true, true)$$) || ' ' || test.city_if($$select test.city_read('vision', 9000, false, false)$$), 'sent sent');
+select test.eq('REQ-1552: the notice''s own total is another amount', test.city_if($$select test.city_read('vision', 999, true, true)$$), 'Its number, amount and due date were read twice alike or checked by a person');
+select test.eq('REQ-1552: a due date before the offence or months away is a misread', test.city_if($$update toll_tickets set due_on = app.today() + 76 where id = test.id('rt7:city')$$), 'Its number, amount and due date were read twice alike or checked by a person');
+select test.eq('REQ-1552: an offence from before the switch, logged now, may be paid already', test.city_if($$update toll_tickets set occurred_at = '2026-11-18 10:00 America/Toronto' where id = test.id('rt7:city')$$), 'It came after this was switched on');
 select test.eq('REQ-1552: no copy of the notice', test.city_if($$update toll_tickets set document_id = null where id = test.id('rt7:city')$$), 'A copy of the notice is on file');
 select test.eq('REQ-1552: not tied to a rental', test.city_if($$update toll_tickets set matched_to = 'unmatched', booking_id = null where id = test.id('rt7:city')$$), 'The plate is our car and the ticket is tied to its rental');
 select test.eq('REQ-1552: in dispute', test.city_if($$update toll_tickets set dispute_stage = 'filed' where id = test.id('rt7:city')$$), 'It is not in dispute');
@@ -893,16 +908,14 @@ declare v text; begin
     v := test.city_todo() || ' ' || (select count(*) from tasks where dedupe_key like 'city_pay:%:failed') || ' ' || (test.city_why() like '%No cheque was ever sent for it%');
     raise exception 'undo' using errcode = 'P0099'; exception when sqlstate 'P0099' then return v; end; end $$;
 select test.eq('REQ-1552: refused: the To do comes back, a person is told, no second cheque', test.city_failed(), 'open:false 1 true');
-create function test.city_hand() returns bigint language plpgsql as $$
-declare v bigint; begin
-  begin
-    update toll_tickets set paid_by_company_at = now() where id = test.id('rt7:city');
-    perform test.city_answer('{"status": "mailed"}');
-    v := (select count(*) from tasks where dedupe_key like 'city_pay:%:mailed' and title like '%may be paid twice');
-    raise exception 'undo' using errcode = 'P0099'; exception when sqlstate 'P0099' then return v; end; end $$;
-select test.eq('REQ-1552: paid by hand as well: a person is told', test.city_hand(), 1::bigint);
+select test.throws('REQ-1552: nobody records it as paid by hand while the cheque is on its way', $$update toll_tickets set paid_by_company_at = now() where id = test.id('rt7:city')$$, 'on its way');
 select test.eq('REQ-1552: printed is not paid', test.city_answer('{"status": "sent", "cheque_id": "cheque_1", "cheque_number": "41"}') || (select paid_by_company_at is null from toll_tickets where id = test.id('rt7:city')), 'truetrue');
 select test.city_answer('{"status": "mailed", "cheque_id": "cheque_1"}');
 select test.eq('REQ-1552: mailed: recorded on the ticket with its number, the To do closes', (select payment_reference like 'Cheque 41, mailed 20%' from toll_tickets where id = test.id('rt7:city')) || ' ' || split_part(test.city_todo(), ':', 1), 'true done');
-select test.eq('REQ-1552: a late answer changes nothing', test.city_answer('{"status": "failed"}'), 'false');
+select test.eq('REQ-1552: a late answer changes nothing; a mailed one is asked about once a day', test.city_answer('{"status": "sent"}') || ' ' || jsonb_array_length(public.server_city_pay_due() -> 'open'), 'false 0');
+update city_pay_sends set updated_at = now() - interval '21 hours' where ticket_id = test.id('rt7:city');
+select test.eq('REQ-1552: the day after', jsonb_array_length(public.server_city_pay_due() -> 'open'), 1);
+select test.city_answer('{"status": "failed", "error": "it was cancelled in PostGrid"}');
+select test.eq('REQ-1552: cancelled after it was mailed: not paid any more, a person is told', (select paid_by_company_at is null and payment_reference is null from toll_tickets where id = test.id('rt7:city')) || ' '
+  || (select count(*) from tasks where dedupe_key like 'city_pay:%:failed' and title like '%cancelled after it was mailed'), 'true 1');
 select test.lives('REQ-1552: off needs no second step', $$select test.city_set('{"act": "off"}', 'dgx_admin', 'aal1')$$);

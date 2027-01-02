@@ -15384,10 +15384,11 @@ export type Database = {
           tries: number;
           next_at: string;
           read_id: string | null;
+          agreed: boolean;
           result: string | null;
           done_at: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['ticket_intake']['Row'], 'id' | 'n' | 'sender_user_id' | 'booking_id' | 'document_id' | 'received_at' | 'tries' | 'next_at' | 'read_id' | 'result' | 'done_at'>;
+        Insert: Insert<Database['public']['Tables']['ticket_intake']['Row'], 'id' | 'n' | 'sender_user_id' | 'booking_id' | 'document_id' | 'received_at' | 'tries' | 'next_at' | 'read_id' | 'agreed' | 'result' | 'done_at'>;
         Update: Partial<Database['public']['Tables']['ticket_intake']['Row']>;
         Relationships: [];
       };

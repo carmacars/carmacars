@@ -52,6 +52,13 @@ export function visionSave(reads: VisionRead[], o: { kind: Kind; pages: number; 
     due_on: first((r) => r.due_on), total_cents: first((r) => r.total_cents), page_count: o.pages, model: o.model, neurons: o.neurons, problems: o.problems, lines: reads.flatMap((r) => r.lines) };
 }
 
+const plain = (x: string | null | undefined) => (x ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+/** REQ-1552: two models read the same offences: number, plate, time, amount, total and due date. A reading with no line agrees with nothing. */
+export function readsAgree(a: VisionRead, b: VisionRead): boolean {
+  const key = (r: VisionRead) => JSON.stringify([r.due_on, r.total_cents, r.lines.map((l) => [plain(l.notice_number), plain(l.plate), l.occurred_at, l.amount_cents, l.due_on ?? r.due_on].join('|')).sort()]);
+  return a.lines.length > 0 && key(a) === key(b);
+}
+
 /** A PDF's text read (readText) as the read to save. */
 export function textSave(r: ReadResult, profile: Profile | null, pages: number): TollSave {
   return { method: 'pdf_text', profile_id: profile?.id ?? null, authority: r.authority, kind: r.kind, statement_number: r.statement_number, account_number: r.account_number,

@@ -55,15 +55,15 @@ end $$;
 create function app.city_payee(p_kind text, p_authority text, p_at timestamptz) returns jsonb
 language sql stable set search_path = public, app, pg_temp as $$
   select to_jsonb(x) from (values
-    ('toronto_parking', 'parking', '(city of )?toronto( police( service)?)?( parking( violations?| operations?)?)?', date '2017-08-28',
+    ('toronto_parking', 'parking', '(city of )?toronto( police( service)?)?( parking( violations?| operations?)?)?', date '2017-08-28', '[A-Z]{1,2}[0-9]{6,8}',
       'Treasurer, City of Toronto', 'APS Operations, Box 4282', 'Postal Station "A"', 'Toronto', 'M5W 5W5'),
-    ('toronto_camera', 'camera_offence', '(city of )?toronto', date '2025-01-20',
+    ('toronto_camera', 'camera_offence', '(city of )?toronto', date '2025-01-20', '[A-Z]{0,3}[0-9]{6,12}',
       'City of Toronto, APS Operations', 'PO Box 9351', 'STN A', 'Toronto', 'M5W 3M2'),
-    ('mississauga_parking', 'parking', '(corporation of the )?(city of )?mississauga( parking( enforcement)?)?', date '2014-01-01',
+    ('mississauga_parking', 'parking', '(corporation of the )?(city of )?mississauga( parking( enforcement)?)?', date '2014-01-01', '[A-Z]{0,3}[0-9]{6,12}',
       'The Corporation of the City of Mississauga', 'P.O. Box 3085', 'Station A', 'Mississauga', 'L5A 4E3'),
-    ('brampton_parking', 'parking', '(corporation of the )?(city of )?brampton( parking( enforcement)?)?', date '2014-01-01',
+    ('brampton_parking', 'parking', '(corporation of the )?(city of )?brampton( parking( enforcement)?)?', date '2014-01-01', '[A-Z]{0,3}[0-9]{6,12}',
       'City of Brampton', 'P.O. Box 93', null, 'Brampton', 'L6V 2K7')
-  ) as x (key, kind, pattern, since, name, line1, line2, city, postal)
+  ) as x (key, kind, pattern, since, number, name, line1, line2, city, postal)
   where x.kind = p_kind and lower(regexp_replace(btrim(coalesce(p_authority, '')), '\s+', ' ', 'g')) ~ ('^(the )?' || x.pattern || '$') and app.local_date(p_at) >= x.since $$;
 
 create function app.city_pay_checks(p_ticket uuid) returns jsonb
@@ -77,8 +77,16 @@ begin
   v_key := app.bill_key(t.notice_number);
   select coalesce(sum(amount_cents), 0) into v_week from city_pay_sends where status <> 'failed' and ticket_id <> t.id and created_at > now() - interval '7 days';
   return '[]'::jsonb || app.mc('city', 'The city takes a mailed cheque', v_to is not null)
-    || app.mc('number', 'It has a violation number', v_key ~ '[0-9]{5}' and length(v_key) <= 20)
+    || app.mc('number', 'It has a violation number of the city''s own form', v_key ~ ('^' || coalesce(v_to ->> 'number', '[A-Z]{0,3}[0-9]{6,12}') || '$'))
     || app.mc('notice', 'A copy of the notice is on file', t.document_id is not null, true)
+    -- a wrong digit pays somebody else's ticket: two models read it alike (ticket_intake.agreed, 8034), its text was read from
+    -- the file itself, or a person typed, changed or confirmed it. The notice's own total is the amount, and the day is near.
+    || app.mc('read', 'Its number, amount and due date were read twice alike or checked by a person', coalesce(t.due_on between app.local_date(t.occurred_at) and app.today() + 75, true) and not exists (
+         select 1 from toll_notice_read_lines l join toll_notice_reads r on r.id = l.read_id
+          where l.toll_ticket_id = t.id and r.status = 'confirmed'
+            and (r.total_cents <> (select sum(o.amount_cents) from toll_notice_read_lines o where o.read_id = r.id and o.status <> 'excluded')
+              or (r.method = 'vision' and not l.edited and exists (select 1 from audit_log a where a.action = 'toll_read_auto_confirmed' and a.entity_id = r.id::text)
+                  and not exists (select 1 from ticket_intake i where i.read_id = r.id and i.agreed)))), true)
     || app.mc('ours', 'The plate is our car and the ticket is tied to its rental', t.vehicle_id is not null and t.booking_id is not null and t.matched_to = 'renter', true)
     || app.mc('dispute', 'It is not in dispute', t.dispute_stage is not distinct from 'not_disputed', true)
     || app.mc('unpaid', 'Nobody recorded it as paid', t.paid_by_company_at is null and t.status not in ('closed', 'company_paid', 'forwarded_to_owner'))
@@ -87,7 +95,7 @@ begin
     -- the city counts the day it arrives, not the postmark: 2 business days to print, the rest for the mail
     || app.mc('in_time', 'A cheque arrives before the due date (8 business days)', coalesce(t.due_on >= app.add_business_days(app.today(), 8), false))
     -- an older one may have been paid by hand and never recorded
-    || app.mc('new', 'It came after this was switched on', coalesce(t.created_at >= m.on_since, false))
+    || app.mc('new', 'It came after this was switched on', coalesce(t.created_at >= m.on_since and t.occurred_at >= m.on_since, false))
     || app.mc('item_limit', format('Within the limit of %s for one', app.fmt_money(m.item_cap_cents)), t.amount_cents between 1 and m.item_cap_cents)
     || app.mc('week_limit', format('Seven days stay within %s (%s sent so far)', app.fmt_money(m.week_cap_cents), app.fmt_money(v_week)), v_week + t.amount_cents <= m.week_cap_cents, true);
 end $$;
@@ -134,7 +142,8 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select jsonb_build_object('send', app.city_pay_next(),
     'from', jsonb_build_object('name', (app.settings()).company_legal_name, 'address', (app.settings()).company_address),
     'open', coalesce((select jsonb_agg(jsonb_build_object('send_id', s.id, 'cheque_id', s.cheque_id, 'stale', s.created_at < now() - interval '1 day') order by s.created_at)
-       from city_pay_sends s where s.status in ('claimed', 'sent')), '[]'::jsonb)) $$;
+       -- a mailed one is looked at once a day for a month: it can still be cancelled
+       from city_pay_sends s where s.status in ('claimed', 'sent') or (s.status = 'mailed' and s.created_at > now() - interval '30 days' and s.updated_at < now() - interval '20 hours')), '[]'::jsonb)) $$;
 
 -- checked again under one lock, then written down before anything is asked of PostGrid
 create function public.server_city_pay_claim(p_ticket uuid) returns jsonb
@@ -152,35 +161,46 @@ begin
   insert into city_pay_sends (ticket_id, payee, notice_key, amount_cents, approved_by)
   values (t.id, v_to ->> 'key', app.bill_key(t.notice_number), t.amount_cents, m.set_by) returning * into s;
   perform app.city_pay_todo(t.id, true);
-  return jsonb_build_object('ok', true, 'send_id', s.id, 'amount_cents', s.amount_cents, 'bank_id', m.bank_id, 'notice', app.bill_key(t.notice_number), 'to', v_to - array['key', 'kind', 'pattern', 'since']);
+  return jsonb_build_object('ok', true, 'send_id', s.id, 'amount_cents', s.amount_cents, 'bank_id', m.bank_id, 'notice', app.bill_key(t.notice_number), 'to', v_to - array['key', 'kind', 'pattern', 'since', 'number']);
 end $$;
+
+-- nobody records it as paid by hand while a cheque is on its way: the cheque is cancelled first, or it is paid twice
+create function app.city_pay_hold() returns trigger
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  if exists (select 1 from city_pay_sends s where s.ticket_id = new.id and s.status in ('claimed', 'sent')) then
+    raise exception 'A cheque for this ticket is on its way. Cancel it in PostGrid, wait an hour, then record your payment' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+create trigger city_pay_hold before update of paid_by_company_at on public.toll_tickets for each row when (old.paid_by_company_at is null and new.paid_by_company_at is not null) execute function app.city_pay_hold();
 
 create function public.server_city_pay_result(p_send uuid, p jsonb) returns jsonb
 language plpgsql volatile security definer set search_path = public, app, pg_temp as $$
-declare s city_pay_sends; t toll_tickets; v_status text := p ->> 'status'; v_say text; v_by_hand boolean;
+declare s city_pay_sends; t toll_tickets; v_status text := p ->> 'status'; v_was text;
 begin
   if v_status is null or v_status not in ('sent', 'mailed', 'failed') then raise exception 'Unknown result' using errcode = '22023'; end if;
   select * into s from city_pay_sends where id = p_send for update;
-  if s.id is null or s.status in ('mailed', 'failed') then return jsonb_build_object('ok', false); end if;
+  -- a mailed cheque can still be cancelled or come back: that one change is still heard
+  if s.id is null or s.status = 'failed' or (s.status = 'mailed' and v_status = 'sent') then return jsonb_build_object('ok', false); end if;
+  v_was := s.status;
   update city_pay_sends set status = v_status, cheque_id = coalesce(cheque_id, p ->> 'cheque_id'), cheque_number = coalesce(p ->> 'cheque_number', cheque_number),
          error = left(p ->> 'error', 500), updated_at = now() where id = s.id returning * into s;
-  if v_status = 'sent' then return jsonb_build_object('ok', true); end if;
+  if v_status = 'sent' or v_status = v_was then return jsonb_build_object('ok', true); end if;
   select * into t from toll_tickets where id = s.ticket_id for update;
-  v_by_hand := t.paid_by_company_at is not null;
   if v_status = 'mailed' then
     -- recorded as paid on the day it went in the mail: its To do closes by itself (ticket_pay_close)
     update toll_tickets set paid_by_company_at = now(), payment_reference = format('Cheque %s, mailed %s', coalesce(s.cheque_number, s.cheque_id), to_char(app.today(), 'YYYY-MM-DD')) where id = t.id and paid_by_company_at is null;
-    if v_by_hand then v_say := 'It was also recorded as paid by hand while the cheque was on its way. It may be paid twice: cancel the cheque in PostGrid or ask the bank to stop it.'; end if;
   else
+    if v_was = 'mailed' then
+      update toll_tickets set paid_by_company_at = null, payment_reference = null where id = t.id and payment_reference like 'Cheque %';
+    end if;
     perform app.city_pay_todo(t.id, false);
-    v_say := case when v_by_hand then 'The cheque did not go, and the ticket is recorded as paid by hand: nothing more to do if that is right.'
-                  else format('The cheque did not go: %s. It is not sent again by itself. Look in PostGrid that there is no cheque for it, then pay the ticket on the city''s page before %s and record it as paid.', coalesce(nullif(p ->> 'error', ''), 'no reason given'), t.due_on) end;
+    perform app.raise_task(p_type => 'ticket_pay', p_queue => 'admin', p_title => format('Cheque for ticket %s, %s: %s', t.notice_number, app.fmt_money(s.amount_cents), case when v_was = 'mailed' then 'cancelled after it was mailed' else 'not sent' end),
+      p_detail => left(format('The cheque did not go: %s. It is not sent again by itself. Look in PostGrid that there is no cheque for it, then pay the ticket on the city''s page before %s and record it as paid.', coalesce(nullif(p ->> 'error', ''), 'no reason given'), t.due_on), 2000),
+      p_booking => t.booking_id, p_related_table => 'toll_tickets', p_related_id => t.id, p_due_at => now() + interval '1 day', p_dedupe => 'city_pay:' || s.id || ':failed');
   end if;
   update tasks set status = 'done', completed_at = now(), completion_note = 'PostGrid answered.' where dedupe_key like 'city_pay:' || s.id || ':stuck:%' and status in ('open', 'in_progress', 'waiting');
-  if v_say is not null then
-    perform app.raise_task(p_type => 'ticket_pay', p_queue => 'admin', p_title => format('Cheque for ticket %s, %s: %s', t.notice_number, app.fmt_money(s.amount_cents), case when v_status = 'mailed' then 'may be paid twice' else 'not sent' end),
-      p_detail => left(v_say, 2000), p_booking => t.booking_id, p_related_table => 'toll_tickets', p_related_id => t.id, p_due_at => now() + interval '1 day', p_dedupe => 'city_pay:' || s.id || ':' || v_status);
-  end if;
   return jsonb_build_object('ok', true);
 end $$;
 
@@ -230,12 +250,12 @@ alter function app.server_jobs_due() rename to server_jobs_due_pre8033;
 create function app.server_jobs_due() returns jsonb
 language sql security definer set search_path = public, app, pg_temp as $$
   select app.server_jobs_due_pre8033() || case when extract(minute from now())::int % 15 < 5
-      and (exists (select 1 from city_pay_sends where status in ('claimed', 'sent')) or ((select on_since from city_pay) is not null and app.city_pay_next() is not null))
+      and (exists (select 1 from city_pay_sends where status in ('claimed', 'sent') or (status = 'mailed' and created_at > now() - interval '30 days' and updated_at < now() - interval '20 hours')) or ((select on_since from city_pay) is not null and app.city_pay_next() is not null))
     then '{"bills": true}'::jsonb else '{}'::jsonb end $$;
 
-revoke all on function app.city_payee(text, text, timestamptz), app.city_pay_checks(uuid), app.city_pay_todo(uuid, boolean), app.city_pay_next(), app.server_jobs_due(), app.server_jobs_due_pre8033(),
+revoke all on function app.city_payee(text, text, timestamptz), app.city_pay_checks(uuid), app.city_pay_todo(uuid, boolean), app.city_pay_next(), app.city_pay_hold(), app.server_jobs_due(), app.server_jobs_due_pre8033(),
   public.server_city_pay_watch(), public.server_city_pay_due(), public.server_city_pay_claim(uuid), public.server_city_pay_result(uuid, jsonb), public.server_city_pay_view(uuid), public.server_city_pay_set(uuid, text, jsonb)
   from public, anon, authenticated;
-grant execute on function app.city_payee(text, text, timestamptz), app.city_pay_checks(uuid), app.city_pay_todo(uuid, boolean), app.city_pay_next(), app.server_jobs_due(), app.server_jobs_due_pre8033(),
+grant execute on function app.city_payee(text, text, timestamptz), app.city_pay_checks(uuid), app.city_pay_todo(uuid, boolean), app.city_pay_next(), app.city_pay_hold(), app.server_jobs_due(), app.server_jobs_due_pre8033(),
   public.server_city_pay_watch(), public.server_city_pay_due(), public.server_city_pay_claim(uuid), public.server_city_pay_result(uuid, jsonb), public.server_city_pay_view(uuid), public.server_city_pay_set(uuid, text, jsonb)
   to service_role;

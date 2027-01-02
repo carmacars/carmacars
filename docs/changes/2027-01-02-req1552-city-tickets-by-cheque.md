@@ -4,7 +4,7 @@ No city takes a payment without a person, except a cheque in the mail. The site 
 
 - Money > Payments > Automatic releases has a card "City tickets by mailed cheque". An Admin types a limit for one ticket (at most $500) and for seven days, and turns it on with two-step sign-in.
 - It pays Toronto (parking, red light camera), Mississauga (parking) and Brampton (parking), to the payee and address on each city's own page. Those are in the code, never a setting.
-- A ticket goes once, ever, and only with its notice on file, tied to a rental, not disputed, not paid, and with 8 business days or more before the due date. Every other ticket stays a To do for a person.
+- A ticket goes once, ever, and only with its notice on file, tied to a rental, not disputed, not paid, and with 8 business days or more before the due date. Its number, amount and due date were read alike by two models, or checked by a person. A ticket from before the switch went on stays with a person. Every other ticket stays a To do for a person.
 - While a cheque is on its way its To do says not to pay by hand. When it is handed to Canada Post, the ticket is recorded as paid with the cheque number.
 
 ## Guides
