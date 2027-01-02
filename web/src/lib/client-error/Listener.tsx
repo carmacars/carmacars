@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { reportClientError } from './report';
 
-import { HYDRATION, NOISE, asError, cutOff, foreignError, hydrationDiff, hydrationHints, hydrationKind, type DiffRecord } from './noise';
+import { BY_OTHERS, HYDRATION, NOISE, asError, cutOff, foreignError, hydrationDiff, hydrationHints, hydrationKind, putByOthers, type DiffNode, type DiffRecord } from './noise';
 import { noticeIfStale } from './recover';
 import { keepInputs, restoreInputs } from './keep-input';
 import { toast } from '@/lib/toast';
@@ -14,12 +14,12 @@ export function ClientErrorListener() {
   useEffect(() => {
     const o = window.location.origin;
     // REQ-1302: what the watch in <head> kept (dom-guard.ts): the elements of the last hydration error, and the errors before this mounted
-    const kept = (window as unknown as { __ccHyd?: { r: DiffRecord[]; e: Array<{ error: unknown; r: DiffRecord[] }>; up: boolean } }).__ccHyd;
+    const kept = (window as unknown as { __ccHyd?: { r: DiffRecord[]; e: Array<{ error: unknown; r: DiffRecord[] }>; p?: DiffNode[]; up: boolean } }).__ccHyd;
     const onHydration = (m: string, stack: string | undefined, r: DiffRecord[]) => {
-      let where: string | null = null;
-      try { where = hydrationDiff(r); } catch { /* the report goes without it */ }
-      const e = new Error(where ? `${m.replace(/;.*$/, '')} at ${where}` : m);
-      e.stack = `${hydrationHints(document, { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, age: Math.round(performance.now() / 1000) })} ${hydrationKind(m)}\n${stack ?? ''}`;
+      let where: string | null = null, others = false;
+      try { where = hydrationDiff(r); others = putByOthers(r, kept?.p ?? []); } catch { /* the report goes without it */ }
+      const e = new Error(`${others ? BY_OTHERS : ''}${where ? `${m.replace(/;.*$/, '')} at ${where}` : m}`);
+      e.stack = `${hydrationHints(document, { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, age: Math.round(performance.now() / 1000), put: kept?.p })} moved=${r.length} ${hydrationKind(m)}\n${stack ?? ''}`;
       reportClientError(e);
     };
     const onCut = () => reportClientError(new Error('Connection closed before the page was complete (React #419): its last part was drawn in the browser'));

@@ -2,7 +2,7 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DOM_GUARD_SCRIPT } from './dom-guard.ts';
+import { DOM_GUARD_SCRIPT, HYDRATION_WATCH_SCRIPT } from './dom-guard.ts';
 
 class FakeNode {
   parentNode: FakeNode | null = null;
@@ -39,4 +39,31 @@ test('normal calls are unchanged, and a second run does not wrap again', () => {
   a.removeChild(b);
   assert.deepEqual(a.kids, [c]);
   assert.equal(w.__ccDomGuard?.rescued, 0);
+});
+
+test('REQ-542: what another script put in the page before React is kept, our own HTML and streamed parts are not', () => {
+  type N = { nodeName: string; nodeType: number; parentNode: N | null; contains(x: N | null): boolean };
+  const n = (nodeName: string, parentNode: N | null, nodeType = 1): N => ({ nodeName, nodeType, parentNode, contains(x) { for (; x; x = x.parentNode) if (x === this) return true; return false; } });
+  const body = n('BODY', null), title = n('DIV', body), head = n('HEADER', body), main = n('MAIN', body), p = n('P', main), foot = n('FOOTER', body);
+  let look: (r: unknown[]) => void = () => {}, fail: (e: unknown) => void = () => {};
+  const w = { document: { body }, WeakSet, WeakMap, addEventListener(k: string, f: typeof fail) { if (k === 'error') fail = f; },
+    MutationObserver: class { constructor(f: typeof look) { look = f; } observe() {} takeRecords() { return []; } }, $RC() {} } as unknown as { $RC?: unknown; __ccHyd: { p: N[] } };
+  new Function('window', HYDRATION_WATCH_SCRIPT)(w);
+  const found = () => { fail({ message: 'Minified React error #418; visit' }); return w.__ccHyd.p; };
+  const put = (node: N, previousSibling: N | null, nextSibling: N | null = null) => ({ target: node.parentNode, addedNodes: [node], previousSibling, nextSibling });
+  look([put(title, null), put(head, title), put(main, head), put(p, null), put(foot, main)]);
+  look([put(n('SECTION', main), null, n('#comment', main, 8)), put(n('SECTION', main), null, n('TEMPLATE', main))]); // React's streamed parts
+  const holder = n('DIV', body), part = n('SECTION', holder), field = n('INPUT', part); // a part read in its hidden holder, then moved up into <main>
+  look([put(holder, foot), put(part, null), put(field, null), { ...put(part, null, n('#comment', main, 8)), target: main }]);
+  part.parentNode = main;
+  look([put(n('EXT-WIDGET', body), null, title), put(n('DIV', body), holder)]); // React walks past these in <body>
+  assert.deepEqual(found(), []);
+  const theirs = [n('DIV', body), n('DIV', main), n('LINK', title)];
+  look([put(theirs[0]!, null, title), put(theirs[1]!, p), put(theirs[2]!, null)]);
+  assert.deepEqual(found(), theirs);
+  delete w.$RC; // a page with no streamed part (the home page): before a comment too
+  assert.equal(found().length, 6);
+  Object.assign(body, { __reactFiber$x: {} });
+  look([put(n('DIV', body), null, title)]);
+  assert.equal(found().length, 6); // React has begun: what moves now is its own
 });
