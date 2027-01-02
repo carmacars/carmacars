@@ -15999,7 +15999,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: live, Jan 2 2027: the field agent is on, work was taken in 18 or more hours of the last 24, and a prize code lead was answered.
 - Test: supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 and 7730 blocks); office-agent/agent.test.mjs
 - Done when: on the live site the check finishes on every try for a day, the agents take new items again, and the field agent is switched on; a lead with a prize code gets a full answer from an agent.
-- Live check: sql select exists (select 1 from agent_roles where role='field' and enabled)
+- Rule, Jan 2 2027 (REQ-1564): the field agent's work moved to the fleet agent, so the switched-on agent to check is fleet.
+- Live check: sql select exists (select 1 from agent_roles where role='fleet' and enabled) and exists (select 1 from agent_roles where role='field' and gone_to='fleet')
 - Live check: sql select exists (select 1 from agent_escalations where status='done' and finished_at>timestamptz '2026-12-26' and outcome ilike '%WIN-%')
 
 ### REQ-1394 Real photos stay when a studio view goes live (Dec 25 2026)

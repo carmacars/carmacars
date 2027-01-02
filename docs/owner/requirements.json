@@ -21427,7 +21427,7 @@
     "proof": "live, Jan 2 2027: the field agent is on, work was taken in 18 or more hours of the last 24, and a prize code lead was answered.",
     "test": "supabase/tests/99_req556_manager_invite_door.sql (7711 block: 300 open To dos and 3,000 finished runs; 7712 and 7730 blocks); office-agent/agent.test.mjs",
     "live_checks": [
-      "sql select exists (select 1 from agent_roles where role='field' and enabled)",
+      "sql select exists (select 1 from agent_roles where role='fleet' and enabled) and exists (select 1 from agent_roles where role='field' and gone_to='fleet')",
       "sql select exists (select 1 from agent_escalations where status='done' and finished_at>timestamptz '2026-12-26' and outcome ilike '%WIN-%')"
     ]
   },
