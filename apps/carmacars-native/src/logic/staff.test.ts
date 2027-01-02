@@ -58,6 +58,9 @@ test('handover: damage needs where and what; what is sent has numbers, no blanks
   assert.equal((p.damages as unknown[]).length, 1);
   assert.equal(reportPayload(pickup, done({ fuel_pct: 50 })).fuel_or_charge_ok, false);
   assert.equal('fuel_or_charge_ok' in reportPayload(ret, done()), false);
+  assert.equal('return_confirmed' in reportPayload(ret, done()), false);
+  assert.equal(reportPayload(ret, done(), true).return_confirmed, true, 'REQ-1546: the tick that answers an early or late return');
+  assert.equal('return_confirmed' in reportPayload(pickup, done(), true), false);
 });
 
 test('handover: an interrupted job opens where it was left (the server\'s report fills the draft)', () => {

@@ -69,8 +69,9 @@ export function sections(j: JobFacts, d: Draft): Section[] {
 /** The first thing still to do, or null when the handover can be completed. */
 export const firstProblem = (j: JobFacts, d: Draft): string | null => sections(j, d).flatMap((s) => s.problems)[0] ?? null;
 
-/** What is sent with save_report, complete_handover and complete_return. */
-export function reportPayload(j: JobFacts, d: Draft): Record<string, unknown> {
+/** What is sent with save_report, complete_handover and complete_return. `here`: a return a day or more from the booked end
+ *  was refused, and staff ticked that the car is here and the time is right (REQ-1546). */
+export function reportPayload(j: JobFacts, d: Draft, here = false): Record<string, unknown> {
   const unattended = j.unattended || j.detailsLater;
   const out: Record<string, unknown> = {
     odometer_km: /^\d{1,7}$/.test(d.odometer_km.replace(/[\s,]/g, '')) ? Number(d.odometer_km.replace(/[\s,]/g, '')) : undefined,
@@ -80,6 +81,7 @@ export function reportPayload(j: JobFacts, d: Draft): Record<string, unknown> {
     renter_declined_to_sign: d.renter_declined_to_sign || undefined, renter_decline_reason: d.renter_declined_to_sign ? d.renter_decline_reason.trim() : undefined,
     damages: d.damages
   };
+  if (here && j.kind !== 'pickup') out.return_confirmed = true;
   if (j.kind === 'pickup') out.fuel_or_charge_ok = (d.fuel_pct ?? 0) >= 80;
   for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
   return out;

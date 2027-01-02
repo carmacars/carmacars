@@ -215,6 +215,7 @@ const CASES = {
     await sql.begin(async (t) => { await t`set local session_replication_role = replica`;
       // an earlier run's trip with the same car, in this local database only
       await t`update bookings set status = 'cancelled', blocks_calendar = false where id <> ${x.b} and vehicle_id = (select vehicle_id from bookings where id = ${x.b}) and status in ('confirmed', 'on_rent')`;
+      await t`update vehicles set status = 'available' where status = 'on_rent' and id = (select vehicle_id from bookings where id = ${x.b})`;
       await t`update bookings set pickup_at = now() - interval '10 minutes', return_at = now() - interval '10 minutes' + interval '3 days' where id = ${x.b}`;
       await t`update renters set address_line1 = '1 Test Street', city = 'Toronto', province = 'ON', postal_code = 'M5H 2N2', identity_status = 'verified' where id = (select renter_id from bookings where id = ${x.b})`;
       await t`update booking_drivers set licence_number = 'S1234-56789-00314', licence_class = 'G', identity_verified_on = current_date where booking_id = ${x.b}`;
@@ -234,7 +235,16 @@ const CASES = {
       await draw(page, 'You sign, for CarmaCars'); await page.getByText('Your signature saved.').waitFor({ timeout: 20000 }); await page.screenshot({ path: `${out}/job-ready.png` });
       await seen(page, 'complete').click(); await page.getByText('The car is handed over.').waitFor({ timeout: 30000 });
       const [r] = await sql`select b.status, c.completed_at is not null done, c.staff_signature_ref is not null and c.renter_signature_ref is not null signed, (select count(*)::int from condition_report_photos p where p.condition_report_id = c.id and p.shot <> 'damage_closeup') n, (select count(*)::int from condition_report_photos p join condition_report_damages m on m.id = p.damage_id where p.condition_report_id = c.id and m.label = 'D1') close from bookings b join condition_reports c on c.booking_id = b.id and c.kind = 'pickup' where b.id = ${x.b}`;
-      need(r?.done && r.signed && r.n === 3 && r.close === 1 && r.status === 'on_rent', `the check-in: ${JSON.stringify(r)}`); return `checked in with ${r.n} photos, one damage with its close-up and both signatures`; }];
+      need(r?.done && r.signed && r.n === 3 && r.close === 1 && r.status === 'on_rent', `the check-in: ${JSON.stringify(r)}`); // REQ-1546: the car comes back days before the booked end: refused until staff tick that it is here, then recorded
+      const back = randomUUID(); await sql.begin(async (t) => { await t`set local session_replication_role = replica`; await t`insert into field_jobs (id, booking_id, vehicle_id, kind, status, scheduled_at, started_at, assigned_to) select ${back}, id, vehicle_id, 'return_check_in', 'in_progress', now(), now(), (select id from users where email = ${mail}) from bookings where id = ${x.b}`; });
+      await page.open(`/field/job/${back}`); await seen(page, 'add-photos').waitFor(); const more = page.waitForEvent('filechooser'); await seen(page, 'add-photos').click(); await (await more).setFiles({ name: 'e.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(JPG, 'base64') }); await page.getByText('Photos (1)').waitFor({ timeout: 20000 });
+      await seen(page, 'odometer').fill('41300'); for (const t of ['Full', '2', 'Standard']) await page.getByText(t, { exact: true }).filter({ visible: true }).first().click();
+      await page.getByText('The renter is here').filter({ visible: true }).first().click(); await draw(page, 'You sign, for CarmaCars'); await page.getByText('Your signature saved.').filter({ visible: true }).waitFor({ timeout: 20000 });
+      await page.waitForTimeout(3000); await seen(page, 'complete').click(); await seen(page, 'return-here').waitFor({ timeout: 20000 }); await page.screenshot({ path: `${out}/return-asked.png` });
+      const [no] = await sql`select status from bookings where id = ${x.b}`; need(no.status === 'on_rent', `recorded without the tick: ${no.status}`);
+      await seen(page, 'return-here').click(); await seen(page, 'complete').click(); await page.getByText('The car is back.').waitFor({ timeout: 30000 });
+      const [e] = await sql`select b.status, exists (select 1 from condition_reports c where c.booking_id = b.id and c.kind = 'return' and c.completed_at is not null) done from bookings b where b.id = ${x.b}`; need(e.done && e.status !== 'on_rent', `the early return: ${JSON.stringify(e)}`);
+      return `checked in with ${r.n} photos, one damage with its close-up and both signatures; an early return asked first, then recorded`; }];
   },
   async version() {
     // a new version is signed again only with the switch off (rental terms 15.4); the link and its page are the same

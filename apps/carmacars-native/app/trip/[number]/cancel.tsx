@@ -40,7 +40,7 @@ export default function Cancel() {
   );
   if (c.mode === 'none') return <Screen grouped testID="cancel-none"><Stack.Screen options={{ title: `Booking ${number}` }} />
     <Text accessibilityRole="header" style={TITLE}>Nothing to cancel</Text>
-    <Section><P>A booking can be cancelled here until the rental starts. To bring the car back early, call or message us.</P><Button label="Back to the booking" onPress={toTrip} /></Section>
+    <Section><P>Only a confirmed booking that has not started can be cancelled here. Your booking shows what you can do now.</P><Button label="Back to the booking" onPress={toTrip} /></Section>
   </Screen>;
   return (
     <Screen grouped testID="cancel" onRefresh={v.reload} refreshing={v.refreshing}>

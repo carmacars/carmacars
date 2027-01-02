@@ -15,12 +15,15 @@
 - Dates outside this year show the year, a birthday opens on year wheels, and List your car opens each step at its top and asks for the licence number on the review.
 - A booking paid by e-Transfer or cash asks no look at a card at pickup, the handover names the plate to check first, and a rental that has started says why there is nothing to cancel (REQ-1438).
 - Tabs on a page stand in one line that slides, and a request for a type of car shows no second day price beside the type (REQ-1441, REQ-1515).
+- A car that comes back a day or more early or late is recorded from the job page and from Admin's Override after one tick that it is here, as on the website (REQ-1546). Each job has its own page, so nothing said on a check-in stands on its check-out.
+- Test: sign-live-test.mjs case job (an early return is asked about, then recorded); src/logic/staff.test.ts.
 - Test: sign-live-test.mjs case type (a type of car from the list to the sent request);
 - Test: src/logic/staff.test.ts; scripts/sign-live-test.mjs case job (a driver's check-in against a real local site); scripts/offline-test.mjs.
 
 ## For field staff
 - In the new app version, take the photos of a car in any order or pick many at once. No more 19 numbered boxes.
 - In the new app version, a job with new damage can be completed: mark the damage, photograph it, done.
+- In the new app version, a car that comes back a day or more early or late is recorded after one tick that it is here.
 - In the new app version, a photo shoot job has its place to add the listing photos.
 
 ## For renters

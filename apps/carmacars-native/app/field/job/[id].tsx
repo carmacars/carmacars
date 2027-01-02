@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { forgetLoaded, useAct, useApp, useLoad } from '@/app-state';
 import { carPhotos, CLEANLINESS, closeupSeq, DAMAGE_KINDS, emptyDraft, firstProblem, LOCATIONS, nextDamage, reportPayload, sections, type Damage, type Draft, type JobFacts } from '@/logic/field';
 import { FUEL_EIGHTHS } from '@/shared';
+import { RETURN_SURE, isReturnDoubt } from '../../../../../web/src/features/handover/skip.ts';
 import { clock, when } from '@/logic/format';
 import { locate, openSite, photoProblem, takePhoto } from '@/native';
 import { NOT_KEPT, queuePhoto, queuePhotos, sendPhoto, sendWaitingPhotos, useJobPhotos } from '@/photo-queue';
@@ -36,8 +37,13 @@ interface Job {
 /** Never brought back after a restart: a signature and what was looked at belong to this handover, now. */
 const FRESH = ['renter_signature_ref', 'staff_signature_ref', 'licence_seen', 'card_seen', 'photos', 'closeups'];
 
-export default function JobScreen() {
+/** Each job has its own page: what was said or signed on one never stands on the next (its check-out, opened from it). */
+export default function JobPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  return <JobScreen key={id} id={id} />;
+}
+
+function JobScreen({ id }: { id: string }) {
   const { api, config } = useApp();
   const router = useRouter();
   const job = useLoad<Job>(`field.job:${id}`, () => api.call('field.job', { params: { id } }) as Promise<{ ok: true; data: Job } | { ok: false; code: string; message: string }>);
@@ -47,6 +53,9 @@ export default function JobScreen() {
   const [sending, setSending] = useState<{ renter?: boolean; staff?: boolean }>({});
   const [adding, setAdding] = useState(false);
   const [finished, setFinished] = useState<string | null>(null);
+  // REQ-1546: a return a day or more from the booked end was refused: a tick records it
+  const [doubted, setDoubted] = useState(false);
+  const [here, setHere] = useState(false);
   const j = job.data;
   // REQ-1321: what was typed stays on this phone until the job is complete (an app closed in a garage loses nothing); a
   // value the server changed since then wins. The photos done are the server's plus those on this phone.
@@ -117,7 +126,8 @@ export default function JobScreen() {
     if (adding) { setError('Wait for the photos you just added.'); return; }
     if (q.refused.length) { setError('A photo was refused. Take it again or remove it first.'); return; }
     if (q.waiting.length) { sendWaitingPhotos(); setError(`Wait for the photos to finish sending (${q.waiting.length} left).`); return; }
-    const r = await run(j.report_kind === 'pickup' ? 'complete_handover' : 'complete_return', { report: reportPayload(facts, d) });
+    const r = await run(j.report_kind === 'pickup' ? 'complete_handover' : 'complete_return', { report: reportPayload(facts, d, here) });
+    if (!r.ok && isReturnDoubt(r.message)) setDoubted(true);
     if (r.ok) { dropKept(); forgetLoaded('field.'); setFinished(j.report_kind === 'pickup' ? 'The car is handed over. The renter\'s trip has started.' : 'The car is back. The return is recorded.'); }
   };
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/' as never));
@@ -132,6 +142,7 @@ export default function JobScreen() {
       footer={foot && d ? (<>
         {/* the reason stands at the button: at the top of the page nobody at the signatures saw it */}
         {error ? <Notice tone="bad">{error}</Notice> : null}
+        {doubted ? <Check label={RETURN_SURE} on={here} onChange={setHere} testID="return-here" /> : null}
         <Button label={j.report_kind === 'pickup' ? 'Complete the handover' : 'Complete the return'} onPress={() => void complete()} busy={busy === 'complete_handover' || busy === 'complete_return'} testID="complete" />
         {firstProblem(facts, d) && firstProblem(facts, d) !== error ? <Small style={{ textAlign: 'center' }}>{firstProblem(facts, d)}</Small> : null}
       </>) : undefined}>
