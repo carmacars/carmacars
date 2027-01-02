@@ -5,7 +5,9 @@ import { useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { ownMessages, targetFor } from '@/logic/links';
 import { torontoDay } from '@/logic/format';
-import { API_URL, fileBlob, openSite, photoProblem, takePhoto } from '@/native';
+import { openSite, photoProblem, takePhoto } from '@/native';
+import { NOT_KEPT, queueFor, useArrivals } from '@/photo-queue';
+import { Sending } from '@/ui/sending';
 import { color, font, radius, space, textSize, type } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Chip, Field, H2, Notice, Pair, Row, Small, Wrap } from '@/ui/kit';
 import { Icon } from '@/ui/icons';
@@ -444,28 +446,20 @@ export function LimitsForm({ limits, vehicleId, inherited }: { limits: Limits; v
 
 /** The documents a car's route asks for (owner-stages/OwnerUploads): a photo with the phone, or a PDF page. */
 export function UploadTiles({ vehicleId, tiles, onDone }: { vehicleId: string; tiles: UploadTile[]; onDone: () => void }) {
-  const { api } = useApp();
-  const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<Record<string, { ok: boolean; text: string }>>({});
+  const say = (kind: string, ok: boolean, text: string) => setMsg((m) => ({ ...m, [kind]: { ok, text } }));
+  // REQ-1370: kept on the phone at once and sent in the background (src/photo-queue.ts)
+  const group = `owner-document:${vehicleId}`;
+  const q = useArrivals(group, (x) => { say(x.shot, true, VEHICLE.uploadReceived); onDone(); });
   const upload = async (kind: string, library: boolean) => {
-    setBusy(kind); setMsg((m) => ({ ...m, [kind]: { ok: true, text: VEHICLE.uploading } }));
     const shot = await takePhoto({ library });
-    if (!shot.ok) { setBusy(null); const p = photoProblem(shot); setMsg((m) => ({ ...m, [kind]: { ok: !p, text: p ?? '' } })); return; }
-    const fail = (text: string) => { setBusy(null); setMsg((m) => ({ ...m, [kind]: { ok: false, text } })); };
-    try {
-      const blob = await fileBlob(shot.shot.uri);
-      const slot = await as<{ url: string; headers: Record<string, string>; ticket: string }>(api.call('owner.uploadStart', { params: { id: vehicleId }, body: { kind: kind as never, contentType: 'image/jpeg', size: blob.size } }));
-      if (!slot.ok) { fail(slot.message); return; }
-      const url = slot.data.url.startsWith('/') ? `${API_URL}${slot.data.url}` : slot.data.url;
-      const put = await fetch(url, { method: 'PUT', headers: { ...slot.data.headers, 'content-type': 'image/jpeg' }, body: blob });
-      if (!put.ok) { fail('The file did not arrive. Try again.'); return; }
-      const done = await api.call('owner.uploadDone', { body: { ticket: slot.data.ticket } });
-      if (!done.ok) { fail(done.message); return; }
-      setBusy(null); setMsg((m) => ({ ...m, [kind]: { ok: true, text: VEHICLE.uploadReceived } })); onDone();
-    } catch { fail('The file did not arrive. Check your connection and try again.'); }
+    if (!shot.ok) { const p = photoProblem(shot); say(kind, !p, p ?? ''); return; }
+    const kept = await queueFor(group, kind, shot.shot, { via: 'owner-document', vehicle: vehicleId, kind });
+    say(kind, !!kept, kept ? '' : NOT_KEPT);
   };
   return (
     <View testID="owner-uploads">
+      <Sending group={group} />
       {tiles.map((t) => (
         <Card key={t.kind} testID={`upload-${t.kind}`}>
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -473,10 +467,11 @@ export function UploadTiles({ vehicleId, tiles, onDone }: { vehicleId: string; t
             {t.done ? <Badge label={VEHICLE.uploadReceived} tone="ok" /> : null}
           </Row>
           <Small>{t.hint}</Small>
+          {q.waiting.some((x) => x.shot === t.kind) ? <Small>{VEHICLE.uploading}</Small> : null}
           {msg[t.kind]?.text ? <Notice tone={msg[t.kind]!.ok ? 'ok' : 'bad'}>{msg[t.kind]!.text}</Notice> : null}
           <Row style={{ marginTop: space.sm }}>
-            <Button label={t.done ? VEHICLE.addPage : 'Take a photo'} variant={t.done ? 'outline' : 'primary'} busy={busy === t.kind} disabled={!!busy} onPress={() => void upload(t.kind, false)} style={{ flex: 1 }} testID={`upload-${t.kind}-camera`} />
-            <Button label="Choose a photo" variant="outline" disabled={!!busy} onPress={() => void upload(t.kind, true)} style={{ flex: 1 }} testID={`upload-${t.kind}-library`} />
+            <Button label={t.done ? VEHICLE.addPage : 'Take a photo'} variant={t.done ? 'outline' : 'primary'} onPress={() => void upload(t.kind, false)} style={{ flex: 1 }} testID={`upload-${t.kind}-camera`} />
+            <Button label="Choose a photo" variant="outline" onPress={() => void upload(t.kind, true)} style={{ flex: 1 }} testID={`upload-${t.kind}-library`} />
           </Row>
         </Card>
       ))}

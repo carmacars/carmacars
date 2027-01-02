@@ -3,7 +3,7 @@ import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { toStandardImage } from '@/features/uploads/standard-image';
+import { outbox, sendPhotos, useOutbox } from '@/features/uploads/outbox';
 import { opsAct } from '@/server/actions/ops';
 import { CHECKIN_ANGLES, issuesOf, missingAngles, serviceWords, type NextService, type Photo } from './model';
 import './checkins.css';
@@ -14,8 +14,17 @@ import './checkins.css';
 // looking after, and logs a damage intake for the Admins when damage is found.
 export function CheckinChecklist({ visitId, bookingId, currentKm, next, refresh }: { visitId: string; bookingId: string; currentKm: number | null; next: NextService | null; refresh: string[] }) {
   const router = useRouter();
-  const [photos, setPhotos] = useState<Photo[]>([]);
-  const [uploading, setUploading] = useState<string | null>(null);
+  // REQ-1370: a photo is sent in the background; Save waits for them (features/uploads)
+  const box = useOutbox();
+  const group = `checkin:${visitId}`;
+  const jobs = box.group(group);
+  const usable = jobs.filter((j) => !(j.state === 'failed' && !j.retry));
+  const photos: Photo[] = usable.map((j) => ({ angle: j.args.angle!, bucket: String(j.result?.bucket ?? ''), path: String(j.result?.path ?? '') }));
+  const sending = usable.filter((j) => j.state !== 'done').length;
+  const refused = jobs.find((j) => j.state === 'failed' && !j.retry);
+  const waiting = box.waiting(group);
+  // a save the server refused can be pressed again
+  const held = !!waiting && !(waiting.state === 'failed' && !waiting.retry);
   const [km, setKm] = useState('');
   const [damage, setDamage] = useState<boolean | null>(null);
   const [damageNote, setDamageNote] = useState('');
@@ -29,29 +38,28 @@ export function CheckinChecklist({ visitId, bookingId, currentKm, next, refresh 
   const treadN = tread.trim() === '' ? null : Number(tread);
   const found = issuesOf({ tread_mm: treadN, fluids_ok: fluids, warning_lights: lights, next });
 
-  async function upload(angle: string, file: File | undefined) {
+  function upload(angle: string, file: File | undefined) {
     if (!file) return;
-    setUploading(angle); setMsg(null);
-    try {
-      const fd = new FormData();
-      fd.append('file', await toStandardImage(file), 'photo.jpg'); fd.append('scope', 'checkin'); fd.append('id', bookingId);
-      const r = await fetch('/api/handover-photo', { method: 'POST', body: fd });
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; bucket?: string; path?: string; message?: string };
-      if (!j.ok || !j.path) throw new Error(j.message ?? 'The photo could not be uploaded.');
-      setPhotos((p) => [...p.filter((x) => x.angle !== angle), { angle, bucket: j.bucket ?? 'condition-photos', path: j.path! }]);
-    } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : 'The photo could not be uploaded.' }); }
-    finally { setUploading(null); }
+    setMsg(null);
+    // taken again: the earlier one of this angle leaves the queue
+    for (const j of jobs) if (j.args.angle === angle) void box.remove(j.id);
+    sendPhotos(group, [file], '/api/handover-photo', { scope: 'checkin', id: bookingId, angle });
   }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (pending) return;
     start(async () => {
-      const r = await opsAct<{ issues: string[] }>('checkin_do', {
-        op: 'complete', id: visitId, photos, odometer_km: km.trim() === '' ? null : Number(km), damage_found: damage, damage_note: damageNote,
-        tread_mm: treadN, fluids_ok: fluids, warning_lights: lights, notes
-      }, refresh);
+      const payload = { op: 'complete', id: visitId, odometer_km: km.trim() === '' ? null : Number(km), damage_found: damage, damage_note: damageNote,
+        tread_mm: treadN, fluids_ok: fluids, warning_lights: lights, notes };
+      if (box.unsent(group)) {
+        await outbox.finishWhenSent({ group, kind: 'checkin', args: { payload, kept: photos.filter((p) => p.path), refresh }, label: 'The check-in visit', href: window.location.pathname });
+        setMsg({ ok: true, text: 'This saves by itself when the photos arrive. Keep the site open.' });
+        return;
+      }
+      const r = await opsAct<{ issues: string[] }>('checkin_do', { ...payload, photos }, refresh);
       if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
+      await outbox.clear(group);
       const n = r.data.issues?.length ?? 0;
       setMsg({ ok: true, text: `Visit saved.${n ? ` A To do is raised for: ${r.data.issues.join('; ')}.` : ' Nothing to look after.'}${damage ? ' The damage is logged for the Admins.' : ''}` });
       router.refresh();
@@ -73,10 +81,12 @@ export function CheckinChecklist({ visitId, bookingId, currentKm, next, refresh 
           return (
             <label key={k} className="ci-photo pt-card" htmlFor={`ci-ph-${k}`}>
               <b className="small">{l}</b>
-              <input id={`ci-ph-${k}`} type="file" accept={PHOTO_ACCEPT} onChange={(e) => { void upload(k, e.target.files?.[0]); e.target.value = ''; }} data-testid={`checkin-photo-${k}`} />
-              <span className={`small ci-photo__state ${have ? '' : 'muted'}`} data-testid={`checkin-photo-${k}-state`}>{uploading === k ? 'Uploading' : have ? 'Added' : 'Not yet'}</span>
+              <input id={`ci-ph-${k}`} type="file" accept={PHOTO_ACCEPT} onChange={(e) => { upload(k, e.target.files?.[0]); e.target.value = ''; }} data-testid={`checkin-photo-${k}`} />
+              <span className={`small ci-photo__state ${have ? '' : 'muted'}`} data-testid={`checkin-photo-${k}-state`}>{!have ? 'Not yet' : usable.some((j) => j.args.angle === k && j.state !== 'done') ? 'Added, sending' : 'Added'}</span>
             </label>);
         })}</div>
+        {sending > 0 && <p className="small muted" role="status">Sending {sending}: carry on, it happens in the background.</p>}
+        {refused && <p className="alert alert--error small" role="alert"><span>{refused.error}</span></p>}
       </fieldset>
       <div className="field" data-guide="checkin-odometer">
         <label className="label" htmlFor="ci-km">2. Odometer (km)</label>
@@ -104,7 +114,7 @@ export function CheckinChecklist({ visitId, bookingId, currentKm, next, refresh 
       </div>
       {found.length > 0 && <p className="alert alert--warn" role="status" data-testid="checkin-issues"><span>Saving raises a Fleet To do for: {found.join('; ')}.</span></p>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--warn'}`} role={msg.ok ? 'status' : 'alert'} data-testid="checkin-msg"><span>{msg.text}</span></p>}
-      <p><button type="submit" className="btn btn--primary" aria-describedby="ci-save-why" disabled={pending || !!uploading || missing.length > 0 || !km || damage === null || fluids === null} data-testid="checkin-save" data-guide="checkin-save">
+      <p><button type="submit" className="btn btn--primary" aria-describedby="ci-save-why" disabled={pending || held || missing.length > 0 || !km || damage === null || fluids === null} data-testid="checkin-save" data-guide="checkin-save">
         {pending ? 'Saving' : missing.length ? `Add ${missing.length} more photo${missing.length > 1 ? 's' : ''}` : 'Save the visit'}</button><WhyDisabled id="ci-save-why" why={missing.length ? 'Add the missing photos first.' : !km ? 'Enter the odometer first.' : (damage === null || fluids === null) ? 'Answer the damage and warning-light questions first.' : null} /></p>
     </form>
   );

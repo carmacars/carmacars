@@ -6,6 +6,10 @@ export interface Answer { status: number; body: { ok: true; data: unknown; next?
 
 const STATUS: Record<string, number> = { auth: 401, expired: 401, credentials: 401, two_step: 403, not_found: 404, rate_limited: 429, busy: 503, update: 426 };
 
+/** What a website route's status says to the app: a busy or failing server and a rate limit are tried again (REQ-1370: a
+ *  photo met by a 500 was held as refused for good), anything else is the website's own refusal. */
+export const codeOf = (status: number): string => (status === 401 ? 'auth' : status === 429 || status >= 500 ? 'busy' : 'refused');
+
 /** What a handler returned: the envelope as it is (a refusal gets its status), anything else wrapped as ok. */
 export function answerOf(out: unknown): Answer {
   if (out && typeof out === 'object' && 'ok' in out && typeof (out as { ok: unknown }).ok === 'boolean') {
@@ -15,7 +19,7 @@ export function answerOf(out: unknown): Answer {
       // reuse): dropped here, no signature or photo of a handover on the phone was ever kept
       return { status: 200, body: { ...(o.data === undefined ? out : {}), ok: true, data: o.data ?? null } };
     }
-    const code = o.code || 'refused';
+    const code = o.code || codeOf(o.status ?? 400);
     return { status: o.status ?? STATUS[code] ?? 400, body: { ok: false, code, message: o.message || 'Not done. Try again.', ...(o.fieldErrors ? { fieldErrors: o.fieldErrors } : {}) } };
   }
   return { status: 200, body: { ok: true, data: out ?? null } };

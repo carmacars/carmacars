@@ -166,3 +166,7 @@ export function alertConvo(url: string | null | undefined): string | null {
   if (!m) return null;
   try { return decodeURIComponent(m[1]!); } catch { return null; }
 }
+
+/** REQ-1370: the words that go with a file once it has arrived: the ones Send was pressed on while it was on its way, else
+ *  the ones typed before it was picked. Words typed since, without Send, stay in the box. */
+export const wordsWithFile = (pressed: string | null, before: string, now: string): string => pressed ?? (now === before ? before : '');

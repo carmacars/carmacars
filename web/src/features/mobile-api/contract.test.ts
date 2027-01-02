@@ -129,6 +129,8 @@ test('answers: the envelope as it is, a refusal with its status, a plain value w
   assert.equal(answerOf({ ok: false, code: 'invalid', message: 'x', fieldErrors: { a: 'b' } }).status, 400);
   assert.equal(answerOf({ ok: false, code: 'not_found', message: 'x', status: 404 }).status, 404);
   assert.equal(answerOf({ ok: false, code: 'rate_limited', message: 'x' }).status, 429);
+  // REQ-1370: a website route that failed or was busy is tried again by the app's photo queue; its refusal is not
+  assert.deepEqual([500, 429, 401, 403, undefined].map((status) => { const b = answerOf({ ok: false, message: 'x', status }).body; return b.ok ? '' : b.code; }), ['busy', 'busy', 'auth', 'refused', 'refused']);
   assert.equal(answerOf({ ok: false, message: '' }).body.ok, false);
 });
 
