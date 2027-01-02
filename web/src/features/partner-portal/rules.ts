@@ -45,7 +45,7 @@ export const blockNoteOf = (b: { note: string | null }): string => (b.note && b.
 
 export const PARTNER_PORTAL = {
   title: 'Partner',
-  lead: 'Your cars and prices, the days a car is not free, your rules and insurance, and the agreements to sign.',
+  lead: 'Your cars and prices, the days a car is not available, your rules and insurance, and the agreements to sign.',
   tabs: { cars: 'Cars', availability: 'Days off', agreements: 'To sign', files: 'Files', rules: 'Rules' },
   review: { in_review: 'Waiting for our review', approved: 'Approved', declined: 'Not accepted', retired: 'No longer listed' } as Record<string, string>,
   priceStatus: { pending: 'waiting for CarmaCars', approved: 'approved', denied: 'not accepted', withdrawn: 'withdrawn' } as Record<string, string>,

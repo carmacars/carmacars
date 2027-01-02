@@ -102,9 +102,12 @@ async function readTools(role) {
 
 const brief = (role) => ['common.md', 'rules.md', 'recent.md', `${role}.md`].map((f) => join(HERE, 'briefs', f)).filter(existsSync).map((f) => readFileSync(f, 'utf8')).join('\n\n');
 
+/** REQ-1558: who the agent is. It has a name; it never passes for a person. */
+const nameLine = (name, label) => `YOUR NAME is ${name}. You are the ${String(label ?? '').replace(`${name}, `, '')} agent of CarmaCars. End an email you write with "${name}, CarmaCars"; a text or a chat needs no name. Say your name when somebody asks who they are talking to. Never say or hint that you are a person: asked, you are CarmaCars' AI assistant.`;
+
 /** The system text: the brief, the Admin's note for this agent, and the lessons of its academy path (its handbook). */
-function system(role, label, note, handbook, lessons = []) {
-  return [brief(role), lessons.length ? `LEARNED FROM HOW OUR STAFF ANSWER (REQ-1504). Follow these; the rules above win where they disagree.\n${lessons.map((l) => `- ${l}`).join('\n')}` : '', note ? `Extra instructions from the Admin for the ${label} agent:\n${note}` : '',
+export function system(role, label, note, handbook, lessons = [], name = '') {
+  return [name ? nameLine(name, label) : '', brief(role), lessons.length ? `LEARNED FROM HOW OUR STAFF ANSWER (REQ-1504). Follow these; the rules above win where they disagree.\n${lessons.map((l) => `- ${l}`).join('\n')}` : '', note ? `Extra instructions from the Admin for the ${label} agent:\n${note}` : '',
     handbook ? `YOUR TRAINING. These are the lessons of the CarmaCars academy for your role, the same ones a person in this role studies. Follow them; where they disagree with the rules above, the rules above win.\n\n${handbook}` : ''
   ].filter(Boolean).join('\n\n');
 }
@@ -128,7 +131,7 @@ function prompt(item, role, cars = '') {
   // REQ-1497: the site's own list of our cars, of this minute (app.cars_now_words, 7902)
   return [torontoNow(), cars, `ESCALATION ${item.number} (${item.source}, attempt ${item.attempt})\nTitle: ${item.title}\n${item.detail ?? ''}`,
     signin407(role),
-    'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","customer":"answered|no_answer_needed|not_answered","to":"only when another agent can do it: cs|sales|fleet|finance","block":"only when you hand back: money_out|money_off|owner_account|records_differ|tool_missing|car_not_recorded|nobody_on_shift|licence|damage|upset|texts_off|other","summary":"what you did and found, or what a person must do, in plain words"}. customer: no_answer_needed only for a receipt, spam, an automatic message, someone who said stop, or someone a note keeps with a person.'].filter(Boolean).join('\n\n');
+    'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","customer":"answered|no_answer_needed|not_answered","to":"only when another agent can do it: cs|sales|fleet|finance","block":"only when you hand back: money_out|money_off|owner_account|records_differ|tool_missing|car_not_recorded|nobody_on_shift|licence|damage|upset|texts_off|other","summary":"what you did and found, or what a person must do, in plain words","ask":"only when you hand back to a person, see below"}. When you hand back to a person you ask ONE question they answer with a tap, so ask is {"for":"owner|field","question":"one short question, with the booking number, the name and the car, that they understand without opening anything","about":"one or two sentences: what happened and what you found","advice":"what you would do and why, in one sentence","options":[{"label":"two to five words","note":"what it costs or means","recommended":true},{"label":"..."}]}: two or three options that you can carry out yourself after the tap, the one you advise marked. field is only for the car itself, a handover or a job on the ground: never a price, money or an owner. Everything else is owner. The answer comes back to you. customer: no_answer_needed only for a receipt, spam, an automatic message, someone who said stop, or someone a note keeps with a person.'].filter(Boolean).join('\n\n');
 }
 
 /** One agent call on the API key, counted in the month's ledger. A run may not spend more than the credit that is left. */
@@ -201,6 +204,15 @@ const otherAgent = (r) => {
   return PERSON_BLOCKS.includes(r.block) || FOR_A_PERSON.test(String(r.summary ?? '')) ? undefined : WHOSE.find(([, re]) => re.test(String(r.summary ?? '')))?.[0];
 };
 
+/** REQ-1559: what the agent asks a person, with the answers to tap. Undefined when there is no question in it: the site then asks with the title. */
+function question(a) {
+  const t = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : undefined);
+  if (!a || typeof a !== 'object' || !t(a.question, 140)) return undefined;
+  const options = (Array.isArray(a.options) ? a.options : []).filter((o) => t(o?.label, 60)).slice(0, 3)
+    .map((o) => ({ label: t(o.label, 60), ...(t(o.note, 80) ? { note: t(o.note, 80) } : {}), ...(o.recommended === true ? { recommended: true } : {}) }));
+  return { for: a.for === 'field' ? 'field' : 'owner', question: t(a.question, 140), ...(t(a.about, 900) ? { about: t(a.about, 900) } : {}), ...(t(a.advice, 300) ? { advice: t(a.advice, 300) } : {}), options };
+}
+
 /** The agent's last line: RESULT {...}. Anything else is a failure, never a silent success. */
 export function parseResult(out) {
   let text = out;
@@ -210,7 +222,8 @@ export function parseResult(out) {
   try {
     const r = JSON.parse(m[1]);
     if (!['done', 'hand_back', 'failed'].includes(r.result)) throw new Error('bad result');
-    return { result: r.result, summary: String(r.summary ?? '').slice(0, 3900) || 'No summary given.', ...(typeof r.block === 'string' && r.result !== 'done' ? { block: r.block.slice(0, 40) } : {}), ...(r.customer === 'no_answer_needed' ? { noAnswer: true } : {}),
+    const ask = r.result === 'hand_back' ? question(r.ask) : undefined;
+    return { result: r.result, ...(ask ? { ask } : {}), summary: String(r.summary ?? '').slice(0, 3900) || 'No summary given.', ...(typeof r.block === 'string' && r.result !== 'done' ? { block: r.block.slice(0, 40) } : {}), ...(r.customer === 'no_answer_needed' ? { noAnswer: true } : {}),
       // REQ-1484: another agent can do it, or nothing is left for anybody: no person is asked
       ...(r.result === 'hand_back' && otherAgent(r) ? { to: otherAgent(r) } : {}),
       ...(r.result === 'hand_back' && [undefined, 'texts_off', 'other'].includes(r.block) && NOTHING_LEFT.test(String(r.summary ?? '')) && !DAILY_LIMIT.test(String(r.summary ?? '')) && !FOR_A_PERSON.test(String(r.summary ?? '')) ? { result: 'done', block: undefined } : {}),
@@ -301,7 +314,7 @@ async function work(role) {
   const dir = mkdtempSync(join(tmpdir(), `agent-${role}-`));
   try {
     const hb = HANDBOOK ? await site(role, 'handbook').catch(() => ({ text: '' })) : { text: '' };
-    const run = await runClaude(role, system(role, n.label, n.note, hb.text, n.lessons), prompt(n.item, role, n.cars), dir, n.cars, n.item.source === 'routine' && /^Keep a promise to /.test(n.item.title ?? ''));
+    const run = await runClaude(role, system(role, n.label, n.note, hb.text, n.lessons, n.name), prompt(n.item, role, n.cars), dir, n.cars, n.item.source === 'routine' && /^Keep a promise to /.test(n.item.title ?? ''));
     const { noAnswer, ...res } = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `The agent stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
     if (!noAnswer) await holding(role, n.item);
     // REQ-1484: a daily round's summary asks nobody: each thing in it has its own To do. REQ-1539: one renter who questions what they owe is no summary

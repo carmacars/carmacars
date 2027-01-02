@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fetchRetry, parseAnswers, parseResult } from './agent.mjs';
+import { fetchRetry, parseAnswers, parseResult, system } from './agent.mjs';
 
 test('the last RESULT line decides', () => {
   assert.deepEqual(parseResult('Looked it up.\nRESULT {"result":"done","summary":"Resent the agreement."}'), { result: 'done', summary: 'Resent the agreement.' });
@@ -172,11 +172,13 @@ test('REQ-1217: a dropped call to the site is tried again, then the error is rai
   n = -10;
   await assert.rejects(fetchRetry('https://x.test', {}, [0, 0], flaky), /fetch failed/);
 });
-test('REQ-1217, REQ-1539: customer service, Sales and Fleet answer renters, Finance asks for what is owed; no other role sends to customers', () => {
+test('REQ-1558: each of the seven agents can answer by text, chat and email, and knows its name', () => {
   const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
-  const senders = ['cs', 'sales', 'fleet'];
-  for (const r of senders) assert.ok(roles[r].write.includes('reply_message') && roles[r].write.includes('send_text'), `${r} answers with reply_message and send_text`);
-  for (const [r, v] of Object.entries(roles)) if (!senders.includes(r)) assert.ok(v.write.includes('reply_message') === (r === 'finance') && !v.write.includes('send_text'), `${r} sends nothing`);
+  for (const r of ['cs', 'sales', 'fleet', 'finance', 'growth', 'admin', 'field']) assert.ok(roles[r].write.includes('reply_message') && roles[r].write.includes('send_text'), `${r} answers with reply_message and send_text`);
+  const text = system('cs', 'Layla, Customer service', '', '', [], 'Layla');
+  assert.match(text, /^YOUR NAME is Layla\. You are the Customer service agent of CarmaCars/);
+  assert.match(text, /Never say or hint that you are a person/);
+  assert.match(system('admin', 'x', '', ''), /^(?!YOUR NAME)/, 'an older site that sends no name');
 });
 
 test('REQ-1217: the connector relay answers the handshake itself and forwards tools/list and tools/call with the agent key', async () => {
@@ -678,7 +680,7 @@ test('REQ-1485, REQ-1480, REQ-1481, REQ-1482, REQ-1484: a car owner is never sol
   assert.equal(saidBefore('Hey Sam, the Venue is still free for your dates. Want it?', [old, { at: '2026-12-27T16:00:00Z', dir: 'in', body: 'Is it?' }], now), null);
   const { plainWords } = await import('./plain-words.mjs');
   assert.match(plainWords("Sorry, please don't come yet."), /never turn a customer away/);
-  assert.equal(plainWords("The Elantra is free: come at 5:30 pm."), null);
+  assert.equal(plainWords("The Elantra is available: come at 5:30 pm."), null);
   assert.match(plainWords("Please don't drive now: the brakes need a check first."), /REQ-1492/, 'a person answers that, not an agent');
   // REQ-1484: another agent is named, and nothing left to do is not a person's job
   const line = (r) => parseResult(`x\nRESULT ${JSON.stringify(r)}`);
@@ -752,6 +754,16 @@ test('REQ-1480: a text that message_thread leaves out still counts before the ne
     return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
   const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo: 'r:r1', body: 'Hi, the Jetta is free too. Want it?' } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
   assert.match(r.error?.message ?? '', /Send nothing now/);
+});
+
+test('REQ-1559: a hand-back carries one question with answers to tap', () => {
+  const end = (ask, o = {}) => parseResult(`RESULT ${JSON.stringify({ result: 'hand_back', block: 'money_off', summary: 'x', ask, ...o })}`).ask;
+  assert.deepEqual(end({ for: 'owner', question: ' Old price for CC-1? ', about: 'One more week.', advice: 'Yes.', options: [{ label: 'Old price', recommended: true }, { label: '' }, 'x', { label: 'New price', note: '$20 more' }] }),
+    { for: 'owner', question: 'Old price for CC-1?', about: 'One more week.', advice: 'Yes.', options: [{ label: 'Old price', recommended: true }, { label: 'New price', note: '$20 more' }] });
+  assert.equal(end({ for: 'field', question: 'Is it back?' }).for, 'field');
+  assert.equal(end({ for: 'anybody', question: 'Is it back?' }).for, 'owner');
+  for (const bad of [undefined, 'a question', {}, { question: 7 }]) assert.equal(end(bad), undefined);
+  assert.equal(end({ question: 'Is it back?' }, { result: 'done' }), undefined, 'a finished job asks nothing');
 });
 
 test('REQ-1488: an agent asks an agent first, tires raise nobody, and money is asked with its reason', async () => {
@@ -851,5 +863,5 @@ test('REQ-1504: once a day an agent turns staff corrections into rules, and they
   assert.equal(await learn('cs', {}, opts), false, 'once a day');
   assert.equal(await learn('finance', {}, opts), false, 'only the customer agents');
   assert.deepEqual(calls, ['lesson_pairs', 'lesson_save']);
-  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /system\(role, n\.label, n\.note, hb\.text, n\.lessons\)/);
+  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /system\(role, n\.label, n\.note, hb\.text, n\.lessons, n\.name\)/);
 });

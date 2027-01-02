@@ -88,7 +88,7 @@ export const BookingsNow: ClientComp<P> = ({ p, ctx, kids }) => {
     { k: 'back', icon: 'swap', n: back.length, label: 'Back soon', note: `${dueToday} due back today, ${overdue} overdue`, urgent: overdue > 0 },
     { k: 'going', icon: 'calendar', n: going.length, label: 'Going out', note: 'next 72 hours' },
     ...(money7 ? [{ k: 'money' as const, icon: 'wallet' as const, n: money7.length, label: 'Payments', note: `${money(moneyCents)} in 7 days${moneyLate ? `, ${moneyLate} overdue` : ''}`, urgent: moneyLate > 0 }] : []),
-    { k: 'free', icon: 'car', n: free.length, label: 'Free cars', note: shop.length ? `${shop.length} in the shop` : 'ready to rent' }];
+    { k: 'free', icon: 'car', n: free.length, label: 'Available cars', note: shop.length ? `${shop.length} in the shop` : 'ready to rent' }];
   const list = (rows: WorkRow[], icon: IconName, none: string) => <PhoneWork ctx={ctx} p={{ rows, empty: { icon, title: none } }} />;
   const filtered = filter !== 'all' || bill !== 'all';
 
@@ -154,9 +154,9 @@ export const BookingsNow: ClientComp<P> = ({ p, ctx, kids }) => {
 
       {view === 'free' ? (
         <View testID="bn-free">
-          <SectionHead title="Free now" count={free.length} style={{ marginTop: 4, marginBottom: s.partner_cars ? 2 : 10 }} />
+          <SectionHead title="Available now" count={free.length} style={{ marginTop: 4, marginBottom: s.partner_cars ? 2 : 10 }} />
           {s.partner_cars ? <Text style={[type.small, { marginBottom: 10 }]}>Partners' cars on request: {s.partner_cars}</Text> : null}
-          {list([...free, ...shop].map((c) => freeRow(c, now, base, picFor(c), ctx)), 'car', b.cars.length ? 'No free car matches the filter.' : 'Every car is out or booked.')}
+          {list([...free, ...shop].map((c) => freeRow(c, now, base, picFor(c), ctx)), 'car', b.cars.length ? 'No available car matches the filter.' : 'Every car is out or booked.')}
         </View>) : null}
 
       {err ? null : <View accessibilityLiveRegion="polite" testID="bn-live" style={st.live}><View style={st.dot} /><Text style={st.liveT}>Live, Toronto time. Updated {when(new Date(now).toISOString(), now).replace('Today ', '')}</Text></View>}
@@ -164,7 +164,7 @@ export const BookingsNow: ClientComp<P> = ({ p, ctx, kids }) => {
   );
 };
 
-const SHORT: Record<View_, string> = { out: 'Out', back: 'Back', going: 'Going', money: 'Money', free: 'Free' };
+const SHORT: Record<View_, string> = { out: 'Out', back: 'Back', going: 'Going', money: 'Money', free: 'Available' };
 /** The counts, each a button for its list: the number and one word, the chosen one black. Large words scroll sideways. */
 function Counts({ tabs, at, pick }: { tabs: Array<{ k: View_; icon: IconName; n: number; label: string; note: string; urgent?: boolean }>; at: View_; pick: (v: View_) => void }) {
   const { fontScale, width } = useWindow();

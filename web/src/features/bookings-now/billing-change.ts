@@ -10,7 +10,7 @@ export function billingChanges(now: BillingNow, want: BillingWant, may: BillingM
     const fixed = may.fixed && want.fixed ? `, ${(want.fixed / 100).toFixed(2)} dollars a payment` : '';
     out.push({ part: 'plan', text: `Payment plan: from ${PLAN_WORDS[now.plan] ?? now.plan} to ${PLAN_WORDS[want.plan] ?? want.plan}${fixed}. The total and the payments already made do not change.` });
   }
-  if (may.rolling && want.rolling !== now.rolling) out.push({ part: 'rolling', text: want.rolling ? 'Long-term, paid weekly: turns on. The car stays out until the renter gives notice.' : 'Long-term, paid weekly: turns off. The car shows free after the current return.' });
+  if (may.rolling && want.rolling !== now.rolling) out.push({ part: 'rolling', text: want.rolling ? 'Long-term, paid weekly: turns on. The car stays out until the renter gives notice.' : 'Long-term, paid weekly: turns off. The car shows available after the current return.' });
   if (may.checkins && want.checkins !== now.checkins) out.push({ part: 'checkins', text: want.checkins ? 'Monthly check-in visits: turn on.' : 'Monthly check-in visits: turn off. No more visits or reminders.' });
   return out;
 }

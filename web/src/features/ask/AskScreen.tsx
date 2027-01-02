@@ -82,7 +82,7 @@ export function AskScreen({ base, quiet = false, topic }: { base: '/admin' | '/s
         {mode === 'full' && q && <div className="ask-full__in">{more > 0 && <p className="small muted">{more} more after this one</p>}<AskCard key={q.id} q={q} base={base} refresh={[]} titleId="ask-t" onRecord={() => setAside(q.id)} /></div>}
       </dialog>
       {mode === 'bar' && q && (
-        <div className="ask-bar" role="status" data-testid="ask-bar"><span><b>{q.agent ?? 'An agent'} needs your answer:</b> {q.title}</span>
+        <div className="ask-bar" role="status" data-testid="ask-bar"><span><b>{q.agent_name || q.agent || 'An agent'} needs your answer:</b> {q.title}</span>
           <button type="button" className="btn btn--primary btn--sm" onClick={() => { setAside(null); setBusy(false); }} data-testid="ask-bar-open">Answer</button></div>)}
     </>
   );

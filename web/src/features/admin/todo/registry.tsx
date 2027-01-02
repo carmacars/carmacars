@@ -66,7 +66,7 @@ export const TASK_PROMPTS: Record<string, (p: Prompt) => ReactNode> = {
   // REQ-1521 (7935): a renter wants a partner's car: the Admin asks the partner, then answers here; the Sales agent does the rest
   partner_car_check: (p) => (p.related_id ? (
     <span className="adm-actions">
-      <Act ops action="partner_car_answer" payload={{ id: p.related_id, free: true }} label="It's free" variant="primary" refresh={['/admin']} testId={`todo-act-${p.key}-free`} done="The Sales agent sends the offer now." />
+      <Act ops action="partner_car_answer" payload={{ id: p.related_id, free: true }} label="It's available" variant="primary" refresh={['/admin']} testId={`todo-act-${p.key}-free`} done="The Sales agent sends the offer now." />
       <Act ops action="partner_car_answer" payload={{ id: p.related_id, free: false }} label="It's taken" refresh={['/admin']} testId={`todo-act-${p.key}-taken`} done="The Sales agent offers another car now." />
     </span>) : null),
   // REQ-1529: an alert opens these To dos alone, so each leads to the place where it is decided

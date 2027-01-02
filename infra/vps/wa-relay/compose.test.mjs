@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answerFor, messageFor, owed, postsFrom, MAX_LINES, pairExpired, PAIR_TTL_MS, siteReports } from './compose.mjs';
+import { BROWSER, answerFor, messageFor, owed, postsFrom, MAX_LINES, pairExpired, PAIR_TTL_MS, siteReports } from './compose.mjs';
 
 const rel = (date, staff) => ({ date, seq: 0, summary: 's', sections: staff ? { staff } : { owners: ['x'] } });
 
@@ -69,4 +69,7 @@ test('two flushes at once lose no report (REQ-1532)', async () => {
   site.answer({ linked: false }); site.answer({ linked: true });
   await Promise.all([site.flush(), site.flush()]);
   assert.deepEqual(got, [false, true]);
+});
+test('the poster asks for a pairing code as a system WhatsApp knows (REQ-1532)', () => {
+  assert.ok(['Mac OS', 'Windows', 'Ubuntu'].includes(BROWSER[0]) && BROWSER[1] === 'Chrome');
 });

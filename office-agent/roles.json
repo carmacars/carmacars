@@ -71,7 +71,7 @@
       "etransfer_receipt_match", "sort_vendor_invoice",
       "dispute_pack_prepare", "airwallex_dispute_submit",
       "complete_todo",
-      "update_claim", "reply_message", "airwallex_payment_link"
+      "update_claim", "reply_message", "send_text", "airwallex_payment_link"
     ]
   },
   "growth": {
@@ -79,7 +79,7 @@
     "browser": true,
     "write": [
       "record_ai_answers", "record_web_presence", "record_phrase_answers",
-      "complete_todo"
+      "complete_todo", "reply_message", "send_text"
     ]
   },
   "admin": {
@@ -90,7 +90,7 @@
       "update_request",
       "update_renter",
       "complete_todo",
-      "match_toll"
+      "match_toll", "reply_message", "send_text"
     ]
   },
   "field": {
@@ -99,7 +99,7 @@
     "write": [
       "assign_field_job",
       "schedule_detail",
-      "complete_todo"
+      "complete_todo", "reply_message", "send_text"
     ]
   }
 }

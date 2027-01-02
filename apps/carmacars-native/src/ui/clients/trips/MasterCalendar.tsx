@@ -235,9 +235,9 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
           <WhenField label="Start date" mode="date" value={torontoToday(new Date(from))} onChange={(v) => { if (v) void load(midnight(v)); }} />
           <View style={fontScale > 1.3 && width < 460 ? undefined : { flex: 1 }}><Pick label="View" value={view} onChange={(v) => { setView(v); void load(new Date(from), v); }} options={Object.entries(VIEWS).map(([k, v]) => [k, v.label])} /></View>
         </View>
-        {data.vehicles.length > 1 || !vehicleId ? <FoldCard icon="search" title="Find, filter, colours" sub={dirty ? `${vehicles.length} of ${data.vehicles.length} cars shown` : `${data.vehicles.length} cars, ${freeToday} free today`} start={dirty} style={{ marginBottom: 0 }}>
+        {data.vehicles.length > 1 || !vehicleId ? <FoldCard icon="search" title="Find, filter, colours" sub={dirty ? `${vehicles.length} of ${data.vehicles.length} cars shown` : `${data.vehicles.length} cars, ${freeToday} available today`} start={dirty} style={{ marginBottom: 0 }}>
         {data.vehicles.length > 1 ? <Field label="Find a plate, fleet number, booking or surname" placeholder="Car, plate, booking, surname" value={q} onChangeText={setQ} returnKeyType="search" autoCorrect={false} /> : null}
-        {data.vehicles.length > 1 ? <Toggle label="Only cars free for these dates" on={onlyFree} onChange={setOnlyFree} testID="cal-only-free" /> : null}
+        {data.vehicles.length > 1 ? <Toggle label="Only cars available for these dates" on={onlyFree} onChange={setOnlyFree} testID="cal-only-free" /> : null}
         {!vehicleId ? <FleetBar cars={data.vehicles} filter={filter} onFilter={setFilter} groupBy={groupBy} onGroupBy={setGroupBy} shown={vehicles.length} freeToday={freeToday} groups={named.length}
           allFolded={named.length > 0 && named.every((g) => folded.has(g.key))} onFoldAll={(f) => { const n = new Set(f ? named.map((g) => g.key) : []); setFolded(n); keep(groupBy, n); }} onClear={clear} dirty={dirty} /> : null}
         {!vehicleId ? carBar : null}
@@ -256,13 +256,13 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
             <View style={{ width: NAME_W }}>
               <View style={[st.corner, { height: HEAD_H }]}>
                 <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[type.label, { color: color.ink }]}>{new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', year: 'numeric' }).format(new Date(from))}</Text>
-                <Text testID="cal-free-count" numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontSize: 11, color: color.muted }}>{freeToday} of {matching.length} free today</Text>
+                <Text testID="cal-free-count" numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontSize: 11, color: color.muted }}>{freeToday} of {matching.length} available today</Text>
               </View>
               {rows.map((r, i) => r.kind === 'group' ? (
-                <Pressable key={r.key} testID={`cal-group-${r.label}`} accessibilityRole="button" accessibilityState={{ expanded: r.open }} accessibilityLabel={`${r.label}, ${r.count} ${r.count === 1 ? 'car' : 'cars'}, ${r.free} free today`}
+                <Pressable key={r.key} testID={`cal-group-${r.label}`} accessibilityRole="button" accessibilityState={{ expanded: r.open }} accessibilityLabel={`${r.label}, ${r.count} ${r.count === 1 ? 'car' : 'cars'}, ${r.free} available today`}
                   onPress={() => fold(r.key.slice(2))} style={[st.group, { height: tops[i + 1]! - tops[i]! }]}>
                   <Text style={{ fontFamily: font.semi, color: color.ink }}>{r.open ? '▾' : '▸'} {r.label}</Text>
-                  <Text style={{ fontSize: 11, color: color.muted }}>{r.count} {r.count === 1 ? 'car' : 'cars'} {'·'} {r.free} free today</Text>
+                  <Text style={{ fontSize: 11, color: color.muted }}>{r.count} {r.count === 1 ? 'car' : 'cars'} {'·'} {r.free} available today</Text>
                 </Pressable>) : (
                 <CarName key={r.key} v={r.car} car={cars[r.car.id]} a={avail.get(r.car.id)!} h={tops[i + 1]! - tops[i]!} links={vehicleLinks} base={doorBase} ctx={ctx} />))}
             </View>
@@ -312,7 +312,7 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
             <Pair k="Now" v={`${when(new Date(confirm.move.start).toISOString())} to ${when(new Date(confirm.move.end).toISOString())}`} />
             {confirm.move.vehicle ? <Pair k="Car" v={data.vehicles.find((v) => v.id === confirm.move.vehicle)?.label ?? ''} /> : null}
             {confirm.preview.new ? <Pair k="Price" v={`${money(confirm.preview.old.total_cents, { cents: true })} to ${money(confirm.preview.new.total_cents, { cents: true })} (${(confirm.preview.difference_cents ?? 0) >= 0 ? '+' : ''}${money(confirm.preview.difference_cents ?? 0, { cents: true })})`} /> : null}
-            <Pair k="Car free" v={confirm.preview.available ? 'Yes' : 'No'} />
+            <Pair k="Car available" v={confirm.preview.available ? 'Yes' : 'No'} />
             {confirm.preview.refusal ? <Notice tone="bad">{confirm.preview.refusal}</Notice> : null}
             {confirm.preview.offer_must_be_resent ? <Notice tone="warn">An offer is out. This withdraws it and sends a new version.</Notice> : null}
             {confirm.preview.renter_must_approve ? <Notice tone="warn">The renter must approve this change. Nothing moves until they agree.</Notice> : null}
@@ -484,7 +484,7 @@ function Agenda({ vehicles, from, days, now, cars, dirty, onPick }: { vehicles: 
 function Legend() {
   const sw = (bg: string, bd: string, dashed = false) => <View style={{ width: 22, height: 12, borderRadius: 3, backgroundColor: bg, borderWidth: 1, borderColor: bd, borderStyle: dashed ? 'dashed' : 'solid' }} />;
   const items: Array<[ReturnType<typeof sw>, string]> = [
-    [sw(C.white, CAL.line), 'white: free'], [sw(CAL.busy.booked, CAL.busy.booked), 'tinted: taken'], [sw(CAL.offerBg, CAL.offerBd), 'hatched: held until the offer or payment time ends'], [sw(C['grey-100'], C['grey-300']), 'not bookable'],
+    [sw(C.white, CAL.line), 'white: available'], [sw(CAL.busy.booked, CAL.busy.booked), 'tinted: taken'], [sw(CAL.offerBg, CAL.offerBd), 'hatched: held until the offer or payment time ends'], [sw(C['grey-100'], C['grey-300']), 'not bookable'],
     [sw(C['red-600'], C['red-600']), 'on rent'], [sw(C['grey-950'], C['grey-950']), 'confirmed'], [sw(C['grey-100'], C['grey-600'], true), 'request'], [sw(CAL.offerBg, CAL.offerBd), 'offer or hold'],
     [sw(CAL.maintBg, CAL.maintBd), 'maintenance'], [sw(C.white, C['grey-950']), 'not blocking'], [sw(C.white, C['grey-500'], true), 'placeholder'], [sw(C['grey-100'], C['grey-500'], true), 'block'],
     [sw(C['grey-100'], C['red-600']), 'dates taken'], [sw(CAL.turo, CAL.turo), 'Turo'], [sw(CAL.checkoutBg, CAL.checkoutFg), 'return check-out, with its time'], [sw(CAL.maintBg, CAL.maintFg), 'post-trip cleaning']];
@@ -507,7 +507,7 @@ function FleetBar({ cars, filter, onFilter, groupBy, onGroupBy, shown, freeToday
       {dirty ? <Button label={`Clear${n ? ` ${n} filter${n === 1 ? '' : 's'}` : ' filters'}`} variant="ghost" onPress={onClear} testID="cal-clear" /> : null}
       <Pick label="Group by" value={groupBy} onChange={(v) => onGroupBy(v as GroupBy)} options={GROUPS.filter(([v]) => v !== 'owner' || cars.some((c) => c.owner))} testID="cal-group" />
       {groupBy !== 'none' && groups > 0 ? <Button label={allFolded ? 'Open every group' : 'Fold every group'} variant="outline" onPress={() => onFoldAll(!allFolded)} testID="cal-fold-all" /> : null}
-      <Text accessibilityLiveRegion="polite" testID="cal-count" style={[type.small, { marginBottom: space.sm }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>{shown}</Text> of {cars.length} cars{shown ? ` · ${freeToday} free today` : ''}</Text>
+      <Text accessibilityLiveRegion="polite" testID="cal-count" style={[type.small, { marginBottom: space.sm }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>{shown}</Text> of {cars.length} cars{shown ? ` · ${freeToday} available today` : ''}</Text>
     </View>
   );
 }

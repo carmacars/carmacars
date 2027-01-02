@@ -63,8 +63,8 @@ export function CarChange({ booking, refresh }: { booking: string; refresh: stri
       <dialog ref={dlg} className="adm-dialog" aria-labelledby={`cc-${id}-h`} onClose={() => setOpen(false)} data-testid="car-change-form">
         <h2 className="d4" id={`cc-${id}-h`}>Change the car before pickup</h2>
         <div className="stack">
-        <div className="field adm-field adm-field--wide"><CarPicker id={`cc-${id}-car`} testId="car-change-vehicle" label="The new car (free for these dates)" value={f.vehicle} onChange={(v) => setF((x) => ({ ...x, vehicle: v }))}
-          placeholder={!cars ? 'Finding the free cars' : cars.length ? 'Choose the car' : 'No other car is free for these dates'} cars={choices} /></div>
+        <div className="field adm-field adm-field--wide"><CarPicker id={`cc-${id}-car`} testId="car-change-vehicle" label="The new car (available for these dates)" value={f.vehicle} onChange={(v) => setF((x) => ({ ...x, vehicle: v }))}
+          placeholder={!cars ? 'Finding the available cars' : cars.length ? 'Choose the car' : 'No other car is available for these dates'} cars={choices} /></div>
         <fieldset className="field adm-field adm-field--wide"><legend className="label">The price</legend>
           <label className="check" htmlFor={`cc-${id}-keep`}><input id={`cc-${id}-keep`} type="radio" name={`cc-${id}-price`} checked={f.price === 'keep'} onChange={() => setF((s) => ({ ...s, price: 'keep' }))} data-testid="car-change-keep" />
             <span>Keep the same price (rental, fees and total as booked)</span></label>

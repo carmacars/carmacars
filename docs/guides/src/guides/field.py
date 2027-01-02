@@ -50,7 +50,7 @@ def build():
     g.tip('A handover says Not paid yet? Go as planned and keep the keys until the booking says Booked. The note goes by itself once the renter pays.', label='Good to know')
     g.tip('Invited to a meeting? It shows on your home page with Join from 15 minutes before, and every reminder opens it in your own portal.')
 
-    g.task('Claim your shifts', f'Jobs go to the people on a shift. Open {B("My shifts")}: the shifts you hold, and under {B("Free to claim")} the open ones.')
+    g.task('Claim your shifts', f'Jobs go to the people on a shift. Open {B("My shifts")}: the shifts you hold, and under {B("Open to claim")} the open ones.')
     g.steps([
         f'Press {B("Claim this shift")} on one you can work. First to claim takes it. Pass the academy (Training) first: until then you cannot claim.',
         'Shifts are published by themselves, up to 14 days ahead: one shift of 10:00 to 17:00 every second day, and a shift of its own for a handover or return no shift covers. Fleet may add or cancel shifts too.',

@@ -45,7 +45,7 @@ export const OBJECT_FIELDS: ReadonlyArray<{ key: string; name: string; dataType:
   { key: 'weekly_rate', name: 'Partner rate a week (CAD)', dataType: 'NUMERICAL' },
   { key: 'monthly_rate', name: 'Partner rate a month (CAD)', dataType: 'NUMERICAL' },
   { key: 'available_today', name: 'Available today', dataType: 'TEXT' },
-  { key: 'next_free_date', name: 'Next free date', dataType: 'DATE' },
+  { key: 'next_free_date', name: 'Next available date', dataType: 'DATE' },
   { key: 'free_days_30', name: 'Free days, next 30', dataType: 'NUMERICAL' },
   { key: 'free_days_60', name: 'Free days, next 60', dataType: 'NUMERICAL' },
   { key: 'booked_dates', name: 'Booked dates', dataType: 'LARGE_TEXT' },
@@ -107,7 +107,7 @@ export function productBody(car: OutboundCar, photos: string[]): Record<string, 
   const lines = [
     `${car.name}${car.car_code ? ` (${car.car_code})` : ''}. ${[car.class, car.body_style, car.seats ? `${car.seats} seats` : null, car.transmission].filter(Boolean).join(', ')}.`,
     `Partner rates: ${money(car.daily_cents)} a day, ${money(car.weekly_cents)} a week, ${money(car.monthly_cents)} a month (CAD).`,
-    a ? `Available today: ${a.available_today ? 'yes' : 'no'}. Next free date: ${a.next_free_date ?? 'none in the next 60 days'}. Free days in the next 30: ${a.free_days_30}.` : null,
+    a ? `Available today: ${a.available_today ? 'yes' : 'no'}. Next available date: ${a.next_free_date ?? 'none in the next 60 days'}. Free days in the next 30: ${a.free_days_30}.` : null,
     a && a.booked.length ? `Booked: ${a.booked.map((b) => (b.from === b.to ? b.from : `${b.from} to ${b.to}`)).join(', ')}.` : null,
     `Location: ${car.location}.`,
     `Book: ${car.book_url}`
