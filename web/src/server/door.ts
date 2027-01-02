@@ -85,12 +85,13 @@ export async function requireStaff(kind: 'va' | 'field', next: string): Promise<
   const user = await currentUser();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
   const roles = await rolesOf(user.id);
+  // suspended (8028): no staff role is left to check, so the reason comes first
+  if (roles.inactive_locked) redirect('/sign-in?locked=inactivity');
   // one staff portal (0197): a person with field work only opens on their jobs; anyone else without the function is told so
   if (kind === 'va' ? !roles.va : !roles.field) redirect(kind === 'va' && roles.field && (next === '/staff' || next === '/va') ? '/staff/field' : '/staff/no-access');
   if (roles.two_step_required && (await sessionAal()) !== 'aal2') redirect(`/two-step?next=${encodeURIComponent(next)}`);
   // the academy gate (0207; on since 0731): until their paths are passed (or an Admin waived it, 0802), the academy, the
   // guide, the profile and Welcome (their onboarding checklist) only; a held person lands on Welcome
-  if (roles.inactive_locked) redirect('/sign-in?locked=inactivity');
   // r48 FE (3198): the staff agreement first, then the academy (agreement, academy, WhatsApp, approval)
   if (roles.agreement_locked) { if (!SIGN_FIRST_OPEN.test(next)) redirect('/staff/welcome'); }
   // the owner (Nov 27 15:05): held by the academy, the academy and the onboarding pages (agreement, documents, pay details) only

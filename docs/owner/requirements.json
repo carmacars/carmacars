@@ -18954,14 +18954,19 @@
     "id": "REQ-1260",
     "title": "Prepaid insurance covers only the first and the last months; every month between is a full month (Dec 21 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 21 2026 21:22 UTC (the owner, relayed by the coordinator)",
     "owner_quote": "\"No the 2.5 is up front to cover first 1 and last 1.5. Each month, he owes a full month. Don't make me repeat that every month.\"",
     "rule": "insurance months run from the 15th to the 14th. A car joins the batch of the 15th on or before its start day (a start on the 20th counts from the 15th five days earlier). The upfront money pays that first batch month and the last month or months only; every 15th after it is a full month's bill, never a part month.",
     "done_when": "every owner's monthly insurance invoice after the first month is the full monthly fee with no prepaid credit, the last-month prepaid stays untouched until the car leaves, and the Dec 10 statements are corrected.",
     "proof": "supabase/migrations/7355_req1260_prepaid_first_and_last_only.sql (app.insurance_batch_month, app.owner_invoice_first_month, generate_owner_invoice wrapper); supabase/migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (Dec 10 statements repair)",
     "test": "supabase/tests/99_r48rw_owner_money.sql (section O)",
-    "live_checks": []
+    "live_checks": [
+      "sql select not exists (select 1 from owner_invoices i join vehicles v on v.id = i.vehicle_id where i.kind = 'monthly' and i.status <> 'void' and i.period_month > app.insurance_batch_month(i.vehicle_id) and (app.vehicle_fee_end(i.vehicle_id) is null or i.period_month < date_trunc('month', app.vehicle_fee_end(i.vehicle_id))::date) and app.flat_days(i.vehicle_id, i.period_month, (i.period_month + interval '1 month - 1 day')::date) = 0 and (exists (select 1 from owner_invoice_lines l where l.owner_invoice_id = i.id and l.kind = 'prepaid_credit' and l.amount_cents <> 0) or (select coalesce(sum(l.amount_cents), 0) from owner_invoice_lines l where l.owner_invoice_id = i.id and l.kind = 'insurance_fee') <> (app.vehicle_terms(i.vehicle_id, greatest(i.period_month + 14, v.enrollment_date))).insurance_fee_cents))",
+      "sql select not exists (select 1 from vehicle_prepaids p where p.kind = 'last_month_insurance' and p.applied_cents > 0 and app.vehicle_fee_end(p.vehicle_id) is null)",
+      "sql select not exists (select 1 from vehicles v where v.supply_type = 'program_owner' and v.enrollment_date is not null and app.insurance_batch_month(v.id) < date '2026-12-01' and app.vehicle_fee_end(v.id) is null and not app.fleet_no_fees(v.owner_id, v.id) and v.billing_case not in ('turo_only', 'shareholder') and not exists (select 1 from owner_invoices i where i.vehicle_id = v.id and i.kind = 'monthly' and i.period_month = date '2026-12-01' and i.status <> 'void'))",
+      "sql select not exists (select 1 from owner_statements s join owners o on o.id = s.owner_id where s.payout_date = date '2026-12-10' and s.status = 'void' and o.kind = 'program' and not exists (select 1 from owner_statements n where n.owner_id = s.owner_id and n.payout_date = s.payout_date and n.status <> 'void'))"
+    ]
   },
   {
     "id": "REQ-1261",
@@ -19471,7 +19476,7 @@
     "owner_quote": "\"Please make sure that I never have to review this stuff manually ever again. It's very irritating, and make sure that all staff are getting paid out as well.\"",
     "rule": "changes REQ-1080 and REQ-1008. The site approves a commission that meets the pay rules (rental returned, paid in full, no open dispute, the month ended for a sales tier rate). From the January 10 run the site checks each pay line itself and holds only a line that fails, with one plain To do for it; every other line is paid. The held November run still waits for his approval of the payout page.",
     "done_when": "on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.",
-    "proof": "supabase/migrations/8014_req1272_suspended_staff_add_bank_account.sql; web/src/server/suspended-pay.ts; supabase/migrations/7419_req1272_incomplete_bank_accounts.sql; supabase/migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); supabase/migrations/7375_req1272_pay_lines_check_themselves.sql (pay_line_problem, pay_line_checks_todo, payroll_late_people)",
+    "proof": "supabase/migrations/8014_req1272_suspended_staff_add_bank_account.sql; supabase/migrations/8028_req1272_suspended_staff_hold_no_staff_role.sql; web/src/server/suspended-pay.ts; supabase/migrations/7419_req1272_incomplete_bank_accounts.sql; supabase/migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_approve, payroll_late_commissions); supabase/migrations/7375_req1272_pay_lines_check_themselves.sql (pay_line_problem, pay_line_checks_todo, payroll_late_people)",
     "test": "supabase/tests/99_r35c_payroll.sql (sections 9 and 10)",
     "live_checks": [
       "sql select not exists (select 1 from staff_commissions c where c.status = 'pending_approval' and c.updated_at < now() - interval '2 days' and not app.staff_is_test(c.staff_id) and app.commission_pay_problem(c.id) is null)"

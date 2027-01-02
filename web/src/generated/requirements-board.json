@@ -11393,10 +11393,10 @@
   "id": "REQ-1260",
   "title": "Prepaid insurance covers only the first and the last months; every month between is a full month (Dec 21 2026)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 21 2026 21:22 UTC (the owner, relayed by the coordinator)",
   "done_when": "every owner's monthly insurance invoice after the first month is the full monthly fee with no prepaid credit, the last-month prepaid stays untouched until the car leaves, and the Dec 10 statements are corrected.",
-  "reason": "migrations/7355_req1260_prepaid_first_and_last_only.sql (app.insurance_batch_month, app.owner_invoice_first_month, generate_owner_invoice wrapper); migrations/7361_req1260_owner_insurance_and_dec10_statements_repair.sql (Dec 10 statements repair)",
+  "reason": "",
   "test": "supabase/tests/99_r48rw_owner_money.sql (section O)"
  },
  {
@@ -11726,7 +11726,7 @@
   "status": "in progress",
   "asked": "Dec 22 2026 02:54 UTC (the owner)",
   "done_when": "on the live site no commission that meets the rules waits for an Admin, and the January 10 run pays every line that passes the checks without anyone opening it.",
-  "reason": "migrations/8014_req1272_suspended_staff_add_bank_account.sql; web/src/server/suspended-pay.ts; migrations/7419_req1272_incomplete_bank_accounts.sql; migrations/7374_req1272_commissions_approve_themselves.sql (commission_pay_problem, commissions_auto_...",
+  "reason": "migrations/8014_req1272_suspended_staff_add_bank_account.sql; migrations/8028_req1272_suspended_staff_hold_no_staff_role.sql; web/src/server/suspended-pay.ts; migrations/7419_req1272_incomplete_bank_accounts.sql; migrations/7374_req1272_comm...",
   "test": "supabase/tests/99_r35c_payroll.sql (sections 9 and 10)"
  },
  {
