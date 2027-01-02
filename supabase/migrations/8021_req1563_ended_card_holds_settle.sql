@@ -11,6 +11,11 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
+-- (8020, its slow part) the checks that asked a person only because nothing answered are asked again now; their To do closes when the signature matches
+update esign_sessions e set id_match = 'not_checked', id_match_tries = 1, id_match_reason = 'The check did not answer yet: it is asked again by itself', id_match_at = now() - interval '1 hour'
+ where e.id_match = 'unsure' and e.signature_path is not null and e.signed_at > now() - interval '60 days' and (e.id_match_reason like 'The model did not answer%' or e.id_match_reason like 'The comparison failed%' or e.id_match_reason like 'The day''s ID check allowance%')
+   and exists (select 1 from tasks t where t.dedupe_key = 'signature_id_review:' || e.id::text and t.status in ('open', 'in_progress', 'waiting'));
+
 create function app.deposit_expiry_settle_due(p_now timestamptz default now())
 returns setof uuid language sql stable security definer set search_path = public, app, pg_temp as $$
   select d.id from deposits d join bookings b on b.id = d.booking_id

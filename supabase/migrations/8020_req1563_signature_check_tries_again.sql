@@ -77,8 +77,3 @@ select pg_temp.patch_fn('app.dh_resolved_tasks_8018()'::regprocedure, $q$      w
   $q$      when o.task_type in ('card_name_review', 'pickup_gap') then true
       when o.task_type = 'signature_id_review' then o.st <> 'returned' and o.detail not like '% typed "%' and exists (select 1 from esign_sessions e
            where o.dedupe_key = 'signature_id_review:' || e.id and (e.id_match = 'not_checked' or e.id_match_reason like 'The check did not answer%'))   -- 8020$q$);
-
--- the checks that asked a person only because nothing answered are asked again now; their To do closes when the signature matches
-update esign_sessions e set id_match = 'not_checked', id_match_tries = 1, id_match_reason = 'The check did not answer yet: it is asked again by itself', id_match_at = now() - interval '1 hour'
- where e.id_match = 'unsure' and e.signature_path is not null and e.signed_at > now() - interval '60 days' and (e.id_match_reason like 'The model did not answer%' or e.id_match_reason like 'The comparison failed%' or e.id_match_reason like 'The day''s ID check allowance%')
-   and exists (select 1 from tasks t where t.dedupe_key = 'signature_id_review:' || e.id::text and t.status in ('open', 'in_progress', 'waiting'));

@@ -9,7 +9,7 @@
 - Money still owed, a deposit still held and everything staff must decide stay open.
 
 ## Guides
-The renter guide says which ages the Protection Plan covers.
+`renter/find-a-car-and-send-a-request`: which ages the Protection Plan covers.
 
 ## For Admin
 - **To dos** that are settled or too old to act on close by themselves within the hour, each with the reason.
