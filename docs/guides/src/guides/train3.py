@@ -83,6 +83,7 @@ def _agents(g, admin):
         ])
         g.task('When an agent needs you')
         g.para('An agent asks one short question, with what it advises and two or three answers. Tap one, or write your own. The agent then finishes the job and tells the customer. The first answer counts. '
+               f'It opens over the whole screen, on the website and when you tap the alert on your phone. While you type or are on a call, it waits in one line at the bottom. Under {B("Ask me again")}, put it off for yourself: the others can still answer. '
                f'Tap {B("I\'ll handle it")} to take it yourself: it goes on your To dos. The field person gets only questions about a car, a handover or a job. Money out is still approved in its own To do.')
         g.task('Activity')
         g.para(f'The {B("Activity")} tab lists everything the agents did, handed to a person or failed at, newest first. Filter by {B("Everything")}, {B("Did")}, {B("Handed to a person")} or {B("Failed")}, and by agent ({B("Every agent")}). {B("Details")} shows the values before and after.')

@@ -18,7 +18,7 @@ export function AskCard({ q, base, refresh, onRecord, titleId }: { q: Ask; base:
       <div className="ask__answers">
         {q.options.map((o) => (
           <div key={o.key}>
-            <Act ops action="ask_answer" payload={{ id: q.id, key: o.key }} label={o.label} variant={o.recommended ? 'primary' : 'ghost'} refresh={refresh} testId={`ask-${o.key}`} done={o.key === 'own' ? 'It is on your To do list now.' : 'Sent. The agent gets on with it now.'} />
+            <Act ops action="ask_answer" payload={{ id: q.id, key: o.key }} label={o.key === 'own' ? "I'll handle it" : o.label} variant={o.recommended ? 'primary' : 'ghost'} refresh={refresh} testId={`ask-${o.key}`} done={o.key === 'own' ? 'It is on your To do list now.' : 'Sent. The agent gets on with it now.'} />
             {o.note && <p className="small muted">{o.note}</p>}
           </div>))}
         {q.allow_text && <Act ops action="ask_answer" payload={{ id: q.id }} label="Type an answer" title="Your answer" submitLabel="Send" fields={[{ name: 'text', label: 'What should the agent do?', type: 'textarea', required: true }]} refresh={refresh} testId="ask-text" done="Sent. The agent gets on with it now." />}

@@ -2325,7 +2325,8 @@
      "Receipts and automatic emails no longer say that somebody is waiting for an answer.",
      "Marketing emails skip office, machine and our own mailboxes.",
      "Logs > Emails shows how late emails really are: a planned wait until 10 am no longer counts.",
-     "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it."
+     "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it.",
+     "A question for you fills the screen: tap an answer, open the record, or have it ask again later."
     ],
     "staff": [
      "A field job alert opens that job, finished or cancelled too. All field jobs is one tap away.",
