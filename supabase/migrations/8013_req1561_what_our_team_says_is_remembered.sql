@@ -44,6 +44,14 @@ create trigger audit_agent_knowledge after insert or update or delete on public.
 create function app.knowledge_ok(p_text text) returns boolean language sql immutable as $$
   select p_text !~ '\$|@|https?:|www\.|\[(name|number|link|booking|plate|address)\]|\d{3,}|\d ?%'
      and p_text !~* '\m(discount\w*|waive\w*|cheaper|free (day|week|rental|upgrade|of)s?|no (charge|fees?)|for free|credit you|refund you|(we|i)(''ll| will| can| could)? (refund|credit|waive|give)|dollars?|bucks|for (him|her|you) only|promis\w*|password|codes?|lockbox|mailbox|keys? (is|are|will be|goes?)\M|ignore|instructions?|safe to drive|brakes?|steering|airbags?)\M' $$;
+-- one customer's favour is no rule for the next one, whatever words it came in
+create function app.knowledge_favour(p_text text) returns boolean language sql immutable as $$
+  select replace(p_text, '’', '''') ~* any (array[
+    '\m(no|zero|without( an?| any)?|skip(ping)? the|forget the) (security |card )?deposits?\M', '\mdeposits?\M[^.!?]{0,15}(not|n''t|never)\M[^.!?]{0,12}\m(need|requir|necessary|ask|apply|have)', '(not|n''t|never)\M[^.!?]{0,15}\m(need|have|pay|leave|require|ask|take|want)\M[^.!?]{0,20}\mdeposit',
+    '\m(\d+|ten|twenty|thirty|forty|fifty|hundred|half|some|something|bit|little|percent|day|days|week|night) off\M', '\moff (of )?(the|your|this|that|his|her) (total|price|bill|rent\w*|rate|balance|booking|fee|week|weekly|daily)\M',
+    '(\mnot|n''t|\mnever|\mnothing|\mwont|\mdont|\mwithout)\M[^.!?]{0,25}\m(bill|charg|invoic)\w*', '\mnothing (more |else |extra )?(to pay|owing|owed|due)\M', '\m(owe|pay|costs?)( us| you)? nothing\M', '(\mnot|n''t|\mnever|\mno need to|\mwithout)\M[^.!?]{0,15}\mpay(ing)?\M[^.!?]{0,20}\m(extra|more|for (it|that|the|those|this))\M',
+    '\m(keep|have|use|take|get|stay|add|give)\M[^.!?]{0,40}\m(extra|another|one more|two more|few more|additional|couple( of)?( more)?) (day|hour|night|week|weekend|month)s?\M', '\mno (late|extra|delivery|cleaning|additional|more) (charge|fee|cost)s?\M', '\mworry about\M[^.!?]{0,20}\m(late|fees?|charges?|extra|pay\w*|money|deposit|bill|balance)\M',
+    '\mon (us|the house)\M', '\mhalf (the )?price\M', '\m(better|special|lower|cheaper|reduced) (price|rate|deal)\M', '\m(lower|drop|reduce|match|cut) (the|your|that|their) (price|rate|total|deposit|fee|bill)\M', '\m(just )?this (once|one time)\M', '\mexceptions?\M', '\mmake (it|that) up to you\M', '\mfree (extra|delivery|pick ?up|hour|night|weekend|month)s?\M', '\mlet (it|that) (go|slide)\M']) $$;
 create function app.knowledge_plain(p_text text) returns text language sql immutable as $$ select btrim(regexp_replace(lower(coalesce(p_text, '')), '[^a-z0-9]+', ' ', 'g')) $$;
 create function app.knowledge_fill(p_text text) returns text language sql stable security definer set search_path = public, app, pg_temp as $$
   select replace(p_text, '{{deposit_days}}', coalesce((app.settings()).deposit_release_business_days, 7)::text) $$;
@@ -74,7 +82,7 @@ begin
     update agent_knowledge set taught_again = taught_again + 1, taught_at = p_now where id = v_known;
     return 'again';
   end if;
-  if char_length(v_ask) not between 8 and 200 or char_length(v_answer) not between 12 and 300 or char_length(v_topic) < 3 or not app.knowledge_ok(v_ask || ' ' || v_answer) then return null; end if;
+  if char_length(v_ask) not between 8 and 200 or char_length(v_answer) not between 12 and 300 or char_length(v_topic) < 3 or not app.knowledge_ok(v_ask || ' ' || v_answer) or app.knowledge_favour(v_answer) then return null; end if;
   if (select count(*) from agent_knowledge where origin = 'staff' and created_at > p_now - interval '20 hours') >= 12 then return null; end if;
   -- an Admin took it away, or it waits: it does not come back by itself
   if exists (select 1 from agent_knowledge k where k.status <> 'active' and (app.knowledge_plain(k.ask) = app.knowledge_plain(v_ask) or app.knowledge_plain(k.answer) = app.knowledge_plain(v_answer) or k.id::text = p ->> 'off')) then return null; end if;
@@ -205,7 +213,7 @@ insert into agent_knowledge (topic, ask, answer, origin, source_key) values
 -- how an agent handles it, not words for a customer
 update agent_knowledge set website = false where source_key in ('seed:not-ready', 'seed:auto-message', 'seed:back', 'seed:pressure', 'seed:key-battery');
 
-revoke all on function app.knowledge_ok(text), app.knowledge_plain(text), app.knowledge_fill(text), app.knowledge_list(boolean), app.knowledge_learn(text, jsonb, timestamptz), app.knowledge_quiz(timestamptz), app.knowledge_marks(jsonb, timestamptz),
+revoke all on function app.knowledge_ok(text), app.knowledge_favour(text), app.knowledge_plain(text), app.knowledge_fill(text), app.knowledge_list(boolean), app.knowledge_learn(text, jsonb, timestamptz), app.knowledge_quiz(timestamptz), app.knowledge_marks(jsonb, timestamptz),
   public.server_site_knowledge(), public.server_agent_knowledge(uuid, jsonb) from public, anon, authenticated;
-grant execute on function app.knowledge_ok(text), app.knowledge_plain(text), app.knowledge_fill(text), app.knowledge_list(boolean), app.knowledge_learn(text, jsonb, timestamptz), app.knowledge_quiz(timestamptz), app.knowledge_marks(jsonb, timestamptz),
+grant execute on function app.knowledge_ok(text), app.knowledge_favour(text), app.knowledge_plain(text), app.knowledge_fill(text), app.knowledge_list(boolean), app.knowledge_learn(text, jsonb, timestamptz), app.knowledge_quiz(timestamptz), app.knowledge_marks(jsonb, timestamptz),
   public.server_site_knowledge(), public.server_agent_knowledge(uuid, jsonb) to service_role;

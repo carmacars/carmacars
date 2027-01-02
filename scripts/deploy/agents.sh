@@ -29,7 +29,7 @@ install_agents() {
   local t="/tmp/carmacars-agents-$$-$RANDOM"
   vps_ssh "rm -rf $t && install -d -m 700 $t $t/briefs"
   vps_scp "$ROOT/infra/vps/agents/Dockerfile" "$ROOT/infra/vps/agents/docker-compose.yml" "$ROOT/infra/vps/agents/make-keys.sh" "$ROOT/infra/vps/agents/.dockerignore" "$SRC/package.json" "$SRC/package-lock.json" \
-    "$SRC/agent.mjs" "$SRC/mcp-relay.mjs" "$SRC/plain-words.mjs" "$SRC/review.mjs" "$SRC/business.json" "$SRC/sdk-runner.mjs" "$SRC/guardrails.mjs" "$SRC/roles.json" "$t/"
+    "$SRC/agent.mjs" "$SRC/mcp-relay.mjs" "$SRC/plain-words.mjs" "$SRC/free-words.mjs" "$SRC/review.mjs" "$SRC/business.json" "$SRC/sdk-runner.mjs" "$SRC/guardrails.mjs" "$SRC/roles.json" "$t/"
   vps_scp "$SRC"/briefs/*.md "$t/briefs/"
   # the Anthropic key goes over stdin into a root-only file, never on a command line
   local k="${CARMA_ANTHROPIC_KEY:-}"; k="${k//[$'\r\n ']/}"
@@ -56,7 +56,7 @@ install -d -m 755 $APP $APP/briefs
 install -m 755 $t/make-keys.sh $APP/make-keys.sh
 install -d -m 700 -o 1000 -g 1000 $ST
 changed=0
-for f in .dockerignore Dockerfile docker-compose.yml package.json package-lock.json agent.mjs mcp-relay.mjs plain-words.mjs review.mjs business.json sdk-runner.mjs guardrails.mjs roles.json; do
+for f in .dockerignore Dockerfile docker-compose.yml package.json package-lock.json agent.mjs mcp-relay.mjs plain-words.mjs free-words.mjs review.mjs business.json sdk-runner.mjs guardrails.mjs roles.json; do
   cmp -s $t/\$f $APP/\$f || { install -m 644 $t/\$f $APP/\$f; changed=1; }
 done
 for f in $t/briefs/*.md; do b=\$(basename \$f); cmp -s \$f $APP/briefs/\$b || { install -m 644 \$f $APP/briefs/\$b; changed=1; }; done
@@ -95,9 +95,16 @@ if [ -f $APP/stopped ]; then
   [ "\$AGENTS_START" = 1 ] || exit 0
   rm -f $APP/stopped
 fi
-if [ "\$changed" = 1 ] || ! docker ps --format '{{.Names}}' | grep -qx carmacars-agents; then
+if [ "\$changed" = 1 ] || [ "\$(docker inspect -f '{{.State.Status}}' carmacars-agents 2>/dev/null)" != running ]; then
   docker compose up -d --build 2>&1 | tail -5
-  echo "[agents] runner started"
+  # Jan 2 2027: a missing file made the runner stop and start again all the time, and the deploy still said "started"
+  sleep 15
+  s="\$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' carmacars-agents 2>/dev/null || echo none)"
+  if [ "\$s" != "running 0" ]; then
+    docker logs --tail 12 carmacars-agents 2>&1 | grep -E "Error|ERR_" | head -4 || true
+    echo "[agents] the runner does NOT stay up: \$s"; exit 1
+  fi
+  echo "[agents] runner started and still up after 15 seconds"
 else
   echo "[agents] runner already running the same files"
 fi

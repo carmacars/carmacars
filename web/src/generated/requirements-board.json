@@ -8487,7 +8487,7 @@
   "asked": "Dec 12 2026 09:26 UTC and 09:40 UTC (the owner, relayed by the coordinator)",
   "done_when": "6626 is live, the clean November drafts (payout date Dec 10) approve themselves within 10 minutes with no click, a ready owner's payout is sent by the payment account provider the same day, a held draft has a Finance To do, and the January 8 self-check runs.",
   "reason": "migrations/6626_req1061_automatic_owner_payouts.sql (app.owner_statement_problems: no fee terms, a returned rental on no statement, an unpaid statement not brought forward, a void invoice line, a payout above the earnings, an invoice the build left out; app.owner_payo...",
-  "test": "supabase/tests/99_r48rw_owner_money.sql (section M)"
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section M); app 1.0.40 wording, one maximum width and an address typed in full kept as the street: no test, looked at in the app"
  },
  {
   "id": "REQ-1060",

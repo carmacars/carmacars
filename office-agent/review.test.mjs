@@ -17,7 +17,7 @@ test('once a day for a role, after 8 am Toronto, until every conversation is rea
   const calls = [];
   const call = async (role, op, args) => { calls.push([role, op, args?.reviews?.length ?? 0]); return op === 'review_cases' ? { cases: calls.filter((c) => c[1] === 'review_save').length < 2 ? cases : [] } : { saved: 1 }; };
   const run = async () => ({ code: 0, out: line([{ key: 'r:1@2027-01-01', ok: true }, { key: 'r:2@2027-01-01', ok: false, said: 'a', why: 'b' }]) });
-  assert.equal(await review('cs', status(), { call, run, now: new Date('2027-01-02T12:30:00Z') }), null);
+  for (const at of ['2027-01-02T12:30:00Z', '2027-01-03T00:10:00Z', '2027-01-02T04:30:00Z']) assert.equal(await review('cs', status(), { call, run, now: new Date(at) }), null, `${at}: never at night`);
   assert.equal(await review('cs', status({ dayNear: true }), { call, run, now: new Date('2027-01-02T13:10:00Z') }), null);
   assert.deepEqual(await review('cs', status(), { call, run, now: new Date('2027-01-02T13:10:00Z') }), { read: 4, found: 2 });
   assert.equal(await review('cs', status(), { call, run, now: new Date('2027-01-02T15:00:00Z') }), null);

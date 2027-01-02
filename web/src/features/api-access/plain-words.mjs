@@ -1,7 +1,7 @@
 // REQ-1459 (owner, Dec 26 2026): how a message to a customer reads. The office's own address and never one from a call summary, "our cars" and
 // never a partner, no person to wait for, and the answer in two or three short sentences. Pure and with no imports: the connector
 // (app/api/mcp), the site's own texts and the role agents (office-agent/plain-words.mjs is a link to this file) all ask it.
-import { freeSaid } from './free-words.mjs';
+import { asAvailable, freeSaid } from './free-words.mjs';
 
 /** A text is at most this long, and has at most this many sentences after the greeting. An email may explain more. */
 export const TEXT_MAX = 300;
@@ -189,10 +189,11 @@ export function carTalk(body) {
 
 /** REQ-1524: a person's task gives the exact words for a customer: "exactly" or "exact words", then the words in double quotes. 'given': the
  *  message is one of them (a last full stop more or less is the same). 'other': it is not. null: the task gives no exact words. Any other quote
- *  in the task, such as what the customer wrote, is not for sending. */
+ *  in the task, such as what the customer wrote, is not for sending. "free" said of a car or a date goes out as "available" (REQ-1550): the
+ *  given words with that one change are still the given words. */
 const EXACT = /\bexact(?:ly)?\b[^".!?]{0,120}"([^"]{5,1000})"/gi;
 export function givenWords(body, task) {
-  const plain = (x) => tidy(x).replace(/[\u201c\u201d]/g, '"'), bare = (x) => plain(x).replace(/[\s.!?]+$/, '');
+  const plain = (x) => tidy(x).replace(/[\u201c\u201d]/g, '"'), bare = (x) => asAvailable(plain(x)).replace(/[\s.!?]+$/, '');
   const all = [...plain(task).matchAll(EXACT)].map((m) => bare(m[1]));
   return all.length ? (all.includes(bare(body)) ? 'given' : 'other') : null;
 }

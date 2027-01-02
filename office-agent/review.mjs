@@ -51,12 +51,13 @@ export function parseReviews(out, cases) {
 }
 
 const read = {};
-/** One reading a role a day, from 8 am (what is still owed goes out after it), 12 conversations at a time until all are read, never when the day's money is nearly used. call and run: the site and the model. */
+/** One reading a role a day, from 8 am and not after 6:59 pm (what is still owed goes out after it, never at night; a deploy late in the day
+ *  starts no reading; what was read is marked in the database, so a restart reads nothing twice), 12 conversations at a time until all are read, never when the day's money is nearly used. call and run: the site and the model. */
 export async function review(role, status, { call, run, now = new Date() }) {
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS.time_zone }).format(now);
   const hour = Number(new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS.time_zone, hour: '2-digit', hourCycle: 'h23' }).format(now));
   let st = status();
-  if (!BUSINESS.readers.includes(role) || read[role] === day || hour < 8 || st.paused || st.dayOver || st.dayNear) return null;
+  if (!BUSINESS.readers.includes(role) || read[role] === day || hour < 8 || hour > 18 || st.paused || st.dayOver || st.dayNear) return null;
   read[role] = day;
   let seen = 0, found = 0;
   for (let n = 0; n < 5; n++) {
@@ -83,7 +84,7 @@ export async function quiz(role, status, { call, run, brief, now = new Date() })
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS.time_zone }).format(now);
   const hour = Number(new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS.time_zone, hour: '2-digit', hourCycle: 'h23' }).format(now));
   const st = status();
-  if (role !== BUSINESS.quiz || quizzed[role] === day || hour < 9 || st.paused || st.dayOver || st.dayNear) return null;
+  if (role !== BUSINESS.quiz || quizzed[role] === day || hour < 9 || hour > 18 || st.paused || st.dayOver || st.dayNear) return null;
   quizzed[role] = day;
   const { quiz: list = [], knowledge = [] } = await call(role, 'review_quiz');
   if (!list.length) return null;

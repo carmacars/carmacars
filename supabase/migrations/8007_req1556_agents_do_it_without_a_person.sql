@@ -133,7 +133,8 @@ begin
     v_fault := x ->> 'ok' is distinct from 'true' and v_why <> '';
     v_owed := btrim(regexp_replace(coalesce(x ->> 'owed', ''), '\s+', ' ', 'g'));
     -- owed is acted on once: nobody of ours wrote since, no agent has it already, and it is not a conversation for a person only
-    if v_owed <> '' and (v_sent >= 15 or not app.review_owed_ok(v_owed) or app.convo_person_only(v_convo)
+    -- and no agent is sent to a customer at night
+    if v_owed <> '' and (v_sent >= 15 or extract(hour from p_now at time zone 'America/Toronto') not between 8 and 19 or not app.review_owed_ok(v_owed) or app.convo_person_only(v_convo)
         or exists (select 1 from agent_escalations e where e.source in ('inbox', 'routine') and (split_part(e.source_ref, '@', 1) = v_convo or e.source_ref like 'promise:' || v_convo || '@%')
                      and (e.status in ('queued', 'running') or e.source = 'routine' and e.created_at > p_now - interval '20 hours'))
         or exists (select 1 from agent_escalations e where e.status in ('queued', 'running') and (e.source_ref = substr(v_convo, 3) or e.source_ref = v_convo

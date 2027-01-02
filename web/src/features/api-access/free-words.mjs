@@ -36,3 +36,9 @@ export function freeSaid(words) {
   const [i] = freeSpots(words);
   return i === undefined ? null : String(words).slice(Math.max(0, i - 30), i + 25).replace(/\s+/g, ' ').trim();
 }
+/** The same words with "available" in each of those places ("a free car": "an available car"). */
+export function asAvailable(words) {
+  let x = String(words);
+  for (const i of freeSpots(x).reverse()) x = x.slice(0, i).replace(/\b([Aa]) $/, '$1n ') + 'available' + x.slice(i + 4);
+  return x;
+}
