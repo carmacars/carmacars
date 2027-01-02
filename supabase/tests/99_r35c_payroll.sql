@@ -173,6 +173,34 @@ update field_pay_lines set paid_on = (app.today() - interval '13 months')::date 
 select test.eq('a year after the last payment it closes', app.my_roles(test.id('prx_gone')) ->> 'payee_only', 'false');
 delete from field_pay_lines where staff_id = test.id('prx_gone');
 delete from field_pay_runs where period_start = date '2019-03-01';
+-- REQ-1272 (8014): suspended for days away, and still owed money: one page, without a session, to add a bank account
+select test.mk_user('prx_susp', 'field');
+update staff_profiles set functions = array['field'], is_active = true, onboarding_exempt = true, inactive_locked_at = now(), lock_reason = 'inactivity' where user_id = test.id('prx_susp');
+create function test.prx_save(p_method text, p_transit text default '12345') returns jsonb language sql as $$
+  select public.server_suspended_pay_save(test.id('prx_susp'), jsonb_build_object('method', p_method, 'account_holder', 'Prx Susp', 'institution_no', '004', 'transit_no', p_transit,
+    'email', 'prx@example.test', 'account_no', 'v1.a.b', 'account_last4', '4321')) $$;
+select test.eq('suspended and nothing owed: no page', public.server_suspended_pay(test.id('prx_susp')), null::jsonb);
+select test.throws('and nothing is saved', $$select test.prx_save('bank_transfer')$$, 'Nothing is owed');
+insert into staff_reimbursements (staff_id, company_expense_id, amount_cents, description, status, decided_by, decided_at)
+select test.id('prx_susp'), id, 900, 'prx parking paid by Susp', 'owed', test.id('prx_admin'), now() from company_expenses where description = 'prx parking paid by Gone';
+select test.eq('suspended and owed: the page opens, and the website asks for the bank account', format('%s|%s', public.server_suspended_pay(test.id('prx_susp')) ->> 'can_save',
+  (select string_agg((x ->> 'key') || ' ' || (x ->> 'path'), ',') from jsonb_array_elements(app.staff_details_missing(test.id('prx_susp'))) x)), 'true|bank /suspended-pay');
+select test.throws('no work page opens', format($$select app.door(%L, 'aal1', 'field_read', 'today')$$, test.id('prx_susp')), 'locked for inactivity');
+select test.throws('nor the pay details of the staff profile', format($$select app.door(%L, 'aal1', 'field_do', 'my_pay_details_save', '{}')$$, test.id('prx_susp')), 'locked for inactivity');
+update program_settings set require_staff_two_step = true;
+select test.eq('closed while staff need a second step', public.server_suspended_pay(test.id('prx_susp')), null::jsonb);
+update program_settings set require_staff_two_step = false;
+select test.throws('only a bank account is taken', $$select test.prx_save('paypal')$$, 'Canadian bank account');
+select test.throws('with its transit number', $$select test.prx_save('bank_transfer', '')$$, 'Canadian bank account');
+select test.eq('the bank account is saved, and the Admins are alerted', format('%s|%s', test.prx_save('bank_transfer') ->> 'can_save',
+  exists (select 1 from app_events e where e.payload ->> 'rule' = 'staff_request' and e.payload ->> 'alert_title' = 'Pay details to verify: ' || (select coalesce(full_name, email) from users where id = test.id('prx_susp')))), 'false|t');
+select test.throws('an account on file is not changed while suspended', $$select test.prx_save('bank_transfer')$$, 'Nothing is missing');
+select test.eq('and nothing more is asked', app.staff_details_missing(test.id('prx_susp')), '[]'::jsonb);
+select app.staff_access_end(test.id('prx_susp'), date '2026-03-20');
+select test.ok('access ended after the suspension, still owed: the same page', public.server_suspended_pay(test.id('prx_susp')) is not null);
+update staff_profiles set inactive_locked_at = null where user_id = test.id('prx_susp');
+select test.eq('not suspended: not this page', public.server_suspended_pay(test.id('prx_susp')), null::jsonb);
+delete from staff_reimbursements where staff_id = test.id('prx_susp');
 
 -- ================================================================ 7. REQ-1130 and REQ-1114 (6685): no salary without a signed agreement and clocked time;
 -- someone who left is never held by the academy; a VA with the Field function is paid their field hours

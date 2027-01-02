@@ -2,6 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { auth } from '@/lib/auth';
 import { rpc } from '@/lib/db/repo';
+import { endSuspendedPay, grantSuspendedPay, suspendedPay, SUSPENDED_PAY } from '@/server/suspended-pay';
 import { rolesOf, VA_FN_COOKIE } from '@/server/door';
 import { landingFor } from '@/server/portals';
 import { LAST_PORTAL_COOKIE } from '@/features/access/roles';
@@ -15,9 +16,14 @@ export async function afterSignIn(userId: string, next: string | null): Promise<
   const s = (await rpc('server_signed_in', { p_user: userId }, { role: 'service_role' }).catch(() => null)) as unknown as { inactive_locked?: boolean } | null;
   if (s?.inactive_locked) {
     // r48 CM (3113): straight to the restore request (its link, as in the suspension email)
-    const t = (await rpc('server_staff_restore_token', { p_user: userId }, { role: 'service_role' }).catch(() => null)) as unknown as string | null;
+    const to = await restoreLink(userId);
+    // REQ-1272 (8014): still owed money: the one page for their bank account, without a session. An account with a second
+    // step keeps the restore request only, since that step needs the session.
+    const secondStep = await a.mfaFactors().then((l) => l.some((f) => f.verified), () => true);
+    const owed = !secondStep && !!(await suspendedPay(userId));
     await a.signOut().catch(() => undefined);
-    return t ? `/staff-restore?t=${encodeURIComponent(t)}` : '/sign-in?locked=inactivity';
+    if (owed) { await grantSuspendedPay(userId); return SUSPENDED_PAY; }
+    return to ?? '/sign-in?locked=inactivity';
   }
   const roles = await rolesOf(userId);
   const home = next ?? landingFor(roles, (await cookies()).get(LAST_PORTAL_COOKIE)?.value);
@@ -25,6 +31,12 @@ export async function afterSignIn(userId: string, next: string | null): Promise<
   if (factors.length) return `/two-step?next=${encodeURIComponent(home)}`;
   if (roles.staff && roles.two_step_required) return `/two-step/setup?next=${encodeURIComponent(home)}`;
   return home;
+}
+
+/** The page where a suspended staff member asks for their access back, or null when they are not suspended. */
+export async function restoreLink(userId: string): Promise<string | null> {
+  const t = (await rpc('server_staff_restore_token', { p_user: userId }, { role: 'service_role' }).catch(() => null)) as unknown as string | null;
+  return t ? `/staff-restore?t=${encodeURIComponent(t)}` : null;
 }
 
 /** REQ-556 (7030): why a staff account is suspended or ended, for the person themselves: by their id or by the restore link's
@@ -40,6 +52,7 @@ export async function clearSessionCookies(all: boolean) {
   try {
     const jar = await cookies();
     for (const n of [VIEW_AS_COOKIE, VIEW_AS_UI_COOKIE, ...(all ? [VA_FN_COOKIE] : [])]) if (jar.get(n)) jar.delete(n);
+    await endSuspendedPay();
   } catch { /* read-only context */ }
 }
 
