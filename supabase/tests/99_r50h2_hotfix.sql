@@ -240,6 +240,21 @@ select test.eq('REQ-1479: ...while it is on rent past the pickup it is not', app
 set session_replication_role = replica;
 delete from bookings where booking_number = 'H2F-79';
 set session_replication_role = origin;
+-- REQ-1532 (8009): a car still onboarding that nobody rented is not ours to offer yet, however far the pickup is; one that was rented is
+set session_replication_role = replica;
+create temp table h2f_onb as select app.car_with_us(test.id('vehicle:H2FD'), now() + interval '20 days') as listed, null::boolean as onboarding, null::boolean as named, null::boolean as rented;
+update vehicles set status = 'onboarding' where id = test.id('vehicle:H2FD');
+update h2f_onb set onboarding = app.car_with_us(test.id('vehicle:H2FD'), now() + interval '20 days'),
+  named = exists (select 1 from app.cars_to_offer(now() + interval '20 days', now() + interval '22 days', null, false) c where c.vehicle_id = test.id('vehicle:H2FD'));
+set session_replication_role = origin;
+select test.mk_booking('H2F-8009', 'H2FD', 'h2f_r2', test.h2ft(interval '-60 days'), test.h2ft(interval '-58 days'), 'closed');
+set session_replication_role = replica;
+update h2f_onb set rented = app.car_with_us(test.id('vehicle:H2FD'), now() + interval '20 days');
+delete from bookings where booking_number = 'H2F-8009';
+update vehicles set status = 'available' where id = test.id('vehicle:H2FD');
+set session_replication_role = origin;
+select test.eq('REQ-1532: a car in the fleet is offered for a far pickup; still onboarding and never rented it is not, nor named to an agent; once rented it is',
+  (select concat_ws(':', listed, onboarding, named, rented) from h2f_onb), 't:f:f:t');
 -- an agent refused a car is told the free cars with their prices, the nearest price first
 select test.mk_renter('h2f_r72');
 select test.h2f_new('H2F-O1', 'h2f_r72', interval '6 days');
