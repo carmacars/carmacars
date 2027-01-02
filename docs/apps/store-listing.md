@@ -37,7 +37,7 @@ services, which would need licensing declarations).
 ## Privacy: App Store "App Privacy" answers
 
 Data used to track you: **No** (no advertising or cross-app tracking; no App Tracking Transparency prompt needed).
-Everything below is **linked to the person** and used for **App Functionality** only (plus **Customer Support** where
+Everything below, except Crash Data, is **linked to the person** and used for **App Functionality** only (plus **Customer Support** where
 marked). Nothing is used for third-party advertising.
 
 | Apple category | Data type | Why |
@@ -53,43 +53,24 @@ marked). Nothing is used for third-party advertising.
 | Identifiers | Device ID | The push alerts address of the device (only when alerts are turned on) |
 | Purchases | Purchase History | Bookings and receipts |
 | Usage Data | Product Interaction | Pages visited on the site, for support and fraud prevention (kept 13 months) |
+| User Content | Audio Data | Voice messages to our team; dictation |
+| Diagnostics | Crash Data (not linked to the person) | An app error: the screen and the version |
 | Other Data | Other Data Types | Driver's licence details (number, class, expiry) and date of birth, for the rental agreement and insurance |
 
 Face ID and fingerprints never leave the phone (the phone answers yes or no); they are not collected.
 
-## Privacy: Google Play "Data safety" answers
+## Google Play
 
-- Collects data: **Yes**. Shares data: **Yes**, only with service providers that process it for us (payments: our card provider;
-  email, texts and phone alerts), which Google counts as not shared when they act for us. Answer **No** for
-  sharing if the form offers the "service provider" exemption, which it does.
-- Encrypted in transit: **Yes**. People can ask to delete their data: **Yes** (Profile, **Delete my account**, and
-  https://carmacars.ca/privacy). Independent security review: **No**.
-- Types (all **collected**, **required** for an account except where optional, purpose **App functionality** and
-  **Account management**; **Fraud prevention** for the licence and selfie): Personal info (name, email, phone, address,
-  other info: date of birth and licence details), Financial info (payment info, other: payout account), Location
-  (precise, optional; also in the background, only for staff on shift or on a job), Photos (licence, selfie, car photos), Messages (to our team), App activity (page views),
-  App info and performance (crash logs: **No** unless a crash reporter is added), Device or other IDs (push address,
-  optional).
-
-## Google Play declarations the app's permissions ask for
-
-- **Background location**: core purpose: "Staff on shift or on an active job share their location with the team's live map, so
-  the office can send the nearest person to a pickup or a return." It is asked only of staff, never of renters. Google
-  wants a short video (30 seconds or less) of the staff screen: the explanation, the permission prompt, the live map.
-- **Foreground service, location**: the same purpose; the phone shows a notice while it runs, and staff can turn it off.
-- **App access**: the demo renter below, plus the note that staff screens open only for our own staff.
-- **Ads**: no. **Government app**: no. **Financial features**: none. **Health**: none.
+Data safety, declarations, content rating and every listing field: `docs/apps/google-play-paste.md`.
 
 ## Age rating
 
 App Store Connect holds 13+ since Dec 13 2026 (the Rewards games and contests, messages, location), which replaces the 4+
 below. Answer Google's questionnaire the same way: simulated games of chance with no money prizes, yes.
 
-App Store: answer **None** to every content question; **Unrestricted web access: No** (the app opens only carmacars.ca
-and the payment page; other links open the browser). Result **4+**. Google Play (IARC questionnaire): category **Utility,
-Productivity, Communication or Other**; no violence, sexuality, language, controlled substances, gambling; users interact:
-**Yes** (messages with our team, not between users); shares location: **No** (it is recorded for the booking, not shown
-to other users); digital purchases: **No**. Result **Everyone**. Target audience: **18 and over**.
+App Store Connect answers: no violence, sexuality or crude content; the free discount and Rewards games are contests with
+no money prizes; messages with our team. Apple is not a sponsor (said in the games). Google Play: see
+`docs/apps/google-play-paste.md`.
 
 ## Screenshots plan
 
@@ -111,28 +92,26 @@ on the Simulator (apps/carmacars-native/scripts/sim-shots.sh) and keeps them as 
 A 15 to 30 second preview video is optional (App Store app previews, a YouTube link on Google Play); skip it for the
 first release.
 
-## Review notes (paste into App Store Connect, "App Review Information", and Play Console, "App access")
+## Review notes
 
-> CarmaCars is a car rental company in Ontario, Canada. The app is native (React Native, not a website in a frame):
-> people find a car, request it, receive an offer from our staff, sign the rental agreement on screen, add their licence
-> and selfie with the camera, pay, check in at the car and extend. The rental is a real-world service paid outside the
-> app, so in-app purchase does not apply. Car owners in our program and our staff use the same app; the signed-in
-> account decides which portal opens (staff: inbox, leads, field jobs and clock-in).
->
-> Native features: push notifications for offers, payments, pickups, returns and messages (Profile, Alerts on this
-> phone, then Send a test alert); the camera for the driver's licence, the selfie and the car's condition photos; Face ID
-> unlock (Profile, App lock); passkey sign-in; Add to Apple Wallet on a confirmed booking; location only for staff on
-> shift and for signing and pickup photos; links in our emails and texts open the app (universal links); a no-connection
-> bar when offline.
->
-> Demo account (a renter with a confirmed booking): email `verify-appreview@carmacars.ca`, password set by apps-native review-account (kept in the vault as app_review_password). To see
-> account deletion: Profile, Delete my account (it opens a request our team completes within 30 days, as the screen
-> says; withdraw it with Keep my account).
+The text App Review gets is `apps/carmacars/store/ios/review_information/notes.txt` (sent by apps-native). The demo
+account is `verify-appreview@carmacars.ca`; its password is set by apps-native review-account and kept in the vault as
+`app_review_password`, never in this file. Export compliance: only standard HTTPS, so **No** to non-exempt encryption.
 
-Before submitting: create that demo renter on the live site (a real mailbox or alias of rent@carmacars.ca, so its sign-in
-emails arrive), give it a confirmed sample booking on a placeholder car (Admin can enter one), and put its password in
-the stores' sign-in fields, never in this file. Export compliance (App Store): the app uses only standard HTTPS, so
-**No** to non-exempt encryption (the build already says so in Info.plist).
+## What's New
+
+Apple shows no What's New for the first released version. `release_notes.txt` holds the text for 1.0.41. Before
+submitting 1.0.42, replace it with:
+
+```
+New in this version:
+- Pick a type of car and your dates, and we pick the car.
+- The chat shows cars with photos and prices.
+- Check-in starts from the car's last photos, km and fuel.
+- Alerts open the right booking or car.
+- Urgent alerts can come through while your iPhone is in a Focus.
+- Fixes to times, lists and typing.
+```
 
 ## Sending a newer version to review
 1. **apps-native**, platform `screenshots`, upload off: new iPhone and iPad pictures on the app-shots branch. Look at them.

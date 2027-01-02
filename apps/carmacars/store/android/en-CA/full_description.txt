@@ -1,13 +1,16 @@
 CarmaCars is car rental across Ontario, from everyday sedans to SUVs and luxury cars, by the day, the week or the month.
 
+Pick a type, or pick your car
+Choose a type of car, such as a sedan or an SUV, and your dates, and we pick the car for you. Or choose the exact car.
+
 Find your car
 Every car with its real photos and prices: daily, weekend, weekly and monthly rates, the kilometres included and the deposit. Choose a car rental by size, price or seats, from a small car for the city to an SUV or a minivan for the family.
 
 Request in a minute
 Pick your dates and send a request. You pay nothing yet. Pick the car up, or ask for delivery to your address or the airport.
 
-A real offer from our team
-A person on our team checks the car and your dates and sends you an offer with the full total. Nothing is booked until you accept it.
+A real offer
+We check the car and your dates and send you an offer with the full total. Nothing is booked until you accept it.
 
 Sign and pay on your phone
 Read and sign the rental agreement, add your driver's licence and selfie with the camera, and pay.
@@ -19,7 +22,10 @@ Pickup and return
 Your trip, the pickup and return times, and the car's condition photos, all in one place. Extend your rental, add the dates to your calendar, and unlock the app with your fingerprint.
 
 Rewards
-Earn points on every trip and use them for free days, right from the Rewards tab.
+Earn points on your trips and take them off a rental charge, right from Rewards.
+
+Ask in the chat
+An automated assistant answers first and shows cars with photos and prices. You can ask for a person at any time.
 
 Updates at every step
 Your offer, payments, pickup, return and messages from our team, with a Home Screen widget for what is next. Choose how each kind reaches you.
