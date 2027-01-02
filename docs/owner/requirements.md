@@ -17680,11 +17680,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: each kind has its own switch, off until the owner has seen a sample. A low number a day, working days and hours only. Returned emails or one complaint stop it by themselves. An answer from a business that is interested goes to Sales; an answer from a journalist stays with Growth.
 - Limit: no money is offered or paid, no quote, customer or figure is made up, and the owner is not named.
 - Not in this one: the other agents' roles, handovers and reviews (REQ-1556 to 1559).
-- Proof: supabase/migrations/8015_req1562_growth_outreach.sql, web/src/server/outreach-check.ts, web/src/features/outreach/Outreach.tsx, office-agent/briefs/growth.md; built, not live; off until the owner approves a sample of each kind
+- Decided Jan 1 2027, 10:51 pm (the owner, after one sample of each kind and the numbers): "Yes, all four, 5 a day each", once the update is live.
+- Proof: supabase/migrations/8015_req1562_growth_outreach.sql, web/src/server/outreach-check.ts, web/src/features/outreach/Outreach.tsx, office-agent/briefs/growth.md; built, not live; the release switches nothing on, an Admin does after the live check
 - Test: supabase/tests/99_req785_crawler_errors.sql (REQ-1562), web/src/lib/email-ses.test.ts (REQ-1562)
 - Done when: live and switched on, one letter of each kind went to a business that showed its address itself, an answer reached the right agent, and an unsubscribe stopped the next email.
-- Done when: live, and the two rentals are on hold and refuse to send.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7991')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8015')
 
 ### REQ-1550 A car with no booking is "available", never "free" (Jan 1 2027)
 - Status: in progress
