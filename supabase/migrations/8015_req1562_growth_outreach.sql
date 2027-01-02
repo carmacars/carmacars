@@ -141,7 +141,7 @@ end $$;
 -- the one line the agent writes: nothing in it can be an invented figure, quote, price or link
 create function app.outreach_opening_problem(p text) returns text language sql immutable set search_path to 'public', 'app', 'pg_temp' as $$
   select case when char_length(btrim(coalesce(p, ''))) not between 20 and 220 then 'opening: one sentence of 20 to 220 characters'
-    when p ~ '[0-9$%@{}<>"“”«»—\n]' or p ~* '(https?:|www\.|\.[a-z]{2,}|/|\mmillion|\mthousand|\mhundred|\mguarantee|\mfree\M|\mbest\M|\maward|\m(pay|paid|earn|price|discount|commission|partner)|\mwe (are|have|offer|will|can|promise)\M)' then 'opening: no figures, quotes, links, prices or boasts. Say in one plain sentence what on their page made you write to them'
+    when p ~ '[0-9$%@{}<>"“”«»\u2014\n]' or p ~* '(https?:|www\.|\.[a-z]{2,}|/|\mmillion|\mthousand|\mhundred|\mguarantee|\mfree\M|\mbest\M|\maward|\m(pay|paid|earn|price|discount|commission|partner)|\mwe (are|have|offer|will|can|promise)\M)' then 'opening: no figures, quotes, links, prices or boasts. Say in one plain sentence what on their page made you write to them'
   end $$;
 
 create function app.outreach_render(c public.outreach_contacts, p_step integer) returns jsonb
@@ -591,7 +591,9 @@ Referrals must be open. If a tow operator sends you to a repair shop or another 
 
 Free and prepaid tows are treated differently: the consent and invoice rules do not apply to them.
 
-Before you sign, read where the car is going and take a photo of the form and of the truck. If you are not sure, ask for the address of the yard and write it down.$a$,
+Before you sign, read where the car is going and take a photo of the form and of the truck. If you are not sure, ask for the address of the yard and write it down.
+
+Disclosure: CarmaCars, which wrote this article, rents cars and also arranges towing and repairs.$a$,
  array['https://www.ontario.ca/page/know-your-rights-when-getting-tow']),
 ('first-hour-after-a-crash', 'The first hour after a collision in Ontario: what to do, in order',
  'It is a short list readers can keep in the glove box: when to call the police, what to photograph and how soon to tell the insurer.',
@@ -607,13 +609,15 @@ Fourth, the insurer. Tell your broker, agent or insurer within seven days, or as
 
 Do not argue about fault at the roadside. In Ontario, insurers decide it with a set of rules, and the weather does not change the answer.
 
-If you are the driver who was hit, ask your insurer whether a temporary rental vehicle is part of your claim.$a$,
+If you are the driver who was hit, ask your insurer whether a temporary rental vehicle is part of your claim.
+
+Disclosure: CarmaCars, which wrote this article, rents cars, also to drivers whose car is being repaired.$a$,
  array['https://tps.ca/services/collision-reporting/', 'https://www.fsrao.ca/consumers/auto-insurance/protect-yourself/after-accident-understanding-claims-process']),
 ('before-you-rent-out-your-car', 'Thinking of renting out your car? Ask these questions first',
  'It gives owners a list of questions to ask any company before they let strangers drive their car.',
 $a$A parked car costs money every month. Renting it out can bring some of that back, but the details matter more than the idea. These are the questions to ask any company that wants to rent out your car.
 
-Who insures it while a stranger drives it? An ordinary personal policy is not written for rentals. Ask whose policy covers the car, get it in writing, and speak to your own insurer before you change anything.
+Who insures it while a stranger drives it? Do not assume that your personal policy does. Ask whose policy covers the car, get it in writing, and speak to your own insurer before you change anything.
 
 What does it cost when the car is not booked? Some programs charge a monthly fee for insurance or a tracker, rented or not. Ask for every fee, and what share of the rental the company keeps.
 

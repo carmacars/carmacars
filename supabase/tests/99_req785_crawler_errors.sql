@@ -651,7 +651,7 @@ select app.sitemap_ring_refresh();
 -- ================================================================ 17. REQ-1562 (8015): letters to the press and to businesses
 select test.eq('17 the release sends nothing: every kind is off, nobody is on the list and no letter is queued',
   (select format('%s|%s|%s', (select count(*) from outreach_kinds where enabled), (select count(*) from outreach_contacts), (select count(*) from notification_outbox where code = 'outreach_letter'))), '0|0|0');
-select test.ok('17 the words name nobody at the company and hold no long dash', not exists (select 1 from outreach_kinds k, outreach_stories s where concat_ws(' ', k.letter, k.follow_up, k.subject, k.who, k.reply_steps, s.article, s.pitch, s.title) ~ '(—|–)' or concat_ws(' ', k.letter, k.follow_up, s.article) ~* '\m(founder|owner of (the )?company|my name)\M'));
+select test.ok('17 the words name nobody at the company and hold no long dash', not exists (select 1 from outreach_kinds k, outreach_stories s where concat_ws(' ', k.letter, k.follow_up, k.subject, k.who, k.reply_steps, s.article, s.pitch, s.title) ~ '[\u2013\u2014]' or concat_ws(' ', k.letter, k.follow_up, s.article) ~* '\m(founder|owner of (the )?company|my name)\M'));
 create function test.o_add(p_kind text, p_org text, p_mail text, p_page text, p_more jsonb default '{}') returns uuid language sql as $$
   select (app.outreach_save(test.id('crawl_admin'), jsonb_build_object('kind', p_kind, 'organization', p_org, 'email', p_mail, 'page_url', p_page, 'story', 'tow-truck-rights',
     'opening', 'Your site covers road and traffic news for Etobicoke.') || p_more) ->> 'id')::uuid $$;
