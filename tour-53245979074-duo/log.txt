@@ -69,3 +69,10 @@ owner: signed in
 05:47:47 owner 4/12 /owner/money
 05:49:00 owner 5/12 /chat
 05:50:37 owner 6/12 /owner/vehicles
+field: signed in
+05:53:12 field 1/12 /more
+  FAIL field: the tab "Today" opens /w1 (/more)
+  FAIL field: the tab "Camera" opens /w2 (/more)
+  FAIL field: the tab "Check-in" opens /w3 (/more)
+  FAIL field: the tab "Shifts" opens /w4 (/more)
+05:54:41 field 2/12 /s?path=%2Fstaff%2Ffield
