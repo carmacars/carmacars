@@ -587,6 +587,25 @@ test('REQ-1518: the agent says the price the extend page shows, and never that n
   assert.match((await say('The price of your Sonata extension is not set yet.')).error.message, /has a price on their page/);
 });
 
+test('REQ-1473: replayed (Dec 27): a renter asks for more days while only an unpaid offer follows: the agent cannot refuse, and the yes with the price goes', async () => {
+  const { handle } = await import('./mcp-relay.mjs');
+  const convo = 'r:11111111-1111-4111-8111-111111111111', page = 'carmacars.ca/account/bookings/CC-1/extend';
+  // what the connector gives for that case: the offer that follows is not on the booking, and each length has a price (99_overdue_returns.sql, XA-OFFER)
+  const g = { booking_number: 'CC-1', car: '2021 Hyundai Sonata', status: 'on_rent', pickup_at: '2026-12-24T15:00:00Z', return_at: '2026-12-28T15:00:00Z', total_due_cents: 40000, owed_cents: 0, paid_cents: 40000, deposit_cents: 50000, price_lines: [],
+    extension: { page, per_day_cents: 10000, open: null, prices: [{ new_return_at: '2026-12-30T15:00:00Z', total_cents: 20000 }] } };
+  const f = async (url, init) => { const { name } = JSON.parse(init.body).params;
+    const out = { message_thread: { convo, items: [{ at: '2026-12-27T19:20:00Z', dir: 'in', channel: 'sms', body: 'Can I keep the car two more days?' }], context: { bookings: [{ number: 'CC-1', status: 'on_rent' }] } }, get_booking: g, get_settings: RECORD.get_settings }[name] ?? { preview_id: 'p1' };
+    return { text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(out) }] } }) }; };
+  const say = (body) => handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_message', arguments: { convo, body } } }, { site: 'https://x.test', key: 'k', f, waits: [], paused: false, run: { held: 0 } });
+  for (const s of ["Sorry, we can't extend the Sonata, it is booked after you.", 'The Sonata is not available after your return.', 'The Sonata is booked right after you, so please bring it back Monday at 10 am.', 'Another renter has it next, so it must be back Monday at 10 am.', "Unfortunately we're unable to extend your rental."])
+    assert.match((await say(s)).error?.message ?? 'sent', /keeps it, whoever is booked next/, s);
+  const yes = await say(`Yes, you can keep the Sonata until Wednesday, December 30 at 10 am. It is $200 with tax: ${page}`);
+  assert.ok(yes.result, yes.error?.message);
+  const { deniesExtension } = await import('./plain-words.mjs');
+  for (const s of ["We can't extend it until you pay on the page.", "You can keep the car. We're arranging the next booking.", "You can't extend by text, use the page.", 'Thanks for bringing it back.', 'The next renter is moved, so the car is yours until Sunday.']) assert.equal(deniesExtension(s, [{ number: 'CC-1', page }]), null, s);
+  for (const [file, re] of [['cs', /paid or not: the renter who has the car keeps it \(REQ-1489\)/], ['common', /They keep the car also when somebody is booked next/]]) assert.match(readFileSync(new URL(`./briefs/${file}.md`, import.meta.url), 'utf8'), re);
+});
+
 test('REQ-1551: somebody who drives for Uber gets the weekly price, nobody else, and never another amount', async () => {
   const { handle } = await import('./mcp-relay.mjs');
   const convo = 'l:11111111-1111-4111-8111-111111111111';

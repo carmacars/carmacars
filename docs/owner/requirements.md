@@ -16775,7 +16775,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Likely cause (not proven): office-agent/briefs/cs.md line 6 says "Another booking follows on that car: say when it must be back", with no exception for an unpaid offer. office-agent/briefs/common.md line 45 says an unpaid offer never takes a car (REQ-1460).
 - Related, same evening: request CC-11050 had no email on file, the Sales agent reported that no offer could be sent (not checked in code), and nobody told the renter for 1 hour 40 minutes. The hourly job limit and the offer link that customer service cannot send are being handled in separate work.
 - Proof: the rule is live in the agents' instructions since REQ-1489 and REQ-1518 (office-agent/briefs/cs.md, office-agent/briefs/common.md: the renter who has the car keeps it, whoever is booked next, paid or not), and an extension approves itself. Not seen yet: a real renter asking while only an unpaid offer follows.
-- Test: GAP
+- Proof (Jan 2 2027, built, not live): a message that refuses more days to a renter whose booking has an extension price is held back, with the price page to send: web/src/features/api-access/plain-words.mjs (deniesExtension), read by office-agent/mcp-relay.mjs
+- Test: office-agent/agent.test.mjs (REQ-1473, the case replayed), supabase/tests/99_overdue_returns.sql (XA-OFFER: approved while an unpaid offer follows)
 - Done when: asked to extend a car that only an unpaid offer or unpaid booking follows, the agent says yes and gives the extend link; a test or a replayed case shows it; a request that cannot get an offer is answered within 10 minutes with what is needed.
 
 ### REQ-1474 An extension charges one-time fees again (pricing fault, Dec 27 2026)

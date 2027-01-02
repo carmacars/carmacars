@@ -459,11 +459,17 @@ export function offerNote(words) {
   return odd ? `"${odd}": the offer shows the price, the deposit and the dates by itself. Leave amounts, percentages, days, times and the deposit out of its note.` : null;
 }
 
+const KEEPS = '(?:extend\\w*|extension|keep (?:it|(?:the|your|that) [\\w-]+)|stay longer)';
+/** REQ-1473 (CC-10993, Dec 27): the same extension was refused twice because an unpaid offer followed. The renter who has the car keeps it, whoever
+ *  is next. "We can't extend it until you pay" is a step and no refusal. */
+const NO_EXTENSION = new RegExp(`\\b(?:can't|cannot|can not|couldn't|unable to|not able to|won't be able to|not possible to)\\b[^.!?]{0,25}\\b${KEEPS}\\b(?![^.!?]*\\b(?:until|till|unless|without|before you|by (?:text|phone|e-?transfer|cash)|twice|past|beyond)\\b)|\\b(?:isn't|is not|not) (?:\\w+ )?available\\b[^.!?]{0,30}\\b(?:${KEEPS}|after (?:your return|that|then)|those (?:extra )?days)|\\b(?:booked|reserved|taken)\\b[^.!?]{0,30}\\b(?:right after|after (?:you|your)|next)\\b[^!?]{0,80}\\b(?:back|return it|due)\\b|\\b(?:next|another|other) (?:renter|booking|customer|person)\\b[^!?]{0,80}\\b(?:(?:must|has to|have to|needs? to) (?:be|come|bring|return)|bring it back|due back)\\b`, 'i');
 /** REQ-1518 (Dec 31): "the price is not set" and "don't send an e-Transfer" went to a renter whose page showed the price. ext: the bookings with an
  *  extension price: { number, page, open }. */
 export function deniesExtension(body, ext = []) {
   const x = tidy(body), e = ext?.find((i) => i.open) ?? ext?.[0];
   if (!e) return null;
+  const no = NO_EXTENSION.exec(x)?.[0];
+  if (no) return `"${no}": the renter who has the car keeps it, whoever is booked next, paid or not (REQ-1473, REQ-1489). Say yes, give the price of get_booking (extension) and send ${e.page}.`;
   const noPrice = /\b(?:price|amount|cost|total)\b(?: (?:for|of) [^.!?$]{1,50}?)? (?:(?:is|has|was)(?: not|n't)(?: been)?|not)(?: yet)? (?:set|confirmed|ready|available|calculated|finali[sz]ed)\b|\bno (?:price|amount) (?:is |has been )?(?:set|yet)\b|\b(?:don't|do not) have (?:a|the|an|your)(?: \w+)? (?:price|amount)\b/i.test(x);
   // an order not to pay, not "you don't pay delivery again" or "don't send a second e-Transfer"
   const noPay = !!e.open && /(?:^|[.!?,:;] ?|\bplease |\bso |\bbut |\band )(?:please )?(?:(?:don't|do not) (?:send|pay|make)|hold off on (?:sending|paying|making))(?: (?:the|an?|any|your|us))*(?: (?:e-?transfer|payment|money|anything|it|yet|now|until))\b(?! (?:extra|again|twice|more))/i.test(x);
