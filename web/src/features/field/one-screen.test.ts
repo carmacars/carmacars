@@ -57,6 +57,14 @@ test('the deposit at the check-in is a hold, whatever the length of the rental',
   assert.doesNotMatch(src, /'setup'/);
 });
 
+// REQ-235: "Take the deposit" at the top of a started check-in went to the help page, which has the card hold only, and the app had no cash choice
+test('the cash deposit is reachable on the check-in: on the website and in the app', () => {
+  const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  assert.match(read('./ReadyCard.tsx'), /m\.key === 'deposit' && j\.job\.status === 'in_progress' && j\.resolve \? <a [^>]*href="#fix-deposit"/);
+  assert.match(read('./ReadyResolve.tsx'), /id="fix-deposit"/);
+  assert.match(read('../../../../apps/carmacars-native/src/ui/clients/booking/checklist.tsx'), /action: 'deposit_offline', p: \{ job: jobId, method: 'cash' \}/);
+});
+
 const all = { signed: true, drivers_accepted: true, coverage: true, calendar: true, identity: true, deposit: 'taken' };
 const door = { match: true, stopped: false, unattended: false };
 const keys = (r: Partial<typeof all>, d: Partial<typeof door> = {}) => missingAtDoor({ ...all, ...r }, { ...door, ...d }).map((m) => m.key);

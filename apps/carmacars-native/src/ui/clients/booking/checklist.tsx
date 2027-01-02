@@ -42,7 +42,7 @@ interface FieldJob {
   ready: null | { identity: boolean; coverage: boolean; drivers_accepted: boolean; calendar: boolean; deposit: string; signed?: boolean;
     deposit_link?: { texted_at: string | null; emailed_at?: string | null; opened_at: string | null; error: string | null } | null; deposit_auto?: DepositAuto | null };
   tracker: { installed: boolean; reported_at: string | null; reporting: boolean; override?: unknown };
-  resolve?: { deposit_cents: number; tracker_override_allowed: boolean; tracker_override: { reason: string } | null } | null;
+  resolve?: { deposit_cents: number; deposit_offline_cents?: number; deposit_methods?: string[]; deposit_card_only?: boolean; tracker_override_allowed: boolean; tracker_override: { reason: string } | null } | null;
   shots: Array<{ seq: number; shot: string; guide: string | null }>;
   report: null | { odometer_km: number | null; fuel_pct: number | null; keys_count: number | null; cleanliness: string | null; photos: Array<{ seq: number; shot?: string; storage_path?: string }>; [k: string]: unknown; damages: FieldDamage[] };
   pickup: null | { odometer_km: number | null; fuel_pct: number | null; keys_count: number | null; damages: FieldDamage[] };
@@ -298,7 +298,8 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
             {autoText ? <Small testID="ready-deposit-auto">{autoText}</Small> : null}
             {ready && !depositOk && ready.deposit_link ? <Small testID="ready-deposit-link">{(ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)
               ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${linkWhen((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${oneStop(linkWhen(ready.deposit_link.opened_at))}` : ', not opened yet.'}`
-              : ready.deposit_link.error ? `The deposit link was not sent: ${ready.deposit_link.error}.` : ''}</Small> : null}</CheckRow>
+              : ready.deposit_link.error ? `The deposit link was not sent: ${ready.deposit_link.error}.` : ''}</Small> : null}
+            {ready && !depositOk && res && j.job.status === 'in_progress' ? <CashDeposit jobId={jobId} r={res} reload={ctx.reload} /> : null}</CheckRow>
           <Button label="Check again" variant="outline" onPress={ctx.reload} testID="ready-refresh" />
           {ready && !readyOk ? <Button label="Stop: do not release the car" onPress={() => block('The ready check failed')} /> : null}
         </View></Fold>
@@ -479,6 +480,24 @@ function Damages({ damages, setDamages, save, has, photo, old, oldLabel }: { dam
       <Field label="What it is" value={f.description} onChangeText={(x) => setF({ ...f, description: x })} testID="damage-description" error={err} />
       <Button label="Add the damage" variant="outline" onPress={() => void add()} testID="damage-add" />
     </View>
+  );
+}
+
+// REQ-235: the counterpart of the cash choice in web/src/features/field/ReadyResolve.tsx#ResolveDeposit (the database decides again)
+function CashDeposit({ jobId, r, reload }: { jobId: string; r: NonNullable<FieldJob['resolve']>; reload: () => void }) {
+  const { fn } = useCall();
+  const [m, setM] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, run] = useRun();
+  const cash = money(r.deposit_offline_cents ?? r.deposit_cents);
+  if (r.deposit_card_only) return <Small testID="fix-deposit-card-only">Credit card coverage: the deposit goes on that card only. No cash or e-Transfer. For another way, call the office.</Small>;
+  if (!r.deposit_methods?.includes('cash')) return null;
+  return (
+    <View testID="fix-deposit-cash"><Fold summary="Paid in cash">
+      <Small style={{ marginBottom: space.sm }}>Count {cash} in front of the renter, keep it apart, and bring it to the office: Finance gets a task to collect it from you.</Small>
+      <Button label={pending ? 'Saving' : `I received ${cash} in cash`} busy={pending} testID="fix-cash-save"
+        onPress={() => run(async () => { const x = await fn('booking.fieldAct', { action: 'deposit_offline', p: { job: jobId, method: 'cash' } }); setM(x.ok ? { ok: true, text: 'Cash deposit recorded. Hand it to Finance.' } : { ok: false, text: x.message }); if (x.ok) reload(); })} />
+      {m ? <Notice tone={m.ok ? 'ok' : 'bad'}>{m.text}</Notice> : null}
+    </Fold></View>
   );
 }
 
