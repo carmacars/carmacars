@@ -65,3 +65,28 @@ owner: signed in
 11:15:46 owner 4/12 /owner/money
 11:16:04 owner 5/12 /chat
 11:16:28 owner 6/12 /owner/vehicles
+11:17:05 owner 7/12 /owner/statements
+  FAIL owner /owner/statements: a pull at the top refreshes
+  FAIL owner /owner/statements: the same screen when the device is held "side"
+  FAIL owner /owner/statements: the same screen when it is back as before
+11:17:30 owner 8/12 /owner/invoices
+  FAIL owner /owner/invoices: the same screen when the device is held "side"
+  FAIL owner /owner/invoices: the same screen when it is back as before
+11:17:47 owner 9/12 /owner/documents
+  FAIL owner /owner/documents: the same screen when the device is held "side"
+  FAIL owner /owner/documents: the same screen when it is back as before
+11:18:06 owner 10/12 /owner/payouts
+  FAIL owner /owner/payouts: the same screen when the device is held "side"
+  FAIL owner /owner/payouts: the same screen when it is back as before
+11:18:24 owner 11/12 /owner/vehicles/add
+11:18:42 owner 12/12 /owner/guide
+field: signed in
+11:19:36 field 1/12 /more
+11:20:12 field 2/12 /s?path=%2Fstaff%2Ffield
+11:20:27 field 3/12 /s?path=%2Fstaff%2Ffield%2Fshifts
+11:20:42 field 4/12 /s?path=%2Fstaff%2Ffield%2Fpay
+11:20:58 field 5/12 /s?path=%2Fstaff%2Ffield%2Fcheck-ins
+11:21:13 field 6/12 /s?path=%2Fstaff%2Ffield%2Fold-photos
+11:21:27 field 7/12 /s?path=%2Fstaff%2Ffield%2Fnow
+11:21:41 field 8/12 /s?path=%2Fstaff%2Ffield%2Fhelp
+11:21:52 field 9/12 /s?path=%2Fstaff%2Ffield%2Fguide
