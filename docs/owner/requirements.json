@@ -24011,5 +24011,20 @@
     "live_checks": [
       "sql select count(*) = 0 from agent_roles r join users u on u.id = r.user_id where r.gone_to is not null and u.status = 'active'"
     ]
+  },
+  {
+    "id": "REQ-1571",
+    "title": "Whoever contacted us last is always answered (Jan 2 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 2 2027 2:33 pm Toronto (the owner)",
+    "owner_quote": null,
+    "rule": "a text that asks something, or a call we missed, that came after our last word is answered by an agent after 2 minutes, also when a person of ours wrote in the last two hours. STOP, unsubscribes, only-a-person-writes, quiet hours and follow-up limits stay. A fact that is missing is asked of the customer.",
+    "done_when": "live, no customer whose text or missed call is newer than our last message waits more than 15 minutes, on every Almash brand with agents too.",
+    "proof": "supabase/migrations/8062_req1571_who_came_last_is_answered.sql; web/src/features/api-access/plain-words.mjs",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1571); office-agent/agent.test.mjs",
+    "live_checks": [
+      "sql select pg_get_functiondef('app.person_has_them(text,timestamptz)'::regprocedure) like '%interval ''2 minutes''%'"
+    ]
   }
 ]

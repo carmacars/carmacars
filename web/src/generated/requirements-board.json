@@ -14648,5 +14648,15 @@
   "done_when": "live, a hand-over to an agent gets a message out within minutes, the hand-over list has no retired agent, the log no longer says the hourly limit holds follow-ups, an Admin's question page shows no field question that was not passed up, and the same is built on every Almash brand with agents.",
   "reason": "migrations/8061_req1570_handed_to_an_agent.sql; office-agent/briefs/common.md; web/src/features/auto-reply/faq.ts",
   "test": "supabase/tests/99_req556_manager_invite_door.sql"
+ },
+ {
+  "id": "REQ-1571",
+  "title": "Whoever contacted us last is always answered (Jan 2 2027)",
+  "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+  "status": "in progress",
+  "asked": "Jan 2 2027 2:33 pm Toronto (the owner)",
+  "done_when": "live, no customer whose text or missed call is newer than our last message waits more than 15 minutes, on every Almash brand with agents too.",
+  "reason": "migrations/8062_req1571_who_came_last_is_answered.sql; web/src/features/api-access/plain-words.mjs",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (REQ-1571); office-agent/agent.test.mjs"
  }
 ]
