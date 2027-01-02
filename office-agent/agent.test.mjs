@@ -53,18 +53,14 @@ test('the digest keeps recent rules only', async () => {
   assert.deepEqual(left, ['REQ-6']);
 });
 
-// REQ-1071: the General Admin agent is preview-only; each blocked action is tried.
-test('the General Admin agent cannot confirm, use the browser, or leave the connector', async () => {
-  const { guardCall } = await import('./guardrails.mjs');
-  for (const t of ['update_booking', 'update_request', 'update_renter', 'complete_todo', 'match_toll', 'request_refund', 'record_payment', 'cancel_booking', 'set_setting', 'send_owner_agreement_reminder', 'waive_deposit', 'hire_applicant'])
-    assert.match(guardCall('admin', `mcp__carmacars__${t}`, { confirm: true, preview_id: 'x' }) ?? '', /only preview/, `${t} confirm must be refused`);
-  for (const t of ['update_booking', 'get_booking', 'list_bookings']) assert.equal(guardCall('admin', `mcp__carmacars__${t}`, { id: 'x' }), null, `${t} preview or read is fine`);
-  assert.match(guardCall('admin', 'mcp__browser__navigate', {}) ?? '', /only the CarmaCars connector/);
-  assert.match(guardCall('admin', 'mcp__carmacars__update_booking', { confirm: 'true' }) ?? '', /only preview/);
-  assert.equal(guardCall('sales', 'mcp__carmacars__update_booking', { confirm: true }), null);
+// REQ-1564: five agents. What the two that went could do, another one can.
+test('REQ-1564: the work of the field agent and the General Admin agent has an agent, and the amounts of an invoice reach the message check', async () => {
   const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
-  assert.equal(roles.admin.browser, false);
-  for (const t of ['add_expense', 'resend_agreement', 'update_owner']) assert.ok(!roles.admin.write.includes(t), `admin must not write with ${t}`);
+  assert.deepEqual(Object.keys(roles), ['cs', 'sales', 'fleet', 'finance', 'growth']);
+  for (const t of ['assign_field_job', 'schedule_detail', 'complete_todo', 'update_booking', 'match_toll']) assert.ok(roles.fleet.write.includes(t), `fleet: ${t}`);
+  for (const t of ['update_booking', 'update_request', 'update_renter', 'complete_todo']) assert.ok(roles.cs.write.includes(t), `cs: ${t}`);
+  const src = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), relay = readFileSync(new URL('./mcp-relay.mjs', import.meta.url), 'utf8');
+  assert.match(src, /CARMA_AMOUNTS: amounts/); assert.match(src, /n\.item\.amounts/); assert.match(relay, /process\.env\.CARMA_AMOUNTS/);
 });
 test('REQ-1174: only the Sales agent has add_rental, and it reads the renter and the calendar first', async () => {
   const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
@@ -114,7 +110,6 @@ test('REQ-1277: no date, price or payment step on a renter\'s word: the booking 
   assert.match(f('mcp__carmacars__prepare_money_action', {}) ?? '', /payments/);
   f('mcp__carmacars__etransfer_receipts', {});
   assert.equal(f('mcp__carmacars__prepare_money_action', {}), null);
-  assert.match(runGuard('admin')('mcp__carmacars__update_booking', { confirm: true }) ?? '', /only preview/, 'the role rules still hold');
 });
 test('REQ-1276: over the daily cap nothing starts; near it only customer roles, urgent items only', async () => {
   const { dayStep, runLimits, dayCaps } = await import('./agent.mjs');
@@ -172,13 +167,13 @@ test('REQ-1217: a dropped call to the site is tried again, then the error is rai
   n = -10;
   await assert.rejects(fetchRetry('https://x.test', {}, [0, 0], flaky), /fetch failed/);
 });
-test('REQ-1558: each of the seven agents can answer by text, chat and email, and knows its name', () => {
+test('REQ-1558: each of the five agents can answer by text, chat and email, and knows its name', () => {
   const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
-  for (const r of ['cs', 'sales', 'fleet', 'finance', 'growth', 'admin', 'field']) assert.ok(roles[r].write.includes('reply_message') && roles[r].write.includes('send_text'), `${r} answers with reply_message and send_text`);
+  for (const r of ['cs', 'sales', 'fleet', 'finance', 'growth']) assert.ok(roles[r].write.includes('reply_message') && roles[r].write.includes('send_text'), `${r} answers with reply_message and send_text`);
   const text = system('cs', 'Layla, Customer service', '', '', [], 'Layla');
   assert.match(text, /^YOUR NAME is Layla\. You are the Customer service agent of CarmaCars/);
   assert.match(text, /Never say or hint that you are a person/);
-  assert.match(system('admin', 'x', '', ''), /^(?!YOUR NAME)/, 'an older site that sends no name');
+  assert.match(system('growth', 'x', '', ''), /^(?!YOUR NAME)/, 'an older site that sends no name');
 });
 
 test('REQ-1217: the connector relay answers the handshake itself and forwards tools/list and tools/call with the agent key', async () => {
@@ -356,13 +351,13 @@ test('REQ-1330: a key made for one role leaves the keys of the other roles as th
     // stands in for psql: answers the Admin's id, and keeps what it was asked
     writeFileSync(join(dir, 'psql'), `#!/bin/sh\necho "$@" >> ${dir}/asked\ncat > /dev/null\necho 00000000-0000-4000-8000-000000000001\n`);
     chmodSync(join(dir, 'psql'), 0o755);
-    writeFileSync(join(dir, 'agents.env'), 'CARMA_SITE=https://x.test\nCARMA_KEY_CS=old-cs\nCARMA_KEY_FLEET=old-fleet\nCARMA_KEY_FIELD=old-field\n');
-    const out = execFileSync('bash', [new URL('../infra/vps/agents/make-keys.sh', import.meta.url).pathname], { env: { ...process.env, APP: dir, ROLES: 'field', PSQL: join(dir, 'psql') }, encoding: 'utf8' });
+    writeFileSync(join(dir, 'agents.env'), 'CARMA_SITE=https://x.test\nCARMA_KEY_CS=old-cs\nCARMA_KEY_FLEET=old-fleet\nCARMA_KEY_GROWTH=old-growth\n');
+    const out = execFileSync('bash', [new URL('../infra/vps/agents/make-keys.sh', import.meta.url).pathname], { env: { ...process.env, APP: dir, ROLES: 'growth', PSQL: join(dir, 'psql') }, encoding: 'utf8' });
     const env = readFileSync(join(dir, 'agents.env'), 'utf8');
     assert.match(env, /^CARMA_KEY_CS=old-cs$/m); assert.match(env, /^CARMA_KEY_FLEET=old-fleet$/m);
-    assert.match(env, /^CARMA_KEY_FIELD=cc_live_\S{40,}$/m); assert.doesNotMatch(env, /old-field/);
+    assert.match(env, /^CARMA_KEY_GROWTH=cc_live_\S{40,}$/m); assert.doesNotMatch(env, /old-growth/);
     const asked = readFileSync(join(dir, 'asked'), 'utf8');
-    assert.match(asked, /h=\{"field":\{"hash"/); assert.doesNotMatch(asked, /"cs"|"fleet"/, 'the database is asked for this role only');
+    assert.match(asked, /h=\{"growth":\{"hash"/); assert.doesNotMatch(asked, /"cs"|"fleet"/, 'the database is asked for this role only');
     assert.doesNotMatch(out + asked, /cc_live_\S{20,}/, 'no key is printed or sent');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

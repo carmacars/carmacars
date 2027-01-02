@@ -180,15 +180,15 @@ select test.mk_user('rq856_admin', 'admin');
 do $$
 declare r jsonb; h jsonb := '{}'::jsonb; x text; n integer;
 begin
-  foreach x in array array['cs', 'sales', 'fleet', 'finance', 'growth', 'admin', 'field'] loop
+  foreach x in array array['cs', 'sales', 'fleet', 'finance', 'growth'] loop
     h := h || jsonb_build_object(x, jsonb_build_object('hash', encode(sha256(('rq856-' || x)::bytea), 'hex'), 'prefix', 'cc_live_rq856'));
   end loop;
   perform test.throws('a staff member cannot set the agents up', format($q$ select public.server_agent_setup_make(%L, %L::jsonb) $q$, test.id('rq6150_staff'), h), '');
   r := public.server_agent_setup_make(test.id('rq856_admin'), h);
-  perform test.eq('all seven roles are set up (REQ-1330: field too)', jsonb_array_length(r -> 'roles'), 7);
-  perform test.eq('every role has an Admin account', (select count(*)::integer from agent_roles a where a.user_id is not null and app.user_is_admin(a.user_id)), 7);
+  perform test.eq('all five roles are set up (REQ-1564)', jsonb_array_length(r -> 'roles'), 5);
+  perform test.eq('every role has an Admin account', (select count(*)::integer from agent_roles a where a.user_id is not null and app.user_is_admin(a.user_id)), 5);
   -- REQ-1558 (8010): a name for each agent, one place, never a teammate's; the account keeps the word the runner tells agents by
-  perform test.eq('REQ-1558: seven agents, seven names', (select count(distinct name)::integer from agent_roles), 7);
+  perform test.eq('REQ-1558: five agents, five names', (select count(distinct name)::integer from agent_roles), 5);
   perform test.ok('REQ-1558: every made account is "Agent <name>, <job>"', (select bool_and(u.full_name = 'Agent ' || a.name || ', ' || a.job) from agent_roles a join users u on u.id = a.user_id where u.email like 'agent-%@agents.invalid'));
   perform public.server_agent_set_name(test.id('rq856_admin'), 'sales', 'Samira');
   perform test.ok('REQ-1558: a new name reaches the label and the account', (select a.label = 'Samira, ' || a.job and u.full_name = 'Agent ' || a.label from agent_roles a join users u on u.id = a.user_id where a.role = 'sales'));
@@ -200,35 +200,29 @@ begin
   perform test.throws('REQ-1558: nor the name of somebody on the team', format($q$ select public.server_agent_set_name(%L, 'fleet', 'Zofia') $q$, test.id('rq856_admin')), 'on the team');
   perform test.throws('REQ-1558: staff do not rename an agent', format($q$ select public.server_agent_set_name(%L, 'fleet', 'Nadia') $q$, test.id('rq6150_staff')), '');
   -- each agent may send an answer; the other limits of these two stay
-  foreach x in array array['cs', 'sales', 'fleet', 'finance', 'growth', 'admin', 'field'] loop
+  foreach x in array array['cs', 'sales', 'fleet', 'finance', 'growth'] loop
     perform test.ok('REQ-1558: ' || x || ' may answer', app.agent_guard(encode(sha256(('rq856-' || x)::bytea), 'hex'), 'reply_message', true) is null and app.agent_guard(encode(sha256(('rq856-' || x)::bytea), 'hex'), 'send_text', true) is null);
   end loop;
-  perform test.ok('REQ-1558: Admin tasks still only previews the rest', app.agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), 'update_booking', true) is not null);
-  perform test.ok('REQ-1558: and field dispatch too', app.agent_guard(encode(sha256('rq856-field'::bytea), 'hex'), 'update_booking', true) is not null);
   perform test.eq('a new agent account has no sign-in address', (select count(*)::integer from users where email = 'agent-sales@agents.invalid'), 1);
-  perform test.eq('every agent has one working key', (select count(*)::integer from api_keys k join agent_roles a on a.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and k.scopes @> array['admin:read', 'admin:write', 'bookings:read', 'requests:read', 'owners:read'] and cardinality(k.scopes) = 5), 7);
+  perform test.eq('every agent has one working key', (select count(*)::integer from api_keys k join agent_roles a on a.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and k.scopes @> array['admin:read', 'admin:write', 'bookings:read', 'requests:read', 'owners:read'] and cardinality(k.scopes) = 5), 5);
   perform test.eq('the key works as the agent', public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
   select count(*) into n from users;
   perform public.server_agent_setup_make(test.id('rq856_admin'), jsonb_build_object('sales', jsonb_build_object('hash', encode(sha256('rq856-sales-2'::bytea), 'hex'), 'prefix', 'cc_live_rq856')));
   perform test.eq('the old key stops working', (public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'status')::integer, 401);
   -- REQ-1330: a key made for one role leaves every other role's key working, and a new role stays off until it passes the academy
   perform test.eq('the key of a role that was not named still works', public.server_agent_op(encode(sha256('rq856-cs'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'cs');
-  perform test.eq('the field agent starts switched off', (select enabled from agent_roles where role = 'field'), false);
-  perform test.throws('the field agent is not switched on before its academy', format($q$ select public.server_agent_set_role(%L, 'field', (select user_id from agent_roles where role = 'field'), true) $q$, test.id('rq856_admin')), '%academy%');
-  perform test.eq('REQ-1330: the field agent confirms its three writes and an answer, and nothing else', (select string_agg(t, ',' order by t) from unnest(array['assign_field_job', 'schedule_detail', 'complete_todo', 'record_handover', 'update_booking', 'reply_message', 'send_text', 'undo_return', 'send_offer']) t
-    where public.server_agent_guard(encode(sha256('rq856-field'::bytea), 'hex'), t, true) is null), 'assign_field_job,complete_todo,reply_message,schedule_detail,send_text');
+  -- REQ-1564 (8022): two agents are gone for good; their work has another agent
+  perform test.throws('REQ-1564: the field agent can''t be switched on again', format($q$ select public.server_agent_set_role(%L, 'field', null, false) $q$, test.id('rq856_admin')), '%is gone%');
+  perform test.eq('REQ-1564: the Agent desk shows five agents', jsonb_array_length(app.agent_overview_pre7294(test.id('rq856_admin')) -> 'roles'), 5);
+  perform test.eq('REQ-1564: who has the work now', (select string_agg(app.agent_role_now(v.a, v.b), ',' order by v.i) from (values (1, 'field', 'x'), (2, 'admin', 'Match this toll'), (3, 'admin', 'Change the phone number of CC-1'), (4, 'admin', null), (5, 'sales', 'x')) v(i, a, b)), 'fleet,finance,cs,cs,sales');
   perform test.eq('the new key works', public.server_agent_op(encode(sha256('rq856-sales-2'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
   perform test.eq('a second press makes no new accounts', (select count(*)::integer from users), n);
   -- 6343 (REQ-1071): the database holds an agent key to the agent limits
   foreach x in array array['record_payment', 'cancel_booking', 'set_setting', 'set_staff_functions', 'end_staff_access', 'hire_applicant', 'send_owner_agreement_reminder', 'insurer_invoice_send', 'waive_deposit', 'void_payment', 'move_deposit', 'airwallex_payment_link', 'create_invoice', 'publish_car', 'change_owner_terms', 'set_car_rates'] loop
     perform test.ok('the sales agent is refused ' || x, public.server_agent_guard(encode(sha256('rq856-sales-2'::bytea), 'hex'), x, false) is not null);
-    perform test.ok('the admin agent is refused ' || x, public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), x, false) is not null);
   end loop;
   perform test.ok('the sales agent may preview and confirm a booking update', public.server_agent_guard(encode(sha256('rq856-sales-2'::bytea), 'hex'), 'update_booking', true) is null);
   perform test.ok('the finance agent may still prepare a refund', public.server_agent_guard(encode(sha256('rq856-finance'::bytea), 'hex'), 'request_refund', true) is null);
-  perform test.ok('the General Admin agent may preview a booking update', public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), 'update_booking', false) is null);
-  perform test.ok('the General Admin agent may not confirm one', public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), 'update_booking', true) is not null);
-  perform test.ok('the General Admin agent may not confirm complete_todo either', public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), 'complete_todo', true) is not null);
   perform test.ok('a key that is not an agent is not held to it', public.server_agent_guard(encode(sha256('rq856-nobody'::bytea), 'hex'), 'set_setting', true) is null);
 end $$;
 -- 6405 (REQ-868, REQ-873): a team line carries the person's email and phone; only staff may add a salesperson, a manager or not
@@ -1063,19 +1057,20 @@ select test.eq('REQ-1330: but not while the agent for renters is off', test.ag13
 update agent_roles set enabled = true where role = 'cs';
 delete from agent_escalations where id = test.id('ag1330_run');
 
--- To dos: a booking request goes to Sales, field work to the field agent once it is on; before that the queue's own agent has it
-select test.eq('REQ-1330: To do roles while the field agent is off', app.agent_todo_role('booking_request', 'cs') || '/' || app.agent_todo_role('schedule_detail', 'fleet') || '/' || app.agent_role_from('who is on shift', false), 'sales/fleet/fleet');
+-- To dos: a booking request goes to Sales, field work to Fleet (REQ-1564)
+select test.eq('REQ-1330: field To dos are with Fleet', app.agent_todo_role('booking_request', 'cs') || '/' || app.agent_todo_role('schedule_detail', 'fleet') || '/' || app.agent_role_from('who is on shift', false), 'sales/fleet/fleet');
 select test.mk_user('ag1330_field', 'admin');
 insert into api_keys (user_id, name, prefix, key_hash, scopes) values (test.id('ag1330_field'), 'ag1330 field', 'ccak_ag1330', test.ag1217_h('ag1330-field'), array['admin:read', 'admin:write']);
-update agent_roles set user_id = test.id('ag1330_field'), enabled = true where role = 'field';   -- directly: the academy gate is tested above
+create table test.ag1330_fleet as select user_id, enabled from agent_roles where role = 'fleet';
+update agent_roles set user_id = test.id('ag1330_field'), enabled = true where role = 'fleet';   -- directly: the academy gate is tested above
 update agent_escalations set status = 'cancelled' where status = 'queued' and source = 'todo';
 insert into tasks (id, queue, task_type, title, priority, due_at, created_at) values
   (test.id('ag1330_t1'), 'cs', 'booking_request', 'ag1330 request', 'urgent', now() - interval '9 days', now() - interval '1 hour'),   -- date-safe: relative wait
   (test.id('ag1330_t2'), 'fleet', 'job_unacknowledged', 'ag1330 job', 'urgent', now() - interval '9 days', now() - interval '1 hour');    -- date-safe: same
 select app.agent_sweep();
-select test.eq('REQ-1330: the booking request is with Sales, the field job with the field agent',
+select test.eq('REQ-1330: the booking request is with Sales, the field job with Fleet',
   (select string_agg(t.title || ':' || e.role, ',' order by t.title) from agent_escalations e join tasks t on t.id::text = e.source_ref where e.source = 'todo' and t.title like 'ag1330 %'),
-  'ag1330 job:field,ag1330 request:sales');
+  'ag1330 job:fleet,ag1330 request:sales');
 -- REQ-1470: a request waits 3 minutes for Sales, not 20, and comes before everything else; a recent lead is followed up; an old one is not
 insert into tasks (id, queue, task_type, title, priority, created_at) values
   (test.id('ag1470_t1'), 'cs', 'booking_request', 'ag1470 request', 'high', now() - interval '4 minutes'),
@@ -1141,7 +1136,7 @@ insert into agent_escalations (role, source, source_ref, title, status, finished
 select app.agent_sweep();
 insert into ag1497_n (n) select count(*) filter (where status = 'queued') from agent_escalations where source = 'todo' and source_ref = test.id('ag1470_t1')::text;
 select test.eq('REQ-1497: a renter who lost their car gets another run when nothing was sent, three at most, and an old one none', (select string_agg(n::text, ',' order by i) from ag1497_n), '1,1,2,3,3,0,1,0,0,0'::text);
-select test.eq('REQ-1330: a customer''s words never go to the field agent', app.agent_role_from('I want to talk to field staff', true) || '/' || app.agent_role_from('who is on shift', false), 'fleet/field');
+select test.eq('REQ-1330: field words go to Fleet', app.agent_role_from('I want to talk to field staff', true) || '/' || app.agent_role_from('who is on shift', false), 'fleet/fleet');
 -- schedule_detail: once for a car, never in the past, through the connector with a preview
 create table test.ag1330_car as select v.id from vehicles v where v.retired_at is null
   and not exists (select 1 from bookings b where b.vehicle_id = v.id and b.status::text in ('on_rent', 'confirmed')) and not exists (select 1 from field_jobs j where j.vehicle_id = v.id) order by v.id limit 1;
@@ -1149,7 +1144,7 @@ select test.throws('REQ-1330: a detail is never scheduled in the past', format($
 create table test.ag1330_a as select jsonb_build_object('vehicle_id', (select id from test.ag1330_car), 'scheduled_at', now() + interval '1 day') as a;   -- date-safe: tomorrow, no rental on this car
 create table test.ag1330_p as select app.api_call(test.ag1217_h('ag1330-field'), 'schedule_detail', (select a from test.ag1330_a), 'test') as j;
 select app.api_call(test.ag1217_h('ag1330-field'), 'schedule_detail', (select a from test.ag1330_a) || jsonb_build_object('confirm', true, 'preview_id', (select j #>> '{result,preview_id}' from test.ag1330_p)), 'test');
-select test.eq('REQ-1330: the field agent schedules a detail, with nobody on it yet',
+select test.eq('REQ-1330: an agent schedules a detail, with nobody on it yet',
   (select count(*)::text || '/' || count(assigned_to)::text from field_jobs where vehicle_id = (select id from test.ag1330_car) and kind = 'detail' and status = 'scheduled'), '1/0');
 select test.throws('REQ-1330: a car has one open detail job', format($$select app.schedule_detail(%L, (select a from test.ag1330_a))$$, test.id('ag1330_field')), '%already has an open detail%');
 -- 7730 (REQ-1391): with nobody on shift the item lists the field people who may take a job, and the job goes to the first one
@@ -1260,8 +1255,8 @@ select test.eq('7750: list_comms shows the portal messages of a booking, oldest 
   'in ag1396 first|in ag1396 are you there|in ag1396 hello');
 select test.ok('7750: they show without asking for a kind, and never on another renter', app.comms_list('{"booking":"CC-139601"}')::text like '%ag1396 hello%' and app.comms_list('{"booking":"CC-139602"}')::text not like '%ag1396 hello%');
 rollback;
-update agent_roles set enabled = false where role = 'field';
-update agent_escalations set status = 'cancelled' where status = 'queued' and (role = 'field' or detail like '%ag1330%' or title like '%ag1330%');
+update agent_roles a set user_id = f.user_id, enabled = f.enabled from test.ag1330_fleet f where a.role = 'fleet';
+update agent_escalations set status = 'cancelled' where status = 'queued' and (role = 'fleet' or detail like '%ag1330%' or title like '%ag1330%');
 -- 7339: an agent answers a WhatsApp message the auto reply handed to staff: queued for Meta, the To do closes
 insert into tasks (id, queue, task_type, title) values (test.id('ag1229_task'), 'cs', 'auto_reply_handoff', 'Answer Whatsapp: ag1229');
 insert into auto_replies (channel, sender, question, status, task_id) values ('whatsapp', '14165551229', 'Is the Civic free on Saturday?', 'handoff', test.id('ag1229_task'));
@@ -2459,3 +2454,84 @@ select pg_temp.ask('p:rq1559h@1', 'rq1559 CC-99160 dates', 'Which dates?', '{"fo
 update bookings set status = 'declined' where booking_number = 'CC-99160';
 select app.agent_questions_sweep(now());
 select test.eq('the booking ended: the question goes away', (select status || ':' || ended_why from pg_temp.q('Move CC-99160 by a day?')), 'ended:The booking ended');
+
+-- ================================================================ REQ-1564 (8022): five agents that finish their job
+update agent_escalations set status = 'cancelled' where status in ('queued', 'running');
+update agent_roles set enabled = true, user_id = coalesce(user_id, test.id('rq1538_admin')) where role = 'sales' and not enabled and not exists (select 1 from agent_roles where user_id = test.id('rq1538_admin'));
+create temp table rq1564_r as select role from agent_roles where gone_to is null and enabled and user_id is not null;
+-- work on the field agent's name lands with Fleet, once
+select app.agent_enqueue('field', 'todo', 'rq1564-a', 'rq1564 a job nobody took');
+select app.agent_enqueue('field', 'todo', 'rq1564-a', 'rq1564 a job nobody took');
+select test.eq('REQ-1564: an item for the agent that went is with the one that has its work, once', (select string_agg(role, ',') from agent_escalations where source_ref = 'rq1564-a' and status = 'queued'),
+  case when exists (select 1 from rq1564_r where role = 'fleet') then 'fleet' end);
+
+-- a daily round hands on only what it found; an hour later it is a fault that closes by itself
+do $$
+declare v_from text; v_user uuid; v_id uuid; r jsonb; v_to text := (select role from rq1564_r where role <> 'sales' order by role limit 1); h text := encode(sha256('rq1564-key'::bytea), 'hex');
+begin
+  select role, user_id into v_from, v_user from agent_roles where role = 'sales' and enabled;
+  perform test.ok('REQ-1564: two agents are on for this test', v_from is not null and v_to is not null);
+  insert into api_keys (user_id, name, prefix, key_hash, scopes) values (v_user, 'rq1564', 'ccak_rq1564', h, array['admin:read', 'admin:write']);
+  insert into agent_escalations (role, source, source_ref, title, detail, status, claimed_by, claimed_at) values ('sales', 'routine', 'sales:rq1564', 'Daily round: rq1564', 'Do your DAILY ROUND', 'running', v_user, now()) returning id into v_id;
+  r := public.server_agent_op(h, 'finish', jsonb_build_object('id', v_id, 'result', 'hand_back', 'to', v_to, 'summary', 'rq1564 found a car with no photos'), 'test');
+  perform test.eq('REQ-1564: a round hands on what it found', (select role || ':' || (detail like '%rq1564 found a car%')::text || ':' || (detail like '%DAILY ROUND%')::text from agent_escalations where source_ref = 'pass:' || v_id), v_to || ':true:false');
+  perform test.eq('REQ-1564: and no person is asked', r ->> 'todo', null);
+  perform test.eq('REQ-1564: inside the hour it is no fault', app.agent_handoffs_check(now() + interval '50 minutes'), 0);
+  perform app.agent_handoffs_check(now() + interval '70 minutes'); perform app.agent_handoffs_check(now() + interval '80 minutes');
+  perform test.eq('REQ-1564: after it, one fault', (select count(*)::integer from tasks where task_type = 'agent_handoff_late' and status = 'open'), 1);
+  update agent_escalations set status = 'done', finished_at = now() where source_ref = 'pass:' || v_id;
+  perform app.agent_handoffs_check(now() + interval '90 minutes');
+  perform test.eq('REQ-1564: taken: the fault closes', (select count(*)::integer from tasks where task_type = 'agent_handoff_late' and status = 'open'), 0);
+end $$;
+
+-- our own invoice and chauffeur booking: told to their owner, never to somebody else
+insert into leads (id, kind, name, email, source, status, message) values (test.id('rq1564_payer'), 'contact', 'Pay Er', 'payer@rq1564.test', 'web', 'new', 'Invoice INV-991564?'), (test.id('rq1564_other'), 'contact', 'O Ther', 'other@rq1564.test', 'web', 'new', 'Invoice INV-991564?');
+insert into partner_invoices (id, invoice_number, kind, status, to_name, to_email, subtotal_cents, hst_cents, total_cents, paid_cents, issued_on, due_on) values (test.id('rq1564_inv'), 'INV-991564', 'general', 'sent', 'Pay Er', 'payer@rq1564.test', 100000, 13000, 113000, 113000, '2029-01-02', '2029-01-09');
+create function pg_temp.rq1564_facts(p_ref text) returns jsonb language plpgsql as $$
+declare v uuid;
+begin
+  insert into agent_escalations (role, source, source_ref, title, detail, status) values ('cs', 'inbox', p_ref, 'rq1564 asks', 'Their last words: "what about INV-991564"', 'done') returning id into v;
+  return app.agent_invoice_facts(jsonb_build_object('item', jsonb_build_object('id', v, 'detail', 'x'))) -> 'item';
+end $$;
+select test.ok('REQ-1564: the payer''s agent knows that the invoice is ours and paid, with its amounts', (select f ->> 'detail' like '%INV-991564 is ours%$1,130, paid in full%' and f -> 'amounts' @> '[113000]' from pg_temp.rq1564_facts('l:' || test.id('rq1564_payer') || '@1') f));
+select test.ok('REQ-1564: somebody else''s agent gets no figure of it', (select f ->> 'detail' like '%Tell them nothing%' and f ->> 'detail' not like '%ours, to%' and f ->> 'detail' not like '%1,130%' and f ->> 'detail' not like '%Pay Er%' and f -> 'amounts' = '[]' from pg_temp.rq1564_facts('l:' || test.id('rq1564_other') || '@1') f));
+
+insert into chat_conversations (id, email, name, status) values (test.id('rq1564_chat'), 'payer@rq1564.test', 'Pay Er', 'waiting');
+select test.ok('REQ-1564: an address typed in a chat proves nothing', (select f::text not like '%1,130%' and f::text not like '%Pay Er%' from pg_temp.rq1564_facts('c:' || test.id('rq1564_chat') || '@1') f));
+update leads set phone = '+14165550991' where id = test.id('rq1564_payer'); update partner_invoices set to_phone = '+14165550992' where id = test.id('rq1564_inv');
+select test.ok('REQ-1564: the payer''s email with another phone is not taken for the payer', (select f::text not like '%1,130%' from pg_temp.rq1564_facts('l:' || test.id('rq1564_payer') || '@2') f));
+-- every car owner who stops is followed up by Sales, also one from before the reminders and one with no sign-in
+insert into owners (id, owner_type, legal_name, first_name, status, email, phone) values (test.id('owner:rq1564_own'), 'individual', 'Ona Probe', 'Ona', 'active', 'owner@rq1564.test', '416-555-0164');   -- no sign-in
+insert into vehicles (id, owner_id, fleet_number, year, make, model, vin, class, status, management_mode, onboarding_method, on_fleet_policy)
+values (test.id('vehicle:rq1564_car'), test.id('owner:rq1564_own'), 'F-rq1564', 2023, 'BMW', '228i', upper(substr(md5('rq1564_car'), 1, 17)), 'premium', 'onboarding', 'managed', 'transfer', false);
+insert into vehicle_onboardings (vehicle_id, status) values (test.id('vehicle:rq1564_car'), 'terms_set');
+update owner_pipeline set finished_at = now() where finished_at is null and vehicle_id <> test.id('vehicle:rq1564_car');
+select app.owner_stage_refresh(test.id('vehicle:rq1564_car'));
+update owner_pipeline set overrides = '{"terms": {"status": "done"}}' where vehicle_id = test.id('vehicle:rq1564_car');   -- the terms are set: signing is next
+select app.owner_stage_refresh(test.id('vehicle:rq1564_car'));
+select test.eq('REQ-1564: the next step of this car is the owner''s', (select (app.owner_stage_next(t) ->> 'who') || ':' || (t ->> 'actor') from app.owner_stage_track(test.id('vehicle:rq1564_car')) t), 'owner:owner');
+create function pg_temp.rq1564_at(p_day integer, p_hour integer default 11) returns timestamptz language sql as $$ select ((app.local_date(coalesce(turn_since, stage_since)) + p_day) + make_interval(hours => p_hour)) at time zone 'America/Toronto' from owner_pipeline where vehicle_id = test.id('vehicle:rq1564_car') $$;
+create function pg_temp.rq1564_n() returns integer language sql as $$ select count(*)::integer from agent_escalations where source_ref like 'chase:o:' || test.id('owner:rq1564_own') || '@%' and status <> 'cancelled' $$;
+update owner_pipeline set stage_since = '2026-12-10 15:00+00', turn_since = '2026-12-10 15:00+00', reminders = 0, last_reminder_at = null, last_nudge_at = null where vehicle_id = test.id('vehicle:rq1564_car');   -- before owner_step_reminders_from
+select test.eq('REQ-1564: not before the first day of the list', app.owner_chase(pg_temp.rq1564_at(1)), 0);
+select test.eq('REQ-1564: not at night', app.owner_chase(pg_temp.rq1564_at(2, 22)), 0);
+select test.eq('REQ-1564: then Sales has the owner', app.owner_chase(pg_temp.rq1564_at(2)), 1);
+select test.ok('REQ-1564: with the step, and that it is the first of five', (select role = 'sales' and detail like '%follow-up 1 of 5%' and detail like '%228i%' and detail like '%Their open step since%' from agent_escalations where source_ref like 'chase:o:' || test.id('owner:rq1564_own') || '@%'));
+select test.eq('REQ-1564: never two at a time', app.owner_chase(pg_temp.rq1564_at(6)), 0);
+update agent_escalations set status = 'done', finished_at = created_at, created_at = pg_temp.rq1564_at(2) where source_ref like 'chase:o:' || test.id('owner:rq1564_own') || '@%';
+select test.eq('REQ-1564: the second after three more days, not before', app.owner_chase(pg_temp.rq1564_at(4)) || ',' || app.owner_chase(pg_temp.rq1564_at(5)), '0,1');
+update agent_escalations set status = 'done', finished_at = created_at, created_at = pg_temp.rq1564_at(5) where source_ref like 'chase:o:' || test.id('owner:rq1564_own') || '@%' and status = 'queued';
+-- a person hears of it only when all follow-ups are used
+update owner_pipeline set stalled_stage = null where vehicle_id = test.id('vehicle:rq1564_car');
+select app.owner_stage_sweep();
+select test.eq('REQ-1564: no To do while Sales follows up', (select count(*)::integer from tasks where vehicle_id = test.id('vehicle:rq1564_car') and task_type = 'owner_stage_stalled'), 0);
+insert into agent_escalations (role, source, source_ref, title, status, created_at, finished_at) select 'sales', 'routine', 'chase:o:' || test.id('owner:rq1564_own') || '@x' || g, 'x', 'done', '2026-12-20 15:00+00', '2026-12-20 15:00+00' from generate_series(1, 3) g;
+select test.eq('REQ-1564: five is all', app.owner_chase(pg_temp.rq1564_at(90)), 0);
+update agent_escalations set created_at = '2026-12-20 15:00+00' where source_ref like 'chase:o:' || test.id('owner:rq1564_own') || '@%';
+update owner_pipeline set turn_since = '2026-12-10 15:00+00', stage_since = '2026-12-10 15:00+00' where vehicle_id = test.id('vehicle:rq1564_car');
+select app.owner_stage_sweep();
+select test.eq('REQ-1564: then one To do, in the queue of Sales', (select string_agg(queue, ',') from tasks where vehicle_id = test.id('vehicle:rq1564_car') and task_type = 'owner_stage_stalled' and status = 'open'), 'sales');
+-- who said stop is left alone
+delete from agent_escalations where source_ref like 'chase:o:' || test.id('owner:rq1564_own') || '@%';
+insert into leads (kind, name, email, source, status, do_not_contact_at) values ('owner_program', 'Ona', 'owner@rq1564.test', 'web', 'closed', now());
+select test.eq('REQ-1564: an owner who asked us to stop gets nothing', app.owner_chase(pg_temp.rq1564_at(30)), 0);

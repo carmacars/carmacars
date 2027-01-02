@@ -20,7 +20,7 @@ export const REVIEW_ROLE: Record<string, string> = { cs: 'Customer service', sal
 export interface ReviewRow { id: string; kind: keyof typeof REVIEW_KIND; role: string; convo: string | null; who: string | null; said: string | null; detail: string; at: string; state: 'open' | 'fixed' | 'noted'; lesson: string | null }
 export interface Review { messages: number; read: number; problems: number; open: number; rows: ReviewRow[] }
 
-export const AGENT_ROLES = ['cs', 'sales', 'fleet', 'finance', 'growth', 'admin', 'field'] as const;
+export const AGENT_ROLES = ['cs', 'sales', 'fleet', 'finance', 'growth'] as const;
 export const STATUS_LABEL: Record<AgentStatus, string> = { queued: 'Waiting', running: 'Working', done: 'Done', handed_back: 'Needs a person', failed: 'Failed', cancelled: 'Cancelled' };
 export const SOURCE_LABEL: Record<AgentItem['source'], string> = { chat: 'Live chat', auto_reply: 'Auto reply', staff: 'Asked by staff', undo: 'Undo', inbox: 'Waiting message', todo: 'Open To do', routine: 'Daily round', whatsapp: 'WhatsApp', etransfer: 'e-Transfer', insurer_call: 'Insurer call' };
 /** The Badge key (features/admin/ui.tsx) that gives each status its colour. */

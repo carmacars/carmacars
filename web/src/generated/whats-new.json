@@ -2330,11 +2330,14 @@
      "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it.",
      "After you answer a call, an agent does what you agreed and writes to the customer. Agent desk shows it as Do what was agreed on the call.",
      "Car owners who email or send the form get up to four follow-ups, as owners.",
+     "There are five agents now: customer service, sales, fleet, finance and growth. Fleet gives out the field jobs.",
+     "Sales follows up every car owner who stops before signing. You get a To do only when five follow-ups brought nothing.",
      "To do: each part shows its first five lines; press Show more for the rest."
     ],
     "staff": [
      "One-time extras are not charged again when a renter extends. The extend page and the booking show the right price.",
-     "An agent writes to your caller after the call with what was agreed. Text them yourself and the agent waits two hours."
+     "An agent writes to your caller after the call with what was agreed. Text them yourself and the agent waits two hours.",
+     "For a field job or a detail, ask the Fleet agent."
     ],
     "renters": [
      "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend."

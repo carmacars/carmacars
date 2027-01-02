@@ -47,6 +47,7 @@
       "assign_field_job",
       "unassign_field_job",
       "cancel_field_job",
+      "schedule_detail",
       "upload_booking_photo",
       "update_claim",
       "attach_claim_photo",
@@ -79,26 +80,6 @@
     "browser": true,
     "write": [
       "record_ai_answers", "record_web_presence", "record_phrase_answers",
-      "complete_todo", "reply_message", "send_text"
-    ]
-  },
-  "admin": {
-    "title": "Admin",
-    "browser": false,
-    "write": [
-      "update_booking",
-      "update_request",
-      "update_renter",
-      "complete_todo",
-      "match_toll", "reply_message", "send_text"
-    ]
-  },
-  "field": {
-    "title": "Field dispatch",
-    "browser": false,
-    "write": [
-      "assign_field_job",
-      "schedule_detail",
       "complete_todo", "reply_message", "send_text"
     ]
   }

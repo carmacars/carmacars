@@ -306,6 +306,8 @@ export async function handle(msg, opts) {
     return { jsonrpc: '2.0', id: msg.id, result: { content: [{ type: 'text', text: `The downloaded file could not be read: ${e?.message ?? e}` }], isError: true } };
   }
   const state = opts?.run ?? run;
+  // REQ-1564: the amounts of their own invoice, which no tool shows (app.agent_invoice_facts); the site read them for this item
+  state.seen ??= new Set((process.env.CARMA_AMOUNTS ?? '').split(',').filter(Boolean).map(Number));
   const tool = msg.method === 'tools/call' ? msg.params?.name : null;
   if (tool) msg = { ...msg, params: { ...msg.params, arguments: fit(tool, msg.params.arguments ?? {}, state) } };
   const no = (message) => ({ jsonrpc: '2.0', id: msg.id, error: { code: -32001, message } });
