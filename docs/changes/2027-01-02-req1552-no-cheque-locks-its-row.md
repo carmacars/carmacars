@@ -9,3 +9,6 @@ Found by the release review. Both payments are still switched off.
 
 ## Guides
 No guide change: the buttons and steps are the same.
+
+## For Admin
+- No change for staff: the ticket and 407 payments stay switched off. Safety gaps were closed before they are ever turned on.
