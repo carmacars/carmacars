@@ -69,6 +69,9 @@ export const TASK_PROMPTS: Record<string, (p: Prompt) => ReactNode> = {
       <Act ops action="partner_car_answer" payload={{ id: p.related_id, free: true }} label="It's free" variant="primary" refresh={['/admin']} testId={`todo-act-${p.key}-free`} done="The Sales agent sends the offer now." />
       <Act ops action="partner_car_answer" payload={{ id: p.related_id, free: false }} label="It's taken" refresh={['/admin']} testId={`todo-act-${p.key}-taken`} done="The Sales agent offers another car now." />
     </span>) : null),
+  // REQ-1529: an alert opens these To dos alone, so each leads to the place where it is decided
+  commission_request: (p) => <Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/commission-requests" data-testid={`todo-act-${p.key}-open`}>Decide</Link>,
+  owner_recruit_request: (p) => <Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/money/commissions?tab=owners" data-testid={`todo-act-${p.key}-open`}>Decide</Link>,
   override_approve: (p) => (p.related_id ? (
     <span className="adm-actions">
       <Act ops action="override_decide" payload={{ id: p.related_id, decision: 'approve' }} label="Approve" variant="primary" refresh={['/admin']} testId={`todo-act-${p.key}-approve`} done="Approved." />

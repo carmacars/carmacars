@@ -127,6 +127,11 @@ select test.eq('rls: and cannot write', (select count(*) from (select 1) x where
 select set_config('request.jwt.claim.sub', test.id('r35t_cs')::text, false);
 select test.eq('rls: customer service sees none', (select count(*) from field_shift_plans), 0::bigint);
 reset role;
+-- REQ-1529 (8005): an alert's link (?job=) finds its job when the board no longer lists it; the board's own right guards it
+select test.eq('REQ-1529: the job an alert opened comes back alone, cancelled or not',
+  (select (x #>> '{one,job,id}' = (select id::text from r35t_job))::text || ' ' || (x #> '{one,slot}' = 'null'::jsonb)::text
+     from public.door(test.id('r35t_fleet'), null, 'ops_read', 'field_board', jsonb_build_object('job', (select id from r35t_job))) x), 'true true');
+select test.throws('REQ-1529: customer service cannot read one job either', format($$select app.field_board_one(%L, '{}')$$, test.id('r35t_cs')));
 select test.ok('privileges: the board functions are for the service role only', has_function_privilege('service_role', 'app.field_board(uuid)', 'execute') and not has_function_privilege('authenticated', 'app.field_board(uuid)', 'execute'));
 -- ================================================================ 8. REQ-1224 (7305): a job with no shift near goes to a person, who is told
 delete from field_shift_offers; delete from field_shift_plans; delete from field_shift_slots;
