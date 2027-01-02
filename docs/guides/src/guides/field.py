@@ -77,6 +77,7 @@ def build():
         f'One is wrong? Open {B("Reject this one")} under it, type the reason the renter reads and press {B("Reject")}. The renter is told why and sends a new one.',
         f'Then press {B("Approve all")}: everything still waiting is approved at once. A licence that may not drive alone (a G1) or that ends before the return is refused here: only an Admin allows it.',
     ])
+    g.warn('A line "Valid with the province" with Flag means the province refuses this licence. Do not hand over the car to this driver, even with a good card. The office already wrote to the renter: they have it put right and send it again, or another driver takes the car. Only an Admin can release the car.')
     g.tip('The renter\'s proof of coverage stays with the office. Meeting the renter at the handover? You can still check the original licence in person from the ready check (see A handover).')
 
     g.task('Move a car')

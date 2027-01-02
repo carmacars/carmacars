@@ -830,3 +830,58 @@ select test.ok('REQ-1527: who recorded an answer and when is in the audit log', 
 select test.throws('REQ-1527: an answer we do not know is refused and prints no number', $q$select test.lic_prov('LPV', 'maybe')$q$, 'The answer or the name of the service is not one we know');
 select test.ok('REQ-1527: only the server records an answer', not has_function_privilege('authenticated', 'public.server_licence_province_record(jsonb)', 'execute')
   and not has_table_privilege('authenticated', 'public.licence_province_checks', 'insert'));
+
+-- ================================================================ REQ-1527 (8026): which licences are due for a check with the province
+create function test.lic_due(p_n text, p_now timestamptz default now()) returns text language sql volatile as $$
+  select coalesce((select province || '/' || licence_number from app.licence_province_due(100, p_now) where driver_id = test.id('driver:' || p_n)), 'no') $$;
+select test.lic_id('LPD');
+update licence_reads set created_at = now() - interval '1 hour' where booking_id = test.id('booking:LPD');
+select test.eq('REQ-1527: a pickup far away: not due', test.lic_due('LPD'), 'no');
+update bookings set pickup_at = now() + interval '49 hours', return_at = now() + interval '121 hours' where id = test.id('booking:LPD');
+select test.eq('REQ-1527: due from 48 hours before the pickup, not before', test.lic_due('LPD') || ' ' || test.lic_due('LPD', now() + interval '2 hours'), 'no ON/I12345678900505');
+update bookings set pickup_at = now() + interval '30 hours', return_at = now() + interval '102 hours' where id = test.id('booking:LPD');
+select test.eq('REQ-1527: the list the server job gets names the booking, the number and the province', (select count(*) || '/' || min(d ->> 'booking_id') || '/' || min(d ->> 'province')
+  from jsonb_array_elements(public.server_licence_province_due(100)) d where d ->> 'driver_id' = test.id('driver:LPD')::text), '1/' || test.id('booking:LPD') || '/ON');
+-- a second booking of the same driver: one check, for the first pickup
+select test.mk_vehicle('CARLPE', 'lic_olga');
+select test.mk_booking('LPE', 'CARLPE', 'LPD', '2031-10-02 10:00', '2031-10-05 10:00', 'confirmed');
+insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth, age_at_pickup, age_band)
+  values (test.id('booking:LPE'), test.id('driver:LPD'), 'renter', 'Lic Test Idee', date '1990-05-05', 41, '26_plus');
+update bookings set pickup_at = now() + interval '40 hours', return_at = now() + interval '112 hours' where id = test.id('booking:LPE');
+select test.eq('REQ-1527: two bookings of one driver are one paid check, for the first pickup', (select count(*) || '/' || min(booking_id::text) from app.licence_province_due(100) where driver_id = test.id('driver:LPD')), '1/' || test.id('booking:LPD'));
+-- only what a province can answer
+update licence_reads set issuer = 'PAKISTAN' where booking_id = test.id('booking:LPD');
+select test.eq('REQ-1527: a licence from outside Canada is not asked about', test.lic_due('LPD'), 'no');
+update licence_reads set issuer = 'Québec' where booking_id = test.id('booking:LPD');
+select test.eq('REQ-1527: another province is named as it is', split_part(test.lic_due('LPD'), '/', 1), 'QC');
+update licence_reads set issuer = 'ON' where booking_id = test.id('booking:LPD');
+-- a new photo is being read: wait for the other side
+update licence_reads set created_at = now() - interval '1 minute' where booking_id = test.id('booking:LPD') and side = 'licence_back';
+select test.eq('REQ-1527: not while the photos are coming in', test.lic_due('LPD'), 'no');
+update licence_reads set created_at = now() - interval '1 hour' where booking_id = test.id('booking:LPD');
+-- asked: not again for this rental, again after a week
+update lic_held set held = test.lic_prov('LPD', 'valid');
+select test.eq('REQ-1527: answered: not paid for twice', test.lic_due('LPD'), 'no');
+update licence_province_checks set checked_at = now() - interval '8 days' where driver_id = test.id('driver:LPD');
+select test.eq('REQ-1527: an answer of last week is asked again for a new rental', test.lic_due('LPD'), 'ON/I12345678900505');
+-- refused: asked again only once the renter sent the licence again
+update lic_held set held = test.lic_prov('LPD', 'not_valid');
+update licence_province_checks set checked_at = now() - interval '30 minutes' where driver_id = test.id('driver:LPD') and result = 'not_valid';
+select test.eq('REQ-1527: refused: not asked again by itself', test.lic_due('LPD'), 'no');
+update licence_reads set created_at = now() - interval '10 minutes' where booking_id = test.id('booking:LPD');
+select test.eq('REQ-1527: refused, then sent again: asked again', test.lic_due('LPD'), 'ON/I12345678900505');
+insert into licence_province_checks (driver_id, licence_number, result, source, checked_at)
+  select test.id('driver:LPD'), 'I12345678900505', 'not_valid', 'test service', now() - interval '20 minutes' - n * interval '1 minute' from generate_series(1, 4) n;
+select test.eq('REQ-1527: five answers a day for one driver is the most', test.lic_due('LPD'), 'no');
+delete from licence_province_checks where driver_id = test.id('driver:LPD');
+-- not a paid booking, or not a real one
+set session_replication_role = replica;   -- the switch itself needs a person and a reason; here only the list is tested
+update bookings set is_placeholder = true where id in (test.id('booking:LPD'), test.id('booking:LPE'));
+select test.eq('REQ-1527: a placeholder is never asked about', test.lic_due('LPD'), 'no');
+update bookings set is_placeholder = false where id in (test.id('booking:LPD'), test.id('booking:LPE'));
+update bookings set status = 'cancelled' where id in (test.id('booking:LPD'), test.id('booking:LPE'));
+set session_replication_role = origin;
+select test.eq('REQ-1527: nor a cancelled booking', test.lic_due('LPD'), 'no');
+select test.ok('REQ-1527: only the server reads the list, it has licence numbers', not has_function_privilege('authenticated', 'public.server_licence_province_due(integer)', 'execute')
+  and not has_function_privilege('anon', 'public.server_licence_province_due(integer)', 'execute') and not has_function_privilege('authenticated', 'app.licence_province_due(integer, timestamptz)', 'execute')
+  and has_function_privilege('service_role', 'public.server_licence_province_due(integer)', 'execute'));
