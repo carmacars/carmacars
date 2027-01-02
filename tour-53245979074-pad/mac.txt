@@ -187,3 +187,30 @@ PID    COMMAND         %CPU MEM
 482    Spotlight       0.0  73M 
 1991   PosterBoard     0.0  71M 
 2875   Spotlight       0.0  64M 
+Sat Jan  2 05:25:12 UTC 2027
+ 5:25  up 53 mins, 1 user, load averages: 106.81 112.36 113.97
+/dev/disk2s5   320Gi   209Gi    90Gi    70%    1.9M  940M    0%   /System/Volumes/Data
+Load Avg: 106.81, 112.36, 113.97 
+CPU usage: 47.61% user, 50.0% sys, 2.38% idle 
+SharedLibs: 124M resident, 29M data, 42M linkedit.
+MemRegions: 32344 total, 260M resident, 48M private, 256M shared.
+PhysMem: 3844M used (1376M wired, 479M compressor), 3309M unused.
+VM: 137T vsize, 6144M framework vsize, 56438(0) swapins, 105419(0) swapouts.
+Networks: packets: 11110405/15G in, 451040/124M out.
+Disks: 1620644/44G read, 346970/24G written.
+
+PID   COMMAND         %CPU MEM
+1044  Runner.Worker   0.0  96M
+1030  Runner.Listener 0.0  78M
+482   Spotlight       0.0  73M
+161   WindowServer    0.0  54M
+1565  diskimagesiod   0.0  48M
+231   syspolicyd      0.0  32M
+383   ControlCenter   0.0  26M
+114   mds             0.0  26M
+299   softwareupdated 0.0  24M
+1554  diskimagesiod   0.0  24M
+1549  diskimagesiod   0.0  24M
+1560  diskimagesiod   0.0  24M
+1570  diskimagesiod   0.0  22M
+1533  diskimagesiod   0.0  22M
