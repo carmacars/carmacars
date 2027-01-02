@@ -20,13 +20,12 @@ export async function MissingHandovers({ userId, aal, mode, base, all }: { userI
   if (mode === 'field' && !rows.length) return null;
   const assign = mode !== 'field';
   const staff = assign ? (await door<{ staff: Array<{ id: string; name: string }> }>(userId, 'ops_read', 'field_staff', {}, aal).catch(() => ({ staff: [] }))).staff : [];
-  const sorted = newestFirst(rows, 'at');
-  const shown = all || mode === 'field' ? sorted : sorted.slice(0, FIRST);
+  const first = all || mode === 'field' ? rows.length : FIRST;
   const word = (k: MissingRow['kind']) => (k === 'pickup' ? 'Check-in' : 'Check-out');
   return (
     <Card title={`Missing check-in and check-out (${rows.length})`} testId="missing-handovers">
       <p className="small muted">{mode === 'field' ? 'Past rentals you handled or were given: add the photos, the odometer and the fuel of each.' : 'Past rentals with no photos and readings for their check-in or check-out. Give each to a field staff member, or add them yourself.'}</p>
-      {rows.length ? <><CarBar rows={shown} /><ul className="adm-list">{<CarItems rows={shown} fold={5} foldId="missing-more">{(r) => {
+      {rows.length ? <><CarBar rows={newestFirst(rows, 'at').slice(0, first)} /><ul className="adm-list">{<CarItems rows={newestFirst(rows, 'at').slice(0, first)} fold={5} foldId="missing-more">{(r) => {
         const href = mode === 'field' ? `/staff/field/jobs/{job}` : `${base}/bookings/${encodeURIComponent(r.booking_number)}/handover/{job}`;
         return (
           <li key={`${r.kind}-${r.booking_id}`} data-testid={`missing-${r.kind}-${r.booking_number}`}>
@@ -39,7 +38,7 @@ export async function MissingHandovers({ userId, aal, mode, base, all }: { userI
                 fields={[{ name: 'staff', label: 'Field staff member', type: 'select', required: true, options: staff.map((s) => [s.id, s.name] as [string, string]) }]} />}
             </span>
           </li>);
-      }}</CarItems>}</ul>{shown.length < rows.length && <p className="small"><Link prefetch={false} className="link" href={`${base}/${mode === 'admin' ? 'field-jobs' : 'fleet'}?missing=all`} data-testid="missing-all">Show all {rows.length}</Link></p>}</> : <p className="small muted">{mode === 'field' ? 'Nothing missing on your past rentals.' : 'Every past check-in and check-out has its photos and readings.'}</p>}
+      }}</CarItems>}</ul>{first < rows.length && <p className="small"><Link prefetch={false} className="link" href={`${base}/${mode === 'admin' ? 'field-jobs' : 'fleet'}?missing=all`} data-testid="missing-all">Show all {rows.length}</Link></p>}</> : <p className="small muted">{mode === 'field' ? 'Nothing missing on your past rentals.' : 'Every past check-in and check-out has its photos and readings.'}</p>}
       <p className="small"><Link prefetch={false} className="link" href={mode === 'field' ? '/staff/field/old-photos' : `${base}/old-photos`} data-testid="missing-old-photos">Photos of an earlier check-in or check-out still on your phone? Add old photos</Link></p>
     </Card>
   );

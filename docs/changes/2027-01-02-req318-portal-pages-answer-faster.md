@@ -13,7 +13,7 @@ What was slow, seen on a database with 1,150 bookings, 20,000 messages and 3,000
 The budget of each page is in docs/perf/response-budget.json. `web/tests/lint/response-budget.mjs --portals` measures it, each night in the crawl jobs of audits.yml, each job its own roles; a page whose first byte or first paint is over its budget fails the job.
 
 ## Guides
-Admin and VA guides, missing check-in and check-out: the newest 30 first, Show all opens the rest.
+`admin/fleet-and-listings`, `va/fleet`, missing check-in and check-out: the newest 30 first, Show all opens the rest.
 
 ## For Admin
 - Calendar, Bookings and Leads open faster when there is a lot in them.
