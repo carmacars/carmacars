@@ -89,19 +89,20 @@ status() {
     | sed -E 's/[^ ]+@[^ ]+/(hidden)/g; s/[0-9]{5,}/(hidden)/g' | cut -c1-200 | tail -40
 }
 
-# The picture never stands in the run's public log: each one is encrypted with PAGE_KEY, the public key (base64 DER) of the one browser page that shows it.
-# A line is "qr-sealed: <rows> <part> <part> ...": the rows of 0 and 1 after each other, packed in bytes, in parts RSA can take (OAEP, SHA-256).
+# The picture never stands in the run's public log: each one is encrypted for the one browser page that shows it. PAGE_KEY is that page's public key
+# (P-256, base64 DER). A line is "qr-sealed: <rows> <one-time public key> <iv> <text>": the rows of 0 and 1 after each other, AES-256-CBC, the key is
+# the SHA-256 of the shared secret (ECDH).
 qr_ready() {
   command -v qrencode > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq qrencode; } > /dev/null 2>&1 || die "qrencode could not be installed"
   PAGE_PEM="$(mktemp)"; base64 -d <<<"${PAGE_KEY:-}" 2>/dev/null | openssl pkey -pubin -inform DER -out "$PAGE_PEM" 2>/dev/null || die "pair-qr needs page_key: the key of the page that shows the picture"
 }
 qr_line() {
-  local rows bits d; d="$(mktemp -d)"
+  local rows key iv once; once="$(mktemp)"
   rows="$(qrencode -l L -m 0 -t ASCII "$1" | sed 's/\(.\)\1/\1/g; s/#/1/g; s/ /0/g')"
-  bits="$(tr -d '\n' <<<"$rows")"; while [ $(( ${#bits} % 8 )) != 0 ]; do bits+=0; done
-  fold -w8 <<<"$bits" | while read -r b; do printf "\\x$(printf %02x "$((2#$b))")"; done | split -b 300 - "$d/p"
-  echo "qr-sealed: $(wc -l <<<"$rows") $(for f in "$d"/p*; do openssl pkeyutl -encrypt -pubin -inkey "$PAGE_PEM" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in "$f" | base64 -w0; echo -n " "; done)"
-  rm -rf "$d"
+  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$once" 2>/dev/null
+  key="$(openssl pkeyutl -derive -inkey "$once" -peerkey "$PAGE_PEM" | openssl dgst -sha256 -r | cut -d' ' -f1)"; iv="$(openssl rand -hex 16)"
+  echo "qr-sealed: $(wc -l <<<"$rows") $(openssl pkey -in "$once" -pubout -outform DER | base64 -w0) $iv $(tr -d '\n' <<<"$rows" | openssl enc -aes-256-cbc -K "$key" -iv "$iv" | base64 -w0)"
+  rm -f "$once"
 }
 # the page tried out without WhatsApp and without the server: three made-up pictures
 qr_test() { qr_ready; local i; for i in 1 2 3; do qr_line "https://carmacars.ca/test-picture-$i#$(printf 'x%.0s' $(seq 1 210))"; sleep 15; done; }
