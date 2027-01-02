@@ -128,3 +128,33 @@ update bookings set bill_to = 'insurer', insurer_id = test.id('insurer:hz'), ins
 select test.eq('insurer-billed: priced as before (regular)', test.hz_prev('CC-HZ4', interval '1 day') ->> 'pricing', 'regular');
 
 update program_settings set extension_discount_bps = 0, extension_short_discount_bps = 0 where id = (app.settings()).id;
+
+-- REQ-1474 (8017): an extra for the whole trip or by the hour, and a delivery or pickup typed in as "Other charge", happen once; what is priced by the day stays
+create function test.hz_day() returns bigint language sql as $$ select (app.booking_day_price(test.id('booking:CC-HZ1')) ->> 'total_cents')::bigint $$;
+create function test.hz_add(p_type text, p_cents bigint, p_text text, p_unit text default null) returns void language plpgsql as $$
+declare v uuid := test.mk_line('CC-HZ1', p_type, p_cents, false);
+begin
+  update booking_line_items set description = p_text where id = v;
+  if p_unit is not null then
+    insert into booking_addons (booking_id, addon_id, name, fee_type_code, quantity, pricing_unit, unit_price_cents, hst_applies, status, added_via, line_item_id)
+      select test.id('booking:CC-HZ1'), a.id, p_text, 'addon', 1, p_unit, p_cents, true, 'confirmed', 'staff', v from addons a where not exists (select 1 from booking_addons x where x.booking_id = test.id('booking:CC-HZ1') and x.addon_id = a.id) order by a.code limit 1;
+    update booking_line_items set booking_addon_id = (select id from booking_addons where line_item_id = v) where id = v;
+  end if;
+end $$;
+create temp table hz_once as select test.hz_day() as total;
+select test.eq('without extras the price a day is the booked one', (select total from hz_once), (select total from hz));
+select test.hz_add('addon', 15000, 'Flowers', 'per_trip');
+select test.eq('an extra for the trip is not charged again', test.hz_day(), (select total from hz_once));
+select test.hz_add('addon', 13500, 'Chauffeur, 3 hours', 'per_hour');
+select test.eq('an extra by the hour is not charged again', test.hz_day(), (select total from hz_once));
+select test.hz_add('custom_fee', 13274, 'Picking the car up from where you are on Jan 1');
+select test.hz_add('custom_fee', 5000, 'Delivery to the airport');
+select test.hz_add('custom_fee', 4000, 'Drop-off in Hamilton');
+select test.eq('a delivery, pickup or drop-off typed in as "Other charge" is not charged again', test.hz_day(), (select total from hz_once));
+select test.hz_add('custom_fee', 1000, 'Rate adjustment: $925 per 14 days');
+select test.eq('another "Other charge" stays in the price of a day', test.hz_day(), (select total + 1130 from hz_once));
+select test.hz_add('custom_fee', 2000, 'Delivery driver use, 4 days at $5.00 a day');
+select test.eq('a typed charge that says it is by the day stays in, also when it names a delivery', test.hz_day(), (select total + 1130 + 2260 from hz_once));
+-- the seat covers the 4 booked days and the 3 added ones above, so 4 of 7 parts of its $67.80 belong to the booked days
+select test.hz_add('addon', 6000, 'Child seat', 'per_day');
+select test.eq('an extra by the day stays in', test.hz_day(), (select total + 1130 + 2260 + round(6780 * 4 / 7.0)::bigint from hz_once));

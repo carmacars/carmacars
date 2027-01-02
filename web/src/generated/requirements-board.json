@@ -13705,8 +13705,8 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Dec 28 2026 00:04 UTC (the owner: \"you at least document these issues for the future\")",
-  "done_when": "the owner has chosen, and if fees come out, an added day on a booking with a delivery fee costs the same as on one without it, with a test.",
-  "reason": "not built yet: written down on Dec 27 2026 while releases are paused until about Dec 31.",
+  "done_when": "live, and an added day on a booking with a delivery fee costs the same as on one without it; the same for every other one-time fee.",
+  "reason": "migrations/7925_req1518_an_extension_approves_itself.sql and migrations/8017_req1474_one_time_fees_stay_out_of_an_added_day.sql (app.booking_day_price)",
   "test": "supabase/tests/99_r35h_extension_all_in.sql, supabase/tests/99_r35k_rates_location.sql"
  },
  {
