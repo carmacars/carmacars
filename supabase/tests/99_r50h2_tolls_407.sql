@@ -928,6 +928,20 @@ declare v text; begin
     v := public.server_city_pay_view(test.id('dgx_admin')) -> 'tickets' -> 0 ->> 'notice';
     raise exception 'undo' using errcode = 'P0099'; exception when sqlstate 'P0099' then return v; end; end $$;
 select test.eq('REQ-1552: a ticket that waits for an Admin is first on a full card', test.city_first(), 'PQ 123456');
+create function test.city_late() returns text language plpgsql as $$
+declare v text; begin
+  begin
+    perform test.city_set(jsonb_build_object('act', 'no_cheque', 'ticket', test.id('rt7:city')));
+    perform test.city_answer('{"status": "sent", "cheque_id": "cheque_9"}'); perform test.city_answer('{"status": "sent", "cheque_id": "cheque_9"}');
+    v := (select status || ':' || cheque_id from city_pay_sends where ticket_id = test.id('rt7:city')) || ' ' || (select count(*) from tasks where dedupe_key like 'city_pay:%:late');
+    raise exception 'undo' using errcode = 'P0099'; exception when sqlstate 'P0099' then return v; end; end $$;
+select test.eq('REQ-1552: a cheque turns up after "no cheque": an Admin is told once to cancel it', test.city_late(), 'failed:cheque_9 1');
+create function test.city_moved() returns boolean language plpgsql as $$
+declare v boolean; begin
+  begin update toll_tickets set matched_to = 'turo_only' where id = test.id('rt7:city');
+    v := public.server_city_pay_view(test.id('dgx_admin')) -> 'tickets' @> '[{"notice": "PQ 123456", "stuck": true}]';
+    raise exception 'undo' using errcode = 'P0099'; exception when sqlstate 'P0099' then return v; end; end $$;
+select test.eq('REQ-1552: a ticket moved away while its cheque has no answer is still listed', test.city_moved(), true);
 select test.throws('REQ-1552: "no cheque in PostGrid" needs two-step sign-in', $$select test.city_none('aal1')$$, 'two-step');
 select test.eq('REQ-1552: an Admin says there is no cheque: a person pays it, never a second cheque', test.city_none('aal2'), 'open:false true');
 select test.eq('REQ-1552: printed is not paid', test.city_answer('{"status": "sent", "cheque_id": "cheque_1", "cheque_number": "41"}') || (select paid_by_company_at is null from toll_tickets where id = test.id('rt7:city')), 'truetrue');
