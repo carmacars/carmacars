@@ -374,10 +374,10 @@ select test.ok('REQ-1475: ' || c.code || ' says it is automatic, where, which ca
 select test.ok('REQ-1475: an extension is priced as the extra time only, with the new return',
   (app.sms_text_for('renter_extension_approved', '{"new_return_date": "Mon, Jan 11", "new_return_time": "2:00 pm", "extension_amount": "$120.00"}', 'renter', test.id('booking:BM-OFF')) ->> 'body')
     like '%until Mon, Jan 11 at 2:00 pm. To pay now, for the extra time only: $120.00%');
-select test.ok('REQ-1475: a changed price says when the car is due back (8028)',
+select test.ok('REQ-1475: a changed price says when the car is due back (8030)',
   (app.sms_text_for('renter_price_changed', app.ntf_booking(b.id) || '{"new_total": "$500.00", "old_total": "$450.00", "money_text": ""}', 'renter', b.id) ->> 'body') ~ ' Return [A-Z][^{}]* at [0-9]+:[0-9]{2} [ap]m\.')
   from bookings b where b.id = test.id('booking:BM-OFF');
-select test.ok('REQ-1475: the answers written in code say that they are automatic (8028)',
+select test.ok('REQ-1475: the answers written in code say that they are automatic (8030)',
   coalesce(app.inbound_ack('{"channel": "sms", "sender": "+14165550977", "body": "Hi there"}') ->> 'text' like 'Hi, it''s CarmaCars'' automatic reply. We got your message.%', false));
 select test.ok('REQ-1475: a message a person wrote is not called automatic', (app.sms_text_for('renter_staff_message', '{}', 'renter', test.id('booking:BM-OFF')) ->> 'body') not like '%automatic%');
 
