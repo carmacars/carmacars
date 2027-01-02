@@ -4,6 +4,8 @@ import { Alert, Share, Text, View } from 'react-native';
 import { color, font, space, type } from '@/theme';
 import { Appear, Button, Card, Field } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
+import { NOT_KEPT, queueFor, useArrivals } from '@/photo-queue';
+import { Sending } from '@/ui/sending';
 import { when } from '@/logic/format';
 import type { ClientComp } from '../types';
 import { AddressLookup } from '../owners/AddressInput';
@@ -254,14 +256,23 @@ export const EvidenceUpload: ClientComp<{ bookingId: string; lineId: string; tes
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, run] = useRun();
+  const added = (d: unknown) => { setMsg({ ok: true, text: (d as { evidence_status?: string } | null)?.evidence_status === 'ok' ? 'Attached: the evidence is complete.' : 'Attached. Something is still missing (see the line).' }); ctx.reload(); };
+  // REQ-1370: the file is kept on the phone at once and sent in the background
+  const group = `fee-evidence:${p.lineId}`;
+  useArrivals(group, (x) => added(x.data));
   const send = () => run(async () => {
     setMsg(null);
-    const r = await fn<{ evidence_status: string }>('booking.feeEvidenceUpload', { booking: p.bookingId, line: p.lineId, kind, note, file: file ? wire(file) : null });
-    if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
-    setMsg({ ok: true, text: r.data.evidence_status === 'ok' ? 'Attached: the evidence is complete.' : 'Attached. Something is still missing (see the line).' });
-    setFile(null); setNote(''); setOpen(false); ctx.reload();
+    const values = { booking: p.bookingId, line: p.lineId, kind, note };
+    if (file) {
+      if (!(await queueFor(group, 'evidence', file, { via: 'portal', action: 'booking.feeEvidenceUpload', p: JSON.stringify(values), name: file.name }))) { setMsg({ ok: false, text: NOT_KEPT }); return; }
+    } else {
+      const r = await fn<{ evidence_status: string }>('booking.feeEvidenceUpload', { ...values, file: null });
+      if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
+      added(r.data);
+    }
+    setFile(null); setNote(''); setOpen(false);
   });
-  if (!open) return <View><Button label="Attach evidence" variant="outline" onPress={() => setOpen(true)} testID={p.testId} />{msg ? <Small style={msg.ok ? undefined : { color: color.red }}>{msg.text}</Small> : null}</View>;
+  if (!open) return <View><Sending group={group} /><Button label="Attach evidence" variant="outline" onPress={() => setOpen(true)} testID={p.testId} />{msg ? <Small style={msg.ok ? undefined : { color: color.red }}>{msg.text}</Small> : null}</View>;
   return (
     <Appear><View testID={p.testId ? `${p.testId}-form` : undefined}>
       <Select label="What it is" value={kind} options={EV_KINDS} onChange={setKind} />

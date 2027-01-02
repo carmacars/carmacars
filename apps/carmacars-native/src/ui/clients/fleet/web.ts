@@ -10,7 +10,7 @@ export { partnerSteps, type PartnerCheck } from '../../../../../../web/src/featu
 export { CHECKIN_ANGLES, issuesOf, missingAngles, serviceWords, type NextService, type Photo } from '../../../../../../web/src/features/checkins/model.ts';
 export { PREP_ITEMS, clockText, jobText } from '../../../../../../web/src/features/field-portal/model.ts';
 export { VIN_LIST_MAX, parseVinList } from '../../../../../../web/src/features/onboarding/vin-list.ts';
-export { groupByTime, retryDelay } from '../../../../../../web/src/features/old-photos/group.ts';
+export { groupByTime } from '../../../../../../web/src/features/old-photos/group.ts';
 export { captureInstant, captureTime } from '../../../../../../web/src/features/old-photos/exif.ts';
 export { actionWords, checkWords, flagPills, pickerGps, readyForAll, type Option, type Suggestion } from '../../../../../../web/src/features/old-photos/catchup.ts';
 export { RETURN_SURE, isReturnDoubt } from '../../../../../../web/src/features/handover/skip.ts';

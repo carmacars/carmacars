@@ -6,7 +6,7 @@ Field check-out: Complete the return waits for the cleanliness video too; before
 
 Messages: Send works while a file attaches. The words go with the last file as soon as it has arrived; if it does not arrive they come back to the box. Words typed meanwhile are no longer lost.
 
-The app, both check-ins and the accident report: photos are kept on the phone at once and sent in the background. Check in and the check-out save wait for them by themselves. The accident report goes at once with what has arrived; the rest joins it. A refused photo is named with Try again and Remove it; a save that did not go through shows at the top of every screen.
+The app, both check-ins, the accident report, messages (photos, files and voice notes), fee evidence, a claim's lines, an owner's documents, owner handoffs, onboarding photos, old photos and registrations: files are kept on the phone at once and sent in the background. Check in, the check-out save, an owner handoff and a message wait for them by themselves. The accident report goes at once with what has arrived; the rest joins it. Old photos and registrations go on when the app is closed and opened again. A refused file is named with Try again and Remove it; a save that did not go through shows at the top of every screen.
 
 A file sent again after a lost answer is attached once: the listing photos, the files on a booking and every file the app sends carry a key, and the server answers a repeated key as it did the first time (the table `handover_saves`, no new migration). Not covered: two tries that reach the server at the same moment.
 
@@ -19,9 +19,11 @@ A file sent again after a lost answer is attached once: the listing photos, the 
 
 ## For Fleet
 - Listing photos send in the background: press Submit at once and it goes when the photos have arrived.
+- In the app, old photos, registrations and owner handoff photos send by themselves, also after a lost signal.
 
 ## For Owner
 - Your car's listing photos send in the background: you can go on while they upload.
+- In the app, your documents, onboarding photos and message attachments send in the background too.
 
 ## For Renter
 - In the app, pick all your check-in photos at once; press Check in when you like and it sends once they have arrived.
@@ -30,3 +32,4 @@ A file sent again after a lost answer is attached once: the listing photos, the 
 
 ## For Admin
 - Messages: press Send while a file is attaching; your words go with it when it has arrived.
+- In the app, fee evidence and claim files send in the background; one that is refused says why, with Try again.

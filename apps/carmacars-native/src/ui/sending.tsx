@@ -27,8 +27,8 @@ export function SendingTray() {
   return (
     <View testID="sending-tray" accessibilityLiveRegion="polite" style={{ paddingHorizontal: space.lg, paddingTop: space.sm, backgroundColor: color.white }}>
       {named.map((f) => (f.error ? (
-        <View key={f.group}><Notice tone={f.done ? 'warn' : 'bad'}>{f.done ? f.error : `${f.label} is not saved: ${f.error}`}</Notice>
+        <View key={f.group}><Notice tone={f.done ? 'warn' : 'bad'}>{f.done ? f.error : `${f.label} did not go through: ${f.error}`}</Notice>
           <Row>{f.done ? null : <Button label="Try again" variant="outline" size="sm" onPress={() => retryGroup(f.group)} />}<Button label="Close" variant="ghost" size="sm" onPress={() => forgetGroup(f.group)} /></Row></View>
-      ) : <View key={f.group}><Text style={type.small}>{f.label} waits for its photos.</Text><Refused items={items.filter((x) => x.job === f.group && x.error)} /></View>))}
+      ) : <View key={f.group}><Text style={type.small}>{f.label}: a file was not accepted.</Text><Refused items={items.filter((x) => x.job === f.group && x.error)} /></View>))}
     </View>);
 }

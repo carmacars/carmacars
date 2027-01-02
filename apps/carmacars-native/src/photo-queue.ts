@@ -4,7 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { API_URL, fileBlob } from '@/native';
 import { Directory, File, Paths } from 'expo-file-system';
 import type { Client, UploadFile } from '@/api/client';
-import { createPhotoQueue, type QueuedPhoto, type Saves, type Sent } from '@/logic/photo-queue';
+import { createPhotoQueue, type Arrived, type QueuedPhoto, type Saves, type Sent } from '@/logic/photo-queue';
 import { finishSave, pathOf, withKeys } from '@/logic/photo-finish';
 import { randomUUID } from 'expo-crypto';
 
@@ -119,7 +119,21 @@ export function useSaved(group: string, went: () => void) {
   const save = useGroup(group).save;
   const was = useRef(save);
   const then = useRef(went); then.current = went;
-  useEffect(() => { if (was.current && !save) then.current(); was.current = save; }, [save]);
+  // one that was refused and then closed by the person did not go through
+  useEffect(() => { const w = was.current; if (w && !w.error && !w.done && (!save || save.done)) then.current(); was.current = save; }, [save]);
+}
+/** For a screen whose files need no save of their own: calls back with each that arrived, and forgets them once none is left. */
+export function useArrivals(group: string, came: (x: Arrived) => void) {
+  const q = useGroup(group);
+  const seen = useRef(0);
+  const then = useRef(came); then.current = came;
+  const n = q.got.length;
+  useEffect(() => {
+    for (const x of q.got.slice(seen.current)) then.current(x);
+    seen.current = n;
+    if (n && !q.onWay && !q.save) { seen.current = 0; forgetGroup(group); }
+  }, [n, q.onWay]); // eslint-disable-line react-hooks/exhaustive-deps
+  return q;
 }
 /** Everything of this person in the queue, for the line on every screen and for lists over several groups. */
 export function useQueue() {

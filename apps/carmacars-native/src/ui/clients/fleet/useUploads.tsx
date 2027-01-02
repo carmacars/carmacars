@@ -1,63 +1,57 @@
-// Mirrors web/src/features/old-photos/useUploads.ts and UploadList.tsx: the background upload queue of Add old photos.
-// Two at a time; a network failure waits and tries again (2, 4, 8, 16, then every 30 seconds); a refusal stops that photo.
-import { useCallback, useEffect, useRef, useState } from 'react';
+// Mirrors web/src/features/old-photos/useUploads.ts and UploadList.tsx: the background uploads of Add old photos. REQ-1370:
+// they go through the app's photo queue (src/photo-queue.ts), so they go on when the screen or the app is closed.
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
+import { finishWhenSent, forgetGroup, queueFile, removePhoto, retryGroup, useQueue } from '@/photo-queue';
 import { color, radius, space, type } from '@/theme';
 import { Button, Card, Row } from '@/ui/kit';
-import { retryDelay } from './web';
 import { Small } from './parts';
-import { uploadKey, useFleetUpload, type Picked } from './upload';
+import { uploadKey, type Picked } from './upload';
 
 export type Kind = 'pickup' | 'return';
-export type State = 'waiting' | 'preparing' | 'uploading' | 'done' | 'failed';
-export interface Upload { id: string; key: string; name: string; at: string | null; booking: string; kind: Kind; state: State; tries: number; error?: string; dup?: boolean; file: Picked; due: number }
-const WORD: Record<State, string> = { waiting: 'Waiting', preparing: 'Getting ready', uploading: 'Uploading', done: 'Added', failed: 'Not added' };
+export type State = 'waiting' | 'uploading' | 'done' | 'failed';
+export interface Upload { id: string; group: string; key: string; name: string; state: State; error?: string; dup?: boolean }
+const WORD: Record<State, string> = { waiting: 'Waiting', uploading: 'Uploading', done: 'Added', failed: 'Not added' };
+const groupOf = (booking: string, kind: Kind) => `old-photos:${booking}:${kind}`;
 
-export function useUploads() {
-  const send = useFleetUpload();
-  const [items, setItems] = useState<Upload[]>([]);
-  const live = useRef<Upload[]>([]);
-  const active = useRef(0);
-  const sendRef = useRef(send); sendRef.current = send;
-  const put = useCallback((next: Upload[]) => { live.current = next; setItems(next); }, []);
-  const patch = useCallback((id: string, u: Partial<Upload>) => put(live.current.map((x) => (x.id === id ? { ...x, ...u } : x))), [put]);
+/** `onFull`: a photo could not be kept on the phone. */
+export function useUploads(onFull: () => void) {
+  const q = useQueue();
+  const mine = (group: string) => group.startsWith('old-photos:');
+  // what arrived while this screen is open stays in its list
+  const seen = useRef(new Map<string, Upload>()).current;
+  for (const a of q.arrived) if (mine(a.group)) seen.set(`${a.group}:${a.tag}`, { id: `${a.group}:${a.tag}`, group: a.group, key: a.tag, name: a.shot, state: 'done', dup: !!(a.data as { duplicate?: boolean } | null)?.duplicate });
+  const items: Upload[] = [
+    ...q.items.filter((x) => mine(x.job)).map((x) => ({ id: x.id, group: x.job, key: x.fields.tag!, name: x.shot, state: x.error ? 'failed' as const : x.state === 'sending' ? 'uploading' as const : 'waiting' as const, error: x.error })),
+    ...seen.values()];
+  // not while a pile is being put in the queue: its report needs to know what arrived
+  const [adding, setAdding] = useState(0);
+  const over = adding ? '' : [...new Set(q.arrived.map((a) => a.group))].filter((g) => mine(g) && !q.items.some((x) => x.job === g) && !q.saves.some((f) => f.group === g)).join('|');
+  useEffect(() => { if (over) for (const g of over.split('|')) forgetGroup(g); }, [over]);
 
-  const pump = useCallback(() => {
-    while (active.current < 2) {
-      const next = live.current.find((x) => x.state === 'waiting' && x.due <= Date.now());
-      if (!next) break;
-      active.current++;
-      patch(next.id, { state: 'uploading' });
-      void (async () => {
-        const r = await sendRef.current<{ duplicate?: boolean }>('old_photo', next.file, { booking: next.booking, kind: next.kind, key: next.key, ...(next.at ? { taken_at: next.at } : {}) });
-        if (r.ok) patch(next.id, { state: 'done', error: undefined, dup: Boolean(r.data.duplicate) });
-        else if (/no answer|network|timed out|try again/i.test(r.message)) { const tries = next.tries + 1; patch(next.id, { state: 'waiting', tries, error: 'No answer: trying again.', due: Date.now() + retryDelay(tries) }); }
-        else patch(next.id, { state: 'failed', error: r.message });
-        active.current--; pump();
-      })();
-    }
-    const later = live.current.filter((x) => x.state === 'waiting').map((x) => x.due);
-    if (later.length && active.current < 2) setTimeout(pump, Math.max(500, Math.min(...later) - Date.now()));
-  }, [patch]);
-
-  const add = (files: Array<{ file: Picked; at: string | null }>, booking: string, kind: Kind) => {
+  /** `then`: what goes on the report once its photos are in */
+  const add = (files: Array<{ file: Picked; at: string | null }>, booking: string, kind: Kind, then?: Record<string, unknown>) => {
+    const group = groupOf(booking, kind);
+    const some = items.some((x) => x.group === group && x.state === 'done');
+    setAdding((n) => n + 1);
     void (async () => {
+      const had = new Set(items.filter((x) => x.group === group).map((x) => x.key));
       for (const { file, at } of files) {
         const key = await uploadKey(file.uri);
-        if (live.current.some((x) => x.key === key && x.booking === booking && x.kind === kind)) continue;
-        put([...live.current, { id: `${key}-${live.current.length}`, key, name: file.name, at, booking, kind, state: 'waiting', tries: 0, file, due: 0 }]);
-        pump();
+        if (had.has(key)) continue;
+        had.add(key);
+        if (!(await queueFile({ job: group, seq: 0, shot: file.name || 'Photo', fields: { via: 'portal', target: 'old_photo', tag: key, name: file.name || 'photo.jpg', booking, kind, key, ...(at ? { taken_at: at } : {}) } }, file))) { onFull(); break; }
       }
+      if (then) finishWhenSent(group, 'form', { call: 'ops', action: 'catchup_report_set', p: { booking, kind, ...then }, any: !some }, 'The report of the old photos');
+      setAdding((n) => n - 1);
     })();
   };
-  const retry = (id: string) => { patch(id, { state: 'waiting', error: undefined, due: 0 }); pump(); };
-  useEffect(() => () => { active.current = 0; }, []);
   const count = (s: State) => items.filter((x) => x.state === s).length;
   const done = count('done'); const failed = count('failed');
-  return { items, done, failed, going: items.length - done - failed, pct: items.length ? Math.round((done / items.length) * 100) : 0, add, retry };
+  return { items, done, failed, going: items.length - done - failed, pct: items.length ? Math.round((done / items.length) * 100) : 0, add };
 }
 
-export function UploadList({ items, pct, done, failed, going, retry, testID = 'op-uploads' }: { items: Upload[]; pct: number; done: number; failed: number; going: number; retry: (id: string) => void; testID?: string }) {
+export function UploadList({ items, pct, done, failed, going, testID = 'op-uploads' }: { items: Upload[]; pct: number; done: number; failed: number; going: number; testID?: string }) {
   if (!items.length) return null;
   return (
     <Card testID={testID}>
@@ -70,7 +64,7 @@ export function UploadList({ items, pct, done, failed, going, retry, testID = 'o
         <View key={u.id} testID="op-file" style={{ marginTop: space.sm }}>
           <Row style={{ justifyContent: 'space-between' }}><Small numberOfLines={1} style={{ flex: 1 }}>{u.name || 'Photo'}</Small><Small>{u.dup ? 'Already added' : WORD[u.state]}</Small></Row>
           {u.error && u.state !== 'done' ? <Small style={{ color: color.red }}>{u.error}</Small> : null}
-          {u.state === 'failed' ? <Button label="Try again" variant="outline" onPress={() => retry(u.id)} /> : null}
+          {u.state === 'failed' ? <Row><Button label="Try again" variant="outline" onPress={() => retryGroup(u.group)} /><Button label="Remove it" variant="ghost" onPress={() => removePhoto(u.id)} /></Row> : null}
         </View>))}
     </Card>
   );

@@ -175,7 +175,7 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
     if (!files.length) return;
     setMore((n) => n + files.length);
     const before = q.save && Array.isArray(q.save.args.files) ? q.save.args.files as string[] : [];
-    finishWhenSent(group, 'accident-media', { number, incident, files: [...before, ...files] }, 'Your accident photos');
+    finishWhenSent(group, 'accident-media', { number, incident, files: [...before, ...files] }, 'The rest of your accident report');
   };
   useSaved(group, () => { setSent((s) => s && { ...s, media: s.media + more }); setMore(0); });
   const here = async () => {
