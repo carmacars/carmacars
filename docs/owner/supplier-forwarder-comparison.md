@@ -18,3 +18,5 @@ Not Kakobuy: it is made for personal parcels and costs more per kg, and nothing 
 Canada: goods above CAD 20 pay HST (13% in Ontario) plus any duty. A company that imports needs a CRA business number and the CARM Client Portal. A "duty paid" service handles this, but ask who the importer of record is (cbsa-asfc.gc.ca).
 
 Dec 26: the owner approved getting the quote; the price request went to USENT Express through its site form (price only, no order). Its answer goes to the company inbox.
+
+Dec 28: USENT Express answered. Sea 35 to 45 days, air 9 to 12 days; no receiving or combining fee; no storage time limit in China; USD 5 a carton if it must repack; insurance 0.5% of the value, USD 30 at least; duty and tax included, cleared under its own importer; card adds 3%, e-Transfer nothing. The rates were in an attachment the site does not keep, so on Jan 1 it was asked through its form to write them in the email. Open: the rates, the charge for 2 metre pieces, and whether it takes small batteries.

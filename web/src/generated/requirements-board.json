@@ -2676,7 +2676,7 @@
   "status": "in progress",
   "asked": "Nov 12 (chat turn 4317, 4336, 4338 and 4347)",
   "done_when": "Each open request lists its quotes with EXW prices and a best-quote note sent to the owner, with no unanswered supplier message.",
-  "reason": "every Made-in-China quote answered and logged on the Supplier Quote Desk, Dec 26. Open: Alibaba replies since Dec 4, see REQ-1181",
+  "reason": "every Made-in-China quote answered and logged on the Supplier Quote Desk, Dec 26. Open: Alibaba replies since Dec 4 and Made-in-China replies since Dec 26. Both sites were signed out on Jan 1, see REQ-1181",
   "test": ""
  },
  {
