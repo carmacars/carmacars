@@ -6,6 +6,8 @@ name: wa-relay
 #   install    the poster's files and image on the server, the container started (deploy-vps does this too, on every deploy)
 #   pair       links the CarmaCars Business number once: the run prints an 8-letter code, typed in WhatsApp Business >
 #              Linked devices > Link a device > Link with phone number instead. Needs "phone" (country code, digits only)
+#   pair-qr    the same with a picture to scan (a typed code has a limit per number): each new picture is
+#              one line of the run, encrypted for the page that shows it (page_key). qr-test prints made-up ones and contacts nobody
 #   announce   hands the updates not yet posted to the poster now (deploy-vps does this after every deploy)
 #   keep-newest  of the updates that wait only the newest is left to post, the older ones are kept in sent/ (before a first link)
 #   test-post  one line to the group: "text" (default: a short test line)
@@ -17,9 +19,12 @@ on:
         required: true
         default: status
         type: choice
-        options: [status, install, pair, announce, keep-newest, test-post]
+        options: [status, install, pair, pair-qr, qr-test, announce, keep-newest, test-post]
       phone:
         description: 'pair only: the CarmaCars WhatsApp number with country code, digits only'
+        default: ''
+      page_key:
+        description: 'pair-qr and qr-test: the public key of the page that shows the picture'
         default: ''
       text:
         description: 'test-post only: the line to send'
@@ -41,6 +46,7 @@ jobs:
       ACTION: ${{ inputs.action }}
       PHONE: ${{ inputs.phone }}
       TEXT: ${{ inputs.text }}
+      PAGE_KEY: ${{ inputs.page_key }}
     steps:
       - uses: actions/checkout@v4
       - name: Run
@@ -49,6 +55,8 @@ jobs:
             status) scripts/deploy/wa-relay.sh status ;;
             install) scripts/deploy/wa-relay.sh install ;;
             pair) scripts/deploy/wa-relay.sh pair "$PHONE" ;;
+            qr-test) scripts/deploy/wa-relay.sh qr-test ;;
+            pair-qr) scripts/deploy/wa-relay.sh pair-qr "$PHONE" ;;
             announce) scripts/deploy/wa-relay.sh announce ;;
             keep-newest) scripts/deploy/wa-relay.sh keep-newest ;;
             test-post) scripts/deploy/wa-relay.sh post "$TEXT" ;;

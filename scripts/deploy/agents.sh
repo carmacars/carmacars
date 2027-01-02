@@ -95,9 +95,16 @@ if [ -f $APP/stopped ]; then
   [ "\$AGENTS_START" = 1 ] || exit 0
   rm -f $APP/stopped
 fi
-if [ "\$changed" = 1 ] || ! docker ps --format '{{.Names}}' | grep -qx carmacars-agents; then
+if [ "\$changed" = 1 ] || [ "\$(docker inspect -f '{{.State.Status}}' carmacars-agents 2>/dev/null)" != running ]; then
   docker compose up -d --build 2>&1 | tail -5
-  echo "[agents] runner started"
+  # Jan 2 2027: a missing file made the runner stop and start again all the time, and the deploy still said "started"
+  sleep 15
+  s="\$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' carmacars-agents 2>/dev/null || echo none)"
+  if [ "\$s" != "running 0" ]; then
+    docker logs --tail 12 carmacars-agents 2>&1 | grep -E "Error|ERR_" | head -4 || true
+    echo "[agents] the runner does NOT stay up: \$s"; exit 1
+  fi
+  echo "[agents] runner started and still up after 15 seconds"
 else
   echo "[agents] runner already running the same files"
 fi
