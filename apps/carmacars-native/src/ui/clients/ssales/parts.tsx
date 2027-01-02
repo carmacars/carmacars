@@ -51,7 +51,7 @@ export function Pick<V extends string>({ label, value, options, onChange, placeh
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} accessibilityHint="Opens the choices" onPress={() => setOpen(true)}
         style={[s.pick, !!error && { borderColor: color.red }]}>
-        <Text style={[type.body, { flex: 1, color: options.some(([v]) => v === value) ? color.ink : color.muted }]} numberOfLines={2}>{shown}</Text>
+        <Text style={[type.body, { flexGrow: 1, flexShrink: 1, color: options.some(([v]) => v === value) ? color.ink : color.muted }]} numberOfLines={2}>{shown}</Text>
         <Icon name="down" size={18} tint={color.muted} />
       </Pressable>
       {error ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.red, marginTop: space.xs }]}>{error}</Text> : null}

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { SNode } from '../../../../../shared.ts';
 import { color, font, textSize } from '@/theme';
@@ -59,15 +59,16 @@ function parts(ns: SNode[]): Array<SNode | Item> {
     return [n];
   });
 }
-const Mark = ({ id }: { id: string }) => <View ref={useAnchor(id)} collapsable={false} style={s.mark} />;
+const Mark = ({ id, show }: { id: string; show: () => void }) => <View ref={useAnchor(id, show)} collapsable={false} style={s.mark} />;
 
 export function FoldRow({ icon, title, hint, open: start = false, ids = [], inside = [], line, children }: { icon: IconName; title: string; hint?: string | null; open?: boolean; ids?: string[]; /** the ids of its parts, which carry their own marks once it is open */ inside?: string[]; line: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(start);
+  const show = useCallback(() => setOpen(true), []);
   // a link of the page asks for it after it is drawn (Edit on a booking: ?edit=1#booking-edit)
   useEffect(() => { if (start) setOpen(true); }, [start]);
   return (
     <View style={line && s.hair}>
-      {(open ? ids.filter((id) => !inside.includes(id)) : ids).map((id) => <Mark key={id} id={id} />)}
+      {(open ? ids.filter((id) => !inside.includes(id)) : ids).map((id) => <Mark key={id} id={id} show={show} />)}
       <Pressable accessibilityRole="button" accessibilityLabel={[title, hint].filter(Boolean).join(', ')} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={({ pressed }) => [s.row, pressed && { backgroundColor: color.field }]}>
         <IconTile icon={icon} size={34} />
         <View style={{ flex: 1, minWidth: 0 }}><Text style={s.title}>{title}</Text>{hint ? <Text style={s.hint}>{hint}</Text> : null}</View>

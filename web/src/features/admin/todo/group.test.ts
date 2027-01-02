@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { groupPrompts } from './group.ts';
+import { requestsFirst } from './area.ts';
+import { linesShown } from './shows.ts';
 import type { Prompt } from './types.ts';
 
 const car = (i: number): Prompt => ({ key: `photos:v${i}`, kind: 'photos', priority: 3, title: `Add real photos of 2025 Mercedes-Benz C-Class C43 AMG car number ${i} with a long name`, why: 'It shows sample photos.', since: null, vehicle_id: `v${i}` });
@@ -37,4 +39,14 @@ test('REQ-817: several cars to publish are one line', () => {
   const lines = groupPrompts([1, 2, 3, 4].map((i): Prompt => ({ key: `publish:v${i}`, kind: 'publish', priority: 2, title: `Car ${i} is not on the site`, why: null, since: null, vehicle_id: `v${i}` })));
   assert.equal(lines.length, 1);
   assert.equal(!('one' in lines[0]!) && lines[0]!.title, 'Set rates and publish (4 cars)');
+});
+
+test('an area shows five lines and then "Show more", but a booking request is never behind it (REQ-817)', () => {
+  const ask = (i: number): Prompt => ({ key: `requests:r${i}`, kind: 'requests', priority: 2, title: `Request ${i}`, why: null, since: null });
+  const late = Array.from({ length: 9 }, (_, i) => ({ key: `l${i}`, one: { ...task(i), priority: 1 as const } }));
+  const few = requestsFirst([...late, { key: 'r1', one: ask(1) }]);
+  assert.deepEqual(linesShown(few.lines, few.shows, false).map((l) => l.key), ['r1', 'l0', 'l1', 'l2', 'l3']);
+  const many = requestsFirst([...late, ...Array.from({ length: 8 }, (_, i) => ({ key: `r${i}`, one: ask(i) }))]);
+  assert.equal(linesShown(many.lines, many.shows, false).filter((l) => l.key.startsWith('r')).length, 8);
+  assert.equal(linesShown(many.lines, many.shows, true).length, 17);
 });

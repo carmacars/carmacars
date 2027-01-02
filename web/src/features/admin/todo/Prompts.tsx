@@ -12,7 +12,7 @@ import { SpecsConfirm, TrimPick } from './CarFacts';
 import { TASK_PROMPTS } from './registry';
 import type { Prompt } from './types';
 import { groupPrompts, type PromptLine } from './group';
-import { byArea, countWords, type When } from './area';
+import { byArea, countWords, type When, requestsFirst } from './area';
 import { TodoAreas, type AreaSection } from './TodoAreas';
 import { PhoneLine } from '@/features/phone/Work';
 import type { CarPic } from '@/features/phone/Phone';
@@ -129,13 +129,15 @@ const WHEN: Record<number, string> = { 1: 'Now', 2: 'Today', 3: 'When you can' }
 const promptCars = (l: PromptLine): string[] => ('one' in l ? [l.one] : l.items).flatMap((p) => p.vehicle_id ?? p.booking_number ?? p.task_id ?? (p.cars ?? []).map((c) => c.vehicle_id));
 
 /** REQ-817: every line in its area (area.ts), the most urgent area first and open, a filter by urgency on top.
- *  0320's "first eight, the rest one tap away" is replaced: an area folds instead, so nothing urgent hides under "more". */
+ *  0320's "first eight, the rest one tap away" is replaced: an area folds, shows its first five lines and then
+ *  "Show N more"; booking requests come first and all of them show (area.ts requestsFirst). */
 export function Prompts({ prompts, pics = {} }: { prompts: Prompt[]; /** the app's pictures, by car and by booking number */ pics?: Record<string, CarPic> }) {
   if (!prompts.length) return null;
   const sections: AreaSection[] = byArea(groupPrompts(prompts)).map((g, i) => ({ area: g.area, label: g.label, counts: g.counts, summary: countWords(g.counts),
     // the first area, and the one with booking requests (a renter waits on each), start open
     open: i === 0 || g.lines.some((l) => 'one' in l && l.one.kind === 'requests'),
-    lines: g.lines.map((l) => ({ key: l.key, when: ('one' in l ? l.one.priority : l.priority) as When, cars: promptCars(l), node: <Line l={l} pics={pics} /> })) }));
+    shows: requestsFirst(g.lines).shows,
+    lines: requestsFirst(g.lines).lines.map((l) => ({ key: l.key, when: ('one' in l ? l.one.priority : l.priority) as When, cars: promptCars(l), node: <Line l={l} pics={pics} /> })) }));
   return <TodoAreas sections={sections} />;
 }
 

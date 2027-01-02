@@ -6,7 +6,8 @@ import type { AgreementBlock } from '@/shared';
 import type { AccountResponses } from '@/logic/account/shared';
 import { color, font, space, type } from '@/theme';
 import { Appear, Busy, Button, Failed, Screen, Small } from '@/ui/kit';
-import { Block, EsignSteps } from '@/ui/renter/esign';
+import { AgreementBlocks, type DocBlock } from '@/ui/owner-docs';
+import { EsignSteps } from '@/ui/renter/esign';
 import { Moment, Say, Section } from '@/ui/account/parts';
 import { asBlocks, drawnPathOf, useLinkEsign, type LinkSign } from '@/ui/account/link-sign';
 
@@ -55,7 +56,7 @@ function Doc({ title, blocks, open: first }: { title: string; blocks: AgreementB
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.sm }}>
         <Text style={[type.h3, { flexShrink: 1 }]}>{title}</Text><Text style={[type.h3, { color: color.muted }]}>{open ? '−' : '+'}</Text>
       </Pressable>
-      {open ? <View style={{ marginTop: space.sm }}>{blocks.map((b, i) => <Block key={i} b={b} />)}</View> : null}
+      {open ? <View style={{ marginTop: space.sm }}><AgreementBlocks blocks={blocks as DocBlock[]} /></View> : null}
     </Section>
   );
 }

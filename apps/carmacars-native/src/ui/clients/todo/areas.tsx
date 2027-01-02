@@ -9,13 +9,14 @@ import { color, font, space, textSize } from '@/theme';
 import { Appear, Button } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { CarFilterBar, useCarKeeps } from '../common/car-filter';
+import { AREA_SHOWS, linesShown } from '../../../../../../web/src/features/admin/todo/shows.ts';
 import { CountChip, kitVariant, Sheet } from './parts';
 
 // Admin > To do in areas (REQ-817; web features/admin/todo/TodoAreas.tsx): a filter by urgency with counts, then one
 // folding section per area. The most urgent area starts open; the rest start closed with their counts on the heading.
 // The lines come from the server already drawn, so every button keeps working as on the site.
 type When = 1 | 2 | 3;
-interface AreaSection { area: string; label: string; counts: Record<When, number>; summary: string; open: boolean; lines: Array<{ key: string; when: When; cars?: string[]; node: ReactNode }> }
+interface AreaSection { area: string; label: string; counts: Record<When, number>; summary: string; open: boolean; shows?: number; lines: Array<{ key: string; when: When; cars?: string[]; node: ReactNode }> }
 const WHEN_LABEL: Array<['all' | When, string]> = [['all', 'All'], [1, 'Now'], [2, 'Today'], [3, 'When you can']];
 const AREA_ICON: Record<string, IconName> = { bookings: 'calendar', chats: 'chat', money: 'money', cars: 'car', staff: 'users', site: 'shield', other: 'list' };
 const drawn = (n: unknown): ReactNode => (isValidElement(n) || typeof n === 'string' || typeof n === 'number' || Array.isArray(n) ? (n as ReactNode) : null);
@@ -39,6 +40,7 @@ export const TodoAreas: ClientComp<{ sections: AreaSection[] }> = ({ p, ctx, kid
   const [when, setWhen] = useState<'all' | When>('all');
   // REQ-1039 tap test: a lane's head always opens or closes it (filtered by urgency it did nothing)
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [all, setAll] = useState<Record<string, boolean>>({});
   const total = (w: 'all' | When) => sections.reduce((n, s) => n + (w === 'all' ? s.lines.length : (s.counts[w] ?? 0)), 0);
   const shown = sections.map((s) => ({ ...s, lines: s.lines.filter((l) => when === 'all' || l.when === when) })).filter((s) => s.lines.length > 0);
   // the first thing a person waits for is shown large, above its area; a reason said on the row above is not said again
@@ -55,6 +57,7 @@ export const TodoAreas: ClientComp<{ sections: AreaSection[] }> = ({ p, ctx, kid
         const isOpen = open[s.area] ?? (s.open || when !== 'all');
         const lines = s.lines.filter((l) => l !== lead);
         if (!lines.length) return null;
+        const some = linesShown(lines, s.shows ?? AREA_SHOWS, !!all[s.area]);
         return (
           <View key={s.area} style={[RAISED, { paddingHorizontal: 14 }]} testID={`todo-area-${s.area}`}>
             <Pressable onPress={() => setOpen((x) => ({ ...x, [s.area]: !isOpen }))} accessibilityRole="button" accessibilityState={{ expanded: isOpen }}
@@ -67,7 +70,8 @@ export const TodoAreas: ClientComp<{ sections: AreaSection[] }> = ({ p, ctx, kid
               <Text style={[st.n, s.counts[1] ? { color: color.red } : null]}>{s.lines.length}</Text>
               <View style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }}><Icon name="down" size={16} tint={color.groupedMark} /></View>
             </Pressable>
-            {isOpen ? <Appear>{lines.map((l, i) => <View key={l.key} style={st.hair}><LineCtx.Provider value={{ hideNote: i > 0 && whyOf(l.node) === whyOf(lines[i - 1]!.node) }}>{drawn(l.node)}</LineCtx.Provider></View>)}</Appear> : null}
+            {isOpen ? <Appear>{some.map((l, i) => <View key={l.key} style={st.hair}><LineCtx.Provider value={{ hideNote: i > 0 && whyOf(l.node) === whyOf(lines[i - 1]!.node) }}>{drawn(l.node)}</LineCtx.Provider></View>)}
+              {some.length < lines.length ? <View style={st.hair}><Button label={`Show ${lines.length - some.length} more`} variant="text" flat onPress={() => setAll((x) => ({ ...x, [s.area]: true }))} testID={`todo-more-${s.area}`} /></View> : null}</Appear> : null}
           </View>
         );
       })}

@@ -99,7 +99,8 @@ export function Picker({ label, value, options, onChange, error, placeholder, te
     <>
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} accessibilityHint={error ?? undefined} onPress={() => setOpen(true)}
         style={[s.box, compact && { minHeight: TOUCH }, !!error && { borderColor: color.red }]}>
-        <Text style={[type.body, { flex: 1, color: color.ink }]} numberOfLines={1}>{shown}</Text>
+        {/* as wide as its words in a row of filters (flex: 1 gave them no width there), the whole line in a column */}
+        <Text style={[type.body, { flexGrow: 1, flexShrink: 1, color: color.ink }]} numberOfLines={1}>{shown}</Text>
         <Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       <Sheet open={open} title={label} onClose={() => setOpen(false)}>
