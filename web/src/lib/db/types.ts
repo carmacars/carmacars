@@ -4723,8 +4723,9 @@ export type Database = {
           id_match_reason: string | null;
           id_match_at: string | null;
           redraw_asked_at: string | null;
+          id_match_tries: number;
         };
-        Insert: Insert<Database['public']['Tables']['esign_sessions']['Row'], 'id' | 'booking_id' | 'driver_id' | 'method' | 'collected_by' | 'documents' | 'email' | 'mobile' | 'required_initials' | 'required_consents' | 'otp_channel' | 'otp_to' | 'otp_hash' | 'otp_sent_at' | 'otp_expires_at' | 'otp_sends' | 'otp_attempts' | 'otp_verified_at' | 'viewed_at' | 'initials' | 'consents' | 'geo' | 'ip_address' | 'user_agent' | 'signature_method' | 'signature_path' | 'typed_fallback' | 'signed_at' | 'signature_record_id' | 'created_at' | 'updated_at' | 'signer_user_id' | 'owner_id' | 'signed_refs' | 'full_name' | 'ip_place' | 'id_match' | 'id_match_reason' | 'id_match_at' | 'redraw_asked_at'>;
+        Insert: Insert<Database['public']['Tables']['esign_sessions']['Row'], 'id' | 'booking_id' | 'driver_id' | 'method' | 'collected_by' | 'documents' | 'email' | 'mobile' | 'required_initials' | 'required_consents' | 'otp_channel' | 'otp_to' | 'otp_hash' | 'otp_sent_at' | 'otp_expires_at' | 'otp_sends' | 'otp_attempts' | 'otp_verified_at' | 'viewed_at' | 'initials' | 'consents' | 'geo' | 'ip_address' | 'user_agent' | 'signature_method' | 'signature_path' | 'typed_fallback' | 'signed_at' | 'signature_record_id' | 'created_at' | 'updated_at' | 'signer_user_id' | 'owner_id' | 'signed_refs' | 'full_name' | 'ip_place' | 'id_match' | 'id_match_reason' | 'id_match_at' | 'redraw_asked_at' | 'id_match_tries'>;
         Update: Partial<Database['public']['Tables']['esign_sessions']['Row']>;
         Relationships: [];
       };
@@ -19888,8 +19889,8 @@ export type Database = {
       server_esign_id_match_set: { Args: { p_session: string; p_result: string; p_reason: string }; Returns: boolean };
       server_esign_kept: { Args: { p_session: string }; Returns: Json };
       server_esign_owner: { Args: { p_session: string }; Returns: Json };
-      server_esign_redraw: { Args: { p_session: string; p_reason: string; p_ip?: string; p_user_agent?: string }; Returns: boolean };
       server_esign_recheck_claim: { Args: { p_limit?: number }; Returns: Json };
+      server_esign_redraw: { Args: { p_session: string; p_reason: string; p_ip?: string; p_user_agent?: string }; Returns: boolean };
       server_esign_saved: { Args: { p_session: string }; Returns: Json };
       server_esign_set_mobile: { Args: { p_session: string; p_mobile: string; p_by: string }; Returns: Json };
       server_esign_signer: { Args: { p_booking: string; p_user: string; p_signer?: string }; Returns: Json };
