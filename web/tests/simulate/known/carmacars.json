@@ -21,5 +21,8 @@
  "/admin/settings/* | odd words | *": "a hint for the Admin that names a token in double brackets",
  "/account/bookings/* | script error | Menu > Guide > Rewards* | Minified React error #419*": "React notes a part that is drawn only in the browser when the page is left at once; the next page opens as it should",
  "/admin/progress* | odd words | *": "the owner reads the reason of a requirement there, which may name a file of the site",
- "/owner/* | after a press: words wider than button | Earnings by month and forecast* | *": "the amount stands above its bar on purpose, outside the narrow bar"
+ "/owner/* | after a press: words wider than button | Earnings by month and forecast* | *": "the amount stands above its bar on purpose, outside the narrow bar",
+ "/owner/vehicles/* | words wider than button | button.pu-bar | *": "the amount stands above its bar on purpose, outside the narrow bar",
+ "/owner/messages* | no title | *": "on a phone an open conversation fills the screen and its person's name stands at the top",
+ "/unsubscribe* | covered at the end of the page | *": "the short note after a choice of cookies goes away by itself"
 }

@@ -2,7 +2,7 @@ import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import '@/styles/va.css';
 import { page } from '@/server/admin/api';
-import { door } from '@/server/door';
+import { door, rolesOf } from '@/server/door';
 import { PhoneWork } from '@/features/phone/Work';
 import { bookingPics } from '@/server/car-pics';
 import { FieldJobsBoard, type Board } from '@/features/va/FieldJobs';
@@ -26,10 +26,10 @@ export default async function AdminFieldJobs({ searchParams }: { searchParams: P
   const focus = { job: one(sp.job), slot: one(sp.slot) };
   const [b, cal] = await Promise.all([door<Board>(user.id, 'ops_read', 'field_board', focus),
     read<{ vehicles: CalVehicle[] }>('calendar', { from: new Date(now - 86_400_000).toISOString(), to: new Date(now + 2 * 86_400_000).toISOString() }).then((c) => c.vehicles).catch(() => [] as CalVehicle[])]);
-  const [photos, bookPics] = await Promise.all([carPhotos([...b.unscheduled, ...b.jobs, ...(b.one?.job ? [b.one.job] : [])]), bookingPics(b.no_shift_days.map((x) => x.booking_number))]);
+  const [photos, bookPics, roles] = await Promise.all([carPhotos([...b.unscheduled, ...b.jobs, ...(b.one?.job ? [b.one.job] : [])]), bookingPics(b.no_shift_days.map((x) => x.booking_number)), rolesOf(user.id)]);
   if (focus.job || focus.slot) return <FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/admin" focus={focus} />;
   // r35 part X (0930): each person's list of the day with its completion, and the onboarding prep
   const [wl, prep] = await Promise.all([door<WorkLists>(user.id, 'ops_read', 'field_work_lists', {}).catch(() => null), door<PrepList>(user.id, 'ops_read', 'field_prep', {}).catch(() => null)]);
   const cards = await door<StaffCardsView>(user.id, 'ops_read', 'staff_cards', {}).catch(() => null);
-  return <><FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/admin" bookPics={bookPics} top={<><PhoneWork rows={[]}><p className="row"><Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/field-jobs/plan" data-testid="plan-week-link">Plan next week&apos;s shifts</Link></p></PhoneWork>{wl && <WorkListsPanel w={wl} />}</>} />{prep && <PrepPanel p={prep} />}{cards && <StaffCards v={cards} />}<MissingHandovers userId={user.id} mode="admin" base="/admin" /><ShiftFeedCard userId={user.id} call="admin_read" /></>;
+  return <><FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/admin" fieldPortal={Boolean(roles.field)} bookPics={bookPics} top={<><PhoneWork rows={[]}><p className="row"><Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/field-jobs/plan" data-testid="plan-week-link">Plan next week&apos;s shifts</Link></p></PhoneWork>{wl && <WorkListsPanel w={wl} />}</>} />{prep && <PrepPanel p={prep} />}{cards && <StaffCards v={cards} />}<MissingHandovers userId={user.id} mode="admin" base="/admin" /><ShiftFeedCard userId={user.id} call="admin_read" /></>;
 }
