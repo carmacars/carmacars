@@ -265,10 +265,10 @@ select public.server_phone_sent(jsonb_build_object('id', id, 'ok', true, 'quo_id
 select test.eq('whatsapp: a first message not delivered in 15 minutes goes as a text, once',
   app.whatsapp_undelivered(now() + interval '14 minutes') || '/' || app.whatsapp_undelivered(now() + interval '16 minutes'), '0/1');
 select test.eq('whatsapp: and that door is the text', (select public.server_text_door(id) ->> 'via' from bm_wa_s), 'sms');
-update insurers set phone = '+16475550174' where id = test.id('insurer:bm');
+update insurers set claims_phone = '+16475550174' where id = test.id('insurer:bm');
 select test.eq('whatsapp: an insurer gets no first message there, chosen or as an answer',
   test.bm_api('+16475550174', 'whatsapp') || '/' || (test.bm_door('+16475550174', p_by => test.id('bm_admin')) ->> 'via'), 'An insurer gets no first WhatsApp message: send it as a text or by email/sms');
-update insurers set phone = null where id = test.id('insurer:bm');
+update insurers set claims_phone = null where id = test.id('insurer:bm');
 -- one reader for a staff member's photos: the linked phone, while its link works
 update users set phone = '+16475550142' where id = test.id('bm_field') and phone is distinct from '+16475550142';
 select public.server_wa_link_seen();
