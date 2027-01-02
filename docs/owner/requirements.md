@@ -16597,6 +16597,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req785_crawler_errors.sql, web/src/features/api-access/files.test.ts
 - Done when: live, and the job has run on the live database and the counts feed answers the signed reader.
 - Live check: sql select exists (select 1 from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'carmacars-milestones' and d.status = 'succeeded')
+- Live check: sql select exists (select 1 from milestone_hits)
+- Live check: sql select exists (select 1 from notifications n where n.title like 'Milestone: %' and n.created_at > now() - interval '30 days')
 
 ### REQ-1469 Fewer repeated messages and To dos (Dec 26 2026)
 - Status: done
