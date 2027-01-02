@@ -22,3 +22,5 @@ renter: signed in
 11:09:34 renter 3/12 /trip/S-00001/chat
 11:11:13 renter 4/12 /chat
 11:12:38 renter 5/12 /trip/S-00001
+11:14:35 renter 6/12 /cars
+admin: signed in
