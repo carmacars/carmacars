@@ -57,9 +57,12 @@ async function tap(who, a, how) {
     await sleep(1500);
     const data = { url: a.url, tag: `t${n}`, code: 'sample' }; const file = path.join(tmpdir(), `tap-${n}.json`);
     writeFileSync(file, JSON.stringify({ aps: { alert: { title, body: 'A test on a Simulator' }, sound: 'default', 'content-available': 1, category: 'cc' }, body: data, ...data, 'gcm.message_id': `sample-${n}` }));
-    const banner = hand.banner(title, `${name}-alert.jpg`); await sleep(1000); sim('push', udid, APP, file);
-    if (!(await banner)) throw new Error('the alert did not show');
-    const ok = await shows(a); await hand.shot(`${name}.jpg`);
+    const send = async () => { const banner = hand.banner(title, `${name}-alert.jpg`); await sleep(1000); sim('push', udid, APP, file); return banner; };
+    let tapped = await send(); if (!tapped) throw new Error('the alert did not show');
+    let ok = await shows(a);
+    // the Mac stood still and the finger came down after the alert had gone (Jan 1, field): that was no tap, so it is shown again, once
+    if (!ok && tapped === 'late') { say(`late  ${who}, app ${how}: the Mac stalled, the alert is shown again`); tapped = await send(); ok = tapped && (await shows(a)); }
+    await hand.shot(`${name}.jpg`);
     if (!ok) throw new Error(`tapped, but ${a.url} is not in front`);
     say(`ok    ${who}, app ${how}: ${a.url}`);
   } catch (e) { bad.push(`${who} ${how} ${a.url}`); say(`FAIL  ${who}, app ${how}: ${a.url}: ${e.message}`); await hand.shot(`${name}-fail.jpg`).catch(() => {}); }

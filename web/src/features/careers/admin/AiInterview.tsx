@@ -1,6 +1,7 @@
 import { Badge, Card, Kv, Table, t } from '@/features/admin/ui';
 import { AI_STATE_WORDS, RECOMMENDATION_WORDS, type InterviewState, type Recommendation } from '../ai-interview';
 import { WatchAll } from './WatchAll';
+import { stop } from '@/lib/clock';
 
 // The AI interview on the candidate page (migration 0380): the AI's recommendation, scores with the quote each one rests
 // on, the spoken English and the red flags, then every answer in the order asked with its recording and transcript. The
@@ -43,8 +44,8 @@ export function AiInterview({ x }: { x: AiInterviewData }) {
           {r.english.notes && <p className="small muted">English: {r.english.notes}</p>}
         </div>)}
       {r && r.red_flags.length > 0 && <div className="alert alert--warn" role="note" data-testid="cand-ai-flags"><span><b>To check:</b> {r.red_flags.join('; ')}</span></div>}
-      {x.state === 'submitted' && <p className="small muted" data-testid="cand-ai-waiting">Done {t(x.submitted_at)}. The AI&apos;s scores come by themselves within minutes, or later in the day when today&apos;s AI allowance is used.{x.last_error ? ` Last try: ${x.last_error}` : ''}</p>}
-      {(x.state === 'sent' || x.state === 'started') && <p className="small muted">{asked} of {x.questions_total} questions answered. The link works until {t(x.expires_at)}.</p>}
+      {x.state === 'submitted' && <p className="small muted" data-testid="cand-ai-waiting">Done {stop(t(x.submitted_at))} The AI&apos;s scores come by themselves within minutes, or later in the day when today&apos;s AI allowance is used.{x.last_error ? ` Last try: ${x.last_error}` : ''}</p>}
+      {(x.state === 'sent' || x.state === 'started') && <p className="small muted">{asked} of {x.questions_total} questions answered. The link works until {stop(t(x.expires_at))}</p>}
       {x.live_call_at && <p className="small" data-testid="cand-ai-live-sent">Invited to a live call {t(x.live_call_at)}: the booking link went by email.</p>}
       {x.state === 'expired' && !x.live_call_at && <p className="small muted">The link expired {t(x.expires_at)} with {asked} of {x.questions_total} questions answered. Send a new link, or decline.</p>}
       {r && r.topics.length > 0 && <Table<R> order="the score, topic by topic" testId="cand-ai-topics" caption="The AI's scores" rows={r.topics as unknown as R[]} rowKey={(tp) => String(tp.key)} cols={[

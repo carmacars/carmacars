@@ -968,6 +968,10 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
   .table-scroll td:has(> .rv-car):not(#\#) { min-width: 15rem; }
   /* a cell of sentences: the 8rem floor above was stronger than its own 14rem, so a task stood ten lines tall on an iPad */
   .table-scroll :is(td, th).wrap:not(#\#) { min-width: 16rem; }
+  /* REQ-1516: a mark alone in its cell stays one line: at 8rem "No insurance expiry on file" stood four lines tall */
+  .table-scroll td > .adm-flag:only-child { white-space: nowrap; }
+  /* a dense table never wraps a cell of plain words, so a short one (No., Portal) needs no floor: it pushed the last column out of sight */
+  .table-scroll > .adm-table--dense > * > tr > :is(td, th):not(.wrap, .long, :has(> *)):not(#\#) { min-width: 4rem; }
   /* a table wider than its box: the row's buttons stay in view at its right edge, and a shade there says there is more */
   .adm-scroll:not(#\#) { background: linear-gradient(to right, var(--white) 40%, transparent) left / 3rem 100% no-repeat local, linear-gradient(to left, var(--white) 40%, transparent) right / 3rem 100% no-repeat local,
     radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.22), transparent) left / 0.75rem 100% no-repeat, radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.22), transparent) right / 0.75rem 100% no-repeat, var(--white); }
