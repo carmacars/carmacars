@@ -6,6 +6,7 @@ import { WhenField } from '@/ui/inputs';
 import type { ClientComp } from '../types';
 import { t, TRANSFER_METHODS, type OwnerSteps } from './model';
 import { Choice, useLeads, type Msg } from './parts';
+import { stop } from '@/logic/stop';
 
 // web/src/features/sales-leads/OwnerLeadSteps.tsx (REQ-692). An owner lead's three steps. Sales asks the owner by text, or
 // enters what the owner said on the call.
@@ -20,11 +21,11 @@ const stateOf = (k: Step, s: OwnerSteps): string | null => {
   if (!e) return null;
   if (k === 'transfer' && e.method) return TRANSFER_METHODS.find(([v]) => v === e.method)?.[1] ?? e.method;
   // REQ-787: a meeting booked in Meetings (by Sales, or by the owner on their booking page), or cancelled there
-  if (k === 'meeting' && e.cancelled_at) return `Cancelled ${t(e.cancelled_at)}.`;
+  if (k === 'meeting' && e.cancelled_at) return `Cancelled ${stop(t(e.cancelled_at))}`;
   if (k === 'meeting' && e.at && e.meeting_id) return `${t(e.at)}, ${e.mode === 'phone' ? 'phone call' : 'video call'}. Everyone has the calendar invite.`;
-  if (k === 'meeting' && e.link_sent_at && !e.at) return `Booking page emailed ${t(e.link_sent_at)}. Waiting for the owner to pick a time.`;
+  if (k === 'meeting' && e.link_sent_at && !e.at) return `Booking page emailed ${stop(t(e.link_sent_at))} Waiting for the owner to pick a time.`;
   if (e.at) return `${t(e.at)}${e.place ? `, ${e.place}` : ''}`;
-  return e.asked_at ? `Asked by text ${t(e.asked_at)}. Waiting for the answer.` : null;
+  return e.asked_at ? `Asked by text ${stop(t(e.asked_at))} Waiting for the answer.` : null;
 };
 
 export const OwnerLeadSteps: ClientComp<{ lead: string; steps: OwnerSteps; portal?: '/admin' | '/staff' }> = ({ p: { lead, steps, portal = '/staff' }, ctx }) => {

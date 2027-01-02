@@ -105,7 +105,7 @@ export function TollReview({ read, base }: { read: Read; base: '/admin' | '/staf
         <section className="pt-card adm-card" aria-labelledby="tr-sum"><div className="pt-card__head"><h2 className="d4" id="tr-sum">{read.read_number}: {read.authority ?? 'Issuer not read'}</h2>
           <span className={`adm-b ${read.status === 'in_review' ? 'adm-b--amber' : read.status === 'confirmed' ? 'adm-b--dark' : 'adm-b--light'}`}>{read.status === 'in_review' ? 'To check' : read.status === 'confirmed' ? 'Confirmed' : 'Discarded'}</span></div>
           <dl className="pt-dl adm-kv">
-            <div><dt>Read from</dt><dd>{METHOD[read.method] ?? read.method}{read.model ? ` (${read.model}, ${read.neurons} neurons)` : ''}{read.profile_name ? `, profile "${read.profile_name}"` : ''}</dd></div>
+            <div><dt>Read from</dt><dd>{METHOD[read.method] ?? read.method}{read.profile_name ? `, profile "${read.profile_name}"` : ''}</dd></div>
             {read.file_name && <div><dt>File</dt><dd>{read.file_name}</dd></div>}
             {read.statement_number && <div><dt>Statement</dt><dd>{read.statement_number}{read.account_number ? `, account ${read.account_number}` : ''}</dd></div>}
             {read.due_on && <div><dt>Due</dt><dd>{read.due_on}</dd></div>}

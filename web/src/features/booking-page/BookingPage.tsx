@@ -1,4 +1,4 @@
-import { clockTo } from '@/lib/clock';
+import { clockTo, stop } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
 import { CoverPolicyCard } from '@/features/cover-policy/CoverPolicyCard';
@@ -436,7 +436,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {can.cancelForRenter && b.status === 'confirmed' && <Act action="cancel_booking" payload={{ ...P, reason: 'renter_request' }} label="Cancel for the renter" variant="danger" fields={[
           { name: 'channel', label: 'Received by', type: 'select', required: true, options: [['email', 'Email'], ['portal', 'Portal'], ['phone', 'Phone']], value: 'email' },
           { name: 'at', label: 'Received at', type: 'datetime', required: true, value: new Date().toISOString() }, { name: 'note', label: 'Note', type: 'text' }]} refresh={refresh} />}
-        {can.admin && b.status === 'confirmed' && <Act action="cancel_booking" payload={{ ...P, reason: 'carmacars_cancelled', channel: 'email' }} label="Cancel by CarmaCars" variant="danger" fields={[{ name: 'note', label: 'Reason (no vehicle, driver not verifiable, pricing error, other)', type: 'text', required: true }]} refresh={refresh} />}
+        {can.admin && b.status === 'confirmed' && <Act action="cancel_booking" payload={{ ...P, reason: 'carmacars_no_vehicle', channel: 'email' }} label="Cancel by CarmaCars" variant="danger" fields={[{ name: 'note', label: 'Reason (no vehicle, driver not verifiable, pricing error, other)', type: 'text', required: true }]} refresh={refresh} />}
         {/* REQ-293: keep the same price (the default) or adjust it, with the new total previewed */}
         {carOpts && !carOpts.refusal && <CarChange booking={b.id} refresh={refresh} />}
         {can.admin && b.status === 'on_rent' && <Act action="swap_vehicle" payload={P} label="Swap car" fields={[{ name: 'vehicle', label: 'The car the renter moves to', type: 'select', required: true, options: [['', swapCars.length ? 'Choose the car' : 'No car is free right now'], ...swapCars.map((v) => [v.id, `${v.year} ${v.make} ${v.model}${v.plate ? `, ${v.plate}` : ''}`] as [string, string])] }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} refresh={refresh} />}
@@ -798,7 +798,7 @@ function SalesCreditLine({ c, booking, refresh }: { c: SalesCredit; booking: str
         <Act action="sales_claim_decide" payload={{ booking, accept: false }} label="Not theirs" testId="claim-decline" refresh={refresh} done="Claim closed." fields={[{ name: 'reason', label: 'Reason', type: 'text', required: true }]} /></span>}
       {c.price && <span className="adm-sub" data-testid="booking-custom-price">Price typed by hand: {c.price.tax === 'included' ? `${$(c.price.with_tax_cents ?? 0)} tax included (${$(c.price.rental_cents)} before tax)` : `${$(c.price.rental_cents)} plus tax`}, rate sheet {$(c.price.rate_sheet_cents ?? 0)}{c.price.by ? `, by ${c.price.by}` : ''}. {c.price.reason}
         {c.price.flags.length ? <b className="adm-late"> Flagged: {c.price.flags.map((f) => (f === 'below_floor' ? 'under the price floor' : 'past the discount limit')).join(', ')}.</b> : null}
-        {c.price.reviewed_at ? ` Reviewed ${t(c.price.reviewed_at)}.` : ' Clears by itself after 7 days.'}</span>}
+        {c.price.reviewed_at ? ` Reviewed ${stop(t(c.price.reviewed_at))}` : ' Clears by itself after 7 days.'}</span>}
       {c.commissions && c.commissions.length > 0 && <span className="adm-sub" data-testid="booking-commissions">Commission: {c.commissions.map((x) => `${x.name} ${$(x.amount_cents)} (${x.kind === 'commission' ? `${x.rate_bps / 100}%, ${x.status.replace(/_/g, ' ')}` : x.kind})`).join('; ')}
         {c.supply_type === 'program_owner' ? '. Deducted with the kickbacks before Owner Revenue.' : c.supply_type === 'partner' ? '. Paid from CarmaCars\' commission.' : '. A CarmaCars expense.'}</span>}
     </span>

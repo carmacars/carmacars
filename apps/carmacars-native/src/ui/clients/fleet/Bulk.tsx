@@ -2,16 +2,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Linking, Text, View } from 'react-native';
 import { color, space, type } from '@/theme';
-import { Appear, Button, Card, Field, Notice, Wrap } from '@/ui/kit';
+import { Appear, Button, Card, Check, Field, Notice, Wrap } from '@/ui/kit';
 import { useAct } from '../act';
 import type { ClientComp } from '../types';
-import { FUEL_EIGHTHS, actionWords, checkWords, eighthsToPct, flagPills, groupByTime, readyForAll, type Option, type Suggestion } from './web';
+import { FUEL_EIGHTHS, RETURN_SURE, actionWords, checkWords, eighthsToPct, flagPills, groupByTime, isReturnDoubt, readyForAll, type Option, type Suggestion } from './web';
 import { Small, Select } from './parts';
 import { pickPhotos, useFleetUpload, type Picked } from './upload';
 import { UploadList, useUploads, type Kind } from './useUploads';
 
 interface Pick { id: string; file: Picked; at: string | null; weak: boolean; gps: { lat: number; lng: number } | null }
-interface Row { km: string; fuel: string; doneBy: string; checked: boolean; state?: 'working' | 'sent' | 'refused' | 'requested'; msg?: string; why?: string }
+interface Row { km: string; fuel: string; doneBy: string; checked: boolean; state?: 'working' | 'sent' | 'refused' | 'requested'; msg?: string; why?: string; /** REQ-1546: the car is here and the time is right */ here?: boolean }
 
 const TZ = 'America/Toronto';
 const fmt = (iso: string | null | undefined) => (iso ? new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : 'No time on these photos');
@@ -99,7 +99,7 @@ export const Bulk: ClientComp<{ gapMinutes: number; lead?: boolean }> = ({ p }) 
     if (o.needs_record) {
       set(i, { state: 'working', msg: undefined });
       const res = await act('ops', 'handover_record_now', { booking: o.booking_id, kind: o.kind, at: g.mid, odometer_km: r.km || null,
-        fuel_pct: r.fuel === '' ? null : eighthsToPct(Number(r.fuel)), reason: 'Recorded from the photos taken then (catch-up)' });
+        fuel_pct: r.fuel === '' ? null : eighthsToPct(Number(r.fuel)), reason: 'Recorded from the photos taken then (catch-up)', ...(r.here ? { return_confirmed: true } : {}) });
       if (!res.ok) { set(i, { state: 'refused', msg: res.message }); return; }
     }
     queue(i, o);
@@ -112,7 +112,7 @@ export const Bulk: ClientComp<{ gapMinutes: number; lead?: boolean }> = ({ p }) 
     if (!g || !o || (r.why ?? '').trim().length < 5) { set(i, { msg: 'Say why (at least 5 characters).' }); return; }
     set(i, { state: 'working' });
     const res = await act<{ status?: string }>('ops', 'handover_override', { booking: o.booking_id, kind: o.kind, at: g.mid, odometer_km: r.km || null,
-      fuel_pct: r.fuel === '' ? null : eighthsToPct(Number(r.fuel)), reason: r.why });
+      fuel_pct: r.fuel === '' ? null : eighthsToPct(Number(r.fuel)), reason: r.why, ...(r.here ? { return_confirmed: true } : {}) });
     if (!res.ok) { set(i, { state: 'refused', msg: res.message }); return; }
     if (res.data?.status === 'requested') { set(i, { state: 'requested', msg: 'Asked an Admin. Add the photos once it is approved.' }); return; }
     queue(i, o);
@@ -160,7 +160,7 @@ export const Bulk: ClientComp<{ gapMinutes: number; lead?: boolean }> = ({ p }) 
                 <Small>{[o.car, o.renter, `${fmt(o.at)}, ${off(o.minutes_off)}`].filter(Boolean).join(', ')}</Small>
                 {flagPills(o).length ? <Small style={{ color: flagPills(o).some((f) => f.warn) ? color.red : undefined }}>{flagPills(o).map((f) => f.text).join(' · ')}</Small> : null}
                 {s?.check && !done ? <Small testID="op-check-why">{checkWords(s.check_why)}</Small> : null}
-                {opts.length > 1 && !done ? <Select label="Not this one?" testID="op-change" value={String(chosen[g.i] ?? 0)} onChange={(v) => setChosen((c) => ({ ...c, [g.i]: Number(v) }))}
+                {opts.length > 1 && !done ? <Select label="Not this one?" testID="op-change" value={String(chosen[g.i] ?? 0)} onChange={(v) => { setChosen((c) => ({ ...c, [g.i]: Number(v) })); set(g.i, { here: false }); }}
                   options={opts.map((x, k) => [String(k), `${word(x.kind)} of ${x.booking_number}${x.plate ? `, ${x.plate}` : ''}, ${off(x.minutes_off)}`])} /> : null}
                 {!done ? <View>
                   <Field label="Odometer (km)" keyboardType="number-pad" value={r.km} onChangeText={(v) => set(g.i, { km: v.replace(/\D/g, '').slice(0, 7) })} testID="op-km" />
@@ -172,6 +172,9 @@ export const Bulk: ClientComp<{ gapMinutes: number; lead?: boolean }> = ({ p }) 
                 {done ? <Small testID="op-group-sent" style={{ color: color.ok }}>Added: uploading below.</Small>
                   : r.state === 'requested' ? null
                   : needsCheck ? <Button label="I checked: this is the right booking" variant="ghost" onPress={() => set(g.i, { checked: true })} testID="op-checked" />
+                  : r.state === 'refused' && o.needs_record && isReturnDoubt(r.msg ?? '') ? <View>
+                      <Check label={RETURN_SURE} on={!!r.here} onChange={(v) => set(g.i, { here: v })} testID="op-here" />
+                      <Button label={actionWords(o, g.items.length)} disabled={!r.here} hint={r.here ? undefined : 'Tick it first'} onPress={() => void run(g.i)} testID="op-here-go" /></View>
                   : r.state === 'refused' && o.needs_record ? <View>
                       <Field label="Override: why it must be recorded" value={r.why ?? ''} onChangeText={(v) => set(g.i, { why: v })} testID="op-why" />
                       <Button label={p.lead ? 'Override and record' : 'Ask an Admin to override'} onPress={() => void override(g.i)} testID="op-override" /></View>

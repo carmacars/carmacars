@@ -68,9 +68,9 @@ select set_config('app.booking_override', '', false);
 
 -- ---------------------------------------------------------------- 2. the return: the odometer below pickup, an Admin at once
 select test.throws('return: an odometer below pickup is refused as before',
-  format($$select test.rk_do('rk_admin', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'return', 'reason', 'Keys in the drop box', 'odometer_km', 19000))$$, test.b('rkA')), 'lower than at pickup');
+  format($$select test.rk_do('rk_admin', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'return', 'reason', 'Keys in the drop box', 'return_confirmed', true, 'odometer_km', 19000))$$, test.b('rkA')), 'lower than at pickup');
 create temp table rk_r1 as select test.rk_do('rk_admin', 'handover_override', jsonb_build_object('booking', test.b('rkA'), 'kind', 'return',
-  'reason', 'Odometer typed wrong at pickup', 'at', now() - interval '5 minutes', 'odometer_km', 19000)) r;
+  'reason', 'Odometer typed wrong at pickup', 'at', now() - interval '5 minutes', 'return_confirmed', true, 'odometer_km', 19000)) r;
 select test.eq('return: an Admin overrides and records at once: returned, the deposit can be settled',
   (select r ->> 'status' from rk_r1) || '/' || test.st('rkA') || '/' || (select odometer_in_km from bookings where id = test.b('rkA'))
   || '/' || (select checks::text from booking_overrides where booking_id = test.b('rkA') and action = 'return'),

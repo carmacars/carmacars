@@ -6513,6 +6513,17 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['insurer_faxes']['Row']>;
         Relationships: [];
       };
+      insurer_holds: {
+        Row: {
+          booking_id: string;
+          reason: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['insurer_holds']['Row'], 'created_by' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['insurer_holds']['Row']>;
+        Relationships: [];
+      };
       insurer_invoice_versions: {
         Row: {
           id: string;
@@ -19828,7 +19839,6 @@ export type Database = {
       server_partner_wa_answer: { Args: { p_id: string; p_phone: string; p_text: string; p_quoted: boolean }; Returns: Json };
       server_partner_wa_done: { Args: { p_id: string; p_ok: boolean; p_error?: string; p_chat?: string; p_message?: string }; Returns: undefined };
       server_partner_wa_open: { Args: never; Returns: Json };
-      server_wa_relay_linked: { Args: { p_linked: boolean; p_new_link_at?: string }; Returns: undefined };
       server_partner_wa_pending: { Args: never; Returns: Json };
       server_passkey_challenge: { Args: { p_user: string; p_kind: string; p_ip?: string }; Returns: Json };
       server_passkey_challenge_read: { Args: { p_id: string; p_kind: string }; Returns: Json };
@@ -20132,6 +20142,7 @@ export type Database = {
       server_voice_settings: { Args: never; Returns: Json };
       server_voice_use: { Args: { p_user: string; p_cap: number }; Returns: boolean };
       server_voicemail_key: { Args: { p_user: string; p_id: string }; Returns: string };
+      server_wa_relay_linked: { Args: { p_linked: boolean; p_new_link_at?: string }; Returns: undefined };
       server_wa_sender: { Args: { p_from: string }; Returns: string };
       server_wallet_admin_stats: { Args: { p_user: string }; Returns: Json };
       server_wallet_card_state: { Args: { p_serial: string }; Returns: Json };
