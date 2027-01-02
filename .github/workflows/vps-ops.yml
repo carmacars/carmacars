@@ -190,6 +190,11 @@ jobs:
             jq -r '.ladder[] | "| \(.walg_retain_full) / \(.logical_keep_days) | \(.projected_bytes / 1e9 * 100 | floor / 100) GB |"' "$R"
           } >> "$GITHUB_STEP_SUMMARY"
           if jq -e '.plan.over_target' "$R" > /dev/null; then echo "::warning title=plan::even the smallest retention is projected over the target"; fi
+      - name: What writes the log and what takes the disk (read only; sizes, counts and names of tables, functions and jobs)
+        if: inputs.action == 'backup-report'
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < infra/vps/scripts/wal-report.sh
 
   server-backup-copy:
     if: inputs.action == 'server-backup-copy'
