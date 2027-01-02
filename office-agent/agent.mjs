@@ -15,8 +15,9 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ask, Ledger, DEFAULT_MODEL } from './sdk-runner.mjs';
 import { runGuard } from './guardrails.mjs';
-import { forward, handsOff, HOLDING, PAUSED } from './mcp-relay.mjs';
+import { forward, handsOff, holdingFor, isHolding, PAUSED } from './mcp-relay.mjs';
 import { notYourTurn } from './plain-words.mjs';
+import { review } from './review.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = (process.env.CARMA_SITE ?? 'https://carmacars.ca').replace(/\/$/, '');
@@ -154,10 +155,10 @@ async function alertSpend(role, level) {
   catch (e) { log(role, 'spend alert failed:', e.message); }
 }
 
-async function runClaude(role, sys, text, dir, cars = '') {
+async function runClaude(role, sys, text, dir, cars = '', promised = false) {
   // REQ-1217: the connector through the local stdio relay (the SDK's HTTP client did not connect from the server container)
   const mcpServers = { carmacars: { type: 'stdio', command: process.execPath, args: [join(HERE, 'mcp-relay.mjs')],
-    env: { CARMA_CARS: cars, PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '/tmp', CARMA_SITE: SITE, CARMA_RELAY_KEY: KEYS[role], CARMA_RELAY_WRITE: ['-', ...(ROLES[role].write ?? [])].join(','), CARMA_RELAY_LOG: join(process.env.CARMA_STATE_DIR || HERE, 'relay.log'),
+    env: { CARMA_CARS: cars, ...(promised ? { CARMA_PROMISED: '1' } : {}), PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '/tmp', CARMA_SITE: SITE, CARMA_RELAY_KEY: KEYS[role], CARMA_RELAY_WRITE: ['-', ...(ROLES[role].write ?? [])].join(','), CARMA_RELAY_LOG: join(process.env.CARMA_STATE_DIR || HERE, 'relay.log'),
       CARMA_DOWNLOADS: join(STATE, role === 'finance' ? 'downloads' : `downloads-${role}`) } } };
   let reads;
   try { reads = await readTools(role); } catch (e) { return { code: -1, out: '', err: `tools/list: ${e}` }; }
@@ -181,8 +182,10 @@ async function runClaude(role, sys, text, dir, cars = '') {
   return missing && parseResult(first.out).result === 'failed' ? go() : first;
 }
 
-/** REQ-1484: what a summary says when a person has nothing to do: we already wrote, the To do is closed, or somebody else answered. */
-const NOTHING_LEFT = /(?:already (?:texted|wrote|sent|answered|replied) (?:them|this|to them)?[^.]{0,40}(?:today|24 hours|hour|minutes)|already texted this number|one text (?:a|per) (?:day|24 hours)|two (?:texts|messages) a day|to do is already (?:done|cancelled|closed)|somebody here wrote to them|nothing (?:more )?(?:is )?(?:needed|to do))/i;
+/** REQ-1484: what a summary says when a person has nothing to do: we already wrote, the To do is closed, or somebody else answered.
+ *  A daily limit is not here: the site waits it out and tries again (REQ-1538, 7962). */
+const NOTHING_LEFT = /(?:already (?:texted|wrote|sent|answered|replied) (?:them|this|to them)?[^.]{0,40}(?:today|24 hours|hour|minutes)|to do is already (?:done|cancelled|closed)|somebody here wrote to them|nothing (?:more )?(?:is )?(?:needed|to do))/i;
+const DAILY_LIMIT = /24.?hours?|one text (?:a|per) day|two (?:texts|messages) a day|twice (?:today|a day)/i;
 const FOR_A_PERSON = /refund|money back|(?:send|sent|give)[^.]{0,30}\bback\b|collision|crash|smoke|deposit|charg|waiv|lawyer|police|injur|accident|damage|safety|unsafe|brake|call/i;
 /** REQ-1488: tires are changed before the booking, so a swap is nobody's alert. A flat or a tire that is a fault still is. */
 const TIRE_SWAP = /winter t[iy]res?|t[iy]res?[^.]{0,30}(?:swap|chang)|(?:swap|chang)[^.]{0,30}t[iy]res?/i;
@@ -210,7 +213,7 @@ export function parseResult(out) {
     return { result: r.result, summary: String(r.summary ?? '').slice(0, 3900) || 'No summary given.', ...(typeof r.block === 'string' && r.result !== 'done' ? { block: r.block.slice(0, 40) } : {}), ...(r.customer === 'no_answer_needed' ? { noAnswer: true } : {}),
       // REQ-1484: another agent can do it, or nothing is left for anybody: no person is asked
       ...(r.result === 'hand_back' && otherAgent(r) ? { to: otherAgent(r) } : {}),
-      ...(r.result === 'hand_back' && [undefined, 'texts_off', 'other'].includes(r.block) && NOTHING_LEFT.test(String(r.summary ?? '')) && !FOR_A_PERSON.test(String(r.summary ?? '')) ? { result: 'done', block: undefined } : {}),
+      ...(r.result === 'hand_back' && [undefined, 'texts_off', 'other'].includes(r.block) && NOTHING_LEFT.test(String(r.summary ?? '')) && !DAILY_LIMIT.test(String(r.summary ?? '')) && !FOR_A_PERSON.test(String(r.summary ?? '')) ? { result: 'done', block: undefined } : {}),
       ...(r.result === 'hand_back' && TIRE_SWAP.test(String(r.summary ?? '')) && !TIRE_FAULT.test(String(r.summary ?? '')) && !FOR_A_PERSON.test(String(r.summary ?? '')) && !PERSON_BLOCKS.includes(r.block) ? { result: 'done', block: undefined, to: undefined } : {}) };
   } catch { return { result: 'failed', summary: `The agent's RESULT line could not be read: ${m[1].slice(0, 400)}` }; }
 }
@@ -244,11 +247,11 @@ export async function answerAnyway(item, tool, paused = PAUSED) {
   // we wrote or spoke after their last message (REQ-1459)
   if (notYourTurn(th.items) || (th.context?.bookings ?? []).some((b) => handsOff(b.number))) return false;
   // the same words never go out twice in six hours
-  if (said.some((i) => i.dir === 'out' && String(i.body ?? '').includes(HOLDING) && Date.now() - Date.parse(i.at) < 6 * 3_600_000)) return false;
+  if (said.some((i) => i.dir === 'out' && isHolding(i.body) && Date.now() - Date.parse(i.at) < 6 * 3_600_000)) return false;
   for (const b of (th.context?.bookings ?? []).slice(0, 5)) {
     if (KEEP_AWAY.test(JSON.stringify(await tool('get_booking', { booking_number: b.number })))) return false;
   }
-  const a = { convo, body: HOLDING };
+  const a = { convo, body: holdingFor(last.body, { booked: (th.context?.bookings ?? []).length > 0, owner: /^o:/i.test(convo) }) };
   const p = await tool('reply_message', a);
   if (!p.preview_id) return false;
   await tool('reply_message', { ...a, confirm: true, preview_id: p.preview_id });
@@ -298,11 +301,11 @@ async function work(role) {
   const dir = mkdtempSync(join(tmpdir(), `agent-${role}-`));
   try {
     const hb = HANDBOOK ? await site(role, 'handbook').catch(() => ({ text: '' })) : { text: '' };
-    const run = await runClaude(role, system(role, n.label, n.note, hb.text, n.lessons), prompt(n.item, role, n.cars), dir, n.cars);
+    const run = await runClaude(role, system(role, n.label, n.note, hb.text, n.lessons), prompt(n.item, role, n.cars), dir, n.cars, n.item.source === 'routine' && /^Keep a promise to /.test(n.item.title ?? ''));
     const { noAnswer, ...res } = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `The agent stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
     if (!noAnswer) await holding(role, n.item);
-    // REQ-1484: a daily round's summary asks nobody: each thing in it has its own To do
-    if (n.item.source === 'routine' && res.result === 'hand_back') { res.result = 'done'; delete res.block; }
+    // REQ-1484: a daily round's summary asks nobody: each thing in it has its own To do. REQ-1539: one renter who questions what they owe is no summary
+    if (n.item.source === 'routine' && !/^Ask for what is owed/.test(n.item.title ?? '') && res.result === 'hand_back') { res.result = 'done'; delete res.block; }
     await site(role, 'finish', { id: n.item.id, ...res });
     log(role, 'finished', n.item.number, res.result);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -402,7 +405,7 @@ async function main() {
   for (const r of roles) { try { const a = await site(r, 'alive'); log(r, 'signed in as the', a.label, 'agent;', a.enabled ? 'switched on' : 'switched off', `; academy ${a.academy.passed} of ${a.academy.sections}`); } catch (e) { log(r, 'cannot sign in:', e.message); } }
   { const st = LEDGER.status(); log(`model ${MODEL}; credit used this period $${st.spent.toFixed(2)} of $${st.credit}, pause at $${st.limit.toFixed(2)}; today $${st.today.toFixed(2)} of the $${st.dailyCap} daily cap`); }
   if (ACADEMY) { for (const r of roles) { try { await academy(r); } catch (e) { log(r, 'academy error:', e.message); } } return; }
-  let swept = 0;
+  let swept = 0; let reading = null;
   for (;;) {
     let busy = false;
     if (Date.now() - swept >= SWEEP_MS) {
@@ -413,6 +416,13 @@ async function main() {
       }
     }
     for (const r of roles) { try { await learn(r, LEDGER.status()); } catch (e) { if (!/switched off/.test(e.message)) log(r, 'learning failed:', e.message); } }
+    // REQ-1530: beside the work, so no customer waits for it; one role after the other, so each sees what the one before it cost
+    reading ??= (async () => {
+      for (const r of roles) {
+        try { const d = await review(r, LEDGER.status(), { call: site, run: claude }); if (d) log(r, `second reader: ${d.read} conversations read, ${d.found} with a fault`); }
+        catch (e) { if (!/switched off/.test(e.message)) log(r, 'second reader failed:', e.message); }
+      }
+    })().finally(() => { reading = null; });
     for (const r of roles) { try { busy = (await work(r)) || busy; } catch (e) { log(r, 'error:', e.message, e.cause ? `(${e.cause.code ?? e.cause.message ?? e.cause})` : ''); } }
     if (ONCE) return;
     if (!busy) await new Promise((ok) => setTimeout(ok, POLL_MS));

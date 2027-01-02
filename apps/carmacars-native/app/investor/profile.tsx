@@ -35,9 +35,9 @@ export default function InvestorProfile() {
       <Small style={{ marginBottom: space.md }}>{PROFILE.purpose}</Small>
       <Panel title={PROFILE.contact}>
         <Term k={PROFILE.name} v={h.investor.legal_name} />
-        <Term k={PROFILE.email} v={h.investor.email ?? ''} />
-        <Term k={PROFILE.phone} v={h.investor.phone ?? ''} />
-        <Term k={PROFILE.address} v={h.investor.address ?? ''} />
+        <Term k={PROFILE.email} v={h.investor.email || PROFILE.none} />
+        <Term k={PROFILE.phone} v={h.investor.phone || PROFILE.none} />
+        <Term k={PROFILE.address} v={h.investor.address || PROFILE.none} />
         <Term k={PROFILE.bank} v={PROFILE.bankEnding(h.bank_last4)} />
         <Small style={{ marginTop: space.sm }}>{PROFILE.askUs}</Small>
       </Panel>

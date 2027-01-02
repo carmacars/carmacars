@@ -36,6 +36,7 @@ test('each portal words the topics for its people, and shows only the ones that 
   assert.deepEqual(topicsFor('admin').slice(-2), ['leads', 'visitors']);
   assert.deepEqual(topicsFor('staff').slice(-2), ['leads', 'visitors']);
   assert.ok(!topicsFor('field').includes('leads') && !topicsFor('owner').includes('visitors'));
+  assert.ok(topicsFor('field').includes('alerts') && topicsFor('staff', ['alerts', 'handovers']).includes('handovers') && !topicsFor('staff').includes('handovers'), 'REQ-1535: field work rings on the device');
   assert.equal(topicLabel('admin', 'leads').label, 'New leads');
   for (const t of TOPICS) assert.ok(!/[–—]/.test(topicLabel('renter', t).label + topicLabel('renter', t).hint), 'no long dashes');
 });

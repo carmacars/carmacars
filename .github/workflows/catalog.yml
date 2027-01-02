@@ -151,7 +151,11 @@ jobs:
       # 0106: gentle on the database. Staged (COPY over the pooler when the database password is available, else through
       # the Management API), merged 2,000 rows a transaction with a pause and a busy check before each, the trims a
       # make a transaction, the catalog-wide refreshes once at the end. The website keeps the database meanwhile.
+      # REQ-1526 (Jan 1 2027): fueleconomy.gov answered 503 for four days and each day sent a failed run and a self-heal comment.
+      # A source that is down (exit code 75) leaves the live catalog as it is and the next day tries again; it fails only once
+      # the catalog is two weeks past its date.
       - name: Import (production)
+        id: import
         if: steps.due.outputs.mode == 'write'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -164,13 +168,19 @@ jobs:
           if [ -n "$DATABASE_URL" ]; then export DATABASE_URL; else unset DATABASE_URL; fi
           SQL_API_URL=$("$GITHUB_WORKSPACE/scripts/deploy/sb.sh" sql-api-url); export SQL_API_URL
           node --experimental-strip-types --no-warnings scripts/catalog/import.mjs --vpic --nhtsa ${{ steps.extra.outputs.flags }} --write --stats "$RUNNER_TEMP/stats.json" \
-            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" | tee "$RUNNER_TEMP/write.txt"
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" | tee "$RUNNER_TEMP/write.txt" || code=$?
+          if [ "${code:-0}" = 75 ]; then
+            late=$("$GITHUB_WORKSPACE/scripts/deploy/sb.sh" sql "select coalesce((select max(finished_at) from vehicle_catalog_imports where status = 'done'), '-infinity') < now() - make_interval(days => (select vpage_import_every_days from program_settings limit 1) + 14) as late" | jq -r '.[0].late')
+            [ "$late" = false ] || { echo "::error title=catalog::the source is down and the catalog is more than two weeks late"; exit 1; }
+            echo "down=true" >> "$GITHUB_OUTPUT"; echo "::warning title=catalog::the source is down: the live catalog stays, tomorrow tries again"; exit 0
+          fi
+          [ "${code:-0}" = 0 ] || exit "$code"
           echo "::notice title=catalog::$(jq -c 'del(.unmatched, .coverage)' "$RUNNER_TEMP/stats.json")"
           grep -E '^(write|staged|merged|written):' "$RUNNER_TEMP/write.txt" | sed 's/^/::notice title=catalog write::/' || true
       # then the warm-up of the top pages (home, the fleet, each car page: the Worker's post-deploy warm-up, 0102), a
       # little over a minute after the rebuild so every data centre sees the rebuild first (0106)
       - name: Rebuild and warm the public pages
-        if: steps.due.outputs.mode == 'write'
+        if: steps.due.outputs.mode == 'write' && steps.import.outputs.down != 'true'
         continue-on-error: true
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

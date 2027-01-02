@@ -5,6 +5,22 @@ export const DEFAULT_LINE: Record<string, string> = { repair: 'Outsourced repair
 export const STATE_WORDS: Record<string, string> = { draft: 'Draft', sent: 'Sent', partly_paid: 'Partly paid', paid: 'Paid', overdue: 'Overdue', void: 'Void' };
 export const METHODS: ReadonlyArray<readonly [string, string]> = [['cheque', 'Cheque'], ['e_transfer', 'e-Transfer'], ['cash', 'Cash'], ['bank_transfer', 'Bank transfer'], ['other', 'Another way']];
 
+/** REQ-1528: what an invoice can take off a booking's deposit (app.invoice_deposit_state, 7949). */
+export interface DepositOff { held_cents?: number; available_cents?: number; why?: string | null; over?: boolean; held_back_cents?: number; held_back_reason?: string | null }
+/** The deposit typed in the editor, in cents; no booking, no deposit. */
+export const depositCents = (typed: string, booking: string) => (booking.trim() ? Math.max(0, cents(typed) || 0) : 0);
+const cad = (c: number) => (c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** What is said under the deposit field. */
+export function depositNote(s: DepositOff | null, total: number, off: number): string {
+  if (!s) return '';
+  const room = s.available_cents ?? 0;
+  if (off > room) return s.why ?? `Only $${cad(room)} is left to take off.`;
+  if (off > total) return 'This is more than the invoice.';
+  if (!room) return s.why ?? '';
+  const kept = s.held_back_cents ? ` $${cad(s.held_back_cents)} of it is being kept${s.held_back_reason ? ` (${s.held_back_reason.replace(/\.$/, '')})` : ''}.` : '';
+  return `$${cad(room)} can come off.${kept} ${s.over ? 'It comes off when you send the invoice.' : 'The car is not back yet: send the invoice after the return.'}`;
+}
+
 export interface DraftLine { description: string; quantity: string; unit: string; percent: string; base: string; hst: boolean }
 const cents = (s: string) => { const t = s.replace(/[$,\s]/g, ''); return t ? Math.round(Number(t) * 100) : 0; };
 

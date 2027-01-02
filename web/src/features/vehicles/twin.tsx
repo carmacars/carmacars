@@ -14,6 +14,8 @@ import { LeadForm } from './LeadForm';
 import { buyDescriptionOptions, buyTitleOptions, dimRows, dimsFor, dollars, fit, fuelWord, list, priceBasis, ptName, ratingRange, ratingText, rentalFaq, specs, type Spec,
   termDescriptionOptions, termTitleOptions, type TermMode } from './content';
 import { makePage, type MakePage, type ModelPage, toGeneration, tierPage, tiers as getTiers, trimPage, type TrimPage, yearPage, type YearPage, vehicleMeta } from './data';
+import { CarCard } from '@/components/CarCard';
+import { getHub } from '@/features/places/data';
 import { CityBlock, cityFaq, colourFirst, StatsBlock, type Term, type TierPage, type Tiers, vehicleProps } from './deep';
 import { CostBlock, InventoryBlock, productLd, Questions, requestHref, SpecsTable, standIn, VehicleHead, YearsTable } from './parts';
 import { chooseText, writeKit } from '@/features/kit';
@@ -25,7 +27,7 @@ import { termTreeRedirect } from '@/features/places/synonyms';
 import { vehicleDepth } from '@/features/seo/depth-data';
 import { SiteReviews } from '@/features/seo/SiteReviews';
 import { DepthSections, GlanceBand } from '@/features/seo/Depth';
-import { carStats, complaintsByPart, complaintsByYear, headStats, indexStats, makesChart, makeStats, modelsChart, modelStats, SectionChart, yearsChart, type MakeRow } from './figures';
+import { carStats, complaintsByPart, complaintsByYear, headStats, makesChart, makeStats, modelsChart, modelStats, SectionChart, yearsChart, type MakeRow } from './figures';
 import '@/styles/vehicles.css';
 
 // The twins of the vehicle pages (migration 0097): every page of the /cars tree again under /buy (for sale) and under
@@ -233,21 +235,49 @@ function serviceFaq(tw: Twin, name: string, dims: ReturnType<typeof dimsFor>): A
   return q;
 }
 
-/** The term tree's start: /t/<term> lists every make. */
+/** What /t/<term> says (the website and the app): what the service is, its price, our cars for it, its questions and its Toronto page, from the
+ *  term's own record (place_hub), then every make. REQ-1540: it was a list of makes with one line of text, the same for every term. */
+export const termIndexData = cache(async (tree: Tree) => {
+  const term = tree.term!, rental = term.kind === 'rental';
+  const [makes, h, t] = await Promise.all([rpc('vehicle_makes', {}) as unknown as Promise<MakeRow[] | null>, getHub(term.kind, term.slug, 'toronto-on'), getTokens()]);
+  // a term with a written Toronto page has its facts on the province's page
+  const hub = h?.term?.title ? h : h ? await getHub(term.kind, term.slug, 'ontario').then((x) => (x?.term?.title ? x : null)) : null;
+  const local = h?.redirect ?? h?.term?.canonical_path ?? h?.path;
+  const note = hub?.term.intent_note ? fill(hub.term.intent_note, t) : '';
+  // a service with a driver (chauffeur, limo) is on request: our self-drive cars and day rates are not its price
+  const drive = rental && hub?.term.served === 'yes';
+  const cars = drive ? (hub?.cars ?? []).slice(0, 6) : [];
+  const n = hub?.counts?.car_count ?? cars.length, low = drive ? hub?.counts?.min_daily_cents : rental ? null : hub?.service?.from_price_cents;
+  const facts = ([['Our cars', drive && n ? String(n) : ''], [rental ? 'From' : 'Price', low ? (rental ? `${money(low)} a day` : `from ${money(low)}`) : '']] as Array<[string, string]>).filter(([, v]) => v);
+  return { label: term.name, h1: `${term.name} by make and model`, lead: `${note} Choose your make below, then the model and the year: each page has that car's own figures.`.trim(), facts, cars,
+    disclaimer: hub?.disclaimer ?? '', about: hub?.service?.description ? fill(hub.service.description, t) : '', local: local ? { href: local, label: `${term.name} in Toronto` } : null,
+    related: (hub?.related_terms ?? []).slice(0, 8).map((x) => ({ href: x.path, label: x.title })),
+    faq: (hub?.term.faq ?? []).map((q) => ({ question: fill(q.question, t), answer: fill(q.answer, t) })), makes: makes ?? [] };
+});
+
+/** The term tree's start: /t/<term>, the service and every make. */
 export async function TermIndex({ tree }: { tree: Tree }) {
-  const makes = ((await rpc('vehicle_makes', {})) as unknown as MakeRow[] | null) ?? [];
-  const label = tree.term!.name;
-  const trail: Trail = [['Home', '/'], [label]];
+  const [d, labels] = await Promise.all([termIndexData(tree), labelsOf()]);
+  const trail: Trail = [['Home', '/'], [d.label]];
   return (
     <div className="p-vehicle" data-page="term-index">
-      <JsonLd graph={[breadcrumbLd(trail, tree.base)]} />
-      <VehicleHead trail={trail} h1={`${label}: every make, model and year`} lead={`${label} for every car: its own figures from the EPA and NHTSA, by place and colour.`} img="/sample-photos/studio/sedan/grey/lead/CARMACARS.svg" alt="A car in the studio, a representative image" facts={[]} cta={['#h-makes', 'Choose a make']} also={tree.term?.also} />
-      <GlanceBand stats={indexStats(makes)} />
-      <div className="wrap vp-body"><section className="vp-sec" aria-labelledby="h-makes"><h2 className="d3" id="h-makes">Makes</h2>
-        <SectionChart c={makesChart(makes)} />
-        <ul className="chips">{makes.map((m) => <li key={m.slug}><Link prefetch={false} className="chip" href={`${tree.base}/${m.slug}`}>{m.name}</Link></li>)}</ul></section></div>
+      <JsonLd graph={[breadcrumbLd(trail, tree.base), ...(d.faq.length ? [faqLd(d.faq)] : [])]} />
+      <VehicleHead trail={trail} h1={d.h1} lead={d.lead} img="/sample-photos/studio/sedan/grey/lead/CARMACARS.svg" alt="A car in the studio, a representative image" facts={d.facts} cta={['#h-makes', 'Choose a make']} />
+      {d.cars.length > 0 && <section className="section on-grey" aria-labelledby="h-term-cars"><div className="wrap stack"><h2 className="d3" id="h-term-cars">{d.label}: our cars</h2>
+        <ul className="fleet-grid fleet-grid--3">{d.cars.map((x) => <li key={x.slug}><CarCard c={x} labels={labels} /></li>)}</ul></div></section>}
+      <div className="wrap vp-body">
+        {(d.about || d.local || d.disclaimer) && <section className="vp-sec" aria-labelledby="h-term-about"><h2 className="d3" id="h-term-about">{d.label}: about the service</h2>
+          {d.about && <p>{d.about}</p>}
+          {d.disclaimer && <p className="small muted">{d.disclaimer}</p>}
+          {d.local && <p><Link prefetch={false} className="link" href={d.local.href}>{d.local.label}</Link></p>}
+          {d.related.length > 0 && <ul className="chips">{d.related.map((x) => <li key={x.href}><Link prefetch={false} className="chip" href={x.href}>{x.label}</Link></li>)}</ul>}</section>}
+        <section className="vp-sec" aria-labelledby="h-makes"><h2 className="d3" id="h-makes">Makes</h2>
+          <SectionChart c={makesChart(d.makes)} />
+          <ul className="chips">{d.makes.map((m) => <li key={m.slug}><Link prefetch={false} className="chip" href={`${tree.base}/${m.slug}`}>{m.name}</Link></li>)}</ul></section>
+        {d.faq.length > 0 && <Questions items={d.faq} title={`${d.label}: questions`} />}
+      </div>
       {/* r50 hotfix 2: the tracker, owner, chauffeur and rental offers on every search page */}
-      <ServicePromo pageKey={tree.base} />
+      {!d.faq.length && <ServicePromo pageKey={tree.base} />}
     </div>
   );
 }
@@ -317,7 +347,7 @@ export async function TwinView(tw: Twin) {
   return (
     <div className="p-vehicle" data-page={`${tree.term ? `term-${mode}` : 'buy'}-${p.level.replace('_', '-')}`}>
       <JsonLd graph={[breadcrumbLd(trail, path), ...(ld ? [ld] : []), ...(faq.length ? [faqLd(faq)] : [])]} />
-      <VehicleHead trail={trail} h1={h1} lead={lead} img={img} alt={`${full} in the studio, a representative image`} photo={photo} also={tree.term?.also}
+      <VehicleHead trail={trail} h1={h1} lead={lead} img={img} alt={`${full} in the studio, a representative image`} photo={photo}
         cta={mode === 'sale' ? (x.for_sale.length ? ['#h-sale', 'See the cars for sale'] : ['#find', finance ? 'Ask about it' : 'Find me this car']) : svc ? ['#find', 'Request it'] : ['#inventory', 'See cars to rent']} facts={[]} />
       <GlanceBand d={depth} stats={[
         ...(p.level === 'make' ? makeStats((p as MakePage).models) : []), ...(p.level === 'model' ? modelStats((p as ModelPage).years) : []),

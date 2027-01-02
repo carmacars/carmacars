@@ -26,8 +26,9 @@ export default {
     steps(
       ['We check your licence', '{{bring_line}} We can only hand over to you in person.'],
       ['Deposit', '{{deposit_step}}'],
-      ['We walk around the car together', 'We record the odometer, fuel and any marks, with photos. You both sign the condition report.'],
+      ['We walk around the car together', 'We record the odometer, fuel and any marks, with photos. You sign the condition report together.'],
     ),
+    p('You can take the photos of the car yourself when you get it: open your booking and tap **Check in yourself**.'),
     button('Open pickup details', '@booking_pickup'),
     small('If you are running late, call {{support_phone}} so we can tell the person meeting you.'),
   ],

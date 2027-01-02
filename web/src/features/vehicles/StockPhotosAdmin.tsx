@@ -2,6 +2,7 @@ import { Act } from '@/features/admin/Act';
 import { Card, Kv, t } from '@/features/admin/ui';
 import { photoUrl } from '@/lib/photo';
 import { genYears, sizePath, type StockPhoto } from './stock-photos';
+import { stop } from '@/lib/clock';
 
 // Admin > Settings > Vehicle pages, Stock photos (migration 0149): how far the licensed photos reach, every photo by
 // make with its credit, and Hide, Show, Replace (a named Wikimedia Commons file) and Pick again. The seo-photos
@@ -28,7 +29,7 @@ function PhotoRow({ r }: { r: Row }) {
       <div className="stock-row__text">
         <b>{what}</b>{r.generation && r.kind === 'model' ? <span className="muted"> ({r.generation})</span> : null}
         <span className="small">Photo: <a className="link" href={r.source_url} target="_blank" rel="noopener">{r.author}</a>, {r.licence}, {r.source_name || 'Wikimedia Commons'}</span>
-        <span className="xs muted">{STATUS[r.status]}{r.picked_by === 'admin' ? ', chosen by an Admin' : ''}{r.want_file ? `: ${r.want_file}` : ''}{r.note ? `. ${r.note}` : ''}. Checked {t(r.checked_at)}.</span>
+        <span className="xs muted">{STATUS[r.status]}{r.picked_by === 'admin' ? ', chosen by an Admin' : ''}{r.want_file ? `: ${r.want_file}` : ''}{r.note ? `. ${r.note}` : ''}. Checked {stop(t(r.checked_at))}</span>
         <span className="row stock-row__acts">
           {r.status === 'active' || r.status === 'pending' || r.status === 'failed'
             ? <Act action="stock_photo" payload={{ id: r.id, op: 'hide' }} label="Hide" done="Hidden. The page shows the studio drawing." testId={`stock-hide-${r.id}`} />

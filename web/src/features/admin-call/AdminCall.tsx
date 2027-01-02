@@ -1,3 +1,4 @@
+import { stop } from '@/lib/clock';
 import { longClockTo } from '@/lib/clock';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
@@ -50,7 +51,7 @@ export async function AdminCallDeck({ userId, week }: { userId: string; week?: s
       {v.weeks.length > 1 && <p className="small">Other weeks: {/* order: a rota by week */ v.weeks.map((w) => <Link key={w} prefetch={false} className="link" href={`/admin/admin-call?week=${w}`}> {day(w)}</Link>)}</p>}
     </Card>
     {!d ? <p className="small muted" data-testid="ac-empty">The first deck builds itself the day before the call. Build it now to see this week&apos;s.</p> : <>
-      <p className="small muted" data-testid="ac-built">The call of {when(d.call_at)}. Built {when(d.built_at)}. {dec.total ? `${dec.open} of ${dec.total} decisions still open.` : 'No decision waiting.'}</p>
+      <p className="small muted" data-testid="ac-built">The call of {stop(when(d.call_at))} Built {stop(when(d.built_at))} {dec.total ? `${dec.open} of ${dec.total} decisions still open.` : 'No decision waiting.'}</p>
       <nav className="ac-toc" aria-label="Sections of the deck">{d.slides.map((s, i) => <a key={s.key} className="ac-toc__a" href={`#ac-${s.key}`}>{i + 1}. {s.title}{s.items?.some((x) => !x.decision) ? <span className="pt__count">{s.items.filter((x) => !x.decision).length}</span> : null}</a>)}</nav>
       <ol className="th-deck stack" data-testid="ac-deck">{d.slides.map((s, i) => (
         <li key={s.key} id={`ac-${s.key}`} className="pt-card adm-card stack" data-testid={`ac-slide-${s.key}`}>

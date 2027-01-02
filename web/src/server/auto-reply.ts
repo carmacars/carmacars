@@ -42,6 +42,11 @@ export async function whatsappStop(sender: string, text: string): Promise<boolea
   return true;
 }
 
+/** REQ-1536: WhatsApp may hide a person's number (they use a username): there is no conversation to put it in, so a person gets a To do. */
+export async function whatsappNoNumber(text: string, id: string): Promise<void> {
+  await record({ channel: 'whatsapp', sender: `a person whose number WhatsApp hides (message ${id.slice(-8)})`, question: text.slice(0, 1000), answer: '', confident: false, reason: 'their number is hidden, so the site cannot answer: answer in the WhatsApp app' });
+}
+
 /** Answers one question when the site may, or hands it to staff. Never throws: a failure is recorded and nothing is sent. */
 export async function autoReply(channel: Channel, sender: string, question: string, { ownOnly = false }: { ownOnly?: boolean } = {}): Promise<Outcome> {
   const text = question.replace(/\s+/g, ' ').trim().slice(0, 1000);
@@ -71,7 +76,9 @@ export async function autoReply(channel: Channel, sender: string, question: stri
     if (notRenting(text)) return await record({ ...base, answer: '', confident: false, reason: 'about their own car or their own offer, not a rental: an agent answers' });
     const t0 = Date.now();
     const { channelAnswer } = await import('@/server/chat');
-    const c = await channelAnswer(text).catch(() => null);
+    // REQ-1529: what was said on this channel in the last three days: "Jan 9 to 11" after "when is the Mustang free" is about the Mustang
+    const history = (await rpc('server_channel_history', { p: { channel, sender } }, SR).catch(() => [])) as unknown as Array<{ sender: 'visitor' | 'ai'; body: string }>;
+    const c = await channelAnswer(text, Array.isArray(history) ? history : []).catch(() => null);
     if (c) return await record({ ...base, model: c.model, neurons: 0, duration_ms: Date.now() - t0, ok: true, error: null, answer: labelled(c.reply, channel), confident: true, confidence: 1, faq: [] });
     return await record({ ...base, answer: '', confident: false, reason: entries.length ? 'neither the FAQ nor the assistant is sure' : 'no FAQ entry is close to it and the assistant is not sure' });
   } catch (e) {

@@ -1,4 +1,5 @@
 'use client';
+import { stop } from '@/lib/clock';
 import { weekdayDateClockTo } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import Link from '@/components/Link';
@@ -158,7 +159,7 @@ export function TuroPanel({ turo, cars }: { turo: TuroData; cars: Array<{ id: st
       {turo.guest_note && <p className="small muted" data-testid="turo-guest-note">{turo.guest_note}</p>}
       {turo.confirmation && (
         <div className="cs-confirm" role="status" data-testid="gmail-confirmation">
-          <p className="small"><b>Gmail forwarding confirmation</b> received {at(turo.confirmation.received_at)}. Confirmation code: <b className="num">{turo.confirmation.code}</b></p>
+          <p className="small"><b>Gmail forwarding confirmation</b> received {stop(at(turo.confirmation.received_at))} Confirmation code: <b className="num">{turo.confirmation.code}</b></p>
           <p className="small">In Gmail (rent@carmacars.ca), Settings, Forwarding and POP/IMAP: type this code and press Verify{turo.confirmation.url ? <>, or <a className="link" href={turo.confirmation.url} target="_blank" rel="noopener noreferrer">open Gmail&apos;s confirmation link</a></> : ''}.</p>
           <button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => act('turo_confirmation_dismiss', { id: turo.confirmation!.id }, 'Hidden')}>Done, hide this</button>
         </div>

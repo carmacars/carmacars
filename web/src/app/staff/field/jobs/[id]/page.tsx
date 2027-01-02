@@ -59,6 +59,9 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   // the booking's facts: open before the job starts, folded away once the checklist runs
   const facts = (<>
         {b && <details className="fd-more" open={!running || undefined}><summary>Booking {b.booking_number}</summary><dl className="fd-facts">
+          {/* REQ-1537: both legs of the rental, each opening its own job */}
+          {/* order: the check-in, then the check-out; cars: one booking */ (b.legs ?? []).map((l) => <div key={l.leg} data-testid={`job-leg-${l.leg}`}><dt>{l.leg === 'pickup' ? 'Check-in' : 'Check-out'}</dt><dd>{when(l.at)}{l.place ? `, ${l.place}` : ''}{l.done_at ? <b> Done</b> : null}
+            {l.open && l.job && l.job !== id ? <> <Link prefetch={false} className="link" href={`/staff/field/jobs/${l.job}`}>Open the {l.leg === 'pickup' ? 'check-in' : 'check-out'}</Link></> : null}</dd></div>)}
           {b.renter && <div><dt>Renter</dt><dd>{b.renter.name}{b.renter.mobile ? <>, <ContactButtons phone={b.renter.mobile} name={b.renter.name} booking={b.booking_number} look="link" testId="fd-renter-num">{b.renter.mobile}</ContactButtons></> : null}</dd></div>}
           {b.emergency_contact && <div data-testid="job-emergency-contact"><dt>Emergency contact</dt><dd>{b.emergency_contact.name} ({b.emergency_contact.relationship}){b.emergency_contact.phone ? <>, <ContactButtons phone={b.emergency_contact.phone} name={b.emergency_contact.name} booking={b.booking_number} look="link" testId="fd-emergency-num">{b.emergency_contact.phone}</ContactButtons></> : null}</dd></div>}
           {b.card?.last4 && <div><dt>Card on File</dt><dd>{titleCase(b.card.brand ?? 'card')} ending {b.card.last4}</dd></div>}

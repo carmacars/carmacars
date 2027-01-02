@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { emailNotice, isDeposited, isReceivedNotice, parseEtransferNotice } from './etransfer-notice.ts';
 import { judgePrompt, readJudge, type JudgeItem } from './etransfer-judge.ts';
-import { interacSigned } from './interac-dkim.ts';
+import { interacSigned, senderSigned } from './interac-dkim.ts';
 
 test('an Interac deposit email gives the amount, the sender, the message and the reference', () => {
   const n = parseEtransferNotice('INTERAC e-Transfer: Your money has been automatically deposited.',
@@ -67,6 +67,12 @@ test('REQ-1354: Interac\'s signature is accepted; anything changed, forwarded fr
   assert.equal((await interacSigned(signedMail({ extra: ' l=5;' }), dns)).ok, false, 'only a part of the body is signed');
   assert.equal((await interacSigned(`Subject: $99.00\r\n${signedMail()}`, dns)).ok, false, 'a second subject on top');
   assert.equal((await interacSigned(signedMail(), async () => { throw new Error('dns'); })).ok, false);
+});
+
+test('REQ-1545: an insurer\'s figures count only from an email its own domain signed, unchanged', async () => {
+  assert.equal(await senderSigned(signedMail({ from: 'Adjuster <a@payments.interac.ca>', to: 'anyone@example.test' }), dns), true);
+  assert.equal(await senderSigned(signedMail({ from: 'Adjuster <a@insurer.example>' }), dns), false, 'another domain signed it');
+  assert.equal(await senderSigned(signedMail().replace('C1AP9h2kAY3e', 'C1AP9h2kAY3f'), dns), false, 'changed on the way');
 });
 
 test('REQ-1354: only an automatic deposit counts as money in the account', () => {

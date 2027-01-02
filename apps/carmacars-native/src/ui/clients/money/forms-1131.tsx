@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { space, type } from '@/theme';
 import { Button, Check, Field, Notice, Pair, Row } from '@/ui/kit';
@@ -8,7 +8,8 @@ import { putLines } from '@/shared';
 import type { ClientComp } from '../types';
 import { Select, useCall, useRun } from '../booking/parts';
 import { FilePick, wire, type Picked } from '../common/pick';
-import { billTo, linePayload, totals, type DraftLine } from '../../../../../../web/src/features/partner-invoices/model.ts';
+import { useMoneyAct } from './parts';
+import { billTo, depositCents, depositNote, linePayload, totals, type DepositOff, type DraftLine } from '../../../../../../web/src/features/partner-invoices/model.ts';
 import { newHoldCents, type PlacedHold } from '../../../../../../web/src/features/money/deposit-words.ts';
 import { cents as centsOf } from '../../../../../../web/src/features/offers/model.ts';
 
@@ -22,7 +23,7 @@ const dollars = (v: string) => { const n = Math.round(Number(v.replace(/[$,\s]/g
 
 // ---------------------------------------------------------------- InvoiceBuilder (web features/finance/InvoiceBuilder.tsx)
 interface GeneralInvoiceIn { id?: string; to_name?: string | null; to_email?: string | null; to_phone?: string | null; to_address?: string | null; booking_number?: string | null;
-  company_claim_number?: string | null; owner_id?: string | null; vehicle_id?: string | null; due_on?: string | null; notes?: string | null; lines?: Array<{ description: string; quantity: number; unit_cents: number; hst: boolean }> }
+  company_claim_number?: string | null; owner_id?: string | null; vehicle_id?: string | null; due_on?: string | null; notes?: string | null; deposit_cents?: number | null; lines?: Array<{ description: string; quantity: number; unit_cents: number; hst: boolean }> }
 const blank = (): DraftLine => ({ description: '', quantity: '1', unit: '', percent: '', base: '', hst: true });
 const d2 = (c: number | null | undefined) => (c ? (c / 100).toFixed(2) : '');
 
@@ -33,15 +34,29 @@ export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; 
   const [f, setF] = useState({ to_name: inv?.to_name ?? preset.to_name ?? '', to_email: inv?.to_email ?? preset.to_email ?? '', to_phone: inv?.to_phone ?? preset.to_phone ?? '', to_address: inv?.to_address ?? preset.to_address ?? '',
     booking: inv?.booking_number ?? preset.booking ?? '', claim: inv?.company_claim_number ?? preset.claim ?? '', vehicle_id: inv?.vehicle_id ?? preset.vehicle_id ?? '', due_on: inv?.due_on ?? '', notes: inv?.notes ?? '' });
   const [lines, setLines] = useState<DraftLine[]>(() => (inv?.lines?.length ? inv.lines.map((l) => ({ description: l.description, quantity: String(l.quantity), unit: d2(l.unit_cents), percent: '', base: '', hst: l.hst })) : [blank()]));
+  // REQ-1528: the booking's held deposit, taken off when the invoice is sent
+  const { opsread } = useMoneyAct();
+  const [off, setOff] = useState(d2(inv?.deposit_cents));
+  const [dep, setDep] = useState<DepositOff | null>(null);
   // the draft of the first press: pressing again after a refusal to send changes it, never makes another invoice
   const [id, setId] = useState(inv?.id);
   const [msg, setMsg] = useState<Msg>(null);
   const set = (k: keyof typeof f) => (v: string) => setF((s) => (k === 'to_name' ? billTo(s, preset, v) : { ...s, [k]: v }));
   const setLine = (i: number, x: Partial<DraftLine>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...x } : l)));
   const t = totals(lines);
+  const offCents = depositCents(off, f.booking), booking = f.booking.trim();
+  useEffect(() => {
+    let live = true;
+    const h = setTimeout(async () => {
+      const r = booking ? await opsread<DepositOff>('invoices', { deposit_for: booking, invoice: id ?? '' }) : null;
+      if (live) setDep(r?.ok ? r.data : null);
+    }, 300);
+    return () => { live = false; clearTimeout(h); };
+    // opsread is made on every draw
+  }, [booking, id]);
   const save = (send: '' | 'email' | 'link') => run(async () => {
     setMsg(null);
-    const r = await act<{ id: string }>('ops', 'invoice_save', { id, ...f, owner_id: inv?.owner_id ?? preset.owner_id ?? '', lines: lines.map((l) => { const x = linePayload(l); return { description: x.description, quantity: x.quantity, unit_cents: x.unit_cents, hst: x.hst }; }) });
+    const r = await act<{ id: string }>('ops', 'invoice_save', { id, ...f, deposit_cents: offCents, owner_id: inv?.owner_id ?? preset.owner_id ?? '', lines: lines.map((l) => { const x = linePayload(l); return { description: x.description, quantity: x.quantity, unit_cents: x.unit_cents, hst: x.hst }; }) });
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
     setId(r.data.id);
     if (send) {
@@ -75,7 +90,13 @@ export const InvoiceBuilder: ClientComp<{ inv?: GeneralInvoiceIn; base: string; 
         </View>))}
       <Button label="Add a line" variant="outline" size="sm" onPress={() => setLines((ls) => [...ls, blank()])} />
       <Field label="Note on the invoice" value={f.notes} onChangeText={set('notes')} multiline />
-      <View testID="gi-totals"><Pair k="Before HST" v={$(t.subtotal)} /><Pair k="HST" v={$(t.hst)} /><Pair k="Total" v={$(t.total)} strong /></View>
+      {dep?.available_cents || offCents > 0 ? <>
+        <Field label="Take off the deposit ($)" value={off} onChangeText={setOff} keyboardType="decimal-pad" testID="gi-deposit" />
+        <Button label="Use all of it" variant="outline" size="sm" disabled={!dep?.available_cents || !t.total} onPress={() => setOff(d2(Math.min(dep?.available_cents ?? 0, t.total)))} testID="gi-deposit-all" />
+      </> : null}
+      {booking && depositNote(dep, t.total, offCents) ? <Text style={type.small} testID="gi-deposit-note">{depositNote(dep, t.total, offCents)}</Text> : null}
+      <View testID="gi-totals"><Pair k="Before HST" v={$(t.subtotal)} /><Pair k="HST" v={$(t.hst)} /><Pair k="Total" v={$(t.total)} strong />
+        {offCents > 0 ? <><Pair k="Deposit taken off" v={`-${$(offCents)}`} /><Pair k="Left to pay" v={$(Math.max(0, t.total - offCents))} strong /></> : null}</View>
       <Said m={msg} />
       <Button label={pending ? 'Saving' : 'Save the draft'} variant="outline" disabled={pending || !f.to_name.trim()} onPress={() => save('')} />
       <Button label="Save and get the link" variant="outline" disabled={pending || !f.to_name.trim()} onPress={() => save('link')} testID="gi-link" />

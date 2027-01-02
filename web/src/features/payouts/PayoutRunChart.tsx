@@ -30,7 +30,7 @@ export function PayoutRunChart({ data, admin, statementHref }: { data: PayoutRun
   const idle = (o: RunOwner) => !o.to_pay_cents && !o.earned_cents && !o.brought_forward_cents && !o.invoices_cents && !o.other_cents && !o.carried_cents && !o.payout_id;
   const quiet = data.owners.filter(idle);
   return (<>
-    <PageHead title="This run" purpose={`${monthName(data.month)} statements and the pay run, as the site holds them.`} />
+    <PageHead title="This run" purpose={data.month ? `${monthName(data.month)} statements and the pay run, as the site holds them.` : 'Statements and the pay run, as the site holds them.'} />
     <Tiles items={[{ k: 'Total to pay', v: $(data.total_cents) }, { k: 'Owners', v: $(data.owners_cents) }, { k: 'Staff', v: $(data.staff_cents) },
       { k: 'Status', v: data.held ? 'Held' : 'Approved', warn: data.held }]} />
     {admin && data.held && <div className="adm-actions">

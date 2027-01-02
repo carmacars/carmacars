@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { bookingWord } from '@/lib/booking-word';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
@@ -21,7 +22,7 @@ export default async function AdminDepositReview({ params }: { params: Promise<{
   if (!v?.booking_id) notFound();
   const base = `/admin/bookings/${encodeURIComponent(n)}`;
   return (<>
-    <PageHead kicker={<><Link prefetch={false} className="link" href="/admin/deposit-reviews">Deposit reviews</Link> · <Link prefetch={false} className="link" href={base}>{n}</Link></>} title="Deposit review"
+    <PageHead kicker={<><Link prefetch={false} className="link" href="/admin/deposit-reviews">Deposit reviews</Link> · <Link prefetch={false} className="link" href={base}>{bookingWord(n)}</Link></>} title="Deposit review"
       purpose="Fleet checks, then Finance checks. Then bill or release the deposit." />
     <ReviewPage d={v} report={r?.booking_id ? r : null} base={base} tollsHref="/admin/tolls" refresh={[`${base}/deposit-review`, base, '/admin/deposit-reviews']} />
   </>);

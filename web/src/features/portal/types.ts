@@ -23,7 +23,7 @@ export interface Readiness { drivers?: Array<{ name?: string; verified?: boolean
 
 export interface BookingSummary {
   id: string; booking_number: string; status: BookingStatus; booking_type: string; vehicle_id: string; vehicle_year: number; vehicle_make: string; vehicle_model: string; car_code?: string | null;
-  vehicle_colour: string | null; slug: string | null; pickup_at: string; return_at: string; pickup_place: string | null; return_place: string | null;
+  vehicle_colour: string | null; vehicle_plate?: string | null; slug: string | null; pickup_at: string; return_at: string; pickup_place: string | null; return_place: string | null;
   pickup_method: string; return_method: string; billable_days: number; offer_expires_at: string | null; current_offer_version: number | null;
   offer_approved_version: number | null; total_due_at_booking_cents: number; renter_due_at_booking_cents: number; deposit_cents: number;
   hst_at_booking_cents: number; subtotal_at_booking_cents: number; insurer_pays_cents: number; coverage_option: number | null;

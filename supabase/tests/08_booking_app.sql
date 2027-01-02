@@ -8,6 +8,8 @@
 select test.suite('08 booking app');
 -- 0066: winter tires are an add-on offered October to April; this suite prices them on dates all year, so here every month
 update addons set available_months = '{}' where code = 'winter_tire';
+-- REQ-1531 (7954): the cars of these files have no tire record; the rule that needs one is tested in 99_r50h2_winter_tire.sql
+update program_settings set maint_winter_addon_link = false;
 
 -- ------------------------------------------------------------------ helpers and fixture
 create or replace function test.at(p_local text) returns timestamptz
@@ -1087,6 +1089,16 @@ select test.eq('C example 3: booked about 30 hours before start, cancelled 1 hou
 select test.ba_600('c3', 'quin.quest@example.test', 'BA2', test.soon('20 days'), test.soon('23 days'), '{"booking_type": "non_refundable"}');
 select test.eq('C a non-refundable booking ($600 - $60 + HST = $610.20) is never refunded to a renter who cancels',
   app.booking_paid_cents(test.ba('c3')) || '/' || (select test.cx('c3', confirmed_at + interval '1 hour') from bookings where id = test.ba('c3')), '61020/non_refundable:0:0:61020');
+-- REQ-1428 (7982): the refund is already on its way to the card: a cancellation does not ask for it again
+set session_replication_role = replica;
+insert into refunds (booking_id, payment_id, reason, refund_of, amount_cents, status, approved_by, approved_at, note)
+select p.booking_id, p.id, 'carmacars_cancelled', 'rental', p.amount_cents, 'processing', test.id('ba_cs'), now(), 'on its way' from payments p
+ where p.booking_id = test.ba('c3') and p.status = 'succeeded' and p.kind = 'charge' and p.purpose <> 'deposit';
+set session_replication_role = default;
+select test.eq('C a refund on its way to the card is not asked for a second time', (app.preview_cancellation(test.ba('c3'), now(), 'carmacars_no_vehicle') ->> 'refund_cents')::bigint, 0::bigint);
+set session_replication_role = replica;
+delete from refunds where booking_id = test.ba('c3');
+set session_replication_role = default;
 select test.keep('c3:x', app.cancel_booking(test.ba('c3'), test.id('ba_cs'), 'carmacars_no_vehicle', 'The car is in the body shop', 'email'));
 select test.eq('C but when CarmaCars cancels it is refunded in full, and the refund says so',
   (select (v ->> 'tier') || '/' || (v ->> 'refund_cents') from test.out('c3:x') v)

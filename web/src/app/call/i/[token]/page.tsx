@@ -1,3 +1,4 @@
+import { stop } from '@/lib/clock';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
@@ -30,7 +31,7 @@ export default async function GuestCall({ params, searchParams }: { params: Prom
                 <CallRoom join={{ guest: true }} title={`${session.role_title}: ${at(session.starts_at)}`} leaveHref={session.booking_url} /></>
             : <div className="cr-narrow stack">
                 <h1 className="d2">{peek?.first_name ? CAREER.callTitleName(peek.first_name) : CAREER.callTitle}</h1>
-                {peek?.starts_at && <p data-testid="guest-when">{peek.role_title}: {at(peek.starts_at)}.</p>}
+                {peek?.starts_at && <p data-testid="guest-when">{peek.role_title}: {stop(at(peek.starts_at))}</p>}
                 {sp.e && <p className="alert alert--error" role="alert" data-testid="guest-error"><span>{WORDS[sp.e] ?? WORDS.not_found}</span></p>}
                 {!sp.e && !ok && <p className="alert alert--error" role="alert"><span>{WORDS.not_found}</span></p>}
                 {!sp.e && peek && peek.state !== 'open' && <p className="alert alert--warn" role="status" data-testid="guest-state"><span>{WORDS[peek.state]}{peek.state === 'early' && peek.opens_at ? CAREER.opensAt(at(peek.opens_at)) : ''}</span></p>}

@@ -53,10 +53,24 @@ const sm = (await get('/sitemap.xml')).body;
 const smUrls = [];
 const placeSample = new Set(); let placeCount = 0;
 if (/<sitemapindex/.test(sm)) {
-  const parts = [...sm.matchAll(/<sitemap><loc>([^<]+)<\/loc>(?:<lastmod>([^<]+)<\/lastmod>)?<\/sitemap>/g)];
+  const partsOf = (x) => [...x.matchAll(/<sitemap><loc>([^<]+)<\/loc>(?:<lastmod>([^<]+)<\/lastmod>)?<\/sitemap>/g)];
+  const parts = partsOf(sm);
+  // REQ-1540: the files of the indexes after the first (robots.txt names them); of a long one an even sample is read
+  const later = [];
+  for (const [, u] of robots.matchAll(/^Sitemap: (\S+\/sitemap-index-\d+\.xml)$/gm)) {
+    const r = await get(new URL(u).pathname);
+    if (r.status !== 200) { bad('sitemap', `${u} answers ${r.status}`); continue; }
+    later.push(...partsOf(r.body));
+  }
+  const step = Math.max(1, Math.ceil(later.length / 400));
+  const laterAll = new Set(later);
+  const laterRead = new Set(later.filter((_, i) => i % step === 0));
+  const twice = [...parts, ...later].map(([, l]) => l).filter((l, i, a) => a.indexOf(l) !== i && a.length < 5000);
+  if (twice.length) bad('sitemap', `${twice[0]} is listed twice in the indexes`);
+  parts.push(...later);
   report.sitemapParts = parts.map((m) => m[1]);
   if (parts.filter(([, l]) => !/sitemap-places-/.test(l)).length < 4) bad('sitemap', `index lists ${parts.length} parts (want pages, cars, landing, guides)`);
-  if (parts.length > 50000) bad('sitemap', `index lists ${parts.length} files (Google reads 50,000 at most)`);
+  if (parts.length - later.length > 50000) bad('sitemap', `the first index lists ${parts.length - later.length} files (Google reads 50,000 at most)`);
   // the term trees (/t/<term>, 0097) mirror the renting tree file for file: every file name is checked against it, and of
   // each term's tree the makes and the first place and colour file are read (the rest are the same addresses under
   // another prefix); every other file is read whole
@@ -66,7 +80,9 @@ if (/<sitemapindex/.test(sm)) {
   const splitT = (n) => { for (let i = n.indexOf('-', 2); i > 0; i = n.indexOf('-', i + 1)) if (rentFiles.has(n.slice(i + 1))) return [n.slice(2, i), n.slice(i + 1)]; return null; };
   for (const n of names.filter((x) => x.startsWith('t-'))) { const m = splitT(n); if (!m) bad('sitemap', `${n} has no renting twin`); else termTrees.set(m[0], [...(termTrees.get(m[0]) ?? []), m[1]]); }
   report.termTrees = termTrees.size;
-  for (const [, loc, lastmod] of parts) {
+  for (const entry of parts) {
+    const [, loc, lastmod] = entry;
+    if (laterAll.has(entry) && !laterRead.has(entry)) continue;
     if (lastmod && Number.isNaN(Date.parse(lastmod))) bad('sitemap', `${loc} has an unreadable lastmod`);
     const tn = /\/sitemap-vehicles-(t-[a-z0-9-]+)\.xml$/.exec(loc);
     const tb = tn ? splitT(tn[1])?.[1] : null;
@@ -254,11 +270,13 @@ for (const p of [...new Set([...auditPaths, ...extra, ...cars, ...hubs, ...landi
   const programmatic = vehiclePaths.has(p) || heavy(p) || /^\/(car-rental|detailing|body-shop|buy)\/[^/]+\/[^/]+$/.test(p) || placeSample.has(p);
   if (programmatic) {
     const kit = /<div class="kit-text"[^>]*>([\s\S]*?)<\/div>/.exec(h)?.[1];
-    // the year-in-place pages (REQ-678) carry their text in depth sections, not in a kit-text block: count the words of the main text
-    const mainText = /^\/cars\/[^/]+\/[^/]+\/\d{4}\/[^/]+$/.test(p) ? decode((/<main\b[\s\S]*?<\/main>/.exec(h)?.[0] ?? '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ')) : '';
+    // the year-in-place pages (REQ-678), the renting and owning pages and a search term's first page carry their text in depth sections, not in a kit-text block: count the words of the
+    // main text without the lists of links and the cards for our other services. A term's first page is a list of makes: 40 words of its own
+    const mainText = /^\/cars\/[^/]+\/[^/]+\/\d{4}\/[^/]+$|^\/rent-vs-own\/|^\/t\/[^/]+$/.test(p) ? decode((/<main\b[\s\S]*?<\/main>/.exec(h)?.[0] ?? '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<ul class="chips"[\s\S]*?<\/ul>|<section[^>]*aria-labelledby="h-services"[\s\S]*?<\/section>/g, '').replace(/<[^>]+>/g, ' ')) : '';
     const words = kit ? decode(kit.replace(/<[^>]+>/g, ' ')).split(/\s+/).filter(Boolean).length : mainText.split(/\s+/).filter(Boolean).length;
     rec.kitWords = words;
-    if (words < 200) bad(p, `programmatic page with ${words} words of kit text (want 200 or more)`);
+    const want = /^\/t\/[^/]+$/.test(p) ? 40 : 200;
+    if (words < want) bad(p, `programmatic page with ${words} words of kit text (want ${want} or more)`);
   }
   rec.links = [...h.matchAll(/<a\b[^>]*\bhref="([^"#?]+)/g)].map((m) => m[1].replace(SITE, '').replace(BASE, ''));
 }

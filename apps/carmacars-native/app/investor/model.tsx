@@ -4,7 +4,7 @@ import { EXAMPLE_AMOUNTS, FILE_PATHS, FOOTNOTES, MINE_STATE, MODEL, MODEL_TABS, 
   type MineSummary, type ModelTerms } from '@/logic/investor';
 import { color, font, space, type } from '@/theme';
 import { Button, Chip, Notice, Screen, Small, Wrap } from '@/ui/kit';
-import { Gate, Panel, RowCards, Stat, Tabs, useFile, useInvestor } from '@/ui/investor';
+import { Gate, Panel, RowCards, Stat, Stats, Tabs, useFile, useInvestor } from '@/ui/investor';
 import { FundACar, InvestmentCalculator, TextLink } from '@/ui/investor-sheets';
 
 // Live sheets (app/investor/model/page.tsx, features/investor-model/View.tsx): the investor's own investment from their
@@ -52,15 +52,15 @@ function Mine({ m, go, setReinvest }: { m: Model; go: (to: string) => void; setR
   );
   return (
     <View testID="model-mine">
-      <View style={{ gap: space.sm, marginBottom: space.md }}>
-        <Stat ink label={MODEL.invested} value={mine.investedCents} sub={mine.principalCents !== mine.investedCents ? MODEL.paidIn(cents(mine.principalCents)) : terms.legal_name} testID="mine-invested" />
+      <Stats style={{ marginBottom: space.md }}>
+        <Stat dark label={MODEL.invested} value={mine.investedCents} sub={mine.principalCents !== mine.investedCents ? MODEL.paidIn(cents(mine.principalCents)) : terms.legal_name} testID="mine-invested" />
         <Stat label={MODEL.start} value={mine.startDate ? longDate(mine.startDate) : MODEL.notSet} sub={MODEL.startSub} />
         <Stat label={MODEL.yearly} value={mine.yearlyBps !== null ? `${+(mine.yearlyBps / 100).toFixed(2)}%` : MODEL.notSet} sub={MODEL.yearlySub} />
         <Stat label={MODEL.lockupEnds} value={mine.lockupEnd ? longDate(mine.lockupEnd) : MODEL.notSet} sub={mine.lockupEnd && mine.lockupEnd > terms.today ? MODEL.lockupWaiting : MODEL.earning} />
         <Stat label={MODEL.payouts} value={mine.payoutsMadeCents} sub={`${MODEL.payments(mine.payoutsMadeCount)}${mine.reinvestedCents ? MODEL.reinvestedAlso(cents(mine.reinvestedCents)) : ''}`} testID="mine-paid" />
         <Stat label={mine.next?.mode === 'reinvest' ? MODEL.nextReturn : MODEL.nextPayout} value={mine.next ? mine.next.cents : MODEL.notYet} testID="mine-next"
           sub={mine.next ? MODEL.nextSub(mine.next.estimated, mine.next.mode === 'reinvest', longDate(mine.next.date)) : MODEL.afterLockup} />
-      </View>
+      </Stats>
       <Panel title={MODEL.schedule(mine.rows.length)}>
         <Small style={{ marginBottom: space.sm }}>{MODEL.scheduleLead}</Small>
         <Text style={[type.label, { marginBottom: space.xs }]}>{MODEL.monthsAhead}</Text>

@@ -228,7 +228,7 @@ async function popupsDuringCall(page: Page, sql: ReturnType<typeof db>, me: { id
     // the row of that same alert
     await expect(page.getByTestId('alerts-bell-count')).toHaveText(/^[1-9]/); // an Admin also gets the alerts of what other tests do meanwhile
     await page.goto(`${me.base}/alerts`, { waitUntil: 'networkidle' });
-    await expect(page.getByTestId('alerts-feed').getByText(title)).toBeVisible();
+    await expect(page.getByTestId('alerts-feed').getByText(title).first()).toBeVisible(); // sent again above when another test's alert took its place
   } finally {
     await sql`update phone_activity a set started_at = now() - interval '40 minutes', ended_at = now() - interval '35 minutes' from phone_threads t where t.id = a.thread_id and a.kind = 'call' and a.ended_at is null and t.number = ${from}`;
   }

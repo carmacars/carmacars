@@ -42,11 +42,16 @@ test('every Admin and staff page is a page an alert may open (app.alert_routes)'
   const { readdirSync, readFileSync } = await import('node:fs');
   const { join } = await import('node:path');
   // @ts-expect-error a plain .mjs script
-  const { pageRoutes } = await import('../../../scripts/alert-routes.mjs');
+  const { pageRoutes, staffPageFns } = await import('../../../scripts/alert-routes.mjs');
   const root = join(process.cwd(), process.cwd().endsWith('web') ? '..' : '.');
   const dir = join(root, 'supabase/migrations');
-  const sql = readdirSync(dir).filter((f: string) => f.endsWith('.sql')).map((f: string) => readFileSync(join(dir, f), 'utf8')).filter((s: string) => s.includes('app.alert_routes()'));
+  const all = readdirSync(dir).filter((f: string) => f.endsWith('.sql')).sort().map((f: string) => readFileSync(join(dir, f), 'utf8'));
+  const sql = all.filter((s: string) => s.includes('app.alert_routes()'));
   const listed = new Set(sql.flatMap((s: string) => [...s.matchAll(/'(\^\/[^']*)'/g)].map((m) => m[1])));
   const missing = (pageRoutes(join(root, 'web/src/app')) as string[]).filter((r) => !listed.has(r));
   assert.deepEqual(missing, [], 'add these pages to app.alert_routes in a new migration (see 7534)');
+  // REQ-1529 (7950): who may open each staff page, so an alert never opens one its reader is refused ("This page has moved")
+  const fns = all.filter((s: string) => s.includes('function app.staff_page_fns(')).at(-1) ?? '';
+  const gates = (staffPageFns(join(root, 'web/src/app')) as Array<[string, string[]]>).map(([r, f]) => `('${r}', '{${f.join(',')}}')`);
+  assert.deepEqual(gates.filter((g) => !fns.includes(g)), [], 'these staff pages changed who may open them: redefine app.staff_page_fns in a new migration (node web/scripts/alert-routes.mjs --staff)');
 });
