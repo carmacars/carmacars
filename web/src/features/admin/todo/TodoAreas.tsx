@@ -1,12 +1,13 @@
 'use client';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { CarFilterBar, useCarFilter } from '@/features/car-picker/CarFilter';
+import { linesShown } from './shows';
 import type { Area, When } from './area';
 
 // Admin > To do in areas (REQ-817): a filter by urgency with counts, then one folding section per area. The most
 // urgent area (and the one holding booking requests) starts open; the rest start closed with their counts on the heading. The lines themselves come from the
 // server (Prompts), so every button keeps working as before.
-export interface AreaSection { area: Area; label: string; counts: Record<When, number>; summary: string; open: boolean; lines: Array<{ key: string; when: When; cars: string[]; node: ReactNode }> }
+export interface AreaSection { area: Area; label: string; counts: Record<When, number>; summary: string; open: boolean; shows: number; lines: Array<{ key: string; when: When; cars: string[]; node: ReactNode }> }
 const WHEN_LABEL: Array<['all' | When, string]> = [['all', 'All'], [1, 'Now'], [2, 'Today'], [3, 'When you can']];
 
 /** The sections with only the lines whose cars pass. The cars are numbered over all lines in order, as useCarFilter got them. */
@@ -31,6 +32,7 @@ export function TodoAreas({ sections: every }: { sections: AreaSection[] }) {
   const sections = useMemo(() => withCars(every, keeps), [every, keeps]);
   const [when, setWhen] = useState<'all' | When>('all');
   const [open, setOpen] = useState<Record<string, boolean>>(() => Object.fromEntries(sections.filter((s) => s.open).map((s) => [s.area, true])));
+  const [all, setAll] = useState<Record<string, boolean>>({});
   const total = (w: 'all' | When) => sections.reduce((n, s) => n + (w === 'all' ? s.lines.length : s.counts[w]), 0);
   const shown = sections.map((s) => ({ ...s, lines: s.lines.filter((l) => when === 'all' || l.when === when) })).filter((s) => s.lines.length > 0);
   return (
@@ -46,7 +48,8 @@ export function TodoAreas({ sections: every }: { sections: AreaSection[] }) {
           onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; if (when === 'all' && o !== !!open[s.area]) setOpen((x) => ({ ...x, [s.area]: o })); }}>
           <summary className="td-area__head"><span className="td-area__label">{s.label}</span><span className={`td-area__count${s.counts[1] ? ' is-now' : ''}`}>{s.lines.length}</span>
             <span className="td-area__sub small muted">{s.summary}</span></summary>
-          <ol className="gd-list">{s.lines.map((l) => <Fragment key={l.key}>{l.node}</Fragment>)}</ol>
+          <ol className="gd-list">{linesShown(s.lines, s.shows, !!all[s.area]).map((l) => <Fragment key={l.key}>{l.node}</Fragment>)}</ol>
+          {linesShown(s.lines, s.shows, !!all[s.area]).length < s.lines.length && <p className="td-area__more"><button type="button" className="btn btn--ghost btn--sm" onClick={() => setAll((x) => ({ ...x, [s.area]: true }))} data-testid={`todo-more-${s.area}`}>Show {s.lines.length - s.shows} more</button></p>}
         </details>))}
     </div>
   );
