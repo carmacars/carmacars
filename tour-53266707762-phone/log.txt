@@ -14,3 +14,18 @@ typing-renter-1-upright: the box was at {"x":179.00000509619713,"y":810.49999937
   the app heard: will show at 546, a field false; did show at 546, a field true; keyboard away; keyboard away; will show at 546, a field true; did show at 546, a field true
 typing-renter-2-upright: the box was at {"y":810.5000184476376,"ok":true,"x":179.00000509619713}, is at {"x":179.00000509619713,"ok":true,"y":516.4999879300594} of 874
   the app heard: keyboard away; keyboard away; will show at 546, a field false; will show at 546, a field false; did show at 546, a field true; did show at 546, a field true
+typing-renter-3-upright: the box was at {"x":201,"y":659.6666495005289,"ok":true}, is at {"ok":true,"x":201,"y":488.66664950052893} of 874
+  the app heard: keyboard away; keyboard away; keyboard away; keyboard away; will show at 546, a field false; will show at 546, a field false; did show at 546, a field true; did show at 546, a field true
+renter: signed in
+08:27:17 renter 1/12 /more
+08:28:08 renter 2/12 /trips
+08:28:25 renter 3/12 /trip/S-00001/chat
+08:28:51 renter 4/12 /chat
+08:29:16 renter 5/12 /trip/S-00001
+08:29:36 renter 6/12 /cars
+08:30:34 renter 7/12 /account/profile
+08:31:17 renter 8/12 /account/rewards
+08:31:43 renter 9/12 /trip/S-00001/pay
+08:32:08 renter 10/12 /trip/S-00001/sign
+08:32:31 renter 11/12 /trip/S-00001/check-in
+08:32:52 renter 12/12 /account/documents
