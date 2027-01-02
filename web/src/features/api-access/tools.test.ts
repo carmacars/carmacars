@@ -710,7 +710,7 @@ test('REQ-1492, REQ-1493: no message tells a renter not to drive, says the car i
   for (const [why, list] of held) for (const body of list) assert.match((await go(body)) ?? 'sent', why, body);
   const fine = ["Please don't drive over the 200 km a day limit.", "Please don't drive it off road or out of Canada.", "Don't let anyone else drive it.", 'Never drive without your licence.', 'It is fine to drive to Ottawa.', 'You are okay to drive it to Quebec.',
     'Do you still want winter tires?', 'Let us know if you have any questions.', 'Please send a photo of your licence.', "What's wrong with the payment link is fixed.", 'We fix the headlight today. What time can you come by?',
-    'Is the Jetta still the one you want?', 'Free parking is right here. Drive safely!', 'You can keep it until Monday at 5 pm.',
+    'Is the Jetta still the one you want?', 'Parking is included. Drive safely!', 'You can keep it until Monday at 5 pm.',
     'Please send photos of the dashboard showing the km and fuel at pickup.', 'Take a photo of the fuel light and odometer when you return it.', 'Please send pictures of all four tires at pickup.', "Please don't drive away until the pickup photos are done.",
     'Never drive on Highway 407 unless you have a transponder.', 'Please keep the car parked in a safe place overnight.', 'You are good to drive once the agreement is signed.', "Don't drive it to the US.", "Please don't drive it for Uber."];
   for (const body of fine) assert.equal(await go(body), null, body);
@@ -759,7 +759,7 @@ test('REQ-1469: money is chased once a day, unless the amount is new or they hav
   assert.match(chased!, /One money reminder a day/, 'an email already asked');
 });
 
-test('REQ-1550: a message never calls a car, a date or a time free; no-charge words stay', () => {
-  for (const s of ['The Civic is free on Saturday.', 'Which cars are free for your dates?', 'Your Tesla Model 3 is free', 'Is the Malibu free?', 'Both are free', 'busy lists the days the car is not free', 'Delivery is booked and the car is free']) assert.match(plainWords(s) ?? '', /REQ-1550/, s);
-  for (const s of ['Delivery is free.', 'Delivery to the airport is free for your dates', 'Tolls are free on that road', 'You have a free rental day.', 'The Civic is available on Saturday.']) assert.doesNotMatch(plainWords(s) ?? '', /REQ-1550/, s);
+test('REQ-1550: a message never says "free", in any sense', () => {
+  for (const s of ['The Civic is free on Saturday.', 'Which cars are free for your dates?', 'Both are free', 'Delivery is free.', 'Tolls are free on that road', 'You have a free rental day.', 'Feel free to call.']) assert.match(plainWords(s) ?? '', /REQ-1550/, s);
+  for (const s of ['The Civic is available on Saturday.', 'Delivery is included, at no charge.', 'See carmacars.ca/free-delivery']) assert.doesNotMatch(plainWords(s) ?? '', /REQ-1550/, s);
 });
