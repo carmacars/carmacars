@@ -7,7 +7,7 @@ import { LATER, openWords, type Ask } from './model';
 // One question of an agent (8011, REQ-1559), as a person answers it: who it is about, what happened, what the agent would do,
 // the answers to tap, room to type another, and the exact record (REQ-1560). The full-screen page on the website, the page an
 // alert opens and the phone app all draw this one part, with the portals' own Act buttons, so a tap works the same everywhere.
-export function AskCard({ q, base, refresh, onRecord, titleId }: { q: Ask; base: '/admin' | '/staff'; refresh: string[]; /** the full-screen page steps aside while the record is open */ onRecord?: () => void; titleId?: string }) {
+export function AskCard({ q, refresh, onRecord, titleId }: { q: Ask; refresh: string[]; /** the full-screen page steps aside while the record is open */ onRecord?: () => void; titleId?: string }) {
   return (
     <div className="ask" data-testid="ask-card">
       <p className="ask__who"><b>{q.agent_name || q.agent || 'An agent'} needs your answer</b>{q.who ? <> about <b>{q.who}</b></> : null}</p>

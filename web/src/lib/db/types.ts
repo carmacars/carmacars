@@ -529,8 +529,9 @@ export type Database = {
           question_id: string;
           user_id: string;
           until: string;
+          put_off_at: string;
         };
-        Insert: Insert<Database['public']['Tables']['agent_question_snoozes']['Row'], never>;
+        Insert: Insert<Database['public']['Tables']['agent_question_snoozes']['Row'], 'put_off_at'>;
         Update: Partial<Database['public']['Tables']['agent_question_snoozes']['Row']>;
         Relationships: [];
       };

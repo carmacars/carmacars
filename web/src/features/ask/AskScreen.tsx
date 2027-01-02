@@ -30,7 +30,7 @@ function busyNow(self: HTMLDialogElement | null): boolean {
 /** An answer being typed on the question's own page: it is never taken away. */
 const typed = (self: HTMLDialogElement | null): boolean => [...(self?.querySelectorAll<HTMLTextAreaElement>('dialog[open] textarea') ?? [])].some((t) => t.value.trim() !== '');
 
-export function AskScreen({ base, quiet = false, topic }: { base: '/admin' | '/staff'; quiet?: boolean; topic?: string | null }) {
+export function AskScreen({ quiet = false, topic }: { quiet?: boolean; topic?: string | null }) {
   const router = useRouter();
   const [list, setList] = useState<Ask[]>([]);
   const [now, setNow] = useState(0);
@@ -38,7 +38,7 @@ export function AskScreen({ base, quiet = false, topic }: { base: '/admin' | '/s
   const [aside, setAside] = useState<string[]>([]);
   const [want, setWant] = useState<string | null>(null);   // "Answer" pressed on the line: it opens during a call too
   const [shown, setShown] = useState<Ask | null>(null);    // the one on screen, kept while it is open
-  const [late, setLate] = useState<Ask | null>(null);      // settled by somebody else while an answer was typed here
+  const [late, setLate] = useState<Ask | null>(null);      // settled elsewhere while an answer was typed here
   const [note, setNote] = useState<string | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const cur = useRef<Ask | null>(null);
@@ -56,7 +56,7 @@ export function AskScreen({ base, quiet = false, topic }: { base: '/admin' | '/s
     const said = was ? askOutcome(questions, was.id, at) : null;
     if (was && said) {
       const q = questions.find((x) => x.id === was.id);
-      const keep = typed(dlg.current) && !q?.mine && !q?.off_until;
+      const keep = typed(dlg.current) && !q?.off_until;
       // nothing follows on the screen: the line shows on the page below
       const more = keep || askView(questions, at, { busy: false, aside: [], onPage: false }).mode !== 'none';
       if (keep) setLate(was);
@@ -75,8 +75,9 @@ export function AskScreen({ base, quiet = false, topic }: { base: '/admin' | '/s
     const t = setInterval(() => { if (due()) void load(); }, EVERY_MS);
     // an answer or a refusal of the buttons (Act): read again
     const again = () => { if (cur.current) void load(); };
-    window.addEventListener('cc:progress', again); window.addEventListener('cc:error', again);
-    return () => { clearTimeout(first); clearInterval(t); window.removeEventListener('cc:progress', again); window.removeEventListener('cc:error', again); };
+    const sent = () => { setLate(null); again(); };   // what was typed here went through
+    window.addEventListener('cc:progress', sent); window.addEventListener('cc:error', again);
+    return () => { clearTimeout(first); clearInterval(t); window.removeEventListener('cc:progress', sent); window.removeEventListener('cc:error', again); };
   }, [load, quiet]);
   const any = list.length > 0;
   useEffect(() => {
@@ -125,7 +126,7 @@ export function AskScreen({ base, quiet = false, topic }: { base: '/admin' | '/s
         {q && <div className="ask-full__in">
           {note && <p className="ask__note" role="status" data-testid="ask-note">{note}{late && <> <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setLate(null); setNote(null); }}>Close</button></>}</p>}
           {!late && view.more > 0 && <p className="small muted">{view.more} more after this one</p>}
-          <AskCard key={q.id} q={q} base={base} refresh={[]} titleId="ask-t" onRecord={() => putAside(q.id)} />
+          <AskCard key={q.id} q={q} refresh={[]} titleId="ask-t" onRecord={() => putAside(q.id)} />
         </div>}
       </dialog>
       {mode === 'bar' && q && (

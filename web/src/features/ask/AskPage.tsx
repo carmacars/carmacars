@@ -11,7 +11,7 @@ export async function AskPage({ userId, aal, q, base, path }: { userId: string; 
   const open = list.filter((x) => x.status === 'open');
   const it = open.find((x) => x.id === q);
   const next = open.find((x) => !x.off_until);
-  if (it) return <AskCard q={it} base={base} refresh={[path]} />;
+  if (it) return <AskCard q={it} refresh={[path]} />;
   return (
     <div className="ask" data-testid="ask-none">
       <h1 className="ask__title">{q ? 'This one is settled' : 'No agent needs you now'}</h1>
