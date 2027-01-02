@@ -524,6 +524,17 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['agent_lessons']['Row']>;
         Relationships: [];
       };
+      agent_question_snoozes: {
+        Row: {
+          question_id: string;
+          user_id: string;
+          until: string;
+          put_off_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['agent_question_snoozes']['Row'], 'put_off_at'>;
+        Update: Partial<Database['public']['Tables']['agent_question_snoozes']['Row']>;
+        Relationships: [];
+      };
       agent_questions: {
         Row: {
           id: string;
@@ -877,6 +888,16 @@ export type Database = {
         };
         Insert: Insert<Database['public']['Tables']['airwallex_sweeps']['Row'], 'id' | 'ran_at' | 'checked' | 'recorded' | 'flagged' | 'error'>;
         Update: Partial<Database['public']['Tables']['airwallex_sweeps']['Row']>;
+        Relationships: [];
+      };
+      alert_page_reasons: {
+        Row: {
+          kind: string;
+          code: string;
+          why: string;
+        };
+        Insert: Insert<Database['public']['Tables']['alert_page_reasons']['Row'], never>;
+        Update: Partial<Database['public']['Tables']['alert_page_reasons']['Row']>;
         Relationships: [];
       };
       api_calls: {

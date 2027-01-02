@@ -34,6 +34,7 @@ import { SoundAlerts } from '@/features/sounds/SoundAlerts';
 import { AlertPulse } from '@/features/motion/AlertPulse';
 import { LivePortal } from '@/features/live/realtime/LiveRefresh';
 import { liveTokens } from '@/server/live';
+import { AskScreen } from '@/features/ask/AskScreen';
 import { CallerPopup } from '@/features/caller/CallerPopup';
 // r44 (2790): calls in the browser: the phone bar on every page (incoming calls ring here, calls placed show here)
 import { VoiceDock } from '@/features/phone/VoiceDock';
@@ -79,7 +80,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <AdminNav counts={counts} />
           </aside>
         ) : <div />}
-        <div className="adm__main">{gate?.admin && user ? <GuideBanner portal="admin" userId={user.id} /> : null}{gate?.admin && user ? <HelpStuckHelp portal="admin" /> : null}{gate?.admin && user ? <FilterFormUse /> : null}{gate?.admin && user ? <PushInvite portal="admin" home="/admin" userId={user.id} /> : null}{gate?.admin && user ? <CallerPopup portal="admin" quiet={Boolean(viewing)} topic={live.calls} /> : null}{gate?.admin && user ? <VoiceDock quiet={Boolean(viewing)} dialer /> : null}{gate?.admin ? <HubBar hubs={ADMIN_HUBS} sections={ADMIN_SECTIONS} counts={{ '/admin/listings': counts.rowListings ?? 0, '/admin/applications': counts.rowApplications ?? 0, '/admin/tolls': counts.rowTolls ?? 0,
+        <div className="adm__main">{gate?.admin && user ? <GuideBanner portal="admin" userId={user.id} /> : null}{gate?.admin && user ? <HelpStuckHelp portal="admin" /> : null}{gate?.admin && user ? <FilterFormUse /> : null}{gate?.admin && user ? <PushInvite portal="admin" home="/admin" userId={user.id} /> : null}{gate?.admin && user ? <AskScreen quiet={Boolean(viewing)} topic={live.me} /> : null}{gate?.admin && user ? <CallerPopup portal="admin" quiet={Boolean(viewing)} topic={live.calls} /> : null}{gate?.admin && user ? <VoiceDock quiet={Boolean(viewing)} dialer /> : null}{gate?.admin ? <HubBar hubs={ADMIN_HUBS} sections={ADMIN_SECTIONS} counts={{ '/admin/listings': counts.rowListings ?? 0, '/admin/applications': counts.rowApplications ?? 0, '/admin/tolls': counts.rowTolls ?? 0,
           '/admin/owner-money?tab=invoices': counts.rowStatements ?? 0, '/admin/owner-money?tab=statements': counts.rowStatements ?? 0, '/admin/money?tab=day': counts.rowRefunds ?? 0 }} /> : null}{gate?.admin && user ? <VoiceEnhancer /> : null}<RevampScope list={REVAMP_ADMIN}><SortPrefs saved={sorts}>{children}</SortPrefs></RevampScope></div>
       </div>
       {/* REQ-1370: photos still on their way. In the portals only: in the root layout every public page carried it */}<Extra><UploadTray /></Extra>

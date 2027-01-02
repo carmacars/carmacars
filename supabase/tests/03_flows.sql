@@ -598,7 +598,9 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             -- the sort a person chose for a list (7558, REQ-1336): a screen preference; no money, pricing or status
                             'list_sorts',
                             -- the milestones already told (7865, REQ-1467): counts and times written by app.job_milestones; no money, pricing or status
-                            'milestone_hits')
+                            'milestone_hits',
+                            -- a question put off by one person (8012, REQ-1560): until when; the question and its answer are audited
+                            'agent_question_snoozes')
       and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'audit_' || c.relname)), null::text);
 select test.eq('A a new rate card is logged',
   (select count(*) > 0 from audit_log where entity_table = 'rate_cards' and action = 'INSERT' and after ->> 'daily_rate_cents' = '10000'), true);

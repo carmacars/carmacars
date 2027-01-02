@@ -538,13 +538,14 @@ select test.eq('payment pages: not due again within the day, due the next day', 
 select test.eq('payment pages: an unread page is no alert yet', public.server_payment_page_record('{"changed": [], "unread": ["/pay/check did not answer"]}')::text
   || '/' || (select count(*) from app_events e where e.payload ->> 'rule' = 'payment_page_changed'), 'false/0');
 select public.server_payment_page_record('{"changed": ["/pay/check: a script from https://evil.example.test/x.js"], "unread": []}');
-select test.eq('payment pages: a changed script alerts the Admins at once', (select count(*)::text from app_events e where e.payload ->> 'rule' = 'payment_page_changed'), '1');
+select test.eq('payment pages: a changed script alerts the Admins at once, and the alert opens its To do', (select count(*)::text || ' ' || bool_and(exists (select 1 from tasks t where t.id = e.entity_id and t.detail like '%evil.example.test%')) from app_events e where e.payload ->> 'rule' = 'payment_page_changed'), '1 true');
 select public.server_payment_page_record('{"changed": ["/pay/check: a script from https://evil.example.test/x.js"], "unread": []}');
 select test.eq('payment pages: the same day''s next check does not alert again', (select count(*)::text from app_events e where e.payload ->> 'rule' = 'payment_page_changed'), '1');
 select test.eq('payment pages: a script file keeps its content under its name', public.server_payment_page_record('{"files": {"/_next/static/chunks/a.js": "aa"}}')::text
   || '/' || public.server_payment_page_record('{"files": {"/_next/static/chunks/a.js": "aa", "/_next/static/chunks/b.js": "bb"}}') || '/' || public.server_payment_page_record('{"files": {"/_next/static/chunks/a.js": "cc"}}'), 'true/true/false');
 select test.eq('payment pages: a new script file needs a new release', public.server_payment_page_record('{"release": "r1", "files": {"/_next/static/chunks/a.js": "aa"}}')::text
   || '/' || public.server_payment_page_record('{"release": "r1", "files": {"/_next/static/chunks/a.js": "aa", "/_next/static/chunks/n.js": "nn"}}') || '/' || public.server_payment_page_record('{"release": "r2", "files": {"/_next/static/chunks/n.js": "nn"}}'), 'true/false/true');
+select test.eq('payment pages: a good check closes its To do', (select count(*)::integer from tasks where task_type = 'payment_page_changed' and status = 'open'), 0);
 update payment_page_checks set created_at = created_at - interval '3 days';
 select public.server_payment_page_record('{"changed": [], "unread": ["/pay/check did not answer"]}');
 select test.eq('payment pages: two days without a good check is an alert', (select count(*)::text from app_events e where e.payload ->> 'rule' = 'payment_page_changed'), '2');
@@ -1601,16 +1602,17 @@ begin
   perform test.ok(p_kind || ': ' || p_told || ' is told', exists (select 1 from notifications n where n.user_id = test.id(p_told) and n.id <> all (v_ids)));
   if p_path is not null then
     perform test.ok(p_kind || ': the notice opens ' || p_path, exists (select 1 from notifications n where n.user_id = test.id(p_told) and n.id <> all (v_ids)
-      and app.alert_path_for(n.user_id, n.url, n.code, n.entity, n.entity_id, n.event_id) like p_path || '%'));
+      and app.alert_path_for(n.user_id, n.url, n.code, n.entity, n.entity_id, n.event_id) like p_path || '%'),
+      (select string_agg(app.alert_path_for(n.user_id, n.url, n.code, n.entity, n.entity_id, n.event_id), ' ') from notifications n where n.user_id = test.id(p_told) and n.id <> all (v_ids)));
   end if;
 end $$;
 
-select pg_temp.rq('name change', $$select app.name_change_request(test.id('rq1338_f1'), '{"requested_name": "Rq Newname", "reason": "Married in May"}')$$, 'rq1338_admin', '/admin/settings/staff');
+select pg_temp.rq('name change', $$select app.name_change_request(test.id('rq1338_f1'), '{"requested_name": "Rq Newname", "reason": "Married in May"}')$$, 'rq1338_admin', '/admin?todo=');
 select pg_temp.rq('name change declined', $$select app.name_change_decide(test.id('rq1338_admin'), jsonb_build_object('id', (select id from name_change_requests where user_id = test.id('rq1338_f1')), 'decision', 'decline', 'note', 'Send the certificate'))$$, 'rq1338_f1', '/staff/field/profile');
 select test.ok('the answer carries the reason', exists (select 1 from notifications where user_id = test.id('rq1338_f1') and title like 'Declined: Name change%' and body like 'Send the certificate%'));
-select pg_temp.rq('commission', $$select app.commission_request_make(test.id('rq1338_mgr'), jsonb_build_object('member', test.id('rq1338_sales'), 'percent', 12, 'reason', 'Strong month'))$$, 'rq1338_admin', '/admin/commission-requests');
+select pg_temp.rq('commission', $$select app.commission_request_make(test.id('rq1338_mgr'), jsonb_build_object('member', test.id('rq1338_sales'), 'percent', 12, 'reason', 'Strong month'))$$, 'rq1338_admin', '/admin?todo=');
 select pg_temp.rq('commission declined', $$select app.commission_request_decide(test.id('rq1338_admin'), jsonb_build_object('id', (select id from commission_requests where member_id = test.id('rq1338_sales')), 'approve', false, 'note', 'Not yet'))$$, 'rq1338_mgr', '/staff/team/commission');
-select pg_temp.rq('owner commission', $$select app.sales_owner_commission_request(test.id('rq1338_sales'), jsonb_build_object('owner_id', test.id('owner:rq1338_o'), 'kind', 'flat', 'amount_cents', 10000))$$, 'rq1338_admin', '/admin/money/commissions?tab=owners');
+select pg_temp.rq('owner commission', $$select app.sales_owner_commission_request(test.id('rq1338_sales'), jsonb_build_object('owner_id', test.id('owner:rq1338_o'), 'kind', 'flat', 'amount_cents', 10000))$$, 'rq1338_admin', '/admin?todo=');
 select pg_temp.rq('owner commission declined', $$select app.owner_recruit_decide(test.id('rq1338_admin'), jsonb_build_object('id', (select id from owner_recruit_requests where owner_id = test.id('owner:rq1338_o')), 'decision', 'decline', 'note', 'Too high'))$$, 'rq1338_sales', '/staff/owners');
 select pg_temp.rq('a lead''s phone', $$select app.lead_phone_ask(test.id('rq1338_sales'), jsonb_build_object('lead', test.id('lead:rq1338')))$$, 'rq1338_admin', '/admin/sales-leads/');
 select pg_temp.rq('deposit waiver', $$select app.deposit_waive_request(test.id('rq1338_cs'), '{"booking": "RQ1338-1", "reason": "Repeat renter"}')$$, 'rq1338_admin', '/admin/bookings/RQ1338-1');
@@ -1643,7 +1645,7 @@ select test.eq('...and the urgent email is queued', (select count(*)::integer fr
 select pg_temp.rq('a To do answered', $$select app.complete_task((select id from tasks where title = 'Rq1338 order key tags'), test.id('rq1338_admin'), 'Ordered', false)$$, 'rq1338_cs', '/staff/tasks/');
 select pg_temp.rq('sourcing claim', $$select app.offer_sales_choice_pre2360(test.id('rq1338_sales'), test.id('booking:RQ1338-1'), 'sourced')$$, 'rq1338_admin', '/admin/bookings/RQ1338-1');
 select pg_temp.rq('sourcing claim declined', $$select app.sales_claim_decide(test.id('rq1338_admin'), '{"booking": "RQ1338-1", "accept": false, "reason": "Web lead"}')$$, 'rq1338_sales');
-select pg_temp.rq('pay details', $$select app.staff_payout_submit(test.id('rq1338_f1'), '{"method": "e_transfer", "account_holder": "Rq F", "email": "rq1338_pay@example.test"}')$$, 'rq1338_admin', '/admin/settings/staff');
+select pg_temp.rq('pay details', $$select app.staff_payout_submit(test.id('rq1338_f1'), '{"method": "e_transfer", "account_holder": "Rq F", "email": "rq1338_pay@example.test"}')$$, 'rq1338_admin', '/admin/settings/staff?pay=');
 select test.ok('pay details wait on Staff', public.door(test.id('rq1338_admin'), 'aal2', 'admin_read', 'staff_payout_waiting', '{}')::text like '%' || (select id from staff_payout_accounts where user_id = test.id('rq1338_f1')) || '%');
 select test.throws('pay details: staff cannot read the list', $$select public.door(test.id('rq1338_fin'), 'aal2', 'admin_read', 'staff_payout_waiting', '{}')$$, '');
 select pg_temp.rq('pay details verified', $$select public.door(test.id('rq1338_admin'), 'aal2', 'admin_do', 'staff_payout_verify', jsonb_build_object('id', (select id from staff_payout_accounts where user_id = test.id('rq1338_f1')), 'method', 'Called them'))$$, 'rq1338_f1');
@@ -1654,10 +1656,10 @@ select pg_temp.rq('expense', $$insert into field_spends (id, staff_id, kind, spe
 select pg_temp.rq('field report of a ticket', $$select app.field_report(test.id('rq1338_f1'), jsonb_build_object('vehicle', test.id('vehicle:RQ1338A'), 'what', 'ticket_or_toll', 'details', 'Parking ticket on the glass'))$$, 'rq1338_fin', '/staff/tasks/');
 select pg_temp.rq('field report of lost property', $$select app.field_report(test.id('rq1338_f1'), jsonb_build_object('vehicle', test.id('vehicle:RQ1338A'), 'what', 'lost_property', 'details', 'Sunglasses in the back seat'))$$, 'rq1338_cs', '/staff/tasks/');
 select pg_temp.rq('a job with a problem', $$select app.raise_task(p_type => 'field_job_problem', p_title => 'Problem: car', p_vehicle => test.id('vehicle:RQ1338A'), p_created_by => test.id('rq1338_f1'))$$, 'rq1338_fleet', '/staff/tasks/');
-select pg_temp.rq('onboarding', $$update staff_profiles set onboarding_exempt = false, onboarding_approved_at = null where user_id = test.id('rq1338_f2'); select app.staff_onboarding_ask(test.id('rq1338_f2'))$$, 'rq1338_fleet');
+select pg_temp.rq('onboarding', $$update staff_profiles set onboarding_exempt = false, onboarding_approved_at = null where user_id = test.id('rq1338_f2'); select app.staff_onboarding_ask(test.id('rq1338_f2'))$$, 'rq1338_fleet', '/staff/fleet?approve=');
 select pg_temp.rq('bug that blocks work', $$select app.bug_report_create(test.id('rq1338_cs'), '{"happened": "The page did not load when I pressed the save button", "severity": "blocks_work", "page_path": "/staff"}')$$, 'rq1338_admin', '/admin/bug-reports/');
 select pg_temp.rq('account deletion', $$select public.server_request_account_deletion(test.id('rq1338_f2'), 'Leaving')$$, 'rq1338_admin');
-select test.eq('an account deletion a staff member asks for opens the To do, not the home page', (select string_agg(distinct app.alert_path_for(n.user_id, n.url, n.code, n.entity, n.entity_id, n.event_id), ' ') from notifications n where n.entity = 'account_deletion' and n.user_id = test.id('rq1338_admin')), '/admin/tasks?queue=admin');
+select test.eq('an account deletion a staff member asks for opens the To do, not the home page', (select string_agg(distinct app.alert_path_for(n.user_id, n.url, n.code, n.entity, n.entity_id, n.event_id), ' ') from notifications n where n.entity = 'account_deletion' and n.user_id = test.id('rq1338_admin'))::text, '/admin?todo=' || (select id from tasks where task_type = 'account_deletion' order by created_at desc limit 1));
 select test.eq('nobody is told of their own request', (select count(*)::integer from notifications n join app_events e on e.id = n.event_id
   where e.payload ->> 'rule' = 'staff_request' and e.payload ->> 'by' = n.user_id::text), 0);
 -- a queue with no active member goes to the Admins
@@ -2454,6 +2456,35 @@ select pg_temp.ask('p:rq1559h@1', 'rq1559 CC-99160 dates', 'Which dates?', '{"fo
 update bookings set status = 'declined' where booking_number = 'CC-99160';
 select app.agent_questions_sweep(now());
 select test.eq('the booking ended: the question goes away', (select status || ':' || ended_why from pg_temp.q('Move CC-99160 by a day?')), 'ended:The booking ended');
+
+-- 8012 (REQ-1560): the same questions over the whole screen: who reads one, putting it off, the first answer, its page
+select test.suite('99 req1560 full-screen question (8012)');
+create function pg_temp.full(p_user text, p_title text) returns boolean language sql as $$
+  select exists (select 1 from jsonb_array_elements(app.door(test.id(p_user), 'aal2', 'ops_read', 'ask_list', '{}')) q where q ->> 'title' = p_title and q ->> 'status' = 'open' and q -> 'off_until' = 'null'::jsonb) $$;
+select pg_temp.ask('p:rq1560a@1', 'rq1560 clean', 'Is it clean?', '{"for":"field","question":"Is the black car clean?","options":[{"label":"Yes"},{"label":"No"}]}');
+select test.ok('the page is for an Admin and the field person asked, nobody else', pg_temp.full('rq1538_admin', 'Is the black car clean?') and pg_temp.full('rq1559_field', 'Is the black car clean?') and not pg_temp.full('rq1559_field2', 'Is the black car clean?'));
+select test.ok('an answered question never opens it', not pg_temp.full('rq1538_admin', 'Is the silver car in the back unit?'));
+select app.door(test.id('rq1538_admin'), 'aal2', 'ops_do', 'ask_later', jsonb_build_object('id', (pg_temp.q('Is the black car clean?')).id, 'for', '2h'));
+select test.ok('put off: hidden for that person only', not pg_temp.full('rq1538_admin', 'Is the black car clean?') and pg_temp.full('rq1559_field', 'Is the black car clean?'));
+update agent_questions set needed_by = now() - interval '1 minute' where title = 'Is the black car clean?';
+update agent_question_snoozes set put_off_at = now() - interval '1 hour' where question_id = (pg_temp.q('Is the black car clean?')).id;
+select test.ok('it is back once its answer is needed', pg_temp.full('rq1538_admin', 'Is the black car clean?'));
+select app.door(test.id('rq1538_admin'), 'aal2', 'ops_do', 'ask_later', jsonb_build_object('id', (pg_temp.q('Is the black car clean?')).id, 'for', '30m'));
+select test.ok('put off again after that time: it waits', not pg_temp.full('rq1538_admin', 'Is the black car clean?'));
+select test.throws('nobody puts off a question they may not read', format($$select app.door(%L, 'aal2', 'ops_do', 'ask_later', '{"id": "%s"}')$$, test.id('rq1559_field2'), (pg_temp.q('Is the black car clean?')).id), 'settled already');
+create function pg_temp.held(p_title text) returns text language sql as $$
+  select string_agg(distinct coalesce(app.alert_over(jsonb_populate_record(e, jsonb_build_object('created_at', now() - interval '1 hour')), now()), 'goes'), ' | ') from app_events e where e.entity = 'agent_questions' and e.entity_id = (pg_temp.q(p_title)).id $$;
+select test.eq('a held alert about an open question goes', pg_temp.held('Is the black car clean?'), 'goes');
+select test.throws('an empty answer is refused', format($$select app.door(%L, 'aal2', 'ops_do', 'ask_answer', '{"id": "%s", "text": " "}')$$, test.id('rq1559_field'), (pg_temp.q('Is the black car clean?')).id), 'Tap an answer');
+select app.door(test.id('rq1559_field'), 'aal2', 'ops_do', 'ask_answer', jsonb_build_object('id', (pg_temp.q('Is the black car clean?')).id, 'key', 'o1'));
+select test.ok('answered: gone for everybody', not pg_temp.full('rq1538_admin', 'Is the black car clean?') and not pg_temp.full('rq1559_field', 'Is the black car clean?'));
+select test.eq('and its alert, if it was held, no longer goes', pg_temp.held('Is the black car clean?'), 'the question was answered');
+select test.eq('a screen that showed it can say who answered', (select (q ->> 'mine') || ':' || (q ->> 'answer_text') || ':' || (q ->> 'answered_by' <> '')::text from jsonb_array_elements(app.door(test.id('rq1538_admin'), 'aal2', 'ops_read', 'ask_list', '{}')) q where q ->> 'title' = 'Is the black car clean?'), 'false:Yes:true');
+select test.throws('a second answer is told who was first', format($$select app.door(%L, 'aal2', 'ops_do', 'ask_answer', '{"id": "%s", "key": "o2"}')$$, test.id('rq1538_admin'), (pg_temp.q('Is the black car clean?')).id), 'answered this first');
+select test.eq('its alert opens the page', app.alert_target(test.id('rq1538_admin'), true, false, 'agent_questions', (pg_temp.q('Is the black car clean?')).id) || ' ' || app.alert_target(test.id('rq1559_field'), false, true, 'agent_questions', (pg_temp.q('Is the black car clean?')).id),
+  '/admin/ask?q=' || (pg_temp.q('Is the black car clean?')).id || ' /staff/field/ask?q=' || (pg_temp.q('Is the black car clean?')).id);
+select test.ok('and its button opens the record, not the page again', (select x ->> 'url' not like '%/ask?q=%' from jsonb_array_elements(public.server_agent_questions(test.id('rq1538_admin'))) x where x ->> 'title' = 'Keep the old price for CC-99159?'));
+update agent_escalations set status = 'cancelled' where status = 'queued';
 
 -- ================================================================ REQ-1564 (8023): five agents that finish their job
 update agent_escalations set status = 'cancelled' where status in ('queued', 'running');

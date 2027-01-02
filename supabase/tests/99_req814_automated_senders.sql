@@ -170,6 +170,11 @@ select app.inbound_email_store('{"message_id":"<cyy-1@x>","from":"later.cyy@exam
 select app.inbound_email_store('{"message_id":"<cyy-3@x>","from":"adjuster@insurer.example.test","subject":"RE: Rental Replacement - Claim # 046586209","received_at":"2026-12-06T15:00:00Z"}');
 select app.inbound_email_store('{"message_id":"<cyy-4@x>","from":"adjuster@insurer.example.test","subject":"Invoice 10465862091","received_at":"2026-12-06T16:00:00Z"}');
 select app.inbound_email_store('{"message_id":"<cyy-2@x>","from":"applicant-1@indeedemail.com","subject":"My application","received_at":"2026-12-02T16:00:00Z"}');
+-- REQ-1529 (8005): an alert about a waiting email opens that email; its words only for who may see it in the list
+select test.mk_user('c999_cs', 'va', 'cs');
+select test.eq('REQ-1529: customer service opens a waiting email, not hiring mail; an Admin opens both; the page shows the email alone',
+  (select string_agg(app.may_open_inbound(test.id(u), (select id from inbound_emails where from_address = f limit 1))::text, ' ' order by o) from (values (1, 'c999_cs', 'later.cyy@example.test'), (2, 'c999_cs', 'applicant-1@indeedemail.com'), (3, 'c999_admin', 'applicant-1@indeedemail.com')) x(o, u, f))
+  || ' ' || (app.comms_unmatched(test.id('c999_admin'), jsonb_build_object('email', (select id from inbound_emails where from_address = 'later.cyy@example.test' limit 1))) #>> '{one,from}'), 'true false true later.cyy@example.test');
 select test.ok('an email that is not hiring mail shows on the list', app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'emails' @> '[{"from":"later.cyy@example.test"}]');
 select test.ok('hiring mail never shows on the list', not (app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'emails' @> '[{"from":"applicant-1@indeedemail.com"}]'));
 select test.ok('the stranger number shows on the list first', app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'threads' @> '[{"number":"+14165550883"}]');

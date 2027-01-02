@@ -40,3 +40,8 @@ export const dayWords = (day: string | null | undefined): string => day && /^\d{
   ? new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(`${day}T12:00:00Z`)).replace(/ /g, '\u00a0') : day ?? '';
 /** A licence number on one line: its hyphens do not break. */
 export const oneLine = (s: string | null | undefined): string => (s ?? '').replace(/-/g, '\u2011');
+
+/** A new damage's name: after the highest one on the report, older damage included, so it never takes an older one's place. */
+export const nextDamage = (ds: Array<{ label: string }>): string => `D${Math.max(0, ...ds.map((x) => Number(/^D(\d+)$/.exec(x.label)?.[1] ?? 0))) + 1}`;
+/** Where its close-up stands on the report: 20 for D1. It follows the name, not the order on the screen. */
+export const closeupSeq = (label: string): number => 19 + Number(/^D(\d+)$/.exec(label)?.[1] ?? 20);
