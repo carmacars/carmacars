@@ -63,7 +63,7 @@ begin
   return r;
 end $$;
 create temp table req653 as
-  select x.code, x.entity, x.entity_id, x.user_id, app.alert_path_for(x.user_id, x.url, x.code, x.entity, x.entity_id, x.event_id) as p
+  select x.code, x.entity, x.entity_id, x.event_id, x.user_id, app.alert_path_for(x.user_id, x.url, x.code, x.entity, x.entity_id, x.event_id) as p
     from (select distinct on (n.code, n.entity) n.* from notifications n join notification_catalogue c on c.code = n.code
            where c.audience like 'staff%' order by n.code, n.entity, n.created_at desc) x;
 select test.ok('REQ-653: the earlier suites raised many kinds of staff alert', (select count(*) from req653) >= 50);
@@ -74,10 +74,21 @@ select test.eq('REQ-653: no alert about a record opens a home page',
     where p in ('/admin', '/staff', '/staff/field') and app.alert_entity_kind(entity) in ('booking', 'record')
       and pg_temp.rec_exists(entity, entity_id) and not (entity in ('user', 'users', 'staff') and entity_id = user_id)), null);
 -- REQ-1529 (7950): nor a bare list: the alert names its record, so the tap opens that record
-select test.eq('REQ-1529: no alert about a record opens a bare list',
-  (select string_agg(code || ' ' || entity || ' ' || p, ', ' order by code) from req653
-    where app.alert_entity_kind(entity) in ('booking', 'record') and p !~ '[?#]' and app.alert_route_static(p)
-      and p !~ '^/staff/field' and pg_temp.rec_exists(entity, entity_id) and not (entity in ('user', 'users', 'staff') and entity_id = user_id)), null);
+-- (8005: nor the same list with a tab), unless the alert says why it is about a whole page (the column opens)
+select test.eq('REQ-1529: an alert about a record opens that record: give it a page in app.alert_target, or a reason in opens',
+  (select string_agg(r.code || ' ' || coalesce(e.payload ->> 'rule', '') || ' ' || r.entity || ' ' || p, ', ' order by r.code) from req653 r left join app_events e on e.id = r.event_id
+    join notification_catalogue c on c.code = r.code and not exists (select 1 from alert_page_reasons x where x.kind = 'code' and x.code = c.code) left join staff_alert_rules a on a.rule = e.payload ->> 'rule'
+    where not exists (select 1 from alert_page_reasons x where x.kind = 'rule' and x.code = a.rule) and not app.alert_link_exact(p) and p !~ '^/staff/field' and app.staff_may_open(r.user_id, coalesce(app.alert_target(r.user_id, p like '/admin%', false, r.entity, r.entity_id, null, null), p))
+      and pg_temp.rec_exists(r.entity, r.entity_id) and not (r.entity in ('user', 'users', 'staff') and r.entity_id = r.user_id)), null);
+-- 8005: in the source: an alert that names no record links to one thing, or its rule says why it opens a whole page
+select test.eq('REQ-1529: an alert raised without a record has an exact link or a reason in alert_page_reasons',
+  (select string_agg(distinct x.fn || ' ' || m[1], ', ') from (select p.proname fn, pg_get_functiondef(p.oid) d from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('app', 'public') and p.prokind = 'f') x
+    cross join lateral regexp_split_to_table(x.d, 'staff_alert\(') with ordinality s(part, i) cross join lateral regexp_matches(s.part, '^\s*''([a-z_0-9]+)''\s*,\s*''[a-z_]+''\s*,\s*null\s*,') m
+    join staff_alert_rules r on r.rule = m[1] and not exists (select 1 from alert_page_reasons x where x.kind = 'rule' and x.code = r.rule)
+   where i > 1 and coalesce(substring(s.part from '''path_admin'',\s*(''/[^;]{0,60})'), '') !~ '^''/[^'']*([?&][a-z]+=|/)''\s*\|\|'
+     and not (m[1] = 'escalation' and s.part like '%older alerts%')), null);   -- the alerts nobody opened, all at once: their page is Alerts
+select test.eq('REQ-1529: a tab, a status or a setting is a list; an id is one thing', (select string_agg(app.alert_link_exact(x)::text, ' ' order by i) from unnest(array[
+  '/admin/logs?tab=blocked', '/admin/logs?tab=blocked&id=1', '/admin/self-healing#playbooks', '/admin/settings/usage', '/admin', '/admin/bookings/CC-1', '/admin/field-jobs?job=1']) with ordinality q(x, i)), 'false true false false false true true');
 -- 7958: an owner's bill, for somebody who only works in Finance (the owner's page is not theirs)
 select test.ok('REQ-1529: Finance opens an owner''s bill on Owner money',
   (select count(*) > 0 and bool_and(app.alert_path_for(sp.user_id, '/staff/money', 'staff_owner_invoice_failed', 'owner_invoice', i.id, null) like '/staff/owner-money?tab=invoices%')
