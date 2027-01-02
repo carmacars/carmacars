@@ -10893,10 +10893,10 @@
   "id": "REQ-1170",
   "title": "ChatGPT Business Hub set up for every business",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (the owner)",
   "done_when": "All listings verified; one laptop-click list names any click left.",
-  "reason": "Dec 19: not built. Needs the owner laptop (ChatGPT business listing sign-in) and the reel Dfp3VXuCBUS opened in Chrome; no listing exists yet. Plan in /mnt/project-files/after-reset-dec15.md.",
+  "reason": "CarmaCars: claimed and verified Dec 26 2026; Jan 2 2027 full description, contact, delivery, returns and three photos of our cars; ChatGPT gives our address, phone, hours and website right (recorded in Marketing, Web presence). The other businesses are the Almash search work. ...",
   "test": ""
  },
  {
@@ -11183,10 +11183,10 @@
   "id": "REQ-1199",
   "title": "Business listing filled out completely",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 15 2026 08:08 UTC (the owner)",
   "done_when": "Profile verified with all sections filled, screenshot per section.",
-  "reason": "Dec 21: not built. Needs the owner laptop for the search engine verification click; the profile data card is planned in /mnt/project-files/after-reset-dec15.md.",
+  "reason": "Dec 26 2026: the profile exists and is verified. Jan 2 2027: the fields can only be read and filled after the owner signs in to the search engine in the CarmaCars browser; the sign-in page is open there. Followed in REQ-1331.",
   "test": ""
  },
  {

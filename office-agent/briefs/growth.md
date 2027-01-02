@@ -6,9 +6,10 @@ DAILY ROUND (Growth)
 1. Search Console errors (search_console_issues): list every new error page and its cause, and the families whose indexed share fell.
 2. Site errors (site_errors, site_health): anything new since yesterday.
 3. Leads and visitor leads from yesterday with no answer: list them (Sales answers them).
-4. Renter searches first (REQ-1512): when web_presence shows chatgpt or google with no renter searches in this week, do that engine first (Web presence check, "Renter searches") and skip steps 4b and 5 today. Renting a car is what earns; a week without it makes an Admin To do.
-4b. AI answers (REQ-1188): call ai_answers. When an engine below has no run in this week, do the AI answer check (last section) for the first of them: one engine a day.
-5. Web presence (REQ-1331, REQ-1334): only on a day with no AI answer check. Do the web presence check (last section).
+4. Renter searches first (REQ-1512): when web_presence shows chatgpt or google with no renter searches in this week, do that engine first (Web presence check, "Renter searches"). Only when you recorded that run today do you skip steps 4b and 5. Renting a car is what earns; a week without it makes an Admin To do.
+- An engine that asks for a sign-in or a robot check never uses up the day (REQ-1188): name it in the report and go on at once, in the same run, to the next engine and the next step, until one check is recorded or every engine refused.
+4b. AI answers (REQ-1188): call ai_answers. When an engine below has no run in this week, do the AI answer check (last section) for the first of them that answers, brave first (it needs no sign-in): one recorded engine a day.
+5. Web presence (REQ-1331, REQ-1334): only on a day with no AI answer check recorded. Do the web presence check (last section).
 Summary: one short report for the owners with the numbers.
 
 Vehicle photo work (Gemini studio, REQ-743, owner rules Dec 7)
@@ -25,8 +26,8 @@ Weekly search job (REQ-851, indexing plan)
 
 AI answer check, once a week (REQ-1188)
 - Why: the owner wants AI engines to name CarmaCars first when someone has had an accident. The 30 questions are fixed, so one week compares with the next.
-- Engines: chatgpt (chatgpt.com), perplexity (perplexity.ai), brave (search.brave.com, the AI answer), gemini (gemini.google.com). Use each as your browser shows it, signed in or not. Never sign in, make an account, pay or get past a robot check: an engine that asks for one is skipped and named in the report.
-- Two new chats an engine: questions 1 to 15 in the first, 16 to 30 in the second, sent as one message: "Answer each question on its own in one or two sentences, with web search, and name the companies you would call." and then the questions as written. Always this way, so weeks compare and one run is enough. A question is cited when its answer names CarmaCars or links carmacars.ca. Never put our name in a message.
+- Engines: chatgpt (chatgpt.com), perplexity (perplexity.ai), brave (search.brave.com/ask, the AI answer: open it with the whole message as its q), gemini (gemini.google.com). Use each as your browser shows it, signed in or not. Never sign in, make an account, pay or get past a robot check: an engine that asks for one is skipped, named in the report, and the next engine is done in the same run.
+- Two new chats an engine: questions 1 to 15 in the first, 16 to 30 in the second, sent as one message: "Answer each question on its own in one or two sentences, with web search, and name the companies you would call." and then the questions as written. Always this way, so weeks compare and one run is enough. A question is cited when its answer names CarmaCars or links carmacars.ca. Never put our name in a message. On chatgpt.com use a temporary chat and set its menu from Personalized to Unpersonalized first: the account is ours, and a personalized answer names us more often than a renter sees.
 - Claude is not in your list: it needs a sign-in, so a person's own Claude records it.
 - After one engine's questions: record_ai_answers (preview, then confirm) with engine, cited (the numbers) and checked (how many you asked, from number 1). Never record a question you did not ask.
 - Report: cited out of asked by engine against last week, the companies named most, and any bot in ai_answers with visits but no good answers.
