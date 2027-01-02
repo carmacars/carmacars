@@ -135,7 +135,17 @@ export const CityPay: ClientComp<{ v: CityPayView }> = ({ p: { v }, ctx }) => {
         <Text style={[type.label, { flex: 1 }]}>City tickets by mailed cheque</Text>
         <Badge label={v.on ? 'On' : 'Off'} tone={v.on ? 'ok' : 'muted'} />
       </View>
-      {v.tickets.length ? v.tickets.map((x) => <Small key={x.id}>{`${x.notice ?? 'No number'}, ${cents(x.amount_cents)}, due ${x.due_on ?? 'not read'}: ${citySays(v, x)}`}</Small>) : <Small>No ticket is waiting.</Small>}
+      {v.tickets.length ? v.tickets.map((x) => (
+        <View key={x.id}>
+          <Small>{`${x.notice ?? 'No number'}, ${cents(x.amount_cents)}, due ${x.due_on ?? 'not read'}: ${citySays(v, x)}`}</Small>
+          {x.stuck ? (
+            <More label="No cheque">
+              <Small>Look in PostGrid first. With no cheque there, a person pays this ticket.</Small>
+              <Btn label="PostGrid has no cheque for it" kind="ghost" busy={busy} onPress={() => act({ act: 'no_cheque', ticket: x.id })} />
+            </More>
+          ) : null}
+        </View>
+      )) : <Small>No ticket is waiting.</Small>}
       <Msg msg={msg} />
       {v.on ? <Btn label="Turn off" kind="ghost" busy={busy} onPress={() => act({ act: 'off' })} /> : (
         <More label="Turn on">

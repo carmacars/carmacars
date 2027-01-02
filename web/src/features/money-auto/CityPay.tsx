@@ -22,7 +22,8 @@ export function CityPay({ v }: { v: CityPayView }) {
   return (
     <Card title="City tickets by mailed cheque" testId="city-pay" aside={<Badge s={v.on ? 'paid' : 'pending'}>{v.on ? 'On' : 'Off'}</Badge>}>
       {v.tickets.length ? <ul className="list-plain">{v.tickets.map((x) => (
-        <li key={x.id}><strong>{x.notice ?? 'No number'}</strong> {$(x.amount_cents)}, due {x.due_on ?? 'not read'}: {citySays(v, x)}</li>
+        <li key={x.id}><strong>{x.notice ?? 'No number'}</strong> {$(x.amount_cents)}, due {x.due_on ?? 'not read'}: {citySays(v, x)}{' '}
+          {x.stuck ? <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => { if (window.confirm(`Did you look in PostGrid, and is there no cheque for ${x.notice ?? 'this ticket'}? A person then pays it.`)) void act({ act: 'no_cheque', ticket: x.id }); }}>No cheque</button> : null}</li>
       ))}</ul> : <p>No ticket is waiting.</p>}
       {err ? <p className="small" role="alert">{err}</p> : null}
       {v.on ? (

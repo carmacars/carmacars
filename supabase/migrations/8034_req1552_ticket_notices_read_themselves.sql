@@ -186,12 +186,12 @@ begin
   return jsonb_build_object('result', 'read', 'read', v_read);
 end $$;
 
--- a statement that came this way and waits for a person is not "the newest statement" yet: it would stop the real one (8004)
+-- a statement that came this way is never "the newest statement" (8004): it would stop the real one. Staff load those with Read a notice
 create or replace function app.bill_pay_newest() returns public.toll_notice_reads
 language sql stable security definer set search_path = public, app, pg_temp as $$
   select r.* from toll_notice_reads r
    where r.kind = 'toll_invoice' and r.authority ~ '^\s*407' and r.status <> 'discarded' and r.statement_date is not null
-     and not (r.status = 'in_review' and exists (select 1 from ticket_intake i where i.read_id = r.id))
+     and not exists (select 1 from ticket_intake i where i.read_id = r.id)
    order by r.statement_date desc, r.created_at desc limit 1 $$;
 
 -- the renter's return page shows the ticket line only while this is on

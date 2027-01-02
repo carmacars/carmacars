@@ -281,6 +281,8 @@ select test.eq('tickets: a reminder of a notice we have, with a late fee and the
 select test.eq('tickets: a 407 bill by email waits for a person and is not the newest statement to pay', test.nt4('notices@city.example.test', 9) || ' '
   || test.nt4w('{"kind": "toll_invoice", "authority": "407 ETR", "method": "pdf_text", "statement_date": "2045-01-01", "statement_number": "NT4-S"}', '{"amount_cents": 4501}') || ' ' || coalesce((app.bill_pay_newest()).statement_number = 'NT4-S', false),
   'true/1 A 407 bill that came this way is confirmed by a person:true false');
+update toll_notice_reads set status = 'confirmed' where statement_number = 'NT4-S';
+select test.eq('tickets: nor once it is confirmed (a file whose trips are all logged confirms at once)', coalesce((app.bill_pay_newest()).statement_number = 'NT4-S', false), false);
 select test.nt4('notices@city.example.test', 10);
 update ticket_intake set tries = 4, next_at = now() where sha256 = lpad('10', 64, '4');
 select test.ok('tickets: one that cannot be saved is not tried a fifth time', public.server_ticket_intake_next() is null);

@@ -50,7 +50,7 @@ test('REQ-1552: two readings of a ticket agree on every figure a cheque needs, o
   const read = (over: object = {}, line: object = {}) => normalizeTollVision({ issuer: 'City of Toronto', kind: 'parking', due_date: '2026-12-15', total: '50.00', ...over,
     lines: [{ notice_number: 'PQ 123456', plate: 'ABCD123', date: '2026-11-20', time: '10:00', amount: 50, confidence: 90, ...line }] }, { page: 1, plates: [] });
   assert.equal(readsAgree(read(), read({ issuer: 'Toronto' }, { notice_number: 'PQ-123456', confidence: 70 })), true);
-  for (const b of [read({ due_date: '2026-12-16' }), read({ total: '60.00' }), read({}, { notice_number: 'PQ 123457' }), read({}, { plate: 'ABCD128' }), read({}, { amount: 60 }), read({}, { time: '10:05' })]) assert.equal(readsAgree(read(), b), false);
+  for (const b of [read({ kind: 'camera_offence' }), read({ issuer: 'City of Brampton' }), read({ due_date: '2026-12-16' }), read({ total: '60.00' }), read({}, { notice_number: 'PQ 123457' }), read({}, { plate: 'ABCD128' }), read({}, { amount: 60 }), read({}, { time: '10:05' })]) assert.equal(readsAgree(read(), b), false);
   const none = normalizeTollVision({ lines: [] }, { page: 1, plates: [] });
   assert.equal(readsAgree(none, none), false);
 });

@@ -53,9 +53,9 @@ export function visionSave(reads: VisionRead[], o: { kind: Kind; pages: number; 
 }
 
 const plain = (x: string | null | undefined) => (x ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-/** REQ-1552: two models read the same offences: number, plate, time, amount, total and due date. A reading with no line agrees with nothing. */
+/** REQ-1552: two models read the same offences: kind and issuer (they choose who is paid), number, plate, time, amount, total and due date. A reading with no line agrees with nothing. */
 export function readsAgree(a: VisionRead, b: VisionRead): boolean {
-  const key = (r: VisionRead) => JSON.stringify([r.due_on, r.total_cents, r.lines.map((l) => [plain(l.notice_number), plain(l.plate), l.occurred_at, l.amount_cents, l.due_on ?? r.due_on].join('|')).sort()]);
+  const key = (r: VisionRead) => JSON.stringify([r.kind, plain(r.authority).replace(/^(THE)?(CORPORATIONOFTHE)?(CITYOF)?/, ''), r.due_on, r.total_cents, r.lines.map((l) => [plain(l.notice_number), plain(l.plate), l.occurred_at, l.amount_cents, l.due_on ?? r.due_on].join('|')).sort()]);
   return a.lines.length > 0 && key(a) === key(b);
 }
 

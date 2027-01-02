@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { emailNotice, isDeposited, isReceivedNotice, parseEtransferNotice } from './etransfer-notice.ts';
 import { judgePrompt, readJudge, type JudgeItem } from './etransfer-judge.ts';
-import { interacSigned, senderSigned, signedSender } from './interac-dkim.ts';
+import { claimedSender, interacSigned, senderSigned, signedSender } from './interac-dkim.ts';
 
 test('an Interac deposit email gives the amount, the sender, the message and the reference', () => {
   const n = parseEtransferNotice('INTERAC e-Transfer: Your money has been automatically deposited.',
@@ -74,6 +74,11 @@ test('REQ-1545: an insurer\'s figures count only from an email its own domain si
   // REQ-1552: a ticket notice is taken from the signed From address only
   assert.equal(await signedSender(signedMail({ from: '"boss@carmacars.ca" <a@payments.interac.ca>', to: 'anyone@example.test' }), dns), 'a@payments.interac.ca');
   assert.equal(await signedSender(signedMail({ from: 'Boss <boss@carmacars.ca>' }), dns), null, 'a staff address nobody signed');
+  // a body of blank lines in the middle is read in a moment, not in minutes
+  const t0 = Date.now();
+  assert.equal(await signedSender(signedMail().replace('\r\n\r\n', `\r\n\r\n${'\r\n'.repeat(500_000)}x`), dns), null);
+  assert.ok(Date.now() - t0 < 3000);
+  assert.equal(claimedSender(signedMail({ from: 'Boss <Boss@carmacars.ca>' })), 'boss@carmacars.ca');
   assert.equal(await senderSigned(signedMail({ from: 'Adjuster <a@insurer.example>' }), dns), false, 'another domain signed it');
   assert.equal(await senderSigned(signedMail().replace('C1AP9h2kAY3e', 'C1AP9h2kAY3f'), dns), false, 'changed on the way');
 });

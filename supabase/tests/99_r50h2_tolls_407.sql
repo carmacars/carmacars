@@ -909,6 +909,12 @@ declare v text; begin
     raise exception 'undo' using errcode = 'P0099'; exception when sqlstate 'P0099' then return v; end; end $$;
 select test.eq('REQ-1552: refused: the To do comes back, a person is told, no second cheque', test.city_failed(), 'open:false 1 true');
 select test.throws('REQ-1552: nobody records it as paid by hand while the cheque is on its way', $$update toll_tickets set paid_by_company_at = now() where id = test.id('rt7:city')$$, 'on its way');
+create function test.city_none(p_aal text) returns text language plpgsql as $$
+declare v text; begin
+  begin perform test.city_set(jsonb_build_object('act', 'no_cheque', 'ticket', test.id('rt7:city')), 'dgx_admin', p_aal); v := test.city_todo() || ' ' || (test.city_why() like '%No cheque was ever sent for it%');
+    raise exception 'undo' using errcode = 'P0099'; exception when sqlstate 'P0099' then return v; end; end $$;
+select test.throws('REQ-1552: "no cheque in PostGrid" needs two-step sign-in', $$select test.city_none('aal1')$$, 'two-step');
+select test.eq('REQ-1552: an Admin says there is no cheque: a person pays it, never a second cheque', test.city_none('aal2'), 'open:false true');
 select test.eq('REQ-1552: printed is not paid', test.city_answer('{"status": "sent", "cheque_id": "cheque_1", "cheque_number": "41"}') || (select paid_by_company_at is null from toll_tickets where id = test.id('rt7:city')), 'truetrue');
 select test.city_answer('{"status": "mailed", "cheque_id": "cheque_1"}');
 select test.eq('REQ-1552: mailed: recorded on the ticket with its number, the To do closes', (select payment_reference like 'Cheque 41, mailed 20%' from toll_tickets where id = test.id('rt7:city')) || ' ' || split_part(test.city_todo(), ':', 1), 'true done');
@@ -918,4 +924,5 @@ select test.eq('REQ-1552: the day after', jsonb_array_length(public.server_city_
 select test.city_answer('{"status": "failed", "error": "it was cancelled in PostGrid"}');
 select test.eq('REQ-1552: cancelled after it was mailed: not paid any more, a person is told', (select paid_by_company_at is null and payment_reference is null from toll_tickets where id = test.id('rt7:city')) || ' '
   || (select count(*) from tasks where dedupe_key like 'city_pay:%:failed' and title like '%cancelled after it was mailed'), 'true 1');
+select test.throws('REQ-1552: "no cheque" is only for one that waits for an answer', $$select test.city_none('aal2')$$, 'waits for an answer');
 select test.lives('REQ-1552: off needs no second step', $$select test.city_set('{"act": "off"}', 'dgx_admin', 'aal1')$$);

@@ -15,9 +15,13 @@ import { storeUpload, unstoreUploads } from '@/server/upload-store';
 const call = (fn: string, args: Record<string, unknown>) => rpc(fn as never, args as never, { role: 'service_role' }) as Promise<unknown>;
 type Take = { ok: boolean; reason?: string; added?: number; paths?: string[] };
 
-export async function takeTicketFiles(o: ({ source: 'email'; from: string } | { source: 'return'; token: string }) & { files: Uint8Array[] }): Promise<Take> {
+type Who = { source: 'email'; from: string } | { source: 'return'; token: string };
+/** The switch and who may send, asked with no file. */
+export const mayTakeTickets = (who: Who) => call('server_ticket_intake_add', { p: who }) as Promise<Take>;
+
+export async function takeTicketFiles(o: Who & { files: Uint8Array[] }): Promise<Take> {
   const { files, ...who } = o;
-  const may = (await call('server_ticket_intake_add', { p: who })) as Take;
+  const may = await mayTakeTickets(who);
   if (!may.ok) return { ok: false, reason: may.reason };
   const good = files.filter((f) => f.length <= NOTICE_MAX_BYTES && (o.source === 'return' ? ['jpg', 'png'].includes(noticeFileKind(f, '')?.kind ?? '') : noticeFileKind(f, '')));
   if (!good.length) return { ok: false, reason: 'no_file' };

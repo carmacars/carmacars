@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { jobAuthorized } from '@/server/job-auth';
 import { mimeFiles } from '@/features/turo/email';
-import { signedSender } from '@/features/money/interac-dkim';
+import { claimedSender, signedSender } from '@/features/money/interac-dkim';
 import { MAX_RECEIPT_BYTES } from '@/lib/platform/inbound-email';
-import { takeTicketFiles } from '@/server/ticket-intake';
+import { mayTakeTickets, takeTicketFiles } from '@/server/ticket-intake';
 
 // REQ-1552 (8034): a ticket or camera notice sent to tickets@in.carmacars.ca, streamed and signed like a receipt. Only an active
 // staff member's own address or a sender on the Admin's list (Program settings) is taken; anyone else, or while it is off:
@@ -15,6 +15,8 @@ export async function POST(req: Request) {
   const raw = await req.text();
   if (!raw || raw.length > MAX_RECEIPT_BYTES) return NextResponse.json({ ok: false, error: 'empty or too large' }, { status: 413 });
   // a staff or listed address counts only when its own domain signed the message (DKIM): an envelope can say anything
+  const said = claimedSender(raw);
+  if (!said || !(await mayTakeTickets({ source: 'email', from: said })).ok) return NextResponse.json({ ok: false, reason: 'not_taken' });
   const from = await signedSender(raw).catch(() => null);
   if (!from) return NextResponse.json({ ok: false, reason: 'not_signed' });
   const files = mimeFiles(raw);

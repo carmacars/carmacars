@@ -15,9 +15,10 @@ const api = (): PostGridApi | null => { const k = env().POSTGRID_API_KEY; return
 
 export const cityPayView = (userId: string) => call('server_city_pay_view', { p_by: userId }) as Promise<CityPayView>;
 
-/** On or off. The bank account comes from PostGrid, never from the page. */
+/** On, off, or "PostGrid has no cheque for this ticket". The bank account comes from PostGrid, never from the page. */
 export async function cityPaySet(userId: string, aal: string, p: Record<string, unknown>, mail: PostGridApi | null = api()): Promise<void> {
   const set: Record<string, unknown> = { act: p.act };
+  if (p.act === 'no_cheque') set.ticket = p.ticket;
   if (p.act === 'on') {
     if (!mail) throw new Error('Still off. The PostGrid key is not on the site yet.');
     if (!chequeFrom(((await call('server_city_pay_due', {})) as Due).from)) throw new Error('Still off. Program settings need our legal name and a full mailing address (street, city, ON and the postal code).');
