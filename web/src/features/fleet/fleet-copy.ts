@@ -5,7 +5,7 @@ export const SORTS = [['featured', 'Trending'], ['price-asc', 'Price, low to hig
 export const TRANS = [['any', 'Any'], ['Automatic', 'Automatic'], ['Manual', 'Manual']] as const;
 export const FLEET = {
   h1: (city: string) => `Cars to rent in ${city}`,
-  lead: 'Add your dates to see which cars are free and what the whole trip costs. Pick up, or have it delivered.',
+  lead: 'Add your dates to see which cars are available and what the whole trip costs. Pick up, or have it delivered.',
   when: 'Trip dates', addDates: 'Add your dates to see prices', done: 'Done',
   pickupTime: 'Pickup time', returnTime: 'Return time', sortBy: 'Sort by', filters: 'Filters',
   type: 'Type', anyOf: '(any of these)', instant: 'Instant booking', instantNote: '(pay and it is confirmed, with a complete profile)',
@@ -13,7 +13,7 @@ export const FLEET = {
   seats: 'Seats', make: 'Make', anyMake: 'Any make', model: 'Model', anyModel: 'Any model', colour: 'Colour', transmission: 'Transmission',
   rate: 'Daily rate', anyPrice: 'Any price', upToADay: (m: string) => `Up to ${m} a day`, upTo: (m: string) => `Up to ${m}`,
   showBooked: 'Also show cars booked for my dates', clearAll: 'Clear all', show: (n: string) => `Show ${n}`, noneMatch: 'No cars match',
-  heading: (hasDates: boolean, free: number, from: string, to: string, some: boolean) => hasDates ? `${free ? 'Cars free' : 'No cars free'} ${from} to ${to}` : some ? 'Cars that match' : 'Every car',
+  heading: (hasDates: boolean, free: number, from: string, to: string, some: boolean) => hasDates ? `${free ? 'Cars available' : 'No cars available'} ${from} to ${to}` : some ? 'Cars that match' : 'Every car',
   anyDates: 'Any dates', active: (n: number) => `Filters · ${n} active`,
   seatChip: (v: string) => (v === '2' ? '2 seats' : `${v}+ seats`), removeFilter: 'Remove filter',
   noLive: 'Live availability is not loading', noLiveBody: 'You can still send a request and we will confirm.',

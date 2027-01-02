@@ -187,6 +187,24 @@ begin
   r := public.server_agent_setup_make(test.id('rq856_admin'), h);
   perform test.eq('all seven roles are set up (REQ-1330: field too)', jsonb_array_length(r -> 'roles'), 7);
   perform test.eq('every role has an Admin account', (select count(*)::integer from agent_roles a where a.user_id is not null and app.user_is_admin(a.user_id)), 7);
+  -- REQ-1558 (8010): a name for each agent, one place, never a teammate's; the account keeps the word the runner tells agents by
+  perform test.eq('REQ-1558: seven agents, seven names', (select count(distinct name)::integer from agent_roles), 7);
+  perform test.ok('REQ-1558: every made account is "Agent <name>, <job>"', (select bool_and(u.full_name = 'Agent ' || a.name || ', ' || a.job) from agent_roles a join users u on u.id = a.user_id where u.email like 'agent-%@agents.invalid'));
+  perform public.server_agent_set_name(test.id('rq856_admin'), 'sales', 'Samira');
+  perform test.ok('REQ-1558: a new name reaches the label and the account', (select a.label = 'Samira, ' || a.job and u.full_name = 'Agent ' || a.label from agent_roles a join users u on u.id = a.user_id where a.role = 'sales'));
+  perform test.ok('REQ-1558: customers hear a name only when an Admin says so', (select not bool_or(name_shown) from agent_roles));
+  perform public.server_agent_set_name(test.id('rq856_admin'), 'sales', 'Samira', true);
+  perform test.ok('REQ-1558: and then that agent''s only', (select bool_and(name_shown = (role = 'sales')) from agent_roles));
+  perform test.throws('REQ-1558: two agents never share a name', format($q$ select public.server_agent_set_name(%L, 'fleet', 'samira') $q$, test.id('rq856_admin')), 'Another agent');
+  update users set full_name = 'Zofia Probe' where id = test.id('rq6150_staff');
+  perform test.throws('REQ-1558: nor the name of somebody on the team', format($q$ select public.server_agent_set_name(%L, 'fleet', 'Zofia') $q$, test.id('rq856_admin')), 'on the team');
+  perform test.throws('REQ-1558: staff do not rename an agent', format($q$ select public.server_agent_set_name(%L, 'fleet', 'Nadia') $q$, test.id('rq6150_staff')), '');
+  -- each agent may send an answer; the other limits of these two stay
+  foreach x in array array['cs', 'sales', 'fleet', 'finance', 'growth', 'admin', 'field'] loop
+    perform test.ok('REQ-1558: ' || x || ' may answer', app.agent_guard(encode(sha256(('rq856-' || x)::bytea), 'hex'), 'reply_message', true) is null and app.agent_guard(encode(sha256(('rq856-' || x)::bytea), 'hex'), 'send_text', true) is null);
+  end loop;
+  perform test.ok('REQ-1558: Admin tasks still only previews the rest', app.agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), 'update_booking', true) is not null);
+  perform test.ok('REQ-1558: and field dispatch too', app.agent_guard(encode(sha256('rq856-field'::bytea), 'hex'), 'update_booking', true) is not null);
   perform test.eq('a new agent account has no sign-in address', (select count(*)::integer from users where email = 'agent-sales@agents.invalid'), 1);
   perform test.eq('every agent has one working key', (select count(*)::integer from api_keys k join agent_roles a on a.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and k.scopes @> array['admin:read', 'admin:write', 'bookings:read', 'requests:read', 'owners:read'] and cardinality(k.scopes) = 5), 7);
   perform test.eq('the key works as the agent', public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
@@ -197,8 +215,8 @@ begin
   perform test.eq('the key of a role that was not named still works', public.server_agent_op(encode(sha256('rq856-cs'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'cs');
   perform test.eq('the field agent starts switched off', (select enabled from agent_roles where role = 'field'), false);
   perform test.throws('the field agent is not switched on before its academy', format($q$ select public.server_agent_set_role(%L, 'field', (select user_id from agent_roles where role = 'field'), true) $q$, test.id('rq856_admin')), '%academy%');
-  perform test.eq('REQ-1330: the field agent confirms its three writes and nothing else', (select string_agg(t, ',' order by t) from unnest(array['assign_field_job', 'schedule_detail', 'complete_todo', 'record_handover', 'update_booking', 'reply_message', 'send_text', 'undo_return', 'send_offer']) t
-    where public.server_agent_guard(encode(sha256('rq856-field'::bytea), 'hex'), t, true) is null), 'assign_field_job,complete_todo,schedule_detail');
+  perform test.eq('REQ-1330: the field agent confirms its three writes and an answer, and nothing else', (select string_agg(t, ',' order by t) from unnest(array['assign_field_job', 'schedule_detail', 'complete_todo', 'record_handover', 'update_booking', 'reply_message', 'send_text', 'undo_return', 'send_offer']) t
+    where public.server_agent_guard(encode(sha256('rq856-field'::bytea), 'hex'), t, true) is null), 'assign_field_job,complete_todo,reply_message,schedule_detail,send_text');
   perform test.eq('the new key works', public.server_agent_op(encode(sha256('rq856-sales-2'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
   perform test.eq('a second press makes no new accounts', (select count(*)::integer from users), n);
   -- 6343 (REQ-1071): the database holds an agent key to the agent limits
@@ -560,7 +578,7 @@ update agent_roles set enabled = false where role not in ('cs', 'sales');
 
 -- a chat that waited 20 minutes for an answer, one that is answered, and a To do nobody took
 insert into chat_conversations (id, visitor_id, number, status, name, phone, email, last_message_at, created_at)
-values (test.id('ag1217_chat'), test.id('ag1217_v1'), 'LC-917201', 'waiting', 'Nora Wait', '416-555-1217', 'nora.wait@example.test', now() - interval '20 minutes', now() - interval '20 minutes'),  -- date-safe: relative to the list's own 7-day window
+values (test.id('ag1217_chat'), test.id('ag1217_v1'), 'LC-917201', 'waiting', 'Jonah Wait', '416-555-1217', 'nora.wait@example.test', now() - interval '20 minutes', now() - interval '20 minutes'),  -- date-safe: relative to the list's own 7-day window
        (test.id('ag1217_done'), test.id('ag1217_v2'), 'LC-917202', 'human', 'Omar Done', null, 'omar.done@example.test', now() - interval '20 minutes', now() - interval '25 minutes');      -- date-safe: same
 insert into chat_messages (conversation_id, sender, body, at) values
   (test.id('ag1217_chat'), 'visitor', 'Can an 18 year old rent with the protection plan?', now() - interval '20 minutes'),  -- date-safe: a wait of 20 minutes
@@ -605,7 +623,7 @@ begin
   end loop;
 end $$;
 select test.eq('hand-back of a To do: the note is on that To do, no second To do',
-  (select (t.detail like '%(Customer service agent,%ag1217 needs the renter called.')::text || '/' || (e.task_id = t.id)::text
+  (select (t.detail like '%, Customer service agent,%ag1217 needs the renter called.')::text || '/' || (e.task_id = t.id)::text
      || '/' || (select count(*) from tasks x where x.task_type = 'agent_handback' and x.related_id = e.id)::text
      from agent_escalations e join tasks t on t.id = test.id('ag1217_task') where e.source = 'todo' and e.source_ref = test.id('ag1217_task')::text),
   'true/true/0');
@@ -652,8 +670,8 @@ select test.id('ag1217_copy'), 'cs', 'agent_handback', 'An agent needs a person:
   from agent_escalations e where e.source = 'todo' and e.source_ref = test.id('ag1217_task')::text;
 select app.agent_handback_dedupe();
 select test.eq('dedupe: the copy is cancelled, the To do stays open', (select status from tasks where id = test.id('ag1217_copy')) || '/' || (select status from tasks where id = test.id('ag1217_task')), 'cancelled/open');
-select test.ok('hand-back of a chat item still opens its own To do', exists (select 1 from agent_escalations e join tasks t on t.id = e.task_id
-  where e.source_ref like 'c:' || test.id('ag1217_chat') || '@%' and t.task_type = 'agent_handback'));
+select test.ok('hand-back of a chat item asks a person one question (8011)', exists (select 1 from agent_escalations e join agent_questions q on q.id = e.question_id
+  where e.source_ref like 'c:' || test.id('ag1217_chat') || '@%' and q.status = 'open' and e.task_id is null));
 
 -- 7332: the same conversation handed back again notes the open hand-back and opens no second To do; an older copy folds in;
 -- hand-backs expire after 2 days
@@ -665,9 +683,10 @@ begin
   r := public.server_agent_op(h, 'next', '{}', 'test');
   perform public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'hand_back', 'summary', 'ag1217 second hand-back.'), 'test');
 end $$;
-select test.eq('7332: one open hand-back for the conversation, with both notes',
-  (select count(*)::text || '/' || bool_and(t.detail like '%ag1217 second hand-back.%')::text from tasks t join agent_escalations e on e.id = t.related_id
-    where e.source_ref like 'c:' || test.id('ag1217_chat') || '@%' and t.task_type = 'agent_handback' and t.status = 'open'), '1/true');
+select test.eq('7332: one open question for the conversation, with both notes',
+  (select count(*)::text || '/' || bool_and(q.body like '%ag1217 second hand-back.%')::text from agent_questions q where q.convo = 'c:' || test.id('ag1217_chat') and q.status = 'open'), '1/true');
+insert into tasks (id, queue, task_type, title, detail, related_table, related_id)   -- a safety hand-back keeps its To do
+select test.id('ag1217_new'), 'cs', 'agent_handback', 'An agent needs a person: new', 'ag1217 second hand-back.', 'agent_escalations', e.id from agent_escalations e where e.source_ref = 'c:' || test.id('ag1217_chat') || '@1';
 insert into tasks (id, queue, task_type, title, detail, related_table, related_id, created_at)
 select test.id('ag1217_old'), 'cs', 'agent_handback', 'An agent needs a person: old', 'ag1217 older note', 'agent_escalations', e.id, now() - interval '1 hour'  -- date-safe: older than the hand-back above
   from agent_escalations e where e.source_ref = 'c:' || test.id('ag1217_chat') || '@1';
@@ -1323,7 +1342,7 @@ select app.agent_wa_digest((date '2026-03-10' + time '21:30') at time zone 'Amer
 select test.eq('wa: one summary a day per owner, after 8 pm', (select count(*)::integer from agent_wa_outbox where ref like 'day:2026-03-10:%'), 1);
 -- 7835 (REQ-1449): each new kind of block once, not a list of items
 select test.eq('wa: the summary names each new kind of block and what happens now',
-  (select (o.body like '%New blocks:%') || '/' || (o.body like '%- Sales%') || '/' || (o.body !~ 'AG-[0-9]') from agent_wa_outbox o where o.ref like 'day:2026-03-10:%'), 'true/true/true');
+  (select (o.body like '%New blocks:%') || '/' || (o.body like '%, Sales%') || '/' || (o.body !~ 'AG-[0-9]') from agent_wa_outbox o where o.ref like 'day:2026-03-10:%'), 'true/true/true');
 select app.agent_wa_digest((date '2026-03-11' + time '20:30') at time zone 'America/Toronto');
 select test.ok('wa: the next day the same kinds are not told again',
   (select o.body like '%No new kind of block today.%' from agent_wa_outbox o where o.ref like 'day:2026-03-11:%'));
@@ -1513,7 +1532,7 @@ create table test.ag1174_c as select test.ag1174_add(jsonb_build_object('confirm
 select test.eq('REQ-1174: confirmed, the booking is entered with his price, unpaid and with no deposit taken',
   (select b.status::text || '/' || b.rental_charge_cents || '/' || (select count(*) from payments p where p.booking_id = b.id) || '/' || (select count(*) from deposits d where d.booking_id = b.id and d.status::text in ('held', 'captured'))
      from bookings b where b.booking_number = (select j #>> '{result,result,booking_number}' from test.ag1174_c)), 'confirmed/15000/0/0');
-select test.ok('REQ-1174: the same dates again are refused', test.ag1174_add('{}') ->> 'error' like '%not free%');
+select test.ok('REQ-1174: the same dates again are refused', test.ag1174_add('{}') ->> 'error' like '%not available%');
 select public.server_agent_op(test.ag1217_h('ag1217-sales'), 'finish', jsonb_build_object('id', (select id from agent_escalations where claimed_by = test.id('ag1217_sales') and status = 'running'), 'result', 'done',
   'summary', 'Entered as ' || (select j #>> '{result,result,booking_number}' from test.ag1174_c) || '.'), 'test');
 select test.ok('REQ-1174: the Agent desk shows the request done with the booking number', exists (select 1 from jsonb_array_elements(app.agent_overview(test.id('ag1217_admin')) -> 'items') i
@@ -2268,8 +2287,12 @@ begin
   insert into agent_escalations (role, source, source_ref, title, priority) values ('cs', 'inbox', 'p:' || md5(p_title) || '@1', p_title, 3);
   return public.server_agent_op(encode(sha256('rq1538-secret'::bytea), 'hex'), 'next', '{}', 'test') #>> '{item,id}';
 end $$;
-create function pg_temp.alerts() returns integer language sql as $$
-  select count(*)::integer from tasks where task_type in ('agent_handback', 'agent_failed') and status = 'open' $$;
+create function pg_temp.alerts() returns integer language sql as $$   -- To dos, and the questions that have no To do of their own (8011)
+  select (select count(*) from tasks where task_type in ('agent_handback', 'agent_failed') and status = 'open')::integer + (select count(*) from agent_questions where status = 'open' and money_task_id is null)::integer $$;
+create function pg_temp.settle() returns void language sql as $$
+  update agent_questions set status = 'ended', ended_why = 'test' where status = 'open';
+  update tasks set status = 'done', completed_at = now() where task_type = 'agent_handback' and status = 'open' $$;
+select pg_temp.settle();
 
 select test.eq('under the target: no Tech To do', app.agent_alerts_check(now()), null::uuid);
 -- 1. a send limit: no alert, the item waits
@@ -2284,7 +2307,7 @@ update agent_escalations set not_before = now() - interval '1 minute' where titl
 select test.eq('the third time it is handed back', pg_temp.run('inbox', null, null, 'hand_back',
   'We already texted them in the last 24 hours, so I could not send it.') ->> 'status', 'hand_back');
 select test.eq('with one alert', pg_temp.alerts(), 1);
-update tasks set status = 'done', completed_at = now() where task_type = 'agent_handback' and status = 'open';
+select pg_temp.settle();
 
 -- 4. safety, an accident and money out never wait, and are marked for a person at once
 create function pg_temp.at_once(p_word text, p_summary text, p_priority text) returns void language plpgsql as $$
@@ -2302,7 +2325,7 @@ select pg_temp.at_once('airbag', 'The airbag light is on.', 'urgent');
 select pg_temp.at_once('wheel', 'A wheel is loose.', 'urgent');
 select pg_temp.at_once('accident', 'They had an accident this morning.', 'urgent');
 select pg_temp.at_once('money', 'They are owed a refund of the deposit.', 'high');
-update tasks set status = 'done', completed_at = now() where task_type = 'agent_handback' and status = 'open';
+select pg_temp.settle();
 
 -- 2. one alert a booking, whichever item raised it; safety still gets its own
 select test.mk_owner('rq1538_owner');
@@ -2314,14 +2337,14 @@ select test.eq('a second item of the same booking', pg_temp.run('inbox', 'p:rq15
 select test.eq('is noted on the one alert', pg_temp.alerts(), 1);
 select test.eq('a safety word on the same booking gets its own', (pg_temp.run('inbox', 'p:rq1538z@1', 'rq1538 CC-99001 brakes', 'hand_back', 'The brakes grind.') ->> 'status'), 'hand_back');
 select test.eq('so two are open', pg_temp.alerts(), 2);
-update tasks set status = 'done', completed_at = now() where task_type = 'agent_handback' and status = 'open';
+select pg_temp.settle();
 
 -- a customer who would lose the car first is not made to wait
 select test.mk_booking('CC-99002', 'rq1538_car', 'rq1538_rita', to_char((now() + interval '1 hour') at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'),
   to_char((now() + interval '3 days') at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), 'confirmed', 20000);
 select test.eq('a pickup within the wait: handed back at once', pg_temp.run('inbox', 'p:rq1538s@1', 'rq1538 CC-99002 soon', 'hand_back',
   'A person on our team wrote to them or spoke with them.') ->> 'status', 'hand_back');
-update tasks set status = 'done', completed_at = now() where task_type = 'agent_handback' and status = 'open';
+select pg_temp.settle();
 
 -- 3. at the car: the field person, not the owners
 select pg_temp.run('inbox', 'p:rq1538c@1', 'rq1538 car', 'hand_back', 'The return odometer is not recorded.', 'car_not_recorded');
@@ -2342,3 +2365,76 @@ select test.eq('a safety hand-back is not passed to another agent', (public.serv
   select pg_temp.claim('rq1538 pass')), 'result', 'hand_back', 'to', 'sales', 'summary', 'The airbag light is on.'), 'test') ->> 'status'), 'hand_back');
 select test.eq('money words: a link to pay a deposit is not money out', app.agent_money_out(null, 'Send them the link to pay the deposit'), false);
 select test.eq('all-wheel drive is not a wheel fault', app.agent_safety_words('They ask whether it is all-wheel drive'), false);
+
+-- 8011 (REQ-1559): an agent asks the right person one question and does the work with the answer. Fixtures start with "rq1559_".
+select pg_temp.settle();
+update agent_escalations set status = 'cancelled' where status in ('queued', 'running');
+select test.mk_user('rq1559_field', 'field');
+select test.mk_user('rq1559_field2', 'field');
+update program_settings set field_default_person = test.id('rq1559_field');
+update app_events set processed_at = now(), process_note = 'not read by this test' where processed_at is null;
+select test.mk_booking('CC-99159', 'rq1538_car', 'rq1538_rita', '2029-05-01 10:00', '2029-05-03 10:00', 'confirmed', 20000);
+create function pg_temp.ask(p_ref text, p_title text, p_summary text, p_ask jsonb) returns jsonb language plpgsql as $$
+declare h text := encode(sha256('rq1538-secret'::bytea), 'hex'); r jsonb;
+begin
+  insert into agent_escalations (role, source, source_ref, title, priority) values ('cs', 'inbox', p_ref, p_title, 3);
+  r := public.server_agent_op(h, 'next', '{}', 'test');
+  return public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'hand_back', 'summary', p_summary, 'ask', p_ask), 'test');
+end $$;
+create function pg_temp.q(p_title text) returns agent_questions language sql as $$ select * from agent_questions where title = p_title order by asked_at desc limit 1 $$;
+create function pg_temp.sees(p_user text, p_title text) returns boolean language sql as $$
+  select exists (select 1 from jsonb_array_elements(public.server_agent_questions(test.id(p_user))) x where x ->> 'title' = p_title) $$;
+
+select pg_temp.ask('p:rq1559a@1', 'rq1559 one more week', 'They want the car one more week at the old price.',
+  '{"for":"owner","question":"Keep the old price for CC-99159?","about":"They want one more week.","advice":"Yes: nobody is booked after them.","options":[{"label":"New price"},{"label":"Old price","note":"$200 less","recommended":true}]}');
+select test.eq('an Admin question: the advised answer first, and a way to take it', (select audience || ':' || string_agg(o ->> 'label', '|' order by n) from pg_temp.q('Keep the old price for CC-99159?') q, jsonb_array_elements(q.options) with ordinality x(o, n) group by audience),
+  'admin:Old price|New price|I''ll handle it');
+select test.eq('it opens the exact booking', (select entity || ':' || (entity_id = (select id from bookings where booking_number = 'CC-99159'))::text from pg_temp.q('Keep the old price for CC-99159?')), 'booking:true');
+select test.ok('an Admin sees it; a field person, a renter and the agents'' own account do not', pg_temp.sees('rq1538_admin', 'Keep the old price for CC-99159?')
+  and not pg_temp.sees('rq1559_field', 'Keep the old price for CC-99159?') and not pg_temp.sees('rq1538_rita', 'Keep the old price for CC-99159?') and not pg_temp.sees('rq1538_agent', 'Keep the old price for CC-99159?'));
+select app.process_events(100000);
+select test.ok('it rings an Admin and never the field person', exists (select 1 from notifications n where n.entity = 'agent_questions' and n.user_id = test.id('rq1538_admin') and n.entity_id = (pg_temp.q('Keep the old price for CC-99159?')).id)
+  and not exists (select 1 from notifications n where n.entity = 'agent_questions' and n.user_id = test.id('rq1559_field')));
+select test.throws('a field person can''t answer it', format($$ select public.server_agent_question_answer(%L, %L, 'o1') $$, test.id('rq1559_field'), (pg_temp.q('Keep the old price for CC-99159?')).id), 'not yours');
+select test.throws('nor can an agent', format($$ select public.server_agent_question_answer(%L, %L, 'o1') $$, test.id('rq1538_agent'), (pg_temp.q('Keep the old price for CC-99159?')).id), 'not yours');
+select test.throws('an answer that was not offered is refused', format($$ select public.server_agent_question_answer(%L, %L, 'o9') $$, test.id('rq1538_admin'), (pg_temp.q('Keep the old price for CC-99159?')).id), 'Pick one');
+select pg_temp.ask('p:rq1559b@1', 'rq1559 CC-99159 again', 'Still no price.', '{"for":"owner","question":"And the week after?"}');
+select test.eq('one matter, one question: the second is added to it', (select count(*) || ':' || bool_and(body like '%Also asked: And the week after?%')::text from agent_questions where status = 'open'), '1:true');
+select test.eq('an agent that takes work on the booking knows it is asked', (select count(*)::integer from (select app.agent_known_answers(jsonb_build_object('item', jsonb_build_object('id', e.id))) #>> '{item,detail}' as d from agent_escalations e where e.title = 'rq1559 CC-99159 again') x where d like '%Do not ask it again%'), 1);
+select test.eq('the first answer counts', public.server_agent_question_answer(test.id('rq1538_admin'), (pg_temp.q('Keep the old price for CC-99159?')).id, 'o1', null, 'app') ->> 'already', 'false');
+select test.eq('a later one changes nothing', (select (r ->> 'already') || ':' || (r ->> 'answer_text') from public.server_agent_question_answer(test.id('rq1538_admin'), (pg_temp.q('Keep the old price for CC-99159?')).id, 'o2', null, 'web') r), 'true:Old price');
+select test.eq('the answer goes back to that agent at once', (select count(*) || ':' || min(role) || ':' || bool_and(detail like '%The answer: "Old price"%' and detail like '%decides this one case%')::text from agent_escalations where status = 'queued' and title like 'The help is in: Keep the old price%'), '1:cs:true');
+select test.eq('and its alert is closed', (select count(*)::integer from notifications where entity = 'agent_questions' and entity_id = (pg_temp.q('Keep the old price for CC-99159?')).id and read_at is null), 0);
+update agent_escalations set status = 'cancelled' where status = 'queued';
+
+-- the field person: only what is theirs, and never a price or an owner
+select pg_temp.ask('p:rq1559c@1', 'rq1559 where is it', 'Which spot is the car in?', '{"for":"field","question":"Is the silver car in the back unit?","options":[{"label":"Yes"},{"label":"No"}]}');
+select test.ok('asked of the field person; another field person can''t see it, an Admin can', pg_temp.sees('rq1559_field', 'Is the silver car in the back unit?') and not pg_temp.sees('rq1559_field2', 'Is the silver car in the back unit?') and pg_temp.sees('rq1538_admin', 'Is the silver car in the back unit?'));
+select pg_temp.ask('p:rq1559d@1', 'rq1559 price for the field', 'What now?', '{"for":"field","question":"Is the plate on?","about":"The renter still owes the deposit."}');
+select test.eq('money or an owner in it: an Admin is asked instead', (select audience from pg_temp.q('Is the plate on?')), 'admin');
+select public.server_agent_question_answer(test.id('rq1559_field'), (pg_temp.q('Is the silver car in the back unit?')).id, 'o1', 'next to the door', 'web');
+select test.ok('the field person''s answer is a fact, not a decision', exists (select 1 from agent_escalations where status = 'queued' and detail like '%The answer: "Yes: next to the door"%not a decision on a price or money%'));
+update agent_escalations set status = 'cancelled' where status = 'queued';
+select pg_temp.ask('p:rq1559e@1', 'rq1559 late', 'Is it back?', '{"for":"field","question":"Is the silver car back?"}');
+select app.agent_questions_sweep(now() + interval '4 hours');
+select app.agent_questions_sweep(now() + interval '5 hours');
+select app.process_events(100000);
+select test.eq('no answer in three hours: the Admins are asked as well, once', (select count(*)::integer from notifications where entity = 'agent_questions' and entity_id = (pg_temp.q('Is the silver car back?')).id and user_id = test.id('rq1538_admin')), 1);
+
+-- money out is never approved by an answer
+select pg_temp.ask('p:rq1559f@1', 'rq1559 refund', 'They are owed a refund of the deposit.', '{"for":"owner","question":"Refund the deposit?"}');
+select test.ok('money out keeps its To do, and the question opens it', (select q.money_task_id is not null and q.entity = 'task' and q.entity_id = q.money_task_id and q.options = '[]'::jsonb and t.status = 'open' from pg_temp.q('Refund the deposit?') q join tasks t on t.id = q.money_task_id));
+select test.throws('no answer approves it', format($$ select public.server_agent_question_answer(%L, %L, null, 'yes') $$, test.id('rq1538_admin'), (pg_temp.q('Refund the deposit?')).id), 'Open the To do');
+select pg_temp.settle();
+
+-- "I'll handle it" stays on that person's list; a question nobody needs any more goes away
+select pg_temp.ask('p:rq1559g@1', 'rq1559 take it', 'A hard one.', '{"for":"owner","question":"Call them about the scratch?"}');
+select public.server_agent_question_answer(test.id('rq1538_admin'), (pg_temp.q('Call them about the scratch?')).id, 'own');
+select test.ok('I''ll handle it: a To do for that person, no agent run', exists (select 1 from tasks where title = 'You took this: Call them about the scratch?' and assigned_to = test.id('rq1538_admin') and status = 'open')
+  and not exists (select 1 from agent_escalations where status = 'queued'));
+select test.mk_booking('CC-99160', 'rq1538_car', 'rq1538_rita', '2029-06-01 10:00', '2029-06-03 10:00', 'requested', 20000);
+select pg_temp.ask('p:rq1559h@1', 'rq1559 CC-99160 dates', 'Which dates?', '{"for":"owner","question":"Move CC-99160 by a day?"}');
+update bookings set status = 'declined' where booking_number = 'CC-99160';
+update agent_questions set asked_at = now() - interval '1 minute' where title = 'Move CC-99160 by a day?';   -- one transaction: everything has the same time
+select app.agent_questions_sweep(now());
+select test.eq('the booking ended: the question goes away', (select status || ':' || ended_why from pg_temp.q('Move CC-99160 by a day?')), 'ended:The booking ended');

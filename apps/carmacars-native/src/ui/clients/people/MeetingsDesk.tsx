@@ -16,12 +16,12 @@ type Ctx = { open: (h: string) => void };
 function SlotPicker({ slots, value, onPick, testId }: { slots: string[]; value: string; onPick: (iso: string) => void; testId: string }) {
   const days = useMemo(() => groupSlots(slots), [slots]);
   const [day, setDay] = useState(0);
-  if (!days.length) return <View testID={`${testId}-none`}><Small>No free time in the next days. Try a shorter meeting or fewer people.</Small></View>;
+  if (!days.length) return <View testID={`${testId}-none`}><Small>No available time in the next days. Try a shorter meeting or fewer people.</Small></View>;
   const i = Math.min(day, days.length - 1);
   const d = days[i]!;
   return (
     <View testID={testId}>
-      <Choice label="Day" value={i} testID={`${testId}-day`} onChange={setDay} options={days.map((g, k) => ({ v: k, l: `${g.label} (${g.times.length} free)` }))} />
+      <Choice label="Day" value={i} testID={`${testId}-day`} onChange={setDay} options={days.map((g, k) => ({ v: k, l: `${g.label} (${g.times.length} open)` }))} />
       <Wrap>{d.times.map((t) => <Chip key={t.iso} label={t.label} on={value === t.iso} onPress={() => onPick(t.iso)} />)}</Wrap>
     </View>
   );
@@ -51,7 +51,7 @@ function BookForm({ v, lead, onDone }: { v: MeetingsPage; lead: { id: string; na
   });
   const book = () => void run(async () => {
     const local = outside && manualDay && manualTime ? `${manualDay}T${manualTime}` : '';
-    if (!local && !at) { setMsg({ ok: false, text: 'Pick a free time first.' }); return; }
+    if (!local && !at) { setMsg({ ok: false, text: 'Pick an available time first.' }); return; }
     const r = await fn('meetingAct', { action: 'meeting_book', p: { title, mode, minutes, ...(local ? { starts_local: local } : { starts_at: at }), people, note, outside_hours: outside, ...(lead ? { lead: lead.id } : {}) } });
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
     setTitle(''); setPeople([]); setNote(''); reset(); setManualDay(''); setManualTime(''); setOutside(false);
@@ -72,7 +72,7 @@ function BookForm({ v, lead, onDone }: { v: MeetingsPage; lead: { id: string; na
         {shown.slice(0, 40).map((p) => <Check key={p.user_id} label={`${p.name}${p.admin ? ' (Admin)' : ''}`} on={people.includes(p.user_id)} onChange={(on) => { setPeople(on ? [...people, p.user_id] : people.filter((x) => x !== p.user_id)); reset(); }} />)}
         {!shown.length ? <Small>Nobody matches.</Small> : null}
       </InnerScroll>
-      <Button label="Show free times" variant="outline" disabled={busy || (!lead && !people.length)} hint={!lead && !people.length ? 'Tick who to meet first' : undefined} onPress={load} testID="meeting-find" />
+      <Button label="Show available times" variant="outline" disabled={busy || (!lead && !people.length)} hint={!lead && !people.length ? 'Tick who to meet first' : undefined} onPress={load} testID="meeting-find" />
       {slots ? <SlotPicker slots={slots} value={at} onPick={setAt} testId="meeting-slots" /> : null}
       {v.admin ? (
         <Disclosure title="Admin: book outside their hours">

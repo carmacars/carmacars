@@ -59,13 +59,13 @@ Tell us which when you send the request and the price will reflect it.
 
 ## When the weekend gets longer
 
-It happens a lot. The weather's good, the conversation's good and nobody wants to leave. A trip can be extended from the booking, anywhere from 1 hour to 1 month, as long as the car is free for those dates. So don't book a week out of fear you'll want it. Book what you need, and extend if the trip asks for it.
+It happens a lot. The weather's good, the conversation's good and nobody wants to leave. A trip can be extended from the booking, anywhere from 1 hour to 1 month, as long as the car is available for those dates. So don't book a week out of fear you'll want it. Book what you need, and extend if the trip asks for it.
 
 ## Borrow what you'll use twice, and book a bed
 
 Some things are only worth having for two days: a roof box, a pair of bikes, camping chairs for a campfire you'll sit at once. Buying them is wasteful and storing them is worse. Before you spend money, it's worth a look at [renting gear from neighbours](https://ajar.rent/), since that's the whole idea of Ajar, a marketplace where people rent things from each other.
 
-If the plan is a town a couple of hours north, the car is only half of it. Booking a place for the night is the other half, and a short-term rental in Ontario is often easier to line up early than late. [Boook](https://boook.ca/) rents properties for short stays, and it's one place to see what's free around your dates before the good ones go.
+If the plan is a town a couple of hours north, the car is only half of it. Booking a place for the night is the other half, and a short-term rental in Ontario is often easier to line up early than late. [Boook](https://boook.ca/) rents properties for short stays, and it's one place to see what's available around your dates before the good ones go.
 
 Load heavy things low and toward the middle, keep what you'll need on the road within reach, and do one slow walk around the car before you pull out. Most of the stress of a trip is front-loaded into the first twenty minutes. If those go quietly, the rest takes care of itself.
 `,

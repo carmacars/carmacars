@@ -24,7 +24,7 @@ type Conv = ChatConv & { number: string };
 type Poll = { ok: boolean; error?: string; number: string; status: Conv['status']; offline: boolean; staff_typing: boolean; has_contact: boolean; agent: string | null; messages: Msg[] };
 
 /** What people ask first: one tap asks it. */
-const ASKS: Array<[IconName, string]> = [['car', 'Which cars are free this weekend?'], ['file', 'What do I need to rent a car?'], ['money', 'What does a rental cost with everything in?'], ['map', 'Do you deliver to the airport?']];
+const ASKS: Array<[IconName, string]> = [['car', 'Which cars are available this weekend?'], ['file', 'What do I need to rent a car?'], ['money', 'What does a rental cost with everything in?'], ['map', 'Do you deliver to the airport?']];
 const at = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
 
 export default function ChatScreen() {

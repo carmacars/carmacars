@@ -224,7 +224,7 @@ select test.ok('C the price typed and the insurance confirmation are recorded', 
   and (a.after ->> 'fleet_policy_confirmed')::boolean) and (select notes like 'Price set by hand: New car%' from bookings where id = (test.s43('r1') ->> 'booking_id')::uuid));
 select test.ok('C the car stays off the public site', not exists (select 1 from public_vehicle_listings l where l.vehicle_id = test.unl()));
 select test.throws('C the calendar still applies: the same dates are refused', $$select test.rf('manual_rental_create', test.rfr('{"rental_charge_cents": 30000, "price_reason": "x", "fleet_policy_confirmed": true, "renter_id": null, "renter": {"full_name": "Rf Other", "email": "rf.other@example.test", "mobile": "4165550100", "date_of_birth": "1990-01-01"}}'))$$,
-  'The car is not free for these dates%');
+  'The car is not available for these dates%');
 select test.eq('C handover rules are unchanged: the car is still onboarding until an Admin makes it Available', (select status::text from vehicles where id = test.unl()), 'onboarding');
 -- a CarmaCars-owned car with a draft listing and no rates: an assistant adds it with a price typed
 insert into s43 select 'r2', test.rf('manual_rental_create', jsonb_build_object('vehicle_id', (select id from vehicles where vin = '1RFCXMPANY0000003'), 'pickup_at', date_trunc('hour', now()) + interval '3 days',

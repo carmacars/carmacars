@@ -486,8 +486,9 @@ export type Database = {
           block: string | null;
           not_before: string | null;
           waits: number;
+          question_id: string | null;
         };
-        Insert: Insert<Database['public']['Tables']['agent_escalations']['Row'], 'id' | 'number' | 'source_ref' | 'detail' | 'priority' | 'status' | 'attempts' | 'asked_by' | 'claimed_by' | 'claimed_at' | 'finished_at' | 'outcome' | 'actions' | 'task_id' | 'created_at' | 'reply_phone' | 'block' | 'not_before' | 'waits'>;
+        Insert: Insert<Database['public']['Tables']['agent_escalations']['Row'], 'id' | 'number' | 'source_ref' | 'detail' | 'priority' | 'status' | 'attempts' | 'asked_by' | 'claimed_by' | 'claimed_at' | 'finished_at' | 'outcome' | 'actions' | 'task_id' | 'created_at' | 'reply_phone' | 'block' | 'not_before' | 'waits' | 'question_id'>;
         Update: Partial<Database['public']['Tables']['agent_escalations']['Row']>;
         Relationships: [];
       };
@@ -523,6 +524,41 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['agent_lessons']['Row']>;
         Relationships: [];
       };
+      agent_questions: {
+        Row: {
+          id: string;
+          escalation_id: string;
+          agent_role: string;
+          audience: string;
+          field_user: string | null;
+          matter: string;
+          booking_id: string | null;
+          convo: string | null;
+          entity: string;
+          entity_id: string;
+          who: string | null;
+          title: string;
+          body: string | null;
+          advice: string | null;
+          options: Json;
+          allow_text: boolean;
+          urgent: boolean;
+          asked_at: string;
+          needed_by: string | null;
+          passed_up_at: string | null;
+          status: string;
+          answered_by: string | null;
+          answered_at: string | null;
+          answer_via: string | null;
+          answer_key: string | null;
+          answer_text: string | null;
+          ended_why: string | null;
+          money_task_id: string | null;
+        };
+        Insert: Insert<Database['public']['Tables']['agent_questions']['Row'], 'id' | 'field_user' | 'booking_id' | 'convo' | 'who' | 'body' | 'advice' | 'options' | 'allow_text' | 'urgent' | 'asked_at' | 'needed_by' | 'passed_up_at' | 'status' | 'answered_by' | 'answered_at' | 'answer_via' | 'answer_key' | 'answer_text' | 'ended_why' | 'money_task_id'>;
+        Update: Partial<Database['public']['Tables']['agent_questions']['Row']>;
+        Relationships: [];
+      };
       agent_roles: {
         Row: {
           role: string;
@@ -534,8 +570,11 @@ export type Database = {
           max_per_hour: number;
           updated_at: string;
           updated_by: string | null;
+          name: string | null;
+          job: string | null;
+          name_shown: boolean;
         };
-        Insert: Insert<Database['public']['Tables']['agent_roles']['Row'], 'user_id' | 'enabled' | 'note' | 'max_per_hour' | 'updated_at' | 'updated_by'>;
+        Insert: Insert<Database['public']['Tables']['agent_roles']['Row'], 'user_id' | 'enabled' | 'note' | 'max_per_hour' | 'updated_at' | 'updated_by' | 'name' | 'job' | 'name_shown'>;
         Update: Partial<Database['public']['Tables']['agent_roles']['Row']>;
         Relationships: [];
       };
@@ -19351,7 +19390,10 @@ export type Database = {
       server_agent_overview: { Args: { p_user: string }; Returns: Json };
       server_agent_partner_hold: { Args: { p_hash: string; p_tool: string; p_args: Json }; Returns: string };
       server_agent_person_only: { Args: { p_hash: string; p_args: Json }; Returns: string };
+      server_agent_question_answer: { Args: { p_user: string; p_id: string; p_key?: string; p_text?: string; p_via?: string }; Returns: Json };
+      server_agent_questions: { Args: { p_user: string }; Returns: Json };
       server_agent_review: { Args: { p_admin: string; p?: Json }; Returns: Json };
+      server_agent_set_name: { Args: { p_admin: string; p_role: string; p_name: string; p_shown?: boolean }; Returns: Json };
       server_agent_set_role: { Args: { p_admin: string; p_role: string; p_user: string; p_enabled: boolean; p_note?: string; p_max?: number }; Returns: Json };
       server_agent_setup_make: { Args: { p_admin: string; p_hashes: Json }; Returns: Json };
       server_agent_tell: { Args: { p_user: string; p_text: string; p_role?: string }; Returns: Json };
