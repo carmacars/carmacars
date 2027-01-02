@@ -209,7 +209,8 @@ small deltas. A crash restart replays up to an hour of WAL (about 75 MB, seconds
 
 - The log: 0.87 to 0.96 GB a day in the bucket over the last 6 full days (1.76 GB before wal-g packs it), from 2.85 GB in December. 1.16 GB
   of the 1.76 GB is whole pages written after a checkpoint; the same day with a checkpoint every 60 minutes has 0.83 GB.
-- The bucket: 40.7 GB. Nightly database copies 14.4 (10 of them), uploaded files 10.9 and their trash 1.6, the log 7.6, base backups 6.2.
+- The bucket: 40.7 GB before that night's base backup, 30.7 GB after it (the week before the newest full backup was rolled off). Before: nightly database
+  copies 14.4 (10 of them), uploaded files 10.9 and their trash 1.6, the log 7.6, base backups 6.2. After: the log 1.0, base backups 2.8.
 - **7 GB cannot be reached**: the uploaded files alone take 10.9 GB. The owner's choice of December 4 (pay, keep the history) stands.
 - wal-g really keeps the newest 2 backups of either kind: the morning after a weekly full backup only one day of log is left, and it grows to
   about 8 days before the next one. Further back: the nightly copies.
