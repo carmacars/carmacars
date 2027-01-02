@@ -144,3 +144,26 @@ test('a new thing always shows its line, the sound only when the tab can play', 
   assert.equal(show(seen, { visitor: 9 }, null), null);
   assert.equal(show(null, { alert: { at: 6, kind: 'alert' } }, null), null);
 });
+
+import { desktopNotice } from '../sounds/desktop.ts';
+import { popupHelp } from '../sounds/sounds.ts';
+
+test('REQ-1192: a sound never comes with nothing on the computer', async () => {
+  const shown: string[] = [];
+  class N { static permission = 'granted'; onclick = null; constructor(title: string) { shown.push(title); } close() {} }
+  const g = globalThis as unknown as Record<string, unknown>;
+  const had = { window: g.window, Notification: g.Notification, navigator: Object.getOwnPropertyDescriptor(globalThis, 'navigator')! };
+  g.window = { Notification: N }; g.Notification = N;
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { serviceWorker: { getRegistration: async () => ({ pushManager: { getSubscription: async () => ({}) } }) } } });
+  try {
+    await desktopNotice('An alert the site pushes', 'a');
+    await desktopNotice('A new website visitor', 'b', false);
+  } finally {
+    g.window = had.window; g.Notification = had.Notification; Object.defineProperty(globalThis, 'navigator', had.navigator);
+  }
+  assert.deepEqual(shown, ['A new website visitor'], 'push on: what no push carries is still shown');
+  // refused or never asked: the line says how to turn the pop-up on
+  assert.equal(popupHelp('granted'), null);
+  assert.match(popupHelp('denied')!, /Allow notifications/);
+  assert.match(popupHelp('default')!, /turn alerts on/);
+});
