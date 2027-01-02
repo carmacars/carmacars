@@ -5929,6 +5929,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "[the partner] fucked up his photos for onboarding, need a way for the photos to be changed. and the owner portal is insanely confusing for onboarding, for staff and admin and even the owner themself." | "also car owners should have the option to upload a list of VINs for easier workload"
 - Rule: Onboarding photos are replaceable by the owner, staff and Admin. The onboarding screens are simplified for staff, Admin and the owner. An owner uploads a list of VINs to add many cars at once (see REQ-194).
 - Done when: photos are replaced in onboarding; a usability pass by one new person finishes onboarding unaided; a VIN list upload creates the cars.
+- Proof: Jan 2 2027: walked on a local copy at 375 px from the application to step 8 of 9 as a new owner; a photo was replaced and two cars made from a CSV. The page and the app now say one next step in words that fit (features/owner-stages/model.ts). Left: one new person finishes unaided.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'onboarding_photo_replace')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_add_vins')
 - Live check: owner Have one new person (not on the team) finish owner onboarding on the owner portal unaided and report where they got stuck (the usability pass of the Done when)
@@ -10048,6 +10049,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live To do with about 110 lines the page shows the areas, the filter and the first area at 1440 without scrolling past two screens, every line is reachable, and the co-owner confirms it is short enough.
 - Proof: Dec 24 2026: nothing left to build. Left: the co-owner opens Admin > To do and says it is short enough.
 - Checked: Jan 2 2027, on the live page with 129 lines: 15 screens long, so NOT met: an open area listed every line (28 chats, then 47 lines on bookings). Now an area shows its first five lines and "Show N more" (web/src/features/admin/todo/area.ts requestsFirst, shows.ts; the app's areas.tsx the same), booking requests first and never behind the button. Left: measure the live page after the release.
+- Proof: Jan 2 2027: each part shows five lines and Show more (features/admin/todo/shows.ts), requests never behind it. Measured on the live page at 1440: 130 things in 7 screens, 15 before, and the list starts on the first screen.
 - Live check: doc docs/changes/2026-12-06-req816-819-booking-screens.md has "REQ-817"
 - Live check: owner the co-owner opens Admin > To do and confirms it is short enough
 
@@ -11999,6 +12001,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Easy navigation for everyone: Renters short menu (Search cars, My bookings, Messages, Documents, Help), clear next step per booking (sign, pay, upload, check in), fewer clicks to a trip; Staff menu matches job (sales, field, admin, accounting), global search (booking number, name, plate) always at top, Create button for common tasks (offer, invoice, payment); Owners and partners short menu (Cars, Bookings, Earnings, Statements, Messages); reduce number of pages (merge before adding); test on phone first (large tap targets, readable, no sideways scroll); ask a few real renters and staff to find five common things and fix what is slow."
 - Rule: Renter menu: Search cars, My bookings, Messages, Documents, Help (Rewards and the profile under the account button). Owner and partner menu: Cars, Bookings, Earnings, Statements, Messages. Staff and Admin: the role's menu, Messages in it with its unread count, search always in the top bar, one Create button (Send an offer, New invoice, Record a payment, Add a rental) for the roles allowed. Old addresses keep working. No sideways scroll at 375 and 1440. The five-task check per role runs as an automated test; asking real renters and staff is a step for the team.
 - Done when: each portal's menu matches the lists above on a phone and a desktop, search and Create are in the staff and Admin top bar, the five common tasks per role are each reached from the menu in at most two taps, and no page in the menus scrolls sideways at 375 or 1440.
+- Proof: Jan 2 2027: on a local build, five jobs of each of nine roles were tried at 375 and 1440 px. No page scrolls sideways. All are within two taps except sales find a car, fleet maintenance and Admin add a car (three on a phone). A partner's Add a car is on Cars too (web/src/app/owner/vehicles/page.tsx).
 - Live check: sql select exists (select 1 from information_schema.routines where routine_name = 'server_staff_search')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6490')
 - Live check: owner the team asks a few real renters and staff to find five common things and lists what was slow (the Rule calls it a step for the team)
@@ -13547,6 +13550,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/lib/security/csp.test.ts; web/src/features/phone/voice.test.ts; web/src/features/phone/self-check-view.test.ts
 - Done when: Five test calls in and out from a sales login on Chrome and Safari connect with audio.
 - Proof: Dec 24 2026: root cause of "The operation is insecure" (BR-503): a page keeps the security policy of the document that was opened, signing in moves on without a new one, and the sign-in page did not allow the phone company. The sign-in page now does (web/src/lib/security/csp.ts), and a tab that came from a public or account page reloads itself once (web/src/features/phone/voice.ts reloadForCalls). Shown in Chromium on the production build, signed in through /sign-in with no new document: blocked under the old policy, allowed under the new one. Left: after the release, five test calls in and out by a Sales person.
+- Proof: Jan 2 2027: the Sales self check, the security policy and the one reload confirmed on a local copy with stand-ins; a call the browser refuses now says to reload. Left: five real calls each way on Chrome and Safari.
 - Live check: owner after the release: a Sales person signs in and, without reloading, makes and takes five test calls on Chrome and on Safari with sound both ways
 
 ### REQ-1173 Automatic replies on text, chat, email and social: code first, then AI, then a human
@@ -13765,9 +13769,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "my computer browser for the website, like I hear alerts and I don’t really exactly see an alert pop up, but my phone goes off for an alert. So I’m kind of confused why like I’m getting a noise for an alert, but like I don’t see an alert pop up, but there actually really is an alert on my phone, but it’s not showing up on the website. That’s kind of weird."
 - Rule: One notify function gives sound, toast, list row and OS notification together; the cause is found and tested. Build notes: /mnt/project-files/after-reset-dec15.md.
 - Proof: web/src/features/sounds/SoundAlerts.tsx, sounds.ts (cue)
-- Test: web/src/features/sounds/sounds.test.ts
+- Test: web/src/features/caller/model.test.ts
 - Done when: One test alert shows all four on Chrome and Safari.
 - Checked: Dec 24 2026: on the production build in Chromium a new alert showed its line on the page and played its sound together; both come from one read of the same alert (SoundAlerts.tsx, sounds.ts cue). Left: one real alert on a computer with Chrome and with Safari, notifications allowed.
+- Proof: Jan 2 2027: with Chromium stand-ins the sound, the line on the page and the computer's notification come together, with the tab in front and behind, and never twice (features/sounds/notify.ts). Left: one real alert on Chrome and Safari.
 - Live check: owner on a computer, in Chrome and in Safari, with notifications allowed: have one test alert sent and see the line on the page, the row on Alerts and the computer's own notification, with the sound
 
 ### REQ-1193 boook.ca and ajar.rent list all CarmaCars cars via an API, attributed
@@ -15790,6 +15795,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: GAP. Dec 26 2026: 98 website processes done by hand at phone size on a local copy with made-up people; signing in app 1.0.39 on the Simulator (apps run 51926206524, 370 of 370 on iPhone, 360 of 360 on iPad); the phone overlaps fixed, live in 5z40 10:22Z. Open: the app's other whole jobs (owner signing, handover, booking request, licence upload), the 5z40 fixes at computer size, films of the fixed app, the one list for the owner.
 - Test: GAP
 - Done when: every process of every role on the CarmaCars website and app has been done start to finish by hand on the fixed version, the faults found are fixed and live, and the list says what could not be tested.
+- Proof: Jan 2 2027: every page type of the website and 390 app screens were opened and looked at, and the whole jobs of every role done on local copies. Could not be tested here: a real camera, Face ID, real calls, Apple Pay, real speech and a real Android phone.
 - Live check: sql select not exists (select 1 from storage.objects o where o.bucket_id = 'condition-photos' and o.name ~ '^bookings/.*/signature_(renter|staff)-' and o.created_at >= '2026-12-10' and not exists (select 1 from condition_reports c where o.name in (c.renter_signature_ref, c.staff_signature_ref)))
 
 ### REQ-1395 Every portal walked, pressed and filmed (Dec 25 2026)
@@ -15801,6 +15807,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: the website is reviewed and its 20 films are with the owner; the app is filmed by apps-native.yml platform sim-video, films encrypted before upload.
 - Test: GAP (the owner asked for no new tests here)
 - Done when: every website portal and all 10 app portals are walked, pressed and filmed on the version that is live, the faults found are fixed, and the owner has the films.
+- Proof: Jan 2 2027: every app portal is filmed on version 1.0.41, Admin in four parts, and the films are with the owner. Left: the faults seen in them go out with this release and the next app build.
 
 ### REQ-1398 Crediting an owner invoice that was already deducted gives the owner the money (Dec 25 2026)
 - Status: in progress
@@ -17173,6 +17180,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule (Jan 1): the page types come from the code (web/tests/simulate/routes.mjs), not from a sample: the report names every one nobody opened. Links inside the emails, texts and alerts of the copy are opened too. Each page type is also swiped, long pressed, right clicked, walked with Tab and left with Back, and a filled form is sent with a double press. One picture of every page type is looked at by a person; it leaves the machine only encrypted.
 - Done when (Jan 1): every page type is opened, its picture looked at, and each one left out has a written reason.
 - Done when: one full run has covered every portal, each fault it found is fixed or has an owner, and the nightly run reports no old fault again.
+- Proof: Jan 2 2027: live since 6z12; the first full runs' faults are fixed or have an owner. Left: read the run of Jan 2, 1:20 am Toronto.
 - Live check: owner none: the run works on a local copy; its state is the newest run of simulate.yml
 
 ### REQ-1504 The agents learn from how staff answer (Dec 31 2026)
