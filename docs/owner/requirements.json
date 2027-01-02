@@ -21355,7 +21355,7 @@
     "owner_quote": "\"Rather than this it should just be all photos and then u sort it into angles so that fleet staff / agent can compare images for check in and check out for damages\"",
     "rule": "one Add photos button, no numbered boxes; the site sorts into angles (unsure ones are Other, one tap moves them; field staff are never asked to sort); a missing angle is one short line; fleet staff, Admin and the fleet agent compare check-in and check-out side by side by angle; likely new damage is a suggestion a person confirms; nothing is charged or sent by itself; photos already filed under the 19 slots show in the compare view.",
     "done_when": "field staff add all photos in one pick or in a row, they are sorted, and a person can compare both sides angle by angle.",
-    "proof": "web/src/features/field/Checklist.tsx AddPhotos, supabase/migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql",
+    "proof": "web/src/features/field/Checklist.tsx AddPhotos, supabase/migrations/7635_req1371_photo_angles.sql, 7724_req1371_photo_guides.sql; the app: apps/carmacars-native/app/field/job/[id].tsx and src/ui/clients/booking/checklist.tsx (from 1.0.40)",
     "test": "web/src/features/handover/reading.test.ts; supabase/tests/99_r48ops_checkin_id.sql",
     "live_checks": []
   },
@@ -21872,7 +21872,7 @@
     "owner_quote": "\"the photos on the app don't even look like the photos on the website. Like when I say the photos on the app kind of look like again like a mashup of different styles, which is kind of annoying. They're being inconsistent with like the website.\"",
     "rule": "a car has one picture everywhere, the photo of its card on the website (web/src/server/car-photos.ts siteCovers). Lists never mix cutouts with photos. A cutout is only for a scene (home, delivery, pull to refresh, the drive-off) and the widgets. A photo is shown 3:2 with the website's fit (lib/car-fit.ts). A car with no photo of its own shows the drawing the website shows. This changes which picture is shown, never a car's own photos.",
     "done_when": "live, the same car shows the same photo on the website and in the app on home, the car list, the car page, a booking, a message, an owner's car, a staff list and an Admin list, looked at side by side, and the app build with the crop and the home scene is out.",
-    "proof": "web/src/server/car-photos.ts; web/src/server/car-pics.ts; web/src/lib/car-pic.ts; web/src/server/portal/data.ts (myTripPhotos); web/src/server/messenger.ts (pics); supabase/migrations/7797_req1425_booking_cars.sql; apps/carmacars-native/src/ui/look.tsx (CarStage); apps/carmacars-native/src/ui/look.tsx (CarStage: photo first, 3:2), apps/carmacars-native/src/ui/book/CarCard.tsx (the website's fit), apps/carmacars-native/src/ui/slot-scene.tsx (SceneBand: the website's street); web/src/server/car-photos.ts withCovers (Bookings, Requests and the Calendar, through web/src/server/bookings-now.ts). Website half live Dec 26 2026 (5z38): of 21 cars in Admin > Bookings, all 19 on the website show their /cars photo; closes when app 1.0.40 is on phones. Jan 1 2027: in app 1.0.41 (iPhone 38300, Android 37100), tested and next in line for the App Store; 1.0.39 waits for Apple since Dec 26. Left: the app public, then the same car looked at side by side.",
+    "proof": "web/src/server/car-photos.ts; web/src/server/car-pics.ts; web/src/lib/car-pic.ts; web/src/server/portal/data.ts (myTripPhotos); web/src/server/messenger.ts (pics); supabase/migrations/7797_req1425_booking_cars.sql; apps/carmacars-native/src/ui/look.tsx (CarStage); apps/carmacars-native/src/ui/look.tsx (CarStage: photo first, 3:2), apps/carmacars-native/src/ui/book/CarCard.tsx (the website's fit), apps/carmacars-native/src/ui/slot-scene.tsx (SceneBand: the website's street); web/src/server/car-photos.ts withCovers (Bookings, Requests and the Calendar, through web/src/server/bookings-now.ts). Website half live Dec 26 2026 (5z38): of 21 cars in Admin > Bookings, all 19 on the website show their /cars photo; closes when app 1.0.40 is on phones. Jan 1 2027: in app 1.0.41 (iPhone 38300, Android 37100), tested and next in line for the App Store; 1.0.39 waits for Apple since Dec 26. Left: the app public, then the same car looked at side by side; apps/carmacars-native/src/ui/renter/parts.tsx StepHead",
     "test": "supabase/tests/99_booking_calendar.sql (7797); web/src/features/mobile-api/contract.test.ts (REQ-1425)",
     "live_checks": []
   },
@@ -21954,10 +21954,10 @@
     "status": "in progress",
     "asked": "Dec 26 2026 05:34 UTC (the owner)",
     "owner_quote": "\"Overlapping text and also the signing isn't working\" and \"Make sure to fix those issues across the whole app, not just in this one section, because I'm sure they appear in other places as well.\"",
-    "rule": "in the app a box the site scrolls takes its full height, so no words run under other words. In every signature box each stroke stays and the page holds still while the finger draws.",
+    "rule": "in the app a box the site scrolls takes its full height, so no words run under other words. In every signature box each stroke stays and the page holds still while the finger draws; a sideways stroke never goes back.",
     "done_when": "on a phone with the next build, the agreement reads cleanly and a signature of several strokes is kept.",
-    "proof": "built, waits for the next app build: apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx. Jan 1 2027: in app 1.0.41 (iPhone 38300, Android 37100), tested and next in line for the App Store; 1.0.39 waits for Apple since Dec 26. A finger signature was kept whole on the iPhone Simulator. Left: the same on a real phone.",
-    "test": "GAP",
+    "proof": "built, waits for the next app build: apps/carmacars-native/plugins/with-carmacars.js, apps/carmacars-native/scripts/css-native.mjs, apps/carmacars-native/src/ui/inputs.tsx. Jan 1 2027: in app 1.0.41 (iPhone 38300, Android 37100), tested and next in line for the App Store; 1.0.39 waits for Apple since Dec 26. A finger signature was kept whole on the iPhone Simulator. Left: the same on a real phone.",
+    "test": "apps/carmacars-native/scripts/sign-live-test.mjs, apps/carmacars-native/scripts/sim-sign.mjs, apps/carmacars-native/src/logic/app.test.ts",
     "live_checks": []
   },
   {
@@ -23136,8 +23136,8 @@
     "owner_quote": null,
     "rule": "a return more than a day before the booked end, or more than a day after it, is refused once and asks for a tick: \"The car is here and the time is right\". The one-screen return, Record now, the old photos, the field checklist, the Override, the connector and the agents all meet the same check in the database. A real late return is one tap more.",
     "done_when": "live, an early return without the confirmation is refused on each way to record one, and no return is recorded from old photos for a car that is still out.",
-    "proof": "built in 7982 on Jan 1 2027; waits for its release, then the check on the live site",
-    "test": "supabase/tests/99_overdue_returns.sql (REQ-1546)",
+    "proof": "built in 7982 on Jan 1 2027; waits for its release, then the check on the live site; the app side (job page and Admin Override ask for the tick) is built at f3a5e52dc for app 1.0.42: apps/carmacars-native/app/field/job/[id].tsx, src/ui/clients/common/act.tsx; the Override tick was not pressed in the app yet",
+    "test": "supabase/tests/99_overdue_returns.sql (REQ-1546); the app: apps/carmacars-native/src/logic/staff.test.ts and scripts/sign-live-test.mjs (case job)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc where pronamespace = 'app'::regnamespace and proname = 'return_time_check') and pg_get_functiondef('app.handover_one_screen(uuid,jsonb)'::regprocedure) like '%return_time_check%'"
     ]
