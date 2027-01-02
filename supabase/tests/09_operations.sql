@@ -214,6 +214,32 @@ select test.throws('H no handover without the Deposit',
   format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', true,
            'tracker_reporting', true, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup')), null, test.at('2031-05-01 10:00'))$$,
          test.b('opA'), test.id('op_field')), 'Deposit is taken at pickup');
+-- REQ-1438: the card is checked only where the booking has one on file; without one the next rule (the Tracker) answers
+select test.throws('H a booking with a card asks to see it',
+  format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', false,
+           'tracker_reporting', false, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup'),
+           'deposit_payment_id', test.op_deposit_payment('opA')), null, test.at('2031-05-01 10:00'))$$, test.b('opA'), test.id('op_field')), 'Card on File was not seen');
+create table test.op_card as select card_on_file_id as id from bookings where id = test.b('opA');
+update bookings set card_on_file_id = null where id = test.b('opA');
+create table test.op_pay as select id, method, card_last4 from payments where booking_id = test.b('opA');
+update payments set method = 'e_transfer', card_last4 = null where booking_id = test.b('opA');
+select test.eq('H no saved card and no card payment: nothing to see', app.booking_has_card(test.b('opA')), false);
+select test.throws('H a booking without a card does not ask to see one',
+  format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', false,
+           'tracker_reporting', false, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup')), null, test.at('2031-05-01 10:00'))$$, test.b('opA'), test.id('op_field')), 'Deposit is taken at pickup');
+update payments p set method = o.method, card_last4 = o.card_last4 from test.op_pay o where o.id = p.id;
+drop table test.op_pay;
+select test.throws('H a card payment with no saved card still asks to see it',
+  format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', true, 'card_seen', false,
+           'tracker_reporting', false, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup'),
+           'deposit_payment_id', test.op_deposit_payment('opA')), null, test.at('2031-05-01 10:00'))$$, test.b('opA'), test.id('op_field')), 'Card on File was not seen');
+-- a card hold that was released or lapsed was still a card
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, card_last4)
+select id, renter_id, 'deposit', 'hold', 'card', deposit_cents, 'cancelled', '4242' from bookings where id = test.b('opA');
+select test.eq('H a released card hold still counts as a card', app.booking_has_card(test.b('opA')), true);
+delete from payments where booking_id = test.b('opA') and status = 'cancelled' and card_last4 = '4242';
+update bookings set card_on_file_id = (select id from test.op_card) where id = test.b('opA');
+drop table test.op_card;
 select test.throws('H no handover when the licence was not seen',
   format($$select app.complete_handover(%L, %L, jsonb_build_object('odometer_km', 20000, 'fuel_pct', 100, 'keys_count', 2, 'licence_seen', false, 'card_seen', true,
            'tracker_reporting', true, 'renter_signature_ref', 's', 'staff_signature_ref', 's', 'photos', test.op_photos('pickup'),
@@ -758,6 +784,9 @@ select string_agg(e ->> 'label', ' + ' order by e ->> 'label') as op_days_after 
 rollback;
 select test.eq('P REQ-1310: an email line says the days only when it holds the whole rental charge', :'op_days_before' || ' / ' || :'op_days_after',
   'Rental charge, 2 days / Rental charge + Rental charge: difference after a change of booking');
+-- REQ-1525 (7944): a part of a day is priced as a day, so the line gives the return time; the price stays, full days and the change of the clocks read as before
+select test.eq('REQ-1525: 7 pm to 10 am two days later', app.rental_days_words(2, '2026-12-31T00:00Z', '2027-01-01T15:00Z'), '2 rental days, return by Fri, Jan 1 at 10:00 am');
+select test.eq('REQ-1525: full days, and the night the clocks change', app.rental_days_words(2, '2027-01-01T15:00Z', '2027-01-03T15:00Z') || ', ' || app.rental_days_words(2, '2027-03-13T15:00Z', '2027-03-15T14:00Z'), '2 days, 2 days');
 -- a car on rent: only a later return, as an extension the renter pays first
 select test.eq('P a car on rent: moving the pickup is refused; a later return is an extension',
   (select r ->> 'action' from (select app.calendar_preview_change(test.b('opW'), jsonb_build_object('pickup_at', test.at('2031-07-11 10:00'))) as r) x) || '/'
@@ -949,12 +978,12 @@ select app.set_blocks_calendar(test.b('opV'), false, test.id('op_cs'), 'insurer 
 select test.rq_new('opO', 'op_r4', 'OP1', '2031-09-10 10:00', '2031-09-12 10:00');
 select app.send_offer(test.b('opO'), test.id('op_cs'), null, test.at('2031-09-04 12:00'));
 select test.eq('J ops-watch runs and reports', app.job_ops_watch(test.at('2031-09-04 08:30')), 'succeeded');
-select test.eq('J pickup today: verification missing (customer service), Deposit not taken (Finance, due an hour before), dates not settled (customer service)',
+select test.eq('J pickup today: verification missing (customer service), Deposit not taken (Finance, due an hour before), insurer dates not settled (Admin, REQ-1458)',
   (select string_agg(task_type || ':' || queue || ':' || to_char(due_at at time zone 'America/Toronto', 'MM-DD HH24:MI'), ' ' order by task_type) from tasks
     where booking_id = test.b('opV') and task_type in ('chase_verification', 'take_deposit', 'insurer_provisional') and status = 'open'),
-  'chase_verification:cs:09-04 08:30 insurer_provisional:cs:09-03 10:00 take_deposit:finance:09-04 09:00');
+  'chase_verification:cs:09-04 08:30 insurer_provisional:admin:09-03 10:00 take_deposit:finance:09-04 09:00');
 select test.eq('J a job 90 minutes away that nobody acknowledged is a Fleet task',
-  (select queue || '/' || priority || '/' || title from tasks where related_id = test.b('jobV') and task_type = 'job_unacknowledged'), 'fleet/high/Handover job at 10:00: not acknowledged');
+  (select queue || '/' || priority || '/' || title from tasks where related_id = test.b('jobV') and task_type = 'job_unacknowledged'), 'fleet/high/Pickup at 10:00 am: not confirmed yet');
 select test.eq('J an offer expiring within 6 hours goes to Sales', test.op_tasks('opO', 'chase_offer'), '1:sales:normal');
 select test.eq('J a car still out after its return time: an urgent Fleet task, and an Admin once it is 2 hours overdue',
   test.op_tasks('opW', 'late_return') || ' ' || test.op_tasks('opW', 'late_return_admin'), '1:fleet:urgent 1:cs:urgent');

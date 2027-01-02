@@ -60,7 +60,7 @@ export async function ChauffeurOwnerPage({ spec }: { spec: PageSpec }) {
       <JsonLd graph={[breadcrumbLd(spec.trail, spec.path), ld, howTo, faqLd(faq), { '@type': 'WebPage', '@id': `${url}#page`, url, name: F(spec.h1), about: { '@id': `${siteUrl()}/#business` } }]} />
       <SitePageHead trail={spec.trail} h1={F(spec.h1)} lead={lead} />
       <AnswerBlock lead={lead} rows={rows} />
-      <section className="section--tight" aria-labelledby="h-more"><div className="wrap stack">
+      <section className="section--tight" aria-labelledby="h-more"><div className="wrap stack-lg">
         {spec.sections.map((x, i) => <div key={x.h} className="stack"><h2 className="d2" id={i === 0 ? 'h-more' : undefined}>{F(x.h)}</h2><p className="measure">{F(x.p)}</p></div>)}
         <p><Link className="btn btn--primary btn--lg" href={cta.href}>{cta.label}</Link></p>
       </div></section>

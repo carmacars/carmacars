@@ -42,7 +42,7 @@ test('only the listed routes work without a session: the public catalogue, the p
     'apply.calc', 'apply.landing', 'apply.methods', 'apply.models', 'apply.start', 'apply.submit', 'apply.vin', 'auth.confirmAgain', 'auth.link',
     'auth.passkeyOptions', 'auth.passkeyVerify', 'auth.password', 'auth.phoneStart', 'auth.phoneVerify', 'auth.refresh', 'auth.reset', 'auth.signIn',
     'auth.signUp', 'auth.status', 'book.addons', 'book.address', 'book.car', 'book.cardCheck', 'book.cards', 'book.check', 'book.coverQuote',
-    'book.fleet', 'book.game', 'book.gate', 'book.photos', 'book.quote', 'book.referrers', 'book.sent', 'book.wizard', 'car', 'car.quote',
+    'book.fleet', 'book.game', 'book.gate', 'book.photos', 'book.quote', 'book.referrers', 'book.sent', 'book.types', 'book.wizard', 'car', 'car.quote',
     'careers.book', 'careers.booking', 'careers.call', 'careers.cancel', 'careers.confirm', 'careers.interview', 'careers.interviewRenew',
     'careers.salesOffer', 'careers.salesYes', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path',
     'investor.file', 'kiosk.draft', 'kiosk.submit', 'link.driver', 'link.driverCheck', 'link.driverLicence', 'link.driverPhoto', 'link.driverSign', 'link.esign', 'link.giftCard', 'link.meet',
@@ -121,6 +121,8 @@ test('a large free-form part is refused by size', () => {
 
 test('answers: the envelope as it is, a refusal with its status, a plain value wrapped', () => {
   assert.deepEqual(answerOf({ ok: true, data: { a: 1 } }), { status: 200, body: { ok: true, data: { a: 1 } } });
+  // a signature's key or a photo's path beside `ok` reaches the phone (REQ-1438: no signature of a handover was kept)
+  assert.deepEqual(answerOf({ ok: true, key: 'k/1.png' }).body, { ok: true, data: null, key: 'k/1.png' });
   assert.deepEqual(answerOf([1, 2]), { status: 200, body: { ok: true, data: [1, 2] } });
   assert.deepEqual(answerOf(undefined), { status: 200, body: { ok: true, data: null } });
   assert.deepEqual(answerOf({ ok: false, code: 'auth', message: 'Sign in first.' }), { status: 401, body: { ok: false, code: 'auth', message: 'Sign in first.' } });

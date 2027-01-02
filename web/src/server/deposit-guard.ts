@@ -7,6 +7,7 @@ import { renterCustomer } from '@/integrations/payments/renter-customer';
 import { airwallexSweep } from '@/server/airwallex-sweep';
 import { siteUrl } from '@/lib/site';
 import { newPayToken, payTokenHash } from '@/server/pay-token';
+import { refusalIsFinal } from '@/server/payout-steps';
 import { outcomeOf, settlementOrder, stepFor, type MoneyFacts, type MoneyOutcome } from '@/server/money-steps';
 import { autoHoldStep, releaseHold, replaceHold, type HoldReplaced, type ReleaseIo } from '@/server/deposit-auto';
 import { reopenSavedLink, settlePayreq, trySavedHold, type SavedHoldTry } from '@/server/paylink';
@@ -52,10 +53,18 @@ export async function runMoneyAction(paymentId: string, depth = 0): Promise<{ ok
         break;
       }
       case 'refund': out = outcomeOf(step, await p.refund({ paymentIntentId: step.intentId, chargeId: step.chargeId, amountCents: step.amountCents, idempotencyKey: step.key, metadata: step.metadata })); break;
-      case 'charge': out = outcomeOf(step, await p.chargeOffSession({ customerId: step.customerId, paymentMethodId: step.methodId, amountCents: step.amountCents, description: step.description, metadata: step.metadata, idempotencyKey: step.key })); break;
+      case 'charge':
+      case 'lookup': {
+        const ask = { customerId: step.customerId, paymentMethodId: step.methodId, amountCents: step.amountCents, description: step.description, metadata: step.metadata, idempotencyKey: step.key };
+        out = outcomeOf(step, (step.call === 'charge' ? await p.chargeOffSession(ask) : await p.findOffSession(ask)) ?? {});
+        break;
+      }
     }
   } catch (e) {
-    out = { ok: false, error: e instanceof Error ? e.message : 'Stripe could not be reached' };
+    // REQ-1446: a timeout or a lost connection is not a refusal: the refund may have been made
+    const refused = refusalIsFinal(e) || (e as { refused?: boolean }).refused === true;
+    // REQ-1517: the same for a card charge: it waits and is asked again under its key, never followed by a pay link for the same money
+    out = { ok: false, refused, unclear: !refused && (step.call === 'charge' || step.call === 'lookup'), error: e instanceof Error ? e.message : 'Stripe could not be reached' };
   }
   const done = (await call('server_money_action_finish', { p_payment: paymentId, p: { ...out, error: out.error ? String(out.error).slice(0, 300) : null } })) as Finish;
   // what comes next: the deposit charged to the saved card after a lapse, or the balance followed up

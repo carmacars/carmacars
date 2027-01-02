@@ -119,7 +119,9 @@ async function callButtonsFree(page: Page, when: string) {
 }
 /** One fast move, as a flick: the panel must not leave the screen. */
 async function drag(page: Page, handle: string, x: number, y: number) {
-  const b = (await page.locator(handle).first().boundingBox())!;
+  // the guide follows its step while a page opens: a press where it stood a moment ago lands on the page and minimizes the notes
+  let b = (await page.locator(handle).first().boundingBox())!;
+  await expect.poll(async () => { const was = b; await page.waitForTimeout(250); b = (await page.locator(handle).first().boundingBox())!; return b.x === was.x && b.y === was.y; }, { message: `${handle} stands still` }).toBe(true);
   await page.mouse.move(b.x + 40, b.y + 6);
   await page.mouse.down();
   await page.mouse.move(x, y);
@@ -196,7 +198,13 @@ async function popupsDuringCall(page: Page, sql: ReturnType<typeof db>, me: { id
     await expect.poll(async () => (await recorded(page)).notes, { message: "the computer's notification" }).toContain(title);
     expect((await recorded(page)).tones, 'the sound').toBeGreaterThan(before.tones);
     await callButtonsFree(page, 'an alert over the call');
-    await page.waitForTimeout(7000);
+    // one line shows at a time (REQ-842): an alert of a test beside this one takes its place, and then ours is sent again
+    for (let again = 0; ; again += 1) {
+      await page.waitForTimeout(7000);
+      if (await line.isVisible() || again === 3 || !(await page.getByTestId('pill').isVisible())) break;
+      await notice(sql, me.id, title, `${me.base}/alerts`);
+      await expect(line).toBeVisible({ timeout: 25_000 });
+    }
     await expect(line, 'still there for someone who was away').toBeVisible();
     await page.evaluate(() => { document.hasFocus = () => true; window.dispatchEvent(new Event('focus')); });
     await expect(line, 'goes by itself once seen').toHaveCount(0, { timeout: 12_000 });
@@ -220,7 +228,7 @@ async function popupsDuringCall(page: Page, sql: ReturnType<typeof db>, me: { id
     // the row of that same alert
     await expect(page.getByTestId('alerts-bell-count')).toHaveText(/^[1-9]/); // an Admin also gets the alerts of what other tests do meanwhile
     await page.goto(`${me.base}/alerts`, { waitUntil: 'networkidle' });
-    await expect(page.getByTestId('alerts-feed').getByText(title)).toBeVisible();
+    await expect(page.getByTestId('alerts-feed').getByText(title).first()).toBeVisible(); // sent again above when another test's alert took its place
   } finally {
     await sql`update phone_activity a set started_at = now() - interval '40 minutes', ended_at = now() - interval '35 minutes' from phone_threads t where t.id = a.thread_id and a.kind = 'call' and a.ended_at is null and t.number = ${from}`;
   }

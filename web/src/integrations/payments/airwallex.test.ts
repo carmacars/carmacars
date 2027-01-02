@@ -396,6 +396,8 @@ test('release a hold, refund a payment (never more than was paid), ids of the ol
   const paid = await a.retrieveIntent(p.id);
   assert.equal(paid.card?.last4, '4444');
   await assert.rejects(a.refund({ paymentIntentId: p.id, chargeId: null, amountCents: 20000, idempotencyKey: 'r1', metadata: {} }), /greater than the charge/);
+  // REQ-1446: refused before anything is sent says so; an amount already used up does not
+  await assert.rejects(a.refund({ paymentIntentId: null, chargeId: null, amountCents: 100, idempotencyKey: 'r0', metadata: {} }), (e: { refused?: boolean }) => e.refused === true);
   const r = await a.refund({ paymentIntentId: p.id, chargeId: null, amountCents: 4000, idempotencyKey: 'r2', metadata: { refund_id: 'x' } });
   assert.deepEqual([r.status, r.amountCents], ['pending', 4000]);
   await assert.rejects(a.retrieveIntent('pi_123'), /old card processor/);
@@ -666,7 +668,7 @@ test('REQ-1129 issuing: freeze, unfreeze with a limit, close, and which purchase
 });
 
 test('REQ-811 (Dec 19): dispute evidence goes to Airwallex as image files on the File Service, then one challenge with the facts and no plate or VIN', async () => {
-  const { challengeBody, evidenceFiles, evidenceMime } = await import('../../features/disputes/airwallex-challenge.ts');
+  const { agentFiles, agentGaps, challengeBody, evidenceFiles, evidenceMime } = await import('../../features/disputes/airwallex-challenge.ts');
   const ev = {
     pack: { id: 'pk1', stripe_dispute_ref: null }, dispute: { amount_cents: 48000, reason: 'fraudulent', evidence_due_at: null, charge_id: null, intent_id: 'int_1' },
     booking: { id: 'b1', booking_number: 'CC-10999', agreement_number: 'RA-1', status: 'completed', pickup_at: '2026-12-01T15:00:00Z', return_at: '2026-12-03T15:00:00Z',
@@ -685,6 +687,11 @@ test('REQ-811 (Dec 19): dispute evidence goes to Airwallex as image files on the
   const files = evidenceFiles(ev);
   // the HEIC selfie and the PDF are refused by Airwallex, so they are left out; pickup photos come before return photos
   assert.deepEqual(files.map((f) => [f.type, f.path]), [['CUSTOMER', 'a/front.jpg'], ['ORDER', 'r/pick.png'], ['ORDER', 'r/ret.webp']]);
+  // REQ-1486: an agent sends only the renter's own ID, and nothing while a part did not go up
+  const own = [{ kind: 'licence_front', path: 'a/front.jpg' }, { kind: 'licence_back', path: 'a/back.pdf' }, { kind: 'selfie', path: 'a/selfie.heic' }];
+  assert.deepEqual(agentFiles([...files, { bucket: 'ids', path: 'b/partner.jpg', mime: 'image/jpeg', type: 'CUSTOMER', name: 'p' }], own).map((f) => f.path), files.map((f) => f.path));
+  assert.deepEqual(agentGaps(['a/front.jpg'], own), ['licence back', 'selfie']);
+  assert.deepEqual(agentGaps(own.map((o) => o.path), own), []);
   const body = challengeBody(ev, { CUSTOMER: ['f1'], ORDER: ['f2', 'f3'] }, 'dispute_challenge:pk1');
   assert.equal(body.product_type, 'RESERVE_OR_BOOKING');
   assert.equal(body.reason, 'PRODUCT_RECEIVED');

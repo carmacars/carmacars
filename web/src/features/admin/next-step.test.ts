@@ -74,6 +74,7 @@ test('on_rent: return due, check out; late says so', () => {
   assert.equal(s.step, 'checkin');
   assert.match(s.text, /Return due Sun, Nov 8, 9:00/);
   assert.equal(s.action?.label, 'Check out the car');
+  assert.match(s.action?.href ?? '', /\?tab=overview#c-check-in/); // REQ-1516: on the other tabs the panel is not on the page, and the button did nothing
   assert.match(nextStep(x({ status: 'on_rent', returnAt: '2026-10-29T14:00:00Z' })).text, /^The return was due/);
 });
 
@@ -81,9 +82,15 @@ test('returned: settle the deposit (Finance); closed and the ends: nothing to do
   const s = nextStep(x({ status: 'returned', depositCents: 50000, depositStatus: 'held' }));
   assert.equal(s.step, 'settle');
   assert.equal(s.who, 'Finance');
-  assert.equal(s.action?.href, `${base}?tab=money#c-deposit`);
+  assert.equal(s.action?.href, `${base}?tab=money#bm-deposit-h`);
+  // the deposit check comes first: Fleet, then Finance
+  const f = nextStep(x({ status: 'returned', depositCents: 50000, depositReview: 'fleet', can: { fleetCheck: true } }));
+  assert.deepEqual([f.who, f.action?.href], ['Fleet, then Finance', `${base}/deposit-review`]);
+  assert.equal(nextStep(x({ status: 'returned', depositCents: 50000, depositReview: 'finance', can: { financeCheck: false } })).action, undefined);
+  assert.equal(nextStep(x({ status: 'returned', depositCents: 50000, depositReview: 'done' })).step, 'settle');
   assert.equal(nextStep(x({ status: 'returned', can: { settle: false } })).action, undefined);
   assert.equal(nextStep(x({ status: 'closed' })).step, 'closed');
+  assert.match(nextStep(x({ status: 'closed', giveBackCents: 200000 })).text, /Send \$2,000\.00 back/);
   for (const st of ['cancelled', 'declined', 'expired']) { const e = nextStep(x({ status: st })); assert.equal(e.step, 'done'); assert.equal(e.action, undefined); }
   assert.match(nextStep(x({ status: 'expired' })).text, /never became a booking/);
   assert.equal(nextStep(x({ status: 'tentative' })).step, 'other');

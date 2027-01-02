@@ -1,4 +1,5 @@
 // Small pieces the fleet counterparts share: a select, a disclosure (details/summary), an (i) help, money and Toronto times.
+import { SearchList } from '@/ui/search-list';
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { color, radius, space, type } from '@/theme';
@@ -44,9 +45,9 @@ export function Select({ label, value, options, onChange, testID, help, aside, p
         <Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       {open ? (
-        <Appear><Wrap style={{ marginTop: space.sm }}>
-          {options.map(([v, l]) => <Chip key={v} label={l} on={v === value} testID={testID ? `${testID}-${v}` : undefined} onPress={() => { onChange(v); setOpen(false); }} />)}
-        </Wrap></Appear>
+        <Appear><View style={{ marginTop: space.sm }}>
+          <SearchList items={options} find={([, l]) => l} frame={(rows) => <Wrap>{rows}</Wrap>}>{([v, l]) => <Chip label={l} on={v === value} testID={testID ? `${testID}-${v}` : undefined} onPress={() => { onChange(v); setOpen(false); }} />}</SearchList>
+        </View></Appear>
       ) : null}
       {help ? <Small style={{ marginTop: space.xs }}>{help}</Small> : null}
     </View>

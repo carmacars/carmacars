@@ -49,10 +49,11 @@ async function ctx(browser: Browser, phone: boolean) {
 async function returnedYesterday(sql: Sql, renter: { id: string; email: string }) {
   const ahead = 200 + Math.floor(Math.random() * 300);
   const ymd = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-  const from = ymd(new Date(Date.now() + ahead * 86_400_000)); const to = ymd(new Date(Date.now() + (ahead + 3) * 86_400_000));
+  const from = ymd(new Date(Date.now() + ahead * 86_400_000)); const to = ymd(new Date(Date.now() + (ahead + 3) * 86_400_000));  // date-safe: any free day far ahead to find a car, never compared with today
   const [car] = await sql`select v.id from vehicles v join vehicle_listings l on l.vehicle_id = v.id
     where l.status = 'published' and app.vehicle_bookable(v.id) and exists (select 1 from public_vehicle_listings pv where pv.vehicle_id = v.id) and v.partner_id is null and (not v.is_sample or v.sample_bookable) and app.vehicle_on_policy(v.id)
       and app.vehicle_is_available(v.id, ${`${from}T10:00:00-04:00`}::timestamptz - interval '1 day', ${`${to}T10:00:00-04:00`}::timestamptz + interval '1 day', null)
+      and not exists (select 1 from toll_tickets t where t.vehicle_id = v.id and t.matched_to = 'unmatched')   -- the run at the other width leaves an open toll on its car
     order by random() limit 1`;
   if (!car) throw new Error('no free car');
   const req = {
@@ -84,7 +85,7 @@ async function returnedYesterday(sql: Sql, renter: { id: string; email: string }
   return { id, number: v.booking_number, vehicle: car.id as string };
 }
 
-test('the deposit is held for the toll window, kept whole while a toll is open, and kept for damage by an Admin', async ({ browser }, info) => {
+test('the deposit waits for the ticket searches, is held for the toll window, kept whole while a toll is open, and kept for damage by an Admin', async ({ browser }, info) => {
   test.setTimeout(300_000);
   const phone = info.project.name.startsWith('phone');
   const sql = db();
@@ -103,6 +104,22 @@ test('the deposit is held for the toll window, kept whole while a toll is open, 
   await page.getByTestId('deposit-settle').click();
   const form = page.getByTestId('deposit-form');
   await expect(form).toBeVisible();
+  // REQ-1446 (7881): one day after the return no city could show a ticket yet, so nothing goes back, whatever Finance types
+  await expect(page.getByTestId('deposit-blockers')).toContainText('Tickets are not checked yet');
+  await expect(page.getByTestId('deposit-hold')).toHaveValue((rest / 100).toFixed(2));
+  await page.getByTestId('deposit-hold').fill('0');
+  await page.getByTestId('deposit-submit').click();
+  await expect(page.getByTestId('deposit-error')).toContainText('The whole deposit stays held');
+
+  // ---- twenty days after the return, every city searched: only the toll window is left
+  await sql.begin(async (t) => {
+    await t`set local session_replication_role = replica`;
+    await t`update bookings set handed_over_at = now() - interval '24 days', checked_in_at = now() - interval '20 days' where id = ${b.id}`;
+    await t`insert into deposit_review_ticket_checks (booking_id, place_key, place_name, result, checked_by)
+            select ${b.id}, x ->> 'key', x ->> 'name', 'none_found', ${fin.id} from jsonb_array_elements((app.settings()).deposit_review_ticket_places) x`;
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByTestId('deposit-settle').click();
   await expect(page.getByTestId('deposit-window')).toContainText('Tolls and tickets can take up to 30 days');
   await expect(page.getByTestId('deposit-hold')).toHaveValue((rest / 100).toFixed(2));
   await expect(page.getByTestId('deposit-release')).toContainText('Back to the renter: $0.00');
@@ -120,7 +137,7 @@ test('the deposit is held for the toll window, kept whole while a toll is open, 
 
   // ---- a toll on the car during the rental, not matched yet: the whole deposit stays
   await sql`insert into toll_tickets (kind, plate, vehicle_id, occurred_at, amount_cents, status, matched_to)
-            values ('toll_invoice', ${`ZZ${tag()}`}, ${b.vehicle}, now() - interval '3 days', 1200, 'logged', 'unmatched')`;
+            values ('toll_invoice', ${`ZZ${tag()}`}, ${b.vehicle}, now() - interval '22 days', 1200, 'logged', 'unmatched')`;
   await page.reload({ waitUntil: 'networkidle' });
   await page.getByTestId('deposit-settle').click();
   await expect(page.getByTestId('deposit-blockers')).toContainText('not matched yet');

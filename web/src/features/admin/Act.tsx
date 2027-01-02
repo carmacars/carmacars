@@ -8,13 +8,13 @@ import { useDoor } from './door';
 import { AddressInput } from '@/features/forms/AddressInput';
 import { siblingFill } from '@/features/forms/address-parts';
 import { adminToast } from './shell/toast';
-import { FilterSelect } from '@/components/FilterSelect';
 import { InfoTip } from '@/components/InfoTip';
 import { infoText } from '@/features/info/text';
 import { TypedInput } from '@/components/DateInput';
 import { instantOfTorontoInput, torontoInputOf } from '@/lib/dates';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { RETURN_SURE, isReturnDoubt } from '@/features/handover/skip';
 import { CarPicker } from '@/features/car-picker/CarPicker';
 import { moResult } from '@/portable/motion/runtime';
 import { doneWord } from '@/portable/motion/feedback';
@@ -113,7 +113,10 @@ export function FieldInput({ f, value, set, err, idp, fill }: { f: Field; value:
         <AddressInput id={id} name={f.name} value={{ label: String(value), placeId: '' }} onChange={(x) => set(x.label)} invalid={!!err} describedBy={desc} required={f.required} placeholder={f.placeholder} testId={`${f.name}-lookup`} anywhere={f.anywhere}
           onParts={fill ? (p, label, geo) => fill(siblingFill(f.name, f.siblings ?? [f.name], p, label, geo)) : undefined} />
       ) : f.type === 'select' ? (
-        <FilterSelect id={id} value={String(value)} onChange={set} options={f.options ?? []} none={f.required ? undefined : 'None'} required={f.required} describedBy={desc} invalid={!!err} />
+        <select className="select" id={id} value={String(value)} onChange={(e) => set(e.target.value)} required={f.required} aria-describedby={desc} aria-invalid={err ? true : undefined}>
+          {!f.required && <option value="">None</option>}
+          {(f.options ?? []).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
       ) : f.type === 'textarea' || f.type === 'json' ? (
         <textarea className={`input adm-textarea${f.type === 'json' ? ' pt-mono' : ''}`} rows={f.type === 'json' ? 6 : 3} {...common} onChange={(e) => set(e.target.value)} />
       ) : f.type === 'vin' ? (
@@ -168,11 +171,13 @@ export function Act({ action, payload = {}, fields = [], label, confirm, variant
   const sub = useRef<HTMLButtonElement>(null);
   const f = useForm(fields);
   const names = fields.map((x) => x.name);
+  // REQ-1546: a return a day or more from the booked end was refused: a tick records it; another time asks again
+  const [here, setHere] = useState(false);
   const needsDialog = !inline && (fields.length > 0 || !!confirm);
   const run = () => {
     const vals = f.collect();
     if (!vals) { signal(false); return; }
-    const body = nest ? { ...payload, [nest]: vals } : { ...payload, ...vals };
+    const body = nest ? { ...payload, [nest]: vals } : { ...payload, ...vals, ...(here ? { return_confirmed: true } : {}) };
     start(async () => {
       const r = (await adminAct(action, body, refresh)) as Result;
       setRes(r);
@@ -193,9 +198,10 @@ export function Act({ action, payload = {}, fields = [], label, confirm, variant
   const form = (
     <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); run(); }} data-testid={testId ? `${testId}-form` : undefined}>
       {confirm && <p className="small">{confirm}</p>}
-      {fields.length > 0 && <div className="adm-fields">{fields.map((x) => <FieldInput key={x.name} f={{ ...x, siblings: names }} idp={idp} value={f.vals[x.name] ?? ''} set={(v) => f.setVals((s) => ({ ...s, [x.name]: v }))} err={f.errs[x.name]}
+      {fields.length > 0 && <div className="adm-fields">{fields.map((x) => <FieldInput key={x.name} f={{ ...x, siblings: names }} idp={idp} value={f.vals[x.name] ?? ''} set={(v) => { if (x.name === 'at') setHere(false); f.setVals((s) => ({ ...s, [x.name]: v })); }} err={f.errs[x.name]}
         fill={(patch) => f.setVals((s) => ({ ...s, ...patch }))} />)}</div>}
       {res && !res.ok && <p className="alert alert--error" role="alert"><span>{res.message}</span></p>}
+      {res && !res.ok && isReturnDoubt(res.message) && <label className="check"><input type="checkbox" checked={here} onChange={(e) => setHere(e.target.checked)} data-testid={testId ? `${testId}-here` : undefined} /> <span>{RETURN_SURE}</span></label>}
       <div className="row">
         <><button ref={sub} className={`btn btn--sm ${variant === 'danger' ? 'btn--primary adm-btn--danger' : 'btn--primary'}`} type="submit" disabled={pending || disabled} aria-busy={pending || undefined} data-mo-explicit="" data-testid={testId ? `${testId}-submit` : undefined} aria-describedby="why-act-182">{pending ? 'Working' : submitLabel ?? label}</button><WhyDisabled id="why-act-182" why={((disabled)) ? (disabledWhy ?? 'Fill in what is marked as needed on this screen first') : null} /></>
         {needsDialog && <button className="btn btn--ghost btn--sm" type="button" onClick={() => dlg.current?.close()}>Cancel</button>}
@@ -209,7 +215,7 @@ export function Act({ action, payload = {}, fields = [], label, confirm, variant
         onClick={() => { setRes(null); if (needsDialog) dlg.current?.showModal(); else run(); }} aria-describedby="why-act-190">{pending ? 'Working' : label}</button><WhyDisabled id="why-act-190" why={((disabled)) ? (disabledWhy ?? 'Fill in what is marked as needed on this screen first') : null} /></>
       {!needsDialog && res && !res.ok && <span className="adm-err" role="alert">{res.message}</span>}
       {needsDialog && (
-        <dialog ref={dlg} className="adm-dialog" aria-labelledby={`${idp}-t`} onClose={() => setRes(null)}>
+        <dialog ref={dlg} className="adm-dialog" aria-labelledby={`${idp}-t`} onClose={() => { setRes(null); setHere(false); }}>
           <h2 className="d4" id={`${idp}-t`}>{title ?? label}</h2>
           {form}
         </dialog>

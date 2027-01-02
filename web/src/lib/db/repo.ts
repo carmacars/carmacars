@@ -30,6 +30,8 @@ export interface CallOptions {
   skipViewAs?: boolean;
   /** r50 hotfix 2: an anonymous read's own deadline (the shared reads: one call answers every visitor). */
   deadlineMs?: number;
+  /** REQ-1523: run in a read-only transaction (set by rpc() while an Admin views as somebody): a write fails in the database. */
+  readOnly?: boolean;
   /** REQ-561: which connection pool answers (set by rpc() from the call; staffPool) */
   pool?: 'staff' | 'public';
 }
@@ -67,14 +69,15 @@ export async function rpc<F extends FnName>(fn: F, args: ArgsOf<F>, opts: CallOp
   const role = opts.role ?? (opts.userId ? 'authenticated' : 'anon');
   let accessToken = opts.accessToken;
   const a = (args ?? {}) as Record<string, unknown>;
-  // An Admin viewing as someone (src/server/view-as.ts): calls made for that person read with their identity, and
-  // anything else made for them is refused. Only calls tied to a person are looked at, so a public page never
+  // An Admin viewing as someone (src/server/view-as.ts): calls made for that person read with their identity. One that is not
+  // on the list of known reads runs in a read-only transaction (REQ-1523), so the database refuses it if it writes anything. Only calls tied to a person are looked at, so a public page never
   // reads cookies here (it would stop being static).
+  let readOnly = false;
   if (!opts.skipViewAs && (role === 'authenticated' || 'p_by' in a || 'p_user' in a)) {
     const va = await import('@/server/view-as');
     const v = await va.viewAs();
     if (v) {
-      if (va.refusedForViewAs(v, fn, a, opts.userId)) throw new va.ViewAsReadOnly();
+      readOnly = va.readOnlyForViewAs(v, fn, a, opts.userId);
       if (role === 'authenticated' && !accessToken && opts.userId === v.target.id) accessToken = (await va.viewAsToken()) ?? undefined;
     }
   }
@@ -87,6 +90,7 @@ export async function rpc<F extends FnName>(fn: F, args: ArgsOf<F>, opts: CallOp
   }
   const rest: CallOptions = { ...opts, pool: opts.pool ?? (staffPool(fn, role, a) ? 'staff' : 'public') };
   delete rest.skipViewAs;
+  if (readOnly) rest.readOnly = true; else delete rest.readOnly;
   // While `next build` pre-renders the public pages, each build worker reads the same public rows (settings, page
   // texts, the fleet, the footer links) once instead of once per page: about 145 reads became about 35, so a slow
   // moment of the database touches fewer of them (deploy run 39310793167). Never used for a visitor's request.
@@ -101,12 +105,13 @@ export async function rpc<F extends FnName>(fn: F, args: ArgsOf<F>, opts: CallOp
   // Worker instance keeps it for SHARED_TTL_MS, shares one call among concurrent requests, and keeps serving the last
   // good answer for up to a day when the database errors or is too busy. Before this, every page render read them
   // again (seo_links and site_facts were about 0.5 s each), and a crawl made the database fall over (2026-10-22).
-  if (role === 'anon' && !accessToken && SHARED_READS.has(fn) && env().DATA_BACKEND !== 'local') {
+  if (role === 'anon' && !accessToken && SHARED_READS.has(fn) && !(fn === 'car_type_prices' && a.p_pickup) && env().DATA_BACKEND !== 'local') {
     return (await sharedRead(`${fn}:${JSON.stringify(a)}`, () => b.call(fn, a, { ...rest, role, deadlineMs: SHARED_DEADLINE_MS }), Date.now(), SHARED_TTL[fn])) as ReturnsOf<F>;
   }
   try {
     return (await b.call(fn, a, { ...rest, role, accessToken })) as ReturnsOf<F>;
   } catch (e) {
+    if (readOnly && e instanceof DbError && e.code === '25006') throw new (await import('@/server/view-as')).ViewAsReadOnly();
     // REQ-613 (5690): a message the database refused for a phone number or email address of someone else is logged for Admins
     if (e instanceof DbError && /^Not sent: the message has (a phone number|an email address)/.test(e.message) && fn !== 'server_log_contact_block') {
       const by = String(a.p_by ?? a.p_user ?? a.p_staff ?? opts.userId ?? '');
@@ -136,13 +141,13 @@ const SHARED_READS = new Set<string>([
   // REQ-939 (Dec 12): the earnings calculator's numbers on /list-your-car, read on every render (first byte 1.2 s, LCP 10.8 s)
   'owner_calc_data',
   // REQ-318 (Dec 23): /book priced the whole fleet for its car list on every render (0.85 s, first byte 1.2 s), and /cars read its make lists
-  'booking_cars', 'coverage_affiliate_public', 'vehicle_makes', 'vehicle_fleet_makes',
+  'booking_cars', 'car_type_prices', 'coverage_affiliate_public', 'vehicle_makes', 'vehicle_fleet_makes',
   // REQ-899: a car page's calendar, read through /api/availability when the browser's own read failed twice
   'public_vehicle_calendar'
 ]);
 /** REQ-847: a car published, priced or taken off shows within a minute (the other shared reads: SHARED_TTL_MS) */
 // REQ-899: the cars free for a pair of dates, the same for every visitor: kept 60 s (search_available prices every car, 2.5 s on an idle database)
-const SHARED_TTL: Partial<Record<string, number>> = { fleet: 60_000, booking_cars: 60_000, search_available: 60_000, public_vehicle_calendar: 60_000, owner_calc_data: 3600_000 };
+const SHARED_TTL: Partial<Record<string, number>> = { fleet: 60_000, booking_cars: 60_000, car_type_prices: 60_000 /* REQ-1515: never with dates: the car just taken would be picked again */, search_available: 60_000, public_vehicle_calendar: 60_000, owner_calc_data: 3600_000 };
 /** r50 hotfix 2 (Nov 25: hundreds of "site_settings_public gave up" and "vehicle_tiers gave up" after each restart of the
  *  website): a shared read is one call for every visitor, and with no copy yet in memory (a restart) every page waits on
  *  it. It gets longer than a page's own read (ANON_DEADLINE_MS) to come back while the database is busy, so one slow
@@ -159,6 +164,8 @@ export const BROWSER_FUNCTIONS = new Set<FnName>([
   'chat_greeting',
   // the request form's car when another one is chosen, and the real car for a sample car's dates (0102)
   'booking_car', 'sample_car_match',
+  // REQ-1515: the car we pick for a type, and its price
+  'car_type_prices',
   // the car card's photos on hover or swipe (src/lib/card-photos.ts)
   'vehicle_photos_public',
   // the earnings calculator at the start of the owner application (0354)

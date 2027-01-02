@@ -36,8 +36,8 @@ export default function Extend() {
       <H1>Extend your rental</H1>
       <P>{e.discount}Your return: {when(e.return_at)}</P>
       <Section title={e.status === 'approved' ? 'Pay for your extension' : open ? 'Your request' : 'How much longer do you need?'} testID="extend-panel">
-        {open && e.status === 'requested' ? <P>Your request to return on {when(open.new_return_at)} ({money(open.total_cents)}) is with our team. Once approved, you pay here.</P>
-          : open && e.status === 'approved' && e.offline ? <PayOffline email={e.offline.email} directDeposit={null} reference={e.number} amount={e.offline.amount} title="Pay for your extension by e-Transfer or direct deposit" testID="extend-pay-offline" />
+        {open && e.status === 'requested' ? <><P>You asked to return on {when(open.new_return_at)} ({money(open.total_cents)}). {e.waits ?? 'Our team is looking at it now. You pay here as soon as it is approved.'}</P><Again number={e.number} id={open.id} asked onDone={again} /></>
+          : open && e.status === 'approved' && e.offline ? <><PayOffline email={e.offline.email} directDeposit={null} reference={e.number} amount={e.offline.amount} title="Pay for your extension by e-Transfer or direct deposit" testID="extend-pay-offline" />{open.rolling ? null : <Again number={e.number} id={open.id} onDone={again} />}</>
           : open && e.status === 'approved' ? <PayApproved number={e.number} approved={open} hasCard={e.has_card} onDone={again} />
           : e.offers ? <Offers data={e.offers} onDone={again}><Custom e={e} onDone={again} folded /></Offers>
           : <>{e.message ? <Small>{e.message}</Small> : null}<Custom e={e} onDone={again} /></>}
@@ -46,7 +46,20 @@ export default function Extend() {
   );
 }
 
-function PayApproved({ number, approved, hasCard, onDone }: { number: string; approved: { id: string; total_cents: number; new_return_at: string }; hasCard: boolean; onDone: () => void }) {
+/** Asked for or approved, and not paid: take it back and choose again (one open extension at a time). */
+function Again({ number, id, asked = false, disabled = false, onDone }: { number: string; id: string; asked?: boolean; disabled?: boolean; onDone: () => void }) {
+  const { api } = useApp();
+  const a = useAct();
+  const back = async () => { const r = await a.act('back', () => api.call('renter.extendWithdraw', { params: { number, id } })); if (r.ok) onDone(); };
+  return (
+    <>
+      {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
+      <Button label={a.busy ? 'One moment' : asked ? 'Take back this request' : 'Choose another length'} variant="ghost" busy={!!a.busy} disabled={disabled} onPress={() => void back()} testID="extend-again" />
+    </>
+  );
+}
+
+function PayApproved({ number, approved, hasCard, onDone }: { number: string; approved: { id: string; total_cents: number; new_return_at: string; rolling?: boolean }; hasCard: boolean; onDone: () => void }) {
   const { api } = useApp();
   const go = useGo();
   const a = useAct();
@@ -60,6 +73,7 @@ function PayApproved({ number, approved, hasCard, onDone }: { number: string; ap
       {paid ? <Notice tone="ok">Paid. Your new return time is confirmed.</Notice> : (<>
         {hasCard ? <Button label={a.busy === 'pay' ? 'Paying' : `Pay ${money(approved.total_cents)} with your card on file`} busy={a.busy === 'pay'} disabled={!!a.busy} onPress={() => void pay()} testID="pay-extension" /> : null}
         <Button label={a.busy === 'link' ? 'Opening' : hasCard ? 'Pay with another card' : `Pay ${money(approved.total_cents)} by card`} variant={hasCard ? 'ghost' : 'primary'} busy={a.busy === 'link'} disabled={!!a.busy} onPress={() => void link()} testID="extend-pay-link" />
+        {approved.rolling ? null : <Again number={number} id={approved.id} disabled={!!a.busy} onDone={onDone} />}
       </>)}
     </View>
   );
@@ -90,7 +104,7 @@ function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => voi
     <Appear><View testID="extend-done">
       <Text style={[type.eyebrow, { color: color.red }]}>{done.state === 'paid' ? 'Extended' : 'Request sent'}</Text>
       <Text style={type.h2}>{at(done.newReturnAt)}</Text>
-      <P>{done.state === 'paid' ? `Paid ${$(done.totalCents)}. Your new return time is confirmed, and the reminders follow it.` : 'Our team checks the calendar and confirms shortly. Once approved, you pay here. Until then your return time stays as it was.'}</P>
+      <P>{done.state === 'paid' ? `Paid ${$(done.totalCents)}. Your new return time is confirmed, and the reminders follow it.` : 'Your extension page says what it waits for. You pay there as soon as it is approved. Until then your return time stays as it was.'}</P>
       <Button label="Back to the booking" onPress={() => router.replace(`/trip/${data.booking_number}` as never)} />
     </View></Appear>
   );
@@ -98,7 +112,7 @@ function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => voi
     <View>
       {data.late && data.late.minutes > 0 ? <Notice tone="warn" title={`You are ${late(data.late.minutes)} past your return time`}>Late charges so far: {$(data.late.owed_cents)} before HST. They stay owed until an extension is paid. Each option below counts from your original return time.</Notice> : null}
       {data.available_until_text ? <Small>{data.available_until_text}</Small> : null}
-      {data.per_day_cents ? <Small>Each added day: <Text style={{ fontFamily: font.semi }}>{$(data.per_day_cents)}</Text>, your booking's price a day with its fees and HST included. A few hours cost the hourly rate, never more than a day.</Small> : null}
+      {data.per_day_cents ? <Small>Each added day: <Text style={{ fontFamily: font.semi }}>{$(data.per_day_cents)}</Text>, your booking's price a day with its fees and HST included. Delivery is not charged again. A few hours cost the hourly rate, never more than a day.</Small> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginVertical: space.md }} accessibilityRole="radiogroup">
         {shown.map((x) => {
           const on = pick === x.code;

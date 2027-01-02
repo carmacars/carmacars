@@ -1,7 +1,7 @@
 import Link from '@/components/Link';
 import { door } from '@/server/door';
 import { Act } from '@/features/admin/Act';
-import { $, Card, Table, d } from '@/features/admin/ui';
+import { $, Card, PageHead, Table, d } from '@/features/admin/ui';
 import { Builder, type InvoiceIn, type Partner } from './Builder';
 import { RecordPayment } from './RecordPayment';
 import { METHODS, STATE_WORDS } from './model';
@@ -22,6 +22,7 @@ export async function PartnerInvoices({ userId, aal, base, sp, partner }: { user
   const link = (q: string) => `${base}${base.includes('?') ? '&' : '?'}${q}`;
   return (
     <div className="stack" data-testid="partner-invoices">
+      <PageHead title="Partner invoices" purpose="What partners owe us, and what came in." />
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- an API route (a file download or an OAuth redirect), not a page */}
       <p className="small">Invoiced {$(l.totals.invoiced_cents)} · received {$(l.totals.received_cents)} · <b>outstanding {$(l.totals.outstanding_cents)}</b>{l.totals.overdue ? ` · ${l.totals.overdue} overdue` : ''} · <a className="link" href="/api/staff/partner-invoice?csv=1">CSV for the bookkeeper</a></p>
       {one ? <Card title={`Invoice ${one.invoice_number ?? '(draft)'} · ${one.partner.business_name}`} testId="pi-one">

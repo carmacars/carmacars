@@ -289,8 +289,8 @@ insert into test.rq6 select 'req', test.rq6req(jsonb_build_object('insurer', ' R
 select test.eq('REQ-1171: the request is in without a coverage choice from the renter, the claim fields cleaned, still a website request',
   (select (b.request_details -> 'insurance_replacement', b.coverage_option, b.request_details ->> 'source')::text from bookings b where b.id = (test.rq6v('req') ->> 'booking_id')::uuid),
   ('{"insurer": "RQ6 Mutual", "at_fault": "no", "drivable": "no", "claim_number": "RQ6-REQ", "adjuster_email": "adj@example.test"}', 1, 'web')::text);
-select test.ok('REQ-1171: customer service gets one To do to call the insurer',
-  (select count(*) = 1 from tasks t where t.booking_id = (test.rq6v('req') ->> 'booking_id')::uuid and t.task_type = 'insurer_replacement_request'));
+select test.ok('REQ-1171, REQ-1458: an Admin gets one To do to call the insurer',
+  (select count(*) = 1 and bool_and(t.queue = 'admin') from tasks t where t.booking_id = (test.rq6v('req') ->> 'booking_id')::uuid and t.task_type = 'insurer_replacement_request'));
 select test.eq('REQ-1171: the request email shows no estimate',
   (select (x ->> 'insurance_replacement', x ->> 'estimate_amount')::text from app.notification_payload('renter_request_received', jsonb_populate_record(null::app_events, jsonb_build_object('id', 1, 'code', 'renter_request_received', 'entity', 'booking', 'entity_id', test.rq6v('req') ->> 'booking_id', 'payload', '{}'::jsonb)), '{}'::jsonb) x),
   ('true', null)::text);
@@ -618,12 +618,259 @@ select test.eq('REQ-1357: the call-back To do stays after a silent pick-up and c
 insert into phone_activity (thread_id, kind, direction, quo_user_id, body, started_at)
 select id, 'text', 'out', 'USrq6', 'Hey! Thanks for messaging CarmaCars, we''ll get back to you shortly.', now() from phone_threads where number = '+16475558197';
 select test.eq('REQ-1357: the phone line''s own greeting is not a person', (select app.missed_call_person_since(id, now() - interval '1 hour') from phone_threads where number = '+16475558197'), false);
+-- REQ-1462: the transcript of a call we made never makes it theirs, and who we just texted or called gets no automatic text
+select app.server_phone_event(jsonb_build_object('event_id', 'rq1462a', 'type', 'call.completed', 'call_id', 'ACrq1462a', 'quo_id', 'ACrq1462a', 'direction', 'out', 'their_number', '+16475558201', 'status', 'completed', 'at', now() - interval '2 minutes', 'answered_at', now() - interval '2 minutes', 'duration', 10));
+select app.server_phone_event(jsonb_build_object('event_id', 'rq1462' || d, 'type', 'call.transcript.completed', 'call_id', 'ACrq1462a', 'quo_id', 'ACrq1462a', 'direction', nullif(d, 'none'), 'their_number', '+16475558201', 'transcript', '[{"who":"them","text":"Your call has been forwarded to voice mail"}]'::jsonb)) from unnest(array['none', 'in']) d;
+select test.eq('REQ-1462: a call we made stays ours and gets no missed-call reply', (select direction from phone_activity where quo_id = 'ACrq1462a') || '/' || (select count(*) from missed_call_replies where activity_id = test.rq6mid('ACrq1462a')), 'out/0');
+insert into phone_threads (number, match_kind) values ('+16475558202', 'unknown'), ('+16475558203', 'unknown');
+insert into phone_activity (thread_id, kind, direction, body, started_at) select id, 'text', 'out', case number when '+16475558202' then 'Your offer is ready' else 'Sorry, we missed your call.' end, now() - interval '20 minutes' from phone_threads where number in ('+16475558202', '+16475558203');
+select test.rq6miss('ACrq1462b', '+16475558202', null), test.rq6miss('ACrq1462c', '+16475558203', null);
+update missed_call_replies set due_at = now() where activity_id in (test.rq6mid('ACrq1462b'), test.rq6mid('ACrq1462c'));
+select test.eq('REQ-1462: they call right after our text: no automatic text; the phone line''s own text does not count',
+  (select string_agg(coalesce(e ->> 'hold', 'none'), ' / ' order by e ->> 'hold') from jsonb_array_elements(public.server_missed_call_due(50)) e where e ->> 'id' in (test.rq6mid('ACrq1462b')::text, test.rq6mid('ACrq1462c')::text)), 'we had just texted or called them / none');
 select test.ok('REQ-1357: the replies are read by the server only', not has_table_privilege('authenticated', 'missed_call_replies', 'select') and not has_function_privilege('anon', 'public.server_missed_call_due(integer)', 'execute'));
 update program_settings s set auto_reply_sms = x.r, auto_reply_quiet_from_hour = x.f, auto_reply_quiet_until_hour = x.u from rq6_mc x where s.id = x.id;
 update program_settings s set phone_enabled = x.e from rq6_ps2 x where s.id = x.id;
+
+-- ================================================================ REQ-1495 (7901): a call with an insurer updates its rentals by itself
+create function test.rq14(p_claim text, p_name text, p_pick timestamptz, p_ret timestamptz, p_rate bigint) returns bookings language plpgsql as $$ declare j jsonb; b bookings; begin
+  j := app.insurer_rental_create(test.id('rq6_cs'), jsonb_build_object('renter_name', p_name, 'renter_phone', '6475550' || lpad((abs(hashtext(p_claim)) % 1000)::text, 3, '0'), 'insurer_id', test.rq6v('ins') #>> '{}',
+    'claim_number', p_claim, 'pickup_at', p_pick, 'return_at', p_ret, 'daily_rate_cents', p_rate, 'car', jsonb_build_object('year', 2021, 'make', 'Kia', 'model', 'Rio')));
+  perform set_config('session_replication_role', 'replica', true);
+  update bookings set status = 'on_rent', blocks_calendar = true where booking_number = j ->> 'booking_number' returning * into b;
+  update insurer_authorizations set created_at = p_pick where booking_id = b.id;
+  perform set_config('session_replication_role', 'origin', true);
+  return b; end $$;
+create table test.rq14b as
+  select x.k, b.* from (values
+    ('jetta', '7015550161', 'Quill Harrowgate', timestamptz '2026-03-02 21:15-05', timestamptz '2026-04-01 21:15-04'),
+    ('jeep', '7015550162', 'Ines Marblewood', timestamptz '2026-03-07 01:00-05', timestamptz '2026-04-06 01:00-04'),
+    ('open', '7015550163', 'Tobin Larkmeadow', timestamptz '2026-03-01 10:00-05', timestamptz '2026-03-31 10:00-04'),
+    ('sent', '7015550164', 'Vera Stonebrook', timestamptz '2026-03-01 10:00-05', timestamptz '2026-03-31 10:00-04')) x(k, c, n, p, r) cross join lateral test.rq14(c, n, p, r, 6000) b;
+create function test.rq14n(p text) returns text language sql as $$ select booking_number from test.rq14b where k = p $$;
+create function test.rq14l(p text) returns text language sql as $$ select (select string_agg(concat_ws(' ', e ->> 'quantity', e ->> 'rate_cents'), ', ' order by o) from jsonb_array_elements(app.insurer_working(i) -> 'lines') with ordinality z(e, o))
+  || ' = ' || (app.insurer_lines_sum(app.insurer_working(i) -> 'lines') + (app.insurer_working(i) ->> 'hst_cents')::bigint) from test.rq14b b, app.insurer_live_invoice(b.id) i where b.k = p $$;
+select app.insurer_invoice_save(test.id('rq6_fin'), jsonb_build_object('booking', test.rq14n('jeep'), 'lines', '[{"description": "Replacement rental", "quantity": 30, "rate_cents": 6000}, {"description": "Winter tire fee", "quantity": 30, "rate_cents": 1200}, {"description": "Delivery", "amount_cents": 12000}]'::jsonb));
+select app.insurer_invoice_save(test.id('rq6_fin'), jsonb_build_object('booking', test.rq14n('sent'), 'lines', '[{"description": "Replacement rental", "quantity": 10, "rate_cents": 6000}]'::jsonb));
+select app.insurer_invoice_send(test.id('rq6_fin'), jsonb_build_object('booking', test.rq14n('sent'), 'email', false));
+select test.rq14l('sent') as rq14_sent \gset
+create temp table rq14_roles as select role, enabled, user_id from agent_roles;
+update agent_roles set enabled = role = 'cs', user_id = case role when 'cs' then test.id('rq6_cs') else user_id end;
+insert into phone_threads (number, match_kind) values ('+18665550101', 'unknown'), ('+16475550102', 'unknown'), ('+18665550103', 'unknown');
+create function test.rq14call(p_id text, p_number text, p_at timestamptz, p_lines text[]) returns uuid language sql as $$
+  insert into phone_activity (thread_id, kind, direction, quo_id, started_at, ended_at, duration_seconds, transcript)
+  select id, 'call', 'out', p_id, p_at, p_at + interval '9 minutes', 540, (select jsonb_agg(jsonb_build_object('who', split_part(l, ':', 1), 'text', btrim(substr(l, strpos(l, ':') + 1))) order by o) from unnest(p_lines) with ordinality z(l, o)) from phone_threads where number = p_number returning id $$;
+select test.rq14call('ACrq14a', '+18665550101', '2026-03-23 15:01-04', array['them:The claims department.', 'us:The first one is (701) 555-0161.', 'them:47?', 'us:Plus winter tire, plus a few other fees.', 'them:$4 VLS and $15 vintage.',
+  'us:Are you able to make it the twenty fifth?', 'them:I can tell you a little twenty fifth.', 'us:So twenty four days, $15, winter tire fee, $4 VLS, and $47 per day plus tax.', 'them:Mhmm.', 'them:Just send us an email after that.',
+  'us:The third one is 70155 5 0162.', 'them:It was decided it was not at fault.', 'them:I think the $17 works.', 'them:And the CDW, we can do $19.99.', 'us:The VLF?', 'them:$4 BLF plus 17.', 'them:The maximum I can go is 40.',
+  'us:You guys also pay for delivery and after hours?', 'them:No.', 'them:I can do this one till the March 27.', 'us:And 7015550163.', 'them:That one is under investigation. The adjuster will call you back.', 'us:Last, 7015550164.', 'them:I can do 45 till March 28.']) as rq14_a \gset
+select test.rq14call('ACrq14b', '+16475550102', '2026-03-23 15:20-04', array['them:Hi, is the Jetta free?', 'us:Yes.']) as rq14_b \gset
+select app.insurer_calls_sweep('2026-03-23 15:20-04');
+select test.eq('REQ-1495: a call from a number nobody saved is read when it names a claim; a customer''s call is not',
+  (select r.heard @> array[test.rq14n('jetta'), test.rq14n('jeep'), test.rq14n('open'), test.rq14n('sent')] and cardinality(r.heard) = 4 and e.role = 'cs' and e.status = 'queued' from insurer_call_reads r join agent_escalations e on e.id = r.agent_item where r.activity_id = :'rq14_a')::text
+    || '/' || (select count(*) from insurer_call_reads where activity_id = :'rq14_b'), 'true/0');
+select app.insurer_calls_sweep('2026-03-23 15:25-04');
+select test.eq('REQ-1495: once for each call', (select count(*) from agent_escalations where source = 'insurer_call' and source_ref = :'rq14_a'), 1::bigint);
+select app.insurer_call_record(test.id('rq6_cs'), jsonb_build_object('call', :'rq14_a', 'claims', jsonb_build_array(
+  jsonb_build_object('booking', test.rq14n('jetta'), 'daily_rate_cents', 4700, 'vlf_cents', 400, 'winter_cents', 1500, 'through', '2026-03-25', 'days', 24, 'stated_total_cents', 178992,
+    'quotes', '{"rate": "47?", "vlf": "$4 VLS and $15 vintage.", "winter": "$4 VLS and $15 vintage.", "through": "I can tell you a little twenty fifth.", "days": "So twenty four days, $15"}'::jsonb),
+  jsonb_build_object('booking', test.rq14n('jeep'), 'daily_rate_cents', 4000, 'vlf_cents', 400, 'winter_cents', 1700, 'ldw_cents', 1999, 'through', '2026-03-27', 'delivery_covered', false, 'at_fault', 'no',
+    'quotes', '{"rate": "The maximum I can go is 40.", "vlf": "$4 BLF plus 17.", "winter": "I think the $17 works.", "ldw": "And the CDW, we can do $19.99.", "through": "I can do this one till the March 27.", "delivery": "You guys also pay for delivery and after hours? No.", "at_fault": "It was decided it was not at fault."}'::jsonb),
+  jsonb_build_object('booking', test.rq14n('open'), 'note', 'Under investigation.', 'call_back', 'The adjuster promised a call. Ask what was decided.'),
+  jsonb_build_object('booking', test.rq14n('sent'), 'daily_rate_cents', 4500, 'through', '2026-03-28', 'quotes', '{"rate": "I can do 45 till March 28.", "through": "I can do 45 till March 28."}'::jsonb)))) as rq14_out \gset
+select test.eq('REQ-1495: days, rate and fees as agreed, 23 days counted and 24 said', test.rq14l('jetta'), '24 4700, 24 400, 24 1500 = 178992');
+select test.eq('REQ-1495: the fee on the invoice changes, the missing ones are added, delivery comes off', test.rq14l('jeep'), '20 4000, 20 1700, 20 400, 20 1999 = 183037');
+select test.eq('REQ-1495: the last day, the rate and the insurer''s words are kept with the authorization', (select concat_ws('/', a.days, a.covered_to, a.daily_rate_cents, a.authorized_on, a.note like '%maximum I can go is 40%', b.insurer_at_fault)
+  from bookings b join insurer_authorizations a on a.booking_id = b.id where b.booking_number = test.rq14n('jeep') order by a.seq desc limit 1), '20/2026-03-27/4000/2026-03-23/t/no');
+select test.eq('REQ-1496: an earlier last day is shown to the agents; the return and what the renter owes stay', (select concat_ws('/', app.api_booking_row(b.id) ->> 'insurer_covered_to', b.return_at = o.return_at, app.api_booking_row(b.id) ->> 'owed_cents')
+  from bookings b join test.rq14b o on o.id = b.id where o.k = 'jeep'), '2026-03-27/t/0');
+select test.eq('REQ-1495: a sent invoice and its rental stay; the figures wait on one To do with the call back',
+  (select concat_ws('/', count(*), bool_and(queue = 'admin'), bool_and(detail like '%' || test.rq14n('sent') || ': invoice % is already sent%$45.00 a day%'), bool_and(detail like '%' || test.rq14n('open') || ': call back.%'), bool_and(detail not like '%' || test.rq14n('jeep') || '%'))
+     from tasks where dedupe_key = 'insurer_call:' || :'rq14_a' and status = 'open') || '/' || (test.rq14l('sent') = :'rq14_sent') || '/' || (select insurer_authorized_daily_rate_cents from bookings where booking_number = test.rq14n('sent')), '1/t/t/t/t/true/6000');
+select test.eq('REQ-1495: the same call again changes nothing', (select string_agg(distinct e ->> 'result', ',') from jsonb_array_elements(app.insurer_call_record(test.id('rq6_cs'), jsonb_build_object('call', :'rq14_a', 'claims',
+  jsonb_build_array(jsonb_build_object('booking', test.rq14n('jetta'), 'daily_rate_cents', 4700, 'quotes', '{"rate": "47?"}'::jsonb)))) -> 'claims') e), 'already recorded');
+
+-- words the insurer never said, words that say another number, our own words, an authorization entered since, a transcript with no speakers: nothing is saved
+select test.rq14call('ACrq14c', '+18665550101', '2026-03-24 10:00-04', array['us:About 7015550163, can you do 52 a day?', 'them:I can do 50.', 'them:Until March 26.', 'them:I cannot do 54.', 'them:Five more days.']) as rq14_c \gset
+insert into insurer_call_reads (activity_id) values (:'rq14_c');
+create function test.rq14try(p_call uuid, p jsonb) returns text language plpgsql as $$ declare v text; begin
+  begin select e ->> 'result' into v from jsonb_array_elements(app.insurer_call_record(test.id('rq6_cs'), jsonb_build_object('call', p_call, 'claims', jsonb_build_array(p || jsonb_build_object('booking', test.rq14n('open'))))) -> 'claims') e;
+    raise exception 'undo'; exception when others then if sqlerrm <> 'undo' then v := sqlerrm; end if; end; return v; end $$;
+select test.eq('REQ-1495: a figure needs the insurer''s own words with that number in them', concat_ws(', ',
+  test.rq14try(:'rq14_c', '{"daily_rate_cents": 5000, "quotes": {"rate": "I can do 50."}}'), test.rq14try(:'rq14_c', '{"daily_rate_cents": 5200, "quotes": {"rate": "can you do 52 a day?"}}'),
+  test.rq14try(:'rq14_c', '{"daily_rate_cents": 5200, "quotes": {"rate": "I can do 50."}}'), test.rq14try(:'rq14_c', '{"daily_rate_cents": 5500, "quotes": {"rate": "I can do 55."}}'),
+  test.rq14try(:'rq14_c', '{"through": "2026-04-26", "quotes": {"through": "Until March 26."}}'), test.rq14try(:'rq14_c', '{"daily_rate_cents": 5000, "unclear": "They asked for a form", "quotes": {"rate": "I can do 50."}}')),
+  'updated, to check, to check, to check, to check, updated');
+select test.eq('REQ-1495: a day is no amount, a refusal is no yes, and days on top are not days in all', concat_ws(', ', test.rq14try(:'rq14_c', '{"daily_rate_cents": 2600, "quotes": {"rate": "Until March 26."}}'),
+  test.rq14try(:'rq14_c', '{"daily_rate_cents": 5400, "quotes": {"rate": "I cannot do 54."}}'), test.rq14try(:'rq14_c', '{"days": 5, "quotes": {"days": "Five more days."}}')), 'to check, to check, to check');
+-- Dec 31 2026: a spoken day comes out as 03/29/2025, month first and with the wrong year; nothing said about fault is no question
+select test.rq14call('ACrq14g', '+18665550101', '2026-03-24 10:30-04', array['us:About 7015550163.', 'them:Last date would be the 03/29/2025.']) as rq14_g \gset
+insert into insurer_call_reads (activity_id) values (:'rq14_g');
+select test.eq('REQ-1495: a day written in numbers is taken with the year of the call, and fault not talked about opens nothing', concat_ws(', ',
+  test.rq14try(:'rq14_g', '{"through": "2026-03-29", "at_fault": "unknown", "quotes": {"through": "Last date would be the 03/29/2025."}}'),
+  test.rq14try(:'rq14_g', '{"through": "2026-03-28", "quotes": {"through": "Last date would be the 03/29/2025."}}')), 'updated, to check');
+update phone_activity set transcript = (select jsonb_agg(e || '{"who": "call"}') from jsonb_array_elements(transcript) e) where id = :'rq14_c';
+select test.eq('REQ-1495: a transcript that does not say who speaks saves nothing', test.rq14try(:'rq14_c', '{"daily_rate_cents": 5000, "quotes": {"rate": "I can do 50."}}'), 'to check');
+update bookings set notes = 'LEAVE THIS CLAIM ALONE' where booking_number = test.rq14n('open');
+select test.eq('REQ-1495: a rental that is kept as it is is left alone', test.rq14try(:'rq14_c', '{"note": "x"}'), 'left alone');
+update bookings set notes = null where booking_number = test.rq14n('open');
+
+-- REQ-1496: the renter of an insurance rental gets no new agreement, price or fee email, whoever changed it; a person can still send it again
+insert into agreement_versions (id, booking_id, version_no, kind, material, status, changes, snapshot, snapshot_sha)
+select test.id('rq14_v'), b.id, 2, 'change', false, 'filed', '[{"key": "dates.return_at"}]', '{}', repeat('a', 64) from test.rq14b b where k = 'jetta';
+select test.eq('REQ-1496: a new version of the agreement is filed without an email; sent again by a person it goes',
+  app.agreement_version_notify(test.id('rq14_v')) || '/' || (select count(*) from app_events where entity_id = test.id('rq14_v')) || '/' || app.agreement_version_notify(test.id('rq14_v'), true), '0/0/1');
+insert into notification_outbox (code, category, priority, audience, channel, to_address, booking_id, dedupe_key)
+select 'renter_price_changed', 'transactional', 1, 'renter', 'email', 'rq14@example.test', b.id, 'rq14_price' from test.rq14b b where k = 'jetta';
+select test.eq('REQ-1495: the last day they said stays when only the rate changes', (select app.insurer_covered_to(b)::text from test.rq14b o join bookings b on b.id = o.id where o.k = 'jetta'), '2026-03-25');
+select test.eq('REQ-1496: nor a changed price, by email or by text', (select status || '/' || coalesce(sms_planned, false) from notification_outbox where dedupe_key = 'rq14_price'), 'skipped/false');
+select test.throws('REQ-1495: an email to an adjuster that names us is refused', format($$select app.booking_email_send(test.id('rq6_admin'), '{"booking": "%s", "to": "adjuster", "subject": "Hi", "body": "From CarmaCars"}')$$, test.rq14n('jetta')), '%take the name CarmaCars out%');
+
+-- a later change of days moves the lines of the same draft: the rental is billed once
+begin;
+select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq14n('jetta'), 'authorized_days', 26, 'authorized_daily_rate_cents', 4700, 'record_authorization', true)) is not null as rq14_later \gset
+select test.rq14l('jetta') as rq14_later \gset
+rollback;
+select test.eq('REQ-1495: a later change of days bills the rental once', :'rq14_later', '26 4700, 26 400, 26 1500 = 193908');
+
+-- a claim named in the call and left out waits for a person until it is recorded
+select test.rq14call('ACrq14f', '+18665550103', '2026-03-24 09:00-04', array['us:7015550163 and 7015550164.', 'them:Mhmm.']) as rq14_f \gset
+insert into insurer_call_reads (activity_id, heard) values (:'rq14_f', array[test.rq14n('open'), test.rq14n('sent')]);
+select app.insurer_call_record(test.id('rq6_cs'), jsonb_build_object('call', :'rq14_f', 'claims', jsonb_build_array(jsonb_build_object('booking', test.rq14n('open'), 'note', 'Named.'))));
+select test.eq('REQ-1495: a named claim that was left out is one To do', (select r.status || '/' || array_to_string(r.waits, ',') || '/' || (select count(*) from tasks where dedupe_key = 'insurer_call:' || :'rq14_f' and status = 'open') from insurer_call_reads r where activity_id = :'rq14_f'), 'check/' || test.rq14n('sent') || '/1');
+select app.insurer_call_record(test.id('rq6_cs'), jsonb_build_object('call', :'rq14_f', 'claims', jsonb_build_array(jsonb_build_object('booking', test.rq14n('sent'), 'note', 'Named.'))));
+select test.eq('REQ-1495: recorded after all, its To do closes', (select status from tasks where dedupe_key = 'insurer_call:' || :'rq14_f'), 'done');
+
+-- the renter hears the last day once; an agent that skipped the call leaves it to a person; a later call closes the To do
+select app.insurer_calls_sweep('2026-03-23 16:00-04'); select app.insurer_calls_sweep('2026-03-23 16:30-04');
+select test.eq('REQ-1495: each renter whose last day changed is told once', (select count(*) || '/' || bool_or(source_ref = 'end:' || (select id from test.rq14b where k = 'jeep') || ':2026-03-27') from agent_escalations where source_ref like 'end:%' and split_part(source_ref, ':', 2) in (select id::text from test.rq14b)), '2/true');
+-- new days typed by a person: the connector asks for the last day, and the renter is told only a day that was said
+begin;
+select test.throws('REQ-1496: new days through the connector need the last day', format($$select app.insurer_tool_run(test.id('rq6_cs'), 'insurer_rental_update', '{"booking": "%s", "authorized_days": 22}')$$, test.rq14n('jeep')), '%Give authorized_through%');
+select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq14n('jeep'), 'authorized_days', 22)) is not null as rq14_x \gset
+select app.insurer_calls_sweep('2026-03-23 17:00-04');
+select count(*) as rq14_counted from agent_escalations where source_ref like 'end:%' and split_part(source_ref, ':', 2) in (select id::text from test.rq14b) \gset
+select app.insurer_tool_run(test.id('rq6_cs'), 'insurer_rental_update', jsonb_build_object('booking', test.rq14n('jeep'), 'authorized_through', '2026-03-28')) is not null as rq14_x \gset
+select app.insurer_calls_sweep('2026-03-23 17:05-04');
+select string_agg(right(source_ref, 10), ',' order by source_ref) as rq14_ends from agent_escalations where source_ref like 'end:' || (select id from test.rq14b where k = 'jeep') || ':%' \gset
+rollback;
+select test.eq('REQ-1496: a last day counted from typed days is not told to the renter, the day that was said is', :'rq14_counted' || '/' || :'rq14_ends', '2/2026-03-27,2026-03-28');
+select test.rq14call('ACrq14d', '+18665550103', '2026-03-24 11:00-04', array['us:For 7015550164.', 'them:Mhmm.']) as rq14_d \gset
+select app.insurer_calls_sweep('2026-03-24 11:20-04');
+update agent_escalations set status = 'done', finished_at = now() where source_ref = :'rq14_d';
+select app.insurer_calls_sweep('2026-03-24 11:40-04');
+select test.eq('REQ-1495: a call that named a claim and was not recorded goes to a person', (select status || '/' || (select count(*) from tasks where dedupe_key = 'insurer_call:' || :'rq14_d' and status = 'open') from insurer_call_reads where activity_id = :'rq14_d'), 'check/1');
+select test.rq14call('ACrq14e', '+18665550103', '2026-03-25 11:00-04', array['us:7015550163 and 7015550164.', 'them:Both are closed.']) as rq14_e \gset
+insert into insurer_call_reads (activity_id) values (:'rq14_e');
+select app.insurer_call_record(test.id('rq6_cs'), jsonb_build_object('call', :'rq14_e', 'claims', jsonb_build_array(jsonb_build_object('booking', test.rq14n('open'), 'note', 'Settled.', 'settled', true), jsonb_build_object('booking', test.rq14n('sent'), 'note', 'Settled.', 'settled', true))));
+select test.eq('REQ-1495: a later call closes what the earlier ones left open', (select string_agg(status, ',') from tasks where dedupe_key in ('insurer_call:' || :'rq14_a', 'insurer_call:' || :'rq14_d')), 'done,done');
+update agent_roles set user_id = test.id('rq6_fin') where role = 'sales';
+insert into api_keys (user_id, name, prefix, key_hash, scopes) values (test.id('rq6_fin'), 'rq14', 'cc_live_rq14', repeat('e', 64), '{admin:write}');
+select test.eq('REQ-1495: only the customer service agent records a call', app.agent_guard(repeat('e', 64), 'insurer_call_record', true), 'Only the customer service agent records a call with an insurer.');
+delete from api_keys where key_hash = repeat('e', 64);
+-- REQ-1545 (7979): an insurer's email is read like a call; only the words they wrote this time count
+insert into inbound_emails (message_id, from_address, from_name, to_address, subject, body, received_at, booking_id, insurer_id, sender_signed)
+select 'rq15' || k, 'claims.rq6@example.test', 'Rq6 Adjuster', 'rent@example.test', s, t, a::timestamptz, (select id from test.rq14b where k = bk), (test.rq6v('ins') #>> '{}')::uuid, true
+  from (values ('a', 'Claim update', E'Hello,\nWe can cover the rental until March 30. The daily rate is $41.50 a day plus $4 VLF.\n\nOn Mar 24, 2026 at 9:00 AM we wrote:\n> Could you do $62 a day until April 15?', '2026-03-26 10:00-04', 'open'),
+               ('b', 'Automatic reply: claim', 'I am away. Your coverage question is important.', '2026-03-26 10:01-04', 'open'),
+               ('c', 'Thank you', 'Thank you, received.', '2026-03-26 10:02-04', 'open')) v(k, s, t, a, bk);
+update inbound_emails set booking_id = (select id from test.rq14b where k = 'open'), insurer_id = (test.rq6v('ins') #>> '{}')::uuid where message_id like 'rq15%';
+select id as rq15_a from inbound_emails where message_id = 'rq15a' \gset
+select app.insurer_emails_sweep('2026-03-26 10:10-04'); select app.insurer_emails_sweep('2026-03-26 10:20-04');
+select test.eq('REQ-1545: an email about the rental goes to the agent once; an automatic reply and a thank you do not',
+  (select count(*) || '/' || bool_and(r.email_id = :'rq15_a' and r.heard = array[test.rq14n('open')] and e.role = 'cs' and e.detail not like '%$62%') from insurer_call_reads r join agent_escalations e on e.id = r.agent_item where r.email_id is not null), '1/true');
+create function test.rq15said(p text) returns text language plpgsql as $$ declare v text; begin
+  begin insert into inbound_emails (message_id, from_address, subject, body, received_at) values ('rq15said', 'blindspotcarrental@example.test', 'Re: claim 7015550163', p, '2026-03-26 12:30-04');
+    update inbound_emails set booking_id = (select id from test.rq14b where k = 'open') where message_id = 'rq15said';
+    select app.insurer_we_objected(b, '2026-03-26 12:00-04')::text into v from bookings b where b.booking_number = test.rq14n('open');
+    raise exception 'undo'; exception when others then if sqlerrm <> 'undo' then v := sqlerrm; end if; end; return v; end $$;
+select test.eq('REQ-1545: our refusal is a refusal of the money, not of anything else', concat_ws(',', test.rq15said('We cannot find the police report, could you send it?'), test.rq15said('Those figures do not work for us.'),
+  test.rq15said('We won''t accept that rate.'), test.rq15said('A minimum of 3 days was noted.'), test.rq15said('$41.50 is not acceptable.')), 'false,true,true,false,true');
+create function test.rq15try(p jsonb) returns text language plpgsql as $$ declare v text; begin
+  begin select e ->> 'result' into v from jsonb_array_elements(app.insurer_call_record(test.id('rq6_cs'), jsonb_build_object('email', (select id from inbound_emails where message_id = 'rq15a'), 'claims', jsonb_build_array(p || jsonb_build_object('booking', test.rq14n('open'))))) -> 'claims') e;
+    v := v || (select format(' %s %s', k.insurer_authorized_daily_rate_cents, app.insurer_covered_to(k)) from bookings k where k.booking_number = test.rq14n('open'));
+    raise exception 'undo'; exception when others then if sqlerrm <> 'undo' then v := sqlerrm; end if; end; return v; end $$;
+select test.eq('REQ-1545: what they wrote is saved; what they quote from us is not theirs', concat_ws(', ',
+  test.rq15try('{"daily_rate_cents": 4150, "through": "2026-03-30", "quotes": {"rate": "The daily rate is $41.50 a day", "through": "We can cover the rental until March 30."}}'),
+  left(test.rq15try('{"daily_rate_cents": 6200, "quotes": {"rate": "Could you do $62 a day"}}'), 8)), 'updated 4150 2026-03-30, to check');
+begin;
+update inbound_emails set sender_signed = false where message_id = 'rq15a';
+select left(test.rq15try('{"daily_rate_cents": 4150, "quotes": {"rate": "The daily rate is $41.50 a day"}}'), 8) as rq15_forged \gset
+rollback;
+select test.eq('REQ-1545: an email whose sender is not proven saves nothing by itself', :'rq15_forged', 'to check');
+begin;
+insert into inbound_emails (message_id, from_address, to_address, subject, body, received_at, booking_id) select 'rq15o', 'blindspotcarrental@example.test', 'claims.rq6@example.test', 'Re: Claim update', 'Hello, we can not rent at $41.50. It is too low.', '2026-03-26 11:00-04', id from test.rq14b where k = 'open';
+update inbound_emails set booking_id = (select id from test.rq14b where k = 'open') where message_id = 'rq15o';
+select app.insurer_call_record(test.id('rq6_cs'), jsonb_build_object('email', :'rq15_a', 'claims', jsonb_build_array(jsonb_build_object('booking', test.rq14n('open'), 'daily_rate_cents', 4150, 'through', '2026-03-30',
+  'quotes', '{"rate": "The daily rate is $41.50 a day", "through": "We can cover the rental until March 30."}'::jsonb)))) is not null as rq15_x \gset
+select concat_ws('/', b.insurer_authorized_daily_rate_cents, app.insurer_covered_to(b), (select count(*) from tasks where dedupe_key = 'insurer_call:' || :'rq15_a' and detail like '%$41.50 a day%')) as rq15_refused from bookings b where b.booking_number = test.rq14n('open') \gset
+rollback;
+select test.eq('REQ-1545: a rate we refused since is not saved and waits on one To do; the last day is saved', :'rq15_refused', '6000/2026-03-30/1');
+
+-- REQ-1545: nothing that names another car goes to the insurer until they were told the car driven
+select test.eq('REQ-1545: one car under two names is one car; another model or year is not', concat_ws(',', app.cars_same('2021 Mercedes GLB 250', '2021 Mercedes-Benz GLB GLB250'), app.cars_same('Range Rover Velar or similar', '2024 Land Rover Range Rover Velar'),
+  app.cars_same('2023 Audi Q7', '2023 Mitsubishi Outlander'), app.cars_same('2020 Mercedes-Benz C-Class', '2020 Mercedes-Benz CLA-Class CLA250'), app.cars_same('2025 Volkswagen Jetta', '2024 Volkswagen Jetta'), app.cars_same('Range Rover', '2024 Land Rover Range Rover Sport'), app.cars_same('Toyota Corolla', '2024 Toyota Corolla Cross'),
+  app.cars_same('BMW 3', 'BMW M3'), app.cars_same('Audi', '2023 Audi Q7'), app.cars_same('2023 Audi Q7 Premium Plus', 'Audi Q7')), 't,t,f,f,f,f,f,f,f,t');
+begin;
+update bookings set insurer_authorized_vehicle = '2023 Audi Q7 or similar' where booking_number = test.rq14n('jeep');
+select array_to_string(array(select jsonb_array_elements_text(app.insurer_car_check(id) -> 'driven')), ', ') as rq15_car from test.rq14b where k = 'jeep' \gset
+update bookings set insurer_authorized_vehicle = '2022 BMW X5' where booking_number = test.rq14n('open');
+select app.insurer_cars_sweep('2026-03-24 12:00-04'), app.insurer_cars_sweep('2026-03-24 12:10-04');
+create function test.rq15err(p text) returns text language plpgsql as $$ begin execute p; return 'ok'; exception when others then return left(sqlerrm, 33); end $$;
+select concat_ws('/', test.rq15err(format($$select app.insurer_invoice_send(test.id('rq6_fin'), '{"booking": "%s", "email": false}')$$, test.rq14n('jeep'))),
+  test.rq15err(format($$select app.insurer_invoice_send(test.id('rq6_fin'), '{"booking": "%s", "kind": "estimate"}')$$, test.rq14n('jeep'))),
+  test.rq15err(format($$select app.booking_email_send(test.id('rq6_admin'), '{"booking": "%s", "to": "adjuster", "subject": "Invoice", "body": "For the Q7."}')$$, test.rq14n('jeep'))),
+  test.rq15err(format($$select public.server_insurer_fax_prepare(test.id('rq6_fin'), '%s')$$, test.rq14n('jeep'))), test.rq15err(format($$select app.send_insurer_invoice_email(test.id('rq6_fin'), '%s')$$, (select id from insurer_invoices where booking_id = (select id from test.rq14b where k = 'jeep') limit 1))),
+  test.rq15err(format($$select app.insurer_email_car_assert('%s', 'You approved the Audi Q7, the renter drove a %s')$$, (select id from test.rq14b where k = 'jeep'), regexp_replace(:'rq15_car', '^\d{4} ', '')))) as rq15_stop \gset
+select concat_ws('/', left(test.rq15err(format($$select app.insurer_rental_update(test.id('rq6_admin'), '{"booking": "%s", "car_told": "2023 Audi Q7", "car_told_how": "They said to bill it as the Q7"}')$$, test.rq14n('jeep'))), 9),
+  test.rq15err(format($$select app.insurer_rental_update(test.id('rq6_cs'), %L)$$, jsonb_build_object('booking', test.rq14n('jeep'), 'car_told', :'rq15_car', 'car_told_how', 'Email to the adjuster')))) as rq15_no \gset
+select count(*) as rq15_todo from tasks where task_type = 'insurer_car_differs' and status = 'open' and detail like '%' || test.rq14n('jeep') || ': the insurer has the 2023 Audi Q7%' and detail like '%' || test.rq14n('open') || ': the insurer has the 2022 BMW X5%' \gset
+select app.insurer_rental_update(test.id('rq6_admin'), jsonb_build_object('booking', test.rq14n('jeep'), 'car_told', :'rq15_car', 'car_told_on', app.local_date((select b.pickup_at from test.rq14b o join bookings b on b.id = o.id where o.k = 'jeep')), 'car_told_how', 'Email to the adjuster')) is not null as rq15_x \gset
+select app.insurer_cars_sweep('2026-03-24 12:20-04');
+select concat_ws('/', test.rq15err(format($$select app.insurer_invoice_send(test.id('rq6_fin'), '{"booking": "%s", "email": false}')$$, test.rq14n('jeep'))),
+  (select count(*) from tasks where task_type = 'insurer_car_differs' and status = 'open' and detail like '%' || test.rq14n('jeep') || '%')) as rq15_go \gset
+rollback;
+select test.eq('REQ-1545: invoice, estimate, adjuster email, fax and the older email button with another car are refused; an email that says which car was driven is not', :'rq15_stop', repeat('The insurer''s paperwork names the/', 5) || 'ok');
+select test.eq('REQ-1545: an order to bill another car is no answer, and an agent cannot record one; one To do', :'rq15_no' || '/' || :'rq15_todo', 'car_told:/A person records what the insurer/1');
+select test.eq('REQ-1545: once the insurer was told the car driven it goes, and it leaves the To do', :'rq15_go', 'ok/0');
+-- REQ-1549: on hold, nothing goes to the insurer, whatever car it names; only an Admin lifts it
+begin;
+create function test.rq49err(p text) returns text language plpgsql as $$ begin execute p; return 'ok'; exception when others then return left(sqlerrm, 7); end $$;
+create function test.rq49sends() returns text language sql as $$ select concat_ws('/',
+  test.rq49err(format($q$select app.insurer_invoice_send(test.id('rq6_fin'), '{"booking": "%s", "email": false}')$q$, test.rq14n('jeep'))),
+  test.rq49err(format($q$select app.insurer_invoice_send(test.id('rq6_fin'), '{"booking": "%s", "kind": "estimate"}')$q$, test.rq14n('jeep'))),
+  test.rq49err(format($q$select app.booking_email_send(test.id('rq6_admin'), '{"booking": "%s", "to": "adjuster", "subject": "Your claim", "body": "Any news on this claim?"}')$q$, test.rq14n('jeep'))),
+  test.rq49err(format($q$select public.server_insurer_fax_prepare(test.id('rq6_fin'), '%s')$q$, test.rq14n('jeep'))),
+  test.rq49err(format($q$select app.send_insurer_invoice_email(test.id('rq6_fin'), '%s')$q$, (select id from insurer_invoices where booking_id = (select id from test.rq14b where k = 'jeep') limit 1))),
+  test.rq49err(format($q$select app.admin_do_0030(test.id('rq6_admin'), 'insurer_invoice_send', '{"id": "%s"}')$q$, (select id from insurer_invoices where booking_id = (select id from test.rq14b where k = 'jeep') limit 1)))) $$;
+select count(*) as rq49_n from tasks \gset
+select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq14n('jeep'), 'hold', 'The car is not confirmed.')) is not null as rq49_x \gset
+select test.rq49sends() as rq49_held, (app.insurer_rental_json(test.id('rq6_admin'), jsonb_build_object('booking', test.rq14n('jeep'))) #>> '{hold,reason}') as rq49_why, (select count(*) from tasks) - :rq49_n as rq49_todos \gset
+select test.rq49err(format($$select app.insurer_rental_update(test.id('rq6_cs'), '{"booking": "%s", "hold": ""}')$$, test.rq14n('jeep'))) as rq49_cs \gset
+select set_config('app.via', 'via Claude: an Admin', true);
+select test.rq49err(format($$select app.insurer_rental_update(test.id('rq6_admin'), '{"booking": "%s", "hold": ""}')$$, test.rq14n('jeep'))) as rq49_via \gset
+select set_config('app.via', '', true);
+-- through a real key, as the connector sends it: refused in the preview and in the confirm, and a reason still goes on
+select app.api_key_create(test.id('rq6_admin'), test.id('rq6_admin'), 'Hold', array['admin:read', 'admin:write'], encode(sha256('cc_live_rq49'), 'hex'), 'cc_live_rq49') is not null as rq49_x \gset
+create function test.rq49key(p_hold text) returns text language sql as $$ select (x ->> 'ok') || coalesce(': ' || (x ->> 'error'), '') from app.api_call(encode(sha256('cc_live_rq49'), 'hex'), 'insurer_rental_update', jsonb_build_object('booking', test.rq14n('jeep'), 'hold', p_hold), 'test') x $$;
+-- a confirm of a lift previewed before 8000
+with pv as (insert into api_previews (key_id, user_id, tool, args) select k.id, k.user_id, 'insurer_rental_update', jsonb_build_object('booking', test.rq14n('jeep'), 'hold', '') from api_keys k where k.prefix = 'cc_live_rq49' returning id)
+select id as rq49_pv from pv \gset
+select app.api_call(encode(sha256('cc_live_rq49'), 'hex'), 'insurer_rental_update', jsonb_build_object('booking', test.rq14n('jeep'), 'hold', '', 'confirm', true, 'preview_id', :'rq49_pv'), 'test') ->> 'error' as rq49_confirm \gset
+select test.rq49key('') || '/' || test.rq49key(null) || '/' || test.rq49key('Still not confirmed.') || '/' || (select count(*) from insurer_holds) as rq49_key \gset
+select
+  test.rq49err(format($$select app.insurer_rental_update(test.id('rq6_admin'), '{"booking": "%s", "hold": ""}')$$, test.rq14n('jeep'))) as rq49_admin \gset
+select split_part(test.rq49sends(), '/', 1) || '/' || (select count(*) from insurer_holds) as rq49_after \gset
+rollback;
+select test.eq('REQ-1549: on hold, the invoice, estimate, adjuster email, fax, older email button and Mark sent are refused; no To do', :'rq49_held' || '/' || :'rq49_why' || '/' || :'rq49_todos', repeat('On hold/', 6) || 'The car is not confirmed./0');
+select test.eq('REQ-1549: an Admin''s connector key cannot lift it, and can put it on', :'rq49_confirm' || '/' || :'rq49_key', 'An Admin lifts a hold, on the rental''s page/' || repeat('false: An Admin lifts a hold, on the rental''s page/', 2) || 'true/1');
+select test.eq('REQ-1549: customer service and the site''s assistant cannot lift it, an Admin can, and then it goes', :'rq49_cs' || '/' || :'rq49_via' || '/' || :'rq49_admin' || '/' || :'rq49_after', 'An Admi/An Admi/ok/ok/0');
+update agent_roles r set enabled = x.enabled, user_id = x.user_id from rq14_roles x where x.role = r.role;
 
 -- leave nothing for the files that run after this one: its insurers would claim every @example.test sender, and its calls
 -- would crowd the caller pop-up, which lists only the newest
 update insurers set is_active = false where name like 'Rq6%';
 update phone_activity set started_at = started_at - interval '3 days', ended_at = coalesce(ended_at, started_at) - interval '3 days'
  where kind = 'call' and started_at > now() - interval '1 day';
+-- REQ-1514: the agents' round has its own time limit (PostgREST gives the call the limit its function names), not the 8 seconds of the site's role
+select test.ok('the agents'' round may take 30 seconds', (select 'statement_timeout=30s' = any (proconfig) from pg_proc where oid = 'public.server_agent_op(text, text, jsonb, text)'::regprocedure));

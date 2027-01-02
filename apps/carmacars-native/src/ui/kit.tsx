@@ -3,7 +3,7 @@ import { InPage } from '@/ui/head';
 import { Children, cloneElement, createContext, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { btn, color, font, motion, radius, shadow, space, TITLE, TOUCH, type } from '@/theme';
+import { btn, color, font, motion, radius, shadow, space, textSize, TITLE, TOUCH, type } from '@/theme';
 import { useLayout } from '@/ui/layout';
 import { IconTile, Nothing, RAISED } from '@/ui/look';
 import type { IconName } from '@/ui/icons';
@@ -362,6 +362,23 @@ export function Check({ label, say, on, onChange, error, testID, sw }: { label: 
     </Pressable>
   );
 }
+/** The website's tab row (ui-kit.css segmented control): a grey track, the open tab black with a red line, its count in a red pill.
+ *  Tabs only: filters stay chips. */
+export function SegTabs<K extends string>({ items, current, onPick, style }: { items: ReadonlyArray<{ key: K; label: string; count?: string | number; testID?: string }>; current: K | null; onPick: (k: K) => void; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[s.segTabs, style]} accessibilityRole="tablist">
+      {items.map((i) => {
+        const on = i.key === current;
+        return (
+          <Pressable key={i.key} testID={i.testID} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={i.count ? `${i.label}, ${i.count} waiting` : i.label}
+            onPress={() => onPick(i.key)} style={[s.segTab, on && s.segTabOn]}>
+            <Text style={[type.label, { color: on ? color.white : color.muted }]}>{i.label}</Text>
+            {i.count ? <View style={s.segCount}><Text style={[type.small, { color: color.white, fontSize: textSize.cap }]}>{i.count}</Text></View> : null}
+          </Pressable>);
+      })}
+    </View>
+  );
+}
 export const Row = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ flexDirection: 'row', alignItems: 'center', gap: space.sm }, style]}>{children}</View>;
 export const Wrap = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }, style]}>{children}</View>;
 export const Line = () => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginVertical: space.md }} />;
@@ -433,6 +450,10 @@ export function StepBar({ done, total, finish = 'All done', testID }: { done: nu
 // color-mix(in srgb, --red-700 75%, black), as the website's ledge
 const LEDGE = '#7A090F';
 const s = StyleSheet.create({
+  segTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 2, padding: 4, borderRadius: radius.lg, backgroundColor: color.track, alignSelf: 'flex-start', maxWidth: '100%' },
+  segTab: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 9, borderRadius: radius.pill, borderBottomWidth: 3, borderBottomColor: 'transparent' },
+  segTabOn: { backgroundColor: color.black, borderBottomColor: color.red },
+  segCount: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: radius.pill, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' },
   stepBar: { height: 6, borderRadius: 3, backgroundColor: color.track, overflow: 'hidden' },
   stepFill: { height: 6, borderRadius: 3, backgroundColor: color.red },
   hero: { borderRadius: 16, backgroundColor: color.black, padding: space.lg, marginBottom: space.md, overflow: 'hidden' },

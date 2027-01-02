@@ -6,9 +6,14 @@ const NO_GREET = /^\/(account|owner|admin|va|field|investor|partner|portal|staff
 const PAYSIGN = /\/(pay|payment|sign|checkout)(\/|$)/;
 export const greetingAllowed = (path: string) => !NO_GREET.test(path) && !PAYSIGN.test(path);
 
-/** How long until the greeting opens (ms from now): its seconds counted from the visit's first page; null when it
- *  never opens in this visit (off, shown already, a chat going, the chat open). */
-export function greetingWait(a: { after: number; start: number; now: number; done?: boolean; chatting?: boolean }): number | null {
-  if (!(a.after > 0) || a.done || a.chatting) return null;
-  return Math.max(0, a.start + a.after * 1000 - a.now);
+/** REQ-1501: at most four in a visit, each this long after the one before (ms). */
+export const GREETINGS = 4;
+const GAPS = [0, 2, 4, 6].map((m) => m * 60_000);
+
+/** How long until the next greeting opens (ms from now): the first one its seconds after the visit's first page, the
+ *  others a few minutes after the one before; null when none opens any more in this visit (off, No thanks, four shown, a chat going). */
+export function greetingWait(a: { after: number; start: number; now: number; done?: boolean; chatting?: boolean; shown?: number; last?: number }): number | null {
+  const shown = a.shown ?? 0;
+  if (!(a.after > 0) || a.done || a.chatting || shown >= GREETINGS) return null;
+  return Math.max(0, (shown ? (a.last ?? a.now) + GAPS[shown]! : a.start + a.after * 1000) - a.now);
 }

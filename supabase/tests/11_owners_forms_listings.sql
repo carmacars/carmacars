@@ -309,6 +309,24 @@ grant all on ofl_fill1 to authenticated, anon;
 select test.eq('E the S3 vehicle gets its two forms as data sheets (templates unverified); CarmaCars'' RIN is missing so they stay drafts',
   (select string_agg(form_code || ':' || mode || ':' || status || ':' || array_to_string(missing, ','), ' ' order by form_code) from ofl_fill1),
   'SR-LV-006:data_sheet:draft:CarmaCars registrant identification number SR-LV-012:data_sheet:draft:CarmaCars registrant identification number');
+-- REQ-1456 (7850): the RIN is ours, so the step is not the owner's turn; the owner's own missing detail is
+select test.eq('E a value only CarmaCars has waits on CarmaCars, on the checklist and on the owner''s own steps',
+  (app.gov_forms_wait(test.ofl_v(1)) ->> 'who') || '/' || (select waits_on from app.onboarding_checklist(test.ofl_v(1)) where code = 'government_forms')
+  || '/' || (select string_agg(i ->> 'who', ',') from jsonb_array_elements(app.owner_stage_track(test.ofl_v(1)) -> 'stages') x, jsonb_array_elements(x -> 'items') i
+              where x ->> 'code' = 'agreements' and i ->> 'label' ilike '%government forms%'), 'carmacars/carmacars/carmacars');
+-- what the owner is asked when a detail or the plate is missing too; the change is taken back, so the forms below are the same ones
+create function pg_temp.ofl_asked(p_what text) returns text language plpgsql as $$
+begin
+  if p_what = 'licence' then
+    update owner_private_details set licence_number = null where owner_id = ((select r from ofl_app) ->> 'owner_id')::uuid;
+  else
+    update vehicles set plate = null where id = test.ofl_v(1);
+    set constraints all immediate; -- the forms follow the car when the change is saved
+  end if;
+  raise exception using errcode = 'P0001', message = coalesce(app.gov_forms_wait(test.ofl_v(1)) ->> 'button', 'nothing');
+exception when raise_exception then return sqlerrm;
+end $$;
+select test.eq('E the owner''s missing licence number, or the plate, is theirs to add', pg_temp.ofl_asked('licence') || '/' || pg_temp.ofl_asked('plate'), 'Add your missing details/Add the plate');
 select test.throws('E a draft fill cannot be printed', format($$select app.set_government_form_status(%L, 'printed', %L)$$, (select fill_id from ofl_fill1 limit 1), test.id('ofl_omar')), 'missing values');
 update program_settings set company_rin = 'RIN-CC-001' where id = (app.settings()).id;
 create temp table ofl_fill2 as select * from app.fill_vehicle_government_forms(test.ofl_v(1), test.id('ofl_cs'));
@@ -394,6 +412,8 @@ select test.eq('G the limit per network address comes from the settings: the thi
 update program_settings set lead_hourly_limit = 5 where id = (app.settings()).id;
 
 -- ------------------------------------------------------------------ H. exit notice
+-- on the policy for 100 days whatever today is: a fixed Sep 1 2026 was 6 months before the exit date from Jan 1 2027 on
+update vehicles set fleet_policy_added_on = app.today() - 100 where id = test.id('vehicle:oflB');
 create temp table ofl_exit1 as select app.give_exit_notice(test.id('vehicle:oflB'), test.id('ofl_olga'), '{"reason": "Selling"}') as r;
 grant all on ofl_exit1 to authenticated, anon;
 select test.eq('H exit notice from the settings (2 months, REQ-172 5322), transfer-back fees paid by the owner under 6 months on the policy, vehicle under notice, Exit block, task, events',

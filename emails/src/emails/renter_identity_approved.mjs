@@ -11,7 +11,7 @@ export default {
   trigger: 'Every driver on a confirmed booking has identity_status verified and the booking coverage proof is marked confirmed (whichever happens last).',
   timing: 'Immediate',
   subject: 'You are verified. All set for {{pickup_date}}',
-  preheader: 'Bring your original licence and the card ending {{card_last4}}.',
+  preheader: 'Bring your original driver\'s licence.',
   ref: 'Booking {{booking_number}}',
   body: [
     hero('Verified', 'Licence and coverage confirmed', 'Everything checks out, {{first_name}}. There is nothing more to send us before pickup.'),
@@ -19,9 +19,9 @@ export default {
     h('Bring these to pickup'),
     list(
       'Your **original driver\'s licence**. A photo or a copy is not accepted.',
-      'The **physical {{card_brand}} card ending {{card_last4}}**. The {{deposit_amount}} deposit is taken on it before handover.',
+      'If you pay by card, **that card**, in your name.',
     ),
     button('View my booking', '@booking'),
-    small('We send the pickup details the day before.'),
+    small('We send the pickup details before you come.'),
   ],
 };

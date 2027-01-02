@@ -47,12 +47,14 @@ test('REQ-UPSELL: no nudge when far from the rate, past the longest rental, with
 
 test('REQ-1106: the profile checklist counts what is done, says what an open request does, and gives one action per missing item', () => {
   const it = (key: string, done: boolean, state?: string) => ({ key, label: key, done, state });
-  const m: ProfileMissing = { complete: false, requests: [{ booking_number: 'CC-1' }],
+  const m: ProfileMissing = { complete: false, requests: [{ booking_number: 'CC-1', instant: true }],
     items: [it('legal_name', true), it('address_line1', false), it('mobile', false), it('identity', false, 'unverified'), it('email', true)] };
   const s = missingSummary(m);
   assert.deepEqual([s.done, s.total, s.percent, s.left.length], [2, 5, 40, 3]);
   assert.match(s.line, /instant booking by itself/);
-  assert.match(missingSummary({ ...m, requests: [] }).line, /book instantly/);
+  // REQ-1513: a request for a car booked by request is not promised an instant booking
+  assert.doesNotMatch(missingSummary({ ...m, requests: [{ booking_number: 'CC-1', instant: false }] }).line, /by itself/);
+  assert.match(missingSummary({ ...m, requests: [] }).line, /marked for instant booking/);
   assert.equal(missingSummary({ ...m, complete: true }).line, 'Your profile is complete.');
   assert.equal(missingAction(m.items[1]!, m.requests).href, '#pt-contact');
   assert.equal(missingAction(m.items[3]!, m.requests).href, '/account/bookings/CC-1/verify');

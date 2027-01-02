@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FadeRow } from '@/ui/fade-row';
-import { Animated, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle, type ViewProps } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useRouter } from 'expo-router';
 import { useAct, useApp, useLoad, type Loaded } from '@/app-state';
@@ -8,7 +8,7 @@ import type { RouteId } from '@/shared';
 import { openSite } from '@/native';
 import { BLENDED, INVESTOR_NAV, INVESTOR_NAV_LABEL, compact, cents, day, figure, growth, headline, monthWords, NO_ACCESS, SEARCH, TRACTION, trendBars, tractionBars, change, WHATS_NEW, type DeckSearch, type DeckTraction } from '@/logic/investor';
 import { color, font, motion, radius, shadow, space, textSize, type } from '@/theme';
-import { Appear, Busy, Button, Card, Empty, Failed, Notice, Row, Screen, Small, useReducedMotion, Wrap } from '@/ui/kit';
+import { Appear, Busy, Button, Card, Empty, Failed, Notice, Row, Screen, Small, useReducedMotion, Wrap, SegTabs } from '@/ui/kit';
 import { Icon, type IconName } from '@/ui/icons';
 import { IconTile, ItemRow, RAISED } from '@/ui/look';
 import { ListGroup, ListRow } from '@/ui/list';
@@ -87,12 +87,16 @@ export function NumberRoll({ value, format, style, testID }: { value: number; fo
   return <Text style={[{ fontVariant: ['tabular-nums'] }, style]} accessibilityLabel={format(value)} testID={testID}>{format(shown)}</Text>;
 }
 
-/** A stat card: label, the value (money rolls up), a line under it. `ink`: on the dark hero. */
-export function Stat({ label, value, sub, ink, big, testID }: { label: string; value: number | string; sub?: string | null; ink?: boolean; big?: boolean; testID?: string }) {
+/** Stat cards two to a row, as on the website; a `big` one takes the whole row. A card outside this row stood alone at half
+ *  the width and broke its figure in two (REQ-1516). */
+export const Stats = (p: ViewProps) => <View {...p} style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }, p.style]} />;
+/** A stat card: label, the value (money rolls up), a line under it. `ink`: on the dark hero; `dark`: a black card on a light page. */
+export function Stat({ label, value, sub, ink: hero, dark, big, testID }: { label: string; value: number | string; sub?: string | null; ink?: boolean; dark?: boolean; big?: boolean; testID?: string }) {
+  const ink = hero || dark;
   const fg = ink ? color.white : color.ink;
   const vs = [type.h2, { color: fg }, big && type.d1, big && { color: fg }];
   return (
-    <View style={[s.stat, ink && { backgroundColor: 'rgba(255,255,255,0.10)', borderWidth: 0 }]}>
+    <View style={[s.stat, ink && { backgroundColor: dark ? color.ink : 'rgba(255,255,255,0.10)', borderWidth: 0 }, big && { width: '100%' }]}>
       {/* the figure on one line, shrunk to fit; label at most two lines */}
       <Text numberOfLines={2} style={[type.label, { color: ink ? color.quiet : color.muted }]}>{label}</Text>
       {typeof value === 'number' ? <NumberRoll value={value} format={(n) => cents(n)} style={vs} testID={testID} /> : <Text numberOfLines={String(value).length > 12 ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.7} style={vs} testID={testID}>{value}</Text>}
@@ -141,8 +145,8 @@ export function Term({ k, v, info, strong }: { k: string; v: string; info?: { te
   return (
     <View style={{ paddingVertical: 5 }}>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Row style={{ flexShrink: 1, gap: 6 }}><Text style={[type.body, { color: color.muted, flexShrink: 1 }]}>{k}</Text>{info ? <InfoDot {...info} /> : null}</Row>
-        <Text style={[type.body, { color: color.ink, fontFamily: strong ? font.displayHeavy : font.medium, textAlign: 'right', flexShrink: 1, fontVariant: ['tabular-nums'] }]}>{v}</Text>
+        <Row style={{ flexShrink: 0, maxWidth: '50%', gap: 6 }}><Text style={[type.body, { color: color.muted, flexShrink: 1 }]}>{k}</Text>{info ? <InfoDot {...info} /> : null}</Row>
+        <Text style={[type.body, { color: color.ink, fontFamily: strong ? font.displayHeavy : font.medium, textAlign: 'right', flexShrink: 1, minWidth: 0, fontVariant: ['tabular-nums'] }]}>{v}</Text>
       </Row>
     </View>
   );
@@ -162,20 +166,9 @@ export function More({ summary, children }: { summary: string; children: ReactNo
   );
 }
 
-/** The page's tabs (PortalTabs): chips in a row that scrolls. */
+/** The page's tabs (PortalTabs): the website's segmented row. */
 export function Tabs<K extends string>({ tabs, current, onChange, counts = {} }: { tabs: ReadonlyArray<{ key: K; label: string }>; current: K; onChange: (k: K) => void; counts?: Partial<Record<K, number>> }) {
-  return (
-    <FadeRow style={{ marginBottom: space.md, flexGrow: 0 }} contentContainerStyle={{ gap: space.sm }}>
-      {tabs.map((t) => {
-        const on = t.key === current; const n = counts[t.key];
-        return (
-          <Pressable key={t.key} hitSlop={4} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(t.key)} style={[s.tab, on && { backgroundColor: color.black, borderColor: color.black }]} testID={`tab-${t.key}`}>
-            <Text style={[type.label, { color: on ? color.white : color.ink }]}>{t.label}{n ? `  ${n}` : ''}</Text>
-          </Pressable>
-        );
-      })}
-    </FadeRow>
-  );
+  return <SegTabs style={{ marginBottom: space.md }} current={current} onPick={onChange} items={tabs.map((t) => ({ ...t, count: counts[t.key], testID: `tab-${t.key}` }))} />;
 }
 
 /** A document row (portal-ui DocumentRow): badge, title, its meta line, an amount, and what a tap does. */

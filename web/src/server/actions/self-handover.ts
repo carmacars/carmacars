@@ -94,6 +94,8 @@ export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | '
   reused?: boolean;
   /** REQ-1300: a check-out reading far above the check-in's, checked on the dash */
   odometer_confirmed?: boolean;
+  /** REQ-1546: a return a day or more from the booked end: the car is here and the time is right */
+  return_confirmed?: boolean;
   /** 6415: what the staff member found at a check-out */
   condition?: { dirt?: boolean; scent?: boolean; smoke?: boolean; pet?: boolean; note?: string }; save_key?: string }): Promise<R<{ report_id?: string; booking_status?: string }>> {
   try {
@@ -112,7 +114,7 @@ export async function oneScreenHandover(p: { booking: string; kind: 'pickup' | '
     const km = (p.odometer_km ?? '').replace(/[\s,]/g, '');
     const r = await door<{ report_id?: string; booking_status?: string }>(user.id, 'ops_do', 'handover_one_screen', {
       booking: p.booking, kind: p.kind, at: p.at ? new Date(p.at).toISOString() : null, odometer_km: km || null, fuel_pct: p.fuel_pct || null, note: [reused, p.note ?? ''].filter(Boolean).join(' ').slice(0, 1000),
-      photos: p.photos, reading: p.reading ?? null, odometer_confirmed: p.odometer_confirmed || null, deposit_waiver_reason: p.deposit_waiver_reason || null, deposit_pending_reason: p.deposit_pending_reason || null, signature_override_reason: p.signature_override_reason || null, on_behalf_of: p.on_behalf_of || null, condition: p.kind === 'return' ? p.condition ?? null : null, ...(va ? { _va: va } : {})
+      photos: p.photos, reading: p.reading ?? null, odometer_confirmed: p.odometer_confirmed || null, return_confirmed: p.return_confirmed || null, deposit_waiver_reason: p.deposit_waiver_reason || null, deposit_pending_reason: p.deposit_pending_reason || null, signature_override_reason: p.signature_override_reason || null, on_behalf_of: p.on_behalf_of || null, condition: p.kind === 'return' ? p.condition ?? null : null, ...(va ? { _va: va } : {})
     }, aal);
     await record(user.id, p.save_key, r);
     for (const x of p.refresh ?? []) revalidatePath(x);

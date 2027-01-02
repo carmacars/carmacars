@@ -163,6 +163,34 @@ select test.ok('the note is in the staff thread, as a note',
 select test.ok('the note never reaches the renter (no message row, not in their thread)',
   not exists (select 1 from messages where body = 'm981 note only staff see')
   and not exists (select 1 from jsonb_array_elements(public.server_msg_renter(test.id('m981_renter'), 'thread', jsonb_build_object('booking', 'CC-98101')) -> 'items') i where i ->> 'body' like '%only staff see%'));
+-- REQ-1523 (7941): an Admin's view of the renter reads the thread in a read-only transaction and leaves it unread for them
+update msg_state set read_at = now() - interval '1 day' where user_id = test.id('m981_renter');
+create temp table m1523 as select (select s.read_at from msg_state s where s.user_id = test.id('m981_renter')) as read_at, (public.server_msg_renter(test.id('m981_renter'), 'unread', '{}'::jsonb) ->> 'n')::int as n;
+create temp table m1523_seen (k text, v jsonb);
+begin read only;
+insert into m1523_seen values
+  ('renter', public.server_msg_renter(test.id('m981_renter'), 'thread', '{"booking":"CC-98101","peek":true}')),
+  ('renter list', public.server_msg_renter(test.id('m981_renter'), 'list', '{}')),
+  ('staff', public.server_msg(test.id('m981_cs'), 'thread', jsonb_build_object('key', 'r:' || test.id('renter:m981_renter'), 'peek', true))),
+  ('staff list', public.server_msg(test.id('m981_cs'), 'list', '{}')),
+  ('staff unread', public.server_msg(test.id('m981_cs'), 'unread', '{}'));
+do $$ begin
+  perform public.server_msg_renter(test.id('m981_renter'), 'thread', '{"booking":"CC-98101"}');
+  insert into m1523_seen values ('marked', 'true');
+exception when read_only_sql_transaction then insert into m1523_seen values ('refused', 'true'); end $$;
+do $$ begin
+  perform public.server_msg_renter(test.id('m981_renter'), 'send', '{"booking":"CC-98101","body":"m1523 never sent"}');
+  insert into m1523_seen values ('sent', 'true');
+exception when read_only_sql_transaction then insert into m1523_seen values ('not sent', 'true'); end $$;
+commit;
+select test.ok('REQ-1523: in a view the renter''s and the staff thread open and the lists load',
+  (select bool_and(jsonb_array_length(v -> 'items') > 0) from m1523_seen where k in ('renter', 'staff')) and (select count(*) = 3 from m1523_seen where k like '% list' or k = 'staff unread'));
+select test.ok('REQ-1523: in a view nothing is marked read and nothing is sent',
+  (select array_agg(k order by k) from m1523_seen where k in ('marked', 'refused', 'sent', 'not sent')) = array['not sent', 'refused']
+  and not exists (select 1 from messages where body = 'm1523 never sent'));
+select test.ok('REQ-1523: the read time and the unread count stay as they were',
+  (select m.n > 0 and m.read_at = (select s.read_at from msg_state s where s.user_id = test.id('m981_renter')) and m.n = (public.server_msg_renter(test.id('m981_renter'), 'unread', '{}'::jsonb) ->> 'n')::int from m1523 m));
+select public.server_msg_renter(test.id('m981_renter'), 'thread', '{"booking":"CC-98101"}');
 select test.eq('the reply is an outbound portal message on the booking, signed by the staff member',
   (select count(*) from messages where booking_id = test.id('booking:CC-98101') and direction = 'outbound' and channel = 'portal' and body like '%m981 from 10 am%' and sent_by = test.id('m981_cs')), 1::bigint);
 select test.eq('the renter''s thread was read above: nothing unread now', (public.server_msg_renter(test.id('m981_renter'), 'unread', '{}'::jsonb) ->> 'n')::int, 0);

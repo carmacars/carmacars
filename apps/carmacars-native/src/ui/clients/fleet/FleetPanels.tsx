@@ -17,14 +17,14 @@ interface WorkLists { day: string; people: Array<{ id: string; name: string; shi
 interface PrepList { tasks: Array<{ id: string; vehicle_id: string; vehicle_name: string; staff_id: string; staff_name: string; day: string; status: string; note: string | null;
   items: Array<{ code: string; label: string; done: boolean }>; done_count: number; total: number; spent_cents: number }>;
   cars: Array<{ id: string; name: string }> | null; people: Array<{ id: string; name: string; admin: boolean }>; tracker: boolean }
-const WORDS: Record<string, string> = { pickup: 'Pickup', return: 'Return', prep: 'Prep' };
+const WORDS: Record<string, string> = { pickup: 'Pickup', return: 'Return', prep: 'Prep', job: 'Job' };
 
 /** REQ-1323: each person as a row, their list of the day in a quiet box under their name. */
 export const WorkListsPanel: ClientComp<{ w: WorkLists }> = ({ p, ctx }) => (
   <PhoneWork kids={null} ctx={ctx} p={{ title: 'Field work today', testId: 'field-work-lists', count: p.w.people.length, empty: { icon: 'users', title: 'Nobody holds a shift or has work today' }, rows: p.w.people.map((x) => ({
     id: x.id, title: x.name, name: x.name, sub: x.shift ? `${clockText(x.shift.starts_at)} to ${clockText(x.shift.ends_at)}` : 'No shift', right: `${x.done} of ${x.must}`, rightSub: 'done',
     pills: x.clocked_in ? [{ label: 'Clocked in', tone: 'ok' as const }] : [],
-    quote: [...x.left_open.map((o) => `Left open at clock out: ${o.label} (${o.reason})`), ...x.cards.map((c) => [c.done ? 'Done:' : null, c.at ? clockText(c.at) : null, WORDS[c.leg ?? c.type] ?? c.type, c.vehicle, c.booking].filter(Boolean).join(' '))].join('\n') || null })) }} />
+    quote: [...x.left_open.map((o) => `Left open at clock out: ${o.label} (${o.reason})`), ...[...x.cards].sort((a, b) => (a.at ?? '').localeCompare(b.at ?? '')).map((c) => [c.done ? 'Done:' : null, c.at ? clockText(c.at) : null, WORDS[c.leg ?? c.type] ?? c.type, c.vehicle, c.booking].filter(Boolean).join(' '))].join('\n') || null })) }} />
 );
 
 export const PrepPanel: ClientComp<{ p: PrepList; vehicle?: { id: string; name: string }; title?: string }> = ({ p: props, ctx }) => {

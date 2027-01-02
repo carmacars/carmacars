@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { searchHit } from '../search-words.ts';
 import assert from 'node:assert/strict';
 import { cleanLabel, enterKeyFor, fieldsNamedIn, humanName, problemLine, problemSig, problemToFocus, summaryTitle, validityMessage } from './guard.ts';
 
@@ -64,4 +65,28 @@ test('a problem takes the focus after an attempt, and never while the person is 
   assert.equal(problemToFocus([name, phone], [phone], { focusPending: false, editing: false }), phone);
   assert.equal(problemToFocus([phone], [phone], { focusPending: false, editing: true }), undefined);
   assert.equal(problemToFocus([phone], [phone], { focusPending: true, editing: true }), undefined);
+});
+
+test('REQ-1450: a drop-down search finds every word, any order, with or without accents and dashes', () => {
+  assert.ok(searchHit('2019 Honda Civic · CC-7F3A', 'civic 2019'));
+  assert.ok(searchHit('Montréal', 'montreal'));
+  assert.ok(searchHit('CC-7F3A', 'cc7f'));
+  assert.ok(!searchHit('Honda Civic', 'civic toyota'));
+});
+
+test('REQ-1450: a tap on a long drop-down or on its name opens the searchable list, not the phone picker', async () => {
+  class El { is = ''; label: { control: unknown } | null = null; multiple = false; size = 0; disabled = false; options = { length: 0 };
+    closest(q: string) { return q === 'label' ? this.label : q.split(',').includes(this.is) ? this : null; } }
+  class Sel extends El { override is = 'select'; }
+  const el = (is: string, control?: unknown) => Object.assign(new El(), { is, label: control ? { control } : null });
+  const sel = (length: number) => Object.assign(new Sel(), { options: { length } });
+  Object.assign(globalThis, { Element: El, HTMLSelectElement: Sel });
+  const { listFor } = await import('../../components/searchable-select.ts');
+  const long = sel(40); const short = sel(4);
+  const on = (el: unknown) => listFor(el as EventTarget);
+  assert.equal(on(long), long);
+  assert.equal(on(el('span', long)), long);
+  assert.equal(on(el('button', long)), null);
+  assert.equal(on(el('span', short)), null);
+  assert.equal(on(el('span')), null);
 });

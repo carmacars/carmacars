@@ -136,7 +136,7 @@ export async function trackersPage(path: string): Promise<PageDoc | null> {
   let m = /^\/trackers\/install\/([a-z0-9-]{2,80})$/.exec(path);
   if (m) {
     const h = await (await import('@/features/places/data')).getHub('rental', 'car-rental', m[1]!).catch(() => null);
-    if (!h || h.redirect || !h.place) return null;
+    if (!h?.place) return null;
     const p = h.place;
     const km = h.delivery.km !== null && h.delivery.km !== undefined ? Math.round(h.delivery.km) : null;
     const near = h.nearby.filter((n) => n.kind === 'city' || n.kind === 'neighbourhood' || n.kind === 'area').slice(0, 12);
@@ -211,9 +211,9 @@ export async function rentVsOwnPage(path: string): Promise<PageDoc | null> {
 export async function servicePage(v: 'detailing' | 'bodyshop'): Promise<PageDoc> {
   const [P, { COPY }, { isAutoService }, { genericPhoto }] = await Promise.all([import('@/features/places/data'), import('@/features/places/ServicePage'), import('@/features/places/copy'), import('@/features/vehicles/photo')]);
   const c = COPY[v];
-  const [d, roots, s, known, terms, photo] = await Promise.all([P.getShopServices(v), P.getPlaceRoots(), getSettings(), P.placesKnown(['toronto']).catch(() => [] as string[]), P.getTerms(), genericPhoto(v, c.path)]);
+  const [d, roots, s, known, terms, photo] = await Promise.all([P.getShopServices(v), P.getPlaceRoots(), getSettings(), P.landingPlaces().catch(() => null), P.getTerms(), genericPhoto(v, c.path)]);
   const arranged = v === 'bodyshop' ? terms.filter(isAutoService) : [];
-  const home = known.includes('toronto') ? 'toronto' : null;
+  const home = known?.get('toronto') ?? null;
   const origin = d.origin.label === 'our location' ? 'our location' : 'central Toronto';
   const priced = d.services.map((x) => x.from_price_cents).filter((x): x is number => !!x);
   const price = priced.length ? `From ${money(Math.min(...priced))}; other work priced on request` : 'Price on request, for your car and the work';
@@ -226,11 +226,11 @@ export async function servicePage(v: 'detailing' | 'bodyshop'): Promise<PageDoc>
     { t: 'b-tiles', items: d.services.map((x) => ({ title: x.name, text: x.description, points: [x.from_price_cents ? `From ${money(x.from_price_cents)}` : 'Price on request',
       ...(home ? x.terms.slice(0, 4).map((t) => `${t.title} in Toronto`) : [])] })) },
     ...(home && arranged.length ? [{ t: 'h', text: 'Mechanical work we arrange' } as PageBlock, { t: 'p', text: 'Request it and CarmaCars arranges it with a trusted shop or connect you with one, and you can rent a car from us while yours is in.' } as PageBlock,
-      { t: 'links', items: arranged.map((t) => ({ label: `${t.title} in Toronto`, to: P.hubPath('bodyshop', t.slug, home) })) } as PageBlock] : []),
+      { t: 'links', items: arranged.map((t) => ({ label: `${t.title} in Toronto`, to: P.hubPath('bodyshop', t, home) })) } as PageBlock] : []),
     { t: 'b-form', form: placeForm(v, { services: d.services.map((x) => x.name) }) },
     { t: 'h', text: 'Where we work' },
-    ...(home ? [{ t: 'links', items: d.services.flatMap((x) => x.terms).slice(0, 12).map((t) => ({ label: `${t.title} in Toronto`, to: P.hubPath(v, t.slug, home) })) } as PageBlock] : []),
-    ...(roots.cities.length ? [{ t: 'links', items: roots.cities.slice(0, 12).map((p) => ({ label: `${c.label} in ${p.name}`, to: P.hubPath(v, c.terms[0], p.slug) })) } as PageBlock] : []),
+    ...(home ? [{ t: 'links', items: d.services.flatMap((x) => x.terms).slice(0, 12).map((t) => ({ label: `${t.title} in Toronto`, to: P.hubPath(v, t, home) })) } as PageBlock] : []),
+    ...(roots.cities.length ? [{ t: 'links', items: roots.cities.slice(0, 12).map((p) => ({ label: `${c.label} in ${p.name}`, to: P.hubPath(v, c.terms[0], p) })) } as PageBlock] : []),
     ...await promo(v, `/${v}`)
   ] };
 }

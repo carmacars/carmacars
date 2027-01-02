@@ -1,4 +1,5 @@
 'use client';
+import { stop } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { GuideMeLink } from '@/features/guide-me/GuideMeLink';
 import { useState, useTransition } from 'react';
@@ -16,7 +17,7 @@ import { depositAutoText, type DepositAuto } from './deposit-auto-text';
 import { DateInput } from '@/components/DateInput';
 import { depositNext, depositWord, isDeposit, paidTotals, rentalDue } from './money-panels';
 import { CHARGE_REASONS, reasonText, type ChargeReasons } from './charge-reasons';
-import { depositDue, depositStateLine, type DepositState } from './deposit-state';
+import { depositDue, depositOnInvoice, depositStateLine, type DepositState } from './deposit-state';
 import { BookingTips, type TipRow } from './BookingTips';
 import { OwnerUseCharges, type OwnerUse } from './OwnerUseCharges';
 import { CardPausedNote } from './CardPausedNote';
@@ -59,6 +60,8 @@ export interface Money {
   can_confirm: boolean;
   /** r48 part 2 (3052): the deposit for each way of paying it (e-Transfer and cash doubled), and what is owed or over */
   deposit_state?: DepositState | null;
+  /** 7980 (REQ-1528): what a draft invoice will take of the deposit, and what sent ones took */
+  deposit_on_draft_cents?: number; deposit_on_invoice_cents?: number;
   /** r48 part 2 (3053): the booking's tips and who gets them */
   tips?: TipRow[]; tips_on?: boolean;
   /** 5255 (REQ-163): the tip the renter chose while card payments are off, to record when it is received */
@@ -125,6 +128,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
     : (m.debit_deposit?.takes && m.debit_deposit.cents ? m.debit_deposit.cents : m.deposit_cents);
   // 3052: a deposit taken in part by e-Transfer or cash: the rest is still owed (a top-up)
   const depOwed = m.deposit_state?.owed_cents ?? 0;
+  const onInvoice = depositOnInvoice(m.deposit_on_draft_cents, m.deposit_on_invoice_cents, fmt);
   const dueDeposit = depositDue(m.deposit_state ?? null, m.deposit_cents);
   const openPart = (c: string) => (c === 'balance' ? due : m.parts.find((p) => p.covers === c)?.open_cents ?? 0);
   // Collect $X rental: how, and for what part (rental and fees by default)
@@ -140,7 +144,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
   const [ch, setCh] = useState({ amount: '', code: '', note: '' });
   const [rel, setRel] = useState('');
   const [ret, setRet] = useState<Record<string, string>>({});
-  const done = (at: 'rental' | 'deposit', ok: boolean, text: string) => { setMsg({ ok, text, at }); if (ok) { setOpen(''); router.refresh(); } };
+  const done = (at: 'rental' | 'deposit', ok: boolean, text: string) => { setMsg({ ok, text, at }); if (ok) { setOpen(''); setTakenBy(''); router.refresh(); } };
   const offlineReturns = m.payments.filter((p) => p.purpose === 'deposit' && p.kind === 'refund' && p.status === 'pending' && ['cash', 'e_transfer'].includes(p.method));
   const toggle = (o: Open) => setOpen(open === o ? '' : o);
   const rentalRows = m.payments.filter((p) => !isDeposit(p) && p.purpose !== 'tip');
@@ -175,10 +179,15 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
       {opts.map(([v, x]) => <label key={v} className="check" htmlFor={`${name}-${v}`}><input type="radio" id={`${name}-${v}`} name={name} checked={value === v} onChange={() => set(v)} data-testid={`${name}-${v}`} data-guide={`${name}-${v}`} /> <span>{x}</span></label>)}</div>);
 
   // the rental: the card on file, a link, this device, or a payment received another way (never the deposit)
+  // REQ-1476: cash says who took it. Empty: the person who records it
+  const [takenBy, setTakenBy] = useState('');
+  const who = (method: string) => (method === 'cash' && takenBy.trim() ? { taken_by: takenBy.trim() } : {});
+  const whoField = (id: string, method: string) => method === 'cash' && (
+    <div className="field adm-field"><label className="label" htmlFor={id}>Who took the cash (empty: you)</label><input className="input" id={id} value={takenBy} onChange={(e) => setTakenBy(e.target.value)} placeholder="Name" autoComplete="off" data-testid={id} /></div>);
   const collectRental = () => run(async () => {
     const amount = cents(rc.amount);
     if (rc.how === 'record') {
-      const r = await offersDo<{ confirmed?: boolean; confirm?: { reason?: string; awaiting_signature?: boolean } }>('record_booking_payment', { booking: m.booking_number, covers: rc.covers === 'balance' ? 'both' : rc.covers, method: rc.method, amount_cents: amount, reference: rc.reference, received_on: rc.received_on, note: rc.note });
+      const r = await offersDo<{ confirmed?: boolean; confirm?: { reason?: string; awaiting_signature?: boolean } }>('record_booking_payment', { booking: m.booking_number, covers: rc.covers === 'balance' ? 'both' : rc.covers, method: rc.method, amount_cents: amount, reference: rc.reference, received_on: rc.received_on, note: rc.note, ...who(rc.method) });
       done('rental', r.ok, r.ok ? `Rental payment recorded.${r.data.confirmed ? (r.data.confirm?.awaiting_signature ? ' The booking is confirmed. CarmaCars countersigns the rental agreement when the renter signs.' : ' The booking is confirmed.') : r.data.confirm?.reason ? ` Not confirmed yet: ${r.data.confirm.reason}.` : ''}` : r.message);
       return;
     }
@@ -207,7 +216,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
       if (r.ok && lt.how === 'device') { router.push(r.data.url); return; }
       done('rental', r.ok && !!r.data.sent?.ok, r.ok ? (r.data.sent?.ok ? 'Payment link sent.' : `Not sent: ${r.data.sent?.reason ?? 'no answer'}`) : r.message); return;
     }
-    const r = await offersDo('record_booking_payment', { booking: m.booking_number, covers: 'later', method: lt.method, amount_cents: amount, reference: lt.reference, received_on: today(), note: reason, ...code });
+    const r = await offersDo('record_booking_payment', { booking: m.booking_number, covers: 'later', method: lt.method, amount_cents: amount, reference: lt.reference, received_on: today(), note: reason, ...who(lt.method), ...code });
     done('rental', r.ok, r.ok ? 'Recorded.' : r.message);
   });
   // the hold expired: the card on file instead, the amount and the reason carried over
@@ -255,7 +264,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
     if (dc.how === 'hold_saved') { const r = await holdSavedCard({ booking: m.booking_number }); done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? `Deposit of ${fmt(r.data.amount_cents)} held on the card on file.` : r.data.message ?? 'Not held.') : r.message); return; }
     if (dc.how === 'charge_saved') { const r = await chargeSavedCard({ booking: m.booking_number, covers: 'deposit', reason: 'Security deposit (refunded after the return, less what is owed)' }); done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? 'Deposit charged to the card on file.' : `Declined: ${r.data.message}`) : r.message); return; }
     if (dc.how === 'record') {
-      const r = await offersDo<{ owed_cents?: number; over_cents?: number }>('record_booking_payment', { booking: m.booking_number, covers: 'deposit', method: dc.method, amount_cents: cents(dc.amount), reference: dc.reference, received_on: dc.received_on, note: '' });
+      const r = await offersDo<{ owed_cents?: number; over_cents?: number }>('record_booking_payment', { booking: m.booking_number, covers: 'deposit', method: dc.method, amount_cents: cents(dc.amount), reference: dc.reference, received_on: dc.received_on, note: '', ...who(dc.method) });
       done('deposit', r.ok, r.ok ? `Deposit recorded.${r.data.owed_cents ? ` ${fmt(r.data.owed_cents)} is still owed.` : ''}${r.data.over_cents ? ` ${fmt(r.data.over_cents)} over the deposit: it is given back with the deposit.` : ''}` : r.message);
       return;
     }
@@ -320,7 +329,8 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
                       {['e_transfer', 'cash', 'cheque', 'bank_transfer', 'platform_payout', 'insurer', 'other'].map((x) => <option key={x} value={x}>{METHOD[x]}</option>)}</select></div>
                   <div className="field adm-field"><label className="label" htmlFor="bm-rref">Reference{['e_transfer', 'cheque', 'bank_transfer'].includes(rc.method) ? '' : ' (optional)'}</label><input className="input" id="bm-rref" value={rc.reference} onChange={(e) => setRc({ ...rc, reference: e.target.value })} data-testid="bm-rref" data-guide="pay-reference" /></div>
                   <div className="field adm-field"><label className="label" htmlFor="bm-ron">Received on</label><DateInput className="input" id="bm-ron" type="date" value={rc.received_on} max={today()} onChange={(e) => setRc({ ...rc, received_on: e.target.value })} /></div>
-                  <div className="field adm-field"><label className="label" htmlFor="bm-rnote">Note{rc.method === 'other' ? '' : ' (optional)'}</label><input className="input" id="bm-rnote" value={rc.note} onChange={(e) => setRc({ ...rc, note: e.target.value })} /></div></>}
+                  <div className="field adm-field"><label className="label" htmlFor="bm-rnote">Note{rc.method === 'other' ? '' : ' (optional)'}</label><input className="input" id="bm-rnote" value={rc.note} onChange={(e) => setRc({ ...rc, note: e.target.value })} /></div>
+                  {whoField('bm-rtaken', rc.method)}</>}
               </div>
               {['text'].includes(rc.how) && m.renter_has_mobile === false && <p className="small adm-flag" role="note">No mobile number for this renter: send the link by email or open it on this device.</p>}
               {rc.how === 'email' && m.renter_has_email === false && <p className="small adm-flag" role="note">No email for this renter: send the link by text or open it on this device.</p>}
@@ -344,7 +354,8 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
                 <div className="field adm-field"><label className="label" htmlFor="bm-lamount">Amount ($)</label><input className="input" id="bm-lamount" inputMode="decimal" value={lt.amount} onChange={(e) => setLt({ ...lt, amount: e.target.value })} placeholder={(later / 100).toFixed(2)} data-testid="bm-lamount" /></div>
                 <ReasonFields id="bm-lreason" code={lt.code} note={lt.note} set={(code, note) => setLt({ ...lt, code, note })} />
                 {lt.how === 'record' && <><div className="field adm-field"><label className="label" htmlFor="bm-lmethod">Paid by</label><select className="select" id="bm-lmethod" value={lt.method} onChange={(e) => setLt({ ...lt, method: e.target.value })}>{['e_transfer', 'cash', 'cheque', 'bank_transfer', 'insurer', 'other'].map((x) => <option key={x} value={x}>{METHOD[x]}</option>)}</select></div>
-                  <div className="field adm-field"><label className="label" htmlFor="bm-lref">Reference</label><input className="input" id="bm-lref" value={lt.reference} onChange={(e) => setLt({ ...lt, reference: e.target.value })} /></div></>}
+                  <div className="field adm-field"><label className="label" htmlFor="bm-lref">Reference</label><input className="input" id="bm-lref" value={lt.reference} onChange={(e) => setLt({ ...lt, reference: e.target.value })} /></div>
+                  {whoField('bm-ltaken', lt.method)}</>}
               </div>
               <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="bm-later-go">{pending ? 'Working' : 'Save the later charge'}</button>
             </form>)}
@@ -368,12 +379,13 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
             <div><dt>Amount</dt><dd data-testid="bm-deposit">{fmt(depAmount)}</dd></div>
             <div><dt>Method</dt><dd>{depMethod}</dd></div>
             {depositStateLine(m.deposit_state ?? null, fmt) && <div><dt>By method</dt><dd data-testid="bm-deposit-state">{depositStateLine(m.deposit_state ?? null, fmt)}</dd></div>}
+            {onInvoice && <div><dt>On an invoice</dt><dd data-testid="bm-deposit-invoice">{onInvoice}</dd></div>}
             {!!m.deposit_state?.over_cents && <div><dt>Over</dt><dd data-testid="bm-deposit-over">over, to return {fmt(m.deposit_state.over_cents)}</dd></div>}
             {!!m.deposit_state?.owed_cents && <div><dt>Under</dt><dd data-testid="bm-deposit-under">under, still owed {fmt(m.deposit_state.owed_cents)}</dd></div>}
             {dep?.held_as_charge && <div data-testid="bm-held-as-charge"><dt>Why charged</dt><dd>The card processor&apos;s hold lasts 7 days, shorter than this rental, so the deposit was charged. Release refunds it; Capture keeps what is owed and refunds the rest.</dd></div>}
             {dep?.method === 'card_hold' && dep.status === 'held' && dep.hold_expires_at && word !== 'Hold expired' && <div><dt>Hold expires</dt><dd>{when(dep.hold_expires_at)}{dep.hold_days_left !== null ? ` (${dep.hold_days_left} day${dep.hold_days_left === 1 ? '' : 's'} left)` : ''}</dd></div>}
             {dep?.method === 'card_hold' && dep.status === 'held' && dep.hold_expires_at && word !== 'Hold expired' && ['confirmed', 'on_rent'].includes(m.status) && returnAt && new Date(returnAt).getTime() > new Date(dep.hold_expires_at).getTime() && <div data-testid="bm-hold-renews"><dt>Longer than the hold</dt><dd>{`The rental ends after this hold expires. About a day before ${when(dep.hold_expires_at)}, a fresh hold for what is still held goes on the saved card and then this one is released. With no saved card, or a refusal, Finance and an Admin are alerted to collect it another way.`}</dd></div>}
-            {!!dep?.captured_cents && <div><dt>Kept</dt><dd>{fmt(dep.captured_cents)}</dd></div>}
+            {dep?.method === 'card_hold' && !!dep.captured_cents && <div><dt>Kept</dt><dd>{fmt(dep.captured_cents)}</dd></div>}
             {!!dep?.released_cents && <div><dt>Released</dt><dd>{fmt(dep.released_cents)}</dd></div>}
           </dl>
           <div className="adm-actions">
@@ -388,7 +400,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
               {!afterReturn && <button className="btn btn--ghost btn--sm" type="button" aria-expanded={open === 'capture'} onClick={() => toggle('capture')} data-testid="bm-capture-open">Keep part (damage/fees)</button>}
               {m.card && !cardsOff && <button className="btn btn--quiet btn--sm" type="button" disabled={pending} data-testid="bm-reauth" onClick={() => run(async () => {
                 const r = await reauthorizeHold({ booking: m.booking_number });
-                done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? `Re-authorized on the saved card${r.data.hold_expires_at ? `: held until ${when(r.data.hold_expires_at)}` : ''}. ${r.data.release_waiting ? 'The bank has not confirmed the release of the old hold yet: it is asked again automatically.' : 'The old hold is released.'}` : r.data.message ?? 'Not re-authorized.') : r.message);
+                done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? `Re-authorized on the saved card${r.data.hold_expires_at ? `: held until ${stop(when(r.data.hold_expires_at))}` : '.'} ${r.data.release_waiting ? 'The bank has not confirmed the release of the old hold yet: it is asked again automatically.' : 'The old hold is released.'}` : r.data.message ?? 'Not re-authorized.') : r.message);
               })}>Re-authorize the hold</button>}</>}
             {(next === 'settle' || (['returned', 'closed'].includes(m.status) && !['Released', 'Partly kept', 'Waived', 'No deposit', 'Hold expired'].includes(word))) && depositSettle}
           </div>
@@ -405,7 +417,8 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
                   <div className="field adm-field"><label className="label" htmlFor="bm-damount">Amount ($)</label><input className="input" id="bm-damount" inputMode="decimal" value={dc.amount} onChange={(e) => setDc({ ...dc, amount: e.target.value })} placeholder={(dueDeposit(dc.method) / 100).toFixed(2)} data-testid="bm-damount" /></div>
                   <p className="small adm-field--wide" data-testid="bm-dcollect-due">{dueDeposit(dc.method) > 0 ? `By ${dc.method === 'e_transfer' ? 'e-Transfer' : 'cash'} the deposit is ${fmt(dueDeposit(dc.method))}${m.deposit_state && m.deposit_state.offline_on && !m.deposit_state.set_by_staff ? ` (${Number(m.deposit_state.multiplier)}x the ${fmt(m.deposit_state.card_cents)} deposit)` : ''}. Less is recorded as a part (the rest stays owed); more is held and given back with the deposit.` : 'The deposit is taken in full: an amount here is held and given back with it.'}</p>
                   <div className="field adm-field"><label className="label" htmlFor="bm-dref">Reference{dc.method === 'e_transfer' ? '' : ' (optional)'}</label><input className="input" id="bm-dref" value={dc.reference} onChange={(e) => setDc({ ...dc, reference: e.target.value })} /></div>
-                  <div className="field adm-field"><label className="label" htmlFor="bm-don">Received on</label><DateInput className="input" id="bm-don" type="date" value={dc.received_on} max={today()} onChange={(e) => setDc({ ...dc, received_on: e.target.value })} /></div></>}
+                  <div className="field adm-field"><label className="label" htmlFor="bm-don">Received on</label><DateInput className="input" id="bm-don" type="date" value={dc.received_on} max={today()} onChange={(e) => setDc({ ...dc, received_on: e.target.value })} /></div>
+                  {whoField('bm-dtaken', dc.method)}</>}
               </div>
               <p className="hint">The deposit only: the rental balance is not touched.</p>
               <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="bm-dcollect-go">{pending ? 'Working' : dc.how === 'record' ? 'Record the deposit' : dc.how === 'hold_saved' ? 'Hold the deposit' : dc.how === 'charge_saved' ? 'Charge the deposit' : dc.how === 'hold_device' ? 'Open the card form' : 'Send the deposit link'}</button>
@@ -456,7 +469,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
             return <p className="small" data-testid="bm-deposit-link">{sentAt ? `Deposit link ${dl.emailed_at ? 'emailed' : 'texted'} ${when(sentAt)}` : `Deposit link not sent: ${dl.error}`}
               {dl.opened_at ? `, opened ${when(dl.opened_at)}` : sentAt ? ', not opened yet' : ''}{dl.status === 'paid' ? ': the hold is placed.' : '.'}</p>;
           })()}
-          {m.debit && <p className="small" data-testid="bm-debit">{m.debit.coverage ? 'Card coverage: paid on the credit card that carries the coverage (no debit or prepaid card).'
+          {m.debit && !dep && <p className="small" data-testid="bm-debit">{m.debit.coverage ? 'Card coverage: paid on the credit card that carries the coverage (no debit or prepaid card).'
             : m.debit.allowed_at ? `Debit and prepaid cards allowed for this booking${m.debit.by ? ` by ${m.debit.by}` : ''} on ${when(m.debit.allowed_at)}: ${m.debit.reason ?? ''}`
             : m.debit.takes ? 'This booking takes a debit or prepaid card (the car or the site-wide setting).' : 'A credit card is required (no debit or prepaid card).'}</p>}
           {m.debit_deposit && m.debit_deposit.takes && <p className="small" data-testid="bm-debit-deposit">Debit deposit: {m.debit_deposit.set_by_staff ? `${fmt(m.debit_deposit.cents)} (set for this booking)` : `${Number(m.debit_deposit.multiplier)}x (${fmt(m.debit_deposit.cents)})`}.</p>}

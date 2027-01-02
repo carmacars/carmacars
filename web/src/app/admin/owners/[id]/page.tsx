@@ -13,6 +13,7 @@ import { ShareholderToggle } from '@/features/admin/ShareholderToggle';
 import { InviteRecordButton, PasswordLinkButton } from '@/features/admin/AccountTools';
 import { ViewAsButton } from '@/features/admin/ViewAs';
 import { PayoutForm } from '@/features/owner/OwnerForms';
+import { moneyAutoUnconfirmed } from '@/server/money-auto-view';
 import { adminOwner, requireAdmin } from '@/server/admin/data';
 import { adminRead } from '@/server/admin/api';
 import { Card, Table, t as at } from '@/features/admin/ui';
@@ -65,6 +66,8 @@ const yes = (v: unknown) => (v ? 'Yes' : 'No');
 export default async function AdminOwner({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user }, { id }, sp] = await Promise.all([requireAdmin('/admin/owners'), params, searchParams]);
   const d = await adminOwner(user, id);
+  // REQ-1446: an account nobody at CarmaCars has confirmed is never paid by the checklist
+  const unconfirmed = d ? await moneyAutoUnconfirmed(user.id, d.owner.id).catch(() => null) : null;
   // 0204: how the owner's fees are paid (bank debit, or taken from the revenue statement)
   const fees = await door<{ fees_paid_from: 'debit' | 'statement' } | null>(user.id, 'ops_read', 'owner_fees_paid_from', { owner: id }).catch(() => null);
   // REQ-479 (5614): the first fees are requested from the owner unless this owner's terms say payout deduction
@@ -73,8 +76,8 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
   const set = await door<{ pay_model: string; variant: string | null; status: string | null; awaiting_lawyer: boolean } | null>(user.id, 'ops_read', 'owner_agreement_set', { owner: id }).catch(() => null);
   // 0340: who sourced the owner (only an Admin changes it, with a reason)
   const src = await door<{ staff_id: string | null; name: string | null; via: string | null; options: Array<{ id: string; name: string }> } | null>(user.id, 'admin_read', 'owner_sourced', { owner_id: id }).catch(() => null);
-  // r50 hotfix2 (5113): Instant booking on or off for all of this owner's cars (01 Motors starts off)
-  const ib = await door<{ instant_book_off: boolean } | null>(user.id, 'admin_read', 'owner_instant_book', { owner_id: id }).catch(() => null);
+  // r50 hotfix2 (5113): Instant booking on or off for all of this owner's cars (REQ-1513: a partner's or a sample car never has it, so an owner with only those has no switch)
+  const ib = await door<{ instant_book_off: boolean; request_only?: boolean } | null>(user.id, 'admin_read', 'owner_instant_book', { owner_id: id }).catch(() => null);
   if (!d) notFound();
   const nameChanges = await nameChangesFor(user.id, { owner_id: id });
   // the tabs of 0067: Overview (as before), Terms (negotiated per owner and car), Invoices (every invoice, drafts included)
@@ -107,9 +110,10 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
             done="Saved." refresh={[`/admin/owners/${id}`, '/admin/money/commissions']} fields={[{ name: 'staff_id', label: 'Sourced by', type: 'select', value: src.staff_id ?? '',
               options: [['', 'Nobody (CarmaCars)'], ...src.options.map((o): [string, string] => [o.id, o.name])], hint: 'Only an Admin changes this. A pending commission request of the person before is withdrawn; an approved one, with what it has not paid yet, goes to the new person.' },
               { name: 'reason', label: 'Why', type: 'text', required: true }]} />}
-          {ib && <Act action="owner_instant_book_set" payload={{ owner_id: id }} label={`Instant booking: ${ib.instant_book_off ? 'off' : 'on'}`} title="Instant booking for this owner's cars" testId="owner-instant-book" submitLabel="Save"
+          {ib?.request_only && <span className="badge badge--outline" data-testid="owner-instant-book-never">Instant booking: never (by request only)</span>}
+          {ib && !ib.request_only && <Act action="owner_instant_book_set" payload={{ owner_id: id }} label={`Instant booking: ${ib.instant_book_off ? 'off' : 'on'}`} title="Instant booking for this owner's cars" testId="owner-instant-book" submitLabel="Save"
             done="Saved." refresh={[`/admin/owners/${id}`, '/cars']} fields={[{ name: 'off', label: 'Instant booking', type: 'select', required: true, value: ib.instant_book_off ? 'true' : 'false',
-              options: [['false', 'On: renters with a complete profile can book these cars at once'], ['true', 'Off: every booking of these cars is a request']], hint: 'Applies to all of this owner\'s cars. Sample cars are never booked instantly.' },
+              options: [['false', 'On: renters with a complete profile can book these cars at once'], ['true', 'Off: every booking of these cars is a request']], hint: 'Applies to all of this owner\'s cars. Partner cars and sample cars are never booked instantly.' },
               { name: 'reason', label: 'Why', type: 'text', required: true }]} />}</div></header>
       <Tabs items={tabs} current={tab === 'overview' ? `/admin/owners/${id}` : `/admin/owners/${id}?tab=${tab}`} label="Owner" />
     </>
@@ -262,6 +266,9 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
             {o.user_id ? <><p className="small">Signs in as <b>{o.user_email ?? o.email}</b>.</p>
               <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}><ViewAsButton user={String(o.user_id)} portal="owner" testId="view-as-owner" /><PasswordLinkButton userId={String(o.user_id)} /></div></>
               : <><p className="small muted">No sign-in yet.</p><InviteRecordButton role="owner" recordId={o.id} email={o.email} name={o.legal_name} testId="invite-owner" /></>}</section>
+          {unconfirmed ? <section className="pt-card stack" aria-labelledby="adm-confirm"><h2 className="d4" id="adm-confirm">Bank account to confirm</h2>
+            <p className="small">{unconfirmed.holder}, ending {unconfirmed.last4}.</p>
+            <Act ops action="partner_payout_verify" payload={{ account_id: unconfirmed.id }} label="Confirm this account" refresh={[`/admin/owners/${id}`]} fields={[{ name: 'method', label: 'How you checked it (a call to the number on file)', type: 'text', required: true }]} /></section> : null}
           {o.is_shareholder ? <section className="pt-card stack" id="adm-bank" aria-labelledby="adm-bank-h"><h2 className="d4" id="adm-bank-h">Payout bank account</h2>
             <More summary="Enter or replace it" testId="admin-owner-bank"><PayoutForm ownerId={o.id} /></More></section> : null}
           <section className="pt-card" id="send-link" aria-labelledby="adm-link"><h2 className="d4" id="adm-link">Send the owner a link</h2><SendLinkForm kind="portal" email={o.email ?? ''} name={o.legal_name} /></section>

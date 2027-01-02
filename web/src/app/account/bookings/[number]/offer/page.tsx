@@ -7,12 +7,15 @@ import { getFacts, getSettings } from '@/lib/site';
 import { ourPlace } from '@/features/portal/our-place';
 import { ourAddress } from '@/features/portal/trip';
 import { when } from '@/features/agreement/model';
+import { rentalDays } from '@/lib/rental-days';
 import { bookingPath, carName, offerChanges } from '@/features/portal/status';
 import { Back, Dl, PriceBreakdown, placeText } from '@/features/portal/Blocks';
 import { Countdown } from '@/features/portal/Countdown';
 import { OfferActions } from '@/features/portal/OfferActions';
 import { AskReopen } from '@/features/portal/AskReopen';
 import { OFFER_PICKUP_PASSED, closedOffer, offerLapsed, pickupPassed } from '@/features/offers/pickup-passed';
+import { PLAN_LINE_TYPES } from '@/features/offers/model';
+import { PlanCovers } from '@/features/protection/PlanCovers';
 import { LicenceNotice, licenceState, renterMissing } from '@/features/portal/LicenceNotice';
 import { myBooking } from '@/server/portal/data';
 import { cardPaymentsOn } from '@/server/card-provider';
@@ -75,7 +78,7 @@ export default async function OfferPage({ params }: { params: Promise<{ number: 
             <h1 className="d2">Your offer for the {o.vehicle ? `${o.vehicle.year ? `${o.vehicle.year} ` : ''}${o.vehicle.make} ${o.vehicle.model}` : carName(b)}</h1>
           </header>
           {past && <p className="alert alert--warn" role="note" data-testid="offer-pickup-past"><span className="alert__title">{OFFER_PICKUP_PASSED.title}</span><span>{OFFER_PICKUP_PASSED.text}</span></p>}
-          <p className="pt-note" data-testid="offer-hold-rule"><b>This offer does not hold the car until you approve it.</b> Once you approve, the car is booked for you; you then sign and pay before pickup. If someone else approves it first, we will offer you another.</p>
+          <p className="pt-note" data-testid="offer-hold-rule"><b>The car is yours once your payment is in. First to pay gets it.</b> Approve, sign and pay before pickup. If someone else pays for it first, we will offer you another.</p>
           {o.message && <section className="pt-card" aria-labelledby="pt-msg"><h2 className="d4" id="pt-msg">Message from our team</h2><p>{o.message}</p></section>}
           {changes.length > 0 && (
             <section className="pt-card" aria-labelledby="pt-chg" data-testid="offer-changes"><h2 className="d4" id="pt-chg">What changed from your {b.offers.length > 1 ? 'last offer' : 'request'}</h2>
@@ -88,7 +91,7 @@ export default async function OfferPage({ params }: { params: Promise<{ number: 
             <Dl rows={[
               ['Pickup', `${when(o.pickup_at)}, ${placeText(ourPlace(b.pickup_place, addr), b.pickup_method, true)}`],
               ['Return', `${when(o.return_at)}, ${placeText(ourPlace(b.return_place, addr), b.return_method, false)}`],
-              ['Length', `${o.billable_days} days`],
+              ['Length', rentalDays(o.billable_days, o.pickup_at, o.return_at)],
               ['Rate', b.booking_type === 'non_refundable' ? 'Non-refundable (10% off the rental charge)' : 'Standard: cancel under our policy'],
               cardOff ? ['Deposit (refundable)', `${money(depState?.offline_cents ?? o.deposit_cents)} by e-Transfer or cash, given back the same way`] : ['Deposit (on the day of pickup)', `${money(o.deposit_cents)}${offlineDeposit ? `; ${money(offlineDeposit)} by e-Transfer, cash or debit` : debitDeposit ? `; ${money(debitDeposit)} with a debit or prepaid card` : ''}`],
               ...(cardOff ? [['How you pay', 'By Interac e-Transfer after you accept and sign: the email, the message and the exact amounts are on the next page'] as [string, string]] : []),
@@ -103,6 +106,7 @@ export default async function OfferPage({ params }: { params: Promise<{ number: 
         <aside className="pt-split__aside stack-lg">
           <section className="pt-card" aria-labelledby="pt-price"><h2 className="d4" id="pt-price">Price</h2>
             <PriceBreakdown lines={lines} hst={o.hst_cents} total={o.renter_due_cents} totalLabel="Total due at booking" insurer={o.insurer_share_cents || undefined} deposit={o.deposit_cents} />
+            {lines.some((l) => PLAN_LINE_TYPES.includes(l.charge_type)) && <p className="small"><PlanCovers /></p>}
             <OfferActions number={b.booking_number} version={o.version} licenceMissing={!!missing?.length} pickupPast={past} />
           </section>
         </aside>

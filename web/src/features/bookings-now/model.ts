@@ -16,7 +16,7 @@ export interface Pay {
 export interface Ready { licence: boolean; agreement: boolean; paid?: boolean; deposit: 'yes' | 'scheduled' | 'no'; photos: boolean }
 export interface Rental {
   booking_id: string; number: string; status: string; type: string; car: Car; renter: Renter | null;
-  pickup_at: string; booked_pickup_at: string; return_at: string; due: 'overdue' | 'today' | 'tomorrow' | 'later'; minutes_late: number | null; backdated: boolean;
+  pickup_at: string; booked_pickup_at: string; return_at: string; due: 'overdue' | 'keeping' | 'today' | 'tomorrow' | 'later'; minutes_late: number | null; backdated: boolean;
   pickup_kind: string; return_kind: string; pickup_place: string | null; return_place: string | null;
   pay?: Pay; deposit?: { required_cents: number; waived: boolean; held_cents: number; how: string | null };
   km_out: number | null; fuel_out: number | null; unrecorded?: boolean; stale?: boolean; bill_to?: 'renter' | 'insurer' | 'split'; ready?: Ready;

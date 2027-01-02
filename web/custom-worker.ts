@@ -5,7 +5,7 @@
 import { default as handler } from './.open-next/worker.js';
 import { callPage, cspHeader, embeddable, mediaOrigins, newNonce, securityHeaders, voicePage } from './src/lib/security/csp';
 import { roundGeo } from './src/features/live-map/config';
-import { ADMIN_AREA_HEADER, isAdminArea, viewAsRefusal, viewAsWriteRefused } from './src/lib/security/view-as-guard';
+import { ADMIN_AREA_HEADER, adminThemselves, viewAsRefusal, viewAsWriteRefused } from './src/lib/security/view-as-guard';
 import { crossSiteRefusal, crossSiteWriteRefused, unusedFrameworkPath } from './src/lib/security/request-guard';
 import { foreignOrigin, sameSecret } from './src/lib/security/same-origin';
 import { refreshSession } from './src/lib/auth/edge-refresh';
@@ -338,6 +338,8 @@ const worker = {
     if (due.id_review) run('/api/jobs/id-review');
     // 1202: the AI value estimate of cars with no Black Book value (the RentalCover cap), within the free Workers AI allowance
     if (due.car_values) run('/api/jobs/car-values');
+    // REQ-1468 (7867): an e-Transfer the code could not place
+    if (due.etransfers) run('/api/jobs/etransfers');
     // a car put on or taken off the site in the database alone (0070's automatic publishing, a slug changed, a car
     // deleted): the fleet page, home, the model pages and the sitemaps are rebuilt (src/lib/edge/fleet-sig.ts)
     // (only with a tag store: pages served as built from the assets are never rebuilt)
@@ -385,7 +387,10 @@ const worker = {
     if (due.owner_debit) run('/api/jobs/owner-debit');
     // REQ-351 (5845): the Wallet passes of a changed booking (Apple devices told, the Google object updated)
     if (due.wallet) run('/api/jobs/wallet');
+    // REQ-1446: deposit releases, refunds and payouts that pass every item on their checklist
+    if (due.money) run('/api/jobs/money-auto');
     // the retention purge of private files (0071), once an hour on the second tick
+    run('/api/jobs/cover'); // REQ-1451
     if (plan.minute >= 5 && plan.minute < 10) run('/api/jobs/purge');
     // the usage guard (0080): Cloudflare's figures when the Worker has an analytics token, the alerts, once an hour on the third tick
     if (plan.minute >= 10 && plan.minute < 15) run('/api/jobs/usage');
@@ -458,7 +463,7 @@ const worker = {
     if (crossSiteWriteRefused(request.method, request.url, request.headers.get('origin'), request.headers.get('sec-fetch-site'))) return crossSiteRefusal(securityHeaders());
     // An Admin viewing as someone is read only: every write outside the Admin portal stops here
     // (src/lib/security/view-as-guard.ts). Server actions are POSTs, so this covers all of them.
-    if (viewAsWriteRefused(request.method, path, request.headers.get('cookie'))) return viewAsRefusal(request.headers.has('next-action'), securityHeaders());
+    if (viewAsWriteRefused(request.method, path, request.headers.get('cookie'), request.headers.get('referer'), new URL(request.url).host)) return viewAsRefusal(request.headers.has('next-action'), securityHeaders());
     // R48 integration: a staff portal page with no session is a real 307 to sign in, here, not a redirect streamed as 200 from
     // inside a loading.tsx boundary (src/lib/edge/portal-gate.ts)
     const signIn = portalSignIn(request.method, request.url, request.headers);
@@ -476,10 +481,11 @@ const worker = {
     // R48: a portal page's path for its layout, which refuses above the loading boundary (src/server/portal-access.ts);
     // never the client's own value
     const portalPath = portalPathHeader(path, new URL(request.url).search);
-    if (req.headers.has(ADMIN_AREA_HEADER) || isAdminArea(path) || req.headers.has(PATH_HEADER) || portalPath) {
+    const own = adminThemselves(path, request.headers.get('referer'), new URL(request.url).host);
+    if (req.headers.has(ADMIN_AREA_HEADER) || own || req.headers.has(PATH_HEADER) || portalPath) {
       const h = new Headers(req.headers);
       h.delete(ADMIN_AREA_HEADER);
-      if (isAdminArea(path)) h.set(ADMIN_AREA_HEADER, '1');
+      if (own) h.set(ADMIN_AREA_HEADER, '1');
       h.delete(PATH_HEADER);
       if (portalPath) h.set(PATH_HEADER, portalPath);
       req = new Request(req, { headers: h });

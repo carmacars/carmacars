@@ -61,10 +61,11 @@ const schema = z.object({
   AI_STT_PRICE: z.string().optional(),
   /** REQ-835: the server's own OCR (carmacars-ocr, tesseract): licence fronts, VINs and plates are read here before any model. */
   LOCAL_OCR_URL: z.string().optional(),
-  /** r36 (2110): the Meta app's secret (checks the webhook's signature: Messenger, Instagram, WhatsApp) and the WhatsApp
-   *  Cloud API token; unset: the Meta webhook answers nothing */
+  /** r36 (2110): the Meta app's secret (checks the webhook's signature: Messenger, Instagram); unset: the Meta
+   *  webhook answers nothing. REQ-1536: WhatsApp goes through Telnyx, its API key and the public key its webhooks are signed with */
   META_APP_SECRET: z.string().optional(),
-  WHATSAPP_TOKEN: z.string().optional(),
+  TELNYX_API_KEY: z.string().optional(),
+  TELNYX_PUBLIC_KEY: z.string().optional(),
   /** r50 (5010): the calls in the site (townhall, interviews). livekit: the company's own LiveKit server (LIVEKIT_URL, the
    *  wss address of its media host; LIVEKIT_API_KEY and LIVEKIT_API_SECRET sign each person's short token and check its
    *  webhook); fake: no media, tiles and the data channel inside the browser (local and CI); off: the outside link only. */

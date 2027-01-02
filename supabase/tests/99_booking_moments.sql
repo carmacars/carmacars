@@ -89,6 +89,14 @@ select test.eq('return soon: and not also the 24-hour "ends tomorrow" reminder',
 select test.eq('return soon: the insurer-billed rental still tells the renter', test.bm_events('renter_return_soon', 'BM-INS'), 1::bigint);
 select test.eq('pickup soon: "see you at 1:30 pm today", and not the day-before reminder as well',
   test.bm_events('renter_pickup_soon', 'BM-SOON') || '/' || test.bm_events('renter_booking_reminder', 'BM-SOON'), '1/0');
+-- 7975: with somebody assigned, "Pickup today" says it all: not a second email at the same moment
+insert into field_jobs (kind, booking_id, vehicle_id, scheduled_at, assigned_to) select 'handover', b.id, b.vehicle_id, b.pickup_at, (select user_id from staff_profiles limit 1) from bookings b
+ where b.booking_number = 'BM-SOON' and not exists (select 1 from field_jobs j where j.booking_id = b.id and j.kind = 'handover');
+update field_jobs set assigned_to = coalesce(assigned_to, (select user_id from staff_profiles limit 1)) where booking_id = test.id('booking:BM-SOON') and kind = 'handover';
+update bookings set pickup_at = pickup_at + interval '5 minutes', coverage_confirmed_at = now() where id = test.id('booking:BM-SOON');
+select app.notify_reminders(test.bm_at('12:01'));
+select test.eq('pickup soon: a moved pickup with somebody assigned and nothing missing gets "Pickup today" only',
+  test.bm_events('renter_pickup_soon', 'BM-SOON') || '/' || (test.bm_events('renter_pickup_details', 'BM-SOON') > 0) || '/' || app.ntf_missing_items(test.id('booking:BM-SOON')), '1/true/');
 select test.eq('trip started: no "you''re all set" while nobody recorded the handover (7391, REQ-1274: the renter may still be waiting)', test.bm_events('renter_trip_started', 'BM-UNREC'), 0::bigint);
 select test.eq('trip started: never after the rental-started email', test.bm_events('renter_trip_started', 'BM-STARTED'), 0::bigint);
 select test.eq('cancelled and returned rentals get nothing at their end',
@@ -127,13 +135,22 @@ select test.ok('staff alerts never use the email limit: no email row for them',
 select test.ok('the renter''s "ends at" email is queued to the renter',
   exists (select 1 from notification_outbox where code = 'renter_return_soon' and booking_id = test.id('booking:BM-END') and to_address = 'bm_rita@example.test'));
 select test.eq('the text of "ends at": the time, the place and the Extend link',
-  (select (app.sms_text_for(o.code, o.payload, 'renter', o.booking_id) ->> 'body') ~ '^CarmaCars: booking BM-END ends at 2:30 pm\. .*/account/bookings/BM-END/extend$'
+  (select (app.sms_text_for(o.code, o.payload, 'renter', o.booking_id) ->> 'body') ~ '^CarmaCars automatic message: booking BM-END ends at 2:30 pm\. .*/account/bookings/BM-END/extend$'
      from notification_outbox o where o.code = 'renter_return_soon' and o.booking_id = test.id('booking:BM-END') limit 1), true);
 
 -- ================================================================ at the return time, then late
 select app.notify_reminders(test.bm_at('14:31'));
 select test.eq('return time: the renter is not chased inside the 15 minute grace (0970)',
   test.bm_events('renter_return_due', 'BM-END') || '/' || test.bm_events('renter_late_return_first', 'BM-END'), '0/0');
+-- REQ-1464 (7890): the renter wrote that they are here: the alert asks to check the car
+begin;
+insert into phone_activity (thread_id, kind, direction, body, started_at) select (app.phone_thread_for(rn.mobile)).id, 'text', 'in', 'I am already outside', test.bm_at('14:20') from bookings b join renters rn on rn.id = b.renter_id where b.booking_number = 'BM-END';
+select test.eq('words that say the car is here, and words that do not', (select string_agg(app.says_here_or_left(x)::text, ',' order by n) from unnest(array['I am already outside', 'I dropped the car off',
+  'I parked the car at work, running 2 hours late', 'Keys will be in the box at 8', 'I''m parked at Tim''s, 30 minutes away', 'I am not here yet']) with ordinality u(x, n)), 'true,true,false,false,false,false');
+select app.not_back_alerts(test.bm_at('14:46'));
+select test.eq('a renter who says they are here is not "not back"', (select count(*) filter (where body like '%the renter says the car is here%Check the car and record the return%') || '/' || count(*) filter (where body like '%not back%')
+  from phone_outbox where to_number = '+16475550143' and booking_id = test.id('booking:BM-END') and created_at = now()), '1/0');
+rollback;
 select app.notify_reminders(test.bm_at('14:46'));
 select test.eq('15 minutes late: T13 goes by itself, once (the grace took the return time notice''s place)',
   test.bm_events('renter_late_return_first', 'BM-END') || '/' || test.bm_events('renter_return_due', 'BM-END'), '1/0');
@@ -142,9 +159,100 @@ select test.eq('15 minutes late: one alert for the field staff of the return, Fl
   || '/' || (test.bm_events('staff_not_back_admin', 'BM-END') + test.bm_events('staff_not_back', 'BM-END'))
   || '/' || (select count(*) from phone_outbox where to_number = '+16475550143' and booking_id = test.id('booking:BM-END')
                 and body like 'CarmaCars: BM-END not back: due 2:30 pm%' and body like '%call 647-555-0199%'), '1/0/1');
+-- REQ-1535 (7959): an automatic staff text waits while the alert on their device is tried, and is not sent once they opened that alert
+select app.process_events(5000);
+create function test.bm_text(p_user text, p_booking text, p_kind text, p_key text) returns phone_outbox language plpgsql as $$
+declare o phone_outbox;
+begin
+  perform app.staff_text(test.id(p_user), 'CarmaCars: it' || chr(8217) || 's due ' || chr(8212) || ' ' || p_key, test.id('booking:' || p_booking), p_kind, 'bm-1535:' || p_key);
+  select * into o from phone_outbox where dedupe_key = 'bm-1535:' || p_key;
+  return o;
+end $$;
+select test.eq('app first: with no alert device the text goes at once, in plain signs',
+  (select (o.send_after <= o.created_at) || '/' || o.body from test.bm_text('bm_field', 'BM-END', 'not_back', 'none') o), 'true/CarmaCars: it''s due - none');
+insert into push_subscriptions (user_id, kind, platform, endpoint, portal) select test.id(u), 'fcm', 'ios', 'fcm:bm-1535-token-0123456789-' || u, 'field' from unnest(array['bm_field', 'bm_admin']) u;
+create temp table bm_1535 as select k, (o).* from (values ('urgent', 'not_back', 'BM-END'), ('normal', 'pickup_unrecorded', 'BM-UNREC'), ('paper', 'handover_unfinished', 'BM-END')) v(k, kind, b), lateral test.bm_text('bm_field', b, kind, k) o;
+select test.eq('app first: urgent waits 5 minutes, the rest 10, paperwork an hour', (select string_agg(k || ' ' || round(extract(epoch from send_after - created_at) / 60), ', ' order by send_after) from bm_1535), 'urgent 5, normal 10, paper 60');
+create function test.bm_drop(p_key text) returns text language sql as $$ select coalesce(app.text_drop_reason(o), 'sends') from phone_outbox o where dedupe_key = 'bm-1535:' || p_key $$;
+update notifications set read_at = null where user_id in (test.id('bm_field'), test.id('bm_admin'));
+select test.eq('app first: nobody opened the alert, so both texts go', test.bm_drop('urgent') || '/' || test.bm_drop('normal'), 'sends/sends');
+update notifications n set read_at = now() from app_events e where e.id = n.event_id and n.user_id = test.id('bm_field') and e.payload ->> 'rule' = 'booking_not_back' and e.entity_id = test.id('booking:BM-END');
+select test.eq('app first: the opened alert stops its own text only', test.bm_drop('urgent') || '/' || test.bm_drop('normal'), 'not sent: they opened the alert in the app or on the website/sends');
+update notifications n set read_at = now() where n.user_id = test.id('bm_field') and n.code = 'staff_pickup_unrecorded' and n.entity_id = test.id('booking:BM-UNREC');
+select test.ok('app first: and the other one once it is opened', test.bm_drop('normal') like 'not sent: they opened%');
+select test.eq('app first: somebody else opening it does not stop the Admin''s text', (select coalesce(app.text_drop_reason(o), 'sends') from test.bm_text('bm_admin', 'BM-END', 'not_back', 'admin') o), 'sends');
+insert into user_roles (user_id, role) values (test.id('bm_field'), 'va') on conflict do nothing;
+select test.ok('app first: an office person who also does field work gets their jobs on the device, field work alone gets urgent alerts',
+  app.push_topics(test.id('bm_field')) @> array['handovers', 'alerts'] and app.push_default_topics('field') @> array['handovers', 'alerts']);
+delete from user_roles where user_id = test.id('bm_field') and role::text = 'va';
+update push_subscriptions set topics = array['leads'] where endpoint = 'fcm:bm-1535-token-0123456789-bm_field';
+select test.eq('app first: a device with this kind of alert turned off is no reason to wait', (select (o.send_after <= o.created_at)::text from test.bm_text('bm_field', 'BM-END', 'not_back', 'off') o), 'true');
+select test.eq('app first: a text a person wrote, a renter''s text and a form''s confirmation do not wait',
+  (select bool_and(o.send_after <= o.created_at) from (select (app.phone_outbox_put('+16475550142', 'Call me', 'staff', p_by => test.id('bm_admin'))).* union all select (app.phone_outbox_put('+16475550177', 'Hello', 'staff', p_sms_kind => 'contact_confirm')).*) o)::text, 'true');
+delete from phone_outbox where dedupe_key like 'bm-1535:%' or (to_number, body) in (('+16475550142', 'Call me'), ('+16475550177', 'Hello'));
+delete from push_subscriptions where endpoint like 'fcm:bm-1535-%';
+update notifications set read_at = null where user_id in (test.id('bm_field'), test.id('bm_admin'));
+-- REQ-1536 (7960): WhatsApp is the same conversation as the texts, and only the door differs
+create function test.bm_wa(p_id text, p_number text, p_text text) returns jsonb language sql as $$
+  select public.server_phone_event(jsonb_build_object('event_id', 'wa:' || p_id, 'type', 'message.received', 'direction', 'in', 'quo_id', p_id, 'their_number', p_number, 'text', p_text, 'via', 'whatsapp', 'at', now())) $$;
+create function test.bm_door(p_number text, p_kind text default 'staff', p_by uuid default null, p_sms text default null) returns jsonb language plpgsql as $$
+declare o phone_outbox := app.phone_outbox_put(p_number, 'bm wa ' || gen_random_uuid(), p_kind, p_by => p_by, p_sms_kind => p_sms);
+begin return public.server_text_door(o.id); end $$;
+create temp table bm_wa_was as select auto_reply_whatsapp a, auto_reply_whatsapp_phone_id p, staff_whatsapp_template t from program_settings limit 1;
+select test.bm_wa('bm-wa-1', '+16475550171', 'Do you have a Civic this weekend?');
+select test.eq('whatsapp: not connected, so our answer goes as a text', test.bm_door('+16475550171') ->> 'via', 'sms');
+update program_settings set auto_reply_whatsapp = true, auto_reply_whatsapp_phone_id = '1000000001';
+select test.eq('whatsapp: they wrote on WhatsApp, so the answer goes there; who wrote by text gets a text', test.bm_door('+16475550171') ->> 'via' || '/' || (test.bm_door('+16475550142', p_by => test.id('bm_admin')) ->> 'via'), 'whatsapp/sms');
+select test.eq('whatsapp: it is in the conversation of their texts, marked', (select string_agg(a.via || ':' || a.direction, ',') from phone_activity a join phone_threads t on t.id = a.thread_id where t.number = '+16475550171'), 'whatsapp:in');
+select public.server_phone_event('{"event_id": "bm-sms-1", "type": "message.received", "direction": "in", "quo_id": "bm-sms-1", "their_number": "+16475550171", "text": "I text now"}'::jsonb || jsonb_build_object('at', now() + interval '1 second'));
+select test.eq('whatsapp: their last message was a text, so the answer is a text', test.bm_door('+16475550171') ->> 'via', 'sms');
+select test.bm_wa('bm-wa-stop', '+16475550172', 'STOP');
+select test.eq('whatsapp: STOP there stops everything to that number', (select (opted_out_at is not null)::text from phone_threads where number = '+16475550172'), 'true');
+-- a staff alert: WhatsApp first, a text when it is not delivered or refused
+update program_settings set staff_whatsapp_template = 'carmacars_staff_alert';
+create temp table bm_wa_o as select (app.phone_outbox_put('+16475550142', E'CarmaCars: BM-END\n not back', 'staff', test.id('booking:BM-END'), p_sms_kind => 'not_back', p_dedupe => 'bm-1536:staff')).id;
+select test.eq('whatsapp: a staff alert goes there with the approved template, on one line', (select public.server_text_door(id) from bm_wa_o)::text, '{"via": "whatsapp", "params": ["CarmaCars: BM-END not back"], "template": "carmacars_staff_alert"}');
+select public.server_phone_sent(jsonb_build_object('id', id, 'ok', true, 'quo_id', 'bm-wa-out', 'via', 'whatsapp')) from bm_wa_o;
+select test.eq('whatsapp: sent, and nothing more in the first 5 minutes', app.whatsapp_undelivered(now() + interval '4 minutes') || '/' || (select status || ':' || via from phone_outbox join bm_wa_o using (id)), '0/sent:whatsapp');
+select test.eq('whatsapp: not delivered after 5 minutes, it is taken once', app.whatsapp_undelivered(now() + interval '6 minutes') || '/' || app.whatsapp_undelivered(now() + interval '6 minutes'), '1/0');
+select test.eq('whatsapp: and it goes as a text', (select status || ':' || via from phone_outbox join bm_wa_o using (id))
+  || '/' || (select public.server_text_door(id) ->> 'via' from bm_wa_o), 'queued:sms/sms');
+update phone_outbox o set status = 'sent', via = 'whatsapp', whatsapp_failed_at = null, sent_at = now(), quo_message_id = 'bm-wa-out2' from bm_wa_o b where b.id = o.id;
+update phone_activity set quo_id = 'bm-wa-out2', status = 'sent' where quo_id = 'bm-wa-out';
+select public.server_whatsapp_status('{"id": "bm-wa-out2", "status": "delivered"}');
+select test.eq('whatsapp: a delivered one stays', app.whatsapp_undelivered(now() + interval '6 minutes')::text, '0');
+select public.server_whatsapp_status('{"id": "bm-wa-out2", "status": "failed", "error": "not on WhatsApp"}');
+select test.eq('whatsapp: a refused one goes as a text', (select status || ':' || via from phone_outbox join bm_wa_o using (id)), 'queued:sms');
+-- an answer WhatsApp refuses goes as a text, although it is on file as ours; never after STOP
+select test.bm_wa('bm-wa-9', '+16475550173', 'Do you have a Civic this weekend?');
+create temp table bm_wa_a as select (app.phone_outbox_put('+16475550173', 'bm wa answer', 'auto_reply')).id;
+insert into auto_replies (channel, sender, question, answer, status, outbox_id, model) select 'sms', '+16475550173', 'Do you have a Civic this weekend?', 'bm wa answer', 'queued', id, 'rules' from bm_wa_a;
+select public.server_phone_sent(jsonb_build_object('id', id, 'ok', true, 'quo_id', 'bm-wa-a1', 'via', 'whatsapp')) from bm_wa_a;
+select public.server_whatsapp_status('{"id": "bm-wa-a1", "status": "failed"}');
+update phone_outbox o set send_after = now() - interval '1 second' from bm_wa_a a where a.id = o.id;
+create temp table bm_wa_due as select app.server_phone_due_pre0096(50) as r;
+select test.eq('whatsapp: a refused answer goes as a text', (select status || ':' || via from phone_outbox join bm_wa_a using (id)), 'sending:sms');
+update phone_outbox o set status = 'sent', via = 'whatsapp', whatsapp_failed_at = null, quo_message_id = 'bm-wa-a1', sent_at = now() from bm_wa_a a where a.id = o.id;
+select test.bm_wa('bm-wa-10', '+16475550173', 'STOP');
+select app.whatsapp_to_text(id) from bm_wa_a;
+select test.eq('whatsapp: but not once they said STOP', (select status from phone_outbox join bm_wa_a using (id)), 'skipped');
+-- Quo refuses texts: WhatsApp goes on, and the text waits
+create temp table bm_quo_was as select quo_failed_at, quo_ok_at, quo_probe_at from phone_provider_state;
+update phone_provider_state set quo_failed_at = now(), quo_ok_at = null, quo_probe_at = now();
+select test.bm_wa('bm-wa-11', '+16475550174', 'Is it open today?');
+create temp table bm_wa_q as select (app.phone_outbox_put('+16475550174', 'bm wa open', 'staff', p_by => test.id('bm_admin'))).id as wa, (app.phone_outbox_put('+16475550175', 'bm wa text', 'staff', p_by => test.id('bm_admin'))).id as sms;
+update phone_outbox set send_after = now() - interval '1 second' where id in (select wa from bm_wa_q union select sms from bm_wa_q);
+create temp table bm_wa_due2 as select app.server_phone_due_pre7336(50) as r;
+select test.eq('whatsapp: a pause of Quo holds the texts only', (select (r -> 'texts' @> jsonb_build_array(jsonb_build_object('id', q.wa)))::text || '/' || (r -> 'texts' @> jsonb_build_array(jsonb_build_object('id', q.sms)))::text from bm_wa_due2, bm_wa_q q), 'true/false');
+update phone_provider_state s set quo_failed_at = w.quo_failed_at, quo_ok_at = w.quo_ok_at, quo_probe_at = w.quo_probe_at from bm_quo_was w;
+delete from auto_replies where sender = '+16475550173';
+select test.ok('whatsapp: only the server asks for the door and reports', not has_function_privilege('authenticated', 'public.server_text_door(uuid)', 'execute') and not has_function_privilege('anon', 'public.server_whatsapp_status(jsonb)', 'execute'));
+update program_settings set auto_reply_whatsapp = w.a, auto_reply_whatsapp_phone_id = w.p, staff_whatsapp_template = w.t from bm_wa_was w;
+delete from phone_activity where quo_id like 'bm-wa-%' or quo_id = 'bm-sms-1';
+delete from phone_outbox where body like 'bm wa %' or dedupe_key = 'bm-1536:staff';
 select app.job_ops_watch(test.bm_at('14:46'));
-select test.eq('late: the late_return task is raised for the confirmed booking too',
-  (select count(*) from tasks where booking_id = test.id('booking:BM-END') and task_type = 'late_return' and status = 'open'), 1::bigint);
+select test.eq('late: "pickup not recorded" is open for the confirmed booking, so no "not back" To do is made beside it (7997)',
+  (select bool_or(t.task_type like 'pickup_unrecorded%' and t.status = 'open') || '/' || count(*) filter (where t.task_type = 'late_return') from tasks t where t.booking_id = test.id('booking:BM-END')), 'true/0');
 -- T14 two hours late, never in the same run as T13
 update app_events set created_at = test.bm_at('14:46') where dedupe_key = 'renter_late_return_first:' || test.id('booking:BM-END') || ':r' || extract(epoch from test.bm_at('14:30'))::bigint;
 select app.notify_reminders(test.bm_at('16:31'));
@@ -181,6 +289,43 @@ select test.eq('late panel: the job never sends T13 again after the button', tes
 select test.eq('late panel: the confirmed booking counts as late, and the panel says the pickup is not recorded',
   (select (x ->> 'late') || '/' || (x ->> 'pickup_unrecorded') from app.late_panel(test.id('booking:BM-LATE')) x), 'true/true');
 
+-- REQ-1529 (7997): a pickup and a return nobody recorded, over six hours of jobs and sweeps: one To do stays, none is made again
+select test.mk_vehicle('bm_hours', 'bm_olive');
+select test.mk_booking('BM-HOURS', 'bm_hours', 'bm_ivan', to_char((now() - interval '2 days') at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'),
+                       to_char((now() - interval '5 hours') at time zone 'America/Toronto', 'YYYY-MM-DD HH24:MI'), 'confirmed');
+do $$ begin
+  for h in 0..5 loop
+    perform app.job_presumed_out(now() + h * interval '1 hour'); perform app.job_ops_watch(now() + h * interval '1 hour'); perform app.job_todo_sweep_pre7310(now() + h * interval '1 hour');
+  end loop;
+end $$;
+select test.eq('every hour: one open To do for the trip nobody recorded, and none was made twice',
+  (select count(*) filter (where t.status = 'open') || '/' || max(t.task_type) filter (where t.status = 'open') || '/' || (count(*) - count(distinct t.task_type))
+     from tasks t where t.booking_id = test.id('booking:BM-HOURS') and app.todo_family_rank(t.task_type, 'confirmed') is not null), '1/pickup_unrecorded_admin/0');
+select test.eq('every hour: data health names a To do the site closes and makes again, not one staff answered',
+  (select count(*) from app.job_alert_faults(now()) where kind = 'made_again'), 0::bigint);
+insert into tasks (queue, task_type, title, status, dedupe_key, booking_id, completion_note)
+  select 'fleet', 'late_return', 'BM again', 'cancelled', 'bm-again:' || k, test.id('booking:BM-HOURS'), n
+    from (values ('merged', 'Merged into "x"'), ('staff', 'Staff already called or texted back (Jan 1): closed by itself')) v(k, n), generate_series(1, 3);
+select test.eq('every hour: the fault is one line that opens the booking',
+  (select string_agg(line || ' ' || path, ';') from app.job_alert_faults(now()) where kind = 'made_again'),
+  'BM again: this To do closed and was made again 3 times in six hours /admin/bookings/BM-HOURS');
+delete from tasks where title = 'BM again';
+-- REQ-1529 (7999): every To do reads like a person wrote it, whoever makes it; a crash report keeps its words
+select test.eq('a To do title is one a person would write: a job without a name, the checks of the day',
+  app.job_word('other') || '/' || (select count(*) from tasks where task_type in ('opening_checks', 'closing_checks') and title ~ '\d{4}-\d{2}-\d{2}'), 'Job/0');
+insert into tasks (queue, task_type, title, detail) values ('admin', 'bm_plain', 'Due 2027-01-05 at 09:00 PM', 'Call before 2027-01-04, 08:30 am. Ref r:2027-01-04-x'), ('admin', 'site_alert', 'BM crash 2027-01-05', null),
+  ('admin', 'bm_plain', 'The field return_at is empty', null), ('admin', 'bm_plain', 'Write to bm_ivan.smith@example.test, see my_file.pdf', null);
+select test.eq('a To do: date and time in words, a key and a crash report as they came',
+  (select string_agg(title || '|' || coalesce(detail, ''), ';' order by title) from tasks where title like 'BM crash%' or title like 'Due %' and task_type = 'bm_plain'),
+  'BM crash 2027-01-05|;Due Jan 5, 2027 at 9:00 pm|Call before Jan 4, 2027, 8:30 am. Ref r:2027-01-04-x');
+select test.eq('data health names the To do whose title is still a field name, only that one',
+  (select string_agg(line, ';') from app.job_alert_faults(now()) where kind = 'odd_title'), '"The field return_at is empty": this To do title is not written for a person');
+delete from tasks where task_type = 'bm_plain' or title = 'BM crash 2027-01-05';
+select count(app.insurer_call_todo('00000000-0000-4000-8000-000000007999', 'They said 2027-01-05 at 09:00 PM')) from generate_series(1, 3);
+select test.eq('a To do: the same line from a call is added once, in plain words',
+  (select detail from tasks where dedupe_key = 'insurer_call:00000000-0000-4000-8000-000000007999'), E'Number: \nThey said Jan 5, 2027 at 9:00 pm');
+delete from tasks where dedupe_key = 'insurer_call:00000000-0000-4000-8000-000000007999';
+
 -- ================================================================ switches
 update program_settings set notify_return_soon = false where id = (app.settings()).id;
 select test.mk_booking('BM-OFF', 'bm_off', 'bm_ivan', test.bmt('12:00', '-1 day'), test.bmt('20:00'), 'on_rent');
@@ -189,6 +334,16 @@ select test.eq('a moment switched off in Settings is not sent', test.bm_events('
 update program_settings set notify_return_soon = true where id = (app.settings()).id;
 select test.ok('every new moment has its text, on, in Settings > Text alerts',
   (select count(*) from sms_templates where enabled and code in ('renter_pickup_soon', 'renter_trip_started', 'renter_return_soon', 'renter_return_due')) = 4);
+
+-- ================================================================ REQ-1475 (7952): a pickup text says it is automatic, the exact place, the car and one return time
+select test.ok('REQ-1475: ' || c.code || ' says it is automatic, where, which car and when', t.body like '%CarmaCars automatic message%' and position(app.booking_leg_place(b.id, 'pickup') in t.body) > 0
+    and position(app.vehicle_name(b.vehicle_id) in t.body) > 0 and t.body !~ '[{}]', t.body)
+  from bookings b, unnest(array['renter_booking_confirmed', 'renter_booking_reminder', 'renter_pickup_soon', 'renter_pickup_details']) c(code),
+       lateral (select app.sms_text_for(c.code, app.ntf_booking(b.id), 'renter', b.id) ->> 'body' as body) t where b.id = test.id('booking:BM-OFF');
+select test.ok('REQ-1475: an extension is priced as the extra time only, with the new return',
+  (app.sms_text_for('renter_extension_approved', '{"new_return_date": "Mon, Jan 11", "new_return_time": "2:00 pm", "extension_amount": "$120.00"}', 'renter', test.id('booking:BM-OFF')) ->> 'body')
+    like '%until Mon, Jan 11 at 2:00 pm. To pay now, for the extra time only: $120.00%');
+select test.ok('REQ-1475: a message a person wrote is not called automatic', (app.sms_text_for('renter_staff_message', '{}', 'renter', test.id('booking:BM-OFF')) ->> 'body') not like '%automatic%');
 
 -- ================================================================ REQ-1134 (6557): due-back reminders by text as well as email
 -- Ivan has a mobile on his renter record and never verified a phone: the urgent due-back text still goes, to that mobile
@@ -211,3 +366,13 @@ select test.mk_renter('bm_mia');
 select test.eq('6557: no marketing to a renter with a car out; a renter with no booking still gets it',
   app.marketing_hold_renter('bm_rita@example.test') || '/' || app.marketing_hold_renter('bm_mia@example.test') || '/' || app.marketing_can_email('bm_rita@example.test'),
   'true/false/false');
+
+-- REQ-1529 (7994): a To do writes a time, a day and a caller's words as a person does, and ends with its lead
+select test.eq('REQ-1529: times, days and quotes read right', app.alert_plain('Ends Jan 3, 03:00 PM, paid to 2026-12-31. At 10:05 am /x?from=2026-12-31') || app.quoted('Call me. ') || app.quoted('Hi'),
+  'Ends Jan 3, 3:00 pm, paid to Dec 31, 2026. At 10:05 am /x?from=2026-12-31"Call me.""Hi".');
+select test.eq('REQ-1529: no function writes 03:00 pm', (select count(*) from pg_proc where prokind = 'f' and pronamespace in ('app'::regnamespace, 'public'::regnamespace) and prosrc ~ '(?<!FM)HH12:MI [aA][mM]'), 0::bigint);
+with l as (insert into leads (kind, name, email, message, payload, source, status, handled_at)
+  values ('contact', 'Sam Ends', 'bm_ends@example.test', 'Ends', '{}'::jsonb, 'expiring_booking', 'closed', now()) returning id)
+insert into tasks (task_type, queue, title, related_table, related_id, dedupe_key) select 'expiring_booking_lead', 'sales', 'Offer Sam an extension', 'leads', l.id, 'bm-ends' from l;
+select app.job_expiring_booking_leads(test.bm_at('20:02'));
+select test.eq('REQ-1529: the rental was extended: its offer To do is done', (select status from tasks where dedupe_key = 'bm-ends'), 'done');

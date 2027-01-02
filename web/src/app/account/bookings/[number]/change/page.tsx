@@ -1,3 +1,4 @@
+import { stop } from '@/lib/clock';
 import { redirect } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { torontoParts } from '@/lib/dates';
@@ -39,7 +40,7 @@ export default async function ChangePage({ params }: { params: Promise<{ number:
           <p className="pt-kicker">{f.change.requested_by_role === 'staff' ? 'A change we suggest' : 'Your change is approved'}</p>
           <h1 className="d2">Review the change to your booking</h1>
           {f.change.note && <p className="lead" data-testid="change-reason">{f.change.note}</p>}
-          {f.change.accept_by && <p className="muted">Answer by <b>{when(f.change.accept_by)}</b>. Until you accept, your booking stays as it is.</p>}
+          {f.change.accept_by && <p className="muted">Answer by <b>{stop(when(f.change.accept_by))}</b> Until you accept, your booking stays as it is.</p>}
           {f.change.accept_by && f.open && <Countdown until={f.change.accept_by} label="Time left to answer" />}
         </header>
         <div className="pt-split">

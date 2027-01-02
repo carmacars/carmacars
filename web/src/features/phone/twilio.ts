@@ -154,14 +154,14 @@ export async function voiceAccessToken(o: { accountSid: string; apiKey: string; 
  *  that staff member may see it (a name, or the number masked for Sales, 0970): the caller's own number never reaches a
  *  browser that may not see it. action reports whether anybody answered. */
 export function ringBrowsersTwiml(o: { ring: Array<{ identity: string; who: string }>; callerId: string | null; actionUrl: string; timeoutSeconds?: number;
-  recordingUrl?: string | null; answeredUrl?: string | null }): string {
+  recordingUrl?: string | null; answeredUrl?: string | null; /** REQ-1499: also say when it starts to ring */ ringing?: boolean }): string {
   const ring = o.ring.filter((x) => /^staff_[0-9a-f]{32}$/.test(x.identity)).slice(0, 10);
   if (!ring.length) throw new Error('Nobody to ring');
   const t = Math.max(5, Math.min(60, Math.round(o.timeoutSeconds ?? 25)));
   const cid = o.callerId && E164.test(o.callerId) ? ` callerId="${xml(o.callerId)}"` : '';
   // r48 (2995): the answered browser says who took the call (the pop-up and the history name them); the call is recorded
   // from the answer, each side on its own channel, as calls placed from the site
-  const cb = o.answeredUrl ? ` statusCallbackEvent="answered" statusCallback="${xml(o.answeredUrl)}" statusCallbackMethod="POST"` : '';
+  const cb = o.answeredUrl ? ` statusCallbackEvent="${o.ringing ? 'ringing answered' : 'answered'}" statusCallback="${xml(o.answeredUrl)}" statusCallbackMethod="POST"` : '';
   const rec = o.recordingUrl ? ` record="record-from-answer-dual" recordingStatusCallback="${xml(o.recordingUrl)}" recordingStatusCallbackMethod="POST" recordingStatusCallbackEvent="completed"` : '';
   const clients = ring.map((x) => `<Client${cb}><Identity>${x.identity}</Identity><Parameter name="who" value="${xml(x.who.slice(0, 80))}"/></Client>`).join('');
   return `<?xml version="1.0" encoding="UTF-8"?><Response><Dial timeout="${t}" answerOnBridge="true"${cid} action="${xml(o.actionUrl)}" method="POST"${rec}>${clients}</Dial></Response>`;
@@ -199,6 +199,34 @@ export function extGatherTwiml(o: { prompt: string; actionUrl: string; noInputUr
 export function extVoicemailTwiml(o: { greeting: string; recordingUrl: string; doneUrl: string }): string {
   return `<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="alice" language="en-CA">${xml(o.greeting)}</Say>`
     + `<Record maxLength="120" timeout="5" playBeep="true" trim="trim-silence" action="${xml(o.doneUrl)}" method="POST" recordingStatusCallback="${xml(o.recordingUrl)}" recordingStatusCallbackMethod="POST" recordingStatusCallbackEvent="completed"/></Response>`;
+}
+
+/** REQ-1499 (7905): the second ring of an extension: the phone on that person's own account, after the portal and the app. One
+ *  after the other, never together: a mobile carrier's voicemail picks up by itself and would end the other ring. The phone
+ *  is shown our number (never the caller's) and screenUrl asks for 1, so a carrier's voicemail cannot take the call. */
+export function extPhoneTwiml(o: { phone: string; callerId: string; actionUrl: string; screenUrl: string; ringingUrl: string; recordingUrl?: string | null; timeoutSeconds?: number }): string {
+  if (!E164.test(o.phone) || !E164.test(o.callerId)) throw new Error('Not a phone number');
+  const t = Math.max(5, Math.min(60, Math.round(o.timeoutSeconds ?? EXT_LEG_SECONDS)));
+  const rec = o.recordingUrl ? ` record="record-from-answer-dual" recordingStatusCallback="${xml(o.recordingUrl)}" recordingStatusCallbackMethod="POST" recordingStatusCallbackEvent="completed"` : '';
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Dial timeout="${t}" answerOnBridge="true" callerId="${xml(o.callerId)}" action="${xml(o.actionUrl)}" method="POST"${rec}>`
+    + `<Number url="${xml(o.screenUrl)}" method="POST" statusCallbackEvent="ringing" statusCallback="${xml(o.ringingUrl)}" statusCallbackMethod="POST">${xml(o.phone)}</Number></Dial></Response>`;
+}
+/** Each of the two rings of an extension when both are possible. */
+export const EXT_LEG_SECONDS = 20;
+
+/** What the person hears when they pick up their own phone. Nothing about the caller: Sales may not see a number (REQ-613). */
+export function extScreenTwiml(acceptUrl: string): string {
+  const say = '<Say voice="alice" language="en-CA">CarmaCars call on your extension. Press 1 to take it.</Say>';
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="8" action="${xml(acceptUrl)}" method="POST">${say}<Pause length="2"/>${say}</Gather><Hangup/></Response>`;
+}
+
+/** One ring of an extension ended: what comes next. `accepted`: the person pressed 1 on their phone. Declined or on another
+ *  call ("busy"): voicemail. REQ-544: after the person's own phone there is only voicemail. */
+export function extNext(o: { leg: 'portal' | 'phone'; dialStatus: string | null | undefined; callStatus: string | null | undefined; accepted: boolean; phone: string | null }): 'done' | 'phone' | 'voicemail' | 'hung_up' {
+  const s = (o.dialStatus ?? '').toLowerCase();
+  if (o.leg === 'phone' ? o.accepted : s === 'completed' || s === 'answered') return 'done';
+  if ((o.callStatus ?? '').toLowerCase() === 'completed') return 'hung_up';
+  return o.leg === 'portal' && s !== 'busy' && o.phone ? 'phone' : 'voicemail';
 }
 
 /** 5521: the storage key of a voicemail. */

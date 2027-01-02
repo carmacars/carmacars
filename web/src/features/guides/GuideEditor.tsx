@@ -71,7 +71,7 @@ export function GuideEditor({ g, portal, initial }: { g: EditorGuide; portal: st
                   <b>{s.title}</b>
                   {s.auto_updated_at ? <><br /><span className="small" data-testid="guide-auto-updated">Changed automatically on {when(s.auto_updated_at)}</span></> : null}<br /><span className="small muted">{KIND[s.kind]}{s.is_hidden ? ', hidden' : ''}{s.changed ? ', changes not published' : s.published_version ? ', published' : ', not published'}</span>
                 </button>
-                {s.kind === 'chapter' && <span className="row" style={{ gap: 2 }}>
+                {s.kind === 'chapter' && <span className="row" style={{ gap: 8 }}>
                   <button type="button" className="btn btn--quiet btn--sm" aria-label={`Move ${s.title} up`} disabled={mv.pending} onClick={() => mv.run(() => moveGuideSection(portal, s.id, 'up'), () => router.refresh())}>&uarr;</button>
                   <button type="button" className="btn btn--quiet btn--sm" aria-label={`Move ${s.title} down`} disabled={mv.pending} onClick={() => mv.run(() => moveGuideSection(portal, s.id, 'down'), () => router.refresh())}>&darr;</button>
                 </span>}

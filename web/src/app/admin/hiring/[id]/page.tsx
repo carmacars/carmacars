@@ -16,6 +16,7 @@ import { fmtSlot, MANILA, SOURCE_WORDS, STATUS_WORDS, type Criterion } from '@/f
 import { ContactButtons } from '@/features/phone/QuoButtons';
 import { door } from '@/server/door';
 import type { ApprovalRow } from '@/features/staff-onboarding/model';
+import { stop } from '@/lib/clock';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Candidate', path: '/admin/hiring', noindex: true, description: 'One application: the answers and the score, the call, the rubric beside the call guide, and the decision.' });
@@ -161,7 +162,7 @@ export default async function Candidate({ params, searchParams }: { params: Prom
         </Card>
         {x.decision && <Card title="Decision email" testId="cand-decision">
           <p className="small" data-testid="cand-decision-line"><b>{DECISION_WORDS[x.decision.outcome] ?? x.decision.outcome}:</b> {x.decision.send_email || x.decision.outcome === 'sales_shortlist' ? emailLine(x.decision) : 'no email (turned off)'}.{' '}
-            {x.decision.sent_at ? `Sent ${t(x.decision.sent_at)}.` : x.decision.send_after ? `Goes ${t(x.decision.send_after)}.` : 'Nothing is sent until you send the decision emails.'}{' '}
+            {x.decision.sent_at ? `Sent ${stop(t(x.decision.sent_at))}` : x.decision.send_after ? `Goes ${stop(t(x.decision.send_after))}` : 'Nothing is sent until you send the decision emails.'}{' '}
             <Link prefetch={false} className="link" href={`${base}?tab=emails`}>Emails to send</Link></p>
         </Card>}
         <Card title="Call guide (15 minutes)" testId="cand-guide">

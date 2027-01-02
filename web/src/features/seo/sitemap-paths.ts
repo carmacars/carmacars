@@ -46,11 +46,22 @@ export async function languagesFile<T>(read: () => Promise<T>, count: (v: T) => 
   return count(v) > 0 ? v : null;
 }
 
+/** REQ-1522: a page outside the strong list stays in search when it is one that people found in Google; with no list to read, it stays. */
+export const keptInSearch = (path: string, earned: string[] | null): boolean => !Array.isArray(earned) || earned.includes(path);
+
 /** REQ-1422: the lists the big sitemap files are made from (public.vehicle_tier_lists, stored every half hour): the model
  *  years with a page [path, date], every Ontario place [slug, date, is it a city], and every model year with a
  *  renting and owning page ('make/model/year') and whether the tracker's install pages are in search. A file is one slice of (model year, place) pairs, worked out from
  *  its number: no database read for a file. */
 export type TierLists = { years: Array<[string, string | null]>; places: Array<[string, string | null, boolean]>; own: string[]; installs: boolean };
+/** REQ-1540: /sitemap.xml holds the strong files alone (the site's own, the place pages, the makes, models and years), so a crawler is done
+ *  with them before the tens of thousands of files of cars by place, which are in index 2 and on: the owning files (`own` of
+ *  them), then the vehicle files after the first `head`. What index n (from 2) takes of each: nothing is in two indexes. */
+export function laterIndex(n: number, o: { own: number; head: number; size: number }): { own: [number, number]; offset: number; limit: number } {
+  const from = (n - 2) * o.size;
+  const own: [number, number] = [Math.min(from, o.own), Math.min(from + o.size, o.own)];
+  return { own, offset: o.head + Math.max(0, from - o.own), limit: o.size - (own[1] - own[0]) };
+}
 type PathRow = { path: string; lastmod: string | null };
 export const PAIRS_PER_FILE = 50_000;
 const filesOf = (pairs: number): number => Math.ceil(pairs / PAIRS_PER_FILE);

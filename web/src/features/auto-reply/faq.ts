@@ -31,8 +31,8 @@ export function closest(question: string, faq: FaqEntry[], k = 4): FaqEntry[] {
 /** r40 (the owner, Nov 12: "make it more informative and obvious that it's ai"): every automatic answer says plainly it is
  *  the AI assistant answering from the FAQ, and that a person follows up. */
 export const AI_LABEL = {
-  sms: { before: 'CarmaCars automatic reply: ', after: ' A person from our team will follow up if you need more.' },
-  other: { before: 'This is an automatic answer from CarmaCars.\n\n', after: '\n\nIf this does not answer your question, reply and a person from our team will help you.' }
+  sms: { before: 'CarmaCars automatic reply: ', after: ' Anything else? Just ask.' },
+  other: { before: 'This is an automatic answer from CarmaCars.\n\n', after: '\n\nIf this does not answer your question, reply and we will help you.' }
 } as const;
 
 export function tidy(s: string): string {
@@ -51,7 +51,16 @@ export function isQuestion(text: string): boolean {
 /** REQ-266 (Nov 12 and Nov 29: automatic replies by text, social and email only for basic, clear questions; never bookings,
  *  payments or complaints): a message about a booking, money or a complaint always goes to a person. */
 const PERSON_ONLY = /\b(book(s|ed|ing|ings)?|reserv\w*|cancel\w*|extend\w*|extension|pay|paid|paying|payment\w*|charg\w*|refund\w*|deposit\w*|invoice\w*|cards?|e-?transfer\w*|receipt\w*|complain\w*|complaint\w*|terrible|awful|worst|scam\w*|rude|angry|upset|unacceptable|disappointed|damage\w*|accident\w*)\b|\bcc-?\d{3,}/i;
-export const needsPerson = (text: string): boolean => PERSON_ONLY.test(text);
+/** renter: they have a booking, so any question about money is about their own. */
+export const needsPerson = (text: string, renter = false): boolean => PERSON_ONLY.test(text) && (renter || !generalQuestion(text));
+/** REQ-1463: "Is there a deposit?" asks about our rules, not about their case: the FAQ may answer it (the owner, Dec 26: code first). */
+const THEIR_CASE = /\b(my|mine|i'?ve|paid|sent|charg\w*|refund\w*|cancel\w*|complain\w*|invoice\w*|receipt\w*|scam\w*|already|extend\w*|extension|yesterday|today|was|were|did|why|waiv\w*|later|back|high\w*|lower|less|reduc\w*|broken|declin\w*|twice|instal\w*)\b|n'?t\b/i;
+const generalQuestion = (text: string) => isQuestion(text) && /\b(deposits?|cards?|e-?transfer|pay|payments?)\b/i.test(text) && !THEIR_CASE.test(text) && text.trim().split(/\s+/).length <= 14 && !SHARP.test(text);
+const SHARP = /\b(terrible|awful|worst|rude|angry|upset|unacceptable|disappoint\w*|lawyer|police|accident|damage\w*|fraud\w*|stolen|sue)\b/i;
+
+/** REQ-1463: they offer us a car, or sell us something: a list of our rental cars is no answer (Dec 26: a car owner and a shipping company each got one). */
+const NOT_RENTING = /\b(owner(ship)? (rental )?(program|programme)|co-?owner\w*|(transfer\w*|add\w*|keep\w*) (the |sole |legal )*ownership|ownership or registration|managed (rental|fleet|program)|rental management|(rent(ing)? out my|list(ing)? my) (own )?(car|vehicle|suv|truck|van)\b|rent(ing)? my (own )?(car|vehicle|suv|truck|van) (out|with you|through you)\b|(monthly|net) owner (payout|income))|\b(we|i) (can |will |would |are able to |be able to )*(provide|send|offer) (you )?(with )?(an? )?(accurate |free |competitive )*(quot(e|ation)|storage|rates)\b|\b(your|the) (order|inquiry|enquiry) (with us|regarding)\b/i;
+export const notRenting = (text: string): boolean => NOT_RENTING.test(text);
 
 /** An email that must never get an automatic answer: from a robot or a list, an automatic reply, a bounce, our own address. */
 export function robotEmail(h: Record<string, string>, from: string, ownDomains: string[] = ['carmacars.ca']): boolean {
@@ -72,6 +81,8 @@ const PITCH = /\bpartnerships team\b|\bpartnership with carma\s?cars\b|\baffilia
 // anyone who may want to rent, or has a car for us: kept
 const WANTS_US = /\b(i|we)\b[^.?!\n]{0,40}\b(rent|renting|need|book|reserve|hire|lease|list|looking for)\b|\blooking (to rent|for \d+ cars)\b|\b(my|our)( own)?( \w+)? (car|vehicle|suv|truck|van|tesla|fleet)s?\b|\bi (own|have)\b/i;
 const JOB_SUBJECT = /\bjob application\b|\bemployee portal\b|\btraining module\b|\bapplication\b.{0,40}\b(sales supervisor|coordinator|representative)\b/i;
+// a seller answering or billing our own office, in words no renter writes (replies too)
+const SELLER = /\bcarma ?cars (purchasing|procurement) team\b|\bthank(s| you) for your (e-?mail|inquiry|enquiry) (regarding|about) (shipping|freight|logistics)\b|\bsea and air quotations?\b|\bconfirm your preferred installation date\b/i;
 export function isColdPitch(subject: string, body: string): boolean {
   if (/^\s*(re|fwd?|aw)\s*:/i.test(subject)) return false;
   const t = `${subject}\n${body.slice(0, 3000)}`;
@@ -82,7 +93,10 @@ export function isColdPitch(subject: string, body: string): boolean {
  *  emails): no lead is made. The email itself is still stored and listed under Unmatched. */
 export function notACustomer(from: string, subject: string, body = ''): boolean {
   if (isColdPitch(subject, body) || (JOB_SUBJECT.test(subject) && !WANTS_US.test(`${subject}\n${body}`))) return true;
+  if (SELLER.test(body.slice(0, 3000)) && !WANTS_US.test(body)) return true;
   const a = from.trim().toLowerCase();
+  // the bank's own notice about money we sent: never a lead
+  if (a.endsWith('@ib.rbc.com') || /^interac e-?transfer:.*\bsuccessfully deposited\b/i.test(subject.trim())) return true;
   if (/@([a-z0-9-]+\.)*(gc\.ca|ontario\.ca|interac\.ca)>?$/.test(a)) return true;
   if (/(^|<)(affiliates?|newsletter|marketing)@/.test(a)) return true;
   return /your carmacars interview/i.test(subject);
@@ -120,7 +134,8 @@ export function labelled(answer: string, channel: Channel): string {
   const lab = AI_LABEL[channel === 'sms' ? 'sms' : 'other'];
   const max = (channel === 'sms' ? 320 : 1200) - lab.before.length - lab.after.length;
   let a = tidy(answer);
-  if (a.length > max) a = `${a.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
+  // too long: whole sentences or whole lines, never a sentence cut in the middle (REQ-1529)
+  if (a.length > max) { const cut = a.slice(0, max), end = Math.max(cut.lastIndexOf('\n'), ...[...cut.matchAll(/[.!?](?=\s)/g)].map((m) => m.index + 1)); a = end > 40 ? cut.slice(0, end).trim() : `${a.slice(0, max - 1).replace(/\s+\S*$/, '')}…`; }
   return `${lab.before}${a}${lab.after}`;
 }
 

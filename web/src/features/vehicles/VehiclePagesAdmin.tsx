@@ -54,7 +54,7 @@ export function VehiclePagesAdmin({ d, program }: { d: VpData; program: Record<s
       <Act action="vehicle_pages_import" label="Import now" variant="primary" done="Asked for. The import runs at the next daily check." testId="vp-import-now" />
     </Card>
     <Card title="Settings" testId="vp-settings">
-      <p className="small muted">One switch per tier takes it out of search at once. All are on by default.</p>
+      <p className="small muted">Search scope is the one switch for what Google is offered: Strong pages, or Full.</p>
       <SaveForm table="program_settings" rowKey="current" testId="vp-settings-form" fields={fieldsFrom(program, KEYS, { db_plan: [['pro', 'Standard (the standard cap below)'], ['free', 'Small (the small cap below)']] })} />
     </Card>
     <Card title={`Popular models (${d.popular.length})`} testId="vp-popular">

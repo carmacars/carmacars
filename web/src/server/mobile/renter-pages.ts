@@ -1,10 +1,12 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
+import { viewAs } from '@/server/view-as';
 import { depositOwnLine } from '@/features/money/deposit-own-line';
 import { money } from '@/lib/format';
 import { torontoParts } from '@/lib/dates';
 import { getFacts, getSettings } from '@/lib/site';
 import { when } from '@/features/agreement/model';
+import { rentalDays } from '@/lib/rental-days';
 import { amendmentBlocks, AMENDMENT_STATEMENT, moneyLine } from '@/features/agreement/amendment';
 import { CONSENTS } from '@/features/agreement/extra';
 import { carName, offerChanges } from '@/features/portal/status';
@@ -86,7 +88,7 @@ export async function offerView(user: SessionUser, b: MyBooking): Promise<OfferV
   const trip: Array<[string, string]> = [
     ['Pickup', `${when(o.pickup_at)}, ${placeText(ourPlace(b.pickup_place, addr), b.pickup_method, true)}`],
     ['Return', `${when(o.return_at)}, ${placeText(ourPlace(b.return_place, addr), b.return_method, false)}`],
-    ['Length', `${o.billable_days} days`],
+    ['Length', rentalDays(o.billable_days, o.pickup_at, o.return_at)],
     ['Rate', b.booking_type === 'non_refundable' ? 'Non-refundable (10% off the rental charge)' : 'Standard: cancel under our policy'],
     cardOff ? ['Deposit (refundable)', `${money(depState?.offline_cents ?? o.deposit_cents)} by e-Transfer or cash, given back the same way`]
       : ['Deposit (on the day of pickup)', `${money(o.deposit_cents)}${offlineDeposit ? `; ${money(offlineDeposit)} by e-Transfer, cash or debit` : debitDeposit ? `; ${money(debitDeposit)} with a debit or prepaid card` : ''}`],
@@ -107,7 +109,7 @@ export async function cancelView(user: SessionUser, b: MyBooking): Promise<Cance
   if (b.status !== 'confirmed') return { ...base, mode: 'none' };
   const p = await cancellationPreview(user, b.id);
   const tier = `${TIER[p.tier] ?? p.tier} (${p.refund_bps / 100}%)`;
-  return { ...base, mode: 'preview', tier, non_refundable: p.non_refundable, no_refund: !p.non_refundable && p.refund_cents === 0, can_cancel: p.can_cancel, message: p.message ?? null,
+  return { ...base, mode: 'preview', tier, non_refundable: p.non_refundable, no_refund: !p.non_refundable && p.refund_cents === 0 && p.total_paid_cents > 0, can_cancel: p.can_cancel, message: p.message ?? null,
     rows: ([['Booked', when(p.booking_made_at)], ['Now', when(p.received_at)], ['Pickup', when(p.start_at)], ['Rule that applies', tier], ['Paid', c$(p.total_paid_cents)], ['Refund', c$(p.refund_cents)],
       ['Kept by CarmaCars', c$(p.retained_cents)], ['Refund sent by', p.refund_cents && p.refund_due_by ? when(`${p.refund_due_by}T12:00:00Z`, false) : '']] as Array<[string, string]>).filter(([, v]) => v) };
 }
@@ -136,10 +138,10 @@ export async function extendView(user: SessionUser, b: MyBooking): Promise<Exten
   const r = torontoParts(b.return_at);
   const open = b.extensions.find((e) => ['requested', 'approved'].includes(e.status));
   return { number: b.booking_number, status: open?.status ?? b.status, return_at: b.return_at, return_date: r.date, return_time: hm(Math.round(r.minutes / 30) * 30 % 1440),
-    approved: open ? { id: open.id, total_cents: open.total_cents ?? 0, new_return_at: open.new_return_at } : null, has_card: offers ? !!offers.card : true,
+    approved: open ? { id: open.id, total_cents: open.total_cents ?? 0, new_return_at: open.new_return_at, rolling: open.rolling } : null, has_card: offers ? !!offers.card : true,
     offline: open?.status === 'approved' && cardOff ? { email: card?.e_transfer_email ?? null, amount: c$(open.total_cents ?? 0) } : null,
     offers: offers?.offers && !cardOff ? offers : null, card_off: cardOff,
-    message: offers?.message ?? null, discount: offers?.offers && offers.discount_bps ? `Extensions are ${offers.discount_bps / 100}% off the regular price. ` : '' };
+    message: offers?.message ?? null, waits: offers?.open?.waits ?? null, discount: offers?.offers && offers.discount_bps ? `Extensions are ${offers.discount_bps / 100}% off the regular price. ` : '' };
 }
 
 export async function checkoutView(user: SessionUser, b: MyBooking): Promise<CheckoutView> {
@@ -150,7 +152,7 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   const sends = paying || depositOnly(s);   // REQ-1313: the deposit alone, as on the site
   const card = await cardPayments();
   const cardOff = !cardOn(card);
-  if (cardOff && sends) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
+  if (cardOff && sends && !(await viewAs())) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
   if (cardOff && sends) await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
   // REQ-1107: the renter's choice of credit card, debit card or e-Transfer (the site's PayChoice); the box follows it
   const payChoice = paying ? ((await rpc('server_renter_pay_choice', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as PayChoiceState | null) : null;

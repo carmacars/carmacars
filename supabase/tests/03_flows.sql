@@ -573,6 +573,8 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             -- app.web_presence_save, which logs each outcome in audit_log; no money, pricing or status (targets are audited)
                             -- the monthly report (7545) is a copy of those figures; web_phrase_answers' runs are logged in audit_log
                             'web_presence_runs', 'web_presence_log', 'web_presence_months', 'web_phrase_answers',
+                            -- the search week (7917, REQ-1512): one row of counted figures a week, written only by app.job_seo_week; no money or status
+                            'seo_weeks',
                             -- crawler answers per minute (6020, REQ-785): counts written only by app.heal_agent_crawl every minute; no
                             -- money, pricing or status (the incidents they raise are audited by self-healing)
                             'crawler_minutes',
@@ -594,7 +596,9 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             -- of photo sorting calls; no money, pricing or status (the reports they save are audited)
                             'handover_saves', 'handover_ai_use',
                             -- the sort a person chose for a list (7558, REQ-1336): a screen preference; no money, pricing or status
-                            'list_sorts')
+                            'list_sorts',
+                            -- the milestones already told (7865, REQ-1467): counts and times written by app.job_milestones; no money, pricing or status
+                            'milestone_hits')
       and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'audit_' || c.relname)), null::text);
 select test.eq('A a new rate card is logged',
   (select count(*) > 0 from audit_log where entity_table = 'rate_cards' and action = 'INSERT' and after ->> 'daily_rate_cents' = '10000'), true);

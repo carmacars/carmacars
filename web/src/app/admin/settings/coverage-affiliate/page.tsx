@@ -4,6 +4,7 @@ import { page } from '@/server/admin/api';
 import { Act } from '@/features/admin/Act';
 import { More } from '@/features/portal/Chrome';
 import { $, Badge, Card, Kv, PageHead, Table, Tiles, d, t } from '@/features/admin/ui';
+import { CoverAutobuyCard } from '@/features/cover-policy/CoverAutobuyCard';
 import { PLACEMENT_WORDS } from '@/features/referral/model';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,7 @@ export default async function CoverageAffiliate() {
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} title="RentalCoverage affiliate"
       purpose="A commission on policies bought through our link. Off until you add the link." />
+    <CoverAutobuyCard />
     <Card title="The link" testId="ca-settings" aside={s.usable ? <Badge s="published">On</Badge> : <Badge s="draft">{s.enabled ? 'Not live yet' : 'Off'}</Badge>}>
       <Kv rows={[['Name shown', s.display_name], ['Affiliate link', s.link_url ?? 'Not set'], ['Affiliate ID', s.affiliate_id], ['Shown on the site', s.usable ? 'Yes' : s.enabled ? 'No: the link has {id} in it and no ID is set' : 'No']]} />
       <Act action="coverage_affiliate_save" label={s.link_url ? 'Change the link' : 'Paste the affiliate link'} variant="primary" testId="ca-save" refresh={refresh} done="Saved."

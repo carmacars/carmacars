@@ -10,7 +10,7 @@ import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 // the sweep (every plate returned since the last sweep and every booking still inside the toll and ticket window, with the
 // toll operator and every ticket place one tap away), and the reviews done in the last 30 days. The same page in the Admin
 // portal and the Fleet and Finance staff portals.
-export function ReviewList({ d: v, base, bookingBase }: { d: Data; base: string; bookingBase: string }) {
+export function ReviewList({ d: v, base, bookingBase, reads = true }: { d: Data; base: string; bookingBase: string; reads?: boolean }) {
   const href = (n: string) => `${bookingBase}/${encodeURIComponent(n)}/deposit-review`;
   const portal = base.startsWith('/admin') ? '/admin' : '/staff';
   const views: Array<[string, string]> = [[`${base}?view=open`, 'Open'], [`${base}?view=fleet`, 'Fleet to check'], [`${base}?view=finance`, 'Finance to double-check'],
@@ -24,14 +24,14 @@ export function ReviewList({ d: v, base, bookingBase }: { d: Data; base: string;
         <div className="stack">
           <Card title="Where to check" testId="dr-sweep-links">
             <p className="small" data-testid="dr-sweep-when">{v.next_sweep_on ? <><b>Next check: {d(v.next_sweep_on)}.</b> </> : null}{v.last_sweep ? `Last sweep ${d(v.last_sweep.run_on)}: ${v.last_sweep.cars} ${v.last_sweep.cars === 1 ? 'car' : 'cars'}.` : 'No sweep yet.'} Search each plate below for its dates, then record what you found on each booking&apos;s review.</p>
-            <CheckTools rin={v.rin} tollUrl={v.toll_url} places={v.places} readHref={`${portal}/tolls/read`} settingsHref={portal === '/admin' ? '/admin/settings/program' : null} />
+            <CheckTools rin={v.rin} tollUrl={v.toll_url} places={v.places} readHref={reads ? `${portal}/tolls/read` : null} settingsHref={portal === '/admin' ? '/admin/settings/program' : null} />
           </Card>
           <Card title="Plates to check" testId="dr-sweep">
             {(v.sweep ?? []).length === 0 ? <p className="pt-empty">Nothing to check: no returns since the last sweep and nothing inside the toll and ticket window.</p> : (
               <><CarBar rows={v.sweep ?? []} /><ul className="stack" style={{ listStyle: 'none', padding: 0 }}>
                 {/* order: the deposits to look at, as the check gives them */ <CarItems rows={v.sweep ?? []}>{(p) => (
                   <li key={p.plate} data-testid={`dr-plate-${p.plate}`}><b>{p.plate}</b> <span className="muted small">{p.vehicle}</span>
-                    <ul className="small">{newestFirst(p.bookings, 'returned_at').map((b) => <li key={b.booking_number}><Link prefetch={false} className="link" href={href(b.booking_number)}>{b.booking_number}</Link> back {t(b.returned_at)}{b.new ? ' · new since the last sweep' : ''}{b.in_window ? ' · inside the toll and ticket window' : ''} · {b.stage === 'done' ? 'review done' : b.stage === 'finance' ? 'Finance to double-check' : 'Fleet to check'}</li>)}</ul>
+                    <ul className="small">{newestFirst(p.bookings, 'returned_at').map((b) => <li key={b.booking_number}><Link prefetch={false} className="link" href={b.stage ? href(b.booking_number) : `${portal}/bookings/${b.booking_number}`}>{b.booking_number}</Link> back {t(b.returned_at)}{b.new ? ' · new since the last sweep' : ''}{b.in_window ? ' · inside the toll and ticket window' : ''} · {b.stage === 'done' ? 'review done' : b.stage === 'finance' ? 'Finance to double-check' : b.stage ? 'Fleet to check' : 'no deposit review'}</li>)}</ul>
                   </li>)}</CarItems>}
               </ul></>)}
           </Card>

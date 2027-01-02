@@ -13,7 +13,7 @@ import { More } from '@/features/portal/Chrome';
 import { FieldTray } from '@/features/field-portal/FieldTray';
 import { fieldTray } from '@/server/field-tray';
 import { ReturnedButton } from './ReturnedButton';
-import { dayGlance, dueCounts, groupDue, needWords, showOf, type DueRow } from './due';
+import { dayGlance, dueCounts, groupDue, KEEPING, needWords, showOf, type DueRow } from './due';
 import { CarBar, CarItems } from '@/components/portal-ui/SortedList';
 
 // REQ-714 (Dec 4): the staff "Check-ins and check-outs" tab ([person 67], BR-451: "a tab that just shows check ins and check out").
@@ -34,7 +34,7 @@ export async function HandoversDue({ userId, aal, base, show, closeHref }: { use
   const n = dueCounts(live);
   const pics = await bookingPics(rows.map((r) => r.booking_number));
   const at = (r: DueRow) => `${base}/bookings/${encodeURIComponent(r.booking_number)}`;
-  const named = (g: string) => (g === 'Late' || g === 'Today' || g === 'Tomorrow' ? g : shortDate(g));
+  const named = (g: string) => (g === 'Late' || g === KEEPING || g === 'Today' || g === 'Tomorrow' ? g : shortDate(g));
   const acts = (r: DueRow) => <>
     <Act ops action="handover_open" payload={{ booking: r.booking_number, kind: r.kind }} label={r.kind === 'pickup' ? 'Check in' : 'Check out'} variant="primary"
       go={`${at(r)}/handover/{job}`} testId={`due-open-${r.kind}-${r.booking_number}`} />
@@ -57,14 +57,14 @@ export async function HandoversDue({ userId, aal, base, show, closeHref }: { use
       {tray && tray.total > 0 && <More summary={`Unsorted photos (${tray.total})`} testId="due-unsorted"><FieldTray tray={tray} bookings={[...new Map(rows.map((r) => [r.booking_number, { number: r.booking_number, label: `${r.booking_number}, ${r.vehicle}` }])).values()]} /></More>}
       {groups.length ? /* order: by day */ groups.map(([g, list]) => (
         <PhoneWork key={g} title={named(g)} count={list.length} testId={`due-group-${g}`} cars={carRefs(list)} carBar={false} rows={list.map((r) => ({ id: `${r.kind}-${r.booking_number}`, href: at(r), title: r.vehicle ?? r.booking_number,
-          sub: [r.renter, r.booking_number].filter(Boolean).join(' \u00b7 '), note: [r.late ? `${dayText(r.at)}, ${clockText(r.at)}` : clockText(r.at), r.plate].filter(Boolean).join(' \u00b7 '), pic: pics[r.booking_number] ?? null, act: acts(r), testId: `due-${r.kind}-${r.booking_number}`,
-          pills: [{ label: r.kind === 'pickup' ? 'Check-in' : 'Check-out' }, ...(r.late ? [{ label: `${r.kind === 'pickup' ? 'Late by' : 'Overdue by'} ${fmtDuration(r.minutes_late)}`, tone: 'red' as const }] : []), ...needWords(r).map((label) => ({ label, tone: 'warn' as const }))] }))}>
+          sub: [r.renter, r.booking_number].filter(Boolean).join(' \u00b7 '), note: [r.late || r.keeping_until ? `${dayText(r.at)}, ${clockText(r.at)}` : clockText(r.at), r.plate].filter(Boolean).join(' \u00b7 '), pic: pics[r.booking_number] ?? null, act: acts(r), testId: `due-${r.kind}-${r.booking_number}`,
+          pills: [{ label: r.kind === 'pickup' ? 'Check-in' : 'Check-out' }, ...(r.late ? [{ label: `${r.kind === 'pickup' ? 'Late by' : 'Overdue by'} ${fmtDuration(r.minutes_late)}`, tone: 'red' as const }] : []), ...(r.keeping_until ? [{ label: KEEPING, tone: 'warn' as const }] : []), ...needWords(r).map((label) => ({ label, tone: 'warn' as const }))] }))}>
         <Card title={`${named(g)} (${list.length})`} tone={g === 'Late' ? 'warn' : undefined} testId={`due-group-${g}`}>
           <ul className="due-list">{/* order: the next handover first */ <CarItems rows={list}>{(r) => {
             const needs = needWords(r);
             return (
               <li key={`${r.kind}-${r.booking_number}`} className="due-row" data-testid={`due-${r.kind}-${r.booking_number}`}>
-                <span className="due-row__when"><b>{clockText(r.at)}</b><span className={`due-row__kind is-${r.kind}`}>{r.kind === 'pickup' ? 'Check-in' : 'Check-out'}</span></span>
+                <span className="due-row__when"><b>{clockText(r.at)}</b>{r.keeping_until ? <span className="muted">{dayText(r.at)}</span> : null}<span className={`due-row__kind is-${r.kind}`}>{r.kind === 'pickup' ? 'Check-in' : 'Check-out'}</span></span>
                 <span className="due-row__what"><b>{r.vehicle}</b>{r.plate ? <span className="muted"> {r.plate}</span> : null}
                   <span className="due-row__who"><Link prefetch={false} className="link" href={at(r)}>{r.booking_number}</Link> {r.renter ?? ''}</span>
                   {(r.late || needs.length > 0) && <span className="due-row__needs" data-testid={`due-needs-${r.booking_number}`}>{[r.late ? `Late by ${fmtDuration(r.minutes_late)}${r.minutes_late >= 1440 ? ` (${dayText(r.at)})` : ''}` : '', ...needs].filter(Boolean).join(' · ')}</span>}</span>

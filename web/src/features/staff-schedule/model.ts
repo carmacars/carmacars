@@ -28,12 +28,14 @@ export function scheduleWords(s: Schedule): string {
   const extra = s.extra_days_per_week > 0 ? `; up to ${s.extra_days_per_week} extra day${s.extra_days_per_week > 1 ? 's' : ''} a week with overflow work` : '';
   return `${daysWords(s)}, ${clockWords(s.start)} to ${clockWords(s.end)} Toronto${extra}`;
 }
+/** 45 min, 8 h 39 min */
+const long = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`);
 /** the duty board's word for a person today */
 export function dutyWords(r: BoardRow): string {
   const t = r.today;
   if (!t.scheduled) return r.clocked_in ? 'Clocked in (extra day)' : 'Not scheduled today';
   if (t.absent) return 'Absent';
-  if (r.clocked_in) return t.late ? `Working, started ${t.late_minutes ?? 0} min late` : 'Working';
-  if (t.late) return `Late ${t.late_minutes ?? 0} min, not clocked in`;
+  if (r.clocked_in) return t.late ? `Working, started ${long(t.late_minutes ?? 0)} late` : 'Working';
+  if (t.late) return `Late ${long(t.late_minutes ?? 0)}, not clocked in`;
   return t.first_in ? 'Done for now' : 'Not started yet';
 }

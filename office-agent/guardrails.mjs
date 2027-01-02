@@ -17,6 +17,9 @@ export function guardCall(role, tool, input) {
 const BOOKING_READS = ['get_booking', 'get_booking_invoice', 'list_bookings', 'list_requests', 'car_calendar', 'get_agreement', 'get_insurer_rental'];
 const RECORD_READS = ['message_thread', 'list_comms', 'list_chats', 'get_call_recording'];
 const PAYMENT_READS = ['get_booking_invoice', 'etransfer_receipts', 'airwallex_find_payments', 'list_payouts'];
+/** A lead or a number with no renter behind it has no booking to read: the record of the car we offer them is what the message rests on. */
+const CAR_READS = ['get_car', 'list_cars'];
+const NO_BOOKING = /^[lp]:/i;
 const DATE_PRICE_WRITES = ['create_offer', 'send_offer', 'revise_offer', 'update_request'];
 const PAYMENT_WRITES = ['prepare_money_action', 'request_refund', 'etransfer_receipt_match'];
 const MESSAGE_WRITES = ['reply_message', 'send_text'];
@@ -27,6 +30,15 @@ export const STATES_FACTS = new RegExp([
   String.raw`\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}`, String.raw`\b\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)`,
   String.raw`\b\d{4}-\d{2}-\d{2}\b`, String.raw`\b\d{1,2}/\d{1,2}\b`, String.raw`\b(today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b`,
   String.raw`\b(paid|payment|refund|deposit|e-?transfer|received your)\b`
+].join('|'), 'i');
+
+/** REQ-1444 (owner, Dec 26 2026: "Don't ever tell someone not to sign agreements anymore. Your goal should always be to sell"). */
+export const STOPS_A_SALE = new RegExp([
+  String.raw`(?<!\b(?:if|until|unless|when) (?:you )?)\b(?:do not|don['\u2019]?t|never)\s+(?:\w+\s+)?(?:(?:go ahead and )?sign(?! (?:in|out|up)\b)|(?:approve|accept)(?!\s+(?:cash|debit|credit|cards?|cheques?|checks?|payments?|e-?transfers?)\b)\b)`,
+  String.raw`\bplease (?:do not|don['\u2019]?t)\s+(?:\w+\s+)?(?:pay|book)\b(?! twice| by| with| in cash)`,
+  String.raw`\b(?:do not|don['\u2019]?t)\s+(?:pay|book)\s+(?:it |this |that |anything |the offer )?(?:yet|now|for now)\b`,
+  String.raw`\bhold off\b[^.!?]{0,12}\b(?:sign|approv|accept|pay|book)`,
+  String.raw`\b(?:hold off|wait)\b[^.!?]{0,20}\b(?:before|on|with|until)\b[^.!?]{0,20}\b(?:sign|approv|accept|pay|book)`
 ].join('|'), 'i');
 
 /** The guard of one run: the role's own rules, plus REQ-1277, which needs to know what the run has read so far. */
@@ -40,8 +52,13 @@ export function runGuard(role) {
     const needs = [];
     if (DATE_PRICE_WRITES.includes(t) || (MESSAGE_WRITES.includes(t) && STATES_FACTS.test(String(input?.body ?? '')))) {
       // a message about a discount code, or an owner's next step, states what that record shows (REQ-1391, REQ-1374); an offer still needs the booking
-      if (!read(BOOKING_READS) && !(MESSAGE_WRITES.includes(t) && (seen.has('find_promo_code') || seen.has('owner_next_step')))) needs.push('the booking or request (get_booking, list_bookings or list_requests)');
+      const newcomer = t === 'reply_message' && NO_BOOKING.test(String(input?.convo ?? input?.conversation ?? input?.key ?? ''));
+      if (!read(BOOKING_READS) && !(MESSAGE_WRITES.includes(t) && (seen.has('find_promo_code') || seen.has('owner_next_step'))) && !(newcomer && read(CAR_READS)))
+        needs.push(newcomer ? 'the car you offer (get_car), or their booking when they have one (list_bookings)' : 'the booking or request (get_booking, list_bookings or list_requests)');
       if (!read(RECORD_READS)) needs.push('our own messages and calls with them (message_thread or list_comms)');
+    }
+    if (MESSAGE_WRITES.includes(t) && STOPS_A_SALE.test(String(input?.body ?? '')) || STOPS_A_SALE.test(String(input?.message ?? ''))) {
+      return 'REQ-1444: never tell a customer not to sign, approve, accept or pay, or to wait with it. Answer what they asked, truthfully, then name the next step to book: approve, sign and pay. If they asked to cancel this offer, do that and offer the right car instead.';
     }
     // REQ-1174: a booking is entered on an Admin's word (the site checks whose item it is); the renter and the car's calendar are read first
     if (t === 'add_rental') {

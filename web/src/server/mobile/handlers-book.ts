@@ -3,8 +3,10 @@ import type { BOOK_ROUTES, CardCar, DayInfo } from '@/features/mobile-api/routes
 import type { Handler } from './routes';
 import { fail, ok } from './reply';
 import { rpc } from '@/lib/db/repo';
+import type { TypePrice } from '@/features/booking/category';
 import { addDays, clock, shortDate, torontoInstant, torontoMinutesNow, torontoToday } from '@/lib/dates';
 import { money, FUEL_LABEL } from '@/lib/format';
+import { rentalDays } from '@/lib/rental-days';
 import { fill, getClasses, getFacts, getFleet, getSettings, getTokens, listItems, photoUrl } from '@/lib/site';
 import type { CarPage, CarRow, Photo } from '@/lib/types';
 import { colourGroup } from '@/features/fleet/car-search';
@@ -129,7 +131,7 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
         description: (c.description ?? '').split(/\n{2,}/).filter(Boolean), keySpecs: CC.keySpecs(c), from: money(CC.fromDay(c)),
         guideline: c.guideline_rates ? CC.GUIDELINE_NOTE : null, code: c.car_code ? CC.carCodeNote(c.car_code) : null,
         clarity: c.guideline_rates ? [] : CC.priceClarity(c, { monthDays: t.monthDays!, hst: t.hst! }), trust: c.taking_requests ? CC.TRUST.map(([, x]) => x) : [],
-        popular: c.popular && !c.is_sample ? CC.POPULAR : null, note: c.is_sample ? CC.EXAMPLE_NOTE : CC.REQUEST_NOTE, example: !!c.is_sample, cta: CC.CTA,
+        popular: c.popular && !c.is_sample ? CC.POPULAR : null, note: c.is_sample ? CC.EXAMPLE_NOTE : CC.requestNote(c), example: !!c.is_sample, cta: CC.CTA,
         nav: CC.NAV.filter(([id]) => id !== 'dates' || c.taking_requests),
         rates: CC.rates(c, F), specs: { ...CC.specs(c, classText), features: c.features }, included: CC.included(c, F),
         need: CC.need(c, F, { ydA, ydB, addPerDay }).map(([k, v]) => [k, v] as [string, string]), needLink: CC.NEED_LINK,
@@ -183,8 +185,14 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
       promoOff: q?.promo?.applied ? money(-(q.lines.find((l) => l.charge_type === 'promo_discount')?.amount_cents ?? 0), { cents: true }) : null,
       // REQ-UPSELL: add days for the weekly or monthly rate, from the car's real rates and this quote's rental charge
       nudge: (() => { const u = q ? upsell({ days: q.billable_days, rentalCents: q.lines.find((l) => l.charge_type === 'rental_charge')?.amount_cents ?? 0, weekly: car.weekly_rate_cents, monthly: car.monthly_rate_cents, maxDays: f.max_rental_days }) : null; return u ? { ...upsellText(u), addDays: u.addDays } : null; })(),
-      dates: { from: shortDate(body.from), tf: clock(tf), to: shortDate(body.to), tt: clock(tt), days: q?.billable_days ?? null }, problem, error, match
+      dates: { from: shortDate(body.from), tf: clock(tf), to: shortDate(body.to), tt: clock(tt), days: q?.billable_days ?? null,
+        unit: q ? rentalDays(q.billable_days, torontoInstant(body.from, tf), torontoInstant(body.to, tt)).replace(/^\d+ /, '') : null }, problem, error, match
     });
+  },
+  'book.types': async ({ body }) => {
+    const dates = body.from && body.to ? { p_pickup: torontoInstant(body.from, body.tf ?? '10:00'), p_return: torontoInstant(body.to, body.tt ?? '10:00') } : {};
+    const rows = (body.type ? await rpc('car_type_prices', { ...dates, p_type: body.type, p_options: (body.options ?? {}) as never }) : await rpc('car_type_prices', dates)) as unknown as TypePrice[] | null;
+    return ok(rows ?? []);
   },
   'book.addons': async ({ body }) => {
     const car = (await getFleet()).find((c) => c.slug === body.car);
@@ -204,7 +212,8 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
     const cal = c ? await daysOf(c.vehicleId) : { days: {} };
     const today = torontoToday();
     return ok({
-      options: p.options.map((o) => ({ slug: o.slug, label: o.label, from: o.from, yearConfirmed: o.yearConfirmed, isSample: o.isSample })),
+      types: p.types ?? [],
+      options: p.options.map((o) => ({ slug: o.slug, label: o.label, from: o.from, yearConfirmed: o.yearConfirmed, isSample: o.isSample, instantOk: o.instantOk })),
       car: c ? { slug: c.slug, vehicleId: c.vehicleId, name: c.name, year: c.year, trim: c.trim, cover: c.cover ? photoUrl(c.cover.path) : null, insuranceIncluded: !!c.insuranceIncluded,
         noCreditCard: !!c.noCreditCard, delivery: money(c.delivery), ownerLocation: c.ownerLocation, allowsYoung: c.allowsYoung, isSample: c.isSample, planOffered: c.planOffered !== false, from: c.from } : null,
       rules: p.rules, airports: p.airports.map((a) => ({ code: a.code, name: a.name })), tokens: p.tokens as unknown as Record<string, string>, agreeLine: p.agreeLine, ourAddress: p.ourAddress,

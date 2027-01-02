@@ -46,6 +46,9 @@
    {
     "area": "Staff tools",
     "items": [
+     "Calls in the browser on an iPhone: when the microphone needs a tap after a headset change, the call screen says so",
+     "Sales sees only people asking to rent or offering a car, other mail waits for a person, and the inbox shows who is waiting for an answer first",
+     "Refunds, deposit returns and payouts can be checked against a list and, once turned on, sent without a person",
      "Any PDF can be sent for signature: the site finds the places to fill in, each signer gets a link, and everyone gets the signed copy with its certificate",
      "Admins can tell an agent what to do in one box, and see every agent request by state on the Agent desk; a new Reply channels page shows whether text, email, chat, WhatsApp, Messenger and Instagram are answering, with a daily test",
      "A car with missing fee terms no longer stops the monthly owner invoices: the other cars are invoiced and that car gets a To do",
@@ -108,6 +111,7 @@
    {
     "area": "Website & search",
     "items": [
+     "Every page is offered to search engines: each live page may be indexed and is in a sitemap",
      "The chat shows free cars as cards with photos and totals, takes a like or a not for me, and offers car types and dates as taps",
      "Car pages group the model years that are the same car into one generation page, such as \"2020-2021\", and older years lead to it",
      "Every search page offers the GPS tracker, listing your car, a chauffeur and a car rental, each one tap from its form",

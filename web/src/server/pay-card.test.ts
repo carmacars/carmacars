@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { extendedRefusedText, holdAmountMessage, holdAmountStep, payCardStep } from './pay-card.ts';
 
 test('payCardStep: a charge is captured only after the card is accepted; a refused card is never charged', () => {
@@ -28,4 +29,9 @@ test('extendedRefusedText: only the refusal of the longer hold asks again as a s
   assert.equal(extendedRefusedText('Your card was declined.'), false);
   assert.equal(extendedRefusedText('Your card has insufficient funds.'), false);
   assert.equal(extendedRefusedText(null), false);
+});
+
+test('REQ-1460: a pay link is never captured when the still-owed check gives no answer', () => {
+  const src = readFileSync(new URL('./paylink.ts', import.meta.url), 'utf8');
+  assert.match(src, /rpc\('server_payreq_still_owed', \{ p_id: id \}, SR\)\) as/);
 });

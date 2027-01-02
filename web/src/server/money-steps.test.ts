@@ -40,6 +40,18 @@ test('Stripe\'s answers: done only when the intent succeeded (capture, charge) o
   const rf = stepFor({ ...base, action: 'refund_deposit' });
   assert.deepEqual(outcomeOf(rf, { status: 'pending', id: 're_1' }), { ok: true, refund_id: 're_1', refund_status: 'pending', intent_id: 'pi_1' });
   assert.equal(outcomeOf(rf, { status: 'failed', failureReason: 'expired_or_canceled_card' }).error, 'expired_or_canceled_card');
+  assert.equal(outcomeOf(rf, { status: 'failed' }).refused, true, 'REQ-1446: a refund answered as failed was not made');
+  assert.equal(outcomeOf({ call: 'none', reason: 'No reference' }, {}).refused, true, 'REQ-1446: nothing was sent');
+});
+
+test('REQ-1517: a charge nobody owes any more is looked up, never made; no answer is not a refusal', () => {
+  const look = stepFor({ ...base, action: 'charge_card', lookup_only: true, method_id: null });
+  assert.equal(look.call, 'lookup');
+  assert.deepEqual(outcomeOf(look, {}), { ok: false, not_made: true }, 'the processor has no such charge');
+  assert.equal(outcomeOf(look, { status: 'requires_payment_method' }).not_made, true);
+  assert.equal(outcomeOf(look, { status: 'succeeded', id: 'int_1' }).ok, true, 'it went through: recorded');
+  for (const s of [look, stepFor({ ...base, action: 'balance_charge' })]) assert.equal(outcomeOf(s, { status: 'processing' }).unclear, true);
+  assert.equal(outcomeOf(stepFor({ ...base, action: 'charge_card' }), { status: 'requires_payment_method', lastError: 'declined' }).unclear, undefined, 'a decline is a clear answer');
 });
 
 test('captures run first', () => {

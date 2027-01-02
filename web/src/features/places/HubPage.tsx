@@ -10,7 +10,6 @@ import { money } from '@/lib/format';
 import { fill, getTokensLite as getTokens, replyText, siteUrl } from '@/lib/site';
 import { KitText } from '@/features/kit/KitText';
 import { hubCopy, isAutoService } from './copy';
-import { alsoSearched } from './synonyms';
 import { hubPath, type Hub, type Vertical } from './data';
 import { PlaceLeadForm } from './PlaceLeadForm';
 import { photoLd, StockFigure } from '@/features/vehicles/photo';
@@ -72,7 +71,7 @@ export async function HubPage({ h }: { h: Hub }) {
           <h1 className="d1 landing__h1">{c.h1}</h1>
           {c.lead.map((x, i) => <p key={i} className="lead muted">{x}</p>)}
           {/* 2402: a country page says where we operate (the provinces that are on: Ontario) */}
-          {(h.operating?.length ?? 0) > 0 && <p className="small landing__operating" data-testid="operating-in">We operate in {h.operating!.map((x, i) => <span key={x.slug}>{i > 0 ? ', ' : ''}<Link prefetch={false} className="link" href={hubPath(v, h.term.slug, x.slug)}>{x.name}</Link></span>)}.</p>}
+          {(h.operating?.length ?? 0) > 0 && <p className="small landing__operating" data-testid="operating-in">We operate in {h.operating!.map((x, i) => <span key={x.slug}>{i > 0 ? ', ' : ''}<Link prefetch={false} className="link" href={hubPath(v, h.term, x)}>{x.name}</Link></span>)}.</p>}
           {h.disclaimer && <p className="small muted" data-testid="sale-disclaimer">{h.disclaimer}</p>}
           <p className="row landing__cta">
             {v === 'rental' && h.term.served === 'yes'
@@ -80,8 +79,6 @@ export async function HubPage({ h }: { h: Hub }) {
               : <><a className="btn btn--primary btn--lg" href={showForm ? '#request' : '#cars'}>{showForm ? 'Send a request' : 'See the cars'}</a>
                 <Link prefetch={false} className="btn btn--ghost btn--lg" href={rentLinks[0]?.path ?? '/cars'}>{auto ? 'Rent a car meanwhile' : v === 'bodyshop' ? 'Rent a replacement car' : 'Rent a car'}</Link></>}
           </p>
-          {/* 2402: the group's synonyms, one page for all of them */}
-          {alsoSearched(h.term.synonyms) && <p className="small muted landing__also" data-testid="also-searched">{alsoSearched(h.term.synonyms)}</p>}
           {photo && <StockFigure p={photo} alt={photo.alt ?? c.h1} className="landing__photo" sizes="(min-width: 48rem) 40rem, 100vw" note="Illustrative photo" />}
         </div>
       </section>
@@ -138,10 +135,10 @@ export async function HubPage({ h }: { h: Hub }) {
           <h2 className="d2" id="h-more">{w.moreH}</h2>
           <div className="landing__cols">
             {(h.children.length > 0 || (h.gta_members?.length ?? 0) > 0) && <nav aria-label={`Places in ${h.place.name}`}><ul className="linklist">
-              {[...(h.gta_members ?? []), ...h.children].slice(0, 30).map((x) => <li key={x.slug}><Link prefetch={false} className="link" href={hubPath(v, h.term.slug, x.slug)}>{h.term.title} in {x.name}</Link></li>)}
+              {[...(h.gta_members ?? []), ...h.children].slice(0, 30).map((x) => <li key={x.slug}><Link prefetch={false} className="link" href={hubPath(v, h.term, x)}>{h.term.title} in {x.name}</Link></li>)}
             </ul></nav>}
             {h.nearby.length > 0 && <nav aria-label="Nearby places"><ul className="linklist">
-              {h.nearby.map((x) => <li key={x.slug}><Link prefetch={false} className="link" href={hubPath(v, h.term.slug, x.slug)}>{h.term.title} in {x.name}</Link></li>)}
+              {h.nearby.map((x) => <li key={x.slug}><Link prefetch={false} className="link" href={hubPath(v, h.term, x)}>{h.term.title} in {x.name}</Link></li>)}
             </ul></nav>}
             <nav aria-label="Related searches"><ul className="linklist">
               {[...rentLinks, ...related].slice(0, 12).map((x) => <li key={x.path}><Link prefetch={false} className="link" href={x.path}>{x.title} in {h.place.name}</Link></li>)}
@@ -149,7 +146,7 @@ export async function HubPage({ h }: { h: Hub }) {
               {/* r48: the tracker's install page of this place, where the place pages are on and we reach it */}
               {h.place.region === 'CA-ON' && h.delivery.in_reach && !wide && <li><Link prefetch={false} className="link" href={`/trackers/install/${h.place.slug}`}>GPS tracker and kill switch install in {h.place.name}</Link></li>}
               {/* r50 hotfix 2: the offers in the list too, on every place page */}
-              {allTerms.some((x) => x.vertical === 'rental' && x.slug === 'chauffeur-service') && <li><Link prefetch={false} className="link" href={hubPath('rental', 'chauffeur-service', h.place.slug)}>Chauffeur service in {h.place.name}</Link></li>}
+              {allTerms.some((x) => x.vertical === 'rental' && x.slug === 'chauffeur-service') && <li><Link prefetch={false} className="link" href={hubPath('rental', 'chauffeur-service', h.place)}>Chauffeur service in {h.place.name}</Link></li>}
               <li><Link prefetch={false} className="link" href="/list-your-car/apply">List your car and earn in {h.place.name}</Link></li>
               {svc?.trackerOn && !(h.place.region === 'CA-ON' && h.delivery.in_reach && !wide) && <li><Link prefetch={false} className="link" href="/trackers#waitlist">GPS tracker and kill switch</Link></li>}
             </ul></nav>
@@ -163,7 +160,7 @@ export async function HubPage({ h }: { h: Hub }) {
             {(['rental', 'detailing', 'bodyshop', 'auto', 'sale'] as const).map((g) => { const vv: Vertical = g === 'auto' ? 'bodyshop' : g; const label = g === 'auto' ? AUTO_LABEL : ROOT_LABEL[g];
               const list = allTerms.filter((x) => x.vertical === vv && (g === 'auto') === isAutoService(x) && !(vv === v && x.slug === h.term.slug)); return list.length ? (
               <nav key={g} aria-label={`${label} in ${h.place.name}`}><h3 className="d4">{label}</h3><ul className="linklist">
-                {list.map((x) => <li key={x.slug}><Link prefetch={false} className="link" href={hubPath(vv, x.slug, h.place.slug)}>{x.title}</Link></li>)}
+                {list.map((x) => <li key={x.slug}><Link prefetch={false} className="link" href={hubPath(vv, x, h.place)}>{x.title}</Link></li>)}
               </ul></nav>) : null; })}
           </div>
           </KitFold>

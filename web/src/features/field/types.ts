@@ -2,6 +2,8 @@ import type { DocReview, DocUpload } from '@/features/admin/todo/types';
 
 // One field job as app.field_read('job') returns it (migration 0031).
 export interface FieldDamage { label: string; location: string; description: string; kind?: string | null; size_cm?: number | null; position?: { x: number; y: number } | null; is_new?: boolean }
+/** One leg of a rental on its job screen; `open`: its job opens for this person now. */
+export interface BookingLeg { leg: 'pickup' | 'return'; at: string; done_at: string | null; place: string | null; job: string | null; open: boolean }
 export interface FieldJob {
   job: { id: string; kind: string; status: string; scheduled_at: string; place: string | null; instructions: string | null; booking_id: string | null; vehicle_id: string; acknowledged_at: string | null; started_at: string | null; completed_at: string | null };
   report_kind: 'pickup' | 'return' | 'ready' | null;
@@ -10,6 +12,7 @@ export interface FieldJob {
   vehicle: { id: string; name: string; plate: string | null; colour: string | null; class: string; odometer_km: number | null };
   booking: null | {
     id: string; booking_number: string; status: string; pickup_at: string; return_at: string; unattended: boolean; km_allowance_total: number | null; odometer_out_km: number | null; fuel_out_pct: number | null; booking_type: string;
+    /** REQ-1537 (7961): the check-in and the check-out of this rental */ legs?: BookingLeg[];
     renter: { name: string; mobile: string | null } | null;
     /** REQ-987 (7032): the renter's emergency contact, from the booking or the renter's profile */
     emergency_contact?: { name: string; relationship: string; phone: string | null; email: string | null } | null;
@@ -17,6 +20,8 @@ export interface FieldJob {
     card: { brand: string | null; last4: string | null } | null; extras: string[];
     /** 0066: the add-ons to put in the car, and whether fuel is prepaid (no fuel charge at the return) */
     addons?: Array<{ name: string; quantity: number; hours: number | null; status: string; handover_note: string | null; prepaid_fuel: boolean }>; prepaid_fuel?: boolean;
+    /** 7840: each add-on to put in the car, with its tick */
+    addon_ticks?: Array<{ id: string; name: string; quantity: number; note: string | null; ticked: boolean; ticked_at: string | null; ticked_by: string | null }>;
   };
   ready: null | { identity: boolean; coverage: boolean; drivers_accepted: boolean; calendar: boolean; agreement: boolean; deposit: 'taken' | 'waived' | 'declined' | 'not_taken' | 'none' | 'pending';
     /** False while a rental staff added by hand waits for the renter's signature (0051): the car is not released. */

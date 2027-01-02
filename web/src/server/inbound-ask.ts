@@ -36,8 +36,8 @@ export async function askInbound(m: Mime, to: string, from: string,
       quiet = !!l?.quiet;
     } catch (e) { console.error('inbound email lead', e instanceof Error ? e.message.slice(0, 200) : 'failed'); }
   }
-  // REQ-1380: an insurer or a supplier gets no automatic email
-  if (quiet) return { skipped: 'insurer or supplier' };
+  // REQ-1380, REQ-1509: an insurer, a supplier or mail a person has to sort gets no automatic email
+  if (quiet) return { skipped: 'no automatic email' };
   // REQ-1145: every inbox that makes a lead is answered too (it was help@ only): 1. the instant "we got it" email (the REQ-1104
   // confirmation, once a day), 2. the answer below, 3. the lead above and the 6780 watch. A message seen before gets nothing.
   if (duplicate) return { status: 'duplicate' };
@@ -46,7 +46,8 @@ export async function askInbound(m: Mime, to: string, from: string,
   const owner = known ?? await ownerEmailAnswer(from, m.subject, m.text, ref, files);
   if (owner.answered) return { status: 'owner answered' };
   const ack = await inboundAck('email', from, displayName(m.from) || null, `${m.subject}\n${m.text.slice(0, 800)}`);
-  if ((!answered || (owner.owner && leadKind)) && !ack.answer) return { status: 'lead' };
+  const ownOnly = (!answered || (!!owner.owner && !!leadKind)) && !ack.answer;
+  if (ownOnly && !ack.own) return { status: 'lead' };
   // the question: the subject and the new part of the message (quoted replies and signatures cut)
   const body = m.text.split(/\n(?:>|On .{0,120}wrote:|-- ?\n|_{5,})/)[0]!.slice(0, 1500);
   // REQ-732: the email is accepted at once. The answer goes out as a separate CarmaCars email (renter_auto_reply_email, 5587); a
@@ -55,7 +56,7 @@ export async function askInbound(m: Mime, to: string, from: string,
   const sender = from.toLowerCase();
   after(async () => {
     try {
-      const o = await autoReply('email', sender, question);
+      const o = await autoReply('email', sender, ownOnly ? body.trim() : question, { ownOnly });
       const text = o.status === 'sent' && o.answer ? o.answer : o.handoff_text ?? null;
       if (!text) return;
       await rpc('server_auto_reply_email_send', { p: { to: sender, subject: m.subject.replace(/^(re|fwd?):\s*/i, '').slice(0, 200), answer: text, ref } as unknown as Json }, SR);

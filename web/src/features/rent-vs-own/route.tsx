@@ -4,6 +4,7 @@ import { cache } from 'react';
 import { SeoShell } from '@/features/seo/Shell';
 import { VizChart } from '@/features/seo/viz/Viz';
 import { seoMeta } from '@/features/seo/meta';
+import { inSearch } from '@/features/seo/scope';
 import { getMaintenance } from '@/features/seo/depth-data';
 import { closestPath } from '@/features/vehicles/data';
 import { rpc } from '@/lib/db/repo';
@@ -36,7 +37,7 @@ export async function rvoMeta(make: string, model: string, year: string, city: s
   if (!p) return {};
   // the model year's own page names no city (its Toronto page has the same figures and says Toronto): titles stay unique
   const where = p.city ? ` in ${p.city.name}` : '';
-  return seoMeta({ title: `${p.year} ${p.make} ${p.model}: Renting vs Owning${where}`.slice(0, 70), path: pathOf(p),
+  return seoMeta({ title: `${p.year} ${p.make} ${p.model}: Renting vs Owning${where}`.slice(0, 70), path: pathOf(p), noindex: !(await inSearch(pathOf(p), (strong) => !strong)),
     description: `What ${withArticle(`${p.year} ${p.make} ${p.model}`)} costs to own each month${where}, line by line with sources, against renting by the month from CarmaCars.`.slice(0, 165) });
 }
 export async function RentVsOwn({ make, model, year, city }: { make: string; model: string; year: string; city: string | null }) {

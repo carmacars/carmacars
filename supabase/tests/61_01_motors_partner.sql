@@ -100,18 +100,8 @@ insert into s61 select 'req', app.submit_booking_request(jsonb_build_object(
   'renter', jsonb_build_object('full_name', 'Pat Morgan', 'date_of_birth', '1985-03-03', 'email', 'pm.pat@example.test', 'mobile', '416-555-0161',
                                'licence_class', 'G', 'licence_issuer', 'ON')));
 select test.eq('request: accepted with no coverage option sent', (select v ->> 'ok' from s61 where k = 'req'), 'true');
--- REQ-1215: one post for the request, to the trimmed group, with the car and the dates and nothing about the renter
-select test.eq('partner WhatsApp: one post, to the group, with the car and the dates only',
-  (select format('%s|%s|%s|%s', count(*), min(group_name), bool_and(body like E'New request for a car of yours\nCar: %S580\nPickup: %\nReturn: %' and body !~* 'pat|morgan|555|@|\$'), bool_and(sent_at is null))
-     from partner_wa_posts where booking_id = (select (v ->> 'booking_id')::uuid from s61 where k = 'req')), '1|Rental Test Group|t|t');
-select test.eq('partner WhatsApp: the poster is handed that post', (select public.server_partner_wa_pending() -> 0 ->> 'group'), 'Rental Test Group');
-select public.server_partner_wa_done((select id from partner_wa_posts limit 1), false, 'no such group');
-select test.eq('partner WhatsApp: a failed try waits 10 minutes', (select format('%s %s', tries, next_try_at > now() + interval '9 minutes') from partner_wa_posts limit 1), '1 t');
-select test.eq('partner WhatsApp: a browser session cannot read or answer posts',
-  has_function_privilege('authenticated', 'public.server_partner_wa_pending()', 'execute') or has_function_privilege('anon', 'public.server_partner_wa_done(uuid, boolean, text)', 'execute'), false);
-update partner_wa_posts set next_try_at = now();
-select public.server_partner_wa_done((select id from partner_wa_posts limit 1), true);
-select test.eq('partner WhatsApp: sent once, nothing left to send', (select format('%s %s', sent_at is not null, jsonb_array_length(public.server_partner_wa_pending())) from partner_wa_posts limit 1), 't 0');
+-- REQ-1532 (7987): nothing is posted to a partner that an Admin has not turned on; the post itself is tested in 99_r50h2_hotfix.sql
+select test.eq('partner WhatsApp: off as it ships, no post', (select count(*) from partner_wa_posts) || ':' || (select count(*) from partners where whatsapp_ask), '0:0');
 select test.eq('request: coverage option 4, confirmed at once with its proof; the deposit kept',
   (select format('%s %s %s %s %s', b.coverage_option, b.coverage_confirmed_at is not null, c.status, c.coverage_option, b.deposit_cents > 0)
      from bookings b join coverage_proofs c on c.booking_id = b.id where b.id = (select (v ->> 'booking_id')::uuid from s61 where k = 'req')),
@@ -135,6 +125,8 @@ select test.lives('once confirmed, the offer goes', format('select app.send_offe
 select test.eq('the confirmed year is in the name again', app.vehicle_name(test.pm_car('Mercedes S580')), '2024 Mercedes-Benz S-Class S580');
 
 -- ================================================================ 5. no credit card needed: a debit card is accepted
+select test.eq('REQ-1465: the no credit card pages list every car', not exists (select 1 from seo_pages where slug = 'no-credit-card' and (match ? 'flags' or status <> 'published'))
+  and not exists (select 1 from place_terms where slug in ('debit-card-car-rental', 'car-rental-no-credit-card') and match ? 'flags'), true);
 select test.eq('debit on a no-credit-card car: accepted', app.booking_card_ok((select (v ->> 'booking_id')::uuid from s61 where k = 'req'), '{"is_credit": false, "funding": "debit"}'), true);
 select test.eq('prepaid on it: refused', app.booking_card_ok((select (v ->> 'booking_id')::uuid from s61 where k = 'req'), '{"is_credit": false, "funding": "prepaid"}'), false);
 

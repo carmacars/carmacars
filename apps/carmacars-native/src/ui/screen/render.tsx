@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutCh
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
 import { TOUCH, btn, color, font, radius, space, textSize, type } from '@/theme';
-import { Badge, Button, Check, Chip, FlatCards, Glow, Notice, Small, Wrap } from '@/ui/kit';
+import { Badge, Button, Check, Chip, FlatCards, Glow, Notice, Small, Wrap, SegTabs } from '@/ui/kit';
 import { useLayout, useWindow } from '@/ui/layout';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
 import { FadeRow, FocusItem } from '@/ui/fade-row';
@@ -31,6 +31,7 @@ import { useRoute } from 'expo-router';
 import { InBar } from '@/ui/clients/common/act';
 import { useBarAct, useHead, type BarItem } from '@/ui/head';
 import { lookOf } from '@/logic/bar-look';
+import { NamedCtx } from './named';
 import { SYSTEM_BAR } from '@/ui/system-bar';
 import { cssWidthFor, gridChanges, headingInherit, inlineCss, matchCss, passText, rawStyles, ScopeCtx, setCssWidth, textOut, useScope, type Comp, type Match } from './css';
 
@@ -305,7 +306,9 @@ function Block({ n }: { n: SNode }) {
   const scope = useMemo(() => (el && m ? { vars, chain: [...parent.chain, { tag: el.tag, cls }], text: { ...passText(parent.text, m.t), ...(el.tag === 'a' ? s.plain : {}) }, tight: parent.tight || cls.some((c) => TIGHT.includes(c)), parentText: parent.text, row: m.v.flexDirection === 'row', mid: m.v.flexDirection === 'row' && m.v.alignItems === 'center', fixedH: typeof m.v.height === 'number', container: !!(m.h.flex || m.h.grid), even: !!(m.h.grid && m.h.autocol), cell: !!(parent.cell && m.h.grid && (m.h.cols ?? 1) <= 1 && !m.h.tracks && el.kids.filter((k) => k.t !== 'text' || k.v.trim()).length === 1), gap: m0?.gap, inSpaced: !!parent.gap } : parent.gap ? { ...parent, gap: undefined, inSpaced: true } : parent), [parent, el, m, m0, vars]);
   const counted = useMemo(() => (el && el.a?.['data-count'] !== undefined ? { node: null as SNode | null } : null), [el]);
   const ctx = useScreen();
+  const named = useContext(NamedCtx);
   if (m?.hide) return null;
+  if (named && el?.tag === 'h1' && textOf(el.kids).trim().startsWith(named)) return null;
   // the title bar names the page: its own first heading with the same words goes (a person's name stays)
   if (el?.tag === 'h1' && sameTitle(textOf(el.kids), ctx.title)) return null;
   // and a page head with nothing else in it leaves no empty space
@@ -349,6 +352,8 @@ function BlockInner({ n, m, inRow, mid, even, cell }: { mid?: boolean; n: SNode;
   if (n.t === 'c') {
     // the site's own filter form (dates, methods, reports): a GET form here too, or its button has nothing to send
     if (n.c === 'components/GetForm.tsx#GetForm') return <GetForm n={{ t: 'el', tag: 'form', a: n.p as Record<string, never>, kids: n.kids ?? [] }} />;
+    // the More menu of a record's page: closed until it is pressed, as on the site (REQ-1516: its rows stood open on the page)
+    if (n.c === 'features/admin/MoreBox.tsx#MoreBox') return <Block n={{ t: 'el', tag: 'details', a: { className: 'adm-more' } as never, kids: n.kids ?? [] }} />;
     const C = clientFor(n.c);
     // a white card of a native part on the grey page is flat, as the page's own cards beside it are
     const flat = !scope.chain.some((x) => x.cls.some((k) => k === 'pt-card' || k === 'adm-card' || k === 'fd-card'));
@@ -420,7 +425,11 @@ function BlockInner({ n, m, inRow, mid, even, cell }: { mid?: boolean; n: SNode;
     );
     return <View style={[scope.inSpaced ? null : s.p, css ?? fit]}><Nodes nodes={n.kids} text={textOut(tx, scope.text)} /></View>;
   }
-  if (tag === 'a') return <LinkBlock href={String(n.a?.href ?? '')} kids={n.kids} cls={c} css={css} />;
+  if (tag === 'a') {
+    // a link that is itself a grid (a past booking: plate, words, photos) keeps its columns; as a plain block they fell under each other (REQ-1516)
+    const grid = m?.h.grid && !c.some((x) => x === 'btn' || x.startsWith('btn--')) ? (m.h.tracks ? <TrackGrid tracks={m.h.tracks} style={css} kids={n.kids} /> : (m.h.cols ?? 1) > 1 ? <Grid cols={m.h.cols!} style={css} kids={n.kids} /> : null) : null;
+    return <LinkBlock href={String(n.a?.href ?? '')} kids={n.kids} cls={c} css={grid ? null : css} grid={grid} />;
+  }
   const hand = c.includes('muted') ? { color: color.muted } : c.includes('small') ? type.small : undefined;
   const text = hand ? textOut(hand, scope.text) : undefined;
   if (m && !m.h.swipe && !m.h.flex && staysOne(n, scope.chain.slice(0, -1))) return <StateGrid cols={m.h.grid ? m.h.cols ?? 1 : 1} tracks={m.h.grid ? m.h.tracks : undefined} style={css} kids={n.kids} />;
@@ -699,16 +708,7 @@ function Chips({ n }: { n: SNode }) {
   };
   n.t === 'el' && n.kids.forEach(visit);
   if (!items.length) return null;
-  if (tabs) return (
-    <View style={[s.segTabs, { marginBottom: tail }]} accessibilityRole="tablist">
-      {items.map((i) => (
-        <Pressable key={i.href + i.label} accessibilityRole="tab" accessibilityState={{ selected: i.on }} accessibilityLabel={i.count ? `${i.label}, ${i.count} waiting` : i.label}
-          onPress={() => ctx.open(i.href)} style={[s.segTab, i.on && s.segTabOn]}>
-          <Text style={[type.label, { color: i.on ? color.white : color.muted }]}>{i.label}</Text>
-          {i.count ? <View style={s.segCount}><Text style={[type.small, { color: color.white, fontSize: textSize.cap }]}>{i.count}</Text></View> : null}
-        </Pressable>))}
-    </View>
-  );
+  if (tabs) return <SegTabs style={{ marginBottom: tail }} current={items.find((i) => i.on)?.href ?? null} onPick={(href) => ctx.open(href)} items={items.map((i) => ({ key: i.href, label: i.label, count: i.count }))} />;
   return (
     <FadeRow contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }} style={{ marginBottom: tail, flexGrow: 0 }}
       accessibilityLabel={typeof n.t === 'string' && n.t === 'el' ? String(n.a?.['aria-label'] ?? '') : undefined}>
@@ -927,7 +927,8 @@ function Kv({ n }: { n: SNode }) {
         </View>
       ) : (
         <View key={i} style={[s.cell, textOf(dd).length <= 24 && { alignItems: 'center' }]}>
-          <Text style={[type.body, { color: color.muted, flexShrink: 1 }]}><Nodes nodes={dt} /></Text>
+          {/* a short label keeps its word whole ("Lat" stood over "e") */}
+          <Text style={[type.body, { color: color.muted, flexShrink: textOf(dt).length > 14 ? 1 : 0 }]}><Nodes nodes={dt} /></Text>
           <View style={{ ...(onlyBadge(dd) ? { flexDirection: 'row', justifyContent: 'flex-end' } as const : {}), flexGrow: 1, flexShrink: textOf(dd).length > 14 ? 1 : 0, alignItems: 'flex-end' }}><Nodes nodes={dd} text={{ textAlign: 'right', fontFamily: font.medium, color: color.ink }} /></View>
         </View>
       ))}
@@ -961,10 +962,11 @@ function Details({ n }: { n: SNode }) {
   const kids = n.t === 'el' ? n.kids : [];
   const summary = kids.find((k) => k.t === 'el' && k.tag === 'summary');
   const rest = kids.filter((k) => k !== summary);
+  const dark = useOnDark();
   return (
     <View style={[s.details, boxStyle(classes(n)), { marginTop: 0, marginBottom: tail ? space.sm : 0 }]}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={s.summary}>
-        <Text style={[type.h3, { flex: 1, minWidth: 0 }]}>{textOf(summary?.t === 'el' ? summary.kids : [])}</Text>
+        <Text style={[type.h3, { flex: 1, minWidth: 0 }, dark ? ON_DARK.text : null]}>{textOf(summary?.t === 'el' ? summary.kids : [])}</Text>
         <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><KitIcon name="down" size={16} tint={color.onDark} /></View>
       </Pressable>
       {open ? <Nodes nodes={rest} /> : null}
@@ -991,13 +993,16 @@ export function setSite(url: string | undefined | null) { if (url) SITE = url.re
 const siteOf = (_: ScreenCtx) => SITE;
 
 /** A link drawn as a block: a button when the kit says so, otherwise a pressable box (a tile, a card). */
-function LinkBlock({ href, kids, cls, css }: { href: string; kids: SNode[]; cls: string[]; css?: unknown }) {
+function LinkBlock({ href, kids, cls, css, grid }: { href: string; kids: SNode[]; cls: string[]; css?: unknown; grid?: ReactNode }) {
   const ctx = useScreen();
+  if (grid) return <Pressable accessibilityRole="link" onPress={() => ctx.open(href)} style={({ pressed }) => [{ alignSelf: 'stretch' }, pressed && { opacity: 0.7 }]}>{grid}</Pressable>;
   if (cls.some((c) => c === 'btn' || c.startsWith('btn--'))) return <ScreenButton label={textOf(kids)} cls={cls} onPress={() => ctx.open(href)} style={s.smallBtn} />;
   return <Pressable accessibilityRole="link" onPress={() => ctx.open(href)} style={({ pressed }) => [s.loneLink, ...(css ? [css as ViewStyle] : boxStyle(cls)), pressed && { opacity: 0.7 }]}><Nodes nodes={kids} /></Pressable>;
 }
+const CHOSEN = /^\[aria-(current=page|pressed=true|selected=true|checked=true)\]$/;
 export const variantOf = (cls: string[]): 'primary' | 'dark' | 'outline' | 'ghost' | 'danger' =>
-  cls.includes('btn--primary') || cls.includes('btn--red') ? 'primary' : cls.includes('btn--dark') || cls.includes('btn--black') ? 'dark' : cls.includes('btn--danger') ? 'danger' : cls.includes('btn--link') ? 'ghost' : 'outline';
+  // a button that shows the choice already made is black, as on the site (ui-kit.css, REQ-1441): red is for the next action
+  (cls.includes('btn--primary') || cls.includes('btn--red')) && cls.some((c) => CHOSEN.test(c)) ? 'dark' : cls.includes('btn--primary') || cls.includes('btn--red') ? 'primary' : cls.includes('btn--dark') || cls.includes('btn--black') ? 'dark' : cls.includes('btn--danger') ? 'danger' : cls.includes('btn--link') ? 'ghost' : 'outline';
 /** The kit's small buttons sit in a row and keep their width. */
 export const smallBtnStyle: ViewStyle = { minHeight: TOUCH, alignSelf: 'flex-start', marginBottom: 0 };
 
@@ -1214,10 +1219,6 @@ export function ScreenNodes({ nodes, ctx, page = false }: { nodes: SNode[]; ctx:
 export { Notice };
 
 const s = StyleSheet.create({
-  segTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 2, padding: 4, borderRadius: radius.lg, backgroundColor: color.track, alignSelf: 'flex-start', maxWidth: '100%' },
-  segTab: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 9, borderRadius: radius.pill, borderBottomWidth: 3, borderBottomColor: 'transparent' },
-  segTabOn: { backgroundColor: color.black, borderBottomColor: color.red },
-  segCount: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: radius.pill, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' },
   anchorMark: { position: 'absolute', top: 0, left: 0, width: 0, height: 0 },
   tightLink: { maxWidth: '100%', justifyContent: 'center' },
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4 },

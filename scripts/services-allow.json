@@ -68,5 +68,15 @@
  "helcim": [
   "web/src/generated/whats-new.json"
  ],
- "telnyx": []
+ "telnyx": [
+  ".github/workflows/ci.yml",
+  ".github/workflows/deploy-vps.yml",
+  "scripts/deploy/web-vps.sh",
+  "web/src/app/api/webhooks/whatsapp/route.ts",
+  "web/src/features/admin/fields.ts",
+  "web/src/integrations/whatsapp.ts",
+  "web/src/lib/env.ts",
+  "web/src/server/phone.ts",
+  "web/src/server/social-outbox.ts"
+ ]
 }

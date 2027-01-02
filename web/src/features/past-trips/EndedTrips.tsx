@@ -63,6 +63,8 @@ export function EndedTrips({ rows, base, admin, canNoShow }: { rows: EndedRow[];
         {msg && <p className="small" role="status" data-testid="ended-msg">{msg}</p>}
         <CarFilterBar refs={refs} local />
         {open.length === 0 ? <p className="small muted">{unfiled.length ? 'No ended trip for these cars.' : 'Every ended trip is closed.'}</p> : (
+          // on a phone the row with the headings, and the box in it that ticks every trip, is not shown
+          <><button type="button" className="btn btn--ghost btn--sm et-all" onClick={() => setSel(all ? [] : open.map((r) => r.booking_id))}>{all ? 'Untick every trip' : 'Tick every trip'}</button>
           <div className="adm-table-wrap table-scroll"><table className="adm-table" data-testid="ended-table">
             <thead><tr><th><input type="checkbox" aria-label="Tick every trip" checked={all} onChange={() => setSel(all ? [] : open.map((r) => r.booking_id))} /></th><th>Booking</th><th>Now</th><th>Car</th><th>Renter</th><th>Return due</th><th>Deposit</th></tr></thead>
             <tbody>{/* cars: filtered above */ newestFirst(open, 'return_at').map((r) => (
@@ -74,7 +76,7 @@ export function EndedTrips({ rows, base, admin, canNoShow }: { rows: EndedRow[];
                 <td data-label="Renter">{r.renter ?? ''}</td>
                 <td className="small" data-label="Return due">{dayClockTo(r.return_at)} <span className="adm-late">{pastDue(r.hours_past)} ago</span></td>
                 <td className="small" data-label="Deposit">{moneyLine(r.money)}</td>
-              </tr>))}</tbody></table></div>)}
+              </tr>))}</tbody></table></div></>)}
       </section>
       <section className="pt-card adm-card stack" aria-label="Deposit decisions waiting">
         <h2 className="d4">Deposit decisions waiting for an Admin ({waiting.length})</h2>

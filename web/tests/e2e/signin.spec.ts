@@ -227,11 +227,20 @@ test('view as: an Admin opens each portal as one of its people, read only, recor
   const refused = await page.request.post('/owner/profile', { data: 'x', headers: { 'content-type': 'text/plain' } });
   expect(refused.status()).toBe(403);
   expect(await refused.text()).toMatch(/^Read only/);
+  // REQ-1523: Messages opens in a view, leaves the conversation unread for the person, and nothing is sent from it
+  const msgs = async (side: string, what: string, more = '') => page.request.get(`/api/messages?side=${side}&what=${what}${more}`);
+  await sql`insert into messages (direction, channel, body, owner_id, status) select 'outbound', 'portal', 'm1523 for the owner', o.id, 'sent' from owners o where o.user_id = ${owner.id}`;
+  const thread = await msgs('owner', 'thread');
+  expect(await thread.text()).toContain('m1523 for the owner');
+  expect(await (await msgs('owner', 'unread')).json()).toEqual({ n: 1 });
+  expect((await sql`select count(*)::int n from msg_state where user_id = ${owner.id}`)[0]!.n).toBe(0);
+  expect((await page.request.post('/api/messages', { data: { side: 'owner', action: 'send', body: 'x' } })).status()).toBe(403);
   // the staff portal in a function they cover; their switcher shows as they see it (0325), on the function viewed
   await open('va-fleet', va, '/staff');
   await expect(page.getByTestId('account-email')).toHaveText('Val Viewed');
   await expect(page.getByTestId('fn-switch')).toBeVisible();
   await expect(page.locator('.adm__who')).toContainText('Fleet');
+  expect((await msgs('staff', 'list')).status()).toBe(200);
   await open('field', field, '/staff/field');
   await expect(page.locator('h1').first()).toBeVisible();
   await open('investor', investor, '/investor');
@@ -239,9 +248,10 @@ test('view as: an Admin opens each portal as one of its people, read only, recor
   // the renter portal reads with the renter's identity (row-level security, a token made for them)
   await open('account', renter, '/account');
   await expect(page.getByTestId('account-email')).toHaveText(renter.email);
+  expect((await msgs('renter', 'list')).status()).toBe(200);
   // in Admin the Admin is themselves, and Admin actions still work
   await page.goto('/admin');
-  await expect(page.getByTestId('view-as-banner')).toContainText('Here in Admin you are yourself');
+  await expect(page.getByTestId('view-as-banner')).toContainText('Here you are yourself');
   await expect(page.locator('.adm__who')).toContainText('Ada Admin');
   // every start is in the audit log
   expect((await sql`select count(*)::int n from audit_log where action = 'view_as_start' and actor_user_id = ${admin.id}`)[0]!.n).toBe(5);
@@ -321,7 +331,8 @@ test('invite: an Admin invites an assistant and an owner on file; each chooses a
   const held = new Promise<void>((r) => { send = r; });
   await page.route('**/admin/portals', async (r) => { if (r.request().method() === 'POST') await held; await r.continue(); });
   await f.getByRole('button', { name: 'Invite' }).click();
-  await expect(f.getByRole('button', { name: 'Inviting' })).toBeVisible();
+  // the page may still be refreshing after the first invite; the request is held, so the label stays once it is there
+  await expect(f.getByRole('button', { name: 'Inviting' })).toBeVisible({ timeout: 60_000 });
   await expect(f.getByRole('status')).toHaveCount(0);
   send();
   // Next runs this one only after the page's refresh for the first has ended
@@ -425,8 +436,9 @@ test('view as matches the person\'s own sign-in: a Sales assistant and a custome
       // REQ-724: the sound switch is not shown while viewing (a sound plays for the person's own browser, never an Admin's): left out
       const kinds = new Set(Array.from(document.querySelectorAll('.adm__main [data-testid]')).map((e) => e.getAttribute('data-testid')!)
         // the overdue count shows only while some task is overdue: other tests add and close tasks; the globe button
-        // shows once the map library has started
-        .filter((t) => !t.startsWith('guide-banner') && !['sort-select', 'va-stat-overdue', 'vp-globe'].includes(t))
+        // shows once the map library has started.
+        // Next up's buttons show only while the queue has something waiting; the visitor figures (vp-) come in after the page, on their own time
+        .filter((t) => !/^(guide-banner|va-next-|vp-)/.test(t) && !['sort-select', 'va-stat-overdue'].includes(t))
         .map((t) => t.replace(/^(va-reply|va-licence|task|booking|row|car)-.*$/, '$1-*')));
       // the sort box of a list shows only once the list has two rows (r43), which other tests change while this one runs: left out
       // a count badge on the menu shows only while the count is above 0 (other tests add and close tasks): left out

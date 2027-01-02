@@ -17,13 +17,13 @@ export interface Agreement { id: string; status: 'open' | 'signed' | 'completed'
 export interface InfoRequest { id: string; question: string; asked_at: string; reply_by: string | null; status: string; reply: string | null; replied_at: string | null }
 export interface Upload { id: string; driver_id: string | null; kind: 'licence_front' | 'licence_back' | 'selfie' | 'coverage_proof'; status: 'submitted' | 'approved' | 'rejected' | 'replaced'; reject_reason: string | null; document_id: string; uploaded_at: string }
 export interface Doc { id: string; kind: string; title: string | null; mime_type: string | null; created_at: string; purge_after: string | null; purged: boolean; booking_number?: string | null }
-export interface Extension { id: string; seq: number; status: string; requested_at: string; previous_return_at: string; new_return_at: string; new_days: number; total_cents: number | null; hst_cents: number | null; paid_at: string | null; decline_reason: string | null; note: string | null }
+export interface Extension { id: string; seq: number; status: string; requested_at: string; previous_return_at: string; new_return_at: string; new_days: number; total_cents: number | null; hst_cents: number | null; paid_at: string | null; decline_reason: string | null; note: string | null; /** the next week of a long-term rental: not the renter's to take back */ rolling?: boolean }
 export interface ChangeRequest { id: string; status: string; note: string | null; changes: Record<string, unknown> | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null; total_difference_cents: number | null; decline_reason: string | null; created_at: string }
 export interface Readiness { drivers?: Array<{ name?: string; verified?: boolean }>; coverage_confirmed?: boolean; missing: string[]; ready_for_handover: boolean; [k: string]: unknown }
 
 export interface BookingSummary {
   id: string; booking_number: string; status: BookingStatus; booking_type: string; vehicle_id: string; vehicle_year: number; vehicle_make: string; vehicle_model: string; car_code?: string | null;
-  vehicle_colour: string | null; slug: string | null; pickup_at: string; return_at: string; pickup_place: string | null; return_place: string | null;
+  vehicle_colour: string | null; vehicle_plate?: string | null; slug: string | null; pickup_at: string; return_at: string; pickup_place: string | null; return_place: string | null;
   pickup_method: string; return_method: string; billable_days: number; offer_expires_at: string | null; current_offer_version: number | null;
   offer_approved_version: number | null; total_due_at_booking_cents: number; renter_due_at_booking_cents: number; deposit_cents: number;
   hst_at_booking_cents: number; subtotal_at_booking_cents: number; insurer_pays_cents: number; coverage_option: number | null;

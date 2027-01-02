@@ -14,15 +14,23 @@ const READ = new Set(['GET', 'HEAD', 'OPTIONS']);
 export const ADMIN_AREA_HEADER = 'x-cc-admin-area';
 export const isAdminArea = (pathname: string) => /^\/admin(\/|$)/.test(pathname);
 
+/** REQ-1516: the Admin portal and the /api calls its own pages make (alerts, messages, calls, live chat). Those used to
+ *  answer as the viewed person, so an Admin who had a preview open got a 401 or 403 from every one of them. */
+export function adminThemselves(pathname: string, referer: string | null | undefined, host: string | null | undefined): boolean {
+  if (isAdminArea(pathname)) return true;
+  if (!referer || !host || !pathname.startsWith('/api/')) return false;
+  try { const u = new URL(referer); return u.host === host && isAdminArea(u.pathname); } catch { return false; }
+}
+
 export function hasViewAsCookie(cookieHeader: string | null | undefined): boolean {
   return !!cookieHeader && cookieHeader.split(';').some((p) => p.trim().startsWith(`${VIEW_AS_COOKIE}=`) && p.trim().length > VIEW_AS_COOKIE.length + 1);
 }
 
 /** True when the request must be refused: a write while viewing as someone else, outside the Admin portal. */
-export function viewAsWriteRefused(method: string, pathname: string, cookieHeader: string | null | undefined): boolean {
+export function viewAsWriteRefused(method: string, pathname: string, cookieHeader: string | null | undefined, referer?: string | null, host?: string | null): boolean {
   if (READ.has(method.toUpperCase())) return false;
   if (!hasViewAsCookie(cookieHeader)) return false;
-  if (isAdminArea(pathname) || pathname.startsWith('/api/view-as/') || pathname.startsWith('/api/webhooks/')) return false;
+  if (adminThemselves(pathname, referer, host) || pathname.startsWith('/api/view-as/') || pathname.startsWith('/api/webhooks/')) return false;
   return true;
 }
 

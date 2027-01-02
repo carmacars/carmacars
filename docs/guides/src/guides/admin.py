@@ -205,6 +205,7 @@ def build():
         f'Can\'t do it? Press {B("Decline")} and fill in Reason and any alternative.',
         f'Need an answer first? Press {B("Ask the renter")} to send a question.',
     ], shot=S('admin/03-booking-review-desktop', 940, 97, 1440, 177, pins=[(6, 1146, 139), (7, 1030, 139)]), fig_w=5.0)
+    g.para(f'A request for a partner\'s car also gives the Admins a To do, "Is the (car) free?" with its dates: our calendar does not show a partner\'s other rentals. The site looks at our own cars first, and the booking\'s history lists each one with the reason; when one of ours fits, the Sales agent offers it and there is no To do. To let the site ask a partner in its WhatsApp chat by itself, switch on {B("Ask in this group by itself if a car is free")} on the partner (Edit): then the To do comes only when the chat gives no clear answer. Otherwise ask the partner, then press {B("It\'s free")} (the Sales agent sends the offer) or {B("It\'s taken")} (it offers one of our own cars). No agent offers the car before that. An offer you send yourself counts as your answer. Free first and taken later? Add a block to the car\'s calendar for those dates: no offer goes out on it.')
     g.para(f'Opening a request takes it for you: everyone else sees "Being answered by" your name and since when, with Send the offer and Decline off, until you send, decline or leave (20 minutes, renewed while you work; Program settings). Press {B("Take over")} to answer one someone else holds; it is noted in the history. A second answer is refused with who answered and when. A request from the website opens to Sales after 15 minutes (Program settings); until then Admins, customer service and fleet answer it.')
     g.task('Send an offer without a request', f'{P("Bookings", "Send an offer")}, or {B("Send an offer")} on Bookings and on Requests. For a customer on the phone, by text or at the counter: no request needed.')
     g.steps([
@@ -245,7 +246,7 @@ def build():
     ])
     g.tip('A booking with a payment taken cannot switch: move or refund the payment first. Admins, Finance and customer service can switch, on the website and the app.')
 
-    g.task('Edit a booking that has started', f'On a confirmed, on-trip or returned booking (an Admin: a closed one too), press {B("Edit")} at the top of the booking, or {B("Extend")} for a new return only.')
+    g.task('Edit a booking that has started', f'On a confirmed, on-trip or returned booking (an Admin: a closed one too), press {B("Edit")} at the top of the booking, or {B("Extend")} for a new return only. When an extension is already asked for or waiting for payment, a line at the top says so and links to it: finish that one instead of extending again.')
     g.steps([
         'Change the pickup or the return (extend or shorten: the rental charge is worked out again at this booking\'s rates), the car (on trip: the car it leaves goes to Out of service for Fleet to check), the rental charge for the trip, each fee, the kilometres a day, the deposit (an Admin) and the note.',
         f'Type why, if you like, and tick {B("Email the renter what changed")}, or leave it off for a silent correction. Press {B("Show the effect")}: the dates, rental, total and deposit before and after show, nothing saved yet. Then press {B("Save the changes")}.',
@@ -280,7 +281,7 @@ def build():
 
     g.task('Payments by part: the rental, the deposit and later charges', 'On the booking\'s Money tab, Money by part shows what is still open for the rental, the fees and later charges, the deposit and the card on file. Each part is paid its own way, in any mix: for example the deposit in cash and the rental by card.')
     g.steps([
-        f'{B("Record a payment")}: choose what it is for (the rental, fees, the deposit or a later charge) and how it was paid (e-Transfer, cash, cheque, bank transfer, platform payout, the insurer). An e-Transfer, cheque or transfer needs its reference. Press {B("Record it")}. The renter gets a receipt; {B("Print")} prints one to hand over.',
+        f'{B("Record a payment")}: choose what it is for (the rental, fees, the deposit or a later charge) and how it was paid (e-Transfer, cash, cheque, bank transfer, platform payout, the insurer). An e-Transfer, cheque or transfer needs its reference. For cash, write who took it (empty: you). Press {B("Record it")}. The renter gets a receipt; {B("Print")} prints one to hand over.',
         'An e-Transfer sent to CarmaCars records itself: the bank\'s email is matched to its booking within minutes and split between the rental and the deposit. Do not record it by hand; the site refuses the same e-Transfer twice. When the booking is not certain, you get one To do with the best guess.',
         f'{B("Collect a card")}: a payment (Everything open by default: the rental, the fees and any later charge in one), the deposit hold or saving the card. The renter types the card in Stripe\'s secure form: on this device ({B("Open the card form")}, then hand it over) or by a link texted or emailed to them ({B("Send the link")}). Staff never type a card number.',
         f'A deposit hold lasts up to 30 days on Visa and Mastercard (about 7 on other cards) and shows the days left. A rental longer than the hold shows {B("Longer than the hold")}: about a day before it expires, a fresh hold goes on the saved card and the old one is released (Finance is alerted if the card refuses). After the return, settle the deposit (below). {B("Capture the hold")} for all of it keeps the money; a part capture or {B("Release the hold")} waits for the settlement while the car is out or something is open (an Admin may do it with the reason).',
@@ -290,13 +291,13 @@ def build():
     ])
     g.tip('Statements, reconciliation and the deposit settlement read each payment with its method: a cash deposit is never refunded to a card.', label='Good to know')
 
-    g.task('Settle the deposit', f'The deposit is never given back by itself. Finance or an Admin settles it after the return: on the booking\'s Money tab, under Deposit, press {B("Settle the deposit")}. Issue the final statement first.')
+    g.task('Settle the deposit', f'The deposit is never given back by itself. Finance or an Admin settles it after the return: on the booking\'s Money tab, under Deposit, press {B("Settle the deposit")}. When the Check-out statement is not issued yet, the form asks for it first: press {B("Issue the statement")}.')
     g.steps([
         'The form shows the deposit, what is still available, the charges owed from the statement and what is taken from the deposit for them. What the deposit does not cover is charged to the card on file; with no card (or a card declined), the renter gets a pay link by email and text, and Finance has a task until it is paid.',
         'Tolls and tickets can take up to 7 days to come in. Inside that window the whole rest of the deposit is filled in as the hold-back, until the window ends. To give it back sooner, tick Release now anyway: a toll that comes in later is charged to the card on file.',
         'Something still open keeps the whole deposit: an incident, a claim, new damage at the return not priced, damage found later not billed, a toll or ticket on the car during the rental not matched or not charged, a card dispute, or charges not on a statement yet. The form lists them. Only an Admin can release part of it, with the reason; it is recorded.',
         f'Damage: {B("Keep the whole deposit (damage)")} turns what is left of the deposit into a damage charge, with what was damaged and the photos; the renter is told. {B("Bill damage")} adds a damage charge up to the $2,500 deductible (more goes through a claim): the deposit pays first, then the card on file.',
-        f'Press {B("Settle")}. The money moves at Stripe at once: the charges are collected and what is not owed is refunded or the hold released. A step Stripe refuses is tried again by itself, and Finance gets a task if it keeps failing.',
+        f'Press {B("Settle")}. The money moves at once: the charges are collected and what is not owed is refunded or the hold released. A step the bank refuses is tried again by itself, and Finance gets a task if it keeps failing.',
     ])
     g.tip('A card hold lapses after about 7 days. While the car is out, or returned and not settled, the hold is collected in full a day and a half before it lapses: that keeps the money, and the settlement refunds what is not owed. A hold that lapses anyway is charged to the saved card, and Finance is told at once.', label='Good to know')
 
@@ -329,10 +330,11 @@ def build():
         f'Not charging one? Press {B("Waive")} beside it and give the reason: it stays waived if the charges are worked out again.',
         f'The time was wrong? Press {B("Correct the check-in time")} (or the check-out time) with the reason: lateness and the late charges follow, and the history keeps both times. The odometer or fuel is missing or wrong? Press {B("Correct the readings")}, type what the dashboard photo shows and where it comes from. The km and fuel are worked out again and billed by themselves a day after the return.',
         f'Marked returned by mistake while the renter still has the car? An Admin presses {B("Undo the return")} with the reason: the booking is back on rent, the check-out is cleared and its deposit release To dos are cancelled. Nothing is sent to the renter.',
+        f'The renter is keeping the car but has not paid yet? On the booking press {B("Keeping the car: waiting for payment")} and give the pay-by time. It then shows as Extending, waiting for payment, not late, until that time. {B("Not keeping it")} takes the mark off. Late notices still go. Did you agree a later return? Press {B("Agreed a later return time")} and give the time: no late emails go to the renter.',
         'The renter gets the same report (without these buttons) by email and in their Documents. Late by shows on the booking and in the Bookings list.',
     ])
 
-    g.task('Signatures on the spot, or by link', 'The renter or an additional driver signs the rental agreement on your device, or on their own phone.')
+    g.task('Signatures on the spot, or by link', 'The renter or an additional driver signs the rental agreement on your device, or on their own phone. The renter brings another person before the pickup? On **Documents**, press **Replace driver** beside the additional driver; the new one signs from their email.')
     g.steps([
         f'While a signature is missing, the booking shows {B("Sign now on this device")}, {B("Email the signing link")} and {B("Text the signing link")}.',
         f'No agreement made yet (the renter has not saved their details at home)? {B("Sign now on this device")} still shows: press {B("Prepare the agreement to sign now")} and it is made on the spot.',
@@ -362,7 +364,7 @@ def build():
     g.task('Card disputes: the evidence pack', 'Everything that proves the rental, in one PDF for Stripe.')
     g.steps([
         'When a card payment is disputed, the evidence pack is built by itself: the signed agreements with their certificates, the check-out and check-in reports with photos, kilometres and fuel, the licence, the payments and charges, every message to the renter, and the card checks from Stripe. It is staged in Stripe as the dispute\'s evidence, and To do gets an urgent task.',
-        f'Open the booking: the Rental agreements card shows the pack. Press {B("Download")} to check it, then {B("Submit to Stripe")} before the evidence date.',
+        f'Open the booking: the Rental agreements card shows the pack. Press {B("Download")} to check it, then {B("Send to Airwallex")} before the evidence date. The Finance agent does this by itself when the file is complete: the renter\'s licence front and back, the selfie and the signed agreement.',
         f'{B("Build the dispute evidence pack")} makes one at any time (an Admin or Finance).',
     ])
 
@@ -1139,6 +1141,8 @@ def build():
     g.task('Invoices to anyone', f'{B("Create")} in the top bar, then {B("New invoice")}, or Finance, the Invoices tab. No booking is needed. {B("New invoice")} at the top of a booking or a car, and {B("New invoice for this claim")} on a claim, open the form with who it is for and the car filled in.')
     g.steps([
         f'Type who it is for, the lines (description, quantity, price, HST), the due date and notes. Link a booking, car, owner or claim if it belongs to one. On a returned, cancelled or expired booking, {B("Charge with an invoice")} on the Money tab opens it with the renter filled in; the renter also finds it on Your trips.',
+        f'The booking has a deposit we hold: type how much to take off under {B("Take off the deposit")}, or press {B("Use all of it")}. The form shows what is left to pay. It comes off when you send the invoice, after the return; a hold on a card has to be captured first. To undo it, press {B("Void")} beside it on the sent invoice.',
+        f'Not ready to send? {B("Save the draft")}. Nothing is sent, no money moves, and that part of the deposit is not given back meanwhile. The booking\'s Money tab shows it beside {B("On an invoice")}.',
         f'{B("Save and send by email")} emails the pay page; {B("Save and get the link")} gives the link to share. The PDF names 18122211 Canada Inc. with the CarmaCars brand.',
         f'The customer pays on the pay page by card when cards are on, or by e-Transfer. A card payment records itself. Record another payment on the invoice, or {B("Void")} it. An invoice with a payment recorded on it: void the payment first.',
     ])
@@ -1612,7 +1616,7 @@ def build():
           'page keeps its current text and it is tried again later.', label='Good to know')
     g.task('Landing pages and guides', f'{P("Settings", "All settings")}, then Search.')
     g.steps([
-        'Today: the Workers AI used for search copy and in all, and IndexNow (addresses waiting and sent).',
+        'Search by week: one line each Monday with the clicks from searches, the searches that show us on page one, the main pages in Google and the AI answers that name us. When one falls, Admin gets a To do. Below it, Today: IndexNow (addresses waiting and sent).',
         'Car copy: every real car, who wrote its text, and whether its facts changed since.',
         'Landing pages: each place and way of renting, whether it is in search, its cars and who wrote it. A page for a way of renting (monthly, SUV) goes into search once enough real cars match it (Program settings).',
         f'{B("AI answers")} (a tab beside Status, Copy and Places): ask ChatGPT, Gemini, Perplexity, Claude and Brave AI each of the 30 accident questions listed there, tick the answers that name CarmaCars and press {B("Save this run")}. The table above the form shows, by week and engine, how many of the 30 named us.',
@@ -1620,8 +1624,9 @@ def build():
     ])
     g.task('Vehicle pages', f'{P("Settings", "Vehicle pages")}. A page for every make, model, model year and Canadian trim of every year, at carmacars.ca/cars/make/model/year/trim, with our cars below it; each trim also in every place and in 12 colours (a black 2020 Volkswagen Jetta Sportline in Mississauga, for example); every page again for sale (carmacars.ca/buy/...) and for each search term: renting (car hire), sale (financing), detailing (ceramic coating) and body shop (bumper repair), at carmacars.ca/t/term/...')
     g.steps([
-        'Pages: how many pages each level and each tier has, the total, and how many are in search. Every tier is in search and in the sitemaps.',
-        f'One switch per tier takes it out of search at once: {B("Index the place pages")}, {B("Index the colour pages")}, {B("Index the search term pages")}, {B("Index the /buy pages")}, {B("Index the detailing pages")}, {B("Index the body shop pages")}. Off, those pages stay visible but leave the sitemaps and search.',
+        'Pages: how many pages each level and each tier has, the total, and how many are in search. ',
+        f'{B("Search scope")} is the one switch for what Google is offered. {B("Full")} (now): every page. {B("Strong pages")}: our cars, the landing pages, guides, airports, every make, model and model year, the main cities, and every page people found in Google; every other page still opens, but asks search engines to leave it out. Keep it on Full: every page is offered to every search engine.',
+        f'{B("Search scope")} sets the switches of the tiers, and one tier can be changed alone: {B("Index the place pages")}, {B("Index the colour pages")}, {B("Index the search term pages")}, {B("Index the /buy pages")}, {B("Index the detailing pages")}, {B("Index the body shop pages")}. Off, those pages stay visible but leave the sitemaps and search.',
         'The places are the place list of the local search release (every city, town and neighbourhood, with GTA and country levels); until it is filled, the area landing pages. The search terms are edited with them.',
         f'{B("Financing disclaimer")}: the text on financing and leasing pages. CarmaCars never says it lends or leases.',
         'Database: its size against the cap the catalog and places imports keep under: the cap of the Database plan (Pro, 6,144 MB, by default; Free, 450 MB). IndexNow: the addresses sent today, where the sweep is, and any back-off; nothing to do.',
@@ -2002,7 +2007,7 @@ def build():
         'Tires are due soon at 4 mm of tread or 5.5 years old, overdue at 3 mm or 6 years.',
         'The swap follows Ontario: winter tires on by December 1 (reminder from November 1), off after April 1 (reminder from April 1, overdue after May 1). All-weather tires need no swap.',
     ])
-    g.tip('The Winter tires add-on is offered only on cars with a winter set (on the car or stored), or with no tire record yet. A car on winter tires says so on the add-on.')
+    g.tip('The Winter tires add-on is offered only on cars with a winter set on record (on the car or stored). Add the set on the car first. A car on winter tires says so on the add-on.')
     g.task('The odometer')
     g.bullets([
         'The current odometer is the highest reading from handover and return reports, field staff moves, the rental\'s odometer out and in, listing photos, the car record, services and readings added by hand.',

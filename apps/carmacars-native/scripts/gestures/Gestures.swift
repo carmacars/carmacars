@@ -3,7 +3,8 @@ import XCTest
 // REQ-1323: a finger for scripts/sim-devices.mjs on an iPhone and an iPad (the iPhone Duo has duoctl): asks the script for the
 // next step, does it on the running app, and says how it went. It never starts or stops the app.
 @MainActor final class Gestures: XCTestCase {
-  private let app = XCUIApplication(bundleIdentifier: "ca.carmacars.app")
+  // APP: another app to touch (sim-safari.mjs: Safari)
+  private let app = XCUIApplication(bundleIdentifier: ProcessInfo.processInfo.environment["APP"] ?? "ca.carmacars.app")
   private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
   private let url = URL(string: ProcessInfo.processInfo.environment["STEPS"] ?? "http://localhost:4603")!
 
@@ -36,6 +37,15 @@ import XCTest
       switch step {
       case "size": said["w"] = app.frame.width; said["h"] = app.frame.height
       case "allow": for l in ["Allow", "Allow While Using App", "OK", "Not Now"] where home.buttons[l].exists { home.buttons[l].tap(); said["pressed"] = l }
+      case "home": XCUIDevice.shared.press(.home)
+      case "banner": // an alert as the phone shows it, by its words, over the app or the Home Screen (sim-taps.mjs)
+        let e = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", c["has"] as? String ?? "")).firstMatch
+        said["ok"] = e.waitForExistence(timeout: 30)
+        if said["ok"] as? Bool == true {
+          try? XCUIScreen.main.screenshot().image.jpegData(compressionQuality: 0.6)?.write(to: URL(fileURLWithPath: c["file"] as? String ?? "/tmp/x.jpg"))
+          // a stalled Mac sends the touch after the alert has left the screen: said, so the caller can show it again
+          let t = Date(); e.tap(); said["late"] = Date().timeIntervalSince(t) > 4
+        }
       case "tap": at(n("x"), n("y")).tap()
       case "type": app.typeText(c["text"] as? String ?? "") // into the field that has the keyboard
       case "press": if let e = find(c) { said["x"] = e.frame.midX; said["y"] = e.frame.midY; said["at"] = Int(Date().timeIntervalSince1970 * 1000); at(e.frame.midX, e.frame.midY).tap() } else { said["ok"] = false }
@@ -45,6 +55,21 @@ import XCTest
         let f = q.firstMatch.waitForExistence(timeout: 2) ? q.allElementsBoundByIndex.map(\.frame).last { !$0.isEmpty && $0.midX > 0 && $0.midX < app.frame.width } : nil
         said["ok"] = f != nil; said["x"] = f?.midX ?? 0; said["y"] = f?.midY ?? 0
       case "swipe": at(n("x1"), n("y1")).press(forDuration: 0.05, thenDragTo: at(n("x2"), n("y2")), withVelocity: XCUIGestureVelocity(rawValue: 700), thenHoldForDuration: 0.05)
+      case "control": // a web page's control by the words it is read with (not plain text), brought to the middle and tapped
+        let q = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "(label CONTAINS %@ OR value CONTAINS %@) AND elementType != %d", c["has"] as? String ?? "", c["has"] as? String ?? "", XCUIElement.ElementType.staticText.rawValue))
+        said["ok"] = false
+        guard q.firstMatch.waitForExistence(timeout: 15) else { break }
+        for _ in 0..<14 {
+          let f = q.firstMatch.frame, h = app.frame.height
+          if f.midY > h * 0.15 && f.midY < h * 0.75 { break }
+          let by = max(-h * 0.35, min(h * 0.35, f.midY - h * 0.45))
+          at(app.frame.width * 0.04, h * 0.5 + by / 2).press(forDuration: 0.05, thenDragTo: at(app.frame.width * 0.04, h * 0.5 - by / 2), withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        let e = q.firstMatch, f = e.frame
+        said["type"] = e.elementType.rawValue; said["label"] = e.label; said["x"] = f.midX; said["y"] = f.midY
+        at(f.midX, f.midY).tap(); said["ok"] = true
+      case "there": said["ok"] = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR placeholderValue CONTAINS %@", c["has"] as? String ?? "", c["has"] as? String ?? "")).firstMatch.waitForExistence(timeout: 6)
+      case "tree": said["tree"] = String(app.debugDescription.prefix(60000))
       case "rotate": XCUIDevice.shared.orientation = c["to"] as? String == "landscape" ? .landscapeLeft : .portrait
       case "shot": said["ok"] = (try? XCUIScreen.main.screenshot().image.jpegData(compressionQuality: 0.6)?.write(to: URL(fileURLWithPath: c["file"] as? String ?? "/tmp/x.jpg"))) != nil
       default: said["ok"] = false

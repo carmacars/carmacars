@@ -1,3 +1,4 @@
+import { stop } from '@/lib/clock';
 import { newestFirst } from '@/lib/sort';
 import { WIZ } from '@/features/booking/wizard-copy';
 import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
@@ -19,6 +20,8 @@ import { returnReportable, selfPickupOffered } from '@/features/returns/claim';
 import { Back, PriceBreakdown } from '@/features/portal/Blocks';
 import { AddToCalendar } from '@/features/portal/AddToCalendar';
 import { PickupCountdown } from '@/features/portal/PickupCountdown';
+import { PickupSteps } from '@/features/portal/PickupSteps';
+import { ourPlace } from '@/features/portal/our-place';
 import { requestNow } from '@/features/va/lanes';
 import { googleWalletReady, walletReady } from '@/server/wallet';
 import { InfoReply } from '@/features/portal/InfoReply';
@@ -52,7 +55,7 @@ import { nextAction, stageSummary, stages, todos } from '@/features/portal/next-
 import { quickLinks } from '@/features/portal/quick-links';
 import { NextActionPanel } from '@/features/portal/NextActionPanel';
 import { StepTracker } from '@/features/portal/StepTracker';
-import { moneyParts } from '@/features/portal/trip-model';
+import { extendable, moneyParts } from '@/features/portal/trip-model';
 import { CompleteDetails } from '@/features/portal/CompleteDetails';
 import { StillNeeded } from '@/features/portal/StillNeeded';
 import { showNeeds, stillNeededOf } from '@/features/portal/still-needed';
@@ -166,7 +169,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const live = ['confirmed', 'on_rent'].includes(b.status);
   const wallet = live && walletReady();
   const gwallet = live && googleWalletReady();
-  const ext = b.extensions[b.extensions.length - 1];
+  // one approved but not paid means nothing once the car is back
+  const exts = b.extensions.filter((e) => e.status !== 'approved' || extendable(b.status));
+  const ext = exts[exts.length - 1];
   const phone = s.phone_display ?? s.phone;
   const tel = s.phone ?? phone;
   const roadside = s.roadside_phone ?? null;
@@ -233,6 +238,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {/* r50 hotfix 2: Add to calendar (Apple, Google, Outlook, .ics) from the offer on; the live countdown once the booking is confirmed */}
       {countdownOn && <section className="stack" aria-label="Your pickup" data-testid="pickup-block">
         {b.status === 'confirmed' && <PickupCountdown until={b.pickup_at} initialMs={pickupLeft} place={placeText(b.pickup_place ?? addr, b.pickup_method, true)} />}
+        {b.status === 'confirmed' && <PickupSteps b={b} place={ourPlace(b.pickup_place, addr)} tel={tel} phone={phone} />}
         <div className="row"><AddToCalendar number={b.booking_number} car={`${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`} pickup={b.pickup_at} ret={b.return_at} place={placeText(b.pickup_place ?? addr, b.pickup_method, true)} /></div>
       </section>}
       {!['cancelled', 'declined', 'expired', 'closed', 'no_show'].includes(b.status) ? (
@@ -249,7 +255,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {after && <ChargesCard charges={after.charges} number={b.booking_number} deposit={dep} />}
       <TripHero b={b} photo={photo} settings={s} kmDriven={report?.km_driven ?? null} prepaidFuel={(addons?.items ?? []).some((a) => a.prepaid_fuel)} deposit={dep}>
         {b.status !== 'requested' && <p className="small muted" data-testid="status-blurb">{awaitingSignature(b) ? AWAITING_SIGNATURE.blurb : STATUS[b.status].blurb}
-          {b.status === 'confirmed' && <> Bring your original licence{card ? ` and the card ending ${card.card_last4}` : ' and the card you paid with'}.</>}</p>}
+          {b.status === 'confirmed' && <> Bring your original licence{card ? ` and the card ending ${card.card_last4}` : ', and your card if you paid by card'}.</>}</p>}
       </TripHero>
       {b.status === 'requested' && <RequestNotice testId="portal-request-notice" />}
       {checkin?.on && <CheckinCard s={checkin} number={b.booking_number} />}
@@ -277,7 +283,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       )}
       {openQ.length > 0 && (
         <section className="pu-panel pu-panel--next" id="questions" aria-labelledby="pt-q"><h2 className="pu-title" id="pt-q">A question from our team</h2>
-          {/* order: the questions in the order asked */ openQ.map((q) => <div key={q.id} className="stack"><p className="pt-note">{q.question}</p>{q.reply_by && <p className="small muted">Please answer by {when(q.reply_by)}.</p>}<InfoReply number={b.booking_number} requestId={q.id} /></div>)}
+          {/* order: the questions in the order asked */ openQ.map((q) => <div key={q.id} className="stack"><p className="pt-note">{q.question}</p>{q.reply_by && <p className="small muted">Please answer by {stop(when(q.reply_by))}</p>}<InfoReply number={b.booking_number} requestId={q.id} /></div>)}
         </section>
       )}
 
@@ -357,14 +363,14 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                 <p className="small">{d.identity_verified_on ? 'Verified' : 'Not verified yet'}{d.role === 'additional' ? `. ${d.accepted_at ? 'Accepted the agreement' : `Waiting for ${d.full_name} to accept`}` : ''}</p>
                 {(() => { const l = links.find((x) => x.booking_driver_id === d.id && !x.signed_at); return l && !d.accepted_at ? (
                   <DriverLink number={b.booking_number} signerId={l.signer_id} name={d.full_name} url={l.url} expired={l.expired} expiresText={when(l.expires_at)}
-                    sentText={l.sent_at ? `Last emailed ${when(l.sent_at)}.` : null} />) : null; })()}
+                    sentText={l.sent_at ? `Last emailed ${stop(when(l.sent_at))}` : null} />) : null; })()}
               </li>
             ))}</ul>
           </PortalCard>}
-          {(b.change_requests.length > 0 || b.extensions.length > 0) && (
+          {(b.change_requests.length > 0 || exts.length > 0) && (
             <PortalCard id="pt-changes" title="Changes and extensions">
               {b.change_requests.map((c) => <div key={c.id} className="pt-msg"><p><b>Change:</b> {CHANGE[c.status] ?? c.status.replace(/_/g, ' ')}{c.decline_reason ? `. ${c.decline_reason}` : ''}</p><ChangeRequestActions number={b.booking_number} id={c.id} status={c.status} /></div>)}
-              {newestFirst(b.extensions, 'requested_at').map((e) => <div key={e.id} className="pt-msg"><p><b>Extension to {when(e.new_return_at)}:</b> {e.status}{e.total_cents ? `, ${money(e.total_cents, { cents: true })}` : ''}</p>{e.status === 'approved' && <Link prefetch={false} className="btn btn--primary btn--sm" href={bookingPath(b.booking_number, 'extend')}>Pay for the extension</Link>}</div>)}
+              {newestFirst(exts, 'requested_at').map((e) => <div key={e.id} className="pt-msg"><p><b>Extension to {when(e.new_return_at)}:</b> {e.status}{e.total_cents ? `, ${money(e.total_cents, { cents: true })}` : ''}</p>{e.status === 'approved' && <Link prefetch={false} className="btn btn--primary btn--sm" href={bookingPath(b.booking_number, 'extend')}>Pay for the extension</Link>}</div>)}
             </PortalCard>
           )}
           {/* r35a: the less-used things, folded: a secondary contact (1302) and rideshare documents (1303) */}

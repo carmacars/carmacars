@@ -22,7 +22,7 @@ export async function CheckinQueue({ q, base, show }: { q: Q; base: string; show
       <p className="small muted">For rentals of {q.settings.min_days} days or more, long-term weekly rentals and rideshare drivers: about every {q.settings.interval_days} days, the renter reminded {q.settings.lead_days} days before. A suggestion to the renter, never a requirement or a fee.</p>
       <nav className="ci-tabs" aria-label="Show">
         <Link prefetch={false} className={`btn btn--sm ${tab ? 'btn--ghost' : 'btn--primary'}`} href={`${base}/check-ins`}>All</Link>
-        {BUCKETS.map(([k, l]) => <Link key={k} prefetch={false} className={`btn btn--sm ${tab === k ? 'btn--primary' : 'btn--ghost'}`} href={`${base}/check-ins?show=${k}`} data-testid={`checkin-tab-${k}`}>{l} ({groups[k].length})</Link>)}
+        {BUCKETS.map(([k, l]) => <Link key={k} prefetch={false} className={`btn btn--sm ${tab === k ? 'btn--primary' : 'btn--ghost'}`} href={`${base}/check-ins?show=${k}`} aria-current={tab === k ? 'page' : undefined} data-testid={`checkin-tab-${k}`}>{l} ({groups[k].length})</Link>)}
       </nav></PhoneTop>
       {tab && <PhoneWork grouped rows={[{ id: 'all', icon: 'list', title: 'Show every visit', href: `${base}/check-ins` }]}>{null}</PhoneWork>}
       <CarBar rows={shown.flatMap(([k]) => groups[k])} />

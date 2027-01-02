@@ -52,7 +52,7 @@ type Line = { id: string; charge_type: string; description: string | null; amoun
 type Priced = { booking_number: string; billable_days: number; hst_bps?: number; rate_applied: string | null; rental_charge_cents: number; deposit_cents: number; hst_at_booking_cents: number;
   total_due_at_booking_cents: number; renter_due_at_booking_cents: number | null; km_allowance_total: number | null; overage_cents_per_km: number; pickup_place: string | null; return_place: string | null;
   rate_sheet_rental_cents: number | null; price_flags: string[]; lines: Line[]; vehicle: { name: string } | null; pickup_at: string; return_at: string };
-type Sent = { booking_number: string; version: number; total_cents: number; due_cents: number; expires_at: string; renter_existing: boolean; notified: boolean; text?: { ok: boolean; to?: string; reason?: string } | null; price_flags?: string[];
+type Sent = { booking_number: string; changed_request?: boolean; version: number; total_cents: number; due_cents: number; expires_at: string; renter_existing: boolean; notified: boolean; text?: { ok: boolean; to?: string; reason?: string } | null; price_flags?: string[];
   /** 0770: Book it now: approved at once (an Admin) or waiting for an Admin (staff) */
   book_now?: { status: 'approved' | 'requested' | 'already' } | null };
 
@@ -197,6 +197,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   const pricedLines = priced?.booking.lines;
   // each line's HST flag, as a string so a new price with the same lines does not make a new payload (and a new price)
   const hstSig = JSON.stringify((pricedLines ?? []).filter((x) => x.stage === 'booking').map((x) => [x.booking_addon_id && x.addon_code ? `addon:${x.addon_code}` : lineKey({ charge_type: x.charge_type }), x.hst_applies ?? x.hst_cents !== 0]));
+  const [separate, setSeparate] = useState(false);
   const payload = useMemo(() => {
     const after = taxMode === 'after';
     const flags = new Map(JSON.parse(hstSig) as Array<[string, boolean]>);
@@ -207,8 +208,9 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
     if (leadId) p.lead = leadId;
     const c = typedC.map((x, i) => ({ label: x.label.trim(), amount_cents: cc.cents[String(i)], hst: x.hst }));
     const w: Record<string, unknown> = waive && waiveReason.trim().length >= 3 ? { waive_short_notice: true, short_notice_waive_reason: waiveReason.trim() } : {};
+    if (separate) w.separate_rental = true;
     return (editFees && c.length ? { ...p, ...w, custom_fees: c, fee_reason: p.fee_reason ?? (f.fee_reason.trim() || 'Agreed with the renter') } : { ...p, ...w }) as typeof p;
-  }, [f, role, days, addons, editFees, customs, taxMode, bps, hstSig, totalCents, solvedW, waive, waiveReason, leadId]);
+  }, [f, role, days, addons, editFees, customs, taxMode, bps, hstSig, totalCents, solvedW, waive, waiveReason, leadId, separate]);
   const payloadKey = JSON.stringify({ ...payload, expires_at: null });
   // the price and the renter's view, from the database, as you type
   const seq = useRef(0);
@@ -313,8 +315,8 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
 
   if (sent) return (
     <section className="pt-card stack" aria-labelledby="oc-sent" data-testid="offer-sent" data-guide="offer-sent">
-      <h2 className="d3" id="oc-sent">{sent.book_now?.status === 'approved' ? `Booking ${sent.booking_number} booked` : `Offer ${sent.booking_number} sent`}</h2>
-      {sent.book_now?.status === 'approved' && <p className="alert alert--ok" role="status" data-testid="oc-booked-now"><span>Booked without the renter&apos;s approval: the car is held and the booking waits for payment. The renter gets one link to sign and pay.</span></p>}
+      <h2 className="d3" id="oc-sent">{sent.book_now?.status === 'approved' ? `Booking ${sent.booking_number} booked` : `Offer ${sent.booking_number} ${sent.changed_request ? 'changed and ' : ''}sent`}</h2>
+      {sent.book_now?.status === 'approved' && <p className="alert alert--ok" role="status" data-testid="oc-booked-now"><span>Booked without the renter&apos;s approval: the booking waits for payment (the car is taken once it is paid). The renter gets one link to sign and pay.</span></p>}
       {sent.book_now?.status === 'requested' && <p className="alert alert--warn" role="status" data-testid="oc-book-now-asked"><span>Book it now is waiting for an Admin: once they approve, the booking waits for payment and the renter gets the Sign and pay link. Until then the offer is out as usual.</span></p>}
       <p>{sent.notified ? `The renter has the link${offerChannels(f).email ? ' by email' : ''}${offerChannels(f).email && offerChannels(f).text ? ' and' : ''}${offerChannels(f).text ? ' by text' : ''}.` : 'Not sent to the renter: tell them yourself, or press Send again later from the booking.'}
         {' '}Total {fmt(sent.total_cents)}, open until {when(sent.expires_at)} The car is reserved once they approve, sign{f.rental_pay === 'card' ? ' and pay' : ' and you record the payment'}.</p>
@@ -325,12 +327,12 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
         <h3 className="d4" id="oc-ip-t">Customer with you?</h3>
         <ol className="small">
           <li>They open the offer from the email or text just sent and press Approve and continue, on their phone or yours.</li>
-          <li>Once it shows Booked, payment due, press Sign and pay on this device: they sign the agreement and you take the payment.</li>
+          <li>Once it shows Accepted, payment due, press Sign and pay on this device: they sign the agreement and you take the payment.</li>
         </ol>
         <p className="row"><Link prefetch={false} className="btn btn--primary" href={`${base}/bookings/${encodeURIComponent(sent.booking_number)}/sign-now`} data-testid="oc-sign-now">Sign and pay on this device</Link></p>
       </section>
       <p className="row"><Link prefetch={false} className="btn" href={`${base}/bookings/${encodeURIComponent(sent.booking_number)}`} data-testid="offer-open">Open the booking</Link>
-        <button className="btn btn--ghost" type="button" onClick={() => { setSent(null); setChosen(null); setQ(''); setF((s) => ({ ...s, renter_id: null, full_name: '', email: '', mobile: '', date_of_birth: '', message: '', note: '', price_mode: 'sheet', price_total: '', price_day: '', price_reason: '' })); }}>Send another</button></p>
+        <button className="btn btn--ghost" type="button" onClick={() => { setSent(null); setSeparate(false); setChosen(null); setQ(''); setF((s) => ({ ...s, renter_id: null, full_name: '', email: '', mobile: '', date_of_birth: '', message: '', note: '', price_mode: 'sheet', price_total: '', price_day: '', price_reason: '' })); }}>Send another</button></p>
     </section>
   );
 
@@ -440,7 +442,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
             <p data-testid="oc-customer"><b>{chosen.legal_name}</b> <span className="small">{chosen.email} · {chosen.mobile} · {chosen.bookings ? `${chosen.bookings} past rental${chosen.bookings === 1 ? '' : 's'}` : 'no rental yet'}{chosen.card ? ` · card ${chosen.card.brand} ${chosen.card.last4}` : ''}</span>{' '}
             <Link prefetch={false} className="link small" href={base === '/admin' ? `/admin/renters/${chosen.id}` : `/staff/renters?id=${chosen.id}`} target="_blank" rel="noopener" data-testid="oc-renter-profile">Renter profile: all past activity</Link>{' '}
               <button className="btn btn--quiet btn--sm" type="button" onClick={() => { setChosen(null); set('renter_id')(null); }}>Change</button></p>
-            <RenterOnFile renterId={chosen.id} returnIso={f.return_at} testId="oc-on-file" base={base} />
+            <RenterOnFile renterId={chosen.id} returnIso={f.return_at} testId="oc-on-file" base={base} separate={separate} onSeparate={setSeparate} />
           </>) : !adding ? (<>
             <div className="field"><label className="label" htmlFor="oc-q">Find the renter</label>
               <input className={`input${tried && needOf('renter') ? ' is-invalid' : ''}`} id="oc-q" type="search" placeholder="Name, phone or email" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" data-testid="oc-q" aria-describedby="oc-q-h" />
@@ -611,7 +613,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
             <div className="field"><label className="label" htmlFor="oc-note">Internal note (staff only)</label>
               <textarea className="input adm-textarea" id="oc-note" value={f.note} onChange={(e) => set('note')(e.target.value)} /></div></>)}
           <div className="field" data-testid="oc-book-now-field"><label className="check" htmlFor="oc-book-now"><input id="oc-book-now" type="checkbox" role="switch" className="switch" checked={bookNow} onChange={(e) => setBookNow(e.target.checked)} data-testid="oc-book-now" /> <span>Book it now (no renter approval)</span></label>
-            <p className="hint">{admin ? 'The offer becomes the booking at once: the car is held, and the renter gets one link to sign and pay (or signs and pays on this device).' : 'An Admin approves it in one tap; then the booking waits for payment and the renter gets the link to sign and pay.'}</p></div>
+            <p className="hint">{admin ? 'The offer is approved at once and the renter gets one link to sign and pay (or signs and pays on this device). The car is taken once it is paid.' : 'An Admin approves it in one tap; then the booking waits for payment and the renter gets the link to sign and pay.'}</p></div>
           <p className={`oc-ready${missingList.length ? ' is-missing' : ' is-ready'}`} role="status" aria-live="polite" data-testid="oc-ready" data-guide="offer-ready" data-missing={missingList.map((m) => m.field).join(' ')}>{missingList.length ? <>Missing: {missingList.map((m) => m.short).join(', ')}</> : <>Ready to send</>}</p>
           {err && <p className="alert alert--error" role="alert" data-testid="oc-error"><span>{err}</span></p>}
           {pickupPassed(f.pickup_at) && <p className="alert alert--error" role="alert" data-testid="oc-pickup-passed"><span>{PICKUP_PASSED}</span></p>}
@@ -622,7 +624,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
           <section className="oc-renter-below" data-testid="oc-renter-view-d"><p className="pt-kicker">The offer as the renter sees it</p>
             <div className="adm-renter-view" aria-label="The offer as the renter sees it" data-testid="oc-renter-view">
               <h3 className="d4">Your offer for the {b?.vehicle?.name ?? car?.name ?? 'car'}</h3>
-              <p className="pt-note small"><b>This offer does not hold the car until you approve it.</b> Once you approve, the car is booked for you; sign the agreement and {f.rental_pay === 'card' ? 'pay' : 'send your payment'} before pickup.</p>
+              <p className="pt-note small"><b>The car is yours once your payment is in. First to pay gets it.</b> Approve, sign the agreement and {f.rental_pay === 'card' ? 'pay' : 'send your payment'} before pickup.</p>
               {f.message.trim() && <div><b className="small">Message from our team</b><p className="small">{f.message}</p></div>}
               {b && <><dl className="pt-dl small">
                 <div><dt>Pickup</dt><dd>{when(b.pickup_at)}, {ourPlace(b.pickup_place, ourAddr) ?? 'our location'}</dd></div>

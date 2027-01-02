@@ -13,6 +13,8 @@ import '@/styles/motion-kit.css';
 import '@/styles/portal-mobile.css';
 import '@/styles/pill.css';
 import '@/styles/car-card.css';
+import '@/styles/searchable-select.css';
+import { SearchableSelects } from '@/components/SearchableSelects';
 import { inter, interDisplay } from './fonts';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
@@ -133,6 +135,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Extra><PullToRefresh /></Extra>
         <Extra><ClientErrorListener /></Extra>
         <Extra><FormGuard /></Extra>
+        <Extra><SearchableSelects /></Extra>
       </body>
     </html>
   );

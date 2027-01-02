@@ -26,6 +26,7 @@ export function taskHref(t: Task): string {
   // REQ-1186 (the owner Dec 18: "maybe just implement like a mass registration upload tool"): the bulk permit upload
   if (t.task_type === 'registration_needed') return '/staff/ownership-documents';
   if (t.task_type === 'web_presence_work') return '/staff/marketing/presence';
+  if (t.task_type === 'seo_week') return '/admin/settings/search';
   if (t.task_type === 'match_toll') return '/staff/tolls';
   if (['reconcile', 'unmatched_payment'].includes(t.task_type)) return '/staff/money?tab=reconciliation';
   if (['debit_failed', 'arrears', 'collect_upfront', 'review_statements', 'fleet_report'].includes(t.task_type)) return '/staff/money';
@@ -86,6 +87,8 @@ export function adminTaskHref(t: Pick<Task, 'task_type' | 'booking_number' | 've
   if (['reconcile', 'unmatched_payment'].includes(t.task_type)) return '/admin/reconciliation';
   if (['review_statements', 'fleet_report'].includes(t.task_type)) return '/admin/statements';
   if (t.task_type === 'fleet_minimum') return '/admin/overview';
+  if (t.task_type === 'insurer_car_differs') return '/admin/insurance-replacements'; // REQ-1545: one To do lists every rental
+  if (t.task_type === 'partner_car_check') return '/admin'; // REQ-1521: To do has It's free and It's taken
   if (n) return `/admin/bookings/${n}`;
   if (t.vehicle_id) return `/admin/vehicles/${t.vehicle_id}`;
   if (t.owner_id) return `/admin/owners/${t.owner_id}`;

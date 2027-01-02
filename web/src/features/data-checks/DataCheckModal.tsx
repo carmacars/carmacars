@@ -63,8 +63,8 @@ function IssueForm({ i, done }: { i: DataIssue; done: (open: DataIssue[], refres
       <p className={i.severity === 'blocking' ? 'alert alert--error' : 'alert alert--warn'} role="status"><span>{i.message}</span></p>
       {i.fix.kind === 'link' ? <p><Link prefetch={false} className="btn btn--primary btn--sm" href={i.fix.href ?? '/'}>{i.fix.label ?? 'Fix it'}</Link></p> : <>
         {i.allow_confirm && <p className="adm-actions">
-          <button type="button" className={`btn btn--sm ${mode === 'fix' ? 'btn--primary' : 'btn--ghost'}`} onClick={() => setMode('fix')}>Fix it</button>
-          <button type="button" className={`btn btn--sm ${mode === 'confirm' ? 'btn--primary' : 'btn--ghost'}`} onClick={() => setMode('confirm')} data-testid={`data-check-correct-${i.key}`}>It&apos;s correct</button></p>}
+          <button type="button" aria-pressed={mode === 'fix'} className={`btn btn--sm ${mode === 'fix' ? 'btn--primary' : 'btn--ghost'}`} onClick={() => setMode('fix')}>Fix it</button>
+          <button type="button" aria-pressed={mode === 'confirm'} className={`btn btn--sm ${mode === 'confirm' ? 'btn--primary' : 'btn--ghost'}`} onClick={() => setMode('confirm')} data-testid={`data-check-correct-${i.key}`}>It&apos;s correct</button></p>}
         {mode === 'confirm'
           ? <label className="field"><span className="label">Why it is correct</span><input className="input" value={why} onChange={(e) => setWhy(e.target.value)} data-testid={`data-check-why-${i.key}`} /></label>
           : inputs.map((x) => x.type === 'check'

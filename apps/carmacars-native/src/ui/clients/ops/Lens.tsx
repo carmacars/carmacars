@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import { View } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { Busy, Button, Card, Chip, H3, Notice, Row, Small, Wrap } from '@/ui/kit';
+import { Busy, Button, Card, Chip, H3, Notice, Row, SegTabs, Small, Wrap } from '@/ui/kit';
 import { useApp } from '@/app-state';
 import { color, space, type } from '@/theme';
 import { Text } from 'react-native';
@@ -175,7 +175,7 @@ export const LensPanel: ClientComp = () => {
   const [focus, setFocus] = useState<{ path: string; device: LensPageRow['device'] } | null>(null);
   return (
     <View testID="lens" style={{ gap: space.md }}>
-      <Pick label="Lens" value={tab} options={[['overview', 'Overview'], ['recordings', 'Recordings'], ['heat', 'Heat maps']]} onChange={setTab} testID="lens-tabs" />
+      <View testID="lens-tabs"><SegTabs current={tab} onPick={setTab} items={[{ key: 'overview', label: 'Overview' }, { key: 'recordings', label: 'Recordings' }, { key: 'heat', label: 'Heat maps' }]} /></View>
       <Pick label="Last" value={days} options={DAYS} onChange={setDays} />
       {tab === 'overview' ? <Overview days={days} onHeat={(p) => { setFocus(p); setTab('heat'); }} /> : tab === 'recordings' ? <Recordings days={days} /> : <HeatTab days={days} focus={focus} />}
     </View>

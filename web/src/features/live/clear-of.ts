@@ -11,10 +11,14 @@ export function firstFree(blocked: (lift: number) => boolean): number | null {
 
 const CONTROL = 'a, button, input, select, textarea, label, summary, [role="button"], [role="switch"], [role="tab"]';
 
+// REQ-1501: the greeting is taller than the gaps of the car list and /faq, and hid the chat button with it. With no room it is shown small
+// (Reply is the button), then only the button with a 1 on it. chat.css draws the two by data-fit.
+const FITS = ['', 'small', 'button'];
+
 /** Keep `box` (fixed at the bottom of the screen) clear of the page's controls, and where there is room of what `also` selects (titles); returns the stop function. */
 export function keepClear(box: HTMLElement, also = ''): () => void {
   let t = 0;
-  const look = () => {
+  const place = () => {
     // REQ-1343: Chrome before 104 and Samsung Internet before 20 have no style.translate (undefined): reading it took the whole page down
     const now = box.getBoundingClientRect(), lifted = -parseFloat((box.style.translate || '').split(' ')[1] ?? '0') || 0;
     const top = now.top + lifted;
@@ -36,7 +40,13 @@ export function keepClear(box: HTMLElement, also = ''): () => void {
     };
     // /faq is one list of links and titles, so no place is clear: the Cookies button then goes over a title, or stays at the bottom.
     // It is the only way to answer the cookie question, so it is never out of sight; the page scrolls out from under it
-    const lift = firstFree(covers(true)) ?? (also ? firstFree(covers(false)) ?? 0 : null);
+    return firstFree(covers(true)) ?? (also ? firstFree(covers(false)) ?? 0 : null);
+  };
+  const look = () => {
+    let lift: number | null = null;
+    // under a finger or the keyboard it never grows back, and gets smaller only when it would be out of sight
+    const fits = !box.querySelector('.ccw-bubble') ? [''] : FITS.slice(box.contains(document.activeElement) ? FITS.indexOf(box.dataset.fit ?? '') : 0);
+    for (const f of fits) { box.dataset.fit = f; lift = place(); if (lift !== null) break; }
     box.style.translate = lift ? `0 ${-lift}px` : '';
     box.style.visibility = lift === null ? 'hidden' : '';
   };
@@ -47,5 +57,5 @@ export function keepClear(box: HTMLElement, also = ''): () => void {
   addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon);
   // a bar has slid in, or a photo has moved the page
   document.addEventListener('transitionend', soon, true); document.addEventListener('load', soon, true);
-  return () => { document.removeEventListener('transitionend', soon, true); document.removeEventListener('load', soon, true); clearTimeout(t); clearInterval(again); removeEventListener('scroll', soon); removeEventListener('resize', soon); box.style.translate = ''; box.style.visibility = ''; };
+  return () => { document.removeEventListener('transitionend', soon, true); document.removeEventListener('load', soon, true); clearTimeout(t); clearInterval(again); removeEventListener('scroll', soon); removeEventListener('resize', soon); box.style.translate = ''; box.style.visibility = ''; delete box.dataset.fit; };
 }

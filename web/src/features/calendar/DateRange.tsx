@@ -45,7 +45,8 @@ export function DateRange({ id, from, to, min, today, maxDays, blocks, onChange 
 
   const popover = (
     <div className="popover" role="dialog" aria-label={W.dialog} ref={pop} hidden={!open}>
-      <Calendar months={two ? 2 : 1} min={min} today={today} maxDays={maxDays} blocks={blocks} from={from} to={to} onChange={onChange} />
+      {/* made when it opens (REQ-1514): the pages are kept for hours, and a hidden calendar in them showed last month on the 1st */}
+      {open && <Calendar months={two ? 2 : 1} min={min} today={today} maxDays={maxDays} blocks={blocks} from={from} to={to} onChange={onChange} />}
       <div className="popover__foot">
         <button type="button" className="btn btn--quiet btn--sm" onClick={() => onChange({ from: '', to: '' })}>{W.clear}</button>
         <button type="button" className="btn btn--sm" onClick={close}>{W.done}</button>

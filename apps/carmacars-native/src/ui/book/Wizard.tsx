@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { SearchList } from '@/ui/search-list';
 import { KIOSK } from '@/logic/book/web';
 import { Animated, Easing, Linking, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +12,7 @@ import { PullActions } from '@/ui/screen/pull-actions';
 import { torontoDay } from '@/logic/format';
 import { addDays, clock, longDate, MONTHS } from '@/logic/book/dates';
 import { emptyRequest, fromLink, requestKey, type Driver, type RequestForm } from '@/logic/book/form';
-import { addDriver, addonsFromQuery, ageOn, CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, bookingTypeFor, nonRefAllowed, noOwnerPlace, quoteOptions, removeLastDriver, stepOfKey, stepperHint, STEPS, unpricedLabel, WIZ, INSURANCE_COMPANIES,
+import { addDriver, addonsFromQuery, ageOn, CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, bookingTypeFor, nonRefAllowed, noOwnerPlace, pickAsk, TYPE, TYPE_CODE, typeLine, typeProblem, type TypePrice, quoteOptions, removeLastDriver, stepOfKey, stepperHint, STEPS, unpricedLabel, WIZ, INSURANCE_COMPANIES,
   type BookHow, type BookResponses, type Channel, type Place } from '@/logic/book/web';
 import { COLOR } from '@/shared';
 import { color, font, lift, radius, space, textSize, type } from '@/theme';
@@ -26,6 +27,7 @@ import { Over } from '../kiosk/Over';
 import { AddressField } from './AddressField';
 import { clearDraft, readDraft, writeDraft } from './draft';
 import { keepLast } from './last';
+import { PlanCovers } from '@/ui/renter/plan-covers';
 import { useBookingGame } from './games/BookingGame';
 import { memory as gameMemory } from './games/memory';
 
@@ -39,7 +41,7 @@ type Prefill = NonNullable<BookResponses['book.prefill']>;
 type Errors = Record<string, string>;
 const LAST = STEPS.length;
 const REVIEW_ICON: Record<string, IconName> = { [WIZ.rows.car]: 'car', [WIZ.rows.pickup]: 'pin', [WIZ.rows.ret]: 'calendar', [WIZ.rows.driver]: 'user', [WIZ.rows.contact]: 'phone', [WIZ.rows.messages]: 'chat', [WIZ.rows.drivers]: 'user', [WIZ.rows.licence]: 'file', [WIZ.rows.coverage]: 'shield', [WIZ.rows.card]: 'wallet', [WIZ.rows.type]: 'tag', [WIZ.rows.addons]: 'plus' };
-export type WizardParams = { slug?: string; from?: string; to?: string; tf?: string; tt?: string; how?: string; deliver?: string; collect?: string; addons?: string; promo?: string; cover?: string };
+export type WizardParams = { slug?: string; from?: string; to?: string; tf?: string; tt?: string; how?: string; deliver?: string; collect?: string; addons?: string; promo?: string; cover?: string; /** REQ-1515: the type the car is picked for */ type?: string };
 
 export function RequestWizard({ params }: { params: WizardParams }) {
   const low = useSafeAreaInsets().bottom;
@@ -90,11 +92,13 @@ export function RequestWizard({ params }: { params: WizardParams }) {
     let live = true;
     void (async () => {
       const link: Partial<RequestForm> = fromLink(params, today);
+      if (params.slug) link.category = '';
+      else if (params.type && TYPE_CODE.test(params.type)) { link.category = params.type; link.car = ''; }
       if (params.addons) link.addons = addonsFromQuery(params.addons);
       // the code a discount game gave on this phone, when the link has none (the website's cc_game code)
       if (!link.promo && !kiosk) { const g = (await gameMemory()).code; if (g && /^[A-Z0-9-]{3,40}$/.test(g)) link.promo = g; }
       const local = kiosk ? kiosk.answers.current : await readDraft();
-      const fresh = !!local && ((!!params.slug && local.data.car !== params.slug) || (!!link.from && link.from !== local.data.from));
+      const fresh = !!local && ((!!params.slug && local.data.car !== params.slug) || (!!link.category && link.category !== local.data.category) || (!!link.from && link.from !== local.data.from));
       // a link to another car or other dates starts at step 1 with everything typed kept (the extras belong to the car)
       let base: RequestForm | null = local ? { ...emptyRequest(), ...local.data, ...(params.slug && local.data.car !== params.slug ? { addons: [] } : {}) } : null;
       let st = local && !fresh ? local.step : 1;
@@ -175,6 +179,22 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   }, [coverKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const coverQuote = coverKey && coverAsked.key === coverKey ? coverAsked.id : null;
   const options = useMemo(() => quoteOptions(d, { todayIso: today, bookingType, coverQuote }), [d, today, bookingType, coverQuote]);
+  // REQ-1515: our pick for the type, asked again when the dates, the drivers or the delivery change, and after a refusal
+  const byType = (d.category && w?.types?.find((t) => t.code === d.category)) || null;
+  const [pickTry, setPickTry] = useState(0);
+  const ask = byType && ready ? pickAsk({ category: d.category, from: d.from, to: d.to, tf: d.tf, tt: d.tt, options }) : null;
+  const picked = useLoad<TypePrice[]>(ask ? `book.types:${pickTry}:${JSON.stringify(ask)}` : null,
+    () => api.call('book.types', { body: { type: d.category, options: ask!.options as never, ...(ask!.dates ? { from: d.from, to: d.to, tf: d.tf, tt: d.tt } : {}) } as never }));
+  const pick = ask ? picked.data?.find((t) => t.code === d.category) ?? null : null;
+  const noPick = !!ask && !pick && !picked.loading && !!picked.error;
+  const finding = !!ask && !pick && !noPick;
+  const typeIssue = noPick ? TYPE.failed : typeProblem(pick);
+  useEffect(() => {
+    if (!pick) return;
+    const slug = pick.state === 'free' ? pick.slug ?? '' : '';
+    setD((x) => (x.category !== pick.code || (x.car === slug && x.pickupAt !== 'owner' && x.returnAt !== 'owner') ? x : noOwnerPlace({ ...x, car: slug })));
+    setErrors((e) => { if (!e.car) return e; const n = { ...e }; delete n.car; return n; });
+  }, [pick]);
   const quote = useLoad<Quote>(haveDates ? `book.quote:${d.car}:${d.from}:${d.to}:${d.tf}:${d.tt}:${JSON.stringify(options)}` : null,
     () => api.call('book.quote', { body: { car: d.car, from: d.from, to: d.to, tf: d.tf, tt: d.tt, options } }));
   const [q, setQ] = useState<Quote | null>(null);
@@ -219,6 +239,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   };
   // the website's own check of one step, on the server
   const check = async (n: number): Promise<boolean> => {
+    if (byType && (typeIssue || (finding && n === 1))) { noAnswer.current = false; setErrors({ car: typeIssue || TYPE.finding }); if (step !== 1) show(1); return false; }
     setChecking(true);
     const r = await api.call('book.check', { body: { data: { ...d, bookingType } as never, step: n } });
     setChecking(false);
@@ -232,7 +253,9 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   };
   const go = async (n: number) => { setFailure(''); if (await check(n)) show(n + 1); };
   // REQ-1171: an insurance replacement is never booked at the website price
-  const instant = !kiosk && how === 'instant' && !!pre?.canBookNow && d.coverage !== '5';
+  // REQ-1420: never for a car booked by request (an example car, a partner's, or one we do not have yet)
+  const carOk = !car?.isSample && option?.instantOk !== false;
+  const instant = !kiosk && how === 'instant' && !!pre?.canBookNow && carOk && d.coverage !== '5';
   // two taps in the same moment are one send; with no connection the tablet keeps the request and sends it by itself
   const send = async () => {
     if (inFlight.current) return;
@@ -273,14 +296,17 @@ export function RequestWizard({ params }: { params: WizardParams }) {
     router.replace((res.instant ? `/trip/${encodeURIComponent(res.bookingNumber)}/sign` : `/book/sent/${encodeURIComponent(res.bookingNumber)}`) as never);
   };
   const refused = (r: { code: string; message: string; fieldErrors?: Errors }) => {
+    if (byType) setPickTry((n) => n + 1);   // the car picked may be the one just taken
     const fe = r.fieldErrors ?? {};
     if (Object.keys(fe).length) { const first = Math.min(...Object.keys(fe).map(stepOfKey)); setErrors(Object.fromEntries(Object.entries(fe).filter(([k]) => stepOfKey(k) === first))); show(first); }
     setFailure(r.code === 'offline' || r.code === 'timeout' ? WIZ.offline : r.message);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
   };
   again.current = () => { void send(); };
-  const startOver = () => { clearDraft(); key.current = requestKey(Crypto.randomUUID()); setD(emptyRequest(d.car)); setErrors({}); setRestored(false); show(1); };
+  const startOver = () => { clearDraft(); key.current = requestKey(Crypto.randomUUID()); setD({ ...emptyRequest(d.car), category: d.category }); setErrors({}); setRestored(false); show(1); };
 
+  // REQ-1515: the types first (we pick the car), then every car
+  const carRows = [...(w.types ?? []).filter((t) => t.state !== 'none').map((t) => ({ t, o: null, label: typeLine(t, noPrice) })), ...w.options.map((o) => ({ t: null, o, label: noPrice ? unpricedLabel(o.label) : o.label }))];
   const err = (k: string) => errors[k];
   const fee = car ? car.delivery : '';
   const airportName = (code: string) => w.airports.find((a) => a.code === code)?.name ?? '';
@@ -290,6 +316,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   const channel: Channel = (d.notifyChannel || pre?.channel || 'email') as Channel;
   const age = ageOn(d.dobY, d.dobM, d.dobD, d.from || today);
   const carName = car ? [car.year, car.name].filter(Boolean).join(' ') : option ? option.label.replace(/, from \$[\d,.]+ a day$/, '') : '';
+  const carWords = byType ? (carName ? TYPE.orSimilar(carName) : TYPE.promise('')) : car?.trim ?? '';
+  const pickCar = (slug: string) => { set('car', slug); set('category', ''); };
   const fromDay = (cents: number) => WIZ.fromADay(`$${(cents / 100).toLocaleString('en-CA', { maximumFractionDigits: 2 })}`);
   const promoLine = q?.promoOff && q.quote?.promo?.applied ? WIZ.promoApplied(q.quote.promo.code, q.promoOff) : q?.quote?.promo?.problem ?? '';
 
@@ -301,7 +329,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       <View style={s.box}>
         <Text style={s.legend}>{kind === 'pickup' ? WIZ.whereGet : WIZ.whereReturn}</Text>
         <Choice label={noPrice ? WIZ.ours : `${WIZ.ours}  ${WIZ.noCharge}`} body={w.ourAddress ?? WIZ.oursBody} on={val === 'ours'} onPress={() => set(k, 'ours')} />
-        {car?.ownerLocation ? <Choice label={noPrice ? WIZ.owner : `${WIZ.owner}  ${WIZ.noCharge}`} body={WIZ.ownerBody} on={val === 'owner'} onPress={() => set(k, 'owner')} /> : null}
+        {car?.ownerLocation && !byType ? <Choice label={noPrice ? WIZ.owner : `${WIZ.owner}  ${WIZ.noCharge}`} body={WIZ.ownerBody} on={val === 'owner'} onPress={() => set(k, 'owner')} /> : null}
         <Choice label={`${kind === 'pickup' ? WIZ.deliverTo : WIZ.pickFrom}${noPrice ? '' : `  ${WIZ.plusDistance(fee || WIZ.carFee)}`}`} body={kind === 'pickup' ? WIZ.deliverBody : WIZ.pickFromBody} on={val === 'delivery'} onPress={() => set(k, 'delivery')} testID={`rq-${k}-delivery`} />
         {val === 'delivery' ? (
           <AddressField label={`${kind === 'pickup' ? WIZ.deliveryAddress : WIZ.pickupAddress}${kind === 'return' && d.pickupAt === 'delivery' ? ` (${WIZ.optional})` : ''}`} value={d[addrKey]} onChange={(v) => set(addrKey, v)}
@@ -312,7 +340,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
           <Select label={WIZ.airportLabel} value={airportName(d[apKey]) || WIZ.chooseAirport} onPress={() => setSheet(apKey)} error={err(apKey)} />
           <Text style={[type.small, { marginTop: -space.sm, marginBottom: space.sm }]}>{WIZ.flight}</Text>
           <Sheet open={sheet === apKey} onClose={() => setSheet('')} title={WIZ.airportLabel}>
-            {w.airports.map((a) => <Choice key={a.code} label={a.name} on={d[apKey] === a.code} onPress={() => { set(apKey, a.code); setSheet(''); }} />)}
+            <SearchList items={w.airports} find={(a) => `${a.name} ${a.code}`}>{(a) => <Choice label={a.name} on={d[apKey] === a.code} onPress={() => { set(apKey, a.code); setSheet(''); }} />}</SearchList>
           </Sheet>
         </>) : null}
       </View>
@@ -328,7 +356,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       </View>
       {err(k) ? <ErrorText text={err(k)!} /> : null}
       <Sheet open={sheet === id} onClose={() => setSheet('')} title={WIZ.month}>
-        {MONTHS.map((m, i) => <Choice key={m} label={m} on={v.dobM === String(i + 1)} onPress={() => { onChange('dobM', String(i + 1)); setSheet(''); }} />)}
+        <SearchList items={MONTHS} find={(m) => `${m} ${MONTHS.indexOf(m) + 1}`}>{(m) => { const i = MONTHS.indexOf(m); return <Choice label={m} on={v.dobM === String(i + 1)} onPress={() => { onChange('dobM', String(i + 1)); setSheet(''); }} />; }}</SearchList>
       </Sheet>
     </View>
   );
@@ -363,7 +391,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       </View>
     </View>) : null;
   const reviewRows: Array<[string, string, number]> = [
-    [WIZ.rows.car, carName, 1],
+    [WIZ.rows.car, byType ? `${byType.label}: ${TYPE.orSimilar(carName)}` : carName, 1],
     [WIZ.rows.pickup, d.from ? `${longDate(d.from)}, ${clock(d.tf)}, ${placeText(d.pickupAt, d.pickupAddress.label, d.pickupAirport, WIZ.place.deliveredTo)}` : '', 1],
     [WIZ.rows.ret, d.to ? `${longDate(d.to)}, ${clock(d.tt)}, ${placeText(d.returnAt, d.returnAddress.label || d.pickupAddress.label, d.returnAirport, WIZ.place.pickFrom)}` : '', 1],
     [WIZ.rows.driver, `${d.first} ${d.last}${age !== null ? WIZ.atPickup(age) : ''}`, 2], [WIZ.rows.contact, `${d.email}, ${d.phone}`, 2], [WIZ.rows.messages, CHANNEL_LABEL[channel], 2],
@@ -415,27 +443,31 @@ export function RequestWizard({ params }: { params: WizardParams }) {
         <Animated.View style={{ transform: [{ translateX: slide }], marginTop: space.xs }}>
           {step === 1 ? (<>
             <Text accessibilityRole="header" style={s.h2}>{WIZ.s1}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={`${WIZ.car}: ${option ? noPrice ? unpricedLabel(option.label) : option.label : WIZ.chooseCar}`} accessibilityHint={err('car')} onPress={() => setSheet('car')} testID="request-car"
+            <Pressable accessibilityRole="button" accessibilityLabel={`${WIZ.car}: ${byType ? typeLine(byType, noPrice) : option ? noPrice ? unpricedLabel(option.label) : option.label : WIZ.chooseCar}`} accessibilityHint={err('car')} onPress={() => setSheet('car')} testID="request-car"
               style={({ pressed }) => [RAISED, s.car, !!err('car') && { borderWidth: 1.5, borderColor: color.red }, pressed && { backgroundColor: color.field }]}>
               {car?.cover ? <Image source={{ uri: img(car.cover) }} style={s.carPic} contentFit="cover" /> : <IconTile icon="car" size={44} />}
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[type.h3, { color: color.ink }]}>{carName || WIZ.chooseCar}</Text>
+                <Text style={[type.h3, { color: color.ink }]}>{byType?.label ?? (carName || WIZ.chooseCar)}</Text>
+                {byType ? <Text style={type.small} testID="rq-type-note">{finding && !car ? TYPE.finding : typeIssue || TYPE.promise(carName)}</Text> : null}
+                {noPick ? <Text style={s.link} accessibilityRole="button" onPress={() => setPickTry((n) => n + 1)}>{TYPE.again}</Text> : null}
                 {noPrice ? null : car ? <Text style={type.small}>{fromDay(car.from)}</Text> : option ? <Text style={type.small}>{fromDay(option.from)}</Text> : null}
-                {option && !option.yearConfirmed ? <Text style={type.small}>{WIZ.yearLater}</Text> : null}
+                {!byType && option && !option.yearConfirmed ? <Text style={type.small}>{WIZ.yearLater}</Text> : null}
               </View>
               <Icon name="down" size={18} tint={color.onDark} />
             </Pressable>
             {err('car') ? <ErrorText text={err('car')!} /> : null}
             {!instant ? <RequestNotice insurer={noPrice} /> : null}
             <Sheet open={sheet === 'car'} onClose={() => setSheet('')} title={WIZ.car}>
-              {w.options.map((o) => <Choice key={o.slug} label={noPrice ? unpricedLabel(o.label) : o.label} on={d.car === o.slug} onPress={() => { set('car', o.slug); setSheet(''); }} />)}
+              <SearchList items={carRows} find={(x) => x.label}>
+                {(x) => x.t ? <Choice label={x.label} body={TYPE.group} on={d.category === x.t.code} testID={`rq-type-${x.t.code}`} onPress={() => { const code = x.t.code; setD((y) => noOwnerPlace({ ...y, category: code, car: '' })); setErrors({}); setSheet(''); }} />
+                  : <Choice label={x.label} on={!byType && d.car === x.o.slug} onPress={() => { pickCar(x.o.slug); setSheet(''); }} />}</SearchList>
             </Sheet>
             {car?.isSample && q?.match ? (
-              <Notice tone="ok" title={q.match.title}><Text style={type.body}>{q.match.body} <Text style={s.link} onPress={() => set('car', q.match!.slug)}>{q.match.name}</Text></Text></Notice>) : null}
+              <Notice tone="ok" title={q.match.title}><Text style={type.body}>{q.match.body} <Text style={s.link} onPress={() => pickCar(q.match!.slug)}>{q.match.name}</Text></Text></Notice>) : null}
             <View style={s.box}>
             <Text style={s.legend}>{WIZ.dates}</Text>
-            <Text style={[type.small, { marginBottom: space.sm }]}>{WIZ.datesHint(T.maxDays ?? String(rules.maxDays))}</Text>
-            <Calendar months={2} min={today} days={car ? w.days : {}} maxDays={rules.maxDays} from={d.from} to={d.to} onChange={(v) => { set('from', v.from); set('to', v.to); }} />
+            <Text style={[type.small, { marginBottom: space.sm }]}>{(byType ? TYPE : WIZ).datesHint(T.maxDays ?? String(rules.maxDays))}</Text>
+            <Calendar months={2} min={today} days={car && !byType ? w.days : {}} maxDays={rules.maxDays} from={d.from} to={d.to} onChange={(v) => { set('from', v.from); set('to', v.to); }} />
             {err('dates') ? <ErrorText text={err('dates')!} /> : null}
             <View style={{ flexDirection: 'row', gap: space.sm }}><TimeSelect label={WIZ.pickupTime} value={d.tf} onChange={(v) => set('tf', v)} /><TimeSelect label={WIZ.returnTime} value={d.tt} onChange={(v) => set('tt', v)} /></View>
             <Text style={type.small}>{WIZ.timesHint(T.notice ?? '', T.turnaround ?? '')}</Text>
@@ -493,7 +525,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
             <View style={s.box}>
             <Select label={`${WIZ.heard} (${WIZ.optional})`} value={w.heard.find(([v]) => v === d.heardAbout)?.[1] ?? WIZ.chooseOne} onPress={() => setSheet('heard')} testID="rq-heard" />
             <Sheet open={sheet === 'heard'} onClose={() => setSheet('')} title={WIZ.heard}>
-              {w.heard.map(([v, l]) => <Choice key={v} label={l} on={d.heardAbout === v} onPress={() => { set('heardAbout', v); setSheet(''); }} />)}
+              <SearchList items={w.heard} find={([, l]) => l}>{([v, l]) => <Choice label={l} on={d.heardAbout === v} onPress={() => { set('heardAbout', v); setSheet(''); }} />}</SearchList>
             </Sheet>
             <Field label={`${WIZ.referrer} (${WIZ.optional})`} value={d.referrer} onChangeText={typedRef} help={d.referrerKey ? WIZ.referrerChosen : WIZ.referrerHint} autoCorrect={false} testID="rq-referrer" />
             {refs.length ? <View style={s.list}>{refs.map((o) => (
@@ -532,6 +564,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                   <View key={v}>
                     <Choice label={v === '5' ? WIZ.insTitle : covText[v]!.replace(', priced in your offer', '')} body={v === '5' ? WIZ.insBody : WIZ.covBody[v]} on={d.coverage === v} onPress={() => set('coverage', v)} testID={`rq-coverage-${v}`} />
                     {v === '2' ? <Text style={[type.small, s.link, { marginTop: -space.xs, marginBottom: space.sm }]} accessibilityRole="link" onPress={() => open('/credit-card-rental-coverage')}>{WIZ.whichCards}</Text> : null}
+                    {v === '3' ? <PlanCovers onOpen={open} /> : null}
                   </View>))}
                 {car?.planOffered === false ? <Text style={type.small}>{WIZ.planNot}</Text> : null}
                 {err('coverage') ? <ErrorText text={err('coverage')!} /> : null}
@@ -539,7 +572,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                   <Select label={WIZ.whichCard} value={cards.data?.find((c) => c.id === d.coverageCard)?.label ?? (cards.data ? WIZ.chooseCard : WIZ.loadingCards)} onPress={() => setSheet('card')} error={err('coverageCard')} testID="coverage-card-select" />
                   <Text style={[type.small, { marginTop: -space.sm, marginBottom: space.sm }]}>{WIZ.notOnList}</Text>
                   <Sheet open={sheet === 'card'} onClose={() => setSheet('')} title={WIZ.whichCard}>
-                    {(cards.data ?? []).map((c) => <Choice key={c.id} label={c.label} on={d.coverageCard === c.id} onPress={() => { set('coverageCard', c.id); setSheet(''); }} />)}
+                    <SearchList items={cards.data ?? []} find={(c) => c.label}>{(c) => <Choice label={c.label} on={d.coverageCard === c.id} onPress={() => { set('coverageCard', c.id); setSheet(''); }} />}</SearchList>
                   </Sheet>
                   {cardCheck.data ? <Notice tone={cardCheck.data.result === 'covered' ? 'ok' : 'bad'}>{cardCheck.data.result === 'covered' ? cardCheck.data.message : WIZ.cardNo(cardCheck.data.message)}{(cardCheck.data.lines ?? []).map((l) => `\n${l}`).join('')}</Notice> : null}
                   <Check label={w.acks.card} on={d.coverageCardAck} onChange={(v) => set('coverageCardAck', v)} error={err('coverageCardAck')} testID="coverage-card-ack" />
@@ -593,8 +626,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
               <Text style={[type.small, s.link]} accessibilityRole="link" onPress={() => open('/privacy')}>{WIZ.privacy}</Text>
             </Wrap>
             {/* REQ-1420: the final step after sending, said before it (the website's rq-instant-tip) */}
-            {!kiosk && !pre?.canBookNow && d.coverage !== '5' && !car?.isSample ? <View testID="rq-instant-tip"><Notice title={WIZ.instantTipTitle}>{WIZ.instantTipBody}</Notice></View> : null}
-            {kiosk || noPrice ? null : <BookChoice value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!pre?.canBookNow && d.coverage !== '5'} cardsOn={pre?.cardsOn !== false} carOk={!car?.isSample} onRewards={() => open('/account/rewards')} />}
+            {!kiosk && !pre?.canBookNow && d.coverage !== '5' && carOk ? <View testID="rq-instant-tip"><Notice title={WIZ.instantTipTitle}>{WIZ.instantTipBody}</Notice></View> : null}
+            {kiosk || noPrice ? null : <BookChoice value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!pre?.canBookNow && d.coverage !== '5'} cardsOn={pre?.cardsOn !== false} carOk={carOk} onRewards={() => open('/account/rewards')} />}
             {nav(4, sending ? WIZ.sending : instant ? WIZ.bookInstantly : WIZ.send, () => void send(), instant ? 'rq-book-now' : 'rq-send')}
             {instant ? <Text style={[type.small, { marginTop: space.sm }]}>{WIZ.afterInstant(pre?.cardsOn === false)}</Text> : null}
           </>) : null}
@@ -616,14 +649,14 @@ export function RequestWizard({ params }: { params: WizardParams }) {
         {car?.cover ? <Image source={{ uri: img(car.cover) }} style={s.thumb} contentFit="cover" /> : null}
         <View style={{ flex: 1 }}>
           <Text style={[type.small, { fontFamily: font.semi, color: color.ink }]} numberOfLines={1}>{WIZ.summary} {noPrice ? null : <Text style={type.small}>{WIZ.estimate}</Text>}</Text>
-          <Text style={type.small} numberOfLines={1}>{carName || WIZ.chooseToSee}</Text>
+          <Text style={type.small} numberOfLines={1}>{byType?.label ?? (carName || WIZ.chooseToSee)}</Text>
         </View>
         {d.coverage === '5' ? null : q?.quote && haveDates ? <Tween text={q.total} cents={q.quote.total_cents} style={type.h3} /> : car ? <Text style={type.h3}>{fromDay(car.from)}</Text> : option ? <Text style={type.h3}>{fromDay(option.from)}</Text> : null}
       </Pressable>
       <Sheet open={sheet === 'sum'} onClose={() => setSheet('')} title={noPrice ? WIZ.summary : `${WIZ.summary} ${WIZ.estimate}`}>
         {car ? <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center', marginBottom: space.sm }}>
           {car.cover ? <Image source={{ uri: img(car.cover) }} style={{ width: 96, height: 64, borderRadius: radius.sm }} contentFit="cover" /> : null}
-          <View style={{ flex: 1 }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{carName}</Text>{car.trim ? <Text style={type.small}>{car.trim}</Text> : null}</View>
+          <View style={{ flex: 1 }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{byType?.label ?? carName}</Text>{carWords ? <Text style={type.small}>{carWords}</Text> : null}</View>
         </View> : <Text style={type.body}>{carName || WIZ.chooseToSee}</Text>}
         {car && d.coverage === '5' ? <Notice tone="info" testID="estimate-insurer">{WIZ.insPrice}</Notice> : null}
         {car && w.estimate && d.coverage !== '5' ? <Estimate words={w.estimate.words as never} rates={w.estimate.rates} q={haveDates ? q : null} loading={quote.loading} dated={haveDates} onAddDays={(n) => set('to', addDays(d.to, n))} /> : null}

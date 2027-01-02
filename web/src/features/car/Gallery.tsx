@@ -30,10 +30,10 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
   // renders only, so with no real photo after them it counts from the first photo (else it would never open)
   const ungated = rendered < photos.length ? rendered : 0;
   const free = Math.max(1, gate?.free_photos ?? 4) + ungated;
-  const scrollTo = (i: number) => {
+  const scrollTo = (i: number, at = false) => {
     const t = track.current; if (!t) return; const n = Math.max(0, Math.min(photos.length - 1, i));
     const li = t.children[n] as HTMLElement | undefined;
-    t.scrollTo({ left: li?.offsetLeft ?? 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    t.scrollTo({ left: li?.offsetLeft ?? 0, behavior: at ? 'instant' : window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
   // what the scroll listener and the buttons call: a photo past the free ones opens the box first
   const gated = useRef<{ locked: (i: number) => boolean; open: (i: number) => void }>({ locked: () => false, open: () => undefined });
@@ -44,7 +44,9 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
         if (heldRef.current) return;
         heldRef.current = true; setHeld(i); scrollTo(i);
         const release = () => { heldRef.current = false; setHeld(null); };
-        void ask('gallery', () => { gated.current.locked = () => false; release(); setCur(i); scrollTo(i); }, () => { release(); scrollTo(free - 1); });
+        void ask('gallery', () => { gated.current.locked = () => false; release(); setCur(i); scrollTo(i); }, 
+          // at once, never sliding: on its way back the gallery would pass a held photo and open the box again (REQ-1516: it could not be closed)
+          () => { scrollTo(free - 1, true); setCur(free - 1); release(); });
       }
     };
   });

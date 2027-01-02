@@ -53,6 +53,7 @@ checks before a release and the locks on the server are the others.
 | Airwallex | Card form, processing, saved cards, refunds, disputes | Everything that holds or sends card numbers | The page around the form, our API key, who can sign in to its dashboard |
 | Cloudflare | Stands in front of the site: certificate, firewall, bot checks | Its network and the traffic passing through | Our settings, who can sign in |
 | OVH | The server the website runs on | The building, the machine and its network | The system on it, its updates, its firewall and its keys |
+| GitHub | Holds the website's code; runs the checks and the releases to the server | Its service and its runners | Who can change the code, the deploy key and the other secrets |
 
 A new provider that can touch a payment page is added here before it is used, after a check of its PCI DSS standing.
 
