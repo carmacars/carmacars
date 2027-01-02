@@ -1,6 +1,8 @@
 -- 8028 (REQ-1527, the owner, Jan 1 2027): every driver's licence is checked with its province before the car goes out. 7948 keeps the answer
 -- and acts on it. This file asks: which licences are due now, one claim for each, and its answer. The service is Verifik (the owner's choice, Jan 1,
--- 11:14 pm), asked by /api/jobs/licence-province once its key is set (VERIFIK_TOKEN). Only Ontario's check is documented, so only Ontario is asked.
+-- 11:14 pm), asked by /api/jobs/licence-province once its key is set (VERIFIK_TOKEN). The owner, Jan 2, 12:15 am: every licence, also from elsewhere. So each goes to the
+-- check for the place that issued it; Verifik documents Ontario and Florida (and Kansas, which wants a name and a birth date: not asked). A licence from
+-- any other place says "Not checked with the province" and goes through the normal review; it holds nothing.
 -- Verifik documents one answer, "Valid". Until its refusals were compared with Ontario's own page they hold nothing: a person gets a To do to look.
 -- Each check costs money, so a licence is asked about once for a rental and never for a test booking:
 --   due: a confirmed booking, or an accepted one still to be paid (staff can hand that car over too), not handed over,
@@ -55,7 +57,25 @@ language sql immutable as $$
     when 'NU' then 'NU' when 'NUNAVUT' then 'NU' end
 $$;
 
-create function app.licence_province_due(p_limit integer default 20, p_now timestamptz default now(), p_provinces text[] default array['ON'])
+-- where the licence in use was issued: a province (ON), a state (US-FL; US for the others), null for another country or when it was not read.
+-- The place printed with this number, else the one on the driver's record when the record has this number
+create function app.licence_place(p_driver uuid, p_num text) returns text
+language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select case when x.land = 'US' or x.land is null and upper(btrim(x.issuer)) = 'FLORIDA' then case when upper(btrim(x.issuer)) in ('FL', 'FLORIDA') then 'US-FL' else 'US' end
+              when coalesce(x.land, 'CA') = 'CA' then app.licence_issuer_province(x.issuer) end
+    from (select r.issuer, case when nullif(btrim(r.country), '') is null then null when upper(btrim(r.country)) in ('CA', 'CAN', 'CANADA') then 'CA'
+                                when regexp_replace(upper(r.country), '[^A-Z]', '', 'g') in ('US', 'USA', 'UNITEDSTATES', 'UNITEDSTATESOFAMERICA') then 'US' else 'OTHER' end as land
+            from (select z.* from (select l.issuer, l.country, 1 as n, (l.source = 'barcode') as bar, l.created_at from licence_reads l
+                                    where l.driver_id = p_driver and l.issuer is not null and regexp_replace(upper(l.licence_number), '[^A-Z0-9]', '', 'g') = p_num
+                                  union all
+                                  select d.licence_issuer, null, 2, false, null from drivers d
+                                    where d.id = p_driver and d.licence_issuer is not null and regexp_replace(upper(d.licence_number), '[^A-Z0-9]', '', 'g') = p_num) z
+                   order by z.n, z.bar desc, z.created_at desc limit 1) r) x
+$$;
+-- the places a connected service can check. A new one is added here and in web/src/integrations
+create function app.licence_places_checked() returns text[] language sql immutable as $$ select array['ON', 'US-FL'] $$;
+
+create function app.licence_province_due(p_limit integer default 20, p_now timestamptz default now(), p_provinces text[] default app.licence_places_checked())
 returns table (booking_id uuid, driver_id uuid, licence_number text, province text, pickup_at timestamptz)
 language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
   select q.booking_id, q.driver_id, q.licence_number, q.province, q.pickup_at from (
@@ -63,11 +83,7 @@ language sql stable security definer set search_path to 'public', 'app', 'pg_tem
       from bookings b
       join booking_drivers d on d.booking_id = b.id and d.driver_id is not null
       cross join lateral (select app.licence_number_in_use(b.id, d.driver_id) as num) k
-      -- the province printed with this number, else the one on the driver's record when the record has this number
-      cross join lateral (select app.licence_issuer_province(coalesce(
-        (select case when l.country is null or upper(btrim(l.country)) in ('CA', 'CAN', 'CANADA') then l.issuer else 'OTHER' end from licence_reads l where l.driver_id = d.driver_id and l.issuer is not null
-            and regexp_replace(upper(l.licence_number), '[^A-Z0-9]', '', 'g') = k.num order by (l.source = 'barcode') desc, l.created_at desc limit 1),
-        (select r.licence_issuer from drivers r where r.id = d.driver_id and regexp_replace(upper(r.licence_number), '[^A-Z0-9]', '', 'g') = k.num))) as province) i
+      cross join lateral (select app.licence_place(d.driver_id, k.num) as province) i
       left join lateral (select c.result, c.checked_at from licence_province_checks c where c.driver_id = d.driver_id and c.licence_number = k.num
                           order by c.checked_at desc limit 1) a on true
       left join lateral (select greatest((select max(l.created_at) from licence_reads l where l.driver_id = d.driver_id),
@@ -94,10 +110,10 @@ declare
   r record;
   n integer := 0;
 begin
-  create temp table if not exists licence_confirm_open (booking_id uuid, driver_id uuid, result text, words text, source text, checked_at timestamptz) on commit drop;
+  create temp table if not exists licence_confirm_open (booking_id uuid, driver_id uuid, result text, words text, source text, checked_at timestamptz, office text) on commit drop;
   truncate licence_confirm_open;
   insert into licence_confirm_open
-    select b.id, d.driver_id, c.result, c.reference, c.source, c.checked_at
+    select b.id, d.driver_id, c.result, c.reference, c.source, c.checked_at, case app.licence_place(d.driver_id, c.licence_number) when 'US-FL' then 'Florida' else 'Ontario' end
       from (select distinct x.driver_id from licence_province_checks x where not x.counts and x.result <> 'failed') x
       join booking_drivers d on d.driver_id = x.driver_id
       join bookings b on b.id = d.booking_id and b.status::text in ('pending_payment', 'confirmed') and b.handed_over_at is null and not coalesce(b.is_placeholder, false)
@@ -113,15 +129,36 @@ begin
               and not exists (select 1 from tasks t where t.task_type = 'licence_province_confirm' and t.dedupe_key like '%:' || o.driver_id
                                 and (t.status in ('open', 'in_progress', 'waiting') or t.created_at >= o.checked_at and coalesce(t.completion_note, '') not like 'Settled: the licence is valid or changed,%'))
             order by o.driver_id, b.pickup_at loop
-    perform app.raise_task(p_type => 'licence_province_confirm', p_title => format('%s: look this licence up on Ontario''s page', r.booking_number),
-      p_detail => format('%s answered: %s. Driver: %s. Pickup %s. We are still comparing %s with Ontario, so this holds nothing yet. A person looks up the number of the licence on Ontario''s free page (ontario.ca, "check the status of a driver''s licence"). Not valid there too: this driver does not take the car, and an Admin is told. Valid there: write that here, and the booking goes on. Say nothing to the renter before that.',
+    perform app.raise_task(p_type => 'licence_province_confirm', p_title => format('%s: look this licence up on %s''s page', r.booking_number, r.office),
+      p_detail => format('%s answered: %s. Driver: %s. Pickup %s. We are still comparing %s with %s, so this holds nothing yet. A person looks up the number of the licence on %s''s free page for the status of a driver''s licence. Not valid there too: this driver does not take the car, and an Admin is told. Valid there: write that here, and the booking goes on. Say nothing to the renter before that.',
         r.source, case r.result when 'not_valid' then 'not valid' when 'interlock' then 'only with an ignition interlock' when 'not_found' then 'no such licence' else 'something we do not know: ' || coalesce(r.words, 'nothing') end,
-        coalesce(r.full_name, 'the driver'), app.fmt_at(r.pickup_at), r.source),
+        coalesce(r.full_name, 'the driver'), app.fmt_at(r.pickup_at), r.source, r.office, r.office),
       p_booking => r.booking_id, p_vehicle => r.vehicle_id, p_renter => r.renter_id, p_due_at => r.pickup_at, p_dedupe => 'licence_province_confirm:' || r.booking_id || ':' || r.driver_id);
     n := n + 1;
   end loop;
   return n;
 end $$;
+
+-- no answer that counts yet: staff read so in plain words. The line is neither a pass nor a flag: it holds nothing and the normal review goes on
+create function app.licence_province_unchecked(p_booking uuid, p_driver uuid) returns text
+language sql stable security definer set search_path to 'public', 'app', 'pg_temp' as $$
+  select case when c.result in ('valid', 'not_valid', 'interlock', 'not_found') and not c.counts then 'a person looks it up first'
+              when c.result = 'unclear' then 'the answer was not clear'
+              when p.place = any (app.licence_places_checked()) then 'no answer yet'
+              else 'there is no check for the place that issued it yet' end
+    from (select app.licence_number_in_use(p_booking, p_driver) as num) k
+    cross join lateral (select app.licence_place(p_driver, k.num) as place) p
+    left join lateral (select x.result, x.counts from licence_province_checks x where x.driver_id = p_driver and x.licence_number = k.num and x.result <> 'failed' order by x.checked_at desc limit 1) c on true
+   where k.num is not null
+$$;
+select pg_temp.patch_fn('app.licence_checks(uuid, uuid)', $o$'asked ' || app.fmt_at((app.licence_province_last(p_booking, p_driver)).checked_at));
+$o$, $n$'asked ' || app.fmt_at((app.licence_province_last(p_booking, p_driver)).checked_at));
+  elsif app.licence_province_unchecked(p_booking, p_driver) is not null then   -- 8028
+    v := v || jsonb_build_object('key', 'province', 'label', 'Not checked with the province', 'ok', null, 'detail', app.licence_province_unchecked(p_booking, p_driver));
+$n$);
+-- and it never stands in the way of an approval
+select pg_temp.patch_fn('app.licence_all_pass(jsonb)', $o$(c ->> 'ok') is distinct from 'true'$o$, $n$(c ->> 'ok') is distinct from 'true' and not (c ->> 'key' = 'province' and c ->> 'ok' is null)$n$);
+select pg_temp.patch_fn('app.id_review_reasons(uuid, uuid, uuid, uuid)', $o$(x ->> 'ok') is distinct from 'true' loop$o$, $n$(x ->> 'ok') is distinct from 'true' and not (x ->> 'key' = 'province' and x ->> 'ok' is null) loop$n$);
 
 -- the job's claim: each licence is written down as asked before it is sent, so a crash or a second run never pays twice
 create function public.server_licence_province_claim(p_source text, p_limit integer default 5) returns jsonb
@@ -179,8 +216,8 @@ select pg_temp.patch_fn('app.licence_reads_purge()', $o$    delete from licence_
        and not exists (select 1 from licence_reads k where k.driver_id = c.driver_id and k.document_id is distinct from new.id);
     delete from licence_reads where document_id = new.id;$n$);
 insert into public.task_rules (task_type, queue, title, priority, due_kind, auto_close, auto_close_note, admin_only) values
-  ('licence_province_confirm', 'fleet', 'Look a licence up on Ontario''s page', 'urgent', 'none', 'person', 'Only a person can read Ontario''s page: it refuses automated use. Closed by itself when the licence is valid or the booking ended', null),
+  ('licence_province_confirm', 'fleet', 'Look a licence up on the page of its licence office', 'urgent', 'none', 'person', 'Only a person can read that page: Ontario''s refuses automated use. Closed by itself when the licence is valid or the booking ended', null),
   ('licence_service_down', 'admin', 'Licences are not checked with the province', 'high', 'none', 'expires', 'The next answer of the service closes it', 'only the owner can renew the key or add credits');
 
-revoke all on function app.licence_issuer_province(text), app.licence_province_trusted(text), app.licence_province_confirm_sweep(), app.licence_province_due(integer, timestamptz, text[]), public.server_licence_province_claim(text, integer), public.server_licence_province_answer(jsonb) from public, anon, authenticated;
-grant execute on function app.licence_issuer_province(text), app.licence_province_trusted(text), app.licence_province_confirm_sweep(), app.licence_province_due(integer, timestamptz, text[]), public.server_licence_province_claim(text, integer), public.server_licence_province_answer(jsonb) to service_role;
+revoke all on function app.licence_issuer_province(text), app.licence_province_trusted(text), app.licence_place(uuid, text), app.licence_places_checked(), app.licence_province_unchecked(uuid, uuid), app.licence_province_confirm_sweep(), app.licence_province_due(integer, timestamptz, text[]), public.server_licence_province_claim(text, integer), public.server_licence_province_answer(jsonb) from public, anon, authenticated;
+grant execute on function app.licence_issuer_province(text), app.licence_province_trusted(text), app.licence_place(uuid, text), app.licence_places_checked(), app.licence_province_unchecked(uuid, uuid), app.licence_province_confirm_sweep(), app.licence_province_due(integer, timestamptz, text[]), public.server_licence_province_claim(text, integer), public.server_licence_province_answer(jsonb) to service_role;

@@ -21,9 +21,9 @@ export const LicenceChecks: ClientComp<{ read?: LicenceRead | null; checks?: Lic
         <Text style={[type.small, { marginBottom: space.sm }]}>Read from the {read.source === 'barcode' ? 'back’s barcode' : 'photo'}: {[read.full_name, read.date_of_birth && `born ${read.date_of_birth}`, read.licence_number,
           read.licence_class && `class ${read.licence_class}`, read.expires_on && `expires ${read.expires_on}`, read.issuer].filter(Boolean).join(' · ')}</Text>) : null}
       <View style={{ gap: space.sm }}>
-        {checks.filter((c) => c.ok !== null).map((c) => (
+        {checks.filter((c) => c.ok !== null || c.key === 'province').map((c) => (
           <View key={c.key} testID={`licence-check-${c.key}`} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
-            <Badge label={c.ok ? 'Pass' : 'Flag'} tone={c.ok ? 'muted' : 'red'} />
+            <Badge label={c.ok === null ? 'Not checked' : c.ok ? 'Pass' : 'Flag'} tone={c.ok === false ? 'red' : 'muted'} />
             <Text style={[type.body, { flex: 1 }]}>{c.label}{c.detail ? `: ${c.detail}` : ''}</Text>
           </View>))}
       </View>

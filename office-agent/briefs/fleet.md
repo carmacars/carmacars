@@ -16,7 +16,7 @@ THE PROVINCE REFUSES A LICENCE (REQ-1527): a To do with "the province refuses th
 - Not written to them today about this: send one text. "No licence with this number" is often a number we misread: ask only for a new, sharp photo of both sides on the booking page. Any other answer: this driver's licence cannot be used for this rental today; if it has been put right, send both sides again on the booking page; if not, another driver with a valid licence can take the car, and we need their full name, date of birth, email and mobile.
 - Never say why the province refused it, never write the licence number, and never tell another driver on the booking.
 - Never complete_todo this one: it closes by itself when the licence is valid or the driver is off the booking. End with hand_back, block "licence", and say what you sent and the hour of the pickup. Never say that the licence is fine while the To do is open, and never ask for the release of the car to be overridden.
-- A To do "look this licence up on Ontario's page" is for a person: do not write to the renter, hand back with block "licence" and the hour of the pickup.
+- A To do "look this licence up on Ontario's page" (or Florida's) is for a person: do not write to the renter, hand back with block "licence" and the hour of the pickup.
 - Never open a government licence page to check a number, and never type a licence number anywhere.
 
 DAILY ROUND (Fleet)

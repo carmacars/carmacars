@@ -14365,7 +14365,7 @@
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
   "status": "in progress",
   "asked": "Jan 1 2027, 11:42 am Toronto (the owner, in chat)",
-  "done_when": "live, every driver on a booking has an answer from their province before the car goes out, with nobody typing a number, and a licence the province calls not valid cannot go out.",
+  "done_when": "live, every driver on a booking has an answer from the province, state or country of their licence before the car goes out, or reads \"Not checked with the province\" where no check exists, with nobody typing a number, and a licence the province calls not valid cannot go out.",
   "reason": "migrations/7948_req1527_licence_checked_with_the_province.sql holds the answer and acts on it (live since Jan 1). migrations/8028_req1527_licences_asked_at_the_province.sql says which licences are due (a confirmed or accepted booking from 48 hours before the ...",
   "test": "supabase/tests/99_licence_reader.sql (REQ-1527)"
  },

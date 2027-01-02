@@ -16,9 +16,9 @@ export function LicenceChecks({ read, checks }: { read?: LicenceRead | null; che
         <p className="small">Read from the {read.source === 'barcode' ? 'back’s barcode' : 'photo'}: {[read.full_name, read.date_of_birth && `born ${read.date_of_birth}`, read.licence_number,
           read.licence_class && `class ${read.licence_class}`, read.expires_on && `expires ${read.expires_on}`, read.issuer].filter(Boolean).join(' · ')}</p>)}
       <ul className="lc-lines">
-        {checks.filter((c) => c.ok !== null).map((c) => (
-          <li key={c.key} className={c.ok ? 'is-pass' : 'is-flag'} data-testid={`licence-check-${c.key}`} data-ok={c.ok ? 'pass' : 'flag'}>
-            <span className={`badge ${c.ok ? 'badge--outline' : 'badge--red'}`}>{c.ok ? 'Pass' : 'Flag'}</span> {c.label}{c.detail ? `: ${c.detail}` : ''}
+        {checks.filter((c) => c.ok !== null || c.key === 'province').map((c) => (
+          <li key={c.key} className={c.ok === false ? 'is-flag' : 'is-pass'} data-testid={`licence-check-${c.key}`} data-ok={c.ok === null ? 'not checked' : c.ok ? 'pass' : 'flag'}>
+            <span className={`badge ${c.ok === null ? 'badge--grey' : c.ok ? 'badge--outline' : 'badge--red'}`}>{c.ok === null ? 'Not checked' : c.ok ? 'Pass' : 'Flag'}</span> {c.label}{c.detail ? `: ${c.detail}` : ''}
           </li>))}
       </ul>
     </div>

@@ -764,11 +764,14 @@ alter table bookings enable trigger user;
 -- ================================================================ REQ-1527 (7948): the province's answer
 create function test.lic_prov(p_n text, p_result text, p_number text default 'I1234-56789-00505') returns text language sql volatile as $$
   select public.server_licence_province_record(jsonb_build_object('booking_id', test.id('booking:' || p_n), 'driver_id', test.id('driver:' || p_n), 'licence_number', p_number, 'result', p_result, 'source', 'test service')) ->> 'held' $$;
+create function test.lic_line(p_booking text, p_driver text) returns text language sql volatile as $$
+  select (c ->> 'label') || case when c ->> 'ok' is null then ', not a pass or a flag' else ', ' || (c ->> 'ok') end || ': ' || (c ->> 'detail')
+    from jsonb_array_elements(app.licence_checks(test.id('booking:' || p_booking), test.id('driver:' || p_driver))) c where c ->> 'key' = 'province' $$;
 create function test.lic_code(p_n text) returns text language sql volatile as $$
   select coalesce(app.licence_issue(test.id('booking:' || p_n), test.id('driver:' || p_n)) ->> 'code', 'none') $$;
 update program_settings set licence_auto_approve = false;
 select test.lic_id('LPV');
-select test.eq('REQ-1527: nobody asked yet: nothing waits and no line is shown', test.lic_code('LPV') || '/' || coalesce(test.lic_check('LPV', 'LPV', 'province'), 'no line'), 'none/no line');
+select test.eq('REQ-1527: nobody asked yet: nothing waits, staff read that it is not checked', test.lic_code('LPV') || '/' || test.lic_line('LPV', 'LPV'), 'none/Not checked with the province, not a pass or a flag: no answer yet');
 select test.ok('REQ-1527: nor the release of the car', app.licence_province_why(test.id('booking:LPV'), test.id('driver:LPV')) is null);
 create temp table lic_held (held text);
 insert into lic_held select test.lic_prov('LPV', 'valid');   -- its own statement: a stable function does not see a row added in the same one
@@ -859,7 +862,13 @@ select test.eq('REQ-1527: a Dutch licence is not taken for Newfoundland', test.l
 update licence_reads set issuer = 'Québec', country = 'Canada' where booking_id = test.id('booking:LPD');
 select test.eq('REQ-1527: another province is named as it is', split_part(test.lic_due('LPD'), '/', 1), 'QC');
 select test.ok('REQ-1527: but not sent while the service does not cover it', not exists (select 1 from app.licence_province_due(100) where driver_id = test.id('driver:LPD')));
-update licence_reads set issuer = 'ON' where booking_id = test.id('booking:LPD');
+select test.ok('REQ-1527: it says so in plain words and never stands in the way of an approval', test.lic_line('LPD', 'LPD') = 'Not checked with the province, not a pass or a flag: there is no check for the place that issued it yet'
+  and app.licence_all_pass('[{"key": "age", "ok": true}, {"key": "province", "ok": null}]') and not app.licence_all_pass('[{"key": "age", "ok": null}, {"key": "province", "ok": true}]') and not app.licence_all_pass('[{"key": "age", "ok": true}, {"key": "province", "ok": false}]'));
+update licence_reads set issuer = 'FL', country = 'USA' where booking_id = test.id('booking:LPD');
+select test.eq('REQ-1527: a Florida licence goes to Florida''s check', (select province from app.licence_province_due(100) where driver_id = test.id('driver:LPD')), 'US-FL');
+update licence_reads set issuer = 'NY' where booking_id = test.id('booking:LPD');
+select test.ok('REQ-1527: a state with no check is not sent anywhere', not exists (select 1 from app.licence_province_due(100) where driver_id = test.id('driver:LPD')));
+update licence_reads set issuer = 'ON', country = 'CAN' where booking_id = test.id('booking:LPD');
 -- a new photo is being read: wait for the other side
 update licence_reads set created_at = now() - interval '1 minute' where booking_id = test.id('booking:LPD') and side = 'licence_back';
 select test.eq('REQ-1527: not while the photos are coming in', test.lic_due('LPD'), 'no');
