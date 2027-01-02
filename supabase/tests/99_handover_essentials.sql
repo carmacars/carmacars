@@ -29,11 +29,16 @@ select test.ok('on by default: by text, the task at 18:00', (select essentials_r
 select test.eq('two days before: nothing yet', app.essentials_sweep(test.he_at('2027-03-09 12:00')) ->> 'texts', '0');
 -- the day before at 9: too early for a text
 select test.eq('the day before, 9:00: not yet', app.essentials_sweep(test.he_at('2027-03-10 09:00')) ->> 'texts', '0');
+-- 8036 (REQ-1478): the renter before still has this car: the reminder names the day and not the time
+select test.mk_renter('he_late');
+select test.mk_booking('CC-HE0', 'HEA', 'he_late', '2027-03-06 10:00', '2027-03-10 08:00', 'on_rent');
 create temp table he as select app.essentials_sweep(test.he_at('2027-03-10 10:30')) v;
 select test.eq('the day before, 10:30: the renter texted, the one with no mobile emailed', (select (v ->> 'texts') || '/' || (v ->> 'emails') from he), '1/1');
 select test.ok('the text names the licence and the agreement, and the booking link', exists (select 1 from phone_outbox p where p.booking_id = test.id('booking:CC-HE1') and p.sms_kind = 'essentials'
   and p.body like '%upload your driver''s licence%' and p.body like '%sign the rental agreement%' and p.body like '%/account/bookings/CC-HE1'));
 select test.ok('the email for the renter with no mobile', exists (select 1 from messages m where m.booking_id = test.id('booking:CC-HE2') and m.subject like 'Before your pickup%'));
+select test.ok('REQ-1478: the time only when the car is back', (select p.body like '%pickup tomorrow%' and p.body !~* '10:?0?0? ?a\.?m' from phone_outbox p where p.booking_id = test.id('booking:CC-HE1') and p.sms_kind = 'essentials')
+  and (select m.body ~* ' at 3(:00)? ?p\.?m' from messages m where m.booking_id = test.id('booking:CC-HE2') and m.subject like 'Before your pickup%'));
 select test.eq('once a day: the next run sends nothing', (select (v ->> 'texts') || '/' || (v ->> 'emails') from (select app.essentials_sweep(test.he_at('2027-03-10 11:00')) v) x), '0/0');
 select test.eq('no staff task before the evening', (select count(*) from tasks where booking_id = test.id('booking:CC-HE1') and task_type = 'handover_essentials'), 0::bigint);
 

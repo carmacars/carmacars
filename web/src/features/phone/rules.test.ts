@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { draftReply, summarizeCall } from './rules.ts';
+import { plainWords } from '../api-access/plain-words.mjs';
 import { dress, planReply, topicOf, withAnswer, type MissedCall } from './missed-reply.ts';
 
 // REQ-835: staff-facing call summaries and reply drafts come from plain rules, never invent a price or promise.
@@ -31,6 +32,16 @@ test('missed call: a renter with a pickup today who says they paid gets their bo
   assert.equal(r.answer, "Hi Sample, it's CarmaCars. Sorry we missed your call. Is it about the Toyota RAV4?");
   for (const v of ['where do I pick it up', 'my payment did not go through', 'this is terrible', null]) for (const status of ['requested', 'confirmed', 'on_rent'])
     assert.doesNotMatch(planReply(missed(v, { booking: { ...bk, status } })).answer!, /CC-\d|assistant|get back to you|call you/i, `REQ-1462: ${v}`);
+});
+test('REQ-1478: while the renter before still has the car, no reply states the pickup time, a refund, or that nobody is there', () => {
+  const late = { ...bk, car_out: true };
+  for (const v of [null, 'where do I pick it up', 'I am here and nobody is here', 'I paid the deposit', 'I will be running late', 'Hello it is me', 'I want to rent it longer, is it available'] as const) {
+    const a = planReply(missed(v, { booking: late })).answer!;
+    assert.match(a, /Your Toyota RAV4 pickup is on\. We'll write to you as soon as the car is ready\./, String(v));
+    assert.doesNotMatch(a, /3:00|Dec 24|refund|credit|nobody|no one/i, String(v));
+    assert.equal(plainWords(a), null, a);
+  }
+  assert.match(planReply(missed(null, { booking: bk })).answer!, /pickup is Thu Dec 24 at 3:00 pm/, 'the car is here: the time is stated');
 });
 test('missed call: an insurance company and a sales call get no message; the insurer goes to a person', () => {
   for (const v of ['Hi this is Jane, an adjuster with Example Mutual', 'My name is Sam calling from Example Insurance about a claim', 'This is the claims department']) {

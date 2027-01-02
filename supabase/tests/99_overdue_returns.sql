@@ -773,6 +773,26 @@ select test.ok('not back: the booking an agent reads shows it on both sides',
 select test.ok('not back: the message check knows both renters',
   (select (n -> 'cars_out' = '["OR-NEXT"]') = (app.car_still_out(test.id('booking:OR-NEXT')) is not null) and not (n ->> 'holds_next')::boolean and (o ->> 'holds_next')::boolean = (app.next_renter_of(test.id('booking:OR-OUT')) is not null)
      from public.server_message_facts(jsonb_build_object('convo', 'r:' || test.id('renter:or_next'))) n, public.server_message_facts(jsonb_build_object('convo', 'r:' || test.id('renter:or_r'))) o));
+-- 8036: the texts the site writes by itself ask the same: a missed call four minutes before the pickup was told its time (Jan 1 2027)
+create table or_cfg as select id, auto_reply_sms r, auto_reply_quiet_from_hour f, auto_reply_quiet_until_hour u, phone_enabled e from program_settings;
+update program_settings set auto_reply_sms = true, auto_reply_quiet_from_hour = 0, auto_reply_quiet_until_hour = 0, phone_enabled = true where id is not null;
+insert into phone_threads (number, match_kind, renter_id) values ('+14165550187', 'renter', test.id('renter:or_next')) on conflict (number) do update set renter_id = excluded.renter_id, match_kind = 'renter';
+create function test.or_missed(p_id text) returns jsonb language plpgsql as $$ declare v jsonb; begin
+  delete from missed_call_replies where thread_id = (select id from phone_threads where number = '+14165550187');
+  perform app.server_phone_event(jsonb_build_object('event_id', p_id, 'type', 'call.missed', 'call_id', p_id, 'quo_id', p_id, 'direction', 'in', 'their_number', '+14165550187', 'status', 'missed', 'at', now() - interval '1 minute', 'missed', true));
+  update missed_call_replies set due_at = now() where activity_id = (select id from phone_activity where quo_id = p_id);
+  select e -> 'booking' into v from jsonb_array_elements(public.server_missed_call_due(50)) e where e ->> 'id' = (select id::text from phone_activity where quo_id = p_id);
+  return v;
+end $$;
+-- the same answers, with the car out and then back: the missed-call reply, the answer about their booking, a text that waited for the morning, a text copy
+create function test.or_texts(p_id text) returns text language sql as $$
+  select concat_ws('/', test.or_missed(p_id) ->> 'car_out', app.own_booking_facts('sms', '+14165550187') ->> 'car_out',
+    coalesce(app.text_drop_reason(jsonb_populate_record(null::phone_outbox, jsonb_build_object('id', gen_random_uuid(), 'kind', 'auto_reply', 'to_number', '+14165550187', 'body', 'Your pickup is ' || app.phone_when(b.pickup_at) || '.'))), 'goes'),
+    app.phone_sms_vars(b.id) ->> 'pickup' = app.phone_when(b.pickup_at), nullif(app.pickup_time_said(b.id), '') is not null)
+    from bookings b where b.id = test.id('booking:OR-NEXT') $$;
+select test.eq('not back (8036): no automatic text states the pickup time, and one that waited with it is not sent', test.or_texts('ACor8036a'),
+  'true/true/not sent: it states a pickup time and the car is not back/f/f');
+select test.eq('not back (8036): a text that leaves the time out goes', app.text_drop_reason(jsonb_populate_record(null::phone_outbox, jsonb_build_object('id', gen_random_uuid(), 'kind', 'auto_reply', 'to_number', '+14165550187', 'body', 'Your pickup is on.'))), null);
 select app.notify_reminders_pre0970(test.or_noon());
 select test.ok('not back: no email says that the car is ready',
   not exists (select 1 from app_events where entity_id = test.id('booking:OR-NEXT') and code in ('renter_pickup_soon', 'renter_booking_reminder')));
@@ -838,6 +858,8 @@ select app.next_renter_waits_sweep(test.or_noon());
 select test.ok('back: nobody waits and the To do closes',
   app.car_still_out(test.id('booking:OR-NEXT'), test.or_noon()) is null
   and not exists (select 1 from tasks where booking_id = test.id('booking:OR-NEXT') and task_type = 'next_renter_waits' and status = 'open'));
+select test.eq('back (8036): then the time is stated again', test.or_texts('ACor8036b'), 'false/false/goes/t/t');
+update program_settings s set auto_reply_sms = x.r, auto_reply_quiet_from_hour = x.f, auto_reply_quiet_until_hour = x.u, phone_enabled = x.e from or_cfg x where s.id = x.id;
 select app.job_presumed_out(test.or_noon() + interval '4 hours');
 select test.ok('back (7893): then the pickup is asked for as always',
   exists (select 1 from tasks where booking_id = test.id('booking:OR-NEXT') and task_type = 'pickup_unrecorded'));
