@@ -54,3 +54,5 @@ cs: signed in
 05:34:06 cs 2/12 /s?path=%2Fstaff
 05:35:48 cs 3/12 /s?path=%2Fstaff%2Fmessages
   FAIL cs /s?path=%2Fstaff%2Fmessages: the page behind a conversation is not read again
+05:37:42 cs 4/12 /s?path=%2Fstaff%2Fbookings
+05:39:35 cs 5/12 /s?path=%2Fstaff%2Fbookings%2FS-00001
