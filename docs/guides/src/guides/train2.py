@@ -77,17 +77,17 @@ def va(g):
               blurb='Find a car, the Whose car filter, and offers on partner cars.')
     g.task('Find a car')
     g.steps([
-        f'Open {B("Find a car")} and type nothing. The list shows the cars, free for the dates when you choose dates.',
+        f'Open {B("Find a car")} and type nothing. The list shows the cars, available for the dates when you choose dates.',
         f'Filter by {B("All cars")}, {B("Our own")}, {B("01 Motors")} or {B("Other partners")}.',
         f'Press {B("Send an offer")} on a car. The offer screen has a {B("Whose car")} filter too.',
     ])
     g.task('Partner cars')
     g.bullets([
         'A partner car may have no year yet. You can still send the offer: the offer, the renter\'s request page and the agreement name the car without the year until staff confirm it.',
-        f'While 01 Motors has no partner ID on file, a request or offer for its car shows {B("Check with 01 Motors first")}, with four steps. Follow them to see if the car is free. The steps stop when the ID is saved.',
+        f'While 01 Motors has no partner ID on file, a request or offer for its car shows {B("Check with 01 Motors first")}, with four steps. Follow them to see if the car is available. The steps stop when the ID is saved.',
         'Sauga City Rentals is a partner too. A car with no price on its site shows "price on request": set the price on the offer.',
     ])
-    g.tip('Partner cars are not ours: never promise one before the partner confirms it is free.')
+    g.tip('Partner cars are not ours: never promise one before the partner confirms it is available.')
 
     g.chapter('Finance: tickets, 407 and reimbursements',
               'One place to find every ticket and 407 charge, and to say what a reimbursement is for.',

@@ -12,7 +12,6 @@
  "app/book/sent/[number].tsx|size|20": 1,
  "app/chat.tsx|size|14": 1,
  "app/chat.tsx|size|16": 1,
- "app/field/job/[id].tsx|size|18": 1,
  "app/investor/deck.tsx|size|11": 1,
  "app/investor/deck.tsx|size|15": 1,
  "app/link/partner/[id]/[key].tsx|size|12": 1,

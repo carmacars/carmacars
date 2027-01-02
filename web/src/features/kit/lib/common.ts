@@ -38,7 +38,7 @@ export const COMMON: Record<string, Bank> = {
   'c.book.offer': [
     'A person checks the request and sends you an offer with the full price.',
     'We review it and reply with an offer that shows the whole price, delivery included when you asked for it.',
-    'Someone on our team confirms the car is free for those dates and sends you an offer with every charge listed.',
+    'Someone on our team confirms the car is available for those dates and sends you an offer with every charge listed.',
     'You then get an offer from us with the car, the dates and the total before tax.',
     'We confirm the details and send an offer. It lists the rental, any delivery and any add-ons.',
     'Our team answers with an offer: the confirmed car, the dates and the full price.',
@@ -49,7 +49,7 @@ export const COMMON: Record<string, Bank> = {
     'We check the calendar and your details, then send you an offer with the total.',
     'You receive an offer with the price, the deposit and what is included.',
     'We reply with an offer for the car and the dates, priced in full.',
-    'If the car is free, you get an offer with the full price; if not, we suggest another car.',
+    'If the car is available, you get an offer with the full price; if not, we suggest another car.',
     'Then we send an offer. The offer shows the price before {{hst}} HST and the deposit.',
     'Our reply is an offer that lists the rate, the kilometres included and any delivery fee.',
     'The offer comes from a person, not a robot, and it carries the full price.',
@@ -80,8 +80,8 @@ export const COMMON: Record<string, Bank> = {
     'Requests need at least {{notice}} of notice before the pickup time.',
     'Leave at least {{notice}} between your request and the pickup.',
     'The shortest notice we accept before a pickup is {{notice}}.',
-    'A pickup can be as soon as {{notice}} after your request, when the car is free.',
-    'With {{notice}} of notice or more, a same-day pickup can work when the car is free.'
+    'A pickup can be as soon as {{notice}} after your request, when the car is available.',
+    'With {{notice}} of notice or more, a same-day pickup can work when the car is available.'
   ],
   'c.book.calendar': [
     'Each car has its own page with its photos, its rates and its calendar.',

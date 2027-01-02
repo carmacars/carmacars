@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { color, motion, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Card, Field, Notice, Small, useReducedMotion } from '@/ui/kit';
-import { Nodes } from '@/ui/screen/render';
-import { nodesOf } from '@/ui/screen/registry';
 import type { ClientComp } from '../types';
 import { finishWhenSent, forgetGroup, NOT_KEPT, picking, queueFile, queuePhoto, saveOf, useGroup, useSaved } from '@/photo-queue';
 import type { UploadFile } from '@/api/client';
@@ -21,7 +19,7 @@ interface Checklist { steps: Step[]; answers: Record<string, Answer>; missing: s
 interface Job { job: { id: string }; shots: Array<{ seq: number; shot: string }>; report: { photos: Array<{ shot: string }> } | null; checklist: Checklist }
 const nice = (s: string) => s.replace(/_/g, ' ');
 
-export const JobChecklist: ClientComp<{ j: Job; listing?: unknown }> = ({ p: { j, listing }, ctx }) => {
+export const JobChecklist: ClientComp<{ j: Job; listing?: ReactNode }> = ({ p: { j, listing }, ctx }) => {
   const c = j.checklist;
   const jobId = j.job.id;
   const { act } = useField();
@@ -129,7 +127,7 @@ export const JobChecklist: ClientComp<{ j: Job; listing?: unknown }> = ({ p: { j
       case 'reshoot':
         return <View>{(c.reshoot?.shots ?? []).map((x) => shotRow(x.shot, nice(x.shot), x.done, x.guide, () => void shot(x.seq, x.shot, true), `ck-reshoot-${x.shot}`, tagged(`reshoot:${x.shot}`).length > 0))}</View>;
       case 'listing':
-        return listing ? <Nodes nodes={nodesOf(listing)} /> : null;
+        return listing ?? null; // drawn by the page already
       default:
         return null;
     }

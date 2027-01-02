@@ -114,7 +114,7 @@ def build():
 
     # ---------------------------------------------------------------- 3
     g.chapter('Bookings and your own use',
-              'See every booking in your cars on a calendar, and book a car for yourself when it is free.',
+              'See every booking in your cars on a calendar, and book a car for yourself when it is available.',
               blurb='The bookings calendar and booking your own car.')
     g.task('See your bookings')
     g.steps([

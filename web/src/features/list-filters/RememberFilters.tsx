@@ -45,6 +45,8 @@ export function RememberFilters({ id, names, kept = [] }: { id: string; names: s
         localStorage.setItem(key, JSON.stringify(Object.fromEntries(mine.map((n) => [n, sp.get(n)]))));
         return;
       }
+      // REQ-1559: a link to one record (an alert's ?task=, ?invoice=) shows that record: a remembered filter would hide it
+      if ([...sp.entries()].some(([k, v]) => !names.includes(k) && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(v))) return;
       const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as Record<string, string> | null;
       if (saved && Object.keys(saved).length) {
         const q = new URLSearchParams(sp.toString());

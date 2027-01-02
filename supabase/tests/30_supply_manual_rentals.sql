@@ -106,7 +106,7 @@ select test.eq('added: the cleaning turnaround after it', (select count(*) from 
 -- the calendar: a clash is refused, an Admin may add over it with a reason
 select test.throws('clash: the car is not free (the turnaround included)',
   format($$select app.manual_rental_create(%L, test.smr(%L, interval '5 days 1 hour', interval '6 days', '{"payment": {"mode": "unpaid"}}'))$$, test.id('sm_admin'), test.smv('company_car')),
-  'not free for these dates');
+  'not available for these dates');
 select test.throws('clash: customer service never adds over a clash',
   format($$select app.manual_rental_create(%L, test.smr(%L, interval '3 days', interval '4 days', '{"clash_reason": "VIP", "payment": {"mode": "link"}}'))$$, test.id('sm_cs'), test.smv('company_car')),
   'ask an Admin to add it over the clash');

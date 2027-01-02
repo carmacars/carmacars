@@ -25,7 +25,8 @@ async function duo(udid) {
   return {
     start: start(udid), first: 'folded', rail: true,
     poses: {
-      folded: async () => { if (open) ctl('close'); open = false; ctl('rotate', 'portrait'); },
+      // a page full of photos folds later than the tool waits on a busy Mac (Cars, each run): the app was fine seconds after
+      folded: async () => { if (open) try { ctl('close'); } catch (e) { if (!/cover screen did not become active/.test(String(e.message))) throw e; await sleep(10000); ctl('close'); } open = false; ctl('rotate', 'portrait'); },
       open: async () => { if (!open) ctl('open'); open = true; ctl('rotate', 'landscape'); },
       'open-turned': async () => { if (!open) ctl('open'); open = true; ctl('rotate', 'portrait'); }
     },

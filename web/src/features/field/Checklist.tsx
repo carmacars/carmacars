@@ -20,7 +20,7 @@ import { ShotCamera } from './ShotCamera';
 import type { FieldJob } from './types';
 import { depositAutoText } from '@/features/money/deposit-auto-text';
 import { money } from '@/lib/format';
-import { dayWords, oneLine } from './format';
+import { closeupSeq, dayWords, nextDamage, oneLine } from './format';
 import { VIDEO_TAG, mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded, type Part } from './one-screen';
 import { LateReturnChoice } from '@/features/handover/LateReturnChoice';
 import { RETURN_SURE, isReturnDoubt } from '@/features/handover/skip';
@@ -207,7 +207,7 @@ function ChecklistScreen({ j, back = '/staff/field', backLabel = 'Back to my job
         ...(where.current ? { latitude: String(where.current.latitude), longitude: String(where.current.longitude) } : {}) });
     }
   };
-  const closeupsMissing = damages.filter((d) => d.is_new && !damageSeqs(damages).some(([l, s]) => l === d.label && has(s)));
+  const closeupsMissing = damages.filter((d) => d.is_new && !has(closeupSeq(d.label)));
   // r48 FE (3190): a return that is not clean needs the guided photos and a description before it completes
   const cleanPhotos = CLEAN_SHOTS.filter((_, i) => has(CLEAN_SEQ0 + i)).length;
   const cleanNeed = pickup ? null : cleanMissing(r.cleanliness, cleanPhotos, r.clean_description);
@@ -472,7 +472,6 @@ function strip(r: Report): Record<string, unknown> {
   return out;
 }
 const OFFLINE = 'Not sent: no connection, or the server did not answer. Your answers are kept on this phone: press again.';
-function damageSeqs(ds: Damage[]): Array<[string, number]> { return ds.filter((d) => d.is_new).map((d, i) => [d.label, 20 + i]); }
 
 function ChecklistLine({ ok, children }: { ok: boolean | undefined; children: React.ReactNode }) {
   return <li className={`fd-line ${ok ? 'is-ok' : 'is-bad'}`}><span className="fd-line__mark" aria-hidden="true"><FdIcon name={ok ? 'check' : 'cross'} /></span><span>{children}</span><span className="vh">{ok ? 'yes' : 'no'}</span></li>;
@@ -576,7 +575,7 @@ function Damages({ j, marks, damages, setDamages, save, has, photo, oldLabel }: 
   const add = async () => {
     setErr(null);
     if (f.description.trim().length < 3) { setErr('Describe the damage.'); return; }
-    const d: Damage = { label: `D${damages.filter((x) => x.is_new).length + 1}`, location: f.location, kind: f.kind, size_cm: f.size ? Number(f.size) : null, description: f.description.trim(), position: pos, is_new: true };
+    const d: Damage = { label: nextDamage(damages), location: f.location, kind: f.kind, size_cm: f.size ? Number(f.size) : null, description: f.description.trim(), position: pos, is_new: true };
     const r = await save({ damages: [d] });
     if (!r.ok) { setErr('message' in r && r.message ? r.message : 'Not saved.'); return; }
     setDamages([...damages, d]); setPos(null); setF({ ...f, size: '', description: '' });
@@ -586,11 +585,11 @@ function Damages({ j, marks, damages, setDamages, save, has, photo, oldLabel }: 
       <CarDiagram marks={marks} picked={pos} onPick={setPos} />
       <p className="small muted">Tap the diagram where the damage is. Open circles are {oldLabel.toLowerCase()}.</p>
       {old.length > 0 && <ul className="small">{old.map((d) => <li key={d.label}>{oldLabel}: <b>{d.label}</b> {d.location}, {d.description}</li>)}</ul>}
-      {damages.filter((d) => d.is_new).map((d, i) => (
+      {damages.filter((d) => d.is_new).map((d) => (
         <div key={d.label} className="fd-damage" data-testid={`damage-${d.label}`}>
           <p><b>{d.label}</b> {d.location}, {d.kind}{d.size_cm ? `, ${d.size_cm} cm` : ''}: {d.description}</p>
-          <label className="btn btn--ghost btn--sm fd-cam">{has(20 + i) ? 'Close-up taken: retake' : 'Take the close-up'}
-            <input className="vh" type="file" accept={PHOTO_ACCEPT} data-testid={`closeup-${d.label}`} onChange={(e) => { void photo(20 + i, 'damage_closeup', e.target.files?.[0], d.label); e.target.value = ''; }} /></label>
+          <label className="btn btn--ghost btn--sm fd-cam">{has(closeupSeq(d.label)) ? 'Close-up taken: retake' : 'Take the close-up'}
+            <input className="vh" type="file" accept={PHOTO_ACCEPT} data-testid={`closeup-${d.label}`} onChange={(e) => { void photo(closeupSeq(d.label), 'damage_closeup', e.target.files?.[0], d.label); e.target.value = ''; }} /></label>
         </div>))}
       <fieldset className="fd-form"><legend className="label">Add new damage</legend>
         <label className="field"><span className="label">Where</span><select className="select" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} data-testid="damage-location">{LOCATIONS.map((x) => <option key={x}>{x}</option>)}</select></label>

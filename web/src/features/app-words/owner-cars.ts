@@ -110,7 +110,7 @@ export const LIMITS = {
 
 // ---------------------------------------------------------------- Cars > Bookings
 export const BOOKINGS = {
-  bookOwn: 'Book my own car', next6: 'Your cars, the next six weeks', last6: 'The last six weeks', free: 'Free these weeks',
+  bookOwn: 'Book my own car', next6: 'Your cars, the next six weeks', last6: 'The last six weeks', free: 'Available these weeks',
   key: [['trip', 'on a trip'], ['upcoming', 'booked'], ['past', 'finished'], ['own', 'your own use'], ['unavailable', 'unavailable']] as Array<[string, string]>,
   allCars: 'All cars',
   explain: 'On a managed rental we show dates and status only; renter details stay with CarmaCars. A booking marked Booked shows its amount once CarmaCars approves the statement that covers it. Dates marked Unavailable are not part of your revenue. Amounts are rental charges before tax: your share and every deduction are on your statement.',

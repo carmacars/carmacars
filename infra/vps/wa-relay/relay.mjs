@@ -32,7 +32,7 @@
 import { readdir, readFile, writeFile, rename, mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import pino from 'pino';
-import { answerFor, pairExpired, siteReports } from './compose.mjs';
+import { BROWSER, answerFor, halfMade, pairAsk, pairExpired, siteReports } from './compose.mjs';
 import makeWASocket, { useMultiFileAuthState, fetchLatestBaileysVersion, DisconnectReason, downloadMediaMessage } from '@whiskeysockets/baileys';
 
 const STATE = process.env.WA_STATE_DIR ?? '/var/lib/carmacars-wa';
@@ -53,7 +53,7 @@ let status = { state: 'starting' };
 const setStatus = async (s) => {
   status = { ...s, at: new Date().toISOString() };
   await writeFile(join(STATE, 'status.json'), JSON.stringify(status) + '\n').catch(() => {});
-  log('status', s.state, s.code ? '(code shown in status.json)' : '');
+  log('status', s.state, s.code ? '(code shown in status.json)' : s.note ?? '');
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PAIR_FILE = join(STATE, 'pair-phone');
@@ -62,7 +62,7 @@ let fresh = false; // just linked with a new code
 const phoneOf = async () => {
   const written = (await stat(PAIR_FILE).catch(() => null))?.mtimeMs;
   if (written && pairExpired(written, Date.now())) await rm(PAIR_FILE, { force: true });
-  return (await readFile(PAIR_FILE, 'utf8').catch(() => '')).replace(/\D/g, '');
+  return pairAsk(await readFile(PAIR_FILE, 'utf8').catch(() => ''));
 };
 
 async function findGroup() {
@@ -73,9 +73,13 @@ async function findGroup() {
 }
 
 async function start() {
-  const { state, saveCreds } = await useMultiFileAuthState(dirs.auth);
+  let { state, saveCreds } = await useMultiFileAuthState(dirs.auth);
+  if (halfMade(state.creds)) { // its code ran out: signing in with it is refused and looks like an unlinked number
+    await rm(dirs.auth, { recursive: true, force: true });
+    ({ state, saveCreds } = await useMultiFileAuthState(dirs.auth));
+  }
   const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: undefined }));
-  sock = makeWASocket({ version, auth: state, logger: pino({ level: 'warn' }), printQRInTerminal: false, markOnlineOnConnect: false, syncFullHistory: false, browser: ['CarmaCars server', 'Chrome', '1.0'] });
+  sock = makeWASocket({ version, auth: state, logger: pino({ level: 'warn' }), printQRInTerminal: false, markOnlineOnConnect: false, syncFullHistory: false, browser: BROWSER });
   sock.ev.on('creds.update', saveCreds);
   sock.ev.on('messages.upsert', ({ messages, type }) => { if (type === 'notify') for (const m of messages) void onMessage(m).catch((e) => log('message skipped', e.message)); });
   let asked = false;
@@ -83,17 +87,23 @@ async function start() {
     const { connection, lastDisconnect, qr } = u;
     if (u.isNewLogin) fresh = true;
     if (qr && !state.creds.registered && !asked) {
-      const phone = await phoneOf();
+      const { phone, byQr } = await phoneOf();
+      if (phone && byQr) { await setStatus({ state: 'waiting_for_link', qr }); return; } // a new one every 20 to 60 seconds, no limit on them
       if (!phone) { await setStatus({ state: 'waiting_for_link', note: 'run wa-relay.sh pair' }); return; }
       asked = true;
       try { await setStatus({ state: 'waiting_for_link', code: await sock.requestPairingCode(phone) }); }
       catch (e) {
         // WhatsApp refuses more codes for a while: asking again only makes the wait longer, so this pair request is over
-        if (/rate-overlimit/i.test(e.message)) await rm(PAIR_FILE, { force: true }); else asked = false;
+        if (/rate-overlimit|bad-request/i.test(e.message)) await rm(PAIR_FILE, { force: true }); else asked = false;
         await setStatus({ state: 'waiting_for_link', note: `code not made: ${e.message}` });
       }
     }
     if (connection === 'open') {
+      const { phone, byQr } = await phoneOf();
+      if (byQr && phone !== String(sock.user?.id ?? '').split(/[:@]/)[0]) { // anybody can scan a picture: only the CarmaCars number stays
+        await setStatus({ state: 'waiting_for_link', note: 'another WhatsApp number scanned the picture: it was unlinked again' });
+        return void sock.logout().catch((e) => log('logout failed', e.message));
+      }
       toSite.answer({ linked: true, new_link_at: fresh ? new Date().toISOString() : undefined }); fresh = false; // before connected: the loop tells the site first
       connected = true; await rm(PAIR_FILE, { force: true }); await rm(UNLINKED_FILE, { force: true });
       const g = await findGroup().catch(() => null);

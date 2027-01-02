@@ -518,7 +518,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
             <div className={`field adm-field adm-field--wide${changed('vehicle_id') ? ' adm-diff' : ''}`}>
               <CarPicker id="rv-vehicle_id" value={String(v.vehicle_id)} onChange={set('vehicle_id')} testId="review-car"
                 cars={[...(opts.some((o) => o.id === b.vehicle_id) ? [] : [{ id: b.vehicle_id, label: `${b.vehicle?.name} ${b.vehicle?.plate}` }]),
-                  ...opts.map((o) => ({ id: o.id, label: `${o.name} ${o.plate ?? ''}${o.free ? '' : ' (not free)'}${o.daily_rate_cents ? `, ${money(o.daily_rate_cents)} a day` : ''}` }))]} />
+                  ...opts.map((o) => ({ id: o.id, label: `${o.name} ${o.plate ?? ''}${o.free ? '' : ' (not available)'}${o.daily_rate_cents ? `, ${money(o.daily_rate_cents)} a day` : ''}` }))]} />
             </div>
             <F k="pickup_at" l="Pickup" type="datetime-local" />
             <F k="return_at" l="Return" type="datetime-local" />
@@ -640,7 +640,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
 
         {editable && <div className="stack rv-send" id="rv-send" data-testid="review-revise" data-mo-explicit>
           {diffs.length > 0 && <ul className="pt-changes small" aria-label="What changes" data-testid="review-send-diffs">{diffs.map(([k, a, z]) => <li key={k}><span className="small muted">{k}</span><span><del>{a}</del> <span className="vh">changed to</span> <ins>{z}</ins></span></li>)}</ul>}
-          {sendable && !out && fresh && <p className="small" data-testid="review-check">The renter gets: {shown.vehicle?.name ?? 'the car'}, {when(shown.pickup_at)} to {when(shown.return_at)}, {money(total, { cents: true })} due at booking. {(preview?.available ?? true) ? 'The car is free.' : <b className="adm-late">The car is not free for these dates.</b>}</p>}
+          {sendable && !out && fresh && <p className="small" data-testid="review-check">The renter gets: {shown.vehicle?.name ?? 'the car'}, {when(shown.pickup_at)} to {when(shown.return_at)}, {money(total, { cents: true })} due at booking. {(preview?.available ?? true) ? 'The car is available.' : <b className="adm-late">The car is not available for these dates.</b>}</p>}
           {!fresh && <p className="small muted" role="status" data-testid="review-updating">Updating the price for what you changed…</p>}
           {sendable && passed && <p className="alert alert--error" role="alert" data-testid="review-pickup-passed"><span>{PICKUP_PASSED}</span></p>}
           {problem && <p className="alert alert--error" role="alert" data-testid="review-problem"><span>{problem}</span></p>}
@@ -672,7 +672,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
             {shown.bill_to !== 'renter' && shown.insurer_share_cents ? <div><dt>Insurer pays</dt><dd>{money(shown.insurer_share_cents, { cents: true })}</dd></div> : null}
             <div><dt><b>Due at booking</b></dt><dd className="pt-total" data-testid="review-total">{money(total, { cents: true })}{!fresh && <span className="small muted"> updating</span>}</dd></div>
           </dl>
-          <p className="small" data-testid="review-free">{(preview?.available ?? true) ? 'The car is free for these dates.' : <b className="adm-late">The car is not free for these dates{preview?.blocker ? `: blocked by ${preview.blocker}` : ''}.</b>}</p>
+          <p className="small" data-testid="review-free">{(preview?.available ?? true) ? 'The car is available for these dates.' : <b className="adm-late">The car is not available for these dates{preview?.blocker ? `: blocked by ${preview.blocker}` : ''}.</b>}</p>
         </div>
         <aside className="adm-renter-view" aria-label="The offer as the renter sees it" data-testid="renter-preview">
           <p className="pt-kicker">The offer as the renter sees it</p>

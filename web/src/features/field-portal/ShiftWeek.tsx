@@ -46,7 +46,7 @@ function ShiftWeekItem({ x, now }: { x: CalItem; now: number }) {
     <FieldButton action="swap_answer" payload={{ id: x.swapId, accept: false }} label="Decline" testId={`week-swap-decline-${x.swapId}`} /></div>;
   const offer = x.kind === 'offer';
   return <div className={`sp-item ${offer ? 'is-offer' : 'is-open'}`} data-testid={offer ? 'week-offer' : 'week-open'}>
-    <p className="sp-item__tag">{offer ? `Given up by ${x.from}` : `${x.free} of ${x.capacity} free`}{x.fits ? ' · fits your times' : ''}</p>
+    <p className="sp-item__tag">{offer ? `Given up by ${x.from}` : `${x.free} of ${x.capacity} open`}{x.fits ? ' · fits your times' : ''}</p>
     <p className="sp-item__time">{time}</p>{jobs && <p className="small">On it: {jobs}</p>}
     <FieldButton action={offer ? 'offer_claim' : 'shift_take'} payload={offer ? { id: x.id } : { slot: x.id }} label="Claim" primary testId={`week-claim-${x.id}`} /></div>;
 }

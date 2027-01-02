@@ -12,7 +12,9 @@ export interface UnmatchedEmail extends Record<string, unknown> { id: string; fr
 export interface InsurerRentals { id: string; name: string; adjuster: string | null; rentals: Array<{ booking_number: string; claim_number: string | null; renter: string; car: string | null; stage: string; mine: boolean }> }
 /** REQ-1380 (7678): emails that filed themselves and are not a customer's. Admins only. */
 export interface FiledEmail extends Record<string, unknown> { id: string; from: string; name: string | null; subject: string | null; received_at: string; filed_as: 'vendor' | 'payment_problem' | 'system' | 'insurer'; booking_number: string | null }
-export interface Unmatched { days: number; threads: UnmatchedThread[]; emails: UnmatchedEmail[]; filed?: FiledEmail[] }
+export interface Unmatched { days: number; threads: UnmatchedThread[]; emails: UnmatchedEmail[]; filed?: FiledEmail[];
+  /** REQ-1529 (8005): the one email an alert opened, with its words, tied or not */
+  one?: { id: string; from: string; name: string | null; to: string | null; subject: string | null; body: string | null; received_at: string; done: boolean; booking_number: string | null } | null }
 
 const FILED: Record<FiledEmail['filed_as'], string> = { vendor: 'Vendor invoices to sort', payment_problem: 'Finance To do: bill not paid', system: 'Automatic notice', insurer: 'Insurance claim' };
 
@@ -50,6 +52,18 @@ function Tie({ kind, id }: { kind: 'thread' | 'email'; id: string }) {
 }
 
 export function UnmatchedComms({ d, base = '/admin' }: { d: Unmatched; base?: '/admin' | '/staff' }) {
+  if (d.one) {
+    const e = d.one;
+    return (
+      <>
+        <PageHead title="One email" kicker={t(e.received_at)}><Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/comms-unmatched`}>All unmatched</Link></PageHead>
+        <Card title={e.subject ?? '(no subject)'} testId="unmatched-one">
+          <p className="small"><b>{e.name ?? e.from}</b>{e.name ? ` ${e.from}` : ''}{e.to ? <span className="muted"> to {e.to}</span> : null}</p>
+          <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{e.body || 'No text in this email.'}</p>
+          {e.booking_number ? <p><Link prefetch={false} className="link" href={`${base}/bookings/${encodeURIComponent(e.booking_number)}`}>Open {e.booking_number}</Link></p> : e.done ? <p className="small muted">Already dealt with.</p> : <Tie kind="email" id={e.id} />}
+        </Card>
+      </>);
+  }
   return (
     <>
       <PageHead title="Unmatched calls, texts and emails" purpose={`From the last ${d.days} days: tie each one to its booking or renter.`} />

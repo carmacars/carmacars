@@ -60,7 +60,7 @@ const BANK: Record<string, Bank> = {
   proof_hook: ['Why renters come back', 'What renters say', 'Rented, returned, rebooked'],
   proof: [
     'Why renters come back to CarmaCars: clean cars, clear prices, delivery when you want it and a person who answers. See the fleet at the link in bio.',
-    'Clear prices, clean cars and a team that answers: that is what renters tell us they come back for. See what is free this week at the link in bio.'
+    'Clear prices, clean cars and a team that answers: that is what renters tell us they come back for. See what is available this week at the link in bio.'
   ]
 };
 const SHOTS: Record<Format, (car: string | null) => string> = {

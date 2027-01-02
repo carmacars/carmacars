@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ADMIN_TOOLS, CLAIM_TOOLS, CONNECTOR_URL, OPS_TOOLS, PHOTO_TOOLS, SCOPES, AIRWALLEX_TOOLS, PAY_LINK_TOOLS, LICENCE_TOOLS, TOOLS, WRITABLE, bearer, newSecret, parseScopes, pkceChallenge, secretPrefix, sha256Hex, toolsFor, SUPPLIER_QUOTE_TOOLS, FIELD_JOB_TOOLS, claimFileKind } from './tools.ts';
 import { promiseHeld, promiseIn } from './promises.ts';
-import { givenWords } from './plain-words.mjs';
+import { givenWords, plainWords } from './plain-words.mjs';
 import { BASELINE_SQL, baselineFn } from '../../lib/db/baseline-sql.ts';
 
 test('every tool names a known scope, and only the update tools write', () => {
@@ -684,7 +684,7 @@ test('REQ-1459: the connector holds every message of an agent or a thread to our
   // 5 minutes, and an agent too while they wait for a late car; never four in a row, and not to somebody who wrote nothing
   const min = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
   const asks = { dir: 'in', channel: 'sms', at: min(40), body: 'Can I get a similar car earlier?' }, part = (m: number) => ({ dir: 'out', channel: 'sms', at: min(m), body: 'We ask for the exact time now.' });
-  const full = { body: "The SUV isn't back yet, and no similar car is free sooner." }, other = { body: 'No similar car is free sooner.' };
+  const full = { body: "The SUV isn't back yet, and no similar car is available sooner." }, other = { body: 'No similar car is available sooner.' };
   assert.equal(await go('send_text', full, { items: [asks, part(35)] }), null);
   assert.match((await go('send_text', other, { items: [asks, part(35)] }, true))!, /35 minutes ago/);
   assert.equal(await go('send_text', other, { items: [asks, part(35)], cars_out: ['CC-1'] }, true), null);
@@ -710,7 +710,7 @@ test('REQ-1492, REQ-1493: no message tells a renter not to drive, says the car i
   for (const [why, list] of held) for (const body of list) assert.match((await go(body)) ?? 'sent', why, body);
   const fine = ["Please don't drive over the 200 km a day limit.", "Please don't drive it off road or out of Canada.", "Don't let anyone else drive it.", 'Never drive without your licence.', 'It is fine to drive to Ottawa.', 'You are okay to drive it to Quebec.',
     'Do you still want winter tires?', 'Let us know if you have any questions.', 'Please send a photo of your licence.', "What's wrong with the payment link is fixed.", 'We fix the headlight today. What time can you come by?',
-    'Is the Jetta still the one you want?', 'Free parking is right here. Drive safely!', 'You can keep it until Monday at 5 pm.',
+    'Is the Jetta still the one you want?', 'Parking is included. Drive safely!', 'You can keep it until Monday at 5 pm.',
     'Please send photos of the dashboard showing the km and fuel at pickup.', 'Take a photo of the fuel light and odometer when you return it.', 'Please send pictures of all four tires at pickup.', "Please don't drive away until the pickup photos are done.",
     'Never drive on Highway 407 unless you have a transponder.', 'Please keep the car parked in a safe place overnight.', 'You are good to drive once the agreement is signed.', "Don't drive it to the US.", "Please don't drive it for Uber."];
   for (const body of fine) assert.equal(await go(body), null, body);
@@ -757,4 +757,9 @@ test('REQ-1469: money is chased once a day, unless the amount is new or they hav
   const chased = await plainHeld('send_text', { body: 'Your $400 balance is due.' },
     async () => ({ places: [], by: 'sms', owner: false, items: [], emails: [{ dir: 'out', channel: 'email', at: new Date().toISOString(), body: 'Balance $400 is due.' }] }), async () => true);
   assert.match(chased!, /One money reminder a day/, 'an email already asked');
+});
+
+test('REQ-1550: a message never says "free", in any sense', () => {
+  for (const s of ['The Civic is free on Saturday.', 'Which cars are free for your dates?', 'Both are free', 'Delivery is free.', 'Tolls are free on that road', 'You have a free rental day.', 'Feel free to call.']) assert.match(plainWords(s) ?? '', /REQ-1550/, s);
+  for (const s of ['The Civic is available on Saturday.', 'Delivery is included, at no charge.', 'See carmacars.ca/free-delivery']) assert.doesNotMatch(plainWords(s) ?? '', /REQ-1550/, s);
 });

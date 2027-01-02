@@ -13,7 +13,7 @@ A file sent again after a lost answer is attached once: the listing photos, the 
 A failing or busy website no longer counts as a refusal: the app tries again by itself, and one such photo does not hold the others. A save never goes without a photo that was still being added, or that waited on the phone for more than 14 days; it says so instead. Closing a save that was refused keeps its photos on the form. A file that was refused is named on every screen of the app. The check-in visit and a job say Saved or Done when their photos have arrived.
 
 ## Guides
-- none: the buttons and the steps are the same; only the waiting is gone.
+No guide change: the buttons and the steps are the same; only the waiting is gone.
 
 ## For Field
 - Job checklists and check-in visits: add your photos and go on; they send by themselves and the job is saved when they arrive.

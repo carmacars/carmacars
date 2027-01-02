@@ -39,7 +39,7 @@ const queue = createPhotoQueue({
     if (!api) return { ok: false, code: 'auth', message: 'Sign in first.' };
     const f = new File(dir(), x.file);
     if (!f.exists) return { ok: false, code: 'gone', message: 'This photo is no longer on the phone. Take it again.' };
-    const { via, tag: _tag, as, name, params, ...fields } = x.fields;
+    const { via, tag: _tag, as, name, params, damages, ...fields } = x.fields;
     const file = { uri: f.uri, name: name ?? x.file, type: x.type };
     if (via === 'permit') return (await import('@/ui/clients/fleet/permit-send')).sendPermit(api, file, fields);
     if (via === 'owner-document') return ownerDocument(api, file, x.fields as { vehicle: string; kind: string; ticket?: string });
@@ -50,6 +50,8 @@ const queue = createPhotoQueue({
       // no connection and a busy server have a code; an answer without one is the website's own refusal, which trying again does not change
       return r.ok ? { ok: true, key: r.data?.path ?? r.path ?? r.data?.id ?? x.id, similar: !!r.similar, watermark: !!r.watermark, data: r.data } : { ok: false, code: r.code ?? 'refused', message: r.message ?? 'The upload did not finish.' };
     }
+    // a close-up is refused until its damage is on the report, and with no signal that waits too: it goes just before
+    if (damages) { const s = await api.call('field.act', { body: { action: 'save_report', p: { job: x.job, report: { damages: JSON.parse(damages) as unknown } } } }); if (!s.ok) return { ok: false, code: s.code, message: s.message }; }
     const r = await api.upload('field.photo', { id: x.job }, file, { ...fields, shot: x.shot, seq: String(x.seq), mode: as ?? x.mode });
     return r.ok ? { ok: true, key: r.data.key } : { ok: false, code: r.code, message: r.message };
   }
@@ -74,7 +76,7 @@ type Photo = { job: string; seq: number; shot: string; fields: Record<string, st
 let taken = 0;
 async function held(p: Photo, f: UploadFile) {
   const ext = f.type === 'image/png' ? 'png' : f.type === 'application/pdf' ? 'pdf' : f.type.startsWith('image/') ? 'jpg' : /\.(\w{2,4})$/.exec(f.name)?.[1]?.toLowerCase() ?? 'bin';
-  const name = `${p.job.replace(/[^\w-]/g, '-')}-${p.seq}-${taken++}-${Date.now()}.${ext}`;
+  const name = `${p.job.replace(/[^\w-]/g, '-')}-${p.fields.cid ?? p.seq}-${taken++}-${Date.now()}.${ext}`;
   await new File(f.uri).copy(new File(dir(), name));
   // the same key with every try, so a file whose answer was lost is never attached twice
   return { ...p, fields: { once: randomUUID(), ...p.fields }, file: name, type: f.type };
@@ -82,6 +84,10 @@ async function held(p: Photo, f: UploadFile) {
 /** A photo of a shot: kept on the phone at once, sent in the background. False: it could not be kept (no space). */
 export async function queuePhoto(p: Photo, f: UploadFile): Promise<boolean> {
   try { return queue.add({ ...(await held(p, f)), mode: 'photo' }); } catch { return false; }
+}
+/** Photos of the car in no set order: each is kept, then sent in the background. False: one could not be kept. */
+export async function queuePhotos(job: string, fields: Record<string, string>, files: UploadFile[]): Promise<boolean> {
+  try { for (const f of files) { const cid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`; if (!queue.add({ ...(await held({ job, seq: 0, shot: 'other', fields: { ...fields, cid } }, f)), mode: 'add' })) return false; } return true; } catch { return false; }
 }
 /** One whose key the next step needs (a signature, a checklist answer): waits for the signal, then answers. */
 export async function sendPhoto(p: Photo, f: UploadFile): Promise<Sent> {
@@ -154,7 +160,7 @@ export function useJobPhotos(job?: string) {
   const some = waiting.length > 0;
   useEffect(() => { if (!some) return; const t = setInterval(sendWaitingPhotos, 10_000); return () => clearInterval(t); }, [some]);
   const refused = waiting.filter((x) => x.error);
-  return { waiting: waiting.filter((x) => !x.error), refused, has: (shot: string, seq: number) => !!job && queue.has(job, shot, seq), arrived: (shot: string, seq: number) => !!job && queue.arrived(job, shot, seq) };
+  return { waiting: waiting.filter((x) => !x.error), refused, added: job ? queue.added(job) : [], has: (shot: string, seq: number) => !!job && queue.has(job, shot, seq), arrived: (shot: string, seq: number) => !!job && queue.arrived(job, shot, seq) };
 }
 /** "2 photos wait on this phone and go by themselves when there is signal." */
 export const waitingLine = (n: number, online: boolean): string => (n === 1
