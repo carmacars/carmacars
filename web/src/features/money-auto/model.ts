@@ -24,3 +24,12 @@ export function billLimits(item: string, month: string): { item_cap_cents: numbe
   const [i, m] = [item, month].map((x) => (/^\d+(\.\d{1,2})?$/.test(x.trim()) ? Math.round(Number(x) * 100) : 0)) as [number, number];
   return i > 0 && m >= i ? { item_cap_cents: i, month_cap_cents: m } : null;
 }
+/** Where the newest bill stands, in a few words. A check is worded as what must be true, so a failed one is named as missing. */
+export function billSays(v: BillPayView): string {
+  if (!v.bill) return '';
+  if (v.bill.status) return BILL_STATUS[v.bill.status];
+  if (!v.on) return 'not sent';
+  const failed = v.bill.checks.filter((c) => !c.ok);
+  if (!failed.length) return 'goes next';
+  return failed.length === 1 && failed[0]!.k === 'new' ? 'on file before this was on, so it waits for you' : `held, not met: ${failed[0]!.label}`;
+}

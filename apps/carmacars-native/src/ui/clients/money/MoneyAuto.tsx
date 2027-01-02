@@ -5,7 +5,7 @@ import { Appear, Badge, Card, Chip, Field, Small, Wrap } from '@/ui/kit';
 import { Stat, Stats } from '@/ui/investor';
 import { space, type } from '@/theme';
 import type { ClientComp } from '../types';
-import { BILL_STATUS, billLimits, KIND, RAIL, type AutoRow, type BillPayView, type Mode, type MoneyAutoView } from '../../../../../../web/src/features/money-auto/model.ts';
+import { billLimits, billSays, KIND, RAIL, type AutoRow, type BillPayView, type Mode, type MoneyAutoView } from '../../../../../../web/src/features/money-auto/model.ts';
 import { Btn, More, Msg, refusal, useMoneyAct, useRun, type MsgState } from './parts';
 import { money as cents } from '@/logic/format';
 import { when } from '../ops/_kit';
@@ -96,7 +96,7 @@ export const BillPay: ClientComp<{ v: BillPayView }> = ({ p: { v }, ctx }) => {
         <Text style={[type.label, { flex: 1 }]}>407 bills from Airwallex</Text>
         <Badge label={v.on ? 'On' : 'Off'} tone={v.on ? 'ok' : 'muted'} />
       </View>
-      {b ? <Small>{`${b.amount_cents == null ? 'No amount' : cents(b.amount_cents)}, statement of ${b.statement_date}: ${b.status ? BILL_STATUS[b.status] : v.on ? failed[0]?.label ?? 'Goes next' : 'not sent'}`}</Small> : <Small>No 407 statement on file.</Small>}
+      {b ? <Small>{`${b.amount_cents == null ? 'No amount' : cents(b.amount_cents)}, statement of ${b.statement_date}: ${billSays(v)}`}</Small> : <Small>No 407 statement on file.</Small>}
       <Msg msg={msg} />
       {v.on && b && !b.status && b.amount_cents && failed.length === 1 && failed[0]!.k === 'new' ? (
         <More label="Pay this bill">

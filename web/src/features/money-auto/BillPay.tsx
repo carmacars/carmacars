@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { $, Badge, Card } from '@/features/admin/ui';
-import { BILL_STATUS, billLimits, type BillPayView } from './model';
+import { billLimits, billSays, type BillPayView } from './model';
 import { saveAuto } from './MoneyAuto';
 
 // REQ-1554: our 407 ETR bill paid from the Airwallex wallet: the switch, its two limits, and the newest statement.
@@ -23,7 +23,7 @@ export function BillPay({ v }: { v: BillPayView }) {
   const limits = billLimits(item, month);
   return (
     <Card title="407 bills from Airwallex" testId="bill-pay" aside={<Badge s={v.on ? 'paid' : 'pending'}>{v.on ? 'On' : 'Off'}</Badge>}>
-      <p>{b ? <><strong>{b.amount_cents == null ? 'No amount' : $(b.amount_cents)}</strong>, statement of {b.statement_date}: {b.status ? BILL_STATUS[b.status] : v.on ? failed[0]?.label ?? 'Goes next' : 'not sent'}</> : 'No 407 statement on file.'}</p>
+      <p>{b ? <><strong>{b.amount_cents == null ? 'No amount' : $(b.amount_cents)}</strong>, statement of {b.statement_date}: {billSays(v)}</> : 'No 407 statement on file.'}</p>
       {err ? <p className="small" role="alert">{err}</p> : null}
       {v.on ? (
         <div className="row">
