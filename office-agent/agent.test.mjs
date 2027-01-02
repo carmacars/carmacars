@@ -911,6 +911,7 @@ test('REQ-1505: a person who wrote keeps the customer for two hours; their newer
   assert.equal(personHasThem(late, now), null);
   assert.match(personHasThem([late[0], at(1, 'in', 'I am not close enough')], now), /stands/);
   assert.equal(personHasThem([late[0], { ...at(5, 'in', 'Missed call'), channel: 'call' }], now), null);
+  assert.match(personHasThem([late[0], { ...at(5, 'in', 'Call, 3 min'), channel: 'call' }], now), /stands/, 'a call that was answered opens nothing');
 });
 
 test('REQ-1506: no message tells a renter to stop driving or calls a brake problem safe', async () => {

@@ -171,7 +171,7 @@ export function personHasThem(items, now = Date.now()) {
   const at = (i) => Date.parse(i.at) || 0;
   const last = Math.max(0, ...(items ?? []).filter((i) => i.dir === 'out' && i.by && !NOT_A_PERSON.test(i.by) && i.channel !== 'email' && (i.channel !== 'call' || spoke(i)) && at(i) <= now).map(at));
   if (!last || now - last >= 2 * 3_600_000) return null;
-  const open = (items ?? []).some((i) => i.dir === 'in' && at(i) > last && now - at(i) >= 2 * 60_000 && (i.channel === 'call' || !DONE_TALKING.test(tidy(i.body))));
+  const open = (items ?? []).some((i) => i.dir === 'in' && at(i) > last && now - at(i) >= 2 * 60_000 && (i.channel === 'call' ? /missed call/i.test(tidy(i.body)) : !DONE_TALKING.test(tidy(i.body))));
   return open ? null : 'A person on our team wrote to them or spoke with them. What they said stands: send nothing, and never correct or overrule it (REQ-1505). A safety worry goes in your hand-back, not to the customer.';
 }
 
