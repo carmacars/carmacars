@@ -12,7 +12,7 @@ import { BookingAddons, WinterTireCard } from './BookingAddons';
 import { InsurerClaimEdit, InsurerFeesCard } from './Insurers';
 import { CarChange } from './CarChange';
 import { CoverAutobuyForm, CoverPolicyForm } from './CoverPolicy';
-import { MoneyAuto } from './MoneyAuto';
+import { BillPay, MoneyAuto } from './MoneyAuto';
 import { MoneySync, Unmatched } from './Unmatched';
 import { ClaimForm, ClaimItemForm, DepositChange, InvoiceBuilder, TiresForm } from './forms-1131';
 
@@ -20,6 +20,7 @@ import { ClaimForm, ClaimItemForm, DepositChange, InvoiceBuilder, TiresForm } fr
 // (module#Export, the id the screen route sends).
 export const CLIENTS: Record<string, ClientComp> = {
   'features/money-auto/MoneyAuto.tsx#MoneyAuto': MoneyAuto,
+  'features/money-auto/BillPay.tsx#BillPay': BillPay,
   'features/cover-policy/CoverPolicyForm.tsx#CoverPolicyForm': CoverPolicyForm,
   'features/cover-policy/CoverAutobuyForm.tsx#CoverAutobuyForm': CoverAutobuyForm,
   'features/finance/MoneySync.tsx#MoneySync': MoneySync as ClientComp,

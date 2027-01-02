@@ -1150,6 +1150,51 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['bank_lines']['Row']>;
         Relationships: [];
       };
+      bill_pay: {
+        Row: {
+          id: boolean;
+          on_since: string | null;
+          set_by: string | null;
+          set_at: string | null;
+          account_number: string | null;
+          beneficiary_id: string | null;
+          item_cap_cents: number;
+          month_cap_cents: number;
+        };
+        Insert: Insert<Database['public']['Tables']['bill_pay']['Row'], 'id' | 'on_since' | 'set_by' | 'set_at' | 'account_number' | 'beneficiary_id' | 'item_cap_cents' | 'month_cap_cents'>;
+        Update: Partial<Database['public']['Tables']['bill_pay']['Row']>;
+        Relationships: [];
+      };
+      bill_pay_allow: {
+        Row: {
+          read_id: string;
+          amount_cents: number;
+          allowed_by: string;
+          at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['bill_pay_allow']['Row'], 'at'>;
+        Update: Partial<Database['public']['Tables']['bill_pay_allow']['Row']>;
+        Relationships: [];
+      };
+      bill_pay_sends: {
+        Row: {
+          id: string;
+          read_id: string;
+          statement_key: string;
+          account_number: string;
+          amount_cents: number;
+          status: string;
+          request_id: string;
+          transfer_id: string | null;
+          error: string | null;
+          approved_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Insert<Database['public']['Tables']['bill_pay_sends']['Row'], 'id' | 'status' | 'transfer_id' | 'error' | 'created_at' | 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['bill_pay_sends']['Row']>;
+        Relationships: [];
+      };
       blindspot_box_override_log: {
         Row: {
           id: string;
@@ -19382,6 +19427,12 @@ export type Database = {
       server_balance_payreq_send: { Args: { p_id: string; p_link: string }; Returns: Json };
       server_bearer_revoke: { Args: { p_keys: string[]; p_until: string }; Returns: undefined };
       server_bearer_revoked: { Args: { p_keys: string[] }; Returns: boolean };
+      server_bill_pay_claim: { Args: { p_read: string }; Returns: Json };
+      server_bill_pay_due: { Args: never; Returns: Json };
+      server_bill_pay_payee: { Args: { p_beneficiary?: string }; Returns: string };
+      server_bill_pay_result: { Args: { p_send: string; p: Json }; Returns: Json };
+      server_bill_pay_set: { Args: { p_by: string; p_aal: string; p: Json }; Returns: Json };
+      server_bill_pay_view: { Args: { p_by: string }; Returns: Json };
       server_blindspot_facts: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_book_choice: { Args: { p_number: string; p_choice: string; p_user?: string }; Returns: Json };
       server_booking_addon_buy: { Args: { p_booking: string; p_by: string; p: Json }; Returns: Json };

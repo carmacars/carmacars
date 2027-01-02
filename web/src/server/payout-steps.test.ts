@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { beneficiaryBody, cadWallet, createPayee, refusalIsFinal, transferBody, type PayoutClaim } from './payout-steps.ts';
 import { airwallexPayoutsApi, fakePayoutsApi, PAYOUTS_API_VERSION } from '../integrations/payments/airwallex-payouts.ts';
-import { interacBeneficiary, interacTransfer, outcomeOfTransfer, type AutoClaim } from './money-auto-steps.ts';
+import { billBeneficiary, billTransfer, interacBeneficiary, interacTransfer, outcomeOfTransfer, type AutoClaim } from './money-auto-steps.ts';
 
 const claim = (over: Partial<PayoutClaim> = {}): PayoutClaim => ({
   ok: true, payout_id: 'p1', request_id: 'cc_payout_abc', recover: false, amount_cents: 123456, reason: 'wages_salary', reference: 'CARMACARS PAYOUT ABC',
@@ -126,4 +126,15 @@ test('REQ-1446: only PAID counts as arrived', () => {
   assert.equal(outcomeOfTransfer('PAID'), 'done');
   assert.equal(outcomeOfTransfer('SENT'), 'sent');
   assert.equal(outcomeOfTransfer('FAILED'), 'failed');
+});
+
+test('REQ-1554: a 407 bill goes to biller 990006 for our account, in dollars, with the claim\'s own request id', () => {
+  const b = billBeneficiary('200000000000') as { beneficiary: { bank_details: Record<string, unknown> } };
+  assert.deepEqual(b.beneficiary.bank_details, { account_currency: 'CAD', account_name: '407 ETR', account_number: '200000000000', bank_country_code: 'CA',
+    local_clearing_system: 'BILL_PAYMENT', account_routing_type1: 'biller_id', account_routing_value1: '990006' });
+  assert.throws(() => billBeneficiary('2000-1'), /not complete/);
+  const c = { ok: true as const, send_id: 's', request_id: 'cc_bill_1', amount_cents: 8163, beneficiary_id: 'ben1' };
+  const t = billTransfer(c);
+  assert.deepEqual([t.request_id, t.beneficiary_id, t.transfer_amount, t.source_currency, t.transfer_currency], ['cc_bill_1', 'ben1', '81.63', 'CAD', 'CAD']);
+  for (const bad of [0, -5, 1.5]) assert.throws(() => billTransfer({ ...c, amount_cents: bad }), /No amount/);
 });

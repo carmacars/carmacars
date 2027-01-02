@@ -18824,6 +18824,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1554",
+    "title": "The 407 bill is paid from the Airwallex wallet (Jan 2 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 2 2027 01:33 UTC (the owner)",
+    "owner_quote": "\"I'm sure there's a way that you can pay using the Airwallex card.\"",
+    "rule": "our newest 407 ETR statement is paid from the Airwallex wallet as a bill payment, with no person per bill. It ships off with no limits. Only an Admin with two-step sign-in turns it on and sets a limit for one bill (at most $5,000) and for a month; no agent can. The database refuses, each with a test: another account, an older or unread statement, trips and fees that do not add up to the amount due, a trip in dispute, a bill recorded as paid, a statement or its trips sent before, an earlier bill still on its way, and both limits. A statement on file before the switch needs one press. A payment that is refused, comes back or gives no answer goes to a person and is never sent again by itself.",
+    "done_when": "on the live site the owner has set both limits, and one real 407 statement was paid from the wallet once, arrived, and is recorded on its notices with no person paying it.",
+    "proof": "supabase/migrations/8004_req1554_407_bills_paid_from_the_wallet.sql, web/src/server/bill-pay.ts, /admin/money-auto. No real bill payment has been made yet.",
+    "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1554 lines), web/src/server/payout-steps.test.ts",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1224",
     "title": "Field staff are told of every field job (Dec 19 2026)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",

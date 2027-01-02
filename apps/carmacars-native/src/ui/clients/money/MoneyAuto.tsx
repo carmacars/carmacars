@@ -5,7 +5,7 @@ import { Appear, Badge, Card, Chip, Field, Small, Wrap } from '@/ui/kit';
 import { Stat, Stats } from '@/ui/investor';
 import { space, type } from '@/theme';
 import type { ClientComp } from '../types';
-import { KIND, RAIL, type AutoRow, type Mode, type MoneyAutoView } from '../../../../../../web/src/features/money-auto/model.ts';
+import { BILL_STATUS, billLimits, KIND, RAIL, type AutoRow, type BillPayView, type Mode, type MoneyAutoView } from '../../../../../../web/src/features/money-auto/model.ts';
 import { Btn, More, Msg, refusal, useMoneyAct, useRun, type MsgState } from './parts';
 import { money as cents } from '@/logic/format';
 import { when } from '../ops/_kit';
@@ -74,3 +74,44 @@ function Item({ i, busy, onAllow }: { i: AutoRow; busy: boolean; onAllow: (reaso
     </Card>
   );
 }
+
+// REQ-1554: our 407 ETR bill paid from the Airwallex wallet. Mirrors web/src/features/money-auto/BillPay.tsx.
+export const BillPay: ClientComp<{ v: BillPayView }> = ({ p: { v }, ctx }) => {
+  const { fn } = useMoneyAct();
+  const [busy, run] = useRun();
+  const [msg, setMsg] = useState<MsgState>(null);
+  const [item, setItem] = useState(v.item_cap_cents ? String(v.item_cap_cents / 100) : '');
+  const [month, setMonth] = useState(v.month_cap_cents ? String(v.month_cap_cents / 100) : '');
+  const act = (bill: Record<string, unknown>) => run(async () => {
+    const r = await fn('money.autoRelease', { bill });
+    setMsg(r.ok ? null : { ok: false, text: refusal(r) });
+    if (r.ok) ctx.reload();
+  });
+  const b = v.bill;
+  const failed = b?.checks.filter((c) => !c.ok) ?? [];
+  const limits = billLimits(item, month);
+  return (
+    <Card testID="bill-pay">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <Text style={[type.label, { flex: 1 }]}>407 bills from Airwallex</Text>
+        <Badge label={v.on ? 'On' : 'Off'} tone={v.on ? 'ok' : 'muted'} />
+      </View>
+      {b ? <Small>{`${b.amount_cents == null ? 'No amount' : cents(b.amount_cents)}, statement of ${b.statement_date}: ${b.status ? BILL_STATUS[b.status] : v.on ? failed[0]?.label ?? 'Goes next' : 'not sent'}`}</Small> : <Small>No 407 statement on file.</Small>}
+      <Msg msg={msg} />
+      {v.on && b && !b.status && b.amount_cents && failed.length === 1 && failed[0]!.k === 'new' ? (
+        <More label="Pay this bill">
+          <Small>Check first that it was not paid by hand.</Small>
+          <Btn label={`Pay ${cents(b.amount_cents)} from Airwallex`} busy={busy} onPress={() => act({ act: 'allow', read: b.id, amount_cents: b.amount_cents })} />
+        </More>
+      ) : null}
+      {v.on ? <Btn label="Turn off" kind="ghost" busy={busy} onPress={() => act({ act: 'off' })} /> : b ? (
+        <More label="Turn on">
+          <Field label="Limit for one bill ($)" value={item} onChangeText={setItem} keyboardType="decimal-pad" />
+          <Field label="Limit for a month ($)" value={month} onChangeText={setMonth} keyboardType="decimal-pad" />
+          <Btn label={`Turn on for account ending ${b.account_last4 ?? '?'}`} busy={busy} disabled={!limits} onPress={() => act({ act: 'on', read: b.id, ...limits })} />
+        </More>
+      ) : null}
+      {v.on && b && !b.status ? <More label="Every check">{b.checks.map((c) => <Text key={c.k} style={type.small}>{c.ok ? '✓' : c.wait ? '…' : '✗'} {c.label}</Text>)}</More> : null}
+    </Card>
+  );
+};
