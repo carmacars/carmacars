@@ -667,6 +667,16 @@ export default async function Section({ params, searchParams }: { params: Promis
     const fnWords = (r: R) => (r.profile ? staffFns(r.profile as R).map((f) => STAFF_FN_LABEL[f]).join(' ') : '');
     const staffRows = filterStaff(s.staff as Array<R & { id: string }>, { q: tq, all: tall, waiting: waitingIds }, fnWords);
     const hiddenStaff = hiddenCount(s.staff as Array<R & { id: string }>, waitingIds);
+    // REQ-1529: the one onboarding or the one set of pay details an alert opened
+    if (tsp.approve || tsp.pay) {
+      const one = approvals.filter((a) => a.user_id === tsp.approve), pay = payChecks.filter((x) => x.id === tsp.pay);
+      return (<>
+        <PageHead title={tsp.approve ? 'Approve onboarding' : 'Check pay details'} kicker="From an alert"><Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/settings/staff">All staff</Link></PageHead>
+        {one.length > 0 && <Card title="Waiting for your approval" testId="staff-one-approval"><OnboardingApprovals admin refresh={['/admin/settings/staff']} rows={one} /></Card>}
+        <PayCheckCard items={pay} refresh={['/admin/settings/staff']} />
+        {!one.length && !pay.length && <p className="small" data-testid="staff-one-over">Nothing waits here any more: it was decided already.</p>}
+      </>);
+    }
     // REQ-553: who waits for approval comes before the page title, so Approve is in the first screen at 375 px too
     return (<>
       {approvals.length > 0 && (tq ? filterApprovals(approvals, tq).length > 0 : true) && <Card title="Waiting for your approval" id="onboarding-approvals-card" testId="staff-top-approvals" tone="next"><OnboardingApprovals admin refresh={['/admin/settings/staff']} rows={filterApprovals(approvals, tq)} /></Card>}

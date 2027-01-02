@@ -124,7 +124,7 @@ export function BlockDays({ cars, onDone }: { cars: Array<{ id: string; name: st
 
 export function Unblock({ id, onDone }: { id: string; onDone: () => void }) {
   const s = useSend();
-  return <View>{s.err ? <Notice tone="bad">{s.err}</Notice> : null}<Button label="Free these days" variant="outline" busy={s.busy} onPress={() => void s.run('owner.partnerUnblock', { id }, onDone)} /></View>;
+  return <View>{s.err ? <Notice tone="bad">{s.err}</Notice> : null}<Button label="Available these days" variant="outline" busy={s.busy} onPress={() => void s.run('owner.partnerUnblock', { id }, onDone)} /></View>;
 }
 
 /** A policy with its certificate: for every car, or one car. */

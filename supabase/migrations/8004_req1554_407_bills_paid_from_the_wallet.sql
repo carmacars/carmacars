@@ -72,6 +72,18 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select distinct 'ticket_pay:' || x from toll_notice_read_lines l join toll_tickets t on t.id = l.toll_ticket_id, lateral unnest(array[t.id, t.import_batch_id]) x
    where l.read_id = p_read and x is not null $$;
 
+-- was this bill here before? An earlier copy of it may have been paid by hand and never recorded, so only an Admin lets the
+-- new copy go: the same number, the same statement day, or the same trips. A list of trips alone (no number, no total), read
+-- after the switch went on, is not a bill.
+create function app.bill_pay_seen(p_read uuid) returns boolean
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  select exists (select 1 from toll_notice_reads r join toll_notice_reads o on o.id <> r.id and o.created_at <= r.created_at and o.kind = 'toll_invoice'
+   where r.id = p_read and (app.bill_key(o.statement_number) = nullif(app.bill_key(r.statement_number), '')
+      or (o.authority ~ '^\s*407' and o.statement_date = r.statement_date)
+      or (not (o.method = 'csv' and o.total_cents is null and app.bill_key(o.statement_number) = '' and o.statement_date is null
+               and o.created_at >= coalesce((select on_since from bill_pay), 'infinity'))
+          and exists (select 1 from toll_notice_read_lines a join toll_notice_read_lines b on b.toll_ticket_id = a.toll_ticket_id where a.read_id = o.id and b.read_id = r.id)))) $$;
+
 create function app.bill_pay_checks(p_read uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
@@ -104,7 +116,7 @@ begin
          -- the same trips under another statement number
          or exists (select 1 from toll_notice_read_lines o join toll_notice_read_lines l on l.toll_ticket_id = o.toll_ticket_id where o.read_id = s.read_id and l.read_id = r.id)))
     || app.mc('earlier', 'No earlier bill is still on its way', not exists (select 1 from bill_pay_sends s where s.status in ('claimed', 'sent') and s.read_id <> r.id), true)
-    || app.mc('new', 'It came in after this was switched on, or an Admin let it go', v_allowed or coalesce(r.created_at >= m.on_since, false))
+    || app.mc('new', 'It is new since this was switched on, or an Admin let it go', v_allowed or (coalesce(r.created_at >= m.on_since, false) and not app.bill_pay_seen(r.id)))
     || app.mc('item_limit', format('Within the limit of %s for one', app.fmt_money(m.item_cap_cents)), coalesce(r.total_cents, 0) <= m.item_cap_cents)
     || app.mc('month_limit', format('The month stays within %s (%s sent so far)', app.fmt_money(m.month_cap_cents), app.fmt_money(v_month)), v_month + coalesce(r.total_cents, 0) <= m.month_cap_cents);
 end $$;
@@ -193,6 +205,10 @@ begin
     -- each notice recorded as paid: the "Pay 407" To do closes by itself (ticket_pay_close)
     update toll_tickets t set paid_by_company_at = now(), payment_reference = v_ref
      where t.paid_by_company_at is null and t.id in (select l.toll_ticket_id from toll_notice_read_lines l where l.read_id = s.read_id);
+    -- a To do that also holds trips of another bill did not close: it goes, and the hourly job asks again for what is left only
+    update tasks k set status = 'cancelled', completed_at = now(), completion_note = 'This bill was paid from Airwallex. What is left on it gets its own To do.',
+           title = replace(k.title, ' (being sent by itself: do not pay it by hand)', '')
+     where k.task_type = 'ticket_pay' and k.status = 'in_progress' and k.title like '%(being sent by itself: do not pay it by hand)' and k.dedupe_key in (select app.bill_pay_todo_keys(s.read_id));
     if v_by_hand > 0 then v_say := 'It was also recorded as paid by hand while it was being sent. It may have been paid twice: check the 407 account and Airwallex.'; end if;
   elsif v_status = 'failed' then
     if v_was = 'done' then
@@ -243,6 +259,8 @@ begin
   select * into m from bill_pay for update;
   if v_act = 'off' then
     update bill_pay set on_since = null, set_by = p_by, set_at = now() where id;
+    -- switched on again later, an old "let it go" counts for nothing
+    delete from bill_pay_allow where read_id is not null;
   else
     select * into r from toll_notice_reads where id = (p ->> 'read')::uuid;
     if r.id is null or r.id is distinct from (app.bill_pay_newest()).id then raise exception 'Use the newest 407 statement on file' using errcode = '22023'; end if;
@@ -265,12 +283,14 @@ begin
   return public.server_bill_pay_view(p_by);
 end $$;
 
--- the payee, made right after the switch: called with none it answers the account that still needs one
-create function public.server_bill_pay_payee(p_beneficiary text default null) returns text
+-- the payee, made right after the switch: called with none it answers the account that still needs one,
+-- and it is kept only for the account it was made for
+create function public.server_bill_pay_payee(p_beneficiary text default null, p_account text default null) returns text
 language plpgsql volatile security definer set search_path = public, app, pg_temp as $$
 begin
   if p_beneficiary is null then return (select account_number from bill_pay where on_since is not null and beneficiary_id is null); end if;
-  update bill_pay set beneficiary_id = p_beneficiary where on_since is not null and beneficiary_id is null;
+  update bill_pay set beneficiary_id = p_beneficiary where on_since is not null and beneficiary_id is null and account_number = p_account;
+  if not found then raise exception 'The 407 account changed while the payee was being made' using errcode = '23514'; end if;
   return null;
 end $$;
 
@@ -283,9 +303,9 @@ language sql security definer set search_path = public, app, pg_temp as $$
       and (select d ->> 'send' is not null or d -> 'open' <> '[]'::jsonb from public.server_bill_pay_due() d)
     then '{"bills": true}'::jsonb else '{}'::jsonb end $$;
 
-revoke all on function app.bill_key(text), app.bill_pay_newest(), app.bill_pay_checks(uuid), app.bill_pay_todo(uuid, boolean), app.bill_pay_todo_keys(uuid), app.bill_pay_sending(uuid), app.server_jobs_due(), app.server_jobs_due_pre8004(),
-  public.server_bill_pay_due(), public.server_bill_pay_claim(uuid), public.server_bill_pay_result(uuid, jsonb), public.server_bill_pay_view(uuid), public.server_bill_pay_set(uuid, text, jsonb), public.server_bill_pay_payee(text), public.server_bill_pay_watch()
+revoke all on function app.bill_key(text), app.bill_pay_newest(), app.bill_pay_seen(uuid), app.bill_pay_checks(uuid), app.bill_pay_todo(uuid, boolean), app.bill_pay_todo_keys(uuid), app.bill_pay_sending(uuid), app.server_jobs_due(), app.server_jobs_due_pre8004(),
+  public.server_bill_pay_due(), public.server_bill_pay_claim(uuid), public.server_bill_pay_result(uuid, jsonb), public.server_bill_pay_view(uuid), public.server_bill_pay_set(uuid, text, jsonb), public.server_bill_pay_payee(text, text), public.server_bill_pay_watch()
   from public, anon, authenticated;
-grant execute on function app.bill_key(text), app.bill_pay_newest(), app.bill_pay_checks(uuid), app.bill_pay_todo(uuid, boolean), app.bill_pay_todo_keys(uuid), app.bill_pay_sending(uuid), app.server_jobs_due(), app.server_jobs_due_pre8004(),
-  public.server_bill_pay_due(), public.server_bill_pay_claim(uuid), public.server_bill_pay_result(uuid, jsonb), public.server_bill_pay_view(uuid), public.server_bill_pay_set(uuid, text, jsonb), public.server_bill_pay_payee(text), public.server_bill_pay_watch()
+grant execute on function app.bill_key(text), app.bill_pay_newest(), app.bill_pay_seen(uuid), app.bill_pay_checks(uuid), app.bill_pay_todo(uuid, boolean), app.bill_pay_todo_keys(uuid), app.bill_pay_sending(uuid), app.server_jobs_due(), app.server_jobs_due_pre8004(),
+  public.server_bill_pay_due(), public.server_bill_pay_claim(uuid), public.server_bill_pay_result(uuid, jsonb), public.server_bill_pay_view(uuid), public.server_bill_pay_set(uuid, text, jsonb), public.server_bill_pay_payee(text, text), public.server_bill_pay_watch()
   to service_role;

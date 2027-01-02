@@ -57,7 +57,7 @@ export function MarketingView({ data, car, academyHref, scenes }: { data: Market
     if (it.action === 'finish') return (<>
       <Act action="mp_team_log" payload={{ claim: c.id, kind: 'posted' }} label="Posted" variant="primary" title={`Posted on Marketplace: ${it.name}`} refresh={REFRESH} done="Logged as posted." testId={`mk-posted-${it.vehicle_id}`}
         fields={[{ name: 'url', label: 'The listing\'s address (facebook.com/marketplace/item/...)', type: 'text', wide: true, required: true, info: false }, { name: 'on_date', label: 'Date posted', type: 'date', value: data.today, required: true, info: false }]} />
-      <Act action="mp_team_log" payload={{ claim: c.id, kind: 'removed', note: 'Let go before posting' }} label="Let go" confirm="Let this claim go? The variant becomes free for someone else." refresh={REFRESH} done="Let go." testId={`mk-letgo-${it.vehicle_id}`} />
+      <Act action="mp_team_log" payload={{ claim: c.id, kind: 'removed', note: 'Let go before posting' }} label="Let go" confirm="Let this claim go? The variant becomes available for someone else." refresh={REFRESH} done="Let go." testId={`mk-letgo-${it.vehicle_id}`} />
     </>);
     if (it.action === 'renew') return <Act action="mp_team_log" payload={{ claim: c.id, kind: 'renewed' }} label="Renewed" variant="primary" refresh={REFRESH} done="Logged as renewed." testId={`mk-renewed-${it.vehicle_id}`} />;
     if (it.action === 'update') {
@@ -93,7 +93,7 @@ export function MarketingView({ data, car, academyHref, scenes }: { data: Market
         zipHref={variantPhotos(bestPhotos(c.photos), v, taken).length ? `${SELF}/photos/${c.vehicle_id}?v=${v}` : null} scenes={scenes?.(c.vehicle_id)}
         aside={claim ? <Badge s={claim.status === 'live' ? 'published' : 'draft'}>{claim.status === 'live' ? `Yours, live since ${d(claim.posted_on!)}` : 'Claimed by you'}</Badge>
           // the car picked here can be claimed here, also when it is not on today's list
-          : k.blockers.length ? <Badge s="on_rent">{`Variant ${v} is free`}</Badge>
+          : k.blockers.length ? <Badge s="on_rent">{`Variant ${v} is available`}</Badge>
           : <Act action="mp_claim" label={`Claim variant ${v}`} variant="primary" refresh={REFRESH} done="Claimed: post it now, then press Posted." testId="mk-kit-claim"
               payload={{ vehicle: c.vehicle_id, variant: v, title: vk.title, body: vk.description, cover: vk.cover, price_line: vk.priceLine }} />} />
       <Card title="Auto-reply for this listing" testId="mk-autoreply">

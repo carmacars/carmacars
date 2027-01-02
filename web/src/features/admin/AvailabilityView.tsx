@@ -49,7 +49,7 @@ export function AvailabilityView({ data, from, to, base, canOffer, error }: { da
   const free = kept.filter((c) => c.available).length;
   return (
     <section className="av" aria-labelledby={`${id}-h`} data-testid="availability">
-      <h2 className="av__h" id={`${id}-h`}>Which cars are free</h2>
+      <h2 className="av__h" id={`${id}-h`}>Which cars are available</h2>
       <div className="av__form">
         <label className="av__f"><span>Pickup</span><DateInput className="input" type="datetime-local" value={f.af} onChange={(e) => go({ ...f, af: e.target.value })} data-testid="av-from" /></label>
         <label className="av__f"><span>Return</span><DateInput className="input" type="datetime-local" value={f.at} min={f.af} onChange={(e) => go({ ...f, at: e.target.value })} data-testid="av-to" /></label>
@@ -76,7 +76,7 @@ export function AvailabilityView({ data, from, to, base, canOffer, error }: { da
               {holds.length > 0 && <ul className="av__why">{holds.map((r, i) => <li key={i}>{r.label}{r.booking ? ` ${r.booking}` : ''}{r.from ? `: ${fmt(r.from)}${r.to ? ` to ${fmt(r.to)}` : ', open ended'}` : ''}</li>)}</ul>}
               {notes.length > 0 && <ul className="av__why av__why--note">{notes.map((r, i) => <li key={i}>{r.label}{r.booking ? ` ${r.booking}` : ''}</li>)}</ul>}
               <p className="av__acts">
-                {!c.available && <span className="small">{c.next_free ? <>Next free for the same length: <b>{fmt(c.next_free)}</b></> : 'Not free in the next 120 days'}</span>}
+                {!c.available && <span className="small">{c.next_free ? <>Next available for the same length: <b>{fmt(c.next_free)}</b></> : 'Not available in the next 120 days'}</span>}
                 {canOffer && c.available && <Link prefetch={false} className="btn btn--primary btn--sm" href={`${base}/offers/new?car=${c.id}&from=${encodeURIComponent(f.af)}&to=${encodeURIComponent(f.at)}`} data-testid="av-offer">Offer these dates</Link>}
               </p>
             </li>

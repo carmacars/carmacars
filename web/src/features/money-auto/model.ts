@@ -31,5 +31,5 @@ export function billSays(v: BillPayView): string {
   if (!v.on) return 'not sent';
   const failed = v.bill.checks.filter((c) => !c.ok);
   if (!failed.length) return 'goes next';
-  return failed.length === 1 && failed[0]!.k === 'new' ? 'on file before this was on, so it waits for you' : `held, not met: ${failed[0]!.label}`;
+  return failed.length === 1 && failed[0]!.k === 'new' ? 'it may have been paid by hand before, so it waits for you' : `held, not met: ${failed[0]!.label}`;
 }

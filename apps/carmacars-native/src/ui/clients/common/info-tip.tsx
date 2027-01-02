@@ -35,7 +35,7 @@ const s = StyleSheet.create({
   btn: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: color.muted, alignItems: 'center', justifyContent: 'center' },
   i: { fontFamily: font.semi, fontSize: 13, lineHeight: 16, color: color.muted },
   wide: { flexShrink: 1, minWidth: 0 },
-  alone: { alignSelf: 'flex-start', maxWidth: '100%' },
+  alone: { alignSelf: 'flex-start', maxWidth: '100%', flexShrink: 1, minWidth: 0 },
   float: { position: 'absolute', top: 0, right: 0, zIndex: 2, alignItems: 'flex-end' },
   over: { width: 280, ...shadow },
   tip: { marginTop: space.xs, padding: space.md, borderRadius: radius.md, backgroundColor: color.field, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line }

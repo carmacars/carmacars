@@ -30,7 +30,7 @@ export function Availability({ id }: { id: string }) {
   }, [id]);
   return (
     <p className="vp-avail small" data-testid="vp-availability" aria-live="polite">
-      {free === null ? <span className="muted">Checking tomorrow…</span> : free ? <span className="vp-avail__free">Free tomorrow</span> : <span className="muted">Booked tomorrow, other dates may be free</span>}
+      {free === null ? <span className="muted">Checking tomorrow…</span> : free ? <span className="vp-avail__free">Available tomorrow</span> : <span className="muted">Booked tomorrow, other dates may be available</span>}
     </p>
   );
 }

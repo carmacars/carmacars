@@ -28,7 +28,7 @@ export async function billPaySet(userId: string, aal: string, p: Record<string, 
       return bank.createBeneficiary(billBeneficiary(account, true));
     });
     if (!made?.id) throw new Error('no payee id came back');
-    await call('server_bill_pay_payee', { p_beneficiary: made.id });
+    await call('server_bill_pay_payee', { p_beneficiary: made.id, p_account: account });
   } catch (e) {
     await call('server_bill_pay_set', { p_by: userId, p_aal: aal, p: { act: 'off' } });
     throw new Error(`Still off. Airwallex did not accept 407 ETR as a payee: ${errorText(e)}`);

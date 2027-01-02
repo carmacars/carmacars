@@ -739,9 +739,10 @@ select test.throws('REQ-1554: nor with no limit', $$select test.bill_on(0, 0)$$,
 select test.throws('REQ-1554: nor with a limit over $5,000', $$select test.bill_on(500001, 600000)$$, 'item_cap');
 select test.bill_on(5399, 9000);
 select test.eq('REQ-1554: no payee at Airwallex, an old statement and over the limit are each named', test.bill_why(),
-  'Airwallex accepted 407 ETR as the payee; It came in after this was switched on, or an Admin let it go; Within the limit of ' || app.fmt_money(5399) || ' for one');
+  'Airwallex accepted 407 ETR as the payee; It is new since this was switched on, or an Admin let it go; Within the limit of ' || app.fmt_money(5399) || ' for one');
 select test.eq('REQ-1554: the payee is made for the account on the statement', public.server_bill_pay_payee(), '200000000001');
-select public.server_bill_pay_payee('ben_407');
+select test.throws('REQ-1554: a payee made for another account is not kept', $$select public.server_bill_pay_payee('ben_x', '999999999')$$, 'account changed');
+select public.server_bill_pay_payee('ben_407', '200000000001');
 select test.bill_on(5400, 9000);
 select test.eq('REQ-1554: new limits keep the payee', coalesce(public.server_bill_pay_payee(), '-'), '-');
 select test.throws('REQ-1554: letting an old one go names its amount', $$select test.bill_set('dgx_admin', jsonb_build_object('act', 'allow', 'amount_cents', 1, 'read', test.rt7('b1')))$$, 'amount changed');
@@ -751,8 +752,19 @@ select test.bill_set('dgx_admin', jsonb_build_object('act', 'allow', 'read', tes
 create function test.bill_if(p_sql text) returns text language plpgsql as $$ begin
   execute p_sql; raise exception 'undo %', test.bill_why();
   exception when others then return regexp_replace(sqlerrm, '^undo ', ''); end $$;
+-- a bill that was here before: the new copy waits for an Admin, whatever it matches on
+create function test.bill_again(p_change text default '') returns text language plpgsql as $$ begin
+  delete from bill_pay_allow where read_id is not null;
+  update toll_notice_reads set created_at = now() + interval '1 minute' where id = test.rt7('b1');
+  execute p_change; raise exception 'undo %', test.bill_why();
+  exception when others then return regexp_replace(sqlerrm, '^undo ', ''); end $$;
+create function test.bill_old(p_no text, p_day text default '2039-01-01', p_status text default 'confirmed') returns text language sql as $$ select format('update toll_notice_reads set created_at = now() - interval ''40 days'', kind = ''toll_invoice'', authority = ''407 ETR'', statement_date = %L, statement_number = %L, status = %L where id = test.rt7(''r'')', p_day, p_no, p_status) $$;
+select test.eq('REQ-1554: a new bill goes with no press; the same number, day or trips seen before do not',
+  test.bill_again('select 1') || ', ' || test.bill_again(test.bill_old('bp 1')) || ', ' || test.bill_again(test.bill_old('Z', '2040-01-05')) || ', '
+    || test.bill_again(test.bill_old('Z', '2039-01-01', 'discarded') || $$; update toll_notice_read_lines set toll_ticket_id = (select toll_ticket_id from toll_notice_read_lines where read_id = test.rt7('b1')) where id = (select id from toll_notice_read_lines where read_id = test.rt7('r') limit 1)$$),
+  'sent' || repeat(', It is new since this was switched on, or an Admin let it go', 3));
 select test.eq('REQ-1554: another account', test.bill_if($$update toll_notice_reads set account_number = '999999999' where id = test.rt7('b1')$$), 'It is for our own 407 account');
-select test.eq('REQ-1554: a changed amount loses the allowance', test.bill_if($$update toll_notice_reads set total_cents = 5300 where id = test.rt7('b1')$$), 'It came in after this was switched on, or an Admin let it go');
+select test.eq('REQ-1554: a changed amount loses the allowance', test.bill_if($$update toll_notice_reads set total_cents = 5300 where id = test.rt7('b1')$$), 'It is new since this was switched on, or an Admin let it go');
 select test.eq('REQ-1554: a total that does not add up', test.bill_if($$update toll_notice_reads set charge_hold = '{x}' where id = test.rt7('b1')$$), 'The trips and fees add up to the amount due');
 select test.eq('REQ-1554: read by the AI from a photo', test.bill_if($$update toll_notice_reads set method = 'vision' where id = test.rt7('b1')$$), 'A 407 ETR statement, read from its own file');
 select test.eq('REQ-1554: a trip in dispute', test.bill_if($$update toll_tickets set dispute_stage = 'filed' where id in (select toll_ticket_id from toll_notice_read_lines where read_id = test.rt7('b1'))$$), 'Nothing on it is in dispute');
@@ -798,6 +810,16 @@ create function test.bill_hand() returns text language plpgsql as $$ begin
   exception when raise_exception then return sqlerrm; end $$;
 select test.eq('REQ-1554: paid by hand as well: that warning stands, the old question closes', (select string_agg(x, ', ' order by x) from unnest(string_to_array(test.bill_hand(), ', ')) x), 'done no answer from Airwallex yet, open may be paid twice');
 select public.server_bill_pay_result((select id from bill_pay_sends), '{"status": "sent", "transfer_id": "tr1"}');
+-- its To do also holds a trip of another bill: what is left gets its own To do, for that trip alone
+create function test.bill_mixed() returns text language plpgsql as $$ begin
+  insert into toll_tickets select (jsonb_populate_record(t, jsonb_build_object('id', gen_random_uuid(), 'occurred_at', t.occurred_at + interval '1 day', 'amount_cents', 777, 'notice_number', null))).*
+    from toll_tickets t where t.id = (select toll_ticket_id from toll_notice_read_lines where read_id = test.rt7('b1'));
+  perform public.server_bill_pay_result((select id from bill_pay_sends), '{"status": "done"}');
+  delete from job_runs where job_name like '%recover_charges%';
+  perform app.job_recover_charges('2040-01-06 13:00 America/Toronto');
+  raise exception '%', (select string_agg(status || ' ' || title, ' | ' order by created_at, status) from tasks where dedupe_key in (select test.bill_tasks()));
+  exception when others then return sqlerrm; end $$;
+select test.eq('REQ-1554: trips of another bill in the same To do: asked again for those alone', test.bill_mixed(), 'cancelled Pay 407 | open Pay 407 ETR: 1 toll, $7.77');
 select public.server_bill_pay_result((select id from bill_pay_sends), '{"status": "done"}');
 select test.eq('REQ-1554: paid: its notices say so and the To do closes', test.bill_paid() || ' ' || split_part(test.bill_todo(), ':', 1), 'true:Airwallex tr1 done');
 select test.eq('REQ-1554: a late second answer changes nothing', public.server_bill_pay_result((select id from bill_pay_sends), '{"status": "sent"}') ->> 'ok', 'false');
@@ -805,4 +827,5 @@ select public.server_bill_pay_result((select id from bill_pay_sends), '{"status"
 select test.eq('REQ-1554: it came back: not paid any more, a person is told, never sent again',
   test.bill_paid() || ' ' || (select count(*) from tasks where dedupe_key like 'bill_pay:%' and status = 'open') || ' ' || (test.bill_why() like '%It was never sent before'), 'false:- 1 true');
 select test.lives('REQ-1554: off needs no second step', $$select test.bill_set('dgx_admin', '{"act": "off"}', 'aal1')$$);
+select test.eq('REQ-1554: switching off forgets what an Admin let go', (select count(*) from bill_pay_allow), 0::bigint);
 select test.eq('REQ-1554: our account number is not in the activity log', (select count(*) from audit_log where entity_table like 'bill_pay%' and (coalesce(before, '{}')::text || coalesce(after, '{}')::text) like '%200000000001%'), 0::bigint);

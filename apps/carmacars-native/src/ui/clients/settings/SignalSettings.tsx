@@ -11,7 +11,7 @@ interface Config { hot_score: number; warm_score: number; strong_weight: number;
 interface Data { rules: Rule[]; config: Config; can_edit: boolean; week: { hot: number; acted: number; discounts: number; discounts_used: number } }
 const GROUPS = ['intent', 'urgency', 'value', 'hesitation', 'context'];
 const GROUP_WORDS: Record<string, string> = { intent: 'Intent', urgency: 'Urgency', value: 'Value', hesitation: 'Hesitation', context: 'Context' };
-const ACTION_WORDS: Record<Action, string> = { chat: 'Invite to chat', discount: 'Offer a discount code', assign: 'Assign to Sales', similar: 'Suggest a similar free car', none: 'No action' };
+const ACTION_WORDS: Record<Action, string> = { chat: 'Invite to chat', discount: 'Offer a discount code', assign: 'Assign to Sales', similar: 'Suggest a similar available car', none: 'No action' };
 const ACTIONS: Action[] = ['chat', 'discount', 'assign', 'similar', 'none'];
 type Edit = Partial<Pick<Rule, 'enabled' | 'weight' | 't1' | 't2' | 'param' | 'label' | 'action' | 'message'>>;
 

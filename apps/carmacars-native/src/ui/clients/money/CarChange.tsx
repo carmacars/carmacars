@@ -59,8 +59,8 @@ function Change({ booking, ctx }: Props & { ctx: ClientCtx }) {
       <Btn kind="ghost" label="Change the car" onPress={() => { setMsg(null); setOpen(true); }} testID="car-change" />
       {msg?.ok ? <Text accessibilityLiveRegion="polite" style={type.small} testID="car-change-done">{msg.text}</Text> : null}
       <Sheet open={open} onClose={() => setOpen(false)} title="Change the car before pickup" testID="car-change-form">
-        <CarPick label="The new car (free for these dates)" value={f.vehicle} onChange={(v) => setF((s) => ({ ...s, vehicle: v }))} testID="car-change-vehicle"
-          placeholder={!cars ? 'Finding the free cars' : cars.length ? 'Choose the car' : 'No other car is free for these dates'} disabled={!cars?.length} options={(cars ?? []).map((v) => [v.vehicle_id, carLabel(v)] as [string, string])} />
+        <CarPick label="The new car (available for these dates)" value={f.vehicle} onChange={(v) => setF((s) => ({ ...s, vehicle: v }))} testID="car-change-vehicle"
+          placeholder={!cars ? 'Finding the available cars' : cars.length ? 'Choose the car' : 'No other car is available for these dates'} disabled={!cars?.length} options={(cars ?? []).map((v) => [v.vehicle_id, carLabel(v)] as [string, string])} />
         <Radios label="The price" value={f.price} onChange={(v) => setF((s) => ({ ...s, price: v as PriceChoice }))} testID="car-change"
           options={[['keep', 'Keep the same price (rental, fees and total as booked)'], ['adjust', 'Adjust the price']]} />
         {f.price === 'adjust' ? <Field label="Rental charge for the whole trip, before fees and tax ($)" keyboardType="decimal-pad" value={f.rental} onChangeText={(v) => setF((s) => ({ ...s, rental: v }))}

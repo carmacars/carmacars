@@ -66,7 +66,7 @@ export function availability(v: { status: string; entries: Span[] }, now: number
   const freeDays = ahead.filter(free).length;
   const freeToday = free([todayStart, todayStart + DAY]);
   const cur = spans.filter((x) => x.s <= now && x.f > now).sort((a, b) => b.f - a.f)[0]?.e;
-  const window = !ahead.length ? '' : freeDays === ahead.length ? 'Free every day shown' : freeDays === 0 ? 'No free day shown' : `Free ${freeDays} of ${ahead.length} days`;
+  const window = !ahead.length ? '' : freeDays === ahead.length ? 'Available every day shown' : freeDays === 0 ? 'No available day shown' : `Available ${freeDays} of ${ahead.length} days`;
   const base = { window, freeToday, freeAll: ahead.length > 0 && freeDays === ahead.length, freeDays, days: ahead.length };
   if (!cur) return { kind: 'free', now: 'Available now', ...base };
   const to = until(cur.ends_at); const till = to ? ` until ${to}` : ' until further notice';

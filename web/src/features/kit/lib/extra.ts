@@ -384,7 +384,7 @@ export const EXTRA: Record<string, Bank> = {
   // ---------------------------------------------------------------- detailing and body shop
   'hd.request': [
     'Mention the year and trim so we price the right size of car.',
-    'Say when the car is free, and we suggest a time that works.',
+    'Say when the car is available, and we suggest a time that works.',
     ['hub-bodyshop|twin-bodyshop', 'For a repair, a few photos from different angles help us quote it.'],
     ['hub-bodyshop|twin-bodyshop', 'Tell us if a claim is involved, so we know who approves the work.'],
     'We confirm the price and the time with you before the car comes in.',
@@ -524,7 +524,7 @@ export const EXTRA: Record<string, Bank> = {
   ],
   'td.request': [
     'Send a few photos and the year and trim; that is enough for a first price.',
-    'Tell us when the car is free and whether you can drop it off.',
+    'Tell us when the car is available and whether you can drop it off.',
     'We confirm the price and the time with you before any work.',
     'A person reads your request and replies with the next step.',
     'If the job turns out larger, we ask you before doing more.',

@@ -137,14 +137,3 @@ export function SignForm({ docs, words, onDone }: { docs: SignDoc[]; words: Sign
     </View>
   );
 }
-
-/** The summary of the details a document is filled in from (SignSummary): check them before signing. */
-export function SignSummary({ rows, next }: { rows: Array<{ label: string; value: string }>; next: string }) {
-  if (!rows.length) return null;
-  return (
-    <Card testID="sign-summary">
-      {rows.map((r, i) => <View key={i} style={{ paddingVertical: 4 }}><Small>{r.label}</Small><Text style={[type.body, { color: color.ink }]}>{r.value}</Text></View>)}
-      <Small style={{ marginTop: space.sm, color: color.ink }}>{next}</Small>
-    </Card>
-  );
-}

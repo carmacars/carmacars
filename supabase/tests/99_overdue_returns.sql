@@ -673,8 +673,8 @@ update vehicles set exit_date = app.local_date(test.nr_now()) + 10 where id = te
 create temp table nr_list as select app.cars_now_words(test.nr_now() + interval '24 hours') as w, app.cars_now_words(test.nr_now() + interval '24 hours', true) as fleet;
 create function test.nr_part(p_from text, p_to text) returns text language sql as $$ select split_part(split_part(w, p_from, 2), p_to, 1) from nr_list $$;
 select test.eq('REQ-1497: free until the next paid rental, the days after it and after a repair, a late car with a next renter, one never recorded only from tomorrow, a car that leaves only until then',
-  concat_ws(':', test.nr_part('FREE NOW:', 'COMING BACK') ilike '%NRC (free now until%', test.nr_part('GAPS AND LATER', 'NOT SURE') ilike '%NRC (free from%', test.nr_part('GAPS AND LATER', 'NOT SURE') ilike '%NRK (free from%',
-    test.nr_part('NOT SURE (', 'NOT FREE in') ilike '%NRL (past its return)%', test.nr_part('FREE NOW:', 'NOT SURE (') ilike '%NRU (free from%never recorded%', test.nr_part('FREE NOW:', 'COMING BACK') ilike '%NRZ (free now until%'), 't:t:t:t:t:t'::text);
+  concat_ws(':', test.nr_part('AVAILABLE NOW:', 'COMING BACK') ilike '%NRC (available now until%', test.nr_part('GAPS AND LATER', 'NOT SURE') ilike '%NRC (available from%', test.nr_part('GAPS AND LATER', 'NOT SURE') ilike '%NRK (available from%',
+    test.nr_part('NOT SURE (', 'NOT AVAILABLE in') ilike '%NRL (past its return)%', test.nr_part('AVAILABLE NOW:', 'NOT SURE (') ilike '%NRU (available from%never recorded%', test.nr_part('AVAILABLE NOW:', 'COMING BACK') ilike '%NRZ (available now until%'), 't:t:t:t:t:t'::text);
 select test.eq('REQ-1497: the list has no renter and no booking number; Fleet gets the number of a car to settle',
   (select (w ~ 'NR-')::text || ':' || (fleet ilike '%NRL (past its return, NR-L)%')::text || ':' || (select count(*) from renters r where r.id in (test.id('renter:nr_r'), test.id('renter:nr_dear'), test.id('renter:nr_stop')) and position(r.legal_name in w || fleet) > 0) from nr_list), 'false:true:0'::text);
 select app.job_next_rental(test.nr_now() + interval '32 hours');
@@ -942,7 +942,7 @@ update payments set status = 'failed' where booking_id = (test.ct_b('a')).id;
 select app.car_type_keep();
 select test.eq('by type: a lost car is replaced by the next of the type at the same total and deposit, with a new offer that says so, once',
   (select upper(right(v.model, 3)) || '/' || (b.total_due_at_booking_cents = w.total and b.deposit_cents = w.deposit) || '/' || b.status || '/' || o.version || '/' || (o.vehicle_id = b.vehicle_id and o.total_cents = w.total)
-          || '/' || (o.message ilike 'You booked by type: economy sedan. The % CTA is not free any more, so we picked the % CTB for you at the same price.%') || '/' || app.car_type_keep()
+          || '/' || (o.message ilike 'You booked by type: economy sedan. The % CTA is not available any more, so we picked the % CTB for you at the same price.%') || '/' || app.car_type_keep()
      from test.ct_b('a') b join vehicles v on v.id = b.vehicle_id join ct_was w on w.k = 'a' join booking_offers o on o.booking_id = b.id and o.status = 'sent'), 'CTB/true/offered/2/true/true/0');
 -- a request with no offer yet: it moves, and the changed rates are not a changed price
 update bookings set created_at = now() - interval '5 minutes' where id = (test.ct_b('ccc')).id;

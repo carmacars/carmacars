@@ -47,11 +47,11 @@ export function fakeChatStep(prompt: string): Record<string, unknown> {
   const q = /quote ([a-z0-9-]+) (\d{4}-\d{2}-\d{2}) \S+ to (\d{4}-\d{2}-\d{2}) \S+: available, (\d+) days\..*?Total (\$[\d,.]+)\. Deposit (\$[\d,.]+)\./.exec(tools);
   if (q) {
     const name = slugs.find((x) => x.slug === q[1])?.name ?? q[1];
-    return { action: 'reply', reply: `Good news: the ${name} is free from ${q[2]} to ${q[3]}. It is ${q[5]} in total with HST, Deposit ${q[6]}. Want me to start a booking request?` };
+    return { action: 'reply', reply: `Good news: the ${name} is available from ${q[2]} to ${q[3]}. It is ${q[5]} in total with HST, Deposit ${q[6]}. Want me to start a booking request?` };
   }
-  if (/NOT available/.test(tools)) return { action: 'reply', reply: 'That car is not free on those dates. Want me to check which cars are?' };
+  if (/NOT available/.test(tools)) return { action: 'reply', reply: 'That car is not available on those dates. Want me to check which cars are?' };
   const s = /search_cars (\S+) to (\S+): (.*)$/m.exec(tools);
-  if (s) return { action: 'reply', reply: /no car is free/.test(s[3]!) ? 'No car is free on those dates. Try other dates?' : `These cars are free from ${s[1]} to ${s[2]}: ${s[3]!.split('; ').slice(0, 3).map((x) => x.split(' (')[0]).join(', ')}. Want a quote for one of them?` };
+  if (s) return { action: 'reply', reply: /no car is available/.test(s[3]!) ? 'No car is available on those dates. Try other dates?' : `These cars are available from ${s[1]} to ${s[2]}: ${s[3]!.split('; ').slice(0, 3).map((x) => x.split(' (')[0]).join(', ')}. Want a quote for one of them?` };
   if (/start_request: missing (\w+)/.test(tools)) return { action: 'reply', reply: `What is your ${/start_request: missing (\w+)/.exec(tools)![1]}?` };
   const dates = [...last.matchAll(/(\d{4}-\d{2}-\d{2})/g)].map((m) => m[1]);
   const email = /[\w.+-]+@[\w-]+\.[\w.]+/.exec(last)?.[0];
@@ -105,7 +105,7 @@ export function fakeCarCopy(prompt: string): Record<string, unknown> {
     `${tr ? `Driving it is easy with the ${tr} gearbox` : 'Driving it is easy'}${fu ? `, and it takes ${fu}` : ''}.`,
     `${fu ? `It runs on ${fu}` : 'It is easy to live with'}${tr ? ` and shifts with ${an} ${tr} gearbox` : ''}.`,
     `${tr ? `With ${an} ${tr} gearbox` : 'With simple controls'}, it feels at home in city traffic${fu ? ` and fills up with ${fu}` : ''}.`], 4);
-  const how = pick([`Pick your dates and send a request. We check the car is free, confirm the price, and only then ask you to sign and pay. You can collect it from our location or have it brought to your address.`,
+  const how = pick([`Pick your dates and send a request. We check the car is available, confirm the price, and only then ask you to sign and pay. You can collect it from our location or have it brought to your address.`,
     `Send a request with your dates and we reply with the full price. Nothing is charged until you approve, sign and pay, and we can bring the car to your door.`,
     `Choose your dates below. Your request is free; we confirm the car and the total first, then you sign and pay online, and we meet you with the keys.`,
     `Booking takes a few minutes: tell us your dates, wait for our offer, then sign and pay when you are happy with it.`,
