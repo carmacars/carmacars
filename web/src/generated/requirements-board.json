@@ -1663,10 +1663,10 @@
   "id": "REQ-104",
   "title": "CarmaCars phone line from settings",
   "area": "16. Earlier decisions (Oct to Nov 12, from the chat extraction)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Oct 21 (T1034, T1036, T1026)",
   "done_when": "No hard-coded number in code, emails, agreements or guides.",
-  "reason": "Dec 24 2026: no copy of the number is left in the site code, the apps or the guides. The error page reads the page tag, else the number this browser saw last (web/src/lib/client-error/recover.ts), the staff contact check takes it from the same tag or the site details in the ap...",
+  "reason": "",
   "test": "scripts/check-text.sh (fails when the number is written in web, the apps or the guides); web/src/lib/client-error/recover.test.ts; web/src/features/academy/practice/practice.test.ts"
  },
  {

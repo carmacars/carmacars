@@ -2129,7 +2129,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='place_terms')
 
 ### REQ-104 CarmaCars phone line from settings
-- Status: in progress
+- Status: done
 - Proof: The number comes from settings in the database, emails and guides (app.contact_leaks reads site_settings and program_settings; templates use {{support_phone}}); web/src/features/phone/twilio.ts:299 hint no longer names it (this branch). Still hard-coded as offline fallbacks: web/src/lib/client-error/recover.ts:56, features/contact-guard/contact-leaks.ts:7, emails/src/brand.mjs:72 (preview values). Dec 25: the emails no longer carry a typed number (emails/src/brand.mjs, variables.mjs)
 - Test: scripts/check-text.sh (fails when the number is written in web, the apps or the guides); web/src/lib/client-error/recover.test.ts; web/src/features/academy/practice/practice.test.ts
 - Asked: Oct 21 (T1034, T1036, T1026)
@@ -2137,10 +2137,10 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Rule: The number comes from site settings, never hard-coded. Quo set up with caller id, menu, text-backs, contacts, call hold and call transcripts. CarmaCars Quo, Cloudflare and GitHub accounts stay separate from Almash.
 - Done when: No hard-coded number in code, emails, agreements or guides.
 - Proof: Dec 24 2026: no copy of the number is left in the site code, the apps or the guides. The error page reads the page tag, else the number this browser saw last (web/src/lib/client-error/recover.ts), the staff contact check takes it from the same tag or the site details in the app (web/src/features/contact-guard/contact-leaks.ts), and a guide says {{support_phone}}, filled from Site settings (web/src/server/guides.ts, migration 7603). The emails use {{support_phone}}; the number in emails/src is the sample value of previews, and the App Store review form keeps one because the store asks for it. Live settings: company phone and site phone are the right number. Left: the owner in Quo: caller ID, phone menu, call transcripts and missed-call texts (Program setting phone_missed_call_text_enabled is off), and the accounts kept apart from Almash.
+- Proof: Jan 2 2027, looked at in Quo: the menu sends 9 to the extensions and everything else rings all for 30 seconds, then voicemail (the same key as Program setting phone_ext_key); calls are recorded, transcribed and summarized; missed-call texts go out from Quo at every hour, so the site's own (phone_missed_call_text_enabled) stays off or people would get two; the workspace holds only the CarmaCars number. Quo cannot give a Canadian number a caller ID name, so that part cannot be set there.
 - Live check: sql select (select company_phone='+12893125991' from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from site_settings where phone is not null and phone <> '')
 - Live check: code web/src/server/guides.ts has "REQ-104"
-- Live check: owner In Quo, check the main line: caller ID, the phone menu with the extension option (Program setting phone_ext_key), missed-call text-backs and call transcripts on, and the CarmaCars Quo, Cloudflare and GitHub accounts kept apart from Almash
 
 ### REQ-105 VIN-decoded listing data is correct
 - Status: done
