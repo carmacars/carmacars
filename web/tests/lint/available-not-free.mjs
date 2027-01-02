@@ -38,8 +38,22 @@ export function check(dirs = DIRS, root = ROOT) {
   return found;
 }
 
+// New database text (release thread, Jan 1): migrations after this one are read too. Old text quoted to be replaced sits in
+// $o$...$o$ and comments are not read; everything in single quotes is.
+const MIGRATIONS_AFTER = 8001;
+export function checkMigrations(root = ROOT, after = MIGRATIONS_AFTER) {
+  const dir = join(root, 'supabase/migrations');
+  return readdirSync(dir).filter((n) => n.endsWith('.sql') && Number.parseInt(n, 10) > after).flatMap((n) => {
+    const text = readFileSync(join(dir, n), 'utf8').replace(/\$o\$[\s\S]*?\$o\$/g, '').replace(/^\s*--.*$/gm, '');
+    return [...text.matchAll(/'(?:[^']|'')*'/g)].flatMap((m) => {
+      const f = freeSaid(m[0].slice(1, -1).replace(/''/g, "'"));
+      return f ? [{ file: `supabase/migrations/${n}`, line: text.slice(0, m.index).split('\n').length, words: f }] : [];
+    });
+  });
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const found = check();
+  const found = [...check(), ...checkMigrations()];
   for (const f of found) console.log(`${f.file}:${f.line}: ${f.words}`);
   if (found.length) { console.error(`${found.length} place(s) call a car or a date "free". Say "available" (REQ-1550).`); process.exit(1); }
   console.log('available-not-free: ok');
