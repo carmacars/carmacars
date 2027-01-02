@@ -1,4 +1,5 @@
 import { stop as oneStop } from '../../../logic/stop';
+import { useHoldsScreen } from '@/push/busy';
 import { Icon } from '@/ui/icons';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
@@ -125,6 +126,7 @@ function Sign({ who, label, done, sign }: { who: 'renter' | 'staff'; label: stri
 }
 
 export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: string; here?: { signNow: string; self: string } }> = ({ p, ctx }) => {
+  useHoldsScreen();
   const { fn } = useCall();
   const { j, back = '/staff/field', backLabel = 'Back to my jobs' } = p;
   const where = useRef<{ latitude: number; longitude: number } | null>(null);

@@ -17389,6 +17389,43 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(distinct name) from agent_roles) = 7 and not exists (select 1 from agent_roles r join users u on u.id = r.user_id where u.full_name not like 'Agent ' || r.name || ', %')
 - Test: supabase/tests/99_req556_manager_invite_door.sql (REQ-1558), office-agent/agent.test.mjs (REQ-1558)
 
+### REQ-1559 Agents ask the owner or the field person themselves (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 8:42 to 8:51 pm Toronto (project chat)
+- Owner (8:44 pm): "From now on, you should stop asking me here about stuff that's related to customers, and you shouldn't even be getting involved anymore. Instead, the agents should just be contacting me or Jamal through either WhatsApp or through the app. It doesn't make sense for you to be wasting your usage on that stuff."
+- Owner (8:42 pm): "Whenever you're getting involved or I have to get involved, it means that the agents aren't doing their jobs efficiently. So make sure that we are improving the agents as much as possible so that me and you never have to get involved anymore."
+- Found: an agent that needed a person left a To do "An agent needs a person": a paragraph to work out, which rang nobody. Four of them waited on Jan 1.
+- Rule: the agent asks one short question with its advice and two or three answers to tap, plus "I'll handle it". An Admin answers about customers, prices, money and owners. The field person answers only about a car, a handover or a job, and a question with a price, money or an owner in it goes to an Admin. One question for one matter; the first answer counts. The answer goes straight back to that agent, which finishes the job. No answer from the field person in three hours: the Admins are asked as well. What was answered goes with later work on that booking for 30 days, so nobody is asked twice.
+- Rule: money out is never approved with an answer. Its To do stays, and the question only opens it. An agent can't answer a question.
+- The engine holds no brand, name or channel: the app, the website and WhatsApp (REQ-1555) call the same function. The full-screen page is REQ-1560.
+- Done when: live, a question of an agent rings the right person, an answer starts that agent at once and the customer gets the outcome, and no customer question reaches the owner in the project chat for a week.
+- Proof: built in 8011 and office-agent/agent.mjs on Jan 1 2027; waits for its release, then a real question
+- Live check: sql select to_regclass('public.agent_questions') is not null and not exists (select 1 from agent_questions where money_task_id is not null and answer_key is not null)
+- Test: supabase/tests/99_req556_manager_invite_door.sql (8011), office-agent/agent.test.mjs (REQ-1559)
+
+### REQ-1564 Five agents, each with one job that it finishes (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, 8:46 to 9:13 pm Toronto (project chat and the owners' WhatsApp group)
+- Owner (9:02 pm): "Sales should be closing the sales and chasing leads and offers and making sure people get booked in and getting rebookings. Customer service is taking care of customers right after they pay, and like doing after sales help basically, and handing off people to sales and making sure that sales is always in communication with customers or potential customers. They all have their rules. If it was a team of humans, make sure that they're all have the rules and they're all executing the rules completely and they're talking to each other wherever relevant. These agents have to work together and should communicate with us in an appropriate manner."
+- Owner (9:02 pm): "And it should be making sure that the customer service agent is always trying to get reviews for us, like requesting reviews from staff."
+- Owner (group, 9:13 pm): "Fleet should be doing that not field agent. Get rid of the field agent and give all those tasks to fleet agent. Admin agent is unnecessary cuz each of the respective agents are able to do those things, not necessary to have that extra agent. Get rid of it but make sure each of the tasks it has are able to be completed by other agents."
+- Owner (group, 8:46 pm): "It was never closed. Make sure the sales agent closes it and all other owners and don't make me instruct that ever again."
+- Found: a car owner who was waiting for a step before Dec 25 2026 never got a reminder (owner_step_reminders_from); a stalled owner became an Admin To do, which no agent took; and the agents' instructions told them to send an unfinished owner application no message.
+- Rule: customer service, sales, fleet, finance and growth. Work handed on is taken by the next agent in the same conversation; work that nobody takes raises a fault. Sales closes every car owner who stalls before signing. Customer service asks every renter for a review after the return, once, with one reminder: no reward, and nobody left out because they were unhappy. Leads of owners are REQ-1553.
+- Done when: live, five agents run, no work waits for the two that went, every stalled owner is with Sales by itself, and a handoff that waits an hour shows as a fault.
+- Proof: built in 8022, 8023 and the agents' briefs on Jan 2 2027; waits for its release, then the live counts
+- Test: GAP
+
+### REQ-1565 A signing link goes out by itself, and is chased (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 1 2027, evening (the project coordinator, from the check of unsigned agreements)
+- Owner (Dec 31, standing): "I want a permanent fix so that these things never happen again. And that applies to everything I ever type."
+- Found: a car was on rent since Dec 14 with an agreement remade on Dec 30 that was never sent to its renter.
+- Rule: when the agreement of a car that is out is made again, its link goes to the renter by itself; one that waits more than a day is chased by an agent. Insurance rentals are left out: only the insurer gets papers (owner, Dec 30).
+- Done when: live, no car is out for more than a day with an agreement that was never sent, except insurance rentals.
+- Proof: not built yet: its own thread writes here when it is
+- Test: GAP
+
 ### REQ-1525 A day count says the return time (Jan 1 2027)
 - Status: done
 - Asked: Jan 1 2027, 10:49 am Toronto (the project coordinator, for the owner)
@@ -17632,8 +17669,20 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: live Jan 1 2027 (7991 in 6z11, 8000 in 6z13); both rentals on hold, a send and a lift through the connector refused on the live site: supabase/migrations/7991_req1549_hold_what_goes_to_the_insurer.sql, supabase/migrations/8000_req1549_only_a_person_lifts_a_hold.sql, web/src/features/insurance/InsuranceRental.tsx (Hold, Lift the hold), web/src/features/api-access/tools.ts
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)
 - Done when: live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.
-- Done when: live, and the two rentals are on hold and refuse to send.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7991')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')
+
+### REQ-1560 A full-screen page opens when a person is needed (Jan 1 2027)
+- Status: in progress
+- Asked: Jan 2 2027 01:51 UTC (the owner)
+- Owner: "The app notifications for when a human is needed shouldn't be like the small pop-up on the top. It should be like a full screen pop-up for admin and for any relevant staff whenever a human is needed."
+- Rule (8012): a question an agent asks a person (agent_questions, REQ-1559) opens over the whole screen for every Admin and for the staff it is for: who it is about, what happened, what the agent recommends, two to four answers to tap, room to type another, and a button to the exact record. Only a question that truly needs a person is one; an ordinary To do, alert or finished task never opens it.
+- Rule: it stays until somebody answers or this person puts it off (30 minutes, 2 hours, the next 8 am). Putting off hides it for that person only, and it comes back at the latest when the answer is needed. The first answer counts: it closes for everybody else, and a later tap says who answered.
+- Rule: it never wipes out something being typed and never covers a call: then one line waits at the bottom and the page opens when the person is done. Opening the record puts it in that line too.
+- Rule: money out is never an answer button, only a link to its To do. Staff never see a question about prices, an owner's money or an owner matter.
+- Where: the website and the installed app versions get it at once (a tapped alert opens the full page). With the next app version it also opens by itself while the app is open, and on an iPhone the alert breaks through Focus (time-sensitive). Apple and Google let no app like this fill a locked screen by itself: on a locked phone the strongest allowed form is a time-sensitive or high-priority alert whose tap opens the page.
+- Done when: a real question opened the full page on the website for an Admin, was answered with one tap there, and closed on a second open screen; the same page opened from the alert on a phone; and the next app version opens it by itself.
+- Test: supabase/tests/99_req556_manager_invite_door.sql (who sees it, put off, first answer, needed time), web/src/features/caller/model.test.ts folded into an existing unit file
+- Proof: built in 8012, the pages /admin/ask, /staff/ask and /staff/field/ask, and the app (opens by itself from 1.0.42) on Jan 2 2027; waits for its release, then one real question
 
 ### REQ-1550 A car with no booking is "available", never "free" (Jan 1 2027)
 - Status: in progress

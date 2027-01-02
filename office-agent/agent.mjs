@@ -131,7 +131,7 @@ function prompt(item, role, cars = '') {
   // REQ-1497: the site's own list of our cars, of this minute (app.cars_now_words, 7902)
   return [torontoNow(), cars, `ESCALATION ${item.number} (${item.source}, attempt ${item.attempt})\nTitle: ${item.title}\n${item.detail ?? ''}`,
     signin407(role),
-    'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","customer":"answered|no_answer_needed|not_answered","to":"only when another agent can do it: cs|sales|fleet|finance","block":"only when you hand back: money_out|money_off|owner_account|records_differ|tool_missing|car_not_recorded|nobody_on_shift|licence|damage|upset|texts_off|other","summary":"what you did and found, or what a person must do, in plain words"}. customer: no_answer_needed only for a receipt, spam, an automatic message, someone who said stop, or someone a note keeps with a person.'].filter(Boolean).join('\n\n');
+    'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","customer":"answered|no_answer_needed|not_answered","to":"only when another agent can do it: cs|sales|fleet|finance","block":"only when you hand back: money_out|money_off|owner_account|records_differ|tool_missing|car_not_recorded|nobody_on_shift|licence|damage|upset|texts_off|other","summary":"what you did and found, or what a person must do, in plain words","ask":"only when you hand back to a person, see below"}. When you hand back to a person you ask ONE question they answer with a tap, so ask is {"for":"owner|field","question":"one short question, with the booking number, the name and the car, that they understand without opening anything","about":"one or two sentences: what happened and what you found","advice":"what you would do and why, in one sentence","options":[{"label":"two to five words","note":"what it costs or means","recommended":true},{"label":"..."}]}: two or three options that you can carry out yourself after the tap, the one you advise marked. field is only for the car itself, a handover or a job on the ground: never a price, money or an owner, and the customer by first name only. Everything else is owner. The answer comes back to you. customer: no_answer_needed only for a receipt, spam, an automatic message, someone who said stop, or someone a note keeps with a person.'].filter(Boolean).join('\n\n');
 }
 
 /** One agent call on the API key, counted in the month's ledger. A run may not spend more than the credit that is left. */
@@ -204,6 +204,15 @@ const otherAgent = (r) => {
   return PERSON_BLOCKS.includes(r.block) || FOR_A_PERSON.test(String(r.summary ?? '')) ? undefined : WHOSE.find(([, re]) => re.test(String(r.summary ?? '')))?.[0];
 };
 
+/** REQ-1559: what the agent asks a person, with the answers to tap. Undefined when there is no question in it: the site then asks with the title. */
+function question(a) {
+  const t = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : undefined);
+  if (!a || typeof a !== 'object' || !t(a.question, 140)) return undefined;
+  const options = (Array.isArray(a.options) ? a.options : []).filter((o) => t(o?.label, 60)).slice(0, 3)
+    .map((o) => ({ label: t(o.label, 60), ...(t(o.note, 80) ? { note: t(o.note, 80) } : {}), ...(o.recommended === true ? { recommended: true } : {}) }));
+  return { for: a.for === 'field' ? 'field' : 'owner', question: t(a.question, 140), ...(t(a.about, 900) ? { about: t(a.about, 900) } : {}), ...(t(a.advice, 300) ? { advice: t(a.advice, 300) } : {}), options };
+}
+
 /** The agent's last line: RESULT {...}. Anything else is a failure, never a silent success. */
 export function parseResult(out) {
   let text = out;
@@ -213,7 +222,8 @@ export function parseResult(out) {
   try {
     const r = JSON.parse(m[1]);
     if (!['done', 'hand_back', 'failed'].includes(r.result)) throw new Error('bad result');
-    return { result: r.result, summary: String(r.summary ?? '').slice(0, 3900) || 'No summary given.', ...(typeof r.block === 'string' && r.result !== 'done' ? { block: r.block.slice(0, 40) } : {}), ...(r.customer === 'no_answer_needed' ? { noAnswer: true } : {}),
+    const ask = r.result === 'hand_back' ? question(r.ask) : undefined;
+    return { result: r.result, ...(ask ? { ask } : {}), summary: String(r.summary ?? '').slice(0, 3900) || 'No summary given.', ...(typeof r.block === 'string' && r.result !== 'done' ? { block: r.block.slice(0, 40) } : {}), ...(r.customer === 'no_answer_needed' ? { noAnswer: true } : {}),
       // REQ-1484: another agent can do it, or nothing is left for anybody: no person is asked
       ...(r.result === 'hand_back' && otherAgent(r) ? { to: otherAgent(r) } : {}),
       ...(r.result === 'hand_back' && [undefined, 'texts_off', 'other'].includes(r.block) && NOTHING_LEFT.test(String(r.summary ?? '')) && !DAILY_LIMIT.test(String(r.summary ?? '')) && !FOR_A_PERSON.test(String(r.summary ?? '')) ? { result: 'done', block: undefined } : {}),

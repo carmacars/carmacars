@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useHoldsScreen } from '@/push/busy';
 import { Image, Pressable, Text, View } from 'react-native';
 import { locate } from '@/native';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
@@ -40,6 +41,7 @@ const sameName = (a: string, b: string) => { const ta = tokens(a); const tb = to
 const STEP_WAIT_MS = 60_000;
 
 export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement above' }: { ctx: EsignContext; terms: Term[]; onReady: (r: EsignReady | null, missing?: EsignMissing) => void; docsLabel?: string }) {
+  useHoldsScreen();
   const fn = useFn();
   const [v, setV] = useState<EsignView | null>(null);
   const [err, setErr] = useState<string | null>(null);

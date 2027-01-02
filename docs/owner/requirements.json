@@ -23246,6 +23246,47 @@
     ]
   },
   {
+    "id": "REQ-1559",
+    "title": "Agents ask the owner or the field person themselves (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 8:42 to 8:51 pm Toronto (project chat)",
+    "owner_quote": null,
+    "rule": "money out is never approved with an answer. Its To do stays, and the question only opens it. An agent can't answer a question.",
+    "done_when": "live, a question of an agent rings the right person, an answer starts that agent at once and the customer gets the outcome, and no customer question reaches the owner in the project chat for a week.",
+    "proof": "built in 8011 and office-agent/agent.mjs on Jan 1 2027; waits for its release, then a real question",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (8011), office-agent/agent.test.mjs (REQ-1559)",
+    "live_checks": [
+      "sql select to_regclass('public.agent_questions') is not null and not exists (select 1 from agent_questions where money_task_id is not null and answer_key is not null)"
+    ]
+  },
+  {
+    "id": "REQ-1564",
+    "title": "Five agents, each with one job that it finishes (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, 8:46 to 9:13 pm Toronto (project chat and the owners' WhatsApp group)",
+    "owner_quote": null,
+    "rule": "customer service, sales, fleet, finance and growth. Work handed on is taken by the next agent in the same conversation; work that nobody takes raises a fault. Sales closes every car owner who stalls before signing. Customer service asks every renter for a review after the return, once, with one reminder: no reward, and nobody left out because they were unhappy. Leads of owners are REQ-1553.",
+    "done_when": "live, five agents run, no work waits for the two that went, every stalled owner is with Sales by itself, and a handoff that waits an hour shows as a fault.",
+    "proof": "built in 8022, 8023 and the agents' briefs on Jan 2 2027; waits for its release, then the live counts",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1565",
+    "title": "A signing link goes out by itself, and is chased (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 1 2027, evening (the project coordinator, from the check of unsigned agreements)",
+    "owner_quote": null,
+    "rule": "when the agreement of a car that is out is made again, its link goes to the renter by itself; one that waits more than a day is chased by an agent. Insurance rentals are left out: only the insurer gets papers (owner, Dec 30).",
+    "done_when": "live, no car is out for more than a day with an agreement that was never sent, except insurance rentals.",
+    "proof": "not built yet: its own thread writes here when it is",
+    "test": "GAP",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1525",
     "title": "A day count says the return time (Jan 1 2027)",
     "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
@@ -23541,12 +23582,25 @@
     "asked": "part of REQ-1545; asked by the coordinator, Jan 1 2027 21:59 UTC",
     "owner_quote": "\"make sure that there's some sort of workflow inputted so that the insurance calls are already pulling out information and updating the insurance bookings when possible.\" (Dec 30 2026)",
     "rule": "one reason puts a rental on hold. While it is on, no invoice, estimate, fax or adjuster email goes to the insurer, by email or another way. Only an Admin lifts it, never an agent. No alert, no To do. A payment that comes in is still recorded.",
-    "done_when": "live, and the two rentals are on hold and refuse to send.",
+    "done_when": "live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.",
     "proof": "live Jan 1 2027 (7991 in 6z11, 8000 in 6z13); both rentals on hold, a send and a lift through the connector refused on the live site: supabase/migrations/7991_req1549_hold_what_goes_to_the_insurer.sql, supabase/migrations/8000_req1549_only_a_person_lifts_a_hold.sql, web/src/features/insurance/InsuranceRental.tsx (Hold, Lift the hold), web/src/features/api-access/tools.ts",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)",
     "live_checks": [
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7991')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '8000')"
     ]
+  },
+  {
+    "id": "REQ-1560",
+    "title": "A full-screen page opens when a person is needed (Jan 1 2027)",
+    "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
+    "status": "in progress",
+    "asked": "Jan 2 2027 01:51 UTC (the owner)",
+    "owner_quote": "\"The app notifications for when a human is needed shouldn't be like the small pop-up on the top. It should be like a full screen pop-up for admin and for any relevant staff whenever a human is needed.\"",
+    "rule": "money out is never an answer button, only a link to its To do. Staff never see a question about prices, an owner's money or an owner matter.",
+    "done_when": "a real question opened the full page on the website for an Admin, was answered with one tap there, and closed on a second open screen; the same page opened from the alert on a phone; and the next app version opens it by itself.",
+    "proof": "built in 8012, the pages /admin/ask, /staff/ask and /staff/field/ask, and the app (opens by itself from 1.0.42) on Jan 2 2027; waits for its release, then one real question",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (who sees it, put off, first answer, needed time), web/src/features/caller/model.test.ts folded into an existing unit file",
+    "live_checks": []
   },
   {
     "id": "REQ-1550",

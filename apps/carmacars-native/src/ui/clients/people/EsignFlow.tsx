@@ -4,6 +4,7 @@
 // 5. the full name and the drawn signature. Each step is recorded by the server with its time, IP address and device (and
 // the place, when the phone allows it). onReady gives the session once complete, else the first step still missing.
 import { useEffect, useRef, useState } from 'react';
+import { useHoldsScreen } from '@/push/busy';
 import { Image, Pressable, Text, View } from 'react-native';
 import { Badge, Button, Check, Field, Notice, Row, Small } from '@/ui/kit';
 import { SignaturePad } from '@/ui/inputs';
@@ -21,6 +22,7 @@ const STEP_WAIT_MS = 60_000;
 type Answer = { ok: true; data: EsignView & { devCode?: string; path?: string } } | { ok: false; code?: string; message: string };
 
 export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement above' }: { ctx: EsignContext; terms: Term[]; onReady: (r: EsignReady | null, missing?: EsignMissing) => void; docsLabel?: string }) {
+  useHoldsScreen();
   const fn = usePeopleFn();
   const consentText: Record<string, string> = ctx.kind === 'documents' || ctx.kind === 'cosigner' ? DOC_CONSENTS : CONSENTS;
   const [v, setV] = useState<EsignView | null>(null);
