@@ -153,7 +153,8 @@ export function PageBlocks({ doc, slots = {} }: { doc: PageDoc; slots?: Slots })
   const home = doc.page === 'home';
   const { list, last } = useMemo(() => tidy(doc), [doc]);
   return (
-    <View style={[{ paddingBottom: space.xxl }, home && { marginTop: -HOME_LAP }, frame]}>
+    // REQ-1323: a page that opens on a bulleted list (Gift cards) keeps it clear of the black head
+    <View style={[{ paddingBottom: space.xxl }, list.find((b) => b.t !== 'crumbs')?.t === 'list' && { paddingTop: space.lg }, home && { marginTop: -HOME_LAP }, frame]}>
       {list.map((b, i) => <Block key={i} b={b} slots={slots} home={home} />)}
       {last.length ? <FoldCard icon="shield" title={last[0]!.title} style={{ marginHorizontal: EDGE, marginTop: space.xl }}>{last.flatMap((g) => g.blocks).map((b, i) => <View key={i} style={b.t === 'alert' ? undefined : { marginHorizontal: -EDGE + 2 }}><Block b={b} slots={slots} plain /></View>)}</FoldCard> : null}
     </View>);
@@ -501,7 +502,8 @@ function Block({ b, slots, home = false, plain = false }: { b: PageBlock; slots:
           {b.link ? <Button label={b.link.label} variant="outline" style={{ backgroundColor: color.white, borderColor: color.white, marginTop: space.md }} onPress={() => go(b.link!.to)} /> : null}
         </View>
       </View>);
-    case 'alert': return <View style={pad}><Notice tone={b.tone} title={b.title}><RichText text={b.body} style={[type.body, { color: b.tone === 'bad' ? color.red : b.tone === 'ok' ? color.ok : color.warn }]} /></Notice></View>;
+    // REQ-1144: a callout's words are ink, as on the website: its tone is the mark and the fill, not a page of coloured text
+    case 'alert': return <View style={pad}><Notice tone={b.tone} title={b.title}><RichText text={b.body} style={[type.body, { fontSize: textSize.sub, lineHeight: 21, color: color.ink }]} /></Notice></View>;
     case 'contact': return (
       <Columns style={[pad, { marginTop: space.md }]} gap={0}>
         {b.items.map((c, i) => (
@@ -539,7 +541,7 @@ function Block({ b, slots, home = false, plain = false }: { b: PageBlock; slots:
       <View style={[pad, { marginTop: space.lg }]}>
         {b.note ? <Text style={[type.small, { marginBottom: space.sm }]}>{b.note}</Text> : null}
         {b.items.length ? <Wrap>{b.items.map((x) => <Pressable key={x.id} hitSlop={4} accessibilityRole="link" onPress={() => scrollTo(x.id)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{x.label}</Text></Pressable>)}</Wrap> : null}
-        {b.plain?.length ? <View style={{ marginTop: space.md }}>{b.plain.map((l) => <Pressable key={l.to} accessibilityRole="link" onPress={() => go(l.to)} style={s.plainLink}><Text style={[type.body, { color: color.ink }]}>{l.label}</Text></Pressable>)}</View> : null}
+        {b.plain?.length ? <View style={{ marginTop: space.md }}>{b.plain.map((l, i) => <Pressable key={l.to} accessibilityRole="link" onPress={() => go(l.to)} style={[s.listLink, i > 0 && s.listLinkLine]}><Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{l.label}</Text></Pressable>)}</View> : null}
       </View>);
     case 'twofacts': return (
       <View style={pad}>{b.items.map((x, i) => (
@@ -598,7 +600,6 @@ const s = StyleSheet.create({
   head: { paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.xl, backgroundColor: GROUPED_BG, overflow: 'hidden' },
   link: { color: color.red },
   goLink: { minHeight: 44, justifyContent: 'center' },
-  plainLink: { minHeight: 44, justifyContent: 'center' },
   listLink: { minHeight: 44, justifyContent: 'center', paddingVertical: space.sm },
   listLinkLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   faq: { ...RAISED, marginHorizontal: EDGE, paddingHorizontal: 14 },

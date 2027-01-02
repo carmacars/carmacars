@@ -41,7 +41,7 @@ export function NoAccess() {
   return (
     <Screen testID="no-access">
       <Empty title={NO_ACCESS.title} body={me ? NO_ACCESS.text : NO_ACCESS.signIn} />
-      {me ? <Text style={[type.body, { textAlign: 'center' }]}>{NO_ACCESS.signedInAs} <Text style={{ fontFamily: font.semi }} testID="no-access-email">{me.user.email}</Text>.</Text> : null}
+      {me ? <Text style={[type.body, { textAlign: 'center' }]}>{NO_ACCESS.signedInAs}{'\n'}<Text style={{ fontFamily: font.semi }} testID="no-access-email">{me.user.email}</Text></Text> : null}
       {me ? <Button label="Sign out" variant="outline" onPress={() => void signOut()} /> : <Button label="Sign in" onPress={() => router.push('/sign-in')} />}
     </Screen>
   );
