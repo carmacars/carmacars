@@ -53,7 +53,8 @@ export function ownAnswer(text: string, facts: OwnFacts | null): string | null {
   const b = facts as OwnBooking, page = `carmacars.ca/account/bookings/${b.number}`, out = b.status === 'on_rent';
   // an offer is not a booking yet: the first to pay gets the car
   const offered = b.status === 'offered' ? ` First to pay gets it: ${page}/offer` : '';
-  const pickup = !out && b.pickup_place ? b.car_out ? `Pickup is at ${at(b.pickup_place)}. ${WRITE_WHEN_READY}` : `Pickup is at ${at(b.pickup_place)}, ${b.pickup}.${offered}` : null;
+  const where = b.pickup_place ? at(b.pickup_place) : '';
+  const pickup = !out && b.pickup_place ? b.car_out ? `Pickup is at ${where}. ${WRITE_WHEN_READY}` : `Pickup is at ${where}, ${b.pickup}.${offered}` : null;
   const back = !offered && b.return_place ? `Bring the ${b.car} back to ${at(b.return_place)}, ${b.return}.` : null;
   const left = b.owed_cents > 0 ? `${money(b.owed_cents)} is left to pay for the rental. Pay it here: ${page}` : null;
   switch (ownTopic(text)) {
