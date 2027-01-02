@@ -310,6 +310,21 @@ select test.eq('every hour: the fault is one line that opens the booking',
   (select string_agg(line || ' ' || path, ';') from app.job_alert_faults(now()) where kind = 'made_again'),
   'BM again: this To do closed and was made again 3 times in six hours /admin/bookings/BM-HOURS');
 delete from tasks where title = 'BM again';
+-- REQ-1529 (7999): every To do reads like a person wrote it, whoever makes it; a crash report keeps its words
+select test.eq('a To do title is one a person would write: a job without a name, the checks of the day',
+  app.job_word('other') || '/' || (select count(*) from tasks where task_type in ('opening_checks', 'closing_checks') and title ~ '\d{4}-\d{2}-\d{2}'), 'Job/0');
+insert into tasks (queue, task_type, title, detail) values ('admin', 'bm_plain', 'Due 2027-01-05 at 09:00 PM', 'Call before 2027-01-04, 08:30 am. Ref r:2027-01-04-x'), ('admin', 'site_alert', 'BM crash 2027-01-05', null),
+  ('admin', 'bm_plain', 'The field return_at is empty', null), ('admin', 'bm_plain', 'Write to bm_ivan.smith@example.test, see my_file.pdf', null);
+select test.eq('a To do: date and time in words, a key and a crash report as they came',
+  (select string_agg(title || '|' || coalesce(detail, ''), ';' order by title) from tasks where title like 'BM crash%' or title like 'Due %' and task_type = 'bm_plain'),
+  'BM crash 2027-01-05|;Due Jan 5, 2027 at 9:00 pm|Call before Jan 4, 2027, 8:30 am. Ref r:2027-01-04-x');
+select test.eq('data health names the To do whose title is still a field name, only that one',
+  (select string_agg(line, ';') from app.job_alert_faults(now()) where kind = 'odd_title'), '"The field return_at is empty": this To do title is not written for a person');
+delete from tasks where task_type = 'bm_plain' or title = 'BM crash 2027-01-05';
+select count(app.insurer_call_todo('00000000-0000-4000-8000-000000007999', 'They said 2027-01-05 at 09:00 PM')) from generate_series(1, 3);
+select test.eq('a To do: the same line from a call is added once, in plain words',
+  (select detail from tasks where dedupe_key = 'insurer_call:00000000-0000-4000-8000-000000007999'), E'Number: \nThey said Jan 5, 2027 at 9:00 pm');
+delete from tasks where dedupe_key = 'insurer_call:00000000-0000-4000-8000-000000007999';
 
 -- ================================================================ switches
 update program_settings set notify_return_soon = false where id = (app.settings()).id;

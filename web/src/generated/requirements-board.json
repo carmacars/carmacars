@@ -14453,10 +14453,10 @@
   "id": "REQ-1549",
   "title": "A Hold on an insurance rental stops everything to the insurer (Jan 1 2027)",
   "area": "Dec 15 2026 asks (build notes only; build after the usage reset)",
-  "status": "in progress",
+  "status": "done",
   "asked": "part of REQ-1545; asked by the coordinator, Jan 1 2027 21:59 UTC",
-  "done_when": "live, and the two rentals are on hold and refuse to send.",
-  "reason": "built, not live: migrations/7991_req1549_hold_what_goes_to_the_insurer.sql, web/src/features/insurance/InsuranceRental.tsx (Hold, Lift the hold), web/src/features/api-access/tools.ts",
+  "done_when": "live, the two rentals are on hold and refuse to send, and a connector key cannot lift a hold.",
+  "reason": "",
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql (REQ-1549)"
  }
 ]

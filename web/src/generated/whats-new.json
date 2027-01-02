@@ -2192,6 +2192,7 @@
      "Make an offer for a renter with an open request changes that request. Tick \"A second rental\" for another car as well.",
      "One alert for each job or waiting customer, with the name and the time in plain words.",
      "A booking whose pickup or return nobody recorded has one To do until it is recorded, not a new one every hour.",
+     "To do titles write dates and times in plain words, and a job without a type is called \"Job\".",
      "Booking, Documents: Replace driver swaps an additional driver before the pickup. The total stays the same unless the new age changes the young driver fee.",
      "When a renter asks for a partner's car and one of ours fits, the Sales agent offers ours. Ask for OPCF 27 or credit card coverage first when none fits.",
      "You get one message about 3 hours before each pickup: booking number, renter's name, delivery address, and the check-in and check-out times.",
@@ -2259,6 +2260,7 @@
      "\"Deploy finished\" alerts are gone. You hear only about one that failed.",
      "A booking whose pickup or return nobody recorded has one To do until it is recorded, not a new one every hour.",
      "The offer an extension To do closes by itself once the rental is extended, returned or cancelled.",
+     "To do titles write dates and times in plain words: \"Opening checks, Fri, Jan 1\".",
      "Renters get one email before a pickup, and no agreement email for a correction of our own.",
      "\"Call\" To dos now close by themselves once somebody called or answered the customer.",
      "If nobody calls within two hours, an agent settles it in writing.",
@@ -2307,6 +2309,18 @@
     "owners": [
      "\"Speak instead of typing\" works in the chat and in pop-up windows.",
      "You now get reward points on major holidays. See them under Rewards."
+    ]
+   }
+  },
+  "u20270102": {
+   "date": "2027-01-02",
+   "seq": 0,
+   "summary": "What went live on January 2, 2027.",
+   "sections": {
+    "admins": [
+     "Marketing emails skip office, machine and our own mailboxes.",
+     "Logs > Emails shows how late emails really are: a planned wait until 10 am no longer counts.",
+     "Only an Admin on the page lifts a Hold on an insurance rental. A connector key can put one on but not lift it."
     ]
    }
   }
