@@ -1,0 +1,13 @@
+public: signed out
+08:20:29 public 1/10 /more
+08:21:22 public 2/10 /
+08:21:45 public 3/10 /cars
+08:22:17 public 4/10 /car/bmw-x4
+08:22:46 public 5/10 /chat
+08:23:21 public 6/10 /book
+08:23:50 public 7/10 /saved
+08:24:09 public 8/10 /list-your-car/apply
+08:24:27 public 9/10 /info/how-it-works
+08:24:54 public 10/10 /info/faq
+renter: signed in
+typing-renter-1-upright: the box was at {"ok":true,"x":494,"y":1326.25}, is at {"x":494,"y":943.25,"ok":true} of 1376
