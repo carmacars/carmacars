@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { color, font, lift, radius, space, textSize, type } from '@/theme';
+import { color, font, lift, radius, space, textSize, type, tapRoom } from '@/theme';
 import { Icon, type IconName } from '@/ui/icons';
 import { useWindow } from '@/ui/layout';
 import { DropIn } from '@/ui/moves';
@@ -83,7 +83,7 @@ export function SectionHead({ title, count, action, onAction, actionID, style }:
       <Text accessibilityRole="header" style={[type.h3, { fontSize: textSize.title, lineHeight: 25, flexShrink: 1 }]}>{title}</Text>
       {count === undefined || count === null ? null : <View style={s.count}><Text allowFontScaling={false} style={s.countT}>{count}</Text></View>}
       <View style={{ flex: 1 }} />
-      {action && onAction ? <Pressable testID={actionID} accessibilityRole="button" onPress={onAction} hitSlop={12}><Text style={[type.label, { color: color.red, fontSize: textSize.sub }]}>{action}</Text></Pressable> : null}
+      {action && onAction ? <Pressable testID={actionID} accessibilityRole="button" onPress={onAction} style={tapRoom(20)}><Text style={[type.label, { color: color.red, fontSize: textSize.sub }]}>{action}</Text></Pressable> : null}
     </View>
   );
 }
@@ -121,7 +121,7 @@ export function ItemRow({ lead, title, sub, right, rightSub, badge, foot, onPres
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {lead}
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text style={s.itemT} numberOfLines={lines}>{title}</Text>
+          <Text style={s.itemT} numberOfLines={lines && 4}>{title}</Text>
           {sub ? <Text style={s.itemS} numberOfLines={lines}>{sub}</Text> : null}
           {badge ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>{badge}</View> : null}
         </View>

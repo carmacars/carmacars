@@ -4,7 +4,7 @@ import { useCameraPermissions } from 'expo-camera';
 import { color, space } from '@/theme';
 import { Button, Small } from '@/ui/kit';
 import { BarcodeCamera } from '@/ui/barcode-camera';
-import { licenceDetails } from '../../../../web/src/features/licence/aamva.ts';
+import { licenceDetails, parseAamva } from '../../../../web/src/features/licence/aamva.ts';
 
 /** REQ-1322: the barcode on the back of a licence (Canada and the US) fills the licence number, who issued it, its expiry,
  *  the date of birth and the address. Read on the phone; nothing is sent until the person saves the form. */
@@ -23,7 +23,7 @@ export function LicenceScan({ onRead }: { onRead: (v: Record<string, string>) =>
         onCode={(data) => {
           const v = licenceDetails(data);
           if (!v) return false;
-          setOpen(false); setMsg('Filled in from your licence. Check it, then save.'); onRead(v);
+          setOpen(false); const name = parseAamva(data)?.full_name; setMsg(`Filled in from ${name ? `the licence of ${name}` : 'your licence'}. Check it, then save.`); onRead(v);
           return true;
         }} />
     </View>

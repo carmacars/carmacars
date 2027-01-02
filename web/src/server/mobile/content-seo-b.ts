@@ -7,7 +7,7 @@ export async function seoPageB(full: string): Promise<PageDoc | null> {
   const [path, qs = ''] = full.split('?') as [string, string?];
   const query = new URLSearchParams(qs);
   let m: RegExpExecArray | null;
-  if (/^\/accident-help(\/(in|insurer)\/[a-z0-9-]+)?$/.test(path)) return (await import('./seo-b/pages1')).accidentPage(path);
+  if (/^\/accident-help(\/(in|insurer|situation)\/[a-z0-9-]+|\/in\/[a-z0-9-]+\/[a-z0-9-]+)?$/.test(path)) return (await import('./seo-b/pages1')).accidentPage(path);
   if (/^\/turo-problems(\/[a-z0-9-]+)?$/.test(path)) return (await import('./seo-b/pages1')).turoPage(path);
   if (/^\/chauffeur(\/[a-z0-9-]+)?$/.test(path)) return (await import('./seo-b/pages1')).chauffeurPage(path, query);
   if (/^\/partners\/(body-shops|tow-trucks|rental-companies(\/[a-z0-9-]+){0,2})$/.test(path)) return (await import('./seo-b/pages1')).partnersPage(path, query);

@@ -102,7 +102,7 @@ test('call panel and phone are above the guide card', () => {
 });
 
 test('the guide offer leaves the call corner while a call panel is open', () => {
-  assert.match(read('../guide-me/guide-me.css'), /body:has\(\.cpop, \.vc\) \.gm-card--offer \{[^}]*top:/);
+  assert.match(read('../guide-me/guide-me.css'), /body:has\(\.cpop, \.vc\) \.gm-card--offer \{ display: none;/);
 });
 
 // REQ-1178: a dragged layer stays on the screen. node --test

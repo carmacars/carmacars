@@ -7,7 +7,7 @@ import { TURO_PATHS } from '../turo-pages/content.ts';
 import { PARTNER_HUB, PARTNER_PATHS } from '../partner-pages/content.ts';
 
 // The sitemaps (docs/blueprint/14-seo.md section 9, migration 0061): the fixed pages of the pages file.
-export const FIXED = ['/', '/cars', '/car-rental', '/guides', '/how-it-works', '/requirements', '/credit-card-rental-coverage', '/delivery', '/chauffeur', '/faq', '/contact', '/about', '/list-your-car', '/services', '/detailing', '/body-shop', '/partners/body-shops', '/partners/tow-trucks', PARTNER_HUB, '/place-data', '/places', '/makes', '/terms', '/privacy', '/cancellation-policy', '/gift-cards'];
+export const FIXED = ['/', '/cars', '/car-rental', '/guides', '/how-it-works', '/requirements', '/credit-card-rental-coverage', '/delivery', '/chauffeur', '/faq', '/contact', '/about', '/list-your-car', '/services', '/detailing', '/body-shop', '/partners/body-shops', '/partners/tow-trucks', PARTNER_HUB, '/place-data', '/places', '/makes', '/terms', '/privacy', '/cancellation-policy', '/delete-account', '/gift-cards'];
 
 /** The white-label software page for rental companies: indexable and in the pages file, linked from no menu. */
 export const SOFTWARE_PATH = '/rental-software';

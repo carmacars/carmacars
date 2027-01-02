@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FadeRow } from '@/ui/fade-row';
 import { Animated, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle, type ViewProps } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
+import { chartAxis } from '../../../../web/src/components/portal-ui/axis.ts';
 import { useRouter } from 'expo-router';
 import { useAct, useApp, useLoad, type Loaded } from '@/app-state';
 import type { RouteId } from '@/shared';
 import { openSite } from '@/native';
 import { BLENDED, INVESTOR_NAV, INVESTOR_NAV_LABEL, compact, cents, day, figure, growth, headline, monthWords, NO_ACCESS, SEARCH, TRACTION, trendBars, tractionBars, change, WHATS_NEW, type DeckSearch, type DeckTraction } from '@/logic/investor';
-import { color, font, motion, radius, shadow, space, textSize, type } from '@/theme';
+import { color, font, motion, radius, shadow, space, tapRoom, textSize, type } from '@/theme';
 import { Appear, Busy, Button, Card, Empty, Failed, Notice, Row, Screen, Small, useReducedMotion, Wrap, SegTabs } from '@/ui/kit';
 import { Icon, type IconName } from '@/ui/icons';
 import { IconTile, ItemRow, RAISED } from '@/ui/look';
@@ -41,7 +42,7 @@ export function NoAccess() {
   return (
     <Screen testID="no-access">
       <Empty title={NO_ACCESS.title} body={me ? NO_ACCESS.text : NO_ACCESS.signIn} />
-      {me ? <Text style={[type.body, { textAlign: 'center' }]}>{NO_ACCESS.signedInAs} <Text style={{ fontFamily: font.semi }} testID="no-access-email">{me.user.email}</Text>.</Text> : null}
+      {me ? <Text style={[type.body, { textAlign: 'center' }]}>{NO_ACCESS.signedInAs}{'\n'}<Text style={{ fontFamily: font.semi }} testID="no-access-email">{me.user.email}</Text></Text> : null}
       {me ? <Button label="Sign out" variant="outline" onPress={() => void signOut()} /> : <Button label="Sign in" onPress={() => router.push('/sign-in')} />}
     </Screen>
   );
@@ -219,19 +220,20 @@ export function Timeline({ items }: { items: Array<{ key: string; dateLabel: str
 /** A line chart (portal-ui LineChart) on the dark hero: the series, the first and last label, a legend. */
 export function LineChart({ title, labels, series, fmt }: { title: string; labels: string[]; series: Array<{ key: string; label: string; values: Array<number | null>; tone: 'ink' | 'accent' | 'dash' }>; fmt: (v: number) => string }) {
   const [w, setW] = useState(0);
-  const H = 140; const pad = 6;
+  const H = 140; const pad = 6; const left = 46;
   const all = series.flatMap((x) => x.values).filter((v): v is number => typeof v === 'number');
-  const max = Math.max(1, ...all);
-  const x = (i: number) => pad + (i * (w - 2 * pad)) / Math.max(1, labels.length - 1);
+  const axis = chartAxis(Math.max(1, ...all));
+  const max = axis.nice;
+  const x = (i: number) => left + (i * (w - left - pad)) / Math.max(1, labels.length - 1);
   const y = (v: number) => H - pad - (v / max) * (H - 2 * pad);
   const tone = (t: string) => (t === 'accent' ? color.redOnInk : t === 'dash' ? color.quiet : color.white);
   const d = (vals: Array<number | null>) => { let out = ''; let pen = false; vals.forEach((v, i) => { if (v === null) { pen = false; return; } out += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)} `; pen = true; }); return out.trim(); };
   return (
     <View accessible accessibilityLabel={`${title}. ${series.map((sr) => { const last = [...sr.values].reverse().find((v) => v !== null); return `${sr.label}: ${last != null ? fmt(last) : ''}`; }).join('. ')}`} testID="investor-growth">
       <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: H }}>
-        {w > 0 ? <Svg width={w} height={H}>{series.map((sr) => <Path key={sr.key} d={d(sr.values)} stroke={tone(sr.tone)} strokeWidth={2.4} strokeDasharray={sr.tone === 'dash' ? '5 5' : undefined} fill="none" strokeLinejoin="round" strokeLinecap="round" />)}</Svg> : null}
+        {w > 0 ? <Svg width={w} height={H}>{axis.ticks.map((t) => <Line key={`g${t}`} x1={left} x2={w - pad} y1={y(t)} y2={y(t)} stroke={color.quiet} strokeOpacity={0.3} strokeWidth={1} />)}{axis.ticks.map((t) => <SvgText key={`t${t}`} x={left - 6} y={y(t) + 4} textAnchor="end" fontFamily={font.text} fontSize={textSize.xs} fill={color.quiet}>{axis.word(t)}</SvgText>)}{series.map((sr) => <Path key={sr.key} d={d(sr.values)} stroke={tone(sr.tone)} strokeWidth={2.4} strokeDasharray={sr.tone === 'dash' ? '5 5' : undefined} fill="none" strokeLinejoin="round" strokeLinecap="round" />)}</Svg> : null}
       </View>
-      <Row style={{ justifyContent: 'space-between' }}><Text style={[type.small, { color: color.quiet }]}>{labels[0]}</Text><Text style={[type.small, { color: color.quiet }]}>{labels[labels.length - 1]}</Text></Row>
+      <Row style={{ justifyContent: 'space-between', paddingLeft: left }}><Text style={[type.small, { color: color.quiet }]}>{labels[0]}</Text><Text style={[type.small, { color: color.quiet }]}>{labels[labels.length - 1]}</Text></Row>
       <Wrap style={{ marginTop: space.xs }}>{series.map((sr) => <Row key={sr.key} style={{ gap: 6 }}><View style={{ width: 12, height: 3, backgroundColor: tone(sr.tone) }} /><Text style={[type.small, { color: color.quiet }]}>{sr.label}</Text></Row>)}</Wrap>
     </View>
   );
@@ -362,7 +364,7 @@ export function VisitorPulse() {
   return (
     <Panel testID="visitor-pulse">
       <Row style={{ marginBottom: 6 }}><Text accessibilityRole="header" style={[type.h3, { flex: 1 }]}>Visitors</Text>
-        <Pressable accessibilityRole="button" onPress={() => setHide(!hide)} hitSlop={12} testID="vp-hide"><Text style={[type.label, { fontSize: textSize.sm, color: color.red }]}>{hide ? 'Show numbers' : 'Hide numbers'}</Text></Pressable></Row>
+        <Pressable accessibilityRole="button" onPress={() => setHide(!hide)} style={tapRoom(18)} testID="vp-hide"><Text style={[type.label, { fontSize: textSize.sm, color: color.red }]}>{hide ? 'Show numbers' : 'Hide numbers'}</Text></Pressable></Row>
       <View testID="vp-live"><Row><View style={s.live} /><Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{d ? `${n(d.live_now)} on the site now` : 'Loading'}</Text></Row></View>
       <Wrap style={{ marginTop: space.sm }}>
         <Stat label="Today" value={n(d?.today ?? 0)} sub={d ? delta(d.today, d.yesterday, 'vs yesterday') : null} testID="vp-today" />

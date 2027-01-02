@@ -9,7 +9,7 @@ import { appSkin } from './app-skin';
 // inherited by the text inside it, as CSS color, font and alignment are.
 
 export type Comp = { tag: string; cls: string[] };
-export type Hints = { autocol?: boolean; flex?: boolean; grid?: boolean; cols?: number; tracks?: Array<number | 'fr' | 'auto'>; span?: number; block?: boolean; nolist?: boolean; gradient?: string; nowrap?: boolean; swipe?: number | `${number}%`; fill?: string; stroke?: string; strokeWidth?: number; dash?: string };
+export type Hints = { autocol?: boolean; flex?: boolean; grid?: boolean; cols?: number; tracks?: Array<number | 'fr' | 'auto'>; span?: number; start?: number; block?: boolean; nolist?: boolean; gradient?: string; nowrap?: boolean; swipe?: number | `${number}%`; fill?: string; stroke?: string; strokeWidth?: number; dash?: string };
 export type Match = { v: ViewStyle; t: TextStyle; h: Hints; any: boolean; hide: boolean; set: Record<string, string>; raw: Record<string, string> };
 
 type Part = { tag: string | null; cls: string[] };
@@ -93,10 +93,12 @@ export function matchCss(tag: string, cls: string[], chain: Comp[] = EMPTY): Mat
     if ((r.v.$raw as Record<string, string> | undefined)?.background || (r.v.$raw as Record<string, string> | undefined)?.['background-color']) delete v.backgroundColor;
     const set = { ...(v.$set as Record<string, string> | undefined), ...(r.v.$set as Record<string, string> | undefined) };
     Object.assign(v, r.v); own(t, r.t);
+    // a later rule that shows it undoes an earlier display: none (hidden on a wide screen, shown on a phone)
+    if (!r.v.display && (r.v.$flex || r.v.$grid || r.v.$block || r.v.$shown)) delete v.display;
     v.$raw = Object.keys(raw).length ? raw : undefined;
     v.$set = Object.keys(set).length ? set : undefined;
   }
-  const h: Hints = { swipe: v.$autocol ? (v.$swipe as Hints['swipe']) ?? undefined : undefined, autocol: !!v.$autocol, flex: !!v.$flex, grid: !!v.$grid, cols: (v.$cols as number) || undefined, tracks: (v.$tracks as Array<number | 'fr' | 'auto'>) || undefined, span: (v.$span as number) || undefined, block: !!v.$block, nolist: !!v.$nolist, gradient: v.$gradient as string | undefined, nowrap: !!t.$nowrap, fill: v.$fill as string | undefined, stroke: v.$stroke as string | undefined, strokeWidth: v.$strokeWidth as number | undefined, dash: v.$dash as string | undefined };
+  const h: Hints = { swipe: v.$autocol ? (v.$swipe as Hints['swipe']) ?? undefined : undefined, autocol: !!v.$autocol, flex: !!v.$flex, grid: !!v.$grid, cols: (v.$cols as number) || undefined, tracks: (v.$tracks as Array<number | 'fr' | 'auto'>) || undefined, span: (v.$span as number) || undefined, start: v.$row ? undefined : (v.$start as number) || undefined, block: !!v.$block, nolist: !!v.$nolist, gradient: v.$gradient as string | undefined, nowrap: !!t.$nowrap, fill: v.$fill as string | undefined, stroke: v.$stroke as string | undefined, strokeWidth: v.$strokeWidth as number | undefined, dash: v.$dash as string | undefined };
   const vs: Record<string, unknown> = {}; for (const [x, y] of Object.entries(v)) if (!x.startsWith('$')) vs[x] = y;
   const ts: Record<string, unknown> = {}; for (const [x, y] of Object.entries(t)) if (!x.startsWith('$')) ts[x] = y;
   if (typeof t.$lh === 'number') ts.$lh = t.$lh;

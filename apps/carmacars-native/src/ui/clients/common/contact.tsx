@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import * as Crypto from 'expo-crypto';
 import { color, radius, space, TOUCH, type } from '@/theme';
 import { useButtonPlace, useOnDark } from '@/ui/screen/place';
+import { textOf } from '@/ui/screen/registry';
+import type { SNode } from '@/shared';
 import { Button, Field, Notice, Small, Words, Wrap } from '@/ui/kit';
 import { usePortalAct } from '@/api/portal';
 import type { ClientComp, ClientCtx } from '../types';
@@ -58,6 +60,12 @@ const BubbleIcon = ({ c = color.ink }: { c?: string }) => <Svg width={18} height
 export interface ContactProps { phone: string | null | undefined; name?: string | null; booking?: string | null; look?: 'buttons' | 'icons' | 'link'; inbox?: string | null;
   only?: 'call' | 'text'; testId?: string; className?: string; btnClass?: string; lead?: string | null; renter?: string | null }
 
+/** The words of what the page put inside a link: drawn parts lose the link's colour and underline, so they are read out. */
+const said = (n: ReactNode) => { const nodes = isValidElement<{ nodes?: SNode[] }>(n) ? n.props.nodes : Array.isArray(n) && (n[0] as SNode | undefined)?.t ? (n as unknown as SNode[]) : undefined; return nodes ? textOf(nodes) : n; };
+
+/** A Call or Text control of the field job's black head (.fd-go) has no Text of its own: the renter's row and the bar do. */
+const noText = (cls?: string) => !!cls?.split(' ').includes('fd-go');
+
 /** A Call or Text control in the website's three looks: a pill with its icon, a round icon, or the number as a link. */
 function Control({ kind, look, label, onPress, testID, children, quiet }: { kind: 'call' | 'text'; look: 'buttons' | 'icons' | 'link'; label: string; onPress: () => void; testID: string; children?: ReactNode; quiet?: boolean }) {
   const place = useButtonPlace();
@@ -65,12 +73,13 @@ function Control({ kind, look, label, onPress, testID, children, quiet }: { kind
   const inRow = place === 'row' ? s.inRow : place === 'hero' ? s.inHero : null;
   // on a black card (a driver's job) ink on black could not be read
   const tint = place === 'hero' || dark ? color.white : color.ink;
-  const icon = kind === 'call' ? <PhoneIcon c={tint} /> : <BubbleIcon c={tint} />;
-  if (look === 'icons' || (look === 'link' && kind === 'text')) return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} hitSlop={2} style={[s.icon, inRow]}>{icon}</Pressable>;
-  if (look === 'link') return <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} testID={testID} style={s.link}><Words style={[type.body, { color: tint, textDecorationLine: 'underline' }]}>{children}</Words></Pressable>;
+  const draw = (c: string) => (kind === 'call' ? <PhoneIcon c={c} /> : <BubbleIcon c={c} />);
+  const icon = draw(tint);
+  if (look === 'icons' || (look === 'link' && kind === 'text')) return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} hitSlop={2} style={[s.icon, inRow]}>{draw(place === 'hero' ? color.white : color.ink) /* the round button is light even on a black card */}</Pressable>;
+  if (look === 'link') return <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} testID={testID} style={s.link}><Words style={[type.body, { color: tint, textDecorationLine: 'underline', textDecorationColor: color.red }]}>{said(children)}</Words></Pressable>;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} testID={testID} style={({ pressed }) => [s.pill, quiet ? null : s.ghost, dark && !quiet ? { borderColor: color.onDarkStrong } : null, pressed && { backgroundColor: dark ? color.glass : color.field }]}>
-      {icon}<Words style={[type.button, { color: tint }]}>{children}</Words>
+      {icon}<Words style={[type.button, { color: tint }]}>{said(children)}</Words>
     </Pressable>
   );
 }
@@ -121,7 +130,7 @@ function Masked({ p, kids, ctx, act, cfg }: Inner) {
     <Wrap style={{ alignItems: 'center' }}>
       {shownText ? <Text testID={`${testId}-masked`} style={[type.body, { color: color.ink }]} accessibilityHint="Hidden for Sales: call or text from here">{shownText}</Text> : null}
       {only !== 'text' ? <Control kind="call" look={look === 'link' ? 'icons' : look} label={`Call ${who}`} onPress={onCall} testID={`${testId}-call`}>{kids ?? 'Call'}</Control> : null}
-      {only !== 'call' ? <Control kind="text" look={look} quiet label={`Text ${who}`} onPress={() => setSheet('text')} testID={`${testId}-text`}>Text</Control> : null}
+      {only !== 'call' && !noText(p.btnClass) ? <Control kind="text" look={look} quiet label={`Text ${who}`} onPress={() => setSheet('text')} testID={`${testId}-text`}>Text</Control> : null}
       {cfg?.can_reveal && !shown ? <Button label="Reveal" variant="outline" onPress={() => void reveal()} testID={`${testId}-reveal`} /> : null}
       <Composer open={sheet === 'text'} act={act} ctx={ctx} n={m} who={who} booking={booking} from={cfg?.from ?? null} inbox={inbox} onClose={() => setSheet(null)} testId={testId} ref_={{ lead, renter }} name={name} />
       <TwilioSheet open={sheet === 'call'} act={act} who={who} state={call.st} again={call.start} onClose={() => setSheet(null)} testId={testId} />
@@ -151,7 +160,7 @@ function Plain({ p, kids, ctx, act, cfg }: Inner) {
   return (
     <Wrap style={{ alignItems: 'center' }}>
       {only !== 'text' ? <Control kind="call" look={look} label={`Call ${who}`} onPress={() => void onCall()} testID={look === 'link' ? testId : `${testId}-call`}>{kids ?? (look === 'link' ? prettyNumber(n) : 'Call')}</Control> : null}
-      {only !== 'call' ? <Control kind="text" look={look} quiet label={`Text ${who}`} onPress={onText} testID={`${testId}-text`}>Text</Control> : null}
+      {only !== 'call' && !noText(p.btnClass) ? <Control kind="text" look={look} quiet label={`Text ${who}`} onPress={onText} testID={`${testId}-text`}>Text</Control> : null}
       <Composer open={sheet === 'text'} act={act} ctx={ctx} n={n} who={who} booking={booking} from={cfg?.from ?? null} inbox={inbox} onClose={() => setSheet(null)} testId={testId} />
       <CallSheet open={sheet === 'call'} n={n} who={who} why={cfg?.twilio_why ?? null} onClose={() => setSheet(null)} testId={testId} />
       <TwilioSheet open={sheet === 'twilio'} act={act} n={n} who={who} state={tw.st} again={tw.start} onClose={() => setSheet(null)} testId={testId} />

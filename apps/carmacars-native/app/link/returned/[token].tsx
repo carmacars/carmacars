@@ -8,6 +8,7 @@ import { useApp, useLoad } from '@/app-state';
 import { claimPayload, reportNote, type AccountResponses } from '@/logic/account/shared';
 import { emptyReading, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '@/shared';
 import { locate, photoProblem, takePhoto } from '@/native';
+import { readDash } from '@/ui/dash-read';
 import { color, space, type } from '@/theme';
 import { Appear, Busy, Button, Failed, Field, Row, Screen, Small } from '@/ui/kit';
 import { Say, Section } from '@/ui/account/parts';
@@ -100,9 +101,10 @@ function ReturnedForm({ token, ticketLine }: { token: string; ticketLine: boolea
     const x = await api.upload('link.returnedPhoto', { token }, shot.shot);
     setBusy(null);
     if (!x.ok) { setErr(x.message || 'The photo could not be uploaded.'); return null; }
-    return { bucket: x.data.bucket ?? 'condition-photos', path: x.data.path, uri: shot.shot.uri, takenAt: shot.shot.takenAt };
+    return { bucket: x.data.bucket ?? 'condition-photos', path: x.data.path, shot: shot.shot, takenAt: shot.shot.takenAt };
   };
-  const dash = async (library: boolean) => { const p = await upload('dashboard', { library }); if (p) setReading((s) => ({ ...s, dash: { bucket: p.bucket, path: p.path } })); };
+  const dash = async (library: boolean) => { const p = await upload('dashboard', { library }); if (!p) return;
+    setBusy('reading'); await readDash(setReading, { bucket: p.bucket, path: p.path }, () => api.upload('link.returnedDash', { token }, p.shot), { askFirst: true }); setBusy(null); };
   const selfie = async () => {
     const [p, fix] = await Promise.all([upload('selfie', { front: true }), locate()]);
     if (p) setReading((s) => ({ ...s, selfie: { bucket: p.bucket, path: p.path, taken_at: p.takenAt, live: selfieLive(Date.parse(p.takenAt)), latitude: fix?.lat ?? null, longitude: fix?.lng ?? null } }));

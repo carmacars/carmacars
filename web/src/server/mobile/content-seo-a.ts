@@ -116,7 +116,8 @@ async function carRentalHub(): Promise<Built> {
   const card = (p: (typeof live)[number]) => ({ label: p.kind === 'location' ? `Car rental in ${p.name}` : p.name, to: p.path,
     note: [fill(p.summary, t), p.min_daily_cents !== null ? `Cars from ${money(p.min_daily_cents)} a day` : ''].filter(Boolean).join(' ') });
   const placesL = live.filter((p) => p.kind === 'location'), uses = live.filter((p) => p.kind === 'use');
-  return { title: 'Car rental', h1: H.h1, lead: fill(H.lead, t), blocks: [
+  // REQ-1144: on the black hero, as the website's page
+  return { title: 'Car rental', h1: H.h1, lead: fill(H.lead, t), dark: true, blocks: [
     ...answer(summary(ef), keyFacts(ef), ef.updated),
     { t: 'links', title: H.placesH, items: placesL.map(card) },
     ...(uses.length ? [{ t: 'links', title: H.usesH, items: uses.map(card) } as PageBlock] : []),
@@ -233,7 +234,7 @@ async function hubDoc(h: Hub): Promise<Built> {
 // ---------------------------------------------------------------- /makes, /places (app/makes, app/places)
 async function makes(): Promise<Built> {
   const list = ((await rpc('vehicle_make_index', {})) ?? []) as unknown as Array<{ slug: string; name: string; models: Array<{ slug: string; name: string }> }>;
-  return { title: 'Makes and models', h1: MAKES.h1, lead: MAKES.lead, blocks: list.length
+  return { title: 'Makes and models', h1: MAKES.h1, lead: MAKES.lead, dark: true, blocks: list.length
     ? list.flatMap((m): PageBlock[] => [{ t: 'links', items: [{ label: m.name, to: `/cars/${m.slug}` }] },
       ...(m.models.length ? [{ t: 'links', chips: true, items: m.models.map((x) => ({ label: `${m.name} ${x.name}`, to: `/cars/${m.slug}/${x.slug}` })) } as PageBlock] : [])])
     : [{ t: 'p', text: MAKES.empty, tone: 'muted' }] };
@@ -247,7 +248,7 @@ async function places(page: string | undefined): Promise<Built> {
   const sv = await services(null, page ? `/places/${page}` : '/places');
   if (!page) {
     const pages = await index();
-    return { title: 'Places', h1: PLACES.h1, lead: PLACES.lead(s.brand_name), blocks: [
+    return { title: 'Places', h1: PLACES.h1, lead: PLACES.lead(s.brand_name), dark: true, blocks: [
       ...(pages.length ? [] : [{ t: 'p', text: PLACES.empty, tone: 'muted' } as PageBlock]),
       { t: 'links', items: pages.map((p) => ({ label: `Page ${p.page}: ${p.regions.slice(0, 3).join(', ')}${p.regions.length > 3 ? ' and more' : ''} (${p.places.toLocaleString('en-CA')} places, ${p.first} to ${p.last})`, to: `/places/${p.page}` })) },
       { t: 'links', items: [{ label: 'Car rental by place', to: '/car-rental' }, { label: 'Every make and model', to: '/makes' }] },
@@ -260,7 +261,7 @@ async function places(page: string | undefined): Promise<Built> {
   const prev = nums.filter((x) => x < n).pop(), next = nums.find((x) => x > n);
   const groups = new Map<string, PlaceRow[]>();
   for (const r of rows) { const k = `${r.region_name ?? r.country}|${r.kind}`; (groups.get(k) ?? groups.set(k, []).get(k)!).push(r); }
-  return { title: PLACES.pageH1(n), eyebrow: 'Places', h1: PLACES.pageH1(n), lead: PLACES.pageLead, blocks: [
+  return { title: PLACES.pageH1(n), eyebrow: 'Places', h1: PLACES.pageH1(n), lead: PLACES.pageLead, dark: true, blocks: [
     ...[...groups].flatMap(([k, list]): PageBlock[] => { const [region, kind] = k.split('|'); return [{ t: 'h', text: `${PLACES.kind[kind!] ?? kind}, ${region}`, level: 3 },
       { t: 'links', chips: true, items: list.map((r) => ({ label: `${r.name}${r.parent && r.kind === 'neighbourhood' ? `, ${r.parent}` : ''}`, to: hubPath('rental', 'car-rental', r) })) }]; }),
     { t: 'links', chips: true, items: [...(prev ? [{ label: `Page ${prev}`, to: `/places/${prev}` }] : []), { label: PLACES.every, to: '/places' }, ...(next ? [{ label: `Page ${next}`, to: `/places/${next}` }] : [])] },

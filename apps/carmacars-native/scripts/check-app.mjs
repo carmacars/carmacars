@@ -33,6 +33,7 @@ const blocked = cfg.android?.blockedPermissions ?? [];
 ok(!blocked.some((p) => p.endsWith('RECORD_AUDIO')) && (cfg.android?.permissions ?? []).some((p) => p.endsWith('RECORD_AUDIO')), 'Android RECORD_AUDIO for video calls');
 ok(/call/i.test(plist.NSMicrophoneUsageDescription ?? ''), 'NSMicrophoneUsageDescription says it is for calls');
 ok(!(cfg.android?.permissions ?? []).some((p) => /READ_CONTACTS|READ_SMS/.test(p)), 'no permission the app does not use');
+for (const p of ['FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'READ_CALENDAR', 'WRITE_CALENDAR']) ok(blocked.some((x) => x.endsWith(p)), `Android ${p} is blocked (not used)`);
 // r48 (3350) the live map: background location (staff on shift or on a job) says why, runs as a location foreground service, never off duty
 ok(plist.UIViewControllerBasedStatusBarAppearance === true, 'the status bar takes the app\'s colour (iOS 27 SDK): the clock is white on the black header');
 ok((plist.UIBackgroundModes ?? []).includes('location'), 'iOS background mode: location (the live map)');
@@ -215,6 +216,17 @@ const WEB = path.resolve(APP, '../../web/src');
     }
   }
 }
+// REQ-844: a form of a portal page that a server action saves is sent by name (common.formAction): a name that is not there
+// was a Save button that did nothing (Triage of a bug report, the week's drafts).
+{
+  const fns = readFileSync(path.join(WEB, 'server/mobile/portal/fns-common.ts'), 'utf8'); const known = readFileSync(path.join(WEB, 'server/mobile/screen.ts'), 'utf8').match(/Object\.entries\(\{([^}]*)\}\)\.map/)?.[1] ?? '';
+  // the same for an action a page binds its arguments to (signing the staff package): a built site shortens function names
+  for (const e of readdirSync(path.join(WEB, 'server/mobile/portal'))) for (const [, name] of readFileSync(path.join(WEB, 'server/mobile/portal', e), 'utf8').matchAll(/boundArgs\([^)]*'(\w+)'\)/g)) ok(new RegExp(`\\b${name}\\b`).test(known), `server/mobile/portal/${e}: ${name} is not in actionNames (server/mobile/screen.ts): the built site would refuse it`);
+  for (const d of ['app/admin', 'app/staff']) for (const e of readdirSync(path.join(WEB, d), { recursive: true })) {
+    if (!/page\.tsx$/.test(e)) continue;
+    for (const [, name] of readFileSync(path.join(WEB, d, e), 'utf8').matchAll(/<form\b[^>]*?\baction=\{(\w+)(?=\.bind|\})/g)) ok(new RegExp(`\\b${name}\\b`).test(known) && (name === 'signOut' || new RegExp(`^  ${name}: `, 'm').test(fns)), `web/src/${d}/${e}: the form of ${name} does nothing in the app: add it to actionNames in server/mobile/screen.ts and to FORMS in server/mobile/portal/fns-common.ts`);
+  }
+}
 const seen = new Set();
 const shared = (file, from) => {
   if (seen.has(file)) return; seen.add(file);
@@ -262,6 +274,8 @@ for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]
   ok(!/renderScrollComponent[:=][^\n]*=> ?<\w+[^>]*[^/]>/.test(src), `${rel}: renderScrollComponent must return one self-closing component that takes the rows and the ref (GlideScroll in screen/pull-actions.tsx): a list hands them to that element, and with a wrapper there it does not scroll`);
   ok(rel === 'src/ui/keyboard.tsx' || !/(^|[\s,])KeyboardAvoidingView\b/.test(rn), `${rel} takes KeyboardAvoidingView from react-native: use @/ui/keyboard (its own keeps the place of a keyboard that is gone)`);
   ok(!/^import (?!type)[^;]*from '@azzapp\/react-native-skia-video'/m.test(src), `${rel}: the video recorder starts itself as it is read and stopped ten pages on Android: ask for it when a video is made (marketing/ShortVideo.tsx)`);
+  // with a box only at one width, turning the phone or opening a Duo builds the page anew and what was typed is gone (Jan 2)
+  ok(!/\?\s*\(?<([A-Z][\w.]*)[^>]*>\{(children|footer)\}<\/\1>\)?\s*:\s*\2\b/.test(src), `${rel}: keep the same box round {children} and change only its style, or a turned phone loses what was typed`);
   ok(!/SafeAreaView[^']*from 'react-native-safe-area-context'/.test(src), `${rel} takes SafeAreaView from the library: use @/ui/safe`);
   ok(['src/ui/layout.tsx', 'src/ui/loader.tsx'].includes(rel) || !/\{[^}]*\bwidth\b[^}]*\} = useWindowDimensions\(|useWindowDimensions\(\)\.width|Dimensions\.get\('window'\)\.width/.test(src), `${rel} reads the window's width from react-native: use useWindow of @/ui/layout`);
 }

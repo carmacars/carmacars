@@ -18,6 +18,10 @@ import { pickMedia } from '@/ui/account/media';
 import { WhenField } from '@/ui/inputs';
 import { useKept } from '@/ui/use-kept';
 import { RenterTop } from '@/ui/account/top';
+import { DashAnswer, readDash } from '@/ui/dash-read';
+import { PickupIdentityStep } from '@/ui/pickup-identity';
+import { GuidedShots, skipWords } from './guided';
+import { forgetTrip, useView } from './load';
 import { Select } from './booking';
 import { img } from '@/ui/book/img';
 import { useGo } from './parts';
@@ -27,17 +31,17 @@ import { useGo } from './parts';
 // time, the dashboard photo with the odometer and fuel, a selfie in front of the car, a note, then Check in. The same
 // action as the site (trip.checkin, selfPickup): the database checks the booking, the photos and the readings.
 export interface Picked { bucket: string; path: string; angle: string | null; name: string; uri: string }
-export interface PhotoForm { photos: Picked[]; /** picked and not at CarmaCars yet: a closed app or a lost signal loses none */ unsent: UploadFile[]; reading: ReadingState; note: string }
+export interface PhotoForm { photos: Picked[]; /** picked and not at CarmaCars yet: a closed app or a lost signal loses none */ unsent: Array<UploadFile & { angle?: string }>; reading: ReadingState; note: string; /** steps of the guided check-in left out, with the reason */ skips?: Record<string, string> }
 /** The form of a check-in or a return, kept on the phone: a call, the back button or a closed app loses nothing. `send` answers
  *  where a photo is (in the photo queue, or at CarmaCars for a link opened without sign-in), or what went wrong. */
 export function usePhotoForm(key: string, send: (f: UploadFile) => Promise<{ bucket: string; path: string } | string>) {
   const [form, setForm, drop] = useKept<PhotoForm>(key, { photos: [], unsent: [], reading: emptyReading(), note: '' });
   const [adding, setAdding] = useState(false); const [why, setWhy] = useState<string | null>(null);
-  const put = async (files: UploadFile[]) => {
+  const put = async (files: Array<UploadFile & { angle?: string }>) => {
     for (const f of files) {
       const at = await send(f);
       if (typeof at === 'string') setWhy(at);
-      else setForm((w) => ({ ...w, unsent: w.unsent.filter((x) => x.uri !== f.uri), photos: [...w.photos, { ...at, angle: null, name: `Photo ${w.photos.length + 1}`, uri: f.uri }] }));
+      else setForm((w) => ({ ...w, unsent: w.unsent.filter((x) => x.uri !== f.uri), photos: [...w.photos, { ...at, angle: f.angle ?? null, name: `Photo ${w.photos.length + 1}`, uri: f.uri }] }));
     }
   };
   const run = async (f: () => Promise<void>) => { setWhy(null); setAdding(true); try { await f(); } finally { setAdding(false); } };
@@ -53,8 +57,17 @@ export function usePhotoForm(key: string, send: (f: UploadFile) => Promise<{ buc
         await put(got.files);
       }),
       onAgain: () => void run(() => put(form.unsent)), onForget: () => { setWhy(null); setForm((w) => ({ ...w, unsent: [] })); } },
+    /** one photo of the guided check-in, tagged with its step; a second one takes its place */
+    shoot: (angle: string) => void run(async () => {
+      const x = await takePhoto();
+      if (!x.ok) { setWhy(photoProblem(x)); return; }
+      const f = { uri: x.shot.uri, name: x.shot.name, type: x.shot.type, angle };
+      setForm((w) => ({ ...w, photos: w.photos.filter((p) => p.angle !== angle), unsent: [...w.unsent.filter((u) => u.angle !== angle), f] }));
+      await put([f]);
+    }),
     setReading: (f: ReadingState | ((x: ReadingState) => ReadingState)) => setForm((w) => ({ ...w, reading: typeof f === 'function' ? f(w.reading) : f })),
-    setNote: (note: string) => setForm((w) => ({ ...w, note }))
+    setNote: (note: string) => setForm((w) => ({ ...w, note })),
+    setSkips: (skips: Record<string, string>) => setForm((w) => ({ ...w, skips }))
   };
 }
 
@@ -78,6 +91,8 @@ export function SelfPickup({ number }: { number: string }) {
   const [day, setDay] = useState(opened.day);
   const [time, setTime] = useState(opened.time);
   const [busy, setBusy] = useState<string | null>(null);
+  const page = useView('renter.pickup', number);
+  const [guided, setGuided] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [done, setDone] = useState('');
   // REQ-1433: the car's last check-out, to accept in one tap
@@ -105,10 +120,12 @@ export function SelfPickup({ number }: { number: string }) {
     if (!shot.ok) { const p = photoProblem(shot); if (p) setMsg({ ok: false, text: p }); return null; }
     const at = await picking(group, () => keep(shot.shot, key));
     if (typeof at === 'string') { setMsg({ ok: false, text: at }); return null; }
-    return { ...at, takenAt: shot.shot.takenAt };
+    return { ...at, shot: shot.shot, takenAt: shot.shot.takenAt };
   };
   const again = (old: { path: string } | null | undefined) => { if (old) unqueue(old.path); };
-  const dash = async (library: boolean) => { const p = await upload('dashboard', { library }); if (p) { again(reading.dash); setReading((s) => ({ ...s, dash: { bucket: p.bucket, path: p.path } })); } };
+  const dash = async (library: boolean) => { const p = await upload('dashboard', { library }); if (!p) return;
+    again(reading.dash);
+    setBusy('reading'); await readDash(setReading, { bucket: p.bucket, path: p.path }, () => api.upload('renter.dashRead', { number }, p.shot), { askFirst: true }); setBusy(null); };
   const selfie = async () => {
     const [p, fix] = await Promise.all([upload('selfie', { front: true }), locate()]);
     if (p) again(reading.selfie);
@@ -134,7 +151,8 @@ export function SelfPickup({ number }: { number: string }) {
     const problem = readingProblem(reading);
     if (problem) { setMsg({ ok: false, text: problem }); return; }
     const v = readingValues(reading);
-    const body = { at: torontoInstant(day, time), odometer_km: v.odometer_km, fuel_pct: v.fuel_pct, note: note.trim() || undefined,
+    const body = { at: torontoInstant(day, time), odometer_km: v.odometer_km, fuel_pct: v.fuel_pct,
+      note: [note.trim(), skipWords(page.data?.steps ?? [], kept.form.skips ?? {}, (k) => photos.some((x) => x.angle === k))].filter(Boolean).join(' ') || undefined,
       photos: [...photos.map(({ bucket, path, angle }) => ({ bucket, path, angle: angle ?? undefined })), ...readingPhotos(reading)], reading: readingPayload(reading), reused: undefined, save_key: saveKey };
     if (q.onWay) { finishWhenSent(group, 'form', { call: 'route', action: 'trip.checkin', params: { number }, p: body } satisfies FormCall, `Check-in ${number}`); return; }
     const now = q.ready(body);
@@ -172,7 +190,12 @@ export function SelfPickup({ number }: { number: string }) {
           <Button label="Yes, this is accurate" busy={busy === 'previous'} disabled={!!busy} onPress={() => void accept()} testID="os-pickup-previous-yes" />
           <Button label="No, upload my own check-in" variant="outline" disabled={!!busy} onPress={() => { setMsg(null); setLast(null); }} testID="os-pickup-previous-no" />
         </View>) : <>
+      {page.data?.steps.length ? <Button label={guided ? 'Hide the step-by-step guide' : 'Guide me step by step'} variant="outline" onPress={() => setGuided(!guided)} testID="os-pickup-guided-toggle" /> : null}
+      {guided && page.data ? <GuidedShots steps={page.data.steps} count={photos.length} has={(k) => photos.some((x) => x.angle === k)} busy={kept.photos.busy} onShoot={kept.shoot} skips={kept.form.skips ?? {}} onSkips={kept.setSkips} /> : null}
       <PhotoPicker label="Photos of the car as you get it (all sides, inside, any damage)" {...kept.photos} testID="os-pickup-photos" />
+
+      {page.data && !page.data.identity_known ? <PickupIdentityStep staff={false} last={page.data.identity} onChecked={forgetTrip}
+        check={(shots) => api.form('renter.identityCheck', () => { const f = new FormData(); for (const k of ['front', 'selfie'] as const) { const s = shots[k]; if (s) f.append(k, { uri: s.uri, name: `${k}.jpg`, type: s.type } as unknown as Blob); } return f; }, { number })} /> : null}
 
       <AtField label="Picked up at" day={day} time={time} onDay={setDay} onTime={setTime} />
 
@@ -250,12 +273,12 @@ export function DashReading({ reading, onChange, onDash, onSelfie, busy, testID 
           <Button label="Take it now" variant="outline" busy={busy === 'dashboard'} onPress={() => dash(false)} style={{ flex: 1, marginBottom: 0 }} testID={`${testID}-dash`} />
           <Button label="Camera roll" variant="outline" disabled={busy === 'dashboard'} onPress={() => dash(true)} style={{ flex: 1, marginBottom: 0 }} />
         </Row>
-        <Small style={{ marginVertical: space.xs }}>{reading.dash ? 'Dashboard photo added.' : 'From the camera roll or take it now.'}</Small>
-        {reading.dash ? (
+        <Small style={{ marginVertical: space.xs }}>{busy === 'reading' ? 'Reading the dashboard' : reading.dash ? 'Dashboard photo added.' : 'From the camera roll or take it now.'}</Small>
+        {reading.dash && busy !== 'reading' ? (<DashAnswer reading={reading} onChange={onChange} testID={testID}>
           <Row style={{ gap: space.sm, alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}><Field label="Odometer (km)" value={reading.km} onChangeText={(v) => setReading((s) => ({ ...s, km: v }))} keyboardType="number-pad" testID={`${testID}-km`} /></View>
             <View style={{ flex: 1 }}><Select label="Fuel" value={reading.fuel} placeholder="Pick the level" options={FUEL_EIGHTHS.map(([l, p]) => [String(p), l] as [string, string])} onChange={(v) => setReading((s) => ({ ...s, fuel: v }))} testID={`${testID}-fuel`} /></View>
-          </Row>) : null}
+          </Row></DashAnswer>) : null}
         <Text style={[type.label, { marginTop: space.sm, marginBottom: space.xs }]}>2. Selfie in front of the car (taken now with the camera)</Text>
         <Button label={reading.selfie ? 'Take it again' : 'Take the selfie'} variant="outline" busy={busy === 'selfie'} onPress={() => selfie()} testID={`${testID}-selfie`} />
         <Small style={{ marginTop: space.xs }}>{busy === 'selfie' ? 'Uploading the selfie' : reading.selfie ? 'Selfie added.' : 'Stand in front of the car so it shows behind you.'}</Small>

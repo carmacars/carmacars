@@ -6,7 +6,8 @@ import { useAct, useApp } from '@/app-state';
 import type { SignStage } from '@/logic/esign';
 import { clock, moneyOf, timeSlots, torontoInstant, whenTo, type ChangeView } from '@/logic/renter/shared';
 import { color, font, space, type, TITLE } from '@/theme';
-import { Appear, Busy, Button, Check, Failed, Field, Notice, P, Pair, Row, Screen, Small } from '@/ui/kit';
+import { Appear, Busy, Button, Check, Field, Notice, P, Pair, Row, Screen, Small } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { WhenField } from '@/ui/inputs';
 import { Section, Timer } from '@/ui/renter/parts';
 import { Select } from '@/ui/renter/booking';
@@ -119,7 +120,7 @@ export default function Change() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.change', number);
   if (v.loading) return <Screen grouped><Busy /></Screen>;
-  if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
+  if (!v.data) return <TripFailed v={v} message="This page could not be loaded." />;
   const c = v.data;
   const x = c.answer;
   return (

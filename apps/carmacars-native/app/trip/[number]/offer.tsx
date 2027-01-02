@@ -3,7 +3,8 @@ import { Text } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { color, font, space, type, TITLE } from '@/theme';
-import { Appear, Busy, Button, Chip, Failed, Field, Notice, P, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { Appear, Busy, Button, Chip, Field, Notice, P, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { WhenField } from '@/ui/inputs';
 import { Dl, PriceLines, Section, Timer, useGo } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
@@ -31,7 +32,7 @@ export default function Offer() {
   const [reopened, setReopened] = useState(false);
   const [day, setDay] = useState(''); const [time, setTime] = useState('');
   if (v.loading) return <Screen grouped><Busy label="Loading your offer" /></Screen>;
-  if (!v.data) return <Failed message={v.error ?? 'The offer could not be loaded.'} onRetry={v.reload} />;
+  if (!v.data) return <TripFailed v={v} message="The offer could not be loaded." />;
   const o = v.data;
   const back = <Button label="Back to the booking" onPress={() => router.replace(`/trip/${number}` as never)} />;
   if (!o.open && o.closed) return (

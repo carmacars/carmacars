@@ -105,7 +105,7 @@ test('REQ-1096 Lens never records booking flows, portals or a signed-in person\'
 
 // REQ-1096: a page opened by a private link is never recorded, and its token is never stored. Read from the app's own routes, so a
 // new page fails here until it is skipped (lensSkip) or named public.
-const PUBLIC = /^\/(|about|airport-car-rental|body-shop|buy|cancellation-policy|car-rental|cars|chauffeur|compare|credit-card-rental-coverage|deals|delivery|detailing|events|faq|guides|how-it-works|makes|partners\/(body-shops|rental-companies|tow-trucks)|place-data|places|privacy|rent|rent-vs-own|rental-software|services|terms|trackers|turo-problems)(\/|$)/;
+const PUBLIC = /^\/(|about|airport-car-rental|body-shop|buy|cancellation-policy|car-rental|cars|chauffeur|compare|credit-card-rental-coverage|deals|delete-account|delivery|detailing|events|faq|guides|how-it-works|makes|partners\/(body-shops|rental-companies|tow-trucks)|place-data|places|privacy|rent|rent-vs-own|rental-software|services|terms|trackers|turo-problems)(\/|$)/;
 test('REQ-1096 no private-link page can be recorded by Lens, and no link token is stored', () => {
   const pages: string[] = [], calls: string[] = [];
   const walk = (dir: URL, at: string) => {

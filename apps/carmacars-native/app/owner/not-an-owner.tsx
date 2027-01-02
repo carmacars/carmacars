@@ -1,5 +1,5 @@
 import { Text } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Redirect, Stack, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { color, font, space, type } from '@/theme';
 import { Busy, Button, Empty, Failed, H1, P, Screen, Small } from '@/ui/kit';
@@ -17,13 +17,15 @@ export default function NotAnOwner() {
   if (p.loading) return <>{head}<Screen grouped><Busy /></Screen></>;
   if (!p.data) return <>{head}<Failed message={p.error ?? 'This page could not be loaded.'} onRetry={p.reload} /></>;
   const d = p.data;
+  // REQ-1307: an owner has an account, so their portal, not "no owner account"
+  if (d.owner) return <Redirect href={'/owner' as never} />;
   return (
     <Screen grouped onRefresh={p.reload} refreshing={p.refreshing} testID="no-access">
       {head}
       <H1>{NOT_OWNER.title}</H1>
       <P>{NOT_OWNER.signedInAs} <Text style={[type.body, { color: color.ink, fontFamily: font.semi }]} testID="no-access-email">{d.email}</Text></P>
       <Small style={{ marginBottom: space.md }}>{NOT_OWNER.text}</Small>
-      {!d.owner ? <Button label={NOT_OWNER.apply} onPress={() => router.push('/list-your-car/apply' as never)} testID="no-access-apply" /> : null}
+      <Button label={NOT_OWNER.apply} onPress={() => router.push('/list-your-car/apply' as never)} testID="no-access-apply" />
       {d.portals.length ? <><Small style={{ marginTop: space.md }}>{NOT_OWNER.portals}</Small>{d.portals.map((x) => <LinkText key={x.href} label={x.label} onPress={() => go(x.href)} />)}</> : null}
     </Screen>
   );

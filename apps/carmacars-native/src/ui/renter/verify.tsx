@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
 import { useAct, useApp } from '@/app-state';
 import { API_URL, fileBlob, photoProblem, takePhoto } from '@/native';
 import { cardName, coverageLimitLines, searchCards, type CardProductCheck, type CardRow, type RenterCoverage, type VerifyView } from '@/logic/renter/shared';
@@ -9,6 +10,7 @@ import { WhenField } from '@/ui/inputs';
 import { Say } from '@/ui/account/parts';
 import { InsurerSelect } from './booking';
 import { PlanCovers } from './plan-covers';
+import { CoverageExamples } from './coverage-examples';
 import { ChecklistProgress, Section, Tick, Vh } from './parts';
 import { forgetTrip } from './load';
 
@@ -46,27 +48,61 @@ export function Readiness({ r }: { r: NonNullable<VerifyView['ready']> }) {
   );
 }
 
+/** The main driver needs an Ontario licence (web MainDriver.tsx, 0602): one plain page. Add that person, or send the renter's own. */
+export function MainDriver({ number, onOwn, onDone }: { number: string; onOwn: () => void; onDone: () => void }) {
+  const { api } = useApp();
+  const a = useAct();
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState({ full_name: '', email: '', mobile: '', date_of_birth: '' });
+  const box = (k: 'full_name' | 'email' | 'mobile', label: string, kind: 'default' | 'email-address' | 'phone-pad' = 'default') => (
+    <Field label={label} value={v[k]} onChangeText={(x) => setV({ ...v, [k]: x })} keyboardType={kind} autoCapitalize={k === 'email' ? 'none' : 'words'} autoComplete="off" autoCorrect={false} error={a.fieldErrors[k]} testID={`md-${k}`} />);
+  return (
+    <Section next testID="main-driver-needed">
+      <P>The main driver needs an Ontario licence. Add a driver with an Ontario licence as the main driver. You&apos;ll stay on the booking as an extra driver.</P>
+      {!open ? <Button label="Add main driver" onPress={() => setOpen(true)} testID="md-open" /> : (
+        <View testID="md-form">
+          {box('full_name', 'Full name, as on their licence')}{box('email', 'Email', 'email-address')}{box('mobile', 'Mobile', 'phone-pad')}
+          <WhenField label="Date of birth" mode="date" value={v.date_of_birth} onChange={(x) => setV({ ...v, date_of_birth: x })} error={a.fieldErrors.date_of_birth} testID="md-date_of_birth" />
+          <Small style={{ marginBottom: space.sm }}>Next: a photo of the front and back of their licence. They get their own link to accept and sign.</Small>
+          {a.error && !Object.keys(a.fieldErrors).length ? <Notice tone="bad">{a.error}</Notice> : null}
+          <Button label={a.busy ? 'Adding' : 'Add main driver'} busy={!!a.busy} testID="md-save"
+            onPress={() => void a.act('add', () => api.call('renter.mainDriver', { params: { number }, body: v })).then((r) => { if (r.ok) { forgetTrip(); onDone(); } })} />
+        </View>)}
+      <Button label="I have an Ontario licence: upload it instead" variant="text" onPress={onOwn} testID="md-own" />
+    </Section>
+  );
+}
+
 const OPCF_PAGES: Array<[string, string, string]> = [
   ['pink_slip', 'Pink slip', 'Your liability insurance card (the pink slip), with the policy number and dates.'],
   ['endorsement', 'OPCF 27 endorsement page', 'The page of your policy that lists the OPCF 27 endorsement (Liability for Damage to Non-Owned Automobiles).']];
 
-/** A photo of a coverage page to the site's private storage, then confirmed with its details (the site's UploadCard). */
+type From = 'camera' | 'library' | 'pdf';
+/** A photo or a PDF of a coverage page to the site's private storage, then confirmed with its details (the site's UploadCard). */
 function useProof(number: string) {
   const { api } = useApp();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const send = async (key: string, details: Record<string, string>, library: boolean): Promise<boolean> => {
+  const send = async (key: string, details: Record<string, string>, from: From): Promise<boolean> => {
     setErr(null);
-    const shot = await takePhoto({ library });
-    if (!shot.ok) { setErr(photoProblem(shot)); return false; }
+    let uri: string; let contentType: 'image/jpeg' | 'application/pdf' = 'image/jpeg';
+    if (from === 'pdf') {
+      const d = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true }).catch(() => null);
+      if (!d || d.canceled || !d.assets[0]) return false;
+      uri = d.assets[0].uri; contentType = 'application/pdf';
+    } else {
+      const shot = await takePhoto({ library: from === 'library' });
+      if (!shot.ok) { setErr(photoProblem(shot)); return false; }
+      uri = shot.shot.uri;
+    }
     setBusy(key);
     try {
-      const blob = await fileBlob(shot.shot.uri);
-      const slot = await api.call('trip.upload', { params: { number }, body: { kind: 'coverage_proof', driverId: undefined, contentType: 'image/jpeg', size: blob.size } });
+      const blob = await fileBlob(uri);
+      const slot = await api.call('trip.upload', { params: { number }, body: { kind: 'coverage_proof', driverId: undefined, contentType, size: blob.size } });
       if (!slot.ok) { setErr(slot.message); return false; }
       const url = slot.data.url.startsWith('/') ? `${API_URL}${slot.data.url}` : slot.data.url;
-      const put = await fetch(url, { method: 'PUT', headers: { ...slot.data.headers, 'content-type': 'image/jpeg' }, body: blob });
-      if (!put.ok) { setErr('The photo did not upload. Check your connection and try again.'); return false; }
+      const put = await fetch(url, { method: 'PUT', headers: { ...slot.data.headers, 'content-type': contentType }, body: blob });
+      if (!put.ok) { setErr('The page did not upload. Check your connection and try again.'); return false; }
       const done = await api.call('upload.confirm', { body: { ticket: slot.data.ticket, details, later: undefined } });
       if (!done.ok) { setErr(done.message); return false; }
       forgetTrip();
@@ -78,6 +114,7 @@ function useProof(number: string) {
 
 export function Coverage({ number, v, onDone, onChange }: { number: string; v: VerifyView; onDone: () => void; onChange: () => void }) {
   const c = v.coverage as RenterCoverage;
+  const { open } = useApp();
   const up = useProof(number);
   const [d, setD] = useState({ insurer_name: c.proof?.insurer_name ?? '', policy_number: c.proof?.policy_number ?? '', policy_expiry: c.proof?.policy_expiry ?? '' });
   const p = c.proof && c.proof.option === c.option ? c.proof : null;
@@ -86,7 +123,7 @@ export function Coverage({ number, v, onDone, onChange }: { number: string; v: V
   const missing = c.opcf27_missing ?? [];
   const sent = (k: string) => pages.some((x) => x.status !== 'rejected' && c.page_kinds?.[x.id] === k);
   const details1Ok = !!(d.insurer_name.trim() && d.policy_number.trim() && d.policy_expiry && d.policy_expiry >= c.min_policy_expiry);
-  const upload = (k: string, details: Record<string, string>, library: boolean) => void up.send(k, details, library).then((ok) => { if (ok) onDone(); });
+  const upload = (k: string, details: Record<string, string>, from: From) => void up.send(k, details, from).then((ok) => { if (ok) onDone(); });
   return (
     <View testID="coverage-section">
       <P><Text style={{ fontFamily: font.semi }}>{c.option_label.charAt(0).toUpperCase() + c.option_label.slice(1)}</Text>{c.confirmed ? <Text testID="coverage-confirmed"> · confirmed</Text> : null}</P>
@@ -102,19 +139,22 @@ export function Coverage({ number, v, onDone, onChange }: { number: string; v: V
           error={d.policy_expiry && d.policy_expiry < c.min_policy_expiry ? 'The policy must still be active after your return date.' : null} />
         {pages.length ? <View testID="coverage-pages"><Small>{`${pages.length} ${pages.length === 1 ? 'page' : 'pages'} sent${p?.status === 'submitted' ? ', in review' : ''}.`}</Small></View> : null}
         {needs.length || missing.length ? <Say tone="warn" testID="coverage-opcf-missing">{`Still needed: ${needs.length ? needs.map((n) => n.label).join(' and ') : missing.join(' and ')}.${c.opcf27_before_payment !== false && c.booking_status === 'pending_payment' ? ' Your booking is paid and confirmed once both are sent.' : ''}`}</Say> : null}
+        <CoverageExamples refused={p?.status === 'rejected'} />
         {pages.length >= c.max_pages && needs.some((n) => n.page_kind) ? <Say tone="warn" testID="coverage-pages-full">You sent the most pages one proof can have. Put the pages in one PDF and message us, and we add it for you.</Say> : null}
         {pages.length < c.max_pages ? (details1Ok ? OPCF_PAGES.map(([k, title, hint]) => (
           <View key={k} style={{ borderWidth: 1, borderColor: color.line, borderRadius: radius.md, padding: space.md, marginBottom: space.sm }} testID={`cov-${k}`}>
             <Text style={type.h3}>{sent(k) ? `${title}: sent (add another page)` : needs.some((n) => n.page_kind === k) ? `${title}: still needed` : title}</Text>
             <Small>{hint}</Small>
-            <Button label="Open the camera" busy={up.busy === k} onPress={() => upload(k, { ...d, coverage_option: '1', page_kind: k }, false)} />
-            <Button label="Choose a photo instead" variant="outline" onPress={() => upload(k, { ...d, coverage_option: '1', page_kind: k }, true)} />
+            <Button label="Open the camera" busy={up.busy === k} onPress={() => upload(k, { ...d, coverage_option: '1', page_kind: k }, 'camera')} />
+            <Button label="Choose a photo instead" variant="outline" onPress={() => upload(k, { ...d, coverage_option: '1', page_kind: k }, 'library')} />
+            <Button label="Choose a PDF" variant="outline" onPress={() => upload(k, { ...d, coverage_option: '1', page_kind: k }, 'pdf')} />
           </View>)) : <Small style={{ color: color.muted }}>Enter the insurer, the policy number and the expiry to send the pink slip and the OPCF 27 endorsement page.</Small>) : null}
       </View>) : null}
 
       {c.option === 2 && !c.confirmed ? (<View>
         {!c.card.eligible && c.card.message ? <Notice tone="bad">{c.card.message}</Notice> : null}
         <Small style={{ color: color.muted, marginBottom: space.sm }}>Not sure your card covers this car? See which cards include rental car coverage and their car value limits, then confirm with your card issuer.</Small>
+        <Button label="See which cards cover rental cars" variant="text" onPress={() => open('/credit-card-rental-coverage')} />
         {c.card.eligible ? <View testID="coverage-card"><Small>{`Paid with the ${c.card.brand ? c.card.brand.toUpperCase() : 'card'} credit card ending ${c.card.last4}, in your name.`}</Small></View> : null}
         {c.card.eligible && !p?.renter_confirmed_at ? <CardPicker number={number} cards={v.cards as CardRow[]} c={c} onDone={onDone} /> : null}
         {p?.renter_confirmed_at ? <View testID="coverage-card-confirmed"><Small>{`You confirmed your card's coverage${c.card_pick?.label ? ` (${c.card_pick.label})` : ''}. Our team checks it before pickup.`}</Small></View> : null}
@@ -122,8 +162,9 @@ export function Coverage({ number, v, onDone, onChange }: { number: string; v: V
         {c.card.eligible ? (<View style={{ borderWidth: 1, borderColor: color.line, borderRadius: radius.md, padding: space.md, marginTop: space.sm }}>
           <Text style={type.h3}>Card benefit document (optional)</Text>
           <Small>It helps our check: the page of your card's benefits that covers rental cars.</Small>
-          <Button label="Open the camera" variant="outline" busy={up.busy === 'benefit'} onPress={() => upload('benefit', { coverage_option: '2' }, false)} />
-          <Button label="Choose a photo instead" variant="outline" onPress={() => upload('benefit', { coverage_option: '2' }, true)} />
+          <Button label="Open the camera" variant="outline" busy={up.busy === 'benefit'} onPress={() => upload('benefit', { coverage_option: '2' }, 'camera')} />
+          <Button label="Choose a photo instead" variant="outline" onPress={() => upload('benefit', { coverage_option: '2' }, 'library')} />
+          <Button label="Choose a PDF" variant="outline" onPress={() => upload('benefit', { coverage_option: '2' }, 'pdf')} />
         </View>) : null}
       </View>) : null}
 

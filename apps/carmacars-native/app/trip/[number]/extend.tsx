@@ -8,7 +8,8 @@ import { RenterTop } from '@/ui/account/top';
 // the site's money on this page: always with cents ($0.00)
 const money = (c: number | null | undefined) => moneyOf(c ?? 0, { cents: true });
 import { color, font, radius, space, type } from '@/theme';
-import { Appear, Busy, Button, Failed, Field, H1, Notice, P, Pair, Row, Screen, Small } from '@/ui/kit';
+import { Appear, Busy, Button, Field, H1, Notice, P, Pair, Row, Screen, Small } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { WhenField } from '@/ui/inputs';
 import { Section, useGo } from '@/ui/renter/parts';
 import { PayOffline } from '@/ui/renter/money';
@@ -25,7 +26,7 @@ export default function Extend() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.extend', number);
   if (v.loading) return <Screen grouped><Busy label="Loading the extension" /></Screen>;
-  if (!v.data) return <Failed message={v.error ?? 'This page could not be loaded.'} onRetry={v.reload} />;
+  if (!v.data) return <TripFailed v={v} message="This page could not be loaded." />;
   const e = v.data;
   const again = () => { forgetTrip(); v.reload(); };
   const open = e.approved;

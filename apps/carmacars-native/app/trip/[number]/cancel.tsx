@@ -3,7 +3,8 @@ import { Text } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { font, type, TITLE } from '@/theme';
-import { Busy, Button, Failed, Field, Notice, P, Screen, Small } from '@/ui/kit';
+import { Busy, Button, Field, Notice, P, Screen, Small } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { Dl, Section, useGo } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
 import { Withdraw } from '@/ui/renter/forms';
@@ -23,7 +24,7 @@ export default function Cancel() {
   const [done, setDone] = useState(false);
   const [wrong, setWrong] = useState(false);
   if (v.loading) return <Screen grouped><Busy label="Loading" /></Screen>;
-  if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
+  if (!v.data) return <TripFailed v={v} message="This page could not be loaded." />;
   const c = v.data;
   const toTrip = () => router.replace(`/trip/${number}` as never);
   if (c.mode === 'withdraw') return (

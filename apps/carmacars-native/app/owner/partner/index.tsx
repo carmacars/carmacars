@@ -7,18 +7,20 @@ import { type } from '@/theme';
 import { Badge, Button, Card, H2, Pair, Screen, Small } from '@/ui/kit';
 import { Tabs } from '@/ui/owner-money';
 import { Kicker, LoadFailed, Loading, PackageSign, forgetSigned, useOpenDoc, useOwnerApi, useOwnerLoad, type SignBox } from '@/ui/owner-docs';
-import { BlockDays, P, PolicySend, PriceAsk, Unblock } from '@/ui/partner';
-import { blockNoteOf, lastBlockedDay, ruleLines, type PartnerRules } from '../../../../../web/src/features/partner-portal/rules.ts';
+import { AgreementFile, AvailabilityWay, BlockDays, FileRemove, P, PolicySend, PriceAsk, Unblock, VinList } from '@/ui/partner';
+import { availabilityWords, blockNoteOf, lastBlockedDay, ruleLines, type PartnerRules } from '../../../../../web/src/features/partner-portal/rules.ts';
 import { SortedList } from '@/ui/sorted-list';
 import { newestFirst } from '../../../../../web/src/lib/sort.ts';
 
 // The partner desk (web app/owner/partner/page.tsx, REQ-989): cars and prices, availability, agreements, rules and insurance.
-type Tab = 'cars' | 'availability' | 'agreements' | 'rules';
+type Tab = 'cars' | 'availability' | 'agreements' | 'files' | 'rules';
+type DeskFile = { id: string; kind: 'vin_list' | 'agreement'; title: string | null; vin_count: number | null; matched: number | null; document_id: string | null; created_at: string };
 type Desk = {
   partner: { partner_number: string; business_name: string }; warn_days: number; viewing: boolean;
   cars: Array<{ id: string; name: string; review: string; listed: boolean; base_cents: number | null; multi_day_cents: number | null; long_term_cents: number | null; pending: { id: string; base_cents: number } | null; rules: PartnerRules | null }>;
   requests: Array<{ id: string; vehicle: string; base_cents: number; status: string; decision_note: string | null; created_at: string }>;
   blocks: Array<{ id: string; vehicle: string; starts_at: string; ends_at: string | null; note: string | null; mine: boolean }>;
+  /** REQ-1236 */ files: DeskFile[]; availability_method: { method: string; detail: string | null } | null;
   rules: PartnerRules | null;
   policies: Array<{ id: string; vehicle: string | null; insurer: string; policy_number: string; holder: string; ends_on: string; verified: boolean; state: string; covers_renters: boolean }>;
   agreements: Array<{ id: string; booking_number: string; vehicle: string; pickup_at: string; return_at: string; title: string; renter_signed_at: string | null; partner_signed_at: string | null;
@@ -37,10 +39,11 @@ export default function PartnerDesk() {
   if (q.loading) return <Loading label="Opening your partner desk" />;
   if (!q.data) return <LoadFailed error={q.error} code={q.code} onRetry={q.reload} />;
   const d = q.data;
-  const tabs: Array<{ key: Tab; label: string }> = [{ key: 'cars', label: P.tabs.cars }, { key: 'availability', label: P.tabs.availability }, { key: 'agreements', label: P.tabs.agreements }, { key: 'rules', label: P.tabs.rules }];
+  const tabs: Array<{ key: Tab; label: string }> = [{ key: 'cars', label: P.tabs.cars }, { key: 'availability', label: P.tabs.availability }, { key: 'agreements', label: P.tabs.agreements }, { key: 'files', label: P.tabs.files }, { key: 'rules', label: P.tabs.rules }];
   const tab: Tab = tabs.find((t) => t.key === asked)?.key ?? 'cars';
   const approved = d.cars.filter((c) => c.review === 'approved').map((c) => ({ id: c.id, name: c.name }));
   const ro = d.viewing;
+  const files = (kind: DeskFile['kind']) => newestFirst((d.files ?? []).filter((f) => f.kind === kind), 'created_at');
   return (
     <Screen grouped onRefresh={q.reload} refreshing={q.refreshing} testID="partner-desk">
       <Stack.Screen options={{ title: P.title }} />
@@ -63,7 +66,7 @@ export default function PartnerDesk() {
           </Card>
         ))}
         {d.requests.length ? <Card><H2 style={{ marginTop: 0 }}>Price requests</H2>
-          <SortedList list="owner-partner-requests" rows={d.requests}>{(r) => <Small key={r.id}>{`${r.vehicle}: ${money(r.base_cents)} a day, ${r.status}${r.decision_note ? ` (${r.decision_note})` : ''}, ${when(r.created_at, false)}`}</Small>}</SortedList></Card> : null}
+          <SortedList list="owner-partner-requests" rows={d.requests}>{(r) => <Small key={r.id}>{`${r.vehicle}: ${money(r.base_cents)} a day, ${P.priceStatus[r.status] ?? r.status}${r.decision_note ? ` (${r.decision_note})` : ''}, ${when(r.created_at, false)}`}</Small>}</SortedList></Card> : null}
       </View> : null}
 
       {tab === 'availability' ? <View testID="partner-availability">
@@ -75,6 +78,7 @@ export default function PartnerDesk() {
       </View> : null}
 
       {tab === 'agreements' ? <View testID="partner-agreements">
+        <Button label="Send your own PDF to sign" variant="outline" onPress={() => open('/owner/send-to-sign')} testID="partner-send-to-sign" />
         {d.agreements.length === 0 ? <Small>No booking agreements yet.</Small> : null}
         <SortedList list="owner-partner-agreements" rows={d.agreements}>{(a) => (
           <Card key={a.id} testID="partner-agreement-row">
@@ -87,6 +91,22 @@ export default function PartnerDesk() {
             </> : null}
           </Card>
         )}</SortedList>
+      </View> : null}
+
+      {tab === 'files' ? <View testID="partner-files">
+        <Card><H2 style={{ marginTop: 0 }}>How you keep track of availability</H2>
+          {ro ? <Small>{availabilityWords(d.availability_method?.method)}</Small> : <AvailabilityWay method={d.availability_method?.method ?? null} detail={d.availability_method?.detail ?? null} onDone={q.reload} />}</Card>
+        <Card><H2 style={{ marginTop: 0 }}>Your VIN list</H2>
+          {files('vin_list').map((f) => <View key={f.id} style={{ marginBottom: 8 }}>
+            <Small>{`${f.vin_count} VIN${f.vin_count === 1 ? '' : 's'}, sent ${when(f.created_at, false)}. ${f.matched ?? 0} ${f.matched === 1 ? 'is a car' : 'are cars'} on your page.`}</Small>
+            {!ro ? <FileRemove id={f.id} onDone={q.reload} /> : null}</View>)}
+          {!ro ? <VinList onDone={q.reload} /> : null}</Card>
+        <Card><H2 style={{ marginTop: 0 }}>Your rental agreements</H2>
+          {files('agreement').map((f) => <View key={f.id} style={{ marginBottom: 8 }}>
+            <Small>{`${f.title ?? 'Rental agreement'}, sent ${when(f.created_at)}`}</Small>
+            {f.document_id ? <Button label="Open" variant="outline" busy={doc.busy !== null} onPress={() => void doc.open(f.document_id!)} /> : null}
+            {!ro ? <FileRemove id={f.id} onDone={q.reload} /> : null}</View>)}
+          {!ro ? <AgreementFile onDone={q.reload} /> : null}</Card>
       </View> : null}
 
       {tab === 'rules' ? <View testID="partner-rules">

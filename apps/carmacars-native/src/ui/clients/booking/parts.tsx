@@ -109,11 +109,11 @@ export function Radios<V extends string>({ label, value, options, onChange, test
 }
 
 /** The web's details and summary: a line that opens what is under it. */
-export function Fold({ summary, open: open0 = false, children, testID }: { summary: string; open?: boolean; children: ReactNode; testID?: string }) {
+export function Fold({ summary, open: open0 = false, children, testID, onOpen }: { summary: string; open?: boolean; children: ReactNode; testID?: string; /** it was opened: read what is in it */ onOpen?: () => void }) {
   const [open, setOpen] = useState(open0);
   return (
     <View style={{ marginBottom: space.sm }}>
-      <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={summary} onPress={() => setOpen(!open)} style={st.fold}>
+      <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={summary} onPress={() => { if (!open) onOpen?.(); setOpen(!open); }} style={st.fold}>
         <Text style={[type.body, { color: color.ink, fontFamily: font.semi, flex: 1, textDecorationLine: 'underline' }]}>{summary}</Text>
         <Text style={{ color: color.muted, transform: [{ rotate: open ? '180deg' : '0deg' }] }} accessibilityElementsHidden>▾</Text>
       </Pressable>

@@ -2330,6 +2330,8 @@
    "sections": {
     "staff": [
      "The Messages list opens faster, and always holds the newest conversations.",
+     "In the new app version, the buttons at the end of a list row are there again, and a message you send shows at once.",
+     "On a phone, the car picker on the Marketing kit works again.",
      "If your access is suspended and you are still owed pay, sign in: a page opens where you can add your bank account.",
      "Job checklists and check-in visits: add your photos and go on; they send by themselves and the job is saved when they arrive.",
      "Check-out: finish at once after adding the cleanliness video; it is saved when the video has arrived.",
@@ -2342,6 +2344,8 @@
      "While a car is not back, automatic texts tell the next renter that the pickup is on and that we write when the car is ready. They state no time.",
      "When the live chat would repeat its last answer, the chat comes to you.",
      "A delivery needs its address and deposit before the renter gets the confirmation or a deposit link. A To do says what to add.",
+     "Money: the Kickbacks and repairs tab has its title.",
+     "The \"Guide me\" offer no longer covers the last button of a page, and is away while the phone is open.",
      "A licence can now show \"Valid with the province\". Flag means the province refuses it: this driver does not take the car.",
      "\"Not checked with the province\" is not a flag: there is no answer yet, or no check for that place. Review the licence as usual.",
      "A field job alert opens that job, finished or cancelled too. All field jobs is one tap away.",
@@ -2356,10 +2360,17 @@
      "Field jobs opens faster. The missing check-ins show the newest 30 first. Press Show all for the rest.",
      "Leads open faster.",
      "A call your browser blocks now tells you to reload the page.",
-     "A new lead, visitor or chat shows a pop-up with its sound, or the page says why not."
+     "A new lead, visitor or chat shows a pop-up with its sound, or the page says why not.",
+     "The ready checklist in the app fixes an identity check or a deposit in place.",
+     "Cover a plate, edit a cut-out and move the car on the studio from your phone.",
+     "A booking's pay links, with Resend, are in its money card in the app.",
+     "Save on a bug report and the week's drafts now work in the app.",
+     "You can sign your staff documents in the app."
     ],
     "renters": [
      "Searching cars by date is faster.",
+     "A page that says how to delete your account, with or without the app.",
+     "Turning your phone no longer empties a form in the app.",
      "In the app, pick all your check-in photos at once; press Check in when you like and it sends once they have arrived.",
      "In the app, send an accident report at once: photos still sending join it when they arrive.",
      "Messages: press Send while a photo is attaching; your words go with it when it has arrived.",
@@ -2371,7 +2382,11 @@
      "Extras you pay for once, such as flowers or a full tank, are not charged again when you extend.",
      "A question you write on your booking page now gets an answer right away when the booking shows it.",
      "The request form offers the Protection Plan only when every driver is 19 to 75 at pickup, and says so.",
-     "Winter tire and 407 toll fees are in the first line of their guides."
+     "Winter tire and 407 toll fees are in the first line of their guides.",
+     "In the app you can photograph the dashboard at pickup and return, and the kilometres and fuel fill in by themselves.",
+     "You can add photos to your review, and send a coverage page as a PDF.",
+     "A booking sent to another email address now says so, and you can switch account there.",
+     "An invoice link opens in the app."
     ],
     "admins": [
      "A suspended staff member who is still owed pay can now add their bank account by signing in. You get the usual alert.",
@@ -2423,7 +2438,8 @@
      "In the app, your documents, onboarding photos and message attachments send in the background too.",
      "Cars > Bookings and your rental history open faster.",
      "One next step for each car, the same on its card and its page.",
-     "Your car's page shows your documents first; you add the plate when the car gets to insurance."
+     "Your car's page shows your documents first; you add the plate when the car gets to insurance.",
+     "Partners set the days, send their own agreement and remove a file in the app."
     ],
     "partners": [
      "Cars: press Add a car to add your next car."

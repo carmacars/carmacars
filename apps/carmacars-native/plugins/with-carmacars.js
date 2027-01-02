@@ -360,7 +360,8 @@ module.exports = function withCarmaCars(config) {
     if (app) {
       app.$['android:allowBackup'] = 'false';
       app.$['android:usesCleartextTraffic'] = 'false';
-      app.service = [...(app.service ?? []).filter((x) => x.$['android:name'] !== '.QuickTile'), TILE];
+      // expo-audio's background player is never used: its service would ask Google Play for a declaration and a video
+      app.service = [...(app.service ?? []).filter((x) => !['.QuickTile', 'expo.modules.audio.service.AudioControlsService'].includes(x.$['android:name'])), TILE];
       // expo-notifications and React Native Firebase messaging both set the alert channel and colour: the app's own win
       manifest.$['xmlns:tools'] = 'http://schemas.android.com/tools';
       const WIN = { 'com.google.firebase.messaging.default_notification_channel_id': 'android:value', 'com.google.firebase.messaging.default_notification_color': 'android:resource', 'com.google.firebase.messaging.default_notification_icon': 'android:resource' };

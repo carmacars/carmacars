@@ -4,7 +4,7 @@
 import { arr, bag, bool, num, obj, oneOf, opt, str } from './shape.ts';
 import { bare, get, photo, send } from './route-def.ts';
 import { EXTEND_OPTIONS } from './renter-views.ts';
-import type { GiftState, VerifyView } from './renter-views.ts';
+import type { DashReadAnswer, GiftState, PickupPageView, VerifyView } from './renter-views.ts';
 import type { AccidentView, AddonPayView, ExtendOutcome, BookingView, CancelView, ChangeView, CheckinVisitView, CheckoutView, ExtendView, HomeView, OfferView, ReportView, ReviewView, RideshareView, TipView, WalkView } from './renter-views.ts';
 import type { EsignView } from './contract.ts';
 
@@ -74,6 +74,15 @@ export const RENTER_ROUTES = {
   'renter.details': send('POST', '/renter/trips/:number/details', obj({ p: bag({ maxBytes: 4000 }) })),
   'renter.licenceConfirm': bare('POST', '/renter/trips/:number/licence/:id/confirm'),
   'renter.cardCheck': send('POST', '/renter/trips/:number/coverage/card', obj({ op: oneOf('preview', 'confirm', 'plan'), card: opt(str({ max: 40 })), other: opt(str({ max: 120 })), ticked: opt(bool), note: opt(str({ max: 500 })) })),
+  // REQ-844: what the site's own verify, sign and pay, review and self check-in pages also do
+  'renter.mainDriver': send('POST', '/renter/trips/:number/main-driver', obj({ full_name: str({ max: 120 }), email: str({ max: 200 }), mobile: str({ max: 40 }), date_of_birth: str({ max: 10 }) })),
+  'renter.agreementPrepare': bare('POST', '/renter/trips/:number/agreement'),
+  'renter.receiptEmail': send('POST', '/renter/email', obj({ email: str({ max: 200 }) })),
+  'renter.reviewPhoto': photo('/renter/trips/:number/review/photos'),
+  'renter.pickup': get('/renter/trips/:number/pickup'),
+  'renter.dashRead': photo('/renter/trips/:number/dash-read'),
+  // the licence shown now and a selfie (files front and selfie), compared with the ones on the booking
+  'renter.identityCheck': photo('/renter/trips/:number/identity'),
   'renter.gift': send('POST', '/renter/trips/:number/gift', obj({ op: oneOf('apply', 'remove', 'claim', 'pay'), id: opt(str({ max: 40 })), code: opt(str({ max: 40 })) })),
   // the e-Transfer screenshot (the file is the form's "file"; amount, covers and sender_name ride along)
   'renter.etransfer': photo('/renter/trips/:number/etransfer')
@@ -90,5 +99,7 @@ export interface RenterResponses {
   'renter.requestNote': Array<{ id: string; at: string; body: string }>;
   'renter.verify': VerifyView; 'renter.returnLink': { token: string }; 'renter.protection': { text: string }; 'renter.protectionProof': { url: string; headers: Record<string, string>; ticket: string };
   'renter.addonAdd': { status: string; message: string | null }; 'renter.driverLink': { url: string; emailed: string | null; expiresAt: string };
+  'renter.mainDriver': { driverId: string }; 'renter.agreementPrepare': null; 'renter.receiptEmail': { email: string }; 'renter.reviewPhoto': { points: number };
+  'renter.pickup': PickupPageView; 'renter.dashRead': DashReadAnswer; 'renter.identityCheck': import('../pickup-identity/model.ts').CheckDone;
   'renter.cardCheck': Record<string, unknown> | null; 'renter.gift': GiftState | { ok: boolean; message?: string; reason?: string };
 }

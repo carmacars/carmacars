@@ -1,6 +1,7 @@
 import { newestFirst } from '@/ui/clients/common/rules';
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { color, space, TOUCH, type } from '@/theme';
 import { Badge, Button, Field, Small, Wrap } from '@/ui/kit';
 import type { ClientComp } from '../types';
@@ -13,10 +14,13 @@ export function PhoneValue({ phone, testId = 'lead-phone' }: { phone: string | n
   if (!phone) return <Text style={[type.body, { color: color.muted }]}>none</Text>;
   if (phoneMasked(phone)) return <Text style={[type.body, { fontVariant: ['tabular-nums'] }]} testID={testId}>{phone}</Text>;
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`Call ${phone}`} accessibilityHint="Press and hold the number to copy it" onPress={() => void Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => undefined)}
-      style={{ minHeight: TOUCH, justifyContent: 'center' }} testID={testId}>
-      <Text selectable style={[type.body, { color: color.red, fontVariant: ['tabular-nums'] }]}>{phone}</Text>
-    </Pressable>
+    <Wrap style={{ alignItems: 'center' }}>
+      <Pressable accessibilityRole="link" accessibilityLabel={`Call ${phone}`} onPress={() => void Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => undefined)}
+        style={{ minHeight: TOUCH, justifyContent: 'center' }} testID={testId}>
+        <Text selectable style={[type.body, { color: color.ink, fontVariant: ['tabular-nums'], textDecorationLine: 'underline', textDecorationColor: color.red }]}>{phone}</Text>
+      </Pressable>
+      <Button label="Copy" variant="outline" size="sm" flat style={{ marginBottom: 0 }} onPress={() => void Clipboard.setStringAsync(phone)} testID={`${testId}-copy`} />
+    </Wrap>
   );
 }
 

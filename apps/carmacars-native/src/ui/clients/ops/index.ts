@@ -1,5 +1,6 @@
 import type { ClientComp } from '../types';
 import { AgentsPanel } from './AgentsPanel';
+import { KnowledgeAdd, KnowledgeChange } from './KnowledgeChange';
 import { LookAgain } from '../common/LookAgain';
 import { NotWrong } from './NotWrong';
 import { UndoAction } from './UndoAction';
@@ -21,6 +22,8 @@ export const CLIENTS: Record<string, ClientComp> = {
   'components/LookAgain.tsx#LookAgain': LookAgain,
   'features/agents/NotWrong.tsx#NotWrong': NotWrong,
   'features/agents/AgentsPanel.tsx#AgentsPanel': AgentsPanel,
+  'features/agents/KnowledgeChange.tsx#KnowledgeAdd': KnowledgeAdd,
+  'features/agents/KnowledgeChange.tsx#KnowledgeChange': KnowledgeChange,
   'features/agents/UndoAction.tsx#UndoAction': UndoAction,
   'features/demo/DemoPortals.tsx#DemoOwner': DemoOwner,
   'features/demo/DemoPortals.tsx#DemoRenter': DemoRenter,

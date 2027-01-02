@@ -78,7 +78,7 @@ export const WorkCard: ClientComp<{ c: Card; now: number; pic?: CarPic | null; f
       {open && step.what === 'photos' ? <PhotoStart c={c} ctx={ctx} /> : null}
       {open && step.what === 'prep' ? <PrepItems c={c} ctx={ctx} /> : null}
       {jobHref || ((c.place || c.booking) && !c.done) ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 }}>
-        {jobHref ? <Pressable accessibilityRole="link" onPress={() => ctx.open(jobHref)} testID="open-job" style={s.link} hitSlop={4}><Text style={s.linkT}>Open the {c.leg === 'return' ? 'return' : c.leg === 'pickup' ? 'pickup' : 'job'}</Text></Pressable> : <View />}
+        {jobHref ? <Pressable accessibilityRole="link" onPress={() => ctx.open(jobHref)} testID="open-job" style={s.link}><Text style={s.linkT}>Open the {c.leg === 'return' ? 'return' : c.leg === 'pickup' ? 'pickup' : 'job'}</Text></Pressable> : <View />}
         {(c.place || c.booking) && !c.done ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore(!more)} style={s.link} hitSlop={4}>
           <Text style={s.linkT}>More</Text><View style={{ transform: [{ rotate: more ? '180deg' : '0deg' }] }}><Icon name="down" size={14} tint={color.groupedText} /></View></Pressable> : null}
       </View> : null}
@@ -112,5 +112,5 @@ const s = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   note: { backgroundColor: color.wash, borderRadius: 12, padding: 12 },
   mark: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.quiet, alignItems: 'center', justifyContent: 'center' },
-  link: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6 }, linkT: { fontFamily: font.semi, fontSize: textSize.sub, lineHeight: 20, color: color.nightLine }
+  link: { minHeight: 44, marginVertical: -4, flexDirection: 'row', alignItems: 'center', gap: 6 }, linkT: { fontFamily: font.semi, fontSize: textSize.sub, lineHeight: 20, color: color.nightLine, textDecorationLine: 'underline', textDecorationColor: color.red }
 });

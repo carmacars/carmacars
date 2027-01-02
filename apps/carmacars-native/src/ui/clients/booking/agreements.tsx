@@ -302,7 +302,7 @@ export const DisputePack: ClientComp<{ v: DisputePackView; docBase: string }> = 
   return (
     <View testID="dispute-pack-panel">
       <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>Dispute evidence pack</Text>
-      {pk ? <Small testID="dispute-pack-due">{pk.status === 'submitted' ? `Submitted ${stop(when(pk.submitted_at))}` : pk.due_at ? <>Due <B>{stop(when(pk.due_at))}</B> {pk.document_id ? 'Download it, submit it in the Airwallex dashboard, then mark it submitted.' : 'It is being built.'}</> : 'No deadline set yet.'}</Small>
+      {pk ? <Small testID="dispute-pack-due">{pk.status === 'submitted' ? `Submitted ${stop(when(pk.submitted_at))}` : pk.due_at ? <>Due <B>{stop(when(pk.due_at))}</B> {pk.document_id ? 'Send it to Airwallex, or download it and send it where it goes, then mark it submitted.' : 'It is being built.'}</> : 'No deadline set yet.'}</Small>
         : <Hint>No pack yet. Set the deadline to prepare it.</Hint>}
       {p.docBase && pk?.document_id ? <Button label="Download the pack" variant="outline" onPress={() => ctx.open(`${p.docBase}/${pk.document_id}`)} testID="dispute-pack-download" /> : null}
       <View testID="dispute-pack-checklist" style={{ marginVertical: space.sm }}>
@@ -317,6 +317,8 @@ export const DisputePack: ClientComp<{ v: DisputePackView; docBase: string }> = 
         <PhotoField label="Photo of the ID" file={file} onFile={(f, why) => { setFile(f); if (why) setMsg({ ok: false, text: why }); }} testID="dispute-id-file" />
         <Button label="Add the ID" variant="outline" disabled={pending || whose.trim().length < 2 || !file} hint={whose.trim().length < 2 ? 'Say whose ID it is first' : !file ? 'Choose the photo of the ID first' : undefined} testID="dispute-id-add"
           onPress={() => run(async () => { const r = await fn('booking.disputePackAddId', { booking: v.booking_id, whose, file: file ? wire(file) : null }); done(r, 'Added. The pack is built again with it.'); if (r.ok) { setWhose(''); setFile(null); } })} />
+        {v.is_admin && pk?.document_id ? <Button label="Send to Airwallex" disabled={pending} testID="dispute-pack-airwallex"
+          onPress={() => run(async () => { const r = await fn<{ files: number }>('booking.disputePackSubmitAirwallex', { booking: v.booking_id }); done(r, r.ok ? `Sent to Airwallex with ${r.data.files} photos and IDs, and marked submitted.` : ''); })} /> : null}
         {v.is_admin && pk?.document_id ? <Button label="Mark submitted" variant="outline" disabled={pending} testID="dispute-pack-mark-submitted"
           onPress={() => run(async () => done(await fn('booking.disputePackMarkSubmitted', { booking: v.booking_id }), 'Marked submitted.'))} /> : null}
       </> : null}

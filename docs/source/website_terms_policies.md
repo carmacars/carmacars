@@ -88,6 +88,8 @@ We also receive information from our identity verification provider, insurers, t
 
 ### 2. Tracking
 
+**Location in our app.** If you are staff, accept our monitoring policy and allow it, the app collects your phone's location while you are on shift or on a job, also when the app is closed or not in use, to show you on our team's live map. If you are a renter or a car owner and allow it, the app or site shares your location with our team only while it is open, two hours either side of a pickup or return, so we can meet you. We keep only where you are now, and the points of each job, pickup or return for 30 days. You can turn it off at any time in your profile or in your phone's settings.
+
 The Tracker records the vehicle's location continuously for the whole rental, including where it is parked. Tracking and remote disabling are a condition of renting, because we cannot protect or insure the fleet without them. Section 12 of the Rental Agreement sets when a vehicle may be disabled. Tracker data may be used as evidence. The vehicle's location is visible to CarmaCars staff (to run the fleet and help you) and to the vehicle's owner, during your rental and at any other time. Staff and owners see the location only; an owner does not see your name or your booking unless the owner manages the rental. For owners, the Tracker also records when you drive your own vehicle.
 
 ### 3. Consent

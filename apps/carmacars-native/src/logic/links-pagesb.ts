@@ -2,7 +2,7 @@
 // /p/[...path] screen from the blocks web/src/server/mobile/content-seo-b.ts builds. No imports.
 const S = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const PATHS: RegExp[] = [
-  /^\/accident-help$/, new RegExp(`^/accident-help/(in|insurer)/${S}$`),
+  /^\/accident-help$/, new RegExp(`^/accident-help/(in|insurer|situation)/${S}$`), new RegExp(`^/accident-help/in/${S}/${S}$`),
   /^\/body-shop$/, /^\/detailing$/, new RegExp(`^/(body-shop|detailing)/${S}/${S}$`),
   /^\/chauffeur$/, /^\/chauffeur\/request$/, new RegExp(`^/chauffeur/${S}$`),
   /^\/credit-card-rental-coverage$/, /^\/rent-vs-own$/, new RegExp(`^/rent-vs-own/${S}/${S}/(19|20)\\d\\d(/${S})?$`),

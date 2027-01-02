@@ -43,14 +43,16 @@ export default function LocationSettings() {
     const next = { ...s, ...r.data };
     setS(next); if (ok) setMsg({ ok: true, text: ok }); void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     // accepted, or turned back on: the phone's question now, then start (or stop) at once
-    if ((what === 'policy' || (what === 'switch' && body.sharing_on === true)) && p.foreground === 'undetermined') setP(await ask(next));
+    if ((what === 'policy' || (what === 'switch' && body.sharing_on === true)) && p.foreground === 'undetermined') setP((await ask(next)) ?? p);
     const fresh = await sync();
     if (fresh) setS(fresh);
   };
   const allow = async () => {
     setBusy('allow'); setMsg(null);
     const got = await ask(s);
-    setP(got); setBusy('');
+    setBusy('');
+    if (!got) return;
+    setP(got);
     if (got.foreground === 'granted') { setMsg({ ok: true, text: 'Allowed on this phone.' }); void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined); const fresh = await sync(); if (fresh) setS(fresh); }
     else setMsg({ ok: false, text: 'Location is off for CarmaCars. Turn it on in the phone\'s settings, then come back.' });
   };

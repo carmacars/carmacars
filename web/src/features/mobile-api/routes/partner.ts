@@ -20,6 +20,11 @@ export const PARTNER = {
   'owner.partnerUnblock': send('POST', '/owner/partner/blocks/remove', obj({ id: str({ re: UUID, what: 'the block' }) })),
   // a form with the policy's fields and its certificate (field certificate), as the website's form sends it
   'owner.partnerPolicy': photo('/owner/partner/policy'),
+  // how the partner keeps track of availability, its rental agreement files and its VIN list (REQ-1236)
+  'owner.partnerAvailability': send('POST', '/owner/partner/availability', obj({ method: str({ min: 1, max: 30, what: 'how you keep track' }), detail: opt(str({ max: 500 })) })),
+  'owner.partnerAgreementFile': photo('/owner/partner/agreements'),
+  'owner.partnerVinList': photo('/owner/partner/vins'),
+  'owner.partnerFileRemove': send('POST', '/owner/partner/files/remove', obj({ id: str({ re: UUID, what: 'the file' }) })),
   'owner.partnerSign': send('POST', '/owner/partner/sign', obj({ id: str({ re: UUID, what: 'the agreement' }), sha: str({ re: SHA, what: 'the agreement' }), title: str({ min: 1, max: 200 }), input: bag({ maxBytes: 4000 }) })),
   // the invite link: its 64-character token is the key, as on the site; registering passes the bot check
   'link.partnerInvite': get('/partner-invite/:token', 'public'),

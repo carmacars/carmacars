@@ -15,6 +15,7 @@ test('account pages open their screens', () => {
 test('link pages open under /link with their token', () => {
   const u = '0f8fad5b-d9cb-469f-a165-70867728950e';
   assert.equal(t(`/pay/${u}`), `/link/pay/${u}`);
+  assert.equal(t(`/pay/invoice/${u}`), `/link/invoice/${u}`);
   assert.equal(t(`/review/${u}?done=1`), `/link/review/${u}?done=1`);
   assert.equal(t(`/sign/owner/${'a'.repeat(64)}`), `/link/sign/owner/${'a'.repeat(64)}`);
   assert.equal(t(`/gift-cards/card/${'b'.repeat(64)}`), `/link/gift-card/${'b'.repeat(64)}`);

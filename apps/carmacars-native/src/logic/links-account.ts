@@ -5,6 +5,7 @@ const ACCOUNT = ['documents', 'gift-cards', 'guide', 'incident', 'profile', 'rew
 const TOKEN = '([A-Za-z0-9._~-]{8,300})';
 const LINKS: Array<[RegExp, string]> = [
   [new RegExp(`^/pay/${TOKEN}$`), 'pay'],
+  [new RegExp(`^/pay/invoice/${TOKEN}$`), 'invoice'],
   [new RegExp(`^/review/${TOKEN}$`), 'review'],
   [new RegExp(`^/returned/${TOKEN}$`), 'returned'],
   [new RegExp(`^/sign/agreement/${TOKEN}$`), 'sign/agreement'],

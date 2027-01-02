@@ -119,6 +119,28 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
     if (body.op === 'plan') return p.requestProtectionPlan(params.number!, body.note ?? '') as never;
     return p.confirmCardCoverage(params.number!, !!body.ticked, '', { id: body.card ?? null, other: body.card ? null : body.other ?? null }) as never;
   },
+  'renter.mainDriver': async ({ params, body }) => (await portal()).addMainDriver(params.number!, body),
+  'renter.agreementPrepare': async ({ params }) => (await portal()).prepareAgreement(params.number!),
+  'renter.receiptEmail': async ({ body }) => (await import('@/server/actions/phone-auth')).saveAccountEmail(body.email),
+  // ReviewPhotos: the site's own upload, then the photo joins the review (and its points) at once
+  'renter.reviewPhoto': async ({ params, req }) => {
+    const got = await req.formData();
+    got.set('number', params.number!);
+    const { POST } = await import('@/app/api/review-photo/route');
+    const r = (await (await POST(new Request(req.url, { method: 'POST', body: got }))).json()) as { ok: boolean; path?: string; message?: string };
+    return r.ok && r.path ? (await import('@/server/actions/renter-extras')).setReviewPhotos(params.number!, [r.path], true) : fail('refused', r.message ?? 'The photo could not be uploaded.');
+  },
+  'renter.pickup': async ({ params }) => { const { user, b } = await mine(params.number!); return ok(await (await pages()).pickupView(user, b)); },
+  'renter.dashRead': async ({ params, req }) => { const { b } = await mine(params.number!); return (await import('./dash')).dashRead(req, { booking: b.id }); },
+  'renter.identityCheck': async ({ params, req }) => {
+    const { b } = await mine(params.number!);
+    const got = await req.formData();
+    const form = new FormData();
+    form.set('booking', b.id);
+    for (const k of ['front', 'selfie']) { const file = got.get(k); if (file) form.set(k, file); }
+    const r = await (await import('@/server/actions/pickup-identity')).pickupIdentityCheck(form);
+    return r.ok ? r : fail('refused', r.message);
+  },
   // GiftPay: apply, remove, add a code (then apply it), or confirm with gift cards when they pay it all
   'renter.gift': async ({ params, body }) => {
     const g = await import('@/server/actions/gift-cards');

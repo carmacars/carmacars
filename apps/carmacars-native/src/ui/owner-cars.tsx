@@ -8,7 +8,7 @@ import { torontoDay } from '@/logic/format';
 import { openSite, photoProblem, takePhoto } from '@/native';
 import { NOT_KEPT, queueFor, useArrivals } from '@/photo-queue';
 import { Sending } from '@/ui/sending';
-import { color, font, radius, space, textSize, type } from '@/theme';
+import { color, font, radius, space, textSize, type, TOUCH } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Chip, Field, H2, Notice, Pair, Row, Small, Wrap } from '@/ui/kit';
 import { Icon } from '@/ui/icons';
 import { IconTile, ItemRow, Pill as StatePill } from '@/ui/look';
@@ -86,7 +86,7 @@ export function PathCard({ path }: { path: PathView }) {
       {path.action ? <Button label={path.action.label} onPress={() => go(path.action!.href)} style={{ marginTop: space.md }} testID="owner-path-action" /> : null}
       {/* the website's stepped tracker (portal-ui/Milestones), drawn by its native port */}
       {steps ? <View style={{ marginTop: space.md }}><Milestones p={{ steps: path.steps, storageKey: 'owner-path', testId: 'owner-path-ms', label: 'Your steps with CarmaCars', finish: 'Ready for your first car' }} ctx={{ open: go, reload: () => undefined, path: '/owner' }} /></View> : null}
-      <LinkText label={steps ? 'Hide the steps' : `Show all ${path.steps.length} steps`} onPress={() => setSteps(!steps)} testID="owner-path-all" />
+      <Button label={steps ? 'Hide the steps' : `Show all ${path.steps.length} steps`} variant="outline" size="sm" flat onPress={() => setSteps(!steps)} testID="owner-path-all" style={{ alignSelf: 'flex-start' }} />
     </Card>
   );
 }
@@ -308,7 +308,9 @@ export function MonthsChart({ months, money, only }: { months: MonthView[]; mone
         </Row>
         <View style={{ marginTop: space.md }}>
           <Row style={{ flexWrap: 'wrap', marginBottom: space.xs }}>
-            <Text style={type.h3}>{m.label}{carName ? `, ${carName}` : ''}</Text>
+            <Step name="prev" label="Earlier month" to={months[months.indexOf(m) - 1]} go={setOpen} />
+            <Text style={[type.h3, { minWidth: 150, textAlign: 'center', flexShrink: 1 }]} testID="months-current">{m.label}{carName ? `, ${carName}` : ''}</Text>
+            <Step name="next" label="Later month" to={months[months.indexOf(m) + 1]} go={setOpen} />
             {m.current ? <Badge label="So far this month" tone="muted" /> : null}
           </Row>
           <Tiles rows={[[CARS.bookings, String(st.bookings)], [CARS.daysRented, String(st.days)], ['Rental charges, before tax', cents2(st.rental_cents)], ['Fees billed, before HST', cents2(st.fees_cents)]]} />
@@ -334,6 +336,14 @@ export function MonthsChart({ months, money, only }: { months: MonthView[]; mone
     </View>
   );
 }
+
+/** One round arrow of the month stepper (.pu-stepper). */
+const Step = ({ name, label, to, go }: { name: 'prev' | 'next'; label: string; to?: MonthView; go: (key: string) => void }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !to }} disabled={!to} onPress={() => to && go(to.key)}
+    style={{ width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, borderWidth: 1, borderColor: color.line, backgroundColor: color.white, alignItems: 'center', justifyContent: 'center', opacity: to ? 1 : 0.4 }}>
+    <Icon name={name} size={16} tint={color.ink} />
+  </Pressable>
+);
 
 /** Figures of a card, two a row: the number, its words under it (REQ-1323). */
 export function Tiles({ rows }: { rows: Array<[string, string]> }) {

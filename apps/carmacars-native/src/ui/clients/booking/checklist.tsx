@@ -4,7 +4,8 @@ import { Icon } from '@/ui/icons';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { locate, photoProblem, takePhoto } from '@/native';
+import { useApp } from '@/app-state';
+import { fileBlob, locate, photoProblem, takePhoto } from '@/native';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Chip, Field, Notice, Pair, Wrap } from '@/ui/kit';
 import { SignaturePad } from '@/ui/inputs';
@@ -13,9 +14,11 @@ import { money } from '@/logic/format';
 import { closeupSeq, nextDamage } from '@/logic/field';
 import type { ClientComp } from '../types';
 import { NOT_KEPT, queuePhotos, useJobPhotos } from '@/photo-queue';
-import { pickMedia } from '@/ui/account/media';
+import { pickMedia, pickVideo } from '@/ui/account/media';
 import { PhotosWaiting } from '../sfield/parts';
 import { B, Fold, Hint, Label, Radios, Select, Small, pickPhoto, useCall, useRun } from './parts';
+import { AddonTicks } from '../sfield/Steps';
+import { CarDiagram, ResolveDeposit, ResolveIdentity, StaffIdentity, type Resolve } from './ready-resolve';
 import { LateReturnChoice, ReusePreview, SkipPhotos, type PreviewItem } from './handover';
 import { RETURN_SURE, isReturnDoubt, CLEAN_CHOICES, CLEAN_FEE, CLEAN_SEQ0, CLEAN_SHOTS, NO_CHOICE, afterReturnText, choicePayload, choiceProblem, cleanMissing, decisionText, depositAutoText, mergeAnswers, odometerDoubt, prefill, sourceHint, stillNeeded,
   type DepositAuto, type HandoverDefaults, type LateChoice, type LateReturn, type Part } from './rules';
@@ -38,12 +41,12 @@ interface FieldJob {
   now?: string;
   booking: null | { booking_number: string; pickup_at?: string; unattended: boolean; km_allowance_total: number | null; booking_type: string; renter: { name: string } | null;
     drivers: Array<{ name: string; role: string; licence_number: string | null; licence_class: string | null; licence_expiry: string | null }>; card: { last4: string | null } | null; extras: string[];
-    addons?: Array<{ name: string; quantity: number }>; prepaid_fuel?: boolean };
+    addons?: Array<{ name: string; quantity: number }>; addon_ticks?: Array<{ id: string; name: string; quantity: number; note: string | null; ticked: boolean; ticked_at: string | null; ticked_by: string | null }>; prepaid_fuel?: boolean };
   id_check?: { match: boolean } | null;
   ready: null | { identity: boolean; coverage: boolean; drivers_accepted: boolean; calendar: boolean; deposit: string; signed?: boolean;
     deposit_link?: { texted_at: string | null; emailed_at?: string | null; opened_at: string | null; error: string | null } | null; deposit_auto?: DepositAuto | null };
   tracker: { installed: boolean; reported_at: string | null; reporting: boolean; override?: unknown };
-  resolve?: { deposit_cents: number; deposit_offline_cents?: number; deposit_methods?: string[]; deposit_card_only?: boolean; tracker_override_allowed: boolean; tracker_override: { reason: string } | null } | null;
+  resolve?: Resolve | null;
   shots: Array<{ seq: number; shot: string; guide: string | null }>;
   report: null | { odometer_km: number | null; fuel_pct: number | null; keys_count: number | null; cleanliness: string | null; photos: Array<{ seq: number; shot?: string; storage_path?: string }>; [k: string]: unknown; damages: FieldDamage[] };
   pickup: null | { odometer_km: number | null; fuel_pct: number | null; keys_count: number | null; damages: FieldDamage[] };
@@ -127,6 +130,7 @@ function Sign({ who, label, done, sign }: { who: 'renter' | 'staff'; label: stri
 
 export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: string; here?: { signNow: string; self: string } }> = ({ p, ctx }) => {
   useHoldsScreen();
+  const { api } = useApp();
   const { fn } = useCall();
   const { j, back = '/staff/field', backLabel = 'Back to my jobs' } = p;
   const where = useRef<{ latitude: number; longitude: number } | null>(null);
@@ -214,6 +218,16 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
       }
     } finally { setAdding(false); }
   };
+  const cleanVideo = async () => {
+    setTip(null);
+    const x = await pickVideo();
+    if (!x.ok) { if (x.message) setTip(x.message); return; }
+    if ((await fileBlob(x.file.uri)).size > 40 * 1024 * 1024) { setTip('The video must be under 40 MB: keep it short (15 to 30 seconds).'); return; }
+    setSending((n) => n + 1);
+    const y = await api.upload('field.photo', { id: jobId }, x.file, { ...place(), seq: '950', shot: 'clean_video', mode: 'raw' });
+    setSending((n) => n - 1);
+    if (y.ok && y.data.key) set({ clean_video_ref: y.data.key }); else setTip(y.ok ? 'The video was not sent.' : y.message);
+  };
   const sign = async (who: 'renter' | 'staff', png: string) => {
     const seq = who === 'renter' ? 900 : 901;
     const k = await uploadOne({ seq, shot: `signature_${who}`, mode: 'raw', file: { name: `${seq}-signature_${who}.png`, type: 'image/png', b64: png.replace(/^data:[^,]*,/, '') } });
@@ -225,9 +239,9 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
   const [reuseMsg, setReuseMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const showPreview = () => runReuse(async () => {
     setReuseMsg(null);
-    const x = (await fn('booking.fieldReuse', { job: jobId, preview: true })) as Raw & { booking_number?: string | null; odometer_km?: number | null; fuel_pct?: number | null; items?: Array<{ i: number; shot: string; ok: boolean }>; left?: number };
+    const x = (await fn('booking.fieldReuse', { job: jobId, preview: true })) as Raw & { booking_number?: string | null; odometer_km?: number | null; fuel_pct?: number | null; items?: Array<{ i: number; shot: string; ok: boolean; url?: string | null }>; left?: number };
     if (!x.ok || !x.items) { setReuseMsg({ ok: false, text: x.message ?? 'Nothing to reuse.' }); return; }
-    setPrev({ items: x.items.map((m) => ({ i: m.i, ok: m.ok, label: shotName(m.shot) })), from: j.report_kind === 'return' ? 'this booking\'s check-in' : `the last check-out${x.booking_number ? ` (${x.booking_number})` : ''}`,
+    setPrev({ items: x.items.map((m) => ({ i: m.i, ok: m.ok, url: m.url, label: shotName(m.shot) })), from: j.report_kind === 'return' ? 'this booking\'s check-in' : `the last check-out${x.booking_number ? ` (${x.booking_number})` : ''}`,
       readings: `Odometer ${typeof x.odometer_km === 'number' ? `${x.odometer_km.toLocaleString('en-CA')} km` : 'not recorded'}, fuel ${typeof x.fuel_pct === 'number' ? `${x.fuel_pct}%` : 'not recorded'}.${x.left ? ` ${x.left} shots would still be yours to take.` : ''}` });
   });
   const reuse = () => runReuse(async () => {
@@ -257,7 +271,8 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
     days: j.now && j.booking?.pickup_at ? (Date.parse(j.now) - Date.parse(j.booking.pickup_at)) / 86_400_000 : 1 });
   const never = !pickup && doubt?.kind === 'below';
   const odoOk = (r.odometer_km ?? 0) > 0 && !(doubt && (!r.odometer_confirmed || never));
-  const readingsOk = odoOk && r.fuel_pct !== undefined && (r.keys_count ?? 0) >= 1 && (pickup || Boolean(r.cleanliness));
+  const addonsOk = !pickup || (j.booking?.addon_ticks ?? []).every((a) => a.ticked);
+  const readingsOk = odoOk && r.fuel_pct !== undefined && (r.keys_count ?? 0) >= 1 && addonsOk && (pickup || Boolean(r.cleanliness));
   const atCarOk = r.renter_present === true && r.licence_seen === true && (r.card_seen === true || j.booking?.booking_type === 'owner' || !j.booking?.card);
   const signOk = pickup ? Boolean((unattended || r.renter_signature_ref) && r.staff_signature_ref)
     : Boolean(r.staff_signature_ref) && (later || Boolean(r.renter_signature_ref || (r.renter_declined_to_sign && (r.renter_decline_reason ?? '').trim()) || r.renter_present === false));
@@ -290,7 +305,8 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
         <Fold summary="The six checks" open={!readyOk} testID="ready-open"><View testID="ready-check">
           <CheckRow ok={ready ? ready.signed !== false : false} text={ready?.signed === false ? 'Awaiting signature: the renter has not signed the rental agreement' : 'Rental agreement signed'}>
             {ready?.signed === false && res ? <View testID="fix-signature"><Button label="Sign now on this device" onPress={() => ctx.open(at.signNow)} testID="fix-sign-now" /><Hint>The renter signs on screen with the e-signature. A signature on paper is not accepted.</Hint></View> : null}</CheckRow>
-          <CheckRow ok={ready?.identity} text="Identity verified for every driver" />
+          <CheckRow ok={ready?.identity} text="Identity verified for every driver">
+            {ready && !ready.identity && res?.drivers && j.job.booking_id ? <Fold summary="Use the ID check at the top. Reader could not read it? Type it here" testID="fix-identity-open"><ResolveIdentity job={jobId} booking={j.job.booking_id} r={res} reload={ctx.reload} /></Fold> : null}</CheckRow>
           <CheckRow ok={ready?.coverage} text="Coverage confirmed">{ready && !ready.coverage ? <Hint>Coverage is confirmed by the office. Call CarmaCars; it shows here as soon as it is done.</Hint> : null}</CheckRow>
           <CheckRow ok={ready?.drivers_accepted} text={noExtraDrivers ? 'No additional drivers' : 'Additional drivers accepted'}>
             {ready && !ready.drivers_accepted ? <Button label="Sign now on this device (additional driver)" variant="outline" onPress={() => ctx.open(at.signNow)} testID="fix-driver-sign" /> : null}</CheckRow>
@@ -301,7 +317,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
             {ready && !depositOk && ready.deposit_link ? <Small testID="ready-deposit-link">{(ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)
               ? `The deposit link was ${ready.deposit_link.emailed_at ? 'emailed' : 'texted'} ${linkWhen((ready.deposit_link.emailed_at ?? ready.deposit_link.texted_at)!)}${ready.deposit_link.opened_at ? ` and opened ${oneStop(linkWhen(ready.deposit_link.opened_at))}` : ', not opened yet.'}`
               : ready.deposit_link.error ? `The deposit link was not sent: ${ready.deposit_link.error}.` : ''}</Small> : null}
-            {ready && !depositOk && res && j.job.status === 'in_progress' ? <CashDeposit jobId={jobId} r={res} reload={ctx.reload} /> : null}</CheckRow>
+            {ready && !depositOk && res && j.booking && j.job.status === 'in_progress' ? <ResolveDeposit job={jobId} number={j.booking.booking_number} r={res} declined={dep === 'declined'} back={at.self} ctx={ctx} /> : null}</CheckRow>
           <Button label="Check again" variant="outline" onPress={ctx.reload} testID="ready-refresh" />
           {ready && !readyOk ? <Button label="Stop: do not release the car" onPress={() => block('The ready check failed')} /> : null}
         </View></Fold>
@@ -312,17 +328,18 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
         <Tick label="This is the renter named on the booking" on={r.renter_present === true} set={(v) => set({ renter_present: v })} testID="tick-renter" />
         <Tick label="I checked the original licence: the name and photo match, and it is not expired" on={r.licence_seen === true} set={(v) => set({ licence_seen: v })} testID="tick-licence" />
         {(j.booking?.drivers ?? []).map((d) => <Small key={d.name}><B>{d.name}</B> · licence {d.licence_number ?? ''} · class {d.licence_class ?? ''} · expires {d.licence_expiry ?? ''}</Small>)}
-        {j.booking?.booking_type !== 'owner' && j.booking?.card ? <Tick label={`I have seen the physical card ending in ${j.booking.card.last4} in the renter's name`} on={r.card_seen === true} set={(v) => set({ card_seen: v })} testID="tick-card" /> : null}
+        {j.job.booking_id ? <StaffIdentity booking={j.job.booking_id} call="field_read" ctx={ctx} onChecked={(c) => { if (c.outcome === 'match' && c.results.face !== 'not_checked' && c.results.name === 'match') set({ licence_seen: true }); }} /> : null}
+        {j.booking?.booking_type !== 'owner' && j.booking?.card ? <Tick label={`I have seen the physical card ${j.booking.card.last4 ? `ending in ${j.booking.card.last4} ` : ''}in the renter's name`} on={r.card_seen === true} set={(v) => set({ card_seen: v })} testID="tick-card" /> : null}
         <Fold summary="Something is wrong" testID="person-wrong">
           <Small style={{ marginBottom: space.sm }}>Each of these stops the handover and tells the office at once.</Small>
           <Button label="This is not the renter" variant="outline" onPress={() => block('The person is not the renter on the booking')} />
           <Button label="The licence does not match or has expired" variant="outline" onPress={() => block('The licence does not match or has expired')} />
-          {j.booking?.booking_type !== 'owner' ? <Button label="The card was not shown" variant="outline" onPress={() => block('The Card on File was not shown')} /> : null}
+          {j.booking?.booking_type !== 'owner' && j.booking?.card ? <Button label="The card was not shown" variant="outline" onPress={() => block('The Card on File was not shown')} /> : null}
           <Button label="The renter seems unfit to drive" variant="outline" onPress={() => block('The renter seems unfit to drive')} />
         </Fold>
       </View>) },
     { id: 'readings', title: pickup ? 'Odometer, fuel and keys' : 'Odometer, fuel, keys and cleanliness', ok: readingsOk,
-      need: !odoOk ? 'Odometer' : r.fuel_pct === undefined ? 'Fuel or charge' : (r.keys_count ?? 0) < 1 ? 'Keys' : 'Cleanliness', body: (
+      need: !odoOk ? 'Odometer' : r.fuel_pct === undefined ? 'Fuel or charge' : (r.keys_count ?? 0) < 1 ? 'Keys' : !addonsOk ? 'Add-ons' : 'Cleanliness', body: (
       <View>
         <Field label="Odometer (km)" keyboardType="number-pad" value={r.odometer_km ? String(r.odometer_km) : ''} onChangeText={(x) => set({ odometer_km: Number(x.replace(/\D/g, '')) || undefined, odometer_confirmed: undefined })} testID="odometer"
           help={sourceHint('odometer', j.defaults, r.odometer_km) ?? (pickup ? (j.vehicle.odometer_km ? `Last reading: ${j.vehicle.odometer_km.toLocaleString('en-CA')} km` : undefined) : (j.pickup?.odometer_km ? `At pickup: ${j.pickup.odometer_km.toLocaleString('en-CA')} km` : undefined))} />
@@ -338,7 +355,8 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
           <Radios label="How is the car?" value={r.cleanliness ?? ''} options={CLEAN_CHOICES.map(([v, l]) => [v, l] as [string, string])} onChange={(v) => set({ cleanliness: v, odour: v === 'heavy' || v === 'smoking' })} />
           {r.cleanliness && r.cleanliness !== 'clean' ? <Small testID="clean-next">Before any cleaning: take the evidence photos and describe it under Cleanliness evidence. {CLEAN_FEE[r.cleanliness] ? `${CLEAN_FEE[r.cleanliness]![0]!.toUpperCase()}${CLEAN_FEE[r.cleanliness]!.slice(1)} is drafted for Fleet, then Finance, to review.` : ''}</Small> : null}
         </> : null}
-        {pickup ? (j.booking?.addons?.length ? <Small testID="checklist-addons">Add-ons to put in the car: {j.booking.addons.map((a) => `${a.quantity > 1 ? `${a.quantity} x ` : ''}${a.name}`).join(', ')}{j.booking.prepaid_fuel ? '. Prepaid fuel: no fuel charge at the return.' : ''}</Small>
+        {pickup ? (j.booking?.addon_ticks?.length ? <><AddonTicks addons={j.booking.addon_ticks} ctx={ctx} />{j.booking.prepaid_fuel ? <Small>Prepaid fuel: no fuel charge at the return.</Small> : null}</>
+          : j.booking?.addons?.length ? <Small testID="checklist-addons">Add-ons to put in the car: {j.booking.addons.map((a) => `${a.quantity > 1 ? `${a.quantity} x ` : ''}${a.name}`).join(', ')}{j.booking.prepaid_fuel ? '. Prepaid fuel: no fuel charge at the return.' : ''}</Small>
           : j.booking?.extras?.length ? <Small>Extras ordered: {j.booking.extras.join(', ')}</Small> : null) : null}
       </View>) },
     // REQ-1370: as on the website, any number of photos in any order: 19 named shots one by one took a driver ten minutes
@@ -351,7 +369,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
         </Pressable>
         <Button label="Pick many from the camera roll" variant="outline" onPress={() => void addPhotos(false)} disabled={adding} testID="add-photos" />
         <PhotosWaiting job={jobId} />
-        {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && count === 0 ? <View>
+        {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') ? <View>
           <Button label={reusing ? 'Working' : j.report_kind === 'return' ? 'Car came back as it left: use the check-in photos' : 'Car was not driven since: use the last check-out photos'} variant="outline" disabled={reusing || !!prev} onPress={showPreview} testID="ck-reuse" />
           {prev ? <ReusePreview items={prev.items} from={prev.from} readings={prev.readings} busy={reusing} testId="ck-reuse-preview" onUse={reuse} onCancel={() => setPrev(null)} /> : null}
           {reuseMsg ? <Small testID="ck-reuse-msg" style={reuseMsg.ok ? undefined : { color: color.red }}>{reuseMsg.text}</Small> : null}
@@ -374,6 +392,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
             <Button label={has(CLEAN_SEQ0 + i) ? 'Retake' : 'Take photo'} variant="outline" onPress={() => void photo(CLEAN_SEQ0 + i, c.shot)} testID={`clean-shot-${c.shot}`} />
           </View>))}
         <Small testID="clean-count" style={{ marginBottom: space.sm }}>{cleanPhotos} of at least 3 photos taken</Small>
+        <Button label={r.clean_video_ref ? 'Video kept: replace it' : 'Add a short video (optional)'} variant="outline" disabled={sending > 0} onPress={() => void cleanVideo()} testID="clean-video" />
         <Field label="Describe it: the smell, where, how strong (the renter sees this)" multiline value={r.clean_description ?? ''} onChangeText={(x) => set({ clean_description: x })} testID="clean-description"
           placeholder="Strong cigarette smell in the whole cabin; ash in both cupholders; a burn on the rear seat" />
       </View>) },
@@ -381,7 +400,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
       <View testID="tracker">
         <CheckRow ok={j.tracker.reporting} text={j.tracker.reporting ? 'Tracker in place and reporting' : j.tracker.installed ? 'Tracker not reporting' : 'No tracker installed'} />
         {!j.tracker.reporting ? <>
-          <Small style={{ marginBottom: space.sm }}>Last reading: {j.tracker.reported_at ? new Date(j.tracker.reported_at).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto' }) : 'none'}</Small>
+          <Small style={{ marginBottom: space.sm }}>Last reading: {j.tracker.reported_at ? linkWhen(j.tracker.reported_at) : 'none'}</Small>
           <Button label="Check again" variant="outline" onPress={ctx.reload} />
           {res ? <TrackerOverride jobId={jobId} r={res} reload={ctx.reload} /> : null}
           {!j.tracker.override ? <Button label="Stop: do not release the car" onPress={() => block('The Tracker is not reporting')} /> : null}
@@ -457,15 +476,16 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
 
 function Damages({ damages, setDamages, save, has, photo, old, oldLabel }: { damages: Damage[]; setDamages: (d: Damage[]) => void; save: (extra: Record<string, unknown>) => Promise<{ ok: boolean; message?: string }>;
   has: (seq: number) => boolean; photo: (seq: number, shot: string, label?: string) => Promise<void>; old: FieldDamage[]; oldLabel: string }) {
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [f, setF] = useState({ location: LOCATIONS[0]!, kind: KINDS[0]!, size: '', description: '' });
   const [err, setErr] = useState<string | null>(null);
   const add = async () => {
     setErr(null);
     if (f.description.trim().length < 3) { setErr('Describe the damage.'); return; }
-    const d: Damage = { label: nextDamage(damages), location: f.location, kind: f.kind, size_cm: f.size ? Number(f.size) : null, description: f.description.trim(), position: null, is_new: true };
+    const d: Damage = { label: nextDamage(damages), location: f.location, kind: f.kind, size_cm: f.size ? Number(f.size) : null, description: f.description.trim(), position: pos, is_new: true };
     const r = await save({ damages: [d] });
     if (!r.ok) { setErr(r.message || 'Not saved.'); return; }
-    setDamages([...damages, d]); setF({ ...f, size: '', description: '' });
+    setDamages([...damages, d]); setF({ ...f, size: '', description: '' }); setPos(null);
   };
   return (
     <View>
@@ -476,30 +496,14 @@ function Damages({ damages, setDamages, save, has, photo, old, oldLabel }: { dam
           <Button label={has(closeupSeq(d.label)) ? 'Close-up taken: retake' : 'Take the close-up'} variant="outline" onPress={() => void photo(closeupSeq(d.label), 'damage_closeup', d.label)} testID={`closeup-${d.label}`} />
         </View>))}
       <Label>Add new damage</Label>
+      <Hint>Tap the car where it is, then say what it is.</Hint>
+      <CarDiagram marks={[...old.map((d) => ({ label: d.label, position: d.position, old: true })), ...damages.filter((d) => d.is_new)]} picked={pos} onPick={setPos} />
       <Select label="Where" value={f.location} options={LOCATIONS.map((x) => [x, x] as [string, string])} onChange={(v) => setF({ ...f, location: v })} testID="damage-location" />
       <Select label="Type" value={f.kind} options={KINDS.map((x) => [x, x] as [string, string])} onChange={(v) => setF({ ...f, kind: v })} />
       <Field label="Size (cm)" keyboardType="decimal-pad" value={f.size} onChangeText={(x) => setF({ ...f, size: x.replace(/[^\d.]/g, '') })} />
       <Field label="What it is" value={f.description} onChangeText={(x) => setF({ ...f, description: x })} testID="damage-description" error={err} />
       <Button label="Add the damage" variant="outline" onPress={() => void add()} testID="damage-add" />
     </View>
-  );
-}
-
-// REQ-235: the counterpart of the cash choice in web/src/features/field/ReadyResolve.tsx#ResolveDeposit (the database decides again)
-function CashDeposit({ jobId, r, reload }: { jobId: string; r: NonNullable<FieldJob['resolve']>; reload: () => void }) {
-  const { fn } = useCall();
-  const [m, setM] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, run] = useRun();
-  const cash = money(r.deposit_offline_cents ?? r.deposit_cents);
-  if (r.deposit_card_only) return <Small testID="fix-deposit-card-only">Credit card coverage: the deposit goes on that card only. No cash or e-Transfer. For another way, call the office.</Small>;
-  if (!r.deposit_methods?.includes('cash')) return null;
-  return (
-    <View testID="fix-deposit-cash"><Fold summary="Paid in cash">
-      <Small style={{ marginBottom: space.sm }}>Count {cash} in front of the renter, keep it apart, and bring it to the office: Finance gets a task to collect it from you.</Small>
-      <Button label={pending ? 'Saving' : `I received ${cash} in cash`} busy={pending} testID="fix-cash-save"
-        onPress={() => run(async () => { const x = await fn('booking.fieldAct', { action: 'deposit_offline', p: { job: jobId, method: 'cash' } }); setM(x.ok ? { ok: true, text: 'Cash deposit recorded. Hand it to Finance.' } : { ok: false, text: x.message }); if (x.ok) reload(); })} />
-      {m ? <Notice tone={m.ok ? 'ok' : 'bad'}>{m.text}</Notice> : null}
-    </Fold></View>
   );
 }
 

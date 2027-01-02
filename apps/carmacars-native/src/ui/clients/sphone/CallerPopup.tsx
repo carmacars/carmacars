@@ -167,7 +167,8 @@ export const CallerPopup: ClientComp<{ portal: Portal; quiet?: boolean; topic?: 
               {/* one card for a company while its call takes the place of the card opened by hand: a note being written goes on */}
               {open.map((c, i) => <CallCard key={c.insurer && open.findIndex((x) => x.insurer?.insurer.id === c.insurer?.insurer.id) === i ? c.insurer.insurer.id : c.id}
                 c={c} portal={portal} now={now} help={help} helpHidden={helpHidden} onToggleHelp={toggleHelp} ctx={cardCtx}
-                onClose={() => close(c)} onMinimize={() => minimize([c.id])} onChanged={() => void load()} />)}
+                onClose={() => close(c)} onMinimize={() => minimize([c.id])} onChanged={() => void load()}
+                onRefresh={user && isHand(c) && c.insurer ? () => void openInsurerCard({ insurer_id: c.insurer!.insurer.id, adjuster_id: c.insurer!.adjuster?.id ?? null }, user).catch((e: unknown) => Alert.alert('The claims did not open', e instanceof Error ? e.message : 'Try again in a moment.')) : undefined} />)}
             </View></ScrollView>
           </View>
         </KeyboardAvoidingView>
@@ -176,8 +177,8 @@ export const CallerPopup: ClientComp<{ portal: Portal; quiet?: boolean; topic?: 
   );
 };
 
-function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onMinimize, onChanged, ctx }: {
-  c: LiveCall; portal: Portal; now: number; help: CallHelp | null; helpHidden: boolean; onToggleHelp: () => void; onClose: () => void; onMinimize: () => void; onChanged: () => void; ctx: ClientCtx;
+function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onMinimize, onChanged, onRefresh, ctx }: {
+  c: LiveCall; portal: Portal; now: number; help: CallHelp | null; helpHidden: boolean; onToggleHelp: () => void; onClose: () => void; onMinimize: () => void; onChanged: () => void; onRefresh?: () => void; ctx: ClientCtx;
 }) {
   const r = c.renter;
   const who = callerTitle(c);
@@ -198,6 +199,7 @@ function CallCard({ c, portal, now, help, helpHidden, onToggleHelp, onClose, onM
           {r?.is_blocked ? <Pill label="Blocked" tone="red" /> : null}
         </View>
         <View style={{ flexDirection: 'row' }}>
+          {onRefresh ? <Pressable accessibilityRole="button" accessibilityLabel={`Refresh the claims of ${who}`} onPress={onRefresh} style={s.tool} testID="caller-refresh"><Ic d="M13 8a5 5 0 1 1-1.5-3.6M13 2v3h-3" box={16} size={16} w={2} /></Pressable> : null}
           <Pressable accessibilityRole="button" accessibilityLabel={`Minimize ${callWords(c)}`} onPress={onMinimize} style={s.tool} testID="caller-minimize"><Ic d={MINIMIZE} box={16} size={16} w={2} /></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={`Close ${callWords(c)}`} onPress={onClose} style={s.tool} testID="caller-close"><Ic d={CROSS} box={16} size={16} w={2} /></Pressable>
         </View>

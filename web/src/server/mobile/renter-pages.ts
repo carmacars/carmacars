@@ -18,7 +18,7 @@ import { ourPlace } from '@/features/portal/our-place';
 import { ourAddress } from '@/features/portal/trip';
 import { licenceState, renterMissing } from '@/features/portal/LicenceNotice';
 import { closedOffer, offerLapsed } from '@/features/offers/pickup-passed';
-import { depositBox, depositOnly, depositWords, signPayOf, signPaySteps, signPayWords } from '@/features/portal/sign-pay';
+import { depositBox, depositOnly, depositWords, payBoxPlan, signPayOf, signPaySteps, signPayWords } from '@/features/portal/sign-pay';
 import { mapLink } from '@/features/portal/trip-model';
 import { accidentSteps, coverageBlock, type AccidentCardData } from '@/features/accident-card/model';
 import { angleLabel } from '@/features/handover/angles';
@@ -41,7 +41,7 @@ import { myCoverage, myProfile, myTripPhotos } from '@/server/portal/data';
 import { instantPath } from '@/server/portal/book-now';
 import { renterDetails, renterSignStop } from '@/server/portal/renter-details';
 import { photoUrl } from '@/lib/photo';
-import type { AccidentView, AddonPayView, CancelView, ChangeView, CheckinVisitView, CheckoutView, ExtendView, ExtOffers, OfferView, ReportView, ReviewView, RideshareView, WalkView } from '@/features/mobile-api/renter-views';
+import type { AccidentView, AddonPayView, CancelView, ChangeView, CheckinVisitView, CheckoutView, ExtendView, ExtOffers, OfferView, PickupPageView, ReportView, ReviewView, RideshareView, WalkView } from '@/features/mobile-api/renter-views';
 import type { SessionUser } from '@/lib/auth';
 import { cancellationPreview, reviewState } from '@/server/portal/data';
 import { cardPayments } from '@/server/card-provider';
@@ -50,6 +50,9 @@ import { renterCheckin } from '@/server/checkins';
 import { unpaidAddons } from '@/server/portal/addon-payment';
 import { PUSH_BACK } from '@/server/portal/payment';
 import { storage, type Bucket } from '@/integrations/storage';
+import { accountGate } from '@/server/sign-in-settings';
+import { stepsOf } from '@/features/handover/steps';
+import type { PickupView } from '@/features/pickup-identity/model';
 import { priceOf } from './renter-views';
 
 // REQ-844 slice 1: the renter's booking sub-pages as the app draws them: the same reads as each site page
@@ -185,6 +188,7 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   // the site's sign step: "Complete your details" while a blank no staff override covers still stops the signature (5921)
   const rd = s.step === 'sign' ? await renterDetails(b, user.id) : { missing: [], known: {} };
   const stop = rd.missing.length ? await renterSignStop(b, user.id) : [];
+  const { notices } = payBoxPlan({ detailsMissing: 0, gate: paying ? await accountGate(user.id, 'pay') : null });
   return {
     number: b.booking_number, step: s.step, kicker: noPay ? 'Your rental agreement' : 'Sign and pay', title: noPay ? 'Sign your rental agreement' : live ? 'Sign and pay for your rental' : 'Sign and pay for your booking',
     words: words ? { title: words.title, left: words.left } : null, steps: signPaySteps(s), no_pay: noPay, due, deposit_line: depositLine, signed_at: s.signed_at ? when(s.signed_at) : null,
@@ -202,6 +206,7 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
     sign, head: await stepHead(user, b),
     summary: s.step === 'sign' ? sign?.rows ?? summaryRows(b, noPay, live, due, null, await depositSaid(b)) : null,
     details: s.step === 'sign' && stop.length ? { missing: rd.missing, known: rd.known } : null,
+    prepare: s.step === 'sign' && !stop.length && b.agreement?.status !== 'open', account: notices.includes('email') ? 'email' : notices.includes('unconfirmed') ? 'unconfirmed' : null,
     pay_choice: payChoice?.may_choose ? { state: payChoice, options: payOptions(payChoice, c$), fee: debitFeeLine(payChoice, c$) } : null
   };
 }
@@ -262,6 +267,15 @@ export async function verifyView(user: SessionUser, b: MyBooking): Promise<Verif
     coverage: cov, cards: cards.filter((c) => c.country === 'CA'), return_text: cov ? fmtDay(cov.return_date) : '',
     switched: sw ? `On ${fmtDay(sw.at.slice(0, 10))} our team changed your coverage from ${sw.from_label} to ${sw.to_label}. Your total went from ${c$(sw.total_before_cents)} to ${c$(sw.total_after_cents)}.${sw.note ? ` ${sw.note}` : ''}` : null
   };
+}
+
+/** The self check-in (the site's pickup/page.tsx): the guided steps and whether the licence and selfie are asked for. */
+export async function pickupView(user: SessionUser, b: MyBooking): Promise<PickupPageView> {
+  const [steps, lic, seen] = await Promise.all([rpc('server_guided_steps' as never, {} as never, { role: 'service_role', skipViewAs: true }).catch(() => null), licenceState(b.id, user.id).catch(() => null),
+    rpc('server_pickup_identity_view', { p_by: user.id, p_booking: b.id }, { role: 'service_role', skipViewAs: true }).catch(() => null) as unknown as Promise<PickupView | null>]);
+  const me = lic?.drivers.find((d) => d.role === 'renter');
+  const given = (x: string | null | undefined) => x === 'approved' || x === 'submitted';
+  return { steps: [...stepsOf(steps)], identity_known: !!me && given(me.licence.licence_front) && given(me.licence.selfie), identity: seen?.last ?? null };
 }
 
 export async function accidentView(user: SessionUser, b: MyBooking): Promise<AccidentView> {

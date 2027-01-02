@@ -3,7 +3,8 @@ import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { color, font, radius, space, type, TITLE } from '@/theme';
-import { Appear, Busy, Button, Chip, Failed, Field, Notice, P, Pair, Screen, Small, Wrap } from '@/ui/kit';
+import { Appear, Busy, Button, Chip, Field, Notice, P, Pair, Screen, Small, Wrap } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { Section, useGo } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
 import { RIDESHARE_PLATFORMS, rideshareProblem, type RidesharePlatform, type RideshareView } from '@/logic/renter/shared';
@@ -34,7 +35,7 @@ export default function Rideshare() {
   const [problem, setProblem] = useState<string | null>(null);
   const [made, setMade] = useState(false);
   if (v.loading) return <Screen grouped><Busy /></Screen>;
-  if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
+  if (!v.data) return <TripFailed v={v} message="This page could not be loaded." />;
   const f = v.data;
   const toggle = (k: RidesharePlatform) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
   const make = () => {

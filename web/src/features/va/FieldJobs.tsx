@@ -39,7 +39,7 @@ export interface Board {
 const KIND: Record<string, string> = { handover: 'Handover', return_check_in: 'Return check-out' };
 const dayWord = (d: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(`${d.slice(0, 10)}T12:00:00Z`));
 
-export function FieldJobsBoard({ b, cal, now, photos, base, focus, bookPics = {}, top }: { /** what stands under the title, above the board */ top?: ReactNode; /** the app's pictures, by booking number */ bookPics?: Record<string, CarPic>; b: Board; cal: CalVehicle[]; now: number; photos: Record<string, string | undefined>; base: '/staff' | '/admin';
+export function FieldJobsBoard({ b, cal, now, photos, base, focus, bookPics = {}, top, fieldPortal = false }: { /** an Admin whose role opens the field portal: only they get the link */ fieldPortal?: boolean; /** what stands under the title, above the board */ top?: ReactNode; /** the app's pictures, by booking number */ bookPics?: Record<string, CarPic>; b: Board; cal: CalVehicle[]; now: number; photos: Record<string, string | undefined>; base: '/staff' | '/admin';
   /** r48 (2960): the job or shift an alert opened (?job=, ?slot=) */
   focus?: { job?: string | null; slot?: string | null } }) {
   const page = base === '/staff' ? '/staff/fleet' : '/admin/field-jobs';
@@ -105,7 +105,7 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus, bookPics = {}
       <PageHead title="Field jobs" kicker={`${b.unscheduled.length} without a job · ${b.jobs.filter((j) => !j.assigned_to).length} unassigned`} purpose="Today's handovers, returns and moves, then the next three days." />
       {top}
       <p className="small muted" data-testid="fleet-auto-note">Handover and return jobs are made from each confirmed booking, at its times and place.</p>
-      {base === '/admin' && <p className="small" data-testid="admin-field-portal">Jobs given to you open on the <Link prefetch={false} className="link" href="/staff/field">field portal</Link>. You do not need a Fleet role: an Admin has every action here.</p>}
+      {base === '/admin' && fieldPortal && <p className="small" data-testid="admin-field-portal">Jobs given to you open on the <Link prefetch={false} className="link" href="/staff/field">field portal</Link>. You do not need a Fleet role: an Admin has every action here.</p>}
       </PhoneTop>
       {b.no_shift_days.length > 0 && (
         <PhoneWork fold urgent title="On a day with no shifts" icon="alert" hint="Cover them or move the booking" count={b.no_shift_days.length} cars={carRefs(b.no_shift_days)} rows={b.no_shift_days.map((w) => ({ id: `${w.booking_id}-${w.leg}`, title: w.vehicle_name, sub: `${w.leg === 'handover' ? 'Handover' : 'Return'} · ${w.booking_number}`, note: `${t(w.at)}${w.work_day ? `, planned for ${dayWord(w.work_day)}` : ', no day with shifts to move it to'}`, pic: bookPics[w.booking_number] ?? null, href: bookingHref(w.booking_number) }))}><div className="alert alert--warn" role="status" data-testid="no-shift-days">

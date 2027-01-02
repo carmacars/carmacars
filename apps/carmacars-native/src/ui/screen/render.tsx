@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type C
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
-import { TOUCH, btn, color, font, radius, space, textSize, type } from '@/theme';
+import { TOUCH, btn, color, font, radius, space, textSize, type, tapRoom } from '@/theme';
 import { Badge, Button, Check, Chip, FlatCards, Glow, Notice, Small, Wrap, SegTabs } from '@/ui/kit';
 import { useLayout, useWindow } from '@/ui/layout';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
@@ -22,10 +22,12 @@ import type { ClientComp } from '@/ui/clients/types';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect, Text as SvgText, TSpan } from 'react-native-svg';
 import { sortItems, type SortValues } from '@/ui/clients/common/rules';
 import { useSortOf, type SortOf } from './sorts';
-import { rowLook, useButtonPlace, useOnDark } from './place';
+import { rowLook, useButtonPlace, useOnDark, isSecond } from './place';
 import { GLOW, RED_PANEL } from './app-skin';
 import { formQuery, formStart, tickKey, withValue } from '@/logic/get-form';
 import { AnchorCtx, useAnchor } from './anchors';
+import { usePortalAct } from '@/api/portal';
+import { useApp } from '@/app-state';
 import { Icon as KitIcon } from '@/ui/icons';
 import { useRoute } from 'expo-router';
 import { InBar } from '@/ui/clients/common/act';
@@ -148,12 +150,15 @@ export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; tex
     const flat = lead ? [lead] : [];
     const a = e.length === 1 && isLink(e[0]!) ? e[0]! : only.length === 1 && flat[0] === only[0] ? only[0]! : null;
     const said = textOf(r);
+    // a link inside a sentence is underlined, as on the website; a link that stands alone is not
+    const beside = (ns: SNode[]): string => ns.map((n) => (n.t === 'text' ? n.v : isLink(n) ? '' : beside(n.kids ?? []))).join('');
+    const sentence = !a && only.length > 0 && /\p{L}{2}/u.test(beside(r));
     // a short word beside other parts of a row keeps its width ("Paid" broke into "Pai" and "d"); a figure of a tile
     // stays on one line, a little smaller when it has to be
     const word = stays(said);
     const figure = said.length <= 16 && isFigure(e, scope.chain);
-    const txt = <Text key={a ? undefined : key} style={[lone(r), a ? s.plain : null, scope.row && !word ? s.shrink : null]} {...(figure ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.6 } : {})}><Inlines nodes={r} /></Text>;
-    return a ? <Pressable key={key} accessibilityRole="link" onPress={() => ctx.open(hrefOf(a)!)} hitSlop={scope.tight ? 12 : undefined} style={[scope.tight ? s.tightLink : s.loneLink, scope.row ? s.shrink : null]}>{txt}</Pressable> : txt;
+    const txt = <Text key={a ? undefined : key} style={[lone(r), a ? s.plain : null, scope.row && !word ? s.shrink : null]} {...(figure ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.6 } : {})}><SentenceCtx.Provider value={sentence}><Inlines nodes={r} /></SentenceCtx.Provider></Text>;
+    return a ? <Pressable key={key} accessibilityRole="link" onPress={() => ctx.open(hrefOf(a)!)} style={[scope.tight ? s.tightLink : s.loneLink, scope.row ? s.shrink : null]}>{txt}</Pressable> : txt;
   };
   const flush = () => {
     if (scope.container && !inText) { run.forEach((n, i) => { if (n.t !== 'text' || n.v.trim()) out.push(para([n], `c${out.length}-${i}`)); }); run = []; return; }
@@ -226,6 +231,8 @@ function Inlines({ nodes }: { nodes: SNode[] }) {
   })}</>;
 }
 
+const SentenceCtx = createContext(false);
+
 function Inline({ n: n0, lead = null }: { n: SNode; lead?: string | null }) {
   const ctx = useScreen();
   const count = useContext(CountCtx);
@@ -243,12 +250,14 @@ function InlineEl({ n }: { n: Extract<SNode, { t: 'el' }> }) {
   const ctx = useScreen();
   const scope = useScope();
   const dark = useOnDark();
+  const sentence = useContext(SentenceCtx);
   const m = look(n, scope.chain);
   if (m.hide) return null;
   const st = [inlineStyle(n), textOut(m.t)];
   if (n.tag === 'a' && typeof n.a?.href === 'string') {
     const href = n.a.href;
-    return <Text accessibilityRole="link" style={[inlineStyle(n), dark ? null : s.link, textOut(m.t), s.plain]} onPress={() => ctx.open(href)}><Inlines nodes={n.kids} /></Text>;
+    const line = !dark && (sentence || /\blink\b/.test(String(n.a.className ?? '')));
+    return <Text accessibilityRole="link" style={[inlineStyle(n), dark ? null : s.link, textOut(m.t), line ? s.linkLine : dark && sentence ? null : s.plain]} onPress={() => ctx.open(href)}><Inlines nodes={n.kids} /></Text>;
   }
   // a chip keeps its colour in a line too: its white words stood on the card's white ("Coverage: not chosen yet", staff booking)
   const fill = fillOf(m);
@@ -650,18 +659,21 @@ function TrackGrid({ tracks, style, kids }: { tracks: Array<number | 'fr' | 'aut
   const one = fontScale > 1.2 && items.some((k, i) => tracks[i % tracks.length] === 'auto' && textOf([k]).length > 6);
   // a part that spans every column takes a row of its own (a list row's second line)
   const wide = (k: SNode) => one || (k.t === 'el' && (matchCss(k.tag, classes(k), chain).h.span ?? 1) >= tracks.length);
-  const rows: SNode[][] = []; const whole = new Set<SNode[]>();
-  let open: SNode[] | null = null;
+  const rows: Array<Array<SNode | null>> = []; const whole = new Set<Array<SNode | null>>();
+  let open: Array<SNode | null> | null = null;
   for (const k of items) {
     if (wide(k)) { const r = [k]; whole.add(r); rows.push(r); open = null; continue; }
-    if (!open || open.length === tracks.length) { open = []; rows.push(open); }
+    // "grid-column: 2" starts in that column, the ones before it left empty
+    const start = !one && k.t === 'el' ? Math.min(matchCss(k.tag, classes(k), chain).h.start ?? 0, tracks.length) : 0;
+    if (!open || open.length === tracks.length || (start > 0 && open.length >= start)) { open = []; rows.push(open); }
+    while (open.length < start - 1) open.push(null);
     open.push(k);
   }
   return (
     <View style={[style as ViewStyle, { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch', rowGap }]}>
       {rows.map((r, i) => (
         <View key={i} style={{ flexDirection: 'row', alignSelf: 'stretch', columnGap: gap, alignItems: (flat.alignItems as ViewStyle['alignItems']) ?? 'stretch' }}>
-          {r.map((k, j) => { const t = whole.has(r) ? 'fr' : tracks[j]; return <View key={j} style={typeof t === 'number' ? { width: textOf([k]).trim() ? Math.round(t * Math.max(1, fontScale)) : t /* a column of words widens with them */, flexShrink: 0 } : t === 'auto' ? { flexShrink: 0, maxWidth: '60%' } : { flex: 1, minWidth: 0 }}><Nodes nodes={[k]} /></View>; })}
+          {r.map((k, j) => { const t = whole.has(r) ? 'fr' : tracks[j]; return <View key={j} style={typeof t === 'number' ? { width: textOf(k ? [k] : []).trim() ? Math.round(t * Math.max(1, fontScale)) : t /* a column of words widens with them */, flexShrink: 0 } : t === 'auto' ? { flexShrink: 0, maxWidth: '60%' } : { flex: 1, minWidth: 0 }}>{k ? <Nodes nodes={[k]} /> : null}</View>; })}
         </View>
       ))}
     </View>
@@ -686,7 +698,7 @@ function boxStyle(c: string[]): ViewStyle[] {
 
 /** The space under a part: none where the page or a .stack keeps the space itself. */
 const useTail = () => (useScope().inSpaced ? 0 : space.md);
-const isSearch = (k: SNode) => k.t === 'el' && k.tag === 'form' && String(k.a?.method ?? 'get').toLowerCase() === 'get';
+const isSearch = (k: SNode) => k.t === 'el' && k.tag === 'form' && !k.a?.['data-action'] && String(k.a?.method ?? 'get').toLowerCase() === 'get';
 
 /** The site's tab rows (ui-kit.css: the segmented control): a grey track, the open tab black with a red line, its count in a red pill.
  *  Filters stay chips. */
@@ -807,6 +819,9 @@ function ColumnTable({ head, rows, narrow, fixed, style }: { head: string[]; row
 /** One row of a card table: its title and first details, the rest behind "All details" (REQ-998 design pass: a car was a
  *  ten-line table on the phone). */
 const ROW_SHOWN = 4;
+/** Something is drawn: a span counts for what is in it (the two buttons of a cell stand in one). */
+const drawn = (k: SNode): boolean => k.t === 'c' || (k.t === 'el' && (k.tag !== 'span' || k.kids.some(drawn)));
+const clients = (k: SNode): boolean => k.t === 'c' || (k.t === 'el' && k.kids.some(clients));
 const firstHref = (nodes: SNode[]): string | null => {
   for (const k of nodes) {
     const x = asHost(k);
@@ -835,7 +850,7 @@ const noLink = (n: SNode): SNode => { const h = asHost(n); return h.t === 'text'
 function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
   const ctx = useScreen();
   const [all, setAll] = useState(false);
-  const filled = cs.map((cell, j) => ({ cell, j })).filter(({ cell }) => { const kids = cell.t === 'el' ? cell.kids : []; return kids.length && (textOf(kids) || kids.some((x) => x.t === 'c' || (x.t === 'el' && x.tag !== 'span'))); });
+  const filled = cs.map((cell, j) => ({ cell, j })).filter(({ cell }) => { const kids = cell.t === 'el' ? cell.kids : []; return kids.length && (textOf(kids) || kids.some(drawn)); });
   const { fontScale } = useWindow();
   const scope = useScope();
   const inCard = useMemo(() => ({ ...scope, tight: true }), [scope]);
@@ -850,7 +865,8 @@ function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
   // (a cell that is only a badge, "Normal", or a rank, "1", names nothing)
   const at = filled.find(({ cell }) => /[^\s\d.#]/.test(textOf(kidsOf(cell))) && !onlyBadge(kidsOf(cell))) ?? filled.find(({ cell }) => textOf(kidsOf(cell)));
   if (at && at !== filled[0]) { filled.splice(filled.indexOf(at), 1); filled.unshift(at); }
-  const shown = all ? filled : filled.slice(0, ROW_SHOWN);
+  // a cell of buttons only is never folded away
+  const shown = all ? filled : filled.filter(({ cell }, i) => i < ROW_SHOWN || (!textOf(kidsOf(cell)) && kidsOf(cell).some(clients)));
   const more = filled.length - shown.length;
   const first = kidsOf(at?.cell ?? cs[0]);
   const href = firstHref(first);
@@ -1033,7 +1049,22 @@ function GetForm({ n }: { n: SNode }) {
   const a = n.t === 'el' ? n.a ?? {} : {};
   const method = String(a.method ?? 'get').toLowerCase();
   const action = typeof a.action === 'string' ? a.action : ctx.path.split('?')[0]!;
+  const act = usePortalAct();
+  const { signOut } = useApp();
+  const [said, setSaid] = useState<string | null>(null);
+  const sending = useRef(false);
+  /** a form the page's server action saves: sent once, then the page it answers with */
+  const send = async () => {
+    if (sending.current) return;
+    sending.current = true; setSaid(null);
+    try {
+      if (a['data-action'] === 'signOut') { await signOut(); return; }
+      const r = await act<{ next: string | null }>('fn', 'common.formAction', { action: JSON.parse(String(a['data-bound'])), values });
+      if (!r.ok) setSaid(r.message); else if (r.data.next) ctx.open(r.data.next); else ctx.reload();
+    } finally { sending.current = false; }
+  };
   const submit = () => {
+    if (a['data-action']) { void send(); return; }
     const q = formQuery(values);
     ctx.open(q ? `${action}?${q}` : action);
   };
@@ -1043,7 +1074,7 @@ function GetForm({ n }: { n: SNode }) {
   const dates = hasDate(n);
   const set = (k: string, v: string) => setValues((o) => withValue(o, k, v));
   // the Admin slices' fields (DateInput, QuickRange) give their values to the same form
-  return <FormCtx.Provider value={{ dates, values, set, submit }}><AreaForm.Provider value={{ set, submit }}><View style={[s.form, ...boxStyle(classes(n)), tail ? null : s.noGap]}><Nodes nodes={n.t === 'el' ? n.kids : []} /></View></AreaForm.Provider></FormCtx.Provider>;
+  return <FormCtx.Provider value={{ dates, values, set, submit }}><AreaForm.Provider value={{ set, submit }}><View style={[s.form, ...boxStyle(classes(n)), tail ? null : s.noGap]}><Nodes nodes={n.t === 'el' ? n.kids : []} />{said ? <Notice tone="bad">{said}</Notice> : null}</View></AreaForm.Provider></FormCtx.Provider>;
 }
 /** A form field's value and change, inside a GET form; null outside one. */
 export const useFormField = (name: string | undefined): { value: string; set: (v: string) => void; submit: () => void } | null => {
@@ -1141,6 +1172,8 @@ export function ScreenButton({ label, cls, onPress, disabled, style, textStyle }
   if (place === 'row' || place === 'hero') return <Button label={label} {...rowLook(place, v === 'primary')} size="sm" flat onPress={onPress} disabled={disabled} />;
   // the kit's word button (.btn--link) stands level with the words around it, with no space of a box on its sides
   if (cls.includes('btn--link') && !dark) return <Button label={label} variant="text" flat onPress={onPress} disabled={disabled} textStyle={{ color: disabled ? color.muted : color.ink }} />;
+  if (place === 'card' && isSecond(v, cls)) return <Button label={label} variant="outline" flat size="sm" onPress={onPress} disabled={disabled}
+    style={[s.secondInCard, dark ? ON_DARK.outline : null]} textStyle={dark ? ON_DARK.text : undefined} />;
   if (place === 'card' && v !== 'danger') return <Button label={label} variant="text" flat onPress={onPress} disabled={disabled} textStyle={dark ? ON_DARK.text : undefined} />;
   // a page's own actions: the app's colours, not the site's (a white ghost button made for a dark panel vanished on grey);
   // on a black or red panel the outline and its words turn white, and a red button on a red panel turns white
@@ -1165,6 +1198,8 @@ function HostButton({ n, m, inRow, mid, even }: { mid?: boolean; n: SNode; m?: M
   // in a row of buttons the words get the room (three of the site's buttons fit one line at 375 px, as on the site)
   const style = [cls.includes('btn--sm') ? s.smallBtn : null, look, inRow ? s.shrink : null, inRow ? { paddingHorizontal: space.md } : null, even ? s.even : null, inRow && !even ? (f?.dates ? { alignSelf: 'flex-end' as const, marginBottom: space.md } : { alignSelf: mid ? 'center' as const : 'flex-start' as const }) : null];
   const textStyle: TextStyle = { ...(t.color ? { color: t.color } : {}), ...(typeof t.fontSize === 'number' ? { fontSize: t.fontSize } : {}) };
+  // the style guide's samples are shown as they are, whatever the place: nothing to press
+  if (n.t === 'el' && n.a?.['data-state'] === 'sample') return <Button label={label} variant={cls.includes('btn--quiet') ? 'ghost' : variantOf(cls)} flat size={cls.includes('btn--sm') ? 'sm' : 'md'} disabled={n.a.disabled !== undefined} onPress={() => undefined} style={s.secondInCard} />;
   if (typeof href === 'string') return <ScreenButton label={label} cls={cls} onPress={() => ctx.open(href)} style={style} textStyle={textStyle} />;
   return <ScreenButton label={label} cls={cls} disabled={!f} onPress={() => f?.submit()} style={style} textStyle={textStyle} />;
 }
@@ -1220,13 +1255,16 @@ export { Notice };
 
 const s = StyleSheet.create({
   anchorMark: { position: 'absolute', top: 0, left: 0, width: 0, height: 0 },
-  tightLink: { maxWidth: '100%', justifyContent: 'center' },
+  tightLink: { maxWidth: '100%', justifyContent: 'center', ...tapRoom(20) },
+  secondInCard: { alignSelf: 'flex-start', marginBottom: space.sm },
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4 },
   pill: { maxWidth: '100%', borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 3 },
   track: { height: 6, borderRadius: 3, minWidth: 80, overflow: 'hidden', backgroundColor: color.track },
   loneLink: { minHeight: 44, maxWidth: '100%', justifyContent: 'center' },
   noGap: { marginBottom: 0 },
   plain: { textDecorationLine: 'none' },
+  // REQ-1144: a link the website underlines (.link, "Only this car"): plain words did not look tappable
+  linkLine: { textDecorationLine: 'underline', textDecorationColor: color.red },
   oneAct: { flexDirection: 'row', alignSelf: 'stretch' },
   sheet: { backgroundColor: color.white, borderRadius: 12 },
   values: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4 },
@@ -1255,7 +1293,7 @@ const s = StyleSheet.create({
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28, marginBottom: 2 },
   rowTitle: { fontFamily: font.semi, fontSize: 17, lineHeight: 22, color: color.ink },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.hair, paddingVertical: 8 },
-  rowMore: { minHeight: 36, justifyContent: 'center', marginTop: 2 },
+  rowMore: { minHeight: TOUCH, justifyContent: 'center', marginTop: -2, marginBottom: -4 },
   tRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   tCell: { width: 150, paddingVertical: space.sm, paddingHorizontal: space.md },
   cell: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 4, alignItems: 'flex-start' },

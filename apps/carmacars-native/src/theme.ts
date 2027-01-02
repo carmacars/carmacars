@@ -70,3 +70,7 @@ export const btn = {
   pressed: { primary: C[BUTTON.pressed.primary], dark: C[BUTTON.pressed.dark], light: C[BUTTON.pressed.light], ghost: C[BUTTON.pressed.ghost] },
   disabled: { bg: C[BUTTON.disabled.bg], fg: C[BUTTON.disabled.fg] }
 } as const;
+
+/** A small link or word button made 44 pt under a finger without moving the look (REQ-1116): padding, and the same taken
+ *  back as margin. `h` is the height of its words. */
+export const tapRoom = (h: number) => { const p = Math.max(0, Math.ceil((TOUCH - h) / 2)); return { paddingVertical: p, marginVertical: -p }; };

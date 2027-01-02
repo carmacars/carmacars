@@ -29,6 +29,9 @@ export const appSkin = (w: number): CssRule[] => [
   // REQ-1323: on a wide iPad the site keeps a column for its menu; the app has taken the menu out, and the page itself
   // stood in that 240 pt column. One column, always
   [['.adm', '.adm__frame'], { $cols: 1, $tracks: null }, {}], [['.adm__frame'], { $cols: 1, $tracks: null }, {}],
+  // REQ-1116: a renter, owner or investor page's "Signed in as" line and menu (Account, Rewards, Guide me, Sign out) are
+  // the app's Account tab: drawn here they stood as loose rows over the page (Messages)
+  [['.pt__hello'], none, {}],
   // the title bar already names the page: the page's own title and its purpose line go
   [['.adm-today__title'], none, {}], [['.adm-today__lead'], none, {}],
   [['.bk-head__title'], none, {}], [['.bk-head__lead'], none, {}],

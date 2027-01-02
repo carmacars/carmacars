@@ -54,7 +54,6 @@ export const PORTAL_PAGES: Record<PortalKind, string> = {
     admin/listings admin/vehicles staff/cars staff/fleet staff/listings`,
   list: `
     admin/car-gaps admin/send-to-sign admin/supplier-quotes staff/car-gaps staff/send-to-sign
-    admin/ask admin/marketing/outreach staff/ask staff/field/ask
     admin/admin-call admin/agents admin/alerts admin/applications admin/audit admin/bookings/past-trips admin/bug-reports admin/calendar
     admin/calendar-sync admin/call-flags admin/chat admin/chauffeur admin/check-ins admin/commission-requests admin/comms-unmatched admin/company-claims
     admin/company-documents admin/contact-blocks admin/damages admin/debits admin/deposit-reviews admin/expenses admin/field-jobs admin/field-jobs/plan
@@ -62,7 +61,7 @@ export const PORTAL_PAGES: Record<PortalKind, string> = {
     admin/insurer-invoices admin/insurers admin/investors admin/investors/deck admin/investors/documents admin/invoices admin/kpis admin/lead-generators
     admin/live admin/live-map admin/live/history admin/live/signals admin/logs admin/maintenance admin/marketing admin/marketing/ads
     admin/marketing/calendar admin/marketing/cars-to-buy admin/marketing/channels admin/marketing/costs admin/marketing/emails admin/marketing/events
-    admin/marketing/growth admin/marketing/listings admin/marketing/marketplace admin/marketing/owner-pipeline admin/marketing/presence
+    admin/marketing/growth admin/marketing/listings admin/marketing/marketplace admin/marketing/outreach admin/marketing/owner-pipeline admin/marketing/presence
     admin/marketing/promos admin/marketing/recruit admin/marketing/report admin/marketing/seo admin/marketing/social admin/meetings admin/money
     admin/money/commissions admin/money/earnings admin/money/field-pay admin/money/kickbacks admin/money/model admin/overview admin/owner-forms
     admin/owner-money admin/owners admin/owners/rewards admin/ownership-documents admin/partners admin/payments admin/payouts admin/portals admin/progress
@@ -95,7 +94,7 @@ export const PORTAL_PAGES: Record<PortalKind, string> = {
     admin/staff/[id]/sales admin/staff/[id]/scorecard admin/statements/[id] admin/tolls/[id] admin/vehicles/[id] staff/government-forms/[id]
     staff/listings/[id] staff/tasks/[id] staff/tolls/[id] staff/vehicles/[id]`,
   form: `
-    admin/bookings/new admin/handovers/bulk admin/insurance-replacements/new admin/invoices/new admin/offers/new admin/old-photos admin/owners/add-car
+    admin/ask staff/ask staff/field/ask admin/bookings/new admin/handovers/bulk admin/insurance-replacements/new admin/invoices/new admin/offers/new admin/old-photos admin/owners/add-car
     admin/tolls/import admin/tolls/new admin/tolls/read admin/tolls/read/[id] admin/vehicles/bulk-rates admin/vehicles/import-photos
     admin/vehicles/incident-cards admin/vehicles/new staff/bookings/new staff/field/camera staff/field/old-photos staff/field/photos
     staff/field/rentals/new staff/field/report staff/handovers/bulk staff/insurance-replacements/new staff/listings/import-photos staff/offers/new
@@ -214,7 +213,7 @@ export const APP_SCREENS: Record<ScreenKind, string> = {
     (tabs)/profile`,
   link: `
     careers/book/[token]/confirm careers/book/[token]/index careers/call/[token] careers/interview/[token] careers/sales-yes/[token]
-    link/gift-card/[token] link/meet/[token] link/partner/[id]/[key] link/pay/[token] link/returned/[token] link/review/[token] link/sign/document/[token]
+    link/gift-card/[token] link/invoice/[token] link/meet/[token] link/partner/[id]/[key] link/pay/[token] link/returned/[token] link/review/[token] link/sign/document/[token]
     link/sign/agreement/[token] link/sign/driver/[token] link/sign/owner/[token] link/unsubscribe/[token] list-your-car/apply partner-invite/[token]`,
   plain: `
     +not-found kiosk auth/alert-call auth/callback auth/choose-portal auth/create-account auth/link-expired auth/reset-password auth/two-step-setup

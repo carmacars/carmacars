@@ -340,13 +340,13 @@ function Small2({ label, icon, main, onPress, pressed, testID }: { label: string
 
 function CarName({ v, car, a, h, links, base, ctx }: { v: Veh; car?: Car; a: ReturnType<typeof availability>; h: number; links: boolean; base: string; ctx: ClientCtx }) {
   const al = AVAIL_LOOK[a.kind] ?? AVAIL_LOOK.off!;
-  return (
-    <View style={[st.name, { height: h }, a.kind === 'off' && { opacity: 0.6 }]} accessibilityLabel={[v.label, v.plate, a.now, a.window].filter(Boolean).join(', ')}>
+  const said = [v.label, v.plate, a.now, a.window].filter(Boolean).join(', ');
+  const cell = (
+    <View style={[st.name, { height: h }, a.kind === 'off' && { opacity: 0.6 }]} accessibilityLabel={links ? undefined : said}>
       <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
         <CarPhoto car={{ name: v.label, photo: car?.photo }} size={28} />
         <View style={{ flex: 1 }}>
-          {links ? <Pressable accessibilityRole="link" accessibilityLabel={v.label} onPress={() => ctx.open(`${base}/vehicles/${v.id}`)}><Text numberOfLines={2} style={st.nameT}>{v.label}</Text></Pressable>
-            : <Text numberOfLines={2} style={st.nameT}>{v.label}</Text>}
+          <Text numberOfLines={2} style={st.nameT}>{v.label}</Text>
           <Text numberOfLines={1} style={{ fontSize: 10, color: color.muted }}>{[car?.code ?? v.fleet_number, v.plate].filter(Boolean).join(' · ')}{v.status !== 'available' && a.kind !== 'off' ? ` · ${v.status.replace(/_/g, ' ')}` : ''}</Text>
         </View>
       </View>
@@ -354,6 +354,8 @@ function CarName({ v, car, a, h, links, base, ctx }: { v: Veh; car?: Car; a: Ret
       {a.window ? <Text numberOfLines={1} style={{ fontSize: 10, color: color.muted }}>{a.window}</Text> : null}
     </View>
   );
+  // the whole cell opens the car: the name alone was 15 to 30 pt under a finger
+  return links ? <Pressable accessibilityRole="link" accessibilityLabel={said} onPress={() => ctx.open(`${base}/vehicles/${v.id}`)}>{cell}</Pressable> : cell;
 }
 
 type LaneProps = { v: Veh; h: number; from: number; days: number; dw: number; now: number; pxPerMs: number; L: { st: ReturnType<typeof stack>; jobs: JobEntry[]; jr: ReturnType<typeof jobRows> };

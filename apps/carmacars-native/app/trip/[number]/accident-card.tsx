@@ -1,7 +1,8 @@
 import { Linking, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { color, font, radius, space, type, TITLE } from '@/theme';
-import { Busy, Failed, P, Pair, Screen, Small } from '@/ui/kit';
+import { Busy, P, Pair, Screen, Small } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { keep } from '@/logic/keep';
 import { Section } from '@/ui/renter/parts';
 import { useView } from '@/ui/renter/load';
@@ -12,7 +13,7 @@ export default function AccidentCard() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.accident', number);
   if (v.loading) return <Screen grouped><Busy /></Screen>;
-  if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
+  if (!v.data) return <TripFailed v={v} message="This page could not be loaded." />;
   const d = v.data;
   return (
     <Screen grouped testID="renter-accident-card">

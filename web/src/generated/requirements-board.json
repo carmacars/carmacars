@@ -2326,7 +2326,7 @@
   "status": "in progress",
   "asked": "Oct 24 to 25 (chat turn 1869 and 1878)",
   "done_when": "Field staff can record a cash deposit on a started check-in, website and app, wherever the booking allows it; it shows on the Money tab; the give-back is an Admin To do; cash is switched on live; the agreement carries clause 6.1; the address lookup count is shown against the free limit with a cap. A first real cash payment is not a condition.",
-  "reason": "Jan 2 2027 (not live yet): web/src/features/field/ReadyResolve.tsx (cash, card-only line), ReadyCard.tsx (jump), apps/carmacars-native/src/ui/clients/booking/checklist.tsx (CashDeposit), 8050_req235_cash_not_for_card_cover.sql",
+  "reason": "Jan 2 2027 (not live yet): web/src/features/field/ReadyResolve.tsx (cash, card-only line), ReadyCard.tsx (jump), apps/carmacars-native/src/ui/clients/booking/ready-resolve.tsx (ResolveDeposit), 8050_req235_cash_not_for_card_cover.sql",
   "test": "supabase/tests/96_field_finance_owner_mtd.sql, web/src/features/field/one-screen.test.ts; supabase/tests/99_safeupdate_usage_server.sql (REQ-235 section)"
  },
  {

@@ -8,7 +8,7 @@ import { WhenField } from '@/ui/inputs';
 import { useOwnerApi } from '@/ui/owner-docs';
 import { VinScan } from '@/ui/vin-scan';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
-import { PARTNER_PORTAL } from '../../../../web/src/features/partner-portal/rules.ts';
+import { AVAILABILITY_WAYS, PARTNER_PORTAL } from '../../../../web/src/features/partner-portal/rules.ts';
 
 // REQ-989 (6433): the partner desk's forms in the app, the website's features/partner-portal/PartnerForms.tsx. The same
 // routes run the same server actions; the database checks the partner and its cars.
@@ -125,6 +125,85 @@ export function BlockDays({ cars, onDone }: { cars: Array<{ id: string; name: st
 export function Unblock({ id, onDone }: { id: string; onDone: () => void }) {
   const s = useSend();
   return <View>{s.err ? <Notice tone="bad">{s.err}</Notice> : null}<Button label="Available these days" variant="outline" busy={s.busy} onPress={() => void s.run('owner.partnerUnblock', { id }, onDone)} /></View>;
+}
+
+/** A form with a file to one of the desk's routes, and what came back. */
+function useSendFile<T>() {
+  const { api } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<R<T> | null>(null);
+  const send = async (id: string, fields: Record<string, string>, file: Picked | null) => {
+    setBusy(true); setRes(null);
+    const r = (await api.form(id as never, () => {
+      const fd = new FormData();
+      for (const [k, x] of Object.entries(fields)) if (x.trim()) fd.append(k, x.trim());
+      if (file) fd.append('file', file as unknown as Blob);
+      return fd;
+    })) as unknown as R<T>;
+    setBusy(false); setRes(r);
+    return r.ok;
+  };
+  return { busy, res, send };
+}
+
+/** REQ-1236: how the partner keeps track of which cars are available, and where we find it. */
+export function AvailabilityWay({ method, detail, onDone }: { method: string | null; detail: string | null; onDone: () => void }) {
+  const s = useSend();
+  const [m, setM] = useState(method ?? 'calendar');
+  const [d, setD] = useState(detail ?? '');
+  const [saved, setSaved] = useState(false);
+  const hint = AVAILABILITY_WAYS.find((w) => w[0] === m)?.[2] ?? '';
+  return (
+    <View testID="partner-availability-way">
+      {s.err ? <Notice tone="bad">{s.err}</Notice> : null}
+      {saved ? <Notice tone="ok">Saved.</Notice> : null}
+      <Small style={{ marginBottom: space.xs }}>How do you keep track of which cars are available?</Small>
+      <Wrap style={{ marginBottom: space.md }}>{AVAILABILITY_WAYS.map(([k, l]) => <Chip key={k} label={l} on={m === k} onPress={() => { setM(k); setSaved(false); }} />)}</Wrap>
+      {m !== 'none' ? <Field label={`${hint}${m === 'phone' || m === 'email' ? ' (optional)' : ''}`} value={d} onChangeText={setD} maxLength={500} autoCapitalize="none" testID="pw-detail" /> : null}
+      <Button label={s.busy ? 'Saving' : 'Save'} busy={s.busy} onPress={() => void s.run('owner.partnerAvailability', { method: m, detail: m === 'none' ? undefined : d.trim() || undefined }, () => { setSaved(true); onDone(); })} testID="partner-availability-save" />
+    </View>
+  );
+}
+
+/** REQ-1236: a rental agreement file. */
+export function AgreementFile({ onDone }: { onDone: () => void }) {
+  const { busy, res, send } = useSendFile<null>();
+  const [title, setTitle] = useState('');
+  const [file, setFile] = useState<Picked | null>(null);
+  return (
+    <View testID="partner-agreement-file">
+      {res ? <Notice tone={res.ok ? 'ok' : 'bad'}>{res.ok ? 'Sent. Thank you.' : res.message}</Notice> : null}
+      <Field label="Name of the agreement (optional)" value={title} onChangeText={setTitle} maxLength={120} />
+      <Small style={{ marginVertical: space.xs }}>{file ? file.name : 'File (PDF, JPEG or PNG)'}</Small>
+      <Button label={file ? 'Choose another file' : 'Choose the file'} variant="outline" onPress={() => void pick(['application/pdf', 'image/jpeg', 'image/png']).then((x) => x && setFile(x))} testID="partner-agreement-pick" />
+      <Button label={busy ? 'Sending' : 'Send the agreement'} busy={busy} disabled={!file} hint={!file ? 'Choose the file first' : undefined} testID="partner-agreement-send"
+        onPress={() => void send('owner.partnerAgreementFile', { title }, file).then((ok) => { if (ok) { setTitle(''); setFile(null); onDone(); } })} />
+    </View>
+  );
+}
+
+/** REQ-1236: the VIN list, pasted or as a CSV or text file. A new list replaces the old one. */
+export function VinList({ onDone }: { onDone: () => void }) {
+  const { busy, res, send } = useSendFile<{ saved: number; skipped: string[] }>();
+  const [vins, setVins] = useState('');
+  const [file, setFile] = useState<Picked | null>(null);
+  const skipped = res?.ok ? res.data.skipped : [];
+  return (
+    <View testID="partner-vin-list">
+      {res ? <Notice tone={res.ok ? 'ok' : 'bad'}>{res.ok ? `${res.data.saved} VIN${res.data.saved === 1 ? '' : 's'} saved. This is now your list.` : res.message}</Notice> : null}
+      {skipped.length ? <Notice tone="warn">{`Not a VIN, left out: ${skipped.slice(0, 5).join(', ')}${skipped.length > 5 ? ` and ${skipped.length - 5} more` : ''}.`}</Notice> : null}
+      <Field label="VINs, one for each car (optional)" value={vins} onChangeText={setVins} multiline autoCapitalize="characters" autoCorrect={false} testID="pv-vins" />
+      <Small style={{ marginVertical: space.xs }}>{file ? file.name : 'Or a CSV or text file'}</Small>
+      <Button label={file ? 'Choose another file' : 'Choose a file'} variant="outline" onPress={() => void pick(['text/csv', 'text/comma-separated-values', 'text/plain']).then((x) => x && setFile(x))} />
+      <Button label={busy ? 'Saving' : 'Save the list'} busy={busy} disabled={!file && !vins.trim()} hint={!file && !vins.trim() ? 'Paste the VINs or choose a file first' : undefined} testID="partner-vin-save"
+        onPress={() => void send('owner.partnerVinList', { vins }, file).then((ok) => { if (ok) { setVins(''); setFile(null); onDone(); } })} />
+    </View>
+  );
+}
+
+export function FileRemove({ id, onDone }: { id: string; onDone: () => void }) {
+  const s = useSend();
+  return <View>{s.err ? <Notice tone="bad">{s.err}</Notice> : null}<Button label="Remove" variant="outline" busy={s.busy} onPress={() => void s.run('owner.partnerFileRemove', { id }, onDone)} /></View>;
 }
 
 /** A policy with its certificate: for every car, or one car. */

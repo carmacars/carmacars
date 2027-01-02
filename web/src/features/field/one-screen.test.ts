@@ -62,7 +62,7 @@ test('the cash deposit is reachable on the check-in: on the website and in the a
   const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
   assert.match(read('./ReadyCard.tsx'), /m\.key === 'deposit' && j\.job\.status === 'in_progress' && j\.resolve \? <a [^>]*href="#fix-deposit"/);
   assert.match(read('./ReadyResolve.tsx'), /id="fix-deposit"/);
-  assert.match(read('../../../../apps/carmacars-native/src/ui/clients/booking/checklist.tsx'), /action: 'deposit_offline', p: \{ job: jobId, method: 'cash' \}/);
+  assert.match(read('../../../../apps/carmacars-native/src/ui/clients/booking/ready-resolve.tsx'), /act\('deposit_offline', \{ method: 'cash' \}/);
 });
 
 const all = { signed: true, drivers_accepted: true, coverage: true, calendar: true, identity: true, deposit: 'taken' };

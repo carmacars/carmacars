@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { chartAxis } from './axis';
 
 // Lightweight charts for the portals: plain HTML bars and inline SVG lines, no chart library. Each chart carries its
 // numbers as text too (a visually hidden paragraph, or the column buttons' names), so it reads without the picture. Movement is CSS only,
@@ -56,7 +57,7 @@ export function LineChart({ labels, series, title, fmt, whole, testId, height = 
   const W = 420, H = height, L = 52, R = 10, T = 12, B = 26;
   const all = series.flatMap((s) => s.values.filter((v): v is number => v !== null));
   const max = Math.max(1, ...all);
-  const nice = niceMax(max);
+  const { nice, word, ticks } = chartAxis(max, whole);
   const x = (i: number) => L + (labels.length < 2 ? 0 : (i / (labels.length - 1)) * (W - L - R));
   const y = (v: number) => T + (1 - v / nice) * (H - T - B);
   const path = (vals: Array<number | null>) => {
@@ -65,9 +66,6 @@ export function LineChart({ labels, series, title, fmt, whole, testId, height = 
     return d.trim();
   };
   const every = Math.max(1, Math.ceil(labels.length / 5));
-  // each tick word once: a small axis read "$0" five times
-  const word = whole ? (t: number) => String(t) : compact;
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((p) => (whole ? Math.round(p * nice) : p * nice)).filter((t, i, a) => a.findIndex((x) => word(x) === word(t)) === i);
   // the first label starts at the axis, so on a dense axis the next one would run into it
   const crowded = labels.length > 12;
   return (
@@ -89,17 +87,4 @@ export function LineChart({ labels, series, title, fmt, whole, testId, height = 
       <p className="vh">{`${title}: ${labels.map((l, i) => `${l}: ${series.filter((x) => x.values[i] !== null && x.values[i] !== undefined).map((x) => `${x.label} ${fmt(x.values[i] as number)}`).join(', ') || 'no figure'}`).join('; ')}.`}</p>
     </figure>
   );
-}
-
-/** A value axis tick in cents, short: $50k, $2.5k, $800. */
-function compact(cents: number): string {
-  const d = cents / 100;
-  if (d >= 1000) { const k = d / 1000; return `$${Number.isInteger(k) ? k : k.toFixed(1)}k`; }
-  return `$${Math.round(d)}`;
-}
-
-function niceMax(v: number): number {
-  const p = Math.pow(10, Math.floor(Math.log10(v)));
-  const n = v / p;
-  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
 }

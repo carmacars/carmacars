@@ -152,7 +152,7 @@ export function GameSheet({ prefill, applied, reduced, onDone, onClaimed }: {
   const prize = play.prize;
   const title = stage === 'claimed' ? 'Your discount is on' : stage === 'lost' ? 'So close' : stage === 'points' ? 'Points added' : stage === 'won' ? wonWords(prize, saved ? 'saved' : 'new') : play.second ? `Your second go: ${g.title}` : g.title;
   const Fine = ({ extra }: { extra?: string }) => (
-    <Text style={s.fine}>{extra}{SHORT_TERMS} <Text style={s.link} accessibilityRole="link" onPress={() => open('/terms')}>Full terms</Text>{extra ? <> and <Text style={s.link} accessibilityRole="link" onPress={() => open('/privacy')}>Privacy</Text></> : null}.</Text>
+    <Text style={s.fine}>{extra}{SHORT_TERMS} <Text style={s.link} accessibilityRole="link" onPress={() => open('/terms')}>Full terms</Text>{extra ? <> and <Text style={s.link} accessibilityRole="link" onPress={() => open('/privacy')}>Privacy</Text></> : null}.{Platform.OS === 'ios' ? ' CarmaCars runs the game; Apple is not a sponsor and has no part in it.' : ''}</Text>
   );
   return (
     <Modal visible transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={close}>

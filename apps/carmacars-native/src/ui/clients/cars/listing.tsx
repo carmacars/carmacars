@@ -18,6 +18,7 @@ import { useCarList } from '../common/car-filter';
 import { Line, Msg, Section, Select, pickPhotos, useCall, usePhotoUrls, useRun, wire, type Picked, type Res } from './parts';
 import { finishWhenSent, forgetGroup, NOT_KEPT, picking, queueFile, removePhoto, useGroup, useSaved } from '@/photo-queue';
 import { Icon } from '@/ui/icons';
+import { CutoutEditor, PlateCarry, PlateEditor, ShowroomCarry, type PlatePhoto } from './PhotoTools';
 
 // Listings (REQ-842): the native counterparts of web/src/features/listing/* and admin/ListingReview.tsx. Same words, same
 // steps, same server calls (cars.* in fns-cars.ts run the website's own actions and routes).
@@ -254,6 +255,7 @@ export const ShowroomAll: ClientComp = ({ ctx }) => {
         })} />
       <Msg r={res} />
       <GeminiAll ctx={ctx} />
+      <ShowroomCarry ctx={ctx} />
     </View>
   );
 };
@@ -420,6 +422,7 @@ function StudioGrid({ only }: { /** the cars the filter keeps */ only: Set<strin
 type AutoPlate = { who?: string; decision?: 'covered' | 'not_visible' | 'unsure'; confidence?: number | null; model?: string | null; at?: string; path?: string | null; undone?: boolean };
 type Photo = { id: string; vehicle_id: string; shot_type: string; shot_label: string | null; processed_path: string | null; original_path: string | null; original_url?: string | null; status: string; is_cover: boolean; alt_text: string | null;
   plate_status: 'unchecked' | 'covered' | 'not_visible'; enhance?: Record<string, unknown> | null; enhance_off?: boolean; edit_version?: number;
+  plate_boxes?: PlatePhoto['plate_boxes']; plate_carry?: { boxes?: NonNullable<PlatePhoto['plate_boxes']> } | null; variants?: Array<{ width: number }> | null;
   scene?: string | null; preset_version?: string | null; showroom?: Made; plate_auto?: AutoPlate | null; plate_checked_by?: string | null;
   ai_generated?: boolean; r45?: { state?: string; spec?: string; tries?: number; why?: string | null } | null };
 type Plates = { required: boolean; unchecked: string[]; private_shots: string[]; detect?: boolean; auto?: boolean; auto_waiting?: number };
@@ -449,6 +452,8 @@ export const ListingReview: ClientComp<{ l: L; plates?: Plates | null; copy?: Ca
   const [res, setRes] = useState<Res>(null);
   const { pending, run } = useRun();
   const urls = usePhotoUrls(l.photos.map((x) => (x.processed_path && x.processed_path !== x.original_path ? x.processed_path : null)));
+  const [tool, setTool] = useState<{ id: string; what: 'plate' | 'cut' } | null>(null);
+  const flip = (id: string, what: 'plate' | 'cut') => setTool(tool?.id === id && tool.what === what ? null : { id, what });
   const plateCheck = (x: Photo) => !!plates && !plates.private_shots.includes(x.shot_type) && !!x.processed_path && ['processed', 'approved'].includes(x.status) && (ph[x.id] ?? '') !== 'reject';
   const toCheck = l.photos.filter((x) => plateCheck(x) && x.plate_status === 'unchecked');
   const reviewable = ['needs_review', 'approved'].includes(l.state);
@@ -482,6 +487,7 @@ export const ListingReview: ClientComp<{ l: L; plates?: Plates | null; copy?: Ca
       {copy ? <CarCopyView d={copy} slug={l.listing?.slug} ctx={ctx} /> : <Section title="Copy"><Line muted>Written automatically from the car&apos;s facts once the car is saved. Nothing to type.</Line></Section>}
       <Section title="Photos">
         {plates ? <Line muted>Every photo that goes on the website needs its licence plate covered, or a check that no plate can be read{plates.required ? ' before the listing is published' : ''}. The photo as it was is kept privately.</Line> : null}
+        {plates ? <PlateCarry photos={l.photos} ctx={ctx} /> : null}
         {plates?.auto && (plates.auto_waiting ?? 0) > 0 ? <Line muted>The plates are being checked automatically: {plates.auto_waiting} photo{plates.auto_waiting === 1 ? '' : 's'} waiting. A plate found is covered, a photo with none is marked &quot;No plate visible&quot;, and a photo the check is not sure of stays for you.</Line> : null}
         {plates && toCheck.length > 1 ? <Confirm label={`No plate visible on the ${toCheck.length} photos left`} yes="Yes, none visible" disabled={pending} testID="plates-none-visible"
           ask={`No plate can be read on any of these ${toCheck.length} photos?`} onYes={noneVisible} /> : null}
@@ -511,6 +517,9 @@ export const ListingReview: ClientComp<{ l: L; plates?: Plates | null; copy?: Ca
               <Select label={`Decision for ${label}`} value={ph[x.id] ?? ''} none="Keep as is" options={DECISIONS} disabled={!reviewable} onChange={(v) => setPh({ ...ph, [x.id]: v })} />
               <Check label="Cover" on={cover === x.id} onChange={() => { if (reviewable) setCover(x.id); }} />
               {x.processed_path && x.processed_path !== x.original_path ? <Check label={`Use original colours${x.enhance && !x.enhance_off ? ' (touched up now)' : ''}`} on={!!x.enhance_off} onChange={(v) => { if (!pending) recompose(x, v); }} testID={`enhance-off-${x.id}`} /> : null}
+              {exterior.includes(x.shot_type) && x.processed_path && x.processed_path !== x.original_path && x.status !== 'rejected' ? <Button variant="outline" testID={`cutout-edit-${x.shot_type}`}
+                label={`Edit the cut-out${x.edit_version ? ` (edited ${x.edit_version}x)` : ''}`} onPress={() => flip(x.id, 'cut')} /> : null}
+              {tool?.id === x.id && tool.what === 'cut' ? <CutoutEditor photo={x} onClose={() => setTool(null)} onDone={ctx.reload} /> : null}
               {exterior.includes(x.shot_type) && x.processed_path && x.status !== 'rejected' ? <ShowroomPhoto photo={x} ctx={ctx} /> : null}
               <Wrap>
                 {x.ai_generated ? <Badge label="AI generated" /> : null}
@@ -519,6 +528,8 @@ export const ListingReview: ClientComp<{ l: L; plates?: Plates | null; copy?: Ca
               </Wrap>
               {plates && plateCheck(x) ? <View testID={`plate-${x.shot_type}`} style={{ gap: space.xs, marginTop: space.sm }}>
                 <Badge tone={x.plate_status === 'unchecked' ? 'red' : 'muted'} label={PLATE[x.plate_status]} />
+                <Button label={x.plate_status === 'covered' ? 'Cover again' : 'Cover the plate'} variant="outline" testID={`plate-edit-${x.shot_type}`} onPress={() => flip(x.id, 'plate')} />
+                {tool?.id === x.id && tool.what === 'plate' ? <PlateEditor photo={x} uri={path ?? undefined} onClose={() => setTool(null)} onDone={ctx.reload} /> : null}
                 {x.plate_status === 'unchecked' ? <Button label="No plate visible" variant="outline" disabled={pending} testID={`plate-none-${x.shot_type}`}
                   onPress={() => run(async () => { const r = await fn('staffDo', { action: 'photo_plate_record', p: { photo: x.id, status: 'not_visible' } }); if (r.ok) ctx.reload(); else setRes({ ok: false, text: r.message }); })} /> : null}
                 {autoText(x.plate_auto) && (autoShown(x) || (x.plate_auto?.decision === 'unsure' && !x.plate_checked_by && x.plate_status !== 'covered')) ? <Badge tone="muted" label={autoText(x.plate_auto)!} /> : null}

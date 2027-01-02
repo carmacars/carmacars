@@ -44,10 +44,12 @@ export const ACCOUNT_ROUTES = {
   'account.marketing': send('POST', '/account/notifications/marketing', obj({ on: bool })),
   // ---- the link pages (public: the token is the key)
   'link.pay': get('/links/pay/:token', 'public'),
+  'link.invoice': get('/links/invoice/:token', 'public'),
   'link.review': get('/links/review/:token', 'public'),
   'link.reviewAct': send('POST', '/links/review/:token', obj({ act: oneOf('opened', 'copied', 'google', 'unhappy', 'reviewed') }), 'public'),
   'link.returned': get('/links/returned/:token', 'public'),
   'link.returnedPhoto': linkPhoto('/links/returned/:token/photo'),
+  'link.returnedDash': linkPhoto('/links/returned/:token/dash-read'),
   // REQ-1552: a parking ticket on the car, photographed at the return
   'link.returnedTicket': linkPhoto('/links/returned/:token/ticket'),
   'link.returnedSend': send('POST', '/links/returned/:token', obj({ returned_at: opt(str({ max: 40 })), odometer_km: opt(str({ max: 12 })), fuel_pct: opt(str({ max: 6 })), note: opt(str({ max: 1000 })),
@@ -143,6 +145,9 @@ export interface AccountResponses {
   'account.addressPlace': { place: { id: string; label: string; parts: Record<string, string | null> | null } | null };
   'account.rewards': { rewards: unknown; discounts: unknown[]; game: unknown | null };
   'account.notifications': { items: AccNotice[]; marketing: boolean; marketing_text: string };
+  /** REQ-978: an invoice to anyone behind its private link (/pay/invoice/[token]); null: not open */
+  'link.invoice': { invoice: null | { number: string; to_name: string; due_on: string | null; lines: { text: string; amount_cents: number }[]; subtotal_cents: number; hst_cents: number; total_cents: number;
+    deposit_cents: number; received_cents: number; balance_cents: number; card: boolean; etransfer: string | null; payee: string } };
   'link.pay': {
     state: 'closed' | 'paid' | 'card_off' | 'open'; booking_number?: string; kind?: 'charge' | 'hold' | 'setup'; amount_cents?: number; vehicle_name?: string; pickup_at?: string; return_at?: string;
     what?: string; e_transfer?: { email: string | null; booking_number: string; rental: number; deposit: number; total: number; deposit_card_cents: number; paused: boolean;
@@ -153,6 +158,7 @@ export interface AccountResponses {
   'link.returned': { claim: { number: string; car: string | null; return_at: string; return_place: string | null; status: string; return_state: string | null; can_report: boolean; done: boolean; ticket_line?: boolean;
     claim: { status: 'pending' | 'confirmed' | 'denied'; claimed_at: string; decision_note: string | null } | null } | null; phone_display: string | null };
   'link.returnedPhoto': { bucket: string; path: string };
+  'link.returnedDash': import('./renter-views.ts').DashReadAnswer;
   'link.returnedTicket': { ok: boolean };
   'link.version': { found: boolean; open?: boolean; booking_number?: string; name?: string; status?: string; signed_at?: string | null; version_no?: number;
     changes?: Array<{ label: string; before: string; after: string }>; carmacars_sha256?: string; blindspot_sha256?: string | null; terms?: AccTerm[]; consents?: Record<string, string>; statement?: string };

@@ -54,8 +54,8 @@ export function MorphButton({ label, onPress, look = 'primary', busy, busyLabel,
   const done = morph?.ok ? `✓ ${(morph.word ?? 'Done').replace(/\.$/, '')}` : null;
   return (
     <Animated.View style={[{ transform: [{ translateX: x }] }, style]}>
-      {row ? <Button label={busy ? (busyLabel ?? 'Working') : done ?? label} onPress={onPress} {...row} size="sm" flat busy={busy} disabled={disabled || !!done} hint={disabled ? why ?? undefined : undefined} testID={testID} style={[row.style, morph && !morph.ok && { borderWidth: 1.5, borderColor: color.red }]} /> : <Button label={busy ? (busyLabel ?? 'Working') : done ?? label} onPress={onPress} variant={place === 'card' && look !== 'danger' ? 'text' : variantOf(look)} busy={busy} disabled={disabled || !!done}
-        flat={!!place} size={place === 'head' ? 'sm' : 'md'}
+      {row ? <Button label={busy ? (busyLabel ?? 'Working') : done ?? label} onPress={onPress} {...row} size="sm" flat busy={busy} disabled={disabled || !!done} hint={disabled ? why ?? undefined : undefined} testID={testID} style={[row.style, morph && !morph.ok && { borderWidth: 1.5, borderColor: color.red }]} /> : <Button label={busy ? (busyLabel ?? 'Working') : done ?? label} onPress={onPress} variant={place === 'card' && look !== 'danger' && look !== 'ghost' ? 'text' : variantOf(look)} busy={busy} disabled={disabled || !!done}
+        flat={!!place} size={place === 'head' || (place === 'card' && look === 'ghost') ? 'sm' : 'md'}
         hint={disabled ? (why ?? 'Fill in what is marked as needed on this screen first') : undefined} testID={testID}
         textStyle={lite || (dark && place === 'card') ? { color: color.white } : dark === 'red' && look === 'primary' ? { color: color.black } : undefined}
         style={[look === 'danger' && { backgroundColor: color.redPressed }, lite ? { borderColor: 'rgba(255,255,255,0.7)' } : null, dark === 'red' && look === 'primary' ? { backgroundColor: color.white } : null, morph && !morph.ok && { borderWidth: 1.5, borderColor: color.red }]} />}

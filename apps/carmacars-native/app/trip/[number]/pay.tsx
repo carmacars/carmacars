@@ -1,10 +1,11 @@
 import { stop } from '@/logic/stop';
 import { Text, View } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { openSite } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
-import { Appear, Busy, Button, Failed, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
+import { Appear, Busy, Button, Field, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { ChecklistProgress, Strip, PriceLines, Section, StepHead, Tick, Vh, useGo } from '@/ui/renter/parts';
 import { DetailsForm } from '@/ui/renter/booking';
 import { RenterTop } from '@/ui/account/top';
@@ -35,8 +36,10 @@ export default function Pay() {
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [asking, setAsking] = useState<'credit' | 'debit' | 'e_transfer' | null>(null);
   if (v.loading) return <Screen grouped><Busy label="Opening sign and pay" /></Screen>;
-  if (!v.data) return <Failed message={v.error ?? 'This page could not be loaded.'} onRetry={v.reload} />;
+  if (!v.data) return <TripFailed v={v} message="This page could not be loaded." />;
   const c = v.data;
+  // REQ-1116: nothing to sign or pay here (a balance added later is paid from the booking): the site opens the booking
+  if (c.step === 'none' || c.step === 'offer') return <Redirect href={`/trip/${number}` as never} />;
   const g = gift ?? c.gift;
   const covered = !!g && g.applied_cents > 0 && g.card_due_cents <= 0;
   const c$ = (x: number) => { const m = money(x); return !m || /\.\d\d$/.test(m) ? m : `${m}.00`; };
@@ -118,7 +121,9 @@ export default function Pay() {
           {c.details ? (<Section next testID="complete-details-box">
             <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.xs }]}>Complete your details</Text>
             <DetailsForm number={number} d={c.details} then="sign" onDone={again} />
-          </Section>) : <Button label={c.sign?.button ?? (c.no_pay ? 'Sign the agreement' : `Sign, then pay ${c.due} below`)} onPress={() => router.push(`/trip/${number}/sign` as never)} testID="sign-open" />}
+          </Section>) : c.prepare ? <Section next title="Your agreement is not ready yet" testID="prepare-agreement"><P>We prepare it from your approved offer.</P>
+            <Button label={busy === 'prepare' ? 'Preparing' : 'Prepare my agreement'} busy={busy === 'prepare'} onPress={() => void act('prepare', () => api.call('renter.agreementPrepare', { params: { number } })).then((r) => { if (r.ok) again(); })} testID="prepare-go" /></Section>
+          : <Button label={c.sign?.button ?? (c.no_pay ? 'Sign the agreement' : `Sign, then pay ${c.due} below`)} onPress={() => router.push(`/trip/${number}/sign` as never)} testID="sign-open" />}
         </View>
       )}
 
@@ -150,6 +155,7 @@ export default function Pay() {
             <Section title="How you pay" testID="pay-offline"><P>{c.offline.text}</P><Small>{c.offline.deposit}</Small></Section>
           ) : (
             <Section title="Card" testID="pay-box">
+              {c.account === 'email' ? <ReceiptEmail onDone={again} /> : c.account ? <Notice tone="bad">Confirm your account first: open the link we emailed you, or verify your phone number under Profile.</Notice> : null}
               {g ? <GiftBox number={number} state={g} depositCents={c.deposit_cents} onChange={setGift} onPaid={() => router.replace(`/trip/${number}?paid=1` as never)} /> : null}
               {c.card_closed ? <Notice tone="warn">Your coverage is on your credit card, and card payments are paused for a short while. Please try again later, or message us from your booking.</Notice> : null}
               {!covered && !c.card_closed ? (<>
@@ -171,6 +177,21 @@ export default function Pay() {
       </>) : c.etransfer ? <View testID="sign-pay-deposit"><EtransferBox s={c.etransfer} title="Send the deposit by e-Transfer" onDone={again} /></View> : null}
       {c.tips ? <TipPicker number={number} options={c.tips} source="checkout" onDone={again} /> : null}
     </Screen>
+  );
+}
+
+/** An account made by phone (web ReceiptEmail.tsx, 0091): an email for the receipts before the first payment. */
+function ReceiptEmail({ onDone }: { onDone: () => void }) {
+  const { api } = useApp();
+  const a = useAct();
+  const [email, setEmail] = useState('');
+  return (
+    <View testID="receipt-email" style={{ marginBottom: space.md }}>
+      <P>We send your receipt and the signed agreement by email. Add your email to pay.</P>
+      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" autoCorrect={false} error={a.error}
+        help="We also email you a link to confirm it; you can then sign in with it too." testID="receipt-email-input" />
+      <Button label={a.busy ? 'Saving' : 'Save and continue to payment'} busy={!!a.busy} onPress={() => void a.act('email', () => api.call('renter.receiptEmail', { body: { email } })).then((r) => { if (r.ok) onDone(); })} testID="receipt-email-save" />
+    </View>
   );
 }
 

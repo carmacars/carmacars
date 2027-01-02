@@ -3,7 +3,8 @@ import { Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { color, space, type, TITLE } from '@/theme';
-import { Appear, Busy, Button, Chip, Failed, Field, Notice, P, Screen, Small, Wrap } from '@/ui/kit';
+import { Appear, Busy, Button, Chip, Field, Notice, P, Screen, Small, Wrap } from '@/ui/kit';
+import { TripFailed } from '@/ui/renter/not-yours';
 import { Section } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
 import type { CheckinVisitView } from '@/logic/renter/shared';
@@ -55,7 +56,7 @@ export default function CheckinVisit() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const v = useView('renter.checkinVisit', number);
   if (v.loading) return <Screen grouped><Busy /></Screen>;
-  if (!v.data) return <Failed message={v.error ?? 'Not loaded.'} onRetry={v.reload} />;
+  if (!v.data) return <TripFailed v={v} message="This page could not be loaded." />;
   const s = v.data;
   return (
     <Screen grouped testID="renter-checkin" onRefresh={v.reload} refreshing={v.refreshing}>

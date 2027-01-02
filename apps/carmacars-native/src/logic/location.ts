@@ -33,6 +33,16 @@ export const canSwitchOff = (s: MyLocation | null): boolean => !(s && isStaff(s)
 /** Staff may share with the app closed (on shift, on a job); renters and owners only while the app is open. */
 export const wantsBackground = (s: MyLocation | null): boolean => !!s && isStaff(s);
 
+/** Whether one of the phone's own questions is still to come: the app says its own words first (Google Play's rule for
+ *  location with the app closed). */
+export const needsDisclosure = (s: MyLocation | null, p: Perms): boolean => p.foreground !== 'granted' || (wantsBackground(s) && p.background !== 'granted');
+/** Those words: what is collected, when, and for what. Only staff are read with the app closed. */
+export function disclosure(s: MyLocation | null): { title: string; body: string } {
+  return { title: 'Your location', body: wantsBackground(s)
+    ? 'CarmaCars collects location data to show you on the team\'s live map while you are on shift or on a job, even when the app is closed or not in use. Never off duty. We keep where you are now, and the points of each job, pickup or return for 30 days.'
+    : 'CarmaCars collects location data to show you on the team\'s live map, so we can meet you: only two hours either side of your pickup or return, and only while the app is open. We keep where you are now, and the points of that pickup or return for 30 days.' };
+}
+
 /** Whether this person qualifies now, from the server's answer alone (the same rules as the database's location_state). */
 export function qualifies(s: MyLocation | null): boolean {
   if (!s || !s.kind || !s.share) return false;
