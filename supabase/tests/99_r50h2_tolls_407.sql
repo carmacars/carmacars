@@ -916,6 +916,7 @@ declare v text; begin
 select test.throws('REQ-1552: "no cheque in PostGrid" needs two-step sign-in', $$select test.city_none('aal1')$$, 'two-step');
 select test.eq('REQ-1552: an Admin says there is no cheque: a person pays it, never a second cheque', test.city_none('aal2'), 'open:false true');
 select test.eq('REQ-1552: printed is not paid', test.city_answer('{"status": "sent", "cheque_id": "cheque_1", "cheque_number": "41"}') || (select paid_by_company_at is null from toll_tickets where id = test.id('rt7:city')), 'truetrue');
+select test.throws('REQ-1552: a cheque PostGrid confirmed is cancelled there, never by "no cheque"', $$select test.city_none('aal2')$$, 'waits for an answer');
 select test.city_answer('{"status": "mailed", "cheque_id": "cheque_1"}');
 select test.eq('REQ-1552: mailed: recorded on the ticket with its number, the To do closes', (select payment_reference like 'Cheque 41, mailed 20%' from toll_tickets where id = test.id('rt7:city')) || ' ' || split_part(test.city_todo(), ':', 1), 'true done');
 select test.eq('REQ-1552: a late answer changes nothing; a mailed one is asked about once a day', test.city_answer('{"status": "sent"}') || ' ' || jsonb_array_length(public.server_city_pay_due() -> 'open'), 'false 0');

@@ -169,7 +169,7 @@ create function app.city_pay_hold() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
   if exists (select 1 from city_pay_sends s where s.ticket_id = new.id and s.status in ('claimed', 'sent')) then
-    raise exception 'A cheque for this ticket is on its way. Cancel it in PostGrid and wait an hour, or press No cheque on Automatic releases when PostGrid has none' using errcode = '23514';
+    raise exception 'A cheque for this ticket is on its way. Cancel it in PostGrid and wait an hour. When PostGrid has none, press No cheque on Automatic releases' using errcode = '23514';
   end if;
   return new;
 end $$;
@@ -214,7 +214,7 @@ begin
   return jsonb_build_object('on', m.on_since is not null, 'item_cap_cents', m.item_cap_cents, 'week_cap_cents', m.week_cap_cents, 'bank_last4', m.bank_last4,
     'tickets', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'notice', x.notice_number, 'amount_cents', x.amount_cents, 'due_on', x.due_on, 'status', x.status, 'stuck', x.stuck,
          'why', case when x.status is null and m.on_since is not null then app.money_auto_failed(app.city_pay_checks(x.id)) end) order by x.due_on nulls last)
-       from (select t.id, t.notice_number, t.amount_cents, t.due_on, s.status, coalesce(s.status in ('claimed', 'sent') and s.created_at < now() - interval '6 hours', false) as stuck from toll_tickets t left join city_pay_sends s on s.ticket_id = t.id
+       from (select t.id, t.notice_number, t.amount_cents, t.due_on, s.status, coalesce(s.status = 'claimed' and s.cheque_id is null and s.created_at < now() - interval '6 hours', false) as stuck from toll_tickets t left join city_pay_sends s on s.ticket_id = t.id
               where t.kind in ('parking', 'camera_offence') and (t.paid_by_company_at is null or s.updated_at > now() - interval '14 days')
                 and t.status not in ('closed', 'company_paid', 'forwarded_to_owner') and t.matched_to not in ('owner_outside_program', 'turo_only')
               order by t.due_on nulls last limit 20) x), '[]'::jsonb));
@@ -233,8 +233,9 @@ begin
   if v_act <> 'off' and p_aal is distinct from 'aal2' then raise exception 'Sign in with two-step sign-in first' using errcode = '42501'; end if;
   select * into m from city_pay for update;
   if v_act = 'no_cheque' then
+    -- only for a cheque PostGrid never confirmed (no id): one with an id is cancelled there, and we hear it.
     -- PostGrid cannot tell us: an Admin looked there and no cheque exists. The ticket goes back to a person, never to a second cheque
-    perform 1 from city_pay_sends s where s.ticket_id = (p ->> 'ticket')::uuid and s.status in ('claimed', 'sent') and s.created_at < now() - interval '6 hours';
+    perform 1 from city_pay_sends s where s.ticket_id = (p ->> 'ticket')::uuid and s.status = 'claimed' and s.cheque_id is null and s.created_at < now() - interval '6 hours';
     if not found then raise exception 'No cheque for this ticket waits for an answer' using errcode = '23514'; end if;
     perform public.server_city_pay_result((select id from city_pay_sends where ticket_id = (p ->> 'ticket')::uuid), '{"status": "failed", "error": "an Admin looked in PostGrid and there is no cheque"}');
   elsif v_act = 'off' then
